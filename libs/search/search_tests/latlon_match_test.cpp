@@ -183,6 +183,26 @@ UNIT_TEST(LatLon_Match_Smoke)
   TEST(!MatchLatLonDegree("N 51* 33.217 E 11* 10.113\"", lat, lon), ());
 }
 
+UNIT_TEST(LatLon_Match_Slash)
+{
+  double lat, lon;
+  TEST(MatchLatLonDegree("10.431/20.431", lat, lon), ());
+  TestAlmostEqual(lat, 10.431);
+  TestAlmostEqual(lon, 20.431);
+
+  TEST(MatchLatLonDegree("-10,431/-20,431", lat, lon), ());
+  TestAlmostEqual(lat, -10.431);
+  TestAlmostEqual(lon, -20.431);
+
+  TEST(MatchLatLonDegree(" +0,5 / 190.25 ", lat, lon), ());
+  TestAlmostEqual(lat, 0.5);
+  TestAlmostEqual(lon, -169.75);
+
+  for (auto const query :
+       {"34/31.1", "34.1/31", "34.1//31.2", "1.2/3.4/5.6", "34./31.1", "34.1/31.2x", "91.0/21.0", "10.0/-181.0"})
+    TEST(!MatchLatLonDegree(query, lat, lon), (query));
+}
+
 UNIT_TEST(LatLon_Match_False)
 {
   double lat, lon;
