@@ -15,6 +15,9 @@ public:
   void Cancel();
   std::optional<MapAnimation> CreateKineticAnimation(ScreenBase const & modelView, AnimationClock::time_point now);
 
+  static std::optional<MapAnimation> CreateFlingAnimation(ScreenBase const & modelView, double velocityX,
+                                                          double velocityY, AnimationClock::time_point now);
+
 private:
   std::pair<m2::PointD, double> GetDirectionAndVelocity(ScreenBase const & modelView,
                                                         AnimationClock::time_point now) const;
@@ -27,4 +30,5 @@ private:
   std::deque<std::pair<m2::PointD, AnimationClock::time_point>> m_points;
   bool m_isActive = false;
 };
+
 }  // namespace df

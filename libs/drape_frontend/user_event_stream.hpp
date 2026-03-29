@@ -43,6 +43,7 @@ public:
     VisibleViewport,
     Move,
     Scroll,
+    Fling,
     ActiveFrame
   };
 
@@ -359,6 +360,21 @@ private:
   double m_distanceY;
 };
 
+class FlingEvent : public UserEvent
+{
+public:
+  FlingEvent(double velocityX, double velocityY) : m_velocityX(velocityX), m_velocityY(velocityY) {}
+
+  EventType GetType() const override { return UserEvent::EventType::Fling; }
+
+  double GetVelocityX() const { return m_velocityX; }
+  double GetVelocityY() const { return m_velocityY; }
+
+private:
+  double m_velocityX;
+  double m_velocityY;
+};
+
 // Doesn't have any payload, allows to unfreeze rendering in frontend_renderer
 class ActiveFrameEvent : public UserEvent
 {
@@ -449,6 +465,7 @@ private:
   void OnRotate(ref_ptr<RotateEvent> rotateEvent);
   void OnNewVisibleViewport(ref_ptr<SetVisibleViewportEvent> viewportEvent);
   void OnScroll(ref_ptr<ScrollEvent> scrollEvent);
+  void OnFling(ref_ptr<FlingEvent> flingEvent);
 
   void SetAngle(double azimuth, bool isAnim, std::optional<ArrowPose> const & arrowTarget = std::nullopt);
   void SetRect(m2::RectD rect, int zoom, bool applyRotation, bool isAnim, bool useVisibleViewport,

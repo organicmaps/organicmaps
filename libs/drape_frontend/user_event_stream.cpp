@@ -259,6 +259,13 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
       TouchCancel(m_touches);
     }
     break;
+    case UserEvent::EventType::Fling:
+    {
+      ref_ptr<FlingEvent> flingEvent = make_ref(e);
+      OnFling(flingEvent);
+      TouchCancel(m_touches);
+    }
+    break;
     case UserEvent::EventType::ActiveFrame:
     {
       activeFrame = true;
@@ -461,6 +468,16 @@ void UserEventStream::OnScroll(ref_ptr<ScrollEvent> scrollEvent)
     m_listener->OnScrolled({-distanceX, -distanceY});
 
   SetScreen(screen);
+}
+
+void UserEventStream::OnFling(ref_ptr<FlingEvent> flingEvent)
+{
+  if (!m_kineticScrollEnabled)
+    return;
+
+  if (auto animation = KineticScroller::CreateFlingAnimation(GetCurrentScreen(), flingEvent->GetVelocityX(),
+                                                             flingEvent->GetVelocityY(), m_eventTime))
+    m_animationSystem.StartMapAnimation(std::move(*animation));
 }
 
 void UserEventStream::SetAngle(double azimuth, bool isAnim, std::optional<ArrowPose> const & arrowTarget)
