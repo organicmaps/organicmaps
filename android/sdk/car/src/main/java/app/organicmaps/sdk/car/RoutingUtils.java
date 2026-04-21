@@ -60,7 +60,8 @@ public final class RoutingUtils
 
     // TODO (AndrewShkrob): Use real distance and time estimates
     builder.addStep(createCurrentStep(context, info), createTravelEstimate(info.distToTurn, 0, distanceColor));
-    if (!TextUtils.isEmpty(info.nextStreet))
+    // Same predicate as the phone's "then" tab; the street may be unnamed.
+    if (info.hasNextNextTurn())
       builder.addStep(createNextStep(context, info), createTravelEstimate(Distance.EMPTY, 0, distanceColor));
     return builder.build();
   }
@@ -77,14 +78,9 @@ public final class RoutingUtils
     if (info.lanes != null)
     {
       for (final LaneInfo laneInfo : info.lanes)
-      {
-        final Lane.Builder laneBuilder = new Lane.Builder();
-        for (final LaneWay laneWay : laneInfo.mLaneWays)
-          laneBuilder.addDirection(
-              RoutingHelpers.createLaneDirection(laneWay, /* isRecommended */ laneWay == laneInfo.mActiveLaneWay));
-        builder.addLane(laneBuilder.build());
-      }
-      final LanesDrawable lanesDrawable = new LanesDrawable(context, info.lanes);
+        addStructuredLanes(builder, laneInfo);
+      final LanesDrawable lanesDrawable =
+          new LanesDrawable(context, info.lanes, info.lanesTrimmedLeft, info.lanesTrimmedRight);
       final Bitmap lanesBitmap = Graphics.drawableToBitmap(lanesDrawable);
       builder.setLanesImage(new CarIcon.Builder(IconCompat.createWithBitmap(lanesBitmap)).build());
     }
@@ -92,13 +88,32 @@ public final class RoutingUtils
     return builder.build();
   }
 
+  /**
+   * A collapsed entry stands for {@code mSimilarLanesCount} physical lanes (see the C++ CollapseLanes).
+   * The structured lane list has no count, so the entry is repeated.
+   */
+  private static void addStructuredLanes(@NonNull Step.Builder builder, @NonNull LaneInfo laneInfo)
+  {
+    final Lane.Builder laneBuilder = new Lane.Builder();
+    for (final LaneWay laneWay : laneInfo.mLaneWays)
+      laneBuilder.addDirection(
+          RoutingHelpers.createLaneDirection(laneWay, /* isRecommended */ laneWay == laneInfo.mActiveLaneWay));
+    final Lane lane = laneBuilder.build();
+    for (int i = 0; i < laneInfo.mSimilarLanesCount; ++i)
+      builder.addLane(lane);
+  }
+
   @NonNull
   private static Step createNextStep(@NonNull final CarContext context, @NonNull RoutingInfo info)
   {
     final Step.Builder builder = new Step.Builder();
-    builder.setCue(RoadShieldUtils.createStreetTextWithShields(RoutingUtils::createRoadShieldSpan, info.nextNextStreet,
-                                                               info.nextNextStreetRoadShields, 40f,
-                                                               /* drawOutline */ false));
+    // The host drops a next step with an empty cue, so an unnamed street still needs a blank one.
+    if (TextUtils.isEmpty(info.nextNextStreet))
+      builder.setCue(" ");
+    else
+      builder.setCue(RoadShieldUtils.createStreetTextWithShields(
+          RoutingUtils::createRoadShieldSpan, info.nextNextStreet, info.nextNextStreetRoadShields, 40f,
+          /* drawOutline */ false));
     builder.setManeuver(RoutingHelpers.createManeuver(context, info.nextCarDirection, 0));
 
     return builder.build();

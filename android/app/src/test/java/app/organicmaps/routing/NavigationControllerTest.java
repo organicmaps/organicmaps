@@ -31,7 +31,7 @@ public class NavigationControllerTest
   {
     final CombinedSpeedView speedView = mock(CombinedSpeedView.class);
     final NavigationController controller = mock(NavigationController.class);
-    final Field field = NavigationController.class.getDeclaredField("mSpeedView");
+    final Field field = NavigationController.class.getDeclaredField("speedView");
     field.setAccessible(true);
     field.set(controller, speedView);
     doCallRealMethod().when(controller).update(null);
