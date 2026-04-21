@@ -87,7 +87,6 @@ public class MapButtonsController extends Fragment
     updateMenuBadge(enable);
     showButton(enable, MapButtons.trackRecordingStatus);
   };
-  private final Observer<Integer> mTopButtonMarginObserver = this::updateTopButtonsMargin;
 
   @Nullable
   @Override
@@ -129,7 +128,6 @@ public class MapButtonsController extends Fragment
           view -> mMapButtonClickListener.onMapButtonClick(MapButtons.toggleMapLayer));
       mToggleMapLayerButton.setVisibility(View.VISIBLE);
     }
-    mMapButtonsViewModel.setTopButtonsMarginTop(-1);
     mTrackRecordingStatusButton = mFrame.findViewById(R.id.track_recording_status);
     if (mTrackRecordingStatusButton != null)
       mTrackRecordingStatusButton.setOnClickListener(
@@ -239,15 +237,6 @@ public class MapButtonsController extends Fragment
   private static int dpToPx(float dp, Context context)
   {
     return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, context.getResources().getDisplayMetrics());
-  }
-
-  private void updateTopButtonsMargin(int margin)
-  {
-    if (margin == -1 || mTrackRecordingStatusButton == null)
-      return;
-    ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) mTrackRecordingStatusButton.getLayoutParams();
-    params.topMargin = margin;
-    mTrackRecordingStatusButton.setLayoutParams(params);
   }
 
   @OptIn(markerClass = ExperimentalBadgeUtils.class)
@@ -482,7 +471,6 @@ public class MapButtonsController extends Fragment
     mMapButtonsViewModel.getMyPositionMode().observe(viewLifecycleOwner, mMyPositionModeObserver);
     mMapButtonsViewModel.getSearchOption().observe(viewLifecycleOwner, mSearchOptionObserver);
     mMapButtonsViewModel.getTrackRecorderState().observe(viewLifecycleOwner, mTrackRecorderObserver);
-    mMapButtonsViewModel.getTopButtonsMarginTop().observe(viewLifecycleOwner, mTopButtonMarginObserver);
   }
 
   @Override

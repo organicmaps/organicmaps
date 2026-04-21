@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <item name="layout_nav" type="layout">@layout/layout_nav_side</item>
+</resources>

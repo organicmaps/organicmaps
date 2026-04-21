@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/nav_top_frame"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  tools:showIn="@layout/layout_nav_side">
+
+  <app.organicmaps.routing.ManeuverView
+    android:id="@+id/maneuver_view"
+    android:layout_width="@dimen/nav_menu_landscape_width"
+    android:layout_height="wrap_content"
+    android:elevation="@dimen/nav_elevation"
+    android:clickable="true"
+    app:layout_constraintTop_toTopOf="parent"
+    app:layout_constraintStart_toStartOf="parent"/>
+
+  <app.organicmaps.sdk.widgets.speedlimit.CombinedSpeedView
+    android:id="@+id/nav_speed_limit"
+    android:layout_width="wrap_content"
+    android:layout_height="60dp"
+    app:om_widget_current_speed_position="start"
+    android:layout_marginStart="@dimen/margin_half"
+    app:layout_constraintStart_toEndOf="@id/maneuver_view"
+    app:layout_constraintTop_toTopOf="@id/maneuver_view"/>
+</androidx.constraintlayout.widget.ConstraintLayout>
