@@ -23,8 +23,8 @@ final class EditBookmarkViewController: MWMTableViewController {
   private var noteCell: MWMNoteCell?
   private var initialBookmarkTitle = ""
   private var bookmarkTitle: String?
-  private var bookmarkDescription: String?
-  private var bookmarkGroupTitle: String?
+  private var bookmarkDescription = ""
+  private var bookmarkGroupTitle = ""
   private var bookmarkId = FrameworkHelper.invalidBookmarkId()
   private var bookmarkGroupId = FrameworkHelper.invalidCategoryId()
   private var bookmarkColor: UIColor!
@@ -152,7 +152,7 @@ final class EditBookmarkViewController: MWMTableViewController {
         return noteCell
       } else {
         let cell = tableView.dequeueReusableCell(cell: MWMNoteCell.self, indexPath: indexPath)
-        cell.config(with: self, noteText: bookmarkDescription ?? "", placeholder: L("placepage_personal_notes_hint"))
+        cell.config(with: self, noteText: bookmarkDescription, placeholder: L("placepage_personal_notes_hint"))
         noteCell = cell
         return cell
       }
@@ -220,18 +220,17 @@ final class EditBookmarkViewController: MWMTableViewController {
       titleToSave = initialBookmarkTitle
     }
     let currentDescription = bookmarksManager.description(forBookmarkId: bookmarkId)
-    let descriptionToSave = bookmarkDescription ?? currentDescription
     let changesSaved = bookmarkGroupId != bookmarkGroup.categoryId ||
       !bookmarkColor.isEqual(bookmark.bookmarkColor) ||
       titleToSave != bookmark.bookmarkName ||
-      descriptionToSave != currentDescription
+      bookmarkDescription != currentDescription
 
     if changesSaved {
       bookmarksManager.updateBookmark(bookmarkId,
                                       setGroupId: bookmarkGroupId,
                                       title: titleToSave,
                                       color: bookmarkColor,
-                                      description: descriptionToSave)
+                                      description: bookmarkDescription)
       initialBookmarkTitle = titleToSave
     }
 
