@@ -17,6 +17,25 @@ namespace read_metaline_task_tests
 {
 size_t constexpr kNever = std::numeric_limits<size_t>::max();
 
+df::MapDataProvider MakeProvider(DataSource const & dataSource, df::MapDataProvider::TReadFeaturesFn readFeatures)
+{
+  return df::MapDataProvider([](auto const &, auto const &, int) {}, std::move(readFeatures), dataSource,
+                             [](std::string_view) { return true; }, [](auto const &, int) {}, [](auto const &, auto)
+  { return false; }, [](auto const &, auto) {}, [](auto const &) { return false; }, [](auto const &...) {});
+}
+
+UNIT_TEST(ReadMetalineTask_DeadHandleIsNoOp)
+{
+  FrozenDataSource dataSource;
+  auto model = MakeProvider(dataSource, [](auto const &, auto const &) { TEST(false, ("Map is not registered")); });
+  df::ReadMetalineTask task(model, MwmSet::MwmId{});
+  task.Run();
+
+  df::MetalineCache cache;
+  TEST(!task.UpdateCache(cache), ());
+  TEST(cache.empty(), ());
+}
+
 // Reads the metalines of the test map, which is deregistered (like on its update or deletion)
 // before the features reading number |deregisterOnRead|.
 // Returns the numbers of the features readings and of the features with a metaline.
@@ -28,14 +47,12 @@ std::pair<size_t, size_t> ReadMetalines(size_t deregisterOnRead)
   TEST_EQUAL(regResult, MwmSet::RegResult::Success, ());
 
   size_t readsCount = 0;
-  df::MapDataProvider model([](auto const &, auto const &, int) {},
-                            [&](auto const & fn, std::vector<FeatureID> const & ids)
+  auto model = MakeProvider(dataSource, [&](auto const & fn, std::vector<FeatureID> const & ids)
   {
     if (readsCount++ == deregisterOnRead)
       TEST(dataSource.DeregisterMap(file.GetCountryFile()), ());
     dataSource.ReadFeatures(fn, ids);
-  }, [](std::string_view) { return true; }, [](auto const &, int) {}, [](auto const &, auto) { return false; },
-                            [](auto const &, auto) {}, [](auto const &) { return false; }, [](auto const &...) {});
+  });
 
   df::ReadMetalineTask task(model, mwmId);
   task.Run();
