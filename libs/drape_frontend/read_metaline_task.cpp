@@ -23,11 +23,17 @@ struct MetalineData
   std::set<FeatureID> m_reversed;
 };
 
-std::vector<MetalineData> ReadMetalinesFromFile(MwmSet::MwmId const & mwmId)
+std::vector<MetalineData> ReadMetalinesFromMap(MapDataProvider const & model, MwmSet::MwmId const & mwmId)
 {
+  auto const handle = model.GetMwmHandle(mwmId);
+  if (!handle.IsAlive())
+    return {};
+  auto const & cont = handle.GetValue()->m_cont;
+  if (!cont.IsExist(METALINES_FILE_TAG))
+    return {};
+
   try
   {
-    FilesContainerR cont(mwmId.GetInfo()->GetLocalFile().GetPath(MapFileType::Map));
     ReaderSource src(cont.GetReader(METALINES_FILE_TAG));
 
     std::vector<MetalineData> model;
@@ -128,11 +134,7 @@ ReadMetalineTask::ReadMetalineTask(MapDataProvider & model, MwmSet::MwmId const 
 
 void ReadMetalineTask::Run()
 {
-  /// @todo Naive check for now. Should refactor with MwmHandle lock here.
-  if (!m_mwmId.IsAlive() || !m_mwmId.GetInfo()->IsRegistered())
-    return;
-
-  auto metalines = ReadMetalinesFromFile(m_mwmId);
+  auto metalines = ReadMetalinesFromMap(m_model, m_mwmId);
   for (auto & metaline : metalines)
   {
     if (m_isCancelled)
