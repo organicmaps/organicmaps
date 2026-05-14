@@ -73,7 +73,8 @@ public:
 
   TrafficInfo() = default;
 
-  TrafficInfo(MwmSet::MwmId const & mwmId, int64_t currentDataVersion);
+  // Reads the map section through the handle and releases it before network requests.
+  TrafficInfo(MwmSet::MwmHandle handle, int64_t currentDataVersion);
 
   static TrafficInfo BuildForTesting(Coloring && coloring);
   void SetTrafficKeysForTesting(std::vector<RoadSegmentId> const & keys);
@@ -91,6 +92,7 @@ public:
   SpeedGroup GetSpeedGroup(RoadSegmentId const & id) const;
 
   MwmSet::MwmId const & GetMwmId() const { return m_mwmId; }
+  std::string const & GetCountryName() const { return m_countryName; }
   Coloring const & GetColoring() const { return m_coloring; }
   Availability GetAvailability() const { return m_availability; }
 
@@ -149,6 +151,8 @@ private:
   std::vector<RoadSegmentId> m_keys;
 
   MwmSet::MwmId m_mwmId;
+  std::string m_countryName;
+  int64_t m_mwmVersion = 0;
   Availability m_availability = Availability::Unknown;
   int64_t m_currentDataVersion = 0;
 };
