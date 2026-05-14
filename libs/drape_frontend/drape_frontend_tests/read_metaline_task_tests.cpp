@@ -62,6 +62,32 @@ std::pair<size_t, size_t> ReadMetalines(size_t deregisterOnRead)
   return {readsCount, cache.size()};
 }
 
+UNIT_TEST(ReadMetalineTask_SkipsMetalineWithOnlyOneAvailableFeature)
+{
+  classificator::Load();
+  FrozenDataSource dataSource;
+  auto const [mwmId, result] = dataSource.RegisterMap(platform::LocalCountryFile::MakeForTesting("minsk-pass"));
+  TEST_EQUAL(result, MwmSet::RegResult::Success, ());
+
+  df::ReadMetalineTask * task = nullptr;
+  size_t reads = 0;
+  auto model = MakeProvider(dataSource, [&](auto const & fn, std::vector<FeatureID> const & ids)
+  {
+    ++reads;
+    TEST_GREATER(ids.size(), 1, ());
+    dataSource.ReadFeatures(fn, {ids.front()});
+    task->Cancel();
+  });
+  df::ReadMetalineTask reader(model, mwmId);
+  task = &reader;
+  reader.Run();
+
+  df::MetalineCache cache;
+  TEST_EQUAL(reads, 1, ());
+  TEST(!reader.UpdateCache(cache), ());
+  TEST(cache.empty(), ());
+}
+
 UNIT_TEST(ReadMetalineTask_MwmDeregistered)
 {
   classificator::Load();
