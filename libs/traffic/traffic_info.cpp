@@ -10,7 +10,6 @@
 
 #include "coding/bit_streams.hpp"
 #include "coding/elias_coder.hpp"
-#include "coding/files_container.hpp"
 #include "coding/reader.hpp"
 #include "coding/url.hpp"
 #include "coding/varint.hpp"
@@ -86,45 +85,38 @@ TrafficInfo::RoadSegmentId::RoadSegmentId(uint32_t fid, uint16_t idx, uint8_t di
 uint8_t const TrafficInfo::kLatestKeysVersion = 0;
 uint8_t const TrafficInfo::kLatestValuesVersion = 0;
 
-TrafficInfo::TrafficInfo(MwmSet::MwmId const & mwmId, int64_t currentDataVersion)
-  : m_mwmId(mwmId)
+TrafficInfo::TrafficInfo(MwmSet::MwmHandle handle, int64_t currentDataVersion)
+  : m_mwmId(handle.GetId())
   , m_currentDataVersion(currentDataVersion)
 {
-  if (!mwmId.IsAlive())
+  if (!handle.IsAlive())
   {
     LOG(LWARNING, ("Attempt to create a traffic info for dead mwm."));
     return;
   }
-  std::string const mwmPath = mwmId.GetInfo()->GetLocalFile().GetPath(MapFileType::Map);
+  auto const & value = *handle.GetValue();
+  m_countryName = value.m_file.GetCountryName();
+  m_mwmVersion = value.m_file.GetVersion();
+
+  if (!value.m_cont.IsExist(TRAFFIC_KEYS_FILE_TAG))
+  {
+    handle = {};
+    LOG(LINFO, ("Reading traffic keys for", m_countryName, m_mwmVersion, "from the web"));
+    ReceiveTrafficKeys();
+    return;
+  }
+
   try
   {
-    FilesContainerR rcont(mwmPath);
-    if (rcont.IsExist(TRAFFIC_KEYS_FILE_TAG))
-    {
-      auto reader = rcont.GetReader(TRAFFIC_KEYS_FILE_TAG);
-      std::vector<uint8_t> buf(static_cast<size_t>(reader.Size()));
-      reader.Read(0, buf.data(), buf.size());
-      LOG(LINFO, ("Reading keys for", mwmId, "from section"));
-      try
-      {
-        DeserializeTrafficKeys(buf, m_keys);
-      }
-      catch (Reader::Exception const & e)
-      {
-        auto const info = mwmId.GetInfo();
-        LOG(LINFO,
-            ("Could not read traffic keys from section. MWM:", info->GetCountryName(), "Version:", info->GetVersion()));
-      }
-    }
-    else
-    {
-      LOG(LINFO, ("Reading traffic keys for", mwmId, "from the web"));
-      ReceiveTrafficKeys();
-    }
+    auto reader = value.m_cont.GetReader(TRAFFIC_KEYS_FILE_TAG);
+    std::vector<uint8_t> buf(static_cast<size_t>(reader.Size()));
+    reader.Read(0, buf.data(), buf.size());
+    LOG(LINFO, ("Reading keys for", m_countryName, m_mwmVersion, "from section"));
+    DeserializeTrafficKeys(buf, m_keys);
   }
-  catch (RootException const & e)
+  catch (Reader::Exception const &)
   {
-    LOG(LWARNING, ("Could not initialize traffic keys"));
+    LOG(LWARNING, ("Could not read traffic keys from section:", m_countryName, m_mwmVersion));
   }
 }
 
@@ -384,11 +376,7 @@ bool TrafficInfo::ReceiveTrafficKeys()
 {
   if (!m_mwmId.IsAlive())
     return false;
-  auto const & info = m_mwmId.GetInfo();
-  if (!info)
-    return false;
-
-  std::string const url = MakeRemoteURL(info->GetCountryName(), info->GetVersion());
+  std::string const url = MakeRemoteURL(m_countryName, m_mwmVersion);
 
   if (url.empty())
     return false;
@@ -410,8 +398,7 @@ bool TrafficInfo::ReceiveTrafficKeys()
   }
   catch (Reader::Exception const & e)
   {
-    LOG(LINFO, ("Could not read traffic keys received from server. MWM:", info->GetCountryName(),
-                "Version:", info->GetVersion()));
+    LOG(LINFO, ("Could not read traffic keys received from server:", m_countryName, m_mwmVersion));
     return false;
   }
   m_keys.swap(keys);
@@ -423,12 +410,7 @@ TrafficInfo::ServerDataStatus TrafficInfo::ReceiveTrafficValues(std::string & et
   if (!m_mwmId.IsAlive())
     return ServerDataStatus::Error;
 
-  auto const & info = m_mwmId.GetInfo();
-  if (!info)
-    return ServerDataStatus::Error;
-
-  auto const version = info->GetVersion();
-  std::string const url = MakeRemoteURL(info->GetCountryName(), version);
+  std::string const url = MakeRemoteURL(m_countryName, m_mwmVersion);
 
   if (url.empty())
     return ServerDataStatus::Error;
@@ -438,7 +420,7 @@ TrafficInfo::ServerDataStatus TrafficInfo::ReceiveTrafficValues(std::string & et
   request.SetRawHeader("If-None-Match", etag);
 
   if (!request.RunHttpRequest() || request.ErrorCode() != 200)
-    return ProcessFailure(request, version);
+    return ProcessFailure(request, m_mwmVersion);
   try
   {
     std::string const & response = request.ServerResponse();
@@ -448,8 +430,7 @@ TrafficInfo::ServerDataStatus TrafficInfo::ReceiveTrafficValues(std::string & et
   catch (Reader::Exception const & e)
   {
     m_availability = Availability::NoData;
-    LOG(LWARNING, ("Could not read traffic values received from server. MWM:", info->GetCountryName(),
-                   "Version:", info->GetVersion()));
+    LOG(LWARNING, ("Could not read traffic values received from server:", m_countryName, m_mwmVersion));
     return ServerDataStatus::Error;
   }
   // Update ETag for this MWM.
