@@ -121,6 +121,7 @@ public:
   void SetCheckpointCallback(CheckpointCallback const & checkpointCallback);
   /// \brief Sets a callback which is called every time when RoutingSession::m_state is changed.
   void SetChangeSessionStateCallback(ChangeSessionStateCallback const & changeSessionStateCallback);
+  void SetFollowModeChangedCallback(std::function<void()> callback);
   void SetOnNewTurnCallback(OnNewTurn const & onNewTurn);
 
   void SetSpeedCamShowCallback(SpeedCameraShowCallback && callback);
@@ -179,6 +180,7 @@ private:
   bool IsTrackRoute() const;
   bool IsOffTrack() const;
   void ResetTrackGuidance();
+  void SetFollowing(bool following);
 
   void PassCheckpoints();
 
@@ -231,6 +233,7 @@ private:
   ProgressCallback m_progressCallback;
   CheckpointCallback m_checkpointCallback;
   ChangeSessionStateCallback m_changeSessionStateCallback;
+  std::function<void()> m_followModeChangedCallback;
   OnNewTurn m_onNewTurn;
 
   // Statistics parameters
