@@ -27,6 +27,7 @@ set(SRC
   ids_packet_tests.cpp
   index_builder_test.cpp
   interval_index_test.cpp
+  map_style_tests.cpp
   metadata_serdes_tests.cpp
   mwm_set_test.cpp
   postcodes_matcher_tests.cpp
