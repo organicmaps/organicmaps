@@ -7,13 +7,14 @@ apply from: "${rootProject.rootDir}/groovy/publishing.gradle"
 
 android {
   namespace = 'app.organicmaps.sdk.location.gms'
-  // enableKotlin = true  // see app/build.gradle
+  testOptions.unitTests.includeAndroidResources = true
 
   sourceSets {
     main {
       java {
         srcDir(new File(project(':sdk:location:gms:google').projectDir, 'src/main/java/'))
       }
+      manifest.srcFile(new File(project(':sdk:location:gms:google').projectDir, 'src/main/AndroidManifest.xml'))
     }
     test {
       java {

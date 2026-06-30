@@ -7,7 +7,7 @@ apply from: "${rootProject.rootDir}/groovy/publishing.gradle"
 
 android {
   namespace = 'app.organicmaps.sdk.location.gms'
-  // enableKotlin = true  // see app/build.gradle
+  testOptions.unitTests.includeAndroidResources = true
 }
 
 dependencies {

@@ -50,9 +50,13 @@ offline search and routing require downloaded region maps.
 | `widgets-lanes` | Navigation lane widget |
 | `widgets-speedlimit` | Speed-limit widget |
 
-Choose at most one of `location-google` and `location-foss`: they provide the same
-implementation classes. Without either, the SDK uses Android's native location
-providers. Wear bridge modules are not part of this publication set.
+Choose at most one of `location-google` and `location-foss` because they provide
+the same implementation classes. Android registers the selected backend through
+a manifest provider in the default process before `Application.onCreate()`.
+Create `OrganicMaps` there or later to use it. The SDK selects Android's native
+providers in other processes, before registration, or without either module.
+
+Wear bridge modules are not part of this publication set.
 
 ## Initialization and activity recreation
 
@@ -200,8 +204,8 @@ Run these commands from `android/` with the build JDK configured in CI:
 `sdkApiDocs` produces a module index and API pages in `build/sdk-api/`. It uses the
 same documentation jars as the Maven publications and checks that every public
 module has an API index, core API pages exist, and local HTML files and anchors
-resolve. Modules containing only assets or private provider implementations have
-no public API pages. Generated entries without member details are shown as text.
+resolve. `maps-world` contains only assets, so it has no API pages. Generated
+entries without member details are shown as text.
 
 `publishSdkForChecks` clears and republishes the SDK modules into `build/sdk-check/repository`.
 Individual module publication tasks preserve the other modules in that repository.

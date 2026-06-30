@@ -54,7 +54,7 @@ tasks.register('sdkApiDocs', Sync) {
   doLast {
     def rows = rootProject.ext.sdkArtifacts.values().collect { artifact ->
       def hasApi = new File(destinationDir, "${artifact}/index.html").isFile()
-      if (!hasApi && !(artifact in ['location-google', 'location-foss', 'maps-world'])) {
+      if (!hasApi && artifact != 'maps-world') {
         throw new GradleException("Missing SDK API index: ${artifact}")
       }
       def link = hasApi ? "<a href=\"${artifact}/index.html\">API reference</a>" : 'No public Java API'
