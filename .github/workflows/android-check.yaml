@@ -177,12 +177,19 @@ jobs:
           target: google_apis
           working-directory: ./android
           script: >-
-            ./gradlew -P${{ matrix.arch }} app:test${{ matrix.flavor }} sdk:testDebug
-            :wear:testGoogleDebugUnitTest :libs:wear-protocol-gms:testDebugUnitTest
-            :sdk:wear:core:testDebugUnitTest :sdk:wear:gms:testDebugUnitTest :libs:car:testDebugUnitTest
+            ./gradlew -P${{ matrix.arch }} 
+            :app:test${{ matrix.flavor }}
+            :libs:car:testDebugUnitTest
+            :libs:googleassistant:testDebugUnitTest
+            :libs:wear-protocol-gms:testDebugUnitTest
             :sdk:car:testDebugUnitTest
-            :sdk:location:gms:google:testDebugUnitTest :sdk:location:gms:foss:testDebugUnitTest
-            sdk:connectedDebugAndroidTest
+            :sdk:connectedDebugAndroidTest
+            :sdk:location:gms:foss:testDebugUnitTest
+            :sdk:location:gms:google:testDebugUnitTest
+            :sdk:testDebug
+            :sdk:wear:core:testDebugUnitTest
+            :sdk:wear:gms:testDebugUnitTest
+            :wear:testGoogleDebugUnitTest
 
       - name: Save Robolectric SDK JARs
         if: matrix.run-tests == true && github.ref == 'refs/heads/master'
