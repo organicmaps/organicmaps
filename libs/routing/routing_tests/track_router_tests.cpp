@@ -79,7 +79,7 @@ Route CalcRouteOnCheckpoints(TrackRouter & router, Checkpoints const & checkpoin
 {
   RouterDelegate delegate;
   RoutesResult result;
-  TEST_EQUAL(router.CalculateRoute(checkpoints, m2::PointD::Zero(), false /* adjustToPrevRoute */,
+  TEST_EQUAL(router.CalculateRoute(checkpoints, m2::PointD::Zero(), nullptr /* adjustmentContext */,
                                    false /* needAlternatives */, delegate, result),
              RouterResultCode::NoError, ());
   TEST(result.IsValid(), ());
