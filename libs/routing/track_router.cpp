@@ -242,8 +242,9 @@ TrackRouter::TrackRouter(VehicleType vehicleType, std::shared_ptr<TrackFollowing
 }
 
 RouterResultCode TrackRouter::CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & /* startDirection */,
-                                             bool /* adjustToPrevRoute */, bool /* needAlternatives */,
-                                             RouterDelegate const & delegate, RoutesResult & result)
+                                             RouteAdjustmentContextPtr const & /* adjustmentContext */,
+                                             bool /* needAlternatives */, RouterDelegate const & delegate,
+                                             RoutesResult & result)
 {
   if (delegate.IsCancelled())
     return RouterResultCode::Cancelled;
@@ -324,7 +325,7 @@ RouterResultCode TrackRouter::CalculateRoute(Checkpoints const & checkpoints, m2
   route.SetSubroutes(std::move(subroutes));
 
   // Promotion to a followed Route reconstructs its polyline from the subroutes and segments.
-  result.MakeFrom(GetName(), std::move(route));
+  result.MakeFrom(GetName(), std::move(route), nullptr /* adjustmentContext */);
   return RouterResultCode::NoError;
 }
 }  // namespace routing

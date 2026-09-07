@@ -45,7 +45,8 @@ public:
 
 private:
   routing::RouterResultCode CalculateRoute(routing::Checkpoints const & checkpoints, m2::PointD const & direction,
-                                           bool adjust, bool alternatives, routing::RouterDelegate const & delegate,
+                                           routing::RouteAdjustmentContextPtr const & adjustmentContext,
+                                           bool alternatives, routing::RouterDelegate const & delegate,
                                            routing::RoutesResult & result) override
   {
     auto const gate = std::move(m_gate);
@@ -66,8 +67,8 @@ private:
     }
     if (avoid)
       return m_failure;
-    return static_cast<routing::IRouter &>(m_ruler).CalculateRoute(checkpoints, direction, adjust, alternatives,
-                                                                   delegate, result);
+    return static_cast<routing::IRouter &>(m_ruler).CalculateRoute(checkpoints, direction, adjustmentContext,
+                                                                   alternatives, delegate, result);
   }
 
   routing::RouterResultCode const m_failure;

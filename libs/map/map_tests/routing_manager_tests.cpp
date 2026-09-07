@@ -336,7 +336,7 @@ void AssignRouteGeometry(RoutingManager & manager, kml::TrackGeometry const & po
   route.SetRouteSegments(std::move(segments));
   route.SetSubroutes(std::vector<routing::Route::SubrouteAttrs>{{start, finish, 0, points.size() - 1}});
   routing::RoutesResult result;
-  result.MakeFrom("ruler", std::move(route));
+  result.MakeFrom("ruler", std::move(route), nullptr /* adjustmentContext */);
   manager.RoutingSession().AssignRouteForTesting(routing::Route(result.GetActive()),
                                                  routing::RouterResultCode::NoError);
   TEST(manager.IsRouteValid(), ());
@@ -1238,16 +1238,17 @@ UNIT_TEST(RoutingManager_RebuildClearsUnavailableAlternatives)
       return false;
     }
     routing::RouterResultCode CalculateRoute(routing::Checkpoints const & checkpoints, m2::PointD const & direction,
-                                             bool adjust, bool alternatives, routing::RouterDelegate const & delegate,
+                                             routing::RouteAdjustmentContextPtr const & adjustmentContext,
+                                             bool alternatives, routing::RouterDelegate const & delegate,
                                              routing::RoutesResult & result) override
     {
       if (++m_calls == 2)
         return routing::RouterResultCode::RouteNotFound;
-      auto const code = static_cast<routing::IRouter &>(m_ruler).CalculateRoute(checkpoints, direction, adjust,
-                                                                                alternatives, delegate, result);
+      auto const code = static_cast<routing::IRouter &>(m_ruler).CalculateRoute(
+          checkpoints, direction, adjustmentContext, alternatives, delegate, result);
       auto alternative = result.GetActive();
       alternative.SetDiffMidpoint({2, 5});
-      result.m_routes.emplace_back(std::move(alternative));
+      result.AddAlternative(std::move(alternative), nullptr /* adjustmentContext */);
       return code;
     }
 
@@ -2093,7 +2094,8 @@ UNIT_TEST(RoutingManager_MapChangesCancelFailedRoutePreview)
 {
   class NoRouteRouter : public routing::RulerRouter
   {
-    routing::RouterResultCode CalculateRoute(routing::Checkpoints const &, m2::PointD const &, bool, bool,
+    routing::RouterResultCode CalculateRoute(routing::Checkpoints const &, m2::PointD const &,
+                                             routing::RouteAdjustmentContextPtr const &, bool,
                                              routing::RouterDelegate const &, routing::RoutesResult &) override
     {
       return routing::RouterResultCode::RouteNotFound;

@@ -1,7 +1,20 @@
 #include "routing/routing_tests/tools.hpp"
 
+#include "routing/dummy_world_graph.hpp"
+#include "routing/route_adjustment_context.hpp"
+
 namespace routing
 {
+RouteAdjustmentContextPtr MakeAdjustmentContext()
+{
+  DummyWorldGraph graph;
+  FakeEnding const ending;
+  IndexGraphStarter starter(ending, ending, 0 /* fakeNumerationStart */, false /* strictForward */, graph);
+  return std::make_shared<RouteAdjustmentContext const>(SegmentedRoute(m2::PointD::Zero(), m2::PointD::Zero(), {}),
+                                                        std::move(starter), RoadRoutingStrategy::Normal,
+                                                        0 /* avoidances */);
+}
+
 void AsyncGuiThreadTestWithRoutingSession::InitRoutingSession()
 {
   m_session = std::make_unique<routing::RoutingSession>();
