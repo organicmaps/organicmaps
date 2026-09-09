@@ -1,6 +1,7 @@
 package app.organicmaps.routing;
 
 import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
@@ -10,10 +11,10 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import app.organicmaps.R;
 import app.organicmaps.sdk.routing.RoutingInfo;
-import app.organicmaps.sdk.routing.roadshield.RoadShieldInfo;
 import app.organicmaps.sdk.util.Distance;
 import app.organicmaps.sdk.widget.roadshield.RoadShieldUtils;
 import app.organicmaps.sdk.widgets.lanes.LanesView;
@@ -21,75 +22,94 @@ import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
 
 /**
- * Self-contained navigation maneuver card.
- *
- * Top to bottom: a header row (distance on the left, turn arrow or lane strip on the right), the
- * street name, and a full-width bottom band with the maneuver after this one (see
- * {@link RoutingInfo#hasNextNextTurn()}). Children are clipped to the rounded background so the
- * band follows the card's bottom corners.
- *
- * Call {@link #updateVehicle} or {@link #updatePedestrian} each navigation tick.
+ * Navigation maneuver card: the turn arrow with the distance and the street beside it, the lane
+ * strip below, and a tab hanging below the card with the maneuver after this one
+ * (see {@link RoutingInfo#hasNextNextTurn()}).
  */
 public class ManeuverView extends LinearLayout
 {
   private final ImageView mTurnImage;
   private final TextView mDistance;
-  private final View mStreetFrame;
   private final TextView mStreet;
   private final LanesView mLanes;
+  private final View mCard;
+  private final GradientDrawable mCardBackground = new GradientDrawable();
+  private final float mCornerRadius;
+  private final int mCardPaddingTop;
   private final View mNextNextTurnFrame;
   private final ImageView mNextNextTurnImage;
   private final TextView mNextNextTurnStreet;
-  private Boolean mFillToTop;
+  private boolean mFillToTop;
 
   public ManeuverView(@NonNull Context context, @Nullable AttributeSet attrs)
   {
     super(context, attrs);
     setOrientation(VERTICAL);
-    // clipToOutline makes the shadow and the full-width bottom band follow the rounded corners.
-    setBackgroundResource(R.drawable.bg_nav_maneuver_card);
-    setClipToOutline(true);
+    // The children cast the shadows, and they fall outside this view.
+    setClipChildren(false);
+    setClipToPadding(false);
     LayoutInflater.from(context).inflate(R.layout.view_maneuver, this, true);
+    mCard = ViewCompat.requireViewById(this, R.id.maneuver_card);
+    mCardPaddingTop = mCard.getPaddingTop();
+    mCornerRadius = getResources().getDimension(R.dimen.corner_radius_large);
+    // Dark in both themes: the on_nav_card foreground colors are white regardless of the theme.
+    mCardBackground.setColor(ContextCompat.getColor(context, R.color.nav_card_bg));
+    mCard.setBackground(mCardBackground);
     mTurnImage = ViewCompat.requireViewById(this, R.id.maneuver_turn);
     mDistance = ViewCompat.requireViewById(this, R.id.maneuver_distance);
-    mStreetFrame = ViewCompat.requireViewById(this, R.id.maneuver_street_frame);
-    mStreet = ViewCompat.requireViewById(mStreetFrame, R.id.maneuver_street);
+    mStreet = ViewCompat.requireViewById(this, R.id.maneuver_street);
     mLanes = ViewCompat.requireViewById(this, R.id.maneuver_lanes);
     mNextNextTurnFrame = ViewCompat.requireViewById(this, R.id.maneuver_next_next_turn_frame);
     mNextNextTurnImage = ViewCompat.requireViewById(mNextNextTurnFrame, R.id.maneuver_next_next_turn);
     mNextNextTurnStreet = ViewCompat.requireViewById(mNextNextTurnFrame, R.id.maneuver_next_next_turn_street);
+    updateCardShape();
+  }
+
+  @Override
+  public void onRtlPropertiesChanged(int layoutDirection)
+  {
+    super.onRtlPropertiesChanged(layoutDirection);
+    updateCardShape();
+  }
+
+  /** Square top when the card fills to the screen top, square bottom-start corner above the tab. */
+  private void updateCardShape()
+  {
+    final float top = mFillToTop ? 0 : mCornerRadius;
+    final float bottomStart = UiUtils.isVisible(mNextNextTurnFrame) ? 0 : mCornerRadius;
+    final boolean isRtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+    final float bottomLeft = isRtl ? mCornerRadius : bottomStart;
+    final float bottomRight = isRtl ? bottomStart : mCornerRadius;
+    mCardBackground.setCornerRadii(new float[] {top, top, top, top, bottomRight, bottomRight, bottomLeft, bottomLeft});
   }
 
   /** Fills the card to the screen top, behind the status bar, with the content padded by {@code topInset}. */
   public void setFillToTop(boolean enabled, int topInset)
   {
-    if (mFillToTop == null || mFillToTop != enabled)
+    if (mFillToTop != enabled)
     {
       mFillToTop = enabled;
-      setBackgroundResource(enabled ? R.drawable.bg_nav_maneuver_card_top_square : R.drawable.bg_nav_maneuver_card);
-      // Square-top corners aren't uniform, so clipToOutline can't round the bottom — the drawables do.
-      setClipToOutline(!enabled);
+      updateCardShape();
     }
-    setPaddingRelative(0, enabled ? topInset : 0, 0, 0);
+    mCard.setPadding(mCard.getPaddingLeft(), mCardPaddingTop + (enabled ? topInset : 0), mCard.getPaddingRight(),
+                     mCard.getPaddingBottom());
   }
 
   public void updateVehicle(@NonNull RoutingInfo info)
   {
     mLanes.setLanes(info.lanes, info.lanesTrimmedLeft, info.lanesTrimmedRight);
-    final boolean lanesVisible = info.lanes != null && info.lanes.length > 0;
-    UiUtils.showIf(!lanesVisible, mTurnImage);
-    if (!lanesVisible)
-      mTurnImage.setImageResource(info.carDirection.getTurnRes(info.exitNum));
+    mTurnImage.setImageResource(info.carDirection.getTurnRes(info.exitNum));
 
     final boolean showNextNextTurn = info.hasNextNextTurn();
-    UiUtils.showIf(showNextNextTurn, mNextNextTurnFrame);
+    showNextNextTurnFrame(showNextNextTurn);
     if (showNextNextTurn)
     {
       mNextNextTurnImage.setImageResource(info.nextCarDirection.getTurnRes());
       // A second maneuver that stays on the same street still needs its arrow, just not the name again.
-      if (info.nextNextStreet.equals(info.nextStreet))
-        mNextNextTurnStreet.setText(null);
-      else
+      final boolean showStreet =
+          !TextUtils.isEmpty(info.nextNextStreet) && !info.nextNextStreet.equals(info.nextStreet);
+      UiUtils.showIf(showStreet, mNextNextTurnStreet);
+      if (showStreet)
         mNextNextTurnStreet.setText(RoadShieldUtils.createStreetTextWithShields(
             info.nextNextStreet, info.nextNextStreetRoadShields, mNextNextTurnStreet.getTextSize()));
     }
@@ -100,33 +120,34 @@ public class ManeuverView extends LinearLayout
   public void updatePedestrian(@NonNull RoutingInfo info)
   {
     mLanes.setLanes(null);
-    UiUtils.show(mTurnImage);
     mTurnImage.setImageResource(info.pedestrianDirection.getTurnRes());
-    UiUtils.hide(mNextNextTurnFrame);
+    showNextNextTurnFrame(false);
     updateCommon(info);
+  }
+
+  /** The card's corner above the tab follows the tab, so reshape only when it appears or goes. */
+  private void showNextNextTurnFrame(boolean show)
+  {
+    if (UiUtils.isVisible(mNextNextTurnFrame) == show)
+      return;
+    UiUtils.showIf(show, mNextNextTurnFrame);
+    updateCardShape();
   }
 
   private void updateCommon(@NonNull RoutingInfo info)
   {
-    // No imminent turn (long straight / just recalculated): fall back to distance-to-destination.
-    final boolean hasTurn = info.distToTurn.isValid();
-    final Distance distance = hasTurn ? info.distToTurn : info.distToTarget;
+    // Off the route or while it is being rebuilt the core reports neither a turn nor street names,
+    // so only the distance to the destination is left to show.
+    final Distance distance = info.distToTurn.isValid() ? info.distToTurn : info.distToTarget;
     mDistance.setText(Utils.formatDistance(getContext(), distance));
 
     // The turn's target street, left blank when it is unnamed: the current road under a turn arrow
-    // would read as the road to turn onto. With no turn ahead, name the road being driven instead.
-    String street = hasTurn ? info.nextStreet : info.currentStreet;
-    RoadShieldInfo shields = hasTurn ? info.nextStreetRoadShields : null;
-    if (!hasTurn && TextUtils.isEmpty(street))
-    {
-      street = info.nextStreet;
-      shields = info.nextStreetRoadShields;
-    }
-
-    final boolean hasStreet = !TextUtils.isEmpty(street);
+    // would read as the road to turn onto.
+    final boolean hasStreet = !TextUtils.isEmpty(info.nextStreet);
     // INVISIBLE, not GONE: keeps the row height so the card doesn't jump between maneuvers.
-    UiUtils.visibleIf(hasStreet, mStreetFrame);
+    UiUtils.visibleIf(hasStreet, mStreet);
     if (hasStreet)
-      mStreet.setText(RoadShieldUtils.createStreetTextWithShields(street, shields, mStreet.getTextSize()));
+      mStreet.setText(RoadShieldUtils.createStreetTextWithShields(info.nextStreet, info.nextStreetRoadShields,
+                                                                  mStreet.getTextSize()));
   }
 }

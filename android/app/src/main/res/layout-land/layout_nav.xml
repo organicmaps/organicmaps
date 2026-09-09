@@ -16,7 +16,6 @@
       android:layout_width="@dimen/nav_menu_landscape_width"
       android:layout_height="wrap_content"
       android:elevation="@dimen/nav_elevation"
-      android:clickable="true"
       app:layout_constraintTop_toTopOf="parent"
       app:layout_constraintStart_toStartOf="parent"/>
 

@@ -1,6 +1,7 @@
 <resources>
-  <dimen name="nav_menu_content_height">64dp</dimen>
-  <dimen name="nav_turn_sign">52dp</dimen>
+  <dimen name="nav_turn_sign">56dp</dimen>
+  <dimen name="nav_next_turn_sign">28dp</dimen>
+  <dimen name="nav_lanes_height">40dp</dimen>
 
   <dimen name="nav_frame_padding">@dimen/margin_base</dimen>
 </resources>
