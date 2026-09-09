@@ -1,6 +1,7 @@
 package app.organicmaps.routing
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.LayoutInflater
@@ -8,6 +9,7 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingInfo
@@ -17,66 +19,94 @@ import app.organicmaps.util.UiUtils
 import app.organicmaps.util.Utils
 
 /**
- * Self-contained navigation maneuver card.
- *
- * Top to bottom: a header row (distance on the left, turn arrow or lane strip on the right), the
- * street name, and a full-width bottom band with the maneuver after this one (see
- * [RoutingInfo.hasNextNextTurn]). Children are clipped to the rounded background so the
- * band follows the card's bottom corners.
- *
- * Call [updateVehicle] or [updatePedestrian] each navigation tick.
+ * Navigation maneuver card: the turn arrow with the distance and the street beside it, the lane
+ * strip below, and a tab hanging below the card with the maneuver after this one
+ * (see [RoutingInfo.hasNextNextTurn]).
  */
 class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(context, attrs) {
 
     init {
         orientation = VERTICAL
-        // clipToOutline makes the shadow and the full-width bottom band follow the rounded corners.
-        setBackgroundResource(R.drawable.bg_nav_maneuver_card)
-        clipToOutline = true
+        // The children cast the shadows, and they fall outside this view.
+        clipChildren = false
+        clipToPadding = false
         LayoutInflater.from(context).inflate(R.layout.view_maneuver, this, true)
     }
 
+    private val card: View = ViewCompat.requireViewById(this, R.id.maneuver_card)
+    private val cardPaddingTop = card.paddingTop
+    private val cornerRadius = resources.getDimension(R.dimen.corner_radius_large)
+
+    // Dark in both themes: the on_nav_card foreground colors are white regardless of the theme.
+    private val cardBackground = GradientDrawable().apply {
+        setColor(ContextCompat.getColor(context, R.color.nav_card_bg))
+    }
     private val turnImage: ImageView = ViewCompat.requireViewById(this, R.id.maneuver_turn)
     private val distance: TextView = ViewCompat.requireViewById(this, R.id.maneuver_distance)
-    private val streetFrame: View = ViewCompat.requireViewById(this, R.id.maneuver_street_frame)
-    private val street: TextView = ViewCompat.requireViewById(streetFrame, R.id.maneuver_street)
+    private val street: TextView = ViewCompat.requireViewById(this, R.id.maneuver_street)
     private val lanes: LanesView = ViewCompat.requireViewById(this, R.id.maneuver_lanes)
     private val nextNextTurnFrame: View = ViewCompat.requireViewById(this, R.id.maneuver_next_next_turn_frame)
     private val nextNextTurnImage: ImageView =
         ViewCompat.requireViewById(nextNextTurnFrame, R.id.maneuver_next_next_turn)
     private val nextNextTurnStreet: TextView =
         ViewCompat.requireViewById(nextNextTurnFrame, R.id.maneuver_next_next_turn_street)
-    private var fillToTop: Boolean? = null
+    private var fillToTop = false
+
+    init {
+        card.background = cardBackground
+        updateCardShape()
+    }
+
+    override fun onRtlPropertiesChanged(layoutDirection: Int) {
+        super.onRtlPropertiesChanged(layoutDirection)
+        updateCardShape()
+    }
+
+    /** Square top when the card fills to the screen top, square bottom-start corner above the tab. */
+    private fun updateCardShape() {
+        val top = if (fillToTop) 0f else cornerRadius
+        val bottomStart = if (UiUtils.isVisible(nextNextTurnFrame)) 0f else cornerRadius
+        val isRtl = layoutDirection == LAYOUT_DIRECTION_RTL
+        val bottomLeft = if (isRtl) cornerRadius else bottomStart
+        val bottomRight = if (isRtl) bottomStart else cornerRadius
+        cardBackground.cornerRadii = floatArrayOf(
+            top,
+            top,
+            top,
+            top,
+            bottomRight,
+            bottomRight,
+            bottomLeft,
+            bottomLeft,
+        )
+    }
 
     /** Fills the card to the screen top, behind the status bar, with the content padded by [topInset]. */
     fun setFillToTop(enabled: Boolean, topInset: Int) {
         if (fillToTop != enabled) {
             fillToTop = enabled
-            setBackgroundResource(
-                if (enabled) R.drawable.bg_nav_maneuver_card_top_square else R.drawable.bg_nav_maneuver_card,
-            )
-            // Square-top corners aren't uniform, so clipToOutline can't round the bottom — the drawables do.
-            clipToOutline = !enabled
+            updateCardShape()
         }
-        setPaddingRelative(0, if (enabled) topInset else 0, 0, 0)
+        card.setPadding(
+            card.paddingLeft,
+            cardPaddingTop + if (enabled) topInset else 0,
+            card.paddingRight,
+            card.paddingBottom,
+        )
     }
 
     fun updateVehicle(info: RoutingInfo) {
         lanes.setLanes(info.lanes, info.lanesTrimmedLeft, info.lanesTrimmedRight)
-        val lanesVisible = !info.lanes.isNullOrEmpty()
-        UiUtils.showIf(!lanesVisible, turnImage)
-        if (!lanesVisible) {
-            turnImage.setImageResource(info.carDirection.getTurnRes(info.exitNum))
-        }
+        turnImage.setImageResource(info.carDirection.getTurnRes(info.exitNum))
 
         val showNextNextTurn = info.hasNextNextTurn()
-        UiUtils.showIf(showNextNextTurn, nextNextTurnFrame)
+        showNextNextTurnFrame(showNextNextTurn)
         if (showNextNextTurn) {
             nextNextTurnImage.setImageResource(info.nextCarDirection.turnRes)
             // A second maneuver that stays on the same street still needs its arrow, just not the name again.
-            if (info.nextNextStreet == info.nextStreet) {
-                nextNextTurnStreet.text = null
-            } else {
+            val showStreet = !TextUtils.isEmpty(info.nextNextStreet) && info.nextNextStreet != info.nextStreet
+            UiUtils.showIf(showStreet, nextNextTurnStreet)
+            if (showStreet) {
                 nextNextTurnStreet.text = RoadShieldUtils.createStreetTextWithShields(
                     info.nextNextStreet,
                     info.nextNextStreetRoadShields,
@@ -90,31 +120,37 @@ class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(contex
 
     fun updatePedestrian(info: RoutingInfo) {
         lanes.setLanes(null)
-        UiUtils.show(turnImage)
         turnImage.setImageResource(info.pedestrianDirection.turnRes)
-        UiUtils.hide(nextNextTurnFrame)
+        showNextNextTurnFrame(false)
         updateCommon(info)
     }
 
+    /** The card's corner above the tab follows the tab, so reshape only when it appears or goes. */
+    private fun showNextNextTurnFrame(show: Boolean) {
+        if (UiUtils.isVisible(nextNextTurnFrame) == show) {
+            return
+        }
+        UiUtils.showIf(show, nextNextTurnFrame)
+        updateCardShape()
+    }
+
     private fun updateCommon(info: RoutingInfo) {
-        // No imminent turn (long straight / just recalculated): fall back to distance-to-destination.
-        val hasTurn = info.distToTurn.isValid
-        distance.text = Utils.formatDistance(context, if (hasTurn) info.distToTurn else info.distToTarget)
+        // Off the route or while it is being rebuilt the core reports neither a turn nor street names,
+        // so only the distance to the destination is left to show.
+        val distanceToShow = if (info.distToTurn.isValid) info.distToTurn else info.distToTarget
+        distance.text = Utils.formatDistance(context, distanceToShow)
 
         // The turn's target street, left blank when it is unnamed: the current road under a turn arrow
-        // would read as the road to turn onto. With no turn ahead, name the road being driven instead.
-        var streetName = if (hasTurn) info.nextStreet else info.currentStreet
-        var shields = if (hasTurn) info.nextStreetRoadShields else null
-        if (!hasTurn && TextUtils.isEmpty(streetName)) {
-            streetName = info.nextStreet
-            shields = info.nextStreetRoadShields
-        }
-
-        val hasStreet = !TextUtils.isEmpty(streetName)
+        // would read as the road to turn onto.
+        val hasStreet = !TextUtils.isEmpty(info.nextStreet)
         // INVISIBLE, not GONE: keeps the row height so the card doesn't jump between maneuvers.
-        UiUtils.visibleIf(hasStreet, streetFrame)
+        UiUtils.visibleIf(hasStreet, street)
         if (hasStreet) {
-            street.text = RoadShieldUtils.createStreetTextWithShields(streetName, shields, street.textSize)
+            street.text = RoadShieldUtils.createStreetTextWithShields(
+                info.nextStreet,
+                info.nextStreetRoadShields,
+                street.textSize,
+            )
         }
     }
 }
