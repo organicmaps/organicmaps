@@ -2,15 +2,21 @@ package app.organicmaps.widget.placepage;
 
 import android.app.KeyguardManager;
 import android.content.Context;
+import android.content.res.Resources;
 import android.os.Build;
 import android.view.Menu;
 import android.view.View;
 import android.widget.PopupMenu;
 import androidx.annotation.NonNull;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.util.Utils;
+import app.organicmaps.util.WindowInsetUtils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import java.util.List;
 
@@ -23,10 +29,38 @@ public class PlacePageUtils
       // visibleRect configuration
       if (MwmApplication.from(parent.getContext()).getDisplayManager().isCarDisplayUsed())
         return;
-      final int screenWidth = parent.getWidth();
       if (placePageDistanceToTop >= viewportMinHeight)
-        Framework.nativeSetVisibleRect(0, 0, screenWidth, placePageDistanceToTop);
+        setMapVisibleRect(parent, placePageDistanceToTop);
     });
+  }
+
+  // The visible map ends at |bottom| and, while the navigation panel takes the start side of the
+  // screen (landscape, tablets), starts past that panel.
+  public static void setMapVisibleRect(@NonNull View map, int bottom)
+  {
+    final int width = map.getWidth();
+    if (width == 0 || bottom <= 0)
+      return;
+    final Resources res = map.getResources();
+    final boolean isRtl = map.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+    int panel = 0;
+    if (RoutingController.get().isNavigating() && !res.getBoolean(R.bool.nav_full_width_card))
+    {
+      // The panel is shifted past a side cutout, the same way NavigationController places it.
+      final WindowInsetsCompat windowInsets = ViewCompat.getRootWindowInsets(map);
+      final Insets insets =
+          windowInsets != null ? windowInsets.getInsets(WindowInsetUtils.TYPE_SAFE_DRAWING) : Insets.NONE;
+      final int startMargin =
+          Math.max(res.getDimensionPixelSize(R.dimen.nav_side_margin_min), isRtl ? insets.right : insets.left);
+      panel = res.getDimensionPixelSize(R.dimen.nav_menu_landscape_width) + startMargin;
+    }
+    // A split-screen window can be narrower than the panel, and an inverted rect asserts natively.
+    if (panel >= width)
+      panel = 0;
+    if (isRtl)
+      Framework.nativeSetVisibleRect(0, 0, width - panel, bottom);
+    else
+      Framework.nativeSetVisibleRect(panel, 0, width, bottom);
   }
 
   public static boolean isSettlingState(@BottomSheetBehavior.State int state)
