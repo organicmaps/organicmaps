@@ -4,17 +4,23 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 
 import androidx.car.app.CarContext;
 import androidx.car.app.model.CarColor;
 import androidx.car.app.navigation.model.Destination;
+import androidx.car.app.navigation.model.LaneDirection;
 import androidx.car.app.navigation.model.TravelEstimate;
 import androidx.car.app.navigation.model.Trip;
+import app.organicmaps.sdk.routing.LaneInfo;
+import app.organicmaps.sdk.routing.LaneWay;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.util.Distance;
 import java.lang.reflect.Field;
+import java.util.List;
 import java.util.Objects;
 import org.junit.Test;
+import org.mockito.MockedStatic;
 
 public class RoutingUtilsTest
 {
@@ -41,6 +47,68 @@ public class RoutingUtilsTest
   public void roadRouteWithoutAManeuverIsStillLoading()
   {
     assertTrue(RoutingUtils.createTrip(mContext, withoutManeuver(), null, null, CarColor.DEFAULT).isLoading());
+  }
+
+  @Test
+  public void rightTurnSelectsOnlyRightmostUnrestrictedLane()
+  {
+    for (final CarType carType : CarType.values())
+    {
+      try (MockedStatic<CarTypeHelper> carTypeHelper = mockStatic(CarTypeHelper.class))
+      {
+        carTypeHelper.when(CarTypeHelper::getCarType).thenReturn(carType);
+        assertDirections(new LaneInfo(new LaneWay[] {LaneWay.Left}, LaneWay.None),
+                         LaneDirection.create(LaneDirection.SHAPE_NORMAL_LEFT, false));
+        assertDirections(new LaneInfo(new LaneWay[] {LaneWay.None}, LaneWay.None),
+                         LaneDirection.create(LaneDirection.SHAPE_UNKNOWN, false));
+        assertDirections(new LaneInfo(new LaneWay[] {LaneWay.None}, LaneWay.Right),
+                         LaneDirection.create(LaneDirection.SHAPE_NORMAL_RIGHT, true));
+      }
+    }
+  }
+
+  @Test
+  public void leftTurnSelectsOnlyLeftmostUnrestrictedLane()
+  {
+    for (final CarType carType : CarType.values())
+    {
+      try (MockedStatic<CarTypeHelper> carTypeHelper = mockStatic(CarTypeHelper.class))
+      {
+        carTypeHelper.when(CarTypeHelper::getCarType).thenReturn(carType);
+        assertDirections(new LaneInfo(new LaneWay[] {LaneWay.None}, LaneWay.Left),
+                         LaneDirection.create(LaneDirection.SHAPE_NORMAL_LEFT, true));
+        assertDirections(new LaneInfo(new LaneWay[0], LaneWay.Left),
+                         LaneDirection.create(LaneDirection.SHAPE_NORMAL_LEFT, true));
+        assertDirections(new LaneInfo(new LaneWay[] {LaneWay.None}, LaneWay.None),
+                         LaneDirection.create(LaneDirection.SHAPE_UNKNOWN, false));
+        assertDirections(new LaneInfo(new LaneWay[] {LaneWay.Right}, LaneWay.None),
+                         LaneDirection.create(LaneDirection.SHAPE_NORMAL_RIGHT, false));
+      }
+    }
+  }
+
+  @Test
+  public void explicitDirectionsKeepTheirRecommendationsAndUnknownStaysUnselected()
+  {
+    for (final CarType carType : CarType.values())
+    {
+      try (MockedStatic<CarTypeHelper> carTypeHelper = mockStatic(CarTypeHelper.class))
+      {
+        carTypeHelper.when(CarTypeHelper::getCarType).thenReturn(carType);
+        assertDirections(new LaneInfo(new LaneWay[] {LaneWay.Left, LaneWay.Through}, LaneWay.Through),
+                         LaneDirection.create(LaneDirection.SHAPE_NORMAL_LEFT, false),
+                         LaneDirection.create(LaneDirection.SHAPE_STRAIGHT, true));
+        assertDirections(new LaneInfo(new LaneWay[] {LaneWay.None}, LaneWay.None),
+                         LaneDirection.create(LaneDirection.SHAPE_UNKNOWN, false));
+        assertDirections(new LaneInfo(new LaneWay[] {LaneWay.Right}, LaneWay.None),
+                         LaneDirection.create(LaneDirection.SHAPE_NORMAL_RIGHT, false));
+      }
+    }
+  }
+
+  private static void assertDirections(LaneInfo laneInfo, LaneDirection... expected)
+  {
+    assertEquals(List.of(expected), RoutingUtils.createLane(laneInfo).getDirections());
   }
 
   // Off a followed track the core keeps the destination estimate but drops the maneuver.
