@@ -12,8 +12,6 @@ import app.organicmaps.sdk.editor.Editor;
 import app.organicmaps.sdk.editor.data.Language;
 import app.organicmaps.settings.SettingsCardDecoration;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -33,22 +31,17 @@ public class LanguagesFragment extends BaseMwmRecyclerFragment<LanguagesAdapter>
   @Override
   protected LanguagesAdapter createAdapter()
   {
-    Bundle args = getArguments();
-    Set<String> existingLanguages =
-        args != null ? new HashSet<>(args.getStringArrayList(EXISTING_LOCALIZED_NAMES)) : new HashSet<>();
+    final Language[] languages = Editor.nativeGetSupportedLanguages(false);
+    final Bundle args = getArguments();
+    if (args == null)
+      return new LanguagesAdapter(this, languages);
 
-    List<Language> languages = new ArrayList<>();
-    for (Language lang : Editor.nativeGetSupportedLanguages(false))
-    {
-      if (existingLanguages.contains(lang.code))
-        continue;
-
-      languages.add(lang);
-    }
-
-    Collections.sort(languages, Comparator.comparing(lhs -> lhs.name));
-
-    return new LanguagesAdapter(this, languages.toArray(new Language[languages.size()]));
+    final Set<String> existing = new HashSet<>(args.getStringArrayList(EXISTING_LOCALIZED_NAMES));
+    final List<Language> available = new ArrayList<>();
+    for (Language language : languages)
+      if (!existing.contains(language.code))
+        available.add(language);
+    return new LanguagesAdapter(this, available.toArray(new Language[available.size()]));
   }
 
   @Override

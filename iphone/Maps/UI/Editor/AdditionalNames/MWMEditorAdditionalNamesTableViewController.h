@@ -12,6 +12,6 @@
 
 - (void)configWithDelegate:(id<MWMEditorAdditionalNamesProtocol>)delegate
                            name:(osm::FeatureNames const &)name
-    additionalSkipLanguageCodes:(std::vector<NSInteger>)additionalSkipLanguageCodes;
+    additionalSkipLanguageCodes:(std::vector<NSInteger> const &)additionalSkipLanguageCodes;
 
 @end

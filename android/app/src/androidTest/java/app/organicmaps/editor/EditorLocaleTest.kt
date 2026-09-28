@@ -21,7 +21,7 @@ class EditorLocaleTest {
     private val app = MwmApplication.from(instrumentation.targetContext)
 
     @Test
-    fun reopeningCuisinesUsesTheCurrentAppLanguage() {
+    fun reopeningPickersUsesTheCurrentAppLanguage() {
         val ready = CountDownLatch(1)
         instrumentation.runOnMainSync {
             app.initOrganicMaps()
@@ -32,7 +32,7 @@ class EditorLocaleTest {
         val manager = app.getSystemService(LocaleManager::class.java)
         val original = manager.applicationLocales
         try {
-            for ((tag, label) in listOf("en-US" to "African", "pl-PL" to "Kuchnia afrykańska")) {
+            for ((tag, label) in listOf("en-US" to "African", "cs-CZ" to "Africká kuchyně")) {
                 manager.applicationLocales = LocaleList.forLanguageTags(tag)
                 val deadline = SystemClock.uptimeMillis() + 5_000
                 while (Locale.getDefault().toLanguageTag() != tag) {
@@ -40,6 +40,8 @@ class EditorLocaleTest {
                     SystemClock.sleep(50)
                 }
                 instrumentation.waitForIdleSync()
+                val codes = Editor.nativeGetSupportedLanguages(false).map { it.code }
+                assertEquals(tag == "cs-CZ", codes.indexOf("cy") < codes.indexOf("cs"))
                 val cuisine = Editor.nativeGetCuisines().first { it.key == "african" }
                 assertEquals(label, cuisine.value)
             }

@@ -20,6 +20,7 @@ import app.organicmaps.help.HelpActivity;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.downloader.MapManager;
+import app.organicmaps.sdk.editor.Editor;
 import app.organicmaps.sdk.editor.OsmOAuth;
 import app.organicmaps.sdk.editor.data.Language;
 import app.organicmaps.sdk.location.LocationHelper;
@@ -83,8 +84,10 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
   private void updateMapLanguageCodeSummary()
   {
     final Preference pref = getPreference(getString(R.string.pref_map_locale));
-    Locale locale = new Locale(MapLanguageCode.getMapLanguageCode());
-    pref.setSummary(locale.getDisplayLanguage());
+    final String code = MapLanguageCode.getMapLanguageCode();
+    // Romanizations such as zh_pinyin are map codes without a Java locale.
+    pref.setSummary(code.contains("_") ? Editor.nativeMakeLocalizedName(code, "").langName
+                                       : Locale.forLanguageTag(code).getDisplayLanguage());
   }
 
   private void updateRoutingSettingsPrefsSummary()

@@ -13,6 +13,7 @@
 		C01F84D927D2414E9A530001 /* BookmarksListSortingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01F84D927D2414E9A530002 /* BookmarksListSortingTests.swift */; };
 		0F13484A0000000000000002 /* UITableViewCell+SeparatorInset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F13484A0000000000000001 /* UITableViewCell+SeparatorInset.swift */; };
 		C50A71010000000000000001 /* MWMSearchSpotlightTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = C50A71010000000000000002 /* MWMSearchSpotlightTests.mm */; };
+		C50A71040000000000000001 /* MWMEditorAdditionalNamesTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = C50A71040000000000000002 /* MWMEditorAdditionalNamesTests.mm */; };
 		C50A71030000000000000001 /* MWMSearchTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = C50A71030000000000000002 /* MWMSearchTests.mm */; };
 		C50A71020000000000000001 /* MWMLocationManagerTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = C50A71020000000000000002 /* MWMLocationManagerTests.mm */; };
 		165953742CB1D85500CFED7C /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = 165953732CB1D83700CFED7C /* fonts */; };
@@ -798,6 +799,7 @@
 		C01F84D927D2414E9A530002 /* BookmarksListSortingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksListSortingTests.swift; sourceTree = "<group>"; };
 		0F13484A0000000000000001 /* UITableViewCell+SeparatorInset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UITableViewCell+SeparatorInset.swift"; sourceTree = "<group>"; };
 		C50A71010000000000000002 /* MWMSearchSpotlightTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMSearchSpotlightTests.mm; sourceTree = "<group>"; };
+		C50A71040000000000000002 /* MWMEditorAdditionalNamesTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMEditorAdditionalNamesTests.mm; sourceTree = "<group>"; };
 		C50A71030000000000000002 /* MWMSearchTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMSearchTests.mm; sourceTree = "<group>"; };
 		C50A71020000000000000002 /* MWMLocationManagerTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMLocationManagerTests.mm; sourceTree = "<group>"; };
 		165953732CB1D83700CFED7C /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fonts; path = ../../data/fonts; sourceTree = "<group>"; };
@@ -2063,6 +2065,7 @@
 			isa = PBXGroup;
 			children = (
 				C50A71010000000000000002 /* MWMSearchSpotlightTests.mm */,
+				C50A71040000000000000002 /* MWMEditorAdditionalNamesTests.mm */,
 				C50A71030000000000000002 /* MWMSearchTests.mm */,
 				C50A71020000000000000002 /* MWMLocationManagerTests.mm */,
 				ED91433C3001A0000081DF0B /* DeepLink */,
@@ -5169,6 +5172,7 @@
 				C01F84D927D2414E9A530001 /* BookmarksListSortingTests.swift in Sources */,
 				4B4153B52BF9695500EE4B02 /* MWMTextToSpeechTests.mm in Sources */,
 				C50A71010000000000000001 /* MWMSearchSpotlightTests.mm in Sources */,
+				C50A71040000000000000001 /* MWMEditorAdditionalNamesTests.mm in Sources */,
 				C50A71030000000000000001 /* MWMSearchTests.mm in Sources */,
 				C50A71020000000000000001 /* MWMLocationManagerTests.mm in Sources */,
 				EDF838C42C00B9D6007E4E67 /* FileManagerMock.swift in Sources */,

@@ -551,15 +551,10 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
       NSInteger const newAdditionalNameIndex = indexPath.row - localizedNames.size();
       NSInteger const langCode = m_newAdditionalLanguages[newAdditionalNameIndex];
 
-      std::string name;
-      // Default name can be changed in advanced mode.
-      if (langCode == StringUtf8Multilang::kDefaultCode)
-        name = m_mapObject.GetDefaultName();
-
       [tCell configWithDelegate:self
                        langCode:langCode
                        langName:ToNSString(StringUtf8Multilang::GetLangNameByCode(langCode))
-                           name:@(name.c_str())
+                           name:@""
                    errorMessage:L(@"error_enter_correct_name")
                         isValid:isValid
                    keyboardType:UIKeyboardTypeDefault];
