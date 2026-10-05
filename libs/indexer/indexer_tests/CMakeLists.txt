@@ -13,6 +13,7 @@ set(SRC
   classificator_tests.cpp
   counting_reader.hpp
   custom_keyvalue_tests.cpp
+  data_header_tests.cpp
   data_source_test.cpp
   drules_format_tests.cpp
   drules_selector_parser_test.cpp
