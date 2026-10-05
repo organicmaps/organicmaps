@@ -553,8 +553,10 @@ void BuildAddressTable(FilesContainerR & container, std::string const & addressD
     return count;
   };
 
-  LOG(LINFO, ("Saved streets entries number:", flushToWriter(streets, streetsWriter)));
-  LOG(LINFO, ("Saved places entries number:", flushToWriter(places, placesWriter)));
+  // Not in LOG: a log level above LINFO does not evaluate its message, and the tables would stay empty.
+  auto const streetsCount = flushToWriter(streets, streetsWriter);
+  auto const placesCount = flushToWriter(places, placesWriter);
+  LOG(LINFO, ("Saved streets entries number:", streetsCount, "places entries number:", placesCount));
 
   double matchedPercent = 100;
   if (address > 0)
