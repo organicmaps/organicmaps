@@ -1548,64 +1548,50 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public boolean showStartPointNotice()
   {
     final RoutingController controller = RoutingController.get();
-
-    // S - start, F - finish, L - my position
-    // -S-F-L -> Start
-    // -S-F+L -> Finish
-    // -S+F-L -> Start
-    // -S+F+L -> Start + Use
-    // +S-F-L -> Finish
-    // +S-F+L -> Finish
-    // +S+F-L -> Hide
-    // +S+F+L -> Hide
-    final MapObject myPosition = MwmApplication.from(this).getLocationHelper().getMyPosition();
-
-    // Track navigation needs a position for its approach; show the existing notice until GPS is available.
+    final LocationHelper locationHelper = MwmApplication.from(this).getLocationHelper();
     if (controller.isFollowingTrack())
     {
-      if (myPosition != null)
+      if (locationHelper.getMyPosition() != null)
         return true;
-      showStartFromCurrentPositionNotice(null /* rerouteAction */);
+      dismissAlertDialog();
+      mAlertDialog = createStartPointNotice().setPositiveButton(R.string.ok, null).show();
       return false;
     }
 
-    if (myPosition != null && controller.getEndPoint() == null)
-      return false;
-    if (controller.getStartPoint() == null)
-      return false;
-    if (controller.getEndPoint() == null)
+    final MapObject startPoint = controller.getStartPoint();
+    final MapObject endPoint = controller.getEndPoint();
+    if (startPoint == null || endPoint == null)
       return false;
 
-    final MapObject startPoint = Objects.requireNonNull(controller.getStartPoint());
     if (startPoint.isMyPosition())
       return true;
 
-    final MapObject endPoint = Objects.requireNonNull(controller.getEndPoint());
-    showStartFromCurrentPositionNotice(
-        endPoint.isMyPosition() ? (dialog, which) -> controller.swapPoints() : (dialog, which) -> {
-          // The current location may change while this dialog is still shown on the screen.
-          controller.setStartPoint(myPosition);
-        });
+    final MaterialAlertDialogBuilder builder = createStartPointNotice();
+    if (locationHelper.getMyPosition() == null)
+      builder.setMessage(R.string.unknown_current_position).setPositiveButton(R.string.ok, null);
+    else if (endPoint.isMyPosition())
+      builder.setNegativeButton(R.string.cancel, null)
+          .setPositiveButton(R.string.reverse_route, (dialog, which) -> controller.reverseRoute());
+    else
+      builder.setMessage(R.string.p2p_reroute_from_current)
+          .setNegativeButton(R.string.cancel, null)
+          .setPositiveButton(R.string.ok, (dialog, which) -> {
+            // Use the location fix at confirmation time.
+            final MapObject myPosition = locationHelper.getMyPosition();
+            if (myPosition != null)
+              controller.setStartPoint(myPosition);
+          });
+    dismissAlertDialog();
+    mAlertDialog = builder.show();
     return false;
   }
 
-  /**
-   * The standard "navigation is only available from your current location" notice.
-   *
-   * @param rerouteAction what the OK button does, or {@code null} when there is nothing to
-   *                      reroute (no location fix at all): the notice is then informational.
-   */
-  private void showStartFromCurrentPositionNotice(@Nullable DialogInterface.OnClickListener rerouteAction)
+  private MaterialAlertDialogBuilder createStartPointNotice()
   {
-    final MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
-                                                   .setTitle(R.string.p2p_only_from_current)
-                                                   .setCancelable(false)
-                                                   .setPositiveButton(R.string.ok, rerouteAction)
-                                                   .setOnDismissListener(dialog -> mAlertDialog = null);
-    if (rerouteAction != null)
-      builder.setMessage(R.string.p2p_reroute_from_current).setNegativeButton(R.string.cancel, null);
-    dismissAlertDialog();
-    mAlertDialog = builder.show();
+    return new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
+        .setTitle(R.string.p2p_only_from_current)
+        .setCancelable(false)
+        .setOnDismissListener(dialog -> mAlertDialog = null);
   }
 
   @Override
