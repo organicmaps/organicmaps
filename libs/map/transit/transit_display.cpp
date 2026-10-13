@@ -345,10 +345,15 @@ TransitRouteInfo const & TransitRouteDisplay::GetRouteInfo()
 {
 #ifdef DEBUG
   double distance = 0.0;
+  int time = 0;
   for (auto const & step : m_routeInfo.m_steps)
+  {
     distance += step.m_distanceInMeters;
+    time += step.m_timeInSec;
+  }
   // Every segment belongs to a step; allow submillimetre summation error.
   ASSERT(AlmostEqualAbs(distance, m_routeInfo.m_totalDistInMeters, 1e-3), (distance, m_routeInfo.m_totalDistInMeters));
+  ASSERT_EQUAL(time, m_routeInfo.m_totalTimeInSec, ());
 #endif
   m_routeInfo.UpdateDistanceStrings();
   LOG(LDEBUG, ("Transit route:", m_routeInfo.m_steps.size(), "steps,", m_routeInfo.m_totalDistInMeters, "m,",
@@ -581,7 +586,7 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
 
   SubrouteParams sp;
   sp.m_prevDistance = m_routeInfo.m_totalDistInMeters;
-  sp.m_prevTime = m_totalTimeSec;
+  sp.m_prevTime = m_routeInfo.m_totalTimeInSec;
 
   // Boarding/alighting stops per transit leg, so parallel lines are enumerated for the whole leg.
   auto const legStops = helpers::ComputeTransitLegStops(segments);
@@ -589,10 +594,13 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
   for (size_t i = 0; i < segments.size(); ++i)
   {
     auto const & s = segments[i];
-    auto const time = static_cast<int>(ceil(s.GetTimeFromBeginningSec() - sp.m_prevTime));
+    // Convert cumulative times to whole seconds before taking differences to match the route total.
+    auto const timeFromBeginning = static_cast<int>(s.GetTimeFromBeginningSec());
+    ASSERT_GREATER_OR_EQUAL(timeFromBeginning, sp.m_prevTime, ());
+    auto const time = timeFromBeginning - sp.m_prevTime;
     auto const distance = s.GetDistFromBeginningMeters() - sp.m_prevDistance;
     sp.m_prevDistance = s.GetDistFromBeginningMeters();
-    sp.m_prevTime = s.GetTimeFromBeginningSec();
+    sp.m_prevTime = timeFromBeginning;
 
     if (!s.HasTransitInfo() || s.GetTransitInfo().GetType() != routing::TransitInfo::Type::Edge)
       m_routeInfo.AddStep(TransitStepInfo(TransitType::Pedestrian, distance, time));
@@ -637,8 +645,7 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
   }
 
   m_routeInfo.m_totalDistInMeters = sp.m_prevDistance;
-  m_totalTimeSec = sp.m_prevTime;
-  m_routeInfo.m_totalTimeInSec = static_cast<int>(m_totalTimeSec);
+  m_routeInfo.m_totalTimeInSec = sp.m_prevTime;
 
   bool const isValidSubroute = subroute.m_polyline.GetSize() > 1;
   if (!isValidSubroute)
