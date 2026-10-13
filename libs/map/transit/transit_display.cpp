@@ -357,8 +357,13 @@ TransitRouteInfo const & TransitRouteDisplay::GetRouteInfo()
 {
 #ifdef DEBUG
   double distance = 0.0;
+  int time = 0;
   for (auto const & step : m_routeInfo.m_steps)
+  {
     distance += step.m_distanceInMeters;
+    time += step.m_timeInSec;
+  }
+  ASSERT_EQUAL(time, m_routeInfo.m_totalTimeInSec, ());
   // Grouping segments into steps can introduce submillimetre rounding differences.
   ASSERT(AlmostEqualAbs(distance, m_routeInfo.m_totalDistInMeters, 1e-3), (distance, m_routeInfo.m_totalDistInMeters));
 #endif
@@ -599,10 +604,13 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
   for (size_t i = 0; i < segments.size(); ++i)
   {
     auto const & s = segments[i];
-    auto const time = static_cast<int>(ceil(s.GetTimeFromBeginningSec() - m_totalTimeSec));
+    // Truncate cumulative timestamps so segment and waypoint splits cannot add seconds.
+    auto const timeFromBeginning = static_cast<int>(s.GetTimeFromBeginningSec());
+    auto const time = timeFromBeginning - m_routeInfo.m_totalTimeInSec;
+    ASSERT_GREATER_OR_EQUAL(time, 0, (i, timeFromBeginning));
     auto const distance = s.GetDistFromBeginningMeters() - m_routeInfo.m_totalDistInMeters;
     m_routeInfo.m_totalDistInMeters = s.GetDistFromBeginningMeters();
-    m_totalTimeSec = s.GetTimeFromBeginningSec();
+    m_routeInfo.m_totalTimeInSec = timeFromBeginning;
 
     if (!helpers::IsRide(s))
       m_routeInfo.AddStep(TransitStepInfo(TransitType::Pedestrian, distance, time));
@@ -646,8 +654,6 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
     AddStopMark(sp.m_transitMarkInfo);
     m_pendingStopIndex = static_cast<int>(m_transitMarks.size()) - 1;
   }
-
-  m_routeInfo.m_totalTimeInSec = static_cast<int>(m_totalTimeSec);
 
   bool const isValidSubroute = subroute.m_polyline.GetSize() > 1;
   if (!isValidSubroute)

@@ -38,18 +38,18 @@ UNIT_TEST(TransitDisplay_TotalUsesRouteDuration)
   {
     TransitRouteDisplay display(reader, getMwmId, getStrings, nullptr /* bmManager */, symbols);
     geometry::PointWithAltitude const start({0, 0}, 0);
-    geometry::PointWithAltitude const middle({0.001, 0}, 0);
-    geometry::PointWithAltitude const finish({0.002, 0}, 0);
     std::vector<routing::RouteSegment> segments;
-    for (size_t i = 0; i < 2; ++i)
+    for (size_t i = 1; i <= 4; ++i)
     {
-      segments.emplace_back(routing::Segment(0, 0, i, true), routing::turns::TurnItem(), i == 0 ? middle : finish,
-                            routing::RouteSegment::RoadNameInfo());
-      segments.back().SetDistancesAndTime((i + 1) * 100, (i + 1) * 0.001, i == 0 ? test.m_timeSec / 2 : test.m_timeSec);
+      segments.emplace_back(routing::Segment(0, 0, i, true), routing::turns::TurnItem(),
+                            geometry::PointWithAltitude({i * 0.001, 0}, 0), routing::RouteSegment::RoadNameInfo());
+      segments.back().SetDistancesAndTime(i * 100, i * 0.001, test.m_timeSec * i / 4);
     }
+    auto const middle = segments[1].GetJunction();
+    auto const finish = segments.back().GetJunction();
     routing::Route route;
     route.SetRouteSegments(std::move(segments));
-    route.SetSubroutes(std::vector<routing::Route::SubrouteAttrs>{{start, middle, 0, 1}, {middle, finish, 1, 2}});
+    route.SetSubroutes(std::vector<routing::Route::SubrouteAttrs>{{start, middle, 0, 2}, {middle, finish, 2, 4}});
 
     for (size_t i = 0; i < route.GetSubrouteCount(); ++i)
     {
@@ -63,6 +63,11 @@ UNIT_TEST(TransitDisplay_TotalUsesRouteDuration)
 
     auto const & info = display.GetRouteInfo();
     TEST_EQUAL(info.m_totalTimeInSec, test.m_expectedSeconds, ());
+    TEST_EQUAL(info.m_totalPedestrianTimeInSec, test.m_expectedSeconds, ());
+    TEST_EQUAL(info.m_steps.size(), 3, ());
+    TEST_EQUAL(info.m_steps[0].m_timeInSec, test.m_expectedSeconds / 2, ());
+    TEST_EQUAL(info.m_steps[1].m_type, TransitType::IntermediatePoint, ());
+    TEST_EQUAL(info.m_steps[2].m_timeInSec, test.m_expectedSeconds - test.m_expectedSeconds / 2, ());
     TEST_EQUAL(platform::Duration(info.m_totalTimeInSec).GetRoutingString(),
                platform::Duration(route.GetTotalTimeSec()).GetRoutingString(), ());
   }
