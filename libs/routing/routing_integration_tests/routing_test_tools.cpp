@@ -226,20 +226,6 @@ TransitRouteInfo GetTransitRouteInfo(IRouterComponents const & routerComponents,
   return display.GetRouteInfo();
 }
 
-double GetWalkDistanceMeters(Route const & route)
-{
-  double walkMeters = 0.0;
-  double prevMeters = 0.0;
-  for (auto const & s : route.GetRouteSegments())
-  {
-    double const curMeters = s.GetDistFromBeginningMeters();
-    if (!s.HasTransitInfo())
-      walkMeters += curMeters - prevMeters;
-    prevMeters = curMeters;
-  }
-  return walkMeters;
-}
-
 void TestTurnCount(routing::Route const & route, uint32_t expectedTurnCount)
 {
   // We use -1 for ignoring the "ReachedYourDestination" turn record.
