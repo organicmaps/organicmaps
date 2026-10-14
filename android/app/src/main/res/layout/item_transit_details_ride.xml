@@ -3,7 +3,7 @@
      boarding stop (first) to the exit stop (last). The middle holds the line badge and the
      tappable stop-count summary that discloses the intermediate stops.
 
-     For a same-station transfer the shared stop is drawn once, as the transfer header floating in the
+     For a same-stop transfer the shared stop is drawn once, as the transfer header floating in the
      gap above the bar so it centers between the previous leg's bar and this one's. In that case the
      in-bar boarding heading is hidden and the bar starts at the badge row. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -15,7 +15,7 @@
   android:paddingStart="@dimen/margin_base"
   android:paddingEnd="@dimen/margin_base">
 
-  <!-- Transfer header: hidden unless this leg is a direct, same-station transfer. The colored line runs
+  <!-- Transfer header: hidden unless this leg is a direct, same-stop transfer. The colored line runs
        straight through it as a two-tone stub (incoming line on top, outgoing below) with only a small
        break, so the two bars visually almost touch; the shared stop name is centered beside the break. -->
   <LinearLayout

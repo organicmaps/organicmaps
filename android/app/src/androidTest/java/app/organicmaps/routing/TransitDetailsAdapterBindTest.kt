@@ -37,12 +37,23 @@ class TransitDetailsAdapterBindTest {
     }
 
     @Test
-    fun transferBetweenDifferentlyNamedStops_keepsBothNames() = onMain {
-        val recycler = layOut(listOf(ride("A", "Incoming"), ride("Connecting", "C")))
+    fun transferWalkAtOneStationShowsBothStopsAndWalkingDistance() = onMain {
+        val recycler = layOut(listOf(ride("A", "Bank"), walk("4", 34), ride("Bank", "C")))
+        val incoming = row(recycler, 0)
+        val outgoing = row(recycler, 2)
 
-        assertEquals("Incoming", row(recycler, 0).text(R.id.exit_at))
-        assertFalse(row(recycler, 1).isShown(R.id.transfer_header_row))
-        assertEquals("Connecting", row(recycler, 1).text(R.id.board_at))
+        assertTrue(incoming.isShown(R.id.exit_at))
+        assertEquals("Bank", incoming.text(R.id.exit_at))
+        assertEquals("4 m · 34 s", row(recycler, 1).text(R.id.walk_subtitle))
+        assertFalse(outgoing.isShown(R.id.transfer_header_row))
+        assertTrue(outgoing.isShown(R.id.board_at))
+        assertEquals("Bank", outgoing.text(R.id.board_at))
+    }
+
+    @Test
+    fun shortTransferKeepsDurationWithoutZeroDistance() = onMain {
+        val recycler = layOut(listOf(ride("A", "St. George"), walk("", 30), ride("St. George", "C")))
+        assertEquals("30 s", row(recycler, 1).text(R.id.walk_subtitle))
     }
 
     @Test
@@ -57,13 +68,13 @@ class TransitDetailsAdapterBindTest {
 
     @Test
     fun reusedHolder_dropsThePreviousRowsTransfer() = onMain {
-        val steps = listOf(ride("A", "B"), ride("B", "C"), ride("D", "E"))
+        val steps = listOf(ride("A", "B"), ride("B", "C"), walk("87", 120), ride("D", "E"))
         val recycler = layOut(steps)
         val adapter = recycler.adapter as TransitDetailsAdapter
         val holder = recycler.findViewHolderForAdapterPosition(1)!!
 
         // Rebind the transfer row's holder as the following, unjoined ride.
-        adapter.onBindViewHolder(holder, 2)
+        adapter.onBindViewHolder(holder, 3)
 
         assertFalse(holder.itemView.isShown(R.id.transfer_header_row))
         assertEquals("D", holder.itemView.text(R.id.board_at))
@@ -123,19 +134,15 @@ class TransitDetailsAdapterBindTest {
         error?.let { throw it }
     }
 
-    // TransitStepInfo's constructor is private (JNI-only); build test instances reflectively rather
-    // than widening the production API.
-    private fun ride(startStop: String, endStop: String, intermediates: Array<String>? = null): TransitStepInfo {
-        val ctor = TransitStepInfo::class.java.getDeclaredConstructor(
-            Int::class.javaPrimitiveType, String::class.java, String::class.java, Int::class.javaPrimitiveType,
-            String::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java,
-            String::class.java, Int::class.javaPrimitiveType, Array<String>::class.java, String::class.java,
-        )
-        ctor.isAccessible = true
-        val stopCount = 1 + (intermediates?.size ?: 0)
-        return ctor.newInstance(
-            TransitStepType.BUS.ordinal, null, null, 600, "7", 0xFFAA0000.toInt(), 0, startStop, endStop,
-            stopCount, intermediates, "7",
-        )
-    }
+    // The only constructor is private and called from JNI.
+    private val ctor = TransitStepInfo::class.java.declaredConstructors.single().apply { isAccessible = true }
+
+    private fun walk(distance: String, seconds: Int) = ctor.newInstance(
+        TransitStepType.PEDESTRIAN.ordinal, distance, "m", seconds, "", 0, 0, "", "", 0, null, "",
+    ) as TransitStepInfo
+
+    private fun ride(startStop: String, endStop: String, intermediates: Array<String>? = null) = ctor.newInstance(
+        TransitStepType.BUS.ordinal, "", "", 600, "7", 0xffaa0000.toInt(), 0, startStop, endStop,
+        1 + (intermediates?.size ?: 0), intermediates, "7",
+    ) as TransitStepInfo
 }

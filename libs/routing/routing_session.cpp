@@ -31,13 +31,6 @@ namespace routing
 using namespace location;
 using namespace traffic;
 
-void FormatDistance(double dist, std::string & value, std::string & suffix)
-{
-  platform::Distance d = platform::Distance::CreateFormatted(dist);
-  value = d.GetDistanceString();
-  suffix = d.GetUnitsString();
-}
-
 RoutingSession::RoutingSession()
   : m_router(nullptr)
   , m_route(nullptr)

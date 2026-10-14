@@ -244,7 +244,5 @@ private:
   DECLARE_THREAD_CHECKER(m_threadChecker);
 };
 
-void FormatDistance(double dist, std::string & value, std::string & suffix);
-
 std::string DebugPrint(SessionState state);
 }  // namespace routing

@@ -127,8 +127,6 @@ struct SubrouteParams
   df::SubrouteMarker m_marker;
   TransitMarkInfo m_transitMarkInfo;
   TransitType m_transitType = TransitType::Pedestrian;
-  double m_prevDistance = 0.0;
-  double m_prevTime = 0.0;
 };
 
 struct SubrouteSegmentParams

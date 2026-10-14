@@ -197,9 +197,9 @@ UNIT_TEST(Transit_NewYork_GrassmereToPleasantPlains)
 // walking for more in-transit time.
 UNIT_TEST(Transit_BuenosAires_SubwayVsBusAlternative)
 {
-  TRoutesResult const routesResult = integration::CalculateRoutes(
-      integration::GetVehicleComponents(VehicleType::Transit),
-      {mercator::FromLatLon(-34.5934571, -58.4051285), mercator::FromLatLon(-34.5592725, -58.4483561)});
+  auto & components = integration::GetVehicleComponents(VehicleType::Transit);
+  auto const routesResult = integration::CalculateRoutes(
+      components, {mercator::FromLatLon(-34.5934571, -58.4051285), mercator::FromLatLon(-34.5592725, -58.4483561)});
 
   TEST_EQUAL(routesResult.second, RouterResultCode::NoError, ());
 
@@ -209,15 +209,11 @@ UNIT_TEST(Transit_BuenosAires_SubwayVsBusAlternative)
 
   auto const & primary = *routes[0];
   auto const & alt = *routes[1];
-
-  for (size_t i = 0; i < routes.size(); ++i)
-    LOG(LINFO, ("Transit route", i, "- length:", routes[i]->GetTotalDistanceMeters(), "m, ETA:",
-                routes[i]->GetTotalTimeSec(), "s, pedestrian:", integration::GetWalkDistanceMeters(*routes[i]), "m"));
-
-  integration::CheckSubwayExistence(primary);
-
-  // The alternative is the less-walking variant — it walks noticeably less than the primary.
-  TEST_LESS(integration::GetWalkDistanceMeters(alt), integration::GetWalkDistanceMeters(primary), ());
+  auto const primaryInfo = integration::GetTransitRouteInfo(components, primary);
+  auto const altInfo = integration::GetTransitRouteInfo(components, alt);
+  TEST(HasTransitStep(primaryInfo, TransitType::Subway), ());
+  TEST(HasTransitStep(altInfo, TransitType::Bus), ());
+  TEST_LESS(altInfo.m_totalPedestrianDistInMeters, primaryInfo.m_totalPedestrianDistInMeters, ());
 
   // Reference lengths from a Buenos Aires run; loose tolerance — exact geometry is data-dependent.
   integration::TestRouteLength(primary, 7435.59, 0.1);
@@ -252,45 +248,23 @@ UNIT_TEST(Transit_BuenosAires_ParallelBusNumbers)
   TEST_EQUAL(busSteps, 1, ("The direct leg must be one merged step listing both parallel buses."));
 }
 
-// Belarus, Minsk: checks the pedestrian (walking) lengths of a transit route, and documents how the
-// boarding gate's road attachment shapes the first walking leg.
-//
-// The transit and pedestrian routers use the SAME pedestrian model and estimator, so footway
-// preference is identical. The walk must reach the bus through the gate's road attachment (its
-// |bestPedestrianSegment|), which the generator's CalculateBestPedestrianSegments picks as the gate's
-// geometrically NEAREST routable segment by distance, ignoring highway class. Here the first leg
-// reaches the stop along the footways (~157 m), the same path a standalone pedestrian search to the
-// stop point takes.
+// The walk to the boarding stop follows the footways to the gate's road projection.
 UNIT_TEST(Transit_Minsk_PedestrianLegToGate)
 {
-  TRoutesResult const routesResult = integration::CalculateRoutes(
-      integration::GetVehicleComponents(VehicleType::Transit),
-      {mercator::FromLatLon(53.8880136, 27.4282779), mercator::FromLatLon(53.906727, 27.4542114)});
+  auto & components = integration::GetVehicleComponents(VehicleType::Transit);
+  auto const routesResult = integration::CalculateRoutes(
+      components, {mercator::FromLatLon(53.8880136, 27.4282779), mercator::FromLatLon(53.906727, 27.4542114)});
 
   TEST_EQUAL(routesResult.second, RouterResultCode::NoError, ());
   TEST(!routesResult.first.empty(), ());
 
   auto const & route = *routesResult.first[0];
-  integration::CheckSubwayExistence(route);
   integration::TestRouteLength(route, 4357.13, 0.1);
-
-  // First subroute: the walk from the start to the first boarding along the footways (see above).
-  auto const & segs = route.GetRouteSegments();
-  size_t firstTransit = segs.size();
-  for (size_t i = 0; i < segs.size(); ++i)
-  {
-    if (segs[i].HasTransitInfo())
-    {
-      firstTransit = i;
-      break;
-    }
-  }
-  TEST_LESS(firstTransit, segs.size(), ("Route doesn't use transit."));
-  double const startWalk = segs[firstTransit - 1].GetDistFromBeginningMeters();
-  TEST_ALMOST_EQUAL_ABS(startWalk, 157.3, 10.0, ());
-
-  // Total walking length of the transit route (first leg + the short hop off the bus at the end).
-  TEST_ALMOST_EQUAL_ABS(integration::GetWalkDistanceMeters(route), 195.4, 20.0, ());
+  auto const info = integration::GetTransitRouteInfo(components, route);
+  TEST(HasTransitStep(info, TransitType::Bus), ());
+  TEST_EQUAL(info.m_steps.front().m_type, TransitType::Pedestrian, ());
+  TEST_ALMOST_EQUAL_ABS(info.m_steps.front().m_distanceInMeters, 157.3, 10.0, ());
+  TEST_ALMOST_EQUAL_ABS(info.m_totalPedestrianDistInMeters, 195.4, 20.0, ());
 }
 
 namespace
@@ -363,12 +337,12 @@ UNIT_TEST(Transit_Singapore_Bus82To22Alternative)
   // A primary route plus exactly one alternative.
   TEST_EQUAL(routes.size(), 2, ());
 
-  TEST_LESS(integration::GetWalkDistanceMeters(*routes[1]), integration::GetWalkDistanceMeters(*routes[0]), ());
-
-  TransitRouteInfo const info = integration::GetTransitRouteInfo(components, *routes[1]);
+  auto const primary = integration::GetTransitRouteInfo(components, *routes[0]);
+  auto const alternative = integration::GetTransitRouteInfo(components, *routes[1]);
+  TEST_LESS(alternative.m_totalPedestrianDistInMeters, primary.m_totalPedestrianDistInMeters, ());
 
   std::vector<std::string> busNumbers;
-  for (auto const & step : info.m_steps)
+  for (auto const & step : alternative.m_steps)
     if (step.m_type == TransitType::Bus)
       busNumbers.push_back(step.m_number);
 
@@ -389,8 +363,9 @@ UNIT_TEST(Transit_Warsaw_TramVsSubway)
 
   auto const & route = *res.first[0];
   integration::TestRouteLength(route, 1816.39, 0.05);
-  TEST_LESS(integration::GetWalkDistanceMeters(route), 350.0, ());
-  TEST(HasTransitStep(integration::GetTransitRouteInfo(components, route), TransitType::Tram), ());
+  auto const info = integration::GetTransitRouteInfo(components, route);
+  TEST_LESS(info.m_totalPedestrianDistInMeters, 350.0, ());
+  TEST(HasTransitStep(info, TransitType::Tram), ());
 }
 
 }  // namespace transit_route_test

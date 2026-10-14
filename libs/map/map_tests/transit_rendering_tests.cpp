@@ -136,6 +136,56 @@ void TestPoint(m2::PointD const & actual, m2::PointD const & expected)
 }
 }  // namespace
 
+UNIT_TEST(TransitDisplay_GatesAndTransfersCountAsWalking)
+{
+  Fixture fixture(R"({
+    "stops": [
+      {"id": 1, "osm_id": "1", "line_ids": [1], "point": {"x": 0.00002, "y": 0}},
+      {"id": 2, "osm_id": "2", "transfer_id": 100, "line_ids": [1], "point": {"x": 0.00003, "y": 0}},
+      {"id": 3, "osm_id": "3", "transfer_id": 100, "line_ids": [2], "point": {"x": 0.00004, "y": 0}},
+      {"id": 4, "osm_id": "4", "line_ids": [2], "point": {"x": 0.00005, "y": 0}}
+    ],
+    "transfers": [{"id": 100, "stop_ids": [2, 3], "point": {"x": 0.000035, "y": 0}}],
+    "lines": [
+      {"id": 1, "interval": 60, "network_id": 1, "number": "1", "stop_ids": [1, 2],
+       "type": "subway", "color": "red"},
+      {"id": 2, "interval": 60, "network_id": 1, "number": "2", "stop_ids": [3, 4],
+       "type": "subway", "color": "green"}
+    ],
+    "networks": [{"id": 1, "title": "Transit test"}]
+  })");
+  auto display = fixture.MakeDisplay();
+  std::vector<routing::RouteSegment> segments;
+  // Each boarding includes a 30-second mean wait.
+  double constexpr times[] = {10, 70, 220, 260, 410, 470, 480};
+  for (size_t i = 0; i < std::size(times); ++i)
+  {
+    m2::PointD const point((i + 1) * 0.00001, 0);
+    segments.emplace_back(routing::Segment(0, 0, i, true), routing::turns::TurnItem(),
+                          geometry::PointWithAltitude(point, 0), routing::RouteSegment::RoadNameInfo());
+    segments.back().SetDistancesAndTime((i + 1) * 10, point.x, times[i]);
+  }
+
+  using namespace routing::transit;
+  segments[1].SetTransitInfo(std::make_unique<routing::TransitInfo>(Gate(), true));
+  segments[2].SetTransitInfo(std::make_unique<routing::TransitInfo>(Edge(1, 2, 120, 1, false, std::vector<ShapeId>{})));
+  segments[3].SetTransitInfo(
+      std::make_unique<routing::TransitInfo>(Edge(2, 3, 40, kInvalidLineId, true, std::vector<ShapeId>{})));
+  segments[4].SetTransitInfo(std::make_unique<routing::TransitInfo>(Edge(3, 4, 120, 2, false, std::vector<ShapeId>{})));
+  segments[5].SetTransitInfo(std::make_unique<routing::TransitInfo>(Gate(), false));
+
+  Process(display, segments, 0, segments.size());
+  auto const & info = display.GetRouteInfo();
+  TEST_EQUAL(info.m_totalPedestrianDistInMeters, 50, ());
+  TEST_EQUAL(info.m_totalPedestrianTimeInSec, 180, ());
+  TEST_EQUAL(info.m_steps.size(), 5, ());
+  TEST_EQUAL(info.m_steps[0].m_timeInSec, 70, ());
+  TEST_EQUAL(info.m_steps[2].m_type, TransitType::Pedestrian, ());
+  TEST_EQUAL(info.m_steps[2].m_distanceInMeters, 10, ());
+  TEST_EQUAL(info.m_steps[2].m_timeInSec, 40, ());
+  TEST_EQUAL(info.m_steps[4].m_timeInSec, 70, ());
+}
+
 UNIT_TEST(TransitDisplay_GateGeometrySurvivesWaypoints)
 {
   Fixture fixture;
@@ -163,6 +213,11 @@ UNIT_TEST(TransitDisplay_GateGeometrySurvivesWaypoints)
       TestPoint(subroute.m_markers.back().m_position, segments[i].GetJunction().GetPoint());
     }
   }
+
+  auto const & complete = wholeDisplay.GetRouteInfo();
+  auto const & split = splitDisplay.GetRouteInfo();
+  TEST_EQUAL(split.m_totalPedestrianDistInMeters, complete.m_totalPedestrianDistInMeters, ());
+  TEST_EQUAL(split.m_totalPedestrianTimeInSec, complete.m_totalPedestrianTimeInSec, ());
 }
 
 UNIT_TEST(TransitDisplay_GateLabelsFollowTraversal)

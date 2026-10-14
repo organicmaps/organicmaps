@@ -101,6 +101,18 @@ UNIT_TEST(TransitRouteInfo_AddStep_PedestrianBreaksMerge)
   TEST_EQUAL(info.m_steps[2].m_endStopName, "D", ());
 }
 
+UNIT_TEST(TransitRouteInfo_ShortTransferOmitsRoundedZero)
+{
+  TransitRouteInfo info;
+  info.AddStep(MakePedestrianStep(0.1, 30));
+  info.UpdateDistanceStrings();
+  auto const & step = info.m_steps.front();
+  TEST(step.m_distanceStr.empty(), ());
+  TEST(step.m_distanceUnitsSuffix.empty(), ());
+  TEST_EQUAL(step.m_timeInSec, 30, ());
+  TEST_EQUAL(info.m_totalPedestrianDistInMeters, 0.1, ());
+}
+
 UNIT_TEST(TransitRouteInfo_AddStep_PedestrianAggregates)
 {
   TransitRouteInfo info;
