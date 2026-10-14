@@ -858,6 +858,21 @@ bool RoutingManager::InsertRoute(RoutesResult const & result)
   return hasDrivingOptionsWarning;
 }
 
+drape_ptr<df::Subroute> RoutingManager::MakeDrapeSubroute(RouteBase const & route, size_t subrouteIndex,
+                                                          std::vector<RouteSegment> const & segments,
+                                                          double baseDepth) const
+{
+  auto const & attrs = route.GetSubrouteAttrs(subrouteIndex);
+  auto const begin = attrs.GetBeginSegmentIdx();
+  ASSERT_EQUAL(segments.size(), attrs.GetSize(), ());
+  auto const renderRouterType = GetRenderRouterType();
+  bool const isGeometric = renderRouterType == RouterType::Ruler || route.IsTrack();
+  double const approachMerc =
+      begin == 0 && route.IsTrack() && !segments.empty() ? segments.front().GetDistFromBeginningMerc() : 0.0;
+  return CreateDrapeSubroute(segments, attrs.GetStart().GetPoint(), route.GetSegmentStartDistanceMerc(begin), baseDepth,
+                             renderRouterType, isGeometric, approachMerc);
+}
+
 void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, double depthOffset,
                                        std::shared_ptr<TransitRouteDisplay> const & transitRouteDisplay,
                                        RoadWarningsCollection & roadWarnings)
@@ -865,10 +880,11 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
   if (!route.IsValid())
     return;
 
+  if (transitRouteDisplay)
+    transitRouteDisplay->SetRouteOrigin(route);
+
   float const alphaMul = isActive ? 1.0f : kAlternativeRouteAlphaMul;
   auto const renderRouterType = GetRenderRouterType();
-  bool const isGeometric = renderRouterType == RouterType::Ruler || route.IsTrack();
-
   std::vector<RouteSegment> segments;
   auto const subroutesCount = route.GetSubrouteCount();
   for (size_t subrouteIndex = route.GetCurrentSubrouteIdx(); subrouteIndex < subroutesCount; ++subrouteIndex)
@@ -876,12 +892,8 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
     route.GetSubrouteInfo(subrouteIndex, segments);
 
     auto const & attrs = route.GetSubrouteAttrs(subrouteIndex);
-    auto const startPt = attrs.GetStart().GetPoint();
-    auto const begin = attrs.GetBeginSegmentIdx();
-    double const approachMerc = begin == 0 && route.IsTrack() ? segments.front().GetDistFromBeginningMerc() : 0.0;
-    auto subroute = CreateDrapeSubroute(segments, startPt, route.GetSegmentStartDistanceMerc(begin),
-                                        static_cast<double>(subroutesCount - subrouteIndex - 1) + depthOffset,
-                                        renderRouterType, isGeometric, approachMerc);
+    auto subroute = MakeDrapeSubroute(route, subrouteIndex, segments,
+                                      static_cast<double>(subroutesCount - subrouteIndex - 1) + depthOffset);
     if (!subroute)
       continue;
     subroute->m_alphaMul = alphaMul;
