@@ -354,4 +354,127 @@ UNIT_TEST(SpeedCamera_UpdatesSpeedLimitAndRearmsBeepOnPromotion)
     TEST(!manager.ShouldPlayBeepSignal(), (mode));
   }
 }
+
+std::shared_ptr<Route> MakeModeChangeCameraRoute(uint8_t speedLimit)
+{
+  std::vector<m2::PointD> const points = {{0, 0}, {0, 0}, {0.0048, 0}, {0.0058, 0}, {0.02, 0}, {0.02, 0}};
+  std::vector<RouteSegment> segments;
+  RouteSegmentsFrom({Segment{}, {0, 0, 0, true}, {0, 0, 1, true}, {0, 0, 2, true}, Segment{}}, points, {}, {},
+                    segments);
+  FillSegmentInfo({0, 0, 0, 0, 0}, segments);
+  segments[2].SetSpeedCameraInfo({{0.5, speedLimit}});
+
+  auto route = std::make_shared<Route>();
+  route->SetGeometry(points.begin(), points.end());
+  route->SetRouteSegments(std::move(segments));
+  route->SetSubroutes(std::vector<Route::SubrouteAttrs>{
+      {geometry::PointWithAltitude(points.front(), 0), geometry::PointWithAltitude(points.back(), 0), 0, 5}});
+  return route;
+}
+
+UNIT_TEST(SpeedCamera_ModeChangesRefreshTrackedMarker)
+{
+  auto const restoreMode = ResetCameraStateModeSetting();
+
+  for (uint8_t const limit : {uint8_t{40}, SpeedCameraOnRoute::kNoSpeedInfo})
+  {
+    for (auto const initialMode : {SpeedCameraManagerMode::Auto, SpeedCameraManagerMode::Never})
+    {
+      bool const initiallyVisible = initialMode == SpeedCameraManagerMode::Auto;
+      bool markerVisible = false;
+      size_t shows = 0;
+      size_t clears = 0;
+      m2::PointD shownPoint;
+      double shownSpeed = 0;
+      turns::sound::NotificationManager notifications;
+      notifications.SetLocaleWithJsonForTesting(R"({"unknown_camera":"camera"})", "en");
+      SpeedCameraManager manager(notifications);
+      manager.SetSpeedCamClearCallback([&]
+      {
+        ++clears;
+        markerVisible = false;
+      });
+      manager.SetSpeedCamShowCallback([&](m2::PointD const & point, double speed)
+      {
+        ++shows;
+        markerVisible = true;
+        shownPoint = point;
+        shownSpeed = speed;
+      });
+      manager.SetMode(initialMode);
+      TEST_EQUAL(clears, 0, ());
+      TEST_EQUAL(shows, 0, ());
+
+      auto route = MakeModeChangeCameraRoute(limit);
+      manager.SetRoute(route);
+      location::GpsInfo gps;
+      gps.m_speed = measurement_utils::KmphToMps(90);
+      manager.OnLocationPositionChanged(gps);
+      auto const selectedCamera = manager.GetClosestCamForTests();
+      TEST(selectedCamera.IsValid(), ());
+      TEST_EQUAL(markerVisible, initiallyVisible, ());
+      TEST_EQUAL(clears, 1, ());
+      TEST_EQUAL(shows, initiallyVisible ? 1 : 0, ());
+
+      // The camera is in the voice zone for both known and unknown limits.
+      std::vector<std::string> texts;
+      manager.GenerateNotifications(texts);
+      TEST_EQUAL(texts.size(), initiallyVisible ? 1 : 0, ());
+      if (!texts.empty())
+        TEST_EQUAL(texts.front(), "camera", ());
+      TEST(!manager.ShouldPlayBeepSignal(), ());
+
+      auto const mode = initiallyVisible ? SpeedCameraManagerMode::Never : SpeedCameraManagerMode::Always;
+      manager.SetMode(mode);
+      TEST_EQUAL(markerVisible, !initiallyVisible, ());
+      TEST_EQUAL(clears, 2, ());
+      TEST_EQUAL(shows, 1, ());
+      TEST_ALMOST_EQUAL_ABS(shownPoint.x, 0.0053, 1e-12, ());
+      TEST_EQUAL(shownPoint.y, 0, ());
+      TEST_EQUAL(shownSpeed, limit, ());
+      SpeedCameraManager reloaded(notifications);
+      TEST_EQUAL(reloaded.GetMode(), mode, ());
+
+      manager.SetMode(mode);
+      manager.OnLocationPositionChanged(gps);
+      TEST_EQUAL(clears, 2, ());
+      TEST_EQUAL(shows, 1, ());
+      TEST_EQUAL(markerVisible, !initiallyVisible, ());
+      TEST_EQUAL(manager.GetClosestCamForTests().m_position, selectedCamera.m_position, ());
+      texts.clear();
+      manager.GenerateNotifications(texts);
+      TEST_EQUAL(texts.size(), initiallyVisible ? 0 : 1, ());
+      TEST(!manager.ShouldPlayBeepSignal(), ());
+
+      // Marker refreshes keep the one-shot notification state for the selected camera.
+      manager.SetMode(SpeedCameraManagerMode::Never);
+      manager.SetMode(SpeedCameraManagerMode::Always);
+      manager.OnLocationPositionChanged(gps);
+      texts.clear();
+      manager.GenerateNotifications(texts);
+      TEST(texts.empty(), ());
+      TEST(!manager.ShouldPlayBeepSignal(), ());
+
+      gps.m_longitude = 0.0048;
+      TEST(route->MoveIterator(gps), ());
+      manager.OnLocationPositionChanged(gps);
+      TEST(manager.ShouldPlayBeepSignal(), ());
+      TEST(!manager.ShouldPlayBeepSignal(), ());
+      manager.SetMode(SpeedCameraManagerMode::Never);
+      manager.SetMode(SpeedCameraManagerMode::Always);
+      manager.OnLocationPositionChanged(gps);
+      TEST(!manager.ShouldPlayBeepSignal(), ());
+      texts.clear();
+      manager.GenerateNotifications(texts);
+      TEST(texts.empty(), ());
+
+      manager.Reset();
+      auto const clearsAfterReset = clears;
+      auto const showsAfterReset = shows;
+      manager.SetMode(SpeedCameraManagerMode::Never);
+      TEST_EQUAL(clears, clearsAfterReset, ());
+      TEST_EQUAL(shows, showsAfterReset, ());
+    }
+  }
+}
 }  // namespace
