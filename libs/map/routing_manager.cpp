@@ -860,6 +860,9 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
   if (!route.IsValid())
     return;
 
+  if (transitRouteDisplay)
+    transitRouteDisplay->SetRouteOrigin(route);
+
   float const alphaMul = isActive ? 1.0f : kAlternativeRouteAlphaMul;
   auto const renderRouterType = GetRenderRouterType();
   bool const isGeometric = renderRouterType == RouterType::Ruler || route.IsTrack();
