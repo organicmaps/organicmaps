@@ -399,12 +399,12 @@ void TileBackgroundRenderer::ClearContextDependentResources(ref_ptr<dp::Graphics
 {
   CHECK(context != nullptr, ());
 
-  // Clear request history and cancel unresolved reads.
+  // Cancel unresolved reads before releasing image resources.
   for (auto const & [tileKey, generation] : m_tileRequests)
     m_cancelTileBackgroundReadingFn(TileKey(tileKey, generation, 0 /* userMarksGeneration */), m_currentMode);
   m_tileRequests.clear();
 
-  // Release all images (referenced or not) for the previous mode.
+  // Release both images bound to tiles and unused images retained in the cache.
   for (auto const & [uid, info] : m_images)
     info.m_texturePool->ReleaseTexture(context, info.m_textureId);
   m_images.clear();
