@@ -37,7 +37,7 @@ public class ManageRouteAdapterTest
 {
   private static RouteMarkData point(String title, RouteMarkType type, int index)
   {
-    return new RouteMarkData(title, "", type, index, true, false, false, index, index);
+    return new RouteMarkData(-1, title, "", type, index, true, false, false, index, index);
   }
 
   private static ManageRouteAdapter.ManageRouteViewHolder holder()
@@ -78,6 +78,18 @@ public class ManageRouteAdapterTest
     final ManageRouteAdapter adapter = spy(new ManageRouteAdapter(context, new RouteMarkData[0], listener));
     doNothing().when(adapter).notifyDataSetChanged();
     return adapter;
+  }
+
+  @Test
+  public void namedLiveOriginKeepsItsTitle()
+  {
+    final Context context = mock(Context.class);
+    when(context.getString(app.organicmaps.sdk.R.string.core_my_position)).thenReturn("My Position");
+    for (String name : new String[] {"Depot", ""})
+    {
+      final RouteMarkData start = new RouteMarkData(-1, name, "", RouteMarkType.Start, 0, false, true, false, 1, 1);
+      assertEquals(name.isEmpty() ? "My Position" : name, RoutePointLabels.routePointTitle(context, start));
+    }
   }
 
   @Test

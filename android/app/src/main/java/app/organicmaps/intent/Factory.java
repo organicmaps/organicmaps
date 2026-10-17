@@ -12,13 +12,9 @@ import app.organicmaps.MwmApplication;
 import app.organicmaps.editor.OsmLoginActivity;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Map;
-import app.organicmaps.sdk.api.ParsedRoutingData;
 import app.organicmaps.sdk.api.ParsedSearchRequest;
 import app.organicmaps.sdk.api.RequestType;
-import app.organicmaps.sdk.api.RoutePoint;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
-import app.organicmaps.sdk.bookmarks.data.MapObject;
-import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.search.SearchEngine;
 import app.organicmaps.sdk.util.StorageUtils;
 import app.organicmaps.sdk.util.concurrency.ThreadPool;
@@ -96,12 +92,7 @@ public class Factory
       case RequestType.ROUTE:
         SearchEngine.INSTANCE.cancelInteractiveSearch();
         target.forceCloseSearchFragment();
-        final ParsedRoutingData data = Framework.nativeGetParsedRoutingData();
-        final RoutePoint from = data.mPoints[0];
-        final RoutePoint to = data.mPoints[1];
-        RoutingController.get().prepare(
-            MapObject.createMapObject(MapObject.API_POINT, from.mName, "", from.mLat, from.mLon),
-            MapObject.createMapObject(MapObject.API_POINT, to.mName, "", to.mLat, to.mLon), data.mRouterType);
+        target.openApiRoute(Framework.nativeGetParsedRoutingData());
         return true;
       case RequestType.SEARCH:
       {

@@ -12,13 +12,10 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
-import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.routing.FollowedTrackInfo;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingController;
-import app.organicmaps.sdk.util.Assert;
-import java.util.ArrayList;
 
 public class ManageRouteController implements ManageRouteAdapter.ManageRouteListener
 {
@@ -27,10 +24,9 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
   private final RecyclerView.Adapter<?> mHeaderAdapter;
   private ManageRouteAdapter mManageRouteAdapter;
   private ItemTouchHelper mTouchHelper;
-  // Point order when the staged reorder began, so an unchanged drop skips the rebuild. Non-null until that drop is
-  // committed or abandoned; panel edits are ignored meanwhile.
-  @Nullable
-  private ArrayList<RouteMarkData> mDragStartOrder;
+  // Panel edits are ignored until the drag's deferred drop is committed or abandoned.
+  private boolean mDragInProgress;
+  private long mRouteRevision;
   private final ManageRouteCallback mCallback;
 
   public interface ManageRouteCallback
@@ -64,23 +60,19 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
     manageRouteList.addItemDecoration(new RoutePointsConnectorItemDecoration(mContext, mManageRouteAdapter));
   }
 
-  public void onRouteOrderChanged(@NonNull ArrayList<RouteMarkData> newRoutePoints)
-  {
-    // Make sure that the new route contains at least 2 points (start and destination).
-    Assert.debug(newRoutePoints.size() >= 2, "There must be at least two route points");
-
-    // Remove all existing route points.
-    Framework.nativeRemoveRoutePoints();
-
-    for (RouteMarkData point : newRoutePoints)
-      Framework.addRoutePoint(point, false /* allowOptimization */);
-
-    RoutingController.get().launchPlanning();
-  }
-
   private boolean isReordering()
   {
-    return mDragStartOrder != null;
+    return mDragInProgress;
+  }
+
+  private void onRouteOrderChanged()
+  {
+    // Only indices cross JNI. The native marks own the callbacks and recovery metadata.
+    final int[] order = mManageRouteAdapter.getRoutePointPermutation();
+    if (order != null)
+      RoutingController.get().reorderRoutePoints(mRouteRevision, order);
+    // A rebuild advances the revision. A rejected edit may leave stale rows.
+    refresh();
   }
 
   public void refresh()
@@ -93,9 +85,13 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
 
   private void updateRoutePoints()
   {
-    final FollowedTrackInfo track = RoutingController.get().getFollowedTrackInfo();
+    final RoutingController routing = RoutingController.get();
+    final FollowedTrackInfo track = routing.getFollowedTrackInfo();
     if (track == null)
-      mManageRouteAdapter.setRoutePoints(Framework.nativeGetRoutePoints());
+    {
+      mRouteRevision = routing.getRouteRevision();
+      mManageRouteAdapter.setRoutePoints(routing.getRoutePoints());
+    }
     else
       mManageRouteAdapter.setTrackPoints(track);
   }
@@ -125,20 +121,9 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
   @Override
   public void onRoutePointClicked(int position)
   {
-    if (isReordering())
+    if (position == RecyclerView.NO_POSITION || isReordering())
       return;
-    ArrayList<RouteMarkData> routePoints = mManageRouteAdapter.getRoutePoints();
-    if (position < 0 || position >= routePoints.size())
-    {
-      return;
-    }
-    RouteMarkType type = (position == 0)                      ? RouteMarkType.Start
-                       : (position == routePoints.size() - 1) ? RouteMarkType.Finish
-                                                              : RouteMarkType.Intermediate;
-
-    RouteMarkData point = routePoints.get(position);
-    RoutingController.get().waitForPoiReplacement(type,
-                                                  type == RouteMarkType.Intermediate ? point.mIntermediateIndex : 0);
+    RoutingController.get().waitForPoiReplacement(mManageRouteAdapter.getRoutePointAt(position));
     mCallback.onOpenRouteSearch();
   }
 
@@ -149,17 +134,12 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
     mCallback.onOpenRouteSearch();
   }
 
-  @Override
-  public void onPartialSlotReplaceClicked(@NonNull RouteMarkType realType)
-  {
-    RoutingController.get().waitForPoiReplacement(realType, 0);
-    mCallback.onOpenRouteSearch();
-  }
-
   private static class ManageRouteItemTouchHelperCallback extends ItemTouchHelper.Callback
   {
     private final ManageRouteAdapter mManageRouteAdapter;
     private final ManageRouteController mController;
+    @Nullable
+    private RecyclerView.ViewHolder mDraggedHolder;
     private int mDragGeneration;
 
     public ManageRouteItemTouchHelperCallback(ManageRouteAdapter adapter, ManageRouteController controller)
@@ -193,10 +173,10 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
     {
       if (viewHolder != null && actionState == ItemTouchHelper.ACTION_STATE_DRAG)
       {
+        mDraggedHolder = viewHolder;
         ++mDragGeneration;
         // Re-grabbing a recovering row continues the staged edit until its latest drop commits.
-        if (!mController.isReordering())
-          mController.mDragStartOrder = new ArrayList<>(mManageRouteAdapter.getRoutePoints());
+        mController.mDragInProgress = true;
         viewHolder.itemView.setTranslationX(-10f);
         viewHolder.itemView.setTranslationZ(6f);
       }
@@ -233,31 +213,19 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
       super.clearView(recyclerView, viewHolder);
       viewHolder.itemView.setTranslationX(0f);
       viewHolder.itemView.setTranslationZ(0f);
-      if (!mController.isReordering())
+      if (mDraggedHolder != viewHolder)
         return;
-      // Both committing and refreshing can notify the adapter; defer them past a layout callback.
-      final ArrayList<RouteMarkData> newOrder =
-          isOrderDifferentFromDragStart() ? new ArrayList<>(mManageRouteAdapter.getRoutePoints()) : null;
+      mDraggedHolder = null;
+      // Wait until the layout finishes. A re-grab continues the same edit.
       final int generation = mDragGeneration;
       recyclerView.post(() -> {
-        if (generation != mDragGeneration || !mController.isReordering())
+        if (generation != mDragGeneration)
           return;
-        mController.mDragStartOrder = null;
-        // A detached panel or cancelled routing has nothing to update.
+        mController.mDragInProgress = false;
         if (!recyclerView.isAttachedToWindow() || !RoutingController.get().isPlanning())
           return;
-        if (newOrder != null)
-          mController.onRouteOrderChanged(newOrder);
-        else
-          mController.refresh();
+        mController.onRouteOrderChanged();
       });
-    }
-
-    private boolean isOrderDifferentFromDragStart()
-    {
-      final ArrayList<RouteMarkData> start = mController.mDragStartOrder;
-      Assert.debug(start != null, "A drag must have its original point order");
-      return !mManageRouteAdapter.getRoutePoints().equals(start);
     }
   }
 }

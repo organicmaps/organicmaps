@@ -90,13 +90,12 @@ namespace
 {
 jobject g_placePageActivationListener = nullptr;
 
-RouteMarkData MakeRouteMarkData(JNIEnv * env, jstring title, jstring subtitle, RouteMarkType type,
-                                jboolean isMyPosition, jdouble lat, jdouble lon)
+RouteMarkData MakeRouteMarkData(JNIEnv * env, jstring title, jstring subtitle, jboolean isMyPosition, jdouble lat,
+                                jdouble lon)
 {
   RouteMarkData data;
   data.m_title = jni::ToNativeString(env, title);
   data.m_subTitle = jni::ToNativeString(env, subtitle);
-  data.m_pointType = type;
   data.m_isMyPosition = static_cast<bool>(isMyPosition);
   data.m_position = mercator::FromLatLon(lat, lon);
 
@@ -801,6 +800,14 @@ void CallTrackEntryTapListener(std::shared_ptr<jobject> listener)
   env->CallVoidMethod(*listener, jni::GetMethodID(env, *listener, "run", "()V"));
 }
 
+void CallRoutePointCallbackListener(std::shared_ptr<jobject> listener, std::string const & callback)
+{
+  JNIEnv * env = jni::GetEnv();
+  jmethodID const methodId = jni::GetMethodID(env, *listener, "onRoutePointCallback", "(Ljava/lang/String;)V");
+  jni::TScopedLocalRef const jCallback(env, jni::ToJavaString(env, callback));
+  env->CallVoidMethod(*listener, methodId, jCallback.get());
+}
+
 /// @name JNI EXPORTS
 JNIEXPORT jstring Java_app_organicmaps_sdk_Framework_nativeGetAddress(JNIEnv * env, jclass clazz, jdouble lat,
                                                                       jdouble lon)
@@ -821,26 +828,17 @@ JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeParseAndSetApiUrl(JNIEnv
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetParsedRoutingData(JNIEnv * env, jclass clazz)
 {
-  using namespace url_scheme;
-  static jclass const pointClazz = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/api/RoutePoint");
-  // Java signature : RoutePoint(double lat, double lon, String name)
-  static jmethodID const pointConstructor = jni::GetConstructorID(env, pointClazz, "(DDLjava/lang/String;)V");
-
   static jclass const routeDataClazz = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/api/ParsedRoutingData");
-  // Java signature : ParsedRoutingData(RoutePoint[] points, int routerType) {
-  static jmethodID const routeDataConstructor =
-      jni::GetConstructorID(env, routeDataClazz, "([Lapp/organicmaps/sdk/api/RoutePoint;I)V");
+  static jmethodID const ctor = jni::GetConstructorID(env, routeDataClazz, "(IZLjava/lang/String;)V");
+  auto const data = frm()->GetParsedRoutingData();
+  auto const & recipients = frm()->GetApiDataHolder().GetRouteCallbackRecipients();
+  return env->NewObject(routeDataClazz, ctor, static_cast<jint>(data.m_type),
+                        static_cast<jboolean>(data.m_startRouteNavigation), jni::ToJavaString(env, recipients));
+}
 
-  auto const & routingData = frm()->GetParsedRoutingData();
-  jobjectArray points =
-      jni::ToJavaArray(env, pointClazz, routingData.m_points, [](JNIEnv * env, RoutePoint const & point)
-  {
-    jni::TScopedLocalRef const name(env, jni::ToJavaString(env, point.m_name));
-    return env->NewObject(pointClazz, pointConstructor, mercator::YToLat(point.m_org.y),
-                          mercator::XToLon(point.m_org.x), name.get());
-  });
-
-  return env->NewObject(routeDataClazz, routeDataConstructor, points, routingData.m_type);
+JNIEXPORT jlong Java_app_organicmaps_sdk_Framework_nativeGetParsedApiRequestGeneration(JNIEnv *, jclass)
+{
+  return static_cast<jlong>(frm()->GetParsedApiRequestGeneration());
 }
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetParsedSearchRequest(JNIEnv * env, jclass clazz)
@@ -911,6 +909,16 @@ JNIEXPORT jstring Java_app_organicmaps_sdk_Framework_nativeGetParsedBackUrl(JNIE
 {
   std::string const & backUrl = frm()->GetParsedBackUrl();
   return (backUrl.empty()) ? nullptr : jni::ToJavaString(env, backUrl);
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeClearParsedBackUrl(JNIEnv *, jclass)
+{
+  frm()->SetParsedBackUrl({});
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeHasMapBackUrl(JNIEnv *, jclass)
+{
+  return frm()->GetApiDataHolder().HasMapBackUrl();
 }
 
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetParsedCenterLatLon(JNIEnv * env, jclass)
@@ -1270,9 +1278,15 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeCloseRouting(JNIEnv * en
   frm()->GetRoutingManager().CloseRouting(true /* remove route points */);
 }
 
-JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeBuildRoute(JNIEnv * env, jclass)
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeBuildRoute(JNIEnv *, jclass)
 {
   frm()->GetRoutingManager().BuildRoute();
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeExecuteRouteApiRequest(JNIEnv *, jclass,
+                                                                               jboolean allowStopCallbacks)
+{
+  frm()->ExecuteRouteApiRequest(allowStopCallbacks);
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeFollowRoute(JNIEnv * env, jclass)
@@ -1383,6 +1397,19 @@ JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteFollowingInfo
     return nullptr;
 
   return routing_jni::CreateRoutingInfo(env, info, rm);
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRoutePointCallbackListener(JNIEnv * env, jclass,
+                                                                                      jobject listener)
+{
+  if (listener == nullptr)
+  {
+    frm()->GetRoutingManager().SetRoutePointCallback({});
+    return;
+  }
+
+  frm()->GetRoutingManager().SetRoutePointCallback(
+      std::bind(&CallRoutePointCallbackListener, jni::make_global_ref(listener), std::placeholders::_1));
 }
 
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetRouteJunctionPoints(JNIEnv * env, jclass,
@@ -1512,9 +1539,8 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeAddRoutePoint(JNIEnv
                                                                           jboolean isMyPosition, jdouble lat,
                                                                           jdouble lon, jboolean allowOptimization)
 {
-  auto data =
-      MakeRouteMarkData(env, title, subtitle, routing_jni::GetRouteMarkType(env, markType), isMyPosition, lat, lon);
-
+  auto data = MakeRouteMarkData(env, title, subtitle, isMyPosition, lat, lon);
+  data.m_pointType = routing_jni::GetRouteMarkType(env, markType);
   bool const optimize = allowOptimization && routing::RoutingOptions::LoadRouteOptimizationFromSettings();
   return frm()->GetRoutingManager().AddRoutePoint(std::move(data), optimize);
 }
@@ -1524,8 +1550,9 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeContinueRouteToPoint
                                                                                  jboolean isMyPosition, jdouble lat,
                                                                                  jdouble lon)
 {
-  return frm()->GetRoutingManager().ContinueRouteToPoint(
-      MakeRouteMarkData(env, title, subtitle, RouteMarkType::Finish, isMyPosition, lat, lon));
+  auto data = MakeRouteMarkData(env, title, subtitle, isMyPosition, lat, lon);
+  data.m_pointType = RouteMarkType::Finish;
+  return frm()->GetRoutingManager().ContinueRouteToPoint(std::move(data));
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeRemoveRoutePoints(JNIEnv * env, jclass)
@@ -1533,14 +1560,31 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeRemoveRoutePoints(JNIEnv
   frm()->GetRoutingManager().RemoveRoutePoints();
 }
 
-JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeReplaceRoutePoint(JNIEnv * env, jclass, jstring title,
-                                                                          jstring subtitle, jobject markType,
-                                                                          jint intermediateIndex, jboolean isMyPosition,
-                                                                          jdouble lat, jdouble lon)
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeReplaceRoutePoint(JNIEnv * env, jclass, jlong markId,
+                                                                              jstring title, jstring subtitle,
+                                                                              jboolean isMyPosition, jdouble lat,
+                                                                              jdouble lon)
 {
-  auto const type = routing_jni::GetRouteMarkType(env, markType);
-  auto data = MakeRouteMarkData(env, title, subtitle, type, isMyPosition, lat, lon);
-  frm()->GetRoutingManager().ReplaceRoutePoint(type, static_cast<size_t>(intermediateIndex), std::move(data));
+  return frm()->GetRoutingManager().ReplaceRoutePoint(markId,
+                                                      MakeRouteMarkData(env, title, subtitle, isMyPosition, lat, lon));
+}
+
+JNIEXPORT jlong Java_app_organicmaps_sdk_Framework_nativeGetRouteRevision(JNIEnv *, jclass)
+{
+  return frm()->GetRoutingManager().GetRouteRevision();
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeReorderRoutePoints(JNIEnv * env, jclass, jlong revision,
+                                                                               jintArray order)
+{
+  std::vector<jint> indices(env->GetArrayLength(order));
+  env->GetIntArrayRegion(order, 0, indices.size(), indices.data());
+  return frm()->GetRoutingManager().ReorderRoutePoints(revision, indices);
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsRouteStartMyPosition(JNIEnv *, jclass)
+{
+  return frm()->GetRoutingManager().IsMyPosition(RouteMarkType::Start);
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeRemoveRoutePoint(JNIEnv * env, jclass, jobject markType,
@@ -1573,12 +1617,6 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsRoutePointsLimitRe
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetRoutePoints(JNIEnv * env, jclass)
 {
   return routing_jni::CreateRouteMarkDataArray(env, frm()->GetRoutingManager().GetRoutePoints());
-}
-
-JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeMoveRoutePoint(JNIEnv * env, jclass, jint currentIndex,
-                                                                       jint targetIndex)
-{
-  frm()->GetRoutingManager().MoveRoutePoint(currentIndex, targetIndex);
 }
 
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeReverseRoutePoints(JNIEnv * env, jclass)

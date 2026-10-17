@@ -360,16 +360,13 @@ jobjectArray CreateRouteMarkDataArray(JNIEnv * env, std::vector<RouteMarkData> c
   using namespace jni;
 
   static jclass const pointClazz = GetGlobalClassRef(env, "app/organicmaps/sdk/routing/RouteMarkData");
-  // Java signature : RouteMarkData(String title, String subtitle, int pointType,
-  //                                int intermediateIndex, boolean isVisible, boolean isMyPosition,
-  //                                boolean isPassed, double lat, double lon)
   static jmethodID const pointConstructor =
-      GetConstructorID(env, pointClazz, "(Ljava/lang/String;Ljava/lang/String;IIZZZDD)V");
+      GetConstructorID(env, pointClazz, "(JLjava/lang/String;Ljava/lang/String;IIZZZDD)V");
   return ToJavaArray(env, pointClazz, points, [](JNIEnv * env, RouteMarkData const & data)
   {
     TScopedLocalRef const title(env, ToJavaString(env, data.m_title));
     TScopedLocalRef const subtitle(env, ToJavaString(env, data.m_subTitle));
-    return env->NewObject(pointClazz, pointConstructor, title.get(), subtitle.get(),
+    return env->NewObject(pointClazz, pointConstructor, static_cast<jlong>(data.m_id), title.get(), subtitle.get(),
                           static_cast<jint>(data.m_pointType), static_cast<jint>(data.m_intermediateIndex),
                           static_cast<jboolean>(data.m_isVisible), static_cast<jboolean>(data.m_isMyPosition),
                           static_cast<jboolean>(data.m_isPassed), mercator::YToLat(data.m_position.y),

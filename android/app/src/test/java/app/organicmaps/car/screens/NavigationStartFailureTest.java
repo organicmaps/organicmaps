@@ -13,11 +13,16 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Application;
+import android.os.Looper;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
+import androidx.car.app.OnDoneCallback;
 import androidx.car.app.Screen;
 import androidx.car.app.ScreenManager;
 import androidx.car.app.SessionInfo;
+import androidx.car.app.model.Action;
+import androidx.car.app.model.Pane;
+import androidx.car.app.model.Row;
 import androidx.car.app.navigation.NavigationManager;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
@@ -28,6 +33,7 @@ import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.MapsReadiness;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.Router;
+import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.downloader.MapManager;
@@ -41,6 +47,7 @@ import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingListener;
 import app.organicmaps.sdk.util.StringUtils;
 import app.organicmaps.sdk.util.log.Logger;
+import java.lang.reflect.Method;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -48,6 +55,8 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
@@ -83,6 +92,18 @@ public class NavigationStartFailureTest
     private static RoutingListener sResult;
     private static int sBuilds;
     private static int sRestorations;
+
+    @Implementation
+    protected static boolean nativeIsRoutingFollowing()
+    {
+      return true;
+    }
+
+    @Implementation
+    protected static boolean nativeIsRouteStartMyPosition()
+    {
+      return sPoints[0].mIsMyPosition;
+    }
 
     @Implementation
     protected static RouteMarkData[] nativeGetRoutePoints()
@@ -160,8 +181,8 @@ public class NavigationStartFailureTest
         .thenReturn(mToast);
 
     ShadowFramework.sPoints = new RouteMarkData[] {
-        new RouteMarkData("Start", "", RouteMarkType.Start, 0, true, true, false, 1, 1),
-        new RouteMarkData("Finish", "", RouteMarkType.Finish, 0, true, false, false, 2, 2),
+        new RouteMarkData(-1, "Start", "", RouteMarkType.Start, 0, true, true, false, 1, 1),
+        new RouteMarkData(-1, "Finish", "", RouteMarkType.Finish, 0, true, false, false, 2, 2),
     };
     ShadowFramework.sBuilds = 0;
     ShadowFramework.sRestorations = 0;
@@ -179,6 +200,44 @@ public class NavigationStartFailureTest
     mControllers.close();
     mRouter.close();
     mLog.close();
+  }
+
+  @Test
+  public void cachedCarStartCannotStartASecondEligibleRoute() throws ReflectiveOperationException
+  {
+    final RoutingController controller = mock(RoutingController.class);
+    mControllers.when(RoutingController::get).thenReturn(controller);
+    when(controller.canStartNavigation()).thenReturn(true);
+    when(controller.getRouteRevision()).thenReturn(11L);
+    when(mCar.getResources()).thenReturn(RuntimeEnvironment.getApplication().getResources());
+    when(mCar.getPackageName()).thenReturn("app.organicmaps");
+    when(mCar.getString(app.organicmaps.car.R.string.p2p_start)).thenReturn("Start");
+    final Action oldStart = startAction("Destination A");
+    when(controller.getRouteRevision()).thenReturn(12L);
+    try (MockedStatic<app.organicmaps.sdk.util.Config> config = mockStatic(app.organicmaps.sdk.util.Config.class))
+    {
+      oldStart.getOnClickDelegate().sendClick(mock(OnDoneCallback.class));
+      Shadows.shadowOf(Looper.getMainLooper()).idle();
+      verify(controller, never()).start();
+      config.verify(app.organicmaps.sdk.util.Config::acceptRoutingDisclaimer, never());
+
+      startAction("Destination B").getOnClickDelegate().sendClick(mock(OnDoneCallback.class));
+      Shadows.shadowOf(Looper.getMainLooper()).idle();
+      verify(controller).start();
+      config.verify(app.organicmaps.sdk.util.Config::acceptRoutingDisclaimer);
+    }
+  }
+
+  private Action startAction(String destination) throws ReflectiveOperationException
+  {
+    final PlaceScreen screen = new PlaceScreen.Builder(mCar, mMaps, mRenderer)
+                                   .setMapObject(MapObject.createMapObject(MapObject.POI, destination, "", 1, 2))
+                                   .build();
+    final Method create = PlaceScreen.class.getDeclaredMethod("createPaneActions", Pane.Builder.class);
+    create.setAccessible(true);
+    final Pane.Builder pane = new Pane.Builder().addRow(new Row.Builder().setTitle(destination).build());
+    create.invoke(screen, pane);
+    return pane.build().getActions().get(0);
   }
 
   @Test

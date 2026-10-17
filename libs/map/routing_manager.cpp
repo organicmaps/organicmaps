@@ -1479,36 +1479,6 @@ bool RoutingManager::AddRoutePoint(RouteMarkData && markData, bool optimize)
   return true;
 }
 
-void RoutingManager::ReplaceRoutePoint(RouteMarkType type, size_t intermediateIndex, RouteMarkData && markData)
-{
-  CHECK(!IsFollowingTrack(), ("Leave track following before editing route points"));
-  ASSERT(m_bmManager != nullptr, ());
-  RoutePointsLayout routePoints(*m_bmManager);
-  auto * target = routePoints.GetRoutePointForEdit(type, intermediateIndex);
-  if (target == nullptr)
-  {
-    markData.m_pointType = type;
-    AddRoutePoint(std::move(markData), false /* optimize */);
-    return;
-  }
-
-  if (markData.m_isMyPosition)
-  {
-    if (auto const * staleMyPosition = routePoints.GetMyPositionPoint();
-        staleMyPosition != nullptr && staleMyPosition != target)
-    {
-      routePoints.RemoveRoutePoint(staleMyPosition->GetRoutePointType(), staleMyPosition->GetIntermediateIndex());
-    }
-  }
-
-  AdvanceRouteRevision();
-  // Removing another My Position mark may have changed the target's type or index.
-  markData.m_pointType = target->GetRoutePointType();
-  markData.m_intermediateIndex = target->GetIntermediateIndex();
-  markData.m_isVisible = !markData.m_isMyPosition;
-  target->SetMarkData(std::move(markData));
-}
-
 bool RoutingManager::ReplaceRoutePoint(kml::MarkId id, RouteMarkData && markData)
 {
   CHECK(!IsFollowingTrack(), ("Leave track following before editing route points"));
