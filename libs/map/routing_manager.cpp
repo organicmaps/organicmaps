@@ -30,6 +30,7 @@
 #include "platform/distance.hpp"
 #include "platform/duration.hpp"
 #include "platform/platform.hpp"
+#include "platform/safe_callback.hpp"
 
 #include "geometry/algorithm.hpp"
 #include "geometry/mercator.hpp"
@@ -46,6 +47,7 @@
 #include <glaze/json.hpp>
 
 #include <algorithm>
+#include <bitset>
 #include <map>
 #include <utility>
 
@@ -58,6 +60,7 @@ struct RoutePointJson
   int type = 0;
   std::string title;
   std::string subtitle;
+  std::string approvedCallback;
   double x = 0.0;
   double y = 0.0;
   bool replaceWithMyPosition = false;
@@ -68,6 +71,7 @@ RoutePointJson ToRoutePointJson(RouteMarkData const & data)
   return {.type = static_cast<int>(data.m_pointType),
           .title = data.m_title,
           .subtitle = data.m_subTitle,
+          .approvedCallback = data.m_callback,
           .x = data.m_position.x,
           .y = data.m_position.y,
           .replaceWithMyPosition = data.m_replaceWithMyPositionAfterRestart};
@@ -79,6 +83,7 @@ RouteMarkData ToRouteMarkData(RoutePointJson const & point)
   data.m_pointType = static_cast<RouteMarkType>(point.type);
   data.m_title = point.title;
   data.m_subTitle = point.subtitle;
+  data.m_callback = point.approvedCallback;
   data.m_position = {point.x, point.y};
   data.m_replaceWithMyPositionAfterRestart = point.replaceWithMyPosition;
   return data;
@@ -123,6 +128,20 @@ void FillTrafficForRendering(std::vector<RouteSegment> const & segments, std::ve
     traffic.push_back(s.GetTraffic());
 }
 
+// Preview tracking can mark a stop passed before the user moves it to a new leg.
+void SetPreviewPosition(RouteMarkPoint & point, size_t index, size_t count)
+{
+  if (index == 0)
+    point.SetRoutePointFullType(RouteMarkType::Start, 0);
+  else if (index + 1 == count)
+    point.SetRoutePointFullType(RouteMarkType::Finish, 0);
+  else
+    point.SetRoutePointFullType(RouteMarkType::Intermediate, index - 1);
+
+  point.SetPassed(false);
+  point.SetIsVisible(!point.IsMyPosition());
+}
+
 RouteMarkData GetLastPassedPoint(BookmarkManager * bmManager, std::vector<RouteMarkData> const & points)
 {
   ASSERT_GREATER_OR_EQUAL(points.size(), 2, ());
@@ -141,6 +160,7 @@ RouteMarkData GetLastPassedPoint(BookmarkManager * bmManager, std::vector<RouteM
   // Last passed point will be considered as start point.
   data.m_pointType = RouteMarkType::Start;
   data.m_intermediateIndex = 0;
+  data.m_callback.clear();
   if (data.m_isMyPosition)
   {
     data.m_position = bmManager->MyPositionMark().GetPivot();
@@ -445,6 +465,7 @@ void RoutingManager::OnBuildRouteReady(RoutesResult const & result, RouterResult
 {
   // @TODO(bykoianko) Remove |code| from callback signature.
   CHECK_EQUAL(code, RouterResultCode::NoError, ());
+  bool const fitToViewport = std::exchange(m_fitRouteToViewport, false);
   HidePreviewSegments();
 
   auto const hasWarnings = InsertRoute(result);
@@ -460,10 +481,10 @@ void RoutingManager::OnBuildRouteReady(RoutesResult const & result, RouterResult
   ASSERT(result.IsValid(), ());
   auto const & active = result.GetActive();
 
-  // An overview helps plan a track even when it contains stops. When adding stops to a road
-  // route, keep the local view so the user can continue editing.
+  // Show the whole track or imported itinerary. Manual road-stop edits keep their local view.
   if (active.IsValid() && !keepViewport &&
-      (followsTrack || (active.GetSubrouteCount() < 2 && m_currentRouterType != routing::RouterType::Ruler)))
+      (followsTrack ||
+       (m_currentRouterType != routing::RouterType::Ruler && (fitToViewport || active.GetSubrouteCount() < 2))))
   {
     m2::RectD routeRect = active.GetLimitRect();
     routeRect.Scale(kRouteScaleMultiplier);
@@ -507,6 +528,7 @@ void RoutingManager::OnRemoveRoute(routing::RouterResultCode code)
 {
   if (m_followSession)
     m_followSession->m_startWhenReady = false;
+  m_fitRouteToViewport = false;
   HidePreviewSegments();
   RemoveRoute(true /* deactivateFollowing */);
   CallRouteBuilded(code, storage::CountriesSet());
@@ -514,14 +536,24 @@ void RoutingManager::OnRemoveRoute(routing::RouterResultCode code)
 
 void RoutingManager::OnRoutePointPassed(RouteMarkType type, size_t intermediateIndex)
 {
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
   ASSERT(m_bmManager != nullptr, ());
   RoutePointsLayout routePoints(*m_bmManager);
+  std::string callback;
+  if (auto const * point = routePoints.GetRoutePoint(type, intermediateIndex); point != nullptr && !point->IsPassed())
+  {
+    // Preview tracking can pass checkpoints too, but must not launch another app.
+    if (m_routingSession.IsFollowing())
+      callback = point->GetMarkData().m_callback;
+  }
   routePoints.PassRoutePoint(type, intermediateIndex);
 
   if (type == RouteMarkType::Finish)
     RemoveRoute(false /* deactivateFollowing */);
 
   SaveRoutePoints();
+  if (!callback.empty())
+    m_reachedRoutePointCallbacks.push_back(std::move(callback));
 }
 
 void RoutingManager::OnLocationUpdate(location::GpsInfo const & info)
@@ -533,6 +565,7 @@ void RoutingManager::OnLocationLost()
 {
   m_extrapolator.Reset();
   m_gpsInfoCache.reset();
+  FinishPositionWait(RouterResultCode::NoCurrentPosition);
 }
 
 std::optional<m2::PointD> RoutingManager::GetLatestGpsPosition() const
@@ -1078,8 +1111,20 @@ void RoutingManager::ResetRoutingSession()
     OnRemoveRoute(RouterResultCode::Cancelled);
 }
 
+void RoutingManager::AdvanceRouteRevision()
+{
+  // A position acquired for an earlier plan must never start an edited route.
+  m_pendingApiRoute.reset();
+  ++m_routeRevision;
+}
+
 void RoutingManager::CloseRouting(bool removeRoutePoints)
 {
+  AdvanceRouteRevision();
+  m_fitRouteToViewport = false;
+  // An automatically completed route may still owe its final callback on the next foreground transition.
+  if (!m_routingSession.IsFinished())
+    m_pendingRoutePointCallback.clear();
   m_extrapolator.Enable(false);
   // Hide preview.
   HidePreviewSegments();
@@ -1097,7 +1142,10 @@ void RoutingManager::CloseRouting(bool removeRoutePoints)
   }
 
   if (removeRoutePoints)
-    RemoveRoutePoints();
+  {
+    m_routePointsTransactions.clear();
+    ClearRoutePoints();
+  }
 
   // Restore the regular router unless InstallFollowedTrack() or SetRouter() is replacing it.
   if (IsFollowingTrack())
@@ -1147,8 +1195,8 @@ void RoutingManager::InstallFollowedTrack(FollowSession session, bool keepViewpo
   // Publish removal of the old marks and creation of the new ones in one renderer update.
   auto edit = m_bmManager->GetEditSession();
   m_followSession.reset();
-  m_routePointsTransactions.clear();
   CloseRouting(true /* removeRoutePoints */);
+  m_pendingRoutePointCallback.clear();
   DeleteSavedRoutePoints();
   m_routingSession.SetRoutingSettings(GetRoutingSettings(vehicleType));
   m_routingSession.SetRouter(std::move(router), nullptr);
@@ -1356,9 +1404,32 @@ std::vector<RouteMarkData> RoutingManager::GetRoutePoints() const
 {
   std::vector<RouteMarkData> result;
   RoutePointsLayout routePoints(*m_bmManager);
-  for (auto const & p : routePoints.GetRoutePoints())
-    result.push_back(p->GetMarkData());
+  auto const points = routePoints.GetRoutePoints();
+  result.reserve(points.size());
+  for (auto const * point : points)
+  {
+    auto & snapshot = result.emplace_back(point->GetMarkData());
+    snapshot.m_id = point->GetId();
+  }
   return result;
+}
+
+void RoutingManager::SetRoutePointCallback(RoutePointCallback && callback)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  m_routePointCallback = std::move(callback);
+  FlushRoutePointCallback();
+}
+
+void RoutingManager::FlushRoutePointCallback()
+{
+  if (!m_routePointCallback || m_pendingRoutePointCallback.empty())
+    return;
+
+  // Platform code may detach its listener during delivery.
+  auto const callback = m_routePointCallback;
+  auto const pending = std::exchange(m_pendingRoutePointCallback, {});
+  callback(pending);
 }
 
 size_t RoutingManager::GetRoutePointsCount() const
@@ -1401,6 +1472,7 @@ bool RoutingManager::AddRoutePoint(RouteMarkData && markData, bool optimize)
   if (addedPoint == nullptr)
     return false;
 
+  AdvanceRouteRevision();
   // Ruler points describe the user's measurement, not a route to optimize.
   if (isIntermediate && optimize && hasStart && hasFinish && m_currentRouterType != RouterType::Ruler)
     ReorderIntermediatePoints(routePoints, addedPoint);
@@ -1429,11 +1501,39 @@ void RoutingManager::ReplaceRoutePoint(RouteMarkType type, size_t intermediateIn
     }
   }
 
+  AdvanceRouteRevision();
   // Removing another My Position mark may have changed the target's type or index.
   markData.m_pointType = target->GetRoutePointType();
   markData.m_intermediateIndex = target->GetIntermediateIndex();
   markData.m_isVisible = !markData.m_isMyPosition;
   target->SetMarkData(std::move(markData));
+}
+
+bool RoutingManager::ReplaceRoutePoint(kml::MarkId id, RouteMarkData && markData)
+{
+  CHECK(!IsFollowingTrack(), ("Leave track following before editing route points"));
+  if (!m_bmManager->GetUserMarkIds(UserMark::Type::ROUTING).contains(id))
+    return false;
+
+  auto editSession = m_bmManager->GetEditSession();
+  auto * target = editSession.GetMarkForEdit<RouteMarkPoint>(id);
+  if (markData.m_isMyPosition)
+  {
+    RoutePointsLayout routePoints(*m_bmManager);
+    if (auto const * staleMyPosition = routePoints.GetMyPositionPoint();
+        staleMyPosition != nullptr && staleMyPosition != target)
+    {
+      routePoints.RemoveRoutePoint(staleMyPosition->GetRoutePointType(), staleMyPosition->GetIntermediateIndex());
+    }
+  }
+
+  AdvanceRouteRevision();
+  // Removing another My Position mark may have changed the target's type or index.
+  markData.m_pointType = target->GetRoutePointType();
+  markData.m_intermediateIndex = target->GetIntermediateIndex();
+  markData.m_isVisible = !markData.m_isMyPosition;
+  target->SetMarkData(std::move(markData));
+  return true;
 }
 
 bool RoutingManager::OptimizeRoutePoints()
@@ -1448,6 +1548,43 @@ bool RoutingManager::OptimizeRoutePoints()
   return ReorderIntermediatePoints(layout, nullptr /* added */);
 }
 
+void RoutingManager::ReplaceRoutePoints(RouterType type, std::vector<RouteMarkData> points, bool optimize)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  CHECK_GREATER_OR_EQUAL(points.size(), 2, ());
+  CHECK_LESS_OR_EQUAL(points.size(), RoutePointsLayout::kMaxRoutePointsCount, ());
+  // Include clearing so mark observers receive the complete replacement in one update.
+  auto editSession = m_bmManager->GetEditSession();
+  CloseRouting(true /* remove route points */);
+  m_pendingRoutePointCallback.clear();
+  SetRouter(type);
+  DeleteSavedRoutePoints();
+
+  auto const & myPosition = m_bmManager->MyPositionMark();
+  RoutePointsLayout layout(*m_bmManager);
+  for (size_t i = 0; i < points.size(); ++i)
+  {
+    auto & point = points[i];
+    point.m_pointType = i == 0                 ? RouteMarkType::Start
+                      : i + 1 == points.size() ? RouteMarkType::Finish
+                                               : RouteMarkType::Intermediate;
+    point.m_intermediateIndex = point.m_pointType == RouteMarkType::Intermediate ? i - 1 : 0;
+    point.m_isVisible = !point.m_isMyPosition && !point.m_isPassed;
+    if (point.m_isMyPosition)
+    {
+      if (point.m_title.empty())
+        point.m_title = m_callbacks.m_stringsBundleGetter().GetString("core_my_position");
+      if (myPosition.HasPosition())
+        point.m_position = myPosition.GetPivot();
+    }
+    VERIFY(layout.AddRoutePoint(std::move(point)), ());
+  }
+  // An unresolved My Position has a placeholder pivot that cannot define an optimized itinerary.
+  if (optimize && points.size() > 2 && m_currentRouterType != RouterType::Ruler &&
+      (myPosition.HasPosition() || layout.GetMyPositionPoint() == nullptr))
+    ReorderIntermediatePoints(layout, nullptr /* added */);
+}
+
 bool RoutingManager::ContinueRouteToPoint(RouteMarkData && markData)
 {
   ASSERT(m_bmManager != nullptr, ());
@@ -1460,13 +1597,13 @@ bool RoutingManager::ContinueRouteToPoint(RouteMarkData && markData)
     return false;
   }
 
-  // Finish point is now Intermediate point
   RouteMarkPoint * finishMarkData = routePoints.GetRoutePointForEdit(RouteMarkType::Finish);
   if (finishMarkData == nullptr)
   {
     LOG(LWARNING, ("Cannot continue route: finish point is missing."));
     return false;
   }
+  AdvanceRouteRevision();
   finishMarkData->SetRoutePointType(RouteMarkType::Intermediate);
   finishMarkData->SetIntermediateIndex(routePoints.GetRoutePointsCount() - 2);
 
@@ -1487,10 +1624,18 @@ void RoutingManager::RemoveRoutePoint(RouteMarkType type, size_t intermediateInd
 {
   ASSERT(m_bmManager != nullptr, ());
   RoutePointsLayout routePoints(*m_bmManager);
-  routePoints.RemoveRoutePoint(type, intermediateIndex);
+  if (routePoints.RemoveRoutePoint(type, intermediateIndex))
+    AdvanceRouteRevision();
 }
 
 void RoutingManager::RemoveRoutePoints()
+{
+  AdvanceRouteRevision();
+  m_pendingRoutePointCallback.clear();
+  ClearRoutePoints();
+}
+
+void RoutingManager::ClearRoutePoints()
 {
   CancelRecommendation(Recommendation::RebuildAfterPointsLoading);
   ASSERT(m_bmManager != nullptr, ());
@@ -1500,6 +1645,7 @@ void RoutingManager::RemoveRoutePoints()
 
 void RoutingManager::RemoveIntermediateRoutePoints()
 {
+  AdvanceRouteRevision();
   ASSERT(m_bmManager != nullptr, ());
   RoutePointsLayout routePoints(*m_bmManager);
   routePoints.RemoveIntermediateRoutePoints();
@@ -1524,57 +1670,55 @@ void RoutingManager::RemovePassedRoutePoints()
   }
 }
 
-void RoutingManager::MoveRoutePoint(RouteMarkType currentType, size_t currentIntermediateIndex,
-                                    RouteMarkType targetType, size_t targetIntermediateIndex)
-{
-  ASSERT(m_bmManager != nullptr, ());
-  RoutePointsLayout routePoints(*m_bmManager);
-  routePoints.MoveRoutePoint(currentType, currentIntermediateIndex, targetType, targetIntermediateIndex);
-}
-
 void RoutingManager::MoveRoutePoint(size_t currentIndex, size_t targetIndex)
 {
-  ASSERT(m_bmManager != nullptr, ());
-
-  RoutePointsLayout routePoints(*m_bmManager);
-  size_t const sz = routePoints.GetRoutePointsCount();
-  if (sz == 1)
+  RoutePointsLayout layout(*m_bmManager);
+  auto points = layout.GetRoutePoints();
+  ASSERT_NOT_EQUAL(currentIndex, targetIndex, ());
+  if (points.size() == 1)
   {
-    auto * point = routePoints.GetRoutePoints().front();
-    auto const currentType = point->GetRoutePointType();
-    ASSERT(currentType != RouteMarkType::Intermediate, ());
+    // Either endpoint slot may be dragged, including the empty one.
     ASSERT_LESS(currentIndex, 2, ());
     ASSERT_LESS(targetIndex, 2, ());
-    ASSERT_NOT_EQUAL(currentIndex, targetIndex, ());
-    // Either endpoint slot may be dragged, so flip the real point regardless of drag direction.
-    point->SetRoutePointFullType(currentType == RouteMarkType::Start ? RouteMarkType::Finish : RouteMarkType::Start, 0);
+    auto & point = *points.front();
+    ASSERT(point.GetRoutePointType() != RouteMarkType::Intermediate, ());
+    AdvanceRouteRevision();
+    SetPreviewPosition(point, point.GetRoutePointType() == RouteMarkType::Start ? 1 : 0, 2);
     return;
   }
-  auto const convertIndex = [sz](RouteMarkType & type, size_t & index)
+
+  CHECK_LESS(currentIndex, points.size(), ());
+  CHECK_LESS(targetIndex, points.size(), ());
+  auto * moved = points[currentIndex];
+  points.erase(points.begin() + currentIndex);
+  points.insert(points.begin() + targetIndex, moved);
+  AdvanceRouteRevision();
+  for (size_t i = 0; i < points.size(); ++i)
+    SetPreviewPosition(*points[i], i, points.size());
+}
+
+bool RoutingManager::ReorderRoutePoints(uint64_t revision, std::span<int const> order)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (revision != m_routeRevision)
+    return false;
+
+  RoutePointsLayout layout(*m_bmManager);
+  auto const points = layout.GetRoutePoints();
+  CHECK_EQUAL(order.size(), points.size(), ());
+  CHECK_GREATER_OR_EQUAL(order.size(), 2, ());
+  std::bitset<RoutePointsLayout::kMaxRoutePointsCount> used;
+  for (size_t index : order)
   {
-    if (index == 0)
-    {
-      type = RouteMarkType::Start;
-      index = 0;
-    }
-    else if (index + 1 == sz)
-    {
-      type = RouteMarkType::Finish;
-      index = 0;
-    }
-    else
-    {
-      type = RouteMarkType::Intermediate;
-      --index;
-    }
-  };
-  RouteMarkType currentType;
-  RouteMarkType targetType;
+    CHECK_LESS(index, points.size(), ());
+    CHECK(!used[index], ("Duplicate route point", index));
+    used.set(index);
+  }
 
-  convertIndex(currentType, currentIndex);
-  convertIndex(targetType, targetIndex);
-
-  routePoints.MoveRoutePoint(currentType, currentIndex, targetType, targetIndex);
+  AdvanceRouteRevision();
+  for (size_t i = 0; i < order.size(); ++i)
+    SetPreviewPosition(*points[order[i]], i, points.size());
+  return true;
 }
 
 bool RoutingManager::ReverseRoutePoints()
@@ -1586,20 +1730,9 @@ bool RoutingManager::ReverseRoutePoints()
       points.back()->GetRoutePointType() != RouteMarkType::Finish)
     return false;
 
+  AdvanceRouteRevision();
   for (size_t i = 0; i < points.size(); ++i)
-  {
-    size_t const reversedIndex = points.size() - 1 - i;
-    auto * point = points[i];
-    if (reversedIndex == 0)
-      point->SetRoutePointFullType(RouteMarkType::Start, 0);
-    else if (reversedIndex + 1 == points.size())
-      point->SetRoutePointFullType(RouteMarkType::Finish, 0);
-    else
-      point->SetRoutePointFullType(RouteMarkType::Intermediate, reversedIndex - 1);
-
-    point->SetPassed(false);
-    point->SetIsVisible(!point->IsMyPosition());
-  }
+    SetPreviewPosition(*points[i], points.size() - 1 - i, points.size());
   return true;
 }
 
@@ -1673,6 +1806,8 @@ bool RoutingManager::ReorderIntermediatePoints(RoutePointsLayout & layout, Route
       changed = true;
     }
   }
+  if (changed)
+    AdvanceRouteRevision();
   return changed;
 }
 
@@ -1709,6 +1844,58 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
 
   // Retire the previous build before notifying observers, including on validation failures.
   CloseRouting(false /* remove route points */);
+  BuildRouteImpl(timeoutSec, m2::PointD::Zero(), false /* fitToViewport */);
+}
+
+void RoutingManager::BuildApiRoute(RouterType type, std::vector<RouteMarkData> points, bool optimize,
+                                   m2::PointD const & startDirection, bool positionPending)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  CHECK(m_numMwmIDs, ("Initialize routing before building a route"));
+  ReplaceRoutePoints(type, std::move(points), optimize);
+  if (positionPending && !m_bmManager->MyPositionMark().HasPosition() && IsMyPosition(RouteMarkType::Start))
+  {
+    // The renderer can receive the first fix after the route link. Show the plan immediately
+    // and keep its original build options until a usable fix or the location timeout.
+    m_pendingApiRoute = std::make_shared<PendingApiRoute>(startDirection, optimize);
+    platform::SafeCallback<void()> const timeout([this, pending = std::weak_ptr(m_pendingApiRoute)]
+    {
+      if (!pending.expired())
+        FinishPositionWait(RouterResultCode::NoCurrentPosition);
+    });
+    GetPlatform().RunDelayedTask(Platform::Thread::Background, std::chrono::seconds(30), timeout);
+    return;
+  }
+  BuildRouteImpl(RouterDelegate::kNoTimeout, startDirection, true /* fitToViewport */);
+}
+
+void RoutingManager::CancelPendingApiRoute()
+{
+  FinishPositionWait(RouterResultCode::Cancelled);
+}
+
+void RoutingManager::FinishPositionWait(RouterResultCode code)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  auto const pending = std::exchange(m_pendingApiRoute, {});
+  if (!pending)
+    return;
+  if (code != RouterResultCode::NoError)
+  {
+    CallRouteBuilded(code, {});
+    return;
+  }
+  if (pending->m_optimize)
+  {
+    RoutePointsLayout layout(*m_bmManager);
+    layout.GetRoutePointForEdit(RouteMarkType::Start)->SetPosition(m_bmManager->MyPositionMark().GetPivot());
+    OptimizeRoutePoints();
+  }
+  BuildRouteImpl(RouterDelegate::kNoTimeout, pending->m_startDirection, true /* fitToViewport */);
+}
+
+void RoutingManager::BuildRouteImpl(uint32_t timeoutSec, m2::PointD const & startDirection, bool fitToViewport)
+{
   m_routingSession.SetRoutePlanningOptions(LoadRoutePlanningOptions(m_currentRouterType));
   m_bmManager->GetEditSession().ClearGroup(UserMark::Type::TRANSIT);
 
@@ -1760,15 +1947,6 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
 
   ShowPreviewSegments(routePoints);
 
-  // Route points preview.
-  // Disabled preview zoom to fix https://github.com/organicmaps/organicmaps/issues/5409.
-  // Uncomment next lines to enable back zoom on route point add/remove.
-
-  // m2::RectD rect = ShowPreviewSegments(routePoints);
-  // rect.Scale(kRouteScaleMultiplier);
-  // m_drapeEngine.SafeCall(&df::DrapeEngine::SetModelViewRect, rect, true /* applyRotation */,
-  //                        -1 /* zoom */, true /* isAnim */, true /* useVisibleViewport */);
-
   m_routingSession.ClearPositionAccumulator();
   m_routingSession.SetUserCurrentPosition(routePoints.front().m_position);
 
@@ -1777,11 +1955,17 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
   for (auto const & point : routePoints)
     points.push_back(point.m_position);
 
-  m_routingSession.BuildRoute(Checkpoints(std::move(points)), timeoutSec);
+  m_fitRouteToViewport = fitToViewport;
+  m_routingSession.BuildRoute(Checkpoints(std::move(points)), timeoutSec, startDirection);
 }
 
 void RoutingManager::SetUserCurrentPosition(m2::PointD const & position)
 {
+  if (m_pendingApiRoute && m_bmManager->MyPositionMark().HasPosition())
+  {
+    FinishPositionWait(RouterResultCode::NoError);
+    return;
+  }
   m_routingSession.PushPositionAccumulator(position);
 
   if (IsRoutingActive())
@@ -1855,6 +2039,7 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
   if (!IsRoutingActive())
     return;
 
+  uint64_t const revision = m_routeRevision;
   bool const hadReachedTrack = m_routingSession.HasReachedFollowedTrack();
   SessionState const state = m_routingSession.OnLocationPositionChanged(info);
   if (IsFollowingTrack() && !hadReachedTrack && m_routingSession.HasReachedFollowedTrack())
@@ -1866,6 +2051,16 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
     { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
                                   RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
                                   true /* adjustToPrevRoute */);
+  }
+
+  // Keep callback delivery outside checkpoint processing. A listener may replace or close the route.
+  auto callbacks = std::exchange(m_reachedRoutePointCallbacks, {});
+  for (auto & callback : callbacks)
+  {
+    if (revision != m_routeRevision || !IsRoutingActive())
+      break;
+    m_pendingRoutePointCallback = std::move(callback);
+    FlushRoutePointCallback();
   }
 }
 
@@ -2044,6 +2239,7 @@ void RoutingManager::SetRouter(RouterType type)
   else if (m_currentRouterType == type)
     return;
 
+  m_pendingApiRoute.reset();
   // Hide preview.
   HidePreviewSegments();
 
@@ -2100,6 +2296,7 @@ void RoutingManager::CancelRoutePointsTransaction(uint32_t transactionId)
       ++it;
 
   // Revert route points.
+  AdvanceRouteRevision();
   ASSERT(m_bmManager != nullptr, ());
   auto editSession = m_bmManager->GetEditSession();
   editSession.ClearGroup(UserMark::Type::ROUTING);
@@ -2255,20 +2452,14 @@ void RoutingManager::CancelPreviewMode()
   HidePreviewSegments();
 }
 
-m2::RectD RoutingManager::ShowPreviewSegments(std::vector<RouteMarkData> const & routePoints)
+void RoutingManager::ShowPreviewSegments(std::vector<RouteMarkData> const & routePoints)
 {
   df::DrapeEngineLockGuard lock(m_drapeEngine);
   if (!lock)
-    return mercator::Bounds::FullRect();
+    return;
 
-  m2::RectD rect;
-  for (size_t pointIndex = 0; pointIndex + 1 < routePoints.size(); pointIndex++)
-  {
-    rect.Add(routePoints[pointIndex].m_position);
-    rect.Add(routePoints[pointIndex + 1].m_position);
-    lock.Get()->AddRoutePreviewSegment(routePoints[pointIndex].m_position, routePoints[pointIndex + 1].m_position);
-  }
-  return rect;
+  for (size_t i = 1; i < routePoints.size(); ++i)
+    lock.Get()->AddRoutePreviewSegment(routePoints[i - 1].m_position, routePoints[i].m_position);
 }
 
 void RoutingManager::HidePreviewSegments()

@@ -1525,6 +1525,7 @@ void Framework::MemoryWarning()
 
 void Framework::EnterBackground()
 {
+  m_routingManager.CancelPendingApiRoute();
   m_usageStats.EnterBackground();
 
   if (m_drapeEngine)

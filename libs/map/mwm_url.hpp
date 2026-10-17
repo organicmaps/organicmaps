@@ -84,6 +84,8 @@ public:
   bool GoBackOnBalloonClick() const { return m_goBackOnBalloonClick; }
 
   void ExecuteMapApiRequest(Framework & fm) const;
+  /// Sets the router, replaces the itinerary, and builds it. Platforms drive planning UI and auto-start.
+  void ExecuteRouteApiRequest(Framework & fm, bool allowStopCallbacks) const;
 
   /// Web origins and app schemes to show before enabling automatic arrival links.
   std::string const & GetRouteCallbackRecipients() const { return m_routeCallbackRecipients; }

@@ -9,6 +9,7 @@
 #include "ge0/parser.hpp"
 
 #include "coding/url.hpp"
+#include "platform/measurement_utils.hpp"
 
 #include "geometry/latlon.hpp"
 #include "geometry/mercator.hpp"
@@ -749,6 +750,34 @@ void ParsedMapApi::ExecuteMapApiRequest(Framework & fm) const
   info.m_mercator = mercator::FromLatLon(m_mapPoints[0].m_lat, m_mapPoints[0].m_lon);
   // Other details will be filled in by BuildPlacePageInfo().
   fm.BuildAndSetPlacePageInfo(info);
+}
+
+void ParsedMapApi::ExecuteRouteApiRequest(Framework & fm, bool allowStopCallbacks) const
+{
+  CHECK_EQUAL(m_requestType, UrlType::Route, ("Must be a Route API request"));
+  CHECK_GREATER_OR_EQUAL(m_routePoints.size(), 2, ());
+  std::vector<RouteMarkData> points;
+  points.reserve(m_routePoints.size());
+  for (auto const & point : m_routePoints)
+  {
+    RouteMarkData data;
+    // Explicit points without a name use coordinates as their display title.
+    if (!point.m_name.empty())
+      data.m_title = point.m_name;
+    else if (!point.m_isMyPosition)
+    {
+      auto const ll = mercator::ToLatLon(point.m_org);
+      data.m_title = measurement_utils::FormatLatLon(ll.m_lat, ll.m_lon, true /* withComma */);
+    }
+    data.m_isMyPosition = point.m_isMyPosition;
+    data.m_position = point.m_org;
+    if (allowStopCallbacks)
+      data.m_callback = point.m_callback;
+    points.push_back(std::move(data));
+  }
+  fm.GetRoutingManager().BuildApiRoute(
+      routing::FromString(m_routingType), std::move(points), m_optimizeRoutePoints, m_startDirection,
+      fm.IsDrapeEngineCreated() && fm.GetMyPositionMode() == location::PendingPosition);
 }
 
 std::string DebugPrint(ParsedMapApi::UrlType type)
