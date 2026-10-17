@@ -65,9 +65,9 @@ public:
   // request so it is neither bound nor uploaded once it finishes.
   void CancelTile(df::TileKey const & tileKey, dp::BackgroundMode mode);
 
-  // Live-updates m_params.m_urlTemplate and m_params.m_maxCacheBytes (thread-safe). When the URL
-  // changes the on-disk cache is cleared, since cached z/x/y now map to a different source.
-  void Reconfigure(std::string urlTemplate, uint64_t maxCacheBytes);
+  // Called on the GUI thread. A URL change invalidates pending requests and returns true so the
+  // caller can reset renderer bindings. Source-specific disk entries share the same cache cap.
+  bool Reconfigure(std::string urlTemplate, uint64_t maxCacheBytes);
 
   // Source web-mercator XYZ tile plus the UV sub-rect within it that the given OM tile maps to.
   struct SourceTile
