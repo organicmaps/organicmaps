@@ -10,7 +10,14 @@
 
 - (nonnull instancetype)initWithViewController:(nonnull UIViewController *)viewController;
 - (void)presentPoint2PointAlertWithOkBlock:(nonnull MWMVoidBlock)okBlock needToRebuild:(BOOL)needToRebuild;
-- (void)presentRoutingDisclaimerAlertWithOkBlock:(nonnull nonnull MWMVoidBlock)block;
+- (void)presentRoutingDisclaimerAlertWithOkBlock:(nonnull MWMVoidBlock)block;
+- (void)presentRouteSharingAlertWithRecipients:(nonnull NSString *)recipients
+                                    completion:(void (^_Nonnull)(BOOL allow))completion;
+- (void)presentRoutingAlert:(nonnull UIAlertController *)alert;
+- (void)presentCustomRoutingAlert:(nonnull MWMAlert *)alert;
+- (void)retireRouteSharingAlert;
+- (void)retireRoutingAlerts;
+@property(nonatomic, readonly) BOOL hasPendingRoutingDecision;
 - (void)presentDisabledLocationAlert;
 - (void)presentLocationAlertWithCancelBlock:(MWMVoidBlock _Nonnull)cancelBlock;
 - (void)presentLocationServicesDisabledAlert;
@@ -51,6 +58,7 @@
                    rightButtonAction:(nullable MWMVoidBlock)action;
 
 - (void)closeAlert:(nullable MWMVoidBlock)completion;
+- (void)closeAlert:(nonnull MWMAlert *)alert completion:(nullable MWMVoidBlock)completion;
 - (BOOL)isAlertDisplayed;
 
 - (nonnull instancetype)init __attribute__((unavailable("call -initWithViewController: instead!")));

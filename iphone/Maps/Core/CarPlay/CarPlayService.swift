@@ -55,6 +55,8 @@ final class CarPlayService: NSObject {
   private var phoneModeAlert: CPAlertTemplate?
   private var isTemplateOperationInProgress = false
   private weak var visibleCarPlayTemplate: CPTemplate?
+  // Identity rejects completions and delegate events from superseded trip previews.
+  private weak var previewTemplate: CPMapTemplate?
   private var currentViewPortState: CPViewPortState = .default
   private var speedState = CarPlaySpeedState()
 
@@ -122,6 +124,8 @@ final class CarPlayService: NSObject {
       phoneModeAlert = nil
       isTemplateOperationInProgress = false
       visibleCarPlayTemplate = nil
+      previewTemplate = nil
+      preparedToPreviewTrips = []
     }
 
     self.window = window
@@ -202,6 +206,7 @@ final class CarPlayService: NSObject {
       !preparedToPreviewTrips.isEmpty || (interfaceController?.templates.count ?? 0) > 1
     mapState.selectPhone()
     updateRoutingPresentation(for: .device)
+    previewTemplate = nil
     router?.previewTrip = nil
     preparedToPreviewTrips = []
     needsCarPlayRoutingRestore = false
@@ -216,6 +221,45 @@ final class CarPlayService: NSObject {
     restoreCarPlayTemplateUI()
     // An ended track leaves no road itinerary for CarPlay recovery.
     needsCarPlayRoutingRestore = false
+  }
+
+  func prepareForRouteOnPhone() {
+    guard isCarplayActivated else { return }
+    // Retire the car trip without rebuilding it during the ownership transfer.
+    router?.cancelNavigationSession()
+    router?.previewTrip = nil
+    mapState.selectPhone()
+    retireTripPreview()
+    updateMapPlacement()
+    // A cold phone scene may not be attached yet. Subscribe before a synchronous build error can arrive.
+    updateRoutingPresentation(for: .device)
+  }
+
+  private func retireTripPreview() {
+    let retired = previewTemplate
+    previewTemplate = nil
+    preparedToPreviewTrips = []
+    if !isTemplateOperationInProgress, let retired, let interfaceController,
+       interfaceController.templates.contains(where: { $0 === retired }) {
+      removeRetiredTripPreview(retired, from: interfaceController)
+    }
+  }
+
+  private func removeRetiredTripPreview(_ preview: CPMapTemplate, from interfaceController: CPInterfaceController) {
+    isTemplateOperationInProgress = true
+    let completion: (Bool, Error?) -> Void = { [weak self, weak interfaceController] success, error in
+      guard let self, self.interfaceController === interfaceController else { return }
+      isTemplateOperationInProgress = false
+      templateCompletion(success, error)
+      if success {
+        updatePhoneModeAlert()
+      }
+    }
+    if interfaceController.topTemplate === preview {
+      interfaceController.popTemplate(animated: false, completion: completion)
+    } else {
+      interfaceController.popToRootTemplate(animated: false, completion: completion)
+    }
   }
 
   func openMainCarPlay() {
@@ -270,6 +314,11 @@ final class CarPlayService: NSObject {
   }
 
   private func updateMapPlacement() {
+    // Keep the phone observer through the first fix and any consent or Start prompt.
+    if router != nil, MWMRouter.requiresPhoneRoutePresentation() {
+      mapState.selectPhone()
+      updateRoutingPresentation(for: .device)
+    }
     guard let destination = mapState.desiredDisplay(for: mapAvailability), mapState.attachedDisplay != destination || !isMapAttached(to: destination) else { return }
     moveMap(to: destination)
   }
@@ -361,7 +410,7 @@ final class CarPlayService: NSObject {
   }
 
   private func updateRoutingPresentation(for display: CarPlayMapDisplay) {
-    let destination: RoutingOwner = display == .device || MWMRouter.hasTrackNavigationSession() ? .device : .carPlay
+    let destination: RoutingOwner = display == .device || mapState.isPhoneSelected || MWMRouter.hasTrackNavigationSession() ? .device : .carPlay
     guard routingOwner != destination, let router else { return }
 
     switch destination {
@@ -376,6 +425,7 @@ final class CarPlayService: NSObject {
       MWMRouter.subscribeToEvents()
       router.cancelNavigationSession()
       needsCarPlayRoutingRestore = false
+      retireTripPreview()
       // Track sessions retain their phone controls when the shared map moves to the car.
       if MWMRouter.hasTrackNavigationSession() {
         if MWMRouter.isOnRoute() {
@@ -466,7 +516,7 @@ final class CarPlayService: NSObject {
   private func configureRootTemplate(using router: CarPlayRouter) {
     // This path restores the routing UI itself; do not repeat it from the root-template completion.
     needsCarPlayRoutingRestore = false
-    guard mapState.attachedDisplay != .device else {
+    guard isCarPlayRoutingActive else {
       applyBaseRootTemplate()
       return
     }
@@ -508,6 +558,13 @@ final class CarPlayService: NSObject {
     }
 
     if isTemplateOperationInProgress {
+      return
+    }
+
+    // A push can finish after the phone has retired its preview identity.
+    if let top = interfaceController.topTemplate as? CPMapTemplate, top !== previewTemplate,
+       (top.userInfo as? MapInfo)?.type == CPConstants.TemplateType.preview {
+      removeRetiredTripPreview(top, from: interfaceController)
       return
     }
 
@@ -602,6 +659,8 @@ final class CarPlayService: NSObject {
     phoneModeAlert = nil
     isTemplateOperationInProgress = false
     visibleCarPlayTemplate = nil
+    previewTemplate = nil
+    preparedToPreviewTrips = []
     if activeCarPlayDisplay == .mainCarPlay {
       activeCarPlayDisplay = nil
     }
@@ -1005,7 +1064,11 @@ extension CarPlayService: CPInterfaceControllerDelegate {
     }
 
     if info.type == CPConstants.TemplateType.preview, let trips = info.trips {
-      showPreview(mapTemplate: mapTemplate, trips: trips)
+      if mapTemplate === previewTemplate {
+        showPreview(mapTemplate: mapTemplate, trips: trips)
+      } else {
+        updatePhoneModeAlert()
+      }
     }
   }
 
@@ -1014,8 +1077,8 @@ extension CarPlayService: CPInterfaceControllerDelegate {
       return
     }
     if info.type == CPConstants.TemplateType.preview {
-      // A phone-owned replacement must survive teardown of an older car preview.
-      guard !mapState.isPhoneSelected, !MWMRouter.hasTrackNavigationSession() else { return }
+      guard isCarPlayRoutingActive, !mapState.isPhoneSelected, aTemplate === previewTemplate else { return }
+      previewTemplate = nil
       router?.completeRouteAndRemovePoints()
     }
   }
@@ -1097,7 +1160,7 @@ extension CarPlayService: CPMapTemplateDelegate {
   }
 
   func mapTemplate(_ mapTemplate: CPMapTemplate, startedTrip trip: CPTrip, using routeChoice: CPRouteChoice) {
-    guard isCarPlayRoutingActive, router?.previewTrip === trip else { return }
+    guard isCarPlayRoutingActive, router?.previewTrip === trip, mapTemplate === previewTemplate else { return }
     guard let info = routeChoice.userInfo as? RouteInfo else {
       if let info = routeChoice.userInfo as? [String: Any],
          let code = info[CPConstants.Trip.errorCode] as? RouterResultCode,
@@ -1113,6 +1176,7 @@ extension CarPlayService: CPMapTemplateDelegate {
       return
     }
     mapTemplate.userInfo = MapInfo(type: CPConstants.TemplateType.previewAccepted)
+    previewTemplate = nil
     mapTemplate.hideTripPreviews()
 
     guard let router = router,
@@ -1152,7 +1216,7 @@ extension CarPlayService: CPMapTemplateDelegate {
   func mapTemplate(_ mapTemplate: CPMapTemplate,
                    selectedPreviewFor trip: CPTrip,
                    using routeChoice: CPRouteChoice) {
-    guard isCarPlayRoutingActive, interfaceController?.topTemplate === mapTemplate else { return }
+    guard isCarPlayRoutingActive, interfaceController?.topTemplate === mapTemplate, mapTemplate === previewTemplate else { return }
     guard let previewTrip = router?.previewTrip, previewTrip == trip else {
       applyUndefinedEstimates(template: mapTemplate, trip: trip)
       router?.buildRoute(trip: trip)
@@ -1354,9 +1418,9 @@ extension CarPlayService {
   }
 
   func preparePreview(trips: [CPTrip]) {
-    guard !MWMRouter.hasTrackNavigationSession() else { return }
+    guard isCarPlayRoutingActive, let interfaceController else { return }
     let mapTemplate = MapTemplateBuilder.buildTripPreviewTemplate(forTrips: trips)
-    guard let interfaceController else { return }
+    previewTemplate = mapTemplate
     mapTemplate.mapDelegate = self
 
     guard interfaceController.templates.count > 1 else {
@@ -1368,16 +1432,23 @@ extension CarPlayService {
       guard let self, let interfaceController else { return }
       templateCompletion(success, error)
       guard success, self.interfaceController === interfaceController,
-            isCarPlayRoutingActive else { return }
+            isCarPlayRoutingActive, previewTemplate === mapTemplate else { return }
       pushTripPreview(mapTemplate, on: interfaceController)
     }
   }
 
   private func pushTripPreview(_ mapTemplate: CPMapTemplate, on interfaceController: CPInterfaceController) {
-    interfaceController.pushTemplate(mapTemplate, animated: false, completion: templateCompletion)
+    interfaceController.pushTemplate(mapTemplate, animated: false) { [weak self, weak interfaceController] success, error in
+      guard let self, self.interfaceController === interfaceController else { return }
+      templateCompletion(success, error)
+      if success, previewTemplate !== mapTemplate {
+        updatePhoneModeAlert()
+      }
+    }
   }
 
   func showPreview(mapTemplate: CPMapTemplate, trips: [CPTrip]) {
+    guard isCarPlayRoutingActive, previewTemplate === mapTemplate else { return }
     let tripTextConfig = CPTripPreviewTextConfiguration(startButtonTitle: L("trip_start"),
                                                         additionalRoutesButtonTitle: nil,
                                                         overviewButtonTitle: nil)
