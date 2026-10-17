@@ -77,6 +77,7 @@ std::string Join(std::string const & lhs, std::string const & rhs, Args &&... ar
 }
 
 std::string UrlEncode(std::string_view component);
+// Decodes percent escapes and converts '+' to a space. Preserves malformed '%' characters.
 std::string UrlDecode(std::string_view encodedComponent);
 
 }  // namespace url
