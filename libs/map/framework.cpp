@@ -463,6 +463,9 @@ Framework::~Framework()
 {
   GetPowerManager().UnsubscribeAll();
 
+  // Rendering threads can still request tiles while the worker queues are shutting down.
+  if (m_rasterTileProvider)
+    m_rasterTileProvider->Shutdown();
   m_threadRunner.reset();
 
   osm::Editor & editor = osm::Editor::Instance();
@@ -2115,6 +2118,8 @@ ref_ptr<df::DrapeEngine> Framework::GetDrapeEngine()
 
 void Framework::DestroyDrapeEngine()
 {
+  if (m_rasterTileProvider)
+    m_rasterTileProvider->Shutdown();
   if (m_drapeEngine != nullptr)
   {
     m_drapeApi.SetDrapeEngine(nullptr);
@@ -2129,6 +2134,8 @@ void Framework::DestroyDrapeEngine()
     GpsTracker::Instance().Disconnect();
     m_drapeEngine.reset();
   }
+  // DrapeEngine joins its rendering threads before the provider wrapper can be destroyed.
+  m_rasterTileProvider.reset();
 }
 
 void Framework::SetRenderingEnabled(ref_ptr<dp::GraphicsContextFactory> contextFactory)
@@ -3038,7 +3045,7 @@ void Framework::CreateBackgroundTilesProvider(std::string const & url, uint32_t 
       std::move(rp), [this](df::TileKey const & tileKey, dp::BackgroundMode mode, std::string const & imageUid,
                             uint32_t width, uint32_t height, m2::RectF const & rect, std::vector<uint8_t> && rgba)
   {
-    // A failed read leaves its request in place until the viewport or source changes.
+    // GUI delivery is serialized with engine teardown. A failed read leaves its renderer request in place.
     if (m_drapeEngine && !imageUid.empty())
       m_drapeEngine->AddTileBackgroundImage(tileKey, imageUid, width, height, dp::TextureFormat::RGBA8, mode, rect,
                                             std::move(rgba));
