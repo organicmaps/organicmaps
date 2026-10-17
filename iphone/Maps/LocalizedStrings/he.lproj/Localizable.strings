@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "חזור";
+
+/* Button text (should be short) */
 "cancel" = "בטל";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "לשתף הגעות במסלול זה?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "בהגעה לנקודת עצירה או ליעד, Organic Maps יכולה לפתוח באופן אוטומטי את האתרים והאפליקציות האלה. פעולה זו עלולה לחשוף את זמן ההגעה ואת מיקומה. אפשר לנווט גם בלי לשתף את המידע הזה.";
 "dialog_routing_disclaimer_title" = "בעת נסיעה לאורך המסלול, שים לב לדברים הבאים:";
 "dialog_routing_disclaimer_priority" = "— תנאי הכביש, חוקי התנועה והתמרורים תמיד מקבלים עדיפות על פני הנחיות ניווט;";
 "dialog_routing_disclaimer_precision" = "— ייתכנו אי-דיוקים במפה, וייתכן כי המסלול המוצע אינו תמיד הדרך המיטבית להגעה אל היעד;";

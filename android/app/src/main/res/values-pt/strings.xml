@@ -324,6 +324,9 @@
     <string name="donate_description">Ofereça mapas gratuitos e sem anúncios a milhões de utilizadores!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Partilhar informações de chegada nesta rota?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">O Organic Maps pode abrir automaticamente estes sites e aplicações quando chegar a uma paragem ou ao seu destino. Isto pode revelar quando e onde chegou. Pode navegar sem partilhar estas informações.</string>
     <string name="dialog_routing_disclaimer_title">Ao seguir o trajeto, lembre-se que:</string>
     <string name="dialog_routing_disclaimer_priority">— As condições da estrada, as leis de trânsito e os sinais de trânsito têm sempre prioridade sobre as indicações de navegação;</string>
     <string name="dialog_routing_disclaimer_precision">— O mapa pode estar desatualizado e o trajeto indicado pode não ser a melhor para chegar ao destino;</string>

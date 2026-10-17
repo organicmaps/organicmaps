@@ -324,6 +324,9 @@
     <string name="donate_description">Podaruj darmowe mapy bez reklam milionom użytkowników!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Udostępniać informacje o dotarciu do punktów na tej trasie?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps może automatycznie otwierać te strony i aplikacje po dotarciu do miejsca postoju lub celu podróży. Może to ujawnić czas i miejsce przybycia. Możesz korzystać z nawigacji bez udostępniania tych informacji.</string>
     <string name="dialog_routing_disclaimer_title">Jadąc wyznaczoną trasą, pamiętaj, że:</string>
     <string name="dialog_routing_disclaimer_priority">— Warunki na drodze, przepisy ruchu drogowego i znaki drogowe zawsze są ważniejsze niż wskazówki nawigacji;</string>
     <string name="dialog_routing_disclaimer_precision">— Mapa może być niedokładna, a sugerowana trasa może nie być optymalnym sposobem dotarcia do celu;</string>

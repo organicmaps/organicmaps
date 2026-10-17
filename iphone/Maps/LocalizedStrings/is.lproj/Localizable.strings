@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Til baka";
+
+/* Button text (should be short) */
 "cancel" = "Hætta við";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Deila komum á þessari leið?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps getur sjálfkrafa opnað þessar vefsíður og forrit þegar þú kemur að viðkomustað eða áfangastað. Þannig getur komið í ljós hvenær og hvert þú komst. Þú getur notað leiðsögn án þess að deila þessum upplýsingum.";
 "dialog_routing_disclaimer_title" = "Þegar ferðast er eftir leið, skaltu hafa eftirfarandi í huga:";
 "dialog_routing_disclaimer_priority" = "— Ástand vega, umferðarreglur og vegmerkingar hafa alltaf forgang fram yfir ábendingar í leiðsögn;";
 "dialog_routing_disclaimer_precision" = "— Landakortið getur verið ónákvæmt og leiðin sem stungið er upp á þarf ekki að vera besta leiðin til að ná á ákvörðunarstað;";

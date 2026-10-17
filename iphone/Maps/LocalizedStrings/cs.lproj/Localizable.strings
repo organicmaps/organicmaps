@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Zpět";
+
+/* Button text (should be short) */
 "cancel" = "Zrušit";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Chcete sdílet informace o příjezdech na této trase?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Aplikace Organic Maps může tyto weby a aplikace automaticky otevřít, když dorazíte na zastávku nebo do cíle. Tím může dojít k odhalení času a místa vašeho příjezdu. Můžete navigovat i bez sdílení těchto údajů.";
 "dialog_routing_disclaimer_title" = "Při navigaci podle trasy mějte na paměti následující:";
 "dialog_routing_disclaimer_priority" = "— Situace na silnici, dopravní předpisy a dopravní značení mají vždy prioritu před pokyny navigace;";
 "dialog_routing_disclaimer_precision" = "— Mapa může být nepřesná a navrhovaná trasa nemusí být vždy optimální cestou, jak dojet do cíle;";

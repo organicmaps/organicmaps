@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Atpakaļ";
+
+/* Button text (should be short) */
 "cancel" = "Atcelt";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Dalīties ar ierašanās informāciju par šo maršrutu?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps var automātiski atvērt šīs vietnes un lietotnes, kad sasniedzat starppunktu vai galamērķi. Tā var atklāt, kad un kur esat ieradies. Navigāciju var izmantot arī bez šīs informācijas kopīgošanas.";
 "dialog_routing_disclaimer_title" = "Sekojot maršrutam, ievērojiet:";
 "dialog_routing_disclaimer_priority" = "— Apstākļiem uz ceļa, ceļu satiksmes noteikumiem un ceļazīmēm vienmēr ir priekšroka pār navigācijas ieteikumiem;";
 "dialog_routing_disclaimer_precision" = "— Karte var būt kļūdaina, kā arī ieteiktais maršruts ne vienmēr būs optimālākais galamērķa sasniegšanai;";

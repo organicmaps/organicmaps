@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Nazad";
+
+/* Button text (should be short) */
 "cancel" = "Otkaži";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Želite li dijeliti podatke o dolascima na ovoj ruti?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps može automatski otvoriti ove web-stranice i aplikacije kada stignete do stajališta ili odredišta. To može otkriti kada i kamo ste stigli. Navigaciju možete koristiti i bez dijeljenja tih podataka.";
 "dialog_routing_disclaimer_title" = "Prilikom praćenja rute, imajte sljedeće na umu:";
 "dialog_routing_disclaimer_priority" = "– Uvjeti na cesti, prometni propisi i prometni znakovi uvijek imaju prednost pred navigacijskim savjetima;";
 "dialog_routing_disclaimer_precision" = "– Karta može biti netočna, a predložena ruta možda nije uvijek najoptimalniji način za dolazak do odredišta;";

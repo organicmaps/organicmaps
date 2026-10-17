@@ -324,6 +324,9 @@
     <string name="donate_description">Kingi miljonitele kasutajatele tasuta ja reklaamideta kaardid!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Kas soovid jagada saabumisi sellel marsruudil?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps võib need veebisaidid ja rakendused automaatselt avada, kui jõuad peatusesse või sihtkohta. See võib paljastada, millal ja kuhu sa jõudsid. Saad navigeerida ka ilma andmeid jagamata.</string>
     <string name="dialog_routing_disclaimer_title">Teekonda järgides palun pea meeles:</string>
     <string name="dialog_routing_disclaimer_priority">- Teeolud, liikluseeskirjad ja liiklusmärgid omavad alati prioriteeti tee juhatamise ees;</string>
     <string name="dialog_routing_disclaimer_precision">- Kaart võib olla ebatäpne ja soovitatud teekond ei pruugi alati olla optimaalne viis sihtkohta jõudmiseks;</string>

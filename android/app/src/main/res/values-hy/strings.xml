@@ -324,6 +324,9 @@
     <string name="donate_description">Նվիրեք անվճար և առանց գովազդի քարտեզներ միլիոնավոր օգտատերերի:</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Կիսվե՞լ այս երթուղու ժամանման տվյալներով։</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps-ը կարող է ավտոմատ կերպով բացել այս կայքերը և հավելվածները, երբ հասնում եք կանգառին կամ ձեր նպատակակետին։ Սա կարող է ցույց տալ, թե երբ և որտեղ եք ժամանել։ Դուք կարող եք նավարկել առանց կիսվելու։</string>
     <string name="dialog_routing_disclaimer_title">Երթուղով շարժվելիս հիշեք՝</string>
     <string name="dialog_routing_disclaimer_priority">— Ճանապարհային պայմանները, երթևեկության կանոնները և նշանները միշտ ավելի կարևոր են, քան նավիգացիայի հուշումները;</string>
     <string name="dialog_routing_disclaimer_precision">— Քարտեզը կարող է անճիշտ լինել, իսկ առաջարկվող երթուղին միշտ չէ, որ նպատակակետ հասնելու լավագույն տարբերակն է;</string>

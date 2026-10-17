@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Atzera";
+
+/* Button text (should be short) */
 "cancel" = "Utzi";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Partekatu iritsierak ibilbide honetan?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps-ek automatikoki ireki ditzake webgune eta aplikazio hauek geldialdi batera edo helmugara iristen zarenean. Horrek agerian utz dezake noiz eta nora iritsi zaren. Informazio hori partekatu gabe ere nabiga dezakezu.";
 "dialog_routing_disclaimer_title" = "Arrastoa jarraitzean, kontuan izan:";
 "dialog_routing_disclaimer_priority" = "— Bidearen egoera, zirkulazio arauek eta bide seinaleek lehentasuna dute beti nabigazio-iradokizunen gainetik;";
 "dialog_routing_disclaimer_precision" = "— Zehaztasunik gabeko mapa izan daiteke eta helmugara iristeko biderik onena ez den ibilbide bat iradoki dezake;";
