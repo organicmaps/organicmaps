@@ -8,11 +8,11 @@
 
 #include "geometry/rect2d.hpp"
 
+#include "base/macros.hpp"
+
 #include <functional>
-#include <list>
-#include <mutex>
+#include <memory>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 // Downloads XYZ raster tiles, caches encoded PNG/JPEG files under an LRU size cap,
@@ -41,8 +41,7 @@ public:
     uint64_t m_maxCacheBytes = 100ull * 1024 * 1024;  // 100 MB
   };
 
-  // Delivers decoded RGBA8 pixels on a background thread, ready to upload and bind with
-  // df::DrapeEngine::AddTileBackgroundImage.
+  // GUI-thread delivery for renderer ownership. An empty image UID reports a failed read.
   using TReadyFn =
       std::function<void(df::TileKey const & tileKey, dp::BackgroundMode mode, std::string const & imageUid,
                          uint32_t width, uint32_t height, m2::RectF const & rect, std::vector<uint8_t> && rgba)>;
@@ -53,6 +52,10 @@ public:
       std::function<TCancelFn(std::string const & url, platform::HttpClient::CompletionHandler handler)>;
 
   RasterTileProvider(Params params, TReadyFn onReady, TDownloadFn downloadFn = {});
+  ~RasterTileProvider();
+
+  // Stop submissions and cancel active transport before the renderer or workers are destroyed.
+  void Shutdown();
 
   // Called on the render thread for every newly visible tile. Schedules cache reads on the File
   // thread and starts asynchronous downloads on a cache miss.
@@ -87,59 +90,8 @@ public:
   static SourceTile ToSourceTile(df::TileKey const & tileKey, int minZoom, int maxZoom);
 
 private:
-  // Starts a non-blocking HTTP request; its completion handler decodes, caches and delivers the tile.
-  void StartDownload(df::TileKey const & tileKey, dp::BackgroundMode mode, std::string const & url,
-                     SourceTile const & src, uint64_t requestId);
+  struct State;
+  std::shared_ptr<State> const m_state;
 
-  bool IsActive(df::TileKey const & tileKey, uint64_t requestId) const;
-  // Removes a specific request instance. An older completion must not remove a replacement request
-  // for the same coordinate.
-  bool DropActive(df::TileKey const & tileKey, uint64_t requestId);
-  void AttachCancel(df::TileKey const & tileKey, uint64_t requestId, TCancelFn cancelFn);
-
-  // Scans the cache dir (posted to the File thread from the constructor, ahead of any cache read)
-  // and seeds the LRU order by file time.
-  void InitDiskCache();
-  // Marks a cached tile (by file name) as most-recently-used (on a cache hit).
-  void TouchCacheEntry(std::string const & name);
-  // Registers a freshly-written tile (by file name), then evicts least-recently-used files over the cap.
-  void AddCacheEntry(std::string const & name, uint64_t size);
-  // Evicts oldest entries until the total is within the cap. Caller must hold m_cacheMutex.
-  void EvictDiskCacheLocked();
-  // Deletes every cached file and resets the index. Caller must hold m_cacheMutex.
-  void ClearDiskCacheLocked();
-
-  static void LogConfig(std::string const & urlTemplate, uint64_t maxCacheBytes);
-
-  // Non-const: Reconfigure() mutates m_urlTemplate (under m_activeMutex) and m_maxCacheBytes
-  // (under m_cacheMutex). All other fields are immutable after construction.
-  Params m_params;
-  TReadyFn const m_onReady;
-  TDownloadFn const m_downloadFn;
-  std::string m_cacheDir;
-
-  mutable std::mutex m_activeMutex;
-  struct ActiveRequest
-  {
-    uint64_t m_id = 0;
-    uint64_t m_clientGeneration = 0;
-    TCancelFn m_cancelFn;
-  };
-  std::unordered_map<df::TileKey, ActiveRequest> m_active;
-  uint64_t m_nextRequestId = 0;
-
-  // On-disk cache index, keyed by tile file name. m_lru orders names front (LRU) -> back (MRU);
-  // m_cacheBytes is the tracked total. Guarded by m_cacheMutex.
-  std::mutex m_cacheMutex;
-  std::list<std::string> m_lru;
-
-  // One on-disk cache file: its byte size and its node in the LRU list (front == least recent).
-  struct CacheEntry
-  {
-    uint64_t m_size = 0;
-    std::list<std::string>::iterator m_lruIt;
-  };
-  std::unordered_map<std::string, CacheEntry> m_cacheIndex;
-
-  uint64_t m_cacheBytes = 0;
+  DISALLOW_COPY_AND_MOVE(RasterTileProvider);
 };
