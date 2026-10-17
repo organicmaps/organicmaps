@@ -1,5 +1,7 @@
 #include "testing/testing.hpp"
 
+#include "drape_frontend/message_queue.hpp"
+#include "drape_frontend/message_subclasses.hpp"
 #include "drape_frontend/tile_background_renderer.hpp"
 #include "drape_frontend/tile_key.hpp"
 #include "drape_frontend/tile_utils.hpp"
@@ -21,7 +23,7 @@ using df::CoverageResult;
 using df::TileBackgroundRenderer;
 using df::TileKey;
 
-// A level handover spans an asynchronous read -> decode -> upload -> bind round trip. These tests
+// A level handover spans an asynchronous read, decode, and delivery. These tests
 // drive the tile lifecycle and verify that retained imagery covers that interval.
 class TestTexturePool : public dp::TexturePool
 {
@@ -75,33 +77,14 @@ public:
     m_renderer.OnUpdateViewport(GetContext(), coverage, zoomLevel);
   }
 
-  // Delivers a tile exactly the way the provider does: upload the image, then bind it to the tile.
-  void DeliverTile(TileKey const & key)
-  {
-    AssignTileImage(key);
-    BindTileImage(key);
-  }
-
-  void AssignTileImage(TileKey const & key, std::string const & imageUid = {})
+  void DeliverTile(TileKey const & key, std::string const & imageUid = {})
   {
     auto const requestKey = ResolveRequest(key);
-    m_renderer.AssignTileBackgroundImage(
-        GetContext(), requestKey, imageUid.empty() ? requestKey.Coord2String() : imageUid,
-        make_ref<dp::TexturePool>(&m_pool), m_pool.AcquireTexture(GetContext()), dp::BackgroundMode::Satellite);
-  }
-
-  void BindTileImage(TileKey const & key, std::string const & imageUid = {})
-  {
-    auto const requestKey = ResolveRequest(key);
-    m_renderer.SetTileBackgroundData(GetContext(), requestKey, imageUid.empty() ? requestKey.Coord2String() : imageUid,
-                                     m2::RectF(0.0f, 0.0f, 1.0f, 1.0f));
-  }
-
-  // Reports a failed read the way the provider does: no image, an empty uid.
-  void DeliverFailure(TileKey const & key)
-  {
-    m_renderer.SetTileBackgroundData(GetContext(), ResolveRequest(key), std::string(),
-                                     m2::RectF(0.0f, 0.0f, 1.0f, 1.0f));
+    auto const textureId = m_pool.AcquireTexture(GetContext());
+    m_renderer.AssignTileBackgroundImage(GetContext(), requestKey,
+                                         imageUid.empty() ? requestKey.Coord2String() : imageUid,
+                                         make_ref<dp::TexturePool>(&m_pool), textureId, dp::BackgroundMode::Satellite,
+                                         m2::RectF(0.0f, 0.0f, 1.0f, 1.0f));
   }
 
   std::vector<TileBackgroundRenderer::TileRect> GetTileRects(TileKey const & key,
@@ -331,7 +314,7 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, AncestorLookupUsesFloorForNegativeCo
   TEST(!IsCoveredByCurrentZoom(TileKey(0, 0, 17)), ("Ancestor (0, 0) is not bound"));
 }
 
-// A failed read resolves its request, but the previous level still covers the missing imagery.
+// Failed reads deliver no image. The previous level still covers the missing imagery.
 UNIT_CLASS_TEST(TileBackgroundRendererTest, FailureKeepsFallback)
 {
   LoadZ16();
@@ -342,7 +325,7 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, FailureKeepsFallback)
   TEST_EQUAL(z17Tiles.size(), size_t{16}, ());
   for (size_t i = 0; i + 1 < z17Tiles.size(); ++i)
     DeliverTile(z17Tiles[i]);
-  DeliverFailure(z17Tiles.back());
+  // The last request delivers no image.
 
   auto const rects = GetTileRects(TileKey(1, 1, 16));
   TEST_EQUAL(rects.size(), size_t{1}, ("Only the failed cell needs fallback imagery"));
@@ -355,9 +338,7 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, FailingAllNewTilesKeepsFallback)
   LoadZ16();
   m_reads.clear();
   UpdateViewport(kCoverageZ17, 17);
-  auto const requested = m_reads;
-  for (auto const & key : requested)
-    DeliverFailure(key);
+  // No image is delivered for any requested tile.
 
   m_reads.clear();
   for (size_t frame = 0; frame < 60; ++frame)
@@ -379,7 +360,7 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, FallbackRetiresAfterFailedCellLeaves
   TEST_EQUAL(requested.size(), size_t{4}, ());
   for (size_t i = 0; i + 1 < requested.size(); ++i)
     DeliverTile(requested[i]);
-  DeliverFailure(requested.back());
+  // The last request delivers no image.
 
   CoverageResult constexpr remaining{.m_minTileX = 0, .m_maxTileX = 1, .m_minTileY = 0, .m_maxTileY = 2};
   UpdateViewport(remaining, 17);
@@ -395,7 +376,7 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, FailedTileIsNotRetriedOnViewportUpda
   TEST_EQUAL(requested.size(), size_t{4}, ());
   for (size_t i = 1; i < requested.size(); ++i)
     DeliverTile(requested[i]);
-  DeliverFailure(requested.front());
+  // The first request delivers no image.
 
   m_reads.clear();
   for (size_t frame = 0; frame < 60; ++frame)
@@ -408,7 +389,6 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, FailedTileIsRetriedAfterLeavingCover
   CoverageResult constexpr coverage{.m_minTileX = 0, .m_maxTileX = 1, .m_minTileY = 0, .m_maxTileY = 1};
   UpdateViewport(coverage, 17);
   auto const failedRequest = m_reads.back();
-  DeliverFailure(failedRequest);
 
   UpdateViewport({}, 17);
   m_reads.clear();
@@ -417,11 +397,6 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, FailedTileIsRetriedAfterLeavingCover
   TEST_EQUAL(m_reads.front(), failedRequest, ());
   TEST_NOT_EQUAL(m_reads.front().m_generation, failedRequest.m_generation, ());
   auto const newRequest = m_reads.front();
-
-  DeliverFailure(failedRequest);
-  m_reads.clear();
-  UpdateViewport(coverage, 17);
-  TEST(m_reads.empty(), ("A stale failure must not consume the new request"));
 
   DeliverTile(newRequest);
   TEST(ProbeUnboundTiles(coverage, 17).empty(), ("The new request must bind normally"));
@@ -432,7 +407,6 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, FailedTileIsRetriedAfterModeChange)
   CoverageResult constexpr coverage{.m_minTileX = 0, .m_maxTileX = 1, .m_minTileY = 0, .m_maxTileY = 1};
   UpdateViewport(coverage, 17);
   auto const failedRequest = m_reads.back();
-  DeliverFailure(failedRequest);
 
   m_reads.clear();
   m_renderer.SetBackgroundMode(GetContext(), dp::BackgroundMode::Default);
@@ -449,7 +423,6 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, FailedTileIsRetriedAfterContextReset
   CoverageResult constexpr coverage{.m_minTileX = 0, .m_maxTileX = 1, .m_minTileY = 0, .m_maxTileY = 1};
   UpdateViewport(coverage, 17);
   auto const failedRequest = m_reads.back();
-  DeliverFailure(failedRequest);
 
   m_renderer.ClearContextDependentResources(GetContext());
   m_reads.clear();
@@ -459,16 +432,6 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, FailedTileIsRetriedAfterContextReset
 
   DeliverTile(m_reads.front());
   TEST(ProbeUnboundTiles(coverage, 17).empty(), ("The new context request must bind normally"));
-}
-
-// A late failure for a tile that was never requested (or was swept meanwhile) must change nothing.
-UNIT_CLASS_TEST(TileBackgroundRendererTest, LateFailureForUnknownTileIsIgnored)
-{
-  LoadZ16();
-
-  DeliverFailure(TileKey(9, 9, 17));
-
-  TEST(ProbeUnboundTiles(kCoverageZ16, 16).empty(), ("Bindings must be unaffected"));
 }
 
 // A provider request can outlive its cancellation. If the tile is requested again before the old
@@ -485,11 +448,16 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, StaleCompletionDoesNotConsumeReReque
   UpdateViewport(first, 17);   // Request B for the same key.
   TEST_EQUAL(m_cancels.size(), size_t{2}, ());
 
-  DeliverFailure(requestA);  // Late completion of A, while B is still in flight.
+  TileKey const requestB = m_reads.back();
+  DeliverTile(requestA);  // Late completion of A, while B is still in flight.
+  TileKey const child(0, 0, 18);
+  TEST(!IsCoveredByCurrentZoom(child), ("A stale completion must not restore the tile"));
 
   m_reads.clear();
   UpdateViewport(first, 17);
   TEST(m_reads.empty(), ("The current request must remain awaited after an older request completes"));
+  DeliverTile(requestB);
+  TEST(IsCoveredByCurrentZoom(child), ("The replacement must still bind normally"));
 }
 
 UNIT_CLASS_TEST(TileBackgroundRendererTest, ContinuousPanningBoundsUnreferencedImages)
@@ -504,83 +472,68 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, ContinuousPanningBoundsUnreferencedI
              ("One bound image and at most 16 unused images may remain"));
 }
 
-UNIT_CLASS_TEST(TileBackgroundRendererTest, CancellingPendingBindingsReleasesTheirImages)
-{
-  CoverageResult constexpr coverage{.m_minTileX = 0, .m_maxTileX = 5, .m_minTileY = 0, .m_maxTileY = 4};
-  UpdateViewport(coverage, 17);
-  auto const requested = m_reads;
-  for (auto const & key : requested)
-    AssignTileImage(key);
-
-  UpdateViewport({}, 17);
-  TEST_EQUAL(m_cancels.size(), size_t{20}, ());
-  TEST_EQUAL(m_pool.m_released.size(), size_t{4}, ("Cancelled uploads must enter the bounded unused cache"));
-
-  for (auto const & key : requested)
-    BindTileImage(key);
-  TEST_EQUAL(ProbeUnboundTiles(coverage, 17).size(), size_t{20}, ("Late bindings must not restore cancelled tiles"));
-}
-
-UNIT_CLASS_TEST(TileBackgroundRendererTest, CancellingSiblingKeepsSharedImagePending)
+UNIT_CLASS_TEST(TileBackgroundRendererTest, CancellingSiblingKeepsSharedImageBound)
 {
   CoverageResult constexpr coverage{.m_minTileX = 0, .m_maxTileX = 2, .m_minTileY = 0, .m_maxTileY = 1};
   CoverageResult constexpr remaining{.m_minTileX = 1, .m_maxTileX = 2, .m_minTileY = 0, .m_maxTileY = 1};
   std::string const uid = "shared-ancestor";
   UpdateViewport(coverage, 17);
-  auto const requested = m_reads;
-  for (auto const & key : requested)
-    AssignTileImage(key, uid);
+  auto const cancelled = m_reads.front();
+  DeliverTile(m_reads.back(), uid);
 
   UpdateViewport(remaining, 17);
-  // Late uploads of unrelated cancelled requests put pressure on the unused cache.
+  DeliverTile(cancelled, uid);
   for (int x = 10; x < 30; ++x)
-    AssignTileImage(TileKey(x, 0, 17));
-  TEST(m_renderer.HasImage(uid), ("The remaining sibling still owns its upload reference"));
-
-  BindTileImage(requested.back(), uid);
-  TEST(ProbeUnboundTiles(remaining, 17).empty(), ("The shared image must remain available for binding"));
+    DeliverTile(TileKey(x, 0, 17));
+  TEST(m_renderer.HasImage(uid), ("The visible sibling still owns its image"));
+  TEST(ProbeUnboundTiles(remaining, 17).empty(), ());
 }
 
-UNIT_CLASS_TEST(TileBackgroundRendererTest, StaleBindingAfterModeChangeKeepsNewUploadPending)
+UNIT_CLASS_TEST(TileBackgroundRendererTest, ModeChangeDiscardsLateUploads)
 {
-  CoverageResult constexpr coverage{.m_minTileX = 0, .m_maxTileX = 1, .m_minTileY = 0, .m_maxTileY = 1};
-  std::string const uid = "same-image";
-  UpdateViewport(coverage, 17);
-  auto const oldRequest = m_reads.back();
-  AssignTileImage(oldRequest, uid);
-
+  UpdateViewport(kCoverageZ16, 16);
+  auto const oldRequest = m_reads.front();
   m_renderer.SetBackgroundMode(GetContext(), dp::BackgroundMode::Default);
-  m_renderer.SetBackgroundMode(GetContext(), dp::BackgroundMode::Satellite);
-  auto const newRequest = m_reads.back();
-  TEST_NOT_EQUAL(oldRequest.m_generation, newRequest.m_generation, ());
-  AssignTileImage(newRequest, uid);
-  BindTileImage(oldRequest, uid);
-  for (int x = 10; x < 30; ++x)
-    AssignTileImage(TileKey(x, 0, 17));
-  TEST(m_renderer.HasImage(uid), ("A stale completion must not release the new request's upload reference"));
-
-  BindTileImage(newRequest, uid);
-  TEST(ProbeUnboundTiles(coverage, 17).empty(), ("The new request must still bind successfully"));
+  DeliverTile(oldRequest, "old-mode");
+  TEST(!m_renderer.HasImage("old-mode"), ());
+  TEST_EQUAL(m_pool.m_released.size(), size_t{1}, ());
 }
 
-// Image upload and tile binding are separate renderer messages. Completions from multiple worker
-// threads may therefore enqueue all uploads before any binding. Pending images must not be treated
-// as ordinary unreferenced cache entries and evicted before their matching bind messages arrive.
-UNIT_CLASS_TEST(TileBackgroundRendererTest, InterleavedUploadsRemainAvailableForPendingBindings)
+UNIT_CLASS_TEST(TileBackgroundRendererTest, BurstDeliveriesPinEveryVisibleImage)
 {
   CoverageResult constexpr coverage{.m_minTileX = 0, .m_maxTileX = 5, .m_minTileY = 0, .m_maxTileY = 4};
   UpdateViewport(coverage, 17);
   auto const requested = m_reads;
   TEST_EQUAL(requested.size(), size_t{20}, ());
-
-  // The unreferenced image LRU holds 16 entries. Assigning all 20 first deterministically exercises
-  // the same ordering as concurrently completed requests whose upload messages overtake bindings.
-  for (auto const & key : requested)
-    AssignTileImage(key);
   for (auto it = requested.rbegin(); it != requested.rend(); ++it)
-    BindTileImage(*it);
+    DeliverTile(*it);
 
-  TEST(ProbeUnboundTiles(coverage, 17).empty(), ("Every accepted request must retain its image until binding"));
+  TEST(m_pool.m_released.empty(), ("Visible images must not consume the 16-image unused cache"));
+  TEST(ProbeUnboundTiles(coverage, 17).empty(), ("Every accepted delivery must bind its image"));
+}
+
+UNIT_CLASS_TEST(TileBackgroundRendererTest, ResetReleasesBoundCachedAndQueuedTextures)
+{
+  UpdateViewport(kCoverageZ16, 16);
+  DeliverTile(m_reads.front());
+  DeliverTile(TileKey(20, 0, 16));
+
+  df::MessageQueue queue;
+  auto const queued = m_pool.AcquireTexture(GetContext());
+  queue.PushMessage(make_unique_dp<df::AssignTileBackgroundImageMessage>(
+                        GetContext(), m_reads.back(), "queued", make_ref<dp::TexturePool>(&m_pool), queued,
+                        dp::BackgroundMode::Satellite, m2::RectF(0, 0, 1, 1)),
+                    df::MessagePriority::Normal);
+
+  m_renderer.ClearContextDependentResources(GetContext());
+  TEST_EQUAL(m_cancels.size(), size_t{3}, ("Only unresolved reads need cancellation"));
+  TEST_EQUAL(m_pool.m_released.size(), size_t{2}, ("The undelivered message still owns its texture"));
+  queue.InstantFilter([](ref_ptr<df::Message> message) { return message->IsGraphicsContextDependent(); });
+  TEST_EQUAL(m_pool.m_released.size(), size_t{3}, ("Context reset must discard queued uploads"));
+
+  m_renderer.ClearContextDependentResources(GetContext());
+  TEST_EQUAL(m_pool.m_released.size(), size_t{3}, ("Repeated cleanup must not release textures twice"));
+  TEST_EQUAL(ProbeUnboundTiles(kCoverageZ16, 16).size(), size_t{4}, ());
 }
 
 UNIT_CLASS_TEST(TileBackgroundRendererTest, FallbackQuadsDoNotOverlapLoadedChildren)

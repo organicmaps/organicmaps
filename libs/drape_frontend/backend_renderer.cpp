@@ -776,23 +776,13 @@ void BackendRenderer::AcceptMessage(ref_ptr<Message> message)
     m_commutator->PostMessage(
         ThreadsCommutator::RenderThread,
         m_context->GetApiVersion() == dp::ApiVersion::OpenGLES3
-            ? make_unique_dp<AssignTileBackgroundImageMessage>(m_context, msg->GetTileKey(), msg->GetUid(), texturePool,
-                                                               textureId, msg->GetMode(), std::move(msg->GetBytes()),
-                                                               msg->GetWidth(), msg->GetHeight())
+            ? make_unique_dp<AssignTileBackgroundImageMessage>(
+                  m_context, msg->GetTileKey(), msg->GetUid(), texturePool, textureId, msg->GetMode(), msg->GetRect(),
+                  std::move(msg->GetBytes()), msg->GetWidth(), msg->GetHeight())
             : make_unique_dp<AssignTileBackgroundImageMessage>(m_context, msg->GetTileKey(), msg->GetUid(), texturePool,
-                                                               textureId, msg->GetMode()),
+                                                               textureId, msg->GetMode(), msg->GetRect()),
         MessagePriority::Normal);
 
-    break;
-  }
-
-  case Message::Type::SetTileBackgroundData:
-  {
-    ref_ptr<SetTileBackgroundDataMessage> msg = message;
-    m_commutator->PostMessage(
-        ThreadsCommutator::RenderThread,
-        make_unique_dp<SetTileBackgroundDataMessage>(msg->GetTileKey(), msg->GetImageUid(), msg->GetRect()),
-        MessagePriority::Normal);
     break;
   }
 

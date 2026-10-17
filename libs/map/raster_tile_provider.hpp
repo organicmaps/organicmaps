@@ -41,10 +41,8 @@ public:
     uint64_t m_maxCacheBytes = 100ull * 1024 * 1024;  // 100 MB
   };
 
-  // Delivers decoded RGBA8 pixels for an OM tile. Invoked on a background thread.
-  // Mirrors the df::DrapeEngine::AddTileBackgroundImage + SetTileBackgroundData call pair:
-  //   AddTileBackgroundImage(tileKey, imageUid, width, height, RGBA8, mode, std::move(rgba));
-  //   SetTileBackgroundData(tileKey, imageUid, rect);
+  // Delivers decoded RGBA8 pixels on a background thread, ready to upload and bind with
+  // df::DrapeEngine::AddTileBackgroundImage.
   using TReadyFn =
       std::function<void(df::TileKey const & tileKey, dp::BackgroundMode mode, std::string const & imageUid,
                          uint32_t width, uint32_t height, m2::RectF const & rect, std::vector<uint8_t> && rgba)>;

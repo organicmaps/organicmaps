@@ -37,14 +37,10 @@ public:
 
   void OnUpdateViewport(ref_ptr<dp::GraphicsContext> context, CoverageResult coverage, uint8_t currentZoomLevel);
 
-  // Registers an uploaded image and keeps it alive until the matching request is bound or cancelled.
+  // Registers an uploaded image and binds it only to the matching generation of a visible tile.
   void AssignTileBackgroundImage(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKey, std::string const & uid,
                                  ref_ptr<dp::TexturePool> texturePool, dp::TexturePool::TextureId textureId,
-                                 dp::BackgroundMode mode);
-
-  // Binds the image sub-rect. An empty uid marks a failed read until coverage exit or layer reset.
-  void SetTileBackgroundData(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKey,
-                             std::string const & imageUid, m2::RectF const & rect);
+                                 dp::BackgroundMode mode, m2::RectF const & rect);
 
   void SetBackgroundMode(ref_ptr<dp::GraphicsContext> context, dp::BackgroundMode mode);
   dp::BackgroundMode GetBackgroundMode() const;
@@ -67,7 +63,7 @@ private:
   {
     ref_ptr<dp::TexturePool> m_texturePool;
     dp::TexturePool::TextureId m_textureId{};
-    // Live tile bindings and uploads awaiting their matching bind message.
+    // Live tile bindings using this image.
     uint32_t m_refCount = 0;
   };
 
@@ -88,7 +84,6 @@ private:
   void ReleaseImageRef(ref_ptr<dp::GraphicsContext> context, std::string const & uid);
   // Increments refcount; if it was 0, removes uid from the unreferenced LRU.
   void AcquireImageRef(std::string const & uid);
-  // Pending upload/bind pairs hold image references separately from this bounded cache.
   void TrimUnreferencedImages(ref_ptr<dp::GraphicsContext> context);
   // Fraction of |viewportRect| covered by the bindings of |zoomLevel| (0 for TileKey::kNoZoom).
   // Fallback selection compares this value because binding count does not represent screen area.
@@ -101,16 +96,8 @@ private:
 
   dp::BackgroundMode m_currentMode = dp::BackgroundMode::Default;
 
-  struct TileRequest
-  {
-    uint64_t m_generation;
-    // Image reference held between this request's upload and bind messages; empty before upload.
-    std::string m_imageUid;
-  };
-
-  // Pending or failed requests; failures remain until coverage exit or layer reset.
-  // Coordinate keys ignore m_generation, so check it separately.
-  std::unordered_map<TileKey, TileRequest> m_tileRequests;
+  // Requests without a usable image remain until coverage exit or layer reset.
+  std::unordered_map<TileKey, uint64_t> m_tileRequests;
   uint64_t m_nextRequestGeneration = 0;
   std::unordered_map<TileKey, TileBinding> m_tiles;
 
