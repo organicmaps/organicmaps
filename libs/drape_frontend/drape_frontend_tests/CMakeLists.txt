@@ -18,6 +18,7 @@ set(SRC
   terrain_shade_tests.cpp
   tile_background_coverage_tests.cpp
   tile_background_renderer_tests.cpp
+  tile_key_tests.cpp
   user_area_tests.cpp
   user_event_stream_tests.cpp
   user_line_render_params_tests.cpp
