@@ -3038,16 +3038,10 @@ void Framework::CreateBackgroundTilesProvider(std::string const & url, uint32_t 
       std::move(rp), [this](df::TileKey const & tileKey, dp::BackgroundMode mode, std::string const & imageUid,
                             uint32_t width, uint32_t height, m2::RectF const & rect, std::vector<uint8_t> && rgba)
   {
-    // Invoked on a background thread; AddTileBackgroundImage/SetTileBackgroundData only post
-    // messages, so they are safe to call from any thread.
-    if (m_drapeEngine)
-    {
-      // Report failed reads without an upload so the renderer can retain fallback imagery.
-      if (!imageUid.empty())
-        m_drapeEngine->AddTileBackgroundImage(tileKey, imageUid, width, height, dp::TextureFormat::RGBA8, mode,
-                                              std::move(rgba));
-      m_drapeEngine->SetTileBackgroundData(tileKey, imageUid, rect);
-    }
+    // A failed read leaves its request in place until the viewport or source changes.
+    if (m_drapeEngine && !imageUid.empty())
+      m_drapeEngine->AddTileBackgroundImage(tileKey, imageUid, width, height, dp::TextureFormat::RGBA8, mode, rect,
+                                            std::move(rgba));
   });
 }
 
