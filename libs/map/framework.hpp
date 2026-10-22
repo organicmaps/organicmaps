@@ -237,6 +237,7 @@ protected:
   void ClearAllCaches();
 
   void OnViewportChanged(ScreenBase const & screen);
+  m2::RectD GetVisibleViewport(ScreenBase const & screen) const;
 
   void InitTransliteration();
 
@@ -588,6 +589,8 @@ public:
   /// degrees clockwise from north towards the light, altitude degrees above the
   /// horizon, and the shadow gamma (the gentle slopes lift, 1 = linear).
   void SetTerrainLight(double azimuthDeg, double altitudeDeg, double shadowGamma);
+  // Bounds of the exposed map in Mercator coordinates, including rotation and perspective.
+  m2::RectD GetVisibleViewport() const;
   void SetVisibleViewport(m2::RectD const & rect);
 
   void ShowRect(m2::RectD const & rect, bool animation = true, bool useVisibleViewport = false);
