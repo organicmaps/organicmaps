@@ -27,6 +27,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace storage_download_tests
 {
@@ -545,6 +546,56 @@ UNIT_CLASS_TEST(StorageDownloadTest, GroupProgressCountsDisputedMapOnce)
   TEST_GREATER(leafDownloaded, 0, ());
   TEST_EQUAL(progress.m_bytesDownloaded, leafDownloaded, ());
   TEST_EQUAL(progress.m_bytesTotal, static_cast<int64_t>(SyntheticSize(kWest) + SyntheticSize(kEast)), ());
+}
+
+UNIT_CLASS_TEST(StorageDownloadTest, CancelFromProgressObserver)
+{
+  for (auto const & cancelId : {kWest, kGroup})
+  {
+    for (bool const retry : {false, true})
+    {
+      Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+      bool cancelled = false;
+      InitStorage(storage, [](CountryId const &, LocalFilePtr const) {}, [](CountryId const &) {},
+                  [&](CountryId const & countryId, Progress const & progress)
+      {
+        if (countryId != cancelId || progress.m_mwmDownloaded <= 0 || cancelled)
+          return;
+        cancelled = true;
+        storage.CancelDownloadNode(cancelId);
+        if (retry)
+        {
+          // A 404 replacement creates a new attempt without adding its own progress notifications.
+          storage.SetDownloadingServersForTesting({"http://localhost:24568/not-found/"});
+          storage.DownloadNode(kWest);
+        }
+      });
+      CountriesVec notified;
+      bool sawRootAfterCancellation = false;
+      storage.Subscribe([](CountryId const &) {}, [&](CountryId const & countryId, Progress const & progress)
+      {
+        if (countryId == storage.GetRootId())
+        {
+          if (!notified.empty() && notified.back() == cancelId)
+            sawRootAfterCancellation = true;
+          return;
+        }
+        if (progress.m_mwmDownloaded <= 0)
+          return;
+        TEST_GREATER(progress.m_mwmTotal, 0, (countryId, retry));
+        notified.push_back(countryId);
+        if (countryId == cancelId)
+          testing::StopEventLoop();
+      });
+      storage.DownloadNode(kWest);
+      testing::RunEventLoop();
+      storage.Clear();
+      TEST(cancelled, (cancelId, retry));
+      TEST(sawRootAfterCancellation, (cancelId, retry));
+      auto const expected = cancelId == kWest ? CountriesVec{kWest} : CountriesVec{kWest, kGroup};
+      TEST_EQUAL(notified, expected, (cancelId, retry));
+    }
+  }
 }
 
 UNIT_CLASS_TEST(StorageDownloadTest, DownloadWithoutHash)

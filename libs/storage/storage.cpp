@@ -1695,7 +1695,7 @@ downloader::Progress Storage::GetActiveMapProgress(CountryId const & countryId, 
   return progress;
 }
 
-void Storage::ReportProgressForHierarchy(CountriesSet const & countryIds)
+void Storage::ReportProgressForHierarchy(CountriesSet const & countryIds, std::weak_ptr<int> const * mapLifetime)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
@@ -1714,10 +1714,14 @@ void Storage::ReportProgressForHierarchy(CountriesSet const & countryIds)
     add(id);
     ForEachAncestorExceptForTheRoot(id, [&](CountryId const & ancestor, CountryTree::Node const &) { add(ancestor); });
   }
-  add(GetRootId());
+  auto const & rootId = GetRootId();
+  add(rootId);
 
   for (auto const & id : reported)
   {
+    // Cancellation invalidates the remaining map notifications. The root still ends the batch.
+    if (mapLifetime && mapLifetime->expired() && id != rootId)
+      continue;
     // Callbacks can cancel downloads and unsubscribe, so snapshot each node when it is delivered.
     std::vector<ProgressFunction> callbacks;
     for (auto const & observer : m_observers)
@@ -1760,7 +1764,7 @@ bool Storage::StartDownloading(QueuedCountry const & queuedCountry)
   // Either notification can synchronously cancel or replace this attempt.
   if (lifetime.expired())
     return false;
-  ReportProgressForHierarchy({countryId});
+  ReportProgressForHierarchy({countryId}, &lifetime);
   if (!lifetime.expired())
     NotifyStatusChangedForHierarchy(countryId);
   return !lifetime.expired();
@@ -1774,7 +1778,8 @@ void Storage::OnDownloadProgress(QueuedCountry const & queuedCountry, downloader
   auto const it = m_downloadingCountries.find(countryId);
   ASSERT(it != m_downloadingCountries.end(), (countryId));
   it->second.m_progress = {progress.m_bytesDownloaded, static_cast<int64_t>(queuedCountry.GetDownloadSize())};
-  ReportProgressForHierarchy({countryId});
+  std::weak_ptr<int> const lifetime = it->second.m_lifetime;
+  ReportProgressForHierarchy({countryId}, &lifetime);
 }
 
 void Storage::OnDownloadFinished(QueuedCountry const & queuedCountry, DownloadStatus status)
