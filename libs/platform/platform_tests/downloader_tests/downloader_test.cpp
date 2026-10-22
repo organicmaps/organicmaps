@@ -585,6 +585,46 @@ UNIT_TEST(HttpRequest_CancelFromProgressCallback)
   TEST(!Platform::IsFileExistsByFullPath(files.Resume()), ());
 }
 
+UNIT_TEST(HttpRequest_ResumeAllCompletedChunks)
+{
+  ScopedDownloadArtifacts files{"http_completed_resume_"};
+  std::unique_ptr<HttpRequest> request;
+  request.reset(HttpRequest::GetFile({kTestUrlBigFile}, files.m_path, kBigFileSize, [](HttpRequest &)
+  { TEST(false, ("Cancelled request completed")); }, [&](HttpRequest & current)
+  {
+    auto const progress = current.GetProgress();
+    if (progress.m_bytesDownloaded == progress.m_bytesTotal)
+    {
+      request.reset();
+      testing::StopEventLoop();
+    }
+  }, false, 1024));
+  TEST(request, ());
+  testing::RunEventLoop();
+  TEST(!request, ());
+  TEST_EQUAL(LoadResumeBytes(files.Resume(), kBigFileSize, 1024), kBigFileSize, ());
+
+  for (bool const cancel : {true, false})
+  {
+    bool completed = false;
+    request.reset(HttpRequest::GetFile({kTestUrlBigFile}, files.m_path, kBigFileSize, [&](HttpRequest & current)
+    {
+      TEST_EQUAL(current.GetStatus(), DownloadStatus::Completed, ());
+      request.reset();
+      completed = true;
+    }, {}, false, 1024));
+    TEST(request, ());
+    TEST(!completed, ("Completion must be deferred"));
+    if (cancel)
+      request.reset();
+    // FIFO GUI posts let the completion run or be discarded before the marker exits the loop.
+    TEST(platform::GuiThread().Push([] { testing::StopEventLoop(); }).m_isSuccess, ());
+    testing::RunEventLoop();
+    TEST_EQUAL(completed, !cancel, ());
+  }
+  FinishDownloadSuccess(files.m_path);
+}
+
 UNIT_TEST(HttpRequest_MutableProgressCallback)
 {
   ScopedDownloadArtifacts files{"http_mutable_callback_"};
