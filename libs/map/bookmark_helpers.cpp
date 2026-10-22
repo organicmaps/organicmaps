@@ -665,19 +665,28 @@ static bool SaveGeoJsonData(kml::FileData const & kmlData, Writer & writer)
 
 static bool SaveKmlFile(kml::FileData const & kmlData, std::string const & file, FileType fileType)
 {
-  FileWriter writer(file);
-  switch (fileType)
+  // FileWriter throws on open and on the final flush in its destructor, so the try covers its whole lifetime.
+  try
   {
-  case FileType::Kml:  // fallthrough
-  case FileType::Kmb: return SaveKmlData(kmlData, writer, fileType);
-  case FileType::Gpx: return SaveGpxData(kmlData, writer);
-  case FileType::GeoJson:  // fallthrough
-  case FileType::Json: return SaveGeoJsonData(kmlData, writer);
-  default:
-  {
-    LOG(LWARNING, ("Unexpected FileType", fileType));
-    return false;
+    FileWriter writer(file);
+    switch (fileType)
+    {
+    case FileType::Kml:  // fallthrough
+    case FileType::Kmb: return SaveKmlData(kmlData, writer, fileType);
+    case FileType::Gpx: return SaveGpxData(kmlData, writer);
+    case FileType::GeoJson:  // fallthrough
+    case FileType::Json: return SaveGeoJsonData(kmlData, writer);
+    default:
+    {
+      LOG(LWARNING, ("Unexpected FileType", fileType));
+      return false;
+    }
+    }
   }
+  catch (Writer::Exception const & e)
+  {
+    LOG(LWARNING, ("Can't write", fileType, "file:", e.what()));
+    return false;
   }
 }
 

@@ -29,13 +29,19 @@
 
 #include <array>
 #include <chrono>
+#include <csignal>
 #include <cstring>  // strlen
 #include <ctime>
+#include <iostream>
 #include <map>
 #include <numeric>  // std::reduce
 #include <set>
 #include <string>
 #include <vector>
+
+#ifndef OMIM_OS_WINDOWS
+#include <sys/resource.h>  // getrlimit / setrlimit
+#endif
 
 namespace bookmarks_test
 {
@@ -1588,6 +1594,58 @@ UNIT_TEST(Bookmarks_LongName_FullNamePreservedInExportFormats)
     TEST_EQUAL(kml::GetDefaultStr(loaded->m_bookmarksData.front().m_name), longBookmarkName, (DebugPrint(fileType)));
   }
 }
+
+UNIT_TEST(Bookmarks_SaveKmlFileSafe_OpenFailure)
+{
+  ScopedBookmarksDir scopedDir;
+  kml::FileData data;
+  kml::SetDefaultStr(data.m_categoryData.m_name, "Open failure");
+
+  // The temp file goes next to the destination, so its open fails in a missing directory.
+  string const filePath = base::JoinPath(GetBookmarksDirectory(), "missing_dir", "open_failure.kml");
+  base::ScopedLogAbortLevelChanger const expectedError(LCRITICAL);
+  TEST(!SaveKmlFileSafe(data, filePath, FileType::Kml), ());
+  TEST(!Platform::IsFileExistsByFullPath(filePath), ());
+}
+
+#ifndef OMIM_OS_WINDOWS
+UNIT_TEST(Bookmarks_SaveKmlFileSafe_FlushFailure)
+{
+  ScopedBookmarksDir scopedDir;
+  kml::FileData data;
+  kml::SetDefaultStr(data.m_categoryData.m_name, "Flush failure");
+
+  string const dir = GetBookmarksDirectory();
+  string const filePath = base::JoinPath(dir, "flush_failure.gpx");
+  bool saved = true;
+  {
+    // A small GPX stays in the stdio buffer, so only the flush in FileWriter's destructor hits the file size limit.
+    // Ignore SIGXFSZ to get EFBIG instead of the process being killed.
+    rlimit limitOrig;
+    TEST_EQUAL(getrlimit(RLIMIT_FSIZE, &limitOrig), 0, ());
+    auto const origHandler = signal(SIGXFSZ, SIG_IGN);
+    SCOPE_GUARD(restore, [&]()
+    {
+      setrlimit(RLIMIT_FSIZE, &limitOrig);
+      signal(SIGXFSZ, origHandler);
+      // The limit also fails logging when stderr is redirected to a file, which would mute all later output.
+      cerr.clear();
+    });
+    rlimit limitZero = limitOrig;
+    limitZero.rlim_cur = 0;
+    TEST_EQUAL(setrlimit(RLIMIT_FSIZE, &limitZero), 0, ());
+
+    base::ScopedLogAbortLevelChanger const expectedError(LCRITICAL);
+    saved = SaveKmlFileSafe(data, filePath, FileType::Gpx);
+  }
+  TEST(!saved, ());
+  TEST(!Platform::IsFileExistsByFullPath(filePath), ());
+
+  Platform::FilesList tmpFiles;
+  Platform::GetFilesByRegExp(dir, R"(\.tmp)", tmpFiles);
+  TEST(tmpFiles.empty(), (tmpFiles));
+}
+#endif
 
 UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_AddingMoving)
 {
