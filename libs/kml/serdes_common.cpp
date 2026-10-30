@@ -118,30 +118,56 @@ geometry::Altitude ToAltitude(double altitude)
   return static_cast<geometry::Altitude>(std::clamp(std::round(altitude), kMinAltitude, kMaxAltitude));
 }
 
+// XML 1.0 forbids these C0 controls, which can occur in pasted bookmark text (see #3837).
+static bool IsInvalidXmlChar(unsigned char c)
+{
+  return c < 0x20 && c != '\t' && c != '\n' && c != '\r';
+}
+
+void SaveEscapedXml(Writer & writer, std::string_view value)
+{
+  size_t start = 0;
+  for (size_t pos = 0; pos < value.size(); ++pos)
+  {
+    std::string_view escaped;
+    switch (value[pos])
+    {
+    case '&': escaped = "&amp;"; break;
+    case '<': escaped = "&lt;"; break;
+    case '>': escaped = "&gt;"; break;
+    case '"': escaped = "&quot;"; break;
+    case '\'': escaped = "&apos;"; break;
+    // Character references preserve whitespace through XML attribute normalization.
+    case '\t': escaped = "&#9;"; break;
+    case '\n': escaped = "&#10;"; break;
+    case '\r': escaped = "&#13;"; break;
+    default:
+      if (!IsInvalidXmlChar(value[pos]))
+        continue;
+      break;
+    }
+    if (pos > start)
+      writer << value.substr(start, pos - start);
+    if (!escaped.empty())
+      writer << escaped;
+    start = pos + 1;
+  }
+  if (start < value.size())
+    writer << value.substr(start);
+}
+
 void SaveStringWithCDATA(Writer & writer, std::string_view s)
 {
   if (s.empty())
     return;
 
-  // Expat loads XML 1.0 only. Sometimes users copy and paste bookmark descriptions or even names from the web.
-  // Rarely, in these copy-pasted texts, there are invalid XML1.0 symbols.
-  // See https://en.wikipedia.org/wiki/Valid_characters_in_XML
-  // A robust solution requires parsing invalid XML on loading (then users can restore "bad" XML files), see
-  // https://github.com/organicmaps/organicmaps/issues/3837
-  // When a robust solution is implemented, this workaround can be removed for better performance/battery.
-  //
-  // This solution is a simple ASCII-range check that does not check symbols from other unicode ranges
-  // (they will require a more complex and slower approach of converting UTF-8 string to unicode first).
-  // It should be enough for many cases, according to user reports and wrong characters in their data.
-  auto const isInvalidXmlChar = [](unsigned char c) { return c < 0x20 && c != 0x09 && c != 0x0a && c != 0x0d; };
-
   // Only copy and modify the string if invalid chars are actually found (rare case).
   std::string filtered;
   std::string_view clean = s;
-  if (std::any_of(s.begin(), s.end(), isInvalidXmlChar))
+  if (std::any_of(s.begin(), s.end(), IsInvalidXmlChar))
   {
     filtered = s;
-    std::erase_if(filtered, isInvalidXmlChar);
+    std::erase_if(filtered, IsInvalidXmlChar);
     if (filtered.empty())
       return;
     clean = filtered;
