@@ -13,6 +13,8 @@
 #include "drape_frontend/selection_shape.hpp"
 #include "drape_frontend/visual_params.hpp"
 
+#include "kml/serdes_common.hpp"
+
 #include "platform/localization.hpp"
 #include "platform/platform.hpp"
 #include "platform/preferred_languages.hpp"
@@ -24,6 +26,7 @@
 #include "coding/file_writer.hpp"
 #include "coding/internal/file_data.hpp"
 #include "coding/serdes_json.hpp"
+#include "coding/url.hpp"
 #include "coding/zip_creator.hpp"
 
 #include "base/file_name_utils.hpp"
@@ -147,22 +150,24 @@ std::string BuildIndexFile(std::vector<std::string> const & filesForIndex)
 {
   std::string const filePath = base::JoinPath(GetPlatform().TmpDir(), "doc.kml");
   FileWriter fileWriter(filePath);
-  std::string content =
-      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-      "<kml xmlns=\"http://earth.google.com/kml/2.0\">\n"
-      "<Document>\n"
-      "<name>Organic Maps Bookmarks and Tracks</name>\n";
+  std::string content;
+  MemWriter writer(content);
+  writer << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            "<kml xmlns=\"http://earth.google.com/kml/2.0\">\n"
+            "<Document>\n"
+            "<name>Organic Maps Bookmarks and Tracks</name>\n";
   for (auto const & fileName : filesForIndex)
   {
-    content.append("<NetworkLink><name>");
-    content.append(base::GetNameFromFullPathWithoutExt(fileName));
-    content.append("</name><Link><href>");
-    content.append(fileName);
-    content.append("</href></Link></NetworkLink>\n");
+    writer << "<NetworkLink><name>";
+    kml::SaveEscapedXml(writer, base::GetNameFromFullPathWithoutExt(fileName));
+    writer << "</name><Link><href>";
+    // The archive path is files/<filename>. Only the filename needs URI encoding.
+    std::string_view const path = fileName;
+    auto const nameStart = fileName.rfind('/') + 1;
+    writer << path.substr(0, nameStart) << url::UrlEncode(path.substr(nameStart)) << "</href></Link></NetworkLink>\n";
   }
-  content.append(
-      "</Document>\n"
-      "</kml>");
+  writer << "</Document>\n"
+            "</kml>";
   fileWriter.Write(content.c_str(), content.length());
   return filePath;
 }
