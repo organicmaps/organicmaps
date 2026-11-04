@@ -586,6 +586,7 @@ public:
                          bool trackVisibleViewport = false);
 
   m2::RectD GetCurrentViewport() const;
+  ScreenBase const & GetCurrentModelView() const { return m_currentModelView; }
   /// The terrain hillshade light (the desktop ALT+SHIFT hotkeys, see DrapeEngine): azimuth
   /// degrees clockwise from north towards the light, altitude degrees above the
   /// horizon, and the shadow gamma (the gentle slopes lift, 1 = linear).
