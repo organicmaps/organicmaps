@@ -50,7 +50,7 @@ void GpsTracker::Start()
     return;
 
   SetSettingsIsEnabled(true);
-  m_track.Start();
+  m_track.Start(location::Clock::now());
   m_enabled = true;
 }
 
