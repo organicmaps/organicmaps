@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
+import android.app.Application;
 import androidx.car.app.CarContext;
 import androidx.car.app.navigation.NavigationManager;
 import androidx.lifecycle.LifecycleOwner;
@@ -22,14 +23,38 @@ import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.sound.TtsPlayer;
+import app.organicmaps.sdk.util.StringUtils;
 import app.organicmaps.sdk.util.log.Logger;
 import java.lang.reflect.Field;
 import org.junit.Test;
+import org.junit.runner.RunWith;
 import org.mockito.Answers;
 import org.mockito.MockedStatic;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 28, application = Application.class, shadows = RoutingControllerCarLifecycleTest.SpeedFormatting.class)
 public class RoutingControllerCarLifecycleTest
 {
+  @Implements(value = StringUtils.class, isInAndroidSdk = false)
+  public static class SpeedFormatting
+  {
+    @Implementation
+    protected static int nativeFormatSpeed(double speed)
+    {
+      return (int) speed;
+    }
+
+    @Implementation
+    protected static String nativeGetLocalizedSpeedUnits()
+    {
+      return "km/h";
+    }
+  }
+
   private static final String[] MISSING_MAPS = {"Poland_Lodz Voivodeship"};
 
   @Test
