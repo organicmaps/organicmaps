@@ -1915,7 +1915,7 @@ UNIT_TEST(RoutingManager_TrackStartCancelsWhenPositionIsLost)
   TEST(framework.m_followProfiles.empty(), ());
 }
 
-UNIT_TEST(RoutingManager_LocationLossDiscardsQueuedFix)
+UNIT_TEST(RoutingManager_LocationLossDiscardsQueuedPrediction)
 {
   base::Waiter queued;
   AsyncBuildFixture fixture;
@@ -1923,19 +1923,33 @@ UNIT_TEST(RoutingManager_LocationLossDiscardsQueuedFix)
   auto & bookmarks = fixture.m_framework.GetBookmarkManager();
   auto const start = MeterPoint(0, 0);
   auto const finish = MeterPoint(100, 0);
-  auto const id = CreateTestTrack(bookmarks, "pedestrian", {}, {{start, 100}, {finish, 100}});
+  auto const id = CreateTestTrack(bookmarks, "vehicle", {}, {{start, 100}, {finish, 100}});
   bookmarks.SetTrackSelectionInfo({id, start, 0.0}, false);
   fixture.SetGpsPosition(start);
   TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Ok, ());
   fixture.WaitForBuildResult();
   manager.FollowRoute();
 
-  fixture.SetGpsPosition(finish);
-  GetPlatform().RunTask(Platform::Thread::Background, [&] { queued.Notify(); });
+  location::GpsInfo fix;
+  fix.m_source = location::EAndroidNative;
+  fix.m_horizontalAccuracy = 1.0;
+  fix.m_speed = 20.0;
+  fix.m_longitude = mercator::ToLatLon(MeterPoint(30, 0)).m_lon;
+  fix.m_timestamp = 1.0;
+  fixture.m_framework.OnLocationUpdate(fix);
+  fix.m_longitude = mercator::ToLatLon(MeterPoint(50, 0)).m_lon;
+  fix.m_timestamp = 2.0;
+  fixture.m_framework.OnLocationUpdate(fix);
+  auto const progress = manager.RoutingSession().GetCompletionPercent();
+  TEST_GREATER(progress, 40.0, ());
+
+  // Leave the GUI idle until the scheduled prediction has been queued.
+  auto const delay = std::chrono::milliseconds(2 * extrapolation::Extrapolator::kExtrapolationPeriodMs);
+  GetPlatform().RunDelayedTask(Platform::Thread::Background, delay, [&] { queued.Notify(); });
   TEST_NOT_EQUAL(queued.Wait(kAsyncBuildTimeout), base::Waiter::Result::Timeout, ());
   fixture.m_framework.OnLocationError(location::EDenied);
   fixture.m_guiLoop.m_loop->Drain();
-  TEST(!manager.IsRouteFinished(), ());
+  TEST_EQUAL(manager.RoutingSession().GetCompletionPercent(), progress, ());
 
   fixture.SetGpsPosition(finish);
   fixture.m_guiLoop.m_loop->RunUntil([&] { return manager.IsRouteFinished(); });
