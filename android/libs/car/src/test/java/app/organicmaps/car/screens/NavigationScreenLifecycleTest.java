@@ -9,7 +9,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -20,7 +20,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.robolectric.Shadows.shadowOf;
 
-import android.location.Location;
 import android.os.Looper;
 import androidx.car.app.AppManager;
 import androidx.car.app.OnDoneCallback;
@@ -37,13 +36,13 @@ import androidx.car.app.testing.navigation.TestNavigationManager;
 import androidx.lifecycle.Lifecycle;
 import app.organicmaps.car.R;
 import app.organicmaps.car.util.ThemeUtils;
+import app.organicmaps.sdk.CarAppSessionReadinessTest;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.location.LocationHelper;
-import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.routing.FollowedTrackInfo;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
@@ -51,6 +50,7 @@ import app.organicmaps.sdk.sound.TtsPlayer;
 import app.organicmaps.sdk.util.Distance;
 import app.organicmaps.sdk.util.log.Logger;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -69,12 +69,11 @@ import org.robolectric.annotation.Implements;
 // location, JNI and the theme are mocked.
 @RunWith(RobolectricTestRunner.class)
 @Config(shadows = {NavigationScreenLifecycleTest.Sdk.class, NavigationScreenLifecycleTest.NativeFramework.class,
-                   NavigationScreenLifecycleTest.NativeMap.class})
+                   NavigationScreenLifecycleTest.NativeMap.class, CarAppSessionReadinessTest.Formatting.class})
 public class NavigationScreenLifecycleTest
 {
   private final RoutingController mRouting = spy(new RoutingController());
   private final Renderer mRenderer = mock(Renderer.class);
-  private final List<LocationListener> mLocationListeners = new ArrayList<>();
   private final List<MockedStatic<?>> mStatics = new ArrayList<>();
   private MockedStatic<ThemeUtils> mTheme;
   private TestCarContext mContext;
@@ -101,16 +100,10 @@ public class NavigationScreenLifecycleTest
     doReturn(null).when(mRouting).getEndPoint();
     setState("NAVIGATION");
     NativeFramework.sDeletedSavedRoutes = 0;
-    NativeFramework.sInfo = null;
     when(mRenderer.isRenderingActive()).thenReturn(true);
 
-    final LocationHelper location = mock(LocationHelper.class);
-    doAnswer(call -> mLocationListeners.add(call.getArgument(0))).when(location).addListener(any());
-    doAnswer(call -> mLocationListeners.remove(call.<LocationListener>getArgument(0)))
-        .when(location)
-        .removeListener(any());
     mSdk = mock(OrganicMaps.class);
-    when(mSdk.getLocationHelper()).thenReturn(location);
+    when(mSdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
 
     mContext = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
     // The fake host requests a template on every change; building one needs resources and the map engine.
@@ -129,12 +122,12 @@ public class NavigationScreenLifecycleTest
   }
 
   @Test
-  public void hostStopEndsNavigationBeforeTheNextLocationUpdate()
+  public void hostStopEndsNavigationBeforeTheNextGuidanceUpdate() throws ReflectiveOperationException
   {
     showGuidance();
     // AndroidX ends its navigation at once and rejects trip updates from then on.
     mNavigation.onStopNavigation();
-    updateLocation();
+    publishGuidance(offTrack());
     assertTrue(mRouting.isNavigating());
 
     shadowOf(Looper.getMainLooper()).idle();
@@ -157,7 +150,7 @@ public class NavigationScreenLifecycleTest
   }
 
   @Test
-  public void carTrackNavigationKeepsItsGuidance()
+  public void carTrackNavigationKeepsItsGuidance() throws ReflectiveOperationException
   {
     navigateTrackByCar();
     showGuidance();
@@ -167,7 +160,7 @@ public class NavigationScreenLifecycleTest
     settings.finish();
     assertSame(mScreen, mScreens.getTop());
     final int trips = mNavigation.getTripsSent().size();
-    updateLocation();
+    publishGuidance(offTrack());
     assertEquals(trips + 1, mNavigation.getTripsSent().size());
   }
 
@@ -176,8 +169,7 @@ public class NavigationScreenLifecycleTest
   {
     navigateTrackByCar();
     showGuidance();
-    NativeFramework.sInfo = offTrack();
-    updateLocation();
+    publishGuidance(offTrack());
     final List<Trip> trips = mNavigation.getTripsSent();
     final Trip trip = trips.get(trips.size() - 1);
     assertFalse(trip.isLoading());
@@ -335,7 +327,7 @@ public class NavigationScreenLifecycleTest
   // Off a followed track the core keeps the destination estimate but drops the maneuver.
   private static RoutingInfo offTrack() throws ReflectiveOperationException
   {
-    final RoutingInfo info = mock(RoutingInfo.class);
+    final RoutingInfo info = mock(RoutingInfo.class, CALLS_REAL_METHODS);
     setFinal(info, "distToTarget", new Distance(1.5, "1.5", (byte) 1));
     setFinal(info, "distToTurn", new Distance(-1.0, "", (byte) 0));
     setFinal(info, "currentStreet", "");
@@ -349,10 +341,11 @@ public class NavigationScreenLifecycleTest
     field.set(info, value);
   }
 
-  private void updateLocation()
+  private void publishGuidance(RoutingInfo info) throws ReflectiveOperationException
   {
-    for (final LocationListener listener : new ArrayList<>(mLocationListeners))
-      listener.onLocationUpdated(mock(Location.class));
+    final Method callback = RoutingController.class.getDeclaredMethod("onRoutingInfoUpdated", RoutingInfo.class);
+    callback.setAccessible(true);
+    callback.invoke(mRouting, info);
   }
 
   private void setState(String name) throws ReflectiveOperationException
@@ -398,13 +391,6 @@ public class NavigationScreenLifecycleTest
   public static class NativeFramework
   {
     static int sDeletedSavedRoutes;
-    static RoutingInfo sInfo;
-
-    @Implementation
-    protected static RoutingInfo nativeGetRouteFollowingInfo()
-    {
-      return sInfo;
-    }
     @Implementation
     protected static void nativeRouteRemoveElevationActivePoint()
     {}
