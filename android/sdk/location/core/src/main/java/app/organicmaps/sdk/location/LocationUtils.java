@@ -13,12 +13,16 @@ import android.view.Surface;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 
 public class LocationUtils
 {
   private LocationUtils() {}
 
   private static final double DEFAULT_SPEED_MPS = 5;
+  // A live measurement should survive a few polling intervals. The separate update timeout reports acquisition loss.
+  private static final long MIN_LIVE_MEASUREMENT_AGE_MS = 5000;
+  private static final long LIVE_MEASUREMENT_INTERVALS = 3;
   public static final String FUSED_PROVIDER = "fused";
 
   /**
@@ -103,6 +107,11 @@ public class LocationUtils
     double speed = Math.max(DEFAULT_SPEED_MPS, (newLocation.getSpeed() + lastLocation.getSpeed()) / 2.0);
     double lastAccuracy = lastLocation.getAccuracy() + speed * Math.max(0, timeDiff);
     return newLocation.getAccuracy() < lastAccuracy;
+  }
+
+  static long liveMeasurementAgeNanos(long interval)
+  {
+    return TimeUnit.MILLISECONDS.toNanos(Math.max(MIN_LIVE_MEASUREMENT_AGE_MS, LIVE_MEASUREMENT_INTERVALS * interval));
   }
 
   static boolean isLocationFresh(@NonNull Location location, long nowNanos, long liveUntilNanos)

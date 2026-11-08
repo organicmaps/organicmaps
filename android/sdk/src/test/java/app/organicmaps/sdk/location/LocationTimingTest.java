@@ -97,11 +97,17 @@ public class LocationTimingTest
     @Override
     protected void stop()
     {}
+
+    void emit(Location location, boolean sourceChanged)
+    {
+      mListener.onLocationChanged(location, sourceChanged);
+    }
   }
 
   private final SensorHelper mSensors = mock(SensorHelper.class);
   private final RoutingController mRoutingController = mock(RoutingController.class);
   private LocationHelper mHelper;
+  private Provider mProvider;
   private MockedStatic<Logger> mLogger;
   private MockedStatic<LocationManagerCompat> mGnss;
   private MockedStatic<RoutingController> mRouting;
@@ -125,8 +131,10 @@ public class LocationTimingTest
     final Context context = RuntimeEnvironment.getApplication();
     shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION);
     final LocationProviderFactory factory = mock(LocationProviderFactory.class);
-    when(factory.getProvider(any(Context.class), any(BaseLocationProvider.Listener.class)))
-        .thenAnswer(invocation -> new Provider(invocation.getArgument(1)));
+    when(factory.getProvider(any(Context.class), any(BaseLocationProvider.Listener.class))).thenAnswer(invocation -> {
+      mProvider = new Provider(invocation.getArgument(1));
+      return mProvider;
+    });
     mHelper = new LocationHelper(context, mSensors, factory);
     mHelper.start();
   }
@@ -175,6 +183,50 @@ public class LocationTimingTest
     assertEquals(-1000, lastUpdate().utc());
     assertEquals(rollback.getElapsedRealtimeNanos(), lastUpdate().elapsed());
     assertFalse(lastUpdate().reset());
+  }
+
+  @Test
+  public void authorizedHandoffDoesNotUsePreviousSourcesAccuracyBaseline()
+  {
+    mHelper.onLocationChanged(fix("gps", 1000, 0, 1));
+    ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
+    final Location coarse = fix("fused", 2000, 0, 1000);
+    mHelper.onLocationChanged(coarse);
+    assertEquals(1000, mHelper.getSavedLocation().getTime());
+    mProvider.emit(coarse, true);
+    assertSame(coarse, mHelper.getSavedLocation());
+    assertTrue(lastUpdate().reset());
+    assertEquals(2000, lastUpdate().utc());
+  }
+
+  @Test
+  public void samePayloadNameHandoffStillResetsPredictionAtomically()
+  {
+    mHelper.onLocationChanged(fix("gps", 1000, 0, 1));
+    ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
+    final Location otherRegisteredSource = fix("gps", 2000, 0, 5);
+    mProvider.emit(otherRegisteredSource, true);
+    assertTrue(lastUpdate().reset());
+    ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
+    mProvider.emit(fix("gps", 3000, 0, 5), false);
+    assertFalse(lastUpdate().reset());
+  }
+
+  @Test
+  public void staleCallbackCannotForwardAnAuthorizedHandoffAfterReplacement()
+  {
+    final Provider previous = mProvider;
+    previous.emit(fix("gps", 1000, 0, 5), false);
+    mHelper.reloadProvider();
+    ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
+    previous.emit(fix("network", 2000, 0, 500), true);
+    assertEquals(1, LocationStateShadow.sUpdates.size());
+    assertEquals(1000, mHelper.getSavedLocation().getTime());
+
+    final Location replacement = fix("fused", 2001, 0, 500);
+    mProvider.emit(replacement, true);
+    assertSame(replacement, mHelper.getSavedLocation());
+    assertTrue(lastUpdate().reset());
   }
 
   @Test
