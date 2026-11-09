@@ -636,6 +636,8 @@
 		A13532000000000000000002 /* MWMFrameworkListenerTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = A13532000000000000000001 /* MWMFrameworkListenerTests.mm */; };
 		A14170000000000000000002 /* MWMRoutingSpeechOwnershipTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = A14170000000000000000001 /* MWMRoutingSpeechOwnershipTests.mm */; };
 		A14245000000000000000002 /* MWMRoutingOptionsRecoveryTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = A14245000000000000000001 /* MWMRoutingOptionsRecoveryTests.mm */; };
+		A14170000000000000000006 /* MWMCarPlaySpeechOwnershipTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = A14170000000000000000005 /* MWMCarPlaySpeechOwnershipTests.mm */; };
+		A14170000000000000000004 /* SpeechTestCarPlayPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14170000000000000000003 /* SpeechTestCarPlayPresentation.swift */; };
 		A13803000000000000000002 /* MWMRouterTransitStepInfoTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = A13803000000000000000001 /* MWMRouterTransitStepInfoTests.mm */; };
 		B8D6F11836F34C7C86EFA0A1 /* MWMRouterTrackPreviewTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = B530F7DBB10E479EBA352F49 /* MWMRouterTrackPreviewTests.mm */; };
 		A13803000000000000000004 /* TransportTransitStepsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13803000000000000000003 /* TransportTransitStepsTests.swift */; };
@@ -1744,6 +1746,8 @@
 		A13532000000000000000001 /* MWMFrameworkListenerTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMFrameworkListenerTests.mm; sourceTree = "<group>"; };
 		A14170000000000000000001 /* MWMRoutingSpeechOwnershipTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMRoutingSpeechOwnershipTests.mm; sourceTree = "<group>"; };
 		A14245000000000000000001 /* MWMRoutingOptionsRecoveryTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMRoutingOptionsRecoveryTests.mm; sourceTree = "<group>"; };
+		A14170000000000000000005 /* MWMCarPlaySpeechOwnershipTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMCarPlaySpeechOwnershipTests.mm; sourceTree = "<group>"; };
+		A14170000000000000000003 /* SpeechTestCarPlayPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTestCarPlayPresentation.swift; sourceTree = "<group>"; };
 		A13803000000000000000001 /* MWMRouterTransitStepInfoTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMRouterTransitStepInfoTests.mm; sourceTree = "<group>"; };
 		B530F7DBB10E479EBA352F49 /* MWMRouterTrackPreviewTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMRouterTrackPreviewTests.mm; sourceTree = "<group>"; };
 		A13803000000000000000003 /* TransportTransitStepsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportTransitStepsTests.swift; sourceTree = "<group>"; };
@@ -4143,6 +4147,8 @@
 				A13532000000000000000001 /* MWMFrameworkListenerTests.mm */,
 				A14170000000000000000001 /* MWMRoutingSpeechOwnershipTests.mm */,
 				A14245000000000000000001 /* MWMRoutingOptionsRecoveryTests.mm */,
+				A14170000000000000000005 /* MWMCarPlaySpeechOwnershipTests.mm */,
+				A14170000000000000000003 /* SpeechTestCarPlayPresentation.swift */,
 				A13803000000000000000001 /* MWMRouterTransitStepInfoTests.mm */,
 				B530F7DBB10E479EBA352F49 /* MWMRouterTrackPreviewTests.mm */,
 				A13803000000000000000003 /* TransportTransitStepsTests.swift */,
@@ -5140,6 +5146,8 @@
 				A13532000000000000000002 /* MWMFrameworkListenerTests.mm in Sources */,
 				A14170000000000000000002 /* MWMRoutingSpeechOwnershipTests.mm in Sources */,
 				A14245000000000000000002 /* MWMRoutingOptionsRecoveryTests.mm in Sources */,
+				A14170000000000000000006 /* MWMCarPlaySpeechOwnershipTests.mm in Sources */,
+				A14170000000000000000004 /* SpeechTestCarPlayPresentation.swift in Sources */,
 				A13803000000000000000002 /* MWMRouterTransitStepInfoTests.mm in Sources */,
 				B8D6F11836F34C7C86EFA0A1 /* MWMRouterTrackPreviewTests.mm in Sources */,
 				A13803000000000000000004 /* TransportTransitStepsTests.swift in Sources */,
