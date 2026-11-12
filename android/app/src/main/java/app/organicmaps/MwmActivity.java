@@ -1447,6 +1447,12 @@ public class MwmActivity extends BaseMwmFragmentActivity
   }
 
   @Override
+  public void onNavigationStartFailed()
+  {
+    Toast.makeText(this, R.string.navigation_start_error, Toast.LENGTH_LONG).show();
+  }
+
+  @Override
   public void onPlanningStarted()
   {
     closeFloatingToolbarsAndPanels();

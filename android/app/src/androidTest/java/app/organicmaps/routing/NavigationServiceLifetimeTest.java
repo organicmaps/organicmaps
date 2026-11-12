@@ -129,6 +129,22 @@ public class NavigationServiceLifetimeTest
     await("Notification action left the service running", () -> !isServiceRunning());
   }
 
+  @Test
+  public void failedStartPreservesTheDestinationWhenThePhoneReturns() throws Exception
+  {
+    onMain(mController::onNavigationStartFailed);
+    await("Failed start left the navigation service running", () -> !isServiceRunning());
+    await("The route did not rebuild for retry", mController::isBuilt);
+    assertPlanningLayoutOnResume();
+    onMain(() -> {
+      assertTrue(mController.isPlanning());
+      assertEquals(1.0, mController.getStartPoint().getLat(), 1e-7);
+      assertEquals(1.0, mController.getStartPoint().getLon(), 1e-7);
+      assertEquals(2.0, mController.getEndPoint().getLat(), 1e-7);
+      assertEquals(2.0, mController.getEndPoint().getLon(), 1e-7);
+    });
+  }
+
   private void grantPermission(String permission)
   {
     if (mApplication.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED)
