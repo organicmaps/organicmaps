@@ -703,6 +703,8 @@
     <string name="moreyear_ago_sorttype">มากกว่าหนึ่งปีที่ผ่านมา</string>
     <string name="near_me_sorttype">ใกล้ฉัน</string>
     <string name="others_sorttype">อื่นๆ</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">ไม่สามารถเริ่มการนำทางได้ โปรดลองอีกครั้ง</string>
     <!-- Failed planning route message in navigation view -->
     <string name="routing_planning_error">การวางแผนเส้นทางล้มเหลว</string>
     <!-- Place Page opening hours text -->

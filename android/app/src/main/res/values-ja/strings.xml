@@ -703,6 +703,8 @@
     <string name="moreyear_ago_sorttype">1年以上前</string>
     <string name="near_me_sorttype">近隣</string>
     <string name="others_sorttype">その他</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">ナビゲーションを開始できませんでした。もう一度お試しください。</string>
     <!-- Failed planning route message in navigation view -->
     <string name="routing_planning_error">ルート検索に失敗</string>
     <!-- Place Page opening hours text -->

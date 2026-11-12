@@ -705,6 +705,8 @@
     <string name="moreyear_ago_sorttype">Över ett år sedan</string>
     <string name="near_me_sorttype">Nära mig</string>
     <string name="others_sorttype">Andra</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">Det går inte att starta navigeringen. Försök igen.</string>
     <!-- Failed planning route message in navigation view -->
     <string name="routing_planning_error">Ruttplaneringen misslyckades</string>
     <!-- Place Page opening hours text -->
