@@ -714,6 +714,8 @@
     <string name="moreyear_ago_sorttype">Больше года назад</string>
     <string name="near_me_sorttype">Рядом со мной</string>
     <string name="others_sorttype">Другие</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">Не удалось начать навигацию. Попробуйте ещё раз.</string>
     <!-- Failed planning route message in navigation view -->
     <string name="routing_planning_error">Ошибка построения маршрута</string>
     <!-- Place Page opening hours text -->

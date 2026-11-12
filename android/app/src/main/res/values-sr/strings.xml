@@ -709,6 +709,8 @@
     <string name="moreyear_ago_sorttype">Пре више од годину дана</string>
     <string name="near_me_sorttype">Близу мене</string>
     <string name="others_sorttype">Остали</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">Немогуће је покренути навигацију. Молимо покушајте поново.</string>
     <!-- Failed planning route message in navigation view -->
     <string name="routing_planning_error">Планирање руте није успело</string>
     <!-- Place Page opening hours text -->
