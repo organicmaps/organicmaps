@@ -286,9 +286,10 @@ public abstract class CarAppSessionBase
   {
     mPendingPlace = null;
     mMapsReadiness.cancel(mPlaceWhenReady);
-    // The function is called when we close the PlaceScreen or when we enter the navigation mode.
-    // We only need to handle the first case.
-    if (!canShowCarScreen() || !(mScreenManager.getTop() instanceof PlaceScreen))
+    // Selection also closes while a route is planned (e.g. late after a refused navigation start);
+    // the plan's PlaceScreen stays until Back or cancellation.
+    if (!canShowCarScreen() || !(mScreenManager.getTop() instanceof PlaceScreen)
+        || RoutingController.get().isPlanning())
       return;
 
     // Do NOT cancel routing here. This callback fires synchronously from the C++ tap handler

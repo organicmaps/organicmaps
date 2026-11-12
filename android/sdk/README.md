@@ -163,6 +163,9 @@ Enable the start action only after a successful build in planning mode. Starting
 navigation requires a created map engine (`Map.isEngineCreated()`), a usable current
 position and location updates. Stop or cancel through the controller. Detaching the
 UI alone does not cancel navigation.
+If the system refuses the host's navigation foreground service, call
+`onNavigationStartFailed()`: routing returns to planning with the same itinerary,
+and the container receives `onNavigationStartFailed()` once.
 Call `onSaveState(container)` when the host saves its UI, `restore()` after
 reattaching the active host, and `detach(container)` when that host stops. Only the
 currently attached container can save or detach its UI, so late callbacks from a
