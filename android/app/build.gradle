@@ -337,6 +337,7 @@ androidComponents {
     def variantCap = variant.name.capitalize()
     def installTaskName = "install${variantCap}"
     def runTaskName = "run${variantCap}"
+    def applicationId = variant.applicationId
 
     tasks.register(runTaskName, Exec) {
       group = "run"
@@ -345,7 +346,7 @@ androidComponents {
 
       doFirst {
         commandLine adb.get().asFile, 'shell', 'am', 'start',
-            '-n', "${variant.applicationId.get()}/app.organicmaps.DownloadResourcesActivity",
+            '-n', "${applicationId.get()}/app.organicmaps.DownloadResourcesActivity",
             '-a', 'android.intent.action.MAIN',
             '-c', 'android.intent.category.LAUNCHER'
       }
@@ -353,36 +354,29 @@ androidComponents {
   }
 }
 
-tasks.register("prepareGoogleReleaseListing") {
+tasks.register("prepareGoogleReleaseListing", Copy) {
   group = "publishing"
 
-  // Prepares Google Play metainfo from F-Droid metainfo.
-  final sourceFlavor = 'fdroid'
-  final targetFlavor = 'google'
-  doLast {
-    final sourceDir = new File("${projectDir}/src/$sourceFlavor/play/listings")
-    final targetDir = new File("${projectDir}/src/$targetFlavor/play/listings")
-    final sourceFiles = fileTree(dir: sourceDir,
-        include: '**/*.txt', exclude: "**/*-${targetFlavor}.txt")
-    // Locales that exist in F-Droid listings but are not supported by Google Play.
-    final googleUnsupportedLocales = ['as', 'bo', 'bs', 'jv', 'mai', 'mi', 'or', 'ug', 'uz']
-    sourceFiles.each { File sourceFile ->
-      final locale = sourceFile.parentFile.getName()
-      if (locale in googleUnsupportedLocales)
-        return
-      final targetLocaleDir = new File(targetDir, locale)
-      if (!targetLocaleDir.isDirectory())
-        targetLocaleDir.mkdirs()
-      final targetFile = new File(targetLocaleDir, sourceFile.getName())
-      // Override Google-specific values by using ${name}-google.txt files.
-      final overrideFile = new File(sourceFile.getPath().replace('.txt', "-${targetFlavor}.txt"))
-      targetFile.text = overrideFile.exists() ? overrideFile.text : sourceFile.text
-    }
-    copy {
-      from "${projectDir}/../../screenshots/android"
-      into targetDir
-    }
+  final listings = layout.projectDirectory.dir('src/fdroid/play/listings')
+  final googleUnsupportedLocales = ['as', 'bo', 'bs', 'jv', 'mai', 'mi', 'or', 'ug', 'uz']
+  final excludedListings = googleUnsupportedLocales.collect { it + '/**' }
+
+  into layout.projectDirectory.dir('src/google/play/listings')
+  includeEmptyDirs = false
+  duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+  // The first file at each destination wins, so copy Google overrides before defaults.
+  from(listings) {
+    include '**/*-google.txt'
+    exclude excludedListings
+    rename(/(.+)-google\.txt$/, '$1.txt')
   }
+  from(listings) {
+    include '**/*.txt'
+    exclude '**/*-google.txt'
+    exclude excludedListings
+  }
+  from layout.projectDirectory.dir('../../screenshots/android')
 }
 
 play {
