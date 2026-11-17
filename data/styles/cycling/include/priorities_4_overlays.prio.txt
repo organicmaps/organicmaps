@@ -384,7 +384,7 @@ tourism-gallery                                     # icon z18- (also has captio
 === 4300
 
 amenity-charging_station-motorcar                   # WARNING: no style defined (the type will be not included into map data)
-amenity-fuel                                        # WARNING: no style defined (the type will be not included into map data)
+amenity-fuel                                        # icon z14- (also has caption(optional) z14-)
 === 4270
 
 highway-services                                    # icon z14- (also has caption(optional) z14-, area z14-)
@@ -422,7 +422,7 @@ amenity-pub                                         # icon z15- (also has captio
 === 3950
 
 amenity-shelter-basic_hut                           # icon z16- (also has caption(optional) z16-)
-amenity-shelter-bomb_shelter
+amenity-shelter-bomb_shelter                        # icon z16- (also has caption(optional) z17-)
 amenity-shelter-lean_to                             # icon z16- (also has caption(optional) z16-)
 emergency-mountain_rescue                           # icon z16- (also has caption(optional) z16-)
 tourism-wilderness_hut                              # icon z16- (also has caption(optional) z16-)
@@ -637,7 +637,7 @@ historic-wreck                                      # icon z18- (also has captio
 landuse-allotments                                  # caption z15- (also has area z12-)
 landuse-cemetery                                    # icon z15- (also has caption(optional) z15-, area z14-)
 landuse-cemetery-christian                          # icon z15- (also has caption(optional) z15-, area z14-)
-landuse-garages
+landuse-garages                                     # caption z15- (also has area z14-)
 man_made-windmill                                   # icon z16- (also has caption(optional) z16-)
 === 3050
 
@@ -648,7 +648,7 @@ aerialway-cable_car                                 # pathtext z15- (also has li
 aerialway-chair_lift                                # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-drag_lift                                 # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-gondola                                   # pathtext z15- (also has line z12-, line::dash z12-)
-aerialway-goods
+aerialway-goods                                     # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-j-bar                                     # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-magic_carpet                              # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-mixed_lift                                # pathtext z15- (also has line z12-, line::dash z12-)
@@ -1616,6 +1616,9 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # tourism-gallery                                   # caption(optional) z18- (also has icon z18-)
 # === -5700
 
+# amenity-fuel                                      # caption(optional) z14- (also has icon z14-)
+# === -5730
+
 # highway-services                                  # caption(optional) z14- (also has icon z14-, area z14-)
 # === -5750
 
@@ -1651,6 +1654,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # === -6050
 
 # amenity-shelter-basic_hut                         # caption(optional) z16- (also has icon z16-)
+# amenity-shelter-bomb_shelter                      # caption(optional) z17- (also has icon z16-)
 # amenity-shelter-lean_to                           # caption(optional) z16- (also has icon z16-)
 # emergency-mountain_rescue                         # caption(optional) z16- (also has icon z16-)
 # tourism-wilderness_hut                            # caption(optional) z16- (also has icon z16-)
