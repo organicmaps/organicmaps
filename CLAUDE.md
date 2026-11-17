@@ -208,7 +208,7 @@ See [data/CLAUDE.md](data/CLAUDE.md) for:
 
 ## Debug commands
 Enter in the search bar to activate (see [docs/DEBUG_COMMANDS.md](docs/DEBUG_COMMANDS.md)):
-- `?dark`/`?light`/`?olight`/`?odark` -- switch map themes
+- `?dark`/`?light`/`?olight`/`?odark`/`?clight`/`?cdark` -- switch map themes
 - `?debug-info` -- show zoom, FPS, renderer info
 - `?debug-rect` -- show icon/label bounding boxes
 - `?edits` -- list local map edits
