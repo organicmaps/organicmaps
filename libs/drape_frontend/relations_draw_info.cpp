@@ -1,16 +1,31 @@
 #include "relations_draw_info.hpp"
 
+#include "drape_frontend/stylist.hpp"
+
 #include "indexer/feature.hpp"
 
 #include "platform/settings.hpp"
+
+#include <algorithm>
 
 namespace df
 {
 void RelationsDrawSettings::Load(MapStyle style)
 {
   hiking = settings::IsEnabled(kHikingEnabledKey);
-  cycling = settings::IsEnabled(kCyclingEnabledKey);
+  cycling = GetMapStyleMode(style) == MapStyleMode::Cycling;
   dark = MapStyleIsDark(style);
+}
+
+RelationsDrawSettings RelationsDrawSettings::ForTile(MapStyle style, int zoom)
+{
+  RelationsDrawSettings settings;
+  // Show signed routes on cycleways and paths at z11. Residential streets only enter the map index at z12.
+  if (zoom < 11 || MapStyleIsVehicle(style))
+    return settings;
+  settings.Load(style);
+  settings.hiking = settings.hiking && zoom >= 12;
+  return settings;
 }
 
 bool RelationsDrawSettings::MatchHikingOrCycling(feature::RouteRelationBase::Type type) const
@@ -20,15 +35,25 @@ bool RelationsDrawSettings::MatchHikingOrCycling(feature::RouteRelationBase::Typ
           (cycling && (type == RR::Type::Bicycle || type == RR::Type::MTB)));
 }
 
-dp::Color constexpr kDefaultRouteColor = dp::Color::Purple();
-
-bool RelationsDrawInfo::HasHikingOrCycling(FeatureType & ft) const
+Stylist MakeLineStylist(FeatureType & f, uint8_t zoom, int8_t deviceLang, MapStyle style,
+                        RelationsDrawSettings const & settings)
 {
-  for (uint32_t relID : ft.GetRelations())
-    if (m_sett.MatchHikingOrCycling(ft.ReadRelation(relID).GetType()))
-      return true;
-  return false;
+  auto const matchesRoute = [&](uint32_t relID)
+  { return settings.MatchHikingOrCycling(f.ReadRelation(relID).GetType()); };
+  if (settings.IsEmpty() || std::ranges::none_of(f.GetRelations(), matchesRoute))
+    return {f, zoom, deviceLang, style};
+
+  // Cycling keeps the selected style for visible infrastructure and borrows Outdoors for missing connections.
+  if (settings.cycling)
+  {
+    Stylist cycling(f, zoom, deviceLang, style);
+    if (!cycling.m_lineRules.empty())
+      return cycling;
+  }
+  return {f, zoom, deviceLang, settings.dark ? MapStyleOutdoorsDark : MapStyleOutdoorsLight};
 }
+
+dp::Color constexpr kDefaultRouteColor = dp::Color::Purple();
 
 void RelationsDrawInfo::Init(FeatureType & ft)
 {
