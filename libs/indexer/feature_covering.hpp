@@ -10,6 +10,8 @@
 #include "geometry/mercator.hpp"
 #include "geometry/rect2d.hpp"
 
+#include <cstdint>
+#include <unordered_set>
 #include <vector>
 
 class FeatureType;
@@ -63,20 +65,28 @@ void AppendLowerLevels(m2::CellId<DEPTH_LEVELS> id, int cellDepth, ToDo && toDo)
   }
 }
 
-template <int DEPTH_LEVELS>
-Intervals CoverViewportAndAppendLowerLevels(m2::RectD const & r, int cellDepth)
+template <int DEPTH_LEVELS, typename Bounds = mercator::Bounds>
+void AppendRectIntervals(m2::RectD const & r, int cellDepth, Intervals & intervals,
+                         size_t cellsCount = SPLIT_RECT_CELLS_COUNT, m2::RectD const & bounds = Bounds::FullRect())
 {
   std::vector<m2::CellId<DEPTH_LEVELS>> ids;
-  ids.reserve(SPLIT_RECT_CELLS_COUNT);
-  CoverRect<mercator::Bounds, m2::CellId<DEPTH_LEVELS>>(r, SPLIT_RECT_CELLS_COUNT, cellDepth - 1, ids);
+  ids.reserve(cellsCount);
+  CoverRect<Bounds, m2::CellId<DEPTH_LEVELS>>(r, cellsCount, cellDepth - 1, ids, bounds);
 
-  Intervals intervals;
   for (auto const & id : ids)
   {
     AppendLowerLevels<DEPTH_LEVELS>(id, cellDepth,
                                     [&intervals](Interval const & interval) { intervals.push_back(interval); });
   }
+}
 
+template <int DEPTH_LEVELS, typename Bounds = mercator::Bounds>
+Intervals CoverViewportAndAppendLowerLevels(m2::RectD const & r, int cellDepth,
+                                            size_t cellsCount = SPLIT_RECT_CELLS_COUNT,
+                                            m2::RectD const & bounds = Bounds::FullRect())
+{
+  Intervals intervals;
+  AppendRectIntervals<DEPTH_LEVELS, Bounds>(r, cellDepth, intervals, cellsCount, bounds);
   return SortAndMergeIntervals(std::move(intervals));
 }
 
@@ -117,10 +127,10 @@ public:
   /// @todo Pass the MWM type (World, WorldCoasts, Country).
   explicit AggCovering(int scale) : m_cellDepth(GetCodingDepth<RectId::DEPTH_LEVELS>(scale)) {}
 
-  // Covers |rect| and appends its intervals to the accumulated set (sorted/merged lazily in Get()).
+  // Covers |rect| and adds its cells to the accumulated set (sorted/merged lazily in Get()).
   void Add(m2::RectD const & rect);
 
-  bool IsEmpty() const { return m_intervals.empty(); }
+  bool IsEmpty() const { return m_cells.empty(); }
 
   // Bounding rect of all added rects; used to read edited features.
   m2::RectD const & GetRect() const { return m_unionRect; }
@@ -132,6 +142,10 @@ public:
 private:
   int m_cellDepth;
   m2::RectD m_unionRect;
+  // The cells of the rects and their parents. Nearby rects share most of them, so they are
+  // kept once and become intervals in Get().
+  std::unordered_set<int64_t> m_cells;
+  std::unordered_set<int64_t> m_parents;
   Intervals m_intervals;
   bool m_sorted = false;
 };

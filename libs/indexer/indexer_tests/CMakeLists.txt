@@ -36,6 +36,7 @@ set(SRC
   road_shields_parser_tests.cpp
   scale_index_reading_tests.cpp
   scale_index_tests.cpp
+  search_feature_names_tests.cpp
   search_string_utils_test.cpp
   sort_and_merge_intervals_test.cpp
   string_slice_tests.cpp

@@ -63,6 +63,24 @@ m2::PointU PredictPointInPolyline(m2::PointD const & maxPoint, m2::PointU const 
 m2::PointU PredictPointInTriangle(m2::PointD const & maxPoint, m2::PointU const & p1, m2::PointU const & p2,
                                   m2::PointU const & p3);
 
+// Incremental decoder for EncodePolyline / EncodePolylinePrev2, without intermediate buffers.
+class PolylineDecoder
+{
+public:
+  PolylineDecoder(m2::PointU const & basePoint, m2::PointU const & maxPoint)
+    : m_prediction(basePoint)
+    , m_maxPoint(maxPoint)
+  {}
+
+  m2::PointU Decode(uint64_t delta);
+
+private:
+  m2::PointU m_prediction;
+  m2::PointU m_previous;
+  m2::PointD m_maxPoint;
+  bool m_first = true;
+};
+
 void EncodePolylinePrev1(InPointsT const & points, m2::PointU const & basePoint, m2::PointU const & maxPoint,
                          OutDeltasT & deltas);
 
