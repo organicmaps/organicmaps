@@ -195,3 +195,43 @@ UNIT_TEST(PointToInt64Obsolete_DataSet1)
     TEST_EQUAL(id, id1, (pt, pt1));
   }
 }
+
+UNIT_TEST(PointQuantizer_IndependentAxes)
+{
+  PointQuantizer const quantizer({-20.0, 40.0, 12.0, 48.0}, {16, 32});
+  TEST_EQUAL(quantizer.Encode({-20.0, 40.0}), m2::PointU(0, 0), ());
+  TEST_EQUAL(quantizer.Encode({12.0, 48.0}), m2::PointU(16, 32), ());
+  TEST_EQUAL(quantizer.Encode({-4.0, 44.0}), m2::PointU(8, 16), ());
+  TEST_EQUAL(quantizer.Encode({-19.0, 40.125}), m2::PointU(1, 1), ());
+  TEST_EQUAL(quantizer.Encode({-100.0, 100.0}), m2::PointU(0, 32), ());
+  TEST_EQUAL(quantizer.Decode({0, 0}), m2::PointD(-20.0, 40.0), ());
+  TEST_EQUAL(quantizer.Decode({16, 32}), m2::PointD(12.0, 48.0), ());
+  TEST_EQUAL(quantizer.Decode({8, 16}), m2::PointD(-4.0, 44.0), ());
+
+  for (double x = -20.0; x <= 12.0; x += 0.25)
+  {
+    for (double y = 40.0; y <= 48.0; y += 0.0625)
+    {
+      m2::PointD const point(x, y);
+      auto const restored = quantizer.Decode(quantizer.Encode(point));
+      TEST_LESS_OR_EQUAL(std::abs(restored.x - x), 1.0, (point, restored));
+      TEST_LESS_OR_EQUAL(std::abs(restored.y - y), 0.125, (point, restored));
+    }
+  }
+}
+
+UNIT_TEST(PointQuantizer_CoordBitsCompatibility)
+{
+  m2::RectD const bounds(-180.0, -180.0, 180.0, 180.0);
+  for (uint8_t const bits : {1, 8, 30, 32})
+  {
+    uint32_t const max = (uint64_t{1} << bits) - 1;
+    PointQuantizer const quantizer(bounds, {max, max});
+    for (m2::PointD const point : {m2::PointD(-180.0, 180.0), m2::PointD(0.0, 0.0), m2::PointD(89.3, -22.7)})
+    {
+      auto const encoded = quantizer.Encode(point);
+      TEST_EQUAL(encoded, PointDToPointU(point, bits), (point, bits));
+      TEST_EQUAL(quantizer.Decode(encoded), PointUToPointD(encoded, bits), (point, bits));
+    }
+  }
+}

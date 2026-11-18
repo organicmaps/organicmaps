@@ -24,13 +24,9 @@ double CoordSize(uint8_t coordBits)
   ASSERT(coordBits >= 1 && coordBits <= 32, (coordBits));
   return static_cast<double>((uint64_t{1} << coordBits) - 1);
 }
-}  // namespace
-
-uint32_t DoubleToUint32(double x, double min, double max, uint8_t coordBits)
+uint32_t DoubleToUint32Impl(double x, double min, double max, double coordSize)
 {
   ASSERT_LESS_OR_EQUAL(min, max, ());
-
-  double const coordSize = CoordSize(coordBits);
 
   // Expand checks to avoid NANs when min == max.
   double d;
@@ -42,15 +38,14 @@ uint32_t DoubleToUint32(double x, double min, double max, uint8_t coordBits)
     d = (x - min) / (max - min) * coordSize;
 
   // Check in case of NANs.
-  ASSERT(d >= 0 && d <= coordSize, (d, x, min, max, coordBits));
+  ASSERT(d >= 0 && d <= coordSize, (d, x, min, max, coordSize));
   return static_cast<uint32_t>(0.5 + d);
 }
 
-double Uint32ToDouble(uint32_t x, double min, double max, uint8_t coordBits)
+double Uint32ToDoubleImpl(uint32_t x, double min, double max, double coordSize)
 {
   ASSERT_LESS_OR_EQUAL(min, max, ());
 
-  double const coordSize = CoordSize(coordBits);
   auto const d = min + static_cast<double>(x) * (max - min) / coordSize;
 
   // It doesn't work now because of fancy serialization of m2::DiamondBox.
@@ -64,6 +59,39 @@ double Uint32ToDouble(uint32_t x, double min, double max, uint8_t coordBits)
   if (d > max)
     return max;
   return d < min ? min : d;
+}
+
+}  // namespace
+
+PointQuantizer::PointQuantizer(m2::RectD const & bounds, m2::PointU const & maxPoint)
+  : m_bounds(bounds)
+  , m_maxPoint(maxPoint)
+{
+  ASSERT(bounds.IsValid(), (bounds));
+  ASSERT_GREATER(maxPoint.x, 0, ());
+  ASSERT_GREATER(maxPoint.y, 0, ());
+}
+
+m2::PointU PointQuantizer::Encode(m2::PointD const & point) const
+{
+  return {DoubleToUint32Impl(point.x, m_bounds.minX(), m_bounds.maxX(), m_maxPoint.x),
+          DoubleToUint32Impl(point.y, m_bounds.minY(), m_bounds.maxY(), m_maxPoint.y)};
+}
+
+m2::PointD PointQuantizer::Decode(m2::PointU const & point) const
+{
+  return {Uint32ToDoubleImpl(point.x, m_bounds.minX(), m_bounds.maxX(), m_maxPoint.x),
+          Uint32ToDoubleImpl(point.y, m_bounds.minY(), m_bounds.maxY(), m_maxPoint.y)};
+}
+
+uint32_t DoubleToUint32(double x, double min, double max, uint8_t coordBits)
+{
+  return DoubleToUint32Impl(x, min, max, CoordSize(coordBits));
+}
+
+double Uint32ToDouble(uint32_t x, double min, double max, uint8_t coordBits)
+{
+  return Uint32ToDoubleImpl(x, min, max, CoordSize(coordBits));
 }
 
 m2::PointU PointDToPointU(double x, double y, uint8_t coordBits)

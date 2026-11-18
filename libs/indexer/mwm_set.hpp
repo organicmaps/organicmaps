@@ -56,6 +56,9 @@ public:
   uint8_t m_minScale;             ///< Min zoom level of mwm.
   uint8_t m_maxScale;             ///< Max zoom level of mwm.
   version::MwmVersion m_version;  ///< Mwm file version.
+  /// The search v2 index instead of the v1 one, @see MwmValue::HasSearchV2Index: a search takes the maps of an
+  /// index without opening the other ones.
+  bool m_searchV2Index = false;
 
   platform::LocalCountryFile const & GetLocalFile() const { return m_file; }
 
@@ -273,6 +276,7 @@ public:
   std::string const & GetCountryFileName() const { return m_file.GetCountryName(); }
 
   bool HasSearchIndex() const { return m_cont.IsExist(SEARCH_INDEX_FILE_TAG); }
+  bool HasSearchV2Index() const { return m_cont.IsExist(SEARCH_V2_FILE_TAG); }
   bool HasGeometryIndex() const { return m_cont.IsExist(INDEX_FILE_TAG); }
 };  // class MwmValue
 

@@ -54,4 +54,22 @@ UNIT_TEST(CellId_RandomRecode)
     TEST(fabs(pt.y - y) < 0.0001, (x, y, pt));
   }
 }
+UNIT_TEST(CellId_RuntimeBounds)
+{
+  using Cell = m2::CellId<>;
+  using Converter = CellIdConverter<mercator::Bounds, Cell>;
+  m2::RectD const bounds(43.0, 40.0, 45.0, 42.0);
+  auto const cell = Converter::ToCellId(43.75, 41.75, bounds).AncestorAtLevel(2);
+  TEST_EQUAL(cell.ToString(), "23", ());
+  TEST_EQUAL(Converter::GetCellBounds(cell, bounds), m2::RectD(43.5, 41.5, 44.0, 42.0), ());
+  TEST_EQUAL(Converter::FromCellId(cell, bounds), m2::PointD(43.75, 41.75), ());
+  TEST_EQUAL(Converter::Cover2PointsWithCell(43.6, 41.6, 43.9, 41.9, bounds), cell, ());
+
+  m2::RectD const world(-180.0, -90.0, 180.0, 90.0);
+  TEST_EQUAL(Converter::GetCellBounds(Cell::Root(), world), world, ());
+  TEST_EQUAL(Converter::ToCellId(-180.0, -90.0, world).AncestorAtLevel(3).ToString(), "000", ());
+  TEST_EQUAL(Converter::ToCellId(180.0, -90.0, world).AncestorAtLevel(3).ToString(), "111", ());
+  TEST_EQUAL(Converter::ToCellId(-180.0, 90.0, world).AncestorAtLevel(3).ToString(), "222", ());
+  TEST_EQUAL(Converter::ToCellId(180.0, 90.0, world).AncestorAtLevel(3).ToString(), "333", ());
+}
 }  // namespace cell_id_test

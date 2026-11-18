@@ -561,29 +561,7 @@ bool HouseNumbersMatchRange(std::string_view const hnRange, TokensT const & quer
   if (queryParse[0].m_type != Token::TYPE_NUMBER)
     return false;
 
-  uint64_t const val = ToUInt(queryParse[0].m_value);
-  bool const isEven = (val % 2 == 0);
-  if (interpol == feature::InterpolType::Odd && isEven)
-    return false;
-  if (interpol == feature::InterpolType::Even && !isEven)
-    return false;
-
-  // Generator makes valid normalized values.
-  size_t const i = hnRange.find(':');
-  if (i == std::string_view::npos)
-  {
-    ASSERT(false, (hnRange));
-    return false;
-  }
-
-  uint64_t left, right;
-  if (!strings::to_uint(hnRange.substr(0, i), left) || !strings::to_uint(hnRange.substr(i + 1), right))
-  {
-    ASSERT(false, (hnRange));
-    return false;
-  }
-
-  return left < val && val < right;
+  return feature::HouseNumberMatchesInterpolation(hnRange, ToUInt(queryParse[0].m_value), interpol);
 }
 
 bool LooksLikeHouseNumber(UniString const & s, bool isPrefix)
