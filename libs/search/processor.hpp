@@ -6,6 +6,7 @@
 #include "search/common.hpp"
 #include "search/emitter.hpp"
 #include "search/geocoder.hpp"
+#include "search/geocoder_v2.hpp"
 #include "search/pre_ranker.hpp"
 #include "search/ranker.hpp"
 #include "search/search_params.hpp"
@@ -145,6 +146,9 @@ protected:
 
   std::vector<uint32_t> m_preferredTypes;
   std::vector<uint32_t> m_cuisineTypes;
+  /// The cuisines which the query names along with its category: search v2 takes both, "gelato" is the cafe of
+  /// the ice cream cuisine too, and they are the matched types of its results.
+  std::vector<uint32_t> m_categoryCuisineTypes;
 
   m2::RectD m_viewport;
   std::optional<m2::PointD> m_position;
@@ -164,7 +168,10 @@ protected:
   Emitter m_emitter;
   Ranker m_ranker;
   PreRanker m_preRanker;
+  // A map has the v1 search index or the v2 one: each geocoder serves the maps of its index.
   Geocoder m_geocoder;
+  GeocoderV2 m_geocoderV2;
+  std::string m_preferredLocale;
 
   bookmarks::Processor m_bookmarksProcessor;
 

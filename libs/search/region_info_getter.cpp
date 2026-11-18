@@ -65,7 +65,8 @@ void RegionInfoGetter::GetLocalizedFullName(storage::CountryId const & id, NameB
     for (size_t i = (count >= numParts ? count - numParts : 0); i < count; ++i)
     {
       auto name = GetLocalizedCountryName(*ids[i]);
-      if (!name.empty())
+      // A group may have the name of its map: the "Georgia" map is in the "Georgia Region" one.
+      if (!name.empty() && (nameParts.empty() || nameParts.back() != name))
         nameParts.push_back(std::move(name));
     }
 
