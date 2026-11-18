@@ -52,6 +52,14 @@ bool CitiesBoundariesTable::Load()
   if (handle.GetId() == m_mwmId)
     return true;
 
+  // World with the search v2 index has only the nodes of its places: the country maps have the boundaries.
+  if (handle.GetValue()->HasSearchV2Index())
+  {
+    m_mwmId = handle.GetId();
+    m_table.clear();
+    return true;
+  }
+
   MwmContext context(std::move(handle));
   base::Cancellable const cancellable;
   auto const localities = CategoriesCache(LocalitiesSource{}, cancellable).Get(context);
