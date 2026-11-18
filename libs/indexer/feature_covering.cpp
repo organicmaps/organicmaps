@@ -218,9 +218,22 @@ void AggCovering::Add(m2::RectD const & rect)
   ASSERT(rect.IsValid(), ());
   m_unionRect.Add(rect);
 
-  // Append this rect's covering; the whole set is sorted and merged once, lazily, in Get().
-  auto cur = CoverViewportAndAppendLowerLevels<RectId::DEPTH_LEVELS>(rect, m_cellDepth);
-  m_intervals.insert(m_intervals.end(), cur.begin(), cur.end());
+  // The same cells as CoverViewportAndAppendLowerLevels() takes.
+  std::vector<RectId> cells;
+  cells.reserve(SPLIT_RECT_CELLS_COUNT);
+  CoverRect<mercator::Bounds, RectId>(rect, SPLIT_RECT_CELLS_COUNT, m_cellDepth - 1, cells);
+  for (auto id : cells)
+  {
+    if (!m_cells.insert(id.ToInt64(m_cellDepth)).second)
+      continue;
+    // All parents of a known parent are known.
+    while (id.Level() > 0)
+    {
+      id = id.Parent();
+      if (!m_parents.insert(id.ToInt64(m_cellDepth)).second)
+        break;
+    }
+  }
   m_sorted = false;
 }
 
@@ -228,7 +241,13 @@ Intervals const & AggCovering::Get(int /* scale */)
 {
   if (!m_sorted)
   {
-    // Merge intervals coming from all added rects (nearby rects share most parent-cell intervals).
+    // A cell stands for its subtree, a parent for itself, see AppendLowerLevels().
+    m_intervals.clear();
+    m_intervals.reserve(m_cells.size() + m_parents.size());
+    for (auto const id : m_cells)
+      m_intervals.emplace_back(id, id + RectId::FromInt64(id, m_cellDepth).SubTreeSize(m_cellDepth));
+    for (auto const id : m_parents)
+      m_intervals.emplace_back(id, id + 1);
     m_intervals = SortAndMergeIntervals(std::move(m_intervals));
     m_sorted = true;
   }

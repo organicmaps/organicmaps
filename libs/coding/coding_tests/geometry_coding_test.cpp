@@ -196,4 +196,25 @@ UNIT_TEST(DecodeEncodePolyline_DataSet1)
 
   TestPolylineEncode("DataSet1", points, GetMaxPoint(), &EncodePolyline, &DecodePolyline);
 }
+UNIT_TEST(PolylineDecoder_Incremental)
+{
+  // Fixed encoded data covers negative deltas, both prediction clamps and repeated points.
+  vector<uint64_t> const deltas = {191, 720, 0, 731, 0, 0, 2304};
+  vector<m2::PointU> const points = {{0, 0}, {6, 12}, {8, 16}, {1, 2}, {0, 0}, {0, 0}, {8, 16}};
+  m2::PointU const origin(4, 8);
+  m2::PointU const maximum(8, 16);
+  for (size_t count = 0; count <= deltas.size(); ++count)
+  {
+    PolylineDecoder decoder(origin, maximum);
+    for (size_t i = 0; i < count; ++i)
+      TEST_EQUAL(decoder.Decode(deltas[i]), points[i], (count, i));
+
+    vector<uint64_t> const prefix(deltas.begin(), deltas.begin() + count);
+    vector<m2::PointU> decoded(count);
+    OutPointsT output(decoded);
+    DecodePolylinePrev2(make_read_adapter(prefix), origin, maximum, output);
+    TEST_EQUAL(decoded, vector<m2::PointU>(points.begin(), points.begin() + count), (count));
+  }
+}
+
 }  // namespace geometry_coding_test

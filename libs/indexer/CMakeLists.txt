@@ -111,6 +111,8 @@ set(SRC
   scales_patch.hpp
   search_delimiters.cpp    # it's in indexer because of CategoriesHolder dependency.
   search_delimiters.hpp    # it's in indexer because of CategoriesHolder dependency.
+  search_feature_names.cpp
+  search_feature_names.hpp
   search_string_utils.cpp  # it's in indexer because of CategoriesHolder dependency.
   search_string_utils.hpp  # it's in indexer because of CategoriesHolder dependency.
   shared_load_info.cpp

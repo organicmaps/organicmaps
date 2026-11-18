@@ -1,0 +1,78 @@
+#pragma once
+
+#include "search-v2/settings.hpp"
+
+#include "coding/point_coding.hpp"
+#include "coding/reader.hpp"
+
+#include "geometry/rect2d.hpp"
+
+#include "base/assert.hpp"
+
+#include <string>
+
+class FilesContainerR;
+
+namespace search::v2
+{
+namespace data
+{
+
+double constexpr const kLonLatEps = 0.0001;             // epsilon in degrees
+double constexpr const kCoordCompressPrecisionM = 1.0;  // meters
+
+class CompressMetaInfo
+{
+  std::string m_filePath;
+
+  std::string m_region;
+
+  template <typename FunctorT>
+  void ForEachMember(FunctorT && functor);
+  template <class TReader>
+  void Load(TReader const & reader);
+
+public:
+  double m_minLat, m_minLon;
+  double m_maxLat, m_maxLon;
+
+  uint32_t m_precisionX;
+  uint32_t m_precisionY;
+
+  uint32_t m_mwmFeatureCount = 0;
+
+  uint32_t m_wayFeatureNumWithName;
+
+  void Save();
+
+  void GeneratePrecision(double compressPrecision);
+
+  explicit CompressMetaInfo(FilesContainerR const & cont);
+
+  /// For the generation: the meta info of a new container, saved to filePath + SEARCH_V2_META_FILE_TAG.
+  CompressMetaInfo(std::string const & filePath, std::string region);
+
+  void Init(m2::RectD const & boundsRect);
+
+  static SettingsHandle GetRegionSettings();
+
+  std::string const & GetRegion() const { return m_region; }
+
+  m2::RectD GetBoundRect() const { return {m_minLon, m_minLat, m_maxLon, m_maxLat}; }
+  PointQuantizer GetCodingParams() const
+  {
+    ASSERT_GREATER(m_precisionX, 0, ());
+    ASSERT_LESS(m_precisionX, 32, ());
+    ASSERT_GREATER(m_precisionY, 0, ());
+    ASSERT_LESS(m_precisionY, 32, ());
+    return {GetBoundRect(), {uint32_t{1} << m_precisionX, uint32_t{1} << m_precisionY}};
+  }
+
+  /// @name Dependent from m_region.
+  /// @{
+  uint32_t GetStreetLookupRadiusM() const;
+  /// @}
+};
+
+}  // namespace data
+}  // namespace search::v2

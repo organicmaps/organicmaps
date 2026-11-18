@@ -4,6 +4,8 @@
 
 #include "base/string_utils.hpp"
 
+#include <algorithm>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -309,6 +311,40 @@ UNIT_TEST(Steet_GetStreetNameAsKey)
   Check("Lane st", "lane st");       /// @todo Probably, doesn't matter here?
   Check("West North", "westnorth");  /// @todo Should order?
   Check("NW", "northwest");
+}
+
+UNIT_TEST(Street_GetStreetNameAsKey_Configured)
+{
+  std::map<UniString, std::pair<UniString, int>> const synonyms = {
+      {MakeUniString("st"), {MakeUniString("street"), 0}},
+      {MakeUniString("av"), {MakeUniString("avenue"), 1}},
+      {MakeUniString("dr"), {MakeUniString("drive"), 2}},
+      {MakeUniString("ул"), {MakeUniString("улица"), 3}},
+  };
+  auto const normalizeToken = [&](UniString & token, int priority)
+  {
+    if (token == MakeUniString("nw"))
+      token = MakeUniString("north west");
+    auto const it = synonyms.find(token);
+    if (it == synonyms.end())
+      return priority;
+    token = it->second.first;
+    return std::min(priority, it->second.second);
+  };
+  auto const check = [&](std::string_view name, std::string_view expected)
+  { TEST_EQUAL(ToUtf8(GetStreetNameAsKey(NormalizeAndSimplifyString(name), normalizeToken)), expected, (name)); };
+
+  check("", "");
+  check(" . , - ", "");
+  check("Main", "main");
+  check("Av. Mulholland Dr", "mulholland drive avenue");
+  check("Av. Mulholland St", "avenue mulholland street");
+  check("Main Av Dr St", "main avenue drive street");
+  check("St. John's St", "johns street street");
+  check("NW Main St", "north west main street");
+  check("St", "street");
+  check("ул. Чайковского", "чаиковского улица");
+  check("Av. Café", "cafe avenue");
 }
 
 UNIT_TEST(Steet_GetNormalizedStreetName)
