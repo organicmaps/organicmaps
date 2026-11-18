@@ -1,0 +1,555 @@
+#include "search-v2/settings.hpp"
+
+#include "indexer/search_delimiters.hpp"
+#include "indexer/search_string_utils.hpp"
+
+#include "coding/serdes_json.hpp"
+
+#include <algorithm>
+
+namespace search::v2
+{
+namespace
+{
+using coding::JsonValue;
+using strings::UniString;
+
+// Name abbreviations, street types and directions use separate rules.
+// Every map and every query take the stop words of all the languages: no stop word may be a word which tells a
+// place from another one of the bare name, like the articles ("Las Palmas" and Palmas, "Le Havre" and Havre).
+// "al" of English is a workaround: the Latin names of the Arabic places keep or drop the article, so "Al-Andalus"
+// misses a suburb named "Andalus"; it costs the places which it tells apart ("Al Rifai" and "Rifai").
+// The place synonyms are the words of the place types which a place name or an address has with the name or not, of
+// OSM (2026-12-22, samples of 38 regions, the houses whose addr:place names a place only without the word): "Tolvajos
+// tanya" of the neighbourhood "Tolvajos" (hu, 1021 houses of Bács-Kiskun), "Toustrup" of "Tovstrup Stationsby" (da),
+// "Lugar de Mazas" of "Mazas" (es, Galicia), "микрорайон Новый", "СНТ «Восход-2»" (ru), "Kolonia Waniewo" (pl), "Santa
+// Rita Subdivision" (en, Philippines), "Nurme väikekoht" (et). Only the generator takes them, for addr:place, @see
+// SettingsHandle::GetPlaceNameWithoutType; a word which is a part of names ("ves" of "Nová Ves") is no place synonym.
+constexpr char kBuiltInConfig[] = R"({
+  "en" : {
+    "query_synonyms": {
+      "st": ["saint"],
+      "dr": ["doctor"]
+    },
+    "direction_aliases": {
+      "n": "north",
+      "s": "south",
+      "e": "east",
+      "w": "west",
+      "ne": "north east",
+      "nw": "north west",
+      "se": "south east",
+      "sw": "south west",
+      "northeast": "north east",
+      "northwest": "north west",
+      "southeast": "south east",
+      "southwest": "south west"
+    },
+    "building_parts": [
+      "building", "bldg", "bld", "bl", "unit", "block", "blk"
+    ],
+    "stopwords": [
+      "a", "al", "an", "am", "at", "d", "i", "in", "is", "m", "no", "of", "on", "or", "s", "the", "to"
+    ],
+    "street_query_synonyms": {"str": "street"},
+    "place_synonyms": {"village": [], "subdivision": []},
+    "street_synonyms": {
+      "street": ["st"],
+      "avenue": ["ave", "av"],
+      "square": ["sq"],
+      "road": ["rd"],
+      "route": ["rt"],
+      "boulevard": ["blvd", "blvrd"],
+      "drive": ["dr"],
+      "highway": ["hwy"],
+      "lane": ["ln"],
+      "way": [],
+
+      "parkway": ["pkwy"],
+      "freeway": ["fwy"],
+      "court": ["ct"],
+      "trail": ["trl"],
+      "plaza": ["plz"],
+      "circle": ["cir"],
+      "place": ["pl"],
+
+      "alley": ["aly"],
+      "driveway": ["dvwy"],
+      "expressway": ["expy"],
+      "motorway": ["mwy"],
+      "crossing": ["xing"],
+      "terrace": ["ter"],
+      "turnpike": ["tpke"]
+    }
+  },
+  "be": {
+    "street_query_synonyms": {
+      "ал": "алея",
+      "наб": "набярэжная",
+      "пр": ["праспект", "праезд"],
+      "пл": "плошча",
+      "туп": "тупік",
+      "ш": "шаша"
+    },
+    "stopwords": [
+      "я"
+    ],
+    "street_synonyms": {
+      "вуліца": ["вул"],
+      "завулак": ["зав"],
+      "праспект": [],
+      "праезд": [],
+      "набярэжная": [],
+      "тупік": [],
+      "алея": [],
+      "плошча": [],
+      "шаша": [],
+      "дарога": []
+    }
+  },
+  "ru": {
+    "place_synonyms": {"микрорайон": ["мкр", "мкрн"], "снт": [], "тсн": [], "днп": [], "днт": [], "ст": []},
+    "query_synonyms": {
+      "св": ["святой", "святого", "святая", "святые", "святых", "свято"],
+      "б": ["большая", "большой"],
+      "бол": ["большая", "большой"],
+      "м": ["малая", "малый"],
+      "мал": ["малая", "малый"],
+      "нов": ["новая", "новый"],
+      "стар": ["старая", "старый"]
+    },
+    "street_query_synonyms": {
+      "пр": ["проспект", "проезд"]
+    },
+    "building_parts": [
+      "корпус", "литера", "строение", "блок"
+    ],
+    "building_part_prefixes": [
+      "корп", "кор", "лит", "стр", "бл", "к", "с"
+    ],
+    "stopwords": [
+      "а", "в", "го", "е", "и", "к", "о", "с", "я"
+    ],
+    "street_synonyms": {
+      "улица": ["ул"],
+      "переулок": ["п", "пер"],
+      "проспект": ["прт", "пркт", "просп"],
+      "аллея": ["ал"],
+      "бульвар": ["бул", "буль", "бульв"],
+      "площадь": ["пл"],
+      "проезд": [],
+      "шоссе": ["ш"],
+      "тупик": ["туп"],
+      "тракт": ["тр"],
+      "набережная": ["наб"],
+      "квартал": ["кв"],
+      "дорога": ["дор"]
+    }
+  },
+  "de": {
+    "stopwords": [
+      "am", "an",
+      "da", "das", "dem", "den", "der", "des", "die", "du",
+      "ein", "er", "es", "im", "in", "ja", "wo", "zu"
+    ],
+    "street_equals": {
+      "straße": "str",
+      "gasse": "g",
+      "allee": "al",
+      "platz": "pl"
+    },
+    "street_synonyms": {
+      "straße": ["str"],
+      "weg": ["wg"],
+      "gasse": ["g"],
+      "allee": ["al", "alle"],
+      "platz": ["pl"],
+      "brücke": ["br"],
+      "pfad": [],
+      "chaussee": ["ch"],
+      "markt": [],
+      "kreis": ["kr", "krs"]
+    }
+  },
+  "fr": {
+    "building_parts": [
+      "bis", "ter"
+    ],
+    "stopwords": [
+      "au", "aux", "de", "des", "du", "et"
+    ],
+    "street_synonyms": {
+      "allée": ["all"],
+      "avenue": ["av"],
+      "boulevard": ["bd"],
+      "chemin": ["ch"],
+      "impasse": ["imp"],
+      "place": ["pl"],
+      "rue": ["r"],
+      "route": ["rte"],
+      "sentier": ["sent"]
+    }
+  },
+  "es": {
+    "stopwords": [
+      "de"
+    ],
+    "place_synonyms": {"lugar": []},
+    "query_synonyms": {
+      "ntra": ["nuestra"],
+      "sra": ["senora"],
+      "sta": ["santa"]
+    },
+    "street_synonyms": {
+      "avenida": ["av", "avda"],
+      "calle": [],
+      "camino": ["cam"],
+      "carrera": ["cra"],
+      "pasaje": ["pje", "psj"],
+      "plaza": ["pza"]
+    }
+  },
+  "pt": {
+    "query_synonyms": {
+      "cel": ["coronel"],
+      "dr": ["doutor"],
+      "dra": ["doutora"],
+      "eng": ["engenheiro"],
+      "pres": ["presidente"],
+      "prof": ["professor"],
+      "profa": ["professora"],
+      "sto": ["santo"]
+    },
+    "street_query_synonyms": {"r": "rua"},
+    "street_synonyms": {
+      "rua": [],
+      "avenida": [],
+      "rodovia": ["rod"],
+      "estrada": ["estr"],
+      "travessa": ["trav"],
+      "alameda": [],
+      "praça": ["pca"]
+    }
+  },
+  "it": {
+    "stopwords": [
+      "dei", "di"
+    ]
+  },
+  "nl": {
+    "query_synonyms": {
+      "st": ["sint"]
+    }
+  },
+  "uk": {
+    "street_query_synonyms": {
+      "ал": "алея",
+      "наб": "набережна",
+      "пл": "площа",
+      "пр": ["проспект", "провулок", "проїзд"],
+      "туп": "тупік",
+      "ш": "шосе"
+    },
+    "street_synonyms": {
+      "алея": [],
+      "набережна": [],
+      "площа": [],
+      "проспект": [],
+      "провулок": [],
+      "проїзд": [],
+      "тупік": [],
+      "шосе": []
+    }
+  },
+  "tr": {
+    "street_synonyms": {"caddesi": ["cd"]}
+  },
+  "hu": {
+    "place_synonyms": {"tanya": []}
+  },
+  "da": {
+    "place_synonyms": {"stationsby": [], "gårde": []}
+  },
+  "pl": {
+    "place_synonyms": {"kolonia": []}
+  },
+  "et": {
+    "place_synonyms": {"väikekoht": []}
+  }
+}
+)";
+
+UniString ToString(std::string_view utf8)
+{
+  return NormalizeAndSimplifyString(utf8);
+}
+
+std::string const & GetString(JsonValue const & value)
+{
+  CHECK(value.is_string(), ());
+  return value.get_string();
+}
+
+template <typename Fn>
+void ForEachObjectField(JsonValue const & config, char const * name, Fn && fn)
+{
+  auto const & object = config.get_object();
+  auto const it = object.find(name);
+  if (it == object.end())
+    return;
+  CHECK(it->second.is_object(), (name));
+  for (auto const & [key, value] : it->second.get_object())
+    fn(key, value);
+}
+
+template <typename Fn>
+void ForEachArrayField(JsonValue const & config, char const * name, Fn && fn)
+{
+  auto const & object = config.get_object();
+  auto const it = object.find(name);
+  if (it == object.end())
+    return;
+  CHECK(it->second.is_array(), (name));
+  for (auto const & value : it->second.get_array())
+    fn(ToString(GetString(value)));
+}
+}  // namespace
+
+SettingsHolder::SettingsHolder(char const * json)
+{
+  JsonValue doc;
+  std::string_view const input(json);
+  auto const error = glz::read_json(doc, input);
+  CHECK(!error, (glz::format_error(error, input)));
+  CHECK(doc.is_object(), ());
+
+  // JsonValue preserves object order: earlier languages and synonyms take priority.
+  int priority = 0;
+  for (auto const & [language, config] : doc.get_object())
+  {
+    CHECK(config.is_object(), (language));
+    auto [settingsIt, newLanguage] = m_settings.try_emplace(language);
+    if (newLanguage)
+      m_languages.push_back(language);
+
+    Settings & settings = settingsIt->second;
+    ForEachObjectField(config, "street_synonyms", [&](std::string const & key, JsonValue const & synonyms)
+    {
+      UniString const name = ToString(key);
+      settings.m_streetSynonyms.emplace(name, UniString{}, priority++);
+      CHECK(synonyms.is_array(), (key));
+      for (auto const & synonym : synonyms.get_array())
+        settings.m_streetSynonyms.emplace(ToString(GetString(synonym)), name, priority++);
+    });
+    ForEachObjectField(config, "street_query_synonyms", [&](std::string const & key, JsonValue const & value)
+    {
+      auto & synonyms = settings.m_streetQuerySynonyms[ToString(key)];
+      if (value.is_array())
+        for (auto const & synonym : value.get_array())
+          synonyms.push_back(ToString(GetString(synonym)));
+      else
+        synonyms.push_back(ToString(GetString(value)));
+    });
+    ForEachObjectField(config, "query_synonyms", [&](std::string const & key, JsonValue const & values)
+    {
+      CHECK(values.is_array(), (key));
+      auto & synonyms = settings.m_querySynonyms[ToString(key)];
+      for (auto const & value : values.get_array())
+        synonyms.push_back(ToString(GetString(value)));
+    });
+
+    ForEachArrayField(config, "stopwords", [&](UniString word)
+    {
+      settings.m_stopwordMaxLen = std::max(settings.m_stopwordMaxLen, word.size());
+      settings.m_stopwords.insert(std::move(word));
+    });
+    ForEachObjectField(config, "place_synonyms", [&](std::string const & key, JsonValue const & synonyms)
+    {
+      settings.m_placeSynonyms.insert(ToString(key));
+      CHECK(synonyms.is_array(), (key));
+      for (auto const & synonym : synonyms.get_array())
+        settings.m_placeSynonyms.insert(ToString(GetString(synonym)));
+    });
+
+    ForEachObjectField(config, "direction_aliases", [&](std::string const & key, JsonValue const & value)
+    {
+      auto words = ToString(GetString(value));
+      SplitUniString(words, [&](UniString && word) { settings.m_directionWords.insert(std::move(word)); },
+                     Delimiters());
+      settings.m_directionAliases[ToString(key)] = std::move(words);
+    });
+    ForEachObjectField(config, "street_equals", [&](std::string const & key, JsonValue const & value) {
+      settings.m_streetEquals.emplace_back(strings::ToUtf8(ToString(key)), strings::ToUtf8(ToString(GetString(value))));
+    });
+    ForEachArrayField(config, "building_parts",
+                      [&](UniString value) { settings.m_buildingParts.insert(std::move(value)); });
+    ForEachArrayField(config, "building_part_prefixes",
+                      [&](UniString value) { settings.m_buildingPartPrefixes.push_back(std::move(value)); });
+
+    // Longest first, so a glued letter splits after "корп" rather than "кор".
+    std::sort(settings.m_buildingPartPrefixes.begin(), settings.m_buildingPartPrefixes.end(),
+              [](UniString const & l, UniString const & r) { return l.size() > r.size(); });
+  }
+}
+
+strings::UniString const * SettingsHandle::FindDirectionAlias(strings::UniString const & token) const
+{
+  for (auto const & settings : *this)
+  {
+    auto const alias = settings.m_directionAliases.find(token);
+    if (alias != settings.m_directionAliases.end())
+      return &alias->second;
+  }
+  return nullptr;
+}
+
+std::vector<strings::UniString> SettingsHandle::GetDirectionWords(strings::UniString const & token) const
+{
+  std::vector<strings::UniString> words;
+  if (auto const * alias = FindDirectionAlias(token))
+    SplitUniString(*alias, [&](strings::UniString && word) { words.push_back(std::move(word)); }, Delimiters());
+  return words;
+}
+
+strings::UniString SettingsHandle::GetStreetNameAsKey(strings::UniString const & name) const
+{
+  return search::GetStreetNameAsKey(name, [&](strings::UniString & token, int priority)
+  {
+    if (auto const * alias = FindDirectionAlias(token))
+      token = *alias;
+
+    for (auto const & settings : *this)
+    {
+      auto const synonym = settings.m_streetSynonyms.find(token);
+      if (synonym == settings.m_streetSynonyms.end())
+        continue;
+      token = synonym->GetKey();
+      if (synonym->priority < priority)
+        return synonym->priority;
+    }
+    return priority;
+  });
+}
+
+strings::UniString SettingsHandle::GetStreetNameAsKey(std::string_view name) const
+{
+  return GetStreetNameAsKey(NormalizeAndSimplifyString(name));
+}
+
+std::vector<strings::UniString> SettingsHandle::GetStreetSynonyms(strings::UniString const & token) const
+{
+  std::vector<strings::UniString> result;
+  for (auto const & settings : *this)
+  {
+    auto const synonym = settings.m_streetSynonyms.find(token);
+    if (synonym != settings.m_streetSynonyms.end() && !synonym->key.empty())
+      result.push_back(synonym->key);
+    auto const querySynonym = settings.m_streetQuerySynonyms.find(token);
+    if (querySynonym != settings.m_streetQuerySynonyms.end())
+      result.insert(result.end(), querySynonym->second.begin(), querySynonym->second.end());
+  }
+  return result;
+}
+
+bool SettingsHandle::IsStreetType(strings::UniString const & token) const
+{
+  for (auto const & settings : *this)
+    if (settings.m_streetSynonyms.contains(token))
+      return true;
+  return false;
+}
+
+std::vector<strings::UniString> SettingsHandle::GetQuerySynonyms(strings::UniString const & token) const
+{
+  std::vector<strings::UniString> result;
+  for (auto const & settings : *this)
+  {
+    auto const it = settings.m_querySynonyms.find(token);
+    if (it == settings.m_querySynonyms.end())
+      continue;
+    for (auto const & synonym : it->second)
+      if (!IsStopWord(synonym))
+        result.push_back(synonym);
+  }
+  std::sort(result.begin(), result.end());
+  result.erase(std::unique(result.begin(), result.end()), result.end());
+  return result;
+}
+
+bool SettingsHandle::IsStopWord(strings::UniString const & token) const
+{
+  for (auto const & settings : *this)
+    if (token.size() <= settings.m_stopwordMaxLen && settings.m_stopwords.contains(token))
+      return true;
+  return false;
+}
+
+bool SettingsHandle::IsPlaceType(strings::UniString const & token) const
+{
+  for (auto const & settings : *this)
+    if (settings.m_placeSynonyms.contains(token))
+      return true;
+  return false;
+}
+
+strings::UniString SettingsHandle::GetPlaceNameWithoutType(strings::UniString const & name) const
+{
+  // The words by their ranges in the name, so the rest keeps its own chars: "i. korzet" of "i. korzet tanya".
+  Delimiters const delims;
+  std::vector<std::pair<size_t, size_t>> words;
+  for (size_t i = 0; i < name.size();)
+  {
+    if (delims(name[i]))
+    {
+      ++i;
+      continue;
+    }
+    size_t j = i + 1;
+    while (j < name.size() && !delims(name[j]))
+      ++j;
+    words.emplace_back(i, j);
+    i = j;
+  }
+  auto const word = [&](size_t k) { return UniString(name.begin() + words[k].first, name.begin() + words[k].second); };
+  if (words.size() < 2)
+    return {};
+  if (IsPlaceType(word(words.size() - 1)))
+    return UniString(name.begin() + words.front().first, name.begin() + words[words.size() - 2].second);
+  if (!IsPlaceType(word(0)))
+    return {};
+  // "Lugar de X" is "X".
+  size_t first = 1;
+  while (first + 1 < words.size() && IsStopWord(word(first)))
+    ++first;
+  return UniString(name.begin() + words[first].first, name.begin() + words.back().second);
+}
+
+bool SettingsHandle::IsStreetLike(strings::UniString const & token) const
+{
+  if (IsStreetType(token) || FindDirectionAlias(token))
+    return true;
+  for (auto const & settings : *this)
+    if (settings.m_directionWords.contains(token))
+      return true;
+  return false;
+}
+
+bool SettingsHandle::IsStopWordPrefix(strings::UniString const & token) const
+{
+  for (auto const & settings : *this)
+  {
+    if (token.size() > settings.m_stopwordMaxLen)
+      continue;
+    auto const it = settings.m_stopwords.lower_bound(token);
+    if (it != settings.m_stopwords.end() && strings::StartsWith(*it, token))
+      return true;
+  }
+  return false;
+}
+
+SettingsHolder const & GetBuiltinSettings()
+{
+  static SettingsHolder const settings(kBuiltInConfig);
+  return settings;
+}
+}  // namespace search::v2

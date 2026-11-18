@@ -1,0 +1,105 @@
+#pragma once
+
+#include "search-v2/search_set.hpp"
+
+#include "base/cancellable.hpp"
+#include "base/lru_cache.hpp"
+
+#include <unordered_map>
+
+namespace search::v2
+{
+
+/// \brief Search interface for SamplesGenerator
+class PredicateGen
+{
+public:
+  /// Cancelled asynchronously from a waiting thread, may be null, @see Search::SetCancellable.
+  base::Cancellable const * m_cancellable = nullptr;
+  bool IsCancelled() const { return m_cancellable && m_cancellable->IsCancelled(); }
+
+  virtual std::vector<SearchSetPtr> ProcessToken(size_t tokenIdx) = 0;
+  virtual uint8_t GetIntersectPriority(PredicateT predicateId) const = 0;
+  virtual uint8_t GetRankPriority(PredicateT predicateId) const = 0;
+  virtual uint64_t GetIntersectionComplexity(PredicateT predA, uint64_t cmplA, PredicateT predB,
+                                             uint64_t cmplB) const = 0;
+};
+
+/// \brief Generates search samples based on tokens and predicates.
+class SamplesGenerator
+{
+public:
+  explicit SamplesGenerator(PredicateGen & predicateGen, SearchContext & ctx);
+
+  void GetOrUpdateCache(SearchSetPtr & p);
+  void ClearCache() { m_predicatesCache.Clear(); }
+
+  /// @return false If request was cancelled.
+  bool PrepareSamples();
+
+  using SampleT = std::vector<SearchSetPtr>;
+  /// @param[out] parse  The predicate of every query token in the sample.
+  bool GetSample(SampleT & sample, std::pair<uint32_t, int> & rank, SearchResult::Parse & parse);
+
+private:
+  bool IsCancelled() const { return m_predicateGen.IsCancelled(); }
+
+  /// Generate sample from permutation id
+  /// @param[out] parse  The predicate of every query token in the sample, may be null.
+  void GenerateSample(uint32_t sampleId, SampleT & sample, SearchResult::Parse * parse = nullptr) const;
+
+  // buffer to avoid extra allocations on ordering during samples estimation
+  struct ReorderBufferT
+  {
+    SampleT sample;
+    std::vector<std::pair<uint64_t, uint32_t>> order;
+
+    void reserve(size_t n)
+    {
+      sample.reserve(n);
+      order.reserve(n);
+    }
+    void clear()
+    {
+      sample.clear();
+      order.clear();
+    }
+  };
+
+  /// Sort sample based on predicate intersect priority
+  void ReorderSampleForIntersect(SampleT & sample, ReorderBufferT & buffer) const;
+
+  class Continuity;
+  // The sample which is being built token by token, with the buffers to estimate it.
+  struct SamplesBuilder
+  {
+    SampleT m_sample;
+    SampleT m_ordered;
+    ReorderBufferT m_reorderBuffer;
+  };
+  /// Adds to m_samples the valid samples which start with builder.m_sample and go on from the token.
+  /// @param[in] sampleId, idScale  The id of the taken branches and the weight of the token in an id.
+  /// @param[in] begin, end  The range of the tokens which the samples take, @see SearchContext::m_skipAnyToken.
+  /// @return false If request was cancelled.
+  bool AddSamples(SamplesBuilder & builder, size_t tokenIdx, uint32_t sampleId, uint32_t idScale, Continuity continuity,
+                  uint32_t numHouseTokens, size_t begin, size_t end);
+  uint64_t EstimateSampleComplexity(SampleT const & sample) const;
+
+  /// @return (rank score, matched HN token's index or -1)
+  std::pair<uint32_t, int> GetSampleRank(SampleT const & sample) const;
+  /// Replace adjacent HOUSE entries with one multi-token HouseSet, @see HouseSet.
+  void MergeHouseTokens(SampleT & sample);
+
+  std::vector<std::vector<SearchSetPtr>> m_branches;
+  /// The tokens which a sample may leave out anywhere, @see SearchContext::m_skipAnyToken.
+  std::vector<bool> m_rangeGaps;
+  std::vector<std::pair<uint64_t, uint32_t>> m_samples;
+  size_t m_samplePos = 0;
+  /// The house numbers of several tokens of the query in process, by the bits of their tokens.
+  std::unordered_map<uint32_t, SearchSetPtr> m_mergedHouses;
+  LruCache<SearchSet::Key, SearchSetPtr> m_predicatesCache;
+
+  PredicateGen & m_predicateGen;
+  SearchContext & m_ctx;
+};
+}  // namespace search::v2
