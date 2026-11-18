@@ -126,6 +126,10 @@ public:
   void CacheWorldLocalities();
   void ClearCaches();
 
+  /// Sets the localities of World for the next Go*(): World with the search v2 index has no v1 one to find
+  /// them, so search v2 gives the localities which it has found for the query, @see GeocoderV2.
+  void SetWorldLocalities(std::vector<WorldLocality> localities) { m_worldLocalities = std::move(localities); }
+
 private:
   enum class RectId
   {
@@ -198,6 +202,9 @@ private:
                               std::vector<Locality> & preLocalities, bool keepNonOverlapping = false);
 
   void FillLocalitiesTable(BaseContext const & ctx);
+  void FillLocalitiesTable(std::vector<WorldLocality> const & localities);
+  void AddWorldRegion(FeatureType & ft, Locality && locality, Region::Type type);
+  void AddWorldCity(FeatureType & ft, Locality && locality);
 
   void FillVillageLocalities(BaseContext const & ctx);
 
@@ -335,6 +342,8 @@ private:
 
   // m_cities stores both big cities that are visible at World.mwm
   // and small villages and hamlets that are not.
+  // The localities of World found by search v2, @see SetWorldLocalities.
+  std::vector<WorldLocality> m_worldLocalities;
   TokenToLocalities<City> m_cities;
   TokenToLocalities<Region> m_regions[Region::TYPE_COUNT];
   CitiesBoundariesTable const & m_citiesBoundaries;

@@ -172,6 +172,7 @@ Processor::Processor(DataSource const & dataSource, CategoriesHolder const & cat
   , m_preRanker(m_dataSource, m_ranker)
   , m_geocoder(m_dataSource, infoGetter, categories, m_citiesBoundaries, m_preRanker, m_localitiesCaches,
                static_cast<base::Cancellable const &>(*this))
+  , m_geocoderV2(m_dataSource, infoGetter, m_preRanker, m_ranker, static_cast<base::Cancellable const &>(*this))
   , m_bookmarksProcessor(m_emitter, static_cast<base::Cancellable const &>(*this))
 {
   // Current and input langs are to be set later.
@@ -205,6 +206,7 @@ void Processor::SetPreferredLocale(std::string const & locale)
   ASSERT(!locale.empty(), ());
 
   LOG(LINFO, ("New preferred locale:", locale));
+  m_preferredLocale = locale;
 
   int8_t const code = StringUtf8Multilang::GetLangIndex(languages::Normalize(locale));
   m_keywordsScorer.SetLanguages(LanguageTier::LANGUAGE_TIER_CURRENT, feature::GetSimilar(code));
@@ -267,10 +269,15 @@ void Processor::SetQuery(std::string const & query, bool categorialRequest /* = 
   // Get preferred types to show in results.
   m_preferredTypes.clear();
   m_cuisineTypes.clear();
+  m_categoryCuisineTypes.clear();
   m_isCategorialRequest = categorialRequest;
 
   auto const locales = GetCategoryLocales();
-  if (!FillCategories(tokenSlice, locales, m_categories, m_preferredTypes))
+  if (FillCategories(tokenSlice, locales, m_categories, m_preferredTypes))
+  {
+    FillCategories(tokenSlice, locales, GetDefaultCuisineCategories(), m_categoryCuisineTypes);
+  }
+  else
   {
     // Try to match query to cuisine categories.
     if (FillCategories(tokenSlice, locales, GetDefaultCuisineCategories(), m_cuisineTypes))
@@ -594,16 +601,17 @@ void Processor::Search(SearchParams params)
       {
         SearchPlusCode();
         SearchPostcode();
+        if (!viewportSearch && m_query.m_tokens.empty())
+          m_ranker.SuggestStrings();
+
+        // The maps with the search v2 index go first: World is one of them, and its search tells the
+        // localities of the query to the geocoder of the maps with the v1 index.
+        m_geocoderV2.Go(params, geocoderParams, m_preferredLocale);
+        m_geocoder.SetWorldLocalities(m_geocoderV2.GetWorldLocalities());
         if (viewportSearch)
-        {
           m_geocoder.GoInViewport();
-        }
         else
-        {
-          if (m_query.m_tokens.empty())
-            m_ranker.SuggestStrings();
           m_geocoder.GoEverywhere();
-        }
       }
     }
     catch (CancelException const &)
@@ -942,6 +950,9 @@ void Processor::InitRanker(Geocoder::Params const & geocoderParams, SearchParams
   }
 
   params.m_preferredTypes = m_preferredTypes;
+  params.m_preferredTypes.insert(params.m_preferredTypes.end(), m_categoryCuisineTypes.begin(),
+                                 m_categoryCuisineTypes.end());
+  base::SortUnique(params.m_preferredTypes);
   // Remove "secondary" category types from preferred.
   base::EraseIf(params.m_preferredTypes, NotInPreffered::Instance());
 
@@ -960,6 +971,7 @@ void Processor::InitRanker(Geocoder::Params const & geocoderParams, SearchParams
 void Processor::ClearCaches()
 {
   m_geocoder.ClearCaches();
+  m_geocoderV2.ClearCaches();
   m_localitiesCaches.Clear();
   m_preRanker.ClearCaches();
   m_ranker.ClearCaches();

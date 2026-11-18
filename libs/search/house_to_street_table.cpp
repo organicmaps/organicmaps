@@ -1,5 +1,9 @@
 #include "search/house_to_street_table.hpp"
 
+#include "search-v2/feature_mapping.hpp"
+#include "search-v2/types.hpp"
+
+#include "indexer/data_header.hpp"
 #include "indexer/mwm_set.hpp"
 
 #include "platform/mwm_traits.hpp"
@@ -17,6 +21,8 @@
 #include "defines.hpp"
 
 #include <algorithm>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace search
@@ -70,6 +76,37 @@ private:
   uint32_t const m_valueOffset;
 };
 
+// The links of the houses in the search v2 index of a map: the map has no tables of its own then.
+class SearchV2Links : public HouseToStreetTable
+{
+public:
+  using Group = feature::DataHeader::FeatureGroup;
+
+  SearchV2Links(MwmValue const & value, std::string const & tag, Group target)
+    : m_links(FilesContainerR(value.m_cont.GetReader(SEARCH_V2_FILE_TAG)).GetReader(tag))
+    , m_houses(value.GetHeader().GetFeatureRange(Group::Pois))
+    , m_targetOffset(value.GetHeader().GetFeatureRange(target).first)
+  {}
+
+  // HouseToStreetTable overrides:
+  std::optional<Result> Get(uint32_t houseId) const override
+  {
+    if (houseId < m_houses.first || houseId >= m_houses.second)
+      return {};
+
+    // The links are by the ids of the features in their ranges.
+    auto const target = m_links.Get(houseId - m_houses.first);
+    if (target == v2::kInvalidFeatureID)
+      return {};
+    return {{target + m_targetOffset, StreetIdType::FeatureId}};
+  }
+
+private:
+  v2::index::FeatureMapping m_links;
+  std::pair<uint32_t, uint32_t> const m_houses;
+  uint32_t const m_targetOffset;
+};
+
 class DummyTable : public HouseToStreetTable
 {
 public:
@@ -111,11 +148,15 @@ std::unique_ptr<HouseToStreetTable> LoadHouseTableImpl(MwmValue const & value, s
 
 std::unique_ptr<HouseToStreetTable> LoadHouseToStreetTable(MwmValue const & value)
 {
+  if (value.HasSearchV2Index())
+    return std::make_unique<SearchV2Links>(value, SEARCH_V2_POI_STREET_FID_FILE_TAG, SearchV2Links::Group::Streets);
   return LoadHouseTableImpl(value, FEATURE2STREET_FILE_TAG);
 }
 
 std::unique_ptr<HouseToStreetTable> LoadHouseToPlaceTable(MwmValue const & value)
 {
+  if (value.HasSearchV2Index())
+    return std::make_unique<SearchV2Links>(value, SEARCH_V2_POI_PLACE_MAP_FILE_TAG, SearchV2Links::Group::Places);
   return LoadHouseTableImpl(value, FEATURE2PLACE_FILE_TAG);
 }
 
