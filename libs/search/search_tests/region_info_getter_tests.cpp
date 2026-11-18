@@ -63,5 +63,10 @@ UNIT_CLASS_TEST(RegionInfoGetterTest, FullName)
   SetLocale("ru");
   TEST_EQUAL(GetLocalizedFullName("Russia_Moscow Oblast_East"), "Московская область, Россия", ());
   TEST_EQUAL(GetLocalizedFullName("Crimea"), "Крым", ());
+
+  // The map and its group have one name.
+  TEST_EQUAL(GetLocalizedFullName("Georgia"), "Грузия", ());
+  SetLocale("en");
+  TEST_EQUAL(GetLocalizedFullName("Georgia"), "Georgia", ());
 }
 }  // namespace

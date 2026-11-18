@@ -10,6 +10,7 @@ class Writer;
 
 namespace search
 {
+// The tables of a map, or the links of its search v2 index: a map with that index has no tables.
 std::unique_ptr<HouseToStreetTable> LoadHouseToStreetTable(MwmValue const & value);
 std::unique_ptr<HouseToStreetTable> LoadHouseToPlaceTable(MwmValue const & value);
 

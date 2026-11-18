@@ -163,7 +163,8 @@ void LocalityScorer::LeaveTopLocalities(IdfMap & idfs, size_t limit, std::vector
   els.reserve(localities.size());
   for (auto & locality : localities)
   {
-    auto const queryNorm = locality.m_queryVec.Norm();
+    ASSERT(locality.m_queryVec, ());
+    auto const queryNorm = locality.m_queryVec->Norm();
     auto const rank = m_delegate.GetRank(locality.GetFeatureIndex());
     els.emplace_back(std::move(locality), queryNorm, rank);
   }
@@ -198,7 +199,7 @@ void LocalityScorer::LeaveTopLocalities(IdfMap & idfs, size_t limit, std::vector
 
     for (; i < j; ++i)
     {
-      els[i].m_similarity = GetSimilarity(els[i].m_locality.m_queryVec, idfs, dvs);
+      els[i].m_similarity = GetSimilarity(*els[i].m_locality.m_queryVec, idfs, dvs);
       els[i].m_distanceToPivot = distance;
       els[i].m_belongsToMatchedRegion = belongsToMatchedRegion;
     }

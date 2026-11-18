@@ -198,7 +198,9 @@
 		F652D8EE1CFDE21900FC29A0 /* features_layer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F652D8C71CFDE21900FC29A0 /* features_layer.cpp */; };
 		F652D8EF1CFDE21900FC29A0 /* features_layer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F652D8C81CFDE21900FC29A0 /* features_layer.hpp */; };
 		F652D8F01CFDE21900FC29A0 /* geocoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F652D8C91CFDE21900FC29A0 /* geocoder.cpp */; };
+		18CDF0DE30B0004898CBDBEF /* geocoder_v2.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2945E23BC58CE73A00A598C7 /* geocoder_v2.cpp */; };
 		F652D8F11CFDE21900FC29A0 /* geocoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F652D8CA1CFDE21900FC29A0 /* geocoder.hpp */; };
+		4B90A1E6AB9EC07D73A4636D /* geocoder_v2.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4B718EF174D883790BDAD69B /* geocoder_v2.hpp */; };
 		F652D8F21CFDE21900FC29A0 /* geometry_cache.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F652D8CB1CFDE21900FC29A0 /* geometry_cache.cpp */; };
 		F652D8F31CFDE21900FC29A0 /* geometry_cache.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F652D8CC1CFDE21900FC29A0 /* geometry_cache.hpp */; };
 		F652D8F41CFDE21900FC29A0 /* house_numbers_matcher.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F652D8CD1CFDE21900FC29A0 /* house_numbers_matcher.cpp */; };
@@ -472,7 +474,9 @@
 		F652D8C71CFDE21900FC29A0 /* features_layer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = features_layer.cpp; sourceTree = "<group>"; };
 		F652D8C81CFDE21900FC29A0 /* features_layer.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = features_layer.hpp; sourceTree = "<group>"; };
 		F652D8C91CFDE21900FC29A0 /* geocoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = geocoder.cpp; sourceTree = "<group>"; };
+		2945E23BC58CE73A00A598C7 /* geocoder_v2.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = geocoder_v2.cpp; sourceTree = "<group>"; };
 		F652D8CA1CFDE21900FC29A0 /* geocoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = geocoder.hpp; sourceTree = "<group>"; };
+		4B718EF174D883790BDAD69B /* geocoder_v2.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = geocoder_v2.hpp; sourceTree = "<group>"; };
 		F652D8CB1CFDE21900FC29A0 /* geometry_cache.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = geometry_cache.cpp; sourceTree = "<group>"; };
 		F652D8CC1CFDE21900FC29A0 /* geometry_cache.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = geometry_cache.hpp; sourceTree = "<group>"; };
 		F652D8CD1CFDE21900FC29A0 /* house_numbers_matcher.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = house_numbers_matcher.cpp; sourceTree = "<group>"; };
@@ -752,7 +756,9 @@
 				3459A7A51E4C4D0200ED235F /* geocoder_locality.cpp */,
 				3459A7A61E4C4D0200ED235F /* geocoder_locality.hpp */,
 				F652D8C91CFDE21900FC29A0 /* geocoder.cpp */,
+				2945E23BC58CE73A00A598C7 /* geocoder_v2.cpp */,
 				F652D8CA1CFDE21900FC29A0 /* geocoder.hpp */,
+				4B718EF174D883790BDAD69B /* geocoder_v2.hpp */,
 				F652D8CB1CFDE21900FC29A0 /* geometry_cache.cpp */,
 				F652D8CC1CFDE21900FC29A0 /* geometry_cache.hpp */,
 				675346C21A40560D00A0A8C3 /* geometry_utils.cpp */,
@@ -939,6 +945,7 @@
 				F652D8F91CFDE21900FC29A0 /* intersection_result.hpp in Headers */,
 				456E1B421F9A3CF6009C32E1 /* localities_source.hpp in Headers */,
 				F652D8F11CFDE21900FC29A0 /* geocoder.hpp in Headers */,
+				4B90A1E6AB9EC07D73A4636D /* geocoder_v2.hpp in Headers */,
 				F652D8F31CFDE21900FC29A0 /* geometry_cache.hpp in Headers */,
 				67BC92F91D22E45900A4A378 /* ranker.hpp in Headers */,
 				F652D8EB1CFDE21900FC29A0 /* features_layer_matcher.hpp in Headers */,
@@ -1153,6 +1160,7 @@
 				349B65891D4F21E5001798E2 /* lazy_centers_table.cpp in Sources */,
 				F652D8FE1CFDE21900FC29A0 /* mwm_context.cpp in Sources */,
 				F652D8F01CFDE21900FC29A0 /* geocoder.cpp in Sources */,
+				18CDF0DE30B0004898CBDBEF /* geocoder_v2.cpp in Sources */,
 				F652D8F21CFDE21900FC29A0 /* geometry_cache.cpp in Sources */,
 				34EEAD721E55AE5C00E95575 /* utils.cpp in Sources */,
 				345C8DB11D2D15A50037E3A6 /* geocoder_context.cpp in Sources */,
