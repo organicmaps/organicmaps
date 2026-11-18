@@ -126,6 +126,9 @@ public:
   using FeatureIndexFunctor = std::function<void(uint32_t)>;
   void ForEachCreatedFeature(MwmId const & id, FeatureIndexFunctor const & f, m2::RectD const & rect, int scale) const;
 
+  /// @return true if the map has deleted, modified or created features.
+  bool HasEdits(MwmId const & mwmId) const;
+
   /// Easy way to check if a feature was deleted, modified, created or not changed at all.
   FeatureStatus GetFeatureStatus(MwmId const & mwmId, uint32_t index) const;
   FeatureStatus GetFeatureStatus(FeatureID const & fid) const;

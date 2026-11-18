@@ -34,6 +34,8 @@ auto constexpr TMP_OFFSETS_EXT = OFFSET_EXT EXTENSION_TMP;
 #define TRIANGLE_FILE_TAG "trg"
 #define INDEX_FILE_TAG "idx"
 #define SEARCH_INDEX_FILE_TAG "sdx"
+// The search v2 index: a container of its own sections. A map has this index or the one above.
+#define SEARCH_V2_FILE_TAG "sdx2"
 
 // Feature -> Street, do not rename for compatibility.
 #define FEATURE2STREET_FILE_TAG "addr"
@@ -125,4 +127,23 @@ auto constexpr TMP_OFFSETS_EXT = OFFSET_EXT EXTENSION_TMP;
 #define LOCALIZATION_DESCRIPTION_SUFFIX " Description"
 
 #define BUILDING_PARTS_MAPPING_FILE "building_parts_mapping.bin"
+
+// Standalone search v2 index sections. Common section suffixes use the tags above.
+#define SEARCH_V2_PREDICTION_SUFFIX "_predict"
+#define SEARCH_V2_POSTCODES_SUFFIX "_postcodes"
+#define SEARCH_V2_TYPES_SUFFIX "_types"
+#define SEARCH_V2_NAMES_SUFFIX "_names"
+#define SEARCH_V2_AREA_SUFFIX "_area"
+#define SEARCH_V2_META_FILE_TAG ".c_meta"
+#define SEARCH_V2_POI_FILE_TAG ".c_poi"
+#define SEARCH_V2_PLACE_FILE_TAG ".c_place"
+#define SEARCH_V2_STREET_FILE_TAG ".c_street"
+#define SEARCH_V2_ADM_POLYGONS_FILE_TAG ".c_adm_polygons"
+#define SEARCH_V2_POI_STREET_FID_FILE_TAG ".c_poi_street_fid"
+#define SEARCH_V2_PLACE_BOUNDS_FILE_TAG ".c_place_bounds"
+#define SEARCH_V2_PLACE_OUTER_FILE_TAG ".c_place_outer"
+#define SEARCH_V2_PLACE_SEAT_FILE_TAG ".c_place_seat"
+#define SEARCH_V2_STREET_PLACE_MAP_FILE_TAG ".c_street_place_map"
+#define SEARCH_V2_PLACE_PLACE_MAP_FILE_TAG ".c_place_place_map"
+#define SEARCH_V2_POI_PLACE_MAP_FILE_TAG ".c_poi_place_map"
 // clang-format on
