@@ -542,6 +542,11 @@ void Geocoder::GoImpl(std::vector<MwmInfoPtr> const & infos, bool inViewport)
         InitBaseContext(ctx);
         FillLocalitiesTable(ctx);
       }
+      else
+      {
+        // World with the search v2 index: its search has found the localities of the query.
+        FillLocalitiesTable(m_worldLocalities);
+      }
 
       m_context.reset();
     }
@@ -700,6 +705,10 @@ void Geocoder::CacheWorldLocalities()
 {
   if (auto context = GetWorldContext(m_dataSource))
   {
+    // The localities are cached of the v1 search index: World with the search v2 index has none.
+    if (!context->m_value.HasSearchIndex())
+      return;
+
     // Get only world localities
     UNUSED_VALUE(m_localitiesCaches.m_countries.Get(*context));
     UNUSED_VALUE(m_localitiesCaches.m_states.Get(*context));
@@ -709,26 +718,65 @@ void Geocoder::CacheWorldLocalities()
     LOG(LWARNING, ("Can't find World map file."));
 }
 
+void Geocoder::AddWorldRegion(FeatureType & ft, Locality && locality, Region::Type type)
+{
+  if (ft.GetGeomType() != feature::GeomType::Point)
+    return;
+
+  std::string affiliation;
+  if (!GetAffiliationName(ft, affiliation))
+    return;
+
+  Region region(std::move(locality), type);
+  region.m_center = ft.GetCenter();
+
+  LOG(LDEBUG, ("Region =", ft.GetDefaultName()));
+
+  m_infoGetter.GetMatchedRegions(affiliation, region.m_ids);
+  m_regions[type][region.m_tokenRange].push_back(std::move(region));
+}
+
+void Geocoder::AddWorldCity(FeatureType & ft, Locality && locality)
+{
+  // We transform all cities into point Features on generator stage.
+  ASSERT_EQUAL(ft.GetGeomType(), feature::GeomType::Point, (ft.GetID()));
+
+  City city(std::move(locality), Model::TYPE_CITY);
+
+  auto const center = ft.GetCenter();
+
+  CitiesBoundariesTable::Boundaries boundaries;
+  bool haveBoundary = false;
+  if (m_citiesBoundaries.Get(ft.GetID(), boundaries))
+  {
+    city.m_rect = boundaries.GetLimitRect();
+    if (city.m_rect.IsValid())
+    {
+      /// @todo Replace with assert in future. Now make additional check for compatibility with old "buggy" World.
+      if (city.m_rect.IsPointInside(center))
+        haveBoundary = true;
+      // else
+      //   ASSERT(false, (city.m_rect, center, ft.GetID()));
+    }
+  }
+
+  if (!haveBoundary)
+  {
+    auto const population = ftypes::GetPopulation(ft);
+    auto const radius = ftypes::GetRadiusByPopulation(population);
+    city.m_rect = mercator::RectByCenterXYAndSizeInMeters(center, radius);
+  }
+
+  LOG(LDEBUG, ("City =", ft.GetDefaultName(), "ll =", mercator::ToLatLon(center),
+               "rect =", mercator::ToLatLon(city.m_rect), "rect source:", haveBoundary ? "table" : "population",
+               "sizeX =", mercator::DistanceOnEarth(city.m_rect.LeftTop(), city.m_rect.RightTop()),
+               "sizeY =", mercator::DistanceOnEarth(city.m_rect.LeftTop(), city.m_rect.LeftBottom())));
+
+  m_cities[city.m_tokenRange].push_back(std::move(city));
+}
+
 void Geocoder::FillLocalitiesTable(BaseContext const & ctx)
 {
-  auto addRegionMaps = [this](FeatureType & ft, Locality && l, Region::Type type)
-  {
-    if (ft.GetGeomType() != feature::GeomType::Point)
-      return;
-
-    std::string affiliation;
-    if (!GetAffiliationName(ft, affiliation))
-      return;
-
-    Region region(std::move(l), type);
-    region.m_center = ft.GetCenter();
-
-    LOG(LDEBUG, ("Region =", ft.GetDefaultName()));
-
-    m_infoGetter.GetMatchedRegions(affiliation, region.m_ids);
-    m_regions[type][region.m_tokenRange].push_back(std::move(region));
-  };
-
   std::vector<Locality> preLocalities;
 
   CBV filter = m_localitiesCaches.m_countries.Get(*m_context);
@@ -742,7 +790,7 @@ void Geocoder::FillLocalitiesTable(BaseContext const & ctx)
       continue;
     }
 
-    addRegionMaps(*ft, std::move(l), Region::TYPE_COUNTRY);
+    AddWorldRegion(*ft, std::move(l), Region::TYPE_COUNTRY);
   }
 
   filter = m_localitiesCaches.m_states.Get(*m_context);
@@ -756,7 +804,7 @@ void Geocoder::FillLocalitiesTable(BaseContext const & ctx)
       continue;
     }
 
-    addRegionMaps(*ft, std::move(l), Region::TYPE_STATE);
+    AddWorldRegion(*ft, std::move(l), Region::TYPE_STATE);
   }
 
   filter = m_localitiesCaches.m_citiesTownsOrVillages.Get(*m_context);
@@ -770,41 +818,45 @@ void Geocoder::FillLocalitiesTable(BaseContext const & ctx)
       continue;
     }
 
-    // We transform all cities into point Features on generator stage.
-    ASSERT_EQUAL(ft->GetGeomType(), feature::GeomType::Point, (ft->GetID()));
+    AddWorldCity(*ft, std::move(l));
+  }
+}
+
+// The localities which search v2 has found in World, the best first: as many of a kind as the v1 index gives.
+void Geocoder::FillLocalitiesTable(std::vector<WorldLocality> const & localities)
+{
+  // Like FillLocalityCandidates().
+  if (m_params.IsCategorialRequest())
+    return;
+
+  size_t numCountries = 0, numStates = 0, numCities = 0;
+  for (auto const & locality : localities)
+  {
+    ASSERT_EQUAL(locality.m_id.m_mwmId, m_context->GetId(), ());
+    auto ft = m_context->GetFeature(locality.m_id.m_index);
+    if (!ft)
     {
-      City city(std::move(l), Model::TYPE_CITY);
+      LOG(LWARNING, ("Failed to get locality", locality.m_id));
+      continue;
+    }
 
-      auto const center = ft->GetCenter();
-
-      CitiesBoundariesTable::Boundaries boundaries;
-      bool haveBoundary = false;
-      if (m_citiesBoundaries.Get(ft->GetID(), boundaries))
-      {
-        city.m_rect = boundaries.GetLimitRect();
-        if (city.m_rect.IsValid())
-        {
-          /// @todo Replace with assert in future. Now make additional check for compatibility with old "buggy" World.
-          if (city.m_rect.IsPointInside(center))
-            haveBoundary = true;
-          // else
-          //   ASSERT(false, (city.m_rect, center, ft->GetID()));
-        }
-      }
-
-      if (!haveBoundary)
-      {
-        auto const population = ftypes::GetPopulation(*ft);
-        auto const radius = ftypes::GetRadiusByPopulation(population);
-        city.m_rect = mercator::RectByCenterXYAndSizeInMeters(center, radius);
-      }
-
-      LOG(LDEBUG, ("City =", ft->GetDefaultName(), "ll =", mercator::ToLatLon(center),
-                   "rect =", mercator::ToLatLon(city.m_rect), "rect source:", haveBoundary ? "table" : "population",
-                   "sizeX =", mercator::DistanceOnEarth(city.m_rect.LeftTop(), city.m_rect.RightTop()),
-                   "sizeY =", mercator::DistanceOnEarth(city.m_rect.LeftTop(), city.m_rect.LeftBottom())));
-
-      m_cities[city.m_tokenRange].push_back(std::move(city));
+    Locality l(locality.m_id, locality.m_tokenRange, locality.m_exactMatch);
+    switch (locality.m_type)
+    {
+    case Model::TYPE_COUNTRY:
+      if (numCountries++ < kMaxNumCountries)
+        AddWorldRegion(*ft, std::move(l), Region::TYPE_COUNTRY);
+      break;
+    case Model::TYPE_STATE:
+      if (numStates++ < kMaxNumStates)
+        AddWorldRegion(*ft, std::move(l), Region::TYPE_STATE);
+      break;
+    case Model::TYPE_CITY:
+    case Model::TYPE_VILLAGE:
+      if (numCities++ < kMaxNumCities)
+        AddWorldCity(*ft, std::move(l));
+      break;
+    default: break;
     }
   }
 }
@@ -870,6 +922,9 @@ void Geocoder::ForEachCountry(ExtendedMwmInfos const & extendedInfos, Fn && fn)
     if (info->GetType() != MwmInfo::COUNTRY && info->GetType() != MwmInfo::WORLD)
       continue;
     if (info->GetType() == MwmInfo::COUNTRY && m_params.m_mode == Mode::Downloader)
+      continue;
+    // GeocoderV2 searches the maps of the search v2 index: they are not opened here.
+    if (info->m_searchV2Index)
       continue;
 
     auto handle = m_dataSource.GetMwmHandleById(MwmSet::MwmId(info));
@@ -1105,6 +1160,9 @@ void Geocoder::WithPostcodes(BaseContext & ctx, Fn && fn)
 
   size_t const maxPostcodeTokens = GetMaxNumTokensInPostcode();
   auto worldContext = GetWorldContext(m_dataSource);
+  // The postcodes of the cities are of the v1 search index: World with the search v2 index has none.
+  if (worldContext && !worldContext->m_value.HasSearchIndex())
+    worldContext.reset();
 
   size_t const numTokens = ctx.NumTokens();
   for (size_t startToken = 0; startToken != numTokens; ++startToken)
