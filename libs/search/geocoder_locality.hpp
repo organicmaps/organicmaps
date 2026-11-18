@@ -11,6 +11,7 @@
 #include "geometry/point2d.hpp"
 #include "geometry/rect2d.hpp"
 
+#include <optional>
 #include <string>
 
 namespace search
@@ -26,11 +27,29 @@ struct Locality
     , m_exactMatch(exactMatch)
   {}
 
+  // A locality which is not scored by LocalityScorer: search v2 has found it.
+  Locality(FeatureID const & fID, TokenRange const & tokenRange, bool exactMatch)
+    : m_featureId(fID)
+    , m_tokenRange(tokenRange)
+    , m_exactMatch(exactMatch)
+  {}
+
   uint32_t GetFeatureIndex() const { return m_featureId.m_index; }
 
   FeatureID m_featureId;
   TokenRange m_tokenRange;
-  QueryVec m_queryVec;
+  // The vector of the query tokens for LocalityScorer.
+  std::optional<QueryVec> m_queryVec;
+  bool m_exactMatch;
+};
+
+// A locality of World which search v2 has found for the tokens of a query. The geocoder of the maps with
+// the v1 search index takes such localities when World has the v2 index, @see Geocoder::SetWorldLocalities.
+struct WorldLocality
+{
+  FeatureID m_id;
+  Model::Type m_type;
+  TokenRange m_tokenRange;
   bool m_exactMatch;
 };
 
