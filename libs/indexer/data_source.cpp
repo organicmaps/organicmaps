@@ -6,6 +6,8 @@
 
 #include "base/stl_helpers.hpp"
 
+#include <algorithm>
+
 using platform::CountryFile;
 using platform::LocalCountryFile;
 
@@ -169,6 +171,7 @@ std::unique_ptr<MwmInfo> DataSource::CreateInfo(platform::LocalCountryFile const
   info->m_minScale = static_cast<uint8_t>(scaleR.first);
   info->m_maxScale = static_cast<uint8_t>(scaleR.second);
   info->m_version = value.GetMwmVersion();
+  info->m_searchV2Index = value.HasSearchV2Index();
 
   if (value.m_cont.IsExist(REGION_INFO_FILE_TAG))
   {
@@ -281,6 +284,48 @@ void DataSource::ForEachInRectForMWM(FeatureCallback const & f, m2::RectD const 
   {
     covering::CoveringGetter cov(rect, covering::ViewportWithLowLevels);
     ReadMWMFunctor(*m_factory, f)(handle, cov, scale);
+  }
+}
+
+void DataSource::ForEachFeatureIndexInCoveringForMWM(FeatureIndexCallback const & f, covering::AggCovering & covering,
+                                                     int scale, MwmId const & id,
+                                                     std::pair<uint32_t, uint32_t> const & range,
+                                                     CheckUniqueIndexes * checkUnique) const
+{
+  auto const handle = GetMwmHandleById(id);
+  if (!handle.IsAlive() || covering.IsEmpty())
+    return;
+
+  auto const src = (*m_factory)(handle);
+  auto const inRange = [&range](uint32_t index) { return range.first <= index && index < range.second; };
+  auto const call = [&](uint32_t index)
+  {
+    auto const status = src->GetFeatureStatus(index);
+    if (status != FeatureStatus::Deleted && status != FeatureStatus::Obsolete)
+      f(index);
+  };
+
+  if (MwmValue * value = handle.GetValue())
+  {
+    CheckUniqueIndexes ownUnique;
+    auto & unique = checkUnique ? *checkUnique : ownUnique;
+    unique.Clear();
+
+    // The same scales as ReadMWMFunctor takes.
+    int const lastScale = value->GetHeader().GetLastScale();
+    scale = std::min(scale, lastScale);
+    auto const & index = value->GetScaleIndex();
+    for (auto const & interval : covering.Get(lastScale))
+    {
+      // Only the set of the features is filled here: it gives them once and in order. The set keeps them
+      // from the start of the range, so it does not span the features before it.
+      index.ForEachInIntervalAndScale(interval.first, interval.second, scale, [&](uint32_t featureIndex)
+      {
+        if (inRange(featureIndex))
+          unique.Add(featureIndex - range.first);
+      });
+    }
+    unique.ForEach([&](uint32_t offset) { call(range.first + offset); });
   }
 }
 

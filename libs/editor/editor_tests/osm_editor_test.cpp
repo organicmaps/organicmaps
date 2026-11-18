@@ -378,31 +378,55 @@ void EditorTest::GetFeatureStatusTest()
     builder.Add(unnamedCafe);
   });
 
-  ForEachCafeAtPoint(m_dataSource, m2::PointD(1.0, 1.0), [&editor](FeatureType & ft)
+  FeaturesLoaderGuard guard(m_dataSource, mwmId);
+  auto token = editor.GetEditsToken();
+  TEST(token, ());
+  TEST(guard.GetEditsToken() == token, ());
+  auto const checkPublishedToken = [&]
+  {
+    auto const published = editor.GetEditsToken();
+    TEST(published != token, ("Publishing edits must invalidate feature caches"));
+    TEST(editor.GetEditsToken() == published, ("Reading edits must preserve token identity"));
+    TEST(guard.GetEditsToken() == published, ("An existing feature source must observe new edits"));
+    token = published;
+  };
+
+  ForEachCafeAtPoint(m_dataSource, m2::PointD(1.0, 1.0), [&](FeatureType & ft)
   {
     TEST_EQUAL(editor.GetFeatureStatus(ft.GetID()), FeatureStatus::Untouched, ());
+    TEST(!editor.GetEditedFeature(ft.GetID()), ());
+    TEST(editor.GetEditsToken() == token, ());
 
     osm::EditableMapObject emo;
     FillEditableMapObject(editor, ft, emo);
     SetBuildingLevels(emo, "1");
     TEST_EQUAL(editor.SaveEditedFeature(emo), osm::Editor::SaveResult::SavedSuccessfully, ());
+    checkPublishedToken();
+    TEST_EQUAL(editor.SaveEditedFeature(emo), osm::Editor::SaveResult::NothingWasChanged, ());
+    TEST(editor.GetEditsToken() == token, ("A no-op save must preserve the token"));
 
     TEST_EQUAL(editor.GetFeatureStatus(ft.GetID()), FeatureStatus::Modified, ());
     editor.MarkFeatureAsObsolete(emo.GetID());
     TEST_EQUAL(editor.GetFeatureStatus(emo.GetID()), FeatureStatus::Obsolete, ());
+    checkPublishedToken();
   });
 
-  ForEachCafeAtPoint(m_dataSource, m2::PointD(2.0, 2.0), [&editor](FeatureType & ft)
+  ForEachCafeAtPoint(m_dataSource, m2::PointD(2.0, 2.0), [&](FeatureType & ft)
   {
     TEST_EQUAL(editor.GetFeatureStatus(ft.GetID()), FeatureStatus::Untouched, ());
     editor.DeleteFeature(ft.GetID());
     TEST_EQUAL(editor.GetFeatureStatus(ft.GetID()), FeatureStatus::Deleted, ());
+    checkPublishedToken();
+    TEST(editor.RollBackChanges(ft.GetID()), ());
+    TEST_EQUAL(editor.GetFeatureStatus(ft.GetID()), FeatureStatus::Untouched, ());
+    checkPublishedToken();
   });
 
   osm::EditableMapObject emo;
   CreateCafeAtPoint({1.5, 1.5}, mwmId, emo);
 
   TEST_EQUAL(editor.GetFeatureStatus(emo.GetID()), FeatureStatus::Created, ());
+  checkPublishedToken();
 }
 
 void EditorTest::IsFeatureUploadedTest()

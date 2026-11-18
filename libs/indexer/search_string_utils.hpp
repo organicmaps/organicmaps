@@ -89,6 +89,12 @@ strings::UniString FeatureTypeToString(uint32_t type);
 std::string DropLastToken(std::string const & str);
 
 strings::UniString GetStreetNameAsKey(std::string_view name, bool ignoreStreetSynonyms);
+
+// The callback normalizes a token and returns its street-synonym priority. It receives the lowest
+// priority selected so far; returning that value leaves the token in place. The lowest-priority
+// synonym moves to the end of the space-separated key. Input must be normalized and simplified.
+using StreetTokenNormalizer = std::function<int(strings::UniString & token, int priority)>;
+strings::UniString GetStreetNameAsKey(strings::UniString const & name, StreetTokenNormalizer const & normalizeToken);
 // Used for matching: "N 20th Rd" -> "20throadnorth"
 // Process English abbreviations only for now.
 strings::UniString GetNormalizedStreetName(std::string_view name);

@@ -295,6 +295,29 @@ UNIT_CLASS_TEST(TestWithClassificator, CategoriesHolder_RepeatedType)
     check(allLanguages, query, true);
 }
 
+UNIT_CLASS_TEST(TestWithClassificator, CategoriesHolder_GetCategoryType)
+{
+  char const kCategories[] =
+      "amenity-parking\n"
+      "en:parking\n\n"
+      "amenity-parking-underground\n"
+      "en:underground parking\n\n"
+      "building\n"
+      "en:building\n";
+  CategoriesHolder const holder(make_unique<MemReader>(kCategories, sizeof(kCategories) - 1));
+  auto const & c = classif();
+  auto const parking = c.GetTypeByPath({"amenity", "parking"});
+  auto const underground = c.GetTypeByPath({"amenity", "parking", "underground"});
+  TEST_EQUAL(holder.GetCategoryType(parking), parking, ());
+  TEST_EQUAL(holder.GetCategoryType(underground), underground, ());
+  TEST_EQUAL(holder.GetCategoryType(c.GetTypeByPath({"amenity", "parking", "underground", "fee"})), underground, ());
+  TEST_EQUAL(holder.GetCategoryType(c.GetTypeByPath({"amenity", "parking", "private"})), parking, ());
+  TEST_EQUAL(holder.GetCategoryType(c.GetTypeByPath({"amenity", "cafe"})), Classificator::INVALID_TYPE, ());
+  auto const building = c.GetTypeByPath({"building"});
+  TEST_EQUAL(holder.GetCategoryType(building), building, ());
+  TEST_EQUAL(holder.GetCategoryType(c.GetTypeByPath({"building", "garage"})), Classificator::INVALID_TYPE, ());
+}
+
 UNIT_CLASS_TEST(TestWithClassificator, CategoriesIndex_Smoke)
 {
   CategoriesHolder holder(make_unique<MemReader>(g_testCategoriesTxt, sizeof(g_testCategoriesTxt) - 1));

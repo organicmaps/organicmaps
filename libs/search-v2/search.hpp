@@ -1,0 +1,168 @@
+#pragma once
+
+#include "search-v2/decl.hpp"
+#include "search-v2/results_aggregator.hpp"
+#include "search-v2/samples_generator.hpp"
+#include "search-v2/search_result.hpp"
+#include "search-v2/search_set.hpp"
+
+#include "geometry/rect2d.hpp"
+
+#include "coding/string_utf8_multilang.hpp"
+
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <utility>
+
+namespace search::v2
+{
+
+class SearchContextFile;
+
+/// @return Device, then input display language codes for subtags like "en", skipping unknown languages.
+LangsBufferT MakeLangs(std::string const & language, std::string const & deviceLanguage = {});
+
+/** \brief Main search algorithm query processing class.
+ */
+class Search : public PredicateGen
+{
+public:
+  using PointT = SearchResult::PointT;
+
+  /** \brief Input search query parameters set.
+   */
+  struct Parameters
+  {
+    /// Current viewport rect [min lon, min lat, max lon, max lat].
+    m2::RectD m_rect;
+    /// [lon, lat] The point of the proximity and of the distances, the center of m_rect when none: the position
+    /// of the user in the viewport, @see search::Processor::GetPivotPoint.
+    std::optional<m2::PointD> m_pivot;
+    /// Input search query string.
+    std::string m_query;
+    /// Preferred display language (OSM subtag like "en", "de"). Affects result
+    /// names only - matching is always language-neutral. Empty languages mean default names.
+    std::string m_language;
+    /// Max number of final results of each type (@see SearchResult::m_results),
+    /// calculated from intermediate results. Trade-off between speed and response quality.
+    size_t m_maxResultsNum = 100;
+    /// Device display language, preferred before m_language when supplied.
+    std::string m_deviceLanguage;
+    /// Takes the results whose centers are in m_rect only, like the search of the visible map: the best
+    /// m_maxResultsNum are chosen among them.
+    bool m_inRectOnly = false;
+
+    std::string const & GetQuery() const { return m_query; }
+  };
+
+  /// Construct with search context.
+  explicit Search(SearchContextFile & ctx);
+
+  /// Perform search with input parameters.
+  SearchResult const & operator()(Parameters const & params);
+
+  /// @return Display languages set by the last SetLanguage/operator() call.
+  LangsBufferT const & GetLanguages() const { return m_langs; }
+  /// @return The locales of the category names of the last SetLanguage/operator() call.
+  CategoryLocales const & GetCategoryLocales() const { return m_categoryLocales; }
+
+  /** \brief Lets the caller cancel the processing of a query.
+   *
+   * The cancellable is cancelled asynchronously from a waiting thread and outlives the queries;
+   * operator() returns as quick as possible then.
+   *
+   * @see SearchResult::m_isTerminated.
+   */
+  void SetCancellable(base::Cancellable const * cancellable) { m_cancellable = cancellable; }
+
+  class DistanceCalculator
+  {
+  public:
+    virtual ~DistanceCalculator() = default;
+
+    virtual void SetViewport(m2::RectD const & viewport, m2::PointD const & pivot)
+    {
+      m_viewport = viewport;
+      m_pivot = pivot;
+    }
+    /// Restore the viewport distance anchors. Called before every sample:
+    /// place-bearing samples re-anchor distances to their matched places
+    /// (@see SetBeforeIsect/SetAfterIsect), and the anchors must never leak
+    /// into the following samples' rankings.
+    virtual void StartSample() {}
+    virtual void SetBeforeIsect(SearchSetPtr const & place) = 0;
+    virtual void SetAfterIsect(SearchSetPtr const & place) = 0;
+
+    virtual uint32_t GetFastDistance(Type type, idset::IdValue<uint32_t> id) const = 0;
+
+  public:
+    m2::RectD m_viewport;
+    /// @see Parameters::m_pivot.
+    m2::PointD m_pivot;
+  };
+
+protected:
+  std::unique_ptr<DistanceCalculator> m_distanceCalc;
+  SearchContextFile & m_ctx;
+
+  virtual void Init() = 0;
+  void ClearPredicatesCache() { m_samplesGenerator.ClearCache(); }
+  /// Loads the set of a token of the last query, or takes the loaded one.
+  void GetOrUpdateCache(SearchSetPtr & p) { m_samplesGenerator.GetOrUpdateCache(p); }
+
+  SearchSetPtr Intersect(SearchSetPtr const & a, SearchSetPtr const & b) const;
+  virtual SearchSetPtr IntersectImpl(SearchSetPtr const & a, SearchSetPtr const & b) const = 0;
+  virtual void FilterImpl(SearchSetPtr & ptr) = 0;
+
+private:
+  /// The set which a join of a and b makes in the samples of a query, b is null for a refined a. The samples share
+  /// the sets of their tokens, so the same join repeats in many of them. A join keeps its sets: their addresses are
+  /// its key and must not be reused by other sets during the query.
+  struct Join
+  {
+    SearchSetPtr m_a, m_b, m_result;
+  };
+  using JoinKey = std::pair<SearchSet const *, SearchSet const *>;
+  struct JoinKeyHash
+  {
+    size_t operator()(JoinKey const & key) const
+    {
+      std::hash<SearchSet const *> const hash;
+      return hash(key.first) * 31 + hash(key.second);
+    }
+  };
+  using Joins = std::unordered_map<JoinKey, Join, JoinKeyHash>;
+
+  template <class FnT>
+  static SearchSetPtr const & GetJoin(Joins & joins, SearchSetPtr const & a, SearchSetPtr const & b, FnT && join);
+
+  void Clear();
+
+  /// @return false If search was cancelled.
+  template <class TFilter>
+  bool ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && filter, uint32_t relevance, int8_t hnIndex,
+                     size_t allTokensSize, SearchResult::Parse const & parse);
+
+  /// Finalizes and ranks the aggregated candidates, keeping the best \a maxCount of each type.
+  void MakeResults(size_t maxCount);
+
+  void SetLanguage(std::string const & language, std::string const & deviceLanguage);
+
+  /// The joins of the query: the merges of the sets of one predicate, the refined sets, and the joins of a sample
+  /// after the filter.
+  Joins m_merges, m_refines, m_steps;
+
+  SearchResult m_result;
+  SamplesGenerator m_samplesGenerator;
+  PreResultAggregator m_resultsAgg;
+
+  /// Display languages priority, resolved from the device and input languages.
+  LangsBufferT m_langs;
+  CategoryLocales m_categoryLocales;
+  /// Every token of the query in process is a word of a category name, @see SearchResult::PreResult::m_pureCategory.
+  bool m_categoryQuery = false;
+  bool m_inRectOnly = false;
+};
+
+}  // namespace search::v2

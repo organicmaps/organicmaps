@@ -42,6 +42,8 @@ public:
   MwmSet::MwmId const & GetMwmId() const { return m_handle.GetId(); }
 
   virtual FeatureStatus GetFeatureStatus(uint32_t index) const;
+  // Identity changes when the editor publishes new feature data; immutable sources return null.
+  virtual std::shared_ptr<void const> GetEditsToken() const { return {}; }
 
   virtual std::unique_ptr<FeatureType> GetModifiedFeature(uint32_t index) const;
 

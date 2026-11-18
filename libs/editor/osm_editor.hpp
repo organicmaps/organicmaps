@@ -129,6 +129,7 @@ public:
   /// Easy way to check if a feature was deleted, modified, created or not changed at all.
   FeatureStatus GetFeatureStatus(MwmId const & mwmId, uint32_t index) const;
   FeatureStatus GetFeatureStatus(FeatureID const & fid) const;
+  std::shared_ptr<void const> GetEditsToken() const { return m_features.Get(); }
 
   /// @returns true if a feature was uploaded to osm.
   bool IsFeatureUploaded(MwmId const & mwmId, uint32_t index) const;

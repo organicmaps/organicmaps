@@ -1,0 +1,375 @@
+#pragma once
+
+#include "search-v2/ranges.hpp"
+
+#include "base/assert.hpp"
+#include "base/levenshtein_dfa.hpp"
+#include "base/string_utils.hpp"
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <limits>
+#include <memory>
+#include <stack>
+#include <string>
+#include <tuple>
+
+#include <utf8.h>
+
+namespace search::v2::ds
+{
+
+namespace trie
+{
+
+using CharT = uint8_t;
+using NodeID = uint32_t;
+using TokenID = uint32_t;  // Token id, same as Leaf id, same as cumulative subtree size
+
+constexpr NodeID kSpecialNodeID = std::numeric_limits<NodeID>::max();
+// A child per value of a char.
+constexpr NodeID kMaxChildren = 256;
+constexpr TokenID kSpecialTokenID = std::numeric_limits<TokenID>::max();
+
+/* TReader Requirements:
+ *
+ * CharT GetChar(NodeID nodeID);
+ * void GetChars(NodeID firstNodeID, NodeID count, CharT * chars);
+ * TokenID GetLeafsCount(NodeID nodeID);
+ * bool HasEnding(NodeID nodeID);
+ * std::pair<NodeID, NodeID> GetChildStartSize(NodeID nodeID) const
+ */
+
+template <class TReader>
+class Trie
+{
+public:
+  explicit Trie(std::unique_ptr<TReader> trieReader) : m_trieReader(std::move(trieReader)) {}
+
+  TReader const * GetReader() const { return m_trieReader.get(); }
+
+  std::string GetToken(TokenID tokenID) const
+  {
+    std::string token;
+
+    NodeID root = 0;
+    TokenID accumulatedID = 0;
+
+    NodeID leftID, len;
+    std::tie(leftID, len) = GetChildStartSize(root);
+
+    while (len != 0)
+    {
+      if (HasEnding(root))
+      {
+        if (tokenID == accumulatedID)
+          return token;
+        ++accumulatedID;
+      }
+
+      NodeID const endID = leftID + len;
+      for (; leftID < endID; ++leftID)
+      {
+        TokenID const size = GetLeafsCount(leftID);
+        if (tokenID < accumulatedID + size)
+        {
+          token.push_back(GetChar(leftID));
+          break;
+        }
+        else
+          accumulatedID += size;
+      }
+
+      ASSERT_LESS(leftID, endID, ());  // should exit on break
+
+      root = leftID;
+      std::tie(leftID, len) = GetChildStartSize(root);
+    }
+
+    return token;
+  }
+
+  std::string GetLastTokenString() const
+  {
+    TokenID const last = GetLeafsCount(0);
+    return (last > 0) ? GetToken(last - 1) : std::string();
+  }
+
+  struct NodeHandle
+  {
+    NodeID node;
+    TokenID token;
+
+    bool IsValid() const { return node != kSpecialNodeID; }
+
+    static NodeHandle Root() { return {0, 0}; }
+    static NodeHandle Invalid() { return {kSpecialNodeID, kSpecialTokenID}; }
+  };
+
+  NodeHandle TraverseToken(std::string const & token) const
+  {
+    NodeHandle handle = NodeHandle::Root();
+    for (CharT c : token)
+    {
+      handle = BinarySearch(handle, c);
+      if (!handle.IsValid())
+        break;
+    }
+    return handle;
+  }
+
+  /// @return <First tokenID, Last tokenID (exclusive)>
+  std::pair<TokenID, TokenID> PrefixSearch(std::string const & token) const
+  {
+    NodeHandle const h = TraverseToken(token);
+    if (h.IsValid())
+      return {h.token, h.token + GetLeafsCount(h.node)};
+    else
+      return {kSpecialTokenID, 0};
+  }
+
+  /// @return <First tokenID, Last tokenID (exclusive)>
+  std::pair<TokenID, TokenID> TokenSearch(std::string const & token) const
+  {
+    NodeHandle const h = TraverseToken(token);
+    if (h.IsValid() && HasEnding(h.node))
+      return {h.token, h.token + 1};
+    else
+      return {kSpecialTokenID, 0};
+  }
+
+  using UStringT = strings::UniString;
+  using LengthT = uint16_t;  // optimize memory pressure with reasonable string length ..
+
+  /// @param[in]  dfa         The automaton of the token with \a errorsNum errors: its construction
+  /// costs as much as a search, so the caller shares it between the tries.
+  /// @param[in]  errorsNum   Number of possible errors.
+  /// @param[in]  startNode   Node id from which to start search. Use TraverseToken(prefix) to skip some prefix.
+  /// @name Traverse trie edges with the shared Levenshtein automaton.
+  ///@{
+  template <class FnT>
+  void TokenCorrectionSearch(strings::LevenshteinDFA const & dfa, LengthT errorsNum, FnT && fn,
+                             NodeHandle startNode = NodeHandle::Root()) const
+  {
+    typename ErrorCorrectionRes::Params params{dfa, errorsNum};
+
+    std::stack<ErrorCorrectionRes> theStack;
+    theStack.push({startNode, params});
+
+    while (!theStack.empty())
+    {
+      auto curr = theStack.top();
+      theStack.pop();
+
+      LengthT const err = curr.GetErrorsCount();
+      if (err <= errorsNum)
+      {
+        if (HasEnding(curr.m_node.node))
+          fn(curr.m_node.token, err);
+      }
+
+      PushCorrectionsForChilds(curr, theStack);
+    }
+  }
+
+  template <class FnT>
+  void PrefixCorrectionSearch(strings::LevenshteinDFA const & dfa, LengthT errorsNum, FnT && fn,
+                              NodeHandle startNode = NodeHandle::Root()) const
+  {
+    typename ErrorCorrectionRes::Params params{dfa, errorsNum};
+
+    util::RangesHolder<TokenID, LengthT> ranges;
+
+    std::stack<ErrorCorrectionRes> theStack;
+    theStack.push({startNode, params});
+
+    while (!theStack.empty())
+    {
+      auto curr = theStack.top();
+      theStack.pop();
+
+      LengthT const err = curr.GetErrorsCount();
+      if (err <= errorsNum)
+      {
+        ranges.Add(curr.m_node.token, curr.m_node.token + GetLeafsCount(curr.m_node.node), err);
+
+        if (err == 0)
+          continue;
+      }
+
+      PushCorrectionsForChilds(curr, theStack);
+    }
+
+    ranges.ForEach([&fn](TokenID beg, TokenID end, LengthT err)
+    {
+      while (beg != end)
+        fn(beg++, err);
+    });
+  }
+  ///@}
+
+  /// Calls fn(unichar, its last node) for the unichars that start with the node, whose char is \a first.
+  template <class FnT>
+  void ForEachUniChar(NodeHandle const & handle, CharT first, FnT && fn) const
+  {
+    // Should be the first octet in unichar.
+    ASSERT_NOT_EQUAL(first & 0xC0, 0x80, ());
+
+    UCharT c;
+    c.put(first);
+    // The leading ones of the first octet count all octets of a multibyte unichar.
+    ForEachChainImpl(handle, first < 0x80 ? 0 : std::countl_one(first) - 1, c, fn);
+  }
+
+private:
+  struct UCharT
+  {
+    CharT arr[4];
+    uint8_t ind = 0;
+
+    void put(CharT c)
+    {
+      ASSERT_LESS(ind, 4, ());
+      arr[ind++] = c;
+    }
+
+    strings::UniChar get() const
+    {
+      CharT const * it = arr;
+      return utf8::unchecked::next(it);
+    }
+  };
+
+  /// @param[in] c  The octets of the unichar up to the node.
+  template <class FnT>
+  void ForEachChainImpl(NodeHandle const & handle, uint8_t depth, UCharT const & c, FnT && fn) const
+  {
+    if (depth == 0)
+    {
+      fn(c.get(), handle);
+      return;
+    }
+
+    ForEachChild(handle, [&](NodeHandle const & h, CharT octet)
+    {
+      UCharT next = c;
+      next.put(octet);
+      ForEachChainImpl(h, depth - 1, next, fn);
+    });
+  }
+
+  /// Calls fn(child, its char) for the children of the node.
+  template <class FnT>
+  void ForEachChild(NodeHandle const & handle, FnT && fn) const
+  {
+    NodeID id, count;
+    std::tie(id, count) = GetChildStartSize(handle.node);
+    if (count == 0)
+      return;
+
+    // The chars of the children are neighbours: one read instead of a read for every child.
+    std::array<CharT, kMaxChildren> chars;
+    ASSERT_LESS_OR_EQUAL(count, kMaxChildren, ());
+    m_trieReader->GetChars(id, count, chars.data());
+
+    TokenID accumulated = handle.token + (HasEnding(handle.node) ? 1 : 0);
+    for (NodeID i = 0; i < count; ++i, ++id)
+    {
+      fn(NodeHandle{id, accumulated}, chars[i]);
+
+      if (i + 1 < count)
+        accumulated += GetLeafsCount(id);
+    }
+  }
+
+  struct ErrorCorrectionRes
+  {
+    struct Params
+    {
+      Params(strings::LevenshteinDFA const & dfa, LengthT errorsNum) : m_dfa(dfa), m_errorsNum(errorsNum) {}
+
+      strings::LevenshteinDFA const & m_dfa;
+      LengthT m_errorsNum;
+    };
+
+    ErrorCorrectionRes(NodeHandle const & node, Params const & params)
+      : m_node(node)
+      , m_params(params)
+      , m_state(params.m_dfa.Begin())
+    {}
+
+    ErrorCorrectionRes Transition(strings::UniChar ch, NodeHandle const & newNode) const
+    {
+      auto res = *this;
+      res.m_node = newNode;
+      res.m_state.Move(ch);
+      return res;
+    }
+
+    bool IsValid() const { return !m_state.Rejects(); }
+
+    LengthT GetErrorsCount() const { return m_state.Accepts() ? m_state.ErrorsMade() : m_params.m_errorsNum + 1; }
+
+  public:
+    NodeHandle m_node;
+
+  private:
+    Params const & m_params;
+    strings::LevenshteinDFA::Iterator m_state;
+  };
+
+  template <class ContT>
+  void PushCorrectionsForChilds(ErrorCorrectionRes const & curr, ContT & cont) const
+  {
+    ForEachChild(curr.m_node, [&](NodeHandle const & h1, CharT first)
+    {
+      ForEachUniChar(h1, first, [&](strings::UniChar c, NodeHandle const & h2)
+      {
+        auto next = curr.Transition(c, h2);
+        if (next.IsValid())
+          cont.push(std::move(next));
+      });
+    });
+  }
+
+  // Go by edge from nodeID. Return nodeID of target or kSpecialNodeID if there's no such edge.
+  NodeHandle BinarySearch(NodeHandle const & nodeID, CharT const edgeChar) const
+  {
+    NodeID firstChild, len;
+    std::tie(firstChild, len) = GetChildStartSize(nodeID.node);
+    if (len == 0)
+      return NodeHandle::Invalid();
+
+    // The chars of the children are neighbours and sorted: one read instead of a read for every probe.
+    std::array<CharT, kMaxChildren> chars;
+    ASSERT_LESS_OR_EQUAL(len, kMaxChildren, ());
+    m_trieReader->GetChars(firstChild, len, chars.data());
+    auto const end = chars.begin() + len;
+    auto const it = std::lower_bound(chars.begin(), end, edgeChar);
+    if (it == end || *it != edgeChar)
+      return NodeHandle::Invalid();
+
+    NodeID const child = firstChild + static_cast<NodeID>(it - chars.begin());
+    TokenID accumulated = nodeID.token + (HasEnding(nodeID.node) ? 1 : 0);
+    for (; firstChild < child; ++firstChild)
+      accumulated += GetLeafsCount(firstChild);
+    return {child, accumulated};
+  }
+
+  ///@name Reader delegates.
+  ///@{
+  TokenID GetLeafsCount(NodeID nodeID) const { return m_trieReader->GetLeafsCount(nodeID); }
+
+  std::pair<NodeID, NodeID> GetChildStartSize(NodeID nodeID) const { return m_trieReader->GetChildStartSize(nodeID); }
+
+  CharT GetChar(NodeID nodeID) const { return m_trieReader->GetChar(nodeID); }
+
+  bool HasEnding(NodeID nodeID) const { return m_trieReader->HasEnding(nodeID); }
+  ///@}
+
+  std::unique_ptr<TReader> m_trieReader;
+};
+
+}  // namespace trie
+}  // namespace search::v2::ds

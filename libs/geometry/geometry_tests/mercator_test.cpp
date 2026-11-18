@@ -273,3 +273,21 @@ UNIT_TEST(Mercator_NearestWrapX_NeverHangs)
   TEST_ALMOST_EQUAL_ABS(NearestWrapX(170.0, 35830.0), 35810.0, 1e-9, ());
   TEST_ALMOST_EQUAL_ABS(NearestWrapX(-170.0, -35830.0), -35810.0, 1e-9, ());
 }
+
+UNIT_TEST(Mercator_MetersToLatLon)
+{
+  auto const equator = mercator::MetersToLatLon(0.0, 0.0, 1000.0, 1000.0);
+  TEST(equator.IsPointInside({0.0, 0.0}), (equator));
+  TEST_ALMOST_EQUAL_ABS(equator.maxY(), 0.008998, 1e-6, ());
+  TEST_ALMOST_EQUAL_ABS(equator.minX(), -equator.maxX(), 1e-12, ());
+
+  // This bound stays in degrees even beyond the supported Mercator latitude.
+  auto const polar = mercator::MetersToLatLon(20.0, 89.999, 1000.0, 1000.0);
+  TEST(polar.IsPointInside({20.0, 89.999}), (polar));
+  TEST_EQUAL(polar.maxY(), 90.0, ());
+  TEST_LESS(polar.minY(), 89.999, ());
+
+  auto const dateline = mercator::MetersToLatLon(179.999, 0.0, 1000.0, 1000.0);
+  TEST_GREATER(dateline.maxX(), 180.0, ());
+  TEST_LESS(dateline.minX(), 179.999, ());
+}

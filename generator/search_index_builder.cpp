@@ -19,7 +19,6 @@
 #include "indexer/feature_visibility.hpp"
 #include "indexer/features_vector.hpp"
 #include "indexer/postcodes_matcher.hpp"
-#include "indexer/road_shields_parser.hpp"
 #include "indexer/scales_patch.hpp"
 #include "indexer/search_string_utils.hpp"
 #include "indexer/trie_builder.hpp"
@@ -43,7 +42,6 @@
 #include "defines.hpp"
 
 #include <algorithm>
-#include <fstream>
 #include <memory>
 #include <thread>
 #include <unordered_map>
@@ -53,40 +51,6 @@ namespace indexer
 {
 using namespace strings;
 using namespace search;
-
-SynonymsHolder::SynonymsHolder() : SynonymsHolder(base::JoinPath(GetPlatform().ResourcesDir(), "synonyms.txt")) {}
-
-SynonymsHolder::SynonymsHolder(std::string const & fPath)
-{
-  std::ifstream stream(fPath.c_str());
-
-  std::string line;
-  while (stream.good())
-  {
-    std::getline(stream, line);
-    if (line.empty())
-      continue;
-
-    auto tokens = strings::Tokenize<std::string>(line, ":,");
-    size_t const count = tokens.size();
-    if (count > 1)
-    {
-      strings::Trim(tokens[0]);
-      auto & vec = m_map[tokens[0]];
-      vec.reserve(count - 1);
-
-      for (size_t i = 1; i < count; ++i)
-      {
-        strings::Trim(tokens[i]);
-        // For consistency, synonyms should not have any spaces.
-        // For example, the hypothetical "Russia" -> "Russian Federation" mapping
-        // would have the feature with name "Russia" match the request "federation". It would be wrong.
-        CHECK(tokens[i].find_first_of(" \t") == std::string::npos, ());
-        vec.push_back(std::move(tokens[i]));
-      }
-    }
-  }
-}
 
 SearchFeatureClassifier::SearchFeatureClassifier(std::pair<int, int> scaleRange)
   : m_categories(GetDefaultCategories())
@@ -113,15 +77,10 @@ buffer_vector<uint32_t, feature::kMaxTypesCount> SearchFeatureClassifier::GetCat
     // amenity-parking-fee and amenity-parking-underground-fee if we do not have such explicit
     // categories.
 
-    for (uint8_t level = ftype::GetLevel(t); level >= 2; --level)
-    {
-      ftype::TruncValue(t, level);
-      if (m_categories.IsTypeExist(t))
-        break;
-    }
+    t = m_categories.GetCategoryType(t);
 
     // Only categorized types will be added to index.
-    if (!m_categories.IsTypeExist(t))
+    if (t == Classificator::INVALID_TYPE)
       continue;
 
     // Drawable scale must be normalized to indexer scales.
@@ -338,18 +297,14 @@ public:
     InsertPostcodes(f, types, names,
                     [this](auto const & token) { m_inserter.AddToken(search::kPostcodesLang, token); });
 
-    ForEachSearchableName(types, names, [&f](auto type) { return f.GetMetadata(type); },
-                          [this](int8_t lang, std::string_view name, bool featureName)
+    if (!UseNameAsPostcode(types, names))
     {
-      m_inserter.m_statsEnabled = featureName;
-      m_inserter(lang, name);
-    });
-    m_inserter.m_statsEnabled = false;
+      m_inserter.m_statsEnabled = true;
+      f.ForEachName(m_inserter);
+      m_inserter.m_statsEnabled = false;
+    }
 
-    // Road number.
-    if (hasStreetType)
-      for (auto const & shield : ftypes::GetRoadShieldsNames(f))
-        m_inserter(StringUtf8Multilang::kDefaultCode, shield);
+    ForEachSearchAlias(f, [this](int8_t lang, std::string_view name) { m_inserter(lang, name); });
 
     Classificator const & c = classif();
     for (uint32_t t : m_classifier.GetCategoryTypes(types, f.HasName()))

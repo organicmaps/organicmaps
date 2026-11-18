@@ -9,11 +9,14 @@
 #include <utility>
 #include <vector>
 
+class CheckUniqueIndexes;
+
 class DataSource : public MwmSet
 {
 public:
   using FeatureCallback = std::function<void(FeatureType &)>;
   using FeatureIdCallback = std::function<void(FeatureID const &)>;
+  using FeatureIndexCallback = std::function<void(uint32_t)>;
   using StopSearchCallback = std::function<bool(void)>;
 
   /// Registers a new map.
@@ -42,6 +45,15 @@ public:
   // query. |covering| must have been built at the MWM's coding scale (see covering::AggCovering).
   void ForEachInCoveringForMWM(FeatureCallback const & f, covering::AggCovering & covering, int scale,
                                MwmId const & id) const;
+  // Enumerates the same native index without loading feature records: calls |f| with the indices
+  // of the features of |range| ([first, second)), in the increasing order. The features which the
+  // editor created are not in the index of the map and do not come. The features of other indices
+  // are dropped while the index is read: a caller usually needs one kind of them. A caller with many
+  // requests lends
+  // |checkUnique|, so that the set of the read features keeps its memory between them.
+  void ForEachFeatureIndexInCoveringForMWM(FeatureIndexCallback const & f, covering::AggCovering & covering, int scale,
+                                           MwmId const & id, std::pair<uint32_t, uint32_t> const & range,
+                                           CheckUniqueIndexes * checkUnique = nullptr) const;
   void ForEachInRectForMWM(FeatureCallback const & f, m2::RectD const & rect, int scale, MwmId const & id) const;
 
   // "features" must be sorted using FeatureID::operator< as predicate.
@@ -109,7 +121,9 @@ public:
 
   /// Everyone, except Editor core, should use this method.
   std::unique_ptr<FeatureType> GetFeatureByIndex(uint32_t index) const;
+  FeatureStatus GetFeatureStatus(uint32_t index) const { return m_source->GetFeatureStatus(index); }
   size_t GetNumFeatures() const { return m_source->GetNumFeatures(); }
+  std::shared_ptr<void const> GetEditsToken() const { return m_source->GetEditsToken(); }
 
   /// Reads a full RouteRelation (with members) at relation index @p index.
   /// Caller must ensure the MWM has a relations section.

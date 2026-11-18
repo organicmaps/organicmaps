@@ -16,6 +16,7 @@ public:
 
   // FeatureSource overrides:
   FeatureStatus GetFeatureStatus(uint32_t index) const override;
+  std::shared_ptr<void const> GetEditsToken() const override;
   std::unique_ptr<FeatureType> GetModifiedFeature(uint32_t index) const override;
   void ForEachAdditionalFeature(m2::RectD const & rect, int scale,
                                 std::function<void(uint32_t)> const & fn) const override;
