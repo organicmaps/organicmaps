@@ -13,13 +13,30 @@
 #include "base/levenshtein_dfa.hpp"
 
 #include <memory>
+#include <utility>
 
 class MwmValue;
+
+namespace osm
+{
+class EditableMapObject;
+}  // namespace osm
 
 namespace search
 {
 class MwmContext;
 class TokenSlice;
+
+/// The features of the editor are in no search index: the request of a token takes such a feature by a word
+/// of a name or by a type of a category, like the features of the trie.
+/// @return {the request takes the feature, without typos}
+/// @{
+std::pair<bool, bool> MatchEditedFeature(osm::EditableMapObject const & emo,
+                                         SearchTrieRequest<strings::LevenshteinDFA> const & request);
+std::pair<bool, bool> MatchEditedFeature(
+    osm::EditableMapObject const & emo,
+    SearchTrieRequest<strings::PrefixDFAModifier<strings::LevenshteinDFA>> const & request);
+/// @}
 
 class Retrieval
 {

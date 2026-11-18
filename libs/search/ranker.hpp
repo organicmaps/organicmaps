@@ -17,6 +17,8 @@
 #include "base/string_utils.hpp"
 
 #include <algorithm>
+#include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -33,6 +35,11 @@ namespace search
 class CitiesBoundariesTable;
 class RankerResultMaker;
 class VillagesCache;
+
+namespace v2
+{
+struct SearchContextFull;
+}  // namespace v2
 
 class Ranker
 {
@@ -64,7 +71,7 @@ public:
          storage::CountryInfoGetter const & infoGetter, KeywordLangMatcher & keywordsScorer, Emitter & emitter,
          CategoriesHolder const & categories, std::vector<Suggest> const & suggests, VillagesCache & villagesCache,
          base::Cancellable const & cancellable);
-  virtual ~Ranker() = default;
+  virtual ~Ranker();
 
   void Init(Params const & params, Geocoder::Params const & geocoderParams);
 
@@ -76,6 +83,11 @@ public:
   // |needAddress| and |needHighlighting| enable filling of optional fields
   // that may take a considerable amount of time to compute.
   Result MakeResult(RankerResult const & rankerResult, bool needAddress, bool needHighlighting) const;
+
+  /// Emits the results in the given order, without the ranking of this ranker: the results of the maps
+  /// with the search v2 index ranked by search v2. The segments of a street go once, the first of them.
+  /// A query emits its results in batches: the next ones go after the emitted ones.
+  void EmitInOrder(std::vector<PreRankerResult> const & results);
 
   void SuggestStrings();
 
@@ -99,6 +111,10 @@ private:
 
   void MakeRankerResults();
   std::string ResolveAddress(RankerResult const & res) const;
+  /// The places of a feature from the nearest one, when its map has the search v2 index: the map tells
+  /// them by the address links of the feature, else by the boundaries which enclose it.
+  /// @return false for a feature of a map with the v1 index.
+  bool GetPlaceHierarchy(FeatureID const & id, std::vector<FeatureID> & places) const;
 
   void GetBestMatchName(FeatureType & f, std::string & name) const;
   void MatchForSuggestions(strings::UniString const & token, int8_t locale, std::string const & prolog);
@@ -111,6 +127,9 @@ private:
   KeywordLangMatcher & m_keywordsScorer;
 
   mutable LocalityFinder m_localities;
+  // The maps with the search v2 index of the results of the query in process, open to tell the places of
+  // their features; null for a map with the v1 index.
+  mutable std::map<MwmSet::MwmId, std::unique_ptr<v2::SearchContextFull>> m_placeContexts;
   RegionInfoGetter m_regionInfoGetter;
 
   ResultTypeResolver m_typeResolver;
@@ -123,6 +142,8 @@ private:
 
   std::vector<PreRankerResult> m_preRankerResults;
   std::vector<RankerResult> m_tentativeResults;
+  // The results of EmitInOrder() of a query: the segments of their streets are not emitted again.
+  std::vector<RankerResult> m_emittedInOrder;
   bool m_noSuggests = false;
 };
 }  // namespace search

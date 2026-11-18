@@ -43,13 +43,22 @@ private:
 class VillageFilter : public Filter
 {
 public:
-  VillageFilter(MwmContext const & ctx, VillagesCache & villages) : m_cbv(villages.Get(ctx)) {}
+  VillageFilter(MwmContext const & ctx, VillagesCache & villages)
+  {
+    // The cache is made of the v1 search index. A map with the search v2 index has the places in a
+    // range of their own instead: the loader checks the type of a place.
+    if (ctx.m_value.HasSearchIndex())
+      m_cbv = villages.Get(ctx);
+    else
+      m_places = ctx.m_value.GetHeader().GetFeatureRange(feature::DataHeader::FeatureGroup::Places);
+  }
 
   // Filter overrides:
-  bool IsGood(uint32_t id) const override { return m_cbv.HasBit(id); }
+  bool IsGood(uint32_t id) const override { return m_cbv.HasBit(id) || (id >= m_places.first && id < m_places.second); }
 
 private:
   CBV m_cbv;
+  std::pair<uint32_t, uint32_t> m_places{0, 0};
 };
 
 class LocalitiesLoader
