@@ -54,6 +54,14 @@ void CheckBits(TReader const & reader, std::vector<bool> const & bits)
     if (bits[i])
       TEST_EQUAL(vector.select(ones++), i, ());
   }
+  // The next set bit from every position before the last one.
+  for (size_t i = bits.size(), next = bits.size(); i-- > 0;)
+  {
+    if (bits[i])
+      next = i;
+    if (next != bits.size())
+      TEST_EQUAL(vector.successor1(i), next, (i));
+  }
   TEST_EQUAL(vector.rank(bits.size()), ones, ());
   TEST_EQUAL(vector.num_ones(), ones, ());
 }
@@ -275,5 +283,68 @@ UNIT_TEST(SuccinctWrapper_ReadsByWindows)
 
     CheckNumbers(reader, numbers);
   }
+}
+
+template <class TReader>
+void CheckPlainBits(TReader const & reader, std::vector<bool> const & bits)
+{
+  BitsVector<TReader> const vector(reader);
+  TEST_EQUAL(vector.size(), bits.size(), ());
+  for (size_t i = 0; i < bits.size(); ++i)
+    TEST_EQUAL(vector[i], bits[i], (i));
+}
+
+template <class TReader>
+void CheckList(TReader const & reader, std::vector<uint64_t> const & numbers)
+{
+  EfCompressedList<TReader> const list(reader);
+  TEST_EQUAL(list.size(), numbers.size(), ());
+  for (size_t i = 0; i < numbers.size(); ++i)
+    TEST_EQUAL(list[i], numbers[i], (i));
+}
+
+// The bits without an index and the list of numbers, over the same kinds of readers.
+UNIT_TEST(SuccinctWrapper_BitsAndCompressedList)
+{
+  std::mt19937 rng(5);
+  BitsVectorBuilder bitsBuilder;
+  std::vector<bool> bits;
+  for (size_t i = 0; i < 5000; ++i)
+  {
+    bits.push_back(rng() % 3 == 0);
+    bitsBuilder.PushBack(bits.back());
+  }
+  EfCompressedListBuilder listBuilder;
+  std::vector<uint64_t> numbers;
+  for (size_t i = 0; i < 3000; ++i)
+  {
+    // Mostly small numbers, zeros among them, and a few big ones.
+    numbers.push_back(rng() % 50 == 0 ? rng() : rng() % 4);
+    listBuilder.PushBack(numbers.back());
+  }
+
+  for (size_t const prefix : {0, 8, 3})
+  {
+    auto const bitsBytes = Flush(bitsBuilder, prefix);
+    auto const listBytes = Flush(listBuilder, prefix);
+
+    MemReader const bitsReader(bitsBytes.data(), bitsBytes.size());
+    CheckPlainBits(GetPart(bitsReader, prefix), bits);
+    MemReader const listReader(listBytes.data(), listBytes.size());
+    CheckList(GetPart(listReader, prefix), numbers);
+  }
+
+  std::string const path = GetPlatform().TmpPathForFile("succinct_wrapper_test", ".list");
+  SCOPE_GUARD(removeFile, [&path] { FileWriter::DeleteFileX(path); });
+  uint64_t listPos = 0;
+  {
+    FileWriter writer(path);
+    bitsBuilder.Flush(writer);
+    listPos = writer.Pos();
+    listBuilder.Flush(writer);
+  }
+  FileReader const reader(path);
+  CheckPlainBits(reader.SubReader(0, listPos), bits);
+  CheckList(reader.SubReader(listPos, reader.Size() - listPos), numbers);
 }
 }  // namespace succinct_wrapper_tests

@@ -1,0 +1,72 @@
+project(search_v2)
+
+set(SRC
+  adapters_file.hpp
+  admin_boundaries.cpp
+  admin_boundaries.hpp
+  category_set.cpp
+  category_set.hpp
+  compress.cpp
+  compress.hpp
+  decl.hpp
+  feature_id.hpp
+  fixed_bits_ddvector.hpp
+  geo_index.hpp
+  house_number_parts.cpp
+  house_number_parts.hpp
+  house_set.hpp
+  ids_set.hpp
+  levenshtein_dfa_cache.hpp
+  multi_region2d.hpp
+  multi_region_container.cpp
+  multi_region_container.hpp
+  multilang.cpp
+  multilang.hpp
+  name_search_index.cpp
+  name_search_index.hpp
+  place_set.hpp
+  feature_mapping.hpp
+  poi_name_set.hpp
+  postcode_set.cpp
+  postcode_set.hpp
+  prediction_index.cpp
+  prediction_index.hpp
+  ranges.hpp
+  results_aggregator.cpp
+  results_aggregator.hpp
+  samples_generator.cpp
+  samples_generator.hpp
+  search.cpp
+  search.hpp
+  search_context.hpp
+  search_context_full.cpp
+  search_context_full.hpp
+  search_full.cpp
+  search_full.hpp
+  search_result.cpp
+  search_result.hpp
+  search_set.cpp
+  search_set.hpp
+  set_op.cpp
+  set_op.hpp
+  settings.cpp
+  settings.hpp
+  sparse_bits_ddvector.hpp
+  state_set.hpp
+  street_poi_search.hpp
+  street_set.hpp
+  street_utils.cpp
+  street_utils.hpp
+  succinct_trie.hpp
+  tokenizer.cpp
+  tokenizer.hpp
+  trie.hpp
+  types.hpp
+  utils.hpp
+  world_places.hpp
+)
+
+omim_add_library(${PROJECT_NAME} ${SRC})
+target_link_libraries(${PROJECT_NAME} PUBLIC indexer succinct)
+
+omim_add_test_subdirectory(search_v2_tests)

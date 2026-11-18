@@ -18,16 +18,14 @@ constexpr int SPLIT_RECT_CELLS_COUNT = 512;
 
 template <typename Bounds, typename CellId>
 inline size_t SplitRectCell(CellId const & id, m2::RectD const & rect,
-                            std::array<std::pair<CellId, m2::RectD>, 4> & result)
+                            std::array<std::pair<CellId, m2::RectD>, 4> & result,
+                            m2::RectD const & bounds = Bounds::FullRect())
 {
   size_t index = 0;
   for (int8_t i = 0; i < 4; ++i)
   {
     auto const child = id.Child(i);
-    double minCellX, minCellY, maxCellX, maxCellY;
-    CellIdConverter<Bounds, CellId>::GetCellBounds(child, minCellX, minCellY, maxCellX, maxCellY);
-
-    m2::RectD const childRect(minCellX, minCellY, maxCellX, maxCellY);
+    auto const childRect = CellIdConverter<Bounds, CellId>::GetCellBounds(child, bounds);
     if (rect.IsIntersect(childRect))
       result[index++] = {child, childRect};
   }
@@ -36,31 +34,31 @@ inline size_t SplitRectCell(CellId const & id, m2::RectD const & rect,
 
 // Covers |rect| with at most |cellsCount| cells that have levels equal to or less than |maxLevel|.
 template <typename Bounds, typename CellId>
-inline void CoverRect(m2::RectD rect, size_t cellsCount, int maxLevel, std::vector<CellId> & result)
+inline void CoverRect(m2::RectD rect, size_t cellsCount, int maxLevel, std::vector<CellId> & result,
+                      m2::RectD const & bounds = Bounds::FullRect())
 {
   ASSERT(result.empty(), ());
   {
     // Cut rect with world bound coordinates.
-    if (!rect.Intersect(Bounds::FullRect()))
+    if (!rect.Intersect(bounds))
       return;
     ASSERT(rect.IsValid(), ());
   }
 
-  auto const commonCell =
-      CellIdConverter<Bounds, CellId>::Cover2PointsWithCell(rect.minX(), rect.minY(), rect.maxX(), rect.maxY());
+  CHECK_GREATER_OR_EQUAL(maxLevel, 0, ());
+  auto commonCell =
+      CellIdConverter<Bounds, CellId>::Cover2PointsWithCell(rect.minX(), rect.minY(), rect.maxX(), rect.maxY(), bounds);
+  while (commonCell.Level() > maxLevel)
+    commonCell = commonCell.Parent();
 
   std::priority_queue<CellId, buffer_vector<CellId, SPLIT_RECT_CELLS_COUNT>, typename CellId::GreaterLevelOrder>
       cellQueue;
   cellQueue.push(commonCell);
 
-  CHECK_GREATER_OR_EQUAL(maxLevel, 0, ());
   while (!cellQueue.empty() && cellQueue.size() + result.size() < cellsCount)
   {
     auto id = cellQueue.top();
     cellQueue.pop();
-
-    while (id.Level() > maxLevel)
-      id = id.Parent();
 
     if (id.Level() == maxLevel)
     {
@@ -69,7 +67,7 @@ inline void CoverRect(m2::RectD rect, size_t cellsCount, int maxLevel, std::vect
     }
 
     std::array<std::pair<CellId, m2::RectD>, 4> arr;
-    size_t const count = SplitRectCell<Bounds>(id, rect, arr);
+    size_t const count = SplitRectCell<Bounds>(id, rect, arr, bounds);
 
     if (cellQueue.size() + result.size() + count <= cellsCount)
     {
@@ -91,7 +89,7 @@ inline void CoverRect(m2::RectD rect, size_t cellsCount, int maxLevel, std::vect
     while (id.Level() < maxLevel)
     {
       std::array<std::pair<CellId, m2::RectD>, 4> arr;
-      size_t const count = SplitRectCell<Bounds>(id, rect, arr);
+      size_t const count = SplitRectCell<Bounds>(id, rect, arr, bounds);
       ASSERT_GREATER(count, 0, ());
       if (count > 1)
         break;
