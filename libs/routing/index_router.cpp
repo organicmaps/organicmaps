@@ -56,6 +56,7 @@
 #include <iterator>
 #include <map>
 #include <optional>
+#include <sstream>
 
 namespace routing
 {
@@ -493,10 +494,12 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
   auto const & startPoint = checkpoints.GetStart();
   auto const & finalPoint = checkpoints.GetFinish();
 
+  result.m_failureDetails.clear();
   Route route;
   Route altRoute;
   RouterResultCode code;
   RouterResultCode altCode = RouterResultCode::RouteNotFound;
+  SCOPE_GUARD(clearCalculationState, [this] { ClearRouteCalculationState(); });
 
   try
   {
@@ -507,7 +510,6 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       ClearCachedRoutes();
       m_routingOptions = options;
     }
-    SCOPE_GUARD(clearCalculationState, [this] { ClearRouteCalculationState(); });
     m_dataSource.SetCancellable(delegate.GetCancellable());
 
     // Both the adjustment and the full build below keep the strategy of the route the user follows.
@@ -587,7 +589,16 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
     LOG(LERROR, ("Can't find path from", mercator::ToLatLon(startPoint), "to", mercator::ToLatLon(finalPoint), ":\n ",
                  e.what()));
-    return RouterResultCode::InternalError;
+    code = RouterResultCode::InternalError;
+    result.m_failureDetails = std::string("\nCause: ") + e.what();
+  }
+
+  if (IsInternalRouteError(code))
+  {
+    std::ostringstream maps;
+    m_dataSource.AppendLoadedMapVersions(maps);
+    result.m_failureDetails += std::move(maps).str();
+    return code;
   }
 
   if (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings)

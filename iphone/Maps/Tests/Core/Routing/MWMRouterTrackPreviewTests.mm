@@ -161,11 +161,14 @@
   Method location = class_getClassMethod(MWMLocationManager.class, @selector(lastLocation));
   Method disclaimer =
       class_getClassMethod(NSClassFromString(@"MWMSettings"), NSSelectorFromString(@"routingDisclaimerApproved"));
-  Method alert = class_getInstanceMethod(MWMAlertViewController.class, @selector(presentAlert:));
+  Method alert = class_getInstanceMethod(MWMAlertViewController.class, @selector(presentRouteError:action:));
   IMP noLocation = imp_implementationWithBlock(^CLLocation *(id self) { return nil; });
   IMP approved = imp_implementationWithBlock(^BOOL(id self) { return YES; });
   __block routing::RouterResultCode shown = routing::RouterResultCode::NoError;
-  IMP captureAlert = imp_implementationWithBlock(^(id self, routing::RouterResultCode code) { shown = code; });
+  IMP captureAlert = imp_implementationWithBlock(^(id self, routing::RouterResultCode code, MWMVoidBlock action) {
+    shown = code;
+    XCTAssertNil(action);
+  });
   IMP oldLocation = method_setImplementation(location, noLocation);
   IMP oldDisclaimer = method_setImplementation(disclaimer, approved);
   IMP oldAlert = method_setImplementation(alert, captureAlert);

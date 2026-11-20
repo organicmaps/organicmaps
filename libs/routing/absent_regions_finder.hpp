@@ -24,7 +24,8 @@ public:
 
   // Creates new thread |m_routerThread| and starts routing in it. The thread borrows |delegate|:
   // call GetAllRegions() or GetAbsentRegions() before releasing it.
-  RouterResultCode GenerateAbsentRegions(Checkpoints const & checkpoints, RouterDelegate const & delegate);
+  RouterResultCode GenerateAbsentRegions(Checkpoints const & checkpoints, RouterDelegate const & delegate,
+                                         std::string & failureDetails);
 
   using RegionsSetT = std::set<std::string>;
 
