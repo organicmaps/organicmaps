@@ -7,28 +7,32 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Pair;
 import android.view.View;
-import android.widget.Button;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentFactory;
 import androidx.fragment.app.FragmentManager;
+import app.organicmaps.MwmActivity;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.downloader.MapManagerHelper;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
+import app.organicmaps.sdk.routing.ResultCodes;
+import app.organicmaps.sdk.routing.RoutingController;
+import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.util.Utils;
+import app.organicmaps.settings.DrivingOptionsActivity;
 import app.organicmaps.util.UiUtils;
 
 public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
 {
   private static final String EXTRA_RESULT_CODE = "RouterResultCode";
+  private static final String EXTRA_REPORT = "RoutingReport";
 
   private int mResultCode;
   private String mMessage;
-  private boolean mNeedMoreMaps;
 
   @Override
   void beforeDialogCreated(AlertDialog.Builder builder)
@@ -37,7 +41,7 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
 
     final Context context = requireContext();
     ResultCodesHelper.ResourcesHolder resHolder = ResultCodesHelper.getDialogTitleSubtitle(
-        context, MwmApplication.from(context).getLocationHelper(), mResultCode, mMissingMaps.size());
+        context, MwmApplication.from(context).getLocationHelper(), mResultCode);
     Pair<String, String> titleMessage = resHolder.getTitleMessage();
 
     TextView titleView = new TextView(context);
@@ -52,13 +56,33 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
     builder.setCustomTitle(titleView);
 
     mMessage = titleMessage.second;
-    builder.setNegativeButton(resHolder.getCancelBtnResId(), null);
-    if (ResultCodesHelper.isDownloadable(mResultCode, mMissingMaps.size()))
+    builder.setNegativeButton(mMissingMaps.isEmpty() ? resHolder.getCancelBtnResId() : R.string.later, null);
+    final String report = requireArguments().getString(EXTRA_REPORT);
+    if (report != null)
+    {
+      builder.setPositiveButton(R.string.report_a_bug,
+                                (dialog, which) -> ((MwmActivity) requireActivity()).reportRoutingError(report));
+    }
+    else if (!mMissingMaps.isEmpty())
+    {
       builder.setPositiveButton(R.string.download, null);
+    }
+    else if (offersRoutingOptions())
+    {
+      builder.setPositiveButton(R.string.driving_options_title,
+                                (dialog, which) -> DrivingOptionsActivity.start(requireActivity()));
+    }
+  }
 
-    mNeedMoreMaps = ResultCodesHelper.isMoreMapsNeeded(mResultCode);
-    if (mNeedMoreMaps)
-      builder.setNegativeButton(R.string.later, null);
+  private boolean offersRoutingOptions()
+  {
+    return switch (mResultCode)
+    {
+      case ResultCodes.START_POINT_NOT_FOUND, ResultCodes.END_POINT_NOT_FOUND, ResultCodes.INTERMEDIATE_POINT_NOT_FOUND,
+          ResultCodes.ROUTE_NOT_FOUND ->
+        RoutingOptions.hasAnyOptions(RoutingController.get().getLastRouterType());
+      default -> false;
+    };
   }
 
   private View addMessage(View frame)
@@ -71,7 +95,7 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
   public void onDismiss(DialogInterface dialog)
   {
     // Dismissing a missing-maps prompt keeps planning; only a found route can be started.
-    if (mNeedMoreMaps && mCancelled)
+    if (!mMissingMaps.isEmpty() && mCancelled)
       mCancelled = false;
 
     super.onDismiss(dialog);
@@ -91,12 +115,6 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
 
   private void startDownload()
   {
-    if (mMissingMaps.isEmpty())
-    {
-      dismiss();
-      return;
-    }
-
     MapManagerHelper.warnOn3g(
         requireActivity(), MapManager.nativeGetDownloadSize(mMapsArray, false /* withTerrain */), () -> {
           // The mobile-data confirmation may outlive this dialog fragment.
@@ -120,12 +138,11 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
   {
     super.onStart();
 
-    final AlertDialog dlg = (AlertDialog) getDialog();
-    Button button = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
-    if (button == null)
-      return;
-
-    button.setOnClickListener(v -> startDownload());
+    if (!mMissingMaps.isEmpty())
+    {
+      final AlertDialog dlg = (AlertDialog) requireDialog();
+      dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> startDownload());
+    }
   }
 
   @Override
@@ -143,10 +160,12 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
   }
 
   public static RoutingErrorDialogFragment create(@NonNull FragmentFactory factory, @NonNull Context context,
-                                                  int resultCode, @Nullable String[] missingMaps)
+                                                  int resultCode, @NonNull String[] missingMaps,
+                                                  @Nullable String report)
   {
     Bundle args = new Bundle();
     args.putInt(EXTRA_RESULT_CODE, resultCode);
+    args.putString(EXTRA_REPORT, report);
     args.putStringArray(EXTRA_MISSING_MAPS, missingMaps);
     RoutingErrorDialogFragment res = (RoutingErrorDialogFragment) factory.instantiate(
         context.getClassLoader(), RoutingErrorDialogFragment.class.getName());
