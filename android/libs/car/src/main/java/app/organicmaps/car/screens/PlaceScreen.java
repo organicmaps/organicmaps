@@ -357,7 +357,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   }
 
   @Override
-  public void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps)
+  public void onRouteBuildError(int lastResultCode, @NonNull String[] lastMissingMaps, @Nullable String report)
   {
     if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
       getScreenManager().pushForResult(new DownloadMapsScreenBuilder(getCarContext(), getOrganicMapsContext())
@@ -387,12 +387,6 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     else
       mRoutingController.checkAndBuildRoute();
     invalidate();
-  }
-
-  @Override
-  public void onDrivingOptionsBuildError()
-  {
-    onCommonBuildError(-1, new String[0]);
   }
 
   /**
