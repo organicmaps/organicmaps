@@ -43,6 +43,7 @@ public:
     m_tightHeuristicAllowed = tightHeuristicAllowed;
   }
   RoadRoutingStrategy GetStrategy() const { return m_strategy; }
+  void SetBicycleSurfaceBias(BicycleSurfaceBias bias) { m_bicycleSurfaceBias = bias; }
 
   /// The endings of the current search that are on service roads, see GetTurnPenaltyFactor().
   struct ServiceEndings
@@ -109,6 +110,8 @@ public:
                                                std::shared_ptr<NumMwmIds> numMwmIds);
 
 protected:
+  BicycleSurfaceBias GetBicycleSurfaceBias() const { return m_bicycleSurfaceBias; }
+
   /// Applies RoadRoutingStrategy::DistanceBiased to a Normal |weight|: roads not slower than the cap tie by
   /// pure distance, slower ones keep their full cost. No-op for Purpose::ETA and RoadRoutingStrategy::Normal.
   double ApplyStrategy(Purpose purpose, double weight, double distanceM) const
@@ -124,6 +127,7 @@ private:
   SpeedKMpH const m_offroadSpeedKMpH;
   RoadRoutingStrategy m_strategy = RoadRoutingStrategy::Normal;
   bool m_tightHeuristicAllowed = true;
+  BicycleSurfaceBias m_bicycleSurfaceBias = BicycleSurfaceBias::Any;
   double m_transitWalkWeightFactor = 1.0;
   double m_transitAltBoardingPenaltyS = 0.0;
   ServiceEndings m_serviceEndings;
