@@ -488,7 +488,9 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   if (!startPoint)
     return;
   [self leaveTrackFollowIfNeeded];
-  [self addPoint:startPoint];
+  if (![[MWMRoutingManager routingManager] selectStartPoint:startPoint])
+    return;
+  [[MWMNavigationDashboardManager sharedManager] onRoutePointsUpdated];
   [self rebuildWithBestRouter:bestRouter];
 }
 
@@ -497,10 +499,18 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   if (!finishPoint)
     return;
   [self leaveTrackFollowIfNeeded];
-  [self addPoint:finishPoint];
-  if (![self startPoint] && [MWMLocationManager lastLocation] && [MWMRouter router].canAutoAddLastLocation)
-    [self addPoint:[[MWMRoutePoint alloc] initWithLastLocationAndType:MWMRoutePointTypeStart intermediateIndex:0]];
-  if ([self startPoint] && [self finishPoint])
+  auto & manager = GetFramework().GetRoutingManager();
+  if (!manager.ReplaceRoutePoint(RouteMarkType::Finish, 0, finishPoint.routeMarkData))
+    return;
+  BOOL hasStart = [self startPoint] != nil;
+  if (!hasStart && !finishPoint.isMyPosition && self.router.canAutoAddLastLocation)
+  {
+    MWMRoutePoint * start = [[MWMRoutePoint alloc] initWithLastLocationAndType:MWMRoutePointTypeStart
+                                                             intermediateIndex:0];
+    hasStart = start && [[MWMRoutingManager routingManager] selectStartPoint:start];
+  }
+  [[MWMNavigationDashboardManager sharedManager] onRoutePointsUpdated];
+  if (hasStart)
     [self rebuildWithBestRouter:bestRouter];
 }
 
@@ -779,9 +789,17 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   switch (recommendation)
   {
   case MWMRouterRecommendationRebuildAfterPointsLoading:
-    [MWMRouter addPointAndRebuild:[[MWMRoutePoint alloc] initWithLastLocationAndType:MWMRoutePointTypeStart
-                                                                   intermediateIndex:0]];
+  {
+    MWMRoutePoint * start = [[MWMRoutePoint alloc] initWithLastLocationAndType:MWMRoutePointTypeStart
+                                                             intermediateIndex:0];
+    if (start)
+    {
+      if ([[MWMRoutingManager routingManager] selectStartPoint:start])
+        [[MWMNavigationDashboardManager sharedManager] onRoutePointsUpdated];
+      [MWMRouter rebuildWithBestRouter:NO];
+    }
     break;
+  }
   }
 }
 
