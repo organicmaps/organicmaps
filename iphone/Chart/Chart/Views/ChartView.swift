@@ -265,7 +265,7 @@ public class ChartView: UIView {
     if sender.state == .began {
       panStartPoint = xAxisView.lowerBound
     }
-    guard sender.state == .changed else { return }
+    guard sender.state == .changed, chartsContainerView.bounds.width > 0 else { return }
     let translation = sender.translation(in: chartsContainerView)
     let dx = Int(round(translation.x / chartsContainerView.bounds.width * CGFloat(viewportSpan)))
     scrollViewport(toLowerBound: panStartPoint - dx)
