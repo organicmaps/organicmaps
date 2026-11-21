@@ -304,8 +304,10 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
           if MWMRouter.isOnRoute() {
             self?.presenter?.close()
           }
-        case .trackIsEmpty:
+        case .empty:
           self?.presenter?.close()
+        case .fileError:
+          break
         }
       }
     case .deleteTrackRecording:
