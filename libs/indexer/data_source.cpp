@@ -202,7 +202,7 @@ bool DataSource::DeregisterMap(CountryFile const & countryFile)
 }
 
 void DataSource::ForEachInIntervals(ReaderCallback const & fn, covering::CoveringMode mode, m2::RectD const & rect,
-                                    int scale) const
+                                    int scale, MwmFilter const * mwmFilter) const
 {
   std::vector<std::shared_ptr<MwmInfo>> mwms;
   GetMwmsInfo(mwms);
@@ -215,6 +215,9 @@ void DataSource::ForEachInIntervals(ReaderCallback const & fn, covering::Coverin
   {
     if (info->m_minScale <= scale && scale <= info->m_maxScale && rect.IsIntersect(info->m_bordersRect))
     {
+      if (mwmFilter && !(*mwmFilter)(*info))
+        continue;
+
       MwmId const mwmId(info);
       switch (info->GetType())
       {
@@ -245,10 +248,11 @@ void DataSource::ForEachFeatureIDInRect(FeatureIdCallback const & f, m2::RectD c
   ForEachInIntervals(readFunctor, mode, rect, scale);
 }
 
-void DataSource::ForEachInRect(FeatureCallback const & f, m2::RectD const & rect, int scale) const
+void DataSource::ForEachInRect(FeatureCallback const & f, m2::RectD const & rect, int scale,
+                               MwmFilter const * mwmFilter) const
 {
   ReadMWMFunctor readFunctor(*m_factory, f);
-  ForEachInIntervals(readFunctor, covering::ViewportWithLowLevels, rect, scale);
+  ForEachInIntervals(readFunctor, covering::ViewportWithLowLevels, rect, scale, mwmFilter);
 }
 
 void DataSource::ForClosestToPoint(FeatureCallback const & f, StopSearchCallback const & stop,

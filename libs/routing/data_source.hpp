@@ -124,7 +124,10 @@ public:
   template <class FnT>
   void ForEachStreet(FnT && fn, m2::RectD const & rect)
   {
-    m_dataSource.ForEachInRect(fn, rect, scales::GetUpperScale());
+    DataSource::MwmFilter const isRoutable = [this](MwmInfo const & info)
+    { return m_numMwmIDs->ContainsFile(info.GetLocalFile().GetCountryFile()); };
+    m_dataSource.ForEachInRect(std::forward<FnT>(fn), rect, scales::GetUpperScale(),
+                               m_numMwmIDs ? &isRoutable : nullptr);
   }
 
   // Scans features of a single MWM covered by the aggregated |covering| (built at GetUpperScale()).
