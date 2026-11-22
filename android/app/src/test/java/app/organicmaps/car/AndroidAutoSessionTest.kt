@@ -11,6 +11,7 @@ import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Template
 import androidx.car.app.testing.SessionController
 import androidx.car.app.testing.TestCarContext
+import androidx.car.app.testing.TestScreenManager
 import androidx.car.app.versioning.CarAppApiLevels
 import androidx.lifecycle.Lifecycle
 import app.organicmaps.car.screens.NavigationScreen
@@ -59,7 +60,6 @@ class AndroidAutoSessionTest {
     private val routing: RoutingController = mock(RoutingController::class.java)
     private val mocks = mutableListOf<AutoCloseable>()
     private lateinit var sensors: MockedConstruction<CarSensorsManager>
-    private lateinit var screens: MockedConstruction<ScreenManager>
     private var permissionRequest: Screen? = null
     private var onPermissionGranted: Runnable? = null
 
@@ -79,14 +79,12 @@ class AndroidAutoSessionTest {
                 PermissionRequest(call.getArgument(0)).also { permissionRequest = it }
             }
         sensors = mockConstruction(CarSensorsManager::class.java)
-        screens = mockConstruction(ScreenManager::class.java)
         mocks +=
             listOf(
                 controller,
                 renderers,
                 requests,
                 sensors,
-                screens,
                 mockStatic(Logger::class.java),
                 mockStatic(ThemeUtils::class.java),
             )
@@ -113,7 +111,8 @@ class AndroidAutoSessionTest {
         val context = TestCarContext.createCarContext(RuntimeEnvironment.getApplication())
         context.updateHandshakeInfo(HandshakeInfo("test", CarAppApiLevels.getLatest()))
         val session = AndroidAutoSession(sdk, display, mock(SessionInfo::class.java), true, false)
-        val manager = screens.constructed()[0]
+        val manager = mock(TestScreenManager::class.java)
+        context.overrideCarService(ScreenManager::class.java, manager)
         val lifecycle = SessionController(session, context, Intent(Intent.ACTION_MAIN))
         lifecycle.moveToState(Lifecycle.State.CREATED)
         // The navigation waits while the location permission request is in the stack.
