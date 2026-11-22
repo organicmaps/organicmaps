@@ -93,7 +93,7 @@ public class AndroidAutoReadinessTest
   @Before
   public void setUp()
   {
-    MapStorage.sWorldInstalled = false;
+    MapStorage.sWorldInstalled = true;
     mController = mockStatic(RoutingController.class);
     mController.when(RoutingController::get).thenReturn(mRouting);
     mLogger = mockStatic(Logger.class);
@@ -112,7 +112,6 @@ public class AndroidAutoReadinessTest
     startProcess();
     when(mSdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
     when(mSdk.arePlatformAndCoreInitialized()).thenReturn(true);
-    when(mSdk.getFlavor()).thenReturn("google");
     mRenderers = mockStatic(RendererFactory.class);
     mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(mRenderer);
     when(mRenderer.isRenderingActive()).thenReturn(true);
@@ -383,7 +382,7 @@ public class AndroidAutoReadinessTest
   @Test
   public void worldSetupSurvivesDisplayHandoffBeforeOfferingTheCarRegion()
   {
-    when(mSdk.getFlavor()).thenReturn("fdroid");
+    MapStorage.sWorldInstalled = false;
     startSession();
     assertSame(mRoot, mScreens.getTop());
     mReadiness.complete();

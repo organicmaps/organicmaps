@@ -145,14 +145,13 @@ public class AndroidAutoSessionIntentTest
     mLocation = mockStatic(LocationUtils.class);
     mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(true);
     mCountries = mockStatic(CountryItem.class);
-    mCountries.when(() -> CountryItem.fill(any())).thenReturn(mock(CountryItem.class));
+    setWorldMapsInstalled(true);
     mPermissions = mockStatic(RequestPermissionsScreenBuilder.class);
     mContext = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
     mContext.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.getLatest()));
     mContext.overrideCarService(AppManager.class, mock(AppManager.class));
     mScreens = mContext.getCarService(TestScreenManager.class);
     when(mSdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
-    when(mSdk.getFlavor()).thenReturn("google");
     mPermissions.when(() -> RequestPermissionsScreenBuilder.build(any(), any(), any())).thenAnswer(call -> {
       mPermissionsGranted = call.getArgument(2);
       return new PermissionScreen(mContext);
@@ -313,7 +312,7 @@ public class AndroidAutoSessionIntentTest
   @Test
   public void firstLaunchAndSavedRouteKeepTheRequiredDownloadBehindProgress()
   {
-    when(mSdk.getFlavor()).thenReturn("fdroid");
+    setWorldMapsInstalled(false);
     mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(false);
     when(mController.hasSavedRoute()).thenReturn(true);
     createSession(coordinates(), false);
@@ -338,7 +337,7 @@ public class AndroidAutoSessionIntentTest
     shadowOf(Looper.getMainLooper()).idle();
     assertTrue(mDelivered.isEmpty());
     verify(mController, never()).restoreRoute();
-    installWorldMaps();
+    setWorldMapsInstalled(true);
     mScreens.getTop().finish();
     assertTrue(mDelivered.isEmpty());
     shadowOf(Looper.getMainLooper()).idle();
@@ -351,12 +350,12 @@ public class AndroidAutoSessionIntentTest
   @Test
   public void installedWorldMapsDoNotBlockTheLaunchDestination()
   {
-    when(mSdk.getFlavor()).thenReturn("fdroid");
+    setWorldMapsInstalled(false);
     createSession(coordinates(), false);
     moveTo(Lifecycle.State.STARTED);
     assertTrue(mScreens.getTop() instanceof MapScreen);
 
-    installWorldMaps();
+    setWorldMapsInstalled(true);
     mReadiness.complete();
 
     assertTrue(mScreens.getTop() instanceof PlaceScreen);
@@ -448,7 +447,7 @@ public class AndroidAutoSessionIntentTest
   @Test
   public void placeArrivingAsPermissionClosesStillWaitsForWorldMaps()
   {
-    when(mSdk.getFlavor()).thenReturn("fdroid");
+    setWorldMapsInstalled(false);
     mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(false);
     mReadiness.complete();
     createSession(false);
@@ -460,7 +459,7 @@ public class AndroidAutoSessionIntentTest
     shadowOf(Looper.getMainLooper()).idle();
     assertTrue(mScreens.getTop() instanceof DownloadMapsScreen);
     verify(mController, never()).prepare(any(), any());
-    installWorldMaps();
+    setWorldMapsInstalled(true);
     mScreens.getTop().finish();
     shadowOf(Looper.getMainLooper()).idle();
     assertTrue(mScreens.getTop() instanceof PlaceScreen);
@@ -551,10 +550,36 @@ public class AndroidAutoSessionIntentTest
     assertSame(settings, mScreens.getTop());
   }
 
-  private void installWorldMaps()
+  @Test
+  public void worldSetupSurvivesAPhoneHandoffDuringPermission()
+  {
+    setWorldMapsInstalled(false);
+    mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(false);
+    mReadiness.complete();
+    createSession(coordinates(), false);
+    moveTo(Lifecycle.State.STARTED);
+    final Screen permission = mScreens.getTop();
+    assertTrue(permission instanceof PermissionScreen);
+    mDisplay.changeDisplay(DisplayType.Device);
+    shadowOf(Looper.getMainLooper()).idle();
+    mDisplay.changeDisplay(DisplayType.Car);
+    shadowOf(Looper.getMainLooper()).idle();
+    assertSame(permission, mScreens.getTop());
+    mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(true);
+    permission.finish();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mScreens.getTop() instanceof DownloadMapsScreen);
+    assertTrue(mDelivered.isEmpty());
+    setWorldMapsInstalled(true);
+    mScreens.getTop().finish();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mScreens.getTop() instanceof PlaceScreen);
+  }
+
+  private void setWorldMapsInstalled(boolean present)
   {
     final CountryItem installed = mock(CountryItem.class);
-    installed.present = true;
+    installed.present = present;
     mCountries.when(() -> CountryItem.fill(any())).thenReturn(installed);
   }
 
