@@ -67,8 +67,10 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     }
 
     if (!LocationUtils.checkFineLocationPermission(getCarContext()))
-      screensStack.add(
-          RequestPermissionsScreenBuilder.build(getCarContext(), mOrganicMapsContext, mSensorsManager::onStart));
+      screensStack.add(RequestPermissionsScreenBuilder.build(getCarContext(), mOrganicMapsContext, () -> {
+        mSensorsManager.onStart();
+        onRequiredSetupFinished();
+      }));
 
     if (mDisplayManager.isDeviceDisplayUsed())
     {

@@ -69,10 +69,7 @@ public class RequestPermissionsScreenWithApi extends BaseScreen implements UserA
     // Let's review the permissions once more, as we might enter this function following an ErrorScreen situation
     // where the user manually enabled location permissions.
     if (LocationUtils.checkFineLocationPermission(getCarContext()))
-    {
-      mPermissionsGrantedCallback.run();
-      finish();
-    }
+      onPermissionsGranted();
   }
 
   private void onRequestPermissionsResult(@NonNull List<String> grantedPermissions,
@@ -87,7 +84,13 @@ public class RequestPermissionsScreenWithApi extends BaseScreen implements UserA
       return;
     }
 
-    mPermissionsGrantedCallback.run();
+    onPermissionsGranted();
+  }
+
+  // The callback can show a route that waited for this screen, so the screen leaves the stack first.
+  private void onPermissionsGranted()
+  {
     finish();
+    mPermissionsGrantedCallback.run();
   }
 }

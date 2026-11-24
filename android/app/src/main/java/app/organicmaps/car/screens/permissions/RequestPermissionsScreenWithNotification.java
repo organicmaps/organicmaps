@@ -95,9 +95,10 @@ public class RequestPermissionsScreenWithNotification extends BaseScreen impleme
 
     if (LocationUtils.checkLocationPermission(getCarContext()))
     {
+      // The callback can show a route that waited for this screen, so the screen leaves the stack first.
       UiThread.runLater(() -> {
-        mPermissionsGrantedCallback.run();
         finish();
+        mPermissionsGrantedCallback.run();
       });
     }
     else
