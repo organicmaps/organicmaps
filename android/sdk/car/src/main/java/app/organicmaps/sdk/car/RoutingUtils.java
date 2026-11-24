@@ -33,11 +33,15 @@ public final class RoutingUtils
 
   @NonNull
   public static Trip createTrip(@NonNull final CarContext context, @Nullable final RoutingInfo info,
-                                @Nullable MapObject endPoint, @NonNull CarColor distanceColor)
+                                @Nullable MapObject endPoint, @Nullable Destination trackDestination,
+                                @NonNull CarColor distanceColor)
   {
     final Trip.Builder builder = new Trip.Builder();
 
-    if (info == null || !info.distToTarget.isValid() || !info.distToTurn.isValid())
+    // Off a followed track the core keeps the destination estimate but drops the maneuver.
+    // A road route without a maneuver is still being built.
+    final boolean hasManeuver = info != null && info.distToTurn.isValid();
+    if (info == null || !info.distToTarget.isValid() || (!hasManeuver && trackDestination == null))
     {
       builder.setLoading(true);
       return builder.build();
@@ -55,8 +59,10 @@ public final class RoutingUtils
     else
       destinationBuilder.setName(" ");
 
-    builder.addDestination(destinationBuilder.build(),
+    builder.addDestination(trackDestination != null ? trackDestination : destinationBuilder.build(),
                            createTravelEstimate(info.distToTarget, info.totalTimeInSeconds, distanceColor));
+    if (!hasManeuver)
+      return builder.build();
 
     // TODO (AndrewShkrob): Use real distance and time estimates
     builder.addStep(createCurrentStep(context, info), createTravelEstimate(info.distToTurn, 0, distanceColor));
