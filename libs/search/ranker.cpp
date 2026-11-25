@@ -347,8 +347,7 @@ public:
       }
     }
 
-    info.m_rank = NormalizeRank(info.m_rank, info.m_type, center, country, m_ranker.m_typeResolver.m_isCapital(*ft),
-                                !info.m_allTokensUsed);
+    info.m_rank = NormalizeRank(info, center, country, m_ranker.m_typeResolver.m_isCapital(*ft));
 
     if (preResult.GetInfo().m_isCommonMatchOnly)
     {
@@ -633,17 +632,20 @@ private:
     info.m_falseCats = categoriesInfo.IsFalseCategories();
   }
 
-  uint16_t NormalizeRank(uint16_t rank, Model::Type type, m2::PointD const & center, std::string const & country,
-                         bool isCapital, bool isRelaxed)
+  uint16_t NormalizeRank(RankingInfo const & info, m2::PointD const & center, std::string const & country,
+                         bool isCapital)
   {
-    // Do not prioritize objects with population < 800. Same as RankToPopulation(rank) < 800, but faster.
-    if (rank <= 70)
+    // Keep small population ranks (below 800 people) only for villages and hamlets matched by their full name.
+    auto rank = info.m_rank;
+    bool const exactVillage =
+        m_params.m_mode == Mode::Everywhere && info.m_type == Model::TYPE_VILLAGE && info.IsExactNameMatch();
+    if (rank <= 70 && !exactVillage)
       return 0;
 
-    if (isRelaxed)
+    if (!info.m_allTokensUsed)
       rank /= 5.0;
 
-    switch (type)
+    switch (info.m_type)
     {
     case Model::TYPE_VILLAGE: return rank / 2.5;
     case Model::TYPE_CITY:

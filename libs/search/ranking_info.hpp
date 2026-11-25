@@ -98,6 +98,7 @@ struct RankingInfo : public StoredRankingInfo
 
   double GetErrorsMadePerToken() const;
 
+  bool IsExactNameMatch() const;
   NameScore GetNameScore() const;
   Model::Type GetTypeScore() const;
   PoiType GetPoiTypeScore() const;
