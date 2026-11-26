@@ -7,11 +7,16 @@
 
 static NSString * const kMap2OsmLoginSegue = @"Map2OsmLogin";
 
+@interface MWMOsmReauthAlert ()
+@property(weak, nonatomic) IBOutlet UIButton * closeButton;
+@end
+
 @implementation MWMOsmReauthAlert
 
 + (instancetype)alert
 {
   MWMOsmReauthAlert * alert = [NSBundle.mainBundle loadNibNamed:[self className] owner:nil options:nil].firstObject;
+  alert.closeButton.accessibilityLabel = L(@"close");
 
   alert.messageLabel.attributedText = [self buildAlertMessage];
   alert.messageLabel.textAlignment = NSTextAlignmentCenter;

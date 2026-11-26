@@ -16,6 +16,7 @@
   MWMPlaceDoesntExistAlert * alert =
       [NSBundle.mainBundle loadNibNamed:[self className] owner:nil options:nil].firstObject;
   alert.block = block;
+  alert.textField.accessibilityLabel = alert.textField.placeholder;
   [MWMKeyboard addObserver:alert];
   return alert;
 }

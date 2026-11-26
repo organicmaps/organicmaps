@@ -29,6 +29,7 @@ static NSString * const kDownloaderDialogHeaderNibName = @"MWMDownloaderDialogHe
 {
   BOOL const currentState = sender.selected;
   sender.selected = !currentState;
+  sender.accessibilityTraits = UIAccessibilityTraitButton | (sender.selected ? UIAccessibilityTraitSelected : 0);
   self.dividerView.hidden = currentState;
   [UIView animateWithDuration:AppConstants.defaultAnimationDuration
                    animations:^{
@@ -36,6 +37,8 @@ static NSString * const kDownloaderDialogHeaderNibName = @"MWMDownloaderDialogHe
                          sender.selected ? CGAffineTransformMakeRotation(M_PI) : CGAffineTransformIdentity;
                    }];
   [self.ownerAlert showDownloadDetail:sender];
+  if (UIAccessibilityIsVoiceOverRunning())
+    UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, sender);
 }
 
 - (void)layoutSizeLabel
@@ -49,6 +52,13 @@ static NSString * const kDownloaderDialogHeaderNibName = @"MWMDownloaderDialogHe
 {
   self.title.text = title;
   self.size.text = size;
+  self.title.isAccessibilityElement = NO;
+  self.size.isAccessibilityElement = NO;
+  self.expandImage.isAccessibilityElement = NO;
+  self.headerButton.accessibilityLabel = title;
+  self.headerButton.accessibilityValue = size;
+  self.headerButton.accessibilityTraits =
+      UIAccessibilityTraitButton | (self.headerButton.selected ? UIAccessibilityTraitSelected : 0);
 }
 
 @end

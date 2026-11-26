@@ -117,6 +117,7 @@
                 <constraint firstItem="pGb-Pj-lsX" firstAttribute="centerY" secondItem="OOr-tJ-QfW" secondAttribute="centerY" id="pMZ-fj-kFC"/>
             </constraints>
             <connections>
+                <outlet property="closeButton" destination="bKJ-wq-v28" id="VOA-ReA-001"/>
                 <outlet property="messageLabel" destination="shy-1g-PJO" id="A3b-gL-OVy"/>
             </connections>
             <point key="canvasLocation" x="305" y="172"/>
