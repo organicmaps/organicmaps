@@ -3,6 +3,16 @@
 import XCTest
 
 final class MapViewControllerTests: XCTestCase {
+  func testPlacePageEscapeClosesThroughTheInteractor() {
+    let placePage = PlacePageViewController()
+    let interactor = PlacePageCloseRecorder()
+
+    XCTAssertFalse(placePage.accessibilityPerformEscape())
+    placePage.interactor = interactor
+    XCTAssertTrue(placePage.accessibilityPerformEscape())
+    XCTAssertEqual(interactor.closeCount, 1)
+  }
+
   @MainActor
   func test_SynchronousSavedTrackSelectionHidesRecordingButton() throws {
     let map = try XCTUnwrap(MapViewController.shared())
@@ -228,4 +238,16 @@ private final class CategoryImportObserver: NSObject, BookmarksObserver {
   init(_ loaded: XCTestExpectation) { self.loaded = loaded }
 
   func onBookmarksLoadFinished() { loaded.fulfill() }
+}
+
+private final class PlacePageCloseRecorder: PlacePageInteractorProtocol {
+  var closeCount = 0
+
+  func didClose() {}
+
+  func updateVisibleAreaInsets(_: UIEdgeInsets, updatingViewport _: Bool) {}
+
+  func close() {
+    closeCount += 1
+  }
 }

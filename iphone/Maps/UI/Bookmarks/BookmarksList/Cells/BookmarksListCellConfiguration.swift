@@ -89,7 +89,7 @@ extension BookmarksListCell.Configuration {
                                     subtitle: category.placesCountTitle(),
                                     leadingItem: .image(category.isVisible ? UIImage.icEyeOn : UIImage.icEyeOff,
                                                         tintColor: category.isVisible ? .linkBlue : .blackHintText,
-                                                        accessibilityLabel: nil,
+                                                        accessibilityLabel: L(category.isVisible ? "hide_from_map" : "zoom_to_country"),
                                                         action: leadingAction),
                                     trailingButtons: .one(.more(action: accessoryAction)))
   }

@@ -9,6 +9,7 @@ import UIKit
 
   private weak var navigationController: UINavigationController?
   private var bookmarksControllers: [UIViewController]?
+  private(set) var isReturningToMap = false
   private var state: BookmarksState = .closed {
     didSet {
       updateForState(newState: state)
@@ -81,12 +82,16 @@ import UIKit
       navigationController.popToRootViewController(animated: true)
       bookmarksControllers = nil
     case .hidden:
+      isReturningToMap = true
       UIView.transition(with: self.navigationController!.view,
                         duration: AppConstants.defaultAnimationDuration,
                         options: [.curveEaseInOut, .transitionCrossDissolve],
                         animations: {
                           self.bookmarksControllers = navigationController.popToRootViewController(animated: false)
-                        }, completion: nil)
+                        }, completion: { [weak self, weak navigationController] _ in
+                          self?.isReturningToMap = false
+                          (navigationController?.topViewController as? MapViewController)?.bookmarksReturnToMapDidFinish()
+                        })
     }
   }
 }
