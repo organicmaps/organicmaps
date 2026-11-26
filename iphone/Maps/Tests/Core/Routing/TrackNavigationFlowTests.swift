@@ -77,7 +77,7 @@ final class TrackNavigationFlowTests: XCTestCase {
     model.estimates = emptyEstimate
 
     XCTAssertEqual(model.startButtonState, .enabled)
-    XCTAssertEqual(model.estimatesState, .estimates(emptyEstimate))
+    XCTAssertEqual(model.estimatesState, .loading)
 
     let lastEstimate = NSAttributedString(string: "10 min • 2 km")
     model.estimates = lastEstimate

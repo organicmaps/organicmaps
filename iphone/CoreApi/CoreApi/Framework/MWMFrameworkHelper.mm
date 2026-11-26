@@ -137,7 +137,12 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
 
 + (void)moveMap:(UIOffset)offset
 {
-  GetFramework().Move(offset.horizontal, offset.vertical, true);
+  [self moveMap:offset animated:YES];
+}
+
++ (void)moveMap:(UIOffset)offset animated:(BOOL)animated
+{
+  GetFramework().Move(offset.horizontal, offset.vertical, animated);
 }
 
 + (void)scrollMapToDistanceX:(double)x andY:(double)y
