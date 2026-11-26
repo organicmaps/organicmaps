@@ -403,6 +403,7 @@ static NSString * const kDefaultAlertNibName = @"MWMDefaultAlert";
     LOG(LINFO, ([log UTF8String]));
   MWMDefaultAlert * alert = [NSBundle.mainBundle loadNibNamed:kDefaultAlertNibName owner:self options:nil].firstObject;
   alert.titleLabel.text = title;
+  alert.titleLabel.accessibilityTraits |= UIAccessibilityTraitHeader;
   alert.messageLabel.text = message;
   if (!message)
   {
