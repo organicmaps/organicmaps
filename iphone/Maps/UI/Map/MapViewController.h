@@ -59,6 +59,7 @@
 - (void)disableCarPlayRepresentation;
 
 - (void)dismissPlacePage;
+- (void)bookmarksReturnToMapDidFinish;
 - (BOOL)isMapFullyVisible;
 - (BOOL)canFocusInitialMapTabBar;
 
