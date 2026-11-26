@@ -21,9 +21,23 @@
 #import <CoreApi/MWMFrameworkHelper.h>
 #import <CoreApi/PlacePageData.h>
 
+#include "drape_frontend/drape_engine.hpp"
+#include "drape_frontend/screen_operations.hpp"
 #include "drape_frontend/user_event_stream.hpp"
+#include "drape_frontend/visual_params.hpp"
 
 #include "geometry/mercator.hpp"
+#include "geometry/parametrized_segment.hpp"
+
+#include <algorithm>
+#include <atomic>
+#include <iterator>
+#include <limits>
+#include <map>
+#include <memory>
+#include <optional>
+#include <set>
+#include <tuple>
 
 #import "../../../private.h"
 
@@ -47,6 +61,25 @@ NSString * const kUDViralAlertWasShown = @"ViralAlertWasShown";
 NSString * const kPP2BookmarkEditingSegue = @"PP2BookmarkEditing";
 // Mirrors kMapToCategorySelectorSegue in MWMMapViewControlsManager.mm.
 NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
+
+using MapAccessibilityID = std::tuple<FeatureID, kml::MarkId, kml::TrackId>;
+
+struct MapAccessibilityRenderState
+{
+  std::atomic_bool m_notificationPending{false};
+};
+
+CGRect MapAccessibilityFrame(m2::RectD const & rect, CGFloat scale)
+{
+  return CGRectMake(rect.minX() / scale, rect.minY() / scale, rect.SizeX() / scale, rect.SizeY() / scale);
+}
+
+CGRect PaddedMapAccessibilityFrame(CGRect frame)
+{
+  frame = CGRectInset(frame, -8.0, -8.0);
+  return CGRectInset(frame, -std::max(0.0, (44.0 - frame.size.width) / 2.0),
+                     -std::max(0.0, (44.0 - frame.size.height) / 2.0));
+}
 }  // namespace
 
 @interface NSValueWrapper : NSObject
@@ -79,9 +112,252 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
 @end
 
+@interface MapViewController (MapAccessibilityActivation)
+
+- (BOOL)activateMapAccessibilityObject:(MapAccessibilityID const &)identity
+                              mercator:(m2::PointD const &)mercator
+                              revision:(NSUInteger)revision
+                                  zoom:(int)zoom;
+
+@end
+
+@interface MWMMapFeatureAccessibilityElement : UIAccessibilityElement
+
+- (instancetype)initWithContainer:(UIView *)container
+                       controller:(MapViewController *)controller
+                         identity:(MapAccessibilityID const &)identity;
+- (MapAccessibilityID const &)mapIdentity;
+- (void)updateWithObject:(df::AccessibleMapObject &)object
+                 mapView:(UIView *)mapView
+                  screen:(ScreenBase const &)screen
+                viewport:(CGRect)viewport
+                revision:(NSUInteger)revision
+                    zoom:(int)zoom;
+- (NSInteger)hitRankAtScreenPoint:(CGPoint)point;
+- (NSInteger)mapSelectionPriority;
+- (CGFloat)squaredDistanceToScreenPoint:(CGPoint)point;
+- (void)setMapExplorationPoint:(CGPoint)point;
+
+@end
+
+@implementation MWMMapFeatureAccessibilityElement
+{
+  MapAccessibilityID m_identity;
+  m2::PointD m_mercator;
+  NSUInteger m_revision;
+  int m_zoom;
+  __weak MapViewController * m_controller;
+  NSString * m_title;
+  NSString * m_subtitle;
+  BOOL m_textLoaded;
+  std::vector<CGRect> m_drawnFrames;
+  std::vector<CGRect> m_paddedFrames;
+  UIBezierPath * m_drawnTrackPath;
+  std::vector<df::ProjectedPolyline> m_trackPaths;
+  std::optional<ScreenBase> m_trackScreen;
+  std::optional<CGPoint> m_explorationPoint;
+}
+
+- (instancetype)initWithContainer:(UIView *)container
+                       controller:(MapViewController *)controller
+                         identity:(MapAccessibilityID const &)identity
+{
+  self = [super initWithAccessibilityContainer:container];
+  if (self)
+  {
+    m_identity = identity;
+    m_controller = controller;
+    self.isAccessibilityElement = YES;
+    self.accessibilityTraits = UIAccessibilityTraitButton;
+  }
+  return self;
+}
+
+- (MapAccessibilityID const &)mapIdentity
+{
+  return m_identity;
+}
+
+- (void)updateWithObject:(df::AccessibleMapObject &)object
+                 mapView:(UIView *)mapView
+                  screen:(ScreenBase const &)screen
+                viewport:(CGRect)viewport
+                revision:(NSUInteger)revision
+                    zoom:(int)zoom
+{
+  m_mercator = object.m_mercator;
+  m_revision = revision;
+  m_zoom = zoom;
+  m_textLoaded = NO;
+  m_drawnFrames.clear();
+  m_paddedFrames.clear();
+  m_drawnTrackPath = nil;
+  self.accessibilityPath = nil;
+
+  CGFloat const scale = mapView.contentScaleFactor;
+  if (object.m_trackId != kml::kInvalidTrackId)
+  {
+    m_trackScreen = screen;
+    m_trackPaths = std::move(object.m_pixelPaths);
+    m_explorationPoint.reset();
+    UIBezierPath * line = [UIBezierPath bezierPath];
+    for (auto const & path : m_trackPaths)
+    {
+      auto const & points = path.m_pixels;
+      [line moveToPoint:CGPointMake(points.front().x / scale, points.front().y / scale)];
+      for (size_t i = 1; i < points.size(); ++i)
+        [line addLineToPoint:CGPointMake(points[i].x / scale, points[i].y / scale)];
+    }
+
+    CGFloat const width = object.m_lineWidth / scale;
+    auto const strokeInScreenCoordinates = [line, mapView](CGFloat strokeWidth)
+    {
+      CGPathRef const stroke =
+          CGPathCreateCopyByStrokingPath(line.CGPath, nullptr, strokeWidth, kCGLineCapRound, kCGLineJoinRound, 10.0);
+      UIBezierPath * path = [UIBezierPath bezierPathWithCGPath:stroke];
+      CGPathRelease(stroke);
+      return UIAccessibilityConvertPathToScreenCoordinates(path, mapView);
+    };
+    m_drawnTrackPath = strokeInScreenCoordinates(width);
+    self.accessibilityPath = strokeInScreenCoordinates(std::max(44.0, width));
+    self.accessibilityFrameInContainerSpace =
+        CGRectIntersection(CGRectInset(MapAccessibilityFrame(object.m_pixelRect, scale), -22.0, -22.0), viewport);
+    return;
+  }
+
+  CGRect frame = CGRectNull;
+  for (auto const & pixelRect : object.m_pixelRects)
+  {
+    CGRect const drawn = MapAccessibilityFrame(pixelRect, scale);
+    CGRect const padded = CGRectIntersection(PaddedMapAccessibilityFrame(drawn), viewport);
+    m_drawnFrames.push_back(UIAccessibilityConvertFrameToScreenCoordinates(drawn, mapView));
+    m_paddedFrames.push_back(UIAccessibilityConvertFrameToScreenCoordinates(padded, mapView));
+    frame = CGRectUnion(frame, padded);
+  }
+  self.accessibilityFrameInContainerSpace = frame;
+}
+
+- (void)loadTextIfNeeded
+{
+  if (m_textLoaded)
+    return;
+  m_textLoaded = YES;
+  auto const & [featureId, markId, trackId] = m_identity;
+  if (featureId == FeatureID{} && markId == kml::kInvalidMarkId && trackId == kml::kInvalidTrackId)
+  {
+    m_title = L(@"core_my_position");
+    m_subtitle = nil;
+    return;
+  }
+  std::pair<std::string, std::string> text;
+  auto & framework = GetFramework();
+  if (markId != kml::kInvalidMarkId)
+    text = framework.GetAccessibleUserMarkText(markId);
+  else if (trackId != kml::kInvalidTrackId)
+    text = framework.GetAccessibleTrackText(trackId);
+  else
+    text = framework.GetAccessibleFeatureText(featureId);
+  auto const & [title, subtitle] = text;
+  m_title = [NSString stringWithUTF8String:title.c_str()];
+  m_subtitle = [NSString stringWithUTF8String:subtitle.c_str()];
+}
+
+- (NSString *)accessibilityLabel
+{
+  [self loadTextIfNeeded];
+  return m_title;
+}
+
+- (NSString *)accessibilityValue
+{
+  [self loadTextIfNeeded];
+  return m_subtitle;
+}
+
+- (void)setMapExplorationPoint:(CGPoint)point
+{
+  if (m_trackScreen)
+    m_explorationPoint = point;
+}
+
+- (void)accessibilityElementDidLoseFocus
+{
+  [super accessibilityElementDidLoseFocus];
+  m_explorationPoint.reset();
+}
+
+- (BOOL)accessibilityActivate
+{
+  auto mercator = m_mercator;
+  UIView * mapView = self.accessibilityContainer;
+  if (m_explorationPoint && mapView.window)
+  {
+    CGPoint const local = [mapView convertPoint:*m_explorationPoint
+                            fromCoordinateSpace:mapView.window.screen.coordinateSpace];
+    CGFloat const scale = mapView.contentScaleFactor;
+    m2::PointD const pixel(local.x * scale, local.y * scale);
+    double bestDistance = std::numeric_limits<double>::max();
+    for (auto const & path : m_trackPaths)
+    {
+      auto const & points = path.m_pixels;
+      for (size_t i = 1; i < points.size(); ++i)
+      {
+        m2::ParametrizedSegment<m2::PointD> const segment(points[i - 1], points[i]);
+        auto const nearest = segment.ClosestPointTo(pixel);
+        double const distance = nearest.SquaredLength(pixel);
+        if (distance < bestDistance)
+        {
+          bestDistance = distance;
+          mercator = m_trackScreen->PtoG(m_trackScreen->P3dtoP(nearest));
+          mercator.x -= path.m_worldOffsetX;
+        }
+      }
+    }
+  }
+  return [m_controller activateMapAccessibilityObject:m_identity mercator:mercator revision:m_revision zoom:m_zoom];
+}
+
+- (NSInteger)hitRankAtScreenPoint:(CGPoint)point
+{
+  if (!CGRectContainsPoint(self.accessibilityFrame, point))
+    return 0;
+  if (m_drawnTrackPath != nil)
+  {
+    if (CGPathContainsPoint(m_drawnTrackPath.CGPath, nullptr, point, false))
+      return 2;
+    return CGPathContainsPoint(self.accessibilityPath.CGPath, nullptr, point, false) ? 1 : 0;
+  }
+
+  auto const containsPoint = [point](CGRect rect) { return CGRectContainsPoint(rect, point); };
+  if (std::any_of(m_drawnFrames.begin(), m_drawnFrames.end(), containsPoint))
+    return 2;
+  return std::any_of(m_paddedFrames.begin(), m_paddedFrames.end(), containsPoint) ? 1 : 0;
+}
+
+- (NSInteger)mapSelectionPriority
+{
+  if (std::get<0>(m_identity) == FeatureID{} && std::get<1>(m_identity) == kml::kInvalidMarkId &&
+      std::get<2>(m_identity) == kml::kInvalidTrackId)
+    return 4;
+  if (std::get<1>(m_identity) != kml::kInvalidMarkId)
+    return BookmarkManager::IsBookmark(std::get<1>(m_identity)) ? 3 : 2;
+  return std::get<2>(m_identity) == kml::kInvalidTrackId ? 1 : 2;
+}
+
+- (CGFloat)squaredDistanceToScreenPoint:(CGPoint)point
+{
+  CGRect const frame = self.accessibilityFrame;
+  CGFloat const dx = point.x - CGRectGetMidX(frame);
+  CGFloat const dy = point.y - CGRectGetMidY(frame);
+  return dx * dx + dy * dy;
+}
+
+@end
+
 @interface MapViewController () <MWMFrameworkDrapeObserver,
                                  MWMKeyboardObserver,
                                  MWMBookmarksObserver,
+                                 SearchOnMapManagerObserver,
                                  UIGestureRecognizerDelegate>
 
 @property(nonatomic, readwrite) MWMMapViewControlsManager * controlsManager;
@@ -121,11 +397,23 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 @property(nonatomic) NSLayoutConstraint * placePageLeadingConstraint;
 @property(nonatomic) NSLayoutConstraint * placePageTrailingConstraint;
 
+@property(nonatomic) NSUInteger mapAccessibilityRevision;
+@property(nonatomic) NSTimer * mapAccessibilityRefreshTimer;
+@property(nonatomic, weak) MWMMapFeatureAccessibilityElement * lastActivatedMapAccessibilityElement;
+
+- (void)scheduleMapAccessibilityRefresh;
+- (BOOL)isMapAccessibleForVoiceOver;
+- (void)stopMapAccessibilityUpdates;
+- (void)applyMapAccessibilitySnapshot:(df::AccessibleMapSnapshot &)snapshot;
+
 @property(nonatomic, readwrite) BOOL isMapVisible;
 
 @end
 
 @implementation MapViewController
+{
+  std::shared_ptr<MapAccessibilityRenderState> m_accessibilityRenderState;
+}
 @synthesize mapView, controlsView;
 
 + (MapViewController *)sharedController
@@ -139,6 +427,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 {
   // Map API requests deselect and select in one call: remove the closing page before showing the new one.
   [self.placePageVC finishClosingIfNeeded];
+  self.mapView.accessibilityElementsHidden = UIAccessibilityIsVoiceOverRunning();
 
   if (self.searchManager.isSearching)
     [self.searchManager setPlaceOnMapSelected:YES];
@@ -265,6 +554,26 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
          isMapDownloadDialogClosed && isAlertControllerClosed;
 }
 
+- (BOOL)isMapAccessibleForVoiceOver
+{
+  if (!self.isMapVisible || self.navigationController.visibleViewController != self || self.placePageVC ||
+      self.presentedViewController || self.alertController.isAlertDisplayed)
+    return NO;
+
+  for (UIViewController * child in self.childViewControllers)
+    if ([child isKindOfClass:[MapPointPickerViewController class]])
+      return NO;
+
+  return YES;
+}
+
+- (BOOL)canRestoreMapAccessibilityFocus
+{
+  auto const state = self.navigationDashboardManager.state;
+  return !self.searchManager.isSearching &&
+         (state == MWMNavigationDashboardStateHidden || state == MWMNavigationDashboardStateClosed);
+}
+
 - (void)hideRegularPlacePage
 {
   [self stopObservingTrackRecordingUpdates];
@@ -274,6 +583,9 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
     [self.placePageVC removeFromParentViewController];
     self.placePageVC = nil;
     self.placePageContainer.hidden = YES;
+    if (![self canRestoreMapAccessibilityFocus])
+      self.lastActivatedMapAccessibilityElement = nil;
+    [self scheduleMapAccessibilityRefresh];
   }];
 }
 
@@ -287,6 +599,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)onMapObjectDeselected
 {
   [self hidePlacePage];
+  [self scheduleMapAccessibilityRefresh];
   BOOL const isSearching = self.searchManager.isSearching;
   BOOL const isNavigationDashboardHidden = self.navigationDashboardManager.state == MWMNavigationDashboardStateHidden ||
                                            self.navigationDashboardManager.state == MWMNavigationDashboardStateClosed;
@@ -317,6 +630,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 {
   if (!PlacePageData.hasData)
     return;
+  self.mapView.accessibilityElementsHidden = UIAccessibilityIsVoiceOverRunning();
   [self.navigationDashboardManager onSelectPlacePage:YES];
   PlacePageData * data = [[PlacePageData alloc] initWithLocalizationProvider:[[OpeinigHoursLocalization alloc] init]];
   [self stopObservingTrackRecordingUpdates];
@@ -493,6 +807,39 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)viewDidLoad
 {
   [super viewDidLoad];
+  self.mapView.isAccessibilityElement = NO;
+  __weak MapViewController * weakSelf = self;
+  self.mapView.accessibilityHitTestHandler = ^id(CGPoint point) {
+    MapViewController * controller = weakSelf;
+    if (controller == nil || ![controller isMapAccessibleForVoiceOver])
+      return nil;
+
+    MWMMapFeatureAccessibilityElement * selected = nil;
+    std::tuple<NSInteger, NSInteger, CGFloat> bestScore;
+    for (UIAccessibilityElement * candidate in controller.mapView.accessibilityElements)
+    {
+      if (![candidate isKindOfClass:[MWMMapFeatureAccessibilityElement class]])
+        continue;
+      auto * mapElement = (MWMMapFeatureAccessibilityElement *)candidate;
+      NSInteger const rank = [mapElement hitRankAtScreenPoint:point];
+      if (rank == 0)
+        continue;
+      auto const score =
+          std::tuple{rank, mapElement.mapSelectionPriority, -[mapElement squaredDistanceToScreenPoint:point]};
+      if (score > bestScore)
+      {
+        selected = mapElement;
+        bestScore = score;
+      }
+    }
+    [selected setMapExplorationPoint:point];
+    return selected;
+  };
+  [[NSNotificationCenter defaultCenter] addObserver:self
+                                           selector:@selector(onVoiceOverStatusChanged)
+                                               name:UIAccessibilityVoiceOverStatusDidChangeNotification
+                                             object:nil];
+  [self.searchManager addObserver:self];
   [self setupPlacePageContainer];
   [self setupSearchContainer];
 
@@ -558,13 +905,17 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   // Otherwise PP container view is nil, or there is no animation/selection of the point.
   if (DeepLinkHandler.shared.hasPendingColdLaunchDeepLink)
     (void)[DeepLinkHandler.shared handlePendingDeepLink];
+  [self scheduleMapAccessibilityRefresh];
 }
 
 - (void)viewDidLayoutSubviews
 {
   [super viewDidLayoutSubviews];
   if (!self.mapView.drapeEngineCreated && !MapsAppDelegate.isTestsEnvironment)
+  {
     [self.mapView createDrapeEngine];
+    [self onVoiceOverStatusChanged];
+  }
 }
 
 - (void)applyTheme
@@ -627,6 +978,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)viewWillDisappear:(BOOL)animated
 {
   [super viewWillDisappear:animated];
+  [self stopMapAccessibilityUpdates];
 
   // The shared EAGLView may already be hosted by CarPlay while the phone controller disappears.
   if (![MWMCarPlayService shared].isCarplayActivated)
@@ -696,6 +1048,12 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
 - (void)dealloc
 {
+  self.mapView.accessibilityHitTestHandler = nil;
+  [self.mapAccessibilityRefreshTimer invalidate];
+  [_searchManager removeObserver:self];
+  [[NSNotificationCenter defaultCenter] removeObserver:self
+                                                  name:UIAccessibilityVoiceOverStatusDidChangeNotification
+                                                object:nil];
   [[MWMBookmarksManager sharedManager] removeObserver:self];
   [MWMFrameworkListener removeObserver:self];
 }
@@ -730,6 +1088,12 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
                                  if ([DeepLinkHandler.shared.url isEqual:url])
                                    [self.controlsManager openMenuFromDeepLink];
                                }];
+}
+
+- (void)refreshMapAccessibility
+{
+  if (UIAccessibilityIsVoiceOverRunning())
+    [self scheduleMapAccessibilityRefresh];
 }
 
 - (void)openSettings
@@ -799,6 +1163,272 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 }
 
 #pragma mark - MWMFrameworkDrapeObserver
+
+- (void)onVoiceOverStatusChanged
+{
+  if (auto engine = GetFramework().GetDrapeEngine())
+    engine->SetUserMarkAccessibilityEnabled(UIAccessibilityIsVoiceOverRunning());
+  [self scheduleMapAccessibilityRefresh];
+}
+
+- (void)searchManagerWithDidChangeState:(SearchOnMapState)state
+{
+  if (!UIAccessibilityIsVoiceOverRunning())
+    return;
+
+  __weak MapViewController * weakSelf = self;
+  dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf scheduleMapAccessibilityRefresh]; });
+}
+
+- (void)stopMapAccessibilityUpdates
+{
+  if (m_accessibilityRenderState)
+  {
+    m_accessibilityRenderState.reset();
+    if (auto engine = GetFramework().GetDrapeEngine())
+      engine->SetAccessibilityObjectsChangedListener({});
+  }
+  [self.mapAccessibilityRefreshTimer invalidate];
+  self.mapAccessibilityRefreshTimer = nil;
+  self.mapView.accessibilityElements = nil;
+  self.mapView.accessibilityElementsHidden = NO;
+  self.lastActivatedMapAccessibilityElement = nil;
+  ++self.mapAccessibilityRevision;
+}
+
+- (void)scheduleMapAccessibilityRefresh
+{
+  if (!UIAccessibilityIsVoiceOverRunning() || !self.isMapVisible || self.mapView.superview != self.view)
+  {
+    if (m_accessibilityRenderState)
+      [self stopMapAccessibilityUpdates];
+    return;
+  }
+
+  auto engine = GetFramework().GetDrapeEngine();
+  if (!engine)
+    return;
+
+  __weak MapViewController * weakSelf = self;
+  if (!m_accessibilityRenderState)
+  {
+    auto const state = std::make_shared<MapAccessibilityRenderState>();
+    m_accessibilityRenderState = state;
+    engine->SetAccessibilityObjectsChangedListener([weakSelf, state]
+    {
+      if (state->m_notificationPending.exchange(true))
+        return;
+      dispatch_async(dispatch_get_main_queue(), ^{
+        state->m_notificationPending = false;
+        MapViewController * controller = weakSelf;
+        if (controller && controller->m_accessibilityRenderState == state)
+          [controller scheduleMapAccessibilityRefresh];
+      });
+    });
+  }
+
+  self.mapView.accessibilityElementsHidden = ![self isMapAccessibleForVoiceOver];
+  if (self.mapView.accessibilityElementsHidden)
+  {
+    [self.mapAccessibilityRefreshTimer invalidate];
+    self.mapAccessibilityRefreshTimer = nil;
+    return;
+  }
+  if (self.mapAccessibilityRefreshTimer)
+    return;
+
+  // Keep a pending request while the camera animates so continuous updates cannot postpone it forever.
+  self.mapAccessibilityRefreshTimer =
+      [NSTimer timerWithTimeInterval:0.2
+                             repeats:NO
+                               block:^(NSTimer * timer) { [weakSelf requestMapAccessibilitySnapshot]; }];
+  [NSRunLoop.mainRunLoop addTimer:self.mapAccessibilityRefreshTimer forMode:NSRunLoopCommonModes];
+}
+
+- (void)requestMapAccessibilitySnapshot
+{
+  self.mapAccessibilityRefreshTimer = nil;
+  auto const state = m_accessibilityRenderState;
+  if (!state || !UIAccessibilityIsVoiceOverRunning() || ![self isMapAccessibleForVoiceOver] ||
+      self.mapView.superview != self.view)
+    return;
+
+  auto engine = GetFramework().GetDrapeEngine();
+  if (!engine)
+    return;
+
+  __weak MapViewController * weakSelf = self;
+  engine->RequestVisibleAccessibilityObjects([weakSelf, state](df::AccessibleMapSnapshot && snapshot)
+  {
+    auto result = std::make_shared<df::AccessibleMapSnapshot>(std::move(snapshot));
+    dispatch_async(dispatch_get_main_queue(), ^{
+      MapViewController * controller = weakSelf;
+      if (!controller || controller->m_accessibilityRenderState != state || !UIAccessibilityIsVoiceOverRunning() ||
+          ![controller isMapAccessibleForVoiceOver] || controller.mapView.superview != controller.view)
+        return;
+
+      auto tracks = GetFramework().GetAccessibleTrackObjects(*result);
+      auto & objects = result->m_objects;
+      objects.insert(objects.end(), std::make_move_iterator(tracks.begin()), std::make_move_iterator(tracks.end()));
+      // The snapshot includes the screen it was built for. Apply it even if the camera has moved since then.
+      ++controller.mapAccessibilityRevision;
+      [controller applyMapAccessibilitySnapshot:*result];
+    });
+  });
+}
+
+- (void)applyMapAccessibilitySnapshot:(df::AccessibleMapSnapshot &)snapshot
+{
+  auto & objects = snapshot.m_objects;
+  auto & framework = GetFramework();
+
+  // A bookmark pin can cover the original POI symbol while its label remains visible. Expose both
+  // rendered shapes as one bookmark element when their visible symbol centres coincide.
+  std::vector<df::AccessibleMapObject *> features;
+  for (auto & object : objects)
+    if (object.m_featureId.IsValid() && object.m_markId == kml::kInvalidMarkId)
+      features.push_back(&object);
+  std::set<FeatureID> coveredFeatures;
+  double const radius = df::VisualParams::Instance().GetTouchRectRadius();
+  for (auto & bookmarkObject : objects)
+  {
+    if (bookmarkObject.m_markId == kml::kInvalidMarkId || !BookmarkManager::IsBookmark(bookmarkObject.m_markId))
+      continue;
+    auto const * bookmark = framework.GetBookmarkManager().GetBookmark(bookmarkObject.m_markId);
+    if (bookmark == nullptr)
+      continue;
+    auto const pixel = snapshot.m_screen.PtoP3d(df::GtoPWrap(bookmark->GetPivot(), snapshot.m_screen));
+    for (auto const * feature : features)
+    {
+      if (coveredFeatures.contains(feature->m_featureId))
+        continue;
+      auto const symbolIsCovered = std::any_of(feature->m_pixelRects.begin(), feature->m_pixelRects.end(),
+                                               [pixel, radius](m2::RectD const & rect)
+      { return rect.Center().SquaredLength(pixel) <= radius * radius; });
+      if (!symbolIsCovered)
+        continue;
+      coveredFeatures.insert(feature->m_featureId);
+      for (auto const & rect : feature->m_pixelRects)
+      {
+        bookmarkObject.m_pixelRect.Add(rect);
+        bookmarkObject.m_pixelRects.push_back(rect);
+      }
+    }
+  }
+  std::erase_if(objects, [&coveredFeatures](df::AccessibleMapObject const & object)
+  { return object.m_markId == kml::kInvalidMarkId && coveredFeatures.contains(object.m_featureId); });
+
+  auto const identity = [](df::AccessibleMapObject const & object)
+  { return MapAccessibilityID{object.m_featureId, object.m_markId, object.m_trackId}; };
+  std::sort(objects.begin(), objects.end(), [&identity](auto const & lhs, auto const & rhs)
+  {
+    return std::tuple{lhs.m_pixelRect.minY(), lhs.m_pixelRect.minX(), identity(lhs)} <
+           std::tuple{rhs.m_pixelRect.minY(), rhs.m_pixelRect.minX(), identity(rhs)};
+  });
+
+  std::map<MapAccessibilityID, MWMMapFeatureAccessibilityElement *> previous;
+  for (MWMMapFeatureAccessibilityElement * element in self.mapView.accessibilityElements)
+    previous.emplace([element mapIdentity], element);
+
+  CGRect const viewport =
+      snapshot.m_pixelViewport.IsValid()
+          ? CGRectIntersection(MapAccessibilityFrame(snapshot.m_pixelViewport, self.mapView.contentScaleFactor),
+                               self.mapView.bounds)
+          : CGRectNull;
+  NSMutableArray<MWMMapFeatureAccessibilityElement *> * elements = [NSMutableArray arrayWithCapacity:objects.size()];
+  MWMMapFeatureAccessibilityElement * previousFocus = self.lastActivatedMapAccessibilityElement;
+  self.lastActivatedMapAccessibilityElement = nil;
+  MWMMapFeatureAccessibilityElement * returnFocus = nil;
+  for (auto & object : objects)
+  {
+    if (CGRectIsNull(viewport) ||
+        !framework.IsAccessibleMapObjectCurrent(object.m_featureId, object.m_markId, object.m_trackId, snapshot.m_zoom))
+      continue;
+    auto const id = identity(object);
+    auto const existing = previous.find(id);
+    MWMMapFeatureAccessibilityElement * element =
+        existing == previous.end()
+            ? [[MWMMapFeatureAccessibilityElement alloc] initWithContainer:self.mapView controller:self identity:id]
+            : existing->second;
+    [element updateWithObject:object
+                      mapView:self.mapView
+                       screen:snapshot.m_screen
+                     viewport:viewport
+                     revision:self.mapAccessibilityRevision
+                         zoom:snapshot.m_zoom];
+    [elements addObject:element];
+    if (element == previousFocus)
+      returnFocus = element;
+  }
+  if (![elements isEqualToArray:self.mapView.accessibilityElements])
+    self.mapView.accessibilityElements = elements;
+
+  UIWindowScene * scene = self.view.window.windowScene;
+  if (returnFocus && scene && scene.activationState == UISceneActivationStateForegroundActive &&
+      [self canRestoreMapAccessibilityFocus])
+    UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, returnFocus);
+}
+
+- (BOOL)activateMapAccessibilityObject:(MapAccessibilityID const &)identity
+                              mercator:(m2::PointD const &)mercator
+                              revision:(NSUInteger)revision
+                                  zoom:(int)zoom
+{
+  if (![self isMapAccessibleForVoiceOver] || !m_accessibilityRenderState || revision != self.mapAccessibilityRevision)
+    return NO;
+
+  auto & framework = GetFramework();
+  auto const & [featureId, markId, trackId] = identity;
+  if (!framework.IsAccessibleMapObjectCurrent(featureId, markId, trackId, zoom))
+  {
+    [self scheduleMapAccessibilityRefresh];
+    return NO;
+  }
+
+  for (MWMMapFeatureAccessibilityElement * element in self.mapView.accessibilityElements)
+  {
+    if ([element mapIdentity] == identity)
+    {
+      self.lastActivatedMapAccessibilityElement = element;
+      break;
+    }
+  }
+
+  place_page::BuildInfo info;
+  info.m_source = place_page::BuildInfo::Source::User;
+  info.m_featureId = featureId;
+  info.m_userMarkId = markId;
+  info.m_trackId = trackId;
+  info.m_mercator = mercator;
+  if (featureId == FeatureID{} && markId == kml::kInvalidMarkId && trackId == kml::kInvalidTrackId)
+  {
+    info.m_isMyPosition = true;
+  }
+  else if (trackId != kml::kInvalidTrackId)
+  {
+    auto & bm = framework.GetBookmarkManager();
+    auto const * track = bm.GetTrack(trackId);
+    if (track == nullptr)
+      return NO;
+    Track::TrackSelectionInfo selection;
+    track->UpdateSelectionInfo(mercator, selection);
+    if (!selection.IsValid())
+      return NO;
+    bm.SetTrackSelectionInfo(selection, false /* notifyListeners */);
+    info.m_mercator = selection.m_trackPoint;
+    info.m_match = place_page::BuildInfo::Match::TrackOnly;
+  }
+  else if (markId != kml::kInvalidMarkId)
+  {
+    info.m_match = place_page::BuildInfo::Match::UserMarkOnly;
+  }
+  else
+  {
+    info.m_match = place_page::BuildInfo::Match::Everything;
+  }
+  framework.BuildAndSetPlacePageInfo(info);
+  return YES;
+}
 
 - (void)processViewportCountryEvent:(CountryId const &)countryId
 {
@@ -1018,6 +1648,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
 - (void)disableCarPlayRepresentation
 {
+  self.carplayPlaceholderView.accessibilityElementsHidden = YES;
   self.carplayPlaceholderView.hidden = YES;
   self.mapView.frame = self.view.bounds;
   [self.view insertSubview:self.mapView atIndex:0];
@@ -1027,6 +1658,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   [[self.mapView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor] setActive:YES];
   self.controlsView.hidden = NO;
   [MWMFrameworkHelper setVisibleViewport:self.view.bounds scaleFactor:self.view.contentScaleFactor];
+  [self scheduleMapAccessibilityRefresh];
 }
 
 - (void)enableCarPlayRepresentation
@@ -1037,12 +1669,24 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   [[MapsAppDelegate theApp] showMap];
   [self loadViewIfNeeded];
   [self.mapView removeFromSuperview];
+  [self stopMapAccessibilityUpdates];
   if (!self.controlsView.isHidden)
     self.controlsView.hidden = YES;
   self.carplayPlaceholderView.hidden = NO;
+  self.carplayPlaceholderView.accessibilityElementsHidden = NO;
 }
 
 #pragma mark - MWMBookmarksObserver
+- (void)onBookmarksChanged
+{
+  __weak MapViewController * weakSelf = self;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    MapViewController * controller = weakSelf;
+    if (controller && controller->m_accessibilityRenderState)
+      [controller scheduleMapAccessibilityRefresh];
+  });
+}
+
 - (void)onBookmarksFileLoadSuccess
 {
   [[MWMAlertViewController activeAlertController] presentInfoAlert:L(@"load_kmz_title") text:L(@"load_kmz_successful")];
