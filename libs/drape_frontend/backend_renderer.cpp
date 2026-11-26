@@ -315,6 +315,13 @@ void BackendRenderer::AcceptMessage(ref_ptr<Message> message)
     break;
   }
 
+  case Message::Type::SetUserMarkAccessibilityEnabled:
+  {
+    ref_ptr<SetUserMarkAccessibilityEnabledMessage> msg = message;
+    if (!m_userMarkGenerator->SetAccessibilityEnabled(msg->IsEnabled()))
+      break;
+    [[fallthrough]];
+  }
   case Message::Type::InvalidateUserMarks:
   {
     m_commutator->PostMessage(ThreadsCommutator::RenderThread, make_unique_dp<InvalidateUserMarksMessage>(),

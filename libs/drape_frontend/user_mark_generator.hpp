@@ -19,6 +19,7 @@ public:
 
   explicit UserMarkGenerator(TFlushFn const & flushFn);
 
+  bool SetAccessibilityEnabled(bool enabled);
   void SetUserMarks(drape_ptr<UserMarksRenderCollection> && marks);
   void SetUserLines(drape_ptr<UserLinesRenderCollection> && lines);
   void SetUserAreas(drape_ptr<UserAreasRenderCollection> && areas);
@@ -52,5 +53,6 @@ private:
   MarksIndex m_index;
 
   TFlushFn m_flushFn;
+  bool m_accessibilityEnabled = false;
 };
 }  // namespace df
