@@ -1185,6 +1185,13 @@ CGRect PaddedMapAccessibilityFrame(CGRect frame)
 
 #pragma mark - MWMFrameworkDrapeObserver
 
+- (void)processViewportChangedEvent
+{
+  for (UIViewController * child in self.childViewControllers)
+    if ([child isKindOfClass:[MapPointPickerViewController class]])
+      [(MapPointPickerViewController *)child mapViewportDidChange];
+}
+
 - (void)onVoiceOverStatusChanged
 {
   if (auto engine = GetFramework().GetDrapeEngine())

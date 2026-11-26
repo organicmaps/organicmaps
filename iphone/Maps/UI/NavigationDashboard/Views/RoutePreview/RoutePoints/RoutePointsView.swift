@@ -80,6 +80,15 @@ final class RoutePointsView: UIView {
     } else {
       bottomConnector = .none
     }
+    cell.onAccessibilitySelect = routePoints.planningMode == .default ? { [weak self] in
+      self?.selectRoutePoint(at: index)
+    } : nil
+    cell.onAccessibilityMoveUp = canMovePointForAccessibility(from: index, to: index - 1) ? { [weak self] in
+      self?.movePointForAccessibility(from: index, to: index - 1)
+    } : nil
+    cell.onAccessibilityMoveDown = canMovePointForAccessibility(from: index, to: index + 1) ? { [weak self] in
+      self?.movePointForAccessibility(from: index, to: index + 1)
+    } : nil
     switch indexPath.item {
     case routePoints.count:
       cell.configure(with: .addPoint, topConnector: topConnector, bottomConnector: bottomConnector)
@@ -91,6 +100,41 @@ final class RoutePointsView: UIView {
       })
       cell.configure(with: viewModel, topConnector: topConnector, bottomConnector: bottomConnector)
     }
+  }
+
+  private func selectRoutePoint(at index: Int) {
+    guard routePoints.planningMode == .default, index < itemCount else { return }
+    if index == routePoints.count {
+      interactor?.process(.addRoutePointButtonDidTap)
+    } else {
+      let selection = MWMRoutePointSelection(point: routePoints[index],
+                                             type: routePoints.type(for: index),
+                                             shouldAppend: false)
+      interactor?.process(.selectRoutePoint(selection))
+    }
+  }
+
+  private func canMovePointForAccessibility(from source: Int, to destination: Int) -> Bool {
+    routePoints.canMovePoint(from: source, to: destination) && routePoints[source] != nil
+  }
+
+  private func movePointForAccessibility(from source: Int, to destination: Int) {
+    guard canMovePointForAccessibility(from: source, to: destination) else { return }
+    routePoints.movePoint(from: source, to: destination)
+    collectionView.performBatchUpdates {
+      collectionView.moveItem(at: IndexPath(item: source, section: 0),
+                              to: IndexPath(item: destination, section: 0))
+    } completion: { [weak self] _ in
+      guard let self else { return }
+      UIAccessibility.post(notification: .layoutChanged,
+                           argument: self.collectionView.cellForItem(at: IndexPath(item: destination, section: 0)))
+    }
+    for index in 0 ..< routePoints.count {
+      let indexPath = IndexPath(item: index, section: 0)
+      guard let cell = collectionView.cellForItem(at: indexPath) as? RoutePointCollectionViewCell else { continue }
+      configure(cell, at: indexPath)
+    }
+    interactor?.process(.moveRoutePoint(from: source, to: destination))
   }
 
   func setRoutePoints(_ routePoints: NavigationDashboard.RoutePoints) {
@@ -116,16 +160,7 @@ extension RoutePointsView: UICollectionViewDataSource, UICollectionViewDelegate 
   }
 
   func collectionView(_: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-    guard routePoints.planningMode == .default else { return }
-    switch indexPath.item {
-    case routePoints.count:
-      interactor?.process(.addRoutePointButtonDidTap)
-    default:
-      let selection = MWMRoutePointSelection(point: routePoints[indexPath.item],
-                                             type: routePoints.type(for: indexPath.item),
-                                             shouldAppend: false)
-      interactor?.process(.selectRoutePoint(selection))
-    }
+    selectRoutePoint(at: indexPath.item)
   }
 }
 
@@ -213,8 +248,18 @@ private extension NavigationDashboard.RoutePoints {
     default:
       maskedCorners = hasStartAndFinish ? [] : [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
     }
+    let accessibilityRole: String? = if track != nil {
+      nil
+    } else {
+      switch index {
+      case 0: L("choose_start_location")
+      case count - 1: L("choose_destination")
+      default: String(format: L("routing_accessibility_stop_number"), index)
+      }
+    }
     let viewModel = RoutePointCollectionViewCell.PointViewModel(
       title: title(for: index),
+      accessibilityRole: accessibilityRole,
       image: usesCurrentPositionIcon ? UIImage.icCurrentPosition : defaultImage(for: index),
       usesCurrentPositionIcon: usesCurrentPositionIcon,
       showCloseButton: point != nil && planningMode == .default,
