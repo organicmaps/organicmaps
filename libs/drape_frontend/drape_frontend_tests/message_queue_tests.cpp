@@ -1,6 +1,7 @@
 #include "testing/testing.hpp"
 
 #include "drape_frontend/message_queue.hpp"
+#include "drape_frontend/message_subclasses.hpp"
 
 #ifdef DRAPE_QUEUE_TRACE
 #include "drape_frontend/message_acceptor.hpp"
@@ -159,6 +160,21 @@ UNIT_TEST(MessageQueue_Filtering)
   queue.InstantFilter(isInvalidate);
   queue.PushMessage(make_unique_dp<TestMessage>(5, Type::Invalidate), df::MessagePriority::Normal);
   TEST_EQUAL(PopId(queue), 5, ());
+}
+
+UNIT_TEST(MessageQueue_ContextIndependentNotificationsSurviveGraphicsReset)
+{
+  df::MessageQueue queue;
+  auto const notify = [](uint64_t) {};
+  queue.PushMessage(make_unique_dp<df::NotifyRenderThreadMessage>(notify, 0), df::MessagePriority::Normal);
+  queue.PushMessage(make_unique_dp<df::NotifyRenderThreadMessage>(notify, 1, false /* isGraphicsContextDependent */),
+                    df::MessagePriority::Normal);
+
+  queue.EnableMessageFiltering([](ref_ptr<df::Message> message) { return message->IsGraphicsContextDependent(); });
+  auto const message = queue.PopMessage(false /* waitForMessage */);
+  TEST(message, ());
+  TEST(!message->IsGraphicsContextDependent(), ());
+  TEST(!queue.PopMessage(false /* waitForMessage */), ());
 }
 
 UNIT_TEST(MessageQueue_FilterMixedPriorities)

@@ -67,6 +67,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace osm
@@ -403,6 +404,7 @@ private:
   std::optional<place_page::Info> m_currentPlacePageInfo;
 
   void OnTapEvent(place_page::BuildInfo buildInfo);
+  void ApplyPlacePageInfo(place_page::Info placePageInfo, m2::PointD const & rulerPoint);
   place_page::Info BuildPlacePageInfo(place_page::BuildInfo const & buildInfo);
   place_page::Info BuildPlacePageInfoImpl(place_page::BuildInfo const & buildInfo);
   std::optional<kml::TrackData> TryBuildRelationTrack(Track::TrackSelectionInfo const & candidateInfo);
@@ -707,6 +709,17 @@ public:
 
   /// Delegates to SelectionProcessor::GetFeatureAtPoint.
   FeatureID GetFeatureAtPoint(m2::PointD const & mercator) const;
+
+  /// Builds readable text for a map feature without changing the current selection.
+  std::pair<std::string, std::string> GetAccessibleFeatureText(FeatureID const & featureId) const;
+  std::pair<std::string, std::string> GetAccessibleUserMarkText(kml::MarkId markId) const;
+  std::pair<std::string, std::string> GetAccessibleTrackText(kml::TrackId trackId) const;
+  bool IsAccessibleMapObjectCurrent(FeatureID const & featureId, kml::MarkId markId, kml::TrackId trackId,
+                                    int zoom) const;
+  /// Activates the identified object at the explored point on a track, if the object is still available.
+  bool ActivateAccessibleMapObject(FeatureID const & featureId, kml::MarkId markId, kml::TrackId trackId,
+                                   m2::PointD const & mercator, int zoom);
+  std::vector<df::AccessibleMapObject> GetAccessibleTrackObjects(df::AccessibleMapSnapshot const & snapshot) const;
 
   /// @param[in] scale Pass GetUpperScale (for countries) or GetUpperWorldScale (for World map).
   template <typename TFn>

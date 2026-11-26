@@ -50,6 +50,7 @@ struct UserMarkRenderParams
   bool m_isMarkAboveText = false;
   float m_symbolOpacity = 1.0f;
   bool m_isSymbolSelectable = true;
+  bool m_hasAccessibilitySymbolBounds = false;
 };
 
 struct LineLayer
@@ -187,11 +188,14 @@ using TUserMarksRenderData = std::vector<UserMarkRenderData>;
 
 // Hit testing and search-symbol suppression need the same anchor and pixel offset as the sprite vertices.
 drape_ptr<dp::OverlayHandle> CreateUserMarkOverlayHandle(UserMarkRenderParams const & renderInfo,
-                                                         TileKey const & tileKey, m2::RectD const & pixelRect);
+                                                         TileKey const & tileKey, m2::RectD const & pixelRect,
+                                                         bool accessibilityEnabled = false);
 
 void CacheUserMarks(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKey, ref_ptr<dp::TextureManager> textures,
-                    MarksSource const & source, UserMarksRenderCollection const & renderParams, dp::Batcher & batcher);
+                    MarksSource const & source, UserMarksRenderCollection const & renderParams,
+                    bool accessibilityEnabled, dp::Batcher & batcher);
 
+float GetUserLineWidth(double width, int zoomLevel);
 void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKey, ref_ptr<dp::TextureManager> textures,
                     TracksSource const & source, UserLinesRenderCollection const & renderParams, dp::Batcher & batcher);
 

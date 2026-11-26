@@ -9,6 +9,7 @@
 #include "geometry/mercator.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace df
 {
@@ -57,6 +58,11 @@ void UserMarkGenerator::SetRemovedUserMarks(drape_ptr<IDCollections> && ids)
     m_lines.erase(id);
   for (auto const & id : ids->m_areaIds)
     m_areas.erase(id);
+}
+
+bool UserMarkGenerator::SetAccessibilityEnabled(bool enabled)
+{
+  return std::exchange(m_accessibilityEnabled, enabled) != enabled;
 }
 
 void UserMarkGenerator::SetUserMarks(drape_ptr<UserMarksRenderCollection> && marks)
@@ -283,7 +289,7 @@ void UserMarkGenerator::GenerateUserMarksGeometry(ref_ptr<dp::GraphicsContext> c
     { renderData.emplace_back(state, std::move(b), tileKey); });
 
     if (!marksSource.IsEmpty())
-      df::CacheUserMarks(context, tileKey, textures, marksSource, m_marks, batcher);
+      df::CacheUserMarks(context, tileKey, textures, marksSource, m_marks, m_accessibilityEnabled, batcher);
     if (!linesSource.IsEmpty())
       df::CacheUserLines(context, tileKey, textures, linesSource, m_lines, batcher);
     if (!areas.empty())

@@ -313,6 +313,18 @@ public:
   Type GetType() const override { return Type::InvalidateUserMarks; }
 };
 
+class SetUserMarkAccessibilityEnabledMessage : public Message
+{
+public:
+  explicit SetUserMarkAccessibilityEnabledMessage(bool enabled) : m_enabled(enabled) {}
+
+  Type GetType() const override { return Type::SetUserMarkAccessibilityEnabled; }
+  bool IsEnabled() const { return m_enabled; }
+
+private:
+  bool m_enabled;
+};
+
 class GuiLayerRecachedMessage : public Message
 {
 public:
@@ -1483,10 +1495,13 @@ class NotifyRenderThreadMessage : public Message
 {
 public:
   using Functor = std::function<void(uint64_t notifyId)>;
-  NotifyRenderThreadMessage(Functor const & functor, uint64_t notifyId) : m_functor(functor), m_notifyId(notifyId) {}
+  NotifyRenderThreadMessage(Functor const & functor, uint64_t notifyId, bool isGraphicsContextDependent = true)
+    : m_functor(functor)
+    , m_notifyId(notifyId)
+    , m_isGraphicsContextDependent(isGraphicsContextDependent)
+  {}
 
-  // We can not notify render threads without active graphics context.
-  bool IsGraphicsContextDependent() const override { return true; }
+  bool IsGraphicsContextDependent() const override { return m_isGraphicsContextDependent; }
 
   Type GetType() const override { return Type::NotifyRenderThread; }
 
@@ -1499,6 +1514,7 @@ public:
 private:
   Functor m_functor;
   uint64_t const m_notifyId;
+  bool const m_isGraphicsContextDependent;
 };
 
 class Arrow3dRecacheMessage : public Message
