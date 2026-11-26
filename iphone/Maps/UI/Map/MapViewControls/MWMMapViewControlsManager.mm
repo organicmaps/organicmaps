@@ -134,6 +134,7 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
   self.isAddingPlace = NO;
   self.trafficButtonHidden = NO;
   self.menuState = self.closedMenuState;
+  [self.ownerController refreshMapAccessibility];
 }
 
 - (void)addPlace
@@ -176,6 +177,7 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
   };
   picker.cancelHandler = ^{ [self didFinishAddingPlace]; };
   [picker presentIn:ownerController];
+  [ownerController refreshMapAccessibility];
 }
 
 #pragma mark - MWMNavigationDashboardManager
@@ -346,6 +348,7 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)setMenuState:(MWMBottomMenuState)menuState animated:(BOOL)animated
 {
   MapViewController * ownerController = _ownerController;
+  __weak MapViewController * weakOwnerController = ownerController;
   if (menuState == MWMBottomMenuStateActive || menuState == MWMBottomMenuStateLayers)
   {
     if (_isDismissingMenu)
@@ -390,12 +393,14 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
     break;
   case MWMBottomMenuStateInactive:
   case MWMBottomMenuStateHidden:
+  {
     _tabBarController.isHidden = menuState == MWMBottomMenuStateHidden;
     if (_pendingMenuURL != nil && [DeepLinkHandler.shared.url isEqual:_pendingMenuURL])
       (void)[DeepLinkHandler.shared getInAppFeatureHighlightData];
     _pendingMenuURL = nil;
-    [self dismissBottomMenuAnimated:animated completion:nil];
+    [self dismissBottomMenuAnimated:animated completion:^{ [weakOwnerController refreshMapAccessibility]; }];
     break;
+  }
   default: break;
   }
 }

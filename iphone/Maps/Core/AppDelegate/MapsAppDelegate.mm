@@ -47,11 +47,15 @@ void InitLocalizedStrings()
 {
   Framework & f = GetFramework();
 
+  f.AddString("bookmark", L(@"bookmark").UTF8String);
   f.AddString("core_entrance", L(@"core_entrance").UTF8String);
   f.AddString("core_exit", L(@"core_exit").UTF8String);
   f.AddString("core_my_places", L(@"core_my_places").UTF8String);
   f.AddString("core_my_position", L(@"core_my_position").UTF8String);
   f.AddString("core_placepage_unknown_place", L(@"core_placepage_unknown_place").UTF8String);
+  f.AddString("map_accessibility_active_route", L(@"map_accessibility_active_route").UTF8String);
+  f.AddString("map_accessibility_alternative_route", L(@"map_accessibility_alternative_route").UTF8String);
+  f.AddString("map_accessibility_track", L(@"map_accessibility_track").UTF8String);
   f.AddString("open_in_app", L(@"open_in_app").UTF8String);
   f.AddString("postal_code", L(@"postal_code").UTF8String);
   f.AddString("share_my_position", L(@"share_my_position").UTF8String);
