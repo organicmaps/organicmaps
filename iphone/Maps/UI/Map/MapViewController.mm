@@ -253,6 +253,19 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   GetFramework().DeactivateMapSelection();
 }
 
+- (BOOL)canFocusInitialMapTabBar
+{
+  if (![self isMapFullyVisible] || self.presentedViewController || self.controlsView.hidden ||
+      [MWMRouter isRoutingActive] || [MWMRouter hasSavedRoute])
+    return NO;
+
+  for (UIViewController * child in self.childViewControllers)
+    if ([child isKindOfClass:[MapPointPickerViewController class]])
+      return NO;
+
+  return YES;
+}
+
 - (BOOL)isMapFullyVisible
 {
   BOOL const isMapVisible = self.isMapVisible && self.navigationController.visibleViewController == self;
@@ -558,6 +571,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   // Otherwise PP container view is nil, or there is no animation/selection of the point.
   if (DeepLinkHandler.shared.hasPendingColdLaunchDeepLink)
     (void)[DeepLinkHandler.shared handlePendingDeepLink];
+  [self.controlsManager.tabBarController mapDidFinishAppearance];
 }
 
 - (void)viewDidLayoutSubviews

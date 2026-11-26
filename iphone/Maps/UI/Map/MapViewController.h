@@ -59,6 +59,7 @@
 
 - (void)dismissPlacePage;
 - (BOOL)isMapFullyVisible;
+- (BOOL)canFocusInitialMapTabBar;
 
 @property(nonatomic, readonly) MWMMapViewControlsManager * _Nonnull controlsManager;
 @property(nonatomic, readonly) MWMMapDownloadDialog * _Nonnull downloadDialog;
