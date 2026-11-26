@@ -7,9 +7,21 @@ class BottomTabBarViewController: UIViewController {
   @IBOutlet var moreButton: MWMButton!
   @IBOutlet var downloadBadge: UIView!
 
+  private enum InitialFocus {
+    case waitingForMap
+    case waitingForTabBar
+    case finished
+  }
+
+  private var initialFocus: InitialFocus = .waitingForMap
+  private var didActivatePhoneScene = false
+  private var isAnimatingVisibility = false
   private var avaliableArea = CGRect.zero
   @objc var isHidden: Bool = false {
     didSet {
+      if isHidden, initialFocus == .waitingForTabBar {
+        initialFocus = .finished
+      }
       updateFrame(animated: true)
     }
   }
@@ -25,6 +37,11 @@ class BottomTabBarViewController: UIViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
     view.alpha = 0 // Hide the view until it receives a first available area update.
+    helpButton.accessibilityLabel = L("about_menu_title")
+    searchButton.accessibilityLabel = L("search")
+    bookmarksButton.accessibilityLabel = L("bookmarks_and_tracks")
+    moreButton.accessibilityLabel = L("menu")
+    downloadBadge.isAccessibilityElement = false
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -58,6 +75,39 @@ class BottomTabBarViewController: UIViewController {
     presenter.onMenuButtonPressed()
   }
 
+  @objc func mapDidFinishAppearance() {
+    guard initialFocus == .waitingForMap,
+          UIAccessibility.isVoiceOverRunning, let map = parent as? MapViewController,
+          map.canFocusInitialMapTabBar()
+    else {
+      initialFocus = .finished
+      return
+    }
+    initialFocus = .waitingForTabBar
+    focusBookmarksIfReady()
+  }
+
+  func phoneSceneDidBecomeActive() {
+    guard !didActivatePhoneScene else {
+      initialFocus = .finished
+      return
+    }
+    didActivatePhoneScene = true
+    focusBookmarksIfReady()
+  }
+
+  private func focusBookmarksIfReady() {
+    guard initialFocus == .waitingForTabBar, didActivatePhoneScene, !isAnimatingVisibility,
+          !isHidden, view.alpha == 1, view.window?.windowScene?.activationState == .foregroundActive
+    else { return }
+    initialFocus = .finished
+    guard UIAccessibility.isVoiceOverRunning, let map = parent as? MapViewController,
+          map.canFocusInitialMapTabBar()
+    else { return }
+    view.layoutIfNeeded()
+    UIAccessibility.post(notification: .screenChanged, argument: bookmarksButton)
+  }
+
   private func updateAvailableArea(_ frame: CGRect) {
     avaliableArea = frame
     updateFrame(animated: false)
@@ -74,20 +124,27 @@ class BottomTabBarViewController: UIViewController {
                           height: avaliableArea.height)
     let alpha: CGFloat = isHidden ? 0 : 1
     if animated {
+      isAnimatingVisibility = true
       UIView.animate(withDuration: AppConstants.defaultAnimationDuration,
                      delay: 0,
                      options: [.beginFromCurrentState],
                      animations: {
                        self.view.frame = newFrame
                        self.view.alpha = alpha
-                     }, completion: nil)
+                     }, completion: { [weak self] finished in
+                       guard let self, finished else { return }
+                       self.isAnimatingVisibility = false
+                       self.focusBookmarksIfReady()
+                     })
     } else {
       view.frame = newFrame
       view.alpha = alpha
+      focusBookmarksIfReady()
     }
   }
 
   private func updateBadge() {
     downloadBadge.isHidden = isApplicationBadgeHidden
+    moreButton.accessibilityValue = isApplicationBadgeHidden ? nil : L("map_updates_available")
   }
 }
