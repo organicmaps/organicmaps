@@ -423,6 +423,11 @@ CGRect PaddedMapAccessibilityFrame(CGRect frame)
 
 #pragma mark - PlacePage
 
+- (void)bookmarksReturnToMapDidFinish
+{
+  [self.placePageVC postInitialAccessibilityFocusIfReady];
+}
+
 - (void)showOrUpdatePlacePage:(PlacePageData *)data
 {
   // Map API requests deselect and select in one call: remove the closing page before showing the new one.
@@ -647,6 +652,8 @@ CGRect PaddedMapAccessibilityFrame(CGRect frame)
   [self.navigationDashboardManager onSelectPlacePage:YES];
   PlacePageData * data = [[PlacePageData alloc] initWithLocalizationProvider:[[OpeinigHoursLocalization alloc] init]];
   [self stopObservingTrackRecordingUpdates];
+  if (self.navigationController.topViewController != self)
+    [self.placePageVC prepareAccessibilityFocusForNewSelection];
   [self showOrUpdatePlacePage:data];
 }
 
