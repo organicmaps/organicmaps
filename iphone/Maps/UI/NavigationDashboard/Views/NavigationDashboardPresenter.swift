@@ -44,6 +44,9 @@ extension NavigationDashboard {
         viewModel.navigationInfo.state = state.navigationInfo
         if state == .planning {
           viewModel.progress = 0
+          if viewModel.planningMode == .default {
+            viewModel.estimates = NSAttributedString()
+          }
         }
 
       case .close:
@@ -137,6 +140,8 @@ extension NavigationDashboard {
         viewModel.canSaveRouteAsTrack = false
 
       case .showError(let errorMessage):
+        viewModel.dashboardState = .error
+        viewModel.navigationInfo.state = .hidden
         viewModel.errorMessage = errorMessage
       }
       if viewModel.dashboardState == .error || !viewModel.supportsElevationProfile ||

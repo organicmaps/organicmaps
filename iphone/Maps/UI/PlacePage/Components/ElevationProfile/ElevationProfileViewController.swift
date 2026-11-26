@@ -79,6 +79,19 @@ final class ElevationProfileViewController: UIViewController {
     set { chartView.isZoomEnabled = newValue }
   }
 
+  var allowsTrackEntrySelection = false {
+    didSet {
+      guard oldValue != allowsTrackEntrySelection else { return }
+      chartView.accessibilityCustomActions = allowsTrackEntrySelection ? [
+        UIAccessibilityCustomAction(name: L("routing_accessibility_set_track_entry"), actionHandler: { [weak self] _ in
+          guard let self, let presenter, chartView.accessibilityTraits.contains(.adjustable) else { return false }
+          presenter.onSelectionFinished(accessibilitySelectedDistance)
+          return true
+        }),
+      ] : nil
+    }
+  }
+
   init(presentationStyle: PresentationStyle) {
     super.init(nibName: nil, bundle: nil)
     setPresentationStyle(presentationStyle)
