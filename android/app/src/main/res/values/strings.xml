@@ -992,4 +992,8 @@
     <string name="map_route_finish">End of route</string>
     <!-- Accessibility role of an intermediate route marker. %d is its one-based route order. -->
     <string name="map_route_stop">Intermediate point %d</string>
+    <!-- Accessibility label for removing an unnamed route point; %d is its position including start and destination, beginning at 1. -->
+    <string name="route_point_delete">Delete route point %d</string>
+    <!-- Accessibility label for removing a route point; %1$d is its position beginning at 1, %2$s is its localized place name. -->
+    <string name="route_point_delete_named">Delete route point %1$d: %2$s</string>
 </resources>
