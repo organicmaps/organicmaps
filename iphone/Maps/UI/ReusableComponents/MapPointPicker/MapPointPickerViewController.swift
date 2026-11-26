@@ -1,3 +1,11 @@
+private final class MapPointPickerContentView: TouchTransparentView {
+  var onAccessibilityScroll: ((UIAccessibilityScrollDirection) -> Bool)?
+
+  override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
+    onAccessibilityScroll?(direction) ?? false
+  }
+}
+
 private final class MapPointPickerDoneButton: UIButton {
   override var accessibilityValue: String? {
     get {
@@ -14,6 +22,8 @@ final class MapPointPickerViewController: UIViewController {
     static let navigationBarHeight: CGFloat = 44
     static let buttonHorizontalInset: CGFloat = 16
     static let hintInsets = UIEdgeInsets(top: 12, left: 20, bottom: 12, right: 20)
+    static let accessibilityPanStep: CGFloat = 0.25
+    static let accessibilityPanTimeout: TimeInterval = 0.5
   }
 
   var doneHandler: ((CGPoint) -> Void)?
@@ -34,6 +44,8 @@ final class MapPointPickerViewController: UIViewController {
   private var isChoosePositionModeActive = false
   private var isDismissing = false
   private var dismissalCompletion: (() -> Void)?
+  private var accessibilityPanTimeout: DispatchWorkItem?
+  private var shouldConfirmAfterPan = false
 
   init(title: String,
        hint: String,
@@ -54,7 +66,11 @@ final class MapPointPickerViewController: UIViewController {
   }
 
   override func loadView() {
-    view = TouchTransparentView()
+    let contentView = MapPointPickerContentView()
+    contentView.onAccessibilityScroll = { [weak self] direction in
+      self?.panForAccessibility(direction) ?? false
+    }
+    view = contentView
   }
 
   override func viewDidLoad() {
@@ -112,7 +128,7 @@ final class MapPointPickerViewController: UIViewController {
 
     configure(button: cancelButton, title: L("cancel"), action: #selector(cancelButtonDidTap))
     configure(button: doneButton, title: L("done"), action: #selector(doneButtonDidTap))
-    doneButton.accessibilityHint = hint
+    doneButton.accessibilityHint = L("routing_accessibility_choose_on_map_hint")
   }
 
   private func configure(button: UIButton, title: String, action: Selector) {
@@ -181,6 +197,39 @@ final class MapPointPickerViewController: UIViewController {
     isChoosePositionModeActive = false
   }
 
+  private func panForAccessibility(_ direction: UIAccessibilityScrollDirection) -> Bool {
+    guard isChoosePositionModeActive, !isDismissing else { return false }
+    let step = Constants.accessibilityPanStep
+    let offset: UIOffset
+    switch direction {
+    case .left: offset = UIOffset(horizontal: step, vertical: 0)
+    case .right: offset = UIOffset(horizontal: -step, vertical: 0)
+    case .up: offset = UIOffset(horizontal: 0, vertical: -step)
+    case .down: offset = UIOffset(horizontal: 0, vertical: step)
+    default: return false
+    }
+    guard accessibilityPanTimeout == nil else { return true }
+
+    // At a map boundary, the renderer may have no viewport change to report.
+    let timeout = DispatchWorkItem { [weak self] in self?.mapViewportDidChange() }
+    accessibilityPanTimeout = timeout
+    DispatchQueue.main.asyncAfter(deadline: .now() + Constants.accessibilityPanTimeout, execute: timeout)
+    FrameworkHelper.moveMap(offset, animated: false)
+    return true
+  }
+
+  func mapViewportDidChange() {
+    guard let timeout = accessibilityPanTimeout else { return }
+    timeout.cancel()
+    accessibilityPanTimeout = nil
+    if shouldConfirmAfterPan {
+      shouldConfirmAfterPan = false
+      doneButtonDidTap()
+    } else {
+      UIAccessibility.post(notification: .pageScrolled, argument: doneButton.accessibilityValue)
+    }
+  }
+
   private func dismiss(completion: (() -> Void)?) {
     guard !isDismissing else {
       // A parent close invalidates a button result captured before the dismissal animation finishes.
@@ -190,6 +239,8 @@ final class MapPointPickerViewController: UIViewController {
       return
     }
     isDismissing = true
+    accessibilityPanTimeout?.cancel()
+    accessibilityPanTimeout = nil
     dismissalCompletion = completion
     cancelButton.isEnabled = false
     doneButton.isEnabled = false
@@ -211,6 +262,10 @@ final class MapPointPickerViewController: UIViewController {
   }
 
   @objc private func doneButtonDidTap() {
+    if accessibilityPanTimeout != nil {
+      shouldConfirmAfterPan = true
+      return
+    }
     let point = FrameworkHelper.mercatorViewportCenter()
     dismiss { [doneHandler] in doneHandler?(point) }
   }

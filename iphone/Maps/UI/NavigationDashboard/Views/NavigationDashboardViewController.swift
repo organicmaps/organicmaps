@@ -33,7 +33,7 @@ final class NavigationDashboardViewController: UIViewController {
   // MARK: - UI Components
 
   let availableAreaView = SearchOnMapAreaView()
-  private let grabberView = UIView()
+  private let grabberView = UIButton(type: .custom)
   private let closeButton = CircleImageButton()
   private var transportOptionsView = TransportOptionsView()
   private let estimatesStackView = UIStackView()
@@ -43,6 +43,8 @@ final class NavigationDashboardViewController: UIViewController {
   private let contentStackView = UIStackView()
   private var presentationStep: NavigationDashboardModalPresentationStep = .hidden {
     didSet {
+      grabberView.accessibilityLabel = presentationStep == .regular
+        ? L("routing_accessibility_collapse_details") : L("routing_accessibility_expand_details")
       if presentationStep == .compact, oldValue != .compact {
         contentScrollView.setContentOffset(.zero, animated: false)
       }
@@ -50,6 +52,7 @@ final class NavigationDashboardViewController: UIViewController {
   }
 
   private let estimatesView = EstimatesView()
+  private var needsInitialAccessibilityFocus = false
   private let transportTransitStepsView = TransportTransitStepsView()
   private let elevationProfileContainerView = UIView()
   private var elevationProfileViewController: ElevationProfileViewController?
@@ -171,6 +174,12 @@ final class NavigationDashboardViewController: UIViewController {
                                           stepStrategy: presentationStepStrategy,
                                           currentStep: .hidden,
                                           didUpdateHandler: presentationUpdateHandler)
+    stepsController.didFinishStepAnimation = { [weak self] step in
+      guard let self, step != .hidden, self.needsInitialAccessibilityFocus else { return }
+      self.needsInitialAccessibilityFocus = false
+      guard self.canReachRouteSummary, UIAccessibility.isVoiceOverRunning else { return }
+      UIAccessibility.post(notification: .screenChanged, argument: self.estimatesView)
+    }
     presentationStepsController = stepsController
   }
 
@@ -212,14 +221,25 @@ final class NavigationDashboardViewController: UIViewController {
 
   private func setupAvailableView() {
     availableAreaView.setStyle(.modalSheetBackground)
+    availableAreaView.accessibilityElementsHidden = true
   }
 
   private func setupGrabberView() {
     grabberView.setStyle(.grabber)
+    grabberView.isAccessibilityElement = true
+    grabberView.accessibilityTraits = .button
+    grabberView.addTarget(self, action: #selector(toggleRouteDetails), for: .touchUpInside)
+  }
+
+  @objc private func toggleRouteDetails() {
+    guard presentationStep != .hidden else { return }
+    presentationStepStrategy.shouldUseCompactDiscoverabilityOffset = false
+    presentationStepsController.setStep(presentationStep == .regular ? .compact : .regular)
   }
 
   private func setupCloseButton() {
     closeButton.setImage(UIImage(resource: .icClose))
+    closeButton.accessibilityLabel = L("close")
     closeButton.addTarget(self, action: #selector(didTapCloseButton), for: .touchUpInside)
     closeButton.setStyle(.black)
   }
@@ -255,6 +275,7 @@ final class NavigationDashboardViewController: UIViewController {
   private func setupSettingsButton() {
     settingsButton.setStyle(.blue)
     settingsButton.setImage(UIImage(resource: .icMenuSettings), for: .normal)
+    settingsButton.accessibilityLabel = L("driving_options_title")
     settingsButton.addTarget(self, action: #selector(didTapSettingsButton), for: .touchUpInside)
     settingsBadge.badgeAddTo(settingsButton)
     settingsBadge.isHidden = true
@@ -291,8 +312,11 @@ final class NavigationDashboardViewController: UIViewController {
     }
 
     searchButton = createButton(image: UIImage(resource: .icMenuSearch), action: #selector(didTapSearchButton))
+    searchButton.accessibilityLabel = L("search")
     bookmarksButton = createButton(image: UIImage(resource: .icMenuBookmarkList), action: #selector(didTapBookmarksButton))
+    bookmarksButton.accessibilityLabel = L("bookmarks_and_tracks")
     saveRouteAsTrackButton = createButton(image: UIImage(resource: .ic24PxImport), action: #selector(didTapSaveRouteAsTrackButton))
+    saveRouteAsTrackButton.accessibilityLabel = L("routing_accessibility_save_as_track")
 
     startRouteButton.addTarget(self, action: #selector(didTapStartRouteButton), for: .touchUpInside)
 
@@ -487,6 +511,15 @@ final class NavigationDashboardViewController: UIViewController {
     view.layoutIfNeeded()
   }
 
+  private var canReachRouteSummary: Bool {
+    guard !availableAreaView.accessibilityElementsHidden,
+          viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
+          let map = parent as? MapViewController,
+          map.navigationController?.topViewController === map, map.presentedViewController == nil
+    else { return false }
+    return !map.alertController.isAlertDisplayed()
+  }
+
   private func updatePresentationStep(_ step: NavigationDashboardModalPresentationStep) {
     view.layoutIfNeeded()
     updatePresentationGeometry(step)
@@ -530,10 +563,13 @@ final class NavigationDashboardViewController: UIViewController {
     presentationStepStrategy.shouldShowHalfScreenStep = shouldShowHalfScreenStep
 
     let resolvedStep = presentationStepStrategy.resolvedStep(step)
-    presentationStepsController.setStep(resolvedStep, forced: shouldForceContentFrameUpdate || resolvedStep != step)
+    presentationStepsController.setStep(resolvedStep,
+                                        forced: shouldForceContentFrameUpdate || resolvedStep != step)
   }
 
   private func close() {
+    needsInitialAccessibilityFocus = false
+    availableAreaView.accessibilityElementsHidden = true
     interactor?.invalidate()
     navigationControlView.isVisible = false
     bottomActionsMenu.setHidden(true)
@@ -600,6 +636,7 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
       constraint.priority = actionWidthPriority
       constraint.isActive = true
     }
+    var routeResultAnnouncement: String?
     switch viewModel.dashboardState {
     case .closed:
       close()
@@ -615,7 +652,7 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
       navigationControlView.setTrackRecordingState(viewModel.trackRecordingState)
 
     case .error:
-      estimatesView.setState(viewModel.estimatesState)
+      routeResultAnnouncement = estimatesView.setState(viewModel.estimatesState)
       transportTransitStepsView.setNavigationInfo(nil)
       updateElevationProfile(with: nil, activePointDistance: nil)
       saveRouteAsTrackButton.isEnabled = viewModel.canSaveRouteAsTrack
@@ -626,14 +663,18 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
       transportOptionsView.set(transportOptions: viewModel.transportOptions,
                                selectedRouterType: viewModel.routerType,
                                isFollowTrackPlanning: isFollowTrackPlanning)
-      estimatesView.setState(viewModel.estimatesState)
+      routeResultAnnouncement = estimatesView.setState(viewModel.estimatesState)
       transportTransitStepsView.setNavigationInfo(isFollowTrackPlanning ? nil : viewModel.entity)
       updateElevationProfile(with: viewModel.routeElevationPreviewData,
                              activePointDistance: viewModel.routeElevationActivePointDistance)
       elevationProfileViewController?.isChartZoomEnabled = !isFollowTrackPlanning
+      elevationProfileViewController?.allowsTrackEntrySelection = isFollowTrackPlanning
       settingsButton.isEnabled = viewModel.routerType.hasRoutingSettings
       settingsBadge.isHidden = !viewModel.routingOptions.hasOptions
       settingsBadge.number = viewModel.routingOptions.enabledOptionsCount
+      settingsButton.accessibilityValue = viewModel.routingOptions.enabledOptionsCount == 0
+        ? nil
+        : String(format: L("routing_accessibility_options_count"), viewModel.routingOptions.enabledOptionsCount)
       saveRouteAsTrackButton.isEnabled = viewModel.canSaveRouteAsTrack
       navigationControlView.isVisible = false
 
@@ -647,12 +688,22 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
     navigationInfoView.state = viewModel.navigationInfo.state
     navigationInfoView.availableArea = viewModel.navigationInfo.availableArea
 
+    let isOpening = availableAreaView.accessibilityElementsHidden && viewModel.presentationStep != .hidden
+    if isOpening || viewModel.presentationStep == .hidden {
+      needsInitialAccessibilityFocus = isOpening
+    }
     bottomActionsMenu.setHidden(viewModel.isBottomActionsMenuHidden)
+    availableAreaView.accessibilityElementsHidden = viewModel.presentationStep == .hidden
     startRouteButton.setState(viewModel.startButtonState)
     reverseRoutePointsButton.isEnabled = viewModel.canReverseRoutePoints
     reverseRoutePointsButton.accessibilityValue = viewModel.routePoints.track?.destination
 
     presentationStep = viewModel.presentationStep
     updatePresentationStep(viewModel.presentationStep)
+    // The opening focus reads the result itself if the build already finished.
+    if let routeResultAnnouncement, !needsInitialAccessibilityFocus,
+       canReachRouteSummary, UIAccessibility.isVoiceOverRunning {
+      UIAccessibility.post(notification: .announcement, argument: routeResultAnnouncement)
+    }
   }
 }

@@ -821,6 +821,13 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
 #pragma mark - MWMFrameworkDrapeObserver
 
+- (void)processViewportChangedEvent
+{
+  for (UIViewController * child in self.childViewControllers)
+    if ([child isKindOfClass:[MapPointPickerViewController class]])
+      [(MapPointPickerViewController *)child mapViewportDidChange];
+}
+
 - (void)processViewportCountryEvent:(CountryId const &)countryId
 {
   [self.downloadDialog processViewportCountryEvent:countryId];

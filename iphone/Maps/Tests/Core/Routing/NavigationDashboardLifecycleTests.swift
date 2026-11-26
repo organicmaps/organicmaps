@@ -16,6 +16,32 @@ final class NavigationDashboardLifecycleTests: XCTestCase {
     super.tearDown()
   }
 
+  func testClearingRouteSummaryAfterLoadingRemovesItsAccessibilityLabel() {
+    let summary = EstimatesView()
+    summary.setState(.loading)
+    XCTAssertEqual(summary.accessibilityLabel, L("routing_accessibility_calculating"))
+    XCTAssertGreaterThan(summary.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width, 0)
+
+    summary.setState(.none)
+
+    XCTAssertNil(summary.accessibilityLabel)
+    XCTAssertFalse(summary.isAccessibilityElement)
+  }
+
+  func testRouteSummaryAnnouncesEachBuildResultOnce() {
+    let summary = EstimatesView()
+    let estimate = EstimatesView.State.estimates(NSAttributedString(string: "12 min, 5 km"))
+
+    XCTAssertNil(summary.setState(.loading))
+    XCTAssertEqual(summary.setState(estimate), "12 min, 5 km")
+    XCTAssertNil(summary.setState(estimate))
+    XCTAssertNil(summary.setState(.estimates(NSAttributedString(string: "11 min, 5 km"))))
+
+    XCTAssertNil(summary.setState(.loading))
+    XCTAssertEqual(summary.setState(.error("Route unavailable")), "Route unavailable")
+    XCTAssertNil(summary.setState(.error("Route unavailable")))
+  }
+
   func testStoppingWithoutDashboardDoesNotCreateOne() {
     let manager = MockDashboardManager(parentViewController: mapViewController)
 
