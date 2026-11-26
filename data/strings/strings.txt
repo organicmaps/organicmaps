@@ -1014,7 +1014,7 @@ zh-Hans = 再试一次
 zh-Hant = 再試一次
 
 [about_menu_title]
-tags = android-app,qt
+tags = android-app,apple-maps,qt
 en = About Organic Maps
 af = Oor Organic Maps
 ar = حول Organic Maps
@@ -8079,7 +8079,7 @@ zh-Hant = 在地圖上查看
 
 [menu]
 comment = Menu button
-tags = android-app
+tags = android-app,apple-maps
 en = Menu
 af = Kieslys
 ar = القائمة
@@ -47200,6 +47200,14 @@ pl = Mapa podąża za Twoją lokalizacją i kierunkiem
 ru = Отслеживание вашего местоположения и направления
 uk = Відстеження вашого місцезнаходження та напрямку
 
+[map_updates_available]
+comment = VoiceOver value of the iOS map's Menu button when its badge indicates map updates are available.
+tags = apple-maps
+en = Map updates available
+pl = Dostępne aktualizacje map
+ru = Доступны обновления карт
+uk = Доступні оновлення мап
+
 [map_layers_turn_off]
 comment = VoiceOver label of the iOS map-layer button when pressing it will turn off the active layers.
 tags = apple-maps
@@ -47207,4 +47215,68 @@ en = Turn off map layers
 pl = Wyłącz warstwy mapy
 ru = Отключить слои карты
 uk = Вимкнути шари мапи
+
+[about_copy_version_hint]
+comment = VoiceOver hint for the tappable app version in the iOS About screen.
+tags = apple-maps
+en = Copies the app version to the clipboard
+pl = Kopiuje wersję aplikacji do schowka
+ru = Копирует версию приложения в буфер обмена
+uk = Копіює версію застосунку до буфера обміну
+
+[about_contact_email]
+comment = VoiceOver label for the email icon in the iOS About screen's social links.
+tags = apple-maps
+en = Email Organic Maps
+pl = Napisz e-mail do Organic Maps
+ru = Написать в Organic Maps по электронной почте
+uk = Написати в Organic Maps електронною поштою
+
+[menu_map_updates_count]
+comment = VoiceOver value for the Download Maps row's badge in the iOS main menu. %d is the number of maps with available updates.
+tags = apple-maps
+en = Map updates available: %d
+pl = Dostępne aktualizacje map: %d
+ru = Доступны обновления карт: %d
+uk = Доступні оновлення мап: %d
+
+[search_accessibility_searching]
+comment = VoiceOver label for the progress indicator while iOS search is running.
+tags = apple-maps
+en = Searching
+pl = Wyszukiwanie
+ru = Поиск
+uk = Пошук
+
+[search_accessibility_results_count]
+comment = VoiceOver announcement after an iOS search completes. %d is the number of results.
+tags = apple-maps
+en = Search results: %d
+pl = Wyniki wyszukiwania: %d
+ru = Найдено результатов: %d
+uk = Знайдено результатів: %d
+
+[search_accessibility_distance]
+comment = VoiceOver value for the distance to a place in an iOS search result. %@ is a localized distance with unit.
+tags = apple-maps
+en = Distance: %@
+pl = Odległość: %@
+ru = Расстояние: %@
+uk = Відстань: %@
+
+[downloader_applying_status]
+comment = VoiceOver status of a map that is being applied after downloading on iOS.
+tags = apple-maps
+en = Applying
+pl = Instalowanie
+ru = Применение
+uk = Застосування
+
+[downloader_accessibility_open_region]
+comment = VoiceOver name of the icon button that opens a group of maps in the iOS downloader.
+tags = apple-maps
+en = Show maps in region
+pl = Pokaż mapy regionu
+ru = Показать карты региона
+uk = Показати мапи регіону
 
