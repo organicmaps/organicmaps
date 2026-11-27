@@ -3,8 +3,10 @@
 #include "base/assert.hpp"
 
 #include <algorithm>
+#include <compare>
 #include <cstdint>
 #include <limits>
+#include <string>
 #include <vector>
 
 #include <boost/iterator/iterator_facade.hpp>
@@ -117,37 +119,103 @@ public:
 /// Number of bits to store errors count in ID.
 constexpr uint8_t kErrorBits = 3;
 constexpr uint8_t kErrorsMask = (1 << kErrorBits) - 1;
+/// Number of bits to store the count of the errors of a kind in ID, @see Errors.
+constexpr uint8_t kErrorKindBits = 2;
+constexpr uint8_t kErrorKindMask = (1 << kErrorKindBits) - 1;
+/// All the bits of the errors in ID.
+constexpr uint8_t kAllErrorBits = kErrorBits + 2 * kErrorKindBits;
 /// The biggest ID: the IDs are local to a partition of a map, so they share 32 bits with the errors.
 /// The next value is the empty one.
-constexpr uint32_t kMaxId = (uint32_t{1} << (32 - kErrorBits)) - 2;
+constexpr uint32_t kMaxId = (uint32_t{1} << (32 - kAllErrorBits)) - 2;
+
+/// The errors of a match: their count, which orders the matches, and its kinds, which are different signals
+/// for the ranking of the results:
+///  - typos: the misspelled tokens of the names and the categories;
+///  - nearby: a place which holds the match by the geometry only, while a link tells it for sure;
+///  - structural: an interpretation of a house number ("14" of "12-16").
+/// The count saturates at kErrorsMask, the nearby and the structural ones at kErrorKindMask, which no match
+/// reaches: the typos are the rest of the count. Errors compare by the count, then by the places nearby: of the
+/// matches of an ID with as many errors, the one of the links stays.
+class Errors
+{
+public:
+  Errors() = default;
+  explicit Errors(uint8_t typos) : Errors(typos, 0, 0) {}
+
+  static Errors FromBits(uint8_t bits)
+  {
+    Errors errors;
+    errors.m_bits = bits;
+    return errors;
+  }
+  uint8_t GetBits() const { return m_bits; }
+
+  uint8_t GetCount() const { return m_bits >> (2 * kErrorKindBits); }
+  uint8_t GetTypos() const { return GetCount() - GetNearby() - GetStructural(); }
+  uint8_t GetNearby() const { return (m_bits >> kErrorKindBits) & kErrorKindMask; }
+  uint8_t GetStructural() const { return m_bits & kErrorKindMask; }
+
+  void Add(Errors rhs)
+  {
+    *this = Errors(GetCount() + rhs.GetCount(), GetNearby() + rhs.GetNearby(), GetStructural() + rhs.GetStructural());
+  }
+  void AddNearby(uint8_t count) { *this = Errors(GetCount() + count, GetNearby() + count, GetStructural()); }
+  void AddStructural(uint8_t count) { *this = Errors(GetCount() + count, GetNearby(), GetStructural() + count); }
+
+  auto operator<=>(Errors const &) const = default;
+
+private:
+  Errors(unsigned count, unsigned nearby, unsigned structural)
+    : m_bits(static_cast<uint8_t>(std::min<unsigned>(count, kErrorsMask) << (2 * kErrorKindBits) |
+                                  std::min<unsigned>(nearby, kErrorKindMask) << kErrorKindBits |
+                                  std::min<unsigned>(structural, kErrorKindMask)))
+  {}
+
+  uint8_t m_bits = 0;
+};
+
+inline std::string DebugPrint(Errors errors)
+{
+  return "{typos: " + std::to_string(errors.GetTypos()) + ", nearby: " + std::to_string(errors.GetNearby()) +
+         ", structural: " + std::to_string(errors.GetStructural()) + "}";
+}
 
 /// Wrapped value class to avoid errors with mixing ID with error.
 template <class T>
 class IdValue
 {
   static_assert(std::is_integral_v<T> && std::is_unsigned_v<T> && sizeof(T) <= sizeof(uint32_t));
+  static constexpr uint32_t kAllErrorsMask = (uint32_t{1} << kAllErrorBits) - 1;
   uint32_t m_val;
 
 public:
   /// Empty value.
   IdValue() : m_val(std::numeric_limits<uint32_t>::max()) {}
-  explicit IdValue(T v, uint8_t errors) : m_val((uint32_t{v} << kErrorBits) | std::min(errors, kErrorsMask))
+  explicit IdValue(T v, uint8_t typos) : IdValue(v, Errors(typos)) {}
+  IdValue(T v, Errors errors) : m_val((uint32_t{v} << kAllErrorBits) | errors.GetBits())
   {
     ASSERT_LESS_OR_EQUAL(v, kMaxId, ());
   }
 
-  void AddErrors(uint8_t errors)
+  void AddErrors(Errors errors)
   {
-    if (errors >= kErrorsMask - (m_val & kErrorsMask))
-      m_val |= kErrorsMask;
-    else
-      m_val += errors;
+    Update([errors](Errors & e) { e.Add(errors); });
+  }
+  void AddNearby(uint8_t count)
+  {
+    Update([count](Errors & e) { e.AddNearby(count); });
+  }
+  void AddStructural(uint8_t count)
+  {
+    Update([count](Errors & e) { e.AddStructural(count); });
   }
 
   /// All operation with empty value are undefined.
   bool IsEmpty() const { return m_val == std::numeric_limits<uint32_t>::max(); }
-  T Get() const { return static_cast<T>(m_val >> kErrorBits); }
-  uint8_t GetErrors() const { return (m_val & kErrorsMask); }
+  T Get() const { return static_cast<T>(m_val >> kAllErrorBits); }
+  /// The count of the errors.
+  uint8_t GetErrors() const { return GetErrorKinds().GetCount(); }
+  Errors GetErrorKinds() const { return Errors::FromBits(static_cast<uint8_t>(m_val & kAllErrorsMask)); }
 
   // Used in combination with sort + unique in Normalize() function.
   bool operator<(IdValue const & rhs) const
@@ -159,6 +227,15 @@ public:
   {
     // compare on equal without errors
     return (Get() == rhs.Get());
+  }
+
+private:
+  template <class FnT>
+  void Update(FnT && fn)
+  {
+    auto errors = GetErrorKinds();
+    fn(errors);
+    m_val = (m_val & ~kAllErrorsMask) | errors.GetBits();
   }
 };
 
@@ -215,7 +292,7 @@ struct CombineIdValue
   template <class T>
   IdValue<T> operator()(IdValue<T> v1, IdValue<T> v2) const
   {
-    v1.AddErrors(v2.GetErrors());
+    v1.AddErrors(v2.GetErrorKinds());
     return v1;
   }
   template <class T>

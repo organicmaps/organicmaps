@@ -1,6 +1,7 @@
 #pragma once
 
 #include "search-v2/decl.hpp"
+#include "search-v2/ids_set.hpp"
 #include "search-v2/types.hpp"
 
 #include "geometry/point2d.hpp"
@@ -55,8 +56,9 @@ struct SearchResult
     /// House-number token index in the input query, or -1; used for matched-token scoring.
     int8_t m_hnIndex;
 
-    /// The part of m_errorsCount which the matched tokens made, without the unconsumed query chars.
-    uint8_t m_matchErrors = 0;
+    /// The part of m_errorsCount which the matched tokens made, without the unconsumed query chars, by the
+    /// kinds of the errors: the typos, the places nearby and the structural ones.
+    idset::Errors m_matchErrors;
     /// Index in SearchResult::m_parses.
     uint32_t m_parse = 0;
     /// The parse with the same errors which gives the most tokens to the result itself, with their number:
@@ -67,7 +69,7 @@ struct SearchResult
     /// is one: a structural penalty of a complete parse may equal a left out token of another,
     /// "feynman street 1 unit 1".
     uint32_t m_fullParse = kNoParse;
-    uint8_t m_fullMatchErrors = 0;
+    idset::Errors m_fullMatchErrors;
     uint8_t m_fullOwnTokens = 0;
     /// The query is a category and the result is of it: every token of the sample is a word of a category
     /// name of the query locales. Such results go by the distance, whatever their names are: "ice cream" is
@@ -110,13 +112,14 @@ struct SearchResult
     double m_relevance;
     /// Accumulated number of errors during matching (less is better).
     uint8_t m_errorsCount = 0;
-    /// The part of m_errorsCount which the matched tokens made, without the unconsumed query chars.
-    uint8_t m_matchErrors = 0;
+    /// The part of m_errorsCount which the matched tokens made, without the unconsumed query chars, by the
+    /// kinds of the errors, @see PreResult.
+    idset::Errors m_matchErrors;
     /// Indexes in SearchResult::m_parses, @see PreResult.
     uint32_t m_parse = 0;
     uint32_t m_nameParse = 0;
     uint32_t m_fullParse = PreResult::kNoParse;
-    uint8_t m_fullMatchErrors = 0;
+    idset::Errors m_fullMatchErrors;
 
     void SetDistanceTo(PointT const & pt);
 
