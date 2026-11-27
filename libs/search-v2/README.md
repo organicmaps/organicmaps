@@ -28,8 +28,8 @@ references use the local IDs of their source and target partitions. A reference 
 keeps a slot for every source feature, or presence bits and the references of the
 linked features when that is smaller: few POIs have a place of their own. The MWM header
 ranges supply membership and feature counts, without separate membership
-bitvectors. A candidate keeps its local ID with the errors of its match in 32 bits,
-so a partition holds up to 2^29 - 2 features. Candidate IDs are checked against the
+bitvectors. A candidate keeps its local ID with the errors of its match and their kinds
+(`idset::Errors`) in 32 bits, so a partition holds up to 2^25 - 2 features. Candidate IDs are checked against the
 current editor status after conversion to native IDs. Address joins use the search container's relationships.
 No POI/place coordinates, street polylines, display names,
 house-number values or feature attributes are copied into the v2 container.
@@ -114,8 +114,8 @@ a map which it does not search. The search of a map is made for a query: nothing
 of a map, no handle and no set of a token, stays open between the queries. For every
 v2 result the geocoder gives the
 pre-ranker the token ranges of its parse, its street and its locality, and an exact
-match when the name words of the query are words of those names and its states are
-named without a typo. An interpretation is complete when it takes every word of the
+match when its match has no typo: a place which holds it by the geometry only and an
+interpretation of its house number are errors of other kinds. An interpretation is complete when it takes every word of the
 query: the words after the first ten, which the samples do not take
 (`Tokenizer::kMaxTokens`), make every one partial. A token which the query repeats
 has a set of its own: a set knows its position. Complete
@@ -262,6 +262,12 @@ and modified features bypass this optimization. Its pruning benefit depends on
 native locality within each block and still needs query measurements on full maps.
 
 ## Ranking
+
+A match counts its errors by their kinds (`idset::Errors`), which are different signals for
+the ranking: the typos of the names and the categories, a place nearby, which holds the match
+by the geometry only while a link tells it for sure, and the structural ones, an interpretation
+of a house number. A result keeps them (`SearchResult::Item::m_matchErrors`), and their count
+with the left out chars of the query orders the results.
 
 The results of a map go by the errors of their match and then by the relevance: the rank of
 the sample, the matched tokens, the full name, the distance to the pivot and the

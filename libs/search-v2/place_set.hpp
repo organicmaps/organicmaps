@@ -157,7 +157,7 @@ public:
     }
 
     m2::RectD m_rect;
-    uint8_t m_errors = 0;
+    idset::Errors m_errors;
     // A place of the map, whose links tell its features too. A borrowed place has no id here.
     std::optional<PlaceID> m_place;
     BasePlaceSet const * m_set = nullptr;
@@ -200,27 +200,27 @@ public:
           auto const pt = ctx.GetCenter(Type::PLACE, id.Get());
           rect = mercator::MetersToLatLon(pt.x, pt.y, r, r);
         }
-        fn(Area{rect, id.GetErrors(), id.Get(), this});
+        fn(Area{rect, id.GetErrorKinds(), id.Get(), this});
       }
     }
 
     if (auto const * world = m_places.GetWorld(); world && !m_places.IsStates())
       for (auto const id : m_worldIDs)
-        fn(Area{world->GetPopulationRect(id.Get()), id.GetErrors(), {}, this});
+        fn(Area{world->GetPopulationRect(id.Get()), id.GetErrorKinds(), {}, this});
   }
 
   /// @return The errors of the borrowed state or country which holds the whole map, if there is one: it qualifies
   /// every feature of the map.
-  std::optional<uint8_t> GetCoveringErrors() const
+  std::optional<idset::Errors> GetCoveringErrors() const
   {
-    std::optional<uint8_t> errors;
+    std::optional<idset::Errors> errors;
     auto const * world = m_places.GetWorld();
     if (world && m_places.IsStates())
     {
       auto const & map = GetContext().GetMwmId();
       for (auto const id : m_worldIDs)
-        if ((!errors || id.GetErrors() < *errors) && world->Covers(id.Get(), map))
-          errors = id.GetErrors();
+        if ((!errors || id.GetErrorKinds() < *errors) && world->Covers(id.Get(), map))
+          errors = id.GetErrorKinds();
     }
     return errors;
   }

@@ -98,6 +98,8 @@ struct GeocoderV2::Candidate
   // The tokens of the processor which name a POI or its category, by their bits: an edit of the feature
   // may change them.
   uint32_t m_ownTokens = 0;
+  // The errors of the match by their kinds: the signals of the typos, of a place nearby and of the structure.
+  v2::idset::Errors m_matchErrors;
 };
 
 // A place of World which a part of the query names, with what it holds.
@@ -234,18 +236,6 @@ bool HasPreferredType(FeatureType & feature, std::vector<uint32_t> const & prefe
     }
   });
   return found;
-}
-
-FeatureID StreetId(MwmSet::MwmId const & map, PreRankingInfo const & info)
-{
-  auto const id = info.m_geoParts.m_street;
-  return id == IntersectionResult::kInvalidId ? FeatureID() : FeatureID(map, id);
-}
-
-FeatureID SuburbId(MwmSet::MwmId const & map, PreRankingInfo const & info)
-{
-  auto const id = info.m_geoParts.m_suburb;
-  return id == IntersectionResult::kInvalidId ? FeatureID() : FeatureID(map, id);
 }
 
 // The regions of the affiliation of a state or a country of World.
@@ -605,7 +595,6 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
     auto const nativeId = ctx.GetNativeFeatureId(type, item.m_id);
     auto feature = loader.GetFeatureByIndex(nativeId);
     CHECK(feature, (context.m_id, nativeId));
-    auto const candidateId = [&](uint32_t id) { return FeatureID(context.m_id, id); };
 
     // A categorial request takes the features of the categories which the whole query names.
     if (params.m_categorialRequest && !HasPreferredType(*feature, geocoderParams.m_preferredTypes))
@@ -683,14 +672,10 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
     if (type != v2::Type::PLACE && !placeRange.Empty())
       SetPlace(context, item, parse, placeRange, info);
 
-    // Like the geocoder, a match without typos: every name word of the query is a word of a name of the
-    // result, its street or its place, and the states are named without a typo. V2 errors also count the
-    // geometric evidence of a place.
-    info.m_exactMatch = (fullParse ? item.m_fullMatchErrors : item.m_matchErrors) == 0 ||
-                        (IsExactMatch(ctx.m_tokenizer, parse,
-                                      {candidateId(nativeId), StreetId(context.m_id, info), info.m_cityId,
-                                       SuburbId(context.m_id, info)}) &&
-                         context.m_search.AreParseStatesExact(parse));
+    // Like the geocoder, a match without typos. The errors of a match also count its place which holds it by
+    // the geometry only and an interpretation of its house number: these are no typos, @see v2::idset::Errors.
+    auto const matchErrors = fullParse ? item.m_fullMatchErrors : item.m_matchErrors;
+    info.m_exactMatch = matchErrors.GetTypos() == 0;
 
     // Like the relaxed results of the geocoder, a street or a place stands in for an address which is not
     // found; a POI is not found by a part of the query, and nothing by stop words and street types alone.
@@ -718,7 +703,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
       parseText = ToString(itemParse) + "/" + ToString(parse);
     candidates.push_back({FeatureID(context.m_id, nativeId), info, item.m_name, unconsumed, info.m_allTokensUsed,
                           fallback, std::move(streetName), std::move(parseText), item.m_errorsCount, item.m_relevance,
-                          ownTokens});
+                          ownTokens, matchErrors});
   }
   return candidates;
 }
@@ -763,38 +748,6 @@ void GeocoderV2::SetPlace(Context & context, v2::SearchResult::Item const & item
     info.m_tokenRanges[type] = range;
     info.m_cityId = *place;
   }
-}
-
-bool GeocoderV2::IsExactMatch(v2::Tokenizer const & tokenizer, v2::SearchResult::Parse const & parse,
-                              std::initializer_list<FeatureID> features)
-{
-  std::set<strings::UniString> words;
-  for (auto const & id : features)
-  {
-    if (!id.IsValid())
-      continue;
-    FeaturesLoaderGuard loader(m_dataSource, id.m_mwmId);
-    auto feature = loader.GetFeatureByIndex(id.m_index);
-    CHECK(feature, (id));
-    feature->GetNames().ForEach([&](int8_t, std::string_view name)
-    {
-      SplitUniString(NormalizeAndSimplifyString(name), [&](strings::UniString const & word) { words.insert(word); },
-                     Delimiters());
-    });
-  }
-
-  for (size_t i = 0; i < parse.size(); ++i)
-  {
-    if (parse[i] != v2::PredicateT::POI && parse[i] != v2::PredicateT::STREET && parse[i] != v2::PredicateT::PLACE)
-      continue;
-    auto const & token = tokenizer.GetToken(i);
-    auto const it = words.lower_bound(token);
-    bool const found =
-        it != words.end() && (*it == token || (tokenizer.IsPrefix(i) && strings::StartsWith(*it, token)));
-    if (!found)
-      return false;
-  }
-  return true;
 }
 
 // Like the street predictions of the geocoder: the nearest streets to the pivot or to the matched city,
@@ -962,7 +915,8 @@ void GeocoderV2::AddEdited(MwmSet::MwmId const & id, EditedQuery const & edited,
                             "edited",
                             static_cast<uint8_t>(exact ? 0 : 1),
                             relevance,
-                            own});
+                            own,
+                            v2::idset::Errors(exact ? 0 : 1)});
     }
   }
 }
@@ -996,7 +950,8 @@ void GeocoderV2::Emit(MapCandidates const & candidates, std::vector<size_t> cons
       if (!filter(candidate))
         continue;
       LOG(LDEBUG, ("GeocoderV2 emit:", candidate.m_id, candidate.m_name, "complete:", candidate.m_complete,
-                   "unconsumed:", candidate.m_unconsumed, "parse:", candidate.m_parse, candidate.m_info));
+                   "unconsumed:", candidate.m_unconsumed, "parse:", candidate.m_parse,
+                   "errors:", candidate.m_matchErrors, candidate.m_info));
       emitted.push_back(&candidate);
     }
   }

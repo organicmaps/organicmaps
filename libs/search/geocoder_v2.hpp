@@ -138,8 +138,6 @@ private:
   /// @param[in] maps  The indexes of the maps in m_maps and in the candidates.
   void Emit(MapCandidates const & candidates, std::vector<size_t> const & maps,
             std::function<bool(Candidate const &)> const & filter, bool coreOrder);
-  bool IsExactMatch(v2::Tokenizer const & tokenizer, v2::SearchResult::Parse const & parse,
-                    std::initializer_list<FeatureID> features);
 
   DataSource const & m_dataSource;
   storage::CountryInfoGetter const & m_infoGetter;
