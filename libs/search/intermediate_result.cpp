@@ -324,9 +324,11 @@ std::string DebugPrint(RankerResult const & r)
     ss << "; Provenance: " << ::DebugPrint(r.m_provenance);
 #endif
 
+#ifdef SEARCH_DBG_INFO
   if (r.m_dbgInfo)
     ss << "; " << DebugPrint(*r.m_dbgInfo);
   else
+#endif
     ss << "; " << DebugPrint(r.GetRankingInfo());
 
   ss << " }";

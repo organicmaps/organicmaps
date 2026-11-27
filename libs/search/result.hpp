@@ -14,6 +14,7 @@
 #include "base/checked_cast.hpp"
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -23,8 +24,17 @@
 // #define SEARCH_USE_PROVENANCE
 #endif
 
+// SEARCH_DBG_INFO: a result keeps its ranking info, RankingInfo of the v1 ranker and v2::RankingSignals, for the tests,
+// the search quality tools and the debug logs. An option of the build, not of a file: the layout of a result depends
+// on it. A build with the tests has it, an application does not, @see SEARCH_DBG_INFO of the root CMakeLists.txt.
+
 namespace search
 {
+namespace v2
+{
+struct RankingSignals;
+}  // namespace v2
+
 // Search result. Search returns a list of them, ordered by score.
 //
 // TODO (@y, @m): split this class to small classes by type, replace
@@ -121,15 +131,21 @@ public:
   ErrorsMade GetErrorsMade() const { return m_errorsMade; }
   void SetErrorsMade(ErrorsMade errorsMade) { m_errorsMade = errorsMade; }
 
-  /// @name Used for debug logs and tests only.
+#ifdef SEARCH_DBG_INFO
+  /// @name The ranking info of the result, for the debug logs and the tests only.
   /// @{
   RankingInfo const & GetRankingInfo() const
   {
     CHECK(m_dbgInfo, ());
     return *m_dbgInfo;
   }
-  void SetRankingInfo(std::shared_ptr<RankingInfo> info) { m_dbgInfo = std::move(info); }
+  /// The signals of a result which search v2 has ranked, null for a result of the v1 ranker.
+  std::shared_ptr<v2::RankingSignals const> const & GetV2RankingSignals() const { return m_v2DbgInfo; }
+
+  std::shared_ptr<RankingInfo> m_dbgInfo;
+  std::shared_ptr<v2::RankingSignals const> m_v2DbgInfo;
   /// @}
+#endif
 
 #ifdef SEARCH_USE_PROVENANCE
   template <typename Prov>
@@ -159,8 +175,6 @@ private:
   buffer_vector<std::pair<uint16_t, uint16_t>, 4> m_hightlightRanges;
   buffer_vector<std::pair<uint16_t, uint16_t>, 4> m_descHightlightRanges;
   ErrorsMade m_errorsMade;
-
-  std::shared_ptr<RankingInfo> m_dbgInfo;  // used in debug logs and tests, nullptr in production
 
   // The position that this result occupied in the vector returned by
   // a search query. -1 if undefined.

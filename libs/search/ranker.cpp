@@ -369,8 +369,9 @@ public:
     }
 
     res.SetRankingInfo(info, m_isViewportMode);
-    if (m_params.m_useDebugInfo)
-      res.m_dbgInfo = std::make_shared<RankingInfo>(std::move(info));
+#ifdef SEARCH_DBG_INFO
+    res.m_dbgInfo = std::make_shared<RankingInfo>(std::move(info));
+#endif
 
 #ifdef SEARCH_USE_PROVENANCE
     res.m_provenance = preResult.GetProvenance();
@@ -879,7 +880,9 @@ Result Ranker::MakeResult(RankerResult const & rankerResult, bool needAddress, b
   if (needHighlighting)
     HighlightResult(m_params.m_query.m_tokens, m_params.m_query.m_prefix, res);
 
-  res.SetRankingInfo(rankerResult.m_dbgInfo);
+#ifdef SEARCH_DBG_INFO
+  res.m_dbgInfo = rankerResult.m_dbgInfo;
+#endif
 
 #ifdef SEARCH_USE_PROVENANCE
   res.SetProvenance(std::move(rankerResult.m_provenance));
@@ -1012,7 +1015,7 @@ void Ranker::UpdateResults(bool lastUpdate)
   }
 }
 
-void Ranker::EmitInOrder(std::vector<PreRankerResult> const & results)
+void Ranker::EmitInOrder(std::vector<OrderedResult> const & results)
 {
   RankerResultMaker maker(*this, m_dataSource, m_infoGetter, m_reverseGeocoder, m_geocoderParams);
   auto const isEmitted = [](std::vector<RankerResult> const & emitted, RankerResult const & res)
@@ -1022,28 +1025,37 @@ void Ranker::EmitInOrder(std::vector<PreRankerResult> const & results)
   };
 
   std::vector<RankerResult> batch;
-  for (auto const & preResult : results)
+  // The signals of the results of the batch, for their debug info.
+  std::vector<v2::RankingSignals const *> signals;
+  for (auto const & ordered : results)
   {
     if (m_emitter.GetResults().GetCount() + batch.size() >= m_params.m_limit)
       break;
     BailIfCancelled();
 
     // The ranking information describes the match; the order stays.
-    auto res = maker(preResult);
+    auto res = maker(ordered.m_result);
     if (res && !isEmitted(m_emittedInOrder, *res) && !isEmitted(batch, *res))
+    {
       batch.push_back(std::move(*res));
+      signals.push_back(&ordered.m_signals);
+    }
   }
 
   // The completions of the names go before the features, like in UpdateResults().
   if (!m_params.m_viewportSearch)
     ProcessSuggestions(batch);
 
-  for (auto & res : batch)
+  for (size_t i = 0; i < batch.size(); ++i)
   {
     if (m_emitter.GetResults().GetCount() >= m_params.m_limit)
       break;
-    if (m_emitter.AddResult(MakeResult(res, m_params.m_needAddress, m_params.m_needHighlighting)))
-      m_emittedInOrder.push_back(std::move(res));
+    auto result = MakeResult(batch[i], m_params.m_needAddress, m_params.m_needHighlighting);
+#ifdef SEARCH_DBG_INFO
+    result.m_v2DbgInfo = std::make_shared<v2::RankingSignals const>(*signals[i]);
+#endif
+    if (m_emitter.AddResult(std::move(result)))
+      m_emittedInOrder.push_back(std::move(batch[i]));
   }
   m_emitter.Emit();
 }
