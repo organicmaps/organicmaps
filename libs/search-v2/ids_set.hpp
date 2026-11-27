@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <limits>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include <boost/iterator/iterator_facade.hpp>
@@ -134,8 +135,9 @@ constexpr uint32_t kMaxId = (uint32_t{1} << (32 - kAllErrorBits)) - 2;
 ///  - nearby: a place which holds the match by the geometry only, while a link tells it for sure;
 ///  - structural: an interpretation of a house number ("14" of "12-16").
 /// The count saturates at kErrorsMask, the nearby and the structural ones at kErrorKindMask, which no match
-/// reaches: the typos are the rest of the count. Errors compare by the count, then by the places nearby: of the
-/// matches of an ID with as many errors, the one of the links stays.
+/// reaches: the typos are the rest of the count. Errors compare by the count, then by the typos, then by the
+/// places nearby, like the final rank weighs them: of the matches of an ID with as many errors, the one with
+/// fewer typos stays, @see IdValue::operator<.
 class Errors
 {
 public:
@@ -162,7 +164,13 @@ public:
   void AddNearby(uint8_t count) { *this = Errors(GetCount() + count, GetNearby() + count, GetStructural()); }
   void AddStructural(uint8_t count) { *this = Errors(GetCount() + count, GetNearby(), GetStructural() + count); }
 
-  auto operator<=>(Errors const &) const = default;
+  bool operator==(Errors const &) const = default;
+  // Not the order of the bits, which puts a typo before a place nearby. The structural errors are the rest.
+  auto operator<=>(Errors const & rhs) const
+  {
+    return std::tuple(GetCount(), GetTypos(), GetNearby()) <=>
+           std::tuple(rhs.GetCount(), rhs.GetTypos(), rhs.GetNearby());
+  }
 
 private:
   Errors(unsigned count, unsigned nearby, unsigned structural)
@@ -217,11 +225,13 @@ public:
   uint8_t GetErrors() const { return GetErrorKinds().GetCount(); }
   Errors GetErrorKinds() const { return Errors::FromBits(static_cast<uint8_t>(m_val & kAllErrorsMask)); }
 
-  // Used in combination with sort + unique in Normalize() function.
+  // Used in combination with sort + unique in Normalize() function: the better match of an ID goes first, by
+  // the order of Errors.
   bool operator<(IdValue const & rhs) const
   {
-    // keep order with errors (less is better)
-    return (m_val < rhs.m_val);
+    if (Get() != rhs.Get())
+      return Get() < rhs.Get();
+    return GetErrorKinds() < rhs.GetErrorKinds();
   }
   bool operator==(IdValue const & rhs) const
   {

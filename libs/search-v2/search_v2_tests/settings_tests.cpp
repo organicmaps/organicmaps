@@ -196,6 +196,22 @@ UNIT_TEST(SearchV2_Settings_Portuguese)
   TEST_EQUAL(strings::ToUtf8(combined.GetStreetNameAsKey("R. de Rivoli")), "de rivoli rue", ());
 }
 
+// The articles which tell places apart are no stop words: they are kept, but find nothing alone.
+UNIT_TEST(SearchV2_Settings_Articles)
+{
+  using namespace search::v2;
+  SettingsHandle const combined(GetBuiltinSettings());
+  auto const uni = [](std::string_view s) { return search::NormalizeAndSimplifyString(s); };
+  for (auto const * article : {"la", "le"})
+  {
+    TEST(combined.IsArticle(uni(article)), (article));
+    TEST(!combined.IsStopWord(uni(article)), (article));
+  }
+  for (auto const * word : {"de", "the", "paix", "las"})
+    TEST(!combined.IsArticle(uni(word)), (word));
+  TEST(!SettingsHandle(GetBuiltinSettings(), {"en"}).IsArticle(uni("la")), ());
+}
+
 UNIT_TEST(SearchV2_Settings_StreetSynonymLanguages)
 {
   using namespace search::v2;

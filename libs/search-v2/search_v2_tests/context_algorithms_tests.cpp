@@ -16,6 +16,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -567,6 +568,19 @@ UNIT_TEST(SearchV2_SamplesOfEqualTokens)
 }
 
 // The tokens which a parse takes for the name of a result are the query of its full-name signal.
+// A street type of the query goes with the name of a POI or a street, not with a place, @see GetUnconsumedSize.
+UNIT_TEST(SearchV2_UnconsumedStreetType)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+  SpatialContext context;
+  TEST(context.m_tokenizer.Set("canarsie lane brooklyn "), ());
+  TEST_EQUAL(SearchResult::GetUnconsumedSize(context, {P::POI, P::COUNT, P::PLACE}), 0, ());
+  TEST_EQUAL(SearchResult::GetUnconsumedSize(context, {P::STREET, P::STREET, P::PLACE}), 0, ());
+  TEST_EQUAL(SearchResult::GetUnconsumedSize(context, {P::PLACE, P::COUNT, P::PLACE}), 4, ());
+  TEST_EQUAL(SearchResult::GetUnconsumedSize(context, {P::CATEGORY, P::COUNT, P::PLACE}), 4, ());
+}
+
 UNIT_TEST(SearchV2_FullNameOfParse)
 {
   using namespace search::v2;
@@ -577,76 +591,175 @@ UNIT_TEST(SearchV2_FullNameOfParse)
   {
   public:
     std::string GetName(Type, CommonID id) const override { return m_names[id]; }
-    std::vector<std::string> m_names = {"Tower", "Tower Annex", "London Tower"};
+    void ForEachName(Type type, CommonID id, NameFnT const & fn, bool) const override
+    {
+      fn(GetName(type, id), NameKind::Name);
+      if (id == 4)
+        fn("Tower London", NameKind::Old);
+      if (id == 5)
+        fn("Tower London", NameKind::Alt);
+    }
+    std::vector<std::string> m_names = {"Tower", "Tower Annex", "Tower London", "London Tower", "Pizza", "Bridge"};
   };
   NamedContext context;
   TEST(context.m_tokenizer.Set("tower london "), ());
 
-  auto const relevance = [&]<class Result>(Result result, uint32_t id, SearchResult::Parse const & parse)
+  // The signals of the names: how the name tokens of the parse cover a name, and the query tokens which match it.
+  using FullName = SearchResult::FullName;
+  using Names = std::pair<FullName, size_t>;
+  auto const names = [&]<class Result>(Result result, uint32_t id, SearchResult::Parse const & parse)
   {
     result.m_id = id;
-    result.m_relevance = 0;
-    result.m_distance = 5000;
-    SearchResult::PreResult const pre{
-        .m_id = id, .m_relevance = 0, .m_cellDistance = 0, .m_errorsCount = 0, .m_hnIndex = -1};
-    result.Calc(pre, parse, context);
-    return result.m_relevance;
+    result.Calc(SearchResult::PreResult::Match{}, parse, context);
+    // The copies: a bit field has no reference.
+    FullName const fullName = result.m_signals.m_fullName;
+    return Names(fullName, result.m_signals.m_matchedTokens);
   };
-  // A full name is above any sample, a name of the whole query counts twice: the relevance is too big for a
-  // finer tolerance.
-  double constexpr kFullNameBonus = static_cast<double>(SearchResult::kFullNameBonus);
-  double constexpr kWholeQueryBonus = 2 * kFullNameBonus;
-  double constexpr kFullNameEps = 1e-5;
-  double constexpr kMatchedToken = 4.0;
   using Poi = SearchResult::Poi;
 
   // "london" is the place of the POI: "tower" is the whole name of the first one only.
   SearchResult::Parse const inPlace{P::POI, P::PLACE};
-  TEST_ALMOST_EQUAL_ABS(relevance(Poi(), 0, inPlace) - relevance(Poi(), 1, inPlace), kFullNameBonus, kFullNameEps, ());
-  TEST_ALMOST_EQUAL_ABS(relevance(Poi(), 2, inPlace) - relevance(Poi(), 1, inPlace), kMatchedToken, 1e-9, ());
+  TEST_EQUAL(names(Poi(), 0, inPlace), Names(FullName::OfParse, 1), ());
+  TEST_EQUAL(names(Poi(), 1, inPlace), Names(FullName::No, 1), ());
+  TEST_EQUAL(names(Poi(), 2, inPlace), Names(FullName::No, 2), ());
 
-  // Both tokens name the POI: they are the whole name of the last one only, and the whole query.
+  // Both tokens name the POI: they are the whole name of the third one only, and the whole query. The words go in the
+  // order of the name: "tower london" is no full name of "London Tower".
   SearchResult::Parse const name{P::POI, P::POI};
-  TEST_ALMOST_EQUAL_ABS(relevance(Poi(), 0, name), relevance(Poi(), 1, name), 1e-9, ());
-  TEST_ALMOST_EQUAL_ABS(relevance(Poi(), 2, name) - relevance(Poi(), 1, name), kWholeQueryBonus + kMatchedToken,
-                        kFullNameEps, ());
+  TEST_EQUAL(names(Poi(), 0, name), Names(FullName::No, 1), ());
+  TEST_EQUAL(names(Poi(), 1, name), Names(FullName::No, 1), ());
+  TEST_EQUAL(names(Poi(), 2, name), Names(FullName::OfQuery, 2), ());
+  TEST_EQUAL(names(Poi(), 3, name), Names(FullName::No, 2), ());
+  // An old name matches the query, it does not name the POI in full.
+  TEST_EQUAL(names(Poi(), 4, name), Names(FullName::No, 2), ());
+  // An alt name is a name of today: it names the POI in full, with a gap of its own.
+  TEST_EQUAL(names(Poi(), 5, name), Names(FullName::OfQuery, 2), ());
+  {
+    SearchResult::Poi poi;
+    poi.m_id = 5;
+    poi.Calc(SearchResult::PreResult::Match{}, name, context);
+    TEST(poi.m_signals.m_altName, ());
+    poi.m_id = 2;
+    poi.Calc(SearchResult::PreResult::Match{}, name, context);
+    TEST(!poi.m_signals.m_altName, ());
+  }
 
   // A category or a left out token is not a part of the name.
   for (auto const & parse : {SearchResult::Parse{P::POI, P::CATEGORY}, SearchResult::Parse{P::POI, P::COUNT}})
-    TEST_ALMOST_EQUAL_ABS(relevance(Poi(), 0, parse) - relevance(Poi(), 1, parse), kFullNameBonus, kFullNameEps, ());
+  {
+    TEST_EQUAL(names(Poi(), 0, parse).first, FullName::OfParse, (parse));
+    TEST_EQUAL(names(Poi(), 1, parse).first, FullName::No, (parse));
+  }
   // No token names the POI.
   SearchResult::Parse const category{P::CATEGORY, P::PLACE};
-  TEST_ALMOST_EQUAL_ABS(relevance(Poi(), 0, category), relevance(Poi(), 1, category), 1e-9, ());
+  TEST_EQUAL(names(Poi(), 0, category).first, FullName::No, ());
 
   // A street and a place take the tokens of their own predicates.
   using Street = SearchResult::Street;
   SearchResult::Parse const streetInPlace{P::STREET, P::PLACE};
-  TEST_ALMOST_EQUAL_ABS(relevance(Street(), 0, streetInPlace) - relevance(Street(), 1, streetInPlace), kFullNameBonus,
-                        kFullNameEps, ());
-  TEST_ALMOST_EQUAL_ABS(relevance(Street(), 0, inPlace), relevance(Street(), 1, inPlace), 1e-9, ());
+  TEST_EQUAL(names(Street(), 0, streetInPlace).first, FullName::OfParse, ());
+  TEST_EQUAL(names(Street(), 1, streetInPlace).first, FullName::No, ());
+  TEST_EQUAL(names(Street(), 0, inPlace).first, FullName::No, ());
   // The state of a place tells where it is: "tower" is the whole name of the first place. Without places the
   // tokens of the states are the name.
   using Place = SearchResult::Place;
   SearchResult::Parse const placeInState{P::PLACE, P::STATE};
-  TEST_ALMOST_EQUAL_ABS(relevance(Place(), 0, placeInState) - relevance(Place(), 1, placeInState), kFullNameBonus,
-                        kFullNameEps, ());
-  TEST_ALMOST_EQUAL_ABS(relevance(Place(), 2, placeInState) - relevance(Place(), 1, placeInState), kMatchedToken, 1e-9,
-                        ());
+  TEST_EQUAL(names(Place(), 0, placeInState), Names(FullName::OfParse, 1), ());
+  TEST_EQUAL(names(Place(), 1, placeInState), Names(FullName::No, 1), ());
+  TEST_EQUAL(names(Place(), 2, placeInState), Names(FullName::No, 2), ());
   SearchResult::Parse const states{P::STATE, P::STATE};
-  TEST_ALMOST_EQUAL_ABS(relevance(Place(), 2, states) - relevance(Place(), 1, states), kWholeQueryBonus + kMatchedToken,
-                        kFullNameEps, ());
-  TEST_ALMOST_EQUAL_ABS(relevance(Place(), 0, streetInPlace), relevance(Place(), 1, streetInPlace), 1e-9, ());
+  TEST_EQUAL(names(Place(), 1, states), Names(FullName::No, 1), ());
+  TEST_EQUAL(names(Place(), 2, states), Names(FullName::OfQuery, 2), ());
+  TEST_EQUAL(names(Place(), 0, streetInPlace).first, FullName::No, ());
 
   // The name alone is the whole query.
   TEST(context.m_tokenizer.Set("tower "), ());
   SearchResult::Parse const alone{P::POI};
-  TEST_ALMOST_EQUAL_ABS(relevance(Poi(), 0, alone) - relevance(Poi(), 1, alone), kWholeQueryBonus, kFullNameEps, ());
+  TEST_EQUAL(names(Poi(), 0, alone).first, FullName::OfQuery, ());
+  TEST_EQUAL(names(Poi(), 1, alone).first, FullName::No, ());
 
-  // The tokens of a place itself are counted alike, for the parse which names it best: "york" of "new york ny"
-  // is a token of the city.
-  TEST_EQUAL(SearchResult::GetOwnTokens({P::PLACE, P::PLACE, P::STATE}, Type::PLACE), 2, ());
-  TEST_EQUAL(SearchResult::GetOwnTokens({P::PLACE, P::STATE, P::STATE}, Type::PLACE), 1, ());
-  TEST_EQUAL(SearchResult::GetOwnTokens({P::STATE, P::STATE, P::COUNT}, Type::PLACE), 2, ());
+  // The roles of the tokens of a place: its name, else the name of its state, and its parent places: "york" of
+  // "new york ny" is a token of the city.
+  auto const roles = [](SearchResult::Parse const & parse, Type type)
+  {
+    auto const r = SearchResult::GetRoles(parse, type);
+    return std::tuple<int, int, int, int>(r.m_name, r.m_place, r.m_category, r.m_runs);
+  };
+  // A place and its state in a row are one run.
+  TEST(roles({P::PLACE, P::PLACE, P::STATE}, Type::PLACE) == std::tuple(2, 1, 0, 9), ());
+  TEST(roles({P::PLACE, P::STATE, P::STATE}, Type::PLACE) == std::tuple(1, 2, 0, 9), ());
+  TEST(roles({P::STATE, P::STATE, P::COUNT}, Type::PLACE) == std::tuple(2, 0, 0, 4), ());
+  // The rank of the sample: the parts in a row. "street street name" ranks more than "street name street", a left
+  // out token breaks a part.
+  TEST(roles({P::STREET, P::STREET, P::POI}, Type::POI) == std::tuple(1, 0, 0, 5), ());
+  TEST(roles({P::STREET, P::POI, P::STREET}, Type::POI) == std::tuple(1, 0, 0, 3), ());
+  TEST(roles({P::POI, P::COUNT, P::POI}, Type::POI) == std::tuple(2, 0, 0, 2), ());
+  TEST(roles({P::CATEGORY, P::PLACE}, Type::POI) == std::tuple(0, 1, 1, 2), ());
+  TEST(SearchResult::GetRoles({P::STREET, P::HOUSE, P::PLACE}, Type::POI).m_houseByStreet, ());
+  TEST(!SearchResult::GetRoles({P::HOUSE, P::PLACE, P::STREET}, Type::POI).m_houseByStreet, ());
+}
+
+// The whole category words of the query in a name tell its kind, @see SearchContext::m_categoryTokens: the tap "Water
+// tap" of "water tap" matches no token, like the taps without a name.
+UNIT_TEST(SearchV2_CategoryWordsOfName)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+
+  // Names the features by their ids.
+  class NamedContext : public SpatialContext
+  {
+  public:
+    std::string GetName(Type, CommonID id) const override { return m_names[id]; }
+    std::vector<std::string> m_names = {"Water tap", "Water tap of the wood"};
+  };
+  NamedContext context;
+  TEST(context.m_tokenizer.Set("water tap wood "), ());
+  auto const matched = [&](uint32_t id)
+  {
+    SearchResult::Poi result;
+    result.m_id = id;
+    result.Calc(SearchResult::PreResult::Match{}, {P::CATEGORY, P::CATEGORY, P::POI}, context);
+    return static_cast<size_t>(result.m_signals.m_matchedTokens);
+  };
+
+  TEST_EQUAL(matched(0), 2, ());
+  TEST_EQUAL(matched(1), 3, ());
+  context.m_categoryTokens = 0b011;
+  TEST_EQUAL(matched(0), 0, ());
+  TEST_EQUAL(matched(1), 1, ());
+}
+
+// The whole query in a longer name, @see RankingSignals::m_queryInName: "bad neustadt" begins the name of the town,
+// while the reading of "Bad" in its place Neustadt splits it.
+UNIT_TEST(SearchV2_QueryInName)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+
+  // Names the features by their ids.
+  class NamedContext : public SpatialContext
+  {
+  public:
+    std::string GetName(Type, CommonID id) const override { return m_names[id]; }
+    std::vector<std::string> m_names = {"Bad Neustadt an der Saale", "Bad", "Bad Neustadt"};
+  };
+  NamedContext context;
+  TEST(context.m_tokenizer.Set("bad neustadt "), ());
+  auto const inName = [&](uint32_t id, SearchResult::Parse const & parse)
+  {
+    SearchResult::Poi result;
+    result.m_id = id;
+    result.Calc(SearchResult::PreResult::Match{}, parse, context);
+    return static_cast<bool>(result.m_signals.m_queryInName);
+  };
+
+  TEST(inName(0, {P::POI, P::POI}), ());
+  TEST(!inName(1, {P::POI, P::PLACE}), ());
+  // A whole name is the full name of the query.
+  TEST(!inName(2, {P::POI, P::POI}), ());
+  // A part of the query is not the whole query.
+  TEST(!inName(0, {P::POI, P::PLACE}), ());
 }
 
 // A token which the query repeats for the name of a place is in a name of the place as many times.
@@ -725,7 +838,8 @@ UNIT_TEST(SearchV2_LocalFeatureIdWithErrors)
 
 // The errors of a match keep their kinds, the signals of the ranking: the typos of the names, a place nearby and
 // the structural ones, like an interpretation of a house number. Their count orders the matches of an ID, then
-// the places nearby: of two matches with as many errors the one of the links stays.
+// the typos: of two matches with as many errors the one with fewer typos stays. A typo costs more than a place
+// nearby.
 UNIT_TEST(SearchV2_ErrorKinds)
 {
   using namespace search::v2::idset;
@@ -761,18 +875,19 @@ UNIT_TEST(SearchV2_ErrorKinds)
   TEST_EQUAL(many.Get(), kMaxId, ());
 
   // A name with a typo in its place by a link, the same name without a typo in a place nearby, and with two typos.
+  // The nearby one stays: the rank penalizes a typo more than a place nearby.
   Value nearby(5, 0);
   nearby.AddNearby(1);
-  TEST(Value(5, 1).GetErrorKinds() < nearby.GetErrorKinds(), ());
+  TEST(nearby.GetErrorKinds() < Value(5, 1).GetErrorKinds(), ());
   VectorWithErrors<uint32_t> values;
   values(Value(5, 2));
   values(nearby);
   values(Value(5, 1));
   values.Normalize();
   TEST_EQUAL(values.size(), 1, ());
-  check(*values.begin(), 1, 1, 0, 0);
+  check(*values.begin(), 1, 0, 1, 0);
 
-  // Fewer errors go before fewer places nearby.
+  // Fewer errors go before fewer typos.
   values.clear();
   values(Value(5, 2));
   values(nearby);
@@ -859,58 +974,6 @@ UNIT_TEST(SearchV2_PlaceNameMatchesOfQuery)
 
   matches.Clear();
   TEST(!matches.Find(token("lac"), true /* isToken */), ());
-}
-
-// Of a city and a state named alike, in full and with as many errors, the best city goes right before the best
-// state; another city of the name, the names of other errors and the names not in full keep their order.
-UNIT_TEST(SearchV2_CityBeforeStateOfItsName)
-{
-  using namespace search::v2;
-  using FullName = SearchResult::FullName;
-  using Kind = SearchContext::PlaceKind;
-
-  // Odd ids are states, even ids are cities.
-  class PlacesContext : public SpatialContext
-  {
-  public:
-    Kind GetPlaceKind(PlaceID id) const override { return id % 2 == 1 ? Kind::State : Kind::City; }
-  };
-
-  auto const place = [](PlaceID id, double relevance, uint8_t errors, FullName fullName)
-  {
-    SearchResult::Place result;
-    result.m_id = id;
-    result.m_relevance = relevance;
-    result.m_errorsCount = errors;
-    result.m_fullName = fullName;
-    return result;
-  };
-  std::vector<SearchResult::Place> places{
-      place(1, 100.0, 0, FullName::OfQuery),  // The state.
-      place(2, 99.0, 0, FullName::OfQuery),   // Its city.
-      place(4, 98.0, 0, FullName::OfQuery),   // A smaller city of the name.
-      place(3, 60.0, 1, FullName::OfQuery),   // A state of a typo, above
-      place(6, 70.0, 1, FullName::OfParse),   // a city named by a part of the query.
-      place(5, 50.0, 0, FullName::No),        // Not in full.
-      place(8, 40.0, 0, FullName::No),
-      place(9, 10.0, 2, FullName::OfQuery),  // The city is above the state already.
-      place(10, 20.0, 2, FullName::OfQuery),
-  };
-  SearchResult::PutCitiesBeforeStates(places, PlacesContext());
-
-  std::vector<double> relevances;
-  for (auto const & p : places)
-    relevances.push_back(p.m_relevance);
-  TEST_GREATER(relevances[1], 100.0, ());
-  TEST_LESS(relevances[1], 100.0 + 0.01, ());
-  TEST_EQUAL(relevances[0], 100.0, ());
-  TEST_EQUAL(relevances[2], 98.0, ());
-  TEST_EQUAL(relevances[3], 60.0, ());
-  TEST_EQUAL(relevances[4], 70.0, ());
-  TEST_EQUAL(relevances[5], 50.0, ());
-  TEST_EQUAL(relevances[6], 40.0, ());
-  TEST_EQUAL(relevances[7], 10.0, ());
-  TEST_EQUAL(relevances[8], 20.0, ());
 }
 
 // A token which only the places of World have may be left out, and any token when the caller asks for it.
@@ -1052,8 +1115,8 @@ UNIT_TEST(SearchV2_SkipTokensOfWorldPlaces)
   TEST_EQUAL(getParses(three, poiCategory), (Parses{"PPC", "PP-", "P--", "-P-"}), ());
 }
 
-// The results of a category query go by the distance and the rank, whatever their names are.
-UNIT_TEST(SearchV2_PureCategoryIgnoresName)
+// A reading of the category has no name tokens: no name signals; the words of the query in a name are matched.
+UNIT_TEST(SearchV2_CategoryReadingNames)
 {
   using namespace search::v2;
   using P = PredicateT;
@@ -1067,32 +1130,26 @@ UNIT_TEST(SearchV2_PureCategoryIgnoresName)
   NamedContext context;
   TEST(context.m_tokenizer.Set("ice cream "), ());
 
-  auto const relevance = [&](uint32_t id, SearchResult::Parse const & parse, bool pureCategory)
+  using FullName = SearchResult::FullName;
+  // {the full name, the exact name, the matched tokens}
+  using Names = std::tuple<FullName, bool, size_t>;
+  auto const names = [&](uint32_t id, SearchResult::Parse const & parse)
   {
     SearchResult::Poi poi;
     poi.m_id = id;
-    poi.m_relevance = 0;
-    poi.m_distance = 5000;
-    SearchResult::PreResult const pre{.m_id = id,
-                                      .m_relevance = 0,
-                                      .m_cellDistance = 0,
-                                      .m_errorsCount = 0,
-                                      .m_hnIndex = -1,
-                                      .m_pureCategory = pureCategory};
-    poi.Calc(pre, parse, context);
-    return poi.m_relevance;
+    poi.Calc(SearchResult::PreResult::Match{}, parse, context);
+    FullName const fullName = poi.m_signals.m_fullName;
+    bool const exactName = poi.m_signals.m_nameStart == NameStart::Whole;
+    return Names(fullName, exactName, poi.m_signals.m_matchedTokens);
   };
-  double constexpr kFullNameBonus = static_cast<double>(SearchResult::kFullNameBonus);
-  double constexpr kMatchedToken = 4.0;
 
   SearchResult::Parse const category{P::CATEGORY, P::CATEGORY};
-  TEST_ALMOST_EQUAL_ABS(relevance(0, category, true), relevance(1, category, true), 1e-9, ());
-  // Not a category query: the name ranks the POI of the sample of the category, and the sample of its name gets
-  // the bonus of the whole query.
-  TEST_ALMOST_EQUAL_ABS(relevance(0, category, false) - relevance(1, category, false), 2 * kMatchedToken, 1e-9, ());
+  TEST(names(0, category) == Names(FullName::No, false, 2), ());
+  TEST(names(1, category) == Names(FullName::No, false, 0), ());
+  // The reading of the name.
   SearchResult::Parse const name{P::POI, P::POI};
-  TEST_ALMOST_EQUAL_ABS(relevance(0, name, false) - relevance(1, name, false), 2 * kFullNameBonus + 2 * kMatchedToken,
-                        1e-5, ());
+  TEST(names(0, name) == Names(FullName::OfQuery, true, 2), ());
+  TEST(names(1, name) == Names(FullName::No, false, 0), ());
 }
 
 // The samples of a query share the house number of several tokens, and the next query merges its own tokens.
@@ -1143,8 +1200,163 @@ UNIT_TEST(SearchV2_MergedHouseSharedPerQuery)
   TEST(!next.IsMatch("84-07"), ());
 }
 
-// The numbers of a name go in the order of the query, its words in any order.
-UNIT_TEST(SearchV2_FullNameNumbersInOrder)
+// The tokens of the place of a result match its address when they name the place in full: "szank beke" is "Béke
+// utca" of Szank. A place which they name in part, or a state, tells less.
+UNIT_TEST(SearchV2_OwnPlaceTokensMatch)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+
+  // The street of an id is in the place of the id.
+  class PlacesContext : public SpatialContext
+  {
+  public:
+    std::string GetName(Type type, CommonID id) const override
+    {
+      return type == Type::PLACE ? m_places[id] : std::string("Béke utca");
+    }
+    PlaceID GetPlace(Type type, CommonID id) const override { return type == Type::STREET ? id : kInvalidPlaceID; }
+    std::vector<std::string> m_places = {"Szank", "Szank Puszta"};
+  };
+  PlacesContext context;
+  TEST(context.m_tokenizer.Set("szank beke "), ());
+
+  // {the tokens in the names, the place tokens name a place of the street in full}
+  auto const matched = [&](uint32_t id, SearchResult::Parse const & parse)
+  {
+    SearchResult::Street street;
+    street.m_id = id;
+    street.Calc(SearchResult::PreResult::Match{}, parse, context);
+    return std::pair<int, bool>(street.m_signals.m_matchedTokens, static_cast<bool>(street.m_signals.m_placeFull));
+  };
+  TEST_EQUAL(matched(0, {P::PLACE, P::STREET}), std::pair(1, true), ());
+  TEST_EQUAL(matched(1, {P::PLACE, P::STREET}), std::pair(1, false), ());
+  // A token which the reading takes for a state names the town of the street in full too.
+  TEST_EQUAL(matched(0, {P::STATE, P::STREET}), std::pair(1, true), ());
+
+  // The parts of the names of the reading which the query has: of the name of the street (a half of "Béke utca", the
+  // settings of the test have no Hungarian street types), and of its places ("Szank" in full, a half of "Szank
+  // Puszta").
+  using Part = std::pair<int, int>;
+  auto const parts = [&](uint32_t id, SearchResult::Parse const & parse)
+  {
+    SearchResult::Street street;
+    street.m_id = id;
+    street.Calc(SearchResult::PreResult::Match{}, parse, context);
+    auto const & s = street.m_signals;
+    return std::pair(Part(s.m_namePart.m_matched, s.m_namePart.m_words),
+                     Part(s.m_placePart.m_matched, s.m_placePart.m_words));
+  };
+  TEST_EQUAL(parts(0, {P::PLACE, P::STREET}), std::pair(Part(1, 2), Part(1, 1)), ());
+  TEST_EQUAL(parts(1, {P::PLACE, P::STREET}), std::pair(Part(1, 2), Part(1, 2)), ());
+  // No place token: no place part.
+  TEST_EQUAL(parts(1, {P::COUNT, P::STREET}), std::pair(Part(1, 2), Part(0, 0)), ());
+}
+
+// A reading which splits a name of the query between the result and its place: "bryansk oblast" of the city Bryansk
+// in the state "Bryansk Oblast", which the query names whole. The state of the whole query splits nothing.
+UNIT_TEST(SearchV2_PlaceSplit)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+
+  // The city is in the state.
+  class StatesContext : public SpatialContext
+  {
+  public:
+    std::string GetName(Type, CommonID id) const override { return m_places[id]; }
+    PlaceID GetPlace(Type type, CommonID id) const override
+    {
+      return type == Type::PLACE && id == 0 ? 1 : kInvalidPlaceID;
+    }
+    std::vector<std::string> m_places = {"Bryansk", "Bryansk Oblast"};
+  };
+  StatesContext context;
+  auto const split = [&](std::string const & query, uint32_t id, SearchResult::Parse const & parse)
+  {
+    TEST(context.m_tokenizer.Set(query), (query));
+    SearchResult::Place place;
+    place.m_id = id;
+    place.Calc(SearchResult::PreResult::Match{}, parse, context);
+    return static_cast<bool>(place.m_signals.m_placeSplit);
+  };
+  TEST(split("bryansk oblast ", 0, {P::PLACE, P::STATE}), ());
+  TEST(!split("bryansk oblast ", 1, {P::PLACE, P::PLACE}), ());
+  // The state named in full by its own tokens.
+  TEST(!split("bryansk bryansk oblast ", 0, {P::PLACE, P::STATE, P::STATE}), ());
+}
+
+// A run of place tokens is the name of a place by the names which it has: the other tokens name a place which holds
+// it. "kuzey lefkoşa" of the capital Lefkoşa in the borrowed city Kuzey Lefkoşa.
+UNIT_TEST(SearchV2_PlaceReadingByNames)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+
+  class NamesContext : public SpatialContext
+  {
+  public:
+    std::string GetName(Type, CommonID id) const override { return m_names[id]; }
+    std::vector<std::string> m_names = {"Lefkoşa", "Kuzey Lefkoşa", "Nicosia"};
+  };
+  NamesContext context;
+  TEST(context.m_tokenizer.Set("kuzey lefkoşa "), ());
+  using Parse = SearchResult::Parse;
+  TEST_EQUAL(SearchResult::GetPlaceReading(context, 0, {P::PLACE, P::PLACE}), Parse({P::STATE, P::PLACE}), ());
+  // A name of every token, or of none of them: the run is the name.
+  TEST_EQUAL(SearchResult::GetPlaceReading(context, 1, {P::PLACE, P::PLACE}), Parse({P::PLACE, P::PLACE}), ());
+  TEST_EQUAL(SearchResult::GetPlaceReading(context, 2, {P::PLACE, P::PLACE}), Parse({P::PLACE, P::PLACE}), ());
+  // A single place token, and the tokens of a state, stay.
+  TEST_EQUAL(SearchResult::GetPlaceReading(context, 0, {P::STATE, P::PLACE}), Parse({P::STATE, P::PLACE}), ());
+}
+
+// A name of category words only: "hotel" of the cafe "Hotel", not "western province".
+UNIT_TEST(SearchV2_NameCategoryTokens)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+  // "hotel paris": "hotel" makes a whole category name.
+  TEST_EQUAL(SearchResult::GetNameCategoryTokens({P::POI, P::PLACE}, Type::POI, 0b01), 1, ());
+  TEST_EQUAL(SearchResult::GetNameCategoryTokens({P::POI, P::POI}, Type::POI, 0b11), 2, ());
+  // "western province": a name with a category word.
+  TEST_EQUAL(SearchResult::GetNameCategoryTokens({P::PLACE, P::PLACE}, Type::PLACE, 0b10), 0, ());
+  // The category of a category reading is no name.
+  TEST_EQUAL(SearchResult::GetNameCategoryTokens({P::CATEGORY}, Type::POI, 0b1), 0, ());
+}
+
+// The part of a name which the tokens match: its words which the query has, with typos, and all its words but the
+// street types of a street.
+UNIT_TEST(SearchV2_NamePart)
+{
+  using namespace search::v2;
+
+  SpatialContext context;
+  auto const part = [&](std::string const & query, Type type, std::string const & name, uint32_t mask)
+  {
+    TEST(context.m_tokenizer.Set(query), (query));
+    auto const res = SearchResult::GetNamePart(context, type, name, mask);
+    return std::pair(res.m_matched, res.m_words);
+  };
+  using Part = std::pair<size_t, size_t>;
+  TEST_EQUAL(part("bryansk oblast ", Type::PLACE, "Bryansk Oblast", 0b11), Part(2, 2), ());
+  TEST_EQUAL(part("bryansk oblast ", Type::PLACE, "Bryansk Oblast", 0b10), Part(1, 2), ());
+  // The words of a name which the tokens begin while the word is typed are still to come.
+  TEST_EQUAL(part("heide park", Type::POI, "Heide Park Resort", 0b11), Part(3, 3), ());
+  TEST_EQUAL(part("heide park ", Type::POI, "Heide Park Resort", 0b11), Part(2, 3), ());
+  TEST_EQUAL(part("alpha", Type::POI, "Alpha Beta", 0b1), Part(2, 2), ());
+  TEST_EQUAL(part("alpha ", Type::POI, "Alpha Beta", 0b1), Part(1, 2), ());
+  TEST_EQUAL(part("park", Type::POI, "Heide Park Resort", 0b1), Part(1, 3), ());
+  TEST_EQUAL(part("park ", Type::POI, "Heide Park Resort", 0b1), Part(1, 3), ());
+  TEST_EQUAL(part("lermntov ", Type::POI, "Lermontov", 0b1), Part(1, 1), ());
+  TEST_EQUAL(part("lenina ", Type::STREET, "Lenina Street", 0b1), Part(1, 1), ());
+  TEST_EQUAL(part("lenina ", Type::POI, "Lenina Street", 0b1), Part(1, 2), ());
+  TEST_EQUAL(part("pizza ", Type::POI, "Heide Park Resort", 0b1), Part(0, 3), ());
+  // A stop word goes with the name.
+  TEST_EQUAL(part("gässle ", Type::POI, "Im Gässle", 0b1), Part(1, 1), ());
+}
+
+// The words and the numbers of a full name go in the order of the query.
+UNIT_TEST(SearchV2_FullNameInOrder)
 {
   using namespace search::v2;
   using P = PredicateT;
@@ -1168,12 +1380,47 @@ UNIT_TEST(SearchV2_FullNameNumbersInOrder)
   TEST(fullName("street 1 lane 4 31 ", 1, withHouse) == FullName::No, ());
 
   SearchResult::Parse const street(4, P::STREET);
-  TEST(fullName("lane street 1 4 ", 0, street) == FullName::OfQuery, ());
-  TEST(fullName("lane street 4 1 ", 0, street) == FullName::No, ());
-  // A number of the prefix starts a number of the name.
+  TEST(fullName("street 1 lane 4 ", 0, street) == FullName::OfQuery, ());
+  TEST(fullName("lane street 1 4 ", 0, street) == FullName::No, ());
+  TEST(fullName("street 4 lane 1 ", 0, street) == FullName::No, ());
+  // A number in process names a whole number of the name, it only starts a longer one.
   TEST(fullName("street 1 lane 4", 0, street) == FullName::OfQuery, ());
-  TEST(fullName("street 1 lane 4", 2, street) == FullName::OfQuery, ());
+  TEST(fullName("street 1 lane 4", 2, street) == FullName::No, ());
   TEST(fullName("street 1 lane 4", 3, street) == FullName::No, ());
+}
+
+// A street goes by its name with the street type at the other end: a language puts the type before or after the name.
+UNIT_TEST(SearchV2_StreetTypeAtOtherEnd)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+  using FullName = SearchResult::FullName;
+
+  class NamedContext : public SpatialContext
+  {
+  public:
+    std::string GetName(Type, CommonID id) const override { return m_names[id]; }
+    std::vector<std::string> m_names = {"Центральная улица", "Street 14", "Улица Ленина"};
+  };
+  NamedContext context;
+  auto const names = [&](std::string const & query, uint32_t id)
+  {
+    TEST(context.m_tokenizer.Set(query), (query));
+    SearchResult::Street street;
+    street.m_id = id;
+    street.Calc(SearchResult::PreResult::Match{}, SearchResult::Parse(context.m_tokenizer.GetCount(), P::STREET),
+                context);
+    FullName const fullName = street.m_signals.m_fullName;
+    return std::make_pair(fullName, street.m_signals.m_nameStart == NameStart::Whole);
+  };
+  auto const whole = std::make_pair(FullName::OfQuery, true);
+
+  TEST(names("центральная улица ", 0) == whole, ());
+  TEST(names("улица центральная ", 0) == whole, ());
+  TEST(names("ленина улица ", 2) == whole, ());
+  // A number goes with its type in its order: "14 Street" and "Street 14" are two streets of Kuwait.
+  TEST(names("street 14 ", 1) == whole, ());
+  TEST(names("14 street ", 1) == std::make_pair(FullName::No, false), ());
 }
 
 // The street of a house number named in full makes the address as whole as a name of the whole query.
@@ -1188,49 +1435,65 @@ UNIT_TEST(SearchV2_AddressFullName)
   public:
     std::string GetName(Type type, CommonID id) const override
     {
-      return type == Type::STREET ? m_streets[id] : std::string();
+      return type == Type::STREET ? m_streets[id] : (id == 7 ? "Subway" : std::string());
     }
     std::string GetPoiHN(PoiID id, std::string const *) const override { return m_houses[id]; }
+    bool IsAddressInterpolation(PoiID id) const override { return id == 5; }
     StreetID GetPoiStreet(PoiID id) const override { return id; }
 
-    std::vector<std::string> m_streets = {"Landstrasse", "Alte Landstrasse", "улица Ленина", "Ленинская улица",
-                                          "проспект Ленина"};
-    std::vector<std::string> m_houses = {"8", "8", "5", "5", "5"};
+    std::vector<std::string> m_streets = {"Landstrasse",     "Alte Landstrasse", "улица Ленина", "Ленинская улица",
+                                          "проспект Ленина", "Avenida Santa Fe", "Main Street",  "Wood Avenue"};
+    // An interpolation has the range of its house numbers.
+    std::vector<std::string> m_houses = {"8", "8", "5", "5", "5", "1102:1200", "12-16", "1552"};
   };
   AddressContext context;
 
-  auto const relevance = [&](std::string const & query, uint32_t id, SearchResult::Parse const & parse)
+  using FullName = SearchResult::FullName;
+  // {the full name of the POI, the street in full, the street without its type, the matched tokens, the house number
+  // of the query is the one of the POI}
+  using Address = std::tuple<FullName, bool, bool, size_t, bool>;
+  auto const address = [&](std::string const & query, uint32_t id, SearchResult::Parse const & parse)
   {
     TEST(context.m_tokenizer.Set(query), (query));
     SearchResult::Poi poi;
     poi.m_id = id;
-    poi.m_relevance = 0;
-    poi.m_distance = 5000;
-    auto const hnIndex = static_cast<int8_t>(std::find(parse.begin(), parse.end(), P::HOUSE) - parse.begin());
-    SearchResult::PreResult const pre{
-        .m_id = id, .m_relevance = 0, .m_cellDistance = 0, .m_errorsCount = 0, .m_hnIndex = hnIndex};
-    poi.Calc(pre, parse, context);
-    return poi.m_relevance;
+    auto const it = std::find(parse.begin(), parse.end(), P::HOUSE);
+    auto const hnIndex = static_cast<int8_t>(it == parse.end() ? -1 : it - parse.begin());
+    poi.Calc(SearchResult::PreResult::Match{.m_hnIndex = hnIndex}, parse, context);
+    auto const & s = poi.m_signals;
+    return Address(s.m_fullName, s.m_streetFull, s.m_streetWithoutType, s.m_matchedTokens, s.m_exactHouseNumber);
   };
-  double constexpr kWholeQueryBonus = 2 * static_cast<double>(SearchResult::kFullNameBonus);
-  double constexpr kFullNameEps = 1e-5;
-  double constexpr kMatchedToken = 4.0;
 
   // "Landstrasse 8" is not the house of "Alte Landstrasse".
   SearchResult::Parse const streetHouse{P::STREET, P::HOUSE};
-  TEST_ALMOST_EQUAL_ABS(relevance("landstrasse 8 ", 0, streetHouse) - relevance("landstrasse 8 ", 1, streetHouse),
-                        kWholeQueryBonus, kFullNameEps, ());
+  TEST(address("landstrasse 8 ", 0, streetHouse) == Address(FullName::No, true, false, 2, true), ());
+  TEST(address("landstrasse 8 ", 1, streetHouse) == Address(FullName::No, false, false, 2, true), ());
 
-  // The street goes without its type when the query has none. "ленинская" is not the token "ленина": a matched
-  // token less, twice for the house number.
-  TEST_ALMOST_EQUAL_ABS(relevance("ленина 5 ", 2, streetHouse) - relevance("ленина 5 ", 3, streetHouse),
-                        kWholeQueryBonus + 2 * kMatchedToken, kFullNameEps, ());
+  // The street goes without its type when the query has none. "ленинская" is not the token "ленина".
+  TEST(address("ленина 5 ", 2, streetHouse) == Address(FullName::No, false, true, 2, true), ());
+  TEST(address("ленина 5 ", 3, streetHouse) == Address(FullName::No, false, false, 1, true), ());
 
-  // A query with a street type names the street with it. "проспект" is a matched token less.
+  // A query with a street type names the street with it: "проспект" is not "улица".
   SearchResult::Parse const typedStreetHouse{P::STREET, P::STREET, P::HOUSE};
-  TEST_ALMOST_EQUAL_ABS(
-      relevance("улица ленина 5 ", 2, typedStreetHouse) - relevance("улица ленина 5 ", 4, typedStreetHouse),
-      kWholeQueryBonus + 2 * kMatchedToken, kFullNameEps, ());
+  TEST(address("улица ленина 5 ", 2, typedStreetHouse) == Address(FullName::No, true, false, 3, true), ());
+  TEST(address("улица ленина 5 ", 4, typedStreetHouse) == Address(FullName::No, false, false, 2, true), ());
+  // Also when the reading leaves the type of the query out.
+  SearchResult::Parse const leftOutType{P::COUNT, P::STREET, P::HOUSE};
+  TEST(address("улица ленина 5 ", 4, leftOutType) == Address(FullName::No, false, false, 2, true), ());
+
+  // An interpolation which the core takes for the house number has it exactly, a house of a range does not.
+  SearchResult::Parse const twoWordStreetHouse{P::STREET, P::STREET, P::HOUSE};
+  TEST(address("santa fe 1176 ", 5, twoWordStreetHouse) == Address(FullName::No, false, true, 3, true), ());
+  TEST(address("main street 14 ", 6, twoWordStreetHouse) == Address(FullName::No, true, false, 2, false), ());
+
+  // A token of the category matches the names and the address without errors only: "food" is the category of "Subway"
+  // on "Wood Avenue", "wood" is a word of the street. A left out token matches the address with an error too.
+  TEST(address("subway food ", 7, {P::POI, P::CATEGORY}) == Address(FullName::OfParse, false, false, 1, false), ());
+  TEST(address("subway wood ", 7, {P::POI, P::CATEGORY}) == Address(FullName::OfParse, false, false, 2, false), ());
+  TEST(address("subway food ", 7, {P::POI, P::COUNT}) == Address(FullName::OfParse, false, false, 2, false), ());
+  TEST(address("subway wood avenue ", 7, {P::POI, P::STREET, P::STREET}) ==
+           Address(FullName::OfParse, true, false, 3, false),
+       ());
 }
 
 }  // namespace search_v2_tests

@@ -16,26 +16,32 @@
 namespace search::v2
 {
 
-void Tokenizer::AppendTokens(std::string const & str)
+void Tokens::Append(SettingsHandle const & settings, std::string_view str)
 {
-  // Skip the same stopwords as Set(), so a name and a query count their tokens alike.
+  // Skip the same stopwords as Tokenizer::Set(). The checks of a street named by a letter only go for a name with a
+  // stop word, which few names have.
   size_t const first = m_tokens.size();
-  SplitUniString(NormalizeAndSimplifyString(str), [this](strings::UniString && s) { m_tokens.push_back(std::move(s)); },
+  SplitUniString(NormalizeAndSimplifyString(str), [this](TString && s) { m_tokens.push_back(std::move(s)); },
                  Delimiters());
-  auto const isStopWord = [this](TString const & s) { return IsStopWord(s); };
-  // A name of stop words only keeps them, and a street named by a letter.
-  if (!std::all_of(m_tokens.begin() + first, m_tokens.end(), isStopWord) &&
-      !m_settings.IsStreetLetterName(m_tokens.begin() + first, m_tokens.end()))
+  buffer_vector<uint8_t, 32> stopWords;
+  size_t count = 0;
+  for (size_t i = first; i < m_tokens.size(); ++i)
   {
-    m_tokens.erase(std::remove_if(m_tokens.begin() + first, m_tokens.end(), isStopWord), m_tokens.end());
+    stopWords.push_back(IsStopWord(settings, m_tokens[i]));
+    count += stopWords.back();
   }
-  m_streetOrdinals.resize(m_tokens.size(), 0);
-  m_optional.resize(m_tokens.size(), 0);
+  if (count == 0 || count == stopWords.size() || settings.IsStreetLetterName(m_tokens.begin() + first, m_tokens.end()))
+    return;
+  size_t kept = first;
+  for (size_t i = first; i < m_tokens.size(); ++i)
+    if (!stopWords[i - first])
+      m_tokens[kept++] = std::move(m_tokens[i]);
+  m_tokens.resize(kept);
 }
 
-bool Tokenizer::IsStopWord(TString const & token) const
+bool Tokens::IsStopWord(SettingsHandle const & settings, TString const & token)
 {
-  return m_settings.IsStopWord(token) && m_settings.GetQuerySynonyms(token).empty();
+  return settings.IsStopWord(token) && settings.GetQuerySynonyms(token).empty();
 }
 
 void Tokenizer::Clear()
@@ -43,9 +49,13 @@ void Tokenizer::Clear()
   m_tokens.clear();
   m_streetOrdinals.clear();
   m_optional.clear();
+  m_tokenWords.clear();
   m_dfas.clear();
+  m_streetKeys.clear();
   m_tokensUtf8.clear();
   m_prefix.clear();
+  m_words.clear();
+  m_lastWordPrefix = false;
 
   m_lastHNSeparator = false;
   m_cutSize = 0;
@@ -105,6 +115,8 @@ bool Tokenizer::Set(std::string const & query)
   if (m_tokens.empty())
     return false;
   bool lastPrefix = !Delimiters()(lastChar);
+  m_words.assign(m_tokens.begin(), m_tokens.end());
+  m_lastWordPrefix = lastPrefix;
   m_lastHNSeparator = (lastChar == '-' || lastChar == '/' || lastChar == '\\');
 
   size_t constexpr maxSize = 32;
@@ -145,11 +157,31 @@ bool Tokenizer::Set(std::string const & query)
   auto const isStreetLetter = [&](TString const & token, size_t i)
   { return m_settings.IsStreetLetter(token) && ((i > 0 && streetLike[i - 1]) || streetLike[i + 1]); };
 
+  // The apartment or the suite of an address is no part of the house: "730 Howard St Apt 4", "720 Olive Way, Suite
+  // 103". A unit word after the first token with its number (not a postcode: "Apt 84400" is the town) goes away like
+  // the stop words.
+  auto const isUnitNumber = [](TString const & token)
+  { return !token.empty() && token.size() <= 4 && strings::IsASCIIDigit(token[0]); };
+  bool dropPrefix = false;
+  std::vector<bool> unit(count, false);
+  for (size_t i = 1; i < count; ++i)
+  {
+    if (!m_settings.IsUnitWord(m_tokens[i]))
+      continue;
+    if (i + 1 < count && isUnitNumber(m_tokens[i + 1]))
+      unit[i] = unit[i + 1] = true;
+    else if (i + 1 == count && !m_prefix.empty() && isUnitNumber(m_prefix))
+      unit[i] = dropPrefix = true;
+  }
+
   m_optional.clear();
   m_optional.resize(count, 0);
+  m_tokenWords.resize(count, 0);
   size_t kept = 0;
   for (size_t i = 0; i < count; ++i)
   {
+    if (unit[i])
+      continue;
     bool optional = false;
     if (!stopWordsOnly && IsStopWord(m_tokens[i]))
     {
@@ -160,11 +192,15 @@ bool Tokenizer::Set(std::string const & query)
     if (kept != i)
       m_tokens[kept] = std::move(m_tokens[i]);
     m_optional[kept] = optional;
+    m_tokenWords[kept] = static_cast<uint8_t>(i);
     m_streetOrdinals[kept++] = m_streetOrdinals[i];
   }
   m_tokens.resize(kept);
   m_streetOrdinals.resize(kept);
   m_optional.resize(kept);
+  m_tokenWords.resize(kept);
+  if (dropPrefix)
+    m_prefix.clear();
   if (!m_prefix.empty())
   {
     m_tokens.push_back(m_prefix);
@@ -172,6 +208,7 @@ bool Tokenizer::Set(std::string const & query)
     // The prefix has a token before it only.
     m_optional.push_back(IsStopWord(m_prefix) && m_settings.IsStreetLetter(m_prefix) && count > 0 &&
                          streetLike[count - 1]);
+    m_tokenWords.push_back(static_cast<uint8_t>(count));
   }
 
   if (m_tokens.size() > kMaxTokens)
@@ -181,6 +218,7 @@ bool Tokenizer::Set(std::string const & query)
     m_tokens.resize(kMaxTokens);
     m_streetOrdinals.resize(kMaxTokens);
     m_optional.resize(kMaxTokens);
+    m_tokenWords.resize(kMaxTokens);
     // The last kept token is followed by the cut ones, so it is a complete token.
     m_prefix.clear();
     m_lastHNSeparator = false;
@@ -194,16 +232,160 @@ bool Tokenizer::Set(std::string const & query)
   return !m_tokens.empty();
 }
 
-size_t Tokenizer::GetMatchedCount(Tokenizer const & src, LevenshteinDFACache & dfaCache, TokensMask mask) const
+NameStart Tokenizer::GetNameStart(std::string_view name, TokensMask mask) const
 {
-  size_t const count = m_tokens.size();
-  // Reuse query automata across all candidate names; AppendTokens-only instances never take them.
-  m_dfas.reserve(count);
-  while (m_dfas.size() < count)
+  // A query which is not set has no words.
+  if (m_words.empty())
+    return NameStart::No;
+  ASSERT_EQUAL(m_tokenWords.size(), m_tokens.size(), ());
+  // The words of the tokens of the mask: from the stop words before the first token to the last token.
+  size_t constexpr kNone = std::numeric_limits<size_t>::max();
+  size_t first = kNone;
+  size_t last = 0;
+  for (size_t i = 0; i < m_tokens.size(); ++i)
+  {
+    if ((mask >> i & 1) == 0)
+      continue;
+    if (first == kNone)
+      first = i == 0 ? 0 : m_tokenWords[i - 1] + size_t{1};
+    last = m_tokenWords[i];
+  }
+  if (first == kNone)
+    return NameStart::No;
+  // A token of another role among them.
+  for (size_t i = 0; i < m_tokens.size(); ++i)
+    if ((mask >> i & 1) == 0 && m_tokenWords[i] >= first && m_tokenWords[i] <= last)
+      return NameStart::No;
+  bool const prefix = m_lastWordPrefix && last + 1 == m_words.size();
+
+  // A street type and its abbreviation are one word: "santa fe st" is "Santa Fe Street" word for word, like a word
+  // in process which is the whole word of the name.
+  auto const same = [this](TString const & word, TString const & queryWord)
+  {
+    if (word == queryWord)
+      return true;
+    if (!m_settings.IsStreetType(word) || !m_settings.IsStreetType(queryWord))
+      return false;
+    auto const keys = m_settings.GetStreetKeys(queryWord);
+    for (auto const & key : m_settings.GetStreetKeys(word))
+      if (std::binary_search(keys.begin(), keys.end(), key))
+        return true;
+    return false;
+  };
+
+  size_t i = first;
+  bool equal = true;
+  bool longer = false;
+  ForEachNormalizedToken(name, [&](strings::UniString const & word)
+  {
+    if (!equal || longer)
+      return;
+    if (i > last)
+    {
+      longer = true;
+      return;
+    }
+    // The last word in process which a word of the name only starts makes the start of the name, not the whole:
+    // "tisza" begins "Tiszaalpár", and the river "Tisza" is the name.
+    if (prefix && i == last && !same(word, m_words[i]))
+    {
+      equal = strings::StartsWith(word, m_words[i]);
+      longer = equal;
+    }
+    else
+      equal = same(word, m_words[i]);
+    ++i;
+  });
+  if (!equal || i <= last)
+    return NameStart::No;
+  return longer ? NameStart::Start : NameStart::Whole;
+}
+
+void Tokenizer::PrepareDFAs(LevenshteinDFACache & dfaCache) const
+{
+  // Reuse query automata across all candidate names.
+  m_dfas.reserve(m_tokens.size());
+  while (m_dfas.size() < m_tokens.size())
   {
     auto const & token = m_tokens[m_dfas.size()];
     m_dfas.push_back(dfaCache.Get(token, static_cast<uint8_t>(index::NamesSearchIndex::GetErrorsCount(token))));
+    m_streetKeys.push_back(m_settings.GetStreetKeys(token));
   }
+}
+
+std::optional<size_t> Tokenizer::MatchToken(size_t i, TString const & token, bool whole) const
+{
+  // A street type matches its synonyms in any word of the query, as the street lookup takes them: "str" is
+  // "Straße", "ave" is "Avenue".
+  if (!m_streetKeys[i].empty())
+    for (auto const & key : m_settings.GetStreetKeys(token))
+      if (std::binary_search(m_streetKeys[i].begin(), m_streetKeys[i].end(), key))
+        return 0;
+
+  auto state = m_dfas[i]->Begin();
+  if (!IsPrefix(i) || whole)
+  {
+    strings::DFAMove(state, token.begin(), token.end());
+    if (!state.Accepts())
+      return {};
+    return state.ErrorsMade();
+  }
+
+  // A token which is being typed matches a start of the name, like in the trie of the index: with the fewest
+  // errors of the starts which the automaton accepts, not the first chars of the name by the length of the token.
+  // "bahnof" is "Bahnhof" with a missed letter, while its first six letters "bahnho" are two errors away.
+  std::optional<size_t> errors;
+  for (auto const c : token)
+  {
+    state.Move(c);
+    if (state.Rejects())
+      break;
+    if (state.Accepts() && (!errors || state.ErrorsMade() < *errors))
+      errors = state.ErrorsMade();
+  }
+  return errors;
+}
+
+bool Tokenizer::MatchesInOrder(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask) const
+{
+  PrepareDFAs(dfaCache);
+  size_t j = 0;
+  for (size_t i = 0; i < m_tokens.size(); ++i)
+  {
+    if ((mask >> i & 1) == 0)
+      continue;
+    if (j == src.m_tokens.size() || !MatchToken(i, src.m_tokens[j], true /* whole */))
+      return false;
+    ++j;
+  }
+  return j > 0 && j == src.m_tokens.size();
+}
+
+bool Tokenizer::MatchesRun(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask) const
+{
+  PrepareDFAs(dfaCache);
+  buffer_vector<size_t, kMaxTokens> tokens;
+  for (size_t i = 0; i < m_tokens.size(); ++i)
+    if ((mask >> i & 1) != 0)
+      tokens.push_back(i);
+  if (tokens.empty() || tokens.size() > src.m_tokens.size())
+    return false;
+  for (size_t start = 0; start + tokens.size() <= src.m_tokens.size(); ++start)
+  {
+    size_t k = 0;
+    while (k < tokens.size() && MatchToken(tokens[k], src.m_tokens[start + k]))
+      ++k;
+    if (k == tokens.size())
+      return true;
+  }
+  return false;
+}
+
+size_t Tokenizer::GetMatchedCount(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask,
+                                  TokensMask exact) const
+{
+  size_t const count = m_tokens.size();
+  PrepareDFAs(dfaCache);
   // A token out of the mask is like a matched one.
   std::vector<bool> used(count, false);
   size_t toMatch = count;
@@ -228,16 +410,10 @@ size_t Tokenizer::GetMatchedCount(Tokenizer const & src, LevenshteinDFACache & d
     {
       if (used[i])
         continue;
-
-      bool const isPrefix = IsPrefix(i);
-
-      auto state = m_dfas[i]->Begin();
-      size_t const chars = isPrefix ? std::min(vec[j].size(), m_tokens[i].size()) : vec[j].size();
-      strings::DFAMove(state, vec[j].begin(), vec[j].begin() + chars);
-      size_t const locScore = state.ErrorsMade();
-      if (state.Accepts() && locScore < score)
+      auto const errors = MatchToken(i, vec[j]);
+      if (errors && *errors < score && (*errors == 0 || (exact >> i & 1) == 0))
       {
-        score = locScore;
+        score = *errors;
         best = i;
       }
     }
@@ -253,18 +429,36 @@ size_t Tokenizer::GetMatchedCount(Tokenizer const & src, LevenshteinDFACache & d
   return res;
 }
 
-size_t Tokenizer::GetHNMatchedFactor(std::string const & hn, int hnIndex) const
+size_t Tokenizer::GetTokensOf(Tokens const & src, TokensMask mask) const
 {
-  if (hnIndex >= 0)
+  return std::count_if(src.m_tokens.begin(), src.m_tokens.end(), [&](TString const & token)
   {
-    // Query tokens are normalized: compare them with the same form of the house number ("12A").
-    auto const normalized = strings::ToUtf8(NormalizeAndSimplifyString(hn));
-    auto const & token = GetTokenUtf8(hnIndex);
-    if (IsHNPrefix(hnIndex) ? normalized.starts_with(token) : normalized == token)
-      return 2;
-  }
+    for (size_t i = 0; i < m_tokens.size(); ++i)
+      if ((mask >> i & 1) != 0 && (IsPrefix(i) ? strings::StartsWith(token, m_tokens[i]) : token == m_tokens[i]))
+        return true;
+    return false;
+  });
+}
 
-  return 1;
+bool Tokenizer::IsHouseNumber(std::string const & hn, TokensMask house) const
+{
+  // Query tokens are normalized: compare them with the same tokens of the house number ("12A"). A typed number is
+  // exactly its own house, "14" is not 14А or 141: they are its completions.
+  size_t i = 0;
+  auto const next = [&]()
+  {
+    while (i < m_tokens.size() && (house >> i & 1) == 0)
+      ++i;
+  };
+  bool equal = house != 0;
+  ForEachNormalizedToken(hn, [&](TString const & token)
+  {
+    next();
+    equal = equal && i < m_tokens.size() && token == m_tokens[i];
+    ++i;
+  });
+  next();
+  return equal && i >= m_tokens.size();
 }
 
 }  // namespace search::v2

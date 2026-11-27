@@ -10,6 +10,8 @@
 #include "search-v2/street_set.hpp"
 #include "search-v2/utils.hpp"
 
+#include "geometry/distance_on_sphere.hpp"
+
 #include "base/assert.hpp"
 #include "base/stl_helpers.hpp"
 
@@ -48,8 +50,8 @@ SearchSetPtr Search::Intersect(SearchSetPtr const & a, SearchSetPtr const & b) c
 }
 
 template <class TFilter>
-bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && filter, uint32_t relevance,
-                           int8_t hnIndex, size_t allTokensSize, SearchResult::Parse const & parse)
+bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && filter, int8_t hnIndex,
+                           SearchResult::Parse const & parse)
 {
   std::vector<SearchSetPtr> merged;
   for (size_t i = 0; i < sample.size();)
@@ -124,14 +126,6 @@ bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && 
   if (!doProcess)
     return true;
 
-  size_t sampleTokensSize = 0;
-  for (auto const & ptr : sample)
-    sampleTokensSize += ptr->GetTokensSize();
-  // An optional letter which the sample leaves out costs nothing, like a removed stop word, @see
-  // Tokenizer::IsOptional.
-  for (size_t i = 0; i < parse.size(); ++i)
-    if (parse[i] == PredicateT::COUNT && m_ctx.m_tokenizer.IsOptional(i))
-      allTokensSize -= m_ctx.m_tokenizer.GetToken(i).size();
   // The parse is kept when the sample gives a result.
   std::optional<uint32_t> parseIdx;
 
@@ -165,12 +159,10 @@ bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && 
       return true;
 
     Type const type = ptr->GetResultType();
-    // The words after the first Tokenizer::kMaxTokens are left out by every sample.
-    bool const full = allTokensSize == sampleTokensSize && m_ctx.m_tokenizer.GetCutTokensSize() == 0;
-    bool const pureCategory = m_categoryQuery && full && std::all_of(parse.begin(), parse.end(), [](PredicateT p) {
-      return p == PredicateT::CATEGORY;
-    });
-    uint8_t const ownTokens = SearchResult::GetOwnTokens(parse, type);
+    // The signals of the reading which the cut knows: the parse, the errors and the distance of a candidate.
+    RankingSignals reading;
+    SetReadingSignals(type, parse, reading);
+    reading.m_hasPosition = m_distanceCalc->m_position.has_value();
     // A token which the query repeats for the name of a place is in a name of the place as many times: "new york
     // new york" is the city in its state, not the city "New York" of four words, while "baden baden" is
     // "Baden-Baden".
@@ -184,25 +176,24 @@ bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && 
       auto const dist = m_distanceCalc->GetFastDistance(type, id);
       // Unconsumed query chars are errors too; a long junk tail must not wrap around.
       auto const errors = static_cast<uint8_t>(
-          std::min<size_t>(id.GetErrors() + (allTokensSize - sampleTokensSize), std::numeric_limits<uint8_t>::max()));
+          std::min<size_t>(id.GetErrors() + reading.m_unconsumed, std::numeric_limits<uint8_t>::max()));
       if (!parseIdx)
       {
         parseIdx = static_cast<uint32_t>(m_result.m_parses.size());
         m_result.m_parses.push_back(parse);
       }
-      m_resultsAgg.Push(type, {.m_id = id.Get(),
-                               .m_relevance = relevance,
-                               .m_cellDistance = dist,
-                               .m_errorsCount = errors,
-                               .m_hnIndex = hnIndex,
-                               .m_matchErrors = id.GetErrorKinds(),
-                               .m_parse = *parseIdx,
-                               .m_nameParse = *parseIdx,
-                               .m_ownTokens = ownTokens,
-                               .m_fullParse = full ? *parseIdx : SearchResult::PreResult::kNoParse,
-                               .m_fullMatchErrors = id.GetErrorKinds(),
-                               .m_fullOwnTokens = ownTokens,
-                               .m_pureCategory = pureCategory});
+      auto signals = reading;
+      signals.m_errors = id.GetErrorKinds();
+      // The distance to the nearest anchor of the sample stands for both distances of the final rank.
+      signals.m_viewportDistance = signals.m_positionDistance = static_cast<float>(dist);
+      SearchResult::PreResult pre{.m_id = id.Get(), .m_cellDistance = dist};
+      pre.m_matches[0] = {.m_parse = *parseIdx,
+                          .m_errors = signals.m_errors,
+                          .m_errorsCount = errors,
+                          .m_hnIndex = hnIndex,
+                          .m_preScore = static_cast<float>(signals.GetPreScore())};
+      pre.m_matchesCount = 1;
+      m_resultsAgg.Push(type, pre);
     });
     return true;
   };
@@ -263,16 +254,7 @@ SearchResult const & Search::operator()(Parameters const & params)
   if (!m_ctx.m_tokenizer.Set(params.m_query))
     return m_result;
 
-  size_t allTokensSize = 0;
-  m_categoryQuery = true;
-  for (size_t i = 0; i < m_ctx.m_tokenizer.GetCount(); ++i)
-  {
-    auto const & token = m_ctx.m_tokenizer.GetToken(i);
-    allTokensSize += token.size();
-    m_categoryQuery = m_categoryQuery && (m_ctx.m_tokenizer.IsOptional(i) || IsCategoryToken(token, m_categoryLocales));
-  }
-
-  m_distanceCalc->SetViewport(params.m_rect, params.m_pivot.value_or(params.m_rect.Center()));
+  m_distanceCalc->SetViewport(params.m_rect, params.m_pivot.value_or(params.m_rect.Center()), params.m_position);
   m_inRectOnly = params.m_inRectOnly;
   Init();
 
@@ -281,22 +263,24 @@ SearchResult const & Search::operator()(Parameters const & params)
     m_result.m_isTerminated = true;
     return m_result;
   }
+  // By the names of the categories, not by the category sets of this map: a map without a hotel has the cafe "Hotel",
+  // which a category word names all the same.
+  m_ctx.m_categoryTokens =
+      GetWholeCategoryTokens(m_categoryLocales, m_ctx.m_tokenizer, Tokenizer::kAllTokens, m_ctx.m_settings);
 
-  // Keep a wider pre-result pool: the aggregator cuts by the cheap
-  // (errors, sample rank, cell distance) key, with the full name of the candidates
-  // which it would drop, while the other informed signals (matched tokens, rank)
-  // come later in Item::Calc - MakeResults cuts to m_maxResultsNum after that re-rank.
-  m_resultsAgg.Init(std::max(params.m_maxResultsNum, std::min<size_t>(16 * params.m_maxResultsNum, 256)),
+  // Keep a wider pre-result pool: the aggregator cuts by the pre-score of the readings, with the full name of the
+  // candidates which it would drop, while the signals of the names and of the features come later in Item::Calc -
+  // MakeResults cuts to m_maxResultsNum after that re-rank.
+  m_resultsAgg.Init(std::max(params.m_maxResultsNum, std::min(16 * params.m_maxResultsNum, kMaxCandidates)),
                     [this](Type type, SearchResult::PreResult const & pre)
-  { return SearchResult::GetFullName(m_ctx, type, pre.m_id, m_result.m_parses[pre.m_nameParse]); });
+  { return SearchResult::GetFullName(m_ctx, type, pre.m_id, m_result.m_parses[pre.GetBest().m_parse]); });
 
   std::vector<SearchSetPtr> sample;
   std::pair<uint32_t, int> sampleRank;
   SearchResult::Parse parse;
   while (m_samplesGenerator.GetSample(sample, sampleRank, parse))
   {
-    bool const isOK = ProcessSample(sample, [this](SearchSetPtr & p) { FilterImpl(p); }, sampleRank.first,
-                                    sampleRank.second, allTokensSize, parse);
+    bool const isOK = ProcessSample(sample, [this](SearchSetPtr & p) { FilterImpl(p); }, sampleRank.second, parse);
 
     if (!isOK)
     {
@@ -332,6 +316,76 @@ void Search::SetLanguage(std::string const & language, std::string const & devic
   }
 }
 
+namespace
+{
+template <class T>
+T Saturate(size_t value)
+{
+  return static_cast<T>(std::min<size_t>(value, std::numeric_limits<T>::max()));
+}
+}  // namespace
+
+void Search::SetReadingSignals(Type type, SearchResult::Parse const & parse, RankingSignals & signals) const
+{
+  signals.m_unconsumed = Saturate<uint16_t>(SearchResult::GetUnconsumedSize(m_ctx, parse));
+  signals.m_tokens = static_cast<uint8_t>(m_ctx.m_tokenizer.GetCount());
+  auto const roles = SearchResult::GetRoles(parse, type);
+  signals.m_nameTokens = roles.m_name;
+  signals.m_categoryTokens = roles.m_category;
+  signals.m_placeTokens = roles.m_place;
+  signals.m_streetTokens = roles.m_street;
+  signals.m_houseTokens = roles.m_house;
+  signals.m_postcodeTokens = roles.m_postcode;
+  signals.m_sampleRank = roles.m_runs;
+  signals.m_houseByStreet = roles.m_houseByStreet;
+  signals.m_nameCategoryTokens = SearchResult::GetNameCategoryTokens(parse, type, m_ctx.m_categoryTokens);
+  signals.m_type = type;
+}
+
+// The signals which a match and the feature tell: Calc() has taken the ones of the names.
+Tokenizer::TokensMask Search::GetCategoryTokens() const
+{
+  return m_ctx.m_categoryTokens;
+}
+
+void Search::SetSignals(Type type, SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
+                        SearchResult::Item & item) const
+{
+  auto const count = [&parse](PredicateT predicate) { return std::count(parse.begin(), parse.end(), predicate); };
+
+  auto & signals = item.m_signals;
+  SetReadingSignals(type, parse, signals);
+  signals.m_errors = match.m_errors;
+  // A category of the query asks for such a POI: the ATM of "sberbank atm" is not after the bank offices. An address
+  // asks for the house.
+  signals.m_auxiliary = type == POI && count(PredicateT::CATEGORY) == 0 && count(PredicateT::HOUSE) == 0 &&
+                        m_ctx.IsAuxiliary(type, item.m_id);
+  if (type == POI && count(PredicateT::CATEGORY) > 0)
+  {
+    Tokenizer::TokensMask tokens = 0;
+    for (size_t i = 0; i < parse.size(); ++i)
+      if (parse[i] == PredicateT::CATEGORY)
+        tokens |= Tokenizer::TokensMask{1} << i;
+    auto const match = m_ctx.GetCategoryNameMatch(item.m_id, tokens, m_categoryLocales);
+    signals.m_categoryPart.Add(match.m_matched, match.m_words);
+  }
+  // A minor way goes like a POI: the steps of a park take its name, while the street of an address may be a
+  // service road or a footway.
+  signals.m_type = type == STREET && m_ctx.IsAuxiliary(type, item.m_id) ? POI : type;
+  auto const distance = [&item](m2::PointD const & pt)
+  { return static_cast<float>(ms::DistanceOnEarth(item.m_center.y, item.m_center.x, pt.y, pt.x)); };
+  signals.m_viewportDistance = distance(m_distanceCalc->m_viewport.Center());
+  signals.m_inViewport = m_distanceCalc->m_viewport.IsPointInside(item.m_center);
+  if (auto const & position = m_distanceCalc->m_position)
+  {
+    signals.m_hasPosition = true;
+    signals.m_positionDistance = distance(*position);
+  }
+  signals.m_population = Saturate<uint8_t>(m_ctx.GetRank(type, item.m_id));
+  signals.m_popularity = m_ctx.GetPopularity(type, item.m_id);
+  signals.m_capital = type == PLACE ? m_ctx.GetCapitalLevel(item.m_id) : 0;
+}
+
 void Search::MakeResults(size_t maxCount)
 {
   m_result.m_pivot = m_distanceCalc->m_pivot;
@@ -348,19 +402,49 @@ void Search::MakeResults(size_t maxCount)
       auto & data = res[j++];
 
       data.m_id = pre.m_id;
-      data.m_errorsCount = pre.m_errorsCount;
-      data.m_matchErrors = pre.m_matchErrors;
-      data.m_parse = pre.m_parse;
-      data.m_nameParse = pre.m_nameParse;
-      data.m_fullParse = pre.m_fullParse;
-      data.m_fullMatchErrors = pre.m_fullMatchErrors;
-      data.m_relevance = pre.m_relevance;
 
       data.m_center = m_ctx.GetCenter(type, data.m_id);
       data.SetDistanceTo(m_result.m_pivot);
       data.m_name = m_ctx.GetName(type, data.m_id, m_langs);
 
-      data.Calc(pre, m_result.m_parses[pre.m_nameParse], m_ctx);
+      // A kept sample is one reading with its own signals: the errors of a parse with the names of another one
+      // describe no reading. The reading which scores more is the result.
+      auto const score = [&](SearchResult::PreResult::Match const & match, auto & item)
+      {
+        item.m_parse = match.m_parse;
+        item.m_matchErrors = match.m_errors;
+        item.m_errorsCount = match.m_errorsCount;
+        // Not "= {}": GCC has no conversion from {} to an aggregate with default initialized enum bit-fields.
+        item.m_signals = RankingSignals();
+        auto const & parse = m_result.m_parses[match.m_parse];
+        // The signals of a place take the tokens which its names have not for the ones of its holder.
+        if (type == PLACE)
+        {
+          auto const reading = SearchResult::GetPlaceReading(m_ctx, item.m_id, parse);
+          item.Calc(match, reading, m_ctx);
+          SetSignals(type, match, reading, item);
+        }
+        else
+        {
+          item.Calc(match, parse, m_ctx);
+          SetSignals(type, match, parse, item);
+        }
+        item.m_relevance = item.m_signals.GetScore();
+      };
+      score(pre.GetBest(), data);
+      data.m_readings[0] = {data.m_parse, data.m_signals.m_unconsumed};
+      for (uint8_t k = 1; k < pre.m_matchesCount; ++k)
+      {
+        auto other = data;
+        score(pre.m_matches[k], other);
+        data.m_readings[k] = {other.m_parse, other.m_signals.m_unconsumed};
+        if (other.m_relevance > data.m_relevance)
+        {
+          other.m_readings = data.m_readings;
+          data = std::move(other);
+        }
+      }
+      data.m_readingsCount = pre.m_matchesCount;
 
       // The address parts are display strings too: localize the street name
       // (the parent chain is localized by the caller via GetParents(langs)).
@@ -371,46 +455,8 @@ void Search::MakeResults(size_t maxCount)
       }
     });
 
-    if constexpr (std::is_same_v<std::decay_t<decltype(res)>, std::vector<SearchResult::Place>>)
-      SearchResult::PutCitiesBeforeStates(res, m_ctx);
-
-    // Sort once again after updated relevance in Calc -> Item::UpdateRelevance.
+    // The candidates come in the order of their cut: the results go by their final rank.
     std::sort(res.begin(), res.end(), [](auto const & a, auto const & b) { return (a.Compare(b) < 0); });
-    // The places which a part of the query names tell where to search (@see SearchContext::m_skipAnyToken): a
-    // place named in full goes first, "Paris" before "San José de Pare" of "paris gare de lyon"; then the one of
-    // more tokens, "San Martin" and "Santa Fe" before "San" of "san martin av santa fe"; then the one of fewer
-    // typos, then the more relevant one, like the bigger city, whatever the left out tokens are.
-    if constexpr (std::is_same_v<std::decay_t<decltype(res)>, std::vector<SearchResult::Place>>)
-    {
-      if (m_ctx.m_skipAnyToken)
-      {
-        auto const tokens = [this](SearchResult::Place const & place)
-        {
-          auto const & parse = m_result.m_parses[place.m_parse];
-          return std::count_if(parse.begin(), parse.end(), [](PredicateT p) { return p != PredicateT::COUNT; });
-        };
-        std::stable_sort(res.begin(), res.end(), [&tokens](auto const & a, auto const & b)
-        {
-          if (a.m_fullName != b.m_fullName)
-            return a.m_fullName > b.m_fullName;
-          auto const aTokens = tokens(a);
-          auto const bTokens = tokens(b);
-          if (aTokens != bTokens)
-            return aTokens > bTokens;
-          if (a.m_matchErrors.GetCount() != b.m_matchErrors.GetCount())
-            return a.m_matchErrors.GetCount() < b.m_matchErrors.GetCount();
-          return a.m_relevance > b.m_relevance;
-        });
-        // The place which takes the most tokens of the query goes before them all, whatever its name is: "Santa
-        // Cruz de la Sierra" of "santa cruz sierra hotel" is not named in full, and is not left behind the cities
-        // named "Santa Cruz". Only the first one of such places: a word of a name with a state takes as many
-        // tokens ("la" of the places of "La Paz" of Bolivia).
-        auto const most = std::max_element(res.begin(), res.end(),
-                                           [&tokens](auto const & a, auto const & b) { return tokens(a) < tokens(b); });
-        if (most != res.end())
-          std::rotate(res.begin(), most, most + 1);
-      }
-    }
     if (res.size() > maxCount)
       res.resize(maxCount);
   });

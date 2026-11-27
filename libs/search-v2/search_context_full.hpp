@@ -10,6 +10,7 @@
 
 #include "indexer/data_source.hpp"
 #include "indexer/ftypes_matcher.hpp"
+#include "indexer/rank_table.hpp"
 #include "indexer/unique_index.hpp"
 #include "indexer/v2/succinct_wrapper.hpp"
 
@@ -18,13 +19,21 @@
 
 #include <array>
 #include <functional>
+#include <memory>
 #include <optional>
 
 namespace search::v2
 {
+/// @return true for a POI which serves another feature by its best type, like the one of the result: a parking,
+/// an ATM, a post box, while a bank with an ATM is a bank, @see RankingSignals::m_auxiliary.
+bool IsAuxiliaryPoi(feature::TypesHolder types);
+
 // One MWM and its v2 search indexes. Like FeaturesLoaderGuard, use one context per search thread.
 // POI, street and place IDs are local to their feature ranges in this MWM.
+struct MapPlaces;
+class PlaceNameMatches;
 class StateAreas;
+class WorldPlaces;
 
 namespace impl
 {
@@ -69,6 +78,11 @@ struct SearchContextFull
   /// Tells the areas of the states and the countries of this map, for a map which has no boundaries of them:
   /// the World map. Without it a state without a boundary is a circle, @see StateSet. Outlives the context.
   StateAreas const * m_stateAreas = nullptr;
+  /// The places of this map, the place names which the tokens of the query match, and the places of World which
+  /// the map borrows: its search sets them, @see ForEachQueryPlace.
+  MapPlaces const * m_places = nullptr;
+  PlaceNameMatches const * m_placeNameMatches = nullptr;
+  WorldPlaces const * m_worldPlaces = nullptr;
 
   index::NamesSearchIndex const & GetPostcodeIndex(Type type) const;
   uint32_t GetFeatureCount(Type type) const;
@@ -109,7 +123,11 @@ struct SearchContextFull
   void ForEachName(Type type, CommonID id, NameFnT const & fn, bool aliases = true) const override;
   PlaceID GetPlace(Type type, CommonID id) const override;
   uint32_t GetRank(Type type, CommonID id) const override;
-  PlaceKind GetPlaceKind(PlaceID id) const override;
+  uint8_t GetCapitalLevel(PlaceID id) const override;
+  uint8_t GetPopularity(Type type, CommonID id) const override;
+  bool IsAuxiliary(Type type, CommonID id) const override;
+  CategoryNameMatch GetCategoryNameMatch(PoiID id, Tokenizer::TokensMask tokens,
+                                         CategoryLocales const & locales) const override;
   std::string GetPoiHN(PoiID id, std::string const * hint = nullptr) const override;
   bool IsAddressInterpolation(PoiID id) const override;
   StreetID GetPoiStreet(PoiID id) const override;
@@ -122,7 +140,11 @@ struct SearchContextFull
   /// boundaries which enclose it, the smallest first. The places which the map does not hold whole are not
   /// among them, @see IsOuterPlace, and neither is the unit right after its seat, @see IsSeatOfParent. A place
   /// with a link has the places of its chain only.
-  std::vector<PlaceID> GetParentPlaces(Type type, CommonID id) const;
+  void ForEachQueryPlace(Type type, CommonID id, PlaceNamesFn const & fn) const override;
+  std::vector<PlaceID> GetParentPlaces(Type type, CommonID id) const override;
+  std::vector<PlaceID> GetHolderPlaces(Type type, CommonID id) const override;
+  /// By the name matches of the places, @see PlaceNameMatches.
+  bool MayNamePlace(Tokenizer::TokensMask tokens, PlaceID place) const override;
   /// A place which the map does not hold whole: a state which the map cuts, the city of a city map. The links
   /// lead to it for the joins of a query, and the region of the map names it in an address.
   bool IsOuterPlace(PlaceID id) const { return m_outerPlaces[id]; }
@@ -146,10 +168,14 @@ private:
   /// @param[in] index  The index reader, or null for the one of the map.
   SearchContextFull(ModelReaderPtr const * index, DataSource const & dataSource, MwmSet::MwmId const & mwmId);
 
+  /// @param[in] seatUnits  Keep a unit right after its seat, @see GetHolderPlaces.
+  std::vector<PlaceID> GetParentPlaces(Type type, CommonID id, bool seatUnits) const;
   FeatureType & GetFeature(Type type, CommonID id) const;
 
   DataSource const & m_dataSource;
 
+  /// @name Caches of the last read data (a context serves one thread), reset with the edits, @see RefreshEdits.
+  /// @{
   mutable base::Cache<uint32_t, std::unique_ptr<FeatureType>> m_featureCache{8};
   // The centers of the last features by their native ids: the samples and the joins of a query ask for
   // the center of a feature again and again, more than half of the times, while its feature is not kept.
@@ -158,14 +184,19 @@ private:
   // joins of a place with the streets ask for them in every sample of a query, and each costs a lookup in the
   // index of the boundaries.
   mutable base::Cache<uint32_t, PlaceID> m_boundaryPlaceCache{11};
+  // The edits which the caches are of, and their revision for the callers which keep data of the features.
   mutable std::shared_ptr<void const> m_editsToken;
   mutable uint64_t m_editsRevision = 0;
+  /// @}
 
-  ftypes::IsLocalityChecker const & m_localityChecker;
-  ftypes::IsRegionChecker const & m_regionChecker;
+  /// @name Cache of the popularity ranks of the map, read for the first result which asks.
+  /// @{
+  mutable std::unique_ptr<RankTable> m_popularity;
+  mutable bool m_popularityLoaded = false;
+  /// @}
 
   std::array<std::optional<geom::PredictionIndex>, 3> m_predictions;
-  // Lent to every spatial lookup of this context.
+  // No cache: the scratch set of every spatial lookup of this context, lent to it.
   mutable CheckUniqueIndexes m_checkUnique;
   index::FeatureMapping m_poi2street;
   cont::FileAdapter<idx::v2::RsBitsVector> m_regionIds;

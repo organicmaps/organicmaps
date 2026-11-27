@@ -1,9 +1,12 @@
 #include "search-v2/search_context_full.hpp"
 
+#include "search-v2/category_set.hpp"
 #include "search-v2/feature_id.hpp"
 #include "search-v2/ids_set.hpp"
 #include "search-v2/multilang.hpp"
+#include "search-v2/world_places.hpp"
 
+#include "indexer/classificator.hpp"
 #include "indexer/feature_algo.hpp"
 #include "indexer/feature_data.hpp"
 #include "indexer/feature_impl.hpp"
@@ -11,19 +14,60 @@
 #include "indexer/ftypes_matcher.hpp"
 #include "indexer/search_feature_names.hpp"
 
+#include "coding/string_utf8_multilang.hpp"
+
 #include "geometry/mercator.hpp"
 
 #include "base/assert.hpp"
 #include "base/buffer_vector.hpp"
 #include "base/stl_helpers.hpp"
+#include "base/string_utils.hpp"
 
 #include <algorithm>
+#include <limits>
 #include <tuple>
 
 namespace search::v2
 {
 namespace
 {
+class IsAuxiliaryPoiChecker : public ftypes::BaseCheckerEx
+{
+  IsAuxiliaryPoiChecker()
+    : ftypes::BaseCheckerEx({{"amenity", "atm"},
+                             {"amenity", "bicycle_parking"},
+                             {"amenity", "motorcycle_parking"},
+                             {"amenity", "parcel_locker"},
+                             {"amenity", "parking"},
+                             {"amenity", "parking_entrance"},
+                             {"amenity", "parking_space"},
+                             {"amenity", "post_box"},
+                             {"amenity", "recycling"},
+                             {"amenity", "taxi"},
+                             {"amenity", "vending_machine"},
+                             {"highway", "bus_stop"},
+                             {"power", "substation"},
+                             {"public_transport", "platform"},
+                             {"railway", "platform"},
+                             {"railway", "subway_entrance"},
+                             {"railway", "tram_stop"},
+                             {"tourism", "information", "board"},
+                             {"tourism", "information", "map"},
+                             // The minor ways of a site take its name: the steps and the paths of a park.
+                             {"highway", "bridleway"},
+                             {"highway", "cycleway"},
+                             {"highway", "footway"},
+                             {"highway", "path"},
+                             {"highway", "platform"},
+                             {"highway", "service"},
+                             {"highway", "steps"},
+                             {"highway", "track"}})
+  {}
+
+public:
+  DECLARE_CHECKER_INSTANCE(IsAuxiliaryPoiChecker);
+};
+
 m2::PointD ToLonLat(m2::PointD const & point)
 {
   auto const ll = mercator::ToLatLon(point);
@@ -57,8 +101,6 @@ SearchContextFull::SearchContextFull(ModelReaderPtr const * index, DataSource co
   , m_waysWithNameCount(m_meta.m_wayFeatureNumWithName)
   , m_dataSource(dataSource)
   , m_editsToken(m_features.GetEditsToken())
-  , m_localityChecker(ftypes::IsLocalityChecker::Instance())
-  , m_regionChecker(ftypes::IsRegionChecker::Instance())
   , m_poi2street(m_cont.GetReader(SEARCH_V2_POI_STREET_FID_FILE_TAG))
   , m_regionIds(m_cont.GetReader(SEARCH_V2_PLACE_BOUNDS_FILE_TAG))
   , m_outerPlaces(m_cont.GetReader(SEARCH_V2_PLACE_OUTER_FILE_TAG))
@@ -233,12 +275,18 @@ void SearchContextFull::ForEachName(Type type, CommonID id, NameFnT const & fn, 
   if (aliases)
     indexer::ForEachSearchAlias(feature, [&](int8_t, std::string_view alias) { aliasNames.emplace_back(alias); });
   if (names.IsEmpty() && aliasNames.empty())
-    fn({});  // Unnamed addresses still need house-number and street matching.
+    fn({}, NameKind::Name);  // Unnamed addresses still need house-number and street matching.
   else
   {
-    names.ForEach([&](int8_t, std::string_view name) { fn(std::string(name)); });
+    names.ForEach([&](int8_t lang, std::string_view name)
+    {
+      auto const kind = lang == StringUtf8Multilang::kAltNameCode ? NameKind::Alt
+                      : lang == StringUtf8Multilang::kOldNameCode ? NameKind::Old
+                                                                  : NameKind::Name;
+      fn(std::string(name), kind);
+    });
     for (auto const & alias : aliasNames)
-      fn(alias);
+      fn(alias, NameKind::Name);
   }
 }
 
@@ -275,15 +323,53 @@ uint32_t SearchContextFull::GetRank(Type type, CommonID id) const
   return rank;
 }
 
-SearchContext::PlaceKind SearchContextFull::GetPlaceKind(PlaceID id) const
+uint8_t SearchContextFull::GetCapitalLevel(PlaceID id) const
 {
-  feature::TypesHolder const types(GetFeature(Type::PLACE, id));
-  switch (m_localityChecker.GetType(types))
+  uint8_t level = 0;
+  GetFeature(Type::PLACE, id)
+      .ForEachType([&level](uint32_t type)
   {
-  case ftypes::LocalityType::City: return PlaceKind::City;
-  case ftypes::LocalityType::State: return PlaceKind::State;
-  default: return m_regionChecker(types) ? PlaceKind::State : PlaceKind::Other;
+    if (level != 0 || ftype::GetLevel(type) != 4 || !ftypes::IsCapitalChecker::Instance()(type))
+      return;
+    // The level is the last part of the type: "place-city-capital-4".
+    auto const name = classif().GetReadableObjectName(type);
+    uint32_t value = 0;
+    if (strings::to_uint(name.substr(name.rfind('-') + 1), value))
+      level = static_cast<uint8_t>(std::min<uint32_t>(value, std::numeric_limits<uint8_t>::max()));
+  });
+  return level;
+}
+
+uint8_t SearchContextFull::GetPopularity(Type type, CommonID id) const
+{
+  if (!m_popularityLoaded)
+  {
+    m_popularity = RankTable::Load(m_features.GetHandle().GetValue()->m_cont, POPULARITY_RANKS_FILE_TAG);
+    m_popularityLoaded = true;
   }
+  return m_popularity ? m_popularity->Get(GetNativeFeatureId(type, id)) : 0;
+}
+
+bool IsAuxiliaryPoi(feature::TypesHolder types)
+{
+  types.SortBySpec();
+  auto const best = types.GetBestType();
+  // A building which has no type of its own but its name: the house "Día %" of the supermarket "Dia".
+  auto const & cl = classif();
+  static uint32_t const building = cl.GetTypeByPath({"building"});
+  static uint32_t const address = cl.GetTypeByPath({"building", "address"});
+  return IsAuxiliaryPoiChecker::Instance()(best) || best == building || best == address;
+}
+
+bool SearchContextFull::IsAuxiliary(Type type, CommonID id) const
+{
+  return type != Type::PLACE && v2::IsAuxiliaryPoi(GetFeatureTypes(type, id));
+}
+
+CategoryNameMatch SearchContextFull::GetCategoryNameMatch(PoiID id, Tokenizer::TokensMask tokens,
+                                                          CategoryLocales const & locales) const
+{
+  return v2::GetCategoryNameMatch(GetFeatureTypes(Type::POI, id), locales, m_tokenizer, tokens, m_settings);
 }
 
 std::string SearchContextFull::GetPoiHN(PoiID id, std::string const * /* hint */) const
@@ -425,14 +511,78 @@ PlaceID SearchContextFull::GetAddressPlace(Type type, CommonID id) const
   return boundaryPlace;
 }
 
+void SearchContextFull::ForEachQueryPlace(Type type, CommonID id, PlaceNamesFn const & fn) const
+{
+  auto const center = GetCenter(type, id);
+  if (m_worldPlaces)
+    m_worldPlaces->ForEachHolding(m_tokenizer, center, fn);
+  if (!m_stateAreas || !m_places || !m_placeNameMatches)
+    return;
+  std::vector<PlaceID> states;
+  for (size_t i = 0; i < m_tokenizer.GetCount(); ++i)
+  {
+    auto const * ids = m_placeNameMatches->Find(m_tokenizer.GetToken(i), !m_tokenizer.IsPrefix(i));
+    if (!ids)
+      continue;
+    for (auto const & value : *ids)
+    {
+      auto const state = value.Get();
+      if ((type != Type::PLACE || state != id) && m_places->IsState(state) &&
+          m_stateAreas->GetRect(state).IsPointInside(center) && m_stateAreas->Holds(state, center))
+      {
+        states.push_back(state);
+      }
+    }
+  }
+  base::SortUnique(states);
+  for (auto const state : states)
+  {
+    std::vector<std::string> names;
+    ForEachName(Type::PLACE, state, [&names](std::string const & name, NameKind kind)
+    {
+      if (kind != NameKind::Old)
+        names.push_back(name);
+    }, false /* aliases */);
+    fn(names, GetRank(Type::PLACE, state), GetPopularity(Type::PLACE, state));
+  }
+}
+
+bool SearchContextFull::MayNamePlace(Tokenizer::TokensMask tokens, PlaceID place) const
+{
+  if (!m_placeNameMatches)
+    return true;
+  for (size_t i = 0; i < m_tokenizer.GetCount(); ++i)
+  {
+    if ((tokens >> i & 1) == 0)
+      continue;
+    auto const * ids = m_placeNameMatches->Find(m_tokenizer.GetToken(i), !m_tokenizer.IsPrefix(i));
+    if (!ids || std::binary_search(ids->begin(), ids->end(), place, idset::LessIdValue()))
+      return true;
+  }
+  return false;
+}
+
 std::vector<PlaceID> SearchContextFull::GetParentPlaces(Type type, CommonID id) const
 {
+  return GetParentPlaces(type, id, false /* seatUnits */);
+}
+
+std::vector<PlaceID> SearchContextFull::GetHolderPlaces(Type type, CommonID id) const
+{
+  return GetParentPlaces(type, id, true /* seatUnits */);
+}
+
+std::vector<PlaceID> SearchContextFull::GetParentPlaces(Type type, CommonID id, bool seatUnits) const
+{
   // The links go on to the places which the map does not hold whole, for the joins of a query. The region of the
-  // map names them. A unit right after its seat names the seat again.
+  // map names them. A unit right after its seat names the seat again: an address leaves it out.
   std::vector<PlaceID> result;
   PlaceID previous = type == Type::PLACE ? id : kInvalidPlaceID;
   auto const isAfterSeat = [&](PlaceID place)
-  { return previous != kInvalidPlaceID && IsSeatOfParent(previous) && GetPlace(Type::PLACE, previous) == place; };
+  {
+    return !seatUnits && previous != kInvalidPlaceID && IsSeatOfParent(previous) &&
+           GetPlace(Type::PLACE, previous) == place;
+  };
   for (auto parent = GetAddressPlace(type, id); parent != kInvalidPlaceID; parent = GetPlace(Type::PLACE, parent))
   {
     if (!isAfterSeat(parent) && !IsOuterPlace(parent))

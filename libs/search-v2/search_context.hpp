@@ -40,10 +40,18 @@ public:
   /// Such a part is one continuous range of the tokens of the places and their qualifiers, @see
   /// SearchSet::NamesPlace; the other predicates take the whole query.
   bool m_skipAnyToken = false;
+  /// The tokens of the query which make whole category names, by their bits, @see GetWholeCategoryTokens: the search
+  /// of the query sets them. Their words in a name tell its kind: the tap "Water tap" of "water tap" is a tap like the
+  /// others.
+  Tokenizer::TokensMask m_categoryTokens = 0;
 
 private:
+  /// @name Caches of the automata of the tokens, @see GetDFACache.
+  /// @{
   mutable LevenshteinDFACache m_dfaCache;
+  // The cache of the caller instead of the own one: the searches of a query share it, @see SetDFACache.
   LevenshteinDFACache * m_keptDfaCache = nullptr;
+  /// @}
 
 public:
   using CommonID = SearchResult::CommonID;
@@ -81,26 +89,64 @@ public:
   /// Default implementation returns the display name without language selection.
   virtual std::string GetName(Type type, CommonID id, LangsT const & /* langs */) const { return GetName(type, id); }
 
-  using NameFnT = std::function<void(std::string const &)>;
+  /// The kind of a name of a feature: a name of a language (or an alias), an alt name, which is a name of today too,
+  /// and an old name, which matches the query but does not name the feature: "$1 Pizza" with the old name "Subway" is
+  /// no Subway.
+  enum class NameKind : uint8_t
+  {
+    Name,
+    Alt,
+    Old
+  };
+  /// The arguments: a name and its kind.
+  using NameFnT = std::function<void(std::string const &, NameKind)>;
   /// Calls \a fn for each searchable name; the default implementation uses the display name.
   /// @param[in] aliases  With the names which are not the names of the feature itself, like its operator:
   /// reading them may cost more than the names.
   virtual void ForEachName(Type type, CommonID id, NameFnT const & fn, bool /* aliases */ = true) const
   {
-    fn(GetName(type, id));
+    fn(GetName(type, id), NameKind::Name);
   }
 
   virtual PlaceID GetPlace(Type type, CommonID id) const = 0;
+  /// fn(names, rank, popularity) of a place: its names but the old ones.
+  using PlaceNamesFn = std::function<void(std::vector<std::string> const &, uint32_t, uint8_t)>;
+  /// Calls fn for the places which the tokens of the query name and which hold a feature without the links of the
+  /// map to them: the states of World by their regions (@see StateAreas), and the places of World which another map
+  /// borrows by their areas (@see WorldPlaces).
+  virtual void ForEachQueryPlace(Type /* type */, CommonID /* id */, PlaceNamesFn const & /* fn */) const {}
+  /// @return The places of the address of a feature from the nearest one; the default implementation follows
+  /// the links of GetPlace().
+  virtual std::vector<PlaceID> GetParentPlaces(Type type, CommonID id) const
+  {
+    std::vector<PlaceID> res;
+    for (auto place = GetPlace(type, id); place != kInvalidPlaceID && res.size() < 8;
+         place = GetPlace(Type::PLACE, place))
+      res.push_back(place);
+    return res;
+  }
+  /// @return The places which hold a feature by the links of the map: its parents, and a unit right after its seat
+  /// which an address leaves out, "elmfield municipality" is the town in its municipality.
+  virtual std::vector<PlaceID> GetHolderPlaces(Type type, CommonID id) const { return GetParentPlaces(type, id); }
+  /// @return false when no token of the mask names the place in the index, whole or with typos: none of its names
+  /// has a word of them to read. True when the context does not know the matches of a token.
+  virtual bool MayNamePlace(Tokenizer::TokensMask /* tokens */, PlaceID /* place */) const { return true; }
   virtual uint32_t GetRank(Type type, CommonID id) const = 0;
 
-  /// A city or a state among the places, for the order of the results, @see SearchResult::PutCitiesBeforeStates.
-  enum class PlaceKind : uint8_t
+  /// The signals of the final rank which the features tell, @see RankingSignals: the admin level of a capital
+  /// ("place-city-capital-2" is a national one), 0 for the other places, and the popularity.
+  virtual uint8_t GetCapitalLevel(PlaceID /* id */) const { return 0; }
+  virtual uint8_t GetPopularity(Type /* type */, CommonID /* id */) const { return 0; }
+  /// @return true for a feature which serves another one or the street, and often takes the name of its owner:
+  /// the parking of "Aldi", the vending machine of "Netto", the bus stop "Greenville Hospital", the steps of a park.
+  virtual bool IsAuxiliary(Type /* type */, CommonID /* id */) const { return false; }
+  /// @return How the tokens of the query name the category of a POI in a name of the locales, @see
+  /// CategoryNameMatch; no words when no name of its categories has them.
+  virtual CategoryNameMatch GetCategoryNameMatch(PoiID /* id */, Tokenizer::TokensMask /* tokens */,
+                                                 CategoryLocales const & /* locales */) const
   {
-    Other,
-    City,
-    State
-  };
-  virtual PlaceKind GetPlaceKind(PlaceID /* id */) const { return PlaceKind::Other; }
+    return {};
+  }
 
   virtual std::string GetPoiHN(PoiID id, std::string const * hint = nullptr) const = 0;
   /// @return true for an address interpolation line: its GetPoiHN is a range of house numbers.

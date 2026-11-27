@@ -17,8 +17,17 @@ buffer_vector<uint32_t, 16> GetSearchCategoryTypes(strings::UniString const & to
 /// the input one.
 CategoryLocales MakeCategoryLocales(std::string const & language, std::string const & deviceLanguage = {});
 
-/// @return true if a word of a category name of the locales is the token, without typos.
-bool IsCategoryToken(strings::UniString const & token, CategoryLocales const & locales);
+/// @return How the tokens of the query name a category of the types in a name of the locales, the name which they
+/// have the biggest part of. A category of a type has the names of the categories above it too: a token of
+/// "parking" finds an underground one. No words when no name has the tokens, like the one of a misspelled token.
+CategoryNameMatch GetCategoryNameMatch(feature::TypesHolder const & types, CategoryLocales const & locales,
+                                       Tokenizer const & query, Tokenizer::TokensMask tokens,
+                                       SettingsHandle const & settings);
+
+/// @return The tokens of the mask which make whole category names of the locales, without typos, by their bits:
+/// "ice cream" names the category "Ice Cream", while "place" is a part of "Place of Worship" only.
+Tokenizer::TokensMask GetWholeCategoryTokens(CategoryLocales const & locales, Tokenizer const & query,
+                                             Tokenizer::TokensMask tokens, SettingsHandle const & settings);
 
 /// The categories which have a name of the locales within OM's category typo policy of the token, with the
 /// errors. The automaton of the token comes from the cache.
