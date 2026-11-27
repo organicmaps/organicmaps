@@ -116,24 +116,6 @@ FinalSet::Data SearchFull::GetParseStreets(SearchResult::Parse const & parse)
   return streets ? CastTo<FinalSet>(streets)->Get() : FinalSet::Data();
 }
 
-bool SearchFull::AreParseStatesExact(SearchResult::Parse const & parse)
-{
-  auto const & ctx = static_cast<SearchContextFull const &>(m_ctx);
-  auto const exact = [](FinalSet::Data const & ids)
-  { return std::any_of(ids.begin(), ids.end(), [](auto const & id) { return id.GetErrors() == 0; }); };
-  for (size_t i = 0; i < parse.size(); ++i)
-  {
-    if (parse[i] != PredicateT::STATE)
-      continue;
-    SearchSetPtr token = std::make_shared<StateSet>(i, ctx, m_statesCtx);
-    GetOrUpdateCache(token);
-    auto const * states = CastTo<StateSet>(token);
-    if (!exact(states->Get()) && !exact(states->GetWorld()))
-      return false;
-  }
-  return true;
-}
-
 std::vector<SearchSetPtr> SearchFull::ProcessToken(size_t tokenIdx)
 {
   std::vector<SearchSetPtr> parsed;
