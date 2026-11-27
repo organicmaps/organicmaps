@@ -117,8 +117,16 @@ private:
   /// @return The best places of World, sorted: they point at the maps, and the other maps borrow them only.
   std::vector<v2::PlaceID> FindPlaceMaps(std::vector<Candidate> const & places, Maps & cityMaps, Maps & regionMaps,
                                          std::vector<WorldPlace> & named) const;
+  /// Adds the maps of the postcode points which a part of the query names, @see FindPlaceMaps.
+  void AddPostcodeMaps(QueryParams const & params, Maps & maps) const;
+  /// The results of a search of a map with their types.
+  using Items = std::vector<std::pair<v2::Type, v2::SearchResult::Item const *>>;
+  /// The candidates of the results of the search of a map, by their final rank.
   std::vector<Candidate> Collect(Context & context, v2::Search::Parameters const & query, SearchParams const & params,
                                  Geocoder::Params const & geocoderParams);
+  /// The candidates of the given results of a search of a map, in their order.
+  std::vector<Candidate> Collect(Context & context, v2::SearchResult const & found, Items const & items,
+                                 SearchParams const & params, Geocoder::Params const & geocoderParams);
   void SetPlace(Context & context, v2::SearchResult::Item const & item, v2::SearchResult::Parse const & parse,
                 TokenRange const & range, PreRankingInfo & info);
   void FilterStreets(std::vector<Candidate> & candidates, m2::PointD const & pivot,
@@ -130,11 +138,11 @@ private:
                                    EditedQuery const & edited);
   /// Adds the features of the editor which the query finds to the candidates of their map, and drops the
   /// candidates which the index gives by the names and the types of a feature before its edit.
-  void AddEdited(MwmSet::MwmId const & id, EditedQuery const & edited, SearchParams const & params,
+  void AddEdited(Context const & context, EditedQuery const & edited, SearchParams const & params,
                  Geocoder::Params const & geocoderParams, std::vector<Candidate> & candidates);
   using MapCandidates = std::vector<std::vector<Candidate>>;
-  /// Emits the candidates of the maps which pass the filter: in the order of search v2 (@see
-  /// v2::SearchResult::Item::Compare), else to the pre-ranker in the order of the maps.
+  /// Emits the candidates of the maps which pass the filter: by the final rank of search v2 (@see
+  /// v2::RankingSignals::GetScore), else to the pre-ranker in the order of the maps.
   /// @param[in] maps  The indexes of the maps in m_maps and in the candidates.
   void Emit(MapCandidates const & candidates, std::vector<size_t> const & maps,
             std::function<bool(Candidate const &)> const & filter, bool coreOrder);
