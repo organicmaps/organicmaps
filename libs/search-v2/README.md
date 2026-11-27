@@ -286,7 +286,8 @@ the results before or after the model, and no weight is set by hand. The model i
 (`SearchResult::Item::m_relevance`) is their weighted sum, one for the results of a map and for
 the ones of all the maps of a query. How the weights are fitted: `search/search_quality/ranking_v2/README.md`.
 The v1 ranking structures know nothing of the signals:
-`GeocoderV2` gives the ranker the ordered results.
+`GeocoderV2` gives the ranker the ordered results, and the signals go to the debug info of a
+result (`Result::GetV2RankingSignals`).
 
 A match counts its errors by their kinds (`idset::Errors`), each a feature: the typos of the
 names and the categories, a place nearby, which holds the match by the geometry only while a

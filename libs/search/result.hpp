@@ -14,6 +14,7 @@
 #include "base/checked_cast.hpp"
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -25,6 +26,11 @@
 
 namespace search
 {
+namespace v2
+{
+struct RankingSignals;
+}  // namespace v2
+
 // Search result. Search returns a list of them, ordered by score.
 //
 // TODO (@y, @m): split this class to small classes by type, replace
@@ -129,6 +135,10 @@ public:
     return *m_dbgInfo;
   }
   void SetRankingInfo(std::shared_ptr<RankingInfo> info) { m_dbgInfo = std::move(info); }
+  /// The signals of a result which search v2 has ranked, null for a result of the v1 ranker.
+  std::shared_ptr<v2::RankingSignals const> const & GetV2RankingSignals() const { return m_v2DbgInfo; }
+  // Not "signals": a Qt keyword.
+  void SetV2RankingSignals(std::shared_ptr<v2::RankingSignals const> info) { m_v2DbgInfo = std::move(info); }
   /// @}
 
 #ifdef SEARCH_USE_PROVENANCE
@@ -160,7 +170,9 @@ private:
   buffer_vector<std::pair<uint16_t, uint16_t>, 4> m_descHightlightRanges;
   ErrorsMade m_errorsMade;
 
-  std::shared_ptr<RankingInfo> m_dbgInfo;  // used in debug logs and tests, nullptr in production
+  // Used in debug logs and tests, nullptr in production.
+  std::shared_ptr<RankingInfo> m_dbgInfo;
+  std::shared_ptr<v2::RankingSignals const> m_v2DbgInfo;
 
   // The position that this result occupied in the vector returned by
   // a search query. -1 if undefined.
