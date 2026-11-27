@@ -244,12 +244,16 @@ protected:
   Data m_worldIDs;
 
 private:
-  /// @return false if a point inside the rect of a place of the map is known to be out of the place.
+  /// @return false if a point inside the rect of a place of the map is known to be out of the place: a state holds a
+  /// point by its boundary or by the regions of its maps, exactly.
   bool IsInside(PlaceID id, m2::PointD const & point) const
   {
+    if (!m_places.IsStates())
+      return true;
     auto const & ctx = GetContext();
-    return !m_places.IsStates() || !ctx.m_stateAreas || ctx.GetPlaceRegion(id) != kInvalidRegionID ||
-           ctx.m_stateAreas->Holds(id, point);
+    if (auto const region = ctx.GetPlaceRegion(id); region != kInvalidRegionID)
+      return ctx.m_adminBounds.GetRegion(region).Contains(point);
+    return !ctx.m_stateAreas || ctx.m_stateAreas->Holds(id, point);
   }
 };
 

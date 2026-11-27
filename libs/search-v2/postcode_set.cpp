@@ -37,25 +37,42 @@ void PostcodeSet::Load(Postcodes & postcodes) const
   // Postcodes are never fuzzy. A trailing prefix is completed only when it is long enough and
   // not overly broad; a shorter one is matched as a complete fragment ("KT1 2AB", "123 45").
   size_t constexpr kMinPrefixLength = 4;
+  // Too many completions are dropped, while the postcode of the token itself stays whatever its size: one US ZIP has
+  // up to 114 thousand holders (85032 in Phoenix), and "7501" gives the 122 thousand ones of 20 postcodes of Paris.
   size_t constexpr kMaxPrefixCandidates = 10000;
   bool const exact = IsToken() || GetToken().size() < kMinPrefixLength;
   auto const & ctx = m_streets.GetSearchContext();
-  TypedData candidates;
+  TypedData own, completions;
   size_t count = 0;
   for (auto const type : {Type::POI, Type::STREET, Type::PLACE})
   {
     auto const & searcher = ctx.GetPostcodeIndex(type);
-    auto const handle = exact ? searcher.TokenSearch(postcodes.m_key) : searcher.PrefixSearch(postcodes.m_key);
-    auto & ids = candidates[type];
-    searcher.ForEachData(handle.m_range, [&](auto const & range) { ids.AddRangeWithErrors(range, 0); });
-    ids.Normalize();
-    count += ids.size();
+    auto [first, last] = searcher.PrefixSearch(postcodes.m_key).m_range;
+    // The first token of the range of a prefix is the prefix itself, when it is a token.
+    if (first < last && searcher.GetToken(first) == postcodes.m_key)
+    {
+      searcher.ForEachData({first, first + 1}, [&](auto const & range) { own[type].AddRangeWithErrors(range, 0); });
+      ++first;
+    }
+    if (!exact)
+      searcher.ForEachData({first, last}, [&](auto const & range) { completions[type].AddRangeWithErrors(range, 0); });
+    own[type].Normalize();
+    completions[type].Normalize();
+    count += own[type].size() + completions[type].size();
   }
-  if (exact || count <= kMaxPrefixCandidates)
-    for (auto const type : {Type::POI, Type::STREET, Type::PLACE})
-      for (auto const id : candidates[type])
-        if (ctx.IsFeatureAvailable(type, id.Get()))
-          postcodes.m_ids[type](id);
+  bool const withCompletions = count <= kMaxPrefixCandidates;
+  for (auto const type : {Type::POI, Type::STREET, Type::PLACE})
+  {
+    auto & ids = own[type];
+    if (withCompletions)
+    {
+      ids.AddRange(completions[type]);
+      ids.Normalize();
+    }
+    for (auto const id : ids)
+      if (ctx.IsFeatureAvailable(type, id.Get()))
+        postcodes.m_ids[type](id);
+  }
   for (auto & ids : postcodes.m_ids)
     ids.CheckNormalized();
 }

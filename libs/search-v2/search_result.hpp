@@ -2,12 +2,15 @@
 
 #include "search-v2/decl.hpp"
 #include "search-v2/ids_set.hpp"
+#include "search-v2/ranking_signals.hpp"
 #include "search-v2/types.hpp"
 
 #include "geometry/point2d.hpp"
 
+#include <array>
 #include <limits>
 #include <optional>
+#include <string>
 #include <tuple>
 #include <vector>
 
@@ -23,19 +26,7 @@ struct SearchResult
   using PointT = m2::PointD;
   using CommonID = uint32_t;
 
-  /// How the query names a result with a whole name of it: by the tokens which the parse of the
-  /// result takes for its name, and these may be all the tokens of the query.
-  enum class FullName : uint8_t
-  {
-    No,
-    OfParse,
-    OfQuery
-  };
-  /// A full name is above any rank of a sample: a result named in full goes before the results of as many
-  /// errors which are not, and a name of the whole query before a name of a part of it,
-  /// @see Item::UpdateRelevance.
-  static constexpr uint64_t kFullNameBonus = uint64_t{1} << 33;
-  static uint64_t GetFullNameBonus(FullName fullName) { return kFullNameBonus * static_cast<uint64_t>(fullName); }
+  using FullName = v2::FullName;
 
   /** \brief Intermediate result class.
    *
@@ -46,50 +37,50 @@ struct SearchResult
     /// Main object ID, local to the result's type and persistent in this data snapshot.
     CommonID m_id;
 
-    /// Sample's score, @see SamplesGenerator::GetSampleRank.
-    uint32_t m_relevance;
     /// Distance to the nearest ranking anchor in meters, @see Search::DistanceCalculator::GetFastDistance.
     uint32_t m_cellDistance;
 
-    uint8_t m_errorsCount;
+    static uint32_t constexpr kNoParse = std::numeric_limits<uint32_t>::max();
 
-    /// House-number token index in the input query, or -1; used for matched-token scoring.
-    int8_t m_hnIndex;
+    /// A sample which gave the result: one reading of the query. The final rank reads the signals of one reading,
+    /// never the errors of a sample with the names of another.
+    struct Match
+    {
+      /// Index in SearchResult::m_parses.
+      uint32_t m_parse = kNoParse;
+      /// The errors which the matched tokens made, without the unconsumed query chars, by their kinds: the
+      /// typos, the places nearby and the structural ones.
+      idset::Errors m_errors;
+      /// The errors with the unconsumed chars, @see RankingSignals::m_unconsumed: for the core.
+      uint8_t m_errorsCount = 0;
+      /// House-number token index in the input query, or -1.
+      int8_t m_hnIndex = -1;
+      /// The final rank which the signals known before the names give, @see RankingSignals::GetPreScore.
+      float m_preScore = 0;
+    };
 
-    /// The part of m_errorsCount which the matched tokens made, without the unconsumed query chars, by the
-    /// kinds of the errors: the typos, the places nearby and the structural ones.
-    idset::Errors m_matchErrors;
-    /// Index in SearchResult::m_parses.
-    uint32_t m_parse = 0;
-    /// The parse with the same errors which gives the most tokens to the result itself, with their number:
-    /// "golden gate bridge" is the name of a POI rather than a POI "bridge" near the street.
-    uint32_t m_nameParse = 0;
-    uint8_t m_ownTokens = 0;
-    /// The parse which takes every query token, with the fewest errors and then the most own tokens, if there
-    /// is one: a structural penalty of a complete parse may equal a left out token of another,
-    /// "feynman street 1 unit 1".
-    uint32_t m_fullParse = kNoParse;
-    idset::Errors m_fullMatchErrors;
-    uint8_t m_fullOwnTokens = 0;
-    /// The query is a category and the result is of it: every token of the sample is a word of a category
-    /// name of the query locales. Such results go by the distance, whatever their names are: "ice cream" is
-    /// the nearest ice cream shop, not the far one named "Ice Cream". The sample of the category stands for
-    /// the result among the samples of the same errors, @see operator<.
-    bool m_pureCategory = false;
-    /// The full name by m_nameParse, when the cut of the candidates has asked for it: reading the names
-    /// of every candidate costs too much.
+    /// The distinct readings of the result with the best pre-scores, the best one first: the final rank scores
+    /// each of them, and the result takes the best one.
+    static size_t constexpr kMaxMatches = 4;
+    std::array<Match, kMaxMatches> m_matches;
+    uint8_t m_matchesCount = 0;
+    /// The full name by the best reading, when the cut of the candidates has asked for it: reading the names of
+    /// every candidate costs too much, @see PreResultAggregator.
     std::optional<FullName> m_fullName;
 
-    static uint32_t constexpr kNoParse = std::numeric_limits<uint32_t>::max();
+    Match const & GetBest() const { return m_matches[0]; }
+    /// The score of the cut: the best pre-score, with the full name when it is read.
+    double GetCutScore() const;
+    /// Takes the readings of another candidate of the same id.
+    void Merge(PreResult const & rhs);
 
     /// @name Used to filter duplicating results.
     /// @{
-    bool operator<(PreResult const & rhs) const;
+    bool operator<(PreResult const & rhs) const { return m_id < rhs.m_id; }
     bool operator==(PreResult const & rhs) const { return (m_id == rhs.m_id); }
     /// @}
 
-    /// Compare by relevance. Less is better. The relevance is the one of the sample with the full name,
-    /// if it is known, as in the final relevance: a candidate named in full is not cut by its distance.
+    /// Compare by the score of the cut. Less is better.
     bool Compare(PreResult const & rhs) const;
   };
 
@@ -108,33 +99,36 @@ struct SearchResult
     /// Distance to the viewport center in meters.
     double m_distance;
 
-    /// Final integrated score (greater is better).
+    /// The final rank of the result among the results of any map: the score of its signals, @see
+    /// RankingSignals::GetScore (greater is better).
     double m_relevance;
-    /// Accumulated number of errors during matching (less is better).
+    /// The errors of the reading of the final rank with its unconsumed tokens (less is better).
     uint8_t m_errorsCount = 0;
-    /// The part of m_errorsCount which the matched tokens made, without the unconsumed query chars, by the
-    /// kinds of the errors, @see PreResult.
+    /// The match which gives the final rank, @see PreResult::Match: its errors and its index in
+    /// SearchResult::m_parses.
     idset::Errors m_matchErrors;
-    /// Indexes in SearchResult::m_parses, @see PreResult.
     uint32_t m_parse = 0;
-    uint32_t m_nameParse = 0;
-    uint32_t m_fullParse = PreResult::kNoParse;
-    idset::Errors m_fullMatchErrors;
+    /// The signals of the final rank.
+    RankingSignals m_signals;
+
+    /// A kept reading of the result: its index in SearchResult::m_parses and the chars of the query which it leaves
+    /// out, @see RankingSignals::m_unconsumed.
+    struct Reading
+    {
+      uint32_t m_parse;
+      uint16_t m_unconsumed;
+    };
+    /// Every kept reading, the one of the final rank too: the others tell which parts of the query the result takes,
+    /// not its rank.
+    std::array<Reading, PreResult::kMaxMatches> m_readings;
+    uint8_t m_readingsCount = 0;
 
     void SetDistanceTo(PointT const & pt);
 
-    void UpdateRelevance(uint8_t matchedCount, uint32_t rank, FullName fullName = FullName::No);
-
-    /** Compare this result with rhs. Less is better.
+    /** Compare this result with rhs by the final rank. Less is better.
      *  @return {-1, 0, 1} <--> {less, equal, greater}
      */
     int Compare(Item const & rhs) const;
-
-    /** Score function to rank results from different regions (greater is better).
-     *  @todo Ranking should be refactored.
-     *  @see Compare
-     */
-    double GetFinalScore() const { return m_relevance - 1.0E8 * m_errorsCount; }
   };
 
   /** \brief %POI result class (including addresses).
@@ -156,32 +150,25 @@ struct SearchResult
       return m_houseNum + " " + m_streetName;
     }
 
-    /// @param[in] nameParse  The parse which names the result best, @see PreResult::m_nameParse.
-    void Calc(PreResult const & pre, std::vector<PredicateT> const & nameParse, SearchContext const & ctx);
+    /// The signals which the names give to a match of the result, @see PreResult::Match.
+    void Calc(PreResult::Match const & match, std::vector<PredicateT> const & parse, SearchContext const & ctx);
   };
 
   /** \brief %Street result class.
    */
   struct Street : public Item
   {
-    /// @param[in] nameParse  The parse which names the result best, @see PreResult::m_nameParse.
-    void Calc(PreResult const & pre, std::vector<PredicateT> const & nameParse, SearchContext const & ctx);
+    /// The signals which the names give to a match of the result, @see PreResult::Match.
+    void Calc(PreResult::Match const & match, std::vector<PredicateT> const & parse, SearchContext const & ctx);
   };
 
   /** \brief %Place (city, village, state, etc) result class.
    */
   struct Place : public Item
   {
-    /// @param[in] nameParse  The parse which names the result best, @see PreResult::m_nameParse.
-    void Calc(PreResult const & pre, std::vector<PredicateT> const & nameParse, SearchContext const & ctx);
-
-    FullName m_fullName = FullName::No;
+    /// The signals which the names give to a match of the result, @see PreResult::Match.
+    void Calc(PreResult::Match const & match, std::vector<PredicateT> const & parse, SearchContext const & ctx);
   };
-
-  /// Of a city and a state which the query names alike, in full and with as many errors, the city goes first:
-  /// "Istanbul", "Moscow" and "Tehran" are the cities, not their states of about as many people. Only the best
-  /// city of the name goes up, right before the best state of the name.
-  static void PutCitiesBeforeStates(std::vector<Place> & places, SearchContext const & ctx);
 
   /** Results tuple.
    *  Entries should be declared in the same order as in Type enum.
@@ -221,19 +208,37 @@ struct SearchResult
   using Parse = std::vector<PredicateT>;
   std::vector<Parse> m_parses;
 
+  /// @return The parse of the match which gives the final rank of the result.
   Parse const & GetParse(Item const & item) const { return m_parses[item.m_parse]; }
-  Parse const & GetNameParse(Item const & item) const { return m_parses[item.m_nameParse]; }
-  /// @return The parse which takes every query token, @see PreResult::m_fullParse.
-  Parse const * GetFullParse(Item const & item) const
+  /// The query tokens by their roles in a reading of a result: its name (@see GetNameTokens), its category, its
+  /// places, its street, its house number, its postcode.
+  struct Roles
   {
-    return item.m_fullParse == PreResult::kNoParse ? nullptr : &m_parses[item.m_fullParse];
-  }
-  /// @return The number of the tokens which name a result of the type itself: a place by its places, else by
-  /// its states, @see GetNameTokens.
-  static uint8_t GetOwnTokens(Parse const & parse, Type type);
+    uint8_t m_name = 0;
+    uint8_t m_category = 0;
+    uint8_t m_place = 0;
+    uint8_t m_street = 0;
+    uint8_t m_house = 0;
+    uint8_t m_postcode = 0;
+    /// The rank of the sample: the squares of the runs of the tokens of one predicate, summed. A reading of fewer
+    /// parts in a row ranks more: "name name name" more than "house street place", "street street name" more than
+    /// "street name street".
+    uint8_t m_runs = 0;
+    /// A house number next to a token of the street.
+    bool m_houseByStreet = false;
+  };
+  static Roles GetRoles(Parse const & parse, Type type);
   /// @return A bit for every token which the parse takes for a name of a result of the type, not for its
   /// category, its house number or the state of a place.
   static uint32_t GetNameTokens(Parse const & parse, Type type);
+  /// @return The name tokens of the reading when all of them make whole category names, else 0: the cafe "Hotel" of
+  /// "hotel" is named by a category, "Western Province" and "Al Rawda School" by names with category words.
+  /// @param[in] categoryTokens  The tokens which make whole category names, @see GetWholeCategoryTokens.
+  static uint8_t GetNameCategoryTokens(Parse const & parse, Type type, uint32_t categoryTokens);
+  /// @return The reading of a place by its names: the tokens of a run of places which no name of the place has name
+  /// a place which holds it, they are the tokens of its holder like the state ones, @see GetNameTokens. "kuzey
+  /// lefkoşa" of the capital Lefkoşa is its name and a part of the name of Kuzey Lefkoşa, which holds it.
+  static Parse GetPlaceReading(SearchContext const & ctx, CommonID id, Parse parse);
   /// @return true if the parse takes equal tokens of the query for a name of a result of the type.
   static bool HasRepeatedNameTokens(SearchContext const & ctx, Parse const & parse, Type type);
   /// @return true if a name of the feature has every name token of the parse, each of them in a token of its
@@ -242,8 +247,31 @@ struct SearchResult
   /// @return How the name tokens of the parse cover a name of the feature. Reads its names, and not the
   /// aliases which the relevance takes too, like an operator: they cost a read of the metadata.
   static FullName GetFullName(SearchContext const & ctx, Type type, CommonID id, Parse const & nameParse);
+  /// The same for one name: the one of a feature which the index has not, like an edited one.
+  static FullName GetFullName(SearchContext const & ctx, Type type, Parse const & nameParse, std::string const & name);
+  /// @return true if the name tokens of the parse are the whole query and a run of the words of the name, which has
+  /// more of them, @see RankingSignals::m_queryInName.
+  static bool IsQueryInName(SearchContext const & ctx, Type type, Parse const & nameParse, std::string const & name);
   /// @return true if the sample of the result took all the query tokens.
   bool IsComplete(Item const & item) const;
+  /// @return The chars of the query tokens which the parse leaves out. A left out token which is not a word of the
+  /// query does not count: a stop word, an article, a street type next to a name, a letter after a hyphen or an
+  /// apostrophe ("пр-т", "МакДональд'с"). The words after the first Tokenizer::kMaxTokens are left out by every parse.
+  static size_t GetUnconsumedSize(SearchContext const & ctx, Parse const & parse);
+
+  /// The words of a name which the tokens of the mask match, with typos, and all its words but the stop words and the
+  /// street types of a street: "ленина" has the whole "улица Ленина", @see RankingSignals::Part. A name which the
+  /// tokens begin word for word while its word is typed has all its words: the others are still to come.
+  struct NamePart
+  {
+    size_t m_matched = 0;
+    size_t m_words = 0;
+
+    /// @return true if the query has a bigger share of the name.
+    bool IsBetter(NamePart const & rhs) const { return m_matched * rhs.m_words > rhs.m_matched * m_words; }
+  };
+  /// @param[in] mask  The query tokens by their bits, @see Tokenizer::TokensMask.
+  static NamePart GetNamePart(SearchContext const & ctx, Type type, std::string const & name, uint32_t mask);
 
   /// The point of the distances, @see Search::Parameters::m_pivot.
   PointT m_pivot;

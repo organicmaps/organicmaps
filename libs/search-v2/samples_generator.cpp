@@ -126,6 +126,16 @@ void SamplesGenerator::GetOrUpdateCache(SearchSetPtr & p)
   AssignFromCache(p, cached);
 }
 
+Tokenizer::TokensMask SamplesGenerator::GetTokens(PredicateT predicate) const
+{
+  Tokenizer::TokensMask tokens = 0;
+  for (size_t i = 0; i < m_branches.size(); ++i)
+    if (base::AnyOf(m_branches[i],
+                    [predicate](SearchSetPtr const & ptr) { return ptr && ptr->GetPredicateId() == predicate; }))
+      tokens |= Tokenizer::TokensMask{1} << i;
+  return tokens;
+}
+
 bool SamplesGenerator::PrepareSamples()
 {
   // reset internal state
