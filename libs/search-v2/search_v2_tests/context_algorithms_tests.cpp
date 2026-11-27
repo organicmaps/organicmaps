@@ -686,21 +686,21 @@ UNIT_TEST(SearchV2_LocalFeatureIdWithErrors)
   using Value = IdValue<uint32_t>;
   TEST_EQUAL(sizeof(Value), sizeof(uint32_t), ());
   TEST(Value().IsEmpty(), ());
-  for (uint32_t const id : {0U, 1U, 1U << 28, kMaxId})
+  for (uint32_t const id : {0U, 1U, 1U << 24, kMaxId})
   {
     Value value(id, 2);
     TEST(!value.IsEmpty(), (id));
     TEST_EQUAL(value.Get(), id, ());
     TEST_EQUAL(value.GetErrors(), 2, ());
-    value.AddErrors(1);
+    value.AddErrors(Errors(1));
     TEST_EQUAL(value.GetErrors(), 3, ());
-    value.AddErrors(255);
+    value.AddErrors(Errors(255));
     TEST_EQUAL(value.GetErrors(), kErrorsMask, ());
     TEST_EQUAL(value.Get(), id, ());
     TEST_EQUAL(Value(id, 255).GetErrors(), kErrorsMask, ());
   }
 
-  uint32_t constexpr kHighId = (1U << 28) + 9;
+  uint32_t constexpr kHighId = (1U << 24) + 9;
   VectorWithErrors<uint32_t> values;
   values(Value(kHighId, 5));
   values(Value(9, 2));
@@ -723,10 +723,68 @@ UNIT_TEST(SearchV2_LocalFeatureIdWithErrors)
   TEST_EQUAL(intersection.begin()->GetErrors(), 1, ());
 }
 
+// The errors of a match keep their kinds, the signals of the ranking: the typos of the names, a place nearby and
+// the structural ones, like an interpretation of a house number. Their count orders the matches of an ID, then
+// the places nearby: of two matches with as many errors the one of the links stays.
+UNIT_TEST(SearchV2_ErrorKinds)
+{
+  using namespace search::v2::idset;
+  using Value = IdValue<uint32_t>;
+  auto const check = [](Value value, uint8_t count, uint8_t typos, uint8_t nearby, uint8_t structural)
+  {
+    auto const errors = value.GetErrorKinds();
+    TEST_EQUAL(value.GetErrors(), count, (errors));
+    TEST_EQUAL(errors.GetCount(), count, (errors));
+    TEST_EQUAL(errors.GetTypos(), typos, (errors));
+    TEST_EQUAL(errors.GetNearby(), nearby, (errors));
+    TEST_EQUAL(errors.GetStructural(), structural, (errors));
+  };
+
+  // A street of two typos in a place nearby, and its house by an interpretation of the number.
+  Value street(3, 2);
+  street.AddNearby(1);
+  check(street, 3, 2, 1, 0);
+  Value house(9, 0);
+  house.AddErrors(street.GetErrorKinds());
+  house.AddStructural(1);
+  TEST_EQUAL(house.Get(), 9, ());
+  check(house, 4, 2, 1, 1);
+
+  // The count and its kinds saturate, the ID stays.
+  Value many(kMaxId, 255);
+  check(many, kErrorsMask, kErrorsMask, 0, 0);
+  many.AddNearby(255);
+  many.AddStructural(255);
+  TEST_EQUAL(many.GetErrors(), kErrorsMask, ());
+  TEST_EQUAL(many.GetErrorKinds().GetNearby(), kErrorKindMask, ());
+  TEST_EQUAL(many.GetErrorKinds().GetStructural(), kErrorKindMask, ());
+  TEST_EQUAL(many.Get(), kMaxId, ());
+
+  // A name with a typo in its place by a link, the same name without a typo in a place nearby, and with two typos.
+  Value nearby(5, 0);
+  nearby.AddNearby(1);
+  TEST(Value(5, 1).GetErrorKinds() < nearby.GetErrorKinds(), ());
+  VectorWithErrors<uint32_t> values;
+  values(Value(5, 2));
+  values(nearby);
+  values(Value(5, 1));
+  values.Normalize();
+  TEST_EQUAL(values.size(), 1, ());
+  check(*values.begin(), 1, 1, 0, 0);
+
+  // Fewer errors go before fewer places nearby.
+  values.clear();
+  values(Value(5, 2));
+  values(nearby);
+  values.Normalize();
+  TEST_EQUAL(values.size(), 1, ());
+  check(*values.begin(), 1, 0, 1, 0);
+}
+
 UNIT_TEST(SearchV2_PostingsMembership)
 {
   using namespace search::v2;
-  uint32_t constexpr kHighId = (1U << 28) + 9;
+  uint32_t constexpr kHighId = (1U << 24) + 9;
   CandidateSet::Data ids;
   ids(idset::IdValue<uint32_t>(9, 2));
   ids(idset::IdValue<uint32_t>(17, 1));

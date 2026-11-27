@@ -33,8 +33,8 @@ struct IdentityRect
 };
 
 /// The items of b in the areas of the places of a, of the map and borrowed: the set tells both alike.
-/// @param[in] extraErrors  Penalty when the geometric evidence is a weaker
-/// fallback than a chain link (Normalize keeps the chain match on duplicates).
+/// @param[in] nearby  Penalty when the geometric evidence is a weaker
+/// fallback than a chain link (Normalize keeps the chain match on duplicates), @see idset::Errors.
 /// @param[in] rectFn  Per-item rect transform of a place of the map: a place's "honest" rect is its
 /// admin polygon outline, while addr:place streets/houses routinely lie beyond
 /// the mapped outline (the Ізбіно lane is 350m beyond the AL10 rect, the
@@ -44,7 +44,7 @@ struct IdentityRect
 /// @see IntersectLikeParentsImpl.
 template <class ASetT, class BSetT, class RectFnT = IdentityRect>
 void IntersectLikeRectImpl(typename BSetT::Data & intersection, ASetT * a, BSetT * b, SearchContextFull const & ctx,
-                           Type type, uint8_t extraErrors = 0, RectFnT && rectFn = {},
+                           Type type, uint8_t nearby = 0, RectFnT && rectFn = {},
                            BasePlaceSet::Areas which = BasePlaceSet::Areas::All)
 {
   std::vector<BasePlaceSet::Area> areas;
@@ -52,7 +52,7 @@ void IntersectLikeRectImpl(typename BSetT::Data & intersection, ASetT * a, BSetT
   {
     if (area.m_place)
       area.m_rect = rectFn(area.m_rect, idset::IdValue<PlaceID>(*area.m_place, area.m_errors));
-    area.m_errors += extraErrors;
+    area.m_errors.AddNearby(nearby);
     areas.push_back(area);
   }, which);
 
@@ -62,19 +62,19 @@ void IntersectLikeRectImpl(typename BSetT::Data & intersection, ASetT * a, BSetT
     for (auto val : b->Get())
     {
       std::optional<m2::PointD> point;
-      uint8_t errors = std::numeric_limits<uint8_t>::max();
+      std::optional<idset::Errors> errors;
       for (auto const & area : areas)
       {
-        if (area.m_errors >= errors || !ctx.MayIntersect(type, val.Get(), area.m_rect))
+        if ((errors && area.m_errors >= *errors) || !ctx.MayIntersect(type, val.Get(), area.m_rect))
           continue;
         if (!point)
           point = ctx.GetCenter(type, val.Get());
         if (area.Holds(*point))
           errors = area.m_errors;
       }
-      if (errors != std::numeric_limits<uint8_t>::max())
+      if (errors)
       {
-        val.AddErrors(errors);
+        val.AddErrors(*errors);
         intersection(val);
       }
     }
@@ -139,7 +139,7 @@ void IntersectLikeParentsImpl(typename BSetT::Data & intersection, ASetT * a, BS
       if (base::IsExist(parents, parent.Get()))
       {
         auto val(item);
-        val.AddErrors(parent.GetErrors());
+        val.AddErrors(parent.GetErrorKinds());
         intersection(val);
         break;
       }
@@ -190,9 +190,9 @@ SearchSetPtr Intersect(PlaceSet * a, PlaceSet * b, SearchContext const & ctx)
   IntersectLikeParentsImpl(intersection, b, a, ctx, getParent);
 
   // A suburb of this map in a borrowed city ("Mannheim F2"): the links tell the places of the map.
-  IntersectLikeRectImpl(intersection, a, b, full, Type::PLACE, 0 /* extraErrors */, IdentityRect(),
+  IntersectLikeRectImpl(intersection, a, b, full, Type::PLACE, 0 /* nearby */, IdentityRect(),
                         BasePlaceSet::Areas::Borrowed);
-  IntersectLikeRectImpl(intersection, b, a, full, Type::PLACE, 0 /* extraErrors */, IdentityRect(),
+  IntersectLikeRectImpl(intersection, b, a, full, Type::PLACE, 0 /* nearby */, IdentityRect(),
                         BasePlaceSet::Areas::Borrowed);
 
   intersection.Normalize();
@@ -243,7 +243,7 @@ SearchSetPtr Intersect(StateSet * a, PlaceSet * b, SearchContextFull const & ctx
 {
   typename PlaceSet::Data intersection;
 
-  IntersectLikeRectImpl(intersection, a, b, ctx, Type::PLACE, 1 /* extraErrors */);
+  IntersectLikeRectImpl(intersection, a, b, ctx, Type::PLACE, 1 /* nearby */);
 
   IntersectLikeParentsImpl(intersection, a, b, ctx, [&ctx](PlaceID id) { return ctx.GetPlace(Type::PLACE, id); });
 
@@ -260,7 +260,7 @@ SearchSetPtr Intersect(StateSet * a, StreetSet * b, SearchContextFull const & ct
 
   typename StreetSet::Data intersection;
 
-  IntersectLikeRectImpl(intersection, a, b, ctx, Type::STREET, 1 /* extraErrors */);
+  IntersectLikeRectImpl(intersection, a, b, ctx, Type::STREET, 1 /* nearby */);
 
   IntersectLikeParentsImpl(intersection, a, b, ctx,
                            [&ctx](StreetID id) { return ctx.GetAddressPlace(Type::STREET, id); });
@@ -277,7 +277,7 @@ SearchSetPtr Intersect(PlaceSet * a, StreetSet * b, SearchContextFull const & ct
 
   typename StreetSet::Data intersection;
 
-  IntersectLikeRectImpl(intersection, a, b, ctx, Type::STREET, 1 /* extraErrors */, PopulationRect{a, &ctx});
+  IntersectLikeRectImpl(intersection, a, b, ctx, Type::STREET, 1 /* nearby */, PopulationRect{a, &ctx});
 
   IntersectLikeParentsImpl(intersection, a, b, ctx,
                            [&ctx](StreetID id) { return ctx.GetAddressPlace(Type::STREET, id); });
@@ -330,7 +330,7 @@ SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx
   a->ForEachArea([&](BasePlaceSet::Area const & area)
   {
     auto const & rect = area.m_rect;
-    uint8_t const errors = area.m_errors;
+    auto const errors = area.m_errors;
     // A borrowed city has no links in this map: its houses without a street.
     if (!area.m_place)
     {
@@ -341,7 +341,7 @@ SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx
             rect.IsPointInside(ctx.GetCenter(Type::POI, id)))
         {
           idset::IdValue<PoiID> val(id, errors);
-          val.AddErrors(hnErrors);
+          val.AddStructural(hnErrors);
           pois(val);
         }
       });
@@ -376,7 +376,7 @@ SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx
       if (!linked && !rect.IsPointInside(ctx.GetCenter(Type::POI, id)))
         return;
       idset::IdValue<PoiID> val(id, errors);
-      val.AddErrors(hnErrors);
+      val.AddStructural(hnErrors);
       (linked ? linkedPois : nearPois)(val);
     });
     // The houses which state the place: "Баравая 36" is the house of the village, not another "36" near it.
@@ -418,12 +418,12 @@ SearchSetPtr Intersect(StreetSet * a, PoiNameSet * b, SearchContext const & ctx)
                                [](idset::IdValue<PoiID> poi, idset::IdValue<PoiID>) { return poi; },
                                [&](idset::IdValue<PoiID> poi)
   {
-    std::optional<uint8_t> errors;
+    std::optional<idset::Errors> errors;
     auto const linked = full.GetPoiStreet(poi.Get());
     auto const it = std::lower_bound(streets.begin(), streets.end(), linked, idset::LessIdValue());
     if (linked != kInvalidStreetID && it != streets.end() && it->Get() == linked)
     {
-      errors = it->GetErrors();
+      errors = it->GetErrorKinds();
     }
     else
     {
@@ -434,11 +434,11 @@ SearchSetPtr Intersect(StreetSet * a, PoiNameSet * b, SearchContext const & ctx)
       for (auto const street : streets)
       {
         auto const & bounds = streetBounds[i++];
-        if ((errors && *errors <= street.GetErrors()) || bounds[0] > query[2] || bounds[2] < query[0] ||
+        if ((errors && *errors <= street.GetErrorKinds()) || bounds[0] > query[2] || bounds[2] < query[0] ||
             bounds[1] > query[3] || bounds[3] < query[1])
           continue;
         if (full.GetStreetDistance(street.Get(), center) <= radius)
-          errors = street.GetErrors();
+          errors = street.GetErrorKinds();
       }
     }
     if (errors)
@@ -467,8 +467,8 @@ SearchSetPtr Intersect(StreetSet * a, HouseSet * b, SearchContext const & ctx)
     uint8_t const hnErrors = b->MatchErrors(id);
     if (hnErrors != hn::kNoMatch)
     {
-      idset::IdValue<PoiID> val(id, street.GetErrors());
-      val.AddErrors(hnErrors);
+      idset::IdValue<PoiID> val(id, street.GetErrorKinds());
+      val.AddStructural(hnErrors);
       pois(val);
     }
   });
@@ -547,7 +547,7 @@ SearchSetPtr Intersect(PoiNameSet * a, PoiNameSet * b, SearchContextFull const &
         if (innerType != outerType && !ftypes::IsBuildingChecker::Instance()(innerType))
         {
           auto i = it->m_id;
-          i.AddErrors(o.GetErrors());
+          i.AddErrors(o.GetErrorKinds());
           intersection(i);
         }
       }
@@ -594,7 +594,7 @@ SearchSetPtr Intersect(PoiNameSet * a, HouseSet * b, SearchContextFull const & c
     if (hnErrors != hn::kNoMatch)
     {
       auto val = id;
-      val.AddErrors(hnErrors);
+      val.AddStructural(hnErrors);
       intersection(val);
     }
   }
@@ -678,7 +678,7 @@ SearchSetPtr IntersectPostcodePoi(PoiNameSet const & a, StreetSet const & b, Sea
     if (street != kInvalidStreetID && it != streets.end() && it->Get() == street)
     {
       auto value = id;
-      value.AddErrors(it->GetErrors());
+      value.AddErrors(it->GetErrorKinds());
       intersection(value);
     }
   }

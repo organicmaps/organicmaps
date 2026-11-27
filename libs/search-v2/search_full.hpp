@@ -20,9 +20,6 @@ public:
   /// @param[out] world  The borrowed places of the World map among them.
   FinalSet::Data GetParsePlaces(SearchResult::Parse const & parse, FinalSet::Data * world = nullptr);
   FinalSet::Data GetParseStreets(SearchResult::Parse const & parse);
-  /// @return true if every STATE token of a parse of the last query names a state or a country, of the map or
-  /// borrowed, without a typo.
-  bool AreParseStatesExact(SearchResult::Parse const & parse);
 
   /// The place name matches of this map for the tokens of the query, @see WorldPlaces.
   PlaceNameMatches & GetPlaceNameMatches() { return m_placeNameMatches; }

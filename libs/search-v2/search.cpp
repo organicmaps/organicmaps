@@ -201,12 +201,12 @@ bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && 
                                .m_cellDistance = dist,
                                .m_errorsCount = errors,
                                .m_hnIndex = hnIndex,
-                               .m_matchErrors = id.GetErrors(),
+                               .m_matchErrors = id.GetErrorKinds(),
                                .m_parse = *parseIdx,
                                .m_nameParse = *parseIdx,
                                .m_ownTokens = ownTokens,
                                .m_fullParse = full ? *parseIdx : SearchResult::PreResult::kNoParse,
-                               .m_fullMatchErrors = id.GetErrors(),
+                               .m_fullMatchErrors = id.GetErrorKinds(),
                                .m_fullOwnTokens = ownTokens,
                                .m_pureCategory = pureCategory});
     });
@@ -402,8 +402,8 @@ void Search::MakeResults(size_t maxCount)
           auto const bTokens = tokens(b);
           if (aTokens != bTokens)
             return aTokens > bTokens;
-          if (a.m_matchErrors != b.m_matchErrors)
-            return a.m_matchErrors < b.m_matchErrors;
+          if (a.m_matchErrors.GetCount() != b.m_matchErrors.GetCount())
+            return a.m_matchErrors.GetCount() < b.m_matchErrors.GetCount();
           return a.m_relevance > b.m_relevance;
         });
         // The place which takes the most tokens of the query goes before them all, whatever its name is: "Santa
