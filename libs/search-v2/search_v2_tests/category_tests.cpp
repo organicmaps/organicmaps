@@ -4,9 +4,14 @@
 
 #include "indexer/classificator.hpp"
 #include "indexer/classificator_loader.hpp"
+#include "indexer/feature_data.hpp"
 #include "indexer/search_string_utils.hpp"
 
 #include "base/stl_helpers.hpp"
+
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace search_v2_tests
 {
@@ -120,26 +125,102 @@ UNIT_TEST(SearchV2_CategoryTypos)
   TEST(!base::IsExist(types, privatePool), (types));
 }
 
-// A query is a category one by the words of the category names of its locales, @see Search::m_categoryQuery.
-UNIT_TEST(SearchV2_CategoryTokens)
+// An emoji with modifiers names the category of its first codepoint. A word does not name the category of its
+// first letter: "e" is a word of "e-Waste".
+UNIT_TEST(SearchV2_CategoryEmoji)
 {
   classificator::Load();
-  auto const isCategory = [](std::string const & token, std::string const & language = {})
+  auto const & cl = classif();
+
+  auto const hotel = cl.GetIndexForType(cl.GetTypeByPath({"tourism", "hotel"}));
+  // The hotel emoji, alone and with a modifier after it.
+  TEST(base::IsExist(GetTypes("\U0001F3E8"), hotel), ());
+  TEST(base::IsExist(GetTypes("\U0001F3E8\U0001F3FB"), hotel), ());
+
+  // The envelope is the post office, and no word of a query is: "us", a house number "2709".
+  auto const postOffice = cl.GetIndexForType(cl.GetTypeByPath({"amenity", "post_office"}));
+  TEST(base::IsExist(GetTypes("\u2709"), postOffice), ());
+  for (auto const * token : {"us", "university", "u", "2709"})
+    TEST(!base::IsExist(GetTypes(token), postOffice), (token));
+
+  auto const appliances = cl.GetIndexForType(cl.GetTypeByPath({"recycling", "small_appliances"}));
+  TEST(base::IsExist(GetTypes("e"), appliances), ());
+  for (auto const * token : {"europe", "edmond", "émerainville"})
+    TEST(!base::IsExist(GetTypes(token), appliances), (token));
+}
+
+// How the category tokens of a query name the category of a feature: the words of the name of which they are the
+// biggest part, of all its words.
+UNIT_TEST(SearchV2_CategoryNameMatch)
+{
+  using namespace search::v2;
+  classificator::Load();
+  auto const & cl = classif();
+  SettingsHandle const settings(GetBuiltinSettings());
+
+  using Match = std::pair<size_t, size_t>;
+  // @param[in] tokens  The bits of the query tokens which the parse gives to the category.
+  auto const match = [&](std::string const & query, Tokenizer::TokensMask tokens, std::vector<std::string> const & type,
+                         std::string const & language = {})
   {
-    return search::v2::IsCategoryToken(search::NormalizeAndSimplifyString(token),
-                                       search::v2::MakeCategoryLocales(language));
+    Tokenizer tokenizer(settings);
+    TEST(tokenizer.Set(query), (query));
+    feature::TypesHolder types;
+    types.Add(cl.GetTypeByPath(type));
+    auto const res = GetCategoryNameMatch(types, MakeCategoryLocales(language), tokenizer, tokens, settings);
+    return Match(res.m_matched, res.m_words);
   };
-  // The words of the names of the categories and of the cuisines.
-  for (auto const * token : {"cafe", "ice", "cream", "pizza"})
-    TEST(isCategory(token), (token));
-  // No typos.
-  TEST(!isCategory("cafx"), ());
-  TEST(!isCategory("cafes"), ());
-  // The names of the locales of the query only.
-  TEST(!isCategory("кафе"), ());
-  TEST(!isCategory("кафе", "de"), ());
-  TEST(isCategory("кафе", "ru"), ());
-  TEST(!isCategory("kirche", "fr"), ());
-  TEST(isCategory("kirche", "de"), ());
+
+  // A name of one word, and the names of the categories above the type.
+  TEST(match("parking ", 1, {"amenity", "parking"}) == Match(1, 1), ());
+  TEST(match("aldi parking ", 2, {"amenity", "parking", "underground"}) == Match(1, 1), ());
+  // A part of a name of several words, all of them in any order, the last one while it is typed.
+  std::vector<std::string> const iceCream{"amenity", "ice_cream"};
+  TEST(match("ice ", 1, iceCream) == Match(1, 2), ());
+  TEST(match("ice cream ", 3, iceCream) == Match(2, 2), ());
+  TEST(match("cream ice ", 3, iceCream) == Match(2, 2), ());
+  TEST(match("ice cre", 3, iceCream) == Match(2, 2), ());
+  // The tokens which the parse gives to the category only.
+  TEST(match("ice cream ", 1, iceCream) == Match(1, 2), ());
+  TEST(match("tap ", 1, {"man_made", "water_tap"}) == Match(1, 2), ());
+  // The street type of an address is a part of a longer name: "place of worship" has two words, "of" is a stop word.
+  TEST(match("3 place leon deubel ", 2, {"amenity", "place_of_worship"}) == Match(1, 2), ());
+  TEST(match("place of worship ", 3, {"amenity", "place_of_worship"}) == Match(2, 2), ());
+  std::vector<std::string> const parkingSpace{"amenity", "parking_space", "disabled"};
+  TEST(match("3 place leon deubel ", 2, parkingSpace, "fr") == Match(1, 3), ());
+  TEST(match("place de stationnement handicapé ", 7, parkingSpace, "fr") == Match(3, 3), ());
+  // No name of the locales has the token, like the one of a misspelled token.
+  TEST(match("3 place leon deubel ", 2, parkingSpace) == Match(0, 0), ());
+  TEST(match("parkin ", 1, {"amenity", "parking"}) == Match(0, 0), ());
+}
+
+// The tokens which make whole category names of the query locales, @see RankingSignals::m_nameCategoryTokens: "hotel"
+// names the cafe "Hotel" and asks for hotels, while "place" is a part of "place of worship" only.
+UNIT_TEST(SearchV2_WholeCategoryTokens)
+{
+  using namespace search::v2;
+  classificator::Load();
+  SettingsHandle const settings(GetBuiltinSettings());
+  auto const whole = [&](std::string const & query, Tokenizer::TokensMask tokens, std::string const & language = {})
+  {
+    Tokenizer tokenizer(settings);
+    TEST(tokenizer.Set(query), (query));
+    return GetWholeCategoryTokens(MakeCategoryLocales(language), tokenizer, tokens, settings);
+  };
+  TEST_EQUAL(whole("hotel ", 0b1), 0b1, ());
+  TEST_EQUAL(whole("hotel paris ", 0b11), 0b1, ());
+  // A name of several words, its words in any order; a stop word goes with it.
+  TEST_EQUAL(whole("ice cream ", 0b11), 0b11, ());
+  TEST_EQUAL(whole("cream ice ", 0b11), 0b11, ());
+  TEST_EQUAL(whole("place of worship ", 0b11), 0b11, ());
+  // A part of a name only.
+  TEST_EQUAL(whole("ice ", 0b1), 0, ());
+  TEST_EQUAL(whole("place ", 0b1), 0, ());
+  // The tokens of the mask only.
+  TEST_EQUAL(whole("ice cream ", 0b01), 0, ());
+  // No typos, the names of the query locales only.
+  TEST_EQUAL(whole("hotell ", 0b1), 0, ());
+  TEST_EQUAL(whole("кафе ", 0b1), 0, ());
+  TEST_EQUAL(whole("кафе ", 0b1, "ru"), 0b1, ());
 }
 }  // namespace search_v2_tests

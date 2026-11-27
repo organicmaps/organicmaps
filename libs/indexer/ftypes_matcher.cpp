@@ -679,7 +679,6 @@ LocalityType IsLocalityChecker::GetType(FeatureType & f) const
 
 IsCountryChecker::IsCountryChecker() : BaseCheckerEx({{"place", "country"}}) {}
 IsStateChecker::IsStateChecker() : BaseCheckerEx({{"place", "state"}}) {}
-IsRegionChecker::IsRegionChecker() : BaseCheckerEx({{"place", "region"}}) {}
 
 IsCityTownOrVillageChecker::IsCityTownOrVillageChecker()
 {

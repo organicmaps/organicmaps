@@ -40,6 +40,10 @@ struct Settings
 
   std::set<StringT> m_stopwords;
   size_t m_stopwordMaxLen = 0;
+  /// The articles which are no stop words: they tell places apart ("Le Havre" and Havre), but find nothing alone.
+  std::set<StringT> m_articles;
+  /// The words of an apartment or a suite of an address, with a number after them: "apt", "suite".
+  std::set<StringT> m_unitWords;
 
   /// House-number building parts (@see search::v2::hn): full words, matched exactly
   /// ("корпус", "литера", "bis"), and abbreviations that may also glue a single
@@ -103,11 +107,18 @@ public:
   /// ("nw", "northwest" -> {"north", "west"}), empty for other tokens.
   std::vector<strings::UniString> GetDirectionWords(strings::UniString const & token) const;
   std::vector<strings::UniString> GetStreetSynonyms(strings::UniString const & token) const;
+  /// @return The street types which the token names, sorted: "str" -> {"strasse", "street"}, "street" -> {"street"},
+  /// empty for a token which is no street type.
+  std::vector<strings::UniString> GetStreetKeys(strings::UniString const & token) const;
   /// @return true for a word of a street type: "street", "st", "rue", "улица".
   bool IsStreetType(strings::UniString const & token) const;
   std::vector<strings::UniString> GetQuerySynonyms(strings::UniString const & token) const;
   bool IsStopWord(strings::UniString const & token) const;
   bool IsStopWordPrefix(strings::UniString const & token) const;
+  /// @return true for an article which is no stop word, @see Settings::m_articles.
+  bool IsArticle(strings::UniString const & token) const;
+  /// @return true for a word of an apartment or a suite, @see Settings::m_unitWords.
+  bool IsUnitWord(strings::UniString const & token) const;
   /// @return true for a street type or a direction, as a query or a street key has it: "street", "st", "nw",
   /// "north".
   bool IsStreetLike(strings::UniString const & token) const;

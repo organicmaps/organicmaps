@@ -729,15 +729,6 @@ public:
   DECLARE_CHECKER_INSTANCE(IsStateChecker);
 };
 
-/// place=region, like a prefecture of China in World; not a locality of IsLocalityChecker.
-class IsRegionChecker : public BaseCheckerEx
-{
-  IsRegionChecker();
-
-public:
-  DECLARE_CHECKER_INSTANCE(IsRegionChecker);
-};
-
 class IsCityTownOrVillageChecker : public BaseChecker
 {
   IsCityTownOrVillageChecker();

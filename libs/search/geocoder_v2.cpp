@@ -2,6 +2,7 @@
 
 #include "search/cancel_exception.hpp"
 #include "search/model.hpp"
+#include "search/postcode_points.hpp"
 #include "search/pre_ranker.hpp"
 #include "search/pre_ranking_info.hpp"
 #include "search/ranker.hpp"
@@ -10,6 +11,7 @@
 #include "search/tracer.hpp"
 #include "search/utils.hpp"
 
+#include "search-v2/category_set.hpp"
 #include "search-v2/search_context_full.hpp"
 #include "search-v2/search_full.hpp"
 
@@ -20,7 +22,9 @@
 #include "indexer/data_source.hpp"
 #include "indexer/editable_map_object.hpp"
 #include "indexer/feature_algo.hpp"
+#include "indexer/feature_data.hpp"
 #include "indexer/ftypes_matcher.hpp"
+#include "indexer/postcodes_matcher.hpp"
 #include "indexer/search_string_utils.hpp"
 
 #include "geometry/mercator.hpp"
@@ -29,9 +33,12 @@
 
 #include "base/assert.hpp"
 #include "base/buffer_vector.hpp"
+#include "base/control_flow.hpp"
 #include "base/logging.hpp"
 #include "base/scope_guard.hpp"
 #include "base/stl_helpers.hpp"
+
+#include "defines.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -77,29 +84,49 @@ struct GeocoderV2::Context
   v2::SearchFull m_search;
 };
 
-// A result of one map with what the ranker needs to know about its match.
+// The bits of a token in Candidate::m_readings.
+size_t constexpr kReadingBits = 4;
+uint64_t constexpr kReadingMask = (uint64_t{1} << kReadingBits) - 1;
+static_assert(base::Underlying(v2::PredicateT::COUNT) < kReadingMask);
+static_assert(v2::Tokenizer::kMaxTokens * kReadingBits <= 64);
+
+// A result of one map. Its match has two views which do not know each other: the signals of search v2, which
+// rank the results of the maps with the v2 index, and the info of the v1 pre-ranker and ranker, which make the
+// results and rank them together with the ones of the maps with the v1 index.
 struct GeocoderV2::Candidate
 {
+  Candidate(FeatureID const & id, PreRankingInfo const & info, v2::RankingSignals const & signals, double score)
+    : m_id(id)
+    , m_info(info)
+    , m_signals(signals)
+    , m_score(score)
+  {}
+
+  // Every query char which is not of a stop word is taken by a reading of the result: the one of its rank or another
+  // one, "1-я Тверская-Ямская 1" is the street of the number of its name too.
+  bool IsComplete() const
+  {
+    return base::AnyOf(m_readings, [](auto const & r) { return r.second == 0; });
+  }
+
   FeatureID m_id;
   PreRankingInfo m_info;
-  std::string m_name;
-  // Query chars which the sample of the result left out.
-  size_t m_unconsumed = 0;
-  bool m_complete = false;
+  v2::RankingSignals m_signals;
+  // The final rank of the result: search v2 makes it of the signals, @see v2::SearchResult::Item::m_relevance.
+  double m_score;
   // A partial interpretation which may stand in when there is no complete one.
   bool m_fallback = false;
+  // How the readings of the result read the query: 4 bits a token, its predicate + 1, 0 for a left out one, with the
+  // chars which they leave out. The first one is of the rank.
+  buffer_vector<std::pair<uint64_t, uint16_t>, v2::SearchResult::PreResult::kMaxMatches> m_readings;
+  // The tokens of the processor which name a POI or its category, by their bits: an edit of the feature
+  // may change them.
+  uint32_t m_ownTokens = 0;
+  std::string m_name;
   // The default name of a street, or of the street of a complete result: the segments of a street share it.
   std::string m_streetName;
   // For the log: a letter of the predicate for every token, '-' for a left out one.
   std::string m_parse;
-  // The rank of the result in search v2.
-  uint8_t m_errors = 0;
-  double m_relevance = 0;
-  // The tokens of the processor which name a POI or its category, by their bits: an edit of the feature
-  // may change them.
-  uint32_t m_ownTokens = 0;
-  // The errors of the match by their kinds: the signals of the typos, of a place nearby and of the structure.
-  v2::idset::Errors m_matchErrors;
 };
 
 // A place of World which a part of the query names, with what it holds.
@@ -169,14 +196,27 @@ private:
     });
   }
 
+  /// @name Caches of the requests of the tokens, made for the first match, @see Init.
+  /// @{
   mutable std::once_flag m_once;
   mutable std::vector<SearchTrieRequest<strings::LevenshteinDFA>> m_names;
   mutable std::optional<SearchTrieRequest<strings::PrefixDFAModifier<strings::LevenshteinDFA>>> m_prefixName;
   mutable std::vector<SearchTrieRequest<strings::LevenshteinDFA>> m_types;
+  /// @}
 };
 
 namespace
 {
+// How a parse reads the query, @see Candidate::m_readings.
+uint64_t GetReading(v2::SearchResult::Parse const & parse)
+{
+  uint64_t reading = 0;
+  for (size_t i = 0; i < parse.size(); ++i)
+    if (parse[i] != v2::PredicateT::COUNT)
+      reading |= (uint64_t{base::Underlying(parse[i])} + 1) << (kReadingBits * i);
+  return reading;
+}
+
 // A result may lie over the border of the map of the viewport or of the position, so the maps within this
 // distance of them are searched too: the radius of the position of the v1 search, @see Processor::GetPivotRect.
 double constexpr kNearMapsDistanceM = 50000.0;
@@ -204,22 +244,99 @@ bool IsLocality(Model::Type type)
          type == Model::TYPE_COUNTRY;
 }
 
-// The relevance of search v2 of a feature which the tokens of a name, of a category and of a place of the query
-// take: the rank of such a sample, @see v2::SamplesGenerator::GetSampleRank and v2::SearchFull::GetRankPriority.
-double GetEditedRelevance(size_t names, size_t categories, size_t places, m2::PointD const & center,
-                          m2::PointD const & viewportCenter)
+// How the name tokens of the parse cover a name of the feature but an alt or old one, @see
+// v2::SearchResult::GetFullName.
+v2::FullName GetFullName(v2::SearchContext const & ctx, v2::SearchResult::Parse const & parse, FeatureType & feature)
 {
-  auto const term = [](size_t count, size_t priority)
-  { return count == 0 ? 0.0 : static_cast<double>((count + priority) * (count + priority)); };
+  auto res = v2::FullName::No;
+  feature.ForEachName([&](int8_t lang, std::string_view name)
+  {
+    if (!StringUtf8Multilang::IsAltOrOldName(lang))
+      res = std::max(res, v2::SearchResult::GetFullName(ctx, v2::Type::POI, parse, std::string(name)));
+    return base::ControlFlow::Continue;
+  });
+  return res;
+}
 
-  v2::SearchResult::Item item;
-  auto const point = mercator::ToLatLon(center);
-  auto const pivot = mercator::ToLatLon(viewportCenter);
-  item.m_center = {point.m_lon, point.m_lat};
-  item.SetDistanceTo({pivot.m_lon, pivot.m_lat});
-  item.m_relevance = term(categories, 0) + term(names, 1) + term(places, 3);
-  item.UpdateRelevance(static_cast<uint8_t>(names), 0 /* rank */);
-  return item.m_relevance;
+// The whole query is a run of the words of a longer name of the feature but an alt or old one, @see
+// v2::SearchResult::IsQueryInName.
+bool IsQueryInName(v2::SearchContext const & ctx, v2::SearchResult::Parse const & parse, FeatureType & feature)
+{
+  bool res = false;
+  feature.ForEachName([&](int8_t lang, std::string_view name)
+  {
+    res = !StringUtf8Multilang::IsAltOrOldName(lang) &&
+          v2::SearchResult::IsQueryInName(ctx, v2::Type::POI, parse, std::string(name));
+    return res ? base::ControlFlow::Break : base::ControlFlow::Continue;
+  });
+  return res;
+}
+
+// How the words of the name tokens begin a name of the feature but an alt or old one, @see
+// v2::Tokenizer::GetNameStart.
+v2::NameStart GetNameStart(v2::Tokenizer const & query, v2::Tokenizer::TokensMask names, FeatureType & feature)
+{
+  auto res = v2::NameStart::No;
+  feature.ForEachName([&](int8_t lang, std::string_view name)
+  {
+    if (!StringUtf8Multilang::IsAltOrOldName(lang))
+      res = std::max(res, query.GetNameStart(name, names));
+    return res == v2::NameStart::Whole ? base::ControlFlow::Break : base::ControlFlow::Continue;
+  });
+  return res;
+}
+
+// The places which a part of the query names tell where to search, @see v2::SearchContext::m_skipAnyToken. It is
+// another question than the final rank of the results, which counts the distance to the pivot and the chars which a
+// place leaves out, so they are chosen by an order of their own, and the results of the search keep the one of the
+// rank: a place named in full goes first, "Paris" before "San José de Pare" of "paris gare de lyon"; then the one of
+// more tokens, "San Martin" and "Santa Fe" before "San" of "san martin av santa fe"; then the one of fewer errors,
+// then the bigger one. The final rank orders only the places which are equal by all of that.
+// @return The first maxCount places of this order.
+std::vector<v2::SearchResult::Place const *> GetSearchPlaces(v2::SearchResult const & found, size_t maxCount)
+{
+  using Place = v2::SearchResult::Place;
+  // The tokens of the reading of a place which takes the most of them: "san marting" names San Martin with a typo,
+  // while the rank may take the reading which leaves the word out.
+  auto const tokens = [&found](Place const * place)
+  {
+    long most = 0;
+    for (uint8_t k = 0; k < place->m_readingsCount; ++k)
+    {
+      auto const & parse = found.m_parses[place->m_readings[k].m_parse];
+      most = std::max<long>(
+          most, std::count_if(parse.begin(), parse.end(), [](v2::PredicateT p) { return p != v2::PredicateT::COUNT; }));
+    }
+    return most;
+  };
+
+  // The places come by their final rank.
+  std::vector<Place const *> places;
+  for (auto const & place : std::get<v2::Type::PLACE>(found.m_results))
+    places.push_back(&place);
+  std::stable_sort(places.begin(), places.end(), [&tokens](Place const * a, Place const * b)
+  {
+    if (a->m_signals.m_fullName != b->m_signals.m_fullName)
+      return a->m_signals.m_fullName > b->m_signals.m_fullName;
+    auto const aTokens = tokens(a);
+    auto const bTokens = tokens(b);
+    if (aTokens != bTokens)
+      return aTokens > bTokens;
+    if (a->m_matchErrors.GetCount() != b->m_matchErrors.GetCount())
+      return a->m_matchErrors.GetCount() < b->m_matchErrors.GetCount();
+    return a->m_signals.m_population > b->m_signals.m_population;
+  });
+  // The place which takes the most tokens of the query goes before them all, whatever its name is: "Santa Cruz de
+  // la Sierra" of "santa cruz sierra hotel" is not named in full, and is not left behind the cities named "Santa
+  // Cruz". Only the first one of such places: a word of a name with a state takes as many tokens ("la" of the
+  // places of "La Paz" of Bolivia).
+  auto const most = std::max_element(places.begin(), places.end(),
+                                     [&tokens](Place const * a, Place const * b) { return tokens(a) < tokens(b); });
+  if (most != places.end())
+    std::rotate(places.begin(), most, most + 1);
+  if (places.size() > maxCount)
+    places.resize(maxCount);
+  return places;
 }
 
 // Like the features of a category request of the geocoder: a type of the category or of its subtree.
@@ -238,9 +355,18 @@ bool HasPreferredType(FeatureType & feature, std::vector<uint32_t> const & prefe
   return found;
 }
 
-// The regions of the affiliation of a state or a country of World.
+// A name up to its separators: "Schweiz/Suisse/Svizzera/Svizra" is the affiliation "Schweiz, Suisse, Svizzera, Svizra".
+std::string GetAffiliationKey(std::string_view name)
+{
+  std::string key;
+  ForEachNormalizedToken(name, [&key](strings::UniString const & token) { key += strings::ToUtf8(token); });
+  return key;
+}
 }  // namespace
 
+// The regions of the affiliation of a state or a country of World. The affiliations of the maps are the names of their
+// borders, which the default name of the place may not be: "United States" are the "United States of America" of
+// their international name, @see data/synonyms.txt, and "New Zealand / Aotearoa" is "New Zealand/Aotearoa".
 storage::CountryInfoGetter::RegionIdVec GetAffiliation(DataSource const & dataSource,
                                                        storage::CountryInfoGetter const & infoGetter,
                                                        FeatureID const & place)
@@ -249,11 +375,30 @@ storage::CountryInfoGetter::RegionIdVec GetAffiliation(DataSource const & dataSo
   FeaturesLoaderGuard loader(dataSource, place.m_mwmId);
   auto feature = loader.GetFeatureByIndex(place.m_index);
   CHECK(feature, (place));
-  std::string affiliation(feature->GetDefaultName());
-  if (affiliation.empty())
-    affiliation = feature->GetName(StringUtf8Multilang::kEnglishCode);
-  if (!affiliation.empty())
-    infoGetter.GetMatchedRegions(affiliation, result);
+  std::vector<std::string> keys;
+  for (int8_t const lang :
+       {StringUtf8Multilang::kDefaultCode, StringUtf8Multilang::kInternationalCode, StringUtf8Multilang::kEnglishCode})
+  {
+    auto const name = feature->GetName(lang);
+    if (name.empty())
+      continue;
+    infoGetter.GetMatchedRegions(std::string(name), result);
+    if (!result.empty())
+      return result;
+    keys.push_back(GetAffiliationKey(name));
+  }
+
+  if (auto const * affiliations = infoGetter.GetAffiliations(); affiliations && !keys.empty())
+  {
+    for (auto const & entry : *affiliations)
+    {
+      if (base::IsExist(keys, GetAffiliationKey(entry.first)))
+      {
+        infoGetter.GetMatchedRegions(entry.first, result);
+        break;
+      }
+    }
+  }
   return result;
 }
 
@@ -323,9 +468,12 @@ private:
   DataSource const & m_dataSource;
   storage::CountryInfoGetter const & m_infoGetter;
   v2::SearchContextFull const * m_world = nullptr;
+  /// @name Cache of the regions of the states and the countries by their place ids in the World of m_worldId,
+  /// kept between the queries, @see Get.
+  /// @{
   MwmSet::MwmId m_worldId;
-  // By the place ids of that World.
   mutable std::unordered_map<v2::PlaceID, RegionIds> m_regions;
+  /// @}
   bool m_frozen = false;
 };
 
@@ -436,10 +584,26 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::SearchWorld(v2::Search::Parameter
                                                            Geocoder::Params const & geocoderParams, Maps & cityMaps,
                                                            Maps & regionMaps, std::vector<WorldPlace> & named)
 {
-  // World tells the places of the query wherever they are.
+  // World tells the places of the query wherever they are. All its place candidates are asked for: the ones which
+  // tell where to search are chosen by an order of their own, not by the final rank, @see GetSearchPlaces. They
+  // are the places of World among the results, after the first results of the other types.
   auto worldQuery = query;
   worldQuery.m_inRectOnly = false;
-  auto candidates = Collect(*m_world, worldQuery, params, geocoderParams);
+  worldQuery.m_maxResultsNum = std::max(query.m_maxResultsNum, v2::Search::kMaxCandidates);
+  auto const & found = m_world->m_search(worldQuery);
+  if (found.m_isTerminated)
+    BailIfCancelled(m_cancellable);
+  Items items;
+  auto const add = [&](v2::Type type, auto const & results)
+  {
+    for (size_t i = 0; i < std::min(results.size(), query.m_maxResultsNum); ++i)
+      items.emplace_back(type, &results[i]);
+  };
+  add(v2::Type::POI, std::get<v2::Type::POI>(found.m_results));
+  add(v2::Type::STREET, std::get<v2::Type::STREET>(found.m_results));
+  for (auto const * place : GetSearchPlaces(found, query.m_maxResultsNum))
+    items.emplace_back(v2::Type::PLACE, place);
+  auto candidates = Collect(*m_world, found, items, params, geocoderParams);
 
   // What the other maps borrow of World does not change from here: the name matches of the tokens, the kept
   // places of World, the best places of the query, and the regions of its states and countries.
@@ -467,7 +631,21 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::SearchWorld(v2::Search::Parameter
   }
   best.insert(best.end(), cityStates.begin(), cityStates.end());
   base::SortUnique(best);
-  m_worldPlaces = std::make_unique<v2::WorldPlaces>(matches, places, m_stateRegions.get(), std::move(best));
+  // The other maps read the names of the borrowed places for the signals of the places which hold their results.
+  std::vector<v2::WorldPlaces::Borrowed> borrowed(best.size());
+  auto const & world = m_world->m_context;
+  for (size_t i = 0; i < best.size(); ++i)
+  {
+    borrowed[i].m_popularity = world.GetPopularity(v2::Type::PLACE, best[i]);
+    world.ForEachName(v2::Type::PLACE, best[i],
+                      [&names = borrowed[i].m_names](std::string const & name, v2::SearchContext::NameKind kind)
+    {
+      if (kind != v2::SearchContext::NameKind::Old)
+        names.push_back(name);
+    }, false /* aliases */);
+  }
+  m_worldPlaces =
+      std::make_unique<v2::WorldPlaces>(matches, places, m_stateRegions.get(), std::move(best), std::move(borrowed));
   v2::FinalSet::Data states;
   for (size_t i = 0; i < tokenizer.GetCount(); ++i)
   {
@@ -525,12 +703,68 @@ void GeocoderV2::OrderMaps(m2::PointD const & center)
   m_maps = std::move(maps);
 }
 
+// The maps of the postcode points which a part of the query names, like the maps of a place of World: "Nero G4 9HS"
+// is in Glasgow, whose map is not near the viewport and which no place of World names. The postcode is the tokens of
+// a part of the query in a row, @see Processor::SearchPostcode. Only a full postcode of tokens of letters and digits,
+// the UK one, tells its area so: a number is a house number more often, and its postcode goes with the name of its
+// place; "G4" is a wide district.
+void GeocoderV2::AddPostcodeMaps(QueryParams const & params, Maps & maps) const
+{
+  size_t constexpr kMaxPostcodeTokens = 3;
+  size_t constexpr kMinPostcodeSymbols = 5;
+  std::vector<strings::UniString> postcodes;
+  size_t const count = params.GetNumTokens();
+  for (size_t first = 0; first < count; ++first)
+  {
+    std::string postcode;
+    size_t symbols = 0;
+    for (size_t last = first; last < count && last < first + kMaxPostcodeTokens; ++last)
+    {
+      auto const & token = params.GetToken(last).GetOriginal();
+      auto const digits = std::count_if(token.begin(), token.end(), [](auto c) { return strings::IsASCIIDigit(c); });
+      if (digits == 0 || digits == static_cast<std::ptrdiff_t>(token.size()))
+        break;
+      if (last > first)
+        postcode += ' ';
+      postcode += strings::ToUtf8(token);
+      symbols += token.size();
+      if (symbols >= kMinPostcodeSymbols && LooksLikePostcode(postcode, params.IsPrefixToken(last)))
+        postcodes.push_back(NormalizeAndSimplifyString(postcode));
+    }
+  }
+  if (postcodes.empty())
+    return;
+
+  std::vector<m2::PointD> points;
+  for (auto const & id : m_maps)
+  {
+    auto const handle = m_dataSource.GetMwmHandleById(id);
+    if (!handle.IsAlive() || !handle.GetValue()->m_cont.IsExist(POSTCODE_POINTS_FILE_TAG))
+      continue;
+    PostcodePoints const postcodePoints(*handle.GetValue());
+    std::vector<m2::PointD> found;
+    for (auto const & postcode : postcodes)
+    {
+      postcodePoints.Get(postcode, found);
+      points.insert(points.end(), found.begin(), found.end());
+    }
+  }
+  for (auto const & point : points)
+  {
+    auto const country = m_infoGetter.GetRegionCountryId(point);
+    auto const it = std::find_if(m_maps.begin(), m_maps.end(),
+                                 [&country](auto const & id) { return id.GetInfo()->GetCountryName() == country; });
+    if (it != m_maps.end())
+      maps.insert(*it);
+  }
+}
+
 std::vector<v2::PlaceID> GeocoderV2::FindPlaceMaps(std::vector<Candidate> const & places, Maps & cityMaps,
                                                    Maps & regionMaps, std::vector<WorldPlace> & named) const
 {
-  // The first places of World in the order of its search, the ones of more tokens of the query first, tell where
-  // to search: the other places of a name of hundreds, like "San", point at the maps of junk. Its other results,
-  // like the islands and the airports, point at nothing.
+  // The first places of World in the order which tells where to search, @see GetSearchPlaces: the other places of
+  // a name of hundreds, like "San", point at the maps of junk. Its other results, like the islands and the
+  // airports, point at nothing.
   size_t constexpr kMaxPlaces = 10;
   std::vector<v2::PlaceID> best;
   FeaturesLoaderGuard loader(m_dataSource, m_world->m_id);
@@ -574,24 +808,36 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
                                                        SearchParams const & params,
                                                        Geocoder::Params const & geocoderParams)
 {
-  using Predicate = v2::PredicateT;
-  auto const & ctx = context.m_context;
   auto const & found = context.m_search(query);
   if (found.m_isTerminated)
     BailIfCancelled(m_cancellable);
-  TokensMap const tokens(ctx.m_tokenizer, geocoderParams);
 
-  FeaturesLoaderGuard loader(m_dataSource, context.m_id);
-  std::vector<Candidate> candidates;
+  Items items;
   v2::SearchResult::Iterator it(found);
   while (!it.IsEnd())
   {
     auto const & item = it.Next();
-    auto const type = it.m_type;
-    // The ranges of the tokens come from the parse which takes every token, else from the one which names
-    // the result best.
-    auto const * fullParse = found.GetFullParse(item);
-    auto const & parse = fullParse ? *fullParse : found.GetNameParse(item);
+    items.emplace_back(it.m_type, &item);
+  }
+  return Collect(context, found, items, params, geocoderParams);
+}
+
+std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::SearchResult const & found,
+                                                       Items const & items, SearchParams const & params,
+                                                       Geocoder::Params const & geocoderParams)
+{
+  using Predicate = v2::PredicateT;
+  auto const & ctx = context.m_context;
+  TokensMap const tokens(ctx.m_tokenizer, geocoderParams);
+
+  FeaturesLoaderGuard loader(m_dataSource, context.m_id);
+  std::vector<Candidate> candidates;
+  for (auto const & [type, ptr] : items)
+  {
+    auto const & item = *ptr;
+    // The ranges of the tokens are the ones of the match which gives the final rank of the result, @see
+    // v2::SearchResult::PreResult::Match.
+    auto const & parse = found.GetParse(item);
     auto const nativeId = ctx.GetNativeFeatureId(type, item.m_id);
     auto feature = loader.GetFeatureByIndex(nativeId);
     CHECK(feature, (context.m_id, nativeId));
@@ -611,34 +857,15 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
     if (range.Empty())
       range = GetRange(parse, tokens, {Predicate::POSTCODE});
 
-    // A left out token which is not a word of the query does not make the interpretation partial:
-    // a stop word, a street type, a letter after a hyphen or an apostrophe ("пр-т", "МакДональд'с").
-    auto const & itemParse = fullParse ? *fullParse : found.GetParse(item);
-    // A street type goes with a name: "avenida santa fe street" is the bus stop "Avenida Santa Fe", while a
-    // category with a street type is not complete.
-    bool const named = std::any_of(itemParse.begin(), itemParse.end(), [](Predicate p)
-    { return p == Predicate::POI || p == Predicate::STREET || p == Predicate::PLACE; });
-    size_t unconsumed = 0;
-    bool stopWords = true;
-    for (size_t i = 0; i < itemParse.size(); ++i)
-    {
-      auto const & token = ctx.m_tokenizer.GetToken(i);
-      if (itemParse[i] != Predicate::COUNT)
-        stopWords = stopWords && (IsStopWord(token) || IsStreetSynonym(token));
-      else if (!IsStopWord(token) && !ctx.m_settings.IsStopWord(token) && !(named && IsStreetSynonym(token)) &&
-               !(ctx.m_tokenizer.IsPrefix(i) && ctx.m_settings.IsStopWordPrefix(token)) &&
-               !(token.size() == 1 && (token[0] < '0' || token[0] > '9')))
-        unconsumed += token.size();
-    }
-
-    // The words after the first v2::Tokenizer::kMaxTokens are left out by every parse.
-    unconsumed += ctx.m_tokenizer.GetCutTokensSize();
-
+    // The signals of search v2 tell the match; the info tells it to the v1 pre-ranker and ranker.
+    auto const & signals = item.m_signals;
     PreRankingInfo info(Model().GetType(*feature), range);
     info.m_center = mercator::FromLatLon(item.m_center.y, item.m_center.x);
     info.m_centerLoaded = true;
     info.m_postcodeRange = GetRange(parse, tokens, {Predicate::POSTCODE});
-    info.m_allTokensUsed = unconsumed == 0;
+    // A left out token which is not a word of the query does not make the interpretation partial.
+    info.m_allTokensUsed = std::any_of(item.m_readings.begin(), item.m_readings.begin() + item.m_readingsCount,
+                                       [](auto const & r) { return r.m_unconsumed == 0; });
 
     auto const streetRange = GetRange(parse, tokens, {Predicate::STREET});
     if (type == v2::Type::POI && !streetRange.Empty())
@@ -674,36 +901,48 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
 
     // Like the geocoder, a match without typos. The errors of a match also count its place which holds it by
     // the geometry only and an interpretation of its house number: these are no typos, @see v2::idset::Errors.
-    auto const matchErrors = fullParse ? item.m_fullMatchErrors : item.m_matchErrors;
-    info.m_exactMatch = matchErrors.GetTypos() == 0;
+    info.m_exactMatch = signals.m_errors.GetTypos() == 0;
 
+    Candidate candidate(FeatureID(context.m_id, nativeId), info, signals, item.m_relevance);
+    candidate.m_name = item.m_name;
     // Like the relaxed results of the geocoder, a street or a place stands in for an address which is not
-    // found; a POI is not found by a part of the query, and nothing by stop words and street types alone.
-    bool const fallback = type != v2::Type::POI && !stopWords;
+    // found; a POI is not found by a part of the query, and nothing by stop words, articles and street types alone.
+    bool stopWords = true;
+    for (size_t i = 0; i < parse.size(); ++i)
+    {
+      if (parse[i] == Predicate::COUNT)
+        continue;
+      auto const & token = ctx.m_tokenizer.GetToken(i);
+      stopWords =
+          stopWords && (ctx.m_settings.IsStopWord(token) || ctx.m_settings.IsArticle(token) || IsStreetSynonym(token));
+    }
+    candidate.m_fallback = type != v2::Type::POI && !stopWords;
+    candidate.m_readings.emplace_back(GetReading(parse), signals.m_unconsumed);
+    for (uint8_t k = 0; k < item.m_readingsCount; ++k)
+    {
+      auto const & reading = item.m_readings[k];
+      if (reading.m_parse != item.m_parse)
+        candidate.m_readings.emplace_back(GetReading(found.m_parses[reading.m_parse]), reading.m_unconsumed);
+    }
     // The names which the choice of the results needs when the map is not open any more.
-    std::string streetName;
     if (type == v2::Type::STREET)
-      streetName = feature->GetDefaultName();
+      candidate.m_streetName = feature->GetDefaultName();
     else if (info.m_allTokensUsed && info.m_geoParts.m_street != IntersectionResult::kInvalidId)
     {
       auto street = loader.GetFeatureByIndex(info.m_geoParts.m_street);
       CHECK(street, (context.m_id, info.m_geoParts.m_street));
-      streetName = street->GetDefaultName();
+      candidate.m_streetName = street->GetDefaultName();
     }
-    uint32_t ownTokens = 0;
     if (type == v2::Type::POI)
     {
       for (size_t i = 0; i < parse.size(); ++i)
         if ((parse[i] == Predicate::POI || parse[i] == Predicate::CATEGORY) && tokens.m_processor[i])
-          ownTokens |= uint32_t{1} << *tokens.m_processor[i];
+          candidate.m_ownTokens |= uint32_t{1} << *tokens.m_processor[i];
     }
     // The parse is for the log of the emitted results only.
-    std::string parseText;
     if (LDEBUG >= base::g_LogLevel)
-      parseText = ToString(itemParse) + "/" + ToString(parse);
-    candidates.push_back({FeatureID(context.m_id, nativeId), info, item.m_name, unconsumed, info.m_allTokensUsed,
-                          fallback, std::move(streetName), std::move(parseText), item.m_errorsCount, item.m_relevance,
-                          ownTokens, matchErrors});
+      candidate.m_parse = ToString(parse);
+    candidates.push_back(std::move(candidate));
   }
   return candidates;
 }
@@ -811,9 +1050,10 @@ void GeocoderV2::FilterStreets(std::vector<Candidate> & candidates, m2::PointD c
 // The index of a map does not know the features of the editor. A created feature, and a modified one which
 // the index does not find, is a result when every token of the query takes it or is of a place of World which
 // holds it: "wifi bar quahog". A candidate of a modified feature stays when the tokens which name it still do.
-void GeocoderV2::AddEdited(MwmSet::MwmId const & id, EditedQuery const & edited, SearchParams const & params,
+void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, SearchParams const & params,
                            Geocoder::Params const & geocoderParams, std::vector<Candidate> & candidates)
 {
+  auto const & id = context.m_id;
   auto const & editor = osm::Editor::Instance();
   auto const modified = editor.GetFeaturesByStatus(id, FeatureStatus::Modified);
   auto const created = editor.GetFeaturesByStatus(id, FeatureStatus::Created);
@@ -821,6 +1061,7 @@ void GeocoderV2::AddEdited(MwmSet::MwmId const & id, EditedQuery const & edited,
     return;
 
   FeaturesLoaderGuard loader(m_dataSource, id);
+  TokensMap const tokens(context.m_context.m_tokenizer, geocoderParams);
   size_t const count = geocoderParams.GetNumTokens();
   uint32_t const all = static_cast<uint32_t>((uint64_t{1} << count) - 1);
   for (auto const * features : {&modified, &created})
@@ -866,7 +1107,7 @@ void GeocoderV2::AddEdited(MwmSet::MwmId const & id, EditedQuery const & edited,
           return false;
         if ((candidate.m_ownTokens & ~own) != 0)
           return true;
-        complete = complete || candidate.m_complete;
+        complete = complete || candidate.IsComplete();
         return false;
       });
       auto const center = feature::GetCenter(*feature);
@@ -902,21 +1143,86 @@ void GeocoderV2::AddEdited(MwmSet::MwmId const & id, EditedQuery const & edited,
         info.m_tokenRanges[place->m_type] = place->m_range;
         info.m_cityId = place->m_id;
       }
-      auto const relevance =
-          GetEditedRelevance(std::popcount(names), std::popcount(types), place ? place->m_range.Size() : 0, center,
-                             geocoderParams.m_pivot.Center());
-      candidates.push_back({featureId,
-                            info,
-                            std::string(emo->GetDefaultName()),
-                            0 /* unconsumed */,
-                            true /* complete */,
-                            false /* fallback */,
-                            {} /* streetName */,
-                            "edited",
-                            static_cast<uint8_t>(exact ? 0 : 1),
-                            relevance,
-                            own,
-                            v2::idset::Errors(exact ? 0 : 1)});
+      // The tokens of such a feature are matched by the processor, not by search v2: its match as a parse of the
+      // tokens of search v2, with the signals which an indexed POI gets of such a parse.
+      auto const & ctx = context.m_context;
+      v2::SearchResult::Parse parse(ctx.m_tokenizer.GetCount(), v2::PredicateT::COUNT);
+      v2::Tokenizer::TokensMask categories = 0;
+      v2::Tokenizer::TokensMask named = 0;
+      for (size_t i = 0; i < parse.size(); ++i)
+      {
+        auto const & token = tokens.m_processor[i];
+        if (!token)
+          continue;
+        if ((names >> *token & 1) != 0)
+        {
+          parse[i] = v2::PredicateT::POI;
+          named |= v2::Tokenizer::TokensMask{1} << i;
+        }
+        else if ((types >> *token & 1) != 0)
+        {
+          parse[i] = v2::PredicateT::CATEGORY;
+          categories |= v2::Tokenizer::TokensMask{1} << i;
+        }
+        else if (place && place->m_range.Begin() <= *token && *token < place->m_range.End())
+        {
+          parse[i] = v2::PredicateT::PLACE;
+        }
+      }
+      feature::TypesHolder const featureTypes(*feature);
+      auto const nameTokens = std::popcount(named);
+
+      v2::RankingSignals signals;
+      signals.m_errors = v2::idset::Errors(exact ? 0 : 1);
+      signals.m_unconsumed = static_cast<uint16_t>(
+          std::min<size_t>(v2::SearchResult::GetUnconsumedSize(ctx, parse), std::numeric_limits<uint16_t>::max()));
+      signals.m_tokens = static_cast<uint8_t>(parse.size());
+      auto const roles = v2::SearchResult::GetRoles(parse, v2::Type::POI);
+      signals.m_nameTokens = roles.m_name;
+      signals.m_categoryTokens = roles.m_category;
+      signals.m_placeTokens = roles.m_place;
+      signals.m_sampleRank = roles.m_runs;
+      signals.m_nameCategoryTokens =
+          v2::SearchResult::GetNameCategoryTokens(parse, v2::Type::POI, context.m_search.GetCategoryTokens());
+      signals.m_population = feature->GetRank();
+      signals.m_viewportDistance = static_cast<float>(mercator::DistanceOnEarth(center, params.m_viewport.Center()));
+      signals.m_inViewport = params.m_viewport.IsPointInside(center);
+      if (params.m_position)
+      {
+        signals.m_hasPosition = true;
+        signals.m_positionDistance = static_cast<float>(mercator::DistanceOnEarth(center, *params.m_position));
+      }
+      signals.m_matchedTokens = static_cast<uint8_t>(nameTokens);
+      signals.m_fullName = GetFullName(ctx, parse, *feature);
+      signals.m_queryInName = IsQueryInName(ctx, parse, *feature);
+      signals.m_nameStart = GetNameStart(ctx.m_tokenizer, named, *feature);
+      signals.m_auxiliary = types == 0 && v2::IsAuxiliaryPoi(featureTypes);
+      if (categories != 0)
+      {
+        auto const match = v2::GetCategoryNameMatch(featureTypes, context.m_search.GetCategoryLocales(),
+                                                    ctx.m_tokenizer, categories, ctx.m_settings);
+        signals.m_categoryPart.Add(match.m_matched, match.m_words);
+      }
+      if (named != 0)
+      {
+        v2::SearchResult::NamePart best;
+        feature->ForEachName([&](int8_t lang, std::string_view name)
+        {
+          if (StringUtf8Multilang::IsAltOrOldName(lang))
+            return base::ControlFlow::Continue;
+          auto const part = v2::SearchResult::GetNamePart(ctx, v2::Type::POI, std::string(name), named);
+          if (best.m_words == 0 || part.IsBetter(best))
+            best = part;
+          return base::ControlFlow::Continue;
+        });
+        signals.m_namePart.Add(best.m_matched, best.m_words);
+      }
+
+      auto & candidate = candidates.emplace_back(featureId, info, signals, signals.GetScore());
+      candidate.m_name = emo->GetDefaultName();
+      candidate.m_ownTokens = own;
+      candidate.m_readings.emplace_back(GetReading(parse), signals.m_unconsumed);
+      candidate.m_parse = "edited";
     }
   }
 }
@@ -933,7 +1239,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::SearchMap(MwmSet::MwmId const & i
 
   Context context(m_dataSource, id, m_worldPlaces.get(), m_places, m_placesMutex, m_dfaCache, m_cancellable);
   auto candidates = Collect(context, query, params, geocoderParams);
-  AddEdited(id, edited, params, geocoderParams, candidates);
+  AddEdited(context, edited, params, geocoderParams, candidates);
   FilterStreets(candidates, geocoderParams.m_pivot.Center(), params.m_filteringParams);
   return candidates;
 }
@@ -949,26 +1255,26 @@ void GeocoderV2::Emit(MapCandidates const & candidates, std::vector<size_t> cons
     {
       if (!filter(candidate))
         continue;
-      LOG(LDEBUG, ("GeocoderV2 emit:", candidate.m_id, candidate.m_name, "complete:", candidate.m_complete,
-                   "unconsumed:", candidate.m_unconsumed, "parse:", candidate.m_parse,
-                   "errors:", candidate.m_matchErrors, candidate.m_info));
+      LOG(LDEBUG, ("GeocoderV2 emit:", candidate.m_id, candidate.m_name, "complete:", candidate.IsComplete(),
+                   "parse:", candidate.m_parse, candidate.m_signals, candidate.m_info));
       emitted.push_back(&candidate);
     }
   }
   if (emitted.empty())
     return;
 
+  // The maps go in their order for the results of the same rank.
   if (coreOrder)
   {
-    std::stable_sort(emitted.begin(), emitted.end(), [](Candidate const * a, Candidate const * b)
-    { return a->m_errors != b->m_errors ? a->m_errors < b->m_errors : a->m_relevance > b->m_relevance; });
+    std::stable_sort(emitted.begin(), emitted.end(),
+                     [](Candidate const * a, Candidate const * b) { return a->m_score > b->m_score; });
   }
 
   std::vector<PreRankerResult> results;
   for (auto const * candidate : emitted)
   {
     ResultTracer::Provenance provenance;
-    if (!candidate->m_complete)
+    if (!candidate->IsComplete())
       provenance.push_back(ResultTracer::Branch::Relaxed);
     if (coreOrder)
       results.emplace_back(candidate->m_id, candidate->m_info, provenance);
@@ -1008,6 +1314,11 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   v2::Search::Parameters query;
   query.m_rect = mercator::ToLatLon(params.m_viewport);
   query.m_pivot = m2::PointD(pivot.m_lon, pivot.m_lat);
+  if (params.m_position)
+  {
+    auto const position = mercator::ToLatLon(*params.m_position);
+    query.m_position = m2::PointD(position.m_lon, position.m_lat);
+  }
   query.m_query = params.m_query;
   query.m_language = params.m_inputLocale;
   query.m_deviceLanguage = deviceLocale;
@@ -1041,6 +1352,8 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     candidates[world] = SearchWorld(query, params, geocoderParams, cityMaps, regionMaps, edited.m_places);
     firstBatch.push_back(world);
   }
+  if (!viewportSearch)
+    AddPostcodeMaps(geocoderParams, cityMaps);
 
   // World tells where to search: the maps of the places which the query names. The maps around the
   // viewport and around the position are searched for any query, and no other map is: a far map has
@@ -1107,24 +1420,29 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   for (auto const map : otherMaps)
     start(map);
 
-  // The complete interpretations of a batch are emitted when its maps are searched, the first batch before
-  // the other maps: the results of the viewport, of the position and of the named cities do not wait for them.
-  auto const isComplete = [](Candidate const & candidate) { return candidate.m_complete; };
+  // For the v1 ranker the complete interpretations of a batch are emitted when its maps are searched, the first
+  // batch before the other maps: the results of the viewport, of the position and of the named cities do not wait
+  // for them. The order of search v2 takes the results of all the maps at once: an exact house of another map goes
+  // before a partial match of the viewport.
+  auto const isComplete = [](Candidate const & candidate) { return candidate.IsComplete(); };
   auto const take = [&](size_t begin, size_t end)
   {
     for (size_t i = begin; i < end; ++i)
       candidates[searches[i].m_map] = searches[i].m_candidates.get();
   };
   take(0, firstBatch.size() - firstSearch);
-  Emit(candidates, firstBatch, isComplete, coreOrder);
+  if (!coreOrder)
+    Emit(candidates, firstBatch, isComplete, false /* coreOrder */);
   take(firstBatch.size() - firstSearch, searches.size());
-  Emit(candidates, otherMaps, isComplete, coreOrder);
+  if (!coreOrder)
+    Emit(candidates, otherMaps, isComplete, false /* coreOrder */);
 
   // The fallbacks stand in for nothing complete, so they wait for the last map. A fallback street stays with
   // the complete results unless one of them lies on it ("20 1st" is not the street "1st"), a fallback place
   // does not, @see Geocoder::MatchCities.
   bool complete = false;
-  size_t unconsumed = std::numeric_limits<size_t>::max();
+  // How the fallbacks read the query, with the chars which they leave out.
+  std::set<std::pair<uint64_t, uint16_t>> fallbacks;
   std::set<FeatureID> used;
   // Like the street clusters of the geocoder, the other segments of a used street are used too.
   std::set<std::string> usedStreets;
@@ -1133,8 +1451,8 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     for (auto const & candidate : map)
     {
       if (candidate.m_fallback)
-        unconsumed = std::min(unconsumed, candidate.m_unconsumed);
-      if (!candidate.m_complete)
+        fallbacks.insert(candidate.m_readings.begin(), candidate.m_readings.end());
+      if (!candidate.IsComplete())
         continue;
       complete = true;
       used.insert(candidate.m_id);
@@ -1153,14 +1471,33 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
 
   auto const standsIn = [&](Candidate const & candidate)
   {
-    if (candidate.m_complete || !candidate.m_fallback || params.m_categorialRequest)
+    if (candidate.IsComplete() || !candidate.m_fallback || params.m_categorialRequest)
       return false;
     if (!complete)
-      return candidate.m_unconsumed == unconsumed;
+    {
+      // A fallback stands in unless another one reads all its tokens the same way and takes more of the query:
+      // the street of "springfield evergren drive 99" stands in for its city. "Preston Road" of "opportunity way,
+      // reston, va" does not hide the city Reston, whose name it takes for its own with a typo, though it leaves
+      // out a char less.
+      // Any reading of the fallback: "springfield evergren" of the street is its city and the street.
+      return std::any_of(candidate.m_readings.begin(), candidate.m_readings.end(), [&](auto const & reading)
+      {
+        uint64_t tokens = 0;
+        for (size_t i = 0; i < v2::Tokenizer::kMaxTokens; ++i)
+          if ((reading.first >> (kReadingBits * i) & kReadingMask) != 0)
+            tokens |= kReadingMask << (kReadingBits * i);
+        return std::none_of(fallbacks.begin(), fallbacks.end(), [&](auto const & other)
+        { return other.second < reading.second && (other.first & tokens) == reading.first; });
+      });
+    }
     return candidate.m_info.m_type == Model::TYPE_STREET && used.count(candidate.m_id) == 0 &&
            usedStreets.count(candidate.m_streetName) == 0;
   };
   firstBatch.insert(firstBatch.end(), otherMaps.begin(), otherMaps.end());
-  Emit(candidates, firstBatch, standsIn, coreOrder);
+  // A street which stands in for an address goes by its rank too: before the complete matches of typos.
+  if (coreOrder)
+    Emit(candidates, firstBatch, [&](Candidate const & c) { return isComplete(c) || standsIn(c); }, true);
+  else
+    Emit(candidates, firstBatch, standsIn, false /* coreOrder */);
 }
 }  // namespace search

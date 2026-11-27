@@ -10,6 +10,7 @@ set(SRC
   multilang_tests.cpp
   name_search_index_tests.cpp
   prediction_index_tests.cpp
+  ranking_signals_tests.cpp
   results_aggregator_tests.cpp
   settings_tests.cpp
   tokenizer_tests.cpp

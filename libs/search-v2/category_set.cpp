@@ -2,9 +2,11 @@
 
 #include "indexer/categories_holder.hpp"
 #include "indexer/classificator.hpp"
+#include "indexer/feature_data.hpp"
 #include "indexer/ftypes_matcher.hpp"
 #include "indexer/search_string_utils.hpp"
 
+#include "base/checked_cast.hpp"
 #include "base/dfa_helpers.hpp"
 #include "base/stl_helpers.hpp"
 
@@ -81,8 +83,9 @@ buffer_vector<uint32_t, 16> GetSearchCategoryTypes(strings::UniString const & to
     // A category word of another language is a word of names, like "san" of Vietnamese "khách sạn" in "San José".
     for (auto const locale : locales)
       categories.ForEachTypeByName(locale, token, [&](uint32_t type) { types.push_back(type); });
-    // Like OM category search, match emoji with modifiers by their first codepoint.
-    if (token.size() > 1)
+    // Like OM category search, match emoji with modifiers by their first codepoint. A letter is no emoji: "e" of
+    // the English "e-Waste" is not the category of every word which starts with it.
+    if (token.size() > 1 && token[0] > 0x7F)
       categories.ForEachTypeByName(CategoriesHolder::kEnglishCode, strings::UniString(1, token[0]),
                                    [&](uint32_t type) { types.push_back(type); });
     base::SortUnique(types);
@@ -108,13 +111,82 @@ CategoryLocales MakeCategoryLocales(std::string const & language, std::string co
   return locales;
 }
 
-bool IsCategoryToken(strings::UniString const & token, CategoryLocales const & locales)
+CategoryNameMatch GetCategoryNameMatch(feature::TypesHolder const & types, CategoryLocales const & locales,
+                                       Tokenizer const & query, Tokenizer::TokensMask tokens,
+                                       SettingsHandle const & settings)
 {
-  bool found = false;
+  CategoryNameMatch best;
   for (auto const * categories : {&GetDefaultCategories(), &GetDefaultCuisineCategories()})
-    for (auto const locale : locales)
-      categories->ForEachTypeByName(locale, token, [&found](uint32_t) { found = true; });
-  return found;
+  {
+    for (auto type : types)
+    {
+      for (uint8_t level = ftype::GetLevel(type); level > 0; --level)
+      {
+        ftype::TruncValue(type, level);
+        categories->ForEachNameByType(type, [&](CategoriesHolder::Category::Name const & name)
+        {
+          if (std::find(locales.begin(), locales.end(), name.m_locale) == locales.end())
+            return;
+          Tokens const words(settings, name.m_name);
+          size_t const matched = query.GetTokensOf(words, tokens);
+          // The bigger part of a name; of the equal parts, the one of the longer name.
+          size_t const lhs = matched * std::max<size_t>(best.m_words, 1);
+          size_t const rhs = best.m_matched * words.GetCount();
+          if (matched > 0 && (lhs > rhs || (lhs == rhs && words.GetCount() > best.m_words)))
+            best = {base::asserted_cast<uint8_t>(matched), base::asserted_cast<uint8_t>(words.GetCount())};
+        });
+      }
+    }
+  }
+  return best;
+}
+
+Tokenizer::TokensMask GetWholeCategoryTokens(CategoryLocales const & locales, Tokenizer const & query,
+                                             Tokenizer::TokensMask tokens, SettingsHandle const & settings)
+{
+  // The tokens of the mask which are the words of a name, one by one: none when a word of it is not in the query.
+  auto const getWhole = [&](std::string const & name)
+  {
+    Tokens const words(settings, name);
+    Tokenizer::TokensMask whole = 0;
+    for (size_t j = 0; j < words.GetCount(); ++j)
+    {
+      Tokenizer::TokensMask word = 0;
+      for (size_t i = 0; i < query.GetCount() && word == 0; ++i)
+      {
+        auto const & token = query.GetToken(i);
+        if ((tokens >> i & 1) != 0 &&
+            (query.IsPrefix(i) ? strings::StartsWith(words.GetToken(j), token) : words.GetToken(j) == token))
+          word = Tokenizer::TokensMask{1} << i;
+      }
+      if (word == 0)
+        return Tokenizer::TokensMask{0};
+      whole |= word;
+    }
+    return whole;
+  };
+
+  Tokenizer::TokensMask result = 0;
+  for (size_t i = 0; i < query.GetCount(); ++i)
+  {
+    if ((tokens >> i & 1) == 0)
+      continue;
+    for (auto const * categories : {&GetDefaultCategories(), &GetDefaultCuisineCategories()})
+    {
+      for (auto const locale : locales)
+      {
+        categories->ForEachTypeByName(locale, query.GetToken(i), [&](uint32_t type)
+        {
+          categories->ForEachNameByType(type, [&](CategoriesHolder::Category::Name const & name)
+          {
+            if (std::find(locales.begin(), locales.end(), name.m_locale) != locales.end())
+              result |= getWhole(name.m_name);
+          });
+        });
+      }
+    }
+  }
+  return result;
 }
 
 buffer_vector<std::pair<uint32_t, uint8_t>, 16> GetFuzzySearchCategoryTypes(strings::UniString const & token,

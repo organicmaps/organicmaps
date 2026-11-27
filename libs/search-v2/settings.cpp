@@ -19,6 +19,8 @@ using strings::UniString;
 // place from another one of the bare name, like the articles ("Las Palmas" and Palmas, "Le Havre" and Havre).
 // "al" of English is a workaround: the Latin names of the Arabic places keep or drop the article, so "Al-Andalus"
 // misses a suburb named "Andalus"; it costs the places which it tells apart ("Al Rifai" and "Rifai").
+// The articles stay the tokens of the names and of the queries, but they find nothing alone and a parse which leaves
+// one out is not partial: "la motviderie" is not "Rue de la Paix".
 constexpr char kBuiltInConfig[] = R"({
   "en" : {
     "query_synonyms": {
@@ -42,8 +44,11 @@ constexpr char kBuiltInConfig[] = R"({
     "building_parts": [
       "building", "bldg", "bld", "bl", "unit", "block", "blk"
     ],
+    "unit_words": [
+      "apartment", "apt", "floor", "rm", "room", "ste", "suite"
+    ],
     "stopwords": [
-      "a", "al", "an", "am", "at", "d", "i", "in", "is", "m", "no", "of", "on", "or", "s", "the", "to"
+      "a", "al", "an", "am", "and", "at", "d", "i", "in", "is", "m", "no", "of", "on", "or", "s", "the", "to"
     ],
     "street_query_synonyms": {"str": "street"},
     "street_synonyms": {
@@ -139,10 +144,13 @@ constexpr char kBuiltInConfig[] = R"({
     }
   },
   "de": {
+    "unit_words": [
+      "whg", "wohnung"
+    ],
     "stopwords": [
       "am", "an",
       "da", "das", "dem", "den", "der", "des", "die", "du",
-      "ein", "er", "es", "im", "in", "ja", "wo", "zu"
+      "ein", "er", "es", "im", "in", "ja", "und", "wo", "zu"
     ],
     "street_equals": {
       "straße": "str",
@@ -167,8 +175,14 @@ constexpr char kBuiltInConfig[] = R"({
     "building_parts": [
       "bis", "ter"
     ],
+    "unit_words": [
+      "appartement", "appt"
+    ],
     "stopwords": [
       "au", "aux", "de", "des", "du", "et"
+    ],
+    "articles": [
+      "la", "le"
     ],
     "street_synonyms": {
       "allée": ["all"],
@@ -185,6 +199,9 @@ constexpr char kBuiltInConfig[] = R"({
   "es": {
     "stopwords": [
       "de"
+    ],
+    "articles": [
+      "la"
     ],
     "query_synonyms": {
       "ntra": ["nuestra"],
@@ -225,6 +242,9 @@ constexpr char kBuiltInConfig[] = R"({
   "it": {
     "stopwords": [
       "dei", "di"
+    ],
+    "articles": [
+      "la", "le"
     ]
   },
   "uk": {
@@ -337,6 +357,8 @@ SettingsHolder::SettingsHolder(char const * json)
       settings.m_stopwordMaxLen = std::max(settings.m_stopwordMaxLen, word.size());
       settings.m_stopwords.insert(std::move(word));
     });
+    ForEachArrayField(config, "articles", [&](UniString word) { settings.m_articles.insert(std::move(word)); });
+    ForEachArrayField(config, "unit_words", [&](UniString word) { settings.m_unitWords.insert(std::move(word)); });
 
     ForEachObjectField(config, "direction_aliases", [&](std::string const & key, JsonValue const & value)
     {
@@ -418,6 +440,23 @@ std::vector<strings::UniString> SettingsHandle::GetStreetSynonyms(strings::UniSt
   return result;
 }
 
+std::vector<strings::UniString> SettingsHandle::GetStreetKeys(strings::UniString const & token) const
+{
+  std::vector<strings::UniString> result;
+  for (auto const & settings : *this)
+  {
+    auto const synonym = settings.m_streetSynonyms.find(token);
+    if (synonym != settings.m_streetSynonyms.end())
+      result.push_back(synonym->GetKey());
+    auto const querySynonym = settings.m_streetQuerySynonyms.find(token);
+    if (querySynonym != settings.m_streetQuerySynonyms.end())
+      result.insert(result.end(), querySynonym->second.begin(), querySynonym->second.end());
+  }
+  std::sort(result.begin(), result.end());
+  result.erase(std::unique(result.begin(), result.end()), result.end());
+  return result;
+}
+
 bool SettingsHandle::IsStreetType(strings::UniString const & token) const
 {
   for (auto const & settings : *this)
@@ -447,6 +486,22 @@ bool SettingsHandle::IsStopWord(strings::UniString const & token) const
 {
   for (auto const & settings : *this)
     if (token.size() <= settings.m_stopwordMaxLen && settings.m_stopwords.contains(token))
+      return true;
+  return false;
+}
+
+bool SettingsHandle::IsUnitWord(strings::UniString const & token) const
+{
+  for (auto const & settings : *this)
+    if (settings.m_unitWords.contains(token))
+      return true;
+  return false;
+}
+
+bool SettingsHandle::IsArticle(strings::UniString const & token) const
+{
+  for (auto const & settings : *this)
+    if (settings.m_articles.contains(token))
       return true;
   return false;
 }

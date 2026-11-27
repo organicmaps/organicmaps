@@ -121,12 +121,9 @@ UNIT_TEST(SearchV2_OrdinalQueryReuse)
     TEST(query.IsStreetOrdinal(i), (i));
 
   // Names drop the same stopwords as queries.
-  query.Clear();
-  query.AppendTokens("5-й переулок");
-  query.AppendTokens("1");
-  TEST_EQUAL(query.GetCount(), 3, ());
-  for (size_t i = 0; i < query.GetCount(); ++i)
-    TEST(!query.IsStreetOrdinal(i), ());
+  Tokens name(settings, "5-й переулок");
+  name.Append(settings, "1");
+  TEST_EQUAL(name.GetCount(), 3, ());
 }
 
 // A name may be made of stop words, like the town "Die": such a name and such a query keep them.
@@ -149,13 +146,12 @@ UNIT_TEST(SearchV2_StopWordsOnly)
   TEST_EQUAL(query.GetCount(), 1, ());
   TEST(query.IsPrefix(0), ());
 
-  query.Clear();
-  query.AppendTokens("Die");
-  TEST_EQUAL(query.GetCount(), 1, ());
-  query.AppendTokens("Die Brücke");
-  TEST_EQUAL(query.GetCount(), 2, ());
-  query.AppendTokens("The Of");
-  TEST_EQUAL(query.GetCount(), 4, ());
+  Tokens name(settings, "Die");
+  TEST_EQUAL(name.GetCount(), 1, ());
+  name.Append(settings, "Die Brücke");
+  TEST_EQUAL(name.GetCount(), 2, ());
+  name.Append(settings, "The Of");
+  TEST_EQUAL(name.GetCount(), 4, ());
 }
 
 // A letter which is a stop word names a street next to a street type or a direction: it stays as an optional token,
@@ -194,11 +190,10 @@ UNIT_TEST(SearchV2_StreetLetters)
   // A name keeps a letter only when its other words are street types and directions.
   auto const name = [&settings](std::string const & text)
   {
-    Tokenizer tokenizer(settings);
-    tokenizer.AppendTokens(text);
+    search::v2::Tokens const tokens(settings, text);
     std::vector<std::string> res;
-    for (size_t i = 0; i < tokenizer.GetCount(); ++i)
-      res.push_back(strings::ToUtf8(tokenizer.GetToken(i)));
+    for (size_t i = 0; i < tokens.GetCount(); ++i)
+      res.push_back(strings::ToUtf8(tokens.GetToken(i)));
     return res;
   };
   TEST_EQUAL(name("Avenue D"), (Tokens{"avenue", "d"}), ());
@@ -233,7 +228,31 @@ UNIT_TEST(SearchV2_QueryTokensLimit)
   }
 }
 
-UNIT_TEST(SearchV2_HouseNumberMatchedFactor)
+UNIT_TEST(SearchV2_TokensOf)
+{
+  using namespace search::v2;
+  SettingsHandle const settings(GetBuiltinSettings());
+  Tokenizer query(settings);
+  auto const count =
+      [&](std::string const & text, std::string const & name, Tokenizer::TokensMask mask = Tokenizer::kAllTokens)
+  {
+    TEST(query.Set(text), (text));
+    return query.GetTokensOf(Tokens(settings, name), mask);
+  };
+
+  TEST_EQUAL(count("ice cream shop ", "Ice Cream"), 2, ());
+  TEST_EQUAL(count("cream ice ", "Ice Cream"), 2, ());
+  TEST_EQUAL(count("ice ", "Ice Cream"), 1, ());
+  // The tokens of the mask only.
+  TEST_EQUAL(count("ice cream shop ", "Ice Cream", 5), 1, ());
+  // No typos.
+  TEST_EQUAL(count("ice crem ", "Ice Cream"), 1, ());
+  // The last token of a query in process is a prefix.
+  TEST_EQUAL(count("ice cre", "Ice Cream"), 2, ());
+  TEST_EQUAL(count("ice cre ", "Ice Cream"), 1, ());
+}
+
+UNIT_TEST(SearchV2_IsHouseNumber)
 {
   using namespace search::v2;
   SettingsHandle const settings(GetBuiltinSettings());
@@ -241,13 +260,23 @@ UNIT_TEST(SearchV2_HouseNumberMatchedFactor)
 
   // The house number is compared in the normalized form of query tokens.
   TEST(query.Set("main 12a "), ());
-  TEST_EQUAL(query.GetHNMatchedFactor("12A", 1), 2, ());
-  TEST_EQUAL(query.GetHNMatchedFactor("12", 1), 1, ());
-  TEST_EQUAL(query.GetHNMatchedFactor("12A", -1), 1, ());
+  TEST(query.IsHouseNumber("12A", 0b10), ());
+  TEST(!query.IsHouseNumber("12", 0b10), ());
+  TEST(!query.IsHouseNumber("12A", 0), ());
 
+  // A number in process is the house of the number, not a longer one which it starts.
   TEST(query.Set("main 12"), ());
-  TEST_EQUAL(query.GetHNMatchedFactor("12A", 1), 2, ());
-  TEST_EQUAL(query.GetHNMatchedFactor("21A", 1), 1, ());
+  TEST(query.IsHouseNumber("12", 0b10), ());
+  TEST(!query.IsHouseNumber("12A", 0b10), ());
+  TEST(!query.IsHouseNumber("21A", 0b10), ());
+
+  // A number of several tokens is the house of all of them: "21.1" is not the house "21", nor "21" the house "21.1".
+  TEST(query.Set("rebbergstrasse 21.1 "), ());
+  TEST_EQUAL(query.GetCount(), 3, ());
+  TEST(query.IsHouseNumber("21.1", 0b110), ());
+  TEST(!query.IsHouseNumber("21", 0b110), ());
+  TEST(!query.IsHouseNumber("21.1", 0b10), ());
+  TEST(!query.IsHouseNumber("21.12", 0b110), ());
 }
 
 UNIT_TEST(SearchV2_LevenshteinDFACache)
@@ -290,17 +319,18 @@ UNIT_TEST(SearchV2_MatchedCountWithMask)
   auto const matched = [&](std::string const & text, std::string const & name, Tokenizer::TokensMask mask)
   {
     TEST(query.Set(text), (text));
-    Tokenizer tokens(settings);
-    tokens.AppendTokens(name);
-    return query.GetMatchedCount(tokens, cache, mask);
+    return query.GetMatchedCount(Tokens(settings, name), cache, mask);
   };
   auto constexpr kAll = Tokenizer::kAllTokens;
 
   // A token of the name matches one query token only.
   TEST_EQUAL(matched("tower tower ", "Tower", kAll), 1, ());
   TEST_EQUAL(matched("tower tower ", "Tower Tower", kAll), 2, ());
-  // The prefix matches the start of a token.
+  // The prefix matches the start of a token, including an insertion the truncation to the query length would miss.
   TEST_EQUAL(matched("mai", "Main", kAll), 1, ());
+  TEST_EQUAL(matched("mai", "Maintenance", kAll), 1, ());
+  TEST_EQUAL(matched("bahnof", "Bahnhof", kAll), 1, ());
+  TEST_EQUAL(matched("bahn", "Bahnhofstrasse", kAll), 1, ());
   TEST_EQUAL(matched("mai ", "Main", kAll), 0, ());
   // The typos of the name tries, none in a number.
   TEST_EQUAL(matched("bahnhofstrase ", "Bahnhofstrasse", kAll), 1, ());
@@ -311,5 +341,135 @@ UNIT_TEST(SearchV2_MatchedCountWithMask)
   TEST_EQUAL(matched("tower london ", "London", 0b01), 0, ());
   TEST_EQUAL(matched("tower london ", "London Tower", 0b10), 1, ());
   TEST_EQUAL(matched("tower london ", "London Tower", 0), 0, ());
+  // A street type matches its synonyms in any word, like in the street lookup: "str" is "Straße", "ave" "Avenue".
+  TEST_EQUAL(matched("neusser str 33 ", "Neusser Straße 33", kAll), 3, ());
+  TEST_EQUAL(matched("clifton ave staten ", "Clifton Avenue", kAll), 2, ());
+  TEST_EQUAL(matched("str ", "Strand", kAll), 0, ());
+}
+
+UNIT_TEST(SearchV2_FullNameOfQueryInProcess)
+{
+  using namespace search::v2;
+  SettingsHandle const settings(GetBuiltinSettings());
+  LevenshteinDFACache cache;
+  Tokenizer query(settings);
+  auto const inOrder = [&](std::string const & text, std::string const & name)
+  {
+    TEST(query.Set(text), (text));
+    return query.MatchesInOrder(Tokens(settings, name), cache, Tokenizer::kAllTokens);
+  };
+
+  // The last word in process names a whole word only, with its typos: "reston va" is no name of "Reston Valet".
+  TEST(inOrder("reston valet", "Reston Valet"), ());
+  TEST(!inOrder("reston va", "Reston Valet"), ());
+  TEST(inOrder("tisza", "Tisza"), ());
+  TEST(!inOrder("tisza", "Tiszaalpár"), ());
+  TEST(inOrder("bahnhofstrase", "Bahnhofstrasse"), ());
+  // A street type in process is its abbreviation.
+  TEST(inOrder("main st", "Main Street"), ());
+}
+
+// The whole query in a longer name: a run of its words, at its start or inside it.
+UNIT_TEST(SearchV2_QueryRunOfName)
+{
+  using namespace search::v2;
+  SettingsHandle const settings(GetBuiltinSettings());
+  LevenshteinDFACache cache;
+  Tokenizer query(settings);
+  auto const run = [&](std::string const & text, std::string const & name)
+  {
+    TEST(query.Set(text), (text));
+    return query.MatchesRun(Tokens(settings, name), cache, Tokenizer::kAllTokens);
+  };
+
+  TEST(run("bad neustadt ", "Bad Neustadt an der Saale"), ());
+  TEST(run("notre dame de paris ", "Cathédrale Notre-Dame de Paris"), ());
+  // The words in a row and in their order.
+  TEST(!run("bad saale ", "Bad Neustadt an der Saale"), ());
+  TEST(!run("neustadt bad ", "Bad Neustadt an der Saale"), ());
+  // The last word in process starts a word of the name, a whole one is the word.
+  TEST(run("california acad", "California Academy of Sciences"), ());
+  TEST(!run("california acad ", "California Academy of Sciences"), ());
+  // With a typo, like a name.
+  TEST(run("bad neustat ", "Bad Neustadt an der Saale"), ());
+}
+
+UNIT_TEST(SearchV2_UnitWords)
+{
+  using namespace search::v2;
+  SettingsHandle const settings(GetBuiltinSettings());
+  Tokenizer query(settings);
+  auto const tokens = [&](std::string const & text)
+  {
+    TEST(query.Set(text), (text));
+    std::vector<std::string> res;
+    for (size_t i = 0; i < query.GetCount(); ++i)
+      res.push_back(query.GetTokenUtf8(i));
+    return res;
+  };
+  using Tokens = std::vector<std::string>;
+
+  // The apartment or the suite of an address goes away with its number.
+  TEST_EQUAL(tokens("730 Howard St Apt 4"), Tokens({"730", "howard", "st"}), ());
+  TEST_EQUAL(tokens("730 Howard St Apt 4 "), Tokens({"730", "howard", "st"}), ());
+  TEST_EQUAL(tokens("720 Olive Way, Suite 103, Seattle"), Tokens({"720", "olive", "way", "seattle"}), ());
+  TEST_EQUAL(tokens("Neusser Straße 33 Whg 12"), Tokens({"neusser", "strasse", "33"}), ());
+  // A unit word without a number, first or with a postcode is a word: the hotel "Suite 16", the town Apt.
+  TEST_EQUAL(tokens("Royal Suite Hotel"), Tokens({"royal", "suite", "hotel"}), ());
+  TEST_EQUAL(tokens("Suite 16"), Tokens({"suite", "16"}), ());
+  TEST_EQUAL(tokens("Rue de la Paix Apt 84400"), Tokens({"rue", "la", "paix", "apt", "84400"}), ());
+}
+
+UNIT_TEST(SearchV2_NameStart)
+{
+  using namespace search::v2;
+  SettingsHandle const settings(GetBuiltinSettings());
+  Tokenizer query(settings);
+  auto const start =
+      [&](std::string const & text, std::string const & name, Tokenizer::TokensMask mask = Tokenizer::kAllTokens)
+  {
+    TEST(query.Set(text), (text));
+    return query.GetNameStart(name, mask);
+  };
+
+  TEST_EQUAL(start("gässle ", "Gässle"), NameStart::Whole, ());
+  // The tokens name "Im Gässle" in full without its stop word, which is not the query word for word.
+  TEST_EQUAL(start("gässle ", "Im Gässle"), NameStart::No, ());
+  TEST_EQUAL(start("im gässle ", "Im Gässle"), NameStart::Whole, ());
+  TEST_EQUAL(start("im gässle ", "Gässle"), NameStart::No, ());
+  // The words go in the order of the name, and they may be its start only.
+  TEST_EQUAL(start("tower london ", "Tower London"), NameStart::Whole, ());
+  TEST_EQUAL(start("tower london ", "London Tower"), NameStart::No, ());
+  TEST_EQUAL(start("tower ", "Tower London"), NameStart::Start, ());
+  TEST_EQUAL(start("heide park", "Heide Park Resort"), NameStart::Start, ());
+  TEST_EQUAL(start("heide pa", "Heide Park Resort"), NameStart::Start, ());
+  TEST_EQUAL(start("heide park resort ", "Heide Park"), NameStart::No, ());
+  // The last word of a query in process is a prefix: a longer word of the name which it starts makes the start of the
+  // name, not the whole one. "tisza" is the river "Tisza" and begins the village "Tiszaalpár".
+  TEST_EQUAL(start("main stre", "Main Street"), NameStart::Start, ());
+  TEST_EQUAL(start("main street", "Main Street"), NameStart::Whole, ());
+  TEST_EQUAL(start("main stree ", "Main Street"), NameStart::No, ());
+  TEST_EQUAL(start("tisza", "Tisza"), NameStart::Whole, ());
+  TEST_EQUAL(start("tisza", "Tiszaalpár"), NameStart::Start, ());
+  TEST_EQUAL(start("main ", ""), NameStart::No, ());
+
+  // The words of the name tokens of a reading only: with the stop words before and between them, not after them.
+  TEST_EQUAL(start("cafe лермонтов ", "Лермонтов", 0b10), NameStart::Whole, ());
+  TEST_EQUAL(start("cafe лермонтов ", "Лермонтов"), NameStart::No, ());
+  TEST_EQUAL(start("cafe im gässle ", "Im Gässle", 0b10), NameStart::Whole, ());
+  TEST_EQUAL(start("hotel in paris ", "Hotel", 0b01), NameStart::Whole, ());
+  TEST_EQUAL(start("hotel in paris ", "Hotel in Paris"), NameStart::Whole, ());
+  // A street type and its abbreviation are one word.
+  TEST_EQUAL(start("santa fe st ", "Santa Fe Street"), NameStart::Whole, ());
+  TEST_EQUAL(start("santa fe st", "Santa Fe Street"), NameStart::Whole, ());
+  TEST_EQUAL(start("main street ", "Main St"), NameStart::Whole, ());
+  TEST_EQUAL(start("main str ", "Main Street"), NameStart::Whole, ());
+  TEST_EQUAL(start("main st ", "Main Avenue"), NameStart::No, ());
+  // A token of another role among them.
+  TEST_EQUAL(start("main x street ", "Main Street", 0b101), NameStart::No, ());
+  TEST_EQUAL(start("main ", "Main", 0), NameStart::No, ());
+
+  // A query which is not set has no words.
+  TEST_EQUAL(Tokenizer(settings).GetNameStart("Main Street", Tokenizer::kAllTokens), NameStart::No, ());
 }
 }  // namespace search_v2_tests

@@ -30,6 +30,10 @@ class Search : public PredicateGen
 public:
   using PointT = SearchResult::PointT;
 
+  /// The candidates of a type which the cut of a map keeps for the final rank while fewer results are asked, @see
+  /// PreResultAggregator.
+  static constexpr size_t kMaxCandidates = 256;
+
   /** \brief Input search query parameters set.
    */
   struct Parameters
@@ -39,6 +43,8 @@ public:
     /// [lon, lat] The point of the proximity and of the distances, the center of m_rect when none: the position
     /// of the user in the viewport, @see search::Processor::GetPivotPoint.
     std::optional<m2::PointD> m_pivot;
+    /// [lon, lat] The position of the user, if any: its distance is a signal apart from the one of the viewport.
+    std::optional<m2::PointD> m_position;
     /// Input search query string.
     std::string m_query;
     /// Preferred display language (OSM subtag like "en", "de"). Affects result
@@ -46,6 +52,7 @@ public:
     std::string m_language;
     /// Max number of final results of each type (@see SearchResult::m_results),
     /// calculated from intermediate results. Trade-off between speed and response quality.
+    /// kMaxCandidates gives every candidate which the cut of the map keeps.
     size_t m_maxResultsNum = 100;
     /// Device display language, preferred before m_language when supplied.
     std::string m_deviceLanguage;
@@ -66,6 +73,8 @@ public:
   LangsBufferT const & GetLanguages() const { return m_langs; }
   /// @return The locales of the category names of the last SetLanguage/operator() call.
   CategoryLocales const & GetCategoryLocales() const { return m_categoryLocales; }
+  /// The tokens of the last query which make whole category names, by their bits, @see GetWholeCategoryTokens.
+  Tokenizer::TokensMask GetCategoryTokens() const;
 
   /** \brief Lets the caller cancel the processing of a query.
    *
@@ -81,10 +90,12 @@ public:
   public:
     virtual ~DistanceCalculator() = default;
 
-    virtual void SetViewport(m2::RectD const & viewport, m2::PointD const & pivot)
+    virtual void SetViewport(m2::RectD const & viewport, m2::PointD const & pivot,
+                             std::optional<m2::PointD> const & position)
     {
       m_viewport = viewport;
       m_pivot = pivot;
+      m_position = position;
     }
     /// Restore the viewport distance anchors. Called before every sample:
     /// place-bearing samples re-anchor distances to their matched places
@@ -100,6 +111,8 @@ public:
     m2::RectD m_viewport;
     /// @see Parameters::m_pivot.
     m2::PointD m_pivot;
+    /// @see Parameters::m_position.
+    std::optional<m2::PointD> m_position;
   };
 
 protected:
@@ -137,11 +150,18 @@ private:
   static SearchSetPtr const & GetJoin(Joins & joins, SearchSetPtr const & a, SearchSetPtr const & b, FnT && join);
 
   void Clear();
+  /// Fills the signals of a reading which its parse tells: the tokens, the unconsumed chars, the roles of the tokens,
+  /// the kind of the result.
+  void SetReadingSignals(Type type, SearchResult::Parse const & parse, RankingSignals & signals) const;
+  /// Fills the signals of the final rank of a result by one match of it, @see RankingSignals.
+  /// @param[in] parse  The reading of the match, @see SearchResult::GetPlaceReading.
+  void SetSignals(Type type, SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
+                  SearchResult::Item & item) const;
 
   /// @return false If search was cancelled.
   template <class TFilter>
-  bool ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && filter, uint32_t relevance, int8_t hnIndex,
-                     size_t allTokensSize, SearchResult::Parse const & parse);
+  bool ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && filter, int8_t hnIndex,
+                     SearchResult::Parse const & parse);
 
   /// Finalizes and ranks the aggregated candidates, keeping the best \a maxCount of each type.
   void MakeResults(size_t maxCount);
@@ -159,8 +179,6 @@ private:
   /// Display languages priority, resolved from the device and input languages.
   LangsBufferT m_langs;
   CategoryLocales m_categoryLocales;
-  /// Every token of the query in process is a word of a category name, @see SearchResult::PreResult::m_pureCategory.
-  bool m_categoryQuery = false;
   bool m_inRectOnly = false;
 };
 

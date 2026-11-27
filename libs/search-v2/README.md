@@ -68,10 +68,13 @@ World search of the query and take its place name matches: the names of World ar
 searched once a query for all the maps. The
 borrowed places stay places of the World context, in a set of their own, so the ids,
 links and stored data of the country do not change. A borrowed city or town qualifies
-the features of the map inside the circle of its population; a borrowed
+the features of the map inside the circle of its population, a place nearby like the other holds of
+such a circle; a borrowed
 state or country holds every feature of a map of its affiliation. World has no
 boundaries of its states and countries, so the caller tells their areas
-(`StateAreas`: the rect of a state, its points, the maps which it holds), to the
+(`StateAreas`: the rect of a state, its points, the maps which it holds: the maps of its affiliation by
+its default, international or English name, also up to the separators, "United States" are the "United
+States of America" of the maps, "Schweiz/Suisse/Svizzera/Svizra" is "Schweiz, Suisse, Svizzera, Svizra"), to the
 search of World itself (`SearchContextFull::m_stateAreas`) and to the borrowers.
 Places of another country map stay unknown.
 
@@ -91,8 +94,9 @@ the v1 `Geocoder` the maps with the v1 index, as it skips a map without it. With
 maps of both indexes on the device both give their candidates to the same pre-ranker
 and ranker, and `GeocoderV2` does not publish its candidates itself: the v1 geocoder
 publishes them with the first batch of its maps, so the first results are ranked
-together. Without maps of the v1 index the results of an everywhere search keep the
-order of search v2 (`Ranker::EmitInOrder`): the ranker makes them, with their
+together. Without maps of the v1 index the results of an everywhere search go by the
+final rank of search v2 (see Ranking), the ones of all the maps at once
+(`Ranker::EmitInOrder`): the ranker makes them, with their
 addresses and titles, and does not rank them; like for v1 it puts the completions of
 the names of the cities and the streets of a batch before it ("hawth" -> "Hawthorn
 Avenue"). The point of the distances, the cuts and the order of the maps is the
@@ -123,7 +127,10 @@ query: the words after the first ten, which the samples do not take
 has a set of its own: a set knows its position. Complete
 interpretations come first; a partial street stands with them unless a complete
 result uses a street of its name, and partial streets and places stand in when
-nothing is complete. A categorial request takes the categories of the whole query,
+nothing is complete: every one of them unless another one reads all its tokens the same way
+and takes more of the query. The street of "springfield evergren drive 99" stands in for its
+city; a misspelled "Preston Road" of "opportunity way, reston, va" does not hide the city
+Reston, though it leaves out a char less. A categorial request takes the categories of the whole query,
 and the street filtering parameters apply.
 
 World is searched first, on the thread of the query: it tells where to search, and
@@ -137,13 +144,14 @@ places of World); the regions of the states which the tokens
 name are matched before the searches. A search asks about a borrowed place there only,
 so the places may be got another way later, like the last asked ones with the features
 read for the others. The searches share the kept places of the maps and the automata
-of the tokens (`LevenshteinDFACache`), which are locked. The complete interpretations go in two batches, the ones of
+of the tokens (`LevenshteinDFACache`), which are locked. For the v1 ranker the complete
+interpretations go in two batches, the ones of
 the v1 geocoder: World with the maps of the viewport, of the position and of the
 cities which the query names, when these maps are searched, then the other maps
-around and the maps of the named states and countries. The results of a batch follow
-the ones of the batch before, in the order of search v2 among themselves. The choice
+around and the maps of the named states and countries. The choice
 between the complete and the partial interpretations is made over all searched maps,
-so the partial ones go after the last map.
+so the partial ones go after the last map. The final rank of search v2 takes the results
+of all the maps at once, so its first results wait for the last map.
 
 A query is cancelled through the `base::Cancellable` of the processor
 (`Search::SetCancellable`): the generation of the samples checks it.
@@ -202,17 +210,23 @@ goes before the other maps and serves four purposes:
   "San Martin" and "Santa Fe" of "san martin av santa fe" go before the hundreds of
   places of "san". The first place of the most tokens goes before them all, whatever
   its name is: "Santa Cruz de la Sierra" of "santa cruz sierra hotel" is not named in
-  full. A city of them goes with its state, which is not one of them when
+  full. It is the order of this choice (`GetSearchPlaces` of the geocoder, of all the
+  place candidates of World), not of the results: the search of World gives its
+  candidates by the final rank, the first places of this order are the places of World
+  among the results, and they go by the final rank there. A city of them goes with its state, which is not one of them when
   the cities take them all ("plymouth city massachusetts"): the states of the tokens
-  which hold such a city are borrowed too, and point at nothing. Only the pointed maps, the maps around the
-  viewport and the maps around the position (within 50 km, `kNearMapsDistanceM`) are
+  which hold such a city are borrowed too, and point at nothing. A full UK postcode of the query points at the map
+  of its postcode points like a city ("Nero G4 9HS" is in Glasgow, `GeocoderV2::AddPostcodeMaps`): a postcode of
+  tokens of letters and digits, not a number, which is a house number more often. Only the pointed maps, the maps
+  around the viewport and the maps around the position (within 50 km, `kNearMapsDistanceM`) are
   searched, whatever the query names, and the maps of the cities go to the first batch
   with the maps of the viewport. A far map which no place of the query points at is
   not searched: it has results for every word, which would take the time and the places
   of the near ones. The v1 geocoder goes on to such maps while the near ones give too
   few results (`PreRanker::ContinueSearch`); v2 does not. The search of the visible
   map takes the maps which the viewport shows, and the results in the viewport only:
-  the best results of a map are chosen among them.
+  the best results of a map are chosen among them. It shows a place of World once when the map of the
+  viewport has the place too (`Result::IsEqualFeature`): both are searched.
 - **A country search borrows its places**, see "MWM feature data": the city, the
   state or the country which the map does not have, as the circle of a population or
   as an affiliation.
@@ -265,44 +279,116 @@ native locality within each block and still needs query measurements on full map
 
 ## Ranking
 
-A match counts its errors by their kinds (`idset::Errors`), which are different signals for
-the ranking: the typos of the names and the categories, a place nearby, which holds the match
-by the geometry only while a link tells it for sure, and the structural ones, an interpretation
-of a house number. A result keeps them (`SearchResult::Item::m_matchErrors`), and their count
-with the left out chars of the query orders the results.
+Every ranking decision is a signal of a result times a weight which a fit gives: no rule orders
+the results before or after the model, and no weight is set by hand. The model is linear
+(`RankingSignals`, `ranking_signals.hpp`): the signals give its features (`kFeatures` of
+`ranking_signals.cpp`, the weights in `kWeights`), and the final rank of a result
+(`SearchResult::Item::m_relevance`) is their weighted sum, one for the results of a map and for
+the ones of all the maps of a query. How the weights are fitted: `search/search_quality/ranking_v2/README.md`.
+The v1 ranking structures know nothing of the signals:
+`GeocoderV2` gives the ranker the ordered results.
 
-The results of a map go by the errors of their match and then by the relevance: the rank of
-the sample, the matched tokens, the full name, the distance to the pivot and the
-rank of the feature (`SearchResult::Item::UpdateRelevance`). A result is named in full when
-the tokens which its parse takes for its name cover a whole name of it: "tower london" names
-the pub "Tower" like "tower" does, while the place, the category or a left out token of a
-query are not parts of a name. Nor is the state or the country of a place: "springfield
-illinois" names the city "Springfield" in full. A result named in full goes before the results of as many
-errors which are not: "street 1 lane 4 taima" is the street there before the house 4 of
-"Street 1 Lane 2", whose sample of a house number ranks far higher. A name which is the whole
-query goes before a name of a part of it: "post balzers" is the office "Post Balzers" before
-a "Post" in Balzers, "street 1 lane 12" the street before the house 12 of "Street 6 Lane 1".
-The street of an address is named in full the
-same way: "Landstrasse 8" is the house of "Landstrasse" before the one of "Alte
-Landstrasse", and a house of such a street is as whole as a name of the whole query: "Новая
-улица 2" is the house before the street "2-я Новая улица", by the rank of its sample. The
-street of a house number goes without its type when the query has none: "ленина 5" is the
-house of "улица Ленина", "улица ленина 5" is not the one of "проспект Ленина". The
-numbers of a name go in the order of the query, its words in any order: "Street 1 Lane 4 31"
-is the house of "Street 1 Lane 4" before the one of "Street 4 Lane 1". Of a city and a state
-(or a region) which the query names alike, in full and with as many errors, the best city goes
-right before the best state (`SearchResult::PutCitiesBeforeStates`): "Istanbul", "Moscow" and
-"Tehran" are the cities before their states of about as many people.
+A match counts its errors by their kinds (`idset::Errors`), each a feature: the typos of the
+names and the categories, a place nearby, which holds the match by the geometry only while a
+link tells it for sure, and the structural ones, an interpretation of a house number. A state
+holds its places and streets by its boundary or the regions of its maps exactly: "springfield
+il" is the city of Illinois, no place nearby. Of the matches of an ID with as many errors a set
+keeps the one of fewer typos, then of fewer places nearby.
 
-Before that the candidates of every type are cut to 16 times the asked count, to 256 at
-most while fewer results are asked, by the errors, the rank of the sample and the distance
-to the pivot or to the places of the sample. The names of the features are not
-read for it, except for the candidates with the fewest errors which the cut is going to
-drop: one of them which is named in full takes its full name to the rank of the sample, as
-the relevance does, so nearer candidates with the word of a query in their longer names do
-not push it out. Up to 1024 names are read for a type of a query, the names of the feature
-itself and not its operator or brand, which the relevance takes too. The matched tokens and
-the rank of a feature do not take part in the cut.
+### Readings
+
+A sample reads the query: every token is a name, a category, a place, a street, a house number
+or a postcode of the result, or is left out. The signals of a reading:
+- the shares of the query tokens by their roles (`SearchResult::GetRoles`), the left out chars
+  (`unconsumed`) and the errors;
+- the rank of the sample (`sample_rank`): the squares of the runs of one predicate over the
+  square of the tokens, a place and its state in a row are one run. "name name name" reads
+  more than "house street place", "street street name" more than "street name street";
+- a house number next to its street (`house_by_street`);
+- the name tokens when all of them make whole category names of the query locales
+  (`name_category`, `GetWholeCategoryTokens`): "hotel" names the cafe "Hotel" and asks for hotels,
+  while "place" is a part of "place of worship" only and names the cafe "Place", and "western
+  province" or "al rawda school" are names with a category word.
+
+A result keeps up to four distinct readings (`SearchResult::PreResult::m_matches`), each scored
+by its own signals, and the one which scores more is the result with its parse. The others tell
+which parts of the query the result takes, not its rank: a result of a reading which takes the
+whole query is complete ("1-я Тверская-Ямская 1" is the street of the number of its name too),
+and a reading of a partial one may stand in for a place, @see `GeocoderV2`.
+
+### Names and addresses
+
+A result is named in full (`full_name`) when the name tokens of its reading cover a whole name
+of it: "tower london" names the pub "Tower" like "tower" does, while the place, the category or
+a left out token of a query are not parts of a name. A name of the whole query (`full_query`)
+is told from a name of a part of it: "post balzers" is the office "Post Balzers", not a "Post"
+in Balzers. The words of the name tokens (their span, with the stop words before and between
+them) are a name word for word (`exact_name`) or begin it (`name_start`): "Gässle" of "gässle",
+not "Im Gässle"; "Heide Park Resort" of "heide park" and of "heide pa" while the query is typed.
+The last word of a query in process which starts a longer word of a name makes its start, not
+the whole one; a street type matches its synonyms in any word ("st" is "Street"). The words and
+the numbers of a full name go in the order of the query: "tower london" names "Tower London" in
+full, not "London Tower". An alt or an old name of a feature matches the query, it names the
+feature neither in full nor exactly nor by its start: "$1 Pizza" with the old name "Subway" is
+no Subway. `matched_tokens` is the share of the query tokens which match a name or the address
+of the result.
+
+Every name which a reading matches tells the part of it which the query has
+(`SearchResult::GetNamePart`): its words which the tokens of its role match, with typos, of all its words (the stop
+words, and the street types of a street, go with a name: "gässle" has the whole "Im Gässle", "ленина" the whole
+"улица Ленина"), by the name of the feature with the biggest part. A name which the tokens begin word for word while
+its word is typed has all of it: the other words are still to come ("heide park" of "Heide Park Resort"). The part
+which the query has not is a feature of every kind of names: of the result (`name_part`: "park " has a third of
+"Heide Park Resort"), of its category (`category_part`: "tap" a half of "Water Tap"), of its places (`place_part`:
+"oblast" of the city of "bryansk oblast" has a half of "Bryansk Oblast", while the state of the whole query has its
+name in full), of the street of its address (`street_part`). "y b d f" of a POI "A B" of the category "X Y" on the
+street "C D" in the place "E F" has a half of every name (the parts add up in the model: their logarithms, with
+which they would multiply, ranked the same). A reading which splits a name of the query between the
+result and its place (`place_split`): "bryansk oblast" is the city Bryansk in a half of the name of its state, which
+the query has whole, while the state of the whole query splits nothing. 
+The places which hold a result are its holders by the links of the map, its parents and a unit
+right after its seat which an address leaves out (`SearchContext::GetHolderPlaces`: "elmfield
+municipality" is the town in its municipality), and the ones which the query names without the
+links of the map to them (`SearchContext::ForEachQueryPlace`):
+the states of World by their regions, the places of World which another map borrows by their areas,
+whose names the World search reads for the other maps (`WorldPlaces::Borrowed`). A run of place
+tokens is the name of a place result by the names which it has, the other tokens name a place which
+holds it (`SearchResult::GetPlaceReading`): "kuzey lefkoşa" is the capital Lefkoşa in the borrowed
+city Kuzey Lefkoşa, a split of a name of the query. The place tokens of a result which name its
+places in full (`place_full`) and the most of the populations and the popularities of those
+places (`place_population`, `place_popularity`): "szank beke" is "Béke utca" of Szank, the airports of
+Istanbul are the ones of "istanbul airport". A reading of a category in its places named in
+full (`category_place`): "cafe лермонтов" of the cafes of the town Лермонтов, against the cafe
+"Лермонтов" by the distances. The street of an address named in full (`street_full`) or without
+its type when the query has none (`street_without_type`): "ленина 5" is the house of "улица
+Ленина", "Landstrasse 8" not the one of "Alte Landstrasse". The exact house number
+(`house_number_exact`: "14" is not 14А) and the whole address (`address_full`).
+
+The category tokens of the query are a part of a name of the category of a POI
+(`CategoryNameMatch`, `category_part`). A feature which serves another one or the street (a parking, an ATM, a stop, a
+substation, `SearchContext::IsAuxiliary`) is `auxiliary` unless the query names a category or a
+house number: the parking "Aldi" and the supermarket "Aldi". A minor way (steps, a footway, a
+service road) goes with the kind of a POI.
+
+### The feature and the distance
+
+The kind (a POI, a street, a place), the population, the popularity and the capital level of the
+feature: of a city and a state which the query names alike, they tell "New York", "Istanbul"
+and "Moscow" the cities, "Florida" and "Ontario" the states. The distance has a logarithmic and
+a linear feature; the distance to the viewport center and the one to the position of the user
+share their weights, 0.7 and 0.3 (`kViewportShare`).
+
+### The cut
+
+Before the final rank the candidates of every type are cut to 16 times the asked count, to 256
+at most while fewer results are asked, by their pre-score (`RankingSignals::GetPreScore`): the
+weighted features which are known before the names are read (the errors, the left out chars,
+the reading signals, the kind and the distance to the pivot or to the places of the sample).
+A candidate which the cut is going to drop gets its full name read when the weight of a full
+name could keep it, so nearer candidates with the word of a query in their longer names do not
+push it out. Up to 1024 names are read for a type of a query, the names of the feature itself
+and not its operator or brand. The kept candidates get their signals, and the best of them by
+the final rank are the results of the map.
 
 ## Use
 
@@ -311,7 +397,10 @@ Load OM's classificator before constructing a context. Category search uses OM's
 keyed by stable classificator indices. Like OM category search, a category is taken
 in a name of the locales of the query only (English, the device language and the
 input one) and includes its categorized subtypes; a typo is accepted like in OM
-category search. No separate v2 classifier or category configuration is needed.
+category search. Every word of a category name finds the category: the ranking tells a
+part of a name from the whole one. An emoji with modifiers is the category of its first
+codepoint; a letter is not ("e" of "e-Waste"). No separate v2 classifier or category
+configuration is needed.
 
 The index has the categories of the POIs only, and only the POI categories are
 searched alone: "cafe", "bus stop", "toilet". A category of the places or the
@@ -345,14 +434,18 @@ street: a name of such letters with street types and directions only keeps them
 ("Avenue D", "M Street NW"), and a query keeps such a letter next to a street type
 or a direction as an optional token, which a sample leaves out for free ("avenue d
 5" is a house of Avenue D, "place d italie" is "Place d'Italie"). Normalization and street-key construction reuse OM
-helpers, while `Settings` defines the query vocabulary.
+helpers, while `Settings` defines the query vocabulary. A unit word (`unit_words`: "apt", "suite", "whg")
+after the first token goes away with its number of up to four chars, like the stop words: "730 Howard St
+Apt 4" is the house 730, while "Apt 84400" keeps the town Apt and its postcode.
 
 Postcode candidates stay in separate POI, street and place buckets. The index
 has the tokens of a postcode joined from the first one, and a query token takes
 the postcodes which start with it and the ones which the two tokens before it
 start ("KT1 2AB"): the tokens of a postcode go in a row, and the tokens of
 different postcodes of one holder make no postcode. Prefix
-candidate limits count the normalized candidates across all three buckets.
+candidate limits count the normalized candidates across all three buckets: over the limit a token in
+process keeps the postcode of its whole token only, whatever its size. No limit tells a whole postcode from too
+many completions: one US ZIP has up to 114 thousand holders (85032), "7501" has 122 thousand of 20 postcodes of Paris.
 Before address matching, the postcode qualifies the
 named street or locality, or supplies one when the query omits its name. The
 remaining query uses the ordinary street/place/house joins. A POI's own postcode
@@ -374,7 +467,10 @@ one by its new names and types.
 
 `GeocoderV2` adds the features of the editor for the processor (`AddEdited`). Like
 the retrieval of the v1 index, a token of the query takes such a feature by a word of
-a name or by a type of a category of the token. The feature is a result when every
+a name or by a type of a category of the token. Its match is a parse of the tokens of
+search v2 (the ones of its names and of its categories), which gives the signals of the
+final rank by the rules of an indexed POI: the full name, the name start, the category of
+the whole query, the part of a category name, the auxiliary type. The feature is a result when every
 token takes it or is of a place of World which holds it ("wifi bar quahog"), in the
 viewport for the search of the visible map. A candidate which the index gives by the
 names or the types of a feature before its edit is dropped, and one which the tokens
@@ -401,8 +497,8 @@ The v2 API uses longitude/latitude degrees; the adapter converts to/from OM's
 Mercator coordinates. Result IDs are local to their result type; use
 `context.GetNativeFeatureId(type, id)` to load the corresponding feature from the
 supplied MWM. `result.GetParse(item)` tells the predicate which every query token took in
-the sample of the item, `PredicateT::COUNT` for a token the sample left out, and
-`GetFullParse(item)` the best sample which takes every token. Results remain owned by the
+the sample which gives the final rank of the item, `PredicateT::COUNT` for a token the sample
+left out. Results remain owned by the
 search object. The container header uses
 the `OMS` signature and format version 1. Prediction sections use the container
 format without separate version fields. The metadata stores the feature count of
