@@ -1,17 +1,58 @@
 #pragma once
 
+#include "search-v2/decl.hpp"
 #include "search-v2/levenshtein_dfa_cache.hpp"
 #include "search-v2/settings.hpp"
 
 #include "base/buffer_vector.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace search::v2
 {
 
-class Tokenizer
+/// The tokens of a name: its normalized words without the stop words, like the tokens of a query, so a name and a
+/// query count their tokens alike, @see Tokenizer.
+class Tokens
+{
+public:
+  using TString = strings::UniString;
+
+  Tokens() = default;
+  Tokens(SettingsHandle const & settings, std::string_view str) { Append(settings, str); }
+
+  /// Appends the tokens of the string. A string of stop words only keeps them, and a street named by a letter: "Die",
+  /// "M Street".
+  void Append(SettingsHandle const & settings, std::string_view str);
+
+  size_t GetCount() const { return m_tokens.size(); }
+  TString const & GetToken(size_t i) const { return m_tokens[i]; }
+
+  template <class FnT>
+  void ForEachToken(FnT && fn) const
+  {
+    for (auto const & e : m_tokens)
+      fn(e);
+  }
+
+protected:
+  // The matchers of a query read the tokens of a name.
+  friend class Tokenizer;
+  using TVector = buffer_vector<TString, 32>;
+
+  /// Abbreviations with name expansions are kept even when they are stopwords.
+  static bool IsStopWord(SettingsHandle const & settings, TString const & token);
+
+  TVector m_tokens;
+};
+
+/// The tokens of a query and their roles: a prefix in process, street ordinals and letters, the words before the
+/// stop words were dropped.
+class Tokenizer : public Tokens
 {
 public:
   /// SamplesGenerator enumerates all {token} x {predicate} combinations, so Set() keeps
@@ -20,24 +61,13 @@ public:
 
   explicit Tokenizer(SettingsHandle const & settings) : m_settings(settings) {}
 
-  void AppendTokens(std::string const & str);
-
   void Clear();
   bool Set(std::string const & query);
 
-  size_t GetCount() const { return m_tokens.size(); }
   /// The length of the words of the query after the first kMaxTokens: no result takes them.
   size_t GetCutTokensSize() const { return m_cutSize; }
 
-  strings::UniString const & GetToken(size_t i) const { return m_tokens[i]; }
   std::string const & GetTokenUtf8(size_t i) const { return m_tokensUtf8[i]; }
-
-  template <class FnT>
-  void ForEachToken(FnT && fn) const
-  {
-    for (auto const & e : m_tokens)
-      fn(e);
-  }
 
   bool IsPrefix(size_t i) const { return i + 1 == m_tokens.size() && !m_prefix.empty(); }
   bool IsHNPrefix(size_t i) const { return i + 1 == m_tokens.size() && (!m_prefix.empty() || m_lastHNSeparator); }
@@ -53,24 +83,54 @@ public:
 
   /// @param[in] dfaCache  Gives the automata of the tokens, built for the search in the tries before.
   /// @param[in] mask      The tokens to match.
+  /// @param[in] exact     The tokens which match without errors only.
   /// @return The number of the tokens which match a token of src, each one its own.
-  size_t GetMatchedCount(Tokenizer const & src, LevenshteinDFACache & dfaCache, TokensMask mask = kAllTokens) const;
-  size_t GetHNMatchedFactor(std::string const & hn, int hnIndex) const;
+  size_t GetMatchedCount(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask = kAllTokens,
+                         TokensMask exact = 0) const;
+  /// @return true if the tokens of the mask, in their order, match the tokens of src one by one: "tower london" are
+  /// the tokens of "Tower London", not of "London Tower". The last token in process matches a whole token only:
+  /// "tisza" is no full name of "Tiszaalpár".
+  bool MatchesInOrder(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask) const;
+  /// @return true if the tokens of the mask, in their order, match a run of the tokens of src one by one, at its start
+  /// or inside it: "notre dame paris" of "Cathédrale Notre Dame Paris". The last token in process matches the start of
+  /// a token: "california acad" of "California Academy of Sciences".
+  bool MatchesRun(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask) const;
+  /// @return The number of the tokens of src which are tokens of the mask, without typos: "ice cream shop" has both
+  /// tokens of "Ice Cream". The last token of a query in process may be the start of one.
+  size_t GetTokensOf(Tokens const & src, TokensMask mask = kAllTokens) const;
+  /// @return true if the tokens of the house number are the house tokens of the query, one by one: "21.1" is
+  /// "21 1", while the house "21" leaves out the "1". A typed number is its own house, not its completions.
+  bool IsHouseNumber(std::string const & hn, TokensMask house) const;
+  /// @return How the words of the tokens of the mask begin the name, @see NameStart: their words in a row with the
+  /// stop words before and between them, "Im Gässle" is no name of "gässle", which the tokens name in full without
+  /// its stop word. No when a token out of the mask is among them. The last word of a query in process is a prefix.
+  NameStart GetNameStart(std::string_view name, TokensMask mask) const;
 
 private:
-  using TString = strings::UniString;
-  using TVector = buffer_vector<TString, 32>;
-
   /// @return Last char if not empty or 0.
   strings::UniChar Tokenize(std::string const & str);
-  /// Abbreviations with name expansions are kept even when they are stopwords.
-  bool IsStopWord(TString const & token) const;
+  bool IsStopWord(TString const & token) const { return Tokens::IsStopWord(m_settings, token); }
+  void PrepareDFAs(LevenshteinDFACache & dfaCache) const;
+  /// @return The errors of the query token i which matches the token: a prefix token matches a start of it,
+  /// like in the trie of the index, with the fewest errors, or the whole token only when \a whole.
+  std::optional<size_t> MatchToken(size_t i, TString const & token, bool whole = false) const;
   void MarkStreetOrdinals(std::string const & query);
 
-  TVector m_tokens;
+  // The words of the query as Set() got them, before it removes the stop words and cuts the tokens.
+  std::vector<TString> m_words;
+  bool m_lastWordPrefix = false;
   buffer_vector<uint8_t, 32> m_streetOrdinals;
   buffer_vector<uint8_t, 32> m_optional;
+  // The index in m_words of every token.
+  buffer_vector<uint8_t, 32> m_tokenWords;
+
+  /// @name Caches filled in PrepareDFAs.
+  /// @{
   mutable std::vector<LevenshteinDFACache::Ptr> m_dfas;
+  // The street type keys of the tokens which are street types, sorted, @see SettingsHandle::GetStreetKeys.
+  mutable std::vector<std::vector<TString>> m_streetKeys;
+  /// @}
+
   TString m_prefix;
   bool m_lastHNSeparator = false;
   size_t m_cutSize = 0;
