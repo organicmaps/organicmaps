@@ -24,6 +24,7 @@
 #include "coding/string_utf8_multilang.hpp"
 
 #include "base/logging.hpp"
+#include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
 #include <algorithm>
@@ -979,8 +980,19 @@ void Ranker::UpdateResults(bool lastUpdate)
 
     if (m_params.m_viewportSearch)
     {
-      m_emitter.AddResultNoChecks(std::move(result));
-      ++count;
+      // The viewport shows all the results, but a place of World is the one of the map of the viewport too, which
+      // search v2 searches both of, @see Result::IsEqualFeature.
+      auto const & emitted = m_emitter.GetResults();
+      bool const duplicate = base::AnyOf(emitted, [&result](Result const & r)
+      {
+        return r.GetResultType() == Result::Type::Feature &&
+               r.GetFeatureID().IsWorld() != result.GetFeatureID().IsWorld() && result.IsEqualFeature(r);
+      });
+      if (!duplicate)
+      {
+        m_emitter.AddResultNoChecks(std::move(result));
+        ++count;
+      }
     }
     else
     {

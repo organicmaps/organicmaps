@@ -32,6 +32,8 @@ set(SRC
   prediction_index.cpp
   prediction_index.hpp
   ranges.hpp
+  ranking_signals.cpp
+  ranking_signals.hpp
   results_aggregator.cpp
   results_aggregator.hpp
   samples_generator.cpp
