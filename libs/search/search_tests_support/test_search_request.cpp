@@ -21,7 +21,6 @@ TestSearchRequest::TestSearchRequest(TestSearchEngine & engine, string const & q
   m_params.m_inputLocale = locale;
   m_params.m_viewport = viewport;
   m_params.m_mode = mode;
-  m_params.m_useDebugInfo = true;
 
   SetUpCallbacks();
   SetUpResultParams();
@@ -31,8 +30,6 @@ TestSearchRequest::TestSearchRequest(TestSearchEngine & engine, SearchParams con
   : m_engine(engine)
   , m_params(params)
 {
-  m_params.m_useDebugInfo = true;
-
   SetUpCallbacks();
 }
 
@@ -47,7 +44,6 @@ TestSearchRequest::TestSearchRequest(TestSearchEngine & engine, string const & q
   m_params.m_mode = mode;
   m_params.m_onStarted = onStarted;
   m_params.m_onResults = onResults;
-  m_params.m_useDebugInfo = true;
 
   SetUpResultParams();
 }
