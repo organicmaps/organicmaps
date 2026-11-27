@@ -86,9 +86,10 @@ PreResultAggregator::ContT::iterator PreResultAggregator::Unique(ContT & cont)
         // Of the new name parse.
         best.m_fullName = it->m_fullName;
       }
-      if (it->m_fullParse != ValueT::kNoParse &&
-          (best.m_fullParse == ValueT::kNoParse || it->m_fullMatchErrors < best.m_fullMatchErrors ||
-           (it->m_fullMatchErrors == best.m_fullMatchErrors && it->m_fullOwnTokens > best.m_fullOwnTokens)))
+      auto const errors = it->m_fullMatchErrors.GetCount();
+      auto const bestErrors = best.m_fullMatchErrors.GetCount();
+      if (it->m_fullParse != ValueT::kNoParse && (best.m_fullParse == ValueT::kNoParse || errors < bestErrors ||
+                                                  (errors == bestErrors && it->m_fullOwnTokens > best.m_fullOwnTokens)))
       {
         best.m_fullParse = it->m_fullParse;
         best.m_fullMatchErrors = it->m_fullMatchErrors;
