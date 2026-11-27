@@ -84,15 +84,15 @@ private:
         continue;
 
       std::optional<m2::PointD> center;
-      std::optional<uint8_t> errors;
+      std::optional<idset::Errors> errors;
       for (auto const country : countries)
       {
-        if ((errors && *errors <= country.GetErrors()) || !countryPlaces.IsCountry(country.Get()))
+        if ((errors && *errors <= country.GetErrorKinds()) || !countryPlaces.IsCountry(country.Get()))
           continue;
         if (!center)
           center = statePlaces.GetCenter(state.Get());
         if (countryPlaces.Holds(country.Get(), *center))
-          errors = country.GetErrors();
+          errors = country.GetErrorKinds();
       }
       if (errors)
       {
