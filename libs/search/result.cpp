@@ -3,6 +3,8 @@
 #include "search/common.hpp"
 #include "search/geometry_utils.hpp"
 
+#include "search-v2/ranking_signals.hpp"
+
 #include "indexer/classificator.hpp"
 #include "indexer/feature_utils.hpp"
 
@@ -233,7 +235,12 @@ std::string DebugPrint(Result const & result)
   os << "Result [";
   os << "name: " << result.GetString();
   os << ", type: " << readableType;
-  os << ", info: " << DebugPrint(result.GetRankingInfo());
+#ifdef SEARCH_DBG_INFO
+  if (result.m_dbgInfo)
+    os << ", info: " << DebugPrint(*result.m_dbgInfo);
+  if (result.m_v2DbgInfo)
+    os << ", " << DebugPrint(*result.m_v2DbgInfo);
+#endif
 
 #ifdef SEARCH_USE_PROVENANCE
   if (!result.m_provenance.empty())
