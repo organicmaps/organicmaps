@@ -1270,14 +1270,14 @@ void GeocoderV2::Emit(MapCandidates const & candidates, std::vector<size_t> cons
                      [](Candidate const * a, Candidate const * b) { return a->m_score > b->m_score; });
   }
 
-  std::vector<PreRankerResult> results;
+  std::vector<Ranker::OrderedResult> results;
   for (auto const * candidate : emitted)
   {
     ResultTracer::Provenance provenance;
     if (!candidate->IsComplete())
       provenance.push_back(ResultTracer::Branch::Relaxed);
     if (coreOrder)
-      results.emplace_back(candidate->m_id, candidate->m_info, provenance);
+      results.push_back({{candidate->m_id, candidate->m_info, provenance}, candidate->m_signals});
     else
       m_preRanker.Emplace(candidate->m_id, candidate->m_info, provenance);
   }
