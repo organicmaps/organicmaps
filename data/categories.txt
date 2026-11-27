@@ -3313,7 +3313,7 @@ zh-Hant:纜車
 # Do not add subway_entrance here (pollute a map especially in NY).
 # TODO: make enhanced subway station highlight with entrances.
 railway-station-subway|@category_transport
-en:3Subway Station|3tube|3metro|3underground|U+1F687
+en:3Subway Station|3subway|3tube|3metro|3underground|U+1F687
 ar:محطة مترو|القطار الكهربائي النفقي|قطار الأنفاق|مترو|تحت الأرض
 bg:3Метро|подземие
 cs:3Metro|3podzemka

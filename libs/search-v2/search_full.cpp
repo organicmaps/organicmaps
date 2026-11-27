@@ -26,9 +26,10 @@ class FeatureDistanceCalculator : public Search::DistanceCalculator
 public:
   explicit FeatureDistanceCalculator(SearchContext const & ctx) : m_ctx(ctx) {}
 
-  void SetViewport(m2::RectD const & viewport, m2::PointD const & pivot) override
+  void SetViewport(m2::RectD const & viewport, m2::PointD const & pivot,
+                   std::optional<m2::PointD> const & position) override
   {
-    Search::DistanceCalculator::SetViewport(viewport, pivot);
+    Search::DistanceCalculator::SetViewport(viewport, pivot, position);
     StartSample();
   }
 
@@ -76,6 +77,9 @@ SearchFull::SearchFull(SearchContextFull & ctx, WorldPlaces const * world, MapPl
   , m_statesCtx(*m_mapPlaces, &m_placeNameMatches, world)
 {
   m_distanceCalc = std::make_unique<FeatureDistanceCalculator>(ctx);
+  ctx.m_places = m_mapPlaces;
+  ctx.m_placeNameMatches = &m_placeNameMatches;
+  ctx.m_worldPlaces = world;
 }
 
 template <class MakeSet>

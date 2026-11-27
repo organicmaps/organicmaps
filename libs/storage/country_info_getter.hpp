@@ -111,6 +111,7 @@ public:
   void ClearCaches() const { ClearCachesImpl(); }
 
   void SetAffiliations(Affiliations const * affiliations);
+  Affiliations const * GetAffiliations() const { return m_affiliations; }
 
 protected:
   CountryInfoGetter() = default;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "search-v2/search_set.hpp"
+#include "search-v2/tokenizer.hpp"
 
 #include "base/cancellable.hpp"
 #include "base/lru_cache.hpp"
@@ -36,6 +37,9 @@ public:
 
   /// @return false If request was cancelled.
   bool PrepareSamples();
+
+  /// @return The tokens which a set of the predicate takes, by their bits, @see PrepareSamples.
+  Tokenizer::TokensMask GetTokens(PredicateT predicate) const;
 
   using SampleT = std::vector<SearchSetPtr>;
   /// @param[out] parse  The predicate of every query token in the sample.

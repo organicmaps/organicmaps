@@ -189,10 +189,11 @@ SearchSetPtr Intersect(PlaceSet * a, PlaceSet * b, SearchContext const & ctx)
   IntersectLikeParentsImpl(intersection, a, b, ctx, getParent);
   IntersectLikeParentsImpl(intersection, b, a, ctx, getParent);
 
-  // A suburb of this map in a borrowed city ("Mannheim F2"): the links tell the places of the map.
-  IntersectLikeRectImpl(intersection, a, b, full, Type::PLACE, 0 /* nearby */, IdentityRect(),
+  // A suburb of this map in a borrowed city ("Mannheim F2"): the links tell the places of the map. The circle of the
+  // population of the city holds it, a nearby match like the other holds of such a circle.
+  IntersectLikeRectImpl(intersection, a, b, full, Type::PLACE, 1 /* nearby */, IdentityRect(),
                         BasePlaceSet::Areas::Borrowed);
-  IntersectLikeRectImpl(intersection, b, a, full, Type::PLACE, 0 /* nearby */, IdentityRect(),
+  IntersectLikeRectImpl(intersection, b, a, full, Type::PLACE, 1 /* nearby */, IdentityRect(),
                         BasePlaceSet::Areas::Borrowed);
 
   intersection.Normalize();
@@ -231,19 +232,18 @@ struct PopulationRect
   }
 };
 
-/// The places and the streets of a state or a place, here and in the arms below. The chain
-/// pass is the precise evidence, the rect pass is the recall fallback at +1 error (a non-exact
-/// match): a place/street chains to ONE parent (the claimed polygon's place), while addresses
-/// routinely use the addr:place hamlet next to it ("1-ы Рабочы завулак 3 Ізбіно" - the street
-/// chains to Вілейка, the hamlet is 700m away), so the chain alone finds nothing there.
-/// Normalize keeps the chain match on duplicates.
-/// @todo Model this as a proper ranking signal (chain-verified vs geometric-only)
-/// instead of an error unit when relevance gets multi-signal ranking.
+/// The places and the streets of a state or a place, here and in the arms below. The chain pass is the precise
+/// evidence. A state holds its places and streets by its boundary or the regions of its maps, exactly: no error,
+/// "springfield il" is the city of Illinois. A place holds them by the rect of its boundary or the circle of its
+/// population, the recall fallback at +1 error (a non-exact match): a place/street chains to ONE parent (the claimed
+/// polygon's place), while addresses routinely use the addr:place hamlet next to it ("1-ы Рабочы завулак 3 Ізбіно" -
+/// the street chains to Вілейка, the hamlet is 700m away), so the chain alone finds nothing there. Normalize keeps
+/// the chain match on duplicates.
 SearchSetPtr Intersect(StateSet * a, PlaceSet * b, SearchContextFull const & ctx)
 {
   typename PlaceSet::Data intersection;
 
-  IntersectLikeRectImpl(intersection, a, b, ctx, Type::PLACE, 1 /* nearby */);
+  IntersectLikeRectImpl(intersection, a, b, ctx, Type::PLACE);
 
   IntersectLikeParentsImpl(intersection, a, b, ctx, [&ctx](PlaceID id) { return ctx.GetPlace(Type::PLACE, id); });
 
@@ -260,7 +260,7 @@ SearchSetPtr Intersect(StateSet * a, StreetSet * b, SearchContextFull const & ct
 
   typename StreetSet::Data intersection;
 
-  IntersectLikeRectImpl(intersection, a, b, ctx, Type::STREET, 1 /* nearby */);
+  IntersectLikeRectImpl(intersection, a, b, ctx, Type::STREET);
 
   IntersectLikeParentsImpl(intersection, a, b, ctx,
                            [&ctx](StreetID id) { return ctx.GetAddressPlace(Type::STREET, id); });

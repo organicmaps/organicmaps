@@ -64,41 +64,21 @@ void PreResultAggregator::Clear()
 
   for (auto & e : m_namesRead)
     e = 0;
-  for (auto & e : m_namesErrors)
-    e = std::numeric_limits<uint8_t>::max();
+  for (auto & e : m_namesTop)
+    e = std::numeric_limits<double>::lowest();
 }
 
 PreResultAggregator::ContT::iterator PreResultAggregator::Unique(ContT & cont)
 {
   std::sort(cont.begin(), cont.end());
 
-  // The best of equal ids stays, with the name parse of the ones which have the same errors and the best full parse.
+  // A result keeps the best distinct readings of its candidates, @see PreResult::Merge.
   auto out = cont.begin();
   for (auto it = cont.begin(); it != cont.end(); ++it)
-  {
     if (out != cont.begin() && *(out - 1) == *it)
-    {
-      auto & best = *(out - 1);
-      if (it->m_errorsCount == best.m_errorsCount && it->m_ownTokens > best.m_ownTokens)
-      {
-        best.m_ownTokens = it->m_ownTokens;
-        best.m_nameParse = it->m_nameParse;
-        // Of the new name parse.
-        best.m_fullName = it->m_fullName;
-      }
-      auto const errors = it->m_fullMatchErrors.GetCount();
-      auto const bestErrors = best.m_fullMatchErrors.GetCount();
-      if (it->m_fullParse != ValueT::kNoParse && (best.m_fullParse == ValueT::kNoParse || errors < bestErrors ||
-                                                  (errors == bestErrors && it->m_fullOwnTokens > best.m_fullOwnTokens)))
-      {
-        best.m_fullParse = it->m_fullParse;
-        best.m_fullMatchErrors = it->m_fullMatchErrors;
-        best.m_fullOwnTokens = it->m_fullOwnTokens;
-      }
-    }
+      (out - 1)->Merge(*it);
     else
       *out++ = *it;
-  }
   return out;
 }
 
@@ -110,33 +90,28 @@ void PreResultAggregator::Flush(Type idx)
   auto const better = [](ValueT const & a, ValueT const & b) { return a.Compare(b); };
   std::sort(cont.begin(), cont.end(), better);
 
-  // The full name of a candidate is read when the cut is going to drop it: with the name the candidate
-  // may take a place of another one, which is then asked too. Not every candidate is asked:
-  // - only the ones with the fewest errors, the first ones of the results: the many candidates of a worse
-  //   match are not worth their names;
-  // - not the one which the best name leaves after the last kept candidate: when many candidates have
-  //   the name of a query, the nearest of them take the places and the other ones are not asked;
-  // - up to kMaxNamesRead of them: a word or a prefix of more candidates names nothing.
-  if (!cont.empty() && cont.front().m_errorsCount < m_namesErrors[idx])
+  // The full name of a candidate is read when the cut is going to drop it and the full name could keep it: with the
+  // name the candidate may take a place of another one, which is then asked too. Up to kMaxNamesRead names are
+  // read: a word or a prefix of more candidates names nothing.
+  double const fullNameScore = std::max(RankingSignals::GetFullNameScore(SearchResult::FullName::OfParse),
+                                        RankingSignals::GetFullNameScore(SearchResult::FullName::OfQuery));
+  if (!cont.empty() && cont.front().GetCutScore() > m_namesTop[idx] + fullNameScore)
   {
-    m_namesErrors[idx] = cont.front().m_errorsCount;
+    m_namesTop[idx] = cont.front().GetCutScore();
     m_namesRead[idx] = 0;
   }
   while (cont.size() > m_maxCount)
   {
-    auto const minErrors = cont.front().m_errorsCount;
-    auto const & last = cont[m_maxCount - 1];
+    double const last = cont[m_maxCount - 1].GetCutScore();
     size_t asked = 0;
     bool found = false;
-    for (auto it = cont.begin() + m_maxCount; it != cont.end() && it->m_errorsCount == minErrors; ++it)
+    for (auto it = cont.begin() + m_maxCount; it != cont.end(); ++it)
     {
       if (it->m_fullName)
         continue;
-      auto named = *it;
-      named.m_fullName = SearchResult::FullName::OfQuery;
-      if (last.Compare(named))
-        continue;
-
+      // Sorted: the next ones get no place either.
+      if (it->GetCutScore() + fullNameScore <= last)
+        break;
       if (m_namesRead[idx] == kMaxNamesRead)
         break;
       ++m_namesRead[idx];

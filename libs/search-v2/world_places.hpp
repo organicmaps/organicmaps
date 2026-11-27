@@ -10,6 +10,7 @@
 #include "geometry/point2d.hpp"
 
 #include "base/assert.hpp"
+#include "base/buffer_vector.hpp"
 #include "base/stl_helpers.hpp"
 
 #include <algorithm>
@@ -186,19 +187,52 @@ private:
 class WorldPlaces
 {
 public:
+  /// A place which the other maps borrow: its names but the old ones, and its popularity, which the
+  /// signals of the places which hold a result read, @see ForEachHolding.
+  struct Borrowed
+  {
+    std::vector<std::string> m_names;
+    uint8_t m_popularity = 0;
+  };
+
   /// @param[in] matches  The name matches of the World search of the query.
   /// @param[in] places  The kept places of World.
   /// @param[in] states  The areas of the states and the countries of World; may be null.
   /// @param[in] best  The places of the World search which the other maps borrow, sorted.
+  /// @param[in] borrowed  Their names and popularities, in their order.
   /// The matches, the places and the states outlive this object.
   WorldPlaces(PlaceNameMatches const & matches, MapPlaces const & places, StateAreas const * states,
-              std::vector<PlaceID> best)
+              std::vector<PlaceID> best, std::vector<Borrowed> borrowed)
     : m_matches(matches)
     , m_places(places)
     , m_states(states)
     , m_best(std::move(best))
+    , m_borrowed(std::move(borrowed))
   {
     ASSERT(std::is_sorted(m_best.begin(), m_best.end()), ());
+    ASSERT_EQUAL(m_best.size(), m_borrowed.size(), ());
+  }
+
+  /// Calls fn(names, rank, popularity) for the borrowed places which a token of the query names and which hold a
+  /// point, [lon, lat]: a state by its regions, another place by the circle of its population, like the areas of the
+  /// joins, @see BasePlaceSet::ForEachArea.
+  template <class FnT>
+  void ForEachHolding(Tokenizer const & query, m2::PointD const & point, FnT && fn) const
+  {
+    buffer_vector<PlaceID, 8> named;
+    for (size_t i = 0; i < query.GetCount(); ++i)
+      if (auto const * ids = m_matches.Find(query.GetToken(i), !query.IsPrefix(i)))
+        for (auto const id : *ids)
+          if (std::binary_search(m_best.begin(), m_best.end(), id.Get()))
+            named.push_back(id.Get());
+    base::SortUnique(named);
+    for (auto const id : named)
+    {
+      if (m_places.IsState(id) ? !Holds(id, point) : !GetPopulationRect(id).IsPointInside(point))
+        continue;
+      auto const & borrowed = m_borrowed[std::lower_bound(m_best.begin(), m_best.end(), id) - m_best.begin()];
+      fn(borrowed.m_names, GetRank(id), borrowed.m_popularity);
+    }
   }
 
   /// The best places of a class which have the token in a name.
@@ -247,6 +281,7 @@ private:
   MapPlaces const & m_places;
   StateAreas const * m_states;
   std::vector<PlaceID> m_best;
+  std::vector<Borrowed> m_borrowed;
 };
 
 }  // namespace search::v2
