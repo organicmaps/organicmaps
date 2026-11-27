@@ -51,6 +51,15 @@ include(OmimConfig)
 include(OmimHelpers)
 include(OmimTesting)
 
+# The ranking info of the search results, @see search/result.hpp: the tests read it, so a build with the tests keeps
+# it in the desktop application too. A build with -DBUILD_TESTING=OFF, like the Android one, does not.
+if (BUILD_TESTING)
+  set(SEARCH_DBG_INFO ON)
+endif()
+if (SEARCH_DBG_INFO)
+  add_compile_definitions(SEARCH_DBG_INFO)
+endif()
+
 if (APPLE AND NOT ("${CMAKE_SYSTEM_NAME}" STREQUAL Android))
   # OBJC/OBJCXX are needed to skip m/mm files in Unity builds.
   # https://gitlab.kitware.com/cmake/cmake/-/issues/21963
