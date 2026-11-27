@@ -11,6 +11,8 @@
 #include "search/reverse_geocoder.hpp"
 #include "search/suggest.hpp"
 
+#include "search-v2/ranking_signals.hpp"
+
 #include "geometry/point2d.hpp"
 #include "geometry/rect2d.hpp"
 
@@ -84,10 +86,16 @@ public:
   // that may take a considerable amount of time to compute.
   Result MakeResult(RankerResult const & rankerResult, bool needAddress, bool needHighlighting) const;
 
+  /// A result which search v2 has ranked, with the signals of its rank: they go to the debug info of the result.
+  struct OrderedResult
+  {
+    PreRankerResult m_result;
+    v2::RankingSignals m_signals;
+  };
   /// Emits the results in the given order, without the ranking of this ranker: the results of the maps
   /// with the search v2 index ranked by search v2. The segments of a street go once, the first of them.
   /// A query emits its results in batches: the next ones go after the emitted ones.
-  void EmitInOrder(std::vector<PreRankerResult> const & results);
+  void EmitInOrder(std::vector<OrderedResult> const & results);
 
   void SuggestStrings();
 

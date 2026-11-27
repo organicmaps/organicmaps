@@ -82,8 +82,6 @@ public:
     RecommendedFilteringParams m_filteringParams;
 
     int m_scale = scales::GetUpperScale();
-
-    bool m_useDebugInfo = false;  // Set to true for debug logs and tests.
   };
 
   struct LocalitiesCaches

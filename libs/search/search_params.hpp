@@ -93,13 +93,6 @@ struct SearchParams
 
   // True if you need *pure* category results only, without names/addresses/etc matching.
   bool m_categorialRequest = false;
-
-  // Set to true for debug logs and tests.
-#ifdef DEBUG
-  bool m_useDebugInfo = true;
-#else   // RELEASE
-  bool m_useDebugInfo = false;
-#endif  // DEBUG
 };
 
 std::string DebugPrint(SearchParams const & params);
