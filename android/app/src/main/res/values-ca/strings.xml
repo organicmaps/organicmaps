@@ -856,7 +856,7 @@
     <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
     <string name="background_recording_warning_title">L\'enregistrament del recorregut es pot aturar</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
-    <string name="background_recording_warning_message">Per evitar que l\'enregistrament de la ruta s\'aturi quan la pantalla està apagada, si us plau, excloeu Organic Maps de l\'optimització de la bateria. Als dispositius Samsung, afegiu-lo a la llista \"Aplicacions que no s\'adormen mai\".</string>
+    <string name="background_recording_warning_message">Per evitar que l\'enregistrament del recorregut s\'aturi quan la pantalla està apagada, si us plau, excloeu Organic Maps de l\'optimització de la bateria. Als dispositius Samsung, afegiu-lo a la llista \"Aplicacions que no s\'adormen mai\".</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">Enregistra el recorregut</string>
     <!-- Prompt for stopping a track recording. -->
