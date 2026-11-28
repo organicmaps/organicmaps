@@ -1,29 +1,39 @@
 package app.organicmaps;
 
+import static android.Manifest.permission.ACCESS_FINE_LOCATION;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.ActivityManager;
 import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
+import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Looper;
+import androidx.lifecycle.MutableLiveData;
 import app.organicmaps.base.BaseMwmFragment;
 import app.organicmaps.base.BaseMwmFragmentActivity;
 import app.organicmaps.car.screens.permissions.RequestPermissionsActivity;
+import app.organicmaps.location.TrackRecordingService;
 import app.organicmaps.sdk.MapsReadiness;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.display.DisplayManager;
+import app.organicmaps.sdk.location.TrackRecorder;
 import app.organicmaps.sdk.util.log.Logger;
+import app.organicmaps.util.TrackRecordingBatteryWarning;
+import app.organicmaps.widget.TrackRecordingStartActivity;
 import java.io.IOException;
 import java.time.Duration;
 import org.junit.After;
@@ -33,6 +43,7 @@ import org.junit.runner.RunWith;
 import org.mockito.MockedStatic;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
@@ -122,6 +133,66 @@ public class StartupReadinessTest
       assertEquals("android.content.pm.action.REQUEST_PERMISSIONS",
                    shadowOf(host.get()).getNextStartedActivity().getAction());
       assertNotNull(shadowOf(host.get()).getLastRequestedPermission());
+    }
+  }
+
+  @Test
+  public void repeatedStartKeepsTheOutstandingPermissionRequest()
+  {
+    try (ActivityController<TrackRecordingStartActivity> starter =
+             Robolectric.buildActivity(TrackRecordingStartActivity.class).setup())
+    {
+      final var activity = shadowOf(starter.get());
+      final var request = activity.getLastRequestedPermission();
+      assertNotNull(request);
+      starter.newIntent(new Intent(starter.get(), TrackRecordingStartActivity.class));
+      assertSame(request, activity.getLastRequestedPermission());
+    }
+  }
+
+  @Implements(value = TrackRecorder.class, isInAndroidSdk = false)
+  public static class Recorder
+  {
+    static boolean enabled;
+
+    @Implementation
+    protected static boolean nativeIsTrackRecordingEnabled()
+    {
+      return enabled;
+    }
+  }
+
+  @Test
+  @Config(shadows = {Sdk.class, Recorder.class})
+  public void restoringTheWarningResumesOnlyARecordingThatWasStillActive()
+  {
+    final Application context = RuntimeEnvironment.getApplication();
+    shadowOf(context).grantPermissions(ACCESS_FINE_LOCATION);
+    shadowOf(context.getSystemService(LocationManager.class)).setLocationEnabled(true);
+    shadowOf(context.getSystemService(ActivityManager.class)).setBackgroundRestricted(true);
+    try (var service = mockStatic(TrackRecordingService.class))
+    {
+      // The service has no in-memory state after process death. The recorder restores its flag from disk.
+      service.when(TrackRecordingService::isRecording).thenReturn(new MutableLiveData<>());
+      final Bundle state = new Bundle();
+      try (var original = Robolectric.buildActivity(TrackRecordingStartActivity.class).setup())
+      {
+        original.get().getSupportFragmentManager().executePendingTransactions();
+        original.pause().saveInstanceState(state).stop();
+      }
+      for (boolean wasRecording : new boolean[] {false, true})
+      {
+        Recorder.enabled = wasRecording;
+        service.clearInvocations();
+        try (var restored =
+                 Robolectric.buildActivity(TrackRecordingStartActivity.class).create(state.deepCopy()).start().resume())
+        {
+          assertNotNull(
+              restored.get().getSupportFragmentManager().findFragmentByTag(TrackRecordingBatteryWarning.DIALOG_TAG));
+          service.verify(
+              () -> TrackRecordingService.startForegroundService(restored.get()), times(wasRecording ? 1 : 0));
+        }
+      }
     }
   }
 
