@@ -9,7 +9,6 @@ import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.util.Language;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import org.chromium.base.ObserverList;
@@ -146,12 +145,6 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
   }
 
   @MainThread
-  public void cancelAllAddressResolutions()
-  {
-    for (long requestId : new ArrayList<>(mAddressResolutionListeners.keySet()))
-      cancelAddressResolution(requestId);
-  }
-
   @Keep
   private void onAddressResolved(long requestId, boolean found, double lat, double lon)
   {
