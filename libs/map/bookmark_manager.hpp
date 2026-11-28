@@ -130,7 +130,7 @@ public:
     }
 
     void DeleteUserMark(kml::MarkId markId);
-    void DeleteBookmark(kml::MarkId bmId);
+    void DeleteBookmark(kml::MarkId bmId, bool rememberForUndo = true);
     void DeleteTrack(kml::TrackId trackId);
 
     /// Batch counterparts of the single-item operations above, for a multi-select UI to call.

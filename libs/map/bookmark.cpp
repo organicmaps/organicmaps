@@ -83,6 +83,7 @@ Bookmark::Bookmark(kml::BookmarkData && data)
 void Bookmark::SetData(kml::BookmarkData const & data)
 {
   SetDirty();
+  m_ptOrg = data.m_point;
   m_data = data;
   m_data.m_color = kml::NormalizeBookmarkColorData(m_data.m_color);
 }
