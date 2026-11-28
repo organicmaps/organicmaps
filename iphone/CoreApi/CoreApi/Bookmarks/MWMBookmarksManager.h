@@ -181,6 +181,13 @@ NS_SWIFT_NAME(BookmarksManager)
                  color:(UIColor *)color
            description:(NSString *)description;
 
+- (void)updateBookmark:(MWMMarkID)bookmarkId
+            setGroupId:(MWMMarkGroupID)groupId
+                 title:(NSString *)title
+                 color:(UIColor *)color
+           description:(NSString *)description
+         usePersonIcon:(nullable NSNumber *)usePersonIcon;
+
 - (void)setCategory:(MWMMarkGroupID)groupId bookmarksColor:(UIColor *)color;
 - (void)setCategory:(MWMMarkGroupID)groupId tracksColor:(UIColor *)color;
 

@@ -3847,3 +3847,62 @@ UNIT_CLASS_TEST(Runner, Bookmarks_GroupAndIndividualVisibilityIndependent)
 }
 
 }  // namespace bookmarks_test
+
+UNIT_TEST(BookmarkPersonIconWorksOutsideImportedContacts)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const group = manager.CreateBookmarkCategory("Favorites");
+  kml::BookmarkData data;
+  data.m_point = mercator::FromLatLon(49, -123);
+  data.m_icon = kml::BookmarkIcon::Person;
+  auto session = manager.GetEditSession();
+  auto const * bookmark = session.CreateBookmark(std::move(data));
+  session.AttachBookmark(bookmark->GetId(), group);
+  TEST_EQUAL(bookmark->GetAnchor(), dp::Center, ());
+  TEST_EQUAL(bookmark->GetMinZoom(), 14, ());
+  TEST_EQUAL(bookmark->GetMinTitleZoom(), 15, ());
+  TEST_EQUAL(bookmark->GetSymbolNames()->at(14), "contact-s", ());
+  TEST_EQUAL(bookmark->GetSymbolNames()->at(15), "contact-m", ());
+
+  for (auto const type : {FileType::Kml, FileType::Kmb})
+  {
+    std::string serialized;
+    MemWriter writer(serialized);
+    TEST(manager.SaveBookmarkCategory(group, writer, type), ());
+    auto const restored = LoadKmlData(MemReader(serialized.data(), serialized.size()), type);
+    TEST(restored, ());
+    TEST_EQUAL(restored->m_bookmarksData.front().m_icon, kml::BookmarkIcon::Person, ());
+  }
+}
+
+UNIT_TEST(BookmarkCategoryIconUpdatesOnlyItsBookmarks)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const group = manager.CreateBookmarkCategory("Favorites");
+  auto const other = manager.CreateBookmarkCategory("Other");
+  kml::BookmarkData data;
+  data.m_point = mercator::FromLatLon(49, -123);
+  data.m_icon = kml::BookmarkIcon::Hotel;
+  data.m_color.m_predefinedColor = kml::PredefinedColor::Red;
+
+  auto session = manager.GetEditSession();
+  auto const * first = session.CreateBookmark(kml::BookmarkData(data));
+  auto const * second = session.CreateBookmark(kml::BookmarkData(data));
+  auto const * outside = session.CreateBookmark(kml::BookmarkData(data));
+  session.AttachBookmark(first->GetId(), group);
+  session.AttachBookmark(second->GetId(), group);
+  session.AttachBookmark(outside->GetId(), other);
+
+  session.SetCategoryBookmarksIcon(group, kml::BookmarkIcon::Person);
+  TEST_EQUAL(first->GetIcon(), kml::BookmarkIcon::Person, ());
+  TEST_EQUAL(second->GetIcon(), kml::BookmarkIcon::Person, ());
+  TEST_EQUAL(first->GetColor(), kml::PredefinedColor::Red, ());
+  TEST_EQUAL(outside->GetIcon(), kml::BookmarkIcon::Hotel, ());
+
+  session.SetCategoryBookmarksIcon(group, kml::BookmarkIcon::None);
+  TEST_EQUAL(first->GetIcon(), kml::BookmarkIcon::None, ());
+  TEST_EQUAL(first->GetMinZoom(), data.m_minZoom, ());
+  TEST_EQUAL(outside->GetIcon(), kml::BookmarkIcon::Hotel, ());
+}

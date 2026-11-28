@@ -972,4 +972,8 @@
     <string name="navigate_track_finish">Track Finish</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">No track remains in this direction. Select another point.</string>
+    <string name="bookmark_icon_person">Person</string>
+    <string name="bookmark_appearance">Bookmark appearance</string>
+    <string name="bookmark_icon_standard">Bookmark</string>
+    <string name="change_all_bookmarks_icon">Change icon of all bookmarks</string>
 </resources>
