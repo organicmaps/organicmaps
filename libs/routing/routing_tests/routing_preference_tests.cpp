@@ -305,7 +305,8 @@ UNIT_TEST(RerouteFromAvoidedRoadTakesFirstUsableExit)
         RouterResultCode::NoError, (vehicle));
     TEST(!fixture.UsesRoadType(original.GetActive(), avoid), (vehicle));
 
-    // The GPS fix is 3 m off the one-way road, towards a parallel street with no connection here.
+    // The fix is 3 m off the road, towards an unconnected parallel street. The first side roads
+    // are a parking spur, a ramp with a via-way turn prohibition, and a private entrance.
     for (auto const & [lon, exit] : {std::pair{1.065, "First public exit"}, {1.11, "Later exit"}})
     {
       auto const start = mercator::FromLatLon(0.99997, lon);

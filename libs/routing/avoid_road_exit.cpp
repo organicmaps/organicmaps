@@ -18,18 +18,6 @@ namespace
 {
 using Parents = IndexGraphStarter::Parents<Segment>;
 
-std::vector<Segment> PathTo(Segment s, Segment const & start, Parents const & parents)
-{
-  std::vector<Segment> path{s};
-  while (s != start)
-  {
-    s = parents.at(s);
-    path.push_back(s);
-  }
-  std::reverse(path.begin(), path.end());
-  return path;
-}
-
 // Check the join with its actual incoming turns and arrival time. A route from the exit in
 // isolation can start with a prohibited maneuver or use a private road to reach the finish.
 std::optional<double> PublicSuffixCost(IndexGraphStarter & starter, std::vector<Segment> const & prefix,
@@ -40,7 +28,12 @@ std::optional<double> PublicSuffixCost(IndexGraphStarter & starter, std::vector<
   CHECK_EQUAL(prefix.back(), suffix.front(), ());
   Parents parents;
   for (size_t i = 1; i < prefix.size(); ++i)
-    parents.emplace(prefix[i], prefix[i - 1]);
+  {
+    Segment from = prefix[i - 1], to = prefix[i];
+    starter.ConvertToReal(from);
+    starter.ConvertToReal(to);
+    parents.emplace(to, from);
+  }
   starter.SetAStarParents(true, parents);
   SCOPE_GUARD(dropParents, [&] { starter.DropAStarParents(); });
   IndexGraphStarter::EdgeListT edges;
@@ -51,7 +44,7 @@ std::optional<double> PublicSuffixCost(IndexGraphStarter & starter, std::vector<
     auto const & next = suffix[i];
     starter.GetOutgoingEdgesList({suffix[i - 1], weight}, edges);
     auto const it = std::ranges::find(edges, next, &SegmentEdge::GetTarget);
-    if (it == edges.end() || it->GetWeight().GetAccessPenalty() ||
+    if (next == suffix.front().GetReversed() || it == edges.end() || it->GetWeight().GetAccessPenalty() ||
         (starter.GetRoutingOptions(next).GetOptions() & avoid.GetOptions()) ||
         !parents.emplace(next, suffix[i - 1]).second)
       return {};
@@ -73,6 +66,8 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
     Cost m_estimate;
     Segment m_segment;
     RouteWeight m_weight;
+    // A parking spur that must be retraced is not a through exit.
+    std::optional<Segment> m_reverseExit;
     bool operator>(Visit const & other) const { return m_estimate > other.m_estimate; }
   };
 
@@ -85,25 +80,45 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
   SCOPE_GUARD(dropParents, [&] { starter.DropAStarParents(); });
   JunctionVisitor<IndexGraphStarter> visitor(starter, delegate, 40, progress);
 
+  // Restrictions refer to real ways, including the first partially traversed segment of
+  // a via-way restriction. Keep its directed road identity in the search tree and restore
+  // the partial geometry when producing the route.
+  std::map<Segment, Segment> startParts;
+  auto const routeSegment = [&](Segment const & key)
+  {
+    auto const it = startParts.find(key);
+    return it == startParts.end() ? key : it->second;
+  };
+  auto const pathTo = [&](Segment key)
+  {
+    std::vector<Segment> result;
+    for (; key != start; key = parents.at(key))
+      result.push_back(routeSegment(key));
+    result.push_back(start);
+    std::reverse(result.begin(), result.end());
+    return result;
+  };
+
   std::optional<Cost> complete;
   ska::bytell_hash_map<Segment, Cost> best;
   std::priority_queue<Visit, std::vector<Visit>, std::greater<>> queue;
   best[start] = {};
-  queue.push({{}, start, {}});
+  queue.push({{}, start, {}, std::nullopt});
   IndexGraphStarter::EdgeListT edges;
   while (!queue.empty())
   {
     if (delegate.IsCancelled())
       return RouterResultCode::Cancelled;
-    auto const [estimate, segment, weight] = queue.top();
+    auto const [estimate, key, weight, reverseExit] = queue.top();
     queue.pop();
     if (complete && *complete <= estimate)
       return RouterResultCode::NoError;
-    if (estimate != best.at(segment))
+    if (estimate != best.at(key))
       continue;
+    auto const segment = routeSegment(key);
     if (segment == finish)
     {
-      path = PathTo(finish, start, parents);
+      path = pathTo(finish);
       return RouterResultCode::NoError;
     }
     visitor(segment, finish);
@@ -111,10 +126,10 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
     // Pure fake start/projection edges precede the first partial road segment. After that,
     // a transition can drop avoidance flags but cannot introduce or re-enter one.
     Segment real = segment;
-    auto const flags = starter.ConvertToReal(real) ? starter.GetRoutingOptions(real).GetOptions() & avoid.GetOptions()
-                                                   : avoid.GetOptions();
+    bool const onRoad = starter.ConvertToReal(real);
+    auto const flags = onRoad ? starter.GetRoutingOptions(real).GetOptions() & avoid.GetOptions() : avoid.GetOptions();
     if (segment.IsRealSegment() && flags == 0 &&
-        (starter.GetRoutingOptions(parents.at(segment)).GetOptions() & avoid.GetOptions()))
+        (starter.GetRoutingOptions(parents.at(key)).GetOptions() & avoid.GetOptions()))
     {
       // The queue has reached a cheapest exit. Let the ordinary bidirectional junction router
       // finish a long trip. If the suffix needs extra access privileges or conflicts with the
@@ -128,7 +143,7 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
         return code;
       if (code == RouterResultCode::NoError)
       {
-        auto prefix = PathTo(segment, start, parents);
+        auto prefix = pathTo(key);
         if (auto seconds = PublicSuffixCost(starter, prefix, suffix, weight, avoid, delegate))
         {
           Cost cost{weight.GetAccessPenalty(), std::get<1>(estimate), *seconds};
@@ -147,7 +162,7 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
     {
       auto const & next = edge.GetTarget();
       auto const nextFlags = starter.GetRoutingOptions(next).GetOptions() & avoid.GetOptions();
-      if (nextFlags & ~flags)
+      if ((nextFlags & ~flags) || (reverseExit && next == *reverseExit))
         continue;
 
       auto const nextWeight = weight + edge.GetWeight();
@@ -156,12 +171,18 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
         meters += ms::DistanceOnEarth(starter.GetPoint(next, false), starter.GetPoint(next, true));
       Cost cost{nextWeight.GetAccessPenalty(), meters,
                 nextWeight.GetWeight() + starter.HeuristicCostEstimate(next, finish).GetWeight()};
-      auto [it, inserted] = best.emplace(next, cost);
+      Segment nextKey = next;
+      if (!onRoad && starter.ConvertToReal(nextKey))
+        startParts.emplace(nextKey, next);
+      auto [it, inserted] = best.emplace(nextKey, cost);
       if (!inserted && it->second <= cost)
         continue;
       it->second = cost;
-      parents[next] = segment;
-      queue.push({cost, next, nextWeight});
+      parents[nextKey] = key;
+      auto exit = reverseExit;
+      if (onRoad && flags && !nextFlags && next.IsRealSegment())
+        exit = next.GetReversed();
+      queue.push({cost, nextKey, nextWeight, exit});
     }
   }
   return complete ? RouterResultCode::NoError : RouterResultCode::RouteNotFound;
