@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">Bạn có chắc chắn muốn đăng xuất khỏi tài khoản OpenStreetMap của mình không?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Dấu vết</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Khu vực</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Không có tên</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Độ dài</string>
     <string name="share_my_location">Chia sẻ Vị trí của tôi</string>
@@ -849,18 +853,20 @@
     <string name="error_no_file_manager_app">Không thể hiển thị hộp thoại chọn thư mục vì không có ứng dụng phù hợp nào được cài đặt trên thiết bị của bạn. Vui lòng cài đặt ứng dụng quản lý tệp và thử lại</string>
     <string name="choose_color">Chọn màu</string>
     <string name="edit_track">Chỉnh sửa tuyến đường</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Chỉnh sửa khu vực</string>
     <string name="uri_open_location_failed">Không có ứng dụng nào được cài đặt có thể mở vị trí</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Theo hệ thống</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Chia sẻ lộ trình</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Xóa %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Xóa %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="other">Đã chọn %d</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="other">Xóa %d mục?</item>
     </plurals>
@@ -872,6 +878,10 @@
     <string name="hide_track">Ẩn tuyến đường</string>
     <!-- Text for the showing track. -->
     <string name="show_track">Hiển thị tuyến đường</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Ẩn khu vực</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Hiển thị khu vực</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

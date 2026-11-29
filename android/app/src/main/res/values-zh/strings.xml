@@ -75,7 +75,7 @@
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">书签和轨迹</string>
     <!-- Add bookmark dialog - bookmark name -->
-    <string name="name">名字</string>
+    <string name="name">名称</string>
     <!-- Editor title above street and house number, duplicates [type.building.address] in types_strings.txt -->
     <string name="address">地址</string>
     <!-- Add Bookmark dialog/Bookmark list; Bookmarks dialog/Bookmark list cell. -->
@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">是否确定要登出您的 OpenStreetMap 账号？</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">轨迹</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">区域</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">无名称</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">长度</string>
     <string name="share_my_location">分享我的位置</string>
@@ -862,19 +866,21 @@
     <string name="error_no_file_manager_app">由于您的设备上未安装合适的应用程序，因此无法显示文件夹选择对话框。请安装文件管理器应用程序并重试。</string>
     <string name="choose_color">选择颜色</string>
     <string name="edit_track">编辑轨迹</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">编辑区域</string>
     <string name="uri_open_location_failed">未安装可以打开位置的应用</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">跟随系统</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">分享轨迹</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">删除 %s？</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">删除 %s？</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="zero">已选择 %d 项</item>
         <item quantity="other">已选择 %d 项</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="zero">删除 %d 项？</item>
         <item quantity="other">删除 %d 项？</item>
@@ -887,6 +893,10 @@
     <string name="hide_track">隐藏轨迹</string>
     <!-- Text for the showing track. -->
     <string name="show_track">显示轨迹</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">隐藏区域</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">显示区域</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

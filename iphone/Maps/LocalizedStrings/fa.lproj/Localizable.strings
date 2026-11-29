@@ -60,6 +60,9 @@
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "نشانک‌ها و مسیرها";
 
+/* Add bookmark dialog - bookmark name */
+"name" = "نام";
+
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "نشانی";
 
@@ -203,6 +206,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "مسیرها";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "ناحیه‌ها";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "بدون نام";
 
 /* Length of track in cell that describes route */
 "length" = "طول";
@@ -1055,6 +1064,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "مسیر خالی است - چیزی برای ذخیره کردن وجود ندارد";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "ویرایش ناحیه";
 "downloader_updating_ios" = "در حال به‌روزرسانی";
 
 /* Autoupdate dialog on start */
@@ -1092,6 +1104,12 @@
 
 /* Text for the showing track. */
 "show_track" = "نمایش مسیر";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "مخفی کردن ناحیه";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "نمایش ناحیه";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "نقشه";
