@@ -374,7 +374,7 @@ uint8_t SearchContextFull::MatchHouseNumber(PoiID id, hn::QueryParse const & que
   auto & feature = GetFeature(Type::POI, id);
   auto const interpol = ftypes::IsAddressInterpolChecker::Instance().GetInterpolType(feature);
   if (interpol == feature::InterpolType::None)
-    return query.Match(m_settings, strings::ToUtf8(NormalizeAndSimplifyString(feature.GetHouseNumber())));
+    return MatchHN(id, query, strings::ToUtf8(NormalizeAndSimplifyString(feature.GetHouseNumber())));
 
   uint64_t number;
   if (!query.IsValid() || !strings::to_uint(strings::ToUtf8(query.m_anchor), number))
@@ -446,10 +446,20 @@ PlaceID SearchContextFull::GetPlace(Type type, CommonID id) const
   case Type::STREET: parent = m_street2place.Get(id); break;
   case Type::PLACE: parent = m_place2place.Get(id); break;
   }
+  return GetAvailablePlace(parent);
+}
+
+PlaceID SearchContextFull::GetPoiPlace(PoiID id) const
+{
+  return GetAvailablePlace(m_poi2place.Get(id));
+}
+
+PlaceID SearchContextFull::GetAvailablePlace(PlaceID place) const
+{
   // An edited-away place must not hide the remaining ancestors or be loaded as a feature.
-  while (parent != kInvalidPlaceID && !IsFeatureAvailable(Type::PLACE, parent))
-    parent = m_place2place.Get(parent);
-  return parent;
+  while (place != kInvalidPlaceID && !IsFeatureAvailable(Type::PLACE, place))
+    place = m_place2place.Get(place);
+  return place;
 }
 
 PlaceID SearchContextFull::GetBoundaryPlace(m2::PointD const & point) const

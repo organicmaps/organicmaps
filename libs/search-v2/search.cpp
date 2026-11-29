@@ -422,6 +422,8 @@ void Search::MakeResults(size_t maxCount)
         // Not "= {}": GCC has no conversion from {} to an aggregate with default initialized enum bit-fields.
         item.m_signals = RankingSignals();
         auto const & parse = m_result.m_parses[match.m_parse];
+        if constexpr (std::is_same_v<std::decay_t<decltype(item)>, SearchResult::Poi>)
+          item.m_streetID = GetNearbyStreet(match, parse, item.m_id);
         // The signals of a place take the tokens which its names have not for the ones of its holder.
         if (type == PLACE)
         {

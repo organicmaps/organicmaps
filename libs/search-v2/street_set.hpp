@@ -276,9 +276,9 @@ public:
   }
 
   // Calls fn(poi, street) for the POIs around the streets which have one of them in the address:
-  // a nearby POI may belong to another street.
-  template <class FnT>
-  void ForEachAddressPoi(FnT && fn) const
+  // a nearby POI may belong to another street. Calls unlinkedFn(poi) for the ones with no street in the address.
+  template <class FnT, class UnlinkedFnT>
+  void ForEachAddressPoi(FnT && fn, UnlinkedFnT && unlinkedFn) const
   {
     StreetsContext::Streets streets;
     streets.reserve(m_IDs.size());
@@ -289,8 +289,13 @@ public:
     m_streetsCtx.ForEachPoi(streets, [&](PoiID poi)
     {
       auto const street = ctx.GetPoiStreet(poi);
+      if (street == kInvalidStreetID)
+      {
+        unlinkedFn(poi);
+        return;
+      }
       auto const it = std::lower_bound(m_IDs.begin(), m_IDs.end(), street, idset::LessIdValue());
-      if (street != kInvalidStreetID && it != m_IDs.end() && it->Get() == street)
+      if (it != m_IDs.end() && it->Get() == street)
         fn(poi, *it);
     });
   }

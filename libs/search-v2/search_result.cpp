@@ -677,7 +677,10 @@ void SearchResult::Poi::Calc(PreResult::Match const & match, Parse const & nameP
     hnHint = &ctx.m_tokenizer.GetTokenUtf8(match.m_hnIndex);
 
   m_houseNum = ctx.GetPoiHN(m_id, hnHint);
-  m_streetID = ctx.GetPoiStreet(m_id);
+  // The caller has set the street of a house which is matched as the house of a street nearby, @see
+  // Search::GetNearbyStreet.
+  if (m_streetID == kInvalidStreetID)
+    m_streetID = ctx.GetPoiStreet(m_id);
   if (m_streetID != kInvalidStreetID)
     m_streetName = ctx.GetName(Type::STREET, m_streetID);
 

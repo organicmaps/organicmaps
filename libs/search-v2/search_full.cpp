@@ -10,6 +10,7 @@
 #include "geometry/distance_on_sphere.hpp"
 
 #include "base/assert.hpp"
+#include "base/stl_helpers.hpp"
 
 #include <algorithm>
 
@@ -118,6 +119,24 @@ FinalSet::Data SearchFull::GetParseStreets(SearchResult::Parse const & parse)
   auto const streets =
       GetParseSet(parse, PredicateT::STREET, [&](size_t i) { return std::make_shared<StreetSet>(i, m_streetsCtx); });
   return streets ? CastTo<FinalSet>(streets)->Get() : FinalSet::Data();
+}
+
+StreetID SearchFull::GetNearbyStreet(SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
+                                     PoiID id)
+{
+  // A nearby match of a house number with a street in the parse, of a house whose address tells no street, @see
+  // Intersect(StreetSet, HouseSet).
+  auto const & ctx = static_cast<SearchContextFull const &>(m_ctx);
+  if (match.m_hnIndex < 0 || match.m_errors.GetNearby() == 0 || !base::IsExist(parse, PredicateT::STREET) ||
+      ctx.GetPoiStreet(id) != kInvalidStreetID)
+    return kInvalidStreetID;
+
+  // The matcher takes the house by the streets of its sample, which a place of the sample filters and the viewport
+  // cuts. Here are all the streets of the parse, so the street may be another one near the house: it has the street
+  // tokens of the parse as well.
+  auto const streets = GetParseStreets(parse);
+  auto const street = StreetsAround(ctx, streets, StreetsAround::kHouseRadiusM).Get(id);
+  return street ? street->Get() : kInvalidStreetID;
 }
 
 std::vector<SearchSetPtr> SearchFull::ProcessToken(size_t tokenIdx)

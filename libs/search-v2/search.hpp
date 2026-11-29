@@ -126,6 +126,13 @@ protected:
   SearchSetPtr Intersect(SearchSetPtr const & a, SearchSetPtr const & b) const;
   virtual SearchSetPtr IntersectImpl(SearchSetPtr const & a, SearchSetPtr const & b) const = 0;
   virtual void FilterImpl(SearchSetPtr & ptr) = 0;
+  /// The street of the parse by which a match takes a house without a street as the house of a street nearby, @see
+  /// StreetsAround: the name signals of the house need it.
+  virtual StreetID GetNearbyStreet(SearchResult::PreResult::Match const & /* match */,
+                                   SearchResult::Parse const & /* parse */, PoiID /* id */)
+  {
+    return kInvalidStreetID;
+  }
 
 private:
   /// The set which a join of a and b makes in the samples of a query, b is null for a refined a. The samples share
