@@ -114,12 +114,14 @@ public:
   // @{
   void GetOutgoingEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, EdgeListT & edges) override
   {
-    GetEdgesList(vertexData, true /* isOutgoing */, true /* useAccessConditional */, edges);
+    GetEdgesList(vertexData, true /* isOutgoing */, true /* useAccessConditional */, true /* useRoutingOptions */,
+                 edges);
   }
 
   void GetIngoingEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, EdgeListT & edges) override
   {
-    GetEdgesList(vertexData, false /* isOutgoing */, true /* useAccessConditional */, edges);
+    GetEdgesList(vertexData, false /* isOutgoing */, true /* useAccessConditional */, true /* useRoutingOptions */,
+                 edges);
   }
 
   RouteWeight HeuristicCostEstimate(Vertex const & from, Vertex const & to) override
@@ -142,11 +144,12 @@ public:
 
   void GetEdgesList(Vertex const & vertex, bool isOutgoing, EdgeListT & edges) const
   {
-    GetEdgesList({vertex, Weight(0.0)}, isOutgoing, false /* useAccessConditional */, edges);
+    GetEdgesList({vertex, Weight(0.0)}, isOutgoing, false /* useAccessConditional */, true /* useRoutingOptions */,
+                 edges);
   }
 
   void GetEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing, bool useAccessConditional,
-                    EdgeListT & edges, bool useRoutingOptions = true) const;
+                    bool useRoutingOptions, EdgeListT & edges) const;
 
   RouteWeight HeuristicCostEstimate(Vertex const & from, ms::LatLon const & to) const
   {

@@ -366,6 +366,40 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, FailedOffRouteRebuildRetri
   RunOnGui([&] { TEST(m_session->IsFollowing() && m_session->IsNavigable(), ()); });
 }
 
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TrafficDuringOffRouteRebuildKeepsItsGpsStart)
+{
+  auto built = make_shared<promise<void>>();
+  auto rebuilt = make_shared<promise<void>>();
+  auto * router = RunOnGui([&]
+  {
+    InitRoutingSession();
+    auto testRouter = make_unique<TestRouter>(vector{Outcome::Success, Outcome::BlockedSuccess, Outcome::Success});
+    auto * ptr = testRouter.get();
+    m_session->SetRouter(std::move(testRouter), nullptr);
+    m_session->SetRoutingCallbacks([built](auto const &, auto) { built->set_value(); },
+                                   [rebuilt](auto const &, auto) { rebuilt->set_value(); }, nullptr, nullptr);
+    m_session->BuildRoute(Checkpoints({1, 2}, {5, 6}), RouterDelegate::kNoTimeout);
+    return ptr;
+  });
+  TEST(built->get_future().wait_for(30s) == future_status::ready, ());
+  m2::PointD const gps(2, 3);
+  RunOnGui([&]
+  {
+    TEST(m_session->EnableFollowMode(), ());
+    m_session->RebuildRouteFromLocation(gps);
+  });
+  SCOPE_GUARD(release, [&] { router->Release(); });
+  TEST(router->WaitStarted(), ());
+  RunOnGui([&] { m_session->OnTrafficInfoClear(); });
+  router->Release();
+  TEST(rebuilt->get_future().wait_for(30s) == future_status::ready, ());
+  RunOnGui([&]
+  {
+    TEST(m_session->IsFollowing(), ());
+    TEST_EQUAL(m_session->GetRoute()->GetPoly().Front(), gps, ());
+  });
+}
+
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, AlternativesDiscardedDuringRebuild)
 {
   auto built = make_shared<promise<bool>>();

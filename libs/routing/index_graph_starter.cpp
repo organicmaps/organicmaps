@@ -170,7 +170,7 @@ bool IndexGraphStarter::CheckLength(RouteWeight const & weight)
 }
 
 void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing,
-                                     bool useAccessConditional, EdgeListT & edges, bool useRoutingOptions) const
+                                     bool useAccessConditional, bool useRoutingOptions, EdgeListT & edges) const
 {
   edges.clear();
   CHECK_NOT_EQUAL(m_graph.GetMode(), WorldGraphMode::LeapsOnly, ());

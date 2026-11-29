@@ -10,7 +10,7 @@
 
 #include <algorithm>
 #include <queue>
-#include <tuple>
+#include <utility>
 
 namespace routing
 {
@@ -56,9 +56,9 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
                                                        std::shared_ptr<AStarProgress> const & progress,
                                                        std::vector<Segment> & path)
 {
-  // Keep access restrictions ahead of distance: a private maintenance road can be the first turn off a motorway.
-  // Among equally accessible routes, minimize distance on avoided roads, then the usual routing cost.
-  using Cost = std::tuple<int, double, double>;
+  // Use public exits, then rank routes by avoided distance and the ordinary integrated cost.
+  // Access costs at the destination belong to the onward route and do not disqualify an exit.
+  using Cost = std::pair<double, double>;
   struct Visit
   {
     Cost m_estimate;
@@ -130,7 +130,7 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
     Segment real = segment;
     bool const onRoad = starter.ConvertToReal(real);
     auto const flags = onRoad ? starter.GetRoutingOptions(real).GetOptions() & avoid.GetOptions() : avoid.GetOptions();
-    starter.GetEdgesList({segment, weight}, true /* isOutgoing */, true /* useAccessConditional */, edges, flags == 0);
+    starter.GetEdgesList({segment, weight}, true /* isOutgoing */, true /* useAccessConditional */, flags == 0, edges);
     bool tryAfterTurn = false;
     if (reverseExit && segment.IsRealSegment())
     {
@@ -158,21 +158,17 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
           auto prefix = pathTo(key);
           if (auto total = SuffixWeight(starter, prefix, suffix, *reverseExit, weight, delegate))
           {
-            Cost cost{total->GetAccessPenalty(), std::get<1>(estimate), total->GetWeight()};
+            Cost cost{estimate.first, total->GetIntegratedWeight()};
             if (!complete || cost < *complete)
             {
               complete = cost;
               prefix.insert(prefix.end(), std::next(suffix.begin()), suffix.end());
               path = std::move(prefix);
             }
-            if (total->GetAccessPenalty() == weight.GetAccessPenalty())
-              continue;
+            continue;
           }
-          else
-          {
-            // Let the local graph make the legal turn before handing back to the normal router.
-            tryAfterTurn = true;
-          }
+          // Let the local graph make the legal turn before handing back to the normal router.
+          tryAfterTurn = true;
         }
       }
       // Allow the first legal turn before limiting local exploration, even for long mapped ways.
@@ -187,12 +183,20 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
       if ((nextFlags & ~flags) || (reverseExit && next == *reverseExit))
         continue;
 
+      auto exit = reverseExit;
+      if (onRoad && flags && !nextFlags && next.IsRealSegment())
+      {
+        auto & graph = starter.GetGraph();
+        if (!graph.GetIndexGraph(real.GetMwmId()).HasPublicAccess(real.GetRoadPoint(true), weight) ||
+            !graph.GetIndexGraph(next.GetMwmId()).HasPublicAccess(next.GetFeatureId(), weight))
+          continue;
+        exit = next.GetReversed();
+      }
       auto const nextWeight = weight + edge.GetWeight();
-      double meters = std::get<1>(estimate);
+      double meters = estimate.first;
       if (nextFlags)
         meters += ms::DistanceOnEarth(starter.GetPoint(next, false), starter.GetPoint(next, true));
-      Cost cost{nextWeight.GetAccessPenalty(), meters,
-                nextWeight.GetWeight() + starter.HeuristicCostEstimate(next, finish).GetWeight()};
+      Cost cost{meters, nextWeight.GetIntegratedWeight() + starter.HeuristicCostEstimate(next, finish).GetWeight()};
       Segment nextKey = next;
       if (!onRoad && starter.ConvertToReal(nextKey))
         startParts.emplace(nextKey, next);
@@ -201,9 +205,6 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
         continue;
       it->second = cost;
       parents[nextKey] = key;
-      auto exit = reverseExit;
-      if (onRoad && flags && !nextFlags && next.IsRealSegment())
-        exit = next.GetReversed();
       queue.push({cost, nextKey, nextWeight, exit, tryAfterTurn});
     }
   }
