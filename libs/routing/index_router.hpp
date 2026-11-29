@@ -108,7 +108,8 @@ private:
   // adjust-cache survives between a successful build and a later off-route rebuild.
   void ClearRouteCalculationState();
 
-  RouterResultCode CalculateSubrouteJointsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
+  RouterResultCode CalculateSubrouteJointsMode(IndexGraphStarter & starter, Segment const & start,
+                                               RouterDelegate const & delegate,
                                                std::shared_ptr<AStarProgress> const & progress,
                                                std::vector<Segment> & subroute);
   RouterResultCode CalculateSubrouteNoLeapsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
@@ -119,8 +120,12 @@ private:
                                                   std::shared_ptr<AStarProgress> const & progress,
                                                   std::vector<Segment> & subroute);
 
+  RouterResultCode FindRouteFromAvoidedRoad(IndexGraphStarter & starter, RouterDelegate const & delegate,
+                                            std::shared_ptr<AStarProgress> const & progress,
+                                            std::vector<Segment> & path);
+  std::optional<Segment> FindAvoidedStart(m2::PointD const & point, m2::PointD const & direction);
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                    RouterDelegate const & delegate, Route & route);
+                                    RouterDelegate const & delegate, Route & route, Segment const * avoidedStart);
   RouterResultCode CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
                                      RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
                                      IndexGraphStarter & graph, std::vector<Segment> & subroute,

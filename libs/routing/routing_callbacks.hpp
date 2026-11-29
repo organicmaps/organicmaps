@@ -54,7 +54,9 @@ enum class SessionState
   RouteFinished,     // Destination point is reached but the session isn't closed.
   RouteNoFollowing,  // Route is built but following mode has been disabled.
   RouteRebuilding,   // We requested a route rebuild and wait when it will be rebuilt.
-                     // User may following the previous route.
+                     // The user may rejoin the previous route during calculation.
+  // Waiting for the user to rejoin or move far enough to retry.
+  RouteRebuildFailed,
 };
 
 /*
@@ -64,8 +66,10 @@ enum class SessionState
  * RouteNotStarted -> OnRoute            // user started following the route
  * RouteNotStarted -> RouteNeedRebuild   // user doesn't like the route.
  * OnRoute -> RouteNeedRebuild           // user moves away from route - need to rebuild
- * RouteNeedRebuild -> RouteRebuilding   // the route is in process of rebuilding or
- *                                       // while rebuilding an error happens
+ * RouteNeedRebuild -> RouteRebuilding   // a recalculation is running
+ * RouteRebuilding -> RouteRebuildFailed // off-route recalculation failed
+ * RouteRebuildFailed -> RouteNeedRebuild // a new GPS position warrants a retry
+ * RouteRebuildFailed -> OnRoute         // user rejoined the retained route
  * RouteRebuilding -> OnRoute            // following along route after rebuilding
  * OnRoute -> RouteNoFollowing           // following mode was disabled. Router doesn't track position
  * OnRoute -> RouteFinished              // user reached the end of route

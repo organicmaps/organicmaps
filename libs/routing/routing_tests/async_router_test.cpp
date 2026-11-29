@@ -303,6 +303,50 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, QueuedProgressIsDiscardedAfterCancellation)
   }
 }
 
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, FailedOffRouteRebuildRetriesAfterMovement)
+{
+  auto built = make_shared<promise<void>>();
+  auto failed = make_shared<promise<void>>();
+  auto rebuilt = make_shared<promise<void>>();
+  auto const start = mercator::FromLatLon(1, 1);
+  RunOnGui([&]
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<TestRouter>(vector{Outcome::Success, Outcome::Failure, Outcome::Success}),
+                         nullptr);
+    m_session->SetRoutingCallbacks([built](auto const &, auto) { built->set_value(); },
+                                   [rebuilt](auto const &, auto) { rebuilt->set_value(); }, nullptr, nullptr);
+    m_session->SetChangeSessionStateCallback([failed](auto, auto state)
+    {
+      if (state == SessionState::RouteRebuildFailed)
+        failed->set_value();
+    });
+    m_session->BuildRoute(Checkpoints(start, mercator::FromLatLon(1, 2)), RouterDelegate::kNoTimeout);
+  });
+  TEST(built->get_future().wait_for(30s) == future_status::ready, ());
+  auto const offRoute = mercator::FromLatLon(1.1, 1.1);
+  RunOnGui([&]
+  {
+    TEST(m_session->EnableFollowMode(), ());
+    m_session->RebuildRouteFromLocation(offRoute);
+  });
+  TEST(failed->get_future().wait_for(30s) == future_status::ready, ());
+  RunOnGui([&]
+  {
+    TEST(!m_session->IsNavigable() && !m_session->IsBuilding(), ());
+    location::GpsInfo info;
+    info.m_latitude = 1.1;
+    info.m_longitude = 1.10001;
+    info.m_horizontalAccuracy = 5;
+    TEST_EQUAL(m_session->OnLocationPositionChanged(info), SessionState::RouteRebuildFailed, ());
+    info.m_longitude = 1.102;
+    TEST_EQUAL(m_session->OnLocationPositionChanged(info), SessionState::RouteNeedRebuild, ());
+    m_session->RebuildRouteFromLocation(mercator::FromLatLon(info.GetLatLon()));
+  });
+  TEST(rebuilt->get_future().wait_for(30s) == future_status::ready, ());
+  RunOnGui([&] { TEST(m_session->IsFollowing() && m_session->IsNavigable(), ()); });
+}
+
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, AlternativesDiscardedDuringRebuild)
 {
   auto built = make_shared<promise<bool>>();

@@ -31,6 +31,7 @@ public:
   double GetWeight() const { return m_weight; }
   double GetTransitTime() const { return m_transitTime; }
 
+  int GetAccessPenalty() const;
   double GetIntegratedWeight() const;
   bool operator<(RouteWeight const & rhs) const;
 
