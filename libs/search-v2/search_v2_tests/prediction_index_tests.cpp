@@ -176,12 +176,19 @@ UNIT_TEST(SearchV2_PredictionIndex_RegionSteps)
   TEST(worldIndex.MayIntersect(0, second), ());
   TEST(worldIndex.MayIntersect(64, first), ());
 
-  // No feature is beyond the bounds of the map, while the bounds of a rect there go to their edge.
+  // No feature is beyond the bounds of the map: the bounds of a rect there, like the ones of no rect, meet only a
+  // feature which may be anywhere.
   m2::RectD const beyond(30.51, 59.26, 30.52, 59.27);
   TEST(!index.MayIntersect(0, beyond), ());
   TEST(!index.MayIntersect(64, beyond), ());
-  TEST_EQUAL(index.EncodeBounds(beyond)[2], 0xFFFF, ());
-  TEST_EQUAL(index.EncodeBounds(beyond)[3], 0xFFFF, ());
+  TEST_EQUAL(index.EncodeBounds(beyond), PredictionIndex::kNowhere, ());
+  TEST_EQUAL(index.EncodeBounds(m2::RectD()), PredictionIndex::kNowhere, ());
+  TEST(!PredictionIndex::IsIntersect(index.GetBounds(0), PredictionIndex::kNowhere), ());
+  TEST(!PredictionIndex::IsIntersect(index.GetBounds(64), PredictionIndex::kNowhere), ());
+  TEST(PredictionIndex::IsIntersect(PredictionIndex::kAnywhere, PredictionIndex::kNowhere), ());
+  // The bounds of a rect in the map meet the ones of its block only.
+  TEST(PredictionIndex::IsIntersect(index.GetBounds(0), index.EncodeBounds(first)), ());
+  TEST(!PredictionIndex::IsIntersect(index.GetBounds(0), index.EncodeBounds(second)), ());
   TEST_EQUAL(index.EncodeBounds(domain), PredictionIndex::kAnywhere, ());
 }
 
@@ -218,5 +225,37 @@ UNIT_TEST(SearchV2_PredictionIndex_Distance)
     double const dy = std::max({bounds[id].minY() - point.y, 0.0, point.y - bounds[id].maxY()});
     TEST_LESS_OR_EQUAL(distance(id, point), std::hypot(dx, dy), (id));
   }
+}
+// The bounds of a block grown by the margin of a distance hold the bounds of everything within the distance of its
+// features, anywhere in the map.
+UNIT_TEST(SearchV2_PredictionIndex_Margin)
+{
+  m2::RectD const domain(30.0, 59.0, 30.5, 59.25);
+  std::vector<m2::RectD> const bounds(64, {30.1000, 59.1000, 30.1010, 59.1010});
+  auto const bytes = Serialize(bounds, domain);
+  PredictionIndex const index(MemReader(bytes.data(), bytes.size()), domain);
+
+  for (double const meters : {1.0, 10.0, 20.0, 300.0})
+  {
+    auto const margin = index.GetMargin(meters);
+    for (auto const & point : {domain.LeftBottom(), domain.RightTop(), domain.Center(), m2::PointD(30.2, 59.2)})
+    {
+      auto const feature = index.EncodeBounds(m2::RectD(point, point));
+      auto const grown = PredictionIndex::Inflate(feature, margin);
+      auto const around = index.EncodeBounds(mercator::RectByCenterXYAndSizeInMeters(point, meters));
+      TEST_LESS_OR_EQUAL(grown[0], around[0], (meters, point));
+      TEST_LESS_OR_EQUAL(grown[1], around[1], (meters, point));
+      TEST_GREATER_OR_EQUAL(grown[2], around[2], (meters, point));
+      TEST_GREATER_OR_EQUAL(grown[3], around[3], (meters, point));
+    }
+    // The margin is not of the whole map.
+    TEST_LESS(margin.m_x, 0x8000, (meters));
+    TEST_LESS(margin.m_y, 0x8000, (meters));
+  }
+
+  // The grown bounds stay in the range. No margin is known without an index: anywhere.
+  TEST_EQUAL(PredictionIndex::Inflate({1, 2, 0xFFFD, 0xFFFE}, {5, 5}), PredictionIndex::kAnywhere, ());
+  TEST_EQUAL(PredictionIndex::Inflate({100, 200, 300, 400}, {5, 7}), PredictionIndex::Bounds({95, 193, 305, 407}), ());
+  TEST_EQUAL(PredictionIndex::Inflate({100, 200, 300, 400}, PredictionIndex::Margin()), PredictionIndex::kAnywhere, ());
 }
 }  // namespace search_v2_prediction_index_tests

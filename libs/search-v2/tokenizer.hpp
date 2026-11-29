@@ -73,7 +73,8 @@ public:
   bool IsHNPrefix(size_t i) const { return i + 1 == m_tokens.size() && (!m_prefix.empty() || m_lastHNSeparator); }
   bool IsStreetOrdinal(size_t i) const { return m_streetOrdinals[i] != 0; }
   /// @return true for a street letter next to a street type or a direction: the name of a street, "avenue d 5",
-  /// "m street", which a sample leaves out for free like the other stop words, removed by Set().
+  /// "m street", which a sample leaves out for free like the other stop words, removed by Set(). Also for a stop
+  /// word which is a direction alias at the start of a query or after a number: "s" of "100 s fairfax st".
   /// @see SettingsHandle::IsStreetLetter, SettingsHandle::IsStreetLetterName for the names.
   bool IsOptional(size_t i) const { return m_optional[i] != 0; }
 
