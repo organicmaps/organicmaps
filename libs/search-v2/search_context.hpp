@@ -155,7 +155,7 @@ public:
   /// Returns hn::kNoMatch, or the matching error penalty for this address.
   virtual uint8_t MatchHouseNumber(PoiID id, hn::QueryParse const & query) const
   {
-    return query.Match(m_settings, GetNormalizedHN(id));
+    return MatchHN(id, query, GetNormalizedHN(id));
   }
 
   virtual std::vector<PointT> GetStreetGeometry(StreetID id) const = 0;
@@ -172,6 +172,13 @@ public:
   virtual ParentsVectorT GetParents(Type type, ItemT const & item, LangsT const & langs) const = 0;
 
   std::string GetNormalizedHN(PoiID id) const { return strings::ToUtf8(NormalizeAndSimplifyString(GetPoiHN(id))); }
+
+protected:
+  /// @param[in] hn  The normalized house number of the POI: its dashes join no range in the blocks of Queens.
+  uint8_t MatchHN(PoiID id, hn::QueryParse const & query, std::string const & hn) const
+  {
+    return query.Match(m_settings, hn, [&] { return !hn::IsBlockNumbered(GetCenter(Type::POI, id)); });
+  }
 };
 
 class SearchContextFile : public SearchContext

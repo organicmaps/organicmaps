@@ -293,6 +293,14 @@ UNIT_TEST(SearchV2_HouseNumberPartsAfterPrefixGate)
     TEST_EQUAL(parsed.Match(settings, hn), errors, (tokens, prefix, hn));
   };
   check({"334"}, false, "к334", 0);
+  // The rest of a house number after a leading building part, like after a number: "к339Б с1" of Zelenograd.
+  check({"к339б", "с1"}, false, "к339б с1", 0);
+  check({"к339б", "с1"}, false, "339б с1", 0);
+  check({"к339б", "с1"}, true, "к339б с1", 0);
+  check({"к339б", "с2"}, false, "к339б с1", hn::kNoMatch);
+  check({"корпус", "339б", "строение", "1"}, false, "к339б с1", 0);
+  TEST(!hn::QueryParse(settings, {strings::MakeUniString("к339б"), strings::MakeUniString("foo")}, false).IsValid(),
+       ());
   check({"к334"}, false, "330-340", 1);
   check({"16", "к2", "литв"}, false, "16 корпус 2 литера в", 0);
   check({"16", "к2", "литв"}, false, "16 корпус 3 литера в", hn::kNoMatch);
@@ -343,6 +351,53 @@ UNIT_TEST(SearchV2_HouseNumberRangeDashes)
   check({"84", "07"}, "84–07", 0);
   check({"80"}, "84–07", hn::kNoMatch);
   check({"11"}, "10–12а", hn::kNoMatch);
+}
+
+// A house of the blocks of Queens has no range: "12-20" is the house 20 of the block 12, "14-47" the house 47 of the
+// block 14. The box of the blocks is asked only when a range would match.
+UNIT_TEST(SearchV2_HouseNumberBlocks)
+{
+  using namespace search::v2;
+
+  TEST(hn::IsBlockNumbered({-73.8857, 40.7478}), ("Jackson Heights"));
+  TEST(hn::IsBlockNumbered({-73.8150, 40.5850}), ("Rockaway Beach"));
+  TEST(!hn::IsBlockNumbered({-73.9857, 40.7484}), ("Manhattan"));
+  TEST(!hn::IsBlockNumbered({-73.9800, 40.6700}), ("Park Slope"));
+  TEST(!hn::IsBlockNumbered({13.4050, 52.5200}), ("Berlin"));
+
+  class HousesContext : public SpatialContext
+  {
+  public:
+    std::string GetPoiHN(PoiID id, std::string const *) const override { return m_houses[id]; }
+    PointT GetCenter(Type, CommonID id) const override
+    {
+      ++m_centers;
+      return id % 2 == 0 ? PointT(-73.8857, 40.7478) : PointT(13.4050, 52.5200);
+    }
+    // Queens and Berlin by turns.
+    std::vector<std::string> m_houses = {"12-20", "12-20", "14-47", "14-47", "12-20", "20"};
+    mutable size_t m_centers = 0;
+  };
+  HousesContext context;
+  auto const query = [&](std::vector<std::string> const & tokens)
+  {
+    std::vector<strings::UniString> normalized;
+    for (auto const & token : tokens)
+      normalized.push_back(strings::MakeUniString(token));
+    return hn::QueryParse(context.m_settings, normalized, false /* prefix */);
+  };
+
+  auto const twenty = query({"20"});
+  TEST_EQUAL(context.MatchHouseNumber(0, twenty), hn::kNoMatch, ());
+  TEST_EQUAL(context.MatchHouseNumber(1, twenty), 0, ());
+  TEST_EQUAL(context.MatchHouseNumber(2, twenty), hn::kNoMatch, ());
+  TEST_EQUAL(context.MatchHouseNumber(3, twenty), 1, ());
+  TEST_EQUAL(context.m_centers, 4, ());
+  // A dashed number of a block is its literal, and a plain number has no range: no center is read.
+  TEST_EQUAL(context.MatchHouseNumber(4, query({"12", "20"})), 0, ());
+  TEST_EQUAL(context.MatchHouseNumber(5, twenty), 0, ());
+  TEST_EQUAL(context.MatchHouseNumber(4, query({"13"})), hn::kNoMatch, ());
+  TEST_EQUAL(context.m_centers, 4, ());
 }
 
 // A list of house numbers ("12;16") is the house of every number of it, and of no number between them. A range in a
@@ -1198,6 +1253,79 @@ UNIT_TEST(SearchV2_MergedHouseSharedPerQuery)
   auto const & next = dynamic_cast<HouseSet const &>(*houses.at("THH").at(0));
   TEST_EQUAL(next.MatchErrors("84-08"), 0, ());
   TEST(!next.IsMatch("84-07"), ());
+}
+
+// A building part word starts the house number of the next token, though it is no house number alone: "корпус 339б"
+// of Zelenograd. A word which is no building part does not.
+UNIT_TEST(SearchV2_LeadingBuildingPartWord)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+
+  SpatialContext context;
+  FixedPredicates generator(context, std::vector<P>{P::STREET, P::HOUSE, P::HOUSE});
+  SamplesGenerator samples(generator, context);
+  auto const getHouses = [&](std::string const & query)
+  {
+    TEST(context.m_tokenizer.Set(query), (query));
+    TEST(samples.PrepareSamples(), (query));
+    std::map<std::string, SearchSetPtr> houses;
+    SamplesGenerator::SampleT sample;
+    std::pair<uint32_t, int> rank;
+    SearchResult::Parse parse;
+    while (samples.GetSample(sample, rank, parse))
+    {
+      std::string key;
+      for (auto const predicate : parse)
+        key += predicate == P::COUNT ? '-' : "SPZTNCH?"[static_cast<size_t>(predicate)];
+      for (auto const & set : sample)
+        if (set->GetPredicateId() == P::HOUSE)
+          houses[key] = set;
+    }
+    return houses;
+  };
+
+  for (auto const * query : {"street корпус 339б ", "street корп 339б ", "street корпус 339б"})
+  {
+    auto const houses = getHouses(query);
+    TEST(houses.count("THH"), (query));
+    auto const & house = dynamic_cast<HouseSet const &>(*houses.at("THH"));
+    TEST_EQUAL(house.MatchErrors("к339б с1"), 0, (query));
+    TEST(!house.IsMatch("339"), (query));
+    // The word alone is no house number: no sample has it.
+    TEST(!houses.count("TH-"), (query));
+  }
+  TEST(!getHouses("street улица 339б ").count("THH"), ());
+}
+
+// The building part words do not count among the 3 tokens of a house number: "корпус 339 б строение 1" is a house.
+UNIT_TEST(SearchV2_BuildingPartWordsOfLongHouse)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+
+  SpatialContext context;
+  FixedPredicates generator(context, std::vector<P>{P::STREET, P::HOUSE, P::HOUSE, P::HOUSE, P::HOUSE, P::HOUSE});
+  SamplesGenerator samples(generator, context);
+  TEST(context.m_tokenizer.Set("street корпус 339 б строение 1 "), ());
+  TEST(samples.PrepareSamples(), ());
+  bool found = false;
+  SamplesGenerator::SampleT sample;
+  std::pair<uint32_t, int> rank;
+  SearchResult::Parse parse;
+  while (samples.GetSample(sample, rank, parse))
+  {
+    if (std::count(parse.begin(), parse.end(), P::HOUSE) != 5)
+      continue;
+    found = true;
+    auto const it = std::find_if(sample.begin(), sample.end(),
+                                 [](SearchSetPtr const & set) { return set->GetPredicateId() == P::HOUSE; });
+    TEST(it != sample.end(), ());
+    auto const & house = dynamic_cast<HouseSet const &>(**it);
+    TEST_EQUAL(house.MatchErrors("к339б с1"), 0, ());
+    TEST(!house.IsMatch("к339б с2"), ());
+  }
+  TEST(found, ());
 }
 
 // The tokens of the place of a result match its address when they name the place in full: "szank beke" is "Béke

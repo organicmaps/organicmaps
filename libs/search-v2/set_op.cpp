@@ -319,70 +319,73 @@ bool IsPlaceAncestor(PlaceID ancestor, PlaceID place, SearchContext const & ctx)
   return found;
 }
 
-/// "place housenumber" query (addr:city/place model, no street token): enumerate POIs
-/// inside the place's rect, filter by the house number match. The result is a POI set,
-/// @see Intersect(StreetSet, HouseSet).
+/// "place housenumber" query (addr:place model, no street token): the houses which state a place themselves, by
+/// their addr:place or as houses without a street (SearchContextFull::GetPoiPlace), inside the place's rect, filtered
+/// by the house number match. A house of a street is the house of its street, @see Intersect(StreetSet, HouseSet):
+/// "20 new york" is no house 20 of every street of the city, while "Brno Štýřice 54" is the house of the
+/// conscription number 54 of the city part. The link of a POI is read before its center and its house number. The
+/// result is a POI set.
 SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx)
 {
-  PoiNameSet::Data pois;
-
-  /// @todo Include POIs linked to this place or its descendants beyond the spatial lookup.
-  a->ForEachArea([&](BasePlaceSet::Area const & area)
+  // The areas of the places overlap ("new york" is the city, its boroughs and the state): one walk of the index over
+  // all their rects reads a POI once, and the POI joins every area which holds it.
+  struct AreaPois
   {
-    auto const & rect = area.m_rect;
-    auto const errors = area.m_errors;
-    // A borrowed city has no links in this map: its houses without a street.
-    if (!area.m_place)
-    {
-      ctx.ForEach(Type::POI, rect, [&](PoiID id)
-      {
-        uint8_t const hnErrors = b->MatchErrors(id);
-        if (hnErrors != hn::kNoMatch && ctx.GetPoiStreet(id) == kInvalidStreetID &&
-            rect.IsPointInside(ctx.GetCenter(Type::POI, id)))
-        {
-          idset::IdValue<PoiID> val(id, errors);
-          val.AddStructural(hnErrors);
-          pois(val);
-        }
-      });
-      return;
-    }
-
-    PlaceID const place = *area.m_place;
-    PoiNameSet::Data linkedPois, nearPois;
-    ctx.ForEach(Type::POI, rect, [&](PoiID id)
-    {
-      // A house states the place when its place is that one or inside it. A parent region allows spatial
-      // refinement; a link to an unrelated locality cannot match by proximity.
-      bool linked = false;
-      auto const isUnrelated = [&](PlaceID parent)
-      {
-        linked = IsPlaceAncestor(place, parent, ctx);
-        return !linked && !IsPlaceAncestor(parent, place, ctx);
-      };
-      auto const parent = ctx.GetPlace(Type::POI, id);
-      if (parent != kInvalidPlaceID && isUnrelated(parent))
-        return;
-      uint8_t const hnErrors = b->MatchErrors(id);
-      if (hnErrors == hn::kNoMatch)
-        return;
-      // The place of a street without a link is told by the boundaries: it is asked for a matched house only.
-      if (parent == kInvalidPlaceID)
-      {
-        auto const addressPlace = ctx.GetAddressPlace(Type::POI, id);
-        if (addressPlace != kInvalidPlaceID && isUnrelated(addressPlace))
-          return;
-      }
-      if (!linked && !rect.IsPointInside(ctx.GetCenter(Type::POI, id)))
-        return;
-      idset::IdValue<PoiID> val(id, errors);
-      val.AddStructural(hnErrors);
-      (linked ? linkedPois : nearPois)(val);
-    });
-    // The houses which state the place: "Баравая 36" is the house of the village, not another "36" near it.
-    pois.AddRange(linkedPois.empty() ? nearPois : linkedPois);
+    BasePlaceSet::Area m_area;
+    PoiNameSet::Data m_linked, m_near;
+  };
+  std::vector<AreaPois> areas;
+  std::vector<m2::RectD> rects;
+  a->ForEachArea([&](BasePlaceSet::Area area)
+  {
+    rects.push_back(area.m_rect);
+    areas.push_back({std::move(area), {}, {}});
   });
 
+  /// @todo Include POIs linked to this place or its descendants beyond the spatial lookup.
+  ctx.ForEachInRects(Type::POI, rects, [&](PoiID id)
+  {
+    auto const parent = ctx.GetPoiPlace(id);
+    if (parent == kInvalidPlaceID)
+      return;
+    std::optional<m2::PointD> center;
+    auto const inside = [&](m2::RectD const & rect)
+    {
+      if (!center)
+        center = ctx.GetCenter(Type::POI, id);
+      return rect.IsPointInside(*center);
+    };
+    std::optional<uint8_t> hnErrors;
+    for (auto & [area, linkedPois, nearPois] : areas)
+    {
+      // A house states the place when its place is that one or inside it. A parent region allows spatial
+      // refinement; a link to an unrelated locality cannot match by proximity. A borrowed city has no links in
+      // this map: the houses inside it which state a place of the map.
+      bool linked = false;
+      if (area.m_place)
+      {
+        linked = IsPlaceAncestor(*area.m_place, parent, ctx);
+        if (!linked && (!IsPlaceAncestor(parent, *area.m_place, ctx) || !inside(area.m_rect)))
+          continue;
+      }
+      else if (!inside(area.m_rect))
+      {
+        continue;
+      }
+      if (!hnErrors)
+        hnErrors = b->MatchErrors(id);
+      if (*hnErrors == hn::kNoMatch)
+        return;
+      idset::IdValue<PoiID> val(id, area.m_errors);
+      val.AddStructural(*hnErrors);
+      (linked ? linkedPois : nearPois)(val);
+    }
+  });
+
+  PoiNameSet::Data pois;
+  // The houses which state the place: "Баравая 36" is the house of the village, not another "36" near it.
+  for (auto const & [area, linkedPois, nearPois] : areas)
+    pois.AddRange(linkedPois.empty() ? nearPois : linkedPois);
   pois.Normalize();
 
   /// @todo Looks like hack to create new PoiNameSet loaded instance.
@@ -407,11 +410,7 @@ SearchSetPtr Intersect(StreetSet * a, PoiNameSet * b, SearchContext const & ctx)
   // with a street within the radius of the lookup, and takes the errors of that street.
   auto const & full = static_cast<SearchContextFull const &>(ctx);
   auto const & streets = a->Get();
-  std::vector<geom::PredictionIndex::Bounds> streetBounds;
-  streetBounds.reserve(streets.size());
-  for (auto const street : streets)
-    streetBounds.push_back(full.GetPredictedBounds(Type::STREET, street.Get()));
-  double const radius = full.m_streetLookupRadiusM;
+  StreetsAround around(full, streets, full.m_streetLookupRadiusM);
 
   PoiNameSet::Data intersection;
   idset::ForEachIntersectionEx(b->Get(), aUnion, idset::LessIdValue(), idset::EqualIdValue(),
@@ -422,25 +421,9 @@ SearchSetPtr Intersect(StreetSet * a, PoiNameSet * b, SearchContext const & ctx)
     auto const linked = full.GetPoiStreet(poi.Get());
     auto const it = std::lower_bound(streets.begin(), streets.end(), linked, idset::LessIdValue());
     if (linked != kInvalidStreetID && it != streets.end() && it->Get() == linked)
-    {
       errors = it->GetErrorKinds();
-    }
-    else
-    {
-      auto const center = full.GetCenter(Type::POI, poi.Get());
-      auto const query =
-          full.EncodePredictedBounds(Type::STREET, mercator::MetersToLatLon(center.x, center.y, radius, radius));
-      size_t i = 0;
-      for (auto const street : streets)
-      {
-        auto const & bounds = streetBounds[i++];
-        if ((errors && *errors <= street.GetErrorKinds()) || bounds[0] > query[2] || bounds[2] < query[0] ||
-            bounds[1] > query[3] || bounds[3] < query[1])
-          continue;
-        if (full.GetStreetDistance(street.Get(), center) <= radius)
-          errors = street.GetErrorKinds();
-      }
-    }
+    else if (auto const street = around.Get(poi.Get()))
+      errors = street->GetErrorKinds();
     if (errors)
     {
       poi.AddErrors(*errors);
@@ -461,7 +444,7 @@ SearchSetPtr Intersect(StreetSet * a, HouseSet * b, SearchContext const & ctx)
 
   PoiNameSet::Data pois;
 
-  a->ForEachAddressPoi([&](PoiID id, idset::IdValue<StreetID> street)
+  auto const linked = [&](PoiID id, idset::IdValue<StreetID> street)
   {
     // Inherit street errors count to correspondent POIs.
     uint8_t const hnErrors = b->MatchErrors(id);
@@ -471,7 +454,29 @@ SearchSetPtr Intersect(StreetSet * a, HouseSet * b, SearchContext const & ctx)
       val.AddStructural(hnErrors);
       pois(val);
     }
-  });
+  };
+  // A house whose address tells no street of the map is the house of a street of the set near it, like a POI of
+  // Intersect(StreetSet, PoiNameSet) with the radius of a house: a nearby match.
+  StreetsAround around(static_cast<SearchContextFull const &>(ctx), a->Get(), StreetsAround::kHouseRadiusM);
+  auto const unlinked = [&](PoiID id)
+  {
+    // The link to the place tells a house among the POIs without an address, whose features are not read for a
+    // house number then: 7% of the time of the address queries. Remove the check if the standalone houses, with a
+    // number and neither a street nor a place in the address, are to be matched.
+    if (ctx.GetPlace(Type::POI, id) == kInvalidPlaceID)
+      return;
+    uint8_t const hnErrors = b->MatchErrors(id);
+    if (hnErrors == hn::kNoMatch)
+      return;
+    if (auto const street = around.Get(id))
+    {
+      idset::IdValue<PoiID> val(id, street->GetErrorKinds());
+      val.AddNearby(1);
+      val.AddStructural(hnErrors);
+      pois(val);
+    }
+  };
+  a->ForEachAddressPoi(linked, unlinked);
 
   pois.Normalize();
 
@@ -665,6 +670,32 @@ SearchSetPtr CutByViewport(StreetSet * a, m2::PointD const & center, SearchConte
 }
 
 }  // namespace
+
+std::optional<idset::IdValue<StreetID>> StreetsAround::Get(PoiID poi)
+{
+  if (m_bounds.empty())
+  {
+    m_bounds.reserve(m_streets.size());
+    for (auto const street : m_streets)
+      m_bounds.push_back(m_ctx.GetPredictedBounds(Type::STREET, street.Get()));
+  }
+
+  auto const center = m_ctx.GetCenter(Type::POI, poi);
+  auto const query =
+      m_ctx.EncodePredictedBounds(Type::STREET, mercator::MetersToLatLon(center.x, center.y, m_radiusM, m_radiusM));
+  std::optional<idset::IdValue<StreetID>> best;
+  size_t i = 0;
+  for (auto const street : m_streets)
+  {
+    auto const & bounds = m_bounds[i++];
+    if ((best && best->GetErrorKinds() <= street.GetErrorKinds()) || bounds[0] > query[2] || bounds[2] < query[0] ||
+        bounds[1] > query[3] || bounds[3] < query[1])
+      continue;
+    if (m_ctx.GetStreetDistance(street.Get(), center) <= m_radiusM)
+      best = street;
+  }
+  return best;
+}
 
 // Direct POI postcodes qualify their stored street link, not a nearby corridor.
 SearchSetPtr IntersectPostcodePoi(PoiNameSet const & a, StreetSet const & b, SearchContext const & ctx)

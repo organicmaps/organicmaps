@@ -35,6 +35,8 @@ protected:
 
   virtual SearchSetPtr IntersectImpl(SearchSetPtr const & a, SearchSetPtr const & b) const override;
   virtual void FilterImpl(SearchSetPtr & ptr) override;
+  StreetID GetNearbyStreet(SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
+                           PoiID id) override;
 
 private:
   template <class MakeSet>

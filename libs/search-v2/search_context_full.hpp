@@ -122,6 +122,9 @@ struct SearchContextFull
   std::string GetName(Type type, CommonID id, LangsT const & langs) const override;
   void ForEachName(Type type, CommonID id, NameFnT const & fn, bool aliases = true) const override;
   PlaceID GetPlace(Type type, CommonID id) const override;
+  /// The place which a house states itself, by its addr:place or as a house without a street, not the place of its
+  /// street, @see GetPlace.
+  PlaceID GetPoiPlace(PoiID id) const;
   uint32_t GetRank(Type type, CommonID id) const override;
   uint8_t GetCapitalLevel(PlaceID id) const override;
   uint8_t GetPopularity(Type type, CommonID id) const override;
@@ -170,6 +173,8 @@ private:
 
   /// @param[in] seatUnits  Keep a unit right after its seat, @see GetHolderPlaces.
   std::vector<PlaceID> GetParentPlaces(Type type, CommonID id, bool seatUnits) const;
+  /// @return The place, or its first ancestor which the edits did not remove.
+  PlaceID GetAvailablePlace(PlaceID place) const;
   FeatureType & GetFeature(Type type, CommonID id) const;
 
   DataSource const & m_dataSource;
