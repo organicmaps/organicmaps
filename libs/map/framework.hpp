@@ -317,9 +317,12 @@ public:
   void DeleteTrack(kml::TrackId trackId);
   // Same for a whole multi-select batch. Call this rather than the EditSession method it wraps, so that the
   // Place Page cleanup does not have to be repeated per platform.
-  void DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds, kml::TrackIdCollection const & trackIds);
+  void DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds, kml::TrackIdCollection const & trackIds,
+                                kml::AreaIdCollection const & areaIds);
   void ShowFeature(FeatureID const & featureId);
   void ShowBookmarkCategory(kml::MarkGroupId categoryId, bool animation = true);
+  // Fits the area on the map, unhiding it and its category.
+  void ShowArea(kml::AreaId areaId);
 
   void SelectTrackCandidate(kml::TrackId trackId, RelationID const & relationId);
 

@@ -161,6 +161,7 @@ public:
   virtual kml::AreaIdSet const & GetGroupAreaIds(kml::MarkGroupId groupId) const = 0;
   virtual kml::AreaIdSet const & GetCreatedAreaIds() const = 0;
   virtual kml::AreaIdSet const & GetRemovedAreaIds() const = 0;
+  virtual kml::AreaIdSet const & GetUpdatedAreaIds() const = 0;
   virtual kml::AreaData const * GetUserArea(kml::AreaId areaId) const = 0;
 };
 }  // namespace df

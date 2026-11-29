@@ -1169,7 +1169,7 @@ void Framework::DeleteTrack(kml::TrackId trackId)
 }
 
 void Framework::DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds,
-                                         kml::TrackIdCollection const & trackIds)
+                                         kml::TrackIdCollection const & trackIds, kml::AreaIdCollection const & areaIds)
 {
   // Same reason as in DeleteTrack(), extended to bookmarks: a batch deletion has no undo, so a Place Page left
   // on one of its items could not be restored. The invalid ids a non-bookmark/non-track selection reports are
@@ -1178,7 +1178,7 @@ void Framework::DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkI
                                  base::IsExist(trackIds, m_currentPlacePageInfo->GetTrackId())))
     DeactivateMapSelection();
 
-  GetBookmarkManager().GetEditSession().DeleteBookmarksAndTracks(bookmarkIds, trackIds);
+  GetBookmarkManager().GetEditSession().DeleteBookmarksAndTracks(bookmarkIds, trackIds, areaIds);
 }
 
 void Framework::SelectTrackCandidate(kml::TrackId trackId, RelationID const & relationId)
@@ -1214,6 +1214,20 @@ void Framework::ShowBookmarkCategory(kml::MarkGroupId categoryId, bool animation
 
   auto es = bm.GetEditSession();
   es.SetIsVisible(categoryId, true /* visible */);
+}
+
+void Framework::ShowArea(kml::AreaId areaId)
+{
+  auto & bm = GetBookmarkManager();
+  auto rect = bm.GetAreaRect(areaId);
+  ExpandRectForPreview(rect);
+
+  StopLocationFollow();
+  ShowRect(rect, true /* isAnim */);
+
+  auto es = bm.GetEditSession();
+  es.SetIsVisible(bm.GetAreaGroupId(areaId), true /* visible */);
+  es.SetAreaVisibility(areaId, true /* visible */);
 }
 
 void Framework::ShowFeature(FeatureID const & featureId)
