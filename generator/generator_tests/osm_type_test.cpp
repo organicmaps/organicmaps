@@ -740,6 +740,26 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_Hwtag)
   }
 }
 
+UNIT_CLASS_TEST(TestWithClassificator, OsmType_MaxAxleLoad)
+{
+  std::pair<std::string, bool> const cases[] = {
+      {"0.8", true},      {"1,5", true},       {"1.5 t", true},   {"800 kg", true},
+      {"1500 lbs", true}, {"1.75", false},     {"8.9t", false},   {"2000 kg", false},
+      {"0", false},       {"unsigned", false}, {"1 tone", false}, {"0.8 @ (axles=8)", false},
+  };
+  for (auto const & [value, isNoCar] : cases)
+  {
+    auto const params = GetFeatureBuilderParams({{"highway", "residential"}, {"maxaxleload", value}});
+    TEST_EQUAL(params.IsTypeExist(GetType({"hwtag", "nocar"})), isNoCar, (value, params));
+  }
+
+  // A physical limit applies even where cars are explicitly allowed.
+  auto const params =
+      GetFeatureBuilderParams({{"highway", "unclassified"}, {"motorcar", "yes"}, {"maxaxleload", "0.5"}});
+  TEST(params.IsTypeExist(GetType({"hwtag", "nocar"})), (params));
+  TEST(!params.IsTypeExist(GetType({"hwtag", "yescar"})), (params));
+}
+
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_Surface)
 {
   TestSurfaceTypes("asphalt", "excellent", "", "paved_good");
