@@ -919,7 +919,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
   // TODO (@gmoryes) https://jira.mail.ru/browse/MAPSME-10694
   //  We should do RedressRoute for each subroute separately.
-  auto redressResult = RedressRoute(segments, delegate.GetCancellable(), *starter, route);
+  auto redressResult = RedressRoute(segments, delegate.GetCancellable(), *starter, route, avoidedStart == nullptr);
   if (redressResult != RouterResultCode::NoError)
     return redressResult;
 
@@ -1388,7 +1388,8 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
 
   route.SetSubroutes(std::move(subroutes), checkpoints.GetPassedIdx());
 
-  auto const redressResult = RedressRoute(result.m_path, delegate.GetCancellable(), starter, route);
+  auto const redressResult =
+      RedressRoute(result.m_path, delegate.GetCancellable(), starter, route, true /* useRoutingOptions */);
   if (redressResult != RouterResultCode::NoError)
     return redressResult;
 
@@ -1955,7 +1956,7 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
 }
 
 RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments, base::Cancellable const & cancellable,
-                                           IndexGraphStarter & starter, Route & route)
+                                           IndexGraphStarter & starter, Route & route, bool useRoutingOptions)
 {
   CHECK(!segments.empty(), ());
   IndexGraphStarter::CheckValidRoute(segments);
@@ -1988,7 +1989,7 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
   }
   routeAltitudes.back() = route.GetSubroutes().back().GetFinish().GetAltitude();
 
-  IndexRoadGraph roadGraph(starter, segments, junctions, m_dataSource);
+  IndexRoadGraph roadGraph(starter, segments, junctions, m_dataSource, useRoutingOptions);
   starter.GetGraph().SetMode(WorldGraphMode::NoLeaps);
 
   std::vector<double> times;

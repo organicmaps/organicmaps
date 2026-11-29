@@ -19,7 +19,7 @@ class IndexRoadGraph : public RoadGraphBase
 
 public:
   IndexRoadGraph(IndexGraphStarter & starter, std::vector<Segment> const & segments, RouteJunctions const & junctions,
-                 MwmDataSource & dataSource);
+                 MwmDataSource & dataSource, bool useRoutingOptions);
 
   // IRoadGraphBase overrides:
   virtual void GetOutgoingEdges(geometry::PointWithAltitude const & junction, EdgeListT & edges) const override;
@@ -37,6 +37,7 @@ private:
   using SegmentListT = SmallList<Segment>;
   SegmentListT const & GetSegments(geometry::PointWithAltitude const & junction, bool isOutgoing) const;
 
+  bool const m_useRoutingOptions;
   MwmDataSource & m_dataSource;
   IndexGraphStarter & m_starter;
   std::vector<Segment> m_segments;
