@@ -169,15 +169,10 @@ bool HasSupportedStart(ToksT const & toks)
   if (toks.front().m_type == TokType::Number)
     return true;
 
-  // A small subset of native house_numbers_matcher g_patterns: BN and BNL.
+  // A building part before the number, like BN and BNL of native house_numbers_matcher g_patterns, and the rest of
+  // the house number after them as after a number: "к339б с1" of Zelenograd, which numbers its houses by the корпус.
   // B must already be a known building part; arbitrary letters/words cannot expose a numeric anchor.
-  static constexpr std::initializer_list<TokType> kLeadingPatterns[] = {
-      {TokType::BuildingPart, TokType::Number}, {TokType::BuildingPart, TokType::Number, TokType::Letter}};
-  for (auto const & pattern : kLeadingPatterns)
-    if (std::equal(toks.begin(), toks.end(), pattern.begin(), pattern.end(),
-                   [](RawTok const & token, TokType type) { return token.m_type == type; }))
-      return true;
-  return false;
+  return toks.size() >= 2 && toks[0].m_type == TokType::BuildingPart && toks[1].m_type == TokType::Number;
 }
 
 // Normal form of one token stream: anchor = first Number; tail = the following
@@ -381,7 +376,8 @@ QueryParse::QueryParse(SettingsHandle const & settings, std::vector<UniString> c
     m_anchor = m_prefix;
 }
 
-uint8_t QueryParse::Match(SettingsHandle const & settings, std::string const & dataHN) const
+uint8_t QueryParse::Match(SettingsHandle const & settings, std::string const & dataHN,
+                          std::function<bool()> const & isRange) const
 {
   QueryParse const & query = *this;
   if (!query.IsValid() || dataHN.empty())
@@ -439,7 +435,7 @@ uint8_t QueryParse::Match(SettingsHandle const & settings, std::string const & d
         {
           uint64_t q;
           if (ToUInt(query.m_prefixIsAnchor ? query.m_prefix : query.m_anchor, q) && dg.m_lo <= q && q <= dg.m_hi &&
-              (dg.m_lo % 2 != dg.m_hi % 2 || q % 2 == dg.m_lo % 2))
+              (dg.m_lo % 2 != dg.m_hi % 2 || q % 2 == dg.m_lo % 2) && (!isRange || isRange()))
           {
             // The last number is the house too, like the first one: "14" of "12-14".
             if (q == dg.m_hi && query.m_tail.empty() && (query.m_prefix.empty() || query.m_prefixIsAnchor))
@@ -469,6 +465,11 @@ bool IsBuildingPartPrefix(SettingsHandle const & settings, UniString const & tok
       if (StartsWith(part, token))
         return true;
   return false;
+}
+
+bool IsBlockNumbered(m2::PointD const & ll)
+{
+  return ll.x >= -73.965 && ll.x <= -73.715 && ll.y >= 40.55 && ll.y <= 40.805;
 }
 
 bool IsContinuationToken(SettingsHandle const & settings, UniString const & token)

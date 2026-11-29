@@ -1,9 +1,12 @@
 #pragma once
 
+#include "geometry/point2d.hpp"
+
 #include "base/buffer_vector.hpp"
 #include "base/string_utils.hpp"
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -52,14 +55,18 @@ public:
   bool IsValid() const { return !m_anchor.empty(); }
 
   /// Match a data house number (@see SearchContext::GetNormalizedHN).
+  /// @param[in] isRange  Tells whether the dashes of the data number join a range there, asked only when a range
+  ///                     would match; a range when empty. @see IsBlockNumbered.
   /// @return Errors count or kNoMatch:
   ///  - 0: literal match - equal anchor, query tail included in the data tail
   ///    (data-side extras like an untyped литера are free), or the last number of a range ("14" of "12-14");
   ///  - 1: an interpretation match - a numeric range "A-B" (only when A < B, so
-  ///    Queens "84-07" stays literal; a dash of any kind) containing the query anchor, of the parity of A and B
-  ///    when they have one, or a conscription '/'-half ("63/17": query "17" matches the second half).
+  ///    "84-07" stays literal, and not in the blocks of Queens; a dash of any kind) containing the query anchor,
+  ///    of the parity of A and B when they have one, or a conscription '/'-half ("63/17": query "17" matches the
+  ///    second half).
   ///    The +1 keeps any literal match ranked above interpretations.
-  uint8_t Match(SettingsHandle const & settings, std::string const & dataHN) const;
+  uint8_t Match(SettingsHandle const & settings, std::string const & dataHN,
+                std::function<bool()> const & isRange = {}) const;
 
   strings::UniString m_anchor;
   buffer_vector<Tok, 4> m_tail;  // sorted
@@ -76,6 +83,12 @@ bool IsContinuationToken(SettingsHandle const & settings, strings::UniString con
 /// True for an unfinished building-part word: "строе" of "строение". It continues a house number at the end of
 /// a query, where the house number parse drops it, @see QueryParse.
 bool IsBuildingPartPrefix(SettingsHandle const & settings, strings::UniString const & token);
+
+/// Queens numbers the houses of a street by the blocks of its cross streets: "14-33" is the house 33 of the block 14,
+/// never a range, while the first number is less than the second one in a tenth of them. The box of these houses holds
+/// a few houses of Brooklyn and the Bronx too, fewer than 200 of them with a dash.
+/// @param[in] ll  The point of a house, x is the longitude and y the latitude.
+bool IsBlockNumbered(m2::PointD const & ll);
 
 }  // namespace hn
 }  // namespace search::v2

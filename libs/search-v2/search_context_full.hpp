@@ -100,13 +100,15 @@ struct SearchContextFull
   feature::TypesHolder GetFeatureTypes(Type type, CommonID id) const;
   bool HasName(Type type, CommonID id) const;
   uint64_t GetPopulation(PlaceID id) const;
-  bool MayIntersect(Type type, CommonID id, m2::RectD const & rect) const;
   /// The bounds of a feature as the prediction index keeps them, the ones of its neighbours too, to join many
-  /// features with the EncodePredictedBounds() of many rects. A feature which may be anywhere, an edited one
-  /// or without the index, has the whole range.
+  /// features with the EncodePredictedBounds() of many rects, @see geom::PredictionIndex::IsIntersect. A feature
+  /// which may be anywhere, an edited one or without the index, has the whole range.
   geom::PredictionIndex::Bounds GetPredictedBounds(Type type, CommonID id) const;
-  /// The bounds of a [lon, lat] rect to compare with GetPredictedBounds() of the features of the type.
+  /// The bounds of a [lon, lat] rect to compare with GetPredictedBounds() of the features of the type: a feature
+  /// whose bounds do not meet them is not in the rect.
   geom::PredictionIndex::Bounds EncodePredictedBounds(Type type, m2::RectD const & rect) const;
+  /// The margin of a distance for the bounds of the features of the type, @see geom::PredictionIndex::Inflate.
+  geom::PredictionIndex::Margin GetPredictedMargin(Type type, double meters) const;
   /// The squared distance from a mercator point to the bounds which the prediction index keeps of a feature and
   /// its neighbours: not more than to the feature, and nothing is read for it. Zero for a feature which may be
   /// anywhere, an edited one or without the index.
@@ -121,6 +123,9 @@ struct SearchContextFull
   std::string GetName(Type type, CommonID id, LangsT const & langs) const override;
   void ForEachName(Type type, CommonID id, NameFnT const & fn, bool aliases = true) const override;
   PlaceID GetPlace(Type type, CommonID id) const override;
+  /// The place which a house states itself, by its addr:place or as a house without a street, not the place of its
+  /// street, @see GetPlace.
+  PlaceID GetPoiPlace(PoiID id) const;
   uint32_t GetRank(Type type, CommonID id) const override;
   uint8_t GetCapitalLevel(PlaceID id) const override;
   uint8_t GetPopularity(Type type, CommonID id) const override;
@@ -168,6 +173,8 @@ private:
 
   /// @param[in] seatUnits  Keep a unit right after its seat, @see GetHolderPlaces.
   PlacesT GetParentPlaces(Type type, CommonID id, bool seatUnits) const;
+  /// @return The place, or its first ancestor which the edits did not remove.
+  PlaceID GetAvailablePlace(PlaceID place) const;
   FeatureType & GetFeature(Type type, CommonID id) const;
 
   /// @return true for a feature which the editor has changed: it may be anywhere, the index tells it as it was.
