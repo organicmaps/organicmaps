@@ -189,6 +189,12 @@ std::vector<RouteMarkData> DeserializeRoutePoints(std::string const & data)
   return result;
 }
 
+class TrackRouteMark : public RouteMarkPoint
+{
+public:
+  explicit TrackRouteMark(m2::PointD const & point) : RouteMarkPoint(point, TRACK_ROUTE) {}
+};
+
 // The router type a track is followed (and its route rendered) as.
 RouterType GetFollowTrackRouterType(RouterType routerType)
 {
@@ -376,9 +382,11 @@ RoutingManager::RoutingManager(Callbacks && callbacks, Delegate & delegate)
   m_routingSession.SetCheckpointCallback([this](size_t passedCheckpointIdx)
   {
     CHECK_GREATER(passedCheckpointIdx, 0, ());
-    // Geometric checkpoints belong to the captured track and have no editable marks.
     if (IsFollowingTrack())
+    {
+      HideTrackRouteMark(passedCheckpointIdx);
       return;
+    }
     size_t const pointsCount = GetRoutePointsCount();
     // Raw point edits leave the followed session active until the caller rebuilds.
     // A removed checkpoint must not mark or save the edited itinerary.
@@ -621,6 +629,12 @@ void RoutingManager::RemoveRoute(bool deactivateFollowing)
 
   if (deactivateFollowing)
   {
+    if (!m_trackRouteMarks.empty())
+    {
+      auto edit = m_bmManager->GetEditSession();
+      edit.ClearGroup(UserMark::TRACK_ROUTE);
+      m_trackRouteMarks.clear();
+    }
     m_transitReadManager->BlockTransitSchemeMode(false /* isBlocked */);
     // Remove all subroutes.
     m_drapeEngine.SafeCall(&df::DrapeEngine::RemoveSubroute, dp::DrapeID(), true /* deactivateFollowing */);
@@ -984,7 +998,10 @@ void RoutingManager::FollowRoute()
   m_delegate.OnRouteFollow(renderRouterType);
 
   m_bmManager->GetEditSession().ClearGroup(UserMark::Type::ROAD_WARNING);
-  HideRoutePoint(RouteMarkType::Start);
+  if (IsFollowingTrack())
+    HideTrackRouteMark(0);
+  else
+    HideRoutePoint(RouteMarkType::Start);
   SetPointsFollowingMode(true /* enabled */);
 
   ClearAlternativeRoutes();
@@ -1120,6 +1137,8 @@ void RoutingManager::InstallFollowedTrack(FollowSession session, bool keepViewpo
   auto const vehicleType = RoutingOptions::GetVehicleType(session.m_info.m_profile).value();
   auto router = std::make_unique<TrackRouter>(vehicleType, session.m_data);
 
+  // Publish removal of the old marks and creation of the new ones in one renderer update.
+  auto edit = m_bmManager->GetEditSession();
   m_followSession.reset();
   m_routePointsTransactions.clear();
   CloseRouting(true /* removeRoutePoints */);
@@ -1132,18 +1151,43 @@ void RoutingManager::InstallFollowedTrack(FollowSession session, bool keepViewpo
   BuildFollowedTrackPreview(GetLatestGpsPosition());
 }
 
+void RoutingManager::HideTrackRouteMark(size_t checkpointIndex)
+{
+  ASSERT_LESS(checkpointIndex, m_trackRouteMarks.size(), ());
+  auto edit = m_bmManager->GetEditSession();
+  edit.GetMarkForEdit<TrackRouteMark>(m_trackRouteMarks[checkpointIndex])->SetIsVisible(false);
+}
+
 void RoutingManager::BuildFollowedTrackPreview(std::optional<m2::PointD> const & position)
 {
   ASSERT(m_followSession, ());
   std::vector<m2::PointD> checkpoints;
   checkpoints.reserve(m_followSession->m_data->m_stopPointIndexes.size() + 2);
-  checkpoints.push_back(position.value_or(m_followSession->m_data->m_points.front().GetPoint()));
+  checkpoints.push_back(m_followSession->m_data->m_points.front().GetPoint());
   for (auto const index : m_followSession->m_data->m_stopPointIndexes)
     checkpoints.push_back(m_followSession->m_data->m_points[index].GetPoint());
   checkpoints.push_back(m_followSession->m_data->m_points.back().GetPoint());
+  // A refreshed GPS fix changes the approach, while the track entry and stops stay in place.
+  if (m_trackRouteMarks.empty())
+  {
+    auto edit = m_bmManager->GetEditSession();
+    m_trackRouteMarks.reserve(checkpoints.size());
+    for (size_t i = 0; i < checkpoints.size(); ++i)
+    {
+      auto * mark = edit.CreateUserMark<TrackRouteMark>(checkpoints[i]);
+      if (i + 1 == checkpoints.size())
+        mark->SetRoutePointType(RouteMarkType::Finish);
+      else if (i > 0)
+        mark->SetRoutePointFullType(RouteMarkType::Intermediate, i - 1);
+      m_trackRouteMarks.push_back(mark->GetId());
+    }
+  }
   m_routingSession.ClearPositionAccumulator();
   if (position)
+  {
+    checkpoints.front() = *position;
     m_routingSession.SetUserCurrentPosition(*position);
+  }
   m_routingSession.BuildRoute(Checkpoints(std::move(checkpoints)), RouterDelegate::kNoTimeout);
 }
 

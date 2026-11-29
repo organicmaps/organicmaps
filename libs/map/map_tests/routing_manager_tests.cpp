@@ -39,6 +39,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -2333,6 +2334,78 @@ UNIT_TEST(RoutingManager_TrackPreviewEntryDistanceUsesChartGapBoundary)
   TEST_EQUAL(manager.RoutingSession().GetRoute()->GetPoly().Back(), MeterPoint(500, 0), ());
 }
 
+UNIT_TEST(RoutingManager_TrackPreviewMarkersFollowTheSelectedSection)
+{
+  df::VisualParams::Init(1.0, 1024);
+  AsyncBuildFixture fixture;
+  auto & framework = fixture.m_framework;
+  auto & manager = framework.GetRoutingManager();
+  auto & bookmarks = framework.GetBookmarkManager();
+  auto const id = CreateTestTrack(bookmarks, "pedestrian",
+                                  {{MeterPoint(100, 0), "A"}, {MeterPoint(200, 0), "B"}, {MeterPoint(600, 0), "C"}},
+                                  {{MeterPoint(0, 0), 100}, {MeterPoint(1000, 0), 100}});
+  bookmarks.SetTrackSelectionInfo({id, MeterPoint(0, 0), 0.0}, false);
+
+  using Markers = std::map<std::string, int>;
+  auto const visibleMarkers = [&]
+  {
+    Markers result;
+    for (auto markId : bookmarks.GetUserMarkIds(UserMark::TRACK_ROUTE))
+    {
+      auto const * mark = bookmarks.GetMark<RouteMarkPoint>(markId);
+      if (!mark->IsVisible())
+        continue;
+      auto const symbols = mark->GetSymbolNames();
+      auto const label = symbols ? symbols->begin()->second : mark->GetTitleDecl()->front().m_primaryText;
+      auto const meters = std::lround(mark->GetPivot().x / mercator::MetersToMercator(1));
+      TEST(result.emplace(label, meters).second, (label, meters));
+    }
+    TEST_EQUAL(manager.GetRoutePointsCount(), 0, ("Track checkpoints do not belong to the editable planner"));
+    return result;
+  };
+
+  TEST(visibleMarkers().empty(), ());
+  TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Ok, ());
+  TEST_EQUAL(visibleMarkers(),
+             (Markers{{"route-point-start", 0}, {"1", 100}, {"2", 200}, {"3", 600}, {"route-point-finish", 1000}}), ());
+  fixture.WaitForBuildResult();
+
+  // The GPS approach and the chosen track entry have different origins.
+  fixture.SetGpsPosition(MeterPoint(400, 150));
+  TEST_EQUAL(manager.UpdateFollowedTrackEntryAt(mercator::DistanceOnEarth(MeterPoint(0, 0), MeterPoint(400, 0))),
+             FollowTrackResult::Ok, ());
+  fixture.WaitForBuildResult();
+  TEST_EQUAL(visibleMarkers(), (Markers{{"route-point-start", 400}, {"1", 600}, {"route-point-finish", 1000}}), ());
+  TEST_EQUAL(manager.ReverseFollowedTrack(), FollowTrackResult::Ok, ());
+  fixture.WaitForBuildResult();
+  TEST_EQUAL(visibleMarkers(), (Markers{{"route-point-start", 400}, {"1", 200}, {"2", 100}, {"route-point-finish", 0}}),
+             ());
+
+  fixture.SetGpsPosition(MeterPoint(400, 0));
+  manager.FollowRoute();
+  TEST(fixture.m_guiLoop.m_loop->PumpUntil([&] { return manager.IsRoutingFollowing(); }, kAsyncBuildTimeout), ());
+  TEST_EQUAL(visibleMarkers(), (Markers{{"1", 200}, {"2", 100}, {"route-point-finish", 0}}), ());
+  for (int x = 400; x >= 150; x -= 25)
+  {
+    location::GpsInfo fix;
+    auto const pt = mercator::ToLatLon(MeterPoint(x, 0));
+    fix.m_latitude = pt.m_lat;
+    fix.m_longitude = pt.m_lon;
+    fix.m_horizontalAccuracy = 5;
+    fix.m_timestamp = 500 - x;
+    fix.m_bearing = 270;
+    fix.m_speed = 1;
+    manager.RoutingSession().OnLocationPositionChanged(fix);
+  }
+  TEST_EQUAL(visibleMarkers(), (Markers{{"2", 100}, {"route-point-finish", 0}}), ());
+  TEST_EQUAL(manager.ResetFollowedTrackToPlanning(), FollowTrackResult::Ok, ());
+  fixture.WaitForBuildResult();
+  TEST_EQUAL(visibleMarkers(), (Markers{{"route-point-start", 400}, {"1", 200}, {"2", 100}, {"route-point-finish", 0}}),
+             ());
+  manager.SetRouter(routing::RouterType::Pedestrian);
+  TEST(bookmarks.GetUserMarkIds(UserMark::TRACK_ROUTE).empty(), ());
+}
+
 UNIT_TEST(RoutingManager_TrackPreviewTapMovesEntryOnTheSource)
 {
   size_t tapBuilds = 0;
@@ -2425,7 +2498,8 @@ UNIT_TEST(RoutingManager_TrackPreviewMapTapKeepsOtherSelections)
   ScreenBase screen;
   screen.SetFromRect(m2::AnyRectD(m2::RectD(MeterPoint(-100, -500), MeterPoint(1100, 500))));
   framework.SetViewport(screen);
-  auto const id = CreateTestTrack(bookmarks, {}, {}, {{MeterPoint(0, 0), 100}, {MeterPoint(1000, 0), 100}});
+  auto const id = CreateTestTrack(bookmarks, {}, {{MeterPoint(700, 0), "Stop"}},
+                                  {{MeterPoint(0, 0), 100}, {MeterPoint(1000, 0), 100}});
   kml::BookmarkData bookmark;
   bookmark.m_point = MeterPoint(400, 0);
   auto const category = bookmarks.CreateBookmarkCategory("Marks", false /* autoSave */);
@@ -2481,7 +2555,12 @@ UNIT_TEST(RoutingManager_TrackPreviewMapTapKeepsOtherSelections)
   linkTap.m_mercator = MeterPoint(600, 0);
   testOpensPlacePage(linkTap, "Map link");
 
-  framework.BuildAndSetPlacePageInfo(tapOnTrack(700));
+  auto stopTap = tapOnTrack(700);
+  for (auto markId : bookmarks.GetUserMarkIds(UserMark::TRACK_ROUTE))
+    if (bookmarks.GetMark<RouteMarkPoint>(markId)->GetRoutePointType() == RouteMarkType::Intermediate)
+      stopTap.m_userMarkId = markId;
+  TEST_NOT_EQUAL(stopTap.m_userMarkId, kml::kInvalidMarkId, ());
+  framework.BuildAndSetPlacePageInfo(stopTap);
   TEST(!framework.HasPlacePageInfo(), ("A track tap closes the open place page"));
   double const entryDistance = mercator::DistanceOnEarth(MeterPoint(0, 0), MeterPoint(700, 0));
   TEST_ALMOST_EQUAL_ABS(manager.GetFollowedTrackInfo()->m_entryDistanceM, entryDistance, 0.01, ());
