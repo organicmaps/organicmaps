@@ -16,7 +16,8 @@ namespace search::v2
 {
 namespace
 {
-// Up to 3 tokens of a house number: "63 17 литт", "16 к2 литв".
+// Up to 3 tokens of a house number: "63 17 литт", "16 к2 литв", and the building part words which name its parts:
+// "корпус 339б строение 1".
 uint32_t constexpr kMaxHouseTokens = 3;
 
 /// @param[in] tokens  The predicate of every query token in a sample, COUNT for a token which the sample leaves out.
@@ -192,10 +193,15 @@ bool SamplesGenerator::PrepareSamples()
     bool const continuation =
         prevTokenHn && (hn::IsContinuationToken(m_ctx.m_settings, token) ||
                         (m_ctx.m_tokenizer.IsPrefix(tokenIdx) && hn::IsBuildingPartPrefix(m_ctx.m_settings, token)));
+    // A building part word starts the house number of the next token: "корпус 339б строение 1".
+    bool const leading = tokenIdx + 1 < m_branches.size() &&
+                         hn::QueryParse(m_ctx.m_settings, {token, m_ctx.m_tokenizer.GetToken(tokenIdx + 1)},
+                                        m_ctx.m_tokenizer.IsPrefix(tokenIdx + 1))
+                             .IsValid();
 
-    auto it = std::remove_if(predicates.begin(), predicates.end(), [continuation](SearchSetPtr const & ptr)
+    auto it = std::remove_if(predicates.begin(), predicates.end(), [continuation, leading](SearchSetPtr const & ptr)
     {
-      bool const preserveSecondHn = ptr->GetPredicateId() == PredicateT::HOUSE && continuation;
+      bool const preserveSecondHn = ptr->GetPredicateId() == PredicateT::HOUSE && (continuation || leading);
       return !preserveSecondHn && ptr->EstimateComplexity() == 0;
     });
     predicates.erase(it, predicates.end());
@@ -267,23 +273,29 @@ bool SamplesGenerator::PrepareSamples()
 
 bool SamplesGenerator::GetSample(SampleT & sample, std::pair<uint32_t, int> & rank, SearchResult::Parse & parse)
 {
-  if (m_samplePos >= m_samples.size())
-    return false;
+  while (m_samplePos < m_samples.size())
+  {
+    uint32_t const sampleId = m_samples[m_samplePos].second;
+    GenerateSample(sampleId, sample, &parse);
 
-  uint32_t const sampleId = m_samples[m_samplePos].second;
-  GenerateSample(sampleId, sample, &parse);
+    ReorderBufferT reorderBuffer;
+    reorderBuffer.reserve(sample.size());
+    ReorderSampleForIntersect(sample, reorderBuffer);
 
-  ReorderBufferT reorderBuffer;
-  reorderBuffer.reserve(sample.size());
-  ReorderSampleForIntersect(sample, reorderBuffer);
+    // Rank counts per-token predicates, so it runs BEFORE the HN merge below.
+    rank = GetSampleRank(sample);
 
-  // Rank counts per-token predicates, so it runs BEFORE the HN merge below.
-  rank = GetSampleRank(sample);
+    MergeHouseTokens(sample);
 
-  MergeHouseTokens(sample);
+    m_samplePos += 1;
 
-  m_samplePos += 1;
-  return true;
+    // A house number which does not parse matches nothing: a building part word or a continuation without the number
+    // before it, "корпус" of "корпус 339б".
+    if (std::none_of(sample.begin(), sample.end(), [](SearchSetPtr const & set)
+    { return set->GetPredicateId() == PredicateT::HOUSE && set->EstimateComplexity() == 0; }))
+      return true;
+  }
+  return false;
 }
 
 void SamplesGenerator::MergeHouseTokens(SampleT & sample)
@@ -370,7 +382,9 @@ bool SamplesGenerator::AddSamples(SamplesBuilder & builder, size_t tokenIdx, uin
     uint32_t houseTokens = numHouseTokens;
     if (ptr)
     {
-      houseTokens += ptr->GetPredicateId() == PredicateT::HOUSE ? 1 : 0;
+      if (ptr->GetPredicateId() == PredicateT::HOUSE &&
+          !hn::IsBuildingPartPrefix(m_ctx.m_settings, m_ctx.m_tokenizer.GetToken(tokenIdx)))
+        ++houseTokens;
       if (houseTokens > kMaxHouseTokens || !next.Add(ptr->GetPredicateId()))
         continue;
       builder.m_sample.push_back(ptr);

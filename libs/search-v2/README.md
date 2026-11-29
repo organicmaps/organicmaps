@@ -264,7 +264,10 @@ The rect of a query is quantized the same way; one beyond the bounds of the map
 matches nothing. Each partition keeps its own index. Bounds cover whole native features,
 including long streets. The algorithm uses them to
 reject impossible candidates before reading a feature center; survivors receive
-the exact check. It also cuts a street set of more than 500 candidates to the ones
+the exact check. The joins compare the bounds of the blocks too (`PredictionIndex::IsIntersect`): a
+place set has the bounds of its areas once for a join, and a POI is read for the POIs inside it only when
+one of them is near its block (`PredictionIndex::GetMargin`).
+It also cuts a street set of more than 500 candidates to the ones
 nearest to the pivot by the distance to these bounds, reading
 nothing: a street of a block which reaches the viewport counts as a near one. A set
 of more than 3000 candidates and 3% of the streets of the map is no street of a query:
