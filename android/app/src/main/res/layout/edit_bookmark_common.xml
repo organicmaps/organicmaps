@@ -54,13 +54,13 @@
     </com.google.android.material.textfield.TextInputLayout>
 
     <ImageView
-      android:id="@+id/iv__track_visibility"
+      android:id="@+id/iv__visibility"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_marginStart="@dimen/margin_half"
       android:background="?selectableItemBackgroundBorderless"
       android:clickable="true"
-      android:contentDescription="@string/hide_track"
+      android:contentDescription="@string/hide"
       android:focusable="true"
       android:padding="@dimen/margin_half"
       android:visibility="gone"
