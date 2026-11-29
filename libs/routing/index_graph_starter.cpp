@@ -153,7 +153,7 @@ bool IndexGraphStarter::CheckLength(RouteWeight const & weight)
 }
 
 void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing,
-                                     bool useAccessConditional, EdgeListT & edges) const
+                                     bool useAccessConditional, EdgeListT & edges, bool useRoutingOptions) const
 {
   edges.clear();
   CHECK_NOT_EQUAL(m_graph.GetMode(), WorldGraphMode::LeapsOnly, ());
@@ -184,8 +184,7 @@ void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & v
         else
         {
           astar::VertexData const replacedFakeSegment(real, vertexData.m_realDistance);
-          m_graph.GetEdgeList(replacedFakeSegment, isOutgoing, true /* useRoutingOptions */, useAccessConditional,
-                              edges);
+          m_graph.GetEdgeList(replacedFakeSegment, isOutgoing, useRoutingOptions, useAccessConditional, edges);
           if (!isOutgoing)
           {
             // Each edge has priced the whole segment or its border twin.
@@ -210,7 +209,7 @@ void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & v
   }
   else
   {
-    m_graph.GetEdgeList(vertexData, isOutgoing, true /* useRoutingOptions */, useAccessConditional, edges);
+    m_graph.GetEdgeList(vertexData, isOutgoing, useRoutingOptions, useAccessConditional, edges);
   }
 
   AddFakeEdges(segment, isOutgoing, edges);

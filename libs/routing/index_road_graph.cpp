@@ -125,7 +125,8 @@ void IndexRoadGraph::GetEdges(geometry::PointWithAltitude const & junction, bool
   for (Segment const & segment : GetSegments(junction, isOutgoing))
   {
     IndexGraphStarter::EdgeListT tmpEdges;
-    m_starter.GetEdgesList(segment, isOutgoing, tmpEdges);
+    m_starter.GetEdgesList({segment, RouteWeight{}}, isOutgoing, false /* useAccessConditional */, tmpEdges,
+                           false /* useRoutingOptions */);
 
     for (SegmentEdge const & segmentEdge : tmpEdges)
     {

@@ -77,6 +77,19 @@ void RoutingSession::BuildRoute(Checkpoints const & checkpoints, uint32_t timeou
                SessionState::RouteBuilding, false /* adjust */);
 }
 
+void RoutingSession::RebuildRouteFromLocation(m2::PointD const & startPoint)
+{
+  auto const failed = [this]
+  {
+    // A GPS fix can rejoin or finish the retained route before the worker reports failure.
+    if (m_state == SessionState::RouteRebuilding)
+      SetState(SessionState::RouteRebuildFailed);
+  };
+  RebuildRoute(startPoint, m_rebuildReadyCallback, [failed](uint64_t, auto const &) { failed(); },
+               [failed](RouterResultCode) { failed(); }, RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
+               true /* adjustToPrevRoute */);
+}
+
 void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback const & readyCallback,
                                   NeedMoreMapsCallback const & needMoreMapsCallback,
                                   RemoveRouteCallback const & removeRouteCallback, uint32_t timeoutSec,
@@ -93,6 +106,7 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
     m_lastResult->m_routes.resize(1);
     m_lastResult->m_activeIdx = 0;
   }
+  m_rebuildStart = startPoint;
   SetState(routeRebuildingState);
 
   ++m_routingRebuildCount;
@@ -146,12 +160,13 @@ void RoutingSession::RebuildRouteOnTrafficUpdate()
     switch (m_state)
     {
     case SessionState::NoValidRoute:
+    case SessionState::RouteRebuildFailed:
     case SessionState::RouteFinished: return;
 
     case SessionState::RouteBuilding:
     case SessionState::RouteNotStarted:
-    case SessionState::RouteNoFollowing:
-    case SessionState::RouteRebuilding: startPoint = m_checkpoints.GetPointFrom(); break;
+    case SessionState::RouteNoFollowing: startPoint = m_checkpoints.GetPointFrom(); break;
+    case SessionState::RouteRebuilding: startPoint = m_rebuildStart; break;
 
     case SessionState::OnRoute:
     case SessionState::RouteNeedRebuild: break;
@@ -161,6 +176,11 @@ void RoutingSession::RebuildRouteOnTrafficUpdate()
     m_router->ClearState();
   }
 
+  if (m_isFollowing && !IsTrackRoute())
+  {
+    RebuildRouteFromLocation(startPoint);
+    return;
+  }
   RebuildRoute(startPoint, m_rebuildReadyCallback, nullptr /* needMoreMapsCallback */,
                nullptr /* removeRouteCallback */, RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
                false /* adjustToPrevRoute */);
@@ -329,6 +349,15 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
     if (IsNormalTurn(formerIter) && formerIter.m_index < curIter.m_index && m_onNewTurn)
       m_onNewTurn();
 
+    return m_state;
+  }
+
+  if (m_state == SessionState::RouteRebuildFailed)
+  {
+    auto const point = mercator::FromLatLon(info.m_latitude, info.m_longitude);
+    if (mercator::DistanceOnEarth(m_rebuildStart, point) >
+        std::max(m_routingSettings.m_matchingThresholdM, info.m_horizontalAccuracy))
+      SetState(SessionState::RouteNeedRebuild);
     return m_state;
   }
 
@@ -614,10 +643,12 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
   {
     // Route building was not success. If the former route is valid let's continue moving along it.
     // If not, let's set corresponding state.
-    if (IsRouteValid())
-      SetState(SessionState::OnRoute);
-    else
+    if (!IsRouteValid())
       SetState(SessionState::NoValidRoute);
+    else if (m_isFollowing && m_state == SessionState::RouteRebuilding && !IsTrackRoute())
+      SetState(SessionState::RouteRebuildFailed);
+    else if (!IsFinished())
+      SetState(SessionState::OnRoute);
     return;
   }
 
@@ -1009,6 +1040,7 @@ std::string DebugPrint(SessionState state)
   case SessionState::RouteFinished: return "RouteFinished";
   case SessionState::RouteNoFollowing: return "RouteNoFollowing";
   case SessionState::RouteRebuilding: return "RouteRebuilding";
+  case SessionState::RouteRebuildFailed: return "RouteRebuildFailed";
   }
   UNREACHABLE();
 }

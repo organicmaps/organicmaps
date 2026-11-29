@@ -81,17 +81,14 @@ bool RouteWeight::operator<(RouteWeight const & rhs) const
   return m_transitTime > rhs.m_transitTime;
 }
 
+int RouteWeight::GetAccessPenalty() const
+{
+  return m_numAccessChanges * s_AccessPenaltyS + m_numAccessConditionalPenalties * s_AccessPenaltyS / 2;
+}
+
 double RouteWeight::GetIntegratedWeight() const
 {
-  double res = m_weight;
-
-  if (m_numAccessChanges)
-    res += m_numAccessChanges * s_AccessPenaltyS;
-
-  if (m_numAccessConditionalPenalties)
-    res += m_numAccessConditionalPenalties * s_AccessPenaltyS / 2;
-
-  return res;
+  return m_weight + GetAccessPenalty();
 }
 
 std::ostream & operator<<(std::ostream & os, RouteWeight const & routeWeight)

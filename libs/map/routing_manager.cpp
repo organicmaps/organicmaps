@@ -1854,13 +1854,7 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
   if (IsFollowingTrack() && !hadReachedTrack && m_routingSession.HasReachedFollowedTrack())
     HideTrackRouteMark(0);
   if (state == SessionState::RouteNeedRebuild && !IsFollowingTrack())
-  {
-    m_routingSession.RebuildRoute(mercator::FromLatLon(info.m_latitude, info.m_longitude),
-                                  [this](RoutesResult const & result, RouterResultCode code)
-    { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
-                                  RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
-                                  true /* adjustToPrevRoute */);
-  }
+    m_routingSession.RebuildRouteFromLocation(mercator::FromLatLon(info.m_latitude, info.m_longitude));
 }
 
 void RoutingManager::CallRouteBuilded(RouterResultCode code, storage::CountriesSet const & absentCountries)

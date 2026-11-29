@@ -143,6 +143,10 @@ public:
     GetEdgesList({vertex, Weight(0.0)}, isOutgoing, false /* useAccessConditional */, edges);
   }
 
+  // Maneuvers need the physical junction, including branches excluded from route selection.
+  void GetEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing, bool useAccessConditional,
+                    EdgeListT & edges, bool useRoutingOptions = true) const;
+
   RouteWeight HeuristicCostEstimate(Vertex const & from, ms::LatLon const & to) const
   {
     return m_graph.HeuristicCostEstimate(GetPoint(from, true /* front */), to);
@@ -220,9 +224,6 @@ private:
   }
 
   Segment GetFakeSegmentAndIncr();
-
-  void GetEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing, bool useAccessConditional,
-                    EdgeListT & edges) const;
 
   void AddStart(FakeEnding const & startEnding, FakeEnding const & finishEnding, bool strictForward);
   void AddFinish(FakeEnding const & finishEnding, FakeEnding const & startEnding);
