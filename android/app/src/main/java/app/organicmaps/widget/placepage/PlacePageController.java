@@ -301,7 +301,7 @@ public class PlacePageController
     final boolean isTrack = result.getBoolean(TARGET_IS_TRACK);
     final long[] ids = {id};
     final long[] none = {};
-    BookmarkManager.INSTANCE.changeBookmarksAndTracksColor(isTrack ? none : ids, isTrack ? ids : none, color);
+    BookmarkManager.INSTANCE.changeBookmarksAndTracksColor(isTrack ? none : ids, isTrack ? ids : none, none, color);
 
     refreshMatchingPlacePage(id, isTrack);
   }
@@ -313,7 +313,7 @@ public class PlacePageController
     final boolean isTrack = result.getBoolean(TARGET_IS_TRACK);
     final long[] ids = {id};
     final long[] none = {};
-    BookmarkManager.INSTANCE.moveBookmarksAndTracks(isTrack ? none : ids, isTrack ? ids : none, categoryId);
+    BookmarkManager.INSTANCE.moveBookmarksAndTracks(isTrack ? none : ids, isTrack ? ids : none, none, categoryId);
 
     refreshMatchingPlacePage(id, isTrack);
   }
@@ -570,7 +570,7 @@ public class PlacePageController
     dismissAlertDialog();
     final long trackId = track.getTrackId();
     mAlertDialog = new MaterialAlertDialogBuilder(requireContext(), R.style.MwmTheme_AlertDialog)
-                       .setTitle(requireContext().getString(R.string.delete_track_dialog_title, track.getTitle()))
+                       .setTitle(requireContext().getString(R.string.delete_item_dialog_title, track.getTitle()))
                        .setCancelable(true)
                        .setNegativeButton(R.string.cancel, null)
                        .setPositiveButton(R.string.delete,

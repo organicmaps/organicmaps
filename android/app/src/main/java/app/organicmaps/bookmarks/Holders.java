@@ -1,5 +1,6 @@
 package app.organicmaps.bookmarks;
 
+import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.location.Location;
@@ -11,10 +12,12 @@ import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.CallSuper;
+import androidx.annotation.ColorInt;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.PluralsRes;
+import androidx.annotation.StringRes;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
@@ -430,7 +433,7 @@ public class Holders
 
       mIcon.setImageResource(bookmark.getIcon().getResId());
       Drawable circle =
-          Graphics.drawCircleAndImage(bookmark.getIcon().argb(), R.dimen.track_circle_size,
+          Graphics.drawCircleAndImage(bookmark.getIcon().argb(), R.dimen.color_circle_size,
                                       bookmark.getIcon().getResId(), R.dimen.bookmark_icon_size, mIcon.getContext());
       mIcon.setImageDrawable(circle);
     }
@@ -441,14 +444,14 @@ public class Holders
     }
   }
 
-  static class TrackViewHolder extends BaseBookmarkHolder
+  static abstract class HideableViewHolder extends BaseBookmarkHolder
   {
     @NonNull
     private final ImageView mIcon;
     @NonNull
     private final TextView mName;
     @NonNull
-    private final TextView mDistance;
+    private final TextView mSubtitle;
     private final ImageView mMoreButton;
     @NonNull
     private final ImageView mEyeIcon;
@@ -457,12 +460,12 @@ public class Holders
     @Nullable
     private final Drawable mIconBackground;
 
-    TrackViewHolder(@NonNull View itemView)
+    HideableViewHolder(@NonNull View itemView)
     {
       super(itemView);
       mIcon = itemView.findViewById(R.id.iv__bookmark_color);
       mName = itemView.findViewById(R.id.tv__bookmark_name);
-      mDistance = itemView.findViewById(R.id.tv__bookmark_distance);
+      mSubtitle = itemView.findViewById(R.id.tv__bookmark_distance);
       mMoreButton = itemView.findViewById(R.id.more);
       mEyeIcon = itemView.findViewById(R.id.eye);
       mSelectionMarker = itemView.findViewById(R.id.selection_checkbox);
@@ -481,28 +484,15 @@ public class Holders
       bindSelectableChild(mIcon, mIconBackground, selectionMode);
     }
 
-    @Override
-    void bind(@NonNull SectionPosition position, @NonNull BookmarkListAdapter.SectionsDataSource sectionsDataSource)
+    void bindRow(@NonNull String name, @Nullable String subtitle, @ColorInt int color, boolean visible,
+                 @StringRes int hideDescription, @StringRes int showDescription)
     {
-      final long trackId = sectionsDataSource.getTrackId(position);
-      Track track = BookmarkManager.INSTANCE.getTrack(trackId);
-      mName.setText(track.getName());
-      mDistance.setText(new StringBuilder()
-                            .append(mDistance.getContext().getString(R.string.length))
-                            .append(" ")
-                            .append(track.getLength().toString(mDistance.getContext()))
-                            .toString());
-      Drawable circle =
-          Graphics.drawCircle(track.getColor(), R.dimen.track_circle_size, mIcon.getContext().getResources());
-      mIcon.setImageDrawable(circle);
-      updateEyeIcon(track);
-    }
-
-    private void updateEyeIcon(@NonNull Track track)
-    {
-      mEyeIcon.setImageResource(track.isVisible() ? R.drawable.ic_show : R.drawable.ic_hide);
-      mEyeIcon.setContentDescription(
-          mEyeIcon.getContext().getString(track.isVisible() ? R.string.hide_track : R.string.show_track));
+      mName.setText(name);
+      mSubtitle.setText(subtitle);
+      UiUtils.showIf(subtitle != null, mSubtitle);
+      mIcon.setImageDrawable(Graphics.drawCircle(color, R.dimen.color_circle_size, mIcon.getContext().getResources()));
+      mEyeIcon.setImageResource(visible ? R.drawable.ic_show : R.drawable.ic_hide);
+      mEyeIcon.setContentDescription(mEyeIcon.getContext().getString(visible ? hideDescription : showDescription));
     }
 
     public void setMoreButtonClickListener(@Nullable RecyclerClickListener listener)
@@ -518,9 +508,31 @@ public class Holders
       mEyeIcon.setOnClickListener(v -> listener.onItemClick(v, getBindingAdapterPosition()));
     }
 
-    public void setTrackIconClickListener(IconClickListener listener)
+    public void setIconClickListener(IconClickListener listener)
     {
       mIcon.setOnClickListener(v -> listener.onItemClick(getBindingAdapterPosition()));
+    }
+  }
+
+  static class TrackViewHolder extends HideableViewHolder
+  {
+    TrackViewHolder(@NonNull View itemView)
+    {
+      super(itemView);
+    }
+
+    @Override
+    void bind(@NonNull SectionPosition position, @NonNull BookmarkListAdapter.SectionsDataSource sectionsDataSource)
+    {
+      final long trackId = sectionsDataSource.getTrackId(position);
+      Track track = BookmarkManager.INSTANCE.getTrack(trackId);
+      final Context context = itemView.getContext();
+      final String length = new StringBuilder()
+                                .append(context.getString(R.string.length))
+                                .append(" ")
+                                .append(track.getLength().toString(context))
+                                .toString();
+      bindRow(track.getName(), length, track.getColor(), track.isVisible(), R.string.hide_track, R.string.show_track);
     }
   }
 
