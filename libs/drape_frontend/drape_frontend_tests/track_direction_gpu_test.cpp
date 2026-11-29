@@ -141,10 +141,14 @@ UNIT_TEST(TrackDecorationsFollowSelectionGpuTest)
     int constexpr y2 = kHeight / 2 + 20;
     // Swapping the two sections changes which endpoints belong to the whole track.
     // Every stroke and its direction on screen stay the same.
-    std::swap(track.m_pathInPixels, track.m_otherPathsInPixels.front());
-    auto const swapped = RenderTracks("Same track with swapped sections", kWidth, kHeight, {track});
-    TEST(ImagesEqual("track-section-endpoints", image, swapped), (selected));
-
+    auto swappedTrack = track;
+    std::swap(swappedTrack.m_pathInPixels, swappedTrack.m_otherPathsInPixels.front());
+    auto const swapped = RenderTracks("Same track with swapped sections", kWidth, kHeight, {swappedTrack});
+    int constexpr startX = kWidth / 2 - 120;
+    int constexpr finishX = kWidth / 2 + 120;
+    auto const cap = [](QImage const & img, int x, int y) { return img.copy(x - 7, y - 7, 15, 15); };
+    TEST_EQUAL(cap(image, startX, y1) != cap(swapped, startX, y1), selected, ("First point", selected));
+    TEST_EQUAL(cap(image, finishX, y2) != cap(swapped, finishX, y2), selected, ("Last point", selected));
     for (int const y : {y1, y2})
     {
       bool hasArrow = false;
@@ -154,6 +158,31 @@ UNIT_TEST(TrackDecorationsFollowSelectionGpuTest)
       TEST_EQUAL(hasArrow, selected, (selected, y));
     }
   }
+}
+
+UNIT_TEST(SelectedLoopHasCombinedEndpointGpuTest)
+{
+  using namespace track_direction_gpu_test;
+  TestTrack loop{{{-60, 0}, {60, 0}, {60, 40}, {-55, 0}}, {{dp::Color::Blue(), 5.0f, 0.0f}}, true};
+  auto const image = RenderTracks("Selected loop with nearby ends", 240, 160, {loop}, {.m_zoom = 8});
+  TEST_GREATER(image.pixelColor(60, 80).red(), 225, ("Contrasting dot at the combined start and finish"));
+  // Below the endpoint zoom the track can still show direction.
+  auto const overview = RenderTracks("Loop overview", 240, 160, {loop}, {.m_zoom = 7});
+  TEST_EQUAL(overview.pixel(60, 80), QColor(Qt::blue).rgba(), ());
+}
+
+UNIT_TEST(SelectedTrackArrowPassesBehindEndpointGpuTest)
+{
+  using namespace track_direction_gpu_test;
+  // The second section's arrow crosses the start of the first.
+  TestTrack track{.m_pathInPixels = {{0, 0}, {100, 0}},
+                  .m_layers = {{dp::Color::Blue(), 5.0f, 0.0f}},
+                  .m_selected = true,
+                  .m_otherPathsInPixels = {{{0, -144}, {0, 200}}}};
+  auto const crossing = RenderTracks("Arrow at the track start", 240, 240, {track});
+  track.m_otherPathsInPixels.front().front().y -= 32;
+  auto const clear = RenderTracks("Arrow away from the track start", 240, 240, {track});
+  TEST(crossing.copy(118, 118, 4, 4) == clear.copy(118, 118, 4, 4), ("Arrow covers the start symbol"));
 }
 
 UNIT_TEST(ShortThinSelectedTrackShowsDirectionGpuTest)
