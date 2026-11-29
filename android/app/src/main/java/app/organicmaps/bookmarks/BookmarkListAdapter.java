@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
+import app.organicmaps.sdk.bookmarks.data.AreaInfo;
 import app.organicmaps.sdk.bookmarks.data.BookmarkCategory;
 import app.organicmaps.sdk.bookmarks.data.BookmarkInfo;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
@@ -30,6 +31,7 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
   static final int TYPE_BOOKMARK = 1;
   static final int TYPE_SECTION = 2;
   static final int TYPE_DESC = 3;
+  static final int TYPE_AREA = 4;
   static final int MAX_VISIBLE_LINES = 2;
 
   @NonNull
@@ -87,9 +89,10 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     public abstract int getItemsType(int sectionIndex);
     public abstract long getBookmarkId(@NonNull SectionPosition pos);
     public abstract long getTrackId(@NonNull SectionPosition pos);
+    public abstract long getAreaId(@NonNull SectionPosition pos);
 
     /**
-     * Appends every id of a bookmarks or tracks section at once. Reading a section one position at a time would
+     * Appends every id of a bookmarks, tracks or areas section at once. Reading a section one position at a time would
      * be quadratic, see {@link BookmarkCategory#getBookmarkIds()}.
      */
     public abstract void collectIds(int sectionIndex, @NonNull Collection<Long> ids);
@@ -100,11 +103,14 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     private int mSectionsCount;
     private int mBookmarksSectionIndex;
     private int mTracksSectionIndex;
+    private int mAreasSectionIndex;
     private int mDescriptionSectionIndex;
     @NonNull
     private long[] mBookmarkIds;
     @NonNull
     private long[] mTrackIds;
+    @NonNull
+    private long[] mAreaIds;
 
     CategorySectionsDataSource(@NonNull DataSource<BookmarkCategory> dataSource)
     {
@@ -120,9 +126,11 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
       // rows drawn and the sections holding them cannot disagree.
       mTrackIds = getCategory().getTrackIds();
       mBookmarkIds = getCategory().getBookmarkIds();
+      mAreaIds = getCategory().getAreaIds();
 
       mBookmarksSectionIndex = SectionPosition.INVALID_POSITION;
       mTracksSectionIndex = SectionPosition.INVALID_POSITION;
+      mAreasSectionIndex = SectionPosition.INVALID_POSITION;
 
       mSectionsCount = 0;
       // We must always show the description, even if it's blank.
@@ -131,6 +139,8 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
         mTracksSectionIndex = mSectionsCount++;
       if (mBookmarkIds.length > 0)
         mBookmarksSectionIndex = mSectionsCount++;
+      if (mAreaIds.length > 0)
+        mAreasSectionIndex = mSectionsCount++;
     }
 
     @Override
@@ -158,6 +168,8 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
         return rs.getString(R.string.description);
       if (sectionIndex == mTracksSectionIndex)
         return rs.getString(R.string.tracks_title);
+      if (sectionIndex == mAreasSectionIndex)
+        return rs.getString(R.string.areas_title);
       return rs.getString(R.string.bookmarks);
     }
 
@@ -170,6 +182,8 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
         return mTrackIds.length;
       if (sectionIndex == mBookmarksSectionIndex)
         return mBookmarkIds.length;
+      if (sectionIndex == mAreasSectionIndex)
+        return mAreaIds.length;
       return 0;
     }
 
@@ -182,6 +196,8 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
         return TYPE_TRACK;
       if (sectionIndex == mBookmarksSectionIndex)
         return TYPE_BOOKMARK;
+      if (sectionIndex == mAreasSectionIndex)
+        return TYPE_AREA;
       throw new AssertionError("Invalid section index: " + sectionIndex);
     }
 
@@ -198,12 +214,20 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     }
 
     @Override
+    public long getAreaId(@NonNull SectionPosition pos)
+    {
+      return mAreaIds[pos.getItemIndex()];
+    }
+
+    @Override
     public void collectIds(int sectionIndex, @NonNull Collection<Long> ids)
     {
       if (sectionIndex == mTracksSectionIndex)
         addAll(ids, mTrackIds);
       else if (sectionIndex == mBookmarksSectionIndex)
         addAll(ids, mBookmarkIds);
+      else if (sectionIndex == mAreasSectionIndex)
+        addAll(ids, mAreaIds);
     }
   }
 
@@ -267,6 +291,12 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     }
 
     @Override
+    public long getAreaId(@NonNull SectionPosition pos)
+    {
+      throw new AssertionError("Areas unsupported in search results.");
+    }
+
+    @Override
     public void collectIds(int sectionIndex, @NonNull Collection<Long> ids)
     {
       throw new AssertionError("Selection unsupported in search results.");
@@ -277,16 +307,28 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
   {
     @NonNull
     private final List<SortedBlock> mSortedBlocks;
+    /**
+     * The core doesn't sort areas, so they follow the sorted blocks as in the unsorted list. Read on every
+     * refreshSections(), unlike the blocks snapshot, so deletions need no pruning.
+     */
+    @NonNull
+    private final long[] mAreaIds;
 
     SortedSectionsDataSource(@NonNull DataSource<BookmarkCategory> dataSource, @NonNull List<SortedBlock> sortedBlocks)
     {
       super(dataSource);
       mSortedBlocks = sortedBlocks;
+      mAreaIds = getCategory().getAreaIds();
     }
 
     private boolean isDescriptionSection(int sectionIndex)
     {
       return sectionIndex == 0;
+    }
+
+    private boolean isAreasSection(int sectionIndex)
+    {
+      return mAreaIds.length > 0 && sectionIndex == mSortedBlocks.size() + 1;
     }
 
     @NonNull
@@ -301,7 +343,7 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     public int getSectionsCount()
     {
       // Sorting does not take the description away, blank or not: the unsorted list shows it either way.
-      return mSortedBlocks.size() + 1;
+      return mSortedBlocks.size() + 1 + (mAreaIds.length > 0 ? 1 : 0);
     }
 
     @Override
@@ -321,6 +363,8 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     {
       if (isDescriptionSection(sectionIndex))
         return rs.getString(R.string.description);
+      if (isAreasSection(sectionIndex))
+        return rs.getString(R.string.areas_title);
       return getSortedBlock(sectionIndex).getName();
     }
 
@@ -329,6 +373,8 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     {
       if (isDescriptionSection(sectionIndex))
         return 1;
+      if (isAreasSection(sectionIndex))
+        return mAreaIds.length;
       SortedBlock block = getSortedBlock(sectionIndex);
       if (block.isBookmarksBlock())
         return block.getBookmarkIds().size();
@@ -340,6 +386,8 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     {
       if (isDescriptionSection(sectionIndex))
         return TYPE_DESC;
+      if (isAreasSection(sectionIndex))
+        return TYPE_AREA;
       if (getSortedBlock(sectionIndex).isBookmarksBlock())
         return TYPE_BOOKMARK;
       return TYPE_TRACK;
@@ -356,8 +404,19 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     }
 
     @Override
+    public long getAreaId(@NonNull SectionPosition pos)
+    {
+      return mAreaIds[pos.getItemIndex()];
+    }
+
+    @Override
     public void collectIds(int sectionIndex, @NonNull Collection<Long> ids)
     {
+      if (isAreasSection(sectionIndex))
+      {
+        addAll(ids, mAreaIds);
+        return;
+      }
       final SortedBlock block = getSortedBlock(sectionIndex);
       ids.addAll(block.isBookmarksBlock() ? block.getBookmarkIds() : block.getTrackIds());
     }
@@ -466,14 +525,16 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     switch (viewType)
     {
     case TYPE_TRACK:
-      Holders.TrackViewHolder trackHolder =
-          new Holders.TrackViewHolder(inflater.inflate(R.layout.item_track, parent, false));
-      trackHolder.setOnClickListener(mClickListener);
-      trackHolder.setOnLongClickListener(mLongClickListener);
-      trackHolder.setTrackIconClickListener(mIconClickListener);
-      trackHolder.setMoreButtonClickListener(mMoreClickListener);
-      trackHolder.setEyeClickListener(mEyeClickListener);
-      holder = trackHolder;
+    case TYPE_AREA:
+      final View row = inflater.inflate(R.layout.item_hideable, parent, false);
+      final Holders.HideableViewHolder hideableHolder =
+          viewType == TYPE_AREA ? new AreaViewHolder(row) : new Holders.TrackViewHolder(row);
+      hideableHolder.setOnClickListener(mClickListener);
+      hideableHolder.setOnLongClickListener(mLongClickListener);
+      hideableHolder.setIconClickListener(mIconClickListener);
+      hideableHolder.setMoreButtonClickListener(mMoreClickListener);
+      hideableHolder.setEyeClickListener(mEyeClickListener);
+      holder = hideableHolder;
       break;
     case TYPE_BOOKMARK:
       Holders.BookmarkViewHolder bookmarkHolder =
@@ -562,6 +623,10 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
 
   void removeDeletedItem(long itemId, int type)
   {
+    // Areas are read from the category on every refresh, see SortedSectionsDataSource.
+    if (type == TYPE_AREA)
+      return;
+
     if (mSearchResults != null)
     {
       if (type == TYPE_BOOKMARK)
@@ -646,7 +711,8 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     return count;
   }
 
-  void collectSelectableIds(@NonNull Collection<Long> bookmarkIds, @NonNull Collection<Long> trackIds)
+  void collectSelectableIds(@NonNull Collection<Long> bookmarkIds, @NonNull Collection<Long> trackIds,
+                            @NonNull Collection<Long> areaIds)
   {
     final int sectionsCount = mSectionsDataSource.getSectionsCount();
     for (int i = 0; i < sectionsCount; ++i)
@@ -656,12 +722,14 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
         mSectionsDataSource.collectIds(i, bookmarkIds);
       else if (itemsType == TYPE_TRACK)
         mSectionsDataSource.collectIds(i, trackIds);
+      else if (itemsType == TYPE_AREA)
+        mSectionsDataSource.collectIds(i, areaIds);
     }
   }
 
   private static boolean isSelectableType(int itemsType)
   {
-    return itemsType == TYPE_BOOKMARK || itemsType == TYPE_TRACK;
+    return itemsType == TYPE_BOOKMARK || itemsType == TYPE_TRACK || itemsType == TYPE_AREA;
   }
 
   private static void addAll(@NonNull Collection<Long> ids, @NonNull long[] values)
@@ -671,7 +739,7 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
   }
 
   /**
-   * @return the bookmark or track id of the row, or -1 for a section title, the category description and a
+   * @return the bookmark, track or area id of the row, or -1 for a section title, the category description and a
    *     position that is no longer in the list.
    */
   long getItemIdAt(int position)
@@ -686,7 +754,13 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
 
   private long getItemIdAt(@NonNull SectionPosition pos, int itemType)
   {
-    return itemType == TYPE_BOOKMARK ? mSectionsDataSource.getBookmarkId(pos) : mSectionsDataSource.getTrackId(pos);
+    return switch (itemType)
+    {
+      case TYPE_BOOKMARK -> mSectionsDataSource.getBookmarkId(pos);
+      case TYPE_TRACK -> mSectionsDataSource.getTrackId(pos);
+      case TYPE_AREA -> mSectionsDataSource.getAreaId(pos);
+      default -> throw new AssertionError("Unselectable type: " + itemType);
+    };
   }
 
   int getPositionById(long id, int type)
@@ -698,10 +772,7 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
       if (itemType != type)
         continue;
 
-      final SectionPosition pos = getSectionPosition(position);
-      if (type == TYPE_BOOKMARK && mSectionsDataSource.getBookmarkId(pos) == id)
-        return position;
-      if (type == TYPE_TRACK && mSectionsDataSource.getTrackId(pos) == id)
+      if (getItemIdAt(getSectionPosition(position), type) == id)
         return position;
     }
     return -1;
@@ -717,6 +788,14 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     {
       final long trackId = mSectionsDataSource.getTrackId(pos);
       return BookmarkManager.INSTANCE.getTrack(trackId);
+    }
+    else if (getItemViewType(position) == TYPE_AREA)
+    {
+      final long areaId = mSectionsDataSource.getAreaId(pos);
+      final AreaInfo area = BookmarkManager.INSTANCE.getAreaInfo(areaId);
+      if (area == null)
+        throw new RuntimeException("Area no longer exists " + areaId);
+      return area;
     }
     else
     {
