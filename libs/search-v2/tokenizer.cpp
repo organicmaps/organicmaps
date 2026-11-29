@@ -156,6 +156,14 @@ bool Tokenizer::Set(std::string const & query)
   streetLike[count] = !m_prefix.empty() && m_settings.IsStreetLike(m_prefix);
   auto const isStreetLetter = [&](TString const & token, size_t i)
   { return m_settings.IsStreetLetter(token) && ((i > 0 && streetLike[i - 1]) || streetLike[i + 1]); };
+  // A stop word which is a direction alias, "s" of "south", is the direction of a street where an address has it:
+  // at the start of a query or after its house number, "s fairfax st", "100 s fairfax st". After a word it is
+  // dropped like the other stop words, "joe s pizza".
+  buffer_vector<uint8_t, 32> direction;
+  direction.resize(count, 0);
+  for (size_t i = 0; i < count; ++i)
+    direction[i] = (i == 0 || strings::IsASCIINumeric(m_tokens[i - 1])) && IsStopWord(m_tokens[i]) &&
+                   !m_settings.GetDirectionWords(m_tokens[i]).empty();
 
   // The apartment or the suite of an address is no part of the house: "730 Howard St Apt 4", "720 Olive Way, Suite
   // 103". A unit word after the first token with its number (not a postcode: "Apt 84400" is the town) goes away like
@@ -185,7 +193,7 @@ bool Tokenizer::Set(std::string const & query)
     bool optional = false;
     if (!stopWordsOnly && IsStopWord(m_tokens[i]))
     {
-      if (!isStreetLetter(m_tokens[i], i))
+      if (!isStreetLetter(m_tokens[i], i) && !direction[i])
         continue;
       optional = true;
     }

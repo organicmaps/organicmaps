@@ -145,6 +145,12 @@ geom::PredictionIndex::Bounds SearchContextFull::EncodePredictedBounds(Type type
   return prediction ? prediction->EncodeBounds(mercator::FromLatLon(rect)) : geom::PredictionIndex::kAnywhere;
 }
 
+geom::PredictionIndex::Margin SearchContextFull::GetPredictedMargin(Type type, double meters) const
+{
+  auto const & prediction = m_predictions[type];
+  return prediction ? prediction->GetMargin(meters) : geom::PredictionIndex::Margin();
+}
+
 double SearchContextFull::GetPredictedDistance(Type type, CommonID id, m2::PointD const & mercatorPoint) const
 {
   // Edited features may have moved since the prediction metadata was generated.
@@ -152,14 +158,6 @@ double SearchContextFull::GetPredictedDistance(Type type, CommonID id, m2::Point
   if (!prediction || IsEdited(type, id))
     return 0.0;
   return prediction->GetSquaredDistance(id, mercatorPoint);
-}
-
-bool SearchContextFull::MayIntersect(Type type, CommonID id, m2::RectD const & rect) const
-{
-  // Edited features may have moved since the prediction metadata was generated.
-  auto const & prediction = m_predictions[type];
-  return !prediction || m_features.GetFeatureStatus(GetNativeFeatureId(type, id)) != FeatureStatus::Untouched ||
-         prediction->MayIntersect(id, mercator::FromLatLon(rect));
 }
 
 index::NamesSearchIndex const & SearchContextFull::GetPostcodeIndex(Type type) const
@@ -386,10 +384,11 @@ uint8_t SearchContextFull::MatchHouseNumber(PoiID id, hn::QueryParse const & que
   auto & feature = GetFeature(Type::POI, id);
   auto const interpol = ftypes::IsAddressInterpolChecker::Instance().GetInterpolType(feature);
   if (interpol == feature::InterpolType::None)
-    return query.Match(m_settings, strings::ToUtf8(NormalizeAndSimplifyString(feature.GetHouseNumber())));
+    return MatchHN(id, query, strings::ToUtf8(NormalizeAndSimplifyString(feature.GetHouseNumber())));
 
+  // A line holds a plain number, like a range of numbers: not "10-02".
   uint64_t number;
-  if (!query.IsValid() || !strings::to_uint(strings::ToUtf8(query.m_anchor), number))
+  if (!query.IsValid() || !query.CanBeInRange() || !strings::to_uint(strings::ToUtf8(query.m_anchor), number))
     return hn::kNoMatch;
 
   // As in native search, interpolation is weaker evidence than a mapped address.
@@ -458,10 +457,20 @@ PlaceID SearchContextFull::GetPlace(Type type, CommonID id) const
   case Type::STREET: parent = m_street2place.Get(id); break;
   case Type::PLACE: parent = m_place2place.Get(id); break;
   }
+  return GetAvailablePlace(parent);
+}
+
+PlaceID SearchContextFull::GetPoiPlace(PoiID id) const
+{
+  return GetAvailablePlace(m_poi2place.Get(id));
+}
+
+PlaceID SearchContextFull::GetAvailablePlace(PlaceID place) const
+{
   // An edited-away place must not hide the remaining ancestors or be loaded as a feature.
-  while (parent != kInvalidPlaceID && !IsFeatureAvailable(Type::PLACE, parent))
-    parent = m_place2place.Get(parent);
-  return parent;
+  while (place != kInvalidPlaceID && !IsFeatureAvailable(Type::PLACE, place))
+    place = m_place2place.Get(place);
+  return place;
 }
 
 PlaceID SearchContextFull::GetBoundaryPlace(m2::PointD const & point) const

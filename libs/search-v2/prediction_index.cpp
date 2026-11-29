@@ -3,7 +3,11 @@
 #include "coding/point_coding.hpp"
 #include "coding/writer.hpp"
 
+#include "geometry/distance_on_sphere.hpp"
+#include "geometry/mercator.hpp"
+
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 namespace search::v2::geom
@@ -60,15 +64,30 @@ void PredictionIndex::Builder::FlushBlock()
   m_bounds = {};
 }
 
+PredictionIndex::Margin PredictionIndex::GetMargin(double meters) const
+{
+  // A mercator unit is the shortest at the latitude of the domain which is the farthest from the equator.
+  double const lat =
+      std::max(std::fabs(mercator::YToLat(m_domain.minY())), std::fabs(mercator::YToLat(m_domain.maxY())));
+  double const metersInUnit = ms::DistanceOnEarth(lat, 0.0, lat, 1.0);
+  auto const getSteps = [&](double size)
+  {
+    double const stepM = size / 0xFFFF * metersInUnit;
+    if (stepM <= 0)
+      return uint16_t{0xFFFF};
+    // Two steps more: both bounds are rounded outwards.
+    return static_cast<uint16_t>(std::min(std::ceil(meters / stepM) + 2, 65535.0));
+  };
+  return {getSteps(m_domain.SizeX()), getSteps(m_domain.SizeY())};
+}
+
 bool PredictionIndex::MayIntersect(uint32_t localId, m2::RectD const & mercatorRect) const
 {
   ASSERT_LESS(localId, m_featureCount, ());
   // All the features are in the domain.
   if (!mercatorRect.IsValid() || !m_domain.IsIntersect(mercatorRect))
     return false;
-  auto const & bounds = m_blocks[localId / kBlockSize];
-  auto const query = EncodeBounds(mercatorRect);
-  return bounds[0] <= query[2] && query[0] <= bounds[2] && bounds[1] <= query[3] && query[1] <= bounds[3];
+  return IsIntersect(m_blocks[localId / kBlockSize], EncodeBounds(m_domain, mercatorRect));
 }
 
 double PredictionIndex::GetSquaredDistance(uint32_t localId, m2::PointD const & mercatorPoint) const

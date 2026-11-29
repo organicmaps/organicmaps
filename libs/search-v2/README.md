@@ -264,7 +264,10 @@ The rect of a query is quantized the same way; one beyond the bounds of the map
 matches nothing. Each partition keeps its own index. Bounds cover whole native features,
 including long streets. The algorithm uses them to
 reject impossible candidates before reading a feature center; survivors receive
-the exact check. It also cuts a street set of more than 500 candidates to the ones
+the exact check. The joins compare the bounds of the blocks too (`PredictionIndex::IsIntersect`): a
+place set has the bounds of its areas once for a join, and a POI is read for the POIs inside it only when
+one of them is near its block (`PredictionIndex::GetMargin`).
+It also cuts a street set of more than 500 candidates to the ones
 nearest to the pivot by the distance to these bounds, reading
 nothing: a street of a block which reaches the viewport counts as a near one. A set
 of more than 3000 candidates and 3% of the streets of the map is no street of a query:
@@ -435,7 +438,9 @@ nothing else (the town "Die"). A Latin letter which is a stop word names a lette
 street: a name of such letters with street types and directions only keeps them
 ("Avenue D", "M Street NW"), and a query keeps such a letter next to a street type
 or a direction as an optional token, which a sample leaves out for free ("avenue d
-5" is a house of Avenue D, "place d italie" is "Place d'Italie"). Normalization and street-key construction reuse OM
+5" is a house of Avenue D, "place d italie" is "Place d'Italie"). A stop word which is a direction alias, "s" of
+"south", stays as such a token where an address has its direction, at the start of a query or after a number ("s
+fairfax st", "100 s fairfax st"), not after a word ("joe s pizza"). Normalization and street-key construction reuse OM
 helpers, while `Settings` defines the query vocabulary. A unit word (`unit_words`: "apt", "suite", "whg")
 after the first token goes away with its number of up to four chars, like the stop words: "730 Howard St
 Apt 4" is the house 730, while "Apt 84400" keeps the town Apt and its postcode.

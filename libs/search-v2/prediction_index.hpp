@@ -7,6 +7,7 @@
 
 #include "base/assert.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <vector>
@@ -61,19 +62,52 @@ public:
   using Bounds = std::array<uint16_t, 4>;
   /// The bounds of a feature which may be anywhere.
   static constexpr Bounds kAnywhere{0, 0, 0xFFFF, 0xFFFF};
+  /// The bounds of a rect out of the domain: no feature of the index is there, they meet only kAnywhere.
+  static constexpr Bounds kNowhere{0xFFFF, 0xFFFF, 0, 0};
+
+  /// @return true if two bounds meet: no side of one is beyond the other.
+  static bool IsIntersect(Bounds const & a, Bounds const & b)
+  {
+    return a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+  }
+
+  /// The steps of the bounds which are not shorter than a distance anywhere in the domain, by the axes. All the
+  /// range without an index.
+  struct Margin
+  {
+    uint16_t m_x = 0xFFFF;
+    uint16_t m_y = 0xFFFF;
+  };
+  Margin GetMargin(double meters) const;
+  /// @return The bounds grown by the margin on every side: they hold everything within its distance of a feature
+  /// of the bounds.
+  static Bounds Inflate(Bounds const & bounds, Margin const & margin)
+  {
+    auto const sub = [](uint16_t value, uint16_t steps)
+    { return static_cast<uint16_t>(value > steps ? value - steps : 0); };
+    auto const add = [](uint16_t value, uint16_t steps)
+    { return static_cast<uint16_t>(std::min<uint32_t>(uint32_t{value} + steps, 0xFFFF)); };
+    return {sub(bounds[0], margin.m_x), sub(bounds[1], margin.m_y), add(bounds[2], margin.m_x),
+            add(bounds[3], margin.m_y)};
+  }
 
   bool MayIntersect(uint32_t localId, m2::RectD const & mercatorRect) const;
   /// @return The squared distance from a mercator point to the bounds of the block of the feature: not more
   /// than to the feature, and zero inside the bounds.
   double GetSquaredDistance(uint32_t localId, m2::PointD const & mercatorPoint) const;
   /// The bounds of the block of a feature and the ones of a rect, to join many features with many rects
-  /// like MayIntersect(): they intersect when no side of one is beyond the other.
+  /// like MayIntersect(), @see IsIntersect. A rect which is not valid or is out of the domain has kNowhere.
   Bounds const & GetBounds(uint32_t localId) const
   {
     ASSERT_LESS(localId, m_featureCount, ());
     return m_blocks[localId / kBlockSize];
   }
-  Bounds EncodeBounds(m2::RectD const & mercatorRect) const { return EncodeBounds(m_domain, mercatorRect); }
+  Bounds EncodeBounds(m2::RectD const & mercatorRect) const
+  {
+    if (!mercatorRect.IsValid() || !m_domain.IsIntersect(mercatorRect))
+      return kNowhere;
+    return EncodeBounds(m_domain, mercatorRect);
+  }
   /// Bounds beyond the domain go to its edge.
   static Bounds EncodeBounds(m2::RectD const & domain, m2::RectD const & bounds);
   uint32_t GetFeatureCount() const { return m_featureCount; }

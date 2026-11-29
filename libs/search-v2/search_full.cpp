@@ -10,6 +10,7 @@
 #include "geometry/distance_on_sphere.hpp"
 
 #include "base/assert.hpp"
+#include "base/stl_helpers.hpp"
 
 #include <algorithm>
 
@@ -82,9 +83,19 @@ SearchFull::SearchFull(SearchContextFull & ctx, WorldPlaces const * world, MapPl
   ctx.m_worldPlaces = world;
 }
 
-template <class MakeSet>
-SearchSetPtr SearchFull::GetParseSet(SearchResult::Parse const & parse, PredicateT predicate, MakeSet && makeSet)
+template <class MakeSet, class GetIds>
+Search::ParseIds const & SearchFull::GetParseIds(SearchResult::Parse const & parse, PredicateT predicate,
+                                                 MakeSet && makeSet, GetIds && getIds)
 {
+  Tokenizer::TokensMask tokens = 0;
+  for (size_t i = 0; i < parse.size(); ++i)
+    if (parse[i] == predicate)
+      tokens |= Tokenizer::TokensMask{1} << i;
+
+  auto const [it, added] = m_parseIds.try_emplace({predicate, tokens});
+  if (!added)
+    return it->second;
+
   SearchSetPtr result;
   for (size_t i = 0; i < parse.size(); ++i)
   {
@@ -94,30 +105,51 @@ SearchSetPtr SearchFull::GetParseSet(SearchResult::Parse const & parse, Predicat
     SearchSetPtr token = makeSet(i);
     GetOrUpdateCache(token);
     result = result ? Intersect(result, token) : token;
+    // The tokens name nothing together.
     if (!result)
-      return nullptr;
+      return it->second;
   }
-  return result;
+  if (result)
+    getIds(*result, it->second);
+  return it->second;
 }
 
-FinalSet::Data SearchFull::GetParsePlaces(SearchResult::Parse const & parse, FinalSet::Data * world)
+Search::ParseIds const & SearchFull::GetParsePlaces(SearchResult::Parse const & parse)
 {
   auto const & ctx = static_cast<SearchContextFull const &>(m_ctx);
-  auto const places =
-      GetParseSet(parse, PredicateT::PLACE, [&](size_t i) { return std::make_shared<PlaceSet>(i, ctx, m_placesCtx); });
-  if (!places)
-    return {};
-  auto const * set = CastTo<PlaceSet>(places);
-  if (world)
-    *world = set->GetWorld();
-  return set->Get();
+  return GetParseIds(parse, PredicateT::PLACE, [&](size_t i)
+  { return std::make_shared<PlaceSet>(i, ctx, m_placesCtx); }, [](SearchSet const & set, ParseIds & ids)
+  {
+    auto const & places = static_cast<PlaceSet const &>(set);
+    ids.m_ids = places.Get();
+    ids.m_world = places.GetWorld();
+  });
 }
 
-FinalSet::Data SearchFull::GetParseStreets(SearchResult::Parse const & parse)
+FinalSet::Data const & SearchFull::GetParseStreets(SearchResult::Parse const & parse)
 {
-  auto const streets =
-      GetParseSet(parse, PredicateT::STREET, [&](size_t i) { return std::make_shared<StreetSet>(i, m_streetsCtx); });
-  return streets ? CastTo<FinalSet>(streets)->Get() : FinalSet::Data();
+  return GetParseIds(parse, PredicateT::STREET, [&](size_t i)
+  { return std::make_shared<StreetSet>(i, m_streetsCtx); }, [](SearchSet const & set, ParseIds & ids) {
+    ids.m_ids = static_cast<StreetSet const &>(set).Get();
+  }).m_ids;
+}
+
+StreetID SearchFull::GetNearbyStreet(SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
+                                     PoiID id)
+{
+  // A nearby match of a house number with a street in the parse, of a house whose address tells no street, @see
+  // Intersect(StreetSet, HouseSet).
+  auto const & ctx = static_cast<SearchContextFull const &>(m_ctx);
+  if (match.m_hnIndex < 0 || match.m_errors.GetNearby() == 0 || !base::IsExist(parse, PredicateT::STREET) ||
+      ctx.GetPoiStreet(id) != kInvalidStreetID)
+    return kInvalidStreetID;
+
+  // The matcher takes the house by the streets of its sample, which a place of the sample filters and the viewport
+  // cuts. Here are all the streets of the parse, so the street may be another one near the house: it has the street
+  // tokens of the parse as well.
+  auto const & streets = GetParseStreets(parse);
+  auto const street = StreetsAround(ctx, streets, StreetsAround::kHouseRadiusM).Get(id);
+  return street ? street->Get() : kInvalidStreetID;
 }
 
 std::vector<SearchSetPtr> SearchFull::ProcessToken(size_t tokenIdx)

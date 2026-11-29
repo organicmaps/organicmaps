@@ -878,7 +878,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
     if (type == v2::Type::POI && !streetRange.Empty())
     {
       // The street of the address when the query names it, else the nearest of the named ones.
-      auto const streets = context.m_search.GetParseStreets(parse);
+      auto const & streets = context.m_search.GetParseStreets(parse);
       auto street = ctx.GetPoiStreet(item.m_id);
       auto const linked = std::lower_bound(streets.begin(), streets.end(), street, v2::idset::LessIdValue());
       if (street == v2::kInvalidStreetID || linked == streets.end() || linked->Get() != street)
@@ -958,8 +958,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
 void GeocoderV2::SetPlace(Context & context, v2::SearchResult::Item const & item, v2::SearchResult::Parse const & parse,
                           TokenRange const & range, PreRankingInfo & info)
 {
-  v2::FinalSet::Data borrowed;
-  auto const own = context.m_search.GetParsePlaces(parse, &borrowed);
+  auto const & [own, borrowed] = context.m_search.GetParsePlaces(parse);
   std::optional<FeatureID> place;
   double distance = std::numeric_limits<double>::max();
   auto const nearest = [&](Context const & owner, v2::PlaceID id, m2::PointD const & center)

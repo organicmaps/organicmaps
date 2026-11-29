@@ -186,6 +186,12 @@ UNIT_TEST(SearchV2_StreetLetters)
   TEST_EQUAL(tokens("main a 5 "), (Tokens{"main", "5"}), ());
   // A query of stop words only keeps them as names.
   TEST_EQUAL(tokens("d "), (Tokens{"d"}), ());
+  // A stop word which is a direction alias stays where an address has its direction, at the start of a query or
+  // after a number: "s" of "south", not the one after a word.
+  TEST_EQUAL(tokens("s fairfax st "), (Tokens{"s?", "fairfax", "st"}), ());
+  TEST_EQUAL(tokens("100 s fairfax st "), (Tokens{"100", "s?", "fairfax", "st"}), ());
+  TEST_EQUAL(tokens("joe s pizza "), (Tokens{"joe", "pizza"}), ());
+  TEST_EQUAL(tokens("women s clothes "), (Tokens{"women", "clothes"}), ());
 
   // A name keeps a letter only when its other words are street types and directions.
   auto const name = [&settings](std::string const & text)

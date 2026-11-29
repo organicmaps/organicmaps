@@ -10,6 +10,7 @@
 
 #include "coding/string_utf8_multilang.hpp"
 
+#include <map>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -115,9 +116,23 @@ public:
     std::optional<m2::PointD> m_position;
   };
 
+  /// The features which the tokens of one predicate of a parse name together: the places with the borrowed ones of
+  /// the World map among them, or the streets.
+  struct ParseIds
+  {
+    FinalSet::Data m_ids;
+    FinalSet::Data m_world;
+  };
+
 protected:
   std::unique_ptr<DistanceCalculator> m_distanceCalc;
   SearchContextFile & m_ctx;
+
+  /// @name Cache of the features of the parses of the last query by the predicate and its tokens: the results of
+  /// the query ask for them again and again. Reset with the query.
+  /// @{
+  std::map<std::pair<PredicateT, Tokenizer::TokensMask>, ParseIds> m_parseIds;
+  /// @}
 
   void ClearPredicatesCache() { m_samplesGenerator.ClearCache(); }
   /// Loads the set of a token of the last query, or takes the loaded one.
@@ -126,6 +141,13 @@ protected:
   SearchSetPtr Intersect(SearchSetPtr const & a, SearchSetPtr const & b) const;
   virtual SearchSetPtr IntersectImpl(SearchSetPtr const & a, SearchSetPtr const & b) const = 0;
   virtual void FilterImpl(SearchSetPtr & ptr) = 0;
+  /// The street of the parse by which a match takes a house without a street as the house of a street nearby, @see
+  /// StreetsAround: the name signals of the house need it.
+  virtual StreetID GetNearbyStreet(SearchResult::PreResult::Match const & /* match */,
+                                   SearchResult::Parse const & /* parse */, PoiID /* id */)
+  {
+    return kInvalidStreetID;
+  }
 
 private:
   /// The set which a join of a and b makes in the samples of a query, b is null for a refined a. The samples share
