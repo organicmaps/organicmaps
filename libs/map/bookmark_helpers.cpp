@@ -741,3 +741,18 @@ void ExpandRectForPreview(m2::RectD & rect)
 
   rect.Scale(df::kBoundingBoxScale);
 }
+
+dp::Color GetAreaColor(kml::AreaStyle const & style)
+{
+  dp::Color const fill(style.m_fillColor);
+  auto const color = style.m_fill && fill.GetAlpha() > 0 ? fill : dp::Color(style.m_outlineColor);
+  return {color.GetRed(), color.GetGreen(), color.GetBlue()};
+}
+
+void SetAreaColor(kml::AreaStyle & style, dp::Color color)
+{
+  auto const recolor = [&color](uint32_t & rgba)
+  { rgba = dp::Color(color.GetRed(), color.GetGreen(), color.GetBlue(), dp::Color(rgba).GetAlpha()).GetRGBA(); };
+  recolor(style.m_fillColor);
+  recolor(style.m_outlineColor);
+}

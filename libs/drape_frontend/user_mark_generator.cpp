@@ -73,9 +73,9 @@ void UserMarkGenerator::SetUserLines(drape_ptr<UserLinesRenderCollection> && lin
 
 void UserMarkGenerator::SetUserAreas(drape_ptr<UserAreasRenderCollection> && areas)
 {
-  // An area comes once: with the first update of the backend, its creation or its category shown.
+  // An area comes with the first update of the backend, its creation, its change or its category shown.
   for (auto & [id, area] : *areas)
-    VERIFY(m_areas.emplace(id, std::move(area)).second, (id));
+    m_areas.insert_or_assign(id, std::move(area));
 }
 
 void UserMarkGenerator::UpdateIndex(kml::MarkGroupId groupId)

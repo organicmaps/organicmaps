@@ -570,7 +570,7 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
 
   auto const marks = convertIdsToCore<kml::MarkIdCollection>(bookmarkIds);
   auto const tracks = convertIdsToCore<kml::TrackIdCollection>(trackIds);
-  GetFramework().DeleteBookmarksAndTracks(marks, tracks);
+  GetFramework().DeleteBookmarksAndTracks(marks, tracks, {} /* areaIds */);
   [self notifyDeletedBookmarks:bookmarkIds tracks:trackIds];
 }
 
@@ -583,7 +583,7 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
 
   auto const marks = convertIdsToCore<kml::MarkIdCollection>(bookmarkIds);
   auto const tracks = convertIdsToCore<kml::TrackIdCollection>(trackIds);
-  self.bm.GetEditSession().MoveBookmarksAndTracks(marks, tracks, groupId);
+  self.bm.GetEditSession().MoveBookmarksAndTracks(marks, tracks, {} /* areaIds */, groupId);
 }
 
 - (void)setColor:(UIColor *)color forBookmarks:(MWMMarkIDCollection)bookmarkIds tracks:(MWMTrackIDCollection)trackIds
@@ -593,7 +593,8 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
 
   auto const marks = convertIdsToCore<kml::MarkIdCollection>(bookmarkIds);
   auto const tracks = convertIdsToCore<kml::TrackIdCollection>(trackIds);
-  self.bm.GetEditSession().SetBookmarksAndTracksColor(marks, tracks, [MWMBookmarksManager getColorFromUIColor:color]);
+  self.bm.GetEditSession().SetBookmarksAndTracksColor(marks, tracks, {} /* areaIds */,
+                                                      [MWMBookmarksManager getColorFromUIColor:color]);
 }
 
 - (MWMBookmark *)bookmarkWithId:(MWMMarkID)bookmarkId

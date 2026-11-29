@@ -336,11 +336,16 @@ DrapeEngine::UserMarksUpdate DrapeEngine::CollectUserMarksUpdate(UserMarksProvid
     }
   };
 
-  auto const collectAreaRenderData = [&](kml::AreaIdSet const & areaIds, kml::AreaIdSet const * createdIds)
+  auto const collectAreaRenderData = [&](kml::AreaIdSet const & areaIds, bool changedOnly)
   {
     for (auto const areaId : areaIds)
-      if (createdIds == nullptr || createdIds->contains(areaId))
+    {
+      if (!changedOnly || provider->GetCreatedAreaIds().contains(areaId) ||
+          provider->GetUpdatedAreaIds().contains(areaId))
+      {
         areasRenderCollection->emplace(areaId, GenerateAreaRenderInfo(*provider->GetUserArea(areaId)));
+      }
+    }
   };
 
   if (mode == UserMarksUpdateMode::Titles)
@@ -361,7 +366,7 @@ DrapeEngine::UserMarksUpdate DrapeEngine::CollectUserMarksUpdate(UserMarksProvid
                    provider->GetGroupAreaIds(groupId), *visibleIdCollection);
         collectRenderData(provider->GetGroupPointIds(groupId), provider->GetGroupLineIds(groupId),
                           nullptr /* filter */);
-        collectAreaRenderData(provider->GetGroupAreaIds(groupId), nullptr /* createdIds */);
+        collectAreaRenderData(provider->GetGroupAreaIds(groupId), false /* changedOnly */);
       }
       groupsVisibleIds.emplace(groupId, std::move(visibleIdCollection));
     }
@@ -375,9 +380,9 @@ DrapeEngine::UserMarksUpdate DrapeEngine::CollectUserMarksUpdate(UserMarksProvid
       {
         collectIds(provider->GetGroupPointIds(groupId), provider->GetGroupLineIds(groupId),
                    provider->GetGroupAreaIds(groupId), *visibleIdCollection);
-        // Areas are created only within their groups, so they are filtered by the updated groups.
+        // Areas are created and changed only within their groups, so they are filtered by the updated groups.
         if (groupFilter(groupId))
-          collectAreaRenderData(provider->GetGroupAreaIds(groupId), &provider->GetCreatedAreaIds());
+          collectAreaRenderData(provider->GetGroupAreaIds(groupId), true /* changedOnly */);
       }
       groupsVisibleIds.emplace(groupId, std::move(visibleIdCollection));
     }
@@ -394,7 +399,7 @@ DrapeEngine::UserMarksUpdate DrapeEngine::CollectUserMarksUpdate(UserMarksProvid
       if (!provider->IsGroupVisible(groupId))
         continue;
       collectRenderData(provider->GetGroupPointIds(groupId), provider->GetGroupLineIds(groupId), nullptr /* filter */);
-      collectAreaRenderData(provider->GetGroupAreaIds(groupId), nullptr /* createdIds */);
+      collectAreaRenderData(provider->GetGroupAreaIds(groupId), false /* changedOnly */);
     }
 
     for (auto const groupId : provider->GetBecameInvisibleGroupIds())
