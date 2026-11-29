@@ -1154,7 +1154,7 @@ UNIT_CLASS_TEST(Runner, Bookmarks_SelectedTempTrackReplacement)
   manager.SetTempRelationTrack(MakeLineTrackData());
   SelectTrack(manager, kml::kTempRelationTrackId);
   TEST(manager.GetTrack(kml::kTempRelationTrackId)->IsSelected(), ());
-  TEST(!manager.GetTrack(kml::kTempRelationTrackId)->HasDirection(), ());
+  TEST_EQUAL(manager.GetTrack(kml::kTempRelationTrackId)->GetDepthLayer(), df::DepthLayer::SelectedUserLineLayer, ());
   auto replacement = MakeLineTrackData();
   kml::SetDefaultStr(replacement.m_name, "replacement relation");
   manager.SetTempRelationTrack(std::move(replacement));
