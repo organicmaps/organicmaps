@@ -80,6 +80,7 @@ std::array<double, 20> constexpr kLineWidthZoomFactor = {
     // 1   2    3    4    5    6    7    8    9    10   11   12   13   14   15   16   17   18   19   20
     0.3, 0.3, 0.3, 0.4, 0.5, 0.6, 0.7, 0.7, 0.7, 0.7, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0};
 
+int constexpr kTrackEndpointMinZoom = 8;
 float constexpr kTrackArrowStep = 96.0f;
 // Chevron size in dp, as in track-direction-arrow-*.svg; atlas regions add 2 px of padding per side.
 float constexpr kTrackArrowLength = 7.0f;
@@ -112,6 +113,59 @@ dp::Color GetContrastingColor(dp::Color const & color)
 dp::Color MakeOpaque(dp::Color const & color)
 {
   return {color.GetRed(), color.GetGreen(), color.GetBlue(), 255};
+}
+
+void DrawSelectedTrackEndpoints(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKey,
+                                ref_ptr<dp::TextureManager> textures, UserLineRenderParams const & track,
+                                LineLayer const & topLayer, float visualScale, dp::Batcher & batcher)
+{
+  auto const & start = track.m_splines.front()->GetPath().front();
+  auto const & finish = track.m_splines.back()->GetPath().back();
+  auto const tileRect = tileKey.GetWrappedDataRect();
+  double constexpr kCombinedDistanceDp = 12.0;
+  bool const combined = start.SquaredLength(finish) <=
+                        math::Pow2(kCombinedDistanceDp * visualScale * GetScreenScale(tileKey.m_zoomLevel));
+  auto const & squarePoint = combined ? start : finish;
+  bool const drawStart = !combined && tileRect.IsPointInside(start);
+  bool const drawSquare = tileRect.IsPointInside(squarePoint);
+  if (!drawStart && !drawSquare)
+    return;
+
+  ColoredSymbolViewParams params;
+  params.m_tileCenter = tileRect.Center();
+  params.m_depth = topLayer.m_depth + 2.0f * kTrackShapeDepthOffset;
+  params.m_depthLayer = track.m_depthLayer;
+  params.m_color = MakeOpaque(topLayer.m_color);
+  params.m_outlineColor = GetContrastingColor(topLayer.m_color);
+  params.m_outlineWidth = 1.5f * visualScale;
+  float const radius = 5.0f * visualScale;
+  auto const draw = [&](m2::PointD const & point)
+  {
+    ColoredSymbolShape(point, params, tileKey, 0 /* textIndex */, false /* needOverlay */)
+        .Draw(context, make_ref(&batcher), textures);
+  };
+  if (drawStart)
+  {
+    params.m_shape = ColoredSymbolViewParams::Shape::Circle;
+    params.m_radiusInPixels = radius;
+    draw(start);
+  }
+
+  if (!drawSquare)
+    return;
+
+  params.m_shape = ColoredSymbolViewParams::Shape::Rectangle;
+  params.m_sizeInPixels = {2.0f * radius, 2.0f * radius};
+  draw(squarePoint);
+  if (combined)
+  {
+    params.m_shape = ColoredSymbolViewParams::Shape::Circle;
+    params.m_radiusInPixels = 1.75f * visualScale;
+    params.m_color = params.m_outlineColor;
+    params.m_outlineWidth = 0.0f;
+    params.m_depth += kTrackShapeDepthOffset;
+    draw(squarePoint);
+  }
 }
 
 // Anchor the spacing to the full section across tiles. A short section gets one centered arrow.
@@ -769,6 +823,9 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
     if (selected)
     {
       auto const & topLayer = *std::ranges::max_element(renderInfo.m_layers, {}, &LineLayer::m_depth);
+      if (tileKey.m_zoomLevel >= kTrackEndpointMinZoom)
+        DrawSelectedTrackEndpoints(context, tileKey, textures, renderInfo, topLayer, vs, batcher);
+
       float const depth = std::ranges::min(renderInfo.m_layers, {}, &LineLayer::m_depth).m_depth;
       // Widen thin selections just enough to fit the chevron. Preserve the width differences between layers.
       float constexpr minArrowStroke = kTrackArrowHeight * kTrackArrowMinScale + 2.0f * kTrackArrowInset;
