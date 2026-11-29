@@ -19,6 +19,11 @@
   <node id="17" lat="0.90" lon="1.20" />
   <node id="18" lat="1" lon="1.20" />
   <node id="19" lat="1.008" lon="1.066" />
+  <node id="20" lat="0.9997" lon="1.05" />
+  <node id="21" lat="0.9997" lon="1.057" />
+  <node id="22" lat="1.1" lon="1.05" />
+  <node id="23" lat="1.1" lon="1.15" />
+  <node id="24" lat="1.15" lon="1.40" />
   <way id="101"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/></way>
   <way id="102"><nd ref="2"/><nd ref="3"/>
     <tag k="highway" v="trunk"/><tag k="bicycle" v="yes"/><tag k="oneway" v="yes"/><tag k="toll" v="yes"/>
@@ -45,10 +50,27 @@
     <tag k="name" v="Restricted ramp"/>
   </way>
   <way id="113"><nd ref="19"/><nd ref="8"/><tag k="highway" v="secondary"/></way>
+  <way id="115"><nd ref="11"/><nd ref="20"/><nd ref="21"/>
+    <tag k="highway" v="residential"/><tag k="name" v="Close frontage"/>
+  </way>
+  <way id="116"><nd ref="22"/><nd ref="23"/>
+    <tag k="highway" v="residential"/><tag k="surface" v="gravel"/>
+  </way>
+  <way id="117"><nd ref="22"/><nd ref="18"/><tag k="highway" v="secondary"/><tag k="name" v="West exit"/></way>
+  <way id="118"><nd ref="23"/><nd ref="13"/><tag k="highway" v="secondary"/><tag k="name" v="East exit"/></way>
+  <way id="119"><nd ref="9"/><nd ref="24"/><nd ref="13"/>
+    <tag k="highway" v="residential"/><tag k="name" v="Legal continuation"/>
+  </way>
   <relation id="201">
     <member type="way" ref="102" role="from"/>
     <member type="way" ref="112" role="via"/>
     <member type="way" ref="113" role="to"/>
+    <tag k="type" v="restriction"/><tag k="restriction" v="no_straight_on"/>
+  </relation>
+  <relation id="202">
+    <member type="way" ref="114" role="from"/>
+    <member type="way" ref="106" role="via"/>
+    <member type="way" ref="103" role="to"/>
     <tag k="type" v="restriction"/><tag k="restriction" v="no_straight_on"/>
   </relation>
 </osm>
