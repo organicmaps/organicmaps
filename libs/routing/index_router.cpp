@@ -461,7 +461,7 @@ std::optional<Segment> IndexRouter::FindAvoidedStart(m2::PointD const & point, m
   // heading can lag on bends, but the opposite direction of a divided road is not a match.
   auto const & classifier = RoutingOptionsClassifier::Instance(m_vehicleType);
   bool const haveHeading = !direction.IsAlmostZero();
-  double allowedM = std::numeric_limits<double>::infinity();
+  double allowedM = std::numeric_limits<double>::max();
   double matchedM = allowedM;
   std::optional<Segment> match;
   for (auto const & [edge, projection] : nearby)
@@ -482,7 +482,7 @@ std::optional<Segment> IndexRouter::FindAvoidedStart(m2::PointD const & point, m
       matchedM = distanceM;
     }
   }
-  if (allowedM <= matchedM + radius ||
+  if (!match || allowedM <= matchedM + radius ||
       (nearby.size() == kMaxRoadCandidates &&
        mercator::DistanceOnEarth(point, nearby.back().second.GetPoint()) <= matchedM + radius))
     return {};
