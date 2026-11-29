@@ -14,7 +14,7 @@ class FakeGraph
 {
 public:
   // Adds vertex with no connections.
-  void AddStandaloneVertex(Segment const & newSegment, FakeVertex const & newVertex);
+  void AddStandaloneVertex(Segment const & newSegment, FakeVertex const & newVertex, Segment const * real = nullptr);
   // Adds vertex. Connects newSegment to existentSegment. Adds ingoing and
   // outgoing edges, fills segment to vertex mapping. Fills real to fake and fake to real
   // mapping if isPartOfReal is true.

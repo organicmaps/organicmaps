@@ -64,6 +64,8 @@ public:
   IndexGraphStarter(FakeEnding const & startEnding, FakeEnding const & finishEnding, uint32_t fakeNumerationStart,
                     bool strictForward, WorldGraph & graph);
 
+  // Keeps the finish projections and starts immediately after traversing the given road segment.
+  IndexGraphStarter WithStartAtFront(Segment const & segment) const;
   void Append(FakeEdgesContainer const & container);
 
   void SetGuides(GuidesGraph const & guides);
@@ -143,7 +145,6 @@ public:
     GetEdgesList({vertex, Weight(0.0)}, isOutgoing, false /* useAccessConditional */, edges);
   }
 
-  // Maneuvers need the physical junction, including branches excluded from route selection.
   void GetEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing, bool useAccessConditional,
                     EdgeListT & edges, bool useRoutingOptions = true) const;
 

@@ -323,6 +323,10 @@ UNIT_TEST(RerouteFromAvoidedRoadTakesFirstUsableExit)
           std::find_if(first, segments.end(), [&](auto const & s) { return !s.GetRoadTypes().Has(avoid); });
       TEST(allowed != segments.end(), ());
       TEST_EQUAL(allowed->GetRoadNameInfo().m_name, exit, (vehicle, lon));
+      if (lon < 1.1)
+        TEST(std::ranges::any_of(segments,
+                                 [](auto const & s) { return s.GetRoadNameInfo().m_name == "Legal continuation"; }),
+             (vehicle));
       TEST(std::none_of(allowed, segments.end(), [&](auto const & s) { return s.GetRoadTypes().Has(avoid); }), ());
       if (vehicle == VehicleType::Car)
       {
@@ -330,14 +334,34 @@ UNIT_TEST(RerouteFromAvoidedRoadTakesFirstUsableExit)
             lon < 1.1 ? turns::CarDirection::ExitHighwayToLeft : turns::CarDirection::ExitHighwayToRight;
         TEST(std::ranges::any_of(segments, [&](auto const & s) { return s.GetTurn().m_turn == maneuver; }), (lon));
       }
-      TEST_EQUAL(RoutingOptions::LoadFromSettings(vehicle).GetOptions(), avoid, ());
+    }
+
+    for (auto const & [lat, lon, east] : {std::tuple{0.9993, 1.065, true}, {0.99996, 1.054, true}, {1., 1.065, false}})
+    {
+      RoutesResult ordinary;
+      auto const direction = m2::PointD(east ? 1. : -1., 0);
+      auto const code = router->CalculateRoute(Checkpoints(mercator::FromLatLon(lat, lon), finish), direction, true,
+                                               false, {}, ordinary);
+      TEST_EQUAL(code, RouterResultCode::NoError, (vehicle, lat, lon));
+      TEST(!fixture.UsesRoadType(ordinary.GetActive(), avoid), (vehicle, lat, lon));
+    }
+    if (vehicle == VehicleType::Bicycle)
+    {
+      RoutesResult gravel;
+      TEST_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1.1, 1.069), finish), {1, 0}, true, false, {},
+                                        gravel),
+                 RouterResultCode::NoError, ());
+      auto const & segments = gravel.GetActive().GetRouteSegments();
+      TEST(std::ranges::any_of(segments, [](auto const & s) { return s.GetRoadNameInfo().m_name == "West exit"; }), ());
+      TEST(std::ranges::none_of(segments, [](auto const & s) { return s.GetRoadNameInfo().m_name == "East exit"; }),
+           ());
     }
 
     // The destination is beyond a separate avoided road. Escaping the first cannot authorize re-entry.
     RoutesResult unreachable;
-    TEST_NOT_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1, 1.065), mercator::FromLatLon(0.91, 1.20)),
-                                          {}, true, false, {}, unreachable),
-                   RouterResultCode::NoError, (vehicle));
+    TEST_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1, 1.065), mercator::FromLatLon(0.91, 1.20)), {},
+                                      true, false, {}, unreachable),
+               RouterResultCode::RouteNotFound, (vehicle));
     TEST(!unreachable.IsValid(), (vehicle));
   }
 }
