@@ -169,15 +169,10 @@ bool HasSupportedStart(ToksT const & toks)
   if (toks.front().m_type == TokType::Number)
     return true;
 
-  // A small subset of native house_numbers_matcher g_patterns: BN and BNL.
+  // A building part before the number, like BN and BNL of native house_numbers_matcher g_patterns, and the rest of
+  // the house number after them as after a number: "к339б с1" of Zelenograd, which numbers its houses by the корпус.
   // B must already be a known building part; arbitrary letters/words cannot expose a numeric anchor.
-  static constexpr std::initializer_list<TokType> kLeadingPatterns[] = {
-      {TokType::BuildingPart, TokType::Number}, {TokType::BuildingPart, TokType::Number, TokType::Letter}};
-  for (auto const & pattern : kLeadingPatterns)
-    if (std::equal(toks.begin(), toks.end(), pattern.begin(), pattern.end(),
-                   [](RawTok const & token, TokType type) { return token.m_type == type; }))
-      return true;
-  return false;
+  return toks.size() >= 2 && toks[0].m_type == TokType::BuildingPart && toks[1].m_type == TokType::Number;
 }
 
 // Normal form of one token stream: anchor = first Number; tail = the following
@@ -381,18 +376,20 @@ QueryParse::QueryParse(SettingsHandle const & settings, std::vector<UniString> c
     m_anchor = m_prefix;
 }
 
-uint8_t QueryParse::Match(SettingsHandle const & settings, std::string const & dataHN) const
+bool QueryParse::CanBeInRange() const
+{
+  return !base::AnyOf(m_tail, [](Tok const & t) { return t.m_type == Type::Number; }) &&
+         (m_prefix.empty() || m_prefixIsAnchor || !strings::IsASCIIDigit(m_prefix[0]));
+}
+
+uint8_t QueryParse::Match(SettingsHandle const & settings, std::string const & dataHN,
+                          std::function<bool()> const & isRange) const
 {
   QueryParse const & query = *this;
   if (!query.IsValid() || dataHN.empty())
     return kNoMatch;
 
-  // A range can only be queried by a plain number (letters tolerated): a numeric
-  // tail means a dashed literal ("10-02"), which must not hit "3-26" as [3..26].
-  // A pending numeric prefix ("84-0|" mid-typing) counts as a numeric tail too.
-  bool const rangeableQuery = std::none_of(query.m_tail.begin(), query.m_tail.end(), [](QueryParse::Tok const & t) {
-    return t.m_type == QueryParse::Type::Number;
-  }) && (query.m_prefix.empty() || query.m_prefixIsAnchor || !strings::IsASCIIDigit(query.m_prefix[0]));
+  bool const rangeableQuery = query.CanBeInRange();
 
   // Fast pre-check: when neither lists/corners (",;|+/") nor a range interpretation
   // can apply, only literal anchor matching remains, so a different first digit
@@ -439,7 +436,7 @@ uint8_t QueryParse::Match(SettingsHandle const & settings, std::string const & d
         {
           uint64_t q;
           if (ToUInt(query.m_prefixIsAnchor ? query.m_prefix : query.m_anchor, q) && dg.m_lo <= q && q <= dg.m_hi &&
-              (dg.m_lo % 2 != dg.m_hi % 2 || q % 2 == dg.m_lo % 2))
+              (dg.m_lo % 2 != dg.m_hi % 2 || q % 2 == dg.m_lo % 2) && (!isRange || isRange()))
           {
             // The last number is the house too, like the first one: "14" of "12-14".
             if (q == dg.m_hi && query.m_tail.empty() && (query.m_prefix.empty() || query.m_prefixIsAnchor))
@@ -469,6 +466,13 @@ bool IsBuildingPartPrefix(SettingsHandle const & settings, UniString const & tok
       if (StartsWith(part, token))
         return true;
   return false;
+}
+
+bool IsBlockNumbered(m2::PointD const & ll)
+{
+  // Queens, then Hawaii.
+  return (ll.x >= -73.965 && ll.x <= -73.715 && ll.y >= 40.55 && ll.y <= 40.805) ||
+         (ll.x >= -160.3 && ll.x <= -154.7 && ll.y >= 18.8 && ll.y <= 22.3);
 }
 
 bool IsContinuationToken(SettingsHandle const & settings, UniString const & token)

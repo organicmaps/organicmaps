@@ -17,9 +17,9 @@ public:
   explicit SearchFull(SearchContextFull & ctx, WorldPlaces const * world = nullptr, MapPlaces const * places = nullptr);
 
   /// The places or the streets which the PLACE or the STREET tokens of a parse of the last query name together.
-  /// @param[out] world  The borrowed places of the World map among them.
-  FinalSet::Data GetParsePlaces(SearchResult::Parse const & parse, FinalSet::Data * world = nullptr);
-  FinalSet::Data GetParseStreets(SearchResult::Parse const & parse);
+  /// They are kept till the next query.
+  ParseIds const & GetParsePlaces(SearchResult::Parse const & parse);
+  FinalSet::Data const & GetParseStreets(SearchResult::Parse const & parse);
 
   /// The place name matches of this map for the tokens of the query, @see WorldPlaces.
   PlaceNameMatches & GetPlaceNameMatches() { return m_placeNameMatches; }
@@ -33,10 +33,15 @@ protected:
 
   virtual SearchSetPtr IntersectImpl(SearchSetPtr const & a, SearchSetPtr const & b) const override;
   virtual void FilterImpl(SearchSetPtr & ptr) override;
+  StreetID GetNearbyStreet(SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
+                           PoiID id) override;
 
 private:
-  template <class MakeSet>
-  SearchSetPtr GetParseSet(SearchResult::Parse const & parse, PredicateT predicate, MakeSet && makeSet);
+  /// @param[in] makeSet  Makes the set of a token.
+  /// @param[in] getIds  Takes the ids of the set of all the tokens.
+  template <class MakeSet, class GetIds>
+  ParseIds const & GetParseIds(SearchResult::Parse const & parse, PredicateT predicate, MakeSet && makeSet,
+                               GetIds && getIds);
 
   StreetsContext m_streetsCtx;
   PlaceNameMatches m_placeNameMatches;
