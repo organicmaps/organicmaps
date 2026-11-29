@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">Είστε σίγουροι ότι θέλετε να αποσυνδεθείτε από το λογαριασμό σας στο OpenStreetMap;</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Διαδρομές</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Περιοχές</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Χωρίς όνομα</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Μήκος</string>
     <string name="share_my_location">Κοινοποίηση της τοποθεσίας μου</string>
@@ -863,19 +867,21 @@
     <string name="error_no_file_manager_app">Δεν είναι δυνατή η εμφάνιση του διαλόγου επιλογής φακέλου επειδή δεν είναι εγκατεστημένη η κατάλληλη εφαρμογή στη συσκευή σας. Εγκαταστήστε μια εφαρμογή διαχείρισης αρχείων και δοκιμάστε ξανά.</string>
     <string name="choose_color">Επιλέξτε χρώμα</string>
     <string name="edit_track">Επεξεργασία διαδρομής</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Επεξεργασία περιοχής</string>
     <string name="uri_open_location_failed">Δεν υπάρχει εγκατεστημένη εφαρμογή που να μπορεί να ανοίξει την τοποθεσία</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Ακολούθησε το σύστημα</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Κοινοποίηση ίχνους</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Διαγραφή %s;</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Διαγραφή %s;</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="one">%d επιλεγμένο</item>
         <item quantity="other">%d επιλεγμένα</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="one">Διαγραφή %d στοιχείου;</item>
         <item quantity="other">Διαγραφή %d στοιχείων;</item>
@@ -888,6 +894,10 @@
     <string name="hide_track">Απόκρυψη διαδρομής</string>
     <!-- Text for the showing track. -->
     <string name="show_track">Εμφάνιση διαδρομής</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Απόκρυψη περιοχής</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Εμφάνιση περιοχής</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

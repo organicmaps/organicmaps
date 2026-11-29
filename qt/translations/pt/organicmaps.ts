@@ -238,6 +238,11 @@
 <source>Tracks</source>
 <translation>Trajetos</translation>
 </message>
+<message id="unnamed_area">
+<extracomment>Placeholder for an imported polygon area without a name.</extracomment>
+<source>No name</source>
+<translation>Sem nome</translation>
+</message>
 <message id="prefs_group_route">
 <source>Navigation</source>
 <translation>Navegação</translation>
@@ -1091,11 +1096,6 @@
 <message id="unnamed_track">
 <source>No name</source>
 <translation>No name</translation>
-</message>
-<message id="unnamed_area">
-<extracomment>Placeholder for an imported polygon area without a name.</extracomment>
-<source>No name</source>
-<translation>Sem nome</translation>
 </message>
 <message id="bookmark_title_with_type">
 <extracomment>Bookmark tree item or place page title. %@ is the name.</extracomment>

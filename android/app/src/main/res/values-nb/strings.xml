@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">Er du sikker på at du vil logge ut av OpenStreetMap-kontoen din?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Ruter</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Områder</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Uten navn</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Lengde</string>
     <string name="share_my_location">Del posisjonen min</string>
@@ -852,19 +856,21 @@
     <string name="error_no_file_manager_app">Kan ikke vise dialogboksen for mappevalg fordi ingen passende app er installert på enheten din. Installer en filbehandler-app og prøv på nytt</string>
     <string name="choose_color">Velg farge</string>
     <string name="edit_track">Rediger ruten</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Rediger området</string>
     <string name="uri_open_location_failed">Ingen app installert som kan åpne stedet</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Følg systemet</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Del spor</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Slett %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Slett %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="one">%d valgt</item>
         <item quantity="other">%d valgt</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="one">Slett %d element?</item>
         <item quantity="other">Slett %d elementer?</item>
@@ -877,6 +883,10 @@
     <string name="hide_track">Skjul ruten</string>
     <!-- Text for the showing track. -->
     <string name="show_track">Vis ruten</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Skjul området</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Vis området</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

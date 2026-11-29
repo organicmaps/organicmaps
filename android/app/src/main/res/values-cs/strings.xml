@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">Opravdu se chcete odhlásit ze svého účtu OpenStreetMap?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Stopy</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Oblasti</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Bez názvu</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Délka</string>
     <string name="share_my_location">Sdílet mé umístění</string>
@@ -870,21 +874,23 @@
     <string name="error_no_file_manager_app">Nelze zobrazit dialogové okno pro výběr složky, protože v zařízení není nainstalována žádná vhodná aplikace. Nainstalujte si prosím aplikaci pro správu souborů a zkuste to znovu.</string>
     <string name="choose_color">Vyberte barvu</string>
     <string name="edit_track">Upravit trasu</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Upravit oblast</string>
     <string name="uri_open_location_failed">Není nainstalována žádná aplikace, která by mohla otevřít umístění</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Podle systému</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Sdílet trasu</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Smazat %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Smazat %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="zero">Vybráno: %d</item>
         <item quantity="one">Vybráno: %d</item>
         <item quantity="few">Vybráno: %d</item>
         <item quantity="other">Vybráno: %d</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="zero">Smazat %d položek?</item>
         <item quantity="one">Smazat %d položku?</item>
@@ -899,6 +905,10 @@
     <string name="hide_track">Skrýt stopu</string>
     <!-- Text for the showing track. -->
     <string name="show_track">Zobrazit stopu</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Skrýt oblast</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Zobrazit oblast</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

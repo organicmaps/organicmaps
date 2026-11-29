@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">Jeni i sigurt që dëshironi të dilni nga llogaria juaj OpenStreetMap?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Gjurmët</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Zonat</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Pa emër</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Gjatësia</string>
     <string name="share_my_location">Ndaj Vendndodhjen Time</string>
@@ -850,17 +854,23 @@
     <string name="error_no_file_manager_app">Nuk mund të shfaqet dialogu i zgjedhjes së dosjes sepse asnjë aplikacion i përshtatshëm nuk është i instaluar në pajisjen tuaj. Ju lutemi instaloni një aplikacion menaxhimi skedarësh dhe provoni përsëri.</string>
     <string name="choose_color">Zgjidh Ngjyrën</string>
     <string name="edit_track">Ndrysho Gjurmën</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Ndrysho Zonën</string>
     <string name="uri_open_location_failed">Asnjë aplikacion i instaluar që mund të hapë vendndodhjen</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Ndiq sistemin</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Ndaj Gjurmën</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Fshi %s?</string>
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Fshi %s?</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Lëviz</string>
     <!-- Text for the editing the Track's color button. -->
     <string name="change_color">Ndrysho Ngjyrën</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Fshih zonën</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Shfaq zonën</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
