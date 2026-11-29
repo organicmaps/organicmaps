@@ -2534,13 +2534,19 @@ void Framework::DeactivateHotelSearchMark()
     m_searchMarks.OnDeactivate(m_currentPlacePageInfo->GetID());
 }
 
-void Framework::OnTapEvent(place_page::BuildInfo const & buildInfo)
+void Framework::OnTapEvent(place_page::BuildInfo buildInfo)
 {
   if (buildInfo.m_isLongTap)
   {
     SwitchFullScreen();
     return;
   }
+
+  // The numbered checkpoint's overlay can receive a tap even after the preview was replaced.
+  // Handle it like a tap on the map underneath, using the current track geometry.
+  if (buildInfo.m_userMarkId != kml::kInvalidMarkId &&
+      UserMark::GetMarkType(buildInfo.m_userMarkId) == UserMark::TRACK_ROUTE)
+    buildInfo.m_userMarkId = kml::kInvalidMarkId;
 
   // Taps on an alternative route's ETA balloon (ROUTE_ALT mark) or on its polyline,
   // swap the active variant instead of PP opening.

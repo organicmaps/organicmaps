@@ -32,8 +32,7 @@ struct RouteMarkData
 class RouteMarkPoint : public UserMark
 {
 public:
-  RouteMarkPoint(m2::PointD const & ptOrg);
-  virtual ~RouteMarkPoint() {}
+  explicit RouteMarkPoint(m2::PointD const & ptOrg, Type type = ROUTING);
 
   bool IsVisible() const override { return m_markData.m_isVisible; }
   void SetIsVisible(bool isVisible);

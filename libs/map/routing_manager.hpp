@@ -389,6 +389,7 @@ private:
                                        bool keepViewport = false);
   FollowTrackResult UpdateFollowedTrackEntry(TrackSourcePosition const & entry, double entryDistanceM);
   void InstallFollowedTrack(FollowSession session, bool keepViewport = false);
+  void HideTrackRouteMark(size_t checkpointIndex);
   void BuildFollowedTrackPreview(std::optional<m2::PointD> const & position);
   std::optional<m2::PointD> GetLatestGpsPosition() const;
 
@@ -479,6 +480,8 @@ private:
     bool m_startWhenReady = false;
   };
   std::optional<FollowSession> m_followSession;
+  // Display-only marks in routing checkpoint order, starting at the track entry.
+  std::vector<kml::MarkId> m_trackRouteMarks;
   // Explicit track-profile choices survive session teardown without changing road-router defaults.
   std::optional<routing::RouterType> m_lastTrackProfile;
 
