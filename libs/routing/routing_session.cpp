@@ -10,6 +10,7 @@
 
 #include "base/checked_cast.hpp"
 
+#include <algorithm>
 #include <utility>
 
 namespace
@@ -69,25 +70,31 @@ void RoutingSession::BuildRoute(Checkpoints const & checkpoints, uint32_t timeou
   m_router->ClearState();
 
   m_isFollowing = false;
-  m_routingRebuildCount = -1;  // -1 for the first rebuild.
-  m_routingRebuildAnnounceCount = 0;
+  m_retryDistanceM = 0;
+  m_recalculationAnnouncementPending = false;
   ResetTrackGuidance();
 
   RebuildRoute(checkpoints.GetStart(), m_buildReadyCallback, m_needMoreMapsCallback, m_removeRouteCallback, timeoutSec,
                SessionState::RouteBuilding, false /* adjust */);
 }
 
+void RoutingSession::OnRebuildFailed()
+{
+  // GPS can rejoin or finish the retained route before the worker reports failure.
+  if (m_state != SessionState::RouteRebuilding)
+    return;
+
+  // Persistent failures such as a missing map should not start a full route search on every fix.
+  double constexpr kMaxRetryDistanceM = 2000;
+  m_retryDistanceM = std::clamp(2 * m_retryDistanceM, m_routingSettings.m_matchingThresholdM, kMaxRetryDistanceM);
+  SetState(SessionState::RouteRebuildFailed);
+}
+
 void RoutingSession::RebuildRouteFromLocation(m2::PointD const & startPoint)
 {
-  auto const failed = [this]
-  {
-    // A GPS fix can rejoin or finish the retained route before the worker reports failure.
-    if (m_state == SessionState::RouteRebuilding)
-      SetState(SessionState::RouteRebuildFailed);
-  };
-  RebuildRoute(startPoint, m_rebuildReadyCallback, [failed](uint64_t, auto const &) { failed(); },
-               [failed](RouterResultCode) { failed(); }, RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
-               true /* adjustToPrevRoute */);
+  RebuildRoute(startPoint, m_rebuildReadyCallback, [this](uint64_t, auto const &) { OnRebuildFailed(); },
+               [this](RouterResultCode) { OnRebuildFailed(); }, RouterDelegate::kNoTimeout,
+               SessionState::RouteRebuilding, true /* adjustToPrevRoute */);
 }
 
 void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback const & readyCallback,
@@ -109,7 +116,8 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
   m_rebuildStart = startPoint;
   SetState(routeRebuildingState);
 
-  ++m_routingRebuildCount;
+  if (routeRebuildingState == SessionState::RouteRebuilding && m_retryDistanceM == 0)
+    m_recalculationAnnouncementPending = true;
   auto const & direction =
       m_routingSettings.m_useDirectionForRouteBuilding ? m_positionAccumulator.GetDirection() : m2::PointD::Zero();
 
@@ -138,6 +146,7 @@ void RoutingSession::RemoveRoute()
 
   m_lastDistance = 0.0;
   m_moveAwayCounter = 0;
+  m_retryDistanceM = 0;
   m_turnNotificationsMgr.Reset();
 
   m_route.reset();
@@ -178,6 +187,7 @@ void RoutingSession::RebuildRouteOnTrafficUpdate()
 
   if (m_isFollowing && !IsTrackRoute())
   {
+    // ClearState discarded the old suffix. Use the navigation start match and retry policy for this fresh build.
     RebuildRouteFromLocation(startPoint);
     return;
   }
@@ -262,8 +272,8 @@ void RoutingSession::Reset()
   m_lastCompletionPercent = 0;
 
   // reset announcement counters
-  m_routingRebuildCount = -1;
-  m_routingRebuildAnnounceCount = 0;
+  m_retryDistanceM = 0;
+  m_recalculationAnnouncementPending = false;
   ResetTrackGuidance();
 }
 
@@ -319,6 +329,7 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
   if (m_route->MoveIterator(info))
   {
     m_moveAwayCounter = 0;
+    m_retryDistanceM = 0;
     m_lastDistance = 0.0;
 
     if (IsTrackRoute() && m_route->GetCurrentDistanceFromBeginMeters() >= *m_route->GetTrackStartDistanceMeters())
@@ -355,8 +366,7 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
   if (m_state == SessionState::RouteRebuildFailed)
   {
     auto const point = mercator::FromLatLon(info.m_latitude, info.m_longitude);
-    if (mercator::DistanceOnEarth(m_rebuildStart, point) >
-        std::max(m_routingSettings.m_matchingThresholdM, info.m_horizontalAccuracy))
+    if (mercator::DistanceOnEarth(m_rebuildStart, point) > std::max(m_retryDistanceM, info.m_horizontalAccuracy))
       SetState(SessionState::RouteNeedRebuild);
     return m_state;
   }
@@ -604,9 +614,8 @@ void RoutingSession::GenerateNotifications(std::vector<std::string> & notificati
     return;
   }
   // Geometric rebuilds keep following the track rather than calculating a new road route.
-  if (!IsTrackRoute() && m_routingRebuildCount > m_routingRebuildAnnounceCount)
+  if (!IsTrackRoute() && std::exchange(m_recalculationAnnouncementPending, false))
   {
-    m_routingRebuildAnnounceCount = m_routingRebuildCount;
     notifications.emplace_back(m_turnNotificationsMgr.GenerateRecalculatingText());
     return;
   }
@@ -646,7 +655,7 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
     if (!IsRouteValid())
       SetState(SessionState::NoValidRoute);
     else if (m_isFollowing && m_state == SessionState::RouteRebuilding && !IsTrackRoute())
-      SetState(SessionState::RouteRebuildFailed);
+      OnRebuildFailed();
     else if (!IsFinished())
       SetState(SessionState::OnRoute);
     return;
@@ -695,6 +704,7 @@ bool RoutingSession::SwapActiveAlternative(size_t idx)
   // for the bits that matter when m_lastResult itself is reused.
   m_lastDistance = 0.0;
   m_moveAwayCounter = 0;
+  m_retryDistanceM = 0;
   m_lastCompletionPercent = 0;
   m_passedDistanceOnRouteMeters = 0.0;
   m_turnNotificationsMgr.Reset();
