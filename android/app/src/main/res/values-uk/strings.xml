@@ -75,7 +75,7 @@
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Мітки та маршрути</string>
     <!-- Add bookmark dialog - bookmark name -->
-    <string name="name">Ім\'я</string>
+    <string name="name">Назва</string>
     <!-- Editor title above street and house number, duplicates [type.building.address] in types_strings.txt -->
     <string name="address">Адреса</string>
     <!-- Add Bookmark dialog/Bookmark list; Bookmarks dialog/Bookmark list cell. -->
@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">Ви впевнені, що хочете вийти зі свого облікового запису OpenStreetMap?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Треки</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Зони</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Без назви</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Довжина</string>
     <string name="share_my_location">Поділитися моїм місцезнаходженням</string>
@@ -871,21 +875,23 @@
     <string name="error_no_file_manager_app">Неможливо відобразити діалогове вікно вибору теки, оскільки на вашому пристрої не встановлено відповідний застосунок. Встановіть файловий менеджер і спробуйте ще раз.</string>
     <string name="choose_color">Виберіть колір</string>
     <string name="edit_track">Редагувати трек</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Редагувати зону</string>
     <string name="uri_open_location_failed">Не встановлено застосунок, який може відкрити розташування</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Як у системі</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Поділитися треком</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Видалити %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Видалити %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="one">Вибрано: %d</item>
         <item quantity="few">Вибрано: %d</item>
         <item quantity="many">Вибрано: %d</item>
         <item quantity="other">Вибрано: %d</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="one">Видалити %d об\'єкт?</item>
         <item quantity="few">Видалити %d об\'єкти?</item>
@@ -900,6 +906,10 @@
     <string name="hide_track">Приховати трек</string>
     <!-- Text for the showing track. -->
     <string name="show_track">Показати трек</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Приховати зону</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Показати зону</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

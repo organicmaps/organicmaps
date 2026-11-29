@@ -60,6 +60,9 @@
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "ブックマークとトラック";
 
+/* Add bookmark dialog - bookmark name */
+"name" = "名称";
+
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "住所";
 
@@ -203,6 +206,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "トラック";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "エリア";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "名前なし";
 
 /* Length of track in cell that describes route */
 "length" = "距離";
@@ -1055,6 +1064,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "ルートが空です - 保存するものがありません";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "エリアを編集";
 "downloader_updating_ios" = "更新中";
 
 /* Autoupdate dialog on start */
@@ -1092,6 +1104,12 @@
 
 /* Text for the showing track. */
 "show_track" = "ルートを表示";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "エリアを非表示";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "エリアを表示";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "地図";

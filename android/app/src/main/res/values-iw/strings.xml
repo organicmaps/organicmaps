@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">האם אתה בטוח שברצונך להתנתק מחשבון OpenStreetMap שלך?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">מסלולים</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">אזורים</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">ללא שם</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">אורך</string>
     <string name="share_my_location">שיתוף מיקום שלי</string>
@@ -853,19 +857,21 @@
     <string name="error_no_file_manager_app">לא ניתן להציג תיבת דו-שיח לבחירת תיקיות מכיוון שלא מותקנת אפליקציה מתאימה במכשיר שלך. אנא התקן אפליקציית מנהל קבצים ונסה שוב</string>
     <string name="choose_color">בחר צבע</string>
     <string name="edit_track">עריכת מסלול</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">עריכת אזור</string>
     <string name="uri_open_location_failed">לא מותקנת אפליקציה שיכולה לפתוח את המיקום</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">לפי הגדרות המערכת</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">שתף מסלול</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">למחוק %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">למחוק %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="one">%d נבחר</item>
         <item quantity="other">%d נבחרו</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="one">למחוק %d פריט?</item>
         <item quantity="other">למחוק %d פריטים?</item>
@@ -878,6 +884,10 @@
     <string name="hide_track">הסתר מסלול</string>
     <!-- Text for the showing track. -->
     <string name="show_track">הצג מסלול</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">הסתר אזור</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">הצג אזור</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

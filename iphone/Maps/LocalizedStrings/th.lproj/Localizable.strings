@@ -60,6 +60,9 @@
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "บุ๊กมาร์กและการติดตาม";
 
+/* Add bookmark dialog - bookmark name */
+"name" = "ชื่อ";
+
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "ที่อยู่";
 
@@ -203,6 +206,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "การติดตาม";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "พื้นที่";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "ไม่มีชื่อ";
 
 /* Length of track in cell that describes route */
 "length" = "ระยะเวลา";
@@ -1055,6 +1064,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "เส้นทางว่างเปล่า - ไม่มีอะไรจะบันทึก";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "แก้ไขพื้นที่";
 "downloader_updating_ios" = "การอัปเดต";
 
 /* Autoupdate dialog on start */
@@ -1092,6 +1104,12 @@
 
 /* Text for the showing track. */
 "show_track" = "แสดงเส้นทาง";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "ซ่อนพื้นที่";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "แสดงพื้นที่";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "แผนที่";

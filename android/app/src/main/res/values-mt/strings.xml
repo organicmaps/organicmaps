@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">Ċert li trid toħroġ mill-akkount tal-OpenStreetMap?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Korsa</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Żoni</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">L-ebda isem</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Tul</string>
     <string name="share_my_location">Ixxerja l-post tiegħi</string>
@@ -858,14 +862,16 @@
     <string name="error_no_file_manager_app">Ma jistax juri d-djalogu tal-għażla tal-fowlder għax l-ebda applikazzjoni xierqa mhi installata fuq it-tagħmir tiegħek. Installa applikazzjoni tal-maniġer tal-fajl u erġa ’pprova.</string>
     <string name="choose_color">Agħżel Kulur</string>
     <string name="edit_track">Editja l-Korsija</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Editja ż-Żona</string>
     <string name="uri_open_location_failed">Ebda applikazzjoni installata li tista’ tiftaħ il-post</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Segwi s-sistema</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Iqassam il-Traċċa</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Ħassar %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Ħassar %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="one">Magħżula: %d</item>
         <item quantity="two">Magħżula: %d</item>
@@ -873,7 +879,7 @@
         <item quantity="many">Magħżula: %d</item>
         <item quantity="other">Magħżula: %d</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="one">Tħassar %d oġġett?</item>
         <item quantity="two">Tħassar %d oġġetti?</item>
@@ -885,6 +891,10 @@
     <string name="move">Ħawwad</string>
     <!-- Text for the editing the Track's color button. -->
     <string name="change_color">Biddel il-kulur</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Aħbi ż-żona</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Uri ż-żona</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

@@ -60,6 +60,9 @@
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "ບຸກມາກ ແລະ ເສັ້ນທາງ";
 
+/* Add bookmark dialog - bookmark name */
+"name" = "ຊື່";
+
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "ທີ່ຢູ່";
 
@@ -203,6 +206,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "ເສັ້ນທາງ";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "ເຂດ";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "ບໍ່ມີຊື່";
 
 /* Length of track in cell that describes route */
 "length" = "ຄວາມຍາວ";
@@ -1055,6 +1064,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "ເສັ້ນທາງວ່າງເປົ່າ - ບໍ່ມີຫຍັງໃຫ້ບັນທຶກ";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "ແກ້ໄຂເຂດ";
 "downloader_updating_ios" = "ກຳລັງອັບເດດ";
 
 /* Autoupdate dialog on start */
@@ -1092,6 +1104,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Show track";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "ເຊື່ອງເຂດ";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "ສະແດງເຂດ";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "ແຜນທີ່";

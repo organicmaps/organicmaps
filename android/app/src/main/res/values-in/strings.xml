@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">Apakah Anda yakin ingin keluar dari akun OpenStreetMap Anda?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Jalur</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Area</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Tanpa nama</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Panjang</string>
     <string name="share_my_location">Bagikan Lokasi Saya</string>
@@ -851,18 +855,20 @@
     <string name="error_no_file_manager_app">Tidak dapat menampilkan dialog pemilihan folder karena tidak ada aplikasi yang sesuai yang diinstal pada perangkat Anda. Instal aplikasi pengelola file dan coba lagi</string>
     <string name="choose_color">Pilih Warna</string>
     <string name="edit_track">Edit Jalur</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Edit Area</string>
     <string name="uri_open_location_failed">Tidak ada Aplikasi yang diinstal yang dapat membuka lokasi</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Ikuti sistem</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Bagikan Lintasan</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Hapus %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Hapus %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="other">%d dipilih</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="other">Hapus %d item?</item>
     </plurals>
@@ -874,6 +880,10 @@
     <string name="hide_track">Sembunyikan jalur</string>
     <!-- Text for the showing track. -->
     <string name="show_track">Tampilkan jalur</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Sembunyikan area</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Tampilkan area</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
