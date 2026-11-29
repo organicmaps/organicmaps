@@ -357,6 +357,27 @@ UNIT_TEST(RerouteFromAvoidedRoadTakesFirstUsableExit)
            ());
     }
 
+    RoutesResult divided;
+    // The fix is closer to the westbound carriageway, while the vehicle is moving east.
+    TEST_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1.00009, 1.09), finish), {1, 0.35}, true, false,
+                                      {}, divided),
+               RouterResultCode::NoError, (vehicle));
+    auto const & eastbound = divided.GetActive().GetRouteSegments();
+    TEST(std::ranges::any_of(eastbound, [](auto const & s) { return s.GetRoadNameInfo().m_name == "Avoided"; }),
+         (vehicle));
+    TEST(std::ranges::none_of(eastbound,
+                              [](auto const & s) { return s.GetRoadNameInfo().m_name == "Westbound carriageway"; }),
+         (vehicle));
+
+    RoutesResult access;
+    TEST_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1, 1.065), mercator::FromLatLon(1, 1.44)),
+                                      {1, 0}, true, false, {}, access),
+               RouterResultCode::NoError, (vehicle));
+    auto const & onward = access.GetActive().GetRouteSegments();
+    for (auto name : {"First public exit", "Destination access"})
+      TEST(std::ranges::any_of(onward, [&](auto const & s) { return s.GetRoadNameInfo().m_name == name; }),
+           (vehicle, name));
+
     // The destination is beyond a separate avoided road. Escaping the first cannot authorize re-entry.
     RoutesResult unreachable;
     TEST_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1, 1.065), mercator::FromLatLon(0.91, 1.20)), {},

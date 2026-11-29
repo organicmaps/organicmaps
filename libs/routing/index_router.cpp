@@ -457,42 +457,35 @@ std::optional<Segment> IndexRouter::FindAvoidedStart(m2::PointD const & point, m
   if (nearestM > radius)
     return {};
 
-  auto const & fid = nearby.front().first.GetFeatureId();
-  if (!m_numMwmIds->ContainsFile(fid.m_mwmId.GetInfo()->GetLocalFile().GetCountryFile()))
-    return {};
+  // A similarly close allowed carriageway makes the occupied road ambiguous. A smoothed
+  // heading can lag on bends, but the opposite direction of a divided road is not a match.
   auto const & classifier = RoutingOptionsClassifier::Instance(m_vehicleType);
-  auto const isAvoided = [&](FeatureID const & id)
-  {
-    feature::TypesHolder types;
-    m_roadGraph.GetFeatureTypes(id, types);
-    return std::ranges::any_of(types, [&](auto type)
-    {
-      auto const road = classifier.Get(type);
-      return road && m_requestRoutingOptions->Has(*road);
-    });
-  };
-  if (!isAvoided(fid))
-    return {};
-
-  // A similarly close frontage road makes the occupied carriageway ambiguous. Keep the
-  // ordinary allowed-road snap in that case, including when the candidate list is truncated.
-  double const ambiguityM = nearestM + radius;
-  if (nearby.size() == kMaxRoadCandidates &&
-      mercator::DistanceOnEarth(point, nearby.back().second.GetPoint()) <= ambiguityM)
-    return {};
-  BestEdgeComparator const heading(point, direction);
+  bool const haveHeading = !direction.IsAlmostZero();
+  double allowedM = std::numeric_limits<double>::infinity();
+  double matchedM = allowedM;
   std::optional<Segment> match;
   for (auto const & [edge, projection] : nearby)
   {
-    if (mercator::DistanceOnEarth(point, projection.GetPoint()) > ambiguityM)
-      break;
-    if (heading.IsDirectionValid() && !heading.IsAlmostCodirectional(edge))
+    double const distanceM = mercator::DistanceOnEarth(point, projection.GetPoint());
+    if (haveHeading && m2::DotProduct(direction, edge.GetDirection()) <= 0)
       continue;
-    if (edge.GetFeatureId() == fid)
+    auto const & fid = edge.GetFeatureId();
+    if (!m_numMwmIds->ContainsFile(fid.m_mwmId.GetInfo()->GetLocalFile().GetCountryFile()))
+      continue;
+    feature::TypesHolder types;
+    m_roadGraph.GetFeatureTypes(fid, types);
+    if (!(classifier.Get(types).GetOptions() & m_requestRoutingOptions->GetOptions()))
+      allowedM = std::min(allowedM, distanceM);
+    else if (distanceM <= radius && distanceM < matchedM)
+    {
       match = ConvertEdgeToSegment(*m_numMwmIds, edge);
-    else if (!isAvoided(edge.GetFeatureId()))
-      return {};
+      matchedM = distanceM;
+    }
   }
+  if (allowedM <= matchedM + radius ||
+      (nearby.size() == kMaxRoadCandidates &&
+       mercator::DistanceOnEarth(point, nearby.back().second.GetPoint()) <= matchedM + radius))
+    return {};
   return match;
 }
 
@@ -540,7 +533,6 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
     auto const avoidedStart =
         adjustToPrevRoute ? FindAvoidedStart(checkpoints.GetPointFrom(), startDirection) : std::nullopt;
-    Segment const * const startRoad = avoidedStart ? &*avoidedStart : nullptr;
     if (adjustToPrevRoute && !avoidedStart && m_lastRoute && m_lastFakeEdges && finalPoint == m_lastRoute->GetFinish())
     {
       double const distanceToRoute = m_lastRoute->CalcDistance(startPoint);
@@ -559,7 +551,12 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
     if (code == RouterResultCode::RouteNotFound || code == RouterResultCode::StartPointNotFound)
     {
-      code = DoCalculateRoute(checkpoints, startDirection, delegate, route, startRoad);
+      auto const build = [&](Route & variant)
+      {
+        return DoCalculateRoute(checkpoints, startDirection, delegate, variant,
+                                avoidedStart ? &*avoidedStart : nullptr);
+      };
+      code = build(route);
 
       // Compute an alternative alongside the active route. Only on a full (non-adjust) build and only
       // within a reasonable distance budget — the alternative search costs about 0.5-1x of the
@@ -597,7 +594,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
           // DistanceBiased cap, so the tighter heuristic is only valid without attached guides.
           m_estimator->SetStrategy(OtherStrategy(m_activeStrategy), !m_guides.IsAttached() /* tightHeuristicAllowed */);
         }
-        altCode = DoCalculateRoute(checkpoints, startDirection, delegate, altRoute, startRoad);
+        altCode = build(altRoute);
       }
     }
   }

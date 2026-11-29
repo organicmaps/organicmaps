@@ -24,6 +24,9 @@
   <node id="22" lat="1.1" lon="1.05" />
   <node id="23" lat="1.1" lon="1.15" />
   <node id="24" lat="1.15" lon="1.40" />
+  <node id="25" lat="1" lon="1.45" />
+  <node id="26" lat="1.00012" lon="1.08" />
+  <node id="27" lat="1.00012" lon="1.095" />
   <way id="101"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/></way>
   <way id="102"><nd ref="2"/><nd ref="3"/>
     <tag k="highway" v="trunk"/><tag k="bicycle" v="yes"/><tag k="oneway" v="yes"/><tag k="toll" v="yes"/>
@@ -60,6 +63,13 @@
   <way id="118"><nd ref="23"/><nd ref="13"/><tag k="highway" v="secondary"/><tag k="name" v="East exit"/></way>
   <way id="119"><nd ref="9"/><nd ref="24"/><nd ref="13"/>
     <tag k="highway" v="residential"/><tag k="name" v="Legal continuation"/>
+  </way>
+  <way id="120"><nd ref="13"/><nd ref="25"/>
+    <tag k="highway" v="residential"/><tag k="access" v="destination"/><tag k="name" v="Destination access"/>
+  </way>
+  <way id="121"><nd ref="27"/><nd ref="26"/>
+    <tag k="highway" v="trunk"/><tag k="bicycle" v="yes"/><tag k="oneway" v="yes"/>
+    <tag k="toll" v="yes"/><tag k="surface" v="gravel"/><tag k="name" v="Westbound carriageway"/>
   </way>
   <relation id="201">
     <member type="way" ref="102" role="from"/>
