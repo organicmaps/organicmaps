@@ -2406,6 +2406,42 @@ UNIT_TEST(RoutingManager_TrackPreviewMarkersFollowTheSelectedSection)
   TEST(bookmarks.GetUserMarkIds(UserMark::TRACK_ROUTE).empty(), ());
 }
 
+UNIT_TEST(RoutingManager_TrackEntryMarkStaysVisibleOnTheApproach)
+{
+  AsyncBuildFixture fixture;
+  auto & manager = fixture.m_framework.GetRoutingManager();
+  auto & bookmarks = fixture.m_framework.GetBookmarkManager();
+  auto const id = CreateTestTrack(bookmarks, "pedestrian", {}, {{MeterPoint(0, 0), 100}, {MeterPoint(1000, 0), 100}});
+  bookmarks.SetTrackSelectionInfo({id, MeterPoint(0, 0), 0.0}, false);
+  fixture.SetGpsPosition(MeterPoint(-150, 0));
+  TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Ok, ());
+  fixture.WaitForBuildResult();
+  auto const & marks = bookmarks.GetUserMarkIds(UserMark::TRACK_ROUTE);
+  auto const start = std::ranges::find_if(marks, [&](auto markId)
+  { return bookmarks.GetMark<RouteMarkPoint>(markId)->GetRoutePointType() == RouteMarkType::Start; });
+  TEST(start != marks.end(), ());
+  auto const startId = *start;
+  manager.FollowRoute();
+  TEST(manager.IsRoutingFollowing(), ());
+  TEST(bookmarks.GetMark<RouteMarkPoint>(startId)->IsVisible(), ("The approach still leads to the entry"));
+
+  for (int x = -150; x <= 25; x += 25)
+  {
+    location::GpsInfo fix;
+    auto const pt = mercator::ToLatLon(MeterPoint(x, 0));
+    fix.m_latitude = pt.m_lat;
+    fix.m_longitude = pt.m_lon;
+    fix.m_horizontalAccuracy = 5;
+    fix.m_timestamp = 200 + x;
+    fix.m_bearing = 90;
+    fix.m_speed = 1;
+    manager.CheckLocationForRouting(fix);
+    if (x < 0)
+      TEST(bookmarks.GetMark<RouteMarkPoint>(startId)->IsVisible(), (x));
+  }
+  TEST(!bookmarks.GetMark<RouteMarkPoint>(startId)->IsVisible(), ("Entry reached before the first checkpoint"));
+}
+
 UNIT_TEST(RoutingManager_TrackPreviewTapMovesEntryOnTheSource)
 {
   size_t tapBuilds = 0;

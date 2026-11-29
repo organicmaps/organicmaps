@@ -2542,8 +2542,8 @@ void Framework::OnTapEvent(place_page::BuildInfo buildInfo)
     return;
   }
 
-  // The numbered checkpoint's overlay can receive a tap even after the preview was replaced.
-  // Handle it like a tap on the map underneath, using the current track geometry.
+  // Track checkpoints are display-only. Let a tap on a stop number reach the map underneath
+  // so it can move the preview entry. FillUserMarkInfo handles interactive marks.
   if (buildInfo.m_userMarkId != kml::kInvalidMarkId &&
       UserMark::GetMarkType(buildInfo.m_userMarkId) == UserMark::TRACK_ROUTE)
     buildInfo.m_userMarkId = kml::kInvalidMarkId;

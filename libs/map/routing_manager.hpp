@@ -390,7 +390,7 @@ private:
   FollowTrackResult UpdateFollowedTrackEntry(TrackSourcePosition const & entry, double entryDistanceM);
   void InstallFollowedTrack(FollowSession session, bool keepViewport = false);
   void HideTrackRouteMark(size_t checkpointIndex);
-  void BuildFollowedTrackPreview(std::optional<m2::PointD> const & position);
+  void BuildFollowedTrackPreview(std::vector<m2::PointD> checkpoints, std::optional<m2::PointD> const & position);
   std::optional<m2::PointD> GetLatestGpsPosition() const;
 
   struct RoadInfo
@@ -469,6 +469,8 @@ private:
 
   struct FollowSession
   {
+    std::vector<m2::PointD> GetCheckpoints() const;
+
     FollowedTrackInfo m_info;
     std::shared_ptr<Track const> m_source;
     TrackSourcePosition m_entry;
