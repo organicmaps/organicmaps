@@ -177,6 +177,7 @@ private:
   /// Retains track reach observations and pending speech across rebuilds.
   void RemoveRoute();
   void RebuildRouteOnTrafficUpdate();
+  void OnRebuildFailed();
   bool IsTrackRoute() const;
   bool IsOffTrack() const;
   void ResetTrackGuidance();
@@ -202,6 +203,7 @@ private:
   int m_moveAwayCounter = 0;
   m2::PointD m_lastGoodPosition;
   m2::PointD m_rebuildStart;
+  double m_retryDistanceM = 0;
 
   m2::PointD m_userCurrentPosition;
   bool m_userCurrentPositionValid = false;
@@ -238,9 +240,7 @@ private:
   // Statistics parameters
   // Passed distance on route including reroutes
   double m_passedDistanceOnRouteMeters = 0.0;
-  // Rerouting count
-  int m_routingRebuildCount = -1;         // -1 for the first rebuild called in BuildRoute().
-  int m_routingRebuildAnnounceCount = 0;  // track TTS announcement state (ignore the first build)
+  bool m_recalculationAnnouncementPending = false;
   mutable double m_lastCompletionPercent = 0.0;
 
   DECLARE_THREAD_CHECKER(m_threadChecker);
