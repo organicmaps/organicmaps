@@ -11,8 +11,9 @@
 namespace routing
 {
 IndexRoadGraph::IndexRoadGraph(IndexGraphStarter & starter, std::vector<Segment> const & segments,
-                               RouteJunctions const & junctions, MwmDataSource & dataSource)
-  : m_dataSource(dataSource)
+                               RouteJunctions const & junctions, MwmDataSource & dataSource, bool useRoutingOptions)
+  : m_useRoutingOptions(useRoutingOptions)
+  , m_dataSource(dataSource)
   , m_starter(starter)
   , m_segments(segments)
 {
@@ -125,8 +126,9 @@ void IndexRoadGraph::GetEdges(geometry::PointWithAltitude const & junction, bool
   for (Segment const & segment : GetSegments(junction, isOutgoing))
   {
     IndexGraphStarter::EdgeListT tmpEdges;
+    // On an escape route, the driver sees both the exit and the avoided mainline.
     m_starter.GetEdgesList({segment, RouteWeight{}}, isOutgoing, false /* useAccessConditional */, tmpEdges,
-                           false /* useRoutingOptions */);
+                           m_useRoutingOptions);
 
     for (SegmentEdge const & segmentEdge : tmpEdges)
     {

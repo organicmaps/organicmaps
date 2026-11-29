@@ -237,7 +237,7 @@ private:
                                       RoutingResultT & result);
 
   RouterResultCode RedressRoute(std::vector<Segment> const & segments, base::Cancellable const & cancellable,
-                                IndexGraphStarter & starter, Route & route);
+                                IndexGraphStarter & starter, Route & route, bool useRoutingOptions);
 
   bool AreSpeedCamerasProhibited(NumMwmId mwmID) const;
   bool AreMwmsNear(IndexGraphStarter const & starter) const;
