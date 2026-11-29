@@ -292,7 +292,7 @@ JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeDel
     JNIEnv * env, jclass, jlongArray jBookmarkIds, jlongArray jTrackIds)
 {
   frm()->DeleteBookmarksAndTracks(jni::ToNativeLongVector<kml::MarkIdCollection>(env, jBookmarkIds),
-                                  jni::ToNativeLongVector<kml::TrackIdCollection>(env, jTrackIds));
+                                  jni::ToNativeLongVector<kml::TrackIdCollection>(env, jTrackIds), {} /* areaIds */);
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeMoveBookmarksAndTracks(
@@ -300,7 +300,8 @@ JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeMov
 {
   frm()->GetBookmarkManager().GetEditSession().MoveBookmarksAndTracks(
       jni::ToNativeLongVector<kml::MarkIdCollection>(env, jBookmarkIds),
-      jni::ToNativeLongVector<kml::TrackIdCollection>(env, jTrackIds), static_cast<kml::MarkGroupId>(newCatId));
+      jni::ToNativeLongVector<kml::TrackIdCollection>(env, jTrackIds), {} /* areaIds */,
+      static_cast<kml::MarkGroupId>(newCatId));
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeChangeBookmarksAndTracksColor(
@@ -308,7 +309,7 @@ JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeCha
 {
   frm()->GetBookmarkManager().GetEditSession().SetBookmarksAndTracksColor(
       jni::ToNativeLongVector<kml::MarkIdCollection>(env, jBookmarkIds),
-      jni::ToNativeLongVector<kml::TrackIdCollection>(env, jTrackIds),
+      jni::ToNativeLongVector<kml::TrackIdCollection>(env, jTrackIds), {} /* areaIds */,
       dp::Color::FromARGB(static_cast<uint32_t>(color)));
 }
 
