@@ -490,7 +490,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
   Route route;
   Route altRoute;
-  RouterResultCode code;
+  RouterResultCode code = RouterResultCode::RouteNotFound;
   RouterResultCode altCode = RouterResultCode::RouteNotFound;
 
   try
@@ -521,7 +521,6 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     auto const avoidedStart =
         adjustToPrevRoute ? FindAvoidedStart(checkpoints.GetPointFrom(), startDirection) : std::nullopt;
     Segment const * const startRoad = avoidedStart ? &*avoidedStart : nullptr;
-    bool doCalculate = true;
     if (adjustToPrevRoute && !avoidedStart && m_lastRoute && m_lastFakeEdges && finalPoint == m_lastRoute->GetFinish())
     {
       double const distanceToRoute = m_lastRoute->CalcDistance(startPoint);
@@ -531,16 +530,14 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
         // AdjustLengthChecker limits routing weight, not ETA. DistanceBiased weights cover less
         // distance on fast roads within that budget, so adjustments can need a full rebuild sooner.
         code = AdjustRoute(checkpoints, startDirection, delegate, route);
-        if (code != RouterResultCode::RouteNotFound)
-          doCalculate = false;
-        else
+        if (code == RouterResultCode::RouteNotFound)
           LOG(LWARNING,
               ("Can't adjust route, do full rebuild, prev start:", mercator::ToLatLon(m_lastRoute->GetStart()),
                "start:", mercator::ToLatLon(startPoint), "finish:", mercator::ToLatLon(finalPoint)));
       }
     }
 
-    if (doCalculate)
+    if (code == RouterResultCode::RouteNotFound)
     {
       code = DoCalculateRoute(checkpoints, startDirection, delegate, route, startRoad);
 
