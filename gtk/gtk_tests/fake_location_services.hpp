@@ -91,20 +91,15 @@ inline void RunFor(int ms)
 class FakeServices
 {
 public:
-  explicit FakeServices(bool privateBus = true)
+  FakeServices()
   {
-    char const * address = g_getenv("DBUS_SESSION_BUS_ADDRESS");
-    if (privateBus)
-    {
-      m_bus = g_test_dbus_new(G_TEST_DBUS_NONE);
-      g_test_dbus_up(m_bus);
-      address = g_test_dbus_get_bus_address(m_bus);
-    }
+    m_bus = g_test_dbus_new(G_TEST_DBUS_NONE);
+    g_test_dbus_up(m_bus);
+    char const * address = g_test_dbus_get_bus_address(m_bus);
     CHECK(address, ("dbus-daemon is required"));
     g_setenv("DBUS_SYSTEM_BUS_ADDRESS", address, TRUE);
     // A real GtkApplication keeps the session connection alive while portal sessions close.
-    if (privateBus)
-      m_session = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+    m_session = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
     // The tested code uses this singleton. Closing the test bus must not exit the process.
     m_system = g_bus_get_sync(G_BUS_TYPE_SYSTEM, nullptr, nullptr);
     g_dbus_connection_set_exit_on_close(m_system, FALSE);
@@ -144,18 +139,25 @@ public:
     g_object_unref(m_conn);
     g_dbus_connection_close_sync(m_system, nullptr, nullptr);
     g_object_unref(m_system);
-    if (m_session)
+    g_dbus_connection_close_sync(m_session, nullptr, nullptr);
+    g_object_unref(m_session);
+    if (m_keepSessionBus)
     {
-      g_dbus_connection_close_sync(m_session, nullptr, nullptr);
-      g_object_unref(m_session);
+      g_test_dbus_stop(m_bus);
+      // Unreferencing calls g_test_dbus_down(), which would wait for the release in vain.
+      s_stoppedBus = m_bus;
     }
-    if (m_bus)
+    else
     {
       g_test_dbus_down(m_bus);
       g_object_unref(m_bus);
     }
     g_unsetenv("DBUS_SYSTEM_BUS_ADDRESS");
   }
+
+  // Process-wide objects of GTK, libadwaita and the input method module, such as the settings
+  // portal proxies, keep the session bus connection until exit: do not wait for its release.
+  void KeepSessionBus() { m_keepSessionBus = true; }
 
   void Hold(bool geoClue, bool compass)
   {
@@ -431,6 +433,8 @@ private:
   }
 
   GTestDBus * m_bus = nullptr;
+  bool m_keepSessionBus = false;
+  static inline GTestDBus * s_stoppedBus = nullptr;
   GDBusConnection * m_system = nullptr;
   GDBusConnection * m_session = nullptr;
   GDBusConnection * m_conn = nullptr;

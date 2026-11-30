@@ -47,7 +47,7 @@ class FrameExchange
 public:
   FrameExchange(uint32_t w, uint32_t h)
   {
-    TEST(gtk_init_check(), ("Run this test through CTest or run_window_tests.sh"));
+    TEST(gtk_init_check(), ("Run this test with a display, e.g. xvfb-run ctest"));
     GdkDisplay * display = gdk_display_get_default();
     m_factory = std::make_unique<gtk::GtkContextFactory>(display, w, h, [this]() { ++m_published; });
     TEST(m_factory->IsValid(), ());

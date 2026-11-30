@@ -1,6 +1,7 @@
 #include "testing/testing.hpp"
 
 #include "gtk/gtk_tests/fake_location_services.hpp"
+#include "gtk/gtk_tests/x11_desktop.hpp"
 #include "gtk/main_window.hpp"
 
 #include "map/framework.hpp"
@@ -32,71 +33,24 @@ namespace window_lifecycle_tests
 {
 using namespace gtk_test_support;
 
-class CompositorInput
+// Desktop actions take effect through the X server: let GTK process them.
+class Desktop
 {
 public:
-  CompositorInput()
+  void Minimize(GtkWindow * window) { m_x11.Minimize(window); }
+  void Restore(GtkWindow * window)
   {
-    char const * compositor = g_getenv("OM_GTK_TEST_COMPOSITOR");
-    CHECK(compositor, ("Run this test through CTest or run_window_tests.sh in a private D-Bus session"));
-    m_connection = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
-    GVariant * owner = g_dbus_connection_call_sync(
-        m_connection, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-        "GetConnectionUnixProcessID", g_variant_new("(s)", "org.gnome.Mutter.RemoteDesktop"), G_VARIANT_TYPE("(u)"),
-        G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, nullptr);
-    CHECK(owner, ("The isolated compositor is not available"));
-    guint pid = 0;
-    g_variant_get(owner, "(u)", &pid);
-    g_variant_unref(owner);
-    CHECK_EQUAL(pid, g_ascii_strtoull(compositor, nullptr, 10), ("Refusing to use another compositor"));
-    GError * error = nullptr;
-    GVariant * reply =
-        g_dbus_connection_call_sync(m_connection, "org.gnome.Mutter.RemoteDesktop", "/org/gnome/Mutter/RemoteDesktop",
-                                    "org.gnome.Mutter.RemoteDesktop", "CreateSession", nullptr, G_VARIANT_TYPE("(o)"),
-                                    G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, &error);
-    CHECK(reply, (error ? error->message : "Run this test through run_window_tests.sh"));
-    char const * path;
-    g_variant_get(reply, "(&o)", &path);
-    m_path = path;
-    g_variant_unref(reply);
-    Call("Start", nullptr);
+    m_x11.Restore(window);
+    RunFor(30);
   }
-
-  ~CompositorInput()
+  void PressKey(guint keyval)
   {
-    Call("Stop", nullptr);
-    g_object_unref(m_connection);
-  }
-
-  void RestoreWindow()
-  {
-    // A minimized Wayland client cannot activate itself without user input. Alt+Tab restores it
-    // through the isolated compositor, as a window manager would on a real desktop.
-    Key(56 /* KEY_LEFTALT */, true);
-    Key(15 /* KEY_TAB */, true);
-    Key(15, false);
-    Key(56, false);
-  }
-
-  void PressKey(guint key)
-  {
-    Key(key, true);
-    Key(key, false);
+    m_x11.PressKey(keyval);
+    RunFor(30);
   }
 
 private:
-  void Key(guint key, bool pressed) { Call("NotifyKeyboardKeycode", g_variant_new("(ub)", key, pressed)); }
-  void Call(char const * method, GVariant * args)
-  {
-    GVariant * result = g_dbus_connection_call_sync(m_connection, "org.gnome.Mutter.RemoteDesktop", m_path.c_str(),
-                                                    "org.gnome.Mutter.RemoteDesktop.Session", method, args, nullptr,
-                                                    G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, nullptr);
-    CHECK(result, (method));
-    g_variant_unref(result);
-    RunFor(30);
-  }
-  GDBusConnection * m_connection;
-  std::string m_path;
+  X11Desktop m_x11;
 };
 
 GtkWidget * FindButton(GtkWidget * widget, std::string_view tooltip)
@@ -113,6 +67,16 @@ GtkWidget * FindButton(GtkWidget * widget, std::string_view tooltip)
 bool HasLabel(GtkWidget * button, char const * label)
 {
   return g_strcmp0(gtk_widget_get_tooltip_text(button), label) == 0;
+}
+
+bool HasWidget(GtkWidget * widget, char const * cssName)
+{
+  if (g_strcmp0(gtk_widget_get_css_name(widget), cssName) == 0)
+    return true;
+  for (auto * child = gtk_widget_get_first_child(widget); child; child = gtk_widget_get_next_sibling(child))
+    if (HasWidget(child, cssName))
+      return true;
+  return false;
 }
 
 void Click(GtkWidget * button)
@@ -160,13 +124,15 @@ void CheckControls(gtk::MainWindow & window, int width, int height)
   }
 }
 
-// This exercises the real window, its mode listener, drape and the async providers. Run in a
-// compositor: gtk_window_tests has a separate CTest label and a nested Mutter runner.
+// This exercises the real window, its mode listener, drape and the async providers. Runs in Xvfb
+// with the drape tests, see the drape-tests CTest preset.
 UNIT_TEST(Window_LocationAndRenderingLifecycle)
 {
-  CompositorInput input;
-  // The runner already supplies a private bus shared with the isolated compositor.
-  FakeServices services(false /* privateBus */);
+  // GTestDBus unsets DISPLAY against D-Bus autolaunch, which the private session bus makes unneeded.
+  std::string const display = g_getenv("DISPLAY") ? g_getenv("DISPLAY") : "";
+  FakeServices services;
+  services.KeepSessionBus();
+  g_setenv("DISPLAY", display.c_str(), TRUE);
   int argc = 1;
   char arg0[] = "gtk_window_tests";
   char * argv[] = {arg0, nullptr};
@@ -179,6 +145,7 @@ UNIT_TEST(Window_LocationAndRenderingLifecycle)
   gtk::GetApp().framework = &framework;
   auto * app = adw_application_new("app.organicmaps.gtk.tests", G_APPLICATION_NON_UNIQUE);
   TEST(g_application_register(G_APPLICATION(app), nullptr, nullptr), ());
+  Desktop desktop;
   {
     gtk::MainWindow window(app);
     window.Present();
@@ -211,10 +178,10 @@ UNIT_TEST(Window_LocationAndRenderingLifecycle)
     // Resume also permits a retry after failure when the position mode is still enabled.
     services.SetActive(false);
     TEST(RunUntil([&]() { return HasLabel(button, "My Position: searching"); }), ());
-    gtk_window_minimize(window.Window());
+    desktop.Minimize(window.Window());
     TEST(RunUntil([&]() { return gtk_window_is_suspended(window.Window()); }), ());
     services.SetActive(true);
-    input.RestoreWindow();
+    desktop.Restore(window.Window());
     TEST(RunUntil([&]() { return !gtk_window_is_suspended(window.Window()) && services.Count("Start") == 4; }),
          (gtk_window_is_suspended(window.Window()), services.Calls()));
     TEST(RunUntil([&]() { return HasLabel(button, "My Position: following"); }), ());
@@ -260,13 +227,13 @@ UNIT_TEST(Window_LocationAndRenderingLifecycle)
     {
       requireProgress();
       int const releases = services.Count("ReleaseCompass");
-      gtk_window_minimize(window.Window());
+      desktop.Minimize(window.Window());
       TEST(RunUntil([&]()
       { return gtk_window_is_suspended(window.Window()) && services.Count("ReleaseCompass") > releases; }),
            (services.Calls()));
       auto const pausedFrames = produced();
       services.SetHeading(45 + i);
-      // Force work even while the compositor does not draw this surface. An idle scene cannot
+      // Force work even while GTK does not draw this surface. An idle scene cannot
       // conceal a missing SetRenderingDisabled(): the producer must remain stopped.
       for (int j = 0; j < 5; ++j)
       {
@@ -275,7 +242,7 @@ UNIT_TEST(Window_LocationAndRenderingLifecycle)
       }
       TEST_EQUAL(produced(), pausedFrames, ("Drape continued producing frames while suspended"));
       TEST_EQUAL(services.Count("Start"), 4 + i, ());
-      input.RestoreWindow();
+      desktop.Restore(window.Window());
       TEST(RunUntil([&]() { return !gtk_window_is_suspended(window.Window()) && services.Count("Start") == 5 + i; }),
            (services.Calls()));
       requireProgress();
@@ -313,7 +280,7 @@ UNIT_TEST(Window_LocationAndRenderingLifecycle)
 
     // Hidden controls can be restored through the primary menu using only the keyboard.
     gtk_widget_grab_focus(mapArea);
-    input.PressKey(68 /* KEY_F10 */);
+    desktop.PressKey(GDK_KEY_F10);
     std::function<GtkMenuButton *(GtkWidget *)> findMenu = [&](GtkWidget * widget) -> GtkMenuButton *
     {
       if (GTK_IS_MENU_BUTTON(widget))
@@ -327,20 +294,20 @@ UNIT_TEST(Window_LocationAndRenderingLifecycle)
     TEST(menu && gtk_menu_button_get_primary(menu), ());
     auto * popover = gtk_menu_button_get_popover(menu);
     TEST(RunUntil([&]() { return gtk_widget_get_visible(GTK_WIDGET(popover)); }), ());
-    input.PressKey(28 /* KEY_ENTER */);
+    desktop.PressKey(GDK_KEY_Return);
     TEST(RunUntil([&]() { return controlsShown() && gtk_widget_get_visible(button); }), ());
     TEST(!gtk_widget_get_visible(GTK_WIDGET(popover)), ());
 
     // F10 and Escape work when the map owns keyboard focus, too.
     gtk_widget_grab_focus(mapArea);
-    input.PressKey(68 /* KEY_F10 */);
+    desktop.PressKey(GDK_KEY_F10);
     TEST(RunUntil([&]() { return gtk_widget_get_visible(GTK_WIDGET(popover)); }), ());
-    input.PressKey(1 /* KEY_ESC */);
+    desktop.PressKey(GDK_KEY_Escape);
     TEST(RunUntil([&]() { return !gtk_widget_get_visible(GTK_WIDGET(popover)); }), ());
-    input.PressKey(68 /* KEY_F10 */);
+    desktop.PressKey(GDK_KEY_F10);
     TEST(RunUntil([&]() { return gtk_widget_get_visible(GTK_WIDGET(popover)); }), ());
-    input.PressKey(108 /* KEY_DOWN */);
-    input.PressKey(28 /* KEY_ENTER */);
+    desktop.PressKey(GDK_KEY_Down);
+    desktop.PressKey(GDK_KEY_Return);
     TEST(RunUntil(
              [&]()
     {
@@ -352,6 +319,8 @@ UNIT_TEST(Window_LocationAndRenderingLifecycle)
 
     framework.Scale(0.0001, false /* isAnim */);
     RunFor(500);
+    // The location errors above show a toast for 3 s; it may still cover the bottom controls.
+    TEST(RunUntil([&]() { return !HasWidget(GTK_WIDGET(window.Window()), "toast"); }), ());
     auto * style = adw_style_manager_get_default();
     auto * gtkSettings = gtk_settings_get_default();
     char * originalFont = nullptr;
@@ -386,7 +355,7 @@ UNIT_TEST(Window_LocationAndRenderingLifecycle)
     TEST(dialog && ADW_IS_ABOUT_DIALOG(dialog), ());
     adw_dialog_close(dialog);
 
-    gtk_window_minimize(window.Window());
+    desktop.Minimize(window.Window());
     TEST(RunUntil([&]() { return gtk_window_is_suspended(window.Window()); }), ());
     window.Shutdown();
     services.PublishFix();
@@ -405,9 +374,9 @@ UNIT_TEST(Window_LocationAndRenderingLifecycle)
     TEST(RunUntil([&]() { return HasLabel(button, "My Position: no location"); }), ());
     RunFor(100);
     TEST_EQUAL(services.Count("Start"), 0, ());
-    gtk_window_minimize(disabled.Window());
+    desktop.Minimize(disabled.Window());
     TEST(RunUntil([&]() { return gtk_window_is_suspended(disabled.Window()); }), ());
-    input.RestoreWindow();
+    desktop.Restore(disabled.Window());
     TEST(RunUntil([&]() { return !gtk_window_is_suspended(disabled.Window()); }), ());
     RunFor(100);
     TEST_EQUAL(services.Count("Start"), 0, ());
