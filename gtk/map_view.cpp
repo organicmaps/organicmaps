@@ -255,15 +255,10 @@ void MapView::CreateEngine(int w, int h)
   p.m_surfaceHeight = h;
   p.m_visualScale = m_scale;
 
-  // Only the initial placement: UpdateWidgetLayout() moves the widgets later.
-  gui::Skin skin(gui::ResolveGuiSkinFile("default"), m_scale);
-  skin.Resize(w, h);
-  skin.ForEach([&p](gui::EWidget widget, gui::Position const & pos)
-  {
-    // MainWindow provides persistent, clickable GTK attribution instead of the fading GL label.
-    if (widget != gui::WIDGET_COPYRIGHT)
-      p.m_widgetsInitInfo[widget] = pos;
-  });
+  // UpdateWidgetLayout() sets the ruler and compass pivots.
+  // No copyright widget: MainWindow shows a clickable GTK attribution.
+  p.m_widgetsInitInfo[gui::WIDGET_RULER] = gui::Position(dp::LeftBottom);
+  p.m_widgetsInitInfo[gui::WIDGET_COMPASS] = gui::Position(dp::Center);
   p.m_widgetsInitInfo[gui::WIDGET_SCALE_FPS_LABEL] = gui::Position(dp::LeftTop);
 
   auto & fw = GetFramework();
