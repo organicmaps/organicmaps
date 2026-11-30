@@ -340,20 +340,9 @@ public abstract class CarAppSessionBase
       return;
     }
 
-    // Track previews and non-car track navigation stay on the phone:
-    // drop route screens, keep permission, download and settings screens.
-    if (routingController.isFollowingTrack())
-    {
-      if (hasRouteScreenInStack())
-        mScreenManager.popToRoot();
-      return;
-    }
-
-    final boolean isNavigating = routingController.isNavigating();
-    if (!isNavigating && findNavigationScreen() != null)
-      mScreenManager.popToRoot();
-
-    if (routingController.isPlanning() || isNavigating || routingController.hasSavedRoute())
+    // Track previews and non-car navigation stay on the phone.
+    if (!routingController.isFollowingTrack() && !routingController.isNavigating()
+        && (routingController.isPlanning() || routingController.hasSavedRoute()))
     {
       final PlaceScreen placeScreen = new PlaceScreen.Builder(getCarContext(), mOrganicMapsContext, mSurfaceRenderer)
                                           .setMapObject(routingController.getEndPoint())
@@ -362,6 +351,9 @@ public abstract class CarAppSessionBase
       mScreenManager.popToRoot();
       mScreenManager.push(placeScreen);
     }
+    // Other route screens are stale; permission, download and settings screens stay.
+    else if (hasRouteScreenInStack())
+      mScreenManager.popToRoot();
   }
 
   private void showNavigationScreen()

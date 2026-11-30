@@ -297,6 +297,36 @@ public class CarAppSessionReadinessTest
   }
 
   @Test
+  public void nonCarNavigationStaysOnThePhone()
+  {
+    when(mRouting.isNavigating()).thenReturn(true);
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class)));
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    verify(mManager, never()).push(any());
+    verify(mManager, never()).popToRoot();
+
+    // A stale car navigation screen is dropped.
+    final List<Screen> withNavigation = List.of(mock(Screen.class), navigationScreen());
+    when(mManager.getScreenStack()).thenReturn(withNavigation);
+    mLifecycle.moveToState(Lifecycle.State.CREATED);
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    verify(mManager).popToRoot();
+    verify(mManager, never()).push(any());
+  }
+
+  @Test
+  public void placeScreenWithoutARoutePlanIsDropped()
+  {
+    // The phone cancelled the car's route plan after Continue on phone.
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), mock(PlaceScreen.class)));
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    verify(mManager).popToRoot();
+    verify(mManager, never()).push(any());
+  }
+
+  @Test
   public void placeScreenIsNotPushedUntilRoutingIsReady()
   {
     mLifecycle.moveToState(Lifecycle.State.STARTED);
