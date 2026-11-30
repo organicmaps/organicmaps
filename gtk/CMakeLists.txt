@@ -34,9 +34,11 @@ add_custom_command(
   OUTPUT "${ICONS_SRC}"
   COMMAND "${GLIB_COMPILE_RESOURCES}" --generate-source --target=${ICONS_SRC}
           --sourcedir=${CMAKE_CURRENT_SOURCE_DIR}/res/icons ${ICONS_XML}
-  DEPENDS "${ICONS_XML}" ${ICON_FILES}
+  DEPENDS "${ICONS_XML}" ${ICON_FILES} "${OMIM_ROOT}/qt/res/logo.png"
   VERBATIM
 )
+# The generated source keeps the app icon in one long string literal.
+set_source_files_properties("${ICONS_SRC}" PROPERTIES COMPILE_OPTIONS -Wno-overlength-strings)
 
 omim_add_executable(${PROJECT_NAME} ${SRC} "${ICONS_SRC}")
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME organicmaps-gtk)
