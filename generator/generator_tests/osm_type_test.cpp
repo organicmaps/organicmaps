@@ -2287,6 +2287,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"aerialway", "chair_lift"},
       {"aerialway", "drag_lift"},
       {"aerialway", "gondola"},
+      {"aerialway", "goods"},
       {"aerialway", "mixed_lift"},
       {"aerialway", "station"},
       {"aeroway", "aerodrome"},
