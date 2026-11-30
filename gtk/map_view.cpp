@@ -4,6 +4,7 @@
 
 #include "map/framework.hpp"
 
+#include "drape_frontend/gui/drape_gui.hpp"
 #include "drape_frontend/gui/skin.hpp"
 #include "drape_frontend/visual_params.hpp"
 
@@ -260,6 +261,9 @@ void MapView::CreateEngine(int w, int h)
   p.m_widgetsInitInfo[gui::WIDGET_RULER] = gui::Position(dp::LeftBottom);
   p.m_widgetsInitInfo[gui::WIDGET_COMPASS] = gui::Position(dp::Center);
   p.m_widgetsInitInfo[gui::WIDGET_SCALE_FPS_LABEL] = gui::Position(dp::LeftTop);
+  // The ruler stays hidden until the copyright label has faded out, and only that label hides it.
+  // The render thread does not exist yet, so this write does not race with it.
+  gui::DrapeGui::Instance().SetCopyrightState(gui::DrapeGui::CopyrightState::Hidden);
 
   auto & fw = GetFramework();
   LOG(LINFO, ("Creating drape engine", w, "x", h, "visual scale", m_scale));
