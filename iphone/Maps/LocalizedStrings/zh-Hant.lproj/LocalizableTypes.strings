@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "纜車";
 "type.aerialway.chair_lift" = "吊椅式纜車";
 "type.aerialway.drag_lift" = "拖牽式纜車";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "貨物索道";
 "type.aerialway.gondola" = "吊艙式纜車";
 "type.aerialway.mixed_lift" = "混合式纜車";
 "type.aerialway.station" = "纜車站";

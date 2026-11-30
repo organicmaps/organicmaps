@@ -7,9 +7,12 @@
 "type.addr_interpolation.odd" = "آدرس/بلاک";
 "type.aerialway" = "تراموا هوایی";
 "type.aerialway.cable_car" = "تله‌کابین";
-"type.aerialway.chair_lift" = "تله کابین";
+"type.aerialway.chair_lift" = "تله‌سی‌یژ";
 "type.aerialway.drag_lift" = "Drag Lift";
-"type.aerialway.gondola" = "قایق پارویی";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "تله‌کابین حمل بار";
+"type.aerialway.gondola" = "تله‌کابین گوندولا";
 "type.aerialway.mixed_lift" = "Mixed Lift";
 "type.aerialway.station" = "ایستگاه تله کابین";
 "type.aeroway" = "زیرساخت‌های حریم هوایی";

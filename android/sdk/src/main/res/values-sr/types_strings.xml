@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Ваздушни трамвај</string>
     <string name="type.aerialway.chair_lift">Ски-лифт</string>
     <string name="type.aerialway.drag_lift">Ски-лифт једносед</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Теретна жичара</string>
     <string name="type.aerialway.gondola">Гондола</string>
     <string name="type.aerialway.mixed_lift">Комбинована жичара</string>
     <string name="type.aerialway.station">Станица жичаре</string>

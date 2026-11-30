@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Τελεφερίκ";
 "type.aerialway.chair_lift" = "Αναβατήρας καρεκλών";
 "type.aerialway.drag_lift" = "Συρόμενος αναβατήρας";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Τελεφερίκ φορτίων";
 "type.aerialway.gondola" = "Γόνδολα";
 "type.aerialway.mixed_lift" = "Συνδυασμένος αναβατήρας";
 "type.aerialway.station" = "Σταθμός τελεφερίκ";

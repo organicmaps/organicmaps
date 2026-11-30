@@ -5,6 +5,9 @@
     <string name="type.addr_interpolation">Alamat/Blokir</string>
     <string name="type.addr_interpolation.even">Alamat/Blokir</string>
     <string name="type.addr_interpolation.odd">Alamat/Blokir</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Kereta gantung barang</string>
+    <string name="type.aerialway.gondola">Kereta gantung gondola</string>
     <string name="type.aerialway.station">Stasiun kereta gantung</string>
     <string name="type.aeroway.aerodrome">Bandar udara</string>
     <string name="type.aeroway.aerodrome.international">Bandar udara</string>

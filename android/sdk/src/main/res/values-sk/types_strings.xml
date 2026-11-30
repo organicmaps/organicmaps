@@ -8,6 +8,8 @@
     <string name="type.aerialway.cable_car">Lanovka</string>
     <string name="type.aerialway.chair_lift">Sedačková lanovka</string>
     <string name="type.aerialway.drag_lift">Vlek</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Nákladná lanovka</string>
     <string name="type.aerialway.gondola">Kabínová lanovka</string>
     <string name="type.aerialway.station">Lanovka</string>
     <string name="type.aeroway.aerodrome">Letisko</string>

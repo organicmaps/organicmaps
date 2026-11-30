@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Teleferik";
 "type.aerialway.chair_lift" = "Teleferik me karrige";
 "type.aerialway.drag_lift" = "Ashensor skish";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Teleferik mallrash";
 "type.aerialway.gondola" = "Gondolë";
 "type.aerialway.mixed_lift" = "Teleferik i përzier";
 "type.aerialway.station" = "Stacion teleferiku";
