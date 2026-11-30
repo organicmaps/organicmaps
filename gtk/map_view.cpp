@@ -380,7 +380,7 @@ gboolean MapView::OnEvent(GdkEvent * event)
   auto * native = gtk_widget_get_native(m_area);
   double nx = 0, ny = 0;
   gtk_native_get_surface_transform(native, &nx, &ny);
-  graphene_point_t const in = GRAPHENE_POINT_INIT(static_cast<float>(sx - nx), static_cast<float>(sy - ny));
+  graphene_point_t const in{static_cast<float>(sx - nx), static_cast<float>(sy - ny)};
   graphene_point_t out;
   if (!gtk_widget_compute_point(GTK_WIDGET(native), m_area, &in, &out))
     return FALSE;
