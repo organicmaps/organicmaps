@@ -3,10 +3,10 @@
 #include "app.hpp"
 
 #include "base/logging.hpp"
+#include "base/math.hpp"
 
 #include <geoclue.h>
 
-#include <cmath>
 #include <memory>
 
 namespace gtk
@@ -395,11 +395,11 @@ void LocationService::ReadCompassHeading()
 
 void LocationService::OnCompassHeading(double heading)
 {
-  if (!std::isfinite(heading) || heading < 0)
+  if (!math::is_finite(heading) || heading < 0)
     return;
   // The heading is magnetic while the core expects a true one: the magnetic declination of the
   // place is not corrected yet.
   if (m_onCompass)
-    m_onCompass(heading * M_PI / 180.0);
+    m_onCompass(math::DegToRad(heading));
 }
 }  // namespace gtk

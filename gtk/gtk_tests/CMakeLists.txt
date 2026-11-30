@@ -8,7 +8,6 @@ set(SRC
   ../touch_input.cpp
 )
 
-set_source_files_properties(../location.cpp PROPERTIES COMPILE_OPTIONS -fno-finite-math-only)
 omim_add_test(${PROJECT_NAME} ${SRC})
 
 target_link_libraries(${PROJECT_NAME} PRIVATE drape_frontend PkgConfig::GTK_APP_DEPS)

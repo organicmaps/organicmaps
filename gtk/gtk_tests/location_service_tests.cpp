@@ -2,8 +2,7 @@
 
 #include "gtk/gtk_tests/fake_location_services.hpp"
 
-#include <cmath>
-#include <limits>
+#include "base/math.hpp"
 
 namespace location_service_tests
 {
@@ -144,7 +143,7 @@ void TestInitialCompassHeading(FakeServices & services)
   Watch(service, counters);
   service.Start();
   TEST(RunUntil([&]() { return counters.m_headings == 1; }), (services.Calls()));
-  TEST_ALMOST_EQUAL_ABS(counters.m_lastHeading, M_PI / 2, 1e-12, ());
+  TEST_ALMOST_EQUAL_ABS(counters.m_lastHeading, math::pi2, 1e-12, ());
   services.SetHasCompass(false);
   RunFor(50);
   services.SetHasCompass(true);
@@ -155,7 +154,8 @@ void TestInitialCompassHeading(FakeServices & services)
   TEST_EQUAL(counters.m_lastHeading, 0.0, ());
   services.SetHeading(-1);
   RunFor(50);
-  services.SetHeading(std::numeric_limits<double>::quiet_NaN());
+  // A NaN literal would be folded away here under -ffast-math.
+  services.SetHeading(math::Nan());
   RunFor(50);
   TEST_EQUAL(counters.m_headings, 2, ());
   service.Stop();
@@ -371,7 +371,7 @@ void TestCompassHotplugAndRestart(FakeServices & services)
   services.SetHeading(180, false /* notify */);
   services.SetCompassServiceAvailable(true);
   TEST(RunUntil([&]() { return services.Count("ClaimCompass") == 2 && counters.m_headings == 2; }), (services.Calls()));
-  TEST_ALMOST_EQUAL_ABS(counters.m_lastHeading, M_PI, 1e-12, ());
+  TEST_ALMOST_EQUAL_ABS(counters.m_lastHeading, math::pi, 1e-12, ());
   services.PublishFix();
   TEST(RunUntil([&]() { return counters.m_locations == 1; }), ());
   TEST_EQUAL(counters.m_errors, 0, ());
