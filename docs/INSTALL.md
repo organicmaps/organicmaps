@@ -195,10 +195,14 @@ cmake --build --preset debug --target organicmaps_gtk
 build/debug/organicmaps-gtk
 ```
 
-Add `-DSKIP_QT_GUI=ON` to skip the Qt app. The GTK window tests
-(`gtk_window_tests`) run in a headless `mutter` and also need `mutter`,
-`dbus-run-session` and `gdbus` (Ubuntu: `mutter dbus-daemon dbus-bin`); without
-them CMake does not add these tests.
+Add `-DSKIP_QT_GUI=ON` to skip the Qt app. The GTK tests also need the XTest
+library and `dbus-daemon` (Ubuntu: `libxtst-dev dbus-daemon`). The window tests
+run in Xvfb with the other rendering tests:
+
+```bash
+QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=true \
+  xvfb-run -a -s '-screen 0 1280x1024x24 -noreset' ctest --preset drape-debug
+```
 
 #### Note: Homebrew (Linuxbrew) Qt6 on Linux with NVIDIA
 
