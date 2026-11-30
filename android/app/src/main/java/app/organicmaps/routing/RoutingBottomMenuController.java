@@ -430,9 +430,9 @@ final class RoutingBottomMenuController
     if (data == null || data.getSize() == 0)
     {
       mRouteElevationChartController.clearSelection();
-      Framework.nativeRouteRemoveElevationActivePoint();
       mRouteElevationChartController.setData(null);
       UiUtils.hide(mAltitudeChart, mTimeElevationLine);
+      restoreElevationActivePoint();
       return;
     }
     // Every pick on a track chart rebuilds the route, which resets the zoom, so a track preview offers none.
@@ -451,9 +451,16 @@ final class RoutingBottomMenuController
   // set again whenever the panel is shown.
   void restoreElevationActivePoint()
   {
-    if (!UiUtils.isVisible(mAltitudeChart))
-      return;
     final FollowedTrackInfo track = RoutingController.get().getFollowedTrackInfo();
+    if (!UiUtils.isVisible(mAltitudeChart))
+    {
+      // Without elevation data there is no chart, but a track preview still marks its entry on the map.
+      if (track != null)
+        Framework.nativeRouteSetElevationActivePoint(track.getEntryDistanceMeters());
+      else
+        Framework.nativeRouteRemoveElevationActivePoint();
+      return;
+    }
     final double distance;
     if (track != null && !mRouteElevationChartController.isUserSelecting())
     {
