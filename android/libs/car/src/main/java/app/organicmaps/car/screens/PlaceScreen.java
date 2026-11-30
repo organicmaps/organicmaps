@@ -24,6 +24,7 @@ import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.core.graphics.drawable.IconCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.screens.download.DownloadMapsScreenBuilder;
@@ -42,6 +43,7 @@ import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
+import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.Config;
 import java.util.Objects;
 
@@ -87,6 +89,8 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   public void onCreate(@NonNull LifecycleOwner owner)
   {
     super.onCreate(owner);
+    // Building a plan below would replace the active navigation.
+    Assert.debug(!mRoutingController.isNavigating(), "Place screen created during navigation");
     if (mRoutingController.isFollowingTrack())
     {
       finish();
@@ -267,13 +271,21 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
         .build();
   }
 
-  private void onDrivingOptionsResult(@Nullable Object result)
+  @VisibleForTesting
+  void onDrivingOptionsResult(@Nullable Object result)
   {
-    if (result == null || result != DrivingOptionsScreen.DRIVING_OPTIONS_RESULT_CHANGED)
+    if (isInactive() || result == null || result != DrivingOptionsScreen.DRIVING_OPTIONS_RESULT_CHANGED)
       return;
 
     // Driving Options changed. Let's rebuild the route
     mRoutingController.rebuildLastRoute();
+  }
+
+  // AndroidX starts this screen before a screen opened from it reports its result. When the session removes both,
+  // the result arrives while this screen is stopped or already destroyed.
+  private boolean isInactive()
+  {
+    return !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
   }
 
   @Override
@@ -337,28 +349,33 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     if (mMapObject == null)
       mMapObject = Objects.requireNonNull(mRoutingController.getEndPoint());
     if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
-      getScreenManager().pushForResult(
-          new DownloadMapsScreenBuilder(getCarContext(), getOrganicMapsContext())
-              .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.BuildRoute)
-              .setMissingMaps(lastMissingMaps)
-              .setResultCode(lastResultCode)
-              .build(),
-          (result) -> {
-            if (Boolean.FALSE.equals(result))
-            {
-              // Declining maps for a found route only gives up a better one.
-              if (!mRoutingController.isBuilt())
-                CarToast.makeText(getCarContext(), R.string.unable_to_calc_alert_title, CarToast.LENGTH_LONG).show();
-            }
-            else
-              mRoutingController.checkAndBuildRoute();
-            invalidate();
-          });
+      getScreenManager().pushForResult(new DownloadMapsScreenBuilder(getCarContext(), getOrganicMapsContext())
+                                           .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.BuildRoute)
+                                           .setMissingMaps(lastMissingMaps)
+                                           .setResultCode(lastResultCode)
+                                           .build(),
+                                       this::onDownloadMapsResult);
     else
     {
       CarToast.makeText(getCarContext(), R.string.unable_to_calc_alert_title, CarToast.LENGTH_LONG).show();
       invalidate();
     }
+  }
+
+  @VisibleForTesting
+  void onDownloadMapsResult(@Nullable Object result)
+  {
+    if (isInactive())
+      return;
+    if (Boolean.FALSE.equals(result))
+    {
+      // Declining maps for a found route only gives up a better one.
+      if (!mRoutingController.isBuilt())
+        CarToast.makeText(getCarContext(), R.string.unable_to_calc_alert_title, CarToast.LENGTH_LONG).show();
+    }
+    else
+      mRoutingController.checkAndBuildRoute();
+    invalidate();
   }
 
   @Override
