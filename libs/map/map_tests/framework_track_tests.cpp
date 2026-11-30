@@ -8,6 +8,7 @@
 #include "geometry/mercator.hpp"
 
 #include <initializer_list>
+#include <vector>
 
 namespace framework_track_tests
 {
@@ -150,5 +151,47 @@ UNIT_CLASS_TEST(VisualParamsFixture, Framework_ShowTrackUnhidesTrackAndCategory)
   CheckSelection(framework, id, {10, 10}, 0.0);
   TEST(bm.IsVisible(category), ());
   TEST(bm.GetTrack(id)->IsVisible(), ());
+}
+
+UNIT_TEST(BuildInfo_GetPreferredTrackIndex)
+{
+  using Candidates = std::vector<Track::TrackSelectionInfo>;
+  auto const relation = [](uint32_t index)
+  {
+    Track::TrackSelectionInfo info(kml::kTempRelationTrackId, {}, 0.0);
+    info.m_relationId = RelationID(MwmSet::MwmId(), index);
+    return info;
+  };
+  Candidates const candidates = {{1, {}, 0.0}, {2, {}, 0.0}, relation(7), relation(8)};
+
+  place_page::BuildInfo info;
+  TEST_EQUAL(info.GetPreferredTrackIndex(candidates), 0, ("Nothing is preferred"));
+
+  info.m_preferredTrackId = 2;
+  TEST_EQUAL(info.GetPreferredTrackIndex(candidates), 1, ());
+
+  info.m_preferredTrackId = kml::kTempRelationTrackId;
+  info.m_preferredRelationId = RelationID(MwmSet::MwmId(), 8);
+  TEST_EQUAL(info.GetPreferredTrackIndex(candidates), 3, ());
+
+  info.m_preferredTrackId = 5;
+  info.m_preferredRelationId = {};
+  TEST_EQUAL(info.GetPreferredTrackIndex(candidates), 0, ("An unknown track falls back to the first one"));
+}
+
+UNIT_CLASS_TEST(VisualParamsFixture, Framework_SelectTrackCandidateIsKeptOnRefresh)
+{
+  Framework framework({}, false /* loadMaps */);
+  auto const first = CreateTrack(framework, {{{10, 10}, {12, 10}}});
+  auto const second = CreateTrack(framework, {{{10, 10}, {10, 12}}});
+  auto & bm = framework.GetBookmarkManager();
+  framework.ShowTrack(first);
+  framework.GetCurrentPlacePageInfo().SetTrackCandidates(
+      {bm.GetTrackSelectionInfo(first), Track::TrackSelectionInfo(second, {10, 11}, 1.0)});
+
+  framework.SelectTrackCandidate(second, {});
+  auto const & buildInfo = framework.GetCurrentPlacePageInfo().GetBuildInfo();
+  TEST_EQUAL(buildInfo.m_preferredTrackId, second, ());
+  TEST_EQUAL(framework.GetCurrentPlacePageInfo().GetTrackId(), second, ());
 }
 }  // namespace framework_track_tests

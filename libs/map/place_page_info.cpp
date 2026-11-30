@@ -22,6 +22,7 @@
 
 #include "3party/open-location-code/openlocationcode.h"
 
+#include <algorithm>
 #include <iterator>
 #include <string>
 #include <string_view>
@@ -29,6 +30,16 @@
 
 namespace place_page
 {
+size_t BuildInfo::GetPreferredTrackIndex(std::vector<Track::TrackSelectionInfo> const & candidates) const
+{
+  auto const it = std::ranges::find_if(candidates, [this](auto const & c)
+  {
+    return c.m_trackId == kml::kTempRelationTrackId ? c.m_relationId == m_preferredRelationId
+                                                    : c.m_trackId == m_preferredTrackId;
+  });
+  return it == candidates.end() ? 0 : static_cast<size_t>(it - candidates.begin());
+}
+
 namespace
 {
 // Each wrapper formats one coordinate system's value for the given point. Returns an empty string when
