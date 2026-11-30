@@ -39,7 +39,7 @@ add_custom_command(
 )
 
 omim_add_executable(${PROJECT_NAME} ${SRC} "${ICONS_SRC}")
-set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME organicmaps-gtk UNITY_BUILD OFF)
+set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME organicmaps-gtk)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE
   QT_NO_KEYWORDS
