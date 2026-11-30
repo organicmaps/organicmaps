@@ -176,6 +176,30 @@ packages only when building it:
 To enable the sandbox again in an existing build directory, configure with
 `-DBUILD_DEV_SANDBOX=ON` and build the `dev_sandbox` target.
 
+#### GTK app (Linux)
+
+An optional GTK 4/libadwaita app is built with `-DBUILD_GTK_APP=ON`. It needs
+GTK **4.12+** and libadwaita **1.6+** (Debian 13, Ubuntu 25.04, Fedora 41,
+Alpine 3.21 or newer) in addition to the dependencies above:
+
+| Distribution | Packages |
+| --- | --- |
+| Debian, Ubuntu | `libgtk-4-dev libadwaita-1-dev libgeoclue-2-dev` |
+| Fedora | `gtk4-devel libadwaita-devel geoclue2-devel` |
+| Arch | `gtk4 libadwaita geoclue` |
+| Alpine, postmarketOS | `gtk4.0-dev libadwaita-dev geoclue-dev` |
+
+```bash
+cmake --preset debug -DBUILD_DEV_SANDBOX=OFF -DBUILD_GTK_APP=ON
+cmake --build --preset debug --target organicmaps_gtk
+build/debug/organicmaps-gtk
+```
+
+Add `-DSKIP_QT_GUI=ON` to skip the Qt app. The GTK window tests
+(`gtk_window_tests`) run in a headless `mutter` and also need `mutter`,
+`dbus-run-session` and `gdbus` (Ubuntu: `mutter dbus-daemon dbus-bin`); without
+them CMake does not add these tests.
+
 #### Note: Homebrew (Linuxbrew) Qt6 on Linux with NVIDIA
 
 Installing Qt6 via Homebrew (Linuxbrew) on a Linux machine that uses the
