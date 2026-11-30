@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "ກະເຊົ້າໄຟຟ້າ";
 "type.aerialway.chair_lift" = "ກະເຊົ້າບ່ອນນັ່ງ";
 "type.aerialway.drag_lift" = "ກະເຊົ້າລາກ";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "ກະເຊົ້າຂົນສົ່ງສິນຄ້າ";
 "type.aerialway.gondola" = "ກະເຊົ້າກົງໂດລາ";
 "type.aerialway.mixed_lift" = "ກະເຊົ້າແບບປະສົມ";
 "type.aerialway.station" = "ສະຖານີກະເຊົ້າ";

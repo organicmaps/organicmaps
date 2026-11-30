@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Telecabină";
 "type.aerialway.chair_lift" = "Telescaun";
 "type.aerialway.drag_lift" = "Teleschi";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Teleferic de materiale";
 "type.aerialway.gondola" = "Gondolă";
 "type.aerialway.mixed_lift" = "Mixed Lift";
 "type.aerialway.station" = "Stație de teleferic";

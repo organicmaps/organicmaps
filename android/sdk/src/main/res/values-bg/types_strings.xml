@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Кабинков влек</string>
     <string name="type.aerialway.chair_lift">Седалков лифт</string>
     <string name="type.aerialway.drag_lift">Влек</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Товарна въжена линия</string>
     <string name="type.aerialway.mixed_lift">Смесен влек</string>
     <string name="type.aerialway.station">Аерогара</string>
     <string name="type.aeroway">Летателно съоръжение</string>

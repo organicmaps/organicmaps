@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Teleferikoa";
 "type.aerialway.chair_lift" = "Teleaulkia";
 "type.aerialway.drag_lift" = "Eski-igogailua";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Salgaien teleferikoa";
 "type.aerialway.gondola" = "Telekondola";
 "type.aerialway.mixed_lift" = "Telekondola/teleaulkia";
 "type.aerialway.station" = "Teleferiko geltokia";

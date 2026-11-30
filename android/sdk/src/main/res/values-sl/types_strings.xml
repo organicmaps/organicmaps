@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Nihalka</string>
     <string name="type.aerialway.chair_lift">Sedežnica</string>
     <string name="type.aerialway.drag_lift">Vlečnica</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Tovorna žičnica</string>
     <string name="type.aerialway.mixed_lift">Mešana žičnica</string>
     <string name="type.aerialway.station">Postaja žičnice</string>
     <string name="type.aeroway">Zračna infrastruktura</string>

@@ -3,6 +3,8 @@
 
     <!-- SECTION: Types -->
     <string name="type.aerialway.cable_car">आकाशीय रज्जुमार्ग</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">मालवाहक रोपवे</string>
     <string name="type.aeroway.aerodrome">हवाई अड्डा</string>
     <string name="type.aeroway.aerodrome.international">अंतर्राष्ट्रीय हवाई अड्डा</string>
     <string name="type.aeroway.runway">उड़ानपट्टी</string>

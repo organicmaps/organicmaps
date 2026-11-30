@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Pendeltaubane";
 "type.aerialway.chair_lift" = "Stolheis";
 "type.aerialway.drag_lift" = "Skitrekk";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Materialtaubane";
 "type.aerialway.gondola" = "Gondolbane";
 "type.aerialway.mixed_lift" = "Kombibane";
 "type.aerialway.station" = "Taubanestasjon";

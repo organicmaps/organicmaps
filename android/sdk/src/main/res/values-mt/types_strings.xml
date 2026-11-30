@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Types -->
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Teleferika tal-merkanzija</string>
+
     <!-- SECTION: Types: Recycling -->
     <string name="type.waterway.ditch">Foss tad-drenaġġ</string>
     <string name="type.waterway.ditch.intermittent">Foss tad-drenaġġ temporanju</string>

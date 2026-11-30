@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Канатная дарога";
 "type.aerialway.chair_lift" = "Крэсельны пад'ёмнік";
 "type.aerialway.drag_lift" = "Пад'ёмнік з буксірам";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Грузавая канатная дарога";
 "type.aerialway.gondola" = "Гандола";
 "type.aerialway.mixed_lift" = "Змяшаны пад'ёмнік";
 "type.aerialway.station" = "Станцыя канатнай дарогі";
