@@ -421,7 +421,6 @@
     <string name="select_cuisine">पाककृती निवडा</string>
     <!-- login text field -->
     <string name="email_or_username">ईमेल किंवा वापरकर्तानाव</string>
-    <string name="editor_add_phone">फोन जोडा</string>
     <!-- Building level -->
     <string name="level_value_generic">स्तर: %s</string>
     <string name="downloader_delete_map_dialog">तुमचे सर्व नकाशा संपादने नकाशासह पुसले जातील.</string>
@@ -571,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">हे नाव आधीच वापरात आहे</string>
     <string name="bookmarks_error_message_list_name_already_taken">कृपया दुसरे नाव निवडा</string>
     <string name="please_wait">कृपया थांबा…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">फोन क्रमांक</string>
     <string name="profile">OpenStreetMap प्रोफाइल</string>
     <plurals name="bookmarks_detect_message">
@@ -838,8 +838,8 @@
     <string name="outdoor_seating">बाहेरची आसनव्यवस्था</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">सर्वात अचूक नेव्हिगेशनसाठी, आम्ही फोनच्या बॅटरी सेटिंग्जमध्ये पॉवर सेव्हिंग मोड अक्षम करण्याची शिफारस करतो.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">पार्श्वभूमीतील ट्रॅक रेकॉर्डिंगबाबत इशारा</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">ट्रॅक रेकॉर्डिंग थांबू शकते</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">स्क्रीन बंद असताना ट्रॅक रेकॉर्डिंग थांबू नये म्हणून Organic Maps अॅपला बॅटरी ऑप्टिमायझेशनमधून वगळा. Samsung डिव्हाइसवर ते “कधीही स्लीप मोडमध्ये न जाणारे अॅप्स” या यादीत जोडा.</string>
     <!-- Prompt to start recording a track. -->

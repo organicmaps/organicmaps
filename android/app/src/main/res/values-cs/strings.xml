@@ -421,7 +421,6 @@
     <string name="select_cuisine">Vybrat kuchyni</string>
     <!-- login text field -->
     <string name="email_or_username">E-mail nebo uživatelské jméno</string>
-    <string name="editor_add_phone">Přidat telefon</string>
     <!-- Building level -->
     <string name="level_value_generic">Podlaží: %s</string>
     <string name="downloader_delete_map_dialog">Zároveň s touto mapou budou odstraněny také všechny změny na této mapě.</string>
@@ -573,6 +572,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Toto jméno již bylo provedeno</string>
     <string name="bookmarks_error_message_list_name_already_taken">Zvolte jiný název</string>
     <string name="please_wait">Prosím, čekejte…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefonní číslo</string>
     <string name="profile">Profil OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -854,8 +854,8 @@
     <string name="outdoor_seating">Venkovní posezení</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Pro co nejpřesnější navigaci doporučujeme vypnout úsporný režim v nastavení baterie telefonu.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Upozornění na záznam na pozadí</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Záznam trasy se může přerušit</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Aby se záznam trasy nepřerušil při vypnutém displeji, vyřaďte aplikaci Organic Maps z optimalizace baterie. Na zařízeních Samsung ji přidejte do seznamu „Aplikace, které nikdy neusínají“.</string>
     <!-- Prompt to start recording a track. -->

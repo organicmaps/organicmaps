@@ -421,7 +421,6 @@
     <string name="select_cuisine">选择菜肴</string>
     <!-- login text field -->
     <string name="email_or_username">电子邮件或用户名</string>
-    <string name="editor_add_phone">新增电话号码</string>
     <!-- Building level -->
     <string name="level_value_generic">楼层：%s</string>
     <string name="downloader_delete_map_dialog">所有对地图的修改都将与地图一起被删除。</string>
@@ -571,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">这个名称已经被使用了</string>
     <string name="bookmarks_error_message_list_name_already_taken">请选择其他名称</string>
     <string name="please_wait">请稍候…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">电话号码</string>
     <string name="profile">OpenStreetMap 资料</string>
     <plurals name="bookmarks_detect_message">
@@ -846,8 +846,8 @@
     <string name="outdoor_seating">室外座位</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">为了获得最准确的导航，我们建议在手机电池设置中停用省电模式。</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">后台轨迹记录提醒</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">轨迹记录可能会停止</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">为防止屏幕关闭时轨迹记录中断，请将 Organic Maps 排除在电池优化之外。在三星设备上，请将其添加到“从不自动休眠的应用程序”列表中。</string>
     <!-- Prompt to start recording a track. -->
