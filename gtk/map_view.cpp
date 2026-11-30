@@ -142,7 +142,6 @@ void MapView::Shutdown()
     auto & fw = GetFramework();
     fw.EnterBackground();
     fw.SetRenderingDisabled(true);
-    m_factory->PrepareToShutdown();
     // Joins the render thread, so QueueRender() is not called any more.
     fw.DestroyDrapeEngine();
     m_engineCreated = false;

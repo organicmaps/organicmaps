@@ -106,7 +106,6 @@ public:
   bool IsUploadContextCreated() const override { return true; }
 
   bool DrawFrame(int64_t frameIntervalUs, std::function<void(GLuint texture)> const & draw);
-  void PrepareToShutdown() { m_shutdown = true; }
 
 private:
   static GdkGLContext * CreateContext(GdkDisplay * display);
@@ -115,6 +114,5 @@ private:
   GdkGLContext * m_uploadCtx = nullptr;
   std::unique_ptr<GtkRenderContext> m_draw;
   std::unique_ptr<GtkUploadContext> m_upload;
-  std::atomic<bool> m_shutdown = false;
 };
 }  // namespace gtk

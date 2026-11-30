@@ -267,7 +267,7 @@ dp::GraphicsContext * GtkContextFactory::GetResourcesUploadContext()
 
 bool GtkContextFactory::DrawFrame(int64_t frameIntervalUs, std::function<void(GLuint texture)> const & draw)
 {
-  if (m_shutdown || !m_draw)
+  if (!m_draw)
     return false;
   return m_draw->DrawFrame(frameIntervalUs, draw);
 }
