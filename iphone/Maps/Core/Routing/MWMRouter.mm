@@ -104,9 +104,9 @@ using namespace routing;
   return info && !manager.IsRoutingFollowing() ? @(info->m_entryDistanceM) : nil;
 }
 
-+ (void)setRouteElevationActivePointDistance:(double)distance
++ (void)setRouteElevationActivePointDistance:(double)distance keepInView:(BOOL)keepInView
 {
-  GetFramework().SetRouteElevationActivePoint(distance);
+  GetFramework().SetRouteElevationActivePoint(distance, keepInView);
 }
 
 + (void)resetRouteElevationActivePoint

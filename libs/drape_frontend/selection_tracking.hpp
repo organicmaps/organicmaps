@@ -19,5 +19,8 @@ struct SelectionTrackInfo
   // because the selection can be made before a queued camera move, e.g. a track opened from a list.
   m2::PointD m_startPos;
   m2::PointI m_snapSides = m2::PointI::Zero();
+  // Scrolls to a selection that left the viewport entirely, as the elevation chart moves it along a long track.
+  // Other selections out of view stay there: they can be made before a queued camera move to them.
+  bool m_keepInView = false;
 };
 }  // namespace df

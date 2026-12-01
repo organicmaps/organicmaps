@@ -1434,7 +1434,8 @@ void FrontendRenderer::ProcessSelection(ref_ptr<SelectObjectMessage> msg)
     m_selectionShape->Show(msg->GetSelectedObject(), msg->GetPosition(), offsetZ, msg->ShouldAnimateSelection());
 
     if (!m_myPositionController->IsModeChangeViewport())
-      m_selectionTrackInfo = SelectionTrackInfo{.m_startRect = modelView.GlobalRect()};
+      m_selectionTrackInfo =
+          SelectionTrackInfo{.m_startRect = modelView.GlobalRect(), .m_keepInView = msg->ShouldKeepInView()};
 
     if (msg->IsGeometrySelectionAllowed())
     {

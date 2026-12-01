@@ -205,7 +205,7 @@ extension NavigationDashboard {
 
     fileprivate func restoreRouteElevationActivePoint() {
       guard isValid, let distance = displayedElevationDistance else { return }
-      router.setRouteElevationActivePointDistance(distance)
+      router.setRouteElevationActivePointDistance(distance, keepInView: false)
     }
   }
 }
@@ -217,7 +217,7 @@ extension NavigationDashboard.Interactor: ElevationProfileViewControllerDelegate
     guard isValid else { return }
     chartSelectionDistance = distance
     presenter.recordElevationActivePoint(distance)
-    router.setRouteElevationActivePointDistance(distance)
+    router.setRouteElevationActivePointDistance(distance, keepInView: true)
   }
 
   func didFinishSelectingPoint(distance: Double) {

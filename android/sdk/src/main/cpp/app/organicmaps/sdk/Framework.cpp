@@ -1447,9 +1447,10 @@ JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteAltitudeData(
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeRouteSetElevationActivePoint(JNIEnv * env, jclass,
-                                                                                     jdouble distanceMeters)
+                                                                                     jdouble distanceMeters,
+                                                                                     jboolean keepInView)
 {
-  frm()->SetRouteElevationActivePoint(distanceMeters);
+  frm()->SetRouteElevationActivePoint(distanceMeters, keepInView);
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeRouteRemoveElevationActivePoint(JNIEnv * env, jclass)

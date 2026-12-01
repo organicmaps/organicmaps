@@ -920,7 +920,8 @@ void BookmarkManager::SetElevationActivePoint(kml::TrackId const & trackId, doub
   SetTrackSelectionInfo({trackId, pt, targetDistance}, true /* notifyListeners */);
 
   m_drapeEngine.SafeCall(&df::DrapeEngine::SelectObject, df::SelectionShape::ESelectedObject::OBJECT_TRACK, pt,
-                         FeatureID(), false /* isGeometrySelectionAllowed */, false /* animateSelection */);
+                         FeatureID(), false /* isGeometrySelectionAllowed */, false /* animateSelection */,
+                         true /* keepInView */);
 }
 
 double BookmarkManager::GetElevationActivePoint(kml::TrackId const & trackId) const

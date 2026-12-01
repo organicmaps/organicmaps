@@ -10,6 +10,7 @@ final class TrackNavigationFlowTests: XCTestCase {
     MockRouter.acceptedEntryDistance = 100
     MockRouter.elevationInfo = MockElevationProfileData()
     MockRouter.mapPointRequests = []
+    MockRouter.keptInViewRequests = []
     MockRouter.entryRequests = []
     defer {
       interactor.invalidate()
@@ -17,6 +18,7 @@ final class TrackNavigationFlowTests: XCTestCase {
       MockRouter.acceptedEntryDistance = nil
       MockRouter.elevationInfo = nil
       MockRouter.mapPointRequests = []
+      MockRouter.keptInViewRequests = []
       MockRouter.entryRequests = []
     }
     interactor.statePlanning()
@@ -33,6 +35,8 @@ final class TrackNavigationFlowTests: XCTestCase {
     DispatchQueue.main.async { restored.fulfill() }
     wait(for: [restored], timeout: 1)
     XCTAssertEqual(MockRouter.mapPointRequests.last, 400)
+    // Only the chart drag follows the point out of view: restores can come before a camera move to the route.
+    XCTAssertEqual(MockRouter.keptInViewRequests, [250])
   }
 
   func testReadyKeepsPendingSelectionUntilCancelled() throws {
@@ -740,6 +744,7 @@ final class TrackNavigationFlowTests: XCTestCase {
     static var onOrdinaryRebuild: (() -> Void)?
     static var entryRequests: [Double] = []
     static var mapPointRequests: [Double] = []
+    static var keptInViewRequests: [Double] = []
     static var acceptedEntryDistance: Double?
     static var elevationInfo: ElevationProfileData?
     static var selectionResets = 0
@@ -752,8 +757,11 @@ final class TrackNavigationFlowTests: XCTestCase {
       return result
     }
 
-    override class func setRouteElevationActivePointDistance(_ distance: Double) {
+    override class func setRouteElevationActivePointDistance(_ distance: Double, keepInView: Bool) {
       mapPointRequests.append(distance)
+      if keepInView {
+        keptInViewRequests.append(distance)
+      }
     }
 
     override class func isOnRoute() -> Bool { onRoute }
