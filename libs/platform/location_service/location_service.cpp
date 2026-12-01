@@ -12,7 +12,7 @@ class UnavailableLocationService final : public LocationService
 {
 public:
   using LocationService::LocationService;
-  void Start() override {}
+  void Start() override { m_observer.OnLocationError(ENotSupported); }
   void Stop() override {}
 };
 }  // namespace location
