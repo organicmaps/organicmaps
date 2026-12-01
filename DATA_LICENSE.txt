@@ -32,6 +32,11 @@ Organic Maps Data Files contain the processed data from the following sources:
 - US Census TIGER data by the US Census Bureau
   https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html
 
+- OpenAddresses address points in the USA and Canada from government and other sources under their own licenses
+  https://openaddresses.io, https://github.com/openaddresses/openaddresses/tree/master/sources
+  The attributions required by these sources are listed in
+  https://github.com/organicmaps/organicmaps/blob/master/data/copyright.html
+
 Organic Maps `.mwm` and `packed_polygons.bin` files are Produced Works under the terms of the ODbL license,
 see https://osmfoundation.org/wiki/Licence/Community_Guidelines/Produced_Work_-_Guideline for details.
 
