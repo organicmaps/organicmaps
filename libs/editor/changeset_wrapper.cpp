@@ -35,31 +35,6 @@ std::string_view constexpr kMainTags[] = {"amenity",   "shop",    "tourism", "hi
                                           "emergency", "barrier", "highway", "office",   "leisure",
                                           "waterway",  "natural", "place",   "entrance", "building"};
 
-std::string GetTypeForFeature(editor::XMLFeature const & node)
-{
-  for (std::string_view const key : kMainTags)
-  {
-    if (node.HasTag(key))
-    {
-      // Non-const for RVO.
-      std::string value = node.GetTagValue(key);
-      if (value == "yes")
-        return std::string{key};
-      else if (key == "building" && value == "apartments")
-        return "apartment building";  // "apartments" is already plural; avoids "apartments building(s)"
-      else if (key == "shop" || key == "office" || key == "building" || key == "entrance")
-        return value.append(" ").append(key);  // "convenience shop"
-      else if (!value.empty() && value.back() == 's')
-        // Remove 's' from the tail: "toilets" -> "toilet".
-        return value.erase(value.size() - 1);
-      return value;
-    }
-  }
-
-  // Did not find any known tags.
-  return node.HasAnyTags() ? "unknown object" : "empty object";
-}
-
 std::vector<m2::PointD> NaiveSample(std::vector<m2::PointD> const & source, size_t count)
 {
   count = std::min(count, source.size());
@@ -98,6 +73,32 @@ std::string DebugPrint(xml_document const & doc)
 
 namespace osm
 {
+// static
+std::string ChangesetWrapper::GetTypeForFeature(editor::XMLFeature const & node)
+{
+  for (std::string_view const key : kMainTags)
+  {
+    // Non-const for RVO.
+    std::string value = node.GetTagValue(key);
+    // An empty value names no type, and the description needs a non-empty label for its article.
+    if (value.empty())
+      continue;
+    if (value == "yes")
+      return std::string{key};
+    else if (key == "building" && value == "apartments")
+      return "apartment building";  // "apartments" is already plural; avoids "apartments building(s)"
+    else if (key == "shop" || key == "office" || key == "building" || key == "entrance")
+      return value.append(" ").append(key);  // "convenience shop"
+    else if (value.size() > 1 && value.back() == 's')
+      // Remove 's' from the tail: "toilets" -> "toilet".
+      return value.erase(value.size() - 1);
+    return value;
+  }
+
+  // Did not find any known tags.
+  return node.HasAnyTags() ? "unknown object" : "empty object";
+}
+
 ChangesetWrapper::ChangesetWrapper(std::string const & keySecret, ServerApi06::KeyValueTags comments) noexcept
   : m_changesetComments(std::move(comments))
   , m_api(OsmOAuth::ServerAuth(keySecret))
