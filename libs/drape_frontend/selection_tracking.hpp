@@ -11,8 +11,10 @@ namespace df
 struct SelectionTrackInfo
 {
   // Returns the pixel offset for the selection at pos, with rect around it, when the visible viewport changes.
+  // The rect includes the margin on each side. The margin is reduced when the viewport is too small for it,
+  // so that a selection that fits without the margin is still scrolled into view.
   m2::PointD CalcOffset(m2::RectD const & oldViewport, m2::RectD const & newViewport, m2::RectD const & rect,
-                        m2::PointD const & pos);
+                        m2::PointD const & pos, double margin = 0.0);
 
   m2::AnyRectD m_startRect;
   // Position to roll back to on a scrolled axis. It is taken at the first correction, not at selection,

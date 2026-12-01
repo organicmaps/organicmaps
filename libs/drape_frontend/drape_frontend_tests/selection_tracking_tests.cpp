@@ -59,4 +59,29 @@ UNIT_TEST(SelectionTracking_NearCornerScrollsBothAxes)
   TEST_EQUAL(fall, m2::PointD(0, 70), ());
   TEST_EQUAL(pos, m2::PointD(910, 1000), ());
 }
+
+// The marker is 30 px, with a 50 px margin on each side, but only 115 px of the map remain above the panel.
+UNIT_TEST(SelectionTracking_MarginShrinksInSmallViewport)
+{
+  m2::RectD const screen(0, 0, 1080, 600);
+  m2::RectD const panelUp(0, 0, 1080, 115);
+  m2::PointD const pos(540, 550);
+  df::SelectionTrackInfo info;
+
+  auto const offset = info.CalcOffset(screen, panelUp, m2::RectD(pos, 65, 65), pos, 50);
+  // The marker plus the 42.5 px of margin that fit end at the top of the panel.
+  TEST_EQUAL(offset, m2::PointD(0, -492.5), ());
+}
+
+UNIT_TEST(SelectionTracking_TooBigSelectionIsNotScrolled)
+{
+  m2::RectD const screen(0, 0, 1080, 600);
+  m2::RectD const panelUp(0, 0, 1080, 115);
+  m2::PointD const pos(540, 550);
+  df::SelectionTrackInfo info;
+
+  // The selection itself is taller than the visible map.
+  auto const offset = info.CalcOffset(screen, panelUp, m2::RectD(pos, 150, 150), pos, 50);
+  TEST_EQUAL(offset, m2::PointD::Zero(), ());
+}
 }  // namespace selection_tracking_tests

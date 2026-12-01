@@ -2367,6 +2367,7 @@ bool FrontendRenderer::OnNewVisibleViewport(m2::RectD const & oldViewport, m2::R
     return false;
 
   m2::RectD rect(*pos, *pos);
+  double margin = 0.0;
   if (m_selectionShape->HasSelectionGeometry())
   {
     auto r = m_selectionShape->GetSelectionGeometryBoundingBox();
@@ -2387,11 +2388,11 @@ bool FrontendRenderer::OnNewVisibleViewport(m2::RectD const & oldViewport, m2::R
       rect.Inflate(r, r);
     }
 
-    double const kOffset = 50 * VisualParams::Instance().GetVisualScale();
-    rect.Inflate(kOffset, kOffset);
+    margin = 50 * VisualParams::Instance().GetVisualScale();
+    rect.Inflate(margin, margin);
   }
 
-  auto const pOffset = m_selectionTrackInfo->CalcOffset(oldViewport, newViewport, rect, *pos);
+  auto const pOffset = m_selectionTrackInfo->CalcOffset(oldViewport, newViewport, rect, *pos, margin);
   if (pOffset == m2::PointD::Zero())
     return false;
 
