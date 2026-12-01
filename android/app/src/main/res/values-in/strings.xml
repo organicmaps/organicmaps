@@ -421,7 +421,6 @@
     <string name="select_cuisine">Pilih Masakan</string>
     <!-- login text field -->
     <string name="email_or_username">Surel atau nama pengguna</string>
-    <string name="editor_add_phone">Tambahkan Telepon</string>
     <!-- Building level -->
     <string name="level_value_generic">Tingkat: %s</string>
     <string name="downloader_delete_map_dialog">Semua perubahan peta akan dihapus bersama dengan peta.</string>
@@ -570,6 +569,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Nama ini sudah dipakai</string>
     <string name="bookmarks_error_message_list_name_already_taken">Silakan pilih nama lain</string>
     <string name="please_wait">Mohon tunggu…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Nomor telepon</string>
     <string name="profile">Profil OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -835,8 +835,8 @@
     <string name="outdoor_seating">Tempat duduk di luar ruangan</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Untuk navigasi yang paling akurat, kami sarankan untuk menonaktifkan mode hemat daya dalam pengaturan baterai ponsel.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Peringatan Perekaman Jalur di Latar Belakang</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Perekaman jalur dapat terhenti</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Agar perekaman jalur tidak terhenti saat layar mati, kecualikan Organic Maps dari pengoptimalan baterai. Pada perangkat Samsung, tambahkan aplikasi ini ke daftar “Aplikasi yang tidak pernah tidur”.</string>
     <!-- Prompt to start recording a track. -->

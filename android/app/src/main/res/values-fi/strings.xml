@@ -421,7 +421,6 @@
     <string name="select_cuisine">Valitse ruokalaji</string>
     <!-- login text field -->
     <string name="email_or_username">Sähköposti tai käyttäjätunnus</string>
-    <string name="editor_add_phone">Lisää puhelinnumero</string>
     <!-- Building level -->
     <string name="level_value_generic">Kerros: %s</string>
     <string name="downloader_delete_map_dialog">Kaikki karttaan tehdyt muutokset poistetaan kartan mukana.</string>
@@ -571,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Nimi on jo käytössä</string>
     <string name="bookmarks_error_message_list_name_already_taken">Valitse toinen nimi</string>
     <string name="please_wait">Odota…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Puhelinnumero</string>
     <string name="profile">OpenStreetMap-profiili</string>
     <plurals name="bookmarks_detect_message">
@@ -844,8 +844,8 @@
     <string name="outdoor_seating">Ulkona istuminen</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Jotta navigointi olisi mahdollisimman tarkkaa, suosittelemme virransäästötilan poistamista käytöstä puhelimen akkuasetuksista.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Varoitus taustatallennuksesta</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Reitin tallennus saattaa keskeytyä</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Jotta reitin tallennus ei keskeydy näytön ollessa pois päältä, poista Organic Maps akun optimoinnin piiristä. Lisää sovellus Samsung-laitteissa luetteloon ”Sovellukset, joita ei siirretä lepotilaan”.</string>
     <!-- Prompt to start recording a track. -->

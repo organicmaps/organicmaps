@@ -102,6 +102,7 @@ std::string DebugPrint(UserMark::Type type)
   case UserMark::Type::COLORED: return "COLORED";
   case UserMark::Type::ROUTE_ALT: return "ROUTE_ALT";
   case UserMark::Type::WATER_TRANSFER: return "WATER_TRANSFER";
+  case UserMark::Type::TRACK_ROUTE: return "TRACK_ROUTE";
   case UserMark::Type::USER_MARK_TYPES_COUNT: return "USER_MARK_TYPES_COUNT";
   case UserMark::Type::USER_MARK_TYPES_COUNT_MAX: return "USER_MARK_TYPES_COUNT_MAX";
   }

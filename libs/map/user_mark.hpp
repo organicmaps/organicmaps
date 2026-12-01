@@ -54,6 +54,7 @@ public:
     COLORED,
     ROUTE_ALT,  // ETA balloon attached to a route variant (active or alternative).
     WATER_TRANSFER,
+    TRACK_ROUTE,  // Display-only checkpoints of the followed track.
     USER_MARK_TYPES_COUNT,
     USER_MARK_TYPES_COUNT_MAX = 1000,
   };

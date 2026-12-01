@@ -400,7 +400,7 @@ public:
 private:
   std::optional<place_page::Info> m_currentPlacePageInfo;
 
-  void OnTapEvent(place_page::BuildInfo const & buildInfo);
+  void OnTapEvent(place_page::BuildInfo buildInfo);
   place_page::Info BuildPlacePageInfo(place_page::BuildInfo const & buildInfo);
   place_page::Info BuildPlacePageInfoImpl(place_page::BuildInfo const & buildInfo);
   std::optional<kml::TrackData> TryBuildRelationTrack(Track::TrackSelectionInfo const & candidateInfo);

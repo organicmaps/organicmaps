@@ -144,15 +144,6 @@ void PathSymbolShape::Draw(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Bat
     glsl::vec2 const n = halfPxSize.y * glsl::normalize(glsl::vec2(-direction.y, direction.x));
     glsl::vec2 const d = halfPxSize.x * glsl::normalize(glsl::vec2(direction.x, direction.y));
 
-    if (!m_params.m_exclusionRects.empty())
-    {
-      m2::RectD const bounds(position, (std::abs(d.x) + std::abs(n.x)) * pixelToGlobalScale,
-                             (std::abs(d.y) + std::abs(n.y)) * pixelToGlobalScale);
-      if (std::any_of(m_params.m_exclusionRects.begin(), m_params.m_exclusionRects.end(),
-                      [&](auto const & rect) { return rect.IsIntersect(bounds); }))
-        return;
-    }
-
     buffer.emplace_back(pivot, -d - n, lt);
     buffer.emplace_back(pivot, -d + n, lb);
     buffer.emplace_back(pivot, d - n, rt);

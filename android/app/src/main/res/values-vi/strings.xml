@@ -421,7 +421,6 @@
     <string name="select_cuisine">Chọn Ẩm thực</string>
     <!-- login text field -->
     <string name="email_or_username">Email hoặc tên người dùng</string>
-    <string name="editor_add_phone">Thêm số điện thoại</string>
     <!-- Building level -->
     <string name="level_value_generic">Cấp độ: %s</string>
     <string name="downloader_delete_map_dialog">Tất cả những thay đổi của bản đồ sẽ bị xóa cùng với bản đồ đó.</string>
@@ -570,6 +569,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Tên này đã được sử dụng</string>
     <string name="bookmarks_error_message_list_name_already_taken">Vui lòng chọn một tên khác</string>
     <string name="please_wait">Vui lòng chờ…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Số điện thoại</string>
     <string name="profile">Hồ sơ OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -833,10 +833,10 @@
     <string name="outdoor_seating">Chỗ ngồi ngoài trời</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Để điều hướng chính xác nhất, chúng tôi khuyên bạn nên tắt chế độ tiết kiệm năng lượng trong cài đặt pin của điện thoại.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Cảnh báo ghi lộ trình trong nền</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Việc ghi lại hành trình có thể bị gián đoạn</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
-    <string name="background_recording_warning_message">Để tránh việc ghi lộ trình bị gián đoạn khi màn hình tắt, hãy loại trừ Organic Maps khỏi tính năng tối ưu hóa pin. Trên thiết bị Samsung, hãy thêm ứng dụng vào danh sách “Ứng dụng không bao giờ ngủ”.</string>
+    <string name="background_recording_warning_message">Để tránh việc ghi lại hành trình bị gián đoạn khi màn hình tắt, hãy loại trừ Organic Maps khỏi tính năng tối ưu hóa pin. Trên thiết bị Samsung, hãy thêm ứng dụng vào danh sách “Ứng dụng không bao giờ ngủ”.</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">Ghi âm đường đi</string>
     <!-- Prompt for stopping a track recording. -->
