@@ -59,4 +59,30 @@ UNIT_TEST(SelectionTracking_NearCornerScrollsBothAxes)
   TEST_EQUAL(fall, m2::PointD(0, 70), ());
   TEST_EQUAL(pos, m2::PointD(910, 1000), ());
 }
+
+// A new selection sends the same viewport again. A selection out of view stays there: it can be made before a queued
+// camera move to it, as a track opened from the bookmarks list is.
+UNIT_TEST(SelectionTracking_NewSelectionOutOfViewStays)
+{
+  m2::RectD const viewport(0, 0, 1080, 1100);
+  m2::PointD pos(-5000, 3000);
+  df::SelectionTrackInfo info;
+  TEST_EQUAL(ChangeViewport(info, viewport, viewport, pos), m2::PointD::Zero(), ());
+}
+
+// The elevation chart moves the selection along a long track out of view in one step, the map follows it.
+// When the panel falls, there is nothing to roll back: the map stays where it fetched the selection.
+UNIT_TEST(SelectionTracking_KeptInViewSelectionOutOfViewIsFollowed)
+{
+  m2::RectD const viewport(0, 0, 1080, 1100);
+  m2::PointD pos(-5000, 3000);
+  df::SelectionTrackInfo info{.m_keepInView = true};
+  auto const fetch = ChangeViewport(info, viewport, viewport, pos);
+  TEST_EQUAL(fetch, m2::PointD(5170, -2070), ());
+  m2::PointD const fetched(kHalfSize, 1100 - kHalfSize);
+  TEST_EQUAL(pos, fetched, ());
+  auto const fall = ChangeViewport(info, viewport, kScreen, pos);
+  TEST_EQUAL(fall, m2::PointD::Zero(), ());
+  TEST_EQUAL(pos, fetched, ());
+}
 }  // namespace selection_tracking_tests

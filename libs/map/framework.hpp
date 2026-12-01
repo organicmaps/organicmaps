@@ -358,7 +358,9 @@ public:
   /// @return true if a transit route selection was recovered (PP re-activated).
   bool DeactivateMapSelection();
   void DeactivateMapSelectionCircle(bool restoreViewport);
-  void SetRouteElevationActivePoint(double distanceMeters);
+  /// @param keepInView Scroll the map to the point even when it is out of view, for chart drags. Restores pass false:
+  /// they can come before a queued camera move to the route.
+  void SetRouteElevationActivePoint(double distanceMeters, bool keepInView);
   void ResetRouteElevationActivePoint();
   void SwitchFullScreen();
   /// Used to "refresh" UI in some cases (e.g. feature editing).

@@ -574,11 +574,11 @@ void DrapeEngine::SetUserPositionListener(UserPositionChangedHandler && fn)
 }
 
 void DrapeEngine::SelectObject(SelectionShape::ESelectedObject obj, m2::PointD const & pt, FeatureID const & featureId,
-                               bool isGeometrySelectionAllowed, bool animateSelection)
+                               bool isGeometrySelectionAllowed, bool animateSelection, bool keepInView)
 {
   m_threadCommutator->PostMessage(
       ThreadsCommutator::RenderThread,
-      make_unique_dp<SelectObjectMessage>(obj, pt, featureId, isGeometrySelectionAllowed, animateSelection),
+      make_unique_dp<SelectObjectMessage>(obj, pt, featureId, isGeometrySelectionAllowed, animateSelection, keepInView),
       MessagePriority::Normal);
 }
 

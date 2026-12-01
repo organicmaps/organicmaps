@@ -2438,7 +2438,7 @@ void Framework::ActivateMapSelection()
   {
     auto const & bi = m_currentPlacePageInfo->GetBuildInfo();
     m_drapeEngine->SelectObject(selObj, m_currentPlacePageInfo->GetMercator(), featureId,
-                                bi.m_isGeometrySelectionAllowed, bi.m_animateSelection);
+                                bi.m_isGeometrySelectionAllowed, bi.m_animateSelection, false /* keepInView */);
   }
 
   /// @todo Current android logic is strange (see SetPlacePageListeners comments), so skip assert.
@@ -2500,14 +2500,14 @@ void Framework::DeactivateMapSelectionCircle(bool restoreViewport)
     m_drapeEngine->DeselectObject(restoreViewport);
 }
 
-void Framework::SetRouteElevationActivePoint(double distanceMeters)
+void Framework::SetRouteElevationActivePoint(double distanceMeters, bool keepInView)
 {
   // Route chart callbacks can arrive while the place page is using the same map selection circle.
   if (!m_drapeEngine || HasPlacePageInfo())
     return;
   if (auto const point = m_routingManager.GetRoutePointAtDistance(distanceMeters))
     m_drapeEngine->SelectObject(df::SelectionShape::ESelectedObject::OBJECT_TRACK, *point, FeatureID(),
-                                false /* isGeometrySelectionAllowed */, false /* animateSelection */);
+                                false /* isGeometrySelectionAllowed */, false /* animateSelection */, keepInView);
 }
 
 void Framework::ResetRouteElevationActivePoint()
@@ -2635,9 +2635,9 @@ void Framework::OnTapEvent(place_page::BuildInfo buildInfo)
     {
       if (m_drapeEngine)
       {
-        m_drapeEngine->SelectObject(df::SelectionShape::ESelectedObject::OBJECT_TRACK,
-                                    m_currentPlacePageInfo->GetMercator(), FeatureID(),
-                                    false /* isGeometrySelectionAllowed */, false /* animateSelection */);
+        m_drapeEngine->SelectObject(
+            df::SelectionShape::ESelectedObject::OBJECT_TRACK, m_currentPlacePageInfo->GetMercator(), FeatureID(),
+            false /* isGeometrySelectionAllowed */, false /* animateSelection */, false /* keepInView */);
       }
       return;
     }

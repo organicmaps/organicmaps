@@ -17,7 +17,8 @@ m2::PointD SelectionTrackInfo::CalcOffset(m2::RectD const & oldViewport, m2::Rec
 
   m2::PointD offset(0.0, 0.0);
   bool const fits = newViewport.IsRectInside(rect);
-  if ((!fits && oldViewport.IsIntersect(rect)) || (fits && m_snapSides != m2::PointI::Zero()))
+  bool const outOfView = !oldViewport.IsIntersect(rect);
+  if ((!fits && (m_keepInView || !outOfView)) || (fits && m_snapSides != m2::PointI::Zero()))
   {
     // In case the rect of the selection is [partly] hidden, scroll the map to keep it visible.
     // In case the rect of the selection is visible after the map scrolling,
@@ -44,6 +45,9 @@ m2::PointD SelectionTrackInfo::CalcOffset(m2::RectD const & oldViewport, m2::Rec
       m_snapSides.y = 1;
     }
   }
+  // A selection fetched from out of view has no earlier position to roll back to.
+  if (m_keepInView && outOfView)
+    m_startPos = pos + offset;
   return offset;
 }
 }  // namespace df

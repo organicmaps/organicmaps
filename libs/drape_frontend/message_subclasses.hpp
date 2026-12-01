@@ -543,17 +543,20 @@ public:
     , m_isDismiss(true)
     , m_isGeometrySelectionAllowed(false)
     , m_animateSelection(false)
+    , m_keepInView(false)
     , m_restoreViewport(restoreViewport)
   {}
 
   SelectObjectMessage(SelectionShape::ESelectedObject selectedObject, m2::PointD const & glbPoint,
-                      FeatureID const & featureID, bool isGeometrySelectionAllowed, bool animateSelection)
+                      FeatureID const & featureID, bool isGeometrySelectionAllowed, bool animateSelection,
+                      bool keepInView)
     : m_selected(selectedObject)
     , m_glbPoint(glbPoint)
     , m_featureID(featureID)
     , m_isDismiss(false)
     , m_isGeometrySelectionAllowed(isGeometrySelectionAllowed)
     , m_animateSelection(animateSelection)
+    , m_keepInView(keepInView)
     , m_restoreViewport(false)
   {}
 
@@ -566,6 +569,7 @@ public:
   bool IsDismiss() const { return m_isDismiss; }
   bool IsGeometrySelectionAllowed() const { return m_isGeometrySelectionAllowed; }
   bool ShouldAnimateSelection() const { return m_animateSelection; }
+  bool ShouldKeepInView() const { return m_keepInView; }
   bool ShouldRestoreViewport() const { return m_restoreViewport; }
 
 private:
@@ -575,6 +579,7 @@ private:
   bool m_isDismiss;
   bool m_isGeometrySelectionAllowed;
   bool m_animateSelection;
+  bool m_keepInView;
   bool m_restoreViewport;
 };
 
