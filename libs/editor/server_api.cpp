@@ -33,7 +33,7 @@ std::string ServerApi06::ChangesetTagsToXML(KeyValueTags const & kvTags)
     tag.append_attribute("v").set_value(value.c_str());
   }
   std::ostringstream stream;
-  doc.save(stream, "  ", pugi::format_no_declaration | pugi::format_indent);
+  doc.print(stream, "  ");
   return stream.str();
 }
 
