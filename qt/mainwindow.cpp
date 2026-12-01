@@ -240,6 +240,10 @@ void MainWindow::LocationStateModeChanged(location::EMyPositionMode mode)
     return;
   }
 
+  // No position is shown or awaited: release the provider.
+  if (mode == location::NotFollowNoPosition)
+    m_locationService->Stop();
+
   m_pMyPositionAction->setIcon(QIcon(":/navig64/location.png"));
   m_pMyPositionAction->setToolTip(Tr("core_my_position"));
 }
