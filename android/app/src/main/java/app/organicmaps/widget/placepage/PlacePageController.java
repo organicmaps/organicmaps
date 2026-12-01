@@ -160,6 +160,10 @@ public class PlacePageController
     mCoordinator = activity.findViewById(R.id.coordinator);
     mPlacePageRoot = view.findViewById(R.id.pp_root);
     mPpBottomContainer = view.findViewById(R.id.pp_bottom_container);
+    // The map is a SurfaceView, so each layout sends the compositor a transparent region hint made of the layout
+    // bounds of drawing views. The sheet slides by offsetTopAndBottom() without a layout, and some compositors then
+    // show the map in place of it. A drawing sheet column keeps every sheet position out of that hint.
+    mPpBottomContainer.setWillNotDraw(false);
     mPlacePage = view.findViewById(R.id.placepage);
     mPlacePageContainer = view.findViewById(R.id.placepage_container);
     mPlacePageBehavior = BottomSheetBehavior.from(mPlacePage);
