@@ -8267,6 +8267,7 @@ ro:Adăpost
 ru:Бивачный навес
 sk:Prístrešok|úkryt
 sl:4Nastrešek|zavetišče|uporišče|zavetje
+sr:Отворено склониште|Otvoreno sklonište
 sv:Vindskydd
 sw:Malazi
 th:ที่อยู่อาศัย
@@ -9791,6 +9792,7 @@ ro:Cabană de munte|hotel
 ru:4Горный приют|туристический домик|3хижина|4турприют|4приют|горный отель|горный хостел
 sk:4Horská chata|horský hotel|hotel
 sl:5Planinska koča|Planinski dom|Zavetišče|Koča|Dom
+sr:Планинарски дом|Planinarski dom
 sv:Bergsboende|hotell|vandrarhem|fjällstuga
 th:บ้านพักบนภูเขา
 tr:3Dağda konaklama|otel|dağ köşkü
