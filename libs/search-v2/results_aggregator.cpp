@@ -93,8 +93,7 @@ void PreResultAggregator::Flush(Type idx)
   // The full name of a candidate is read when the cut is going to drop it and the full name could keep it: with the
   // name the candidate may take a place of another one, which is then asked too. Up to kMaxNamesRead names are
   // read: a word or a prefix of more candidates names nothing.
-  double const fullNameScore = std::max(RankingSignals::GetFullNameScore(SearchResult::FullName::OfParse),
-                                        RankingSignals::GetFullNameScore(SearchResult::FullName::OfQuery));
+  double const fullNameScore = RankingSignals::GetFullNameScore(SearchResult::FullName::OfParse);
   if (!cont.empty() && cont.front().GetCutScore() > m_namesTop[idx] + fullNameScore)
   {
     m_namesTop[idx] = cont.front().GetCutScore();
