@@ -1,12 +1,9 @@
-• Topografi 3D lan jerone segara, garis kontur ing meter/kaki, elevasi ing sembarang titik peta
-• Data OSM tanggal 10 November
-• Impor lan tampilake area KML/KMZ/GeoJSON
-• Rincian rute transportasi umum
-• Tampilan kacepetan anyar
-• Widget rekaman trek
-• Elevasi GPS saka rata-rata lumahing segara
-• Panah arah trek lan sorotan
-• Pilihan misah kanggo nyopir, numpak sepeda, lan mlaku
-• Walikke rute lan titik mampire
-• Ndandani kontrol rekaman, wektu tekan, lan crash Android Auto
-…omaps.org/news
+• Pilih wiwitan ing peta utawa grafik dhuwur, banjur susuri trek sing disimpen menyang salah siji arah
+• Telusuran luwih cepet, asil alamat luwih apik ing AS lan Kanada
+• Data OSM: 2 Desember
+• Aja nganggo tangga yen mlaku utawa sepedaan. Yen sepedaan, dalan tanpa aspal uga bisa disingkiri
+• Rute mlaku nandhani jalur angel supaya sampeyan bisa ngindhari
+• Rekaman trek sing luwih apik lan pamulihan GPS
+• Perbaikan Android Auto
+• Animasi peta sing luwih cepet lan alus
+Liyane ing omaps.org/news

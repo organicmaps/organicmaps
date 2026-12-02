@@ -1,12 +1,9 @@
-• Relevo 3D, fundos oceânicos, curvas de nível (m/pés), altitude em qualquer ponto
-• Dados OSM de 10 de novembro
-• Importar e ver áreas KML/KMZ/GeoJSON
-• Detalhes do transporte público
-• Novo indicador de velocidade
-• Widget para gravar trajetos
-• Altitude GPS acima do nível do mar
-• Setas e realce dos trajetos
-• Opções separadas para carro, bicicleta e marcha a pé
-• Inverter percursos com paragens
-• Controlos de gravação, tempos de chegada e falhas do Android Auto corrigidos
-…omaps.org/pt/news
+• Escolha o início no mapa ou no perfil de elevação e siga um trajeto guardado em ambos os sentidos
+• Pesquisa mais rápida em todo o mundo e melhor pesquisa de moradas nos EUA e no Canadá
+• Dados OSM de 2 de dezembro
+• Evite escadas a pé ou de bicicleta e vias não pavimentadas de bicicleta
+• Os percursos a pé assinalam trilhos difíceis que pode evitar
+• Melhor gravação de trajetos e recuperação do GPS
+• Correções no Android Auto
+• Animações mais rápidas e fluidas
+Saiba mais em omaps.org/pt/news

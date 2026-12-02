@@ -1,12 +1,9 @@
-• Teren 3D, głębokość oceanów, poziomice (m/ft), wysokość w dowolnym punkcie
-• Dane OSM z 10 listopada
-• Import i wyświetlanie obszarów KML/KMZ/GeoJSON
-• Szczegóły tras transportu publicznego
-• Nowy wskaźnik prędkości
-• Widżet nagrywania śladów
-• Wysokość GPS n.p.m.
-• Strzałki kierunku i wyróżnianie śladów
-• Osobne opcje dla kierowców, rowerzystów i pieszych
-• Odwracanie tras z punktami pośrednimi
-• Poprawki przycisków nagrywania, czasów dotarcia i awarii Android Auto
-…omaps.org/pl/news
+• Wybierz początek na mapie lub profilu wysokości i podążaj zapisanym śladem w dowolnym kierunku
+• Lepsze wyszukiwanie adresów w USA i Kanadzie. Szybsze wyszukiwanie na całym świecie
+• Dane OSM z 2 grudnia
+• Omijaj schody pieszo i na rowerze, a na rowerze także drogi nieutwardzone
+• Trudne szlaki są oznaczone na trasach pieszych i można je ominąć
+• Ulepszono zapis śladów i odzyskiwanie sygnału GPS
+• Poprawki w Android Auto
+• Szybsze i płynniejsze animacje mapy
+Więcej na omaps.org/pl/news
