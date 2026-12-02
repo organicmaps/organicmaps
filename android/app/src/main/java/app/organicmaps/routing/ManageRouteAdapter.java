@@ -292,4 +292,25 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
       super(itemView);
     }
   }
+  static String pointDescription(Context context, RouteMarkType type, int intermediateIndex, CharSequence title)
+  {
+    String role = switch (type)
+    {
+      case Start -> context.getString(R.string.map_route_start);
+      case Finish -> context.getString(R.string.map_route_finish);
+      case Intermediate -> context.getString(R.string.map_route_stop, intermediateIndex + 1);
+    };
+    return android.text.TextUtils.isEmpty(title) ? role : role + ": " + title;
+  }
+
+  private CharSequence pointDescription(ManageRouteViewHolder holder)
+  {
+    int position = holder.getBindingAdapterPosition();
+    if (position == RecyclerView.NO_POSITION || position >= (isPartial() ? 2 : mRoutePoints.size()))
+      return holder.mTextViewTitle.getText();
+    RouteMarkType type = isPartial() ? (position == 0 ? RouteMarkType.Start : RouteMarkType.Finish)
+                                     : mRoutePoints.get(position).mPointType;
+    int intermediateIndex = isPartial() ? 0 : mRoutePoints.get(position).mIntermediateIndex;
+    return pointDescription(mContext, type, intermediateIndex, holder.mTextViewTitle.getText());
+  }
 }
