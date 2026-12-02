@@ -429,6 +429,7 @@ void UserEventStream::OnScroll(ref_ptr<ScrollEvent> scrollEvent)
 
   ScreenBase screen = GetCurrentScreen();
   screen.Move(-distanceX, -distanceY);
+  ShrinkAndScaleInto(screen, df::GetWorldRect());
 
   if (m_listener)
     m_listener->OnScrolled({-distanceX, -distanceY});

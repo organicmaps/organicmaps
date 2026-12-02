@@ -275,6 +275,8 @@ public:
 
   void SetEta(std::string const & etaText);
   std::string const & GetEta() const { return m_titleDecl.m_primaryText; }
+  void SetAccessibilityDistance(std::string distance) { m_accessibilityDistance = std::move(distance); }
+  std::string const & GetAccessibilityDistance() const { return m_accessibilityDistance; }
 
   /// Marks the balloon as belonging to the currently-active route variant — uses opaque colors
   /// instead of the dimmed alternative palette.
@@ -311,6 +313,7 @@ private:
   dp::TitleDecl m_titleDecl;
   df::UserPointMark::ColoredSymbolZoomInfo m_textBg;
   bool m_isActive = false;
+  std::string m_accessibilityDistance;
   size_t m_routeIdx = 0;
   m2::PointF m_pixelOffsetPx{0, 0};
 };

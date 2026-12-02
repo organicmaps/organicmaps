@@ -1,6 +1,7 @@
 project(map_tests)
 
 set(SRC
+  accessibility_tests.cpp
   address_tests.cpp
   api_mark_tests.cpp
   bookmarks_test.cpp

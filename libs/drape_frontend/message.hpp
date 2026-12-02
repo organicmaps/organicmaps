@@ -73,6 +73,8 @@ public:
     SetAddNewPlaceMode,
     AllowAutoZoom,
     RequestSymbolsSize,
+    RequestAccessibility,
+    ResetCompass,
     RecoverContextDependentResources,
     SetVisibleViewport,
     EnableTraffic,
