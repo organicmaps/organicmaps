@@ -3,6 +3,7 @@ package app.organicmaps.widget.placepage;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
 
 import android.app.Activity;
 import android.app.Application;
@@ -17,8 +18,10 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.SeekBar;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import app.organicmaps.R;
+import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.util.Distance;
 import app.organicmaps.sdk.util.StringUtils;
+import com.github.mikephil.charting.components.MarkerView;
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
@@ -36,7 +39,8 @@ import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = {23, 35}, application = Application.class, shadows = ElevationAccessibilityTest.Formatting.class)
+@Config(sdk = {23, 35}, application = Application.class,
+        shadows = {ElevationAccessibilityTest.Formatting.class, ElevationAccessibilityTest.AltitudeFormatting.class})
 public class ElevationAccessibilityTest
 {
   private ElevationProfileChart mChart;
@@ -60,8 +64,8 @@ public class ElevationAccessibilityTest
           @Override
           public String getString(int id, Object... args)
           {
-            if (id == R.string.elevation_profile_selected_distance)
-              return String.format("%1$s of %2$s", args);
+            if (id == R.string.elevation_profile_selected_point)
+              return String.format("%1$s of %2$s. Altitude: %3$s", args);
             if (id == R.string.elevation_profile_no_selection)
               return String.format("No point selected. Length: %s", args);
             return super.getString(id, args);
@@ -102,7 +106,9 @@ public class ElevationAccessibilityTest
     assertEquals(0f, info.getRangeInfo().getMin(), 0f);
     assertEquals(100f, info.getRangeInfo().getMax(), 0f);
     assertEquals(25f, info.getRangeInfo().getCurrent(), 0f);
-    assertTrue(AccessibilityNodeInfoCompat.wrap(info).getStateDescription().toString().contains("25"));
+    String description = AccessibilityNodeInfoCompat.wrap(info).getStateDescription().toString();
+    assertTrue(description.contains("25"));
+    assertTrue(description.contains("Altitude: 50.0 m"));
   }
 
   @Test
@@ -112,6 +118,35 @@ public class ElevationAccessibilityTest
     assertEquals(List.of(5f), mSelected);
     assertEquals(List.of(5f), mFinished);
     assertEquals(10f, mChart.getHighlighted()[0].getY(), 0f);
+    assertTrue(AccessibilityNodeInfoCompat.wrap(mChart.createAccessibilityNodeInfo())
+                   .getStateDescription()
+                   .toString()
+                   .contains("Altitude: 10.0 m"));
+  }
+
+  @Test
+  public void announcesTheUserAltitudeWhenTheCurrentPositionIsAlsoHighlighted()
+  {
+    mChart.highlightValues(List.of(new Highlight(5f, 10f, 0), new Highlight(75f, 150f, 0)),
+                           List.of(mock(MarkerView.class), mock(MarkerView.class)));
+    assertTrue(AccessibilityNodeInfoCompat.wrap(mChart.createAccessibilityNodeInfo())
+                   .getStateDescription()
+                   .toString()
+                   .contains("Altitude: 150.0 m"));
+  }
+
+  @Test
+  public void locationMarkerAloneDoesNotBecomeUserSelection()
+  {
+    mChart.highlightValues(List.of(new Highlight(75f, 150f, 0)), List.of(mock(CurrentLocationMarkerView.class)));
+    assertTrue(Float.isNaN(mChart.getHighlightX()));
+    assertTrue(AccessibilityNodeInfoCompat.wrap(mChart.createAccessibilityNodeInfo())
+                   .getStateDescription()
+                   .toString()
+                   .contains("No point selected"));
+    assertTrue(mChart.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+    assertEquals(List.of(5f), mSelected);
+    assertEquals(List.of(5f), mFinished);
   }
 
   @Test
@@ -212,6 +247,16 @@ public class ElevationAccessibilityTest
     public static Distance nativeFormatDistance(double meters)
     {
       return new Distance(meters, Double.toString(meters), (byte) 0);
+    }
+  }
+
+  @Implements(Framework.class)
+  public static class AltitudeFormatting
+  {
+    @Implementation
+    public static String nativeFormatAltitude(double meters)
+    {
+      return meters + " m";
     }
   }
 }

@@ -13,12 +13,15 @@ import android.widget.SeekBar;
 import androidx.annotation.Nullable;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import app.organicmaps.R;
+import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.util.StringUtils;
 import com.github.mikephil.charting.charts.LineChart;
+import com.github.mikephil.charting.components.IMarker;
 import com.github.mikephil.charting.components.YAxis;
 import com.github.mikephil.charting.data.LineDataSet;
 import com.github.mikephil.charting.highlight.Highlight;
 import com.github.mikephil.charting.utils.MPPointD;
+import java.util.List;
 
 public class ElevationProfileChart extends LineChart
 {
@@ -86,8 +89,9 @@ public class ElevationProfileChart extends LineChart
     compat.setStateDescription(
         Float.isNaN(selected)
             ? getContext().getString(R.string.elevation_profile_no_selection, total)
-            : getContext().getString(R.string.elevation_profile_selected_distance,
-                                     StringUtils.nativeFormatDistance(selected).toString(getContext()), total));
+            : getContext().getString(R.string.elevation_profile_selected_point,
+                                     StringUtils.nativeFormatDistance(selected).toString(getContext()), total,
+                                     Framework.nativeFormatAltitude(getUserHighlight().getY())));
     if (!canAdjustSelection())
       return;
     info.setClassName(SeekBar.class.getName());
@@ -302,6 +306,23 @@ public class ElevationProfileChart extends LineChart
       performHighlightAtScreenX(mMarkerScreenX);
   }
 
+  @Override
+  public void highlightValue(Highlight highlight, boolean callListener)
+  {
+    mLocationOnlyHighlight = false;
+    super.highlightValue(highlight, callListener);
+  }
+
+  @Override
+  public void highlightValues(List<Highlight> highlights, List<IMarker> markers)
+  {
+    super.highlightValues(highlights, markers);
+    mLocationOnlyHighlight =
+        highlights.size() == 1 && markers.size() == 1 && markers.get(0) instanceof CurrentLocationMarkerView;
+  }
+
+  private boolean mLocationOnlyHighlight;
+
   private boolean hasHighlight()
   {
     return getUserHighlight() != null;
@@ -320,7 +341,12 @@ public class ElevationProfileChart extends LineChart
   private Highlight getUserHighlight()
   {
     final Highlight[] h = getHighlighted();
-    return h == null || h.length == 0 ? null : h[h.length - 1];
+    if (h == null || h.length == 0)
+      return null;
+    // A lone location marker is not a user selection. Keep the visual marker unchanged.
+    if (mLocationOnlyHighlight)
+      return null;
+    return h[h.length - 1];
   }
 
   private boolean isZoomedIn()

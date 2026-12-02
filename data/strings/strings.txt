@@ -47164,11 +47164,7 @@ tags = android-app
 en = Point on elevation profile
 ru = Точка на профиле высот
 
-[elevation_profile_selected_distance]
-comment = Accessibility state: selected distance along the track or route, and total length, both with units
-tags = android-app
-en = %1$s of %2$s
-ru = %1$s из %2$s
+
 
 [elevation_profile_no_selection]
 comment = Accessibility state of an elevation profile without a selected point; parameter is total length with units
