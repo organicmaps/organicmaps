@@ -29,4 +29,3 @@
   tags = android-app
   en = Map following location and heading
   ru = Карта следует за местоположением и направлением движения
-
