@@ -8,6 +8,7 @@
 #include "drape_frontend/user_marks_provider.hpp"
 
 #include "geometry/any_rect2d.hpp"
+#include "geometry/screenbase.hpp"
 
 #include <optional>
 #include <string>
@@ -91,6 +92,7 @@ public:
   // Caller must pre-set info.m_squareDist to the max allowed squared mercator distance to
   // accept a segment. The default (std::numeric_limits<double>::max()) means no threshold.
   void UpdateSelectionInfo(m2::PointD const & tapPoint, TrackSelectionInfo & info) const;
+  std::optional<TrackSelectionInfo> GetVisibleSelection(ScreenBase const & screen, m2::RectD const & viewport) const;
 
   int GetMinZoom() const override { return 1; }
   df::DepthLayer GetDepthLayer() const override;
@@ -123,6 +125,7 @@ private:
   m2::RectD GetLimitRectImpl() const;
 
   void CacheDataForInteraction() const;
+  void CacheAccessibilityChunks() const;
 
   kml::TrackData m_data;
   kml::MarkGroupId m_groupID = kml::kInvalidMarkGroupId;
@@ -130,8 +133,16 @@ private:
 
   struct InteractionData
   {
+    struct Chunk
+    {
+      size_t m_line;
+      size_t m_begin;
+      size_t m_end;
+      m2::RectD m_bounds;
+    };
     std::vector<Lengths> m_lengths;
     m2::RectD m_limitRect;
+    std::vector<Chunk> m_chunks;
   };
   mutable std::optional<InteractionData> m_interactionData;
 

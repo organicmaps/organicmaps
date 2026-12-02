@@ -380,6 +380,19 @@ public final class Map
   @NonNull
   public static native MapRoutePoint[] getVisibleRoutePoints();
 
+  @NonNull
+  public static native MapAccessibilitySnapshot getAccessibilitySnapshot();
+
+  /** Returns rendered displacement from a previous WGS84 center, or null without an engine. Main thread only. */
+  @Nullable
+  public static native MapScrollState getAccessibilityScrollState(double previousLat, double previousLon);
+
+  public static native boolean selectAccessibleMapObject(long id);
+
+  public static native boolean openAccessibleMapCenter();
+
+  public static native boolean resetAccessibleCompass();
+
   /** Opens the existing place page by mark id. Returns false if the mark is no longer available. */
   public static native boolean selectRoutePoint(long id);
 

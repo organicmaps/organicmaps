@@ -72,6 +72,8 @@ std::string_view DebugPrint(Message::Type msgType)
   case Message::Type::SetAddNewPlaceMode: return "SetAddNewPlaceMode";
   case Message::Type::AllowAutoZoom: return "AllowAutoZoom";
   case Message::Type::RequestSymbolsSize: return "RequestSymbolsSize";
+  case Message::Type::RequestAccessibility: return "RequestAccessibility";
+  case Message::Type::ResetCompass: return "ResetCompass";
   case Message::Type::RecoverContextDependentResources: return "RecoverContextDependentResources";
   case Message::Type::SetVisibleViewport: return "SetVisibleViewport";
   case Message::Type::EnableTraffic: return "EnableTraffic";

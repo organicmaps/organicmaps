@@ -1,5 +1,7 @@
 #pragma once
 
+#include "drape_frontend/accessibility_snapshot.hpp"
+
 #include "drape_frontend/circles_pack_shape.hpp"
 #include "drape_frontend/custom_features_context.hpp"
 #include "drape_frontend/drape_api.hpp"
@@ -1063,6 +1065,23 @@ class OnEnterBackgroundMessage : public Message
 {
 public:
   Type GetType() const override { return Type::OnEnterBackground; }
+};
+
+class RequestAccessibilityMessage : public Message
+{
+public:
+  explicit RequestAccessibilityMessage(AccessibilityCallback callback) : m_callback(std::move(callback)) {}
+  Type GetType() const override { return Type::RequestAccessibility; }
+  void Reply(AccessibilitySnapshot && snapshot) { m_callback(std::move(snapshot)); }
+
+private:
+  AccessibilityCallback m_callback;
+};
+
+class ResetCompassMessage : public Message
+{
+public:
+  Type GetType() const override { return Type::ResetCompass; }
 };
 
 class RequestSymbolsSizeMessage : public Message

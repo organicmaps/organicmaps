@@ -4,6 +4,7 @@
 #include "map/user_mark_id_storage.hpp"
 
 #include "geometry/mercator.hpp"
+#include "geometry/rect_intersect.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -19,7 +20,79 @@ Track::Track(kml::TrackData && data)
 
 void Track::CacheDataForInteraction() const
 {
-  m_interactionData = InteractionData{GetLengthsImpl(), GetLimitRectImpl()};
+  m_interactionData = InteractionData{GetLengthsImpl(), GetLimitRectImpl(), {}};
+}
+
+void Track::CacheAccessibilityChunks() const
+{
+  if (!m_interactionData)
+    CacheDataForInteraction();
+  if (!m_interactionData->m_chunks.empty())
+    return;
+  for (size_t l = 0; l < m_data.m_geometry.m_lines.size(); ++l)
+  {
+    auto const & line = m_data.m_geometry.m_lines[l];
+    for (size_t start = 0; start + 1 < line.size(); start += 64)
+    {
+      size_t const end = std::min(start + 65, line.size());
+      m2::RectD bounds;
+      double x = line[start].GetPoint().x;
+      for (size_t i = start; i < end; ++i)
+      {
+        auto const point = mercator::NearestWorldCopy(line[i].GetPoint(), x);
+        bounds.Add(point);
+        x = point.x;
+      }
+      m_interactionData->m_chunks.push_back({l, start, end, bounds});
+    }
+  }
+}
+
+std::optional<Track::TrackSelectionInfo> Track::GetVisibleSelection(ScreenBase const & screen,
+                                                                    m2::RectD const & viewport) const
+{
+  CacheAccessibilityChunks();
+  std::optional<TrackSelectionInfo> result;
+  double nearest = std::numeric_limits<double>::max();
+  for (auto const & chunk : m_interactionData->m_chunks)
+  {
+    auto bounds = chunk.m_bounds;
+    double const shift = mercator::NearestWorldCopy(bounds.Center(), screen.GetOrg().x).x - bounds.Center().x;
+    bounds.Offset(shift, 0);
+    if (!bounds.IsIntersect(screen.ClipRect()))
+      continue;
+    auto const & line = m_data.m_geometry.m_lines[chunk.m_line];
+    auto const & lengths = m_interactionData->m_lengths[chunk.m_line];
+    for (size_t i = chunk.m_begin + 1; i < chunk.m_end; ++i)
+    {
+      auto const a = mercator::NearestWorldCopy(line[i - 1].GetPoint(), screen.GetOrg().x);
+      auto const b = mercator::NearestWorldCopy(line[i].GetPoint(), a.x);
+      auto visibleA = a;
+      auto visibleB = b;
+      if (!m2::Intersect(screen.ClipRect(), visibleA, visibleB))
+        continue;
+      auto const pa = screen.GtoP(visibleA);
+      auto const pb = screen.GtoP(visibleB);
+      if (screen.IsReverseProjection3d(pa) || screen.IsReverseProjection3d(pb))
+        continue;
+      auto start = screen.PtoP3d(pa);
+      auto end = screen.PtoP3d(pb);
+      if (!m2::Intersect(viewport, start, end))
+        continue;
+      auto const pixel = (start + end) * 0.5;
+      double const distance = pixel.SquaredLength(viewport.Center());
+      if (distance >= nearest)
+        continue;
+      nearest = distance;
+      auto const point = screen.PtoG(screen.P3dtoP(pixel));
+      double const segmentLength = a.SquaredLength(b);
+      double const fraction =
+          segmentLength == 0 ? 0 : std::clamp(DotProduct(point - a, b - a) / segmentLength, 0.0, 1.0);
+      result = TrackSelectionInfo(GetId(), {mercator::WrapX(point.x), point.y},
+                                  lengths[i - 1] + fraction * (lengths[i] - lengths[i - 1]));
+    }
+  }
+  return result;
 }
 
 std::vector<Track::Lengths> Track::GetLengthsImpl() const

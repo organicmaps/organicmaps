@@ -1,6 +1,7 @@
 project(drape_frontend)
 
 set(SRC
+  accessibility_snapshot.hpp
   animation/animation.hpp
   animation/arrow_animation.cpp
   animation/arrow_animation.hpp
