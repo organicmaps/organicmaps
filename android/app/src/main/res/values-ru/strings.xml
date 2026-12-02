@@ -995,4 +995,76 @@
     <string name="navigate_track_finish">Конец трека</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">В этом направлении трека больше нет. Выберите другую точку.</string>
+
+    <!-- SECTION: Accessibility -->
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_continue">Продолжайте движение</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_go_straight">Двигайтесь прямо</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_turn_right">Поверните направо</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_turn_sharp_right">Резко поверните направо</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_turn_slight_right">Держитесь правее</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_turn_left">Поверните налево</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_turn_sharp_left">Резко поверните налево</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_turn_slight_left">Держитесь левее</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_uturn_left">Развернитесь налево</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_uturn_right">Развернитесь направо</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_roundabout_enter">Въезжайте на круг</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_roundabout_leave">Съезжайте с круга</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_roundabout_stay">Продолжайте движение по кругу</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_roundabout_exit">%1$s. Съезд %2$d</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_arrived">Вы прибыли в пункт назначения</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_exit_left">Съезжайте с автомагистрали налево</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_exit_right">Съезжайте с автомагистрали направо</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_maneuver_distance">%1$s. Расстояние: %2$s</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_maneuver_next">Затем: %s</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_lanes">Полосы слева направо: %1$d. %2$s</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_lane">Полоса %1$d: %2$s</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_lane_recommended">%s. Рекомендуется</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_lane_unknown">Направление неизвестно</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_lane_merge_left">Перестроение налево</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_lane_merge_right">Перестроение направо</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_straight">Прямо</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_right">Направо</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_sharp_right">Резко направо</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_slight_right">Правее</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_left">Налево</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_sharp_left">Резко налево</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_slight_left">Левее</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_uturn_left">Разворот налево</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_uturn_right">Разворот направо</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_lane_recommended_direction">Рекомендуемое направление: %s</string>
 </resources>
