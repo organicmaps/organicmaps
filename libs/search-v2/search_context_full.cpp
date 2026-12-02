@@ -62,10 +62,20 @@ class IsAuxiliaryPoiChecker : public ftypes::BaseCheckerEx
                              {"highway", "service"},
                              {"highway", "steps"},
                              {"highway", "track"}})
+    , m_building(classif().GetTypeByPath({"building"}))
+    , m_address(classif().GetTypeByPath({"building", "address"}))
   {}
+
+  // A building which has no type of its own but its name: the house "Día %" of the supermarket "Dia".
+  uint32_t const m_building, m_address;
 
 public:
   DECLARE_CHECKER_INSTANCE(IsAuxiliaryPoiChecker);
+
+  bool IsAuxiliary(uint32_t bestType) const
+  {
+    return (*this)(bestType) || bestType == m_building || bestType == m_address;
+  }
 };
 
 m2::PointD ToLonLat(m2::PointD const & point)
@@ -346,12 +356,7 @@ uint8_t SearchContextFull::GetPopularity(Type type, CommonID id) const
 bool IsAuxiliaryPoi(feature::TypesHolder types)
 {
   types.SortBySpec();
-  auto const best = types.GetBestType();
-  // A building which has no type of its own but its name: the house "Día %" of the supermarket "Dia".
-  auto const & cl = classif();
-  static uint32_t const building = cl.GetTypeByPath({"building"});
-  static uint32_t const address = cl.GetTypeByPath({"building", "address"});
-  return IsAuxiliaryPoiChecker::Instance()(best) || best == building || best == address;
+  return IsAuxiliaryPoiChecker::Instance().IsAuxiliary(types.GetBestType());
 }
 
 bool SearchContextFull::IsAuxiliary(Type type, CommonID id) const
@@ -546,7 +551,7 @@ void SearchContextFull::ForEachQueryPlace(Type type, CommonID id, PlaceNamesFn c
       if (kind != NameKind::Old)
         names.push_back(name);
     }, false /* aliases */);
-    fn(names, GetRank(Type::PLACE, state), GetPopularity(Type::PLACE, state));
+    fn(names, GetRank(Type::PLACE, state));
   }
 }
 
