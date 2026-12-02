@@ -22,7 +22,7 @@
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Пошук</string>
     <!-- Search box placeholder text; Used when searching on the map itself, not when searching for a map -->
-    <string name="search_map">Пошук на карце</string>
+    <string name="search_map">Пошук на мапе</string>
     <!-- Location services are disabled by user alert - message -->
     <string name="location_is_disabled_long_text">Служба геалакацыі адключана для гэтай прылады або праграмы. Калі ласка, уключыце яе ў Наладах.</string>
     <!-- A dialog title, that warns a user that Precise Location is disabled and suggests to turn it on -->
@@ -30,7 +30,7 @@
     <!-- A dialog text, that warns a user that Precise Location is disabled and suggests to turn it on -->
     <string name="precise_location_is_disabled_long_text">Для забеспячэння дакладнай навігацыі ўключыце дакладнае месцазнаходжанне ў наладах.</string>
     <!-- View and button titles for accessibility -->
-    <string name="zoom_to_country">Паказаць на карце</string>
+    <string name="zoom_to_country">Паказаць на мапе</string>
     <!-- Message to display at the center of the screen when the country download has failed -->
     <string name="country_status_download_failed">Збой спампоўвання</string>
     <!-- Button text for the button under the country_status_download_failed message -->
@@ -199,7 +199,7 @@
     <string name="prefs_group_route">Навігацыя</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">Кнопкі «+» і «-» на мапе</string>
-    <string name="pref_zoom_summary">Адлюстраванне на карце</string>
+    <string name="pref_zoom_summary">Адлюстраванне на мапе</string>
     <string name="pref_auto_night_in_navigation_title">Начны стыль пры навігацыі ў цемры</string>
     <!-- Settings «Map» category: «Night style» title -->
     <string name="pref_map_style_title">Начны рэжым</string>
@@ -243,7 +243,7 @@
     <string name="pref_tts_unavailable">Недаступны</string>
     <string name="pref_map_auto_zoom">Аўтаматычны маштаб</string>
     <string name="placepage_distance">Адлегласць</string>
-    <string name="search_show_on_map">Паглядзець на карце</string>
+    <string name="search_show_on_map">Паглядзець на мапе</string>
     <!-- Menu button -->
     <string name="menu">Меню</string>
     <!-- Text in menu -->
@@ -285,7 +285,7 @@
     <string name="downloader_queued">У чарзе</string>
     <string name="downloader_near_me_subtitle">Каля мяне</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
-    <string name="downloader_status_maps">Карты</string>
+    <string name="downloader_status_maps">Мапы</string>
     <string name="downloader_download_all_button">Спампаваць усе</string>
     <string name="downloader_downloading">Спампоўванне:</string>
     <!-- Displayed in a dialog that appears when a user tries to delete a map while the app is in the follow route mode -->
@@ -322,7 +322,7 @@
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_disclaimer_title">Падчас руху па маршруце памятайце:</string>
     <string name="dialog_routing_disclaimer_priority">— Дарожныя ўмовы, правілы дарожнага руху і дарожныя знакі заўсёды маюць прыярытэт над падказкамі навігацыі;</string>
-    <string name="dialog_routing_disclaimer_precision">— Карта можа быць недакладнай, а прапанаваны маршрут не заўжды найлепшым;</string>
+    <string name="dialog_routing_disclaimer_precision">— Мапа можа быць недакладнай, а прапанаваны маршрут не заўжды найлепшым;</string>
     <string name="dialog_routing_disclaimer_recommendations">— Прапанаваныя маршруты трэба ўспрымаць толькі як рэкамендацыі;</string>
     <string name="dialog_routing_disclaimer_borders">— Будзьце ўважлівы з маршрутамі ў памежных зонах: маршруты, пракладзеныя нашай праграмай, часам могуць перасякаць мяжу ў недазволеных месцах.</string>
     <string name="dialog_routing_disclaimer_beware">Будзьце пільнымі і паводзьце сябе бяспечна на дарозе!</string>
@@ -360,7 +360,7 @@
     <string name="p2p_from_here">Адсюль</string>
     <string name="p2p_to_here">Дасюль</string>
     <string name="p2p_only_from_current">Навігацыя магчыма толькі ад цяперашняга месцазнаходжання.</string>
-    <string name="p2p_reroute_from_current">Хочаце перапракласці маршрут ад цяперашняга месцазнаходжання?</string>
+    <string name="p2p_reroute_from_current">Жадаеце перапракласці маршрут ад цяперашняга месцазнаходжання?</string>
     <!-- Edit open hours/set time and minutes dialog -->
     <string name="next_button">Далей</string>
     <!-- Tab title in the Edit Opening Hours time picker -->
@@ -371,13 +371,13 @@
     <string name="editor_time_delete">Выдаліць расклад</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Цэлы дзень (24 гадзіны)</string>
-    <string name="editor_time_open">Адкрыта</string>
-    <string name="editor_time_close">Закрыта</string>
-    <string name="editor_time_add_closed">Дадаць час, калі закрыта</string>
+    <string name="editor_time_open">Адчынена</string>
+    <string name="editor_time_close">Зачынена</string>
+    <string name="editor_time_add_closed">Дадаць час, калі зачынена</string>
     <string name="editor_time_title">Час працы</string>
     <string name="editor_time_advanced">Пашыраны рэжым</string>
     <string name="editor_time_simple">Просты рэжым</string>
-    <string name="editor_hours_closed">Час, калі закрыта</string>
+    <string name="editor_hours_closed">Час, калі зачынена</string>
     <string name="editor_example_values">Прыклады значэнняў</string>
     <string name="editor_correct_mistake">Выправіць памылку</string>
     <string name="editor_add_select_location">Выберыце месца</string>
@@ -386,13 +386,13 @@
     <!-- Place Page opening hours text -->
     <string name="daily">Штодзённа</string>
     <string name="twentyfour_seven">24/7</string>
-    <string name="day_off_today">Сёння закрыта</string>
-    <string name="day_off">Закрыта</string>
+    <string name="day_off_today">Сёння зачынена</string>
+    <string name="day_off">Зачынена</string>
     <string name="midnight">Поўнач</string>
     <string name="noon">Поўдзень</string>
     <string name="opens_in">Адчыняецца праз %s</string>
     <string name="closes_in">Зачыняецца праз %s</string>
-    <string name="closed">Закрыта</string>
+    <string name="closed">Зачынена</string>
     <string name="edit_opening_hours">Правіць часы працы</string>
     <string name="no_osm_account">Не зарэгістраваныя на OpenStreetMap?</string>
     <string name="register_at_openstreetmap">Зарэгістравацца на OpenStreetMap</string>
@@ -458,7 +458,7 @@
     <!-- Title for OSM note section in the editor -->
     <string name="editor_other_info">Заўвага для валанцёраў OpenStreetMap (неабавязкова)</string>
     <!-- Hint of the input field in the OSM note section of the editor -->
-    <string name="editor_note_hint">Апішыце памылкі на карце або рэчы, якія немагчыма адрэдагаваць з дапамогай Organic Maps</string>
+    <string name="editor_note_hint">Апішыце памылкі на мапе або рэчы, якія немагчыма адрэдагаваць з дапамогай Organic Maps</string>
     <!-- Information about OSM at the top of the editing page -->
     <string name="editor_about_osm">Вашы праўкі запампоўваюцца ў публічную базу даных <a href="https://wiki.openstreetmap.org/wiki/About_OpenStreetMap">OpenStreetMap</a>. Не дадавайце асабістую інфармацыю або інфармацыю, якая абаронена аўтарскім правам.</string>
     <string name="editor_more_about_osm">Падрабязней пра OpenStreetMap</string>
@@ -650,7 +650,7 @@
     <!-- Driving profile in routing options settings. -->
     <string name="routing_options_driving">Аўтамабілем</string>
     <!-- Cycling profile in routing options settings. -->
-    <string name="routing_options_cycling">Веласіпедам</string>
+    <string name="routing_options_cycling">Роварам</string>
     <!-- Walking profile in routing options settings; also the label of a walking leg in transit route details. -->
     <string name="routing_options_walking">Пешшу</string>
     <!-- Section heading for routing settings shared by every routing mode. -->
