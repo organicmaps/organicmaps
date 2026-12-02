@@ -12,6 +12,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
 import app.organicmaps.sdk.routing.FollowedTrackInfo;
@@ -83,6 +86,17 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     final ManageRouteViewHolder holder = new ManageRouteViewHolder(row);
     RoutePointDeletionAccessibility.attach(holder.mImageViewDelete, holder::getBindingAdapterPosition,
                                            holder.mTextViewTitle::getText);
+    holder.mImageViewIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    holder.mTextViewTitle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    ViewCompat.setScreenReaderFocusable(row, true);
+    ViewCompat.setAccessibilityDelegate(row, new AccessibilityDelegateCompat() {
+      @Override
+      public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfoCompat info)
+      {
+        super.onInitializeAccessibilityNodeInfo(host, info);
+        info.setContentDescription(pointDescription(holder));
+      }
+    });
     return holder;
   }
 
