@@ -1,1 +1,211 @@
 [[Accessibility]]
+
+[navigation_continue]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Continue
+  ru = Продолжайте движение
+
+[navigation_go_straight]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Go straight
+  ru = Двигайтесь прямо
+
+[navigation_turn_right]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Turn right
+  ru = Поверните направо
+
+[navigation_turn_sharp_right]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Turn sharply right
+  ru = Резко поверните направо
+
+[navigation_turn_slight_right]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Bear right
+  ru = Держитесь правее
+
+[navigation_turn_left]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Turn left
+  ru = Поверните налево
+
+[navigation_turn_sharp_left]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Turn sharply left
+  ru = Резко поверните налево
+
+[navigation_turn_slight_left]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Bear left
+  ru = Держитесь левее
+
+[navigation_uturn_left]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Make a U-turn to the left
+  ru = Развернитесь налево
+
+[navigation_uturn_right]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Make a U-turn to the right
+  ru = Развернитесь направо
+
+[navigation_roundabout_enter]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Enter the roundabout
+  ru = Въезжайте на круг
+
+[navigation_roundabout_leave]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Leave the roundabout
+  ru = Съезжайте с круга
+
+[navigation_roundabout_stay]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Stay on the roundabout
+  ru = Продолжайте движение по кругу
+
+[navigation_roundabout_exit]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = %1$s. Exit %2$d
+  ru = %1$s. Съезд %2$d
+
+[navigation_arrived]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = You have reached your destination
+  ru = Вы прибыли в пункт назначения
+
+[navigation_exit_left]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Exit the highway to the left
+  ru = Съезжайте с автомагистрали налево
+
+[navigation_exit_right]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Exit the highway to the right
+  ru = Съезжайте с автомагистрали направо
+
+[navigation_maneuver_distance]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = %1$s. Distance: %2$s
+  ru = %1$s. Расстояние: %2$s
+
+[navigation_maneuver_next]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Then: %s
+  ru = Затем: %s
+
+[navigation_lanes]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Lanes from left to right: %1$d. %2$s
+  ru = Полосы слева направо: %1$d. %2$s
+
+[navigation_lane]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Lane %1$d: %2$s
+  ru = Полоса %1$d: %2$s
+
+[navigation_lane_recommended]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = %s. Recommended
+  ru = %s. Рекомендуется
+
+[navigation_lane_unknown]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Direction unavailable
+  ru = Направление неизвестно
+
+[navigation_lane_merge_left]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Merge left
+  ru = Перестроение налево
+
+[navigation_lane_merge_right]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Merge right
+  ru = Перестроение направо
+
+[navigation_direction_straight]
+  comment = Android accessibility description of permitted lane directions, not a maneuver instruction.
+  tags = android-app
+  en = Straight
+  ru = Прямо
+
+[navigation_direction_right]
+  comment = Android accessibility description of permitted lane directions, not a maneuver instruction.
+  tags = android-app
+  en = Right
+  ru = Направо
+
+[navigation_direction_sharp_right]
+  comment = Android accessibility description of permitted lane directions, not a maneuver instruction.
+  tags = android-app
+  en = Sharp right
+  ru = Резко направо
+
+[navigation_direction_slight_right]
+  comment = Android accessibility description of permitted lane directions, not a maneuver instruction.
+  tags = android-app
+  en = Slight right
+  ru = Правее
+
+[navigation_direction_left]
+  comment = Android accessibility description of permitted lane directions, not a maneuver instruction.
+  tags = android-app
+  en = Left
+  ru = Налево
+
+[navigation_direction_sharp_left]
+  comment = Android accessibility description of permitted lane directions, not a maneuver instruction.
+  tags = android-app
+  en = Sharp left
+  ru = Резко налево
+
+[navigation_direction_slight_left]
+  comment = Android accessibility description of permitted lane directions, not a maneuver instruction.
+  tags = android-app
+  en = Slight left
+  ru = Левее
+
+[navigation_direction_uturn_left]
+  comment = Android accessibility description of permitted lane directions, not a maneuver instruction.
+  tags = android-app
+  en = U-turn to the left
+  ru = Разворот налево
+
+[navigation_direction_uturn_right]
+  comment = Android accessibility description of permitted lane directions, not a maneuver instruction.
+  tags = android-app
+  en = U-turn to the right
+  ru = Разворот направо
+
+[navigation_lane_recommended_direction]
+  comment = Android accessibility description of permitted lane directions, not a maneuver instruction.
+  tags = android-app
+  en = Recommended direction: %s
+  ru = Рекомендуемое направление: %s
