@@ -216,3 +216,146 @@
   tags = android-app
   en = Show track %s
   ru = Показать трек «%s»
+
+[map_search_result]
+  comment = Role of a search result shown as an accessible map marker.
+  tags = android-app
+  en = Search result
+  ru = Результат поиска
+
+[map_read_orientation]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = Read map orientation
+  ru = Прочитать ориентацию карты
+
+[map_read_scale]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = Read map scale
+  ru = Прочитать масштаб карты
+
+[map_reset_compass]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = Orient the map to north
+  ru = Повернуть карту на север
+
+[map_orientation_value]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = Top of map: %d degrees clockwise from north
+  ru = Верх карты: %d градусов по часовой стрелке от севера
+
+[map_scale_unavailable]
+  tags = android-app
+  en = The scale bar is not currently shown
+  ru = Масштабная линейка сейчас не отображается
+
+[map_scale_value]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = Scale bar: %s
+  ru = Масштабная линейка: %s
+
+[map_saved_bookmark]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = Saved bookmark
+  ru = Сохранённая метка
+
+[map_saved_track]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = Saved track
+  ru = Сохранённый трек
+
+[map_alternative_route]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = Route option
+  ru = Вариант маршрута
+
+[map_feature]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = Map object
+  ru = Объект карты
+
+[map_relative_to_user]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = %1$s %2$s from your location
+  ru = %1$s, направление %2$s от вашего местоположения
+
+[map_relative_to_center]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = %1$s %2$s from the map center
+  ru = %1$s, направление %2$s от центра карты
+
+[map_north]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = north
+  ru = север
+
+[map_north_east]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = north-east
+  ru = северо-восток
+
+[map_east]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = east
+  ru = восток
+
+[map_south_east]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = south-east
+  ru = юго-восток
+
+[map_south]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = south
+  ru = юг
+
+[map_south_west]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = south-west
+  ru = юго-запад
+
+[map_west]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = west
+  ru = запад
+
+[map_north_west]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = north-west
+  ru = северо-запад
+
+[map_at_user_location]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = At your location
+  ru = В вашем местоположении
+
+[map_at_center]
+  comment = Android map accessibility. Bearings are geographic; distances are straight-line distances.
+  tags = android-app
+  en = At the map center
+  ru = В центре карты
+
+[map_open_center]
+  comment = Accessibility action opening the place card at the map center.
+  tags = android-app
+  en = Open point at map center
+  ru = Открыть точку в центре карты
