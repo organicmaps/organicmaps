@@ -39,6 +39,7 @@ import app.organicmaps.R
 import app.organicmaps.sdk.util.NetworkPolicy
 import app.organicmaps.sdk.util.StringUtils
 import app.organicmaps.sdk.util.log.Logger
+import app.organicmaps.util.MultiTouchDelegate
 import app.organicmaps.util.UiUtils
 import app.organicmaps.util.Utils
 import app.organicmaps.widget.StackedButtonDialogFragment
@@ -133,6 +134,7 @@ class ExpandableNotesView @JvmOverloads constructor(
             true
         }
         moreRegion.setOnClickListener { toggleExpanded() }
+        MultiTouchDelegate.expandToMinimum(this, moreRegion, (48 * resources.displayMetrics.density).roundToInt())
         setOnClickListener { toggleExpanded() }
         addExpansionActions(tvNotes)
         addExpansionActions(moreRegion)
@@ -366,6 +368,13 @@ class ExpandableNotesView @JvmOverloads constructor(
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String?) = measureContentHeight(view)
 
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    if (!request.isForMainFrame) return false
+                    return openNoteLink(request.url.toString())
+                }
+
+                // The legacy String callback cannot distinguish iframe navigation; retain its default behavior.
+
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                     val scheme = request.url.scheme?.lowercase(Locale.ROOT) ?: return null
                     if (scheme != "http" && scheme != "https") return null
@@ -455,10 +464,16 @@ class ExpandableNotesView @JvmOverloads constructor(
             val href = parseJsString(result)
             if (href.isNullOrEmpty()) {
                 toggleExpanded()
-            } else {
-                Utils.openUri(context, href.toUri(), R.string.browser_not_available)
+            } else if (!openNoteLink(href) && href.startsWith("about:blank#")) {
+                wv.loadUrl(href)
             }
         }
+    }
+
+    private fun openNoteLink(url: String): Boolean {
+        if (url == "about:blank" || url.startsWith("about:blank#")) return false
+        Utils.openUri(context, url.toUri(), R.string.browser_not_available)
+        return true
     }
 
     private fun parseJsString(jsResult: String?): String? {

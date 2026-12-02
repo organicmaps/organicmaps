@@ -115,6 +115,38 @@ public class ExpandableNotesAccessibilityTest
     activity.setContentView(mNotes);
   }
 
+  @Test
+  public void accessibleHtmlLinksOpenExternallyRatherThanReplacingTheNote()
+  {
+    mNotes.setNotes("<table><tr><td><a href='https://example.org'>Link</a></td></tr></table>");
+    WebView web = mNotes.findViewById(R.id.wv__notes);
+    var client = Shadows.shadowOf(web).getWebViewClient();
+    android.webkit.WebResourceRequest request = Mockito.mock(android.webkit.WebResourceRequest.class);
+    Mockito.when(request.isForMainFrame()).thenReturn(true);
+    Mockito.when(request.getUrl()).thenReturn(android.net.Uri.parse("https://example.org"));
+    android.net.Uri target = request.getUrl();
+    try (var utils = Mockito.mockStatic(app.organicmaps.util.Utils.class))
+    {
+      assertTrue(client.shouldOverrideUrlLoading(web, request));
+      utils.verify(()
+                       -> app.organicmaps.util.Utils.openUri(Mockito.any(), Mockito.eq(target),
+                                                             Mockito.eq(R.string.browser_not_available)));
+      Mockito.when(request.isForMainFrame()).thenReturn(false);
+      assertFalse(client.shouldOverrideUrlLoading(web, request));
+      // Legacy WebView cannot distinguish a main-frame link from an iframe load.
+      assertFalse(client.shouldOverrideUrlLoading(web, "https://example.org"));
+      utils.verify(()
+                       -> app.organicmaps.util.Utils.openUri(Mockito.any(), Mockito.eq(target),
+                                                             Mockito.eq(R.string.browser_not_available)),
+                   Mockito.times(1));
+      assertFalse(client.shouldOverrideUrlLoading(web, "about:blank"));
+      Mockito.when(request.isForMainFrame()).thenReturn(true);
+      Mockito.when(request.getUrl()).thenReturn(android.net.Uri.parse("about:blank#section"));
+      assertFalse(client.shouldOverrideUrlLoading(web, request));
+      utils.verifyNoMoreInteractions();
+    }
+  }
+
   @After
   public void tearDown()
   {
