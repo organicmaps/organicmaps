@@ -481,6 +481,7 @@ public class MapButtonsController extends Fragment
     mSearchPageViewModel.getSearchEnabled().observe(viewLifecycleOwner, mSearchEnabledObserver);
     mMapButtonsViewModel.getMyPositionMode().observe(viewLifecycleOwner, mMyPositionModeObserver);
     mMapButtonsViewModel.getSearchOption().observe(viewLifecycleOwner, mSearchOptionObserver);
+    mSearchPageViewModel.getSearchEnabled().observe(viewLifecycleOwner, enabled -> mSearchWheel.refreshAccessibility());
     mMapButtonsViewModel.getTrackRecorderState().observe(viewLifecycleOwner, mTrackRecorderObserver);
     mMapButtonsViewModel.getTopButtonsMarginTop().observe(viewLifecycleOwner, mTopButtonMarginObserver);
   }
@@ -500,6 +501,7 @@ public class MapButtonsController extends Fragment
   public void onStop()
   {
     super.onStop();
+    mSearchWheel.onStop();
     if (mBlinkingAnimator != null)
     {
       mBlinkingAnimator.cancel();

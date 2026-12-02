@@ -1,1 +1,37 @@
 [[Accessibility]]
+
+[navigation_search_categories]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Search along the route
+  ru = Поиск вдоль маршрута
+
+[navigation_search_close]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Close search categories
+  ru = Закрыть категории поиска
+
+[navigation_search_cancel]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Cancel search
+  ru = Отменить поиск
+
+[search_read_results]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Read search results summary
+  ru = Прочитать сводку результатов поиска
+
+[search_results_summary]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Results for “%1$s”: %2$d
+  ru = Результаты по запросу «%1$s»: %2$d
+
+[search_in_progress]
+  comment = Android accessibility label or state. Keep placeholder order and do not add control roles.
+  tags = android-app
+  en = Searching for “%s”
+  ru = Поиск по запросу «%s»

@@ -30,11 +30,15 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
   private SearchResult[] mCachedResults = null;
   @Nullable
   private String mCachedSearchBarQuery = null;
+  private long mSearchTimestamp;
+  private boolean mSearchRunning;
 
   @Override
   public void onResultsUpdate(@NonNull final SearchResult[] results, final long timestamp)
   {
     UiThread.run(() -> {
+      if (mCachedSearchBarQuery == null || timestamp != mSearchTimestamp)
+        return;
       mCachedResults = results;
       for (SearchListener listener : mListeners)
         listener.onResultsUpdate(results, timestamp);
@@ -45,6 +49,9 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
   public void onResultsEnd(final long timestamp)
   {
     UiThread.run(() -> {
+      if (mCachedSearchBarQuery == null || timestamp != mSearchTimestamp)
+        return;
+      mSearchRunning = false;
       for (SearchListener listener : mListeners)
         listener.onResultsEnd(timestamp);
     });
@@ -132,10 +139,11 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
   public boolean search(@NonNull Context context, @NonNull String query, boolean isCategory, long timestamp,
                         boolean hasLocation, double lat, double lon)
   {
+    beginSearch(query, timestamp);
     boolean started = nativeRunSearch(query.getBytes(StandardCharsets.UTF_8), isCategory,
                                       Language.getKeyboardLocale(context), timestamp, hasLocation, lat, lon);
-    if (started)
-      mCachedSearchBarQuery = query;
+    if (!started)
+      clearResults();
     return started;
   }
 
@@ -156,13 +164,15 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
   public boolean searchInteractive(@NonNull String query, boolean isCategory, @NonNull String locale, long timestamp,
                                    boolean isMapAndTable, boolean hasLocation, double lat, double lon)
   {
+    if (isMapAndTable)
+      beginSearch(query, timestamp);
     final boolean started = nativeRunInteractiveSearch(query.getBytes(StandardCharsets.UTF_8), isCategory, locale,
                                                        timestamp, isMapAndTable, hasLocation, lat, lon);
     // Cache the search-bar query only for map+table searches. Viewport-only searches (e.g. the
     // navigation search wheel) don't deliver list results, so caching their query would pair it
     // with the previous search's cached results when the search fragment is recreated.
-    if (started && isMapAndTable)
-      mCachedSearchBarQuery = query;
+    if (!started && isMapAndTable)
+      clearResults();
     return started;
   }
 
@@ -255,8 +265,7 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
   public void cancelInteractiveSearch()
   {
     mQuery = "";
-    mCachedResults = null;
-    mCachedSearchBarQuery = null;
+    clearResults();
     nativeCancelInteractiveSearch();
   }
 
@@ -264,8 +273,7 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
   private void cancelAllSearches()
   {
     mQuery = "";
-    mCachedResults = null;
-    mCachedSearchBarQuery = null;
+    clearResults();
     nativeCancelAllSearches();
   }
 
@@ -308,6 +316,31 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
   public SearchResult[] getCachedResults()
   {
     return mCachedResults;
+  }
+
+  private void beginSearch(String query, long timestamp)
+  {
+    mSearchTimestamp = timestamp;
+    mSearchRunning = true;
+    mCachedSearchBarQuery = query;
+    mCachedResults = null;
+  }
+
+  private void clearResults()
+  {
+    mSearchRunning = false;
+    mCachedResults = null;
+    mCachedSearchBarQuery = null;
+  }
+
+  public long getSearchTimestamp()
+  {
+    return mSearchTimestamp;
+  }
+
+  public boolean isSearchRunning()
+  {
+    return mSearchRunning;
   }
 
   /**

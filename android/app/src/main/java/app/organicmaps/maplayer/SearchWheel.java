@@ -3,16 +3,22 @@ package app.organicmaps.maplayer;
 import android.animation.Animator;
 import android.animation.AnimatorInflater;
 import android.content.Context;
+import android.os.Build;
+import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.ImageView;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import app.organicmaps.R;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.search.SearchEngine;
@@ -31,6 +37,7 @@ public class SearchWheel implements View.OnClickListener
   private final View mTouchInterceptor;
 
   private boolean mIsExpanded;
+  private final AccessibilityManager mAccessibilityManager;
   @NonNull
   private final View.OnClickListener mOnSearchPressedListener;
   @NonNull
@@ -44,8 +51,13 @@ public class SearchWheel implements View.OnClickListener
     public void run()
     {
       // if the search bar is already closed, i.e. nothing should be done here.
-      if (!mIsExpanded)
+      if (!mIsExpanded || mAccessibilityManager.isTouchExplorationEnabled())
         return;
+      if (mSearchLayout != null && mSearchLayout.hasFocus())
+      {
+        scheduleClose();
+        return;
+      }
 
       toggleSearchLayout();
     }
@@ -90,15 +102,51 @@ public class SearchWheel implements View.OnClickListener
                      SearchPageViewModel searchPageViewModel)
   {
     mFrame = frame;
+    mAccessibilityManager = (AccessibilityManager) frame.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
     mMapButtonsViewModel = mapButtonsViewModel;
     mSearchPageViewModel = searchPageViewModel;
     mOnSearchPressedListener = onSearchPressedListener;
     mOnSearchCanceledListener = onSearchCanceledListener;
     mTouchInterceptor = mFrame.findViewById(R.id.touch_interceptor);
     if (mTouchInterceptor != null)
+    {
       mTouchInterceptor.setOnClickListener(this);
+      mTouchInterceptor.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+      mTouchInterceptor.setFocusable(false);
+    }
     mSearchButton = mFrame.findViewById(R.id.btn_search);
     mSearchButton.setOnClickListener(this);
+    ViewCompat.setAccessibilityDelegate(mSearchButton, new AccessibilityDelegateCompat() {
+      @Override
+      public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfoCompat info)
+      {
+        super.onInitializeAccessibilityNodeInfo(host, info);
+        info.setContentDescription(host.getContext().getString(searchActionLabel()));
+        if (mIsExpanded)
+          info.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(
+              AccessibilityNodeInfoCompat.ACTION_COLLAPSE,
+              host.getContext().getString(R.string.navigation_search_close)));
+        else if (canExpand())
+          info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_EXPAND);
+      }
+
+      @Override
+      public boolean performAccessibilityAction(View host, int action, @Nullable Bundle args)
+      {
+        if (action != AccessibilityNodeInfoCompat.ACTION_EXPAND
+            && action != AccessibilityNodeInfoCompat.ACTION_COLLAPSE)
+          return super.performAccessibilityAction(host, action, args);
+        if (!host.isEnabled())
+          return false;
+        if ((action == AccessibilityNodeInfoCompat.ACTION_EXPAND && canExpand())
+            || (action == AccessibilityNodeInfoCompat.ACTION_COLLAPSE && mIsExpanded))
+        {
+          toggleSearchLayout();
+          return true;
+        }
+        return false;
+      }
+    });
     refreshSearchVisibility();
   }
 
@@ -133,6 +181,10 @@ public class SearchWheel implements View.OnClickListener
   public void show(boolean show)
   {
     UiUtils.showIf(show, mSearchButton);
+    if (!show)
+      UiThread.cancelDelayedTasks(mCloseRunnable);
+    else
+      scheduleClose();
     if (initSearchLayout())
       UiUtils.showIf(show && mIsExpanded, mSearchLayout);
   }
@@ -141,10 +193,13 @@ public class SearchWheel implements View.OnClickListener
   {
     mIsExpanded = false;
     resetSearchButtonImage();
+    refreshSearchVisibility();
   }
 
   public void onResume()
   {
+    refreshAccessibility();
+    scheduleClose();
     if (mMapButtonsViewModel.getSearchOption().getValue() != null)
     {
       refreshSearchButtonImage();
@@ -179,6 +234,7 @@ public class SearchWheel implements View.OnClickListener
         UiUtils.show(mSearchLayout);
       }
       mIsExpanded = !mIsExpanded;
+      refreshAccessibility();
       final Animator animator = AnimatorInflater.loadAnimator(mSearchLayout.getContext(), animRes);
       animator.setTarget(mSearchLayout);
       animator.start();
@@ -204,17 +260,55 @@ public class SearchWheel implements View.OnClickListener
       if (mTouchInterceptor != null)
         UiUtils.visibleIf(mIsExpanded, mSearchLayout, mTouchInterceptor);
 
-      if (mIsExpanded)
-      {
-        UiThread.cancelDelayedTasks(mCloseRunnable);
-        UiThread.runLater(mCloseRunnable, CLOSE_DELAY_MILLIS);
-      }
+      scheduleClose();
+      refreshAccessibility();
     }
+  }
+
+  private boolean canExpand()
+  {
+    return !mIsExpanded && RoutingController.get().isNavigating()
+ && !Boolean.TRUE.equals(mSearchPageViewModel.getSearchEnabled().getValue())
+ && mMapButtonsViewModel.getSearchOption().getValue() == null && TextUtils.isEmpty(SearchEngine.INSTANCE.getQuery());
+  }
+
+  private int searchActionLabel()
+  {
+    boolean enabled = Boolean.TRUE.equals(mSearchPageViewModel.getSearchEnabled().getValue());
+    boolean cancel = RoutingController.get().isNavigating()
+                       ? mMapButtonsViewModel.getSearchOption().getValue() != null
+                             || !TextUtils.isEmpty(SearchEngine.INSTANCE.getQuery()) || (!mIsExpanded && enabled)
+                       : enabled;
+    return cancel ? R.string.navigation_search_cancel
+                  : (canExpand() ? R.string.navigation_search_categories : R.string.search);
+  }
+
+  public void refreshAccessibility()
+  {
+    mSearchButton.setContentDescription(mFrame.getContext().getString(searchActionLabel()));
+    mSearchButton.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+  }
+
+  private void scheduleClose()
+  {
+    UiThread.cancelDelayedTasks(mCloseRunnable);
+    if (!mIsExpanded || mAccessibilityManager.isTouchExplorationEnabled())
+      return;
+    int timeout = (int) CLOSE_DELAY_MILLIS;
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+      timeout = mAccessibilityManager.getRecommendedTimeoutMillis(timeout, AccessibilityManager.FLAG_CONTENT_CONTROLS);
+    UiThread.runLater(mCloseRunnable, timeout);
+  }
+
+  public void onStop()
+  {
+    UiThread.cancelDelayedTasks(mCloseRunnable);
   }
 
   private void resetSearchButtonImage()
   {
     mSearchButton.setImageDrawable(Graphics.tint(mSearchButton.getContext(), R.drawable.ic_search));
+    refreshAccessibility();
   }
 
   private void refreshSearchButtonImage()
@@ -223,6 +317,7 @@ public class SearchWheel implements View.OnClickListener
     mSearchButton.setImageDrawable(Graphics.tint(
         mSearchButton.getContext(), searchOption == null ? R.drawable.ic_routing_search_off : searchOption.mDrawableOff,
         androidx.appcompat.R.attr.colorAccent));
+    refreshAccessibility();
   }
 
   @Override

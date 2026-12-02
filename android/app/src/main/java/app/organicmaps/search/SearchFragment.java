@@ -200,6 +200,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   // observer instance, so a fresh lambda would stack up another observer on each foreground.
   private final Observer<Integer> mMyPositionModeObserver = mode -> updatePickerRowsIfPicking();
   private boolean mSearchRunning;
+  private long mSearchTimestamp;
+  @Nullable
+  private String mRequestedQuery;
 
   private static boolean doShowDownloadSuggest()
   {
@@ -385,6 +388,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     final boolean show = !mSearchRunning && mSearchAdapter.getItemCount() == 0 && mToolbarController.hasQuery();
 
     UiUtils.showIf(show, mResultsPlaceholder);
+    SearchResultsAccessibility.update(mResultsFrame, getQuery(), mSearchRunning, mSearchAdapter.getItemCount());
   }
 
   private void hideShimmer()
@@ -454,6 +458,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     });
     mResultsPlaceholder = mResultsFrame.findViewById(R.id.placeholder);
     mResultsPlaceholder.setContent(R.string.search_not_found, R.string.search_not_found_query);
+    ViewCompat.setAccessibilityLiveRegion(mResultsPlaceholder, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
+    SearchResultsAccessibility.attach(mResultsFrame);
     mShimmerView = mResultsFrame.findViewById(R.id.search_shimmer);
     mSearchAdapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
       @Override
@@ -480,14 +486,18 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     // and without this the listener's hasQuery()=false guard would silence onResultsUpdate.
     final String cachedQuery = SearchEngine.INSTANCE.getCachedSearchBarQuery();
     if (!TextUtils.isEmpty(cachedQuery))
+    {
       mToolbarController.setQuerySilently(cachedQuery, false);
+      mRequestedQuery = cachedQuery;
+      mSearchTimestamp = SearchEngine.INSTANCE.getSearchTimestamp();
+    }
 
     final SearchResult[] cachedResults = SearchEngine.INSTANCE.getCachedResults();
     if (cachedResults != null)
     {
       mSearchAdapter.refreshData(cachedResults);
-      mSearchRunning = false;
-      mToolbarController.showProgress(false);
+      mSearchRunning = SearchEngine.INSTANCE.isSearchRunning();
+      mToolbarController.showProgress(mSearchRunning);
       updateFrames();
       updateResultsPlaceholder();
       // Cached results already satisfy any pending restore request — consume it so the
@@ -711,6 +721,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   private void stopSearch()
   {
+    mRequestedQuery = null;
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
     SearchEngine.INSTANCE.cancel();
     updateSearchView();
@@ -752,7 +763,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mSearchViewModel.clearPendingRequest();
 
     SearchEngine.INSTANCE.setQuery(getQuery());
-    boolean started = SearchEngine.INSTANCE.searchInteractive(getQuery(), isCategory(), locale, System.nanoTime(),
+    mSearchTimestamp = System.nanoTime();
+    mRequestedQuery = getQuery();
+    boolean started = SearchEngine.INSTANCE.searchInteractive(getQuery(), isCategory(), locale, mSearchTimestamp,
                                                               true /* isMapAndTable */, hasLocation, lat, lon);
     if (!started)
     {
@@ -776,7 +789,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   @Override
   public void onResultsUpdate(@NonNull SearchResult[] results, long timestamp)
   {
-    if (!isAdded() || !mToolbarController.hasQuery())
+    if (!isAdded() || timestamp != mSearchTimestamp || !getQuery().equals(mRequestedQuery))
       return;
 
     refreshSearchResults(results);
@@ -785,7 +798,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   @Override
   public void onResultsEnd(long timestamp)
   {
-    onSearchEnd();
+    if (isAdded() && timestamp == mSearchTimestamp && getQuery().equals(mRequestedQuery))
+      onSearchEnd();
   }
 
   @Override
@@ -1060,6 +1074,10 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       if (!isAdded())
         return;
 
+      mRequestedQuery = null;
+      SearchEngine.INSTANCE.cancel();
+      mSearchAdapter.clear();
+
       mSearchViewModel.setCurrentToolbarCategorical(isCategory());
 
       if (query.trim().isEmpty())
@@ -1082,6 +1100,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       if (mPickerActionsShown)
         updatePickerRows();
 
+      mSearchRunning = true;
+      mToolbarController.showProgress(true);
+      updateResultsPlaceholder();
       runSearchDebounced();
     }
 
