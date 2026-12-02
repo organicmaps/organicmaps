@@ -4,10 +4,13 @@
 #include "search-v2/trie.hpp"
 
 #include "base/levenshtein_dfa.hpp"
+#include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <memory>
 #include <set>
@@ -87,9 +90,11 @@ UNIT_TEST(SearchV2_TrieCorrectionsAgainstBruteForce)
 {
   using Range = std::pair<TokenID, TokenID>;
   // ASCII, 2-, 3- and 4-byte chars, the words with the first octet of a char in common, the prefixes of words.
-  std::vector<std::string> words = {"12",     "123",  "1234",  "12ab", "a",      "ab",   "abc",     "amin",   "main",
-                                    "maine",  "man",  "mann",  "cafe", "café",   "cafè", "strasse", "straße", "лена",
-                                    "ленина", "улиц", "улица", "東京", "東京都", "東都", "😀",      "😀a",    "a😀"};
+  // The words with a char of another writing system: "ca東e" is one typo away from "cafe", "東a都" from "東都".
+  std::vector<std::string> words = {"12",     "123",   "1234",   "12ab",  "a",     "ab",   "abc",    "amin",
+                                    "main",   "maine", "man",    "mann",  "cafe",  "café", "cafè",   "strasse",
+                                    "straße", "лена",  "ленина", "улиц",  "улица", "東京", "東京都", "東都",
+                                    "😀",     "😀a",   "a😀",    "ca東e", "cаfe",  "東a都"};
   std::sort(words.begin(), words.end());
   TEST(std::adjacent_find(words.begin(), words.end()) == words.end(), ());
   Trie<MemTrieReader> const trie(std::make_unique<MemTrieReader>(words));
@@ -118,23 +123,29 @@ UNIT_TEST(SearchV2_TrieCorrectionsAgainstBruteForce)
   TEST_EQUAL(trie.PrefixSearch("mx"), notFound, ());
   TEST_EQUAL(trie.PrefixSearch("улицы"), notFound, ());
 
-  // The errors of a word, or of the best prefix of it for a prefix search, after the prefix of the start node.
-  auto const check = [&](std::string const & query, uint8_t errors, std::string const & start)
+  // The errors of a word, or of the best prefix of it for a prefix search, after the prefix of the start node. The
+  // search walks the chars of its writing systems only: a word, or a prefix of it, with another char is not matched.
+  auto const check = [&](std::string const & query, uint8_t errors, std::string const & start, Scripts scripts)
   {
     auto const uniQuery = strings::MakeUniString(query);
     strings::LevenshteinDFA const dfa(uniQuery, errors);
+    auto const getDistance = [&](strings::UniString const & s)
+    {
+      bool const walked = base::AllOf(s, [&](auto c) { return HasScript(scripts, GetFirstOctet(c)); });
+      return walked ? GetDistance(uniQuery, s) : std::numeric_limits<size_t>::max();
+    };
     std::map<TokenID, size_t> expectedTokens, expectedPrefixes;
     for (TokenID id = 0; id < words.size(); ++id)
     {
       if (!words[id].starts_with(start))
         continue;
       auto const rest = strings::MakeUniString(words[id].substr(start.size()));
-      size_t const whole = GetDistance(uniQuery, rest);
+      size_t const whole = getDistance(rest);
       if (whole <= errors)
         expectedTokens[id] = whole;
       size_t best = whole;
       for (size_t length = 0; length < rest.size(); ++length)
-        best = std::min(best, GetDistance(uniQuery, strings::UniString(rest.begin(), rest.begin() + length)));
+        best = std::min(best, getDistance(strings::UniString(rest.begin(), rest.begin() + length)));
       if (best <= errors)
         expectedPrefixes[id] = best;
     }
@@ -142,22 +153,67 @@ UNIT_TEST(SearchV2_TrieCorrectionsAgainstBruteForce)
     auto const startNode = trie.TraverseToken(start);
     TEST(startNode.IsValid(), (start));
     std::map<TokenID, size_t> tokens, prefixes;
-    trie.TokenCorrectionSearch(
-        dfa, errors, [&](TokenID id, size_t err) { TEST(tokens.emplace(id, err).second, (query, id)); }, startNode);
-    trie.PrefixCorrectionSearch(
-        dfa, errors, [&](TokenID id, size_t err) { TEST(prefixes.emplace(id, err).second, (query, id)); }, startNode);
-    TEST_EQUAL(tokens, expectedTokens, (query, errors, start));
-    TEST_EQUAL(prefixes, expectedPrefixes, (query, errors, start));
+    trie.TokenCorrectionSearch(dfa, errors, [&](TokenID id, size_t err)
+    { TEST(tokens.emplace(id, err).second, (query, id)); }, startNode, scripts);
+    trie.PrefixCorrectionSearch(dfa, errors, [&](TokenID id, size_t err)
+    { TEST(prefixes.emplace(id, err).second, (query, id)); }, startNode, scripts);
+    TEST_EQUAL(tokens, expectedTokens, (query, errors, start, scripts));
+    TEST_EQUAL(prefixes, expectedPrefixes, (query, errors, start, scripts));
   };
 
   for (auto const * query : {"main", "mian", "amni", "cafe", "café", "strase", "straße", "улица", "ленина", "улца",
                              "東都", "京", "😀", "a😀", "😀b", "zzzz"})
+  {
     for (uint8_t errors = 0; errors <= 2; ++errors)
-      check(query, errors, "");
+    {
+      check(query, errors, "", kAllScripts);
+      check(query, errors, "", GetScripts(strings::MakeUniString(query)));
+    }
+  }
   // A search after the digits of a street name, @see NamesSearchIndex::CorrectionsSearch.
   for (auto const * query : {"3", "34", "ab", "b"})
+  {
     for (uint8_t errors = 0; errors <= 1; ++errors)
-      check(query, errors, "12");
+    {
+      check(query, errors, "12", kAllScripts);
+      check(query, errors, "12", GetScripts(strings::MakeUniString(query)));
+    }
+  }
+}
+
+UNIT_TEST(SearchV2_TrieScripts)
+{
+  auto const scripts = [](std::string const & s) { return GetScripts(strings::MakeUniString(s)); };
+
+  // The first octet of a char is the one of its UTF-8.
+  for (auto const * s : {"a", "é", "я", "ա", "ش", "ก", "ქ", "あ", "東", "한", "😀"})
+  {
+    auto const c = strings::MakeUniString(s);
+    TEST_EQUAL(c.size(), 1, (s));
+    TEST_EQUAL(GetFirstOctet(c[0]), static_cast<CharT>(s[0]), (s));
+    TEST(std::has_single_bit(scripts(s)), (s));
+  }
+
+  // The letters of Latin, Greek and Cyrillic look alike and stand for each other in names: one writing system.
+  TEST_EQUAL(scripts("cafe"), scripts("кафе"), ());
+  TEST_EQUAL(scripts("cafe"), scripts("καφέ"), ());
+  TEST_EQUAL(scripts("cafe"), scripts("café 12"), ());
+  // Kana and the ideographs are one too.
+  TEST_EQUAL(scripts("とうきょう"), scripts("東京"), ());
+
+  TEST_NOT_EQUAL(scripts("cafe"), scripts("東京"), ());
+  TEST_NOT_EQUAL(scripts("cafe"), scripts("مقهى"), ());
+  TEST_NOT_EQUAL(scripts("东京"), scripts("도쿄"), ());
+  // A token of two writing systems has both.
+  TEST_EQUAL(scripts("cafe東京"), scripts("cafe") | scripts("東京"), ());
+  TEST_EQUAL(scripts(""), 0, ());
+
+  // The ASCII chars are of every writing system: "قطعةE", "東京2".
+  TEST(HasScript(scripts("東京"), 'e'), ());
+  TEST(HasScript(scripts("قطعة"), '2'), ());
+  TEST(!HasScript(scripts("東京"), static_cast<CharT>("я"[0])), ());
+  TEST(!HasScript(scripts("cafe"), static_cast<CharT>("東"[0])), ());
+  TEST(HasScript(scripts("cafe"), static_cast<CharT>("я"[0])), ());
 }
 
 UNIT_TEST(SearchV2_RangesHolderKeepsMinimum)

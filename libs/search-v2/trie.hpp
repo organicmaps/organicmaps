@@ -32,6 +32,69 @@ constexpr NodeID kSpecialNodeID = std::numeric_limits<NodeID>::max();
 constexpr NodeID kMaxChildren = 256;
 constexpr TokenID kSpecialTokenID = std::numeric_limits<TokenID>::max();
 
+/// The writing systems of chars, a bit each. A typo of a letter is a letter of its writing system, so a search with
+/// typos walks only the chars of the writing systems of its token: the names of a map of the world are in all of
+/// them, and a token with an error left takes any char. The alphabets whose letters look alike and stand for each
+/// other in names, Latin, Greek and Cyrillic, are one system.
+using Scripts = uint8_t;
+constexpr Scripts kAllScripts = std::numeric_limits<Scripts>::max();
+
+/// @return The writing system of the chars whose UTF-8 starts with the octet: the trie has the octets of the chars.
+constexpr Scripts GetScript(CharT first)
+{
+  // U+0000 - U+04FF: Latin, Greek, Cyrillic.
+  if (first < 0xD4)
+    return 1 << 0;
+  // U+0500 - U+07FF: Armenian, Hebrew, Arabic, Syriac, Thaana, NKo.
+  if (first < 0xE0)
+    return 1 << 1;
+  // U+0800 - U+0FFF: the Indic scripts, Thai, Lao, Tibetan.
+  if (first == 0xE0)
+    return 1 << 2;
+  // U+1000 - U+1FFF: Myanmar, Georgian, Hangul letters, Ethiopic, Khmer, Mongolian.
+  if (first == 0xE1)
+    return 1 << 3;
+  // U+2000 - U+2FFF: punctuation and symbols.
+  if (first == 0xE2)
+    return 1 << 4;
+  // U+3000 - U+9FFF: kana and the CJK ideographs.
+  if (first < 0xEA)
+    return 1 << 5;
+  // U+A000 - U+DFFF: Yi, the Hangul syllables.
+  if (first < 0xEE)
+    return 1 << 6;
+  // The compatibility forms and the chars of four octets.
+  return 1 << 7;
+}
+
+/// @return true if the chars whose UTF-8 starts with the octet are of the writing systems. The ASCII ones are of all
+/// of them: a name of any writing system has digits and Latin letters, "قطعةE" is the block E.
+constexpr bool HasScript(Scripts scripts, CharT first)
+{
+  return first < 0x80 || (scripts & GetScript(first)) != 0;
+}
+
+/// @return The first octet of the UTF-8 of a char.
+constexpr CharT GetFirstOctet(strings::UniChar c)
+{
+  if (c < 0x80)
+    return static_cast<CharT>(c);
+  if (c < 0x800)
+    return static_cast<CharT>(0xC0 | (c >> 6));
+  if (c < 0x10000)
+    return static_cast<CharT>(0xE0 | (c >> 12));
+  return static_cast<CharT>(0xF0 | (c >> 18));
+}
+
+/// @return The writing systems of the chars of a token.
+inline Scripts GetScripts(strings::UniString const & token)
+{
+  Scripts scripts = 0;
+  for (auto const c : token)
+    scripts |= GetScript(GetFirstOctet(c));
+  return scripts;
+}
+
 /* TReader Requirements:
  *
  * CharT GetChar(NodeID nodeID);
@@ -146,13 +209,15 @@ public:
   /// costs as much as a search, so the caller shares it between the tries.
   /// @param[in]  errorsNum   Number of possible errors.
   /// @param[in]  startNode   Node id from which to start search. Use TraverseToken(prefix) to skip some prefix.
+  /// @param[in]  scripts     The writing systems of the chars to walk, the ones of the token (@see GetScripts): a
+  /// token does not match a char of another one, with a typo either.
   /// @name Traverse trie edges with the shared Levenshtein automaton.
   ///@{
   template <class FnT>
   void TokenCorrectionSearch(strings::LevenshteinDFA const & dfa, LengthT errorsNum, FnT && fn,
-                             NodeHandle startNode = NodeHandle::Root()) const
+                             NodeHandle startNode = NodeHandle::Root(), Scripts scripts = kAllScripts) const
   {
-    typename ErrorCorrectionRes::Params params{dfa, errorsNum};
+    typename ErrorCorrectionRes::Params params{dfa, errorsNum, scripts};
 
     std::stack<ErrorCorrectionRes> theStack;
     theStack.push({startNode, params});
@@ -175,9 +240,9 @@ public:
 
   template <class FnT>
   void PrefixCorrectionSearch(strings::LevenshteinDFA const & dfa, LengthT errorsNum, FnT && fn,
-                              NodeHandle startNode = NodeHandle::Root()) const
+                              NodeHandle startNode = NodeHandle::Root(), Scripts scripts = kAllScripts) const
   {
-    typename ErrorCorrectionRes::Params params{dfa, errorsNum};
+    typename ErrorCorrectionRes::Params params{dfa, errorsNum, scripts};
 
     util::RangesHolder<TokenID, LengthT> ranges;
 
@@ -287,10 +352,15 @@ private:
   {
     struct Params
     {
-      Params(strings::LevenshteinDFA const & dfa, LengthT errorsNum) : m_dfa(dfa), m_errorsNum(errorsNum) {}
+      Params(strings::LevenshteinDFA const & dfa, LengthT errorsNum, Scripts scripts)
+        : m_dfa(dfa)
+        , m_errorsNum(errorsNum)
+        , m_scripts(scripts)
+      {}
 
       strings::LevenshteinDFA const & m_dfa;
       LengthT m_errorsNum;
+      Scripts m_scripts;
     };
 
     ErrorCorrectionRes(NodeHandle const & node, Params const & params)
@@ -311,6 +381,9 @@ private:
 
     LengthT GetErrorsCount() const { return m_state.Accepts() ? m_state.ErrorsMade() : m_params.m_errorsNum + 1; }
 
+    /// @return true if the chars which start with the octet are of the writing systems of the search.
+    bool HasScript(CharT first) const { return trie::HasScript(m_params.m_scripts, first); }
+
   public:
     NodeHandle m_node;
 
@@ -324,6 +397,10 @@ private:
   {
     ForEachChild(curr.m_node, [&](NodeHandle const & h1, CharT first)
     {
+      // The chars of a first octet are of one writing system: the subtree of another one than of the token is not
+      // walked, before its chars are read for the automaton.
+      if (!curr.HasScript(first))
+        return;
       ForEachUniChar(h1, first, [&](strings::UniChar c, NodeHandle const & h2)
       {
         auto next = curr.Transition(c, h2);
