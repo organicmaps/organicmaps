@@ -443,6 +443,8 @@ private:
       ReverseGeocoder::Address addr;
       if (m_reverseGeocoder.GetFeatureAddress(*ft, addr))
       {
+        // A feature reads its data through its loader: the loader of a street of another map outlives the street.
+        std::unique_ptr<FeaturesLoaderGuard> streetLoader;
         std::unique_ptr<FeatureType> streetFeature;
 
         // We can't change m_loader here, because of the following RankerResult. So do this trick:
@@ -452,8 +454,8 @@ private:
         }
         else
         {
-          auto loader = std::make_unique<FeaturesLoaderGuard>(m_dataSource, addr.m_street.m_id.m_mwmId);
-          streetFeature = LoadFeatureImpl(addr.m_street.m_id, *loader);
+          streetLoader = std::make_unique<FeaturesLoaderGuard>(m_dataSource, addr.m_street.m_id.m_mwmId);
+          streetFeature = LoadFeatureImpl(addr.m_street.m_id, *streetLoader);
         }
 
         if (streetFeature)
