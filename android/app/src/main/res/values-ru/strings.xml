@@ -999,4 +999,6 @@
     <string name="map_route_finish">Конец маршрута</string>
     <!-- Accessibility role of an intermediate route marker. %d is its one-based route order. -->
     <string name="map_route_stop">Промежуточная точка %d</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="route_point_reorder_named">Изменить порядок: %s</string>
 </resources>
