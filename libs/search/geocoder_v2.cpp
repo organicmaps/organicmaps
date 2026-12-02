@@ -636,7 +636,6 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::SearchWorld(v2::Search::Parameter
   auto const & world = m_world->m_context;
   for (size_t i = 0; i < best.size(); ++i)
   {
-    borrowed[i].m_popularity = world.GetPopularity(v2::Type::PLACE, best[i]);
     world.ForEachName(v2::Type::PLACE, best[i],
                       [&names = borrowed[i].m_names](std::string const & name, v2::SearchContext::NameKind kind)
     {
@@ -1180,7 +1179,6 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
       auto const roles = v2::SearchResult::GetRoles(parse, v2::Type::POI);
       signals.m_nameTokens = roles.m_name;
       signals.m_categoryTokens = roles.m_category;
-      signals.m_placeTokens = roles.m_place;
       signals.m_sampleRank = roles.m_runs;
       signals.m_nameCategoryTokens =
           v2::SearchResult::GetNameCategoryTokens(parse, v2::Type::POI, context.m_search.GetCategoryTokens());

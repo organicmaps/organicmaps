@@ -1362,56 +1362,19 @@ UNIT_TEST(SearchV2_OwnPlaceTokensMatch)
   // A token which the reading takes for a state names the town of the street in full too.
   TEST_EQUAL(matched(0, {P::STATE, P::STREET}), std::pair(1, true), ());
 
-  // The parts of the names of the reading which the query has: of the name of the street (a half of "Béke utca", the
-  // settings of the test have no Hungarian street types), and of its places ("Szank" in full, a half of "Szank
-  // Puszta").
+  // The part of the name of the street which the query has: a half of "Béke utca", the settings of the test have no
+  // Hungarian street types.
   using Part = std::pair<int, int>;
-  auto const parts = [&](uint32_t id, SearchResult::Parse const & parse)
+  auto const part = [&](uint32_t id, SearchResult::Parse const & parse)
   {
     SearchResult::Street street;
     street.m_id = id;
     street.Calc(SearchResult::PreResult::Match{}, parse, context);
     auto const & s = street.m_signals;
-    return std::pair(Part(s.m_namePart.m_matched, s.m_namePart.m_words),
-                     Part(s.m_placePart.m_matched, s.m_placePart.m_words));
+    return Part(s.m_namePart.m_matched, s.m_namePart.m_words);
   };
-  TEST_EQUAL(parts(0, {P::PLACE, P::STREET}), std::pair(Part(1, 2), Part(1, 1)), ());
-  TEST_EQUAL(parts(1, {P::PLACE, P::STREET}), std::pair(Part(1, 2), Part(1, 2)), ());
-  // No place token: no place part.
-  TEST_EQUAL(parts(1, {P::COUNT, P::STREET}), std::pair(Part(1, 2), Part(0, 0)), ());
-}
-
-// A reading which splits a name of the query between the result and its place: "bryansk oblast" of the city Bryansk
-// in the state "Bryansk Oblast", which the query names whole. The state of the whole query splits nothing.
-UNIT_TEST(SearchV2_PlaceSplit)
-{
-  using namespace search::v2;
-  using P = PredicateT;
-
-  // The city is in the state.
-  class StatesContext : public SpatialContext
-  {
-  public:
-    std::string GetName(Type, CommonID id) const override { return m_places[id]; }
-    PlaceID GetPlace(Type type, CommonID id) const override
-    {
-      return type == Type::PLACE && id == 0 ? 1 : kInvalidPlaceID;
-    }
-    std::vector<std::string> m_places = {"Bryansk", "Bryansk Oblast"};
-  };
-  StatesContext context;
-  auto const split = [&](std::string const & query, uint32_t id, SearchResult::Parse const & parse)
-  {
-    TEST(context.m_tokenizer.Set(query), (query));
-    SearchResult::Place place;
-    place.m_id = id;
-    place.Calc(SearchResult::PreResult::Match{}, parse, context);
-    return static_cast<bool>(place.m_signals.m_placeSplit);
-  };
-  TEST(split("bryansk oblast ", 0, {P::PLACE, P::STATE}), ());
-  TEST(!split("bryansk oblast ", 1, {P::PLACE, P::PLACE}), ());
-  // The state named in full by its own tokens.
-  TEST(!split("bryansk bryansk oblast ", 0, {P::PLACE, P::STATE, P::STATE}), ());
+  TEST_EQUAL(part(0, {P::PLACE, P::STREET}), Part(1, 2), ());
+  TEST_EQUAL(part(1, {P::COUNT, P::STREET}), Part(1, 2), ());
 }
 
 // A run of place tokens is the name of a place by the names which it has: the other tokens name a place which holds

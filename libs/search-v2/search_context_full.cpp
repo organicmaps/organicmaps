@@ -553,7 +553,7 @@ void SearchContextFull::ForEachQueryPlace(Type type, CommonID id, PlaceNamesFn c
       if (kind != NameKind::Old)
         names.push_back(name);
     }, false /* aliases */);
-    fn(names, GetRank(Type::PLACE, state), GetPopularity(Type::PLACE, state));
+    fn(names, GetRank(Type::PLACE, state));
   }
 }
 

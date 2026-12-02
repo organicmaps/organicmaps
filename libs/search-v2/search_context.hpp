@@ -109,8 +109,8 @@ public:
   }
 
   virtual PlaceID GetPlace(Type type, CommonID id) const = 0;
-  /// fn(names, rank, popularity) of a place: its names but the old ones.
-  using PlaceNamesFn = std::function<void(std::vector<std::string> const &, uint32_t, uint8_t)>;
+  /// fn(names, rank) of a place: its names but the old ones.
+  using PlaceNamesFn = std::function<void(std::vector<std::string> const &, uint32_t)>;
   /// Calls fn for the places which the tokens of the query name and which hold a feature without the links of the
   /// map to them: the states of World by their regions (@see StateAreas), and the places of World which another map
   /// borrows by their areas (@see WorldPlaces).

@@ -332,10 +332,7 @@ void Search::SetReadingSignals(Type type, SearchResult::Parse const & parse, Ran
   auto const roles = SearchResult::GetRoles(parse, type);
   signals.m_nameTokens = roles.m_name;
   signals.m_categoryTokens = roles.m_category;
-  signals.m_placeTokens = roles.m_place;
   signals.m_streetTokens = roles.m_street;
-  signals.m_houseTokens = roles.m_house;
-  signals.m_postcodeTokens = roles.m_postcode;
   signals.m_sampleRank = roles.m_runs;
   signals.m_houseByStreet = roles.m_houseByStreet;
   signals.m_nameCategoryTokens = SearchResult::GetNameCategoryTokens(parse, type, m_ctx.m_categoryTokens);
