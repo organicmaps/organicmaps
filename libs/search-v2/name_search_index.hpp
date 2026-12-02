@@ -130,10 +130,12 @@ public:
 
     ASSERT_GREATER_OR_EQUAL(str.size(), errorsCount, ());
     auto const dfa = dfaCache.Get(str, static_cast<uint8_t>(errorsCount));
+    // A typo of the token is a char of its writing systems: the names of the other ones are not walked.
+    auto const scripts = ds::trie::GetScripts(str);
     if (isToken)
-      m_trie.TokenCorrectionSearch(*dfa, errorsCount, process, startNode);
+      m_trie.TokenCorrectionSearch(*dfa, errorsCount, process, startNode, scripts);
     else
-      m_trie.PrefixCorrectionSearch(*dfa, errorsCount, process, startNode);
+      m_trie.PrefixCorrectionSearch(*dfa, errorsCount, process, startNode, scripts);
   }
 
   static size_t GetErrorsCount(strings::UniString const & name);

@@ -43,6 +43,16 @@ the polygon offsets are the succinct vectors of `indexer/v2`, which read the wor
 they need, and postings and polygons are read one record at a time. A context
 keeps the last read data, so it serves one thread.
 
+A token finds the names of an index with the typos of OM (`GetMaxErrorsForToken`: none
+in a short token or a number, two at most) by a walk of the trie with its Levenshtein
+automaton. A typo is a char of a writing system of the token (`ds::trie::Scripts`): the
+automaton with an error left takes any char, so the walk skips the subtrees of the
+other writing systems, by the first octet of their chars, before it reads them. The
+names of World are in every writing system, and a token walked them all. Latin, Greek
+and Cyrillic, whose letters look alike and stand for each other in names, are one
+writing system: "Kрасное" with a Latin letter is still a typo of "красное". The ASCII
+chars are of every one: a name of any writing system has digits and Latin letters.
+
 The container is built for a finished MWM, with the address and hierarchy links of
 its features: see `generator/search-v2/README.md`.
 
