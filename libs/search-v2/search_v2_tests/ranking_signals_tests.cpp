@@ -38,8 +38,6 @@ UNIT_TEST(SearchV2_RankingSignals_Features)
   RankingSignals s;
   s.m_tokens = 4;
   s.m_streetTokens = 1;
-  s.m_houseTokens = 1;
-  s.m_placeTokens = 2;
   // main | 5 | springfield springfield: 1 + 1 + 4.
   s.m_sampleRank = 6;
   s.m_houseByStreet = true;
@@ -55,10 +53,8 @@ UNIT_TEST(SearchV2_RankingSignals_Features)
   TEST_EQUAL(f.at("typos"), 1, ());
   TEST_EQUAL(f.at("nearby"), 1, ());
   TEST_EQUAL(f.at("structural"), 0, ());
-  TEST_EQUAL(f.at("name_tokens"), 0, ());
   TEST_EQUAL(f.at("street_tokens"), 0.25, ());
-  TEST_EQUAL(f.at("house_tokens"), 0.25, ());
-  TEST_EQUAL(f.at("place_tokens"), 0.5, ());
+  TEST_EQUAL(f.at("category_tokens"), 0, ());
   TEST_EQUAL(f.at("sample_rank"), 6.0 / 16, ());
   TEST_EQUAL(f.at("house_by_street"), 1, ());
   TEST_EQUAL(f.at("kind"), 0, ());
@@ -70,11 +66,9 @@ UNIT_TEST(SearchV2_RankingSignals_Features)
   TEST_EQUAL(f.at("unconsumed"), 0, ());
 
   auto const street = GetFeatures(MakeStreet());
-  // A name of the whole query is a name of the tokens of its parse too.
-  TEST_EQUAL(street.at("full_query"), 1, ());
+  // A name of the whole query is a name of the tokens of its parse.
   TEST_EQUAL(street.at("full_name"), 1, ());
   TEST_EQUAL(street.at("matched_tokens"), 1, ());
-  TEST_EQUAL(street.at("name_tokens"), 1, ());
   TEST_EQUAL(street.at("sample_rank"), 1, ());
   TEST_EQUAL(street.at("kind"), 0.5, ());
   // Without a position the distance is the one to the viewport.
@@ -84,11 +78,14 @@ UNIT_TEST(SearchV2_RankingSignals_Features)
   // without a name of the whole query.
   RankingSignals part = MakeStreet();
   part.m_nameTokens = 1;
-  part.m_placeTokens = 1;
   part.m_fullName = FullName::OfParse;
-  part.m_nameStart = NameStart::Whole;
   TEST_EQUAL(GetFeatures(part).at("full_name"), 0.5, ());
-  TEST_EQUAL(GetFeatures(part).at("exact_name"), 0.5, ());
+  // The words of the name tokens begin a name, or are it word for word.
+  TEST_EQUAL(GetFeatures(part).at("name_start"), 0, ());
+  part.m_nameStart = NameStart::Start;
+  TEST_EQUAL(GetFeatures(part).at("name_start"), 1, ());
+  part.m_nameStart = NameStart::Whole;
+  TEST_EQUAL(GetFeatures(part).at("name_start"), 1, ());
   RankingSignals alias = MakeStreet();
   alias.m_queryInName = true;
   TEST_EQUAL(GetFeatures(alias).at("query_in_name"), 0, ());
@@ -123,13 +120,10 @@ UNIT_TEST(SearchV2_RankingSignals_NameParts)
   auto features = GetFeatures(s);
   TEST_ALMOST_EQUAL_ABS(features["name_part"], 0.5, 1e-9, ());
   TEST_ALMOST_EQUAL_ABS(features["category_part"], 0.5, 1e-9, ());
-  TEST_EQUAL(features["place_part"], 0, ());
-  TEST_EQUAL(features["street_part"], 0, ());
 
-  // The places of a reading add up: "Szank" in full and a half of "Szank Puszta".
-  s.m_placePart.Add(1, 1);
-  s.m_placePart.Add(1, 2);
-  TEST_ALMOST_EQUAL_ABS(GetFeatures(s)["place_part"], 1.0 / 3, 1e-9, ());
+  // The names of a kind add up: "Water" in full and a half of "Water Tap".
+  s.m_categoryPart.Add(1, 1);
+  TEST_ALMOST_EQUAL_ABS(GetFeatures(s)["category_part"], 1.0 / 3, 1e-9, ());
 
   // A part keeps its share in 15 words.
   RankingSignals::Part part;
@@ -158,7 +152,7 @@ UNIT_TEST(SearchV2_RankingSignals_Score)
   TEST_ALMOST_EQUAL_ABS(street.GetPreScore() - far.GetPreScore(), street.GetScore() - far.GetScore(), 1e-9, ());
 
   // A name token which makes a whole category name is a signal of the reading, which the cut knows: the cafe
-  // "Hotel" of "hotel". The parts of the names and a split of a name of the query need the names.
+  // "Hotel" of "hotel". The parts of the names need the names.
   auto category = street;
   category.m_nameCategoryTokens = 1;
   TEST_NOT_EQUAL(street.GetPreScore(), category.GetPreScore(), ());
@@ -166,32 +160,27 @@ UNIT_TEST(SearchV2_RankingSignals_Score)
                         ());
   auto parts = street;
   parts.m_namePart.Add(1, 2);
-  parts.m_placePart.Add(1, 2);
-  parts.m_placeSplit = true;
   TEST_ALMOST_EQUAL_ABS(street.GetPreScore(), parts.GetPreScore(), 1e-9, ());
   TEST_NOT_EQUAL(street.GetScore(), parts.GetScore(), ());
 }
 
-// The reading signals by their shares of the query tokens, and a split of a name of the query.
+// The reading signals by their shares of the query tokens.
 UNIT_TEST(SearchV2_RankingSignals_ReadingFeatures)
 {
   // "hotel paris": the cafe "Hotel" in Paris, "hotel" is a whole category name too.
   RankingSignals s;
   s.m_tokens = 2;
   s.m_nameTokens = 1;
-  s.m_placeTokens = 1;
   s.m_nameCategoryTokens = 1;
   auto features = GetFeatures(s);
-  TEST_EQUAL(features["name_tokens"], 0.5, ());
-  TEST_EQUAL(features["place_tokens"], 0.5, ());
   TEST_EQUAL(features["name_category"], 0.5, ());
-  TEST_EQUAL(features["place_split"], 0, ());
 
-  // "bryansk oblast": the city of the state, whose name the reading splits.
+  // "paris hotel": the hotels of Paris.
+  s.m_nameTokens = 0;
   s.m_nameCategoryTokens = 0;
-  s.m_placeSplit = true;
+  s.m_categoryTokens = 1;
   features = GetFeatures(s);
   TEST_EQUAL(features["name_category"], 0, ());
-  TEST_EQUAL(features["place_split"], 1, ());
+  TEST_EQUAL(features["category_tokens"], 0.5, ());
 }
 }  // namespace ranking_signals_tests
