@@ -204,6 +204,31 @@ UNIT_CLASS_TEST(ProcessorTest, ExactAddressRanksBeforeInterpolation)
        ());
 }
 
+UNIT_CLASS_TEST(ProcessorTest, ManualAddressFallbackRanksAfterInterpolation)
+{
+  TestStreet street({{-0.01, 0}, {0.01, 0}}, "Clifton Avenue", "en");
+  TestAddrInterpol interpolation({{-0.005, 0.00002}, {0.005, 0.00002}}, feature::InterpolType::Even, "20", "40",
+                                 street.GetName("en"));
+  TestBuilding lower({-0.001, 0.00004}, "", "34", street.GetName("en"), "en");
+  TestBuilding higher({0.001, 0.00004}, "", "38", street.GetName("en"), "en");
+  auto const countryId = BuildCountry("Interpolation Addressland", [&](TestMwmBuilder & builder)
+  {
+    builder.Add(street);
+    builder.Add(interpolation);
+    builder.Add(lower);
+    builder.Add(higher);
+  });
+
+  SetViewport(m2::RectD(-0.02, -0.02, 0.02, 0.02));
+  auto params = GetDefaultSearchParams("36 Clifton Avenue");
+  params.m_allowNearbyHouseNumbers = true;
+  auto const request = MakeRequest(params);
+  TEST(OrderedResultsMatch(request->Results(),
+                           {ExactMatch(countryId, interpolation), ExactMatch(countryId, lower),
+                            ExactMatch(countryId, higher)}),
+       (request->Results()));
+}
+
 UNIT_CLASS_TEST(ProcessorTest, ResolutionRejectsReversedStreetName)
 {
   TestStreet street({{-0.01, 0}, {0.01, 0}}, "George King Street", "en");

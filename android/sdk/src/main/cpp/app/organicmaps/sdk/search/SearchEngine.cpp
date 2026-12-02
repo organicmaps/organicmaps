@@ -113,7 +113,9 @@ jobject ToJavaResult(search::Result const & result, bool hasPosition, double lat
   jni::TScopedLocalRef address(env, jni::ToJavaString(env, result.GetAddress()));
   jni::TScopedLocalRef dist(env, ToJavaDistance(env, distance));
   jni::TScopedLocalRef description(
-      env, jni::ToJavaStringWithSupplementalCharsFix(env, result.GetFeatureDescription(localizedFeatureType)));
+      env, jni::ToJavaStringWithSupplementalCharsFix(
+               env, result.IsStreetVariant() ? platform::GetLocalizedString("search_similar_street_names")
+                                             : result.GetFeatureDescription(localizedFeatureType)));
 
   jni::TScopedLocalRef desc(
       env, env->NewObject(g_descriptionClass, g_descriptionConstructor, featureType.get(), address.get(), dist.get(),

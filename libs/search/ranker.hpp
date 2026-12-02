@@ -18,6 +18,8 @@
 #include "base/string_utils.hpp"
 
 #include <algorithm>
+#include <array>
+#include <optional>
 #include <map>
 #include <string>
 #include <vector>
@@ -99,7 +101,13 @@ public:
 private:
   friend class RankerResultMaker;
 
+  struct NearbyStreet;
+
   void MakeRankerResults();
+  void CollectNearbyAddress(Result && result, AddressMatchRank const & match, double distanceToPivot);
+  void AddAddressAlternatives();
+  void AddNearbyAddressFallback(NearbyStreet & street);
+  void InsertAddressAlternative(Result && result);
   std::string ResolveAddress(RankerResult const & res, Result::AddressIdentity & identity) const;
 
   void GetBestMatchName(FeatureType & f, std::string & name) const;
@@ -126,6 +134,27 @@ private:
   std::vector<PreRankerResult> m_preRankerResults;
   std::vector<RankerResult> m_tentativeResults;
   std::optional<AddressQuery> m_addressQuery;
+  struct NearbyAddress
+  {
+    Result m_result;
+    uint64_t m_numberDistance;
+    double m_distanceToPivot;
+  };
+  struct NearbyStreet
+  {
+    double m_distanceToPivot;
+    std::array<std::vector<NearbyAddress>, 2> m_addresses;
+  };
+  std::map<std::pair<FeatureID, std::string>, NearbyStreet> m_nearbyStreets;
+  struct StreetVariant
+  {
+    Result m_result;
+    double m_distanceToPivot;
+  };
+  std::map<FeatureID, std::vector<StreetVariant>> m_streetVariants;
+  FeatureID m_fallbackLocality;
+  size_t m_fallbackPosition = 0;
+  bool m_hasExactAddress = false;
   bool m_noSuggests = false;
 };
 }  // namespace search

@@ -47280,3 +47280,7 @@ en = Bookmark
 [change_all_bookmarks_icon]
 tags = android-app
 en = Change icon of all bookmarks
+
+[search_similar_street_names]
+tags = android-sdk
+en = Similar street names
