@@ -167,6 +167,8 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
       public void onInitializeAccessibilityNodeInfo(@NonNull View host, @NonNull AccessibilityNodeInfoCompat info)
       {
         super.onInitializeAccessibilityNodeInfo(host, info);
+        info.setContentDescription(
+            mContext.getString(R.string.route_point_reorder_named, pointDescription(pointHolder)));
         final int position = pointHolder.getBindingAdapterPosition();
         if (canMoveRoutePoint(position, position - 1))
           info.addAction(new AccessibilityActionCompat(R.id.accessibility_move_route_point_up,
