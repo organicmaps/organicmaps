@@ -278,6 +278,18 @@ bool Results::AddResult(Result && result)
   return true;
 }
 
+void Results::InsertFeature(Result && result, size_t position, size_t limit)
+{
+  ASSERT_EQUAL(result.GetResultType(), Result::Type::Feature, ());
+  position = std::max(position, GetSuggestsCount());
+  if (position >= limit)
+    return;
+  if (m_results.size() == limit)
+    m_results.pop_back();
+  ASSERT_LESS_OR_EQUAL(position, m_results.size(), ());
+  InsertResult(m_results.begin() + position, std::move(result));
+}
+
 void Results::AddResultNoChecks(Result && result)
 {
   InsertResult(m_results.end(), std::move(result));

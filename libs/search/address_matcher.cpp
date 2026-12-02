@@ -1,4 +1,5 @@
 #include "search/address_matcher.hpp"
+#include "search/house_numbers_matcher.hpp"
 #include "search/string_utils.hpp"
 
 #include "indexer/ftypes_matcher.hpp"
@@ -10,6 +11,7 @@
 #include "base/string_utils.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstdint>
 #include <optional>
@@ -286,7 +288,8 @@ std::optional<std::vector<std::string>> ExpectedStreetTokens(std::string const &
 }
 
 AddressMatchRank ClassifyAddressResult(AddressQuery const & requested, Result const & result,
-                                       std::vector<std::string> const & expectedStreet)
+                                       std::vector<std::string> const & expectedStreet,
+                                       bool allowInterpolationRanges = false)
 {
   if (!result.HasPoint() || result.IsSuggest())
     return {};
@@ -295,7 +298,21 @@ AddressMatchRank ClassifyAddressResult(AddressQuery const & requested, Result co
   if (!identity)
     return {};
   auto const house = ParseHouseIdentifier(identity->m_houseNumber);
-  if (!house)
+  bool matchesRange = false;
+  if (!house && allowInterpolationRanges && identity->m_houseNumber.contains(':') &&
+      result.GetResultType() == Result::Type::Feature)
+  {
+    auto const interpolation =
+        ftypes::IsAddressInterpolChecker::Instance().GetInterpolType(std::array{result.GetFeatureType()});
+    if (interpolation != feature::InterpolType::None)
+    {
+      std::vector<house_numbers::TokensT> parsedNumbers;
+      house_numbers::ParseHouseNumber(strings::MakeUniString(requested.m_houseIdentifier), parsedNumbers);
+      matchesRange = std::any_of(parsedNumbers.begin(), parsedNumbers.end(), [&](auto const & number)
+      { return !number.empty() && house_numbers::HouseNumbersMatchRange(identity->m_houseNumber, number, interpolation); });
+    }
+  }
+  if (!house && !matchesRange)
     return {};
   auto addressTokens = Tokenize(result.GetAddress());
   for (auto const & token : identity->m_matchedLocalityTokens)
@@ -313,6 +330,9 @@ AddressMatchRank ClassifyAddressResult(AddressQuery const & requested, Result co
       !std::any_of(identity->m_streetNames.begin(), identity->m_streetNames.end(), matchesStreet))
     return {};
 
+  if (matchesRange)
+    return {AddressResultMatch::Interpolated};
+
   uint64_t const difference = house->first > requested.m_houseNumber ? house->first - requested.m_houseNumber
                                                                      : requested.m_houseNumber - house->first;
   bool const exact = house->second == requested.m_houseIdentifier;
@@ -321,7 +341,7 @@ AddressMatchRank ClassifyAddressResult(AddressQuery const & requested, Result co
     return {};
 
   if (!exact)
-    return {AddressResultMatch::Nearby, difference};
+    return {AddressResultMatch::Nearby, difference, house->first < requested.m_houseNumber};
   if (result.GetResultType() == Result::Type::Feature &&
       ftypes::IsAddressInterpolChecker::Instance()(result.GetFeatureType()))
     return {AddressResultMatch::Interpolated};
@@ -457,9 +477,10 @@ bool IsAddressQuery(std::string const & query)
   });
 }
 
-AddressMatchRank GetAddressMatchRank(AddressQuery const & query, Result const & result)
+AddressMatchRank GetAddressMatchRank(AddressQuery const & query, Result const & result,
+                                     bool allowInterpolationRanges)
 {
-  return ClassifyAddressResult(query, result, {});
+  return ClassifyAddressResult(query, result, {}, allowInterpolationRanges);
 }
 
 AddressResultMatch GetAddressResultMatch(std::string const & query, Result const & result,

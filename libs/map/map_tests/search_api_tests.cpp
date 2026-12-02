@@ -389,6 +389,58 @@ UNIT_CLASS_TEST(SearchAPITest, TypedAddressRankingIsExplicitAndNeverInventsMissi
   }
 }
 
+UNIT_CLASS_TEST(SearchAPITest, ManualAddressFallbackBracketsOrReturnsTwoOnOneSide)
+{
+  TestCity city({0, 0}, "Surrey", "en", 100);
+  BuildWorld([&](TestMwmBuilder & builder) { builder.Add(city); });
+  TestStreet street({{-0.001, 0}, {0.001, 0}}, "131A Street", "en");
+  BuildCountry("Wonderland", [&](TestMwmBuilder & builder)
+  {
+    builder.Add(city);
+    builder.Add(street);
+    size_t index = 0;
+    for (auto const * number : {"6486", "6492", "6492", "6494", "6506", "6510"})
+      builder.Add(TestBuilding({-0.0005 + 0.0001 * index++, 0.00002}, "", number, "131A Street", "en"));
+  });
+
+  QueuedDelegate delegate;
+  SearchAPI api(m_dataSource, m_storage, *m_infoGetter, 1, delegate);
+  api.OnViewportChanged(m2::RectD(-0.002, -0.002, 0.002, 0.002));
+  auto const check = [&](std::string const & number, std::vector<std::string> const & expected)
+  {
+    bool finished = false;
+    EverywhereSearchParams params;
+    params.m_query = number + " 131A Street Surrey ";
+    params.m_inputLocale = "en";
+    params.m_allowNearbyHouseNumbers = true;
+    params.m_onResults = [&](Results results)
+    {
+      std::vector<std::string> numbers;
+      for (auto const & result : results)
+        if (auto const & address = result.GetAddressIdentity(); address && !address->m_houseNumber.empty())
+          numbers.push_back(address->m_houseNumber);
+      if (results.IsEndMarker())
+      {
+        TEST_EQUAL(numbers, expected, (number));
+        finished = true;
+      }
+      else if (number != "6494")
+      {
+        TEST(numbers.empty(), (number));
+      }
+    };
+    TEST(api.SearchEverywhere(std::move(params)), (number));
+    TEST(delegate.WaitUntil([&] { return finished; }), (number));
+  };
+
+  check("6498", {"6494", "6506"});
+  check("6481", {"6486", "6492"});
+  check("6512", {"6510", "6506"});
+  check("6512" /* repeated query */, {"6510", "6506"});
+  check("6532", {"6510"});
+  check("6494", {"6494"});
+}
+
 UNIT_CLASS_TEST(SearchAPITest, AddressSearchFindsDistantStreetBeforeNearbyFuzzyMatches)
 {
   BuildCountry("Nearland", [&](TestMwmBuilder & builder)

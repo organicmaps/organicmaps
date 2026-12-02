@@ -60,6 +60,8 @@ public:
     std::string m_street;
     std::vector<std::string> m_streetNames = {};
     std::vector<std::string> m_matchedLocalityTokens = {};
+    FeatureID m_streetId = {};
+    FeatureID m_localityId = {};
   };
 
   // Min distance to search result when popularity label has a higher priority (in meters).
@@ -212,6 +214,8 @@ public:
 
   // Used for results in the list.
   bool AddResult(Result && result);
+  // Insert a ranked feature, retaining at most |limit| results.
+  void InsertFeature(Result && result, size_t position, size_t limit);
 
   // Fast version of AddResult() that doesn't do any checks for duplicates.
   // Used for results in the viewport.
