@@ -300,8 +300,9 @@ The v1 ranking structures know nothing of the signals:
 result (`Result::GetV2RankingSignals`).
 
 A match counts its errors by their kinds (`idset::Errors`), each a feature: the typos of the
-names and the categories, a place nearby, which holds the match by the geometry only while a
-link tells it for sure, and the structural ones, an interpretation of a house number. A state
+names and the categories (`typos`), a place nearby, which holds the match by the geometry only while a
+link tells it for sure (`nearby`), and the structural ones, an interpretation of a house number
+(`structural`). A state
 holds its places and streets by its boundary or the regions of its maps exactly: "springfield
 il" is the city of Illinois, no place nearby. Of the matches of an ID with as many errors a set
 keeps the one of fewer typos, then of fewer places nearby.
@@ -310,8 +311,11 @@ keeps the one of fewer typos, then of fewer places nearby.
 
 A sample reads the query: every token is a name, a category, a place, a street, a house number
 or a postcode of the result, or is left out. The signals of a reading:
-- the shares of the query tokens by their roles (`SearchResult::GetRoles`), the left out chars
-  (`unconsumed`) and the errors;
+- the shares of the query tokens which the reading takes for a category (`category_tokens`) and
+  for the street of an address (`street_tokens`, `SearchResult::GetRoles`), the left out chars
+  (`unconsumed`) and the errors. The share of the tokens of a name counts with what they name
+  (`full_name`), the tokens of the places, of the house number and of the postcode by what they
+  name and by the rank of the sample;
 - the rank of the sample (`sample_rank`): the squares of the runs of one predicate over the
   square of the tokens, a place and its state in a row are one run. "name name name" reads
   more than "house street place", "street street name" more than "street name street";
@@ -331,32 +335,32 @@ and a reading of a partial one may stand in for a place, @see `GeocoderV2`.
 
 A result is named in full (`full_name`) when the name tokens of its reading cover a whole name
 of it: "tower london" names the pub "Tower" like "tower" does, while the place, the category or
-a left out token of a query are not parts of a name. A name of the whole query (`full_query`)
-is told from a name of a part of it: "post balzers" is the office "Post Balzers", not a "Post"
-in Balzers. The words of the name tokens (their span, with the stop words before and between
-them) are a name word for word (`exact_name`) or begin it (`name_start`): "Gässle" of "gässle",
+a left out token of a query are not parts of a name. A full name counts by the share of the
+query which it takes: "post balzers" is the office "Post Balzers" in full, a "Post" in Balzers
+by a half. The words of the name tokens (their span, with the stop words before and between
+them) begin a name or are it word for word (`name_start`): "Gässle" of "gässle",
 not "Im Gässle"; "Heide Park Resort" of "heide park" and of "heide pa" while the query is typed.
-The last word of a query in process which starts a longer word of a name makes its start, not
-the whole one; a street type matches its synonyms in any word ("st" is "Street"). The words and
+A street type matches its synonyms in any word ("st" is "Street"). The words and
 the numbers of a full name go in the order of the query: "tower london" names "Tower London" in
-full, not "London Tower". An alt or an old name of a feature matches the query, it names the
-feature neither in full nor exactly nor by its start: "$1 Pizza" with the old name "Subway" is
-no Subway. `matched_tokens` is the share of the query tokens which match a name or the address
-of the result.
+full, not "London Tower". The whole query is a run of the words of a longer name, while no name
+is the whole query and no category word tells the kind (`query_in_name`): "bad neustadt" is in the
+name of the town "Bad Neustadt an der Saale", "carrefour" in the one of the fuel station "Estación de
+Servicio Carrefour", while "hotel" is in the name of every "Hotel ...". An old name of a feature
+matches the query, it names the feature neither in full nor by its start: "$1 Pizza" with the old name
+"Subway" is no Subway. An alt name is a name of today: it names the feature in full or by its start like
+its names, and a result which only an alt name names so has `alt_name`: "notre dame de paris" of the
+cathedral "Cathédrale Notre-Dame de Paris". `matched_tokens` is the share of the query tokens which
+match a name or the address of the result.
 
 Every name which a reading matches tells the part of it which the query has
 (`SearchResult::GetNamePart`): its words which the tokens of its role match, with typos, of all its words (the stop
 words, and the street types of a street, go with a name: "gässle" has the whole "Im Gässle", "ленина" the whole
 "улица Ленина"), by the name of the feature with the biggest part. A name which the tokens begin word for word while
 its word is typed has all of it: the other words are still to come ("heide park" of "Heide Park Resort"). The part
-which the query has not is a feature of every kind of names: of the result (`name_part`: "park " has a third of
-"Heide Park Resort"), of its category (`category_part`: "tap" a half of "Water Tap"), of its places (`place_part`:
-"oblast" of the city of "bryansk oblast" has a half of "Bryansk Oblast", while the state of the whole query has its
-name in full), of the street of its address (`street_part`). "y b d f" of a POI "A B" of the category "X Y" on the
-street "C D" in the place "E F" has a half of every name (the parts add up in the model: their logarithms, with
-which they would multiply, ranked the same). A reading which splits a name of the query between the
-result and its place (`place_split`): "bryansk oblast" is the city Bryansk in a half of the name of its state, which
-the query has whole, while the state of the whole query splits nothing. 
+which the query has not is a feature of the names of the result (`name_part`: "park " has a third of
+"Heide Park Resort") and of its category (`category_part`: "tap" a half of "Water Tap"): "b y" of a POI "A B" of the
+category "X Y" has a half of both names, and the parts add up in the model. The places and the street of an
+address count by their full names (`place_full`, `street_full`).
 The places which hold a result are its holders by the links of the map, its parents and a unit
 right after its seat which an address leaves out (`SearchContext::GetHolderPlaces`: "elmfield
 municipality" is the town in its municipality), and the ones which the query names without the
@@ -365,9 +369,9 @@ the states of World by their regions, the places of World which another map borr
 whose names the World search reads for the other maps (`WorldPlaces::Borrowed`). A run of place
 tokens is the name of a place result by the names which it has, the other tokens name a place which
 holds it (`SearchResult::GetPlaceReading`): "kuzey lefkoşa" is the capital Lefkoşa in the borrowed
-city Kuzey Lefkoşa, a split of a name of the query. The place tokens of a result which name its
-places in full (`place_full`) and the most of the populations and the popularities of those
-places (`place_population`, `place_popularity`): "szank beke" is "Béke utca" of Szank, the airports of
+city Kuzey Lefkoşa. The place tokens of a result which name its
+places in full (`place_full`) and the most of the populations of those
+places (`place_population`): "szank beke" is "Béke utca" of Szank, the airports of
 Istanbul are the ones of "istanbul airport". A reading of a category in its places named in
 full (`category_place`): "cafe лермонтов" of the cafes of the town Лермонтов, against the cafe
 "Лермонтов" by the distances. The street of an address named in full (`street_full`) or without
@@ -383,11 +387,15 @@ service road) goes with the kind of a POI.
 
 ### The feature and the distance
 
-The kind (a POI, a street, a place), the population, the popularity and the capital level of the
-feature: of a city and a state which the query names alike, they tell "New York", "Istanbul"
-and "Moscow" the cities, "Florida" and "Ontario" the states. The distance has a logarithmic and
-a linear feature; the distance to the viewport center and the one to the position of the user
-share their weights, 0.7 and 0.3 (`kViewportShare`).
+The kind (a POI, a street, a place: `kind`), the population (`population`), the popularity (`popularity`) and
+the capital level of the feature: of a city and a state which the query names alike, they tell "New York",
+"Istanbul" and "Moscow" the cities, "Florida" and "Ontario" the states. The size of a place tells about it
+everywhere, the biggest Springfield of "springfield" from far away. The capital of a unit tells about it near
+(`capital`, by the nearness): from far only its fame does, the popularity by the distance (`far_fame`), so Los
+Angeles is an answer to "los angeles" from Zurich and the city Carrefour of Haiti is none to "carrefour" in
+Madrid. The distance has a logarithmic and a linear feature (`distance_log`, `distance_lin`); the distance to
+the viewport center and the one to the position of the user share their weights, 0.7 and 0.3
+(`kViewportShare`). A result on the screen has `in_viewport`.
 
 ### The cut
 

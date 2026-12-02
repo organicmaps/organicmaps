@@ -59,13 +59,10 @@ Feature constexpr kFeatures[] = {
     {"nearby", [](Signals const & s) -> double { return s.m_errors.GetNearby(); }, true},
     {"structural", [](Signals const & s) -> double { return s.m_errors.GetStructural(); }, true},
     {"unconsumed", [](Signals const & s) -> double { return std::log1p(s.m_unconsumed); }, true},
-    // The roles of the query tokens in the reading of the result: its name, its category, its places, its address.
-    {"name_tokens", [](Signals const & s) { return GetShare(s.m_nameTokens, s); }, true},
+    // The roles of the query tokens in the reading of the result: its category, the street of its address. The share
+    // of the name tokens counts with what they name, @see full_name.
     {"category_tokens", [](Signals const & s) { return GetShare(s.m_categoryTokens, s); }, true},
-    {"place_tokens", [](Signals const & s) { return GetShare(s.m_placeTokens, s); }, true},
     {"street_tokens", [](Signals const & s) { return GetShare(s.m_streetTokens, s); }, true},
-    {"house_tokens", [](Signals const & s) { return GetShare(s.m_houseTokens, s); }, true},
-    {"postcode_tokens", [](Signals const & s) { return GetShare(s.m_postcodeTokens, s); }, true},
     // Fewer parts of the reading in a row: the squares of their tokens over the square of the query tokens.
     {"sample_rank", [](Signals const & s) -> double
 { return s.m_sampleRank / static_cast<double>(std::max(1, s.m_tokens * s.m_tokens)); }, true},
@@ -80,19 +77,16 @@ Feature constexpr kFeatures[] = {
     // A far result is wanted for its fame: Los Angeles from Zurich, not the city Carrefour of Haiti from Madrid, where
     // the query names the supermarkets.
     {"far_fame", [](Signals const & s) { return GetDistance(s, GetLog) * s.m_popularity / 255.0; }},
-    // The name tokens are a whole name, the name of the whole query too. A whole name counts by the share of the query
-    // which it takes: "bad" of "bad neustadt" names the neighbourhood "Bad" of its place Neustadt by a half of the
-    // query, while the whole query begins the name of the town "Bad Neustadt an der Saale" (query_in_name).
+    // The name tokens are a whole name. It counts by the share of the query which it takes: "bad" of "bad neustadt"
+    // names the neighbourhood "Bad" of its place Neustadt by a half of the query, while the whole query begins the name
+    // of the town "Bad Neustadt an der Saale" (query_in_name).
     {"full_name", [](Signals const & s) { return s.m_fullName != FullName::No ? GetShare(s.m_nameTokens, s) : 0.0; }},
-    {"full_query", [](Signals const & s) -> double { return s.m_fullName == FullName::OfQuery; }},
     // The whole query in a longer name, when no name is the whole query: the alias "Carrefour" of the fuel station
     // "Estación de Servicio Carrefour" is its full name. Category words in a name tell its kind, @see name_category:
     // "hotel" is in the name of every "Hotel ...".
     {"query_in_name", [](Signals const & s) -> double
 { return s.m_queryInName && s.m_fullName != FullName::OfQuery && s.m_nameCategoryTokens == 0; }},
-    // The words of the name tokens are a name word for word; such a name starts with them too.
-    {"exact_name",
-     [](Signals const & s) { return s.m_nameStart == NameStart::Whole ? GetShare(s.m_nameTokens, s) : 0.0; }},
+    // The words of the name tokens begin a name, or are it word for word.
     {"name_start", [](Signals const & s) -> double { return s.m_nameStart != NameStart::No; }},
     // The names above by an alt name.
     {"alt_name", [](Signals const & s) -> double { return s.m_altName; }},
@@ -110,19 +104,15 @@ Feature constexpr kFeatures[] = {
     {"population", [](Signals const & s) -> double { return s.m_population / 255.0; }},
     {"popularity", [](Signals const & s) -> double { return s.m_popularity / 255.0; }},
     {"place_population", [](Signals const & s) -> double { return s.m_placePopulation / 255.0; }},
-    {"place_popularity", [](Signals const & s) -> double { return s.m_placePopularity / 255.0; }},
     // The national capital (admin level 2) is the most important. The capital of a unit tells about it near: from far
     // only its fame does (far_fame), the city Carrefour (capital=3) of Haiti is no answer to "carrefour" in Madrid,
     // while Los Angeles from Zurich is.
     {"capital",
      [](Signals const & s) { return s.m_capital == 0 ? 0.0 : std::max(0, 10 - s.m_capital) / 8.0 * GetNearness(s); }},
     {"auxiliary", [](Signals const & s) -> double { return s.m_auxiliary; }},
-    // The parts of the names of the reading which the query has not: "oblast" is a half of "Bryansk Oblast".
+    // The parts of the names of the reading which the query has not: "park" is a third of "Heide Park Resort".
     {"name_part", [](Signals const & s) { return s.m_namePart.GetMissing(); }},
     {"category_part", [](Signals const & s) { return s.m_categoryPart.GetMissing(); }},
-    {"place_part", [](Signals const & s) { return s.m_placePart.GetMissing(); }},
-    {"street_part", [](Signals const & s) { return s.m_streetPart.GetMissing(); }},
-    {"place_split", [](Signals const & s) -> double { return s.m_placeSplit; }},
 };
 
 struct Weight
@@ -135,47 +125,37 @@ struct Weight
 // Generated by search_quality/scoring_model_v2.py --cpp: the features of the model and their weights, one typo = -1.
 Weight constexpr kWeights[] = {
   {"typos", -1.000000},
-  {"nearby", -0.521557},
-  {"structural", -0.203861},
-  {"unconsumed", -0.585788},
-  {"name_tokens", -0.066465},
-  {"category_tokens", 1.025497},
-  {"place_tokens", -0.078287},
-  {"street_tokens", -0.309232},
-  {"house_tokens", -0.167695},
-  {"postcode_tokens", 0.022608},
-  {"sample_rank", 1.248288},
-  {"house_by_street", 0.374931},
-  {"name_category", -1.525057},
-  {"kind", 0.282585},
-  {"distance_log", -1.660824},
-  {"distance_lin", 0.379122},
-  {"in_viewport", 0.159368},
-  {"far_fame", 0.568696},
-  {"full_name", 1.045150},
-  {"full_query", -0.330758},
-  {"query_in_name", 0.416040},
-  {"exact_name", 0.554293},
-  {"name_start", 0.264461},
-  {"alt_name", -0.133782},
-  {"matched_tokens", 0.732190},
-  {"place_full", 0.528795},
-  {"street_full", 0.573284},
-  {"street_without_type", 0.108973},
-  {"house_number_exact", 0.168526},
-  {"address_full", 0.827020},
-  {"category_place", 0.471228},
-  {"population", 1.205960},
-  {"popularity", 0.626734},
-  {"place_population", 0.518011},
-  {"place_popularity", 0.219753},
-  {"capital", 0.467071},
-  {"auxiliary", -0.529914},
-  {"name_part", -0.700330},
-  {"category_part", -0.283522},
-  {"place_part", -0.012503},
-  {"street_part", -0.262915},
-  {"place_split", 0.284058},
+  {"nearby", -0.456155},
+  {"structural", -0.177274},
+  {"unconsumed", -0.532903},
+  {"category_tokens", 0.965626},
+  {"street_tokens", -0.295705},
+  {"sample_rank", 1.082741},
+  {"house_by_street", 0.334986},
+  {"name_category", -1.358393},
+  {"kind", 0.263541},
+  {"distance_log", -1.448774},
+  {"distance_lin", 0.309546},
+  {"in_viewport", 0.120903},
+  {"far_fame", 0.524331},
+  {"full_name", 1.004123},
+  {"query_in_name", 0.385592},
+  {"name_start", 0.351375},
+  {"alt_name", -0.141838},
+  {"matched_tokens", 0.639229},
+  {"place_full", 0.466744},
+  {"street_full", 0.554053},
+  {"street_without_type", 0.100508},
+  {"house_number_exact", 0.127541},
+  {"address_full", 0.741210},
+  {"category_place", 0.329269},
+  {"population", 0.996188},
+  {"popularity", 0.571718},
+  {"place_population", 0.526353},
+  {"capital", 0.424513},
+  {"auxiliary", -0.473931},
+  {"name_part", -0.631871},
+  {"category_part", -0.242349},
 };
 // clang-format on
 
@@ -276,8 +256,7 @@ double RankingSignals::GetPreScore() const
 double RankingSignals::GetFullNameScore(FullName fullName)
 {
   static double const fullNameWeight = GetWeight("full_name");
-  static double const fullQueryWeight = GetWeight("full_query");
-  return (fullName != FullName::No ? fullNameWeight : 0.0) + (fullName == FullName::OfQuery ? fullQueryWeight : 0.0);
+  return fullName != FullName::No ? fullNameWeight : 0.0;
 }
 
 std::string DebugPrint(FullName fullName)

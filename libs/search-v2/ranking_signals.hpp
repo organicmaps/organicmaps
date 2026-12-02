@@ -51,13 +51,11 @@ struct RankingSignals
   uint8_t m_tokens = 0;
   uint8_t m_matchedTokens = 0;
   /// The query tokens by their roles in the reading of the result, @see SearchResult::GetRoles: its name, its
-  /// category, its places, its street, its house number, its postcode.
+  /// category, the street of its address. The tokens of its places, its house number and its postcode tell the rank
+  /// by what they name, @see m_placeFull, m_exactHouseNumber, and by the rank of the sample.
   uint8_t m_nameTokens : 4 = 0;
   uint8_t m_categoryTokens : 4 = 0;
-  uint8_t m_placeTokens : 4 = 0;
   uint8_t m_streetTokens : 4 = 0;
-  uint8_t m_houseTokens : 4 = 0;
-  uint8_t m_postcodeTokens : 4 = 0;
   /// The rank of the sample of the reading, @see SearchResult::Roles::m_runs, and a house number next to its street.
   uint8_t m_sampleRank = 0;
   bool m_houseByStreet : 1 = false;
@@ -89,11 +87,10 @@ struct RankingSignals
   bool m_inViewport : 1 = false;
   /// The house number is the one of the query ("14", not "14 литА").
   bool m_exactHouseNumber : 1 = false;
-  /// The place tokens which name places of the result in full, and the most of the populations and the popularities
-  /// of the places which they name: the airports of Istanbul.
+  /// The place tokens which name places of the result in full, and the most of the populations of the places which
+  /// they name: the airports of Istanbul.
   uint8_t m_placeFull : 4 = 0;
   uint8_t m_placePopulation = 0;
-  uint8_t m_placePopularity = 0;
   /// The street tokens name the street of the result in full, and without its street type ("ленина" of "улица
   /// Ленина").
   bool m_streetFull : 1 = false;
@@ -106,7 +103,7 @@ struct RankingSignals
   /// A POI which serves another feature, and the query names no category, @see SearchContext::IsAuxiliaryPoi.
   bool m_auxiliary : 1 = false;
   /// The words of the names of a kind which the reading matches, the ones which the query has and all of them, @see
-  /// SearchResult::GetNamePart: "park" has a third of "Heide Park Resort", "oblast" a half of "Bryansk Oblast".
+  /// SearchResult::GetNamePart: "park" has a third of "Heide Park Resort", "tap" a half of "Water Tap".
   struct Part
   {
     void Add(size_t matched, size_t words);
@@ -116,15 +113,10 @@ struct RankingSignals
     uint8_t m_matched : 4 = 0;
     uint8_t m_words : 4 = 0;
   };
-  /// Of the name of the result, of its category, of its places, of the street of its address: "b y" of the POI "A B" of
-  /// the category "X Y" has a half of both names.
+  /// Of the name of the result and of its category: "b y" of the POI "A B" of the category "X Y" has a half of both
+  /// names.
   Part m_namePart;
   Part m_categoryPart;
-  Part m_placePart;
-  Part m_streetPart;
-  /// The place tokens name a place in part, which they name in full with the name tokens of the result: the reading
-  /// splits a name of the query, "bryansk oblast" of the city Bryansk in the state "Bryansk Oblast".
-  bool m_placeSplit : 1 = false;
 };
 
 std::string DebugPrint(FullName fullName);
