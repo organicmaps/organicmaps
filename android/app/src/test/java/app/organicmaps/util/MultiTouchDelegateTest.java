@@ -29,6 +29,74 @@ import org.robolectric.shadows.ShadowLooper;
 @Config(sdk = 35, application = Application.class)
 public class MultiTouchDelegateTest
 {
+  @Test
+  public void previewButtonsHaveDisjoint48PixelTargetsInBothHostDirections()
+  {
+    for (int direction : new int[] {View.LAYOUT_DIRECTION_LTR, View.LAYOUT_DIRECTION_RTL})
+    {
+      Fixture fixture = new Fixture();
+      fixture.host.setLayoutDirection(direction);
+      fixture.first.setLayoutParams(Fixture.params(40, 40, 100, 20));
+      fixture.nested.setLayoutParams(Fixture.params(40, 40, 144, 20));
+      fixture.second.setLayoutParams(new FrameLayout.LayoutParams(40, 40, Gravity.TOP | Gravity.LEFT));
+      fixture.first.layout(100, 20, 140, 60);
+      fixture.nested.layout(144, 20, 184, 60);
+      fixture.second.layout(0, 0, 40, 40);
+      boolean rtl = direction == View.LAYOUT_DIRECTION_RTL;
+      MultiTouchDelegate.expand(fixture.host, fixture.first, 8, rtl ? 0 : 8, 0, rtl ? 8 : 0);
+      MultiTouchDelegate.expand(fixture.host, fixture.second, 8, rtl ? 8 : 0, 0, rtl ? 0 : 8);
+      var info = fixture.host.getTouchDelegate().getTouchDelegateInfo();
+      assertEquals(Set.of(new Rect(92, 12, 140, 60), new Rect(144, 12, 192, 60)),
+                   Set.of(info.getRegionAt(0).getBounds(), info.getRegionAt(1).getBounds()));
+      fixture.tap(94, 14);
+      fixture.tap(190, 14);
+      assertEquals(1, fixture.firstClicks.get());
+      assertEquals(1, fixture.secondClicks.get());
+    }
+  }
+
+  @Test
+  public void routingCellsExpandVerticallyWithoutCrossingTheirHorizontalBoundary()
+  {
+    Fixture fixture = new Fixture();
+    fixture.first.layout(100, 20, 140, 60);
+    fixture.nested.layout(140, 20, 180, 60);
+    fixture.second.layout(0, 0, 40, 40);
+    MultiTouchDelegate.expand(fixture.host, fixture.first, 4, 0, 4, 0);
+    MultiTouchDelegate.expand(fixture.host, fixture.second, 4, 0, 4, 0);
+    var info = fixture.host.getTouchDelegate().getTouchDelegateInfo();
+    assertEquals(Set.of(new Rect(100, 16, 140, 64), new Rect(140, 16, 180, 64)),
+                 Set.of(info.getRegionAt(0).getBounds(), info.getRegionAt(1).getBounds()));
+    fixture.tap(140, 18);
+    assertEquals(0, fixture.firstClicks.get());
+    assertEquals(1, fixture.secondClicks.get());
+  }
+
+  @Test
+  @Config(sdk = {23, 35})
+  public void registrationCreatesAndSharesADelegate()
+  {
+    Fixture fixture = new Fixture();
+    fixture.host.setTouchDelegate(null);
+    MultiTouchDelegate.expand(fixture.host, fixture.first, 4);
+    MultiTouchDelegate.expand(fixture.host, fixture.second, 4);
+    fixture.tap(97, 18);
+    fixture.tap(174, 18);
+    assertEquals(1, fixture.firstClicks.get());
+    assertEquals(1, fixture.secondClicks.get());
+  }
+
+  @Test
+  public void registrationPreservesOtherTargets()
+  {
+    Fixture fixture = new Fixture();
+    MultiTouchDelegate.expand(fixture.host, fixture.first, 4);
+    MultiTouchDelegate.expand(fixture.host, fixture.second, 4);
+    assertEquals(2, fixture.host.getTouchDelegate().getTouchDelegateInfo().getRegionCount());
+    fixture.second.setVisibility(View.GONE);
+    assertEquals(1, fixture.host.getTouchDelegate().getTouchDelegateInfo().getRegionCount());
+  }
+
   private static final class Fixture
   {
     final Activity activity = createActivity();
@@ -235,6 +303,44 @@ public class MultiTouchDelegateTest
     f.tap(132, 45);
     assertEquals(1, f.firstClicks.get());
     assertEquals(1, f.secondClicks.get());
+  }
+
+  @Test
+  public void minimumTargetsFitEdgesWithoutMovingTheOriginalView()
+  {
+    for (int direction : new int[] {View.LAYOUT_DIRECTION_LTR, View.LAYOUT_DIRECTION_RTL})
+    {
+      Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+      FrameLayout host = new FrameLayout(activity);
+      Button target = new Button(activity);
+      AtomicInteger clicks = new AtomicInteger();
+      target.setOnClickListener(v -> clicks.incrementAndGet());
+      host.addView(target, new FrameLayout.LayoutParams(24, 24));
+      activity.setContentView(host, new android.view.ViewGroup.LayoutParams(80, 80));
+      host.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY),
+                   View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY));
+      host.layout(0, 0, 80, 80);
+      target.layout(10, 56, 34, 80);
+      host.setLayoutDirection(direction);
+      MultiTouchDelegate.expandToMinimum(host, target, 48);
+      MultiTouchDelegate delegate = (MultiTouchDelegate) host.getTouchDelegate();
+      assertEquals(new Rect(0, 32, 48, 80), delegate.getTouchDelegateInfo().getRegionAt(0).getBounds());
+      assertEquals(10, target.getLeft());
+      assertEquals(24, target.getHeight());
+      MotionEvent down = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 5, 40, 0);
+      MotionEvent up = MotionEvent.obtain(0, 10, MotionEvent.ACTION_UP, 5, 40, 0);
+      host.dispatchTouchEvent(down);
+      host.dispatchTouchEvent(up);
+      down.recycle();
+      up.recycle();
+      org.robolectric.shadows.ShadowLooper.idleMainLooper();
+      assertEquals(1, clicks.get());
+      target.layout(52, 0, 76, 24);
+      assertEquals(new Rect(32, 0, 80, 48), delegate.getTouchDelegateInfo().getRegionAt(0).getBounds());
+      target.setEnabled(false);
+      assertTrue(delegate.getTouchDelegateInfo().getRegionAt(0).getBounds().isEmpty());
+      assertEquals(1, clicks.get());
+    }
   }
 
   @Test
