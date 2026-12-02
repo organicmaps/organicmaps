@@ -36,7 +36,49 @@ public final class MultiTouchDelegate extends TouchDelegate
 
   public void addTarget(@NonNull View view, int top, int start, int bottom, int end)
   {
+    mTargets.removeIf(target -> target.view() == view);
     mTargets.add(new Target(view, top, start, bottom, end));
+  }
+
+  public static void expand(@NonNull ViewGroup host, @NonNull View target, int padding)
+  {
+    expand(host, target, padding, padding, padding, padding);
+  }
+
+  public static void expand(@NonNull ViewGroup host, @NonNull View target, int top, int start, int bottom, int end)
+  {
+    MultiTouchDelegate delegate;
+    if (host.getTouchDelegate() instanceof MultiTouchDelegate existing)
+      delegate = existing;
+    else
+    {
+      delegate = new MultiTouchDelegate(host);
+      host.setTouchDelegate(delegate);
+    }
+    delegate.addTarget(target, top, start, bottom, end);
+  }
+
+  public static void expandToMinimum(@NonNull ViewGroup host, @NonNull View target, int size)
+  {
+    Runnable update = () ->
+    {
+      Rect bounds = new Rect();
+      target.getDrawingRect(bounds);
+      host.offsetDescendantRectToMyCoords(target, bounds);
+      int dx = Math.max(0, size - bounds.width());
+      int dy = Math.max(0, size - bounds.height());
+      int right =
+          Math.min(dx - Math.min(dx / 2, Math.max(0, bounds.left)), Math.max(0, host.getWidth() - bounds.right));
+      int left = Math.min(dx - right, Math.max(0, bounds.left));
+      int bottom =
+          Math.min(dy - Math.min(dy / 2, Math.max(0, bounds.top)), Math.max(0, host.getHeight() - bounds.bottom));
+      int top = Math.min(dy - bottom, Math.max(0, bounds.top));
+      boolean rtl = host.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+      expand(host, target, top, rtl ? right : left, bottom, rtl ? left : right);
+    };
+    host.addOnLayoutChangeListener((v, l, t, rr, b, ol, ot, or, ob) -> update.run());
+    target.addOnLayoutChangeListener((v, l, t, rr, b, ol, ot, or, ob) -> update.run());
+    update.run();
   }
 
   private Rect getBounds(Target target)
