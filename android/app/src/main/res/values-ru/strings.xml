@@ -1007,4 +1007,8 @@
     <string name="opening_hours_copy">Скопировать часы работы</string>
     <!-- Accessible description of a measurement. %1$s is its localized name, %2$s is the formatted value including units. -->
     <string name="accessibility_name_and_value">%1$s: %2$s</string>
+    <!-- Accessibility action. %s is the phone number that will be removed. -->
+    <string name="editor_delete_phone_named">Удалить номер телефона %s</string>
+    <!-- Accessibility action to remove an existing phone row that the user has cleared. -->
+    <string name="editor_delete_empty_phone">Удалить пустой номер телефона</string>
 </resources>
