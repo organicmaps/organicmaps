@@ -135,23 +135,24 @@ public class ExpandableSectionAccessibilityTest
       ++copies[0];
       return true;
     });
-    ViewCompat.replaceAccessibilityAction(
-        mHeader, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK, "Copy opening hours", null);
+    int copyAction = ViewCompat.addAccessibilityAction(
+        mHeader, "Copy opening hours", (target, args) -> target.isEnabled() && target.performLongClick());
     mCanExpand = false;
     mAccessibility.update();
     assertFalse(hasAction(AccessibilityNodeInfoCompat.ACTION_EXPAND));
-    assertTrue(
-        node().getActionList().stream().anyMatch(action
-                                                 -> action.getId() == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK
-                                                        && "Copy opening hours".contentEquals(action.getLabel())));
-    assertTrue(mHeader.performAccessibilityAction(AccessibilityNodeInfoCompat.ACTION_LONG_CLICK, null));
+    assertTrue(node().getActionList().stream().anyMatch(
+        action -> action.getId() == copyAction && "Copy opening hours".contentEquals(action.getLabel())));
+    assertTrue(mHeader.performAccessibilityAction(copyAction, null));
     assertEquals(1, copies[0]);
     assertEquals(0, mClicks);
     mCanExpand = true;
     mAccessibility.update();
     assertTrue(mHeader.performAccessibilityAction(AccessibilityNodeInfoCompat.ACTION_EXPAND, null));
-    assertTrue(mHeader.performAccessibilityAction(AccessibilityNodeInfoCompat.ACTION_LONG_CLICK, null));
+    assertTrue(mHeader.performAccessibilityAction(copyAction, null));
     assertTrue(mExpanded);
+    assertEquals(2, copies[0]);
+    mHeader.setEnabled(false);
+    assertFalse(mHeader.performAccessibilityAction(copyAction, null));
     assertEquals(2, copies[0]);
   }
 

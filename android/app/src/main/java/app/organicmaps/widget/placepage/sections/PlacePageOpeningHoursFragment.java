@@ -28,6 +28,7 @@ import app.organicmaps.sdk.bookmarks.data.Metadata;
 import app.organicmaps.sdk.editor.OpeningHours;
 import app.organicmaps.sdk.editor.data.OpeningHoursInfo;
 import app.organicmaps.sdk.editor.data.Timetable;
+import app.organicmaps.util.MultiTouchDelegate;
 import app.organicmaps.util.UiUtils;
 import app.organicmaps.widget.ExpandableSectionAccessibility;
 import app.organicmaps.widget.placepage.PlacePageUtils;
@@ -90,12 +91,13 @@ public class PlacePageOpeningHoursFragment extends Fragment implements Observer<
     mExpansionAccessibility =
         new ExpandableSectionAccessibility(mSchedulePreviewContainer, () -> mCanExpand, () -> isOhExpanded);
     mExpansionAccessibility.update();
+    MultiTouchDelegate.expandToMinimum((ViewGroup) mOhContainer, mSchedulePreviewContainer,
+                                       Math.round(48 * getResources().getDisplayMetrics().density));
     mFullWeekOpeningHours.setOnClickListener(v -> expandOpeningHours());
     mFullWeekOpeningHours.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
     mFullWeekOpeningHours.setFocusable(false);
-    ViewCompat.replaceAccessibilityAction(mSchedulePreviewContainer,
-                                          AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
-                                          getString(R.string.opening_hours_copy), null);
+    ViewCompat.addAccessibilityAction(mSchedulePreviewContainer, getString(R.string.opening_hours_copy),
+                                      (target, args) -> target.isEnabled() && target.performLongClick());
   }
 
   private void refreshOpeningHours(MapObject mapObject)

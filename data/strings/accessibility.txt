@@ -53,3 +53,15 @@
   tags = android-app
   en = %1$s: %2$s
   ru = %1$s: %2$s
+
+[editor_delete_phone_named]
+  comment = Accessibility action. %s is the phone number that will be removed.
+  tags = android-app
+  en = Delete phone number %s
+  ru = Удалить номер телефона %s
+
+[editor_delete_empty_phone]
+  comment = Accessibility action to remove an existing phone row that the user has cleared.
+  tags = android-app
+  en = Delete empty phone number
+  ru = Удалить пустой номер телефона
