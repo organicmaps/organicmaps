@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import app.organicmaps.MwmActivity;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
@@ -70,6 +71,10 @@ public class DirectionFragment extends BaseMwmDialogFragment implements Location
   {
     mAvDirection = root.findViewById(R.id.av__direction);
     DirectionAccessibility.attach(mAvDirection, this::getRelativeBearing);
+    ViewCompat.addAccessibilityAction(mAvDirection, getString(R.string.close), (view, arguments) -> {
+      dismiss();
+      return true;
+    });
     mTvTitle = root.findViewById(R.id.tv__title);
     mTvSubtitle = root.findViewById(R.id.tv__subtitle);
     mTvDistance = root.findViewById(R.id.tv__straight_distance);
