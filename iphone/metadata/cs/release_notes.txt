@@ -1,55 +1,39 @@
-## Mapa a terén
-• NOVINKA: 3D terén, hloubky oceánů, podrobné vrstevnice v metrech a stopách a nadmořská výška v libovolném bodě mapy
-• Data OpenStreetMap k 10. listopadu, články na Wikipedii k 1. listopadu
-• Občasné vodní toky jsou čárkované, popisky vodních ploch jsou čitelnější a železniční mosty mají nové obrysy
-• Přidána holičství, studia pilates, montážní firmy oken, vodárny a kryté nádrže
-• Opravena transliterace a vykreslování hebrejských a arabských popisků na mapě
-• Snížena spotřeba paměti a opraveny pády při přepínání stylů mapy
+## Stopy a záložky
+• NOVINKA! Sledujte uloženou stopu. Klepněte na „Navigovat“ a zvolte výchozí bod na mapě nebo ve výškovém profilu
+• Změňte směr v plánovači a podívejte se na převýšení a klesání pro nadcházející úsek
+• Klepnutím na vyznačenou turistickou nebo cyklistickou trasu na mapě ji můžete sledovat, aniž byste ji museli nejprve uložit
+• Šipky směru se zobrazují pouze na vybrané stopě nebo stezce
+• Přejeďte prstem po výškovém grafu, aby vybraný bod zůstal viditelný na mapě, a to i u dlouhých stop a tras
+• Opraveny problémy se zaznamenanými stopami
+• Při importu stopy se zachovají použitelné úseky, i když u některých bodů chybí časové údaje
+• Když si uložíte do záložek místo otevřené z geografického odkazu, záložka si zachová vlastní název z odkazu
 
-## Trasování a navigace
-• Upraveno plánování tras a přidáno tlačítko pro obrácení trasy se všemi mezilehlými body
-• Samostatné nastavení úseků, kterým se vyhnout, pro auto, kolo a chůzi
-• Odeberte výchozí bod nebo cíl přímo z plánovače trasy
-• Přidejte nový cíl, i když nebylo možné vypočítat předchozí trasu
-• Vylepšena obnova tras, jejich přepočet, alternativy a odhady doby cesty
-• Přesnější odhady příjezdů spojů, lepší pěší propojení a značky vstupů do stanic
-• Uložené trasy už neztrácejí počáteční úsek ani nepoužívají zastaralý bod aktuální polohy
-• Opravena zastaralá varování před rychlostními kamerami
-• Opraveno nahrazování bodů při dosažení limitu zastávek a oříznutí indikátoru nastavení trasy
+## Plánování tras a navigace
+• NOVINKA! Turistické trasy označují náročné stezky a cesty, které jsou těžko viditelné. Klepnutím na varování zjistíte, jak dlouhý je daný úsek, nebo zapněte funkci „Vyhnout se obtížným stezkám“
+• Při chůzi nebo jízdě na kole zapněte „Vyhnout se schodům“. Cyklisté se také mohou vyhnout nezpevněným cestám
+• Výškový graf zůstává viditelný, zatímco aplikace přepočítává pěší nebo cyklistickou trasu
+• Trasy uložené ve formátu KML nebo sdílené jako KMZ si zachovávají předvolby trasy použité při jejich výpočtu
+• Opravena chyba způsobující pád aplikace při přepnutí na CarPlay s mapou v plném přiblížení
+• Navigace skončí, pokud smažete sledovanou stopu nebo seznam záložek, který ji obsahuje
+• Opraven výpočet trasy v případě, že trasa začíná nebo končí uprostřed silnice s podmíněným rychlostním omezením
+• Odstraněna zbytečná výzva k aktualizaci vrstevnic během jízdy
 
-## Záložky, stopy a oblasti
-• NOVINKA: Import a zobrazení oblastí ze souborů KML, KMZ a GeoJSON, včetně výplní, obrysů a otvorů
-• Přidány šipky směru stopy a kontrastní obrys vybraných stop
-• Otevřením stopy ze seznamu se vybere její začátek
-• Záznam stopy se každou minutu zálohuje pro případ pádu aplikace
-• Soubory KML uchovávají mezilehlé body a způsob dopravy uložené trasy
-• Záložky a stopy se řadí podle názvu s ohledem na váš jazyk
-• Názvy, popisy a obrázky seznamů záložek se po opětovném načtení správně aktualizují
-• Opraveny výškové profily po návratu na mapu i při prohlížení plochých nebo přiblížených úseků
-• Opraveny pády při mazání upravených stop a chyby při prvním importu záložek
-• Vylepšen import souborů KML, GPX a GeoJSON
+## Mapa, vyhledávání a stahování
+• Data OpenStreetMap k prosinci 2
+• Vylepšené vyhledávání adres v USA a Kanadě. Vyhledávání je nyní všude rychlejší
+• Rychlejší animace mapy
+• Opraveno posouvání mapy v blízkosti pólů a při přejetí prstem bezprostředně po gestu přiblížení
+• Pokud vyberete trasu v oblasti, kterou jste si nestáhli, můžete pomocí tlačítka stáhnout mapu
+• Pokud nelze stahování obnovit, aplikace vysvětlí důvod a v případě potřeby nabídne zapnutí mobilních dat
+• Opravena chyba, která mohla způsobit pád aplikace při aktualizaci nebo mazání mapy
+• Pokud server přestane během stahování mapy reagovat, aplikace se pokusí připojit k dalšímu serveru dříve
+• Vylepšené názvy pro kabinové lanovky, sedačkové lanovky a další lanovky v perštině, arabštině, ruštině a ukrajinštině
 
-## CarPlay
-• Seznamy záložek se aktualizují po úpravách, opětovném načtení a mazání
-• Opraveno mizení záložek při dosažení limitu seznamu a pády při výběru smazaných položek
-
-## Vyhledávání a stahování
-• Návrhy při vyhledávání zachovávají diakritiku i velikost písmen
-• Vylepšeno rozpoznávání mapových oblastí, a to i přes poledník 180°
-• Vylepšeno rušení stahování map, opakování pokusů, pokračování i stahování na pozadí
-• Opraveno dvojí započítávání map a nadsazené velikosti aktualizací
-• Vylepšeno vyhledávání kategorií v editoru map, třídění podle kuchyně a úpravy názvů v norštině (Bokmål)
-
-## Uživatelské rozhraní a překlady
-• Přidána velština
-• Vylepšeno řazení hlasů navigace a opraveny ukázkové věty
-• Lepší náhledy veřejné dopravy s více symboly, zalamováním čísel linek a rozložením zprava doleva
-• Opravena poloha kompasu v rozloženích s psaním zprava doleva a kontrast textu trasy v tmavém režimu
-• Tlačítka pro potvrzení navigace zůstávají dostupná i při velkém písmu
-• Opraveno přetahování a zavírání panelu místa i otevírání několika odkazů na mapu za sebou
-• Opraven pád, když stažení mapy aktualizovalo ještě nenačtené podrobnosti místa
-• Opraveny odkazy a zvýraznění v nabídkách a nastavení
-• Vylepšeny překlady, hlasové pokyny a výběr jazyků
-• Opraveny odkazy na komunitu v sekci „O aplikaci“
+## Místa a úpravy
+• Týdenní otevírací doba nyní začíná dnešním dnem a u podniků, které mají polední zavírací dobu, zobrazuje samostatné časové intervaly
+• Mapa nyní zobrazuje názvy garážových areálů
+• Po úpravě záložky zůstane v podrobnostech o místě vidět jeho název
+• Pole „Podlaží“ nyní vysvětluje, že přízemí je 0
+• Opraveny pády aplikace při přidávání místa, které vyžaduje stažení mapy, a při otevírání nabídky po zavření vrstvy
 
 Podrobné poznámky k vydání najdete na adrese organicmaps.app/cs/news

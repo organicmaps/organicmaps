@@ -1,12 +1,9 @@
-• 3D relyef, okean chuqurligi, gorizontallar (m/ft), nuqta balandligi
-• 10-noyabrgacha OSM ma’lumoti
-• KML/KMZ/GeoJSON hududlarini importlash va ko‘rsatish
-• Jamoat transporti qatnovi tafsiloti
-• Yangi tezlik ko‘rsatkichi
-• Iz yozish vidjeti
-• O‘rtacha dengiz sathidan GPS balandligi
-• Yo‘nalish o‘qlari, izni ajratish
-• Mashina, velosiped, piyoda uchun alohida sozlama
-• Marshrutni bekatlari bilan teskari burish
-• Yozuv tugmalari, kelish vaqti va Android Auto yopilishi tuzatildi
-…omaps.org/news
+• Xarita yoki balandlik grafigida boshlanishini tanlab, saqlangan trekdan ikki yoʻnalishda ham boring
+• Tezroq qidiruv, AQSh va Kanadada yaxshiroq manzil natijalari
+• OSM: 2-dekabr
+• Piyoda yoki velosipedda zinapoyalarni, velosipedda esa tuproq yoʻllarni ham chetlab oʻting
+• Piyoda yoʻnalishlarida qiyin soʻqmoqlar belgilanadi, ularni chetlab oʻtish mumkin
+• Trek yozish va GPS tiklanishi yaxshilandi
+• Android Auto tuzatishlari
+• Xarita animatsiyasi tezroq va ravonroq
+Batafsil: omaps.org/news

@@ -1,12 +1,9 @@
-• Relief 3D, fonds marins, courbes de niveau (m/pi), altitude partout
-• OSM au 10 novembre
-• Importer et afficher des zones KML/KMZ/GeoJSON
-• Détail des lignes de transport collectif
-• Indicateur de vitesse revu
-• Widget d’enregistrement de traces
-• Altitude GPS au-dessus de la mer
-• Flèches et surbrillance des traces
-• Réglages distincts auto, vélo et marche
-• Inverser les itinéraires et étapes
-• Commandes d’enregistrement, heures d’arrivée et plantages Android Auto corrigés
-…omaps.org/fr/news
+• Suivez un parcours enregistré dans les deux sens. Choisissez le départ sur la carte ou le profil d’altitude
+• Meilleure recherche d’adresses aux États-Unis et au Canada. Plus rapide partout
+• Données OSM du 2 décembre
+• Évitez les escaliers à pied ou à vélo, et les chemins non pavés à vélo
+• À pied, repérez et évitez les sentiers difficiles
+• Enregistrement des parcours et reprise du GPS améliorés
+• Correctifs Android Auto
+• Animations plus rapides et fluides
+Détails sur omaps.org/fr/news

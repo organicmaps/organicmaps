@@ -1,55 +1,39 @@
-## Hartă și teren
-• NOU: relief 3D, adâncimi oceanice, curbe de nivel detaliate în metri și picioare și altitudine în orice punct
-• Date OpenStreetMap din 10 noiembrie și articole Wikipedia din 1 noiembrie
-• Cursuri de apă intermitente trasate discontinuu, etichete de apă mai clare și contururi noi ale podurilor feroviare
-• Frizerii, studiouri de Pilates, montatori de ferestre, instalații de apă și rezervoare acoperite adăugate
-• Transliterare și afișare corectate pentru etichetele în ebraică și arabă
-• Consum redus de memorie și blocări remediate la schimbarea stilului hărții
+## Trasee și marcaje
+• NOU! Urmați o traseu salvat. Atingeți „Navighează” și alegeți punctul de plecare pe hartă sau pe graficul de altitudine
+• Inversați direcția în planificator și vizualizați diferența de altitudine pentru secțiunea următoare
+• Atingeți un traseu de drumeție sau de ciclism afișat pe hartă pentru a-l urma fără a-l salva mai întâi
+• Săgețile de direcție apar numai pe traseul sau poteca selectată
+• Trageți de-a lungul graficului de altitudine pentru a menține punctul selectat vizibil pe hartă, chiar și pe trasee și rute lungi
+• S-au remediat problemele legate de traseele înregistrate
+• Traseele importate păstrează secțiunile utilizabile chiar și atunci când marcajele de timp sunt incomplete
+• Când marcați ca marcaj un loc deschis dintr-un link geografic, marcajul păstrează numele personalizat din link
 
-## Rute și navigare
-• Planificare actualizată și buton pentru inversarea rutei, inclusiv a tuturor opririlor intermediare
-• Opțiuni de evitare separate pentru mașină, bicicletă și mers pe jos
-• Eliminați plecarea sau destinația direct din planificator
-• Alegeți o destinație nouă dacă nu se poate calcula ruta
-• Îmbunătățiri la refacerea și recalcularea rutelor, rutele alternative și estimarea duratei
-• Estimări de sosire, legături pietonale și marcaje de intrare în stații îmbunătățite pentru transportul public
-• Rutele salvate păstrează segmentul de început și folosesc poziția actualizată
-• Corectarea alertelor învechite despre radare
-• Remedierea înlocuirii punctelor la limita de opriri și a indicatorului de setări de rută trunchiat
+## Rutare și navigație
+• NOU! Traseele de mers pe jos marchează traseele dificile și potecile greu de observat. Atingeți o avertizare pentru a vedea cât de lungă este secțiunea respectivă sau activați „Evită traseele dificile”
+• Activați „Evită scările” atunci când mergeți pe jos sau cu bicicleta. Cicliștii pot, de asemenea, să evite drumurile neasfaltate
+• Graficul de altitudine rămâne vizibil în timp ce aplicația recalculează un traseu de mers pe jos sau cu bicicleta
+• Traseele salvate ca KML sau partajate ca KMZ păstrează preferințele de rutare utilizate pentru calcularea acestora
+• S-a remediat o eroare care ducea la blocarea aplicației la trecerea la CarPlay cu harta mărită la maxim
+• Ghidarea se încheie dacă ștergeți traseul pe care îl urmați sau lista de marcaje care îl conține
+• S-au remediat calculele de traseu atunci când un traseu începe sau se termină pe o porțiune de drum cu o limită de viteză condiționată
+• S-a eliminat o solicitare inutilă de actualizare a curbelor de nivel în timpul conducerii
 
-## Locuri preferate, trasee și zone
-• NOU: import și afișare de zone KML, KMZ și GeoJSON cu umpluturi, contururi și goluri
-• Săgeți de direcție și contur contrastant pentru traseele selectate
-• Deschiderea unui traseu din listă selectează începutul său
-• Copie automată a înregistrării traseului la fiecare minut pentru recuperare după o blocare
-• Fișierele KML păstrează opririle intermediare și modul de deplasare al rutelor salvate
-• Locurile preferate și traseele sunt sortate după nume conform limbii
-• Numele, descrierile și imaginile listelor de locuri preferate se actualizează la reîncărcare
-• Profiluri de altitudine corectate la revenirea la hartă și în secțiunile plane sau mărite
-• Blocări remediate la ștergerea traseelor editate și erori remediate la primul import de locuri preferate
-• Import KML, GPX și GeoJSON îmbunătățit
+## Hartă, căutare și descărcări
+• Date OpenStreetMap la data de 2 decembrie
+• Căutarea adreselor a fost îmbunătățită în SUA și Canada. Căutarea este mai rapidă peste tot
+• Animații mai rapide ale hărții
+• S-a remediat derularea hărții în apropierea polilor și atunci când se glisează imediat după o mișcare de strângere cu degetele
+• Când selectați o traseu într-o regiune pe care nu ați descărcat-o, un buton vă permite să descărcați harta
+• Dacă o descărcare nu poate fi reluată, aplicația explică motivul și oferă opțiunea de a activa datele mobile atunci când este necesar
+• S-a remediat o eroare care putea apărea la actualizarea sau ștergerea unei hărți
+• Dacă un server nu mai răspunde în timpul descărcării unei hărți, aplicația încearcă mai repede următorul server
+• Denumiri îmbunătățite pentru telecabine, telescaune și alte instalații de transport pe munte în persană, arabă, rusă și ucraineană
 
-## CarPlay
-• Listele de locuri preferate se actualizează după editări, reîncărcări și ștergeri
-• Remedierea intrărilor lipsă la limita listei și a blocărilor la selectarea intrărilor șterse
-
-## Căutare și descărcări
-• Sugestiile de căutare păstrează accentele și majusculele
-• Detectare mai bună a regiunilor de pe hartă, inclusiv dincolo de meridianul de 180°
-• Anulare, reîncercare, reluare și descărcare în fundal îmbunătățite pentru hărți
-• Corectarea numărării duble a hărților și a dimensiunilor exagerate ale actualizărilor
-• Căutare mai bună pe categorii în editor, sortare după bucătărie și editare mai bună a numelor în norvegiană bokmål
-
-## Interfață și traduceri
-• Limba galeză a fost adăugată
-• Sortare mai bună a vocilor de navigare și fraze de previzualizare corectate
-• Previzualizări ale transportului public cu mai multe simboluri, numere de linie pe mai multe rânduri și afișare de la dreapta la stânga
-• Poziția busolei corectată la afișarea de la dreapta la stânga și contrastul textului rutei corectat în modul întunecat
-• Butoanele de confirmare a navigării rămân accesibile cu text mare
-• Remedierea glisării și închiderii fișelor locurilor și a deschiderii consecutive a linkurilor către hartă
-• Blocare remediată când descărcarea hărții actualizează o fișă de loc încă în curs de încărcare
-• Linkuri și evidențiere corectate în meniu și în Setări
-• Traduceri îmbunătățite, indicații vocale și opțiuni de limbă
-• Linkurile comunității corectate în „Despre”
+## Locuri și editare
+• Programul săptămânal de funcționare începe acum cu ziua de azi și afișează intervale de timp separate pentru locurile care se închid la prânz
+• Harta afișează acum numele complexelor de garaje
+• Numele locului rămâne vizibil în detalii după editarea unui marcaj
+• Câmpul „Etaj” explică acum faptul că parterul este 0
+• S-au remediat blocările care apăreau la adăugarea unui loc care necesită descărcarea hărții și la deschiderea meniului după închiderea secțiunii „Straturi”
 
 Notele complete de lansare la organicmaps.app/news
