@@ -76,6 +76,8 @@ public:
   void SetAddressIdentity(AddressIdentity identity) { m_addressIdentity = std::move(identity); }
   std::optional<AddressIdentity> const & GetAddressIdentity() const { return m_addressIdentity; }
   void SetType(Result::Type type) { m_resultType = type; }
+  void SetStreetVariant() { m_isStreetVariant = true; }
+  bool IsStreetVariant() const { return m_isStreetVariant; }
 
   // For Type::PureSuggest.
   Result(std::string str, std::string && suggest);
@@ -169,6 +171,7 @@ private:
   std::string m_str;
   std::string m_address;
   std::optional<AddressIdentity> m_addressIdentity;
+  bool m_isStreetVariant = false;
   uint32_t m_mainType = 0;
   uint32_t m_matchedType = 0;
   std::string m_suggestionStr;

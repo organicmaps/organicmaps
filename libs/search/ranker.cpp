@@ -668,6 +668,8 @@ void Ranker::Init(Params const & params, Geocoder::Params const & geocoderParams
   m_preRankerResults.clear();
   m_tentativeResults.clear();
   m_nearbyStreets.clear();
+  m_streetVariants.clear();
+  m_fallbackLocality = {};
   m_fallbackPosition = 0;
   m_hasExactAddress = false;
   m_addressQuery = !params.m_viewportSearch && (geocoderParams.m_isAddressQuery || geocoderParams.m_requireCompleteResults)
@@ -679,8 +681,8 @@ void Ranker::Init(Params const & params, Geocoder::Params const & geocoderParams
 void Ranker::Finish(bool cancelled)
 {
   // Collect fallbacks across batches so a later exact hit takes precedence.
-  if (!cancelled && !m_hasExactAddress && !m_nearbyStreets.empty())
-    AddNearbyAddressFallback();
+  if (!cancelled && !m_hasExactAddress)
+    AddAddressAlternatives();
   m_emitter.Finish(cancelled);
 }
 
@@ -716,34 +718,57 @@ void Ranker::CollectNearbyAddress(Result && result, AddressMatchRank const & mat
     candidates.pop_back();
 }
 
-void Ranker::AddNearbyAddressFallback()
+void Ranker::InsertAddressAlternative(Result && result)
 {
-  auto const street = std::min_element(m_nearbyStreets.begin(), m_nearbyStreets.end(), [](auto const & a, auto const & b)
-  { return a.second.m_distanceToPivot < b.second.m_distanceToPivot; });
-  auto & [lower, higher] = street->second.m_addresses;
-  auto add = [this, position = m_fallbackPosition](NearbyAddress & candidate) mutable
-  {
-    if (m_params.m_needHighlighting)
-      HighlightResult(m_params.m_query.m_tokens, m_params.m_query.m_prefix, candidate.m_result);
-    m_emitter.InsertFeature(std::move(candidate.m_result), position++, m_params.m_limit);
-  };
+  if (m_params.m_needHighlighting)
+    HighlightResult(m_params.m_query.m_tokens, m_params.m_query.m_prefix, result);
+  m_emitter.InsertFeature(std::move(result), m_fallbackPosition++, m_params.m_limit);
+}
 
+void Ranker::AddAddressAlternatives()
+{
+  if (!m_nearbyStreets.empty())
+  {
+    auto const best = std::min_element(m_nearbyStreets.begin(), m_nearbyStreets.end(), [](auto const & a, auto const & b)
+    { return a.second.m_distanceToPivot < b.second.m_distanceToPivot; });
+    if (!best->first.second.empty())
+      m_fallbackLocality = best->first.first;
+    AddNearbyAddressFallback(best->second);
+  }
+
+  if (m_streetVariants.empty())
+    return;
+
+  auto group = m_streetVariants.find(m_fallbackLocality);
+  if (!m_fallbackLocality.IsValid())
+    group = std::min_element(m_streetVariants.begin(), m_streetVariants.end(), [](auto const & a, auto const & b)
+    { return a.second.front().m_distanceToPivot < b.second.front().m_distanceToPivot; });
+  if (group == m_streetVariants.end())
+    return;
+
+  for (auto & variant : group->second)
+    InsertAddressAlternative(std::move(variant.m_result));
+}
+
+void Ranker::AddNearbyAddressFallback(NearbyStreet & street)
+{
+  auto & [lower, higher] = street.m_addresses;
   if (lower.empty() || higher.empty())
   {
     for (auto & candidate : lower.empty() ? higher : lower)
-      add(candidate);
+      InsertAddressAlternative(std::move(candidate.m_result));
     return;
   }
 
   if (lower.front().m_numberDistance <= higher.front().m_numberDistance)
   {
-    add(lower.front());
-    add(higher.front());
+    InsertAddressAlternative(std::move(lower.front().m_result));
+    InsertAddressAlternative(std::move(higher.front().m_result));
   }
   else
   {
-    add(higher.front());
-    add(lower.front());
+    InsertAddressAlternative(std::move(higher.front().m_result));
+    InsertAddressAlternative(std::move(lower.front().m_result));
   }
 }
 
@@ -955,7 +980,12 @@ void Ranker::UpdateResults(bool lastUpdate)
       {
         ++count;
         if (rankerResult.m_addressMatch.m_match == AddressResultMatch::Interpolated)
+        {
           m_fallbackPosition = count;
+          auto const & address = m_emitter.GetResults()[count - 1].GetAddressIdentity();
+          if (address)
+            m_fallbackLocality = address->m_localityId;
+        }
       }
     }
   }
@@ -1014,6 +1044,35 @@ void Ranker::MakeRankerResults()
           if (!m_hasExactAddress)
             CollectNearbyAddress(std::move(result), p->m_addressMatch, p->GetDistanceToPivot());
           continue;
+        }
+        else if (match == AddressResultMatch::StreetVariant)
+        {
+          if (!m_hasExactAddress)
+          {
+            auto const & address = *result.GetAddressIdentity();
+            auto & variants = m_streetVariants[address.m_localityId];
+            auto const duplicate = std::find_if(variants.begin(), variants.end(), [&](StreetVariant const & variant)
+            { return variant.m_result.GetAddressIdentity()->m_street == address.m_street; });
+            auto const distance = p->GetDistanceToPivot();
+            if (duplicate == variants.end() || distance < duplicate->m_distanceToPivot)
+            {
+              result.SetStreetVariant();
+              if (duplicate == variants.end())
+                variants.push_back({std::move(result), distance});
+              else
+                *duplicate = {std::move(result), distance};
+              std::stable_sort(variants.begin(), variants.end(), base::LessBy(&StreetVariant::m_distanceToPivot));
+              if (variants.size() > 2)
+                variants.pop_back();
+            }
+          }
+          continue;
+        }
+        else if (match == AddressResultMatch::None)
+        {
+          auto const & address = result.GetAddressIdentity();
+          if (address && !address->m_street.empty() && !address->m_houseNumber.empty())
+            continue;
         }
       }
       if (m_geocoderParams.m_requireCompleteResults && match != AddressResultMatch::Exact &&

@@ -287,9 +287,43 @@ std::optional<std::vector<std::string>> ExpectedStreetTokens(std::string const &
   return std::move(parsed->m_streetTokens);
 }
 
+std::string_view NumberedStreetBase(std::string_view token)
+{
+  if (!token.empty() && token.back() >= 'a' && token.back() <= 'z')
+    token.remove_suffix(1);
+  return !token.empty() && strings::IsASCIINumeric(token) ? token : std::string_view{};
+}
+
+bool IsNumberedStreetVariant(std::vector<std::string> const & queryTokens,
+                             std::vector<std::string> const & streetTokens,
+                             std::vector<std::string> const & addressTokens)
+{
+  if (queryTokens.size() < streetTokens.size() ||
+      std::none_of(streetTokens.begin(), streetTokens.end(),
+                   [](auto const & token) { return !NumberedStreetBase(token).empty(); }))
+    return false;
+  auto changed = queryTokens;
+  size_t count = 0;
+  for (size_t i = 0; i < streetTokens.size(); ++i)
+  {
+    auto const & requested = queryTokens[i];
+    auto const & mapped = streetTokens[i];
+    if (requested == mapped)
+      continue;
+    auto const base = NumberedStreetBase(mapped);
+    bool const suffixChange = !base.empty() && base == NumberedStreetBase(requested);
+    bool const typeChange = IsStreetSynonym(strings::MakeUniString(mapped)) &&
+                            IsStreetSynonym(strings::MakeUniString(requested));
+    if (++count > 1 || (!suffixChange && !typeChange))
+      return false;
+    changed[i] = mapped;
+  }
+  return count == 1 && StreetMatchesQuery(changed, streetTokens, addressTokens);
+}
+
 AddressMatchRank ClassifyAddressResult(AddressQuery const & requested, Result const & result,
                                        std::vector<std::string> const & expectedStreet,
-                                       bool allowInterpolationRanges = false)
+                                       bool manualAddressAlternatives = false)
 {
   if (!result.HasPoint() || result.IsSuggest())
     return {};
@@ -299,7 +333,7 @@ AddressMatchRank ClassifyAddressResult(AddressQuery const & requested, Result co
     return {};
   auto const house = ParseHouseIdentifier(identity->m_houseNumber);
   bool matchesRange = false;
-  if (!house && allowInterpolationRanges && identity->m_houseNumber.contains(':') &&
+  if (!house && manualAddressAlternatives && identity->m_houseNumber.contains(':') &&
       result.GetResultType() == Result::Type::Feature)
   {
     auto const interpolation =
@@ -328,7 +362,18 @@ AddressMatchRank ClassifyAddressResult(AddressQuery const & requested, Result co
   };
   if (!matchesStreet(identity->m_street) &&
       !std::any_of(identity->m_streetNames.begin(), identity->m_streetNames.end(), matchesStreet))
+  {
+    if (manualAddressAlternatives && house && house->second == requested.m_houseIdentifier &&
+        identity->m_localityId.IsValid())
+    {
+      auto const isVariant = [&](std::string const & street)
+      { return IsNumberedStreetVariant(requested.m_streetAndLocalityTokens, Tokenize(street), addressTokens); };
+      if (isVariant(identity->m_street) ||
+          std::any_of(identity->m_streetNames.begin(), identity->m_streetNames.end(), isVariant))
+        return {AddressResultMatch::StreetVariant};
+    }
     return {};
+  }
 
   if (matchesRange)
     return {AddressResultMatch::Interpolated};
@@ -441,6 +486,7 @@ std::string DebugPrint(AddressResultMatch match)
   switch (match)
   {
   case AddressResultMatch::None: return "None";
+  case AddressResultMatch::StreetVariant: return "StreetVariant";
   case AddressResultMatch::Nearby: return "Nearby";
   case AddressResultMatch::Interpolated: return "Interpolated";
   case AddressResultMatch::Exact: return "Exact";
@@ -478,9 +524,9 @@ bool IsAddressQuery(std::string const & query)
 }
 
 AddressMatchRank GetAddressMatchRank(AddressQuery const & query, Result const & result,
-                                     bool allowInterpolationRanges)
+                                     bool manualAddressAlternatives)
 {
-  return ClassifyAddressResult(query, result, {}, allowInterpolationRanges);
+  return ClassifyAddressResult(query, result, {}, manualAddressAlternatives);
 }
 
 AddressResultMatch GetAddressResultMatch(std::string const & query, Result const & result,

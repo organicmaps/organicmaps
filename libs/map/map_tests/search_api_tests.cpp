@@ -441,6 +441,52 @@ UNIT_CLASS_TEST(SearchAPITest, ManualAddressFallbackBracketsOrReturnsTwoOnOneSid
   check("6494", {"6494"});
 }
 
+UNIT_CLASS_TEST(SearchAPITest, ManualAddressSearchOffersOnlyExactNumbersOnSimilarStreets)
+{
+  TestCity city({0, 0}, "Surrey", "en", 100);
+  BuildWorld([&](TestMwmBuilder & builder) { builder.Add(city); });
+  BuildCountry("Wonderland", [&](TestMwmBuilder & builder)
+  {
+    builder.Add(city);
+    builder.Add(TestStreet({{-0.001, 0}, {0.001, 0}}, "131A Street", "en"));
+    builder.Add(TestStreet({{-0.001, 0.0004}, {0.001, 0.0004}}, "131 Street", "en"));
+    builder.Add(TestStreet({{-0.001, 0.0008}, {0.001, 0.0008}}, "131A Avenue", "en"));
+    builder.Add(TestBuilding({0, 0.00002}, "", "6493", "131A Street", "en"));
+    builder.Add(TestBuilding({0.0001, 0.00002}, "", "6492", "131A Street", "en"));
+    builder.Add(TestBuilding({0, 0.00042}, "", "6498", "131 Street", "en"));
+    builder.Add(TestBuilding({0.0001, 0.00042}, "", "6506", "131 Street", "en"));
+    builder.Add(TestBuilding({0, 0.00082}, "", "6498", "131A Avenue", "en"));
+    builder.Add(TestBuilding({0.0001, 0.00082}, "", "6506", "131A Avenue", "en"));
+  });
+
+  QueuedDelegate delegate;
+  SearchAPI api(m_dataSource, m_storage, *m_infoGetter, 1, delegate);
+  api.OnViewportChanged(m2::RectD(-0.002, -0.002, 0.002, 0.002));
+  bool finished = false;
+  EverywhereSearchParams params;
+  params.m_query = "6498 131a st";
+  params.m_inputLocale = "en";
+  params.m_allowNearbyHouseNumbers = true;
+  params.m_onResults = [&](Results results)
+  {
+    std::vector<std::string> addresses;
+    for (auto const & result : results)
+      if (auto const & address = result.GetAddressIdentity(); address && !address->m_houseNumber.empty())
+        addresses.push_back(address->m_houseNumber + " " + address->m_street + (result.IsStreetVariant() ? "*" : ""));
+    if (!results.IsEndMarker())
+    {
+      TEST(addresses.empty(), ());
+      return;
+    }
+    std::vector<std::string> const expected{"6493 131A Street", "6492 131A Street", "6498 131 Street*",
+                                            "6498 131A Avenue*"};
+    TEST_EQUAL(addresses, expected, ());
+    finished = true;
+  };
+  TEST(api.SearchEverywhere(std::move(params)), ());
+  TEST(delegate.WaitUntil([&] { return finished; }), ());
+}
+
 UNIT_CLASS_TEST(SearchAPITest, AddressSearchFindsDistantStreetBeforeNearbyFuzzyMatches)
 {
   BuildCountry("Nearland", [&](TestMwmBuilder & builder)

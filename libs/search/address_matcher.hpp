@@ -15,6 +15,7 @@ bool IsAddressQuery(std::string const & query);
 enum class AddressResultMatch
 {
   None,
+  StreetVariant,
   Nearby,
   Interpolated,
   Exact
@@ -50,7 +51,7 @@ struct AddressMatchRank
 
 // Classify an address and record the distance between nearby civic numbers for the ranker.
 AddressMatchRank GetAddressMatchRank(AddressQuery const & query, Result const & result,
-                                     bool allowInterpolationRanges = false);
+                                     bool manualAddressAlternatives = false);
 
 // Returns true only for a point result whose house number and street match the requested address.
 bool IsAddressResultMatchingQuery(std::string const & query, Result const & result,
