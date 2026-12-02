@@ -319,37 +319,17 @@ SearchResult::NamePart GetBestNamePart(SearchContext const & ctx, Type type, Sea
   return best;
 }
 
-/// The part of a name of a place which the tokens of the mask match: of its names, the one which the query has the
-/// biggest share of.
-SearchResult::NamePart GetBestNamePart(SearchContext const & ctx, std::vector<std::string> const & names,
-                                       Tokenizer::TokensMask mask)
-{
-  SearchResult::NamePart best;
-  for (auto const & name : names)
-  {
-    auto const part = SearchResult::GetNamePart(ctx, Type::PLACE, name, mask);
-    if (best.m_words == 0 || part.IsBetter(best))
-      best = part;
-  }
-  return best;
-}
-
-/// The places of a result which the query names in full: their tokens, and the most of their ranks and popularities.
-/// The parts of the names of the places which the place tokens match, @see RankingSignals::m_placePart.
+/// The places of a result which the query names in full: their tokens, and the most of their ranks.
 struct OwnPlaces
 {
   Tokenizer::TokensMask m_tokens = 0;
   uint8_t m_population = 0;
-  uint8_t m_popularity = 0;
-  RankingSignals::Part m_part;
-  /// A place which the place tokens name in part is named in full with the name tokens of the result.
-  bool m_split = false;
 };
 
 /// @return The place tokens of the parse which name places of the result in full, each place by all the words of a
 /// name of it: "szank beke" is "Béke utca" of Szank, "block 10 bayan" names the block "Block 10" and the area "Bayan".
-/// A place which they name in part tells less: "province" is no province. The importance of the named places goes to
-/// the result: the airports of Istanbul.
+/// A place which they name in part tells nothing: "province" is no province. The size of the named places goes to the
+/// result: the airports of Istanbul.
 OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::CommonID id,
                             SearchResult::Parse const & nameParse)
 {
@@ -369,7 +349,6 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
   {
     std::vector<std::string> m_names;
     uint32_t m_rank;
-    uint8_t m_popularity;
   };
   buffer_vector<Holder, 8> holders;
   for (auto const place : ctx.GetHolderPlaces(type, id))
@@ -377,7 +356,7 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
     // A holder which no place token names has no name to read: New York with hundreds of them.
     if (!ctx.MayNamePlace(places, place))
       continue;
-    holders.push_back({{}, ctx.GetRank(Type::PLACE, place), ctx.GetPopularity(Type::PLACE, place)});
+    holders.push_back({{}, ctx.GetRank(Type::PLACE, place)});
     auto & holder = holders.back();
     ctx.ForEachName(Type::PLACE, place, [&holder](std::string const & placeName, SearchContext::NameKind kind)
     {
@@ -385,15 +364,13 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
         holder.m_names.push_back(placeName);
     }, false /* aliases */);
   }
-  ctx.ForEachQueryPlace(type, id, [&holders](std::vector<std::string> const & names, uint32_t rank, uint8_t popularity)
-  { holders.push_back({names, rank, popularity}); });
+  ctx.ForEachQueryPlace(type, id, [&holders](std::vector<std::string> const & names, uint32_t rank)
+  { holders.push_back({names, rank}); });
 
   Tokenizer::TokensMask & covered = res.m_tokens;
-  // The places which the tokens name in part.
-  std::vector<Holder const *> parts;
   for (auto const & holder : holders)
   {
-    size_t words = 0;
+    bool full = false;
     for (auto const & placeName : holder.m_names)
     {
       Tokens const tokens(ctx.m_settings, placeName);
@@ -407,35 +384,10 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
           if (tokens.GetToken(j) == query.GetToken(i))
             covered |= Tokenizer::TokensMask{1} << i;
       }
-      words = tokens.GetCount();
+      full = true;
     }
-    if (words == 0)
-    {
-      parts.push_back(&holder);
-      continue;
-    }
-    res.m_part.Add(words, words);
-    res.m_population = std::max(res.m_population, static_cast<uint8_t>(std::min<uint32_t>(holder.m_rank, 255)));
-    res.m_popularity = std::max(res.m_popularity, holder.m_popularity);
-  }
-  // A place which the tokens name in part, by the tokens which name no place in full: "oblast" of the city of "bryansk
-  // oblast" has a half of "Bryansk Oblast", while "new york" of a feature of New York is no part of "New York County".
-  if (auto const others = places & ~covered; others != 0)
-  {
-    for (auto const * holder : parts)
-    {
-      auto const part = GetBestNamePart(ctx, holder->m_names, others);
-      if (part.m_matched == 0)
-        continue;
-      res.m_part.Add(part.m_matched, part.m_words);
-      // The reading splits a name of the query: "bryansk oblast" is the city Bryansk in a half of the name of its
-      // state, which the query has whole.
-      if (name != 0)
-      {
-        auto const whole = GetBestNamePart(ctx, holder->m_names, others | name);
-        res.m_split = res.m_split || whole.m_matched == whole.m_words;
-      }
-    }
+    if (full)
+      res.m_population = std::max(res.m_population, static_cast<uint8_t>(std::min<uint32_t>(holder.m_rank, 255)));
   }
   return res;
 }
@@ -483,14 +435,11 @@ struct NameMatch
   size_t m_matched = 0;
   SearchResult::FullName m_fullName = SearchResult::FullName::No;
   NameStart m_nameStart = NameStart::No;
-  // The place tokens which name places of the feature in full, and their importance, @see GetOwnPlaceTokens.
+  // The place tokens which name places of the feature in full, and their size, @see GetOwnPlaceTokens.
   uint8_t m_placeFull = 0;
   uint8_t m_placePopulation = 0;
-  uint8_t m_placePopularity = 0;
-  // The parts of the name of the feature and of its places which the query has, @see RankingSignals::Part.
+  // The part of the name of the feature which the query has, @see RankingSignals::Part.
   RankingSignals::Part m_namePart;
-  RankingSignals::Part m_placePart;
-  bool m_placeSplit = false;
   bool m_queryInName = false;
   // The name of the full name or of the start of a name is an alt name, @see RankingSignals::m_altName.
   bool m_altName = false;
@@ -504,10 +453,7 @@ void SetNameMatchSignals(NameMatch const & m, RankingSignals & s)
   s.m_nameStart = m.m_nameStart;
   s.m_placeFull = m.m_placeFull;
   s.m_placePopulation = m.m_placePopulation;
-  s.m_placePopularity = m.m_placePopularity;
   s.m_namePart = m.m_namePart;
-  s.m_placePart = m.m_placePart;
-  s.m_placeSplit = m.m_placeSplit;
   s.m_queryInName = m.m_queryInName;
   s.m_altName = m.m_altName;
 }
@@ -568,9 +514,6 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
   res.m_queryInName = res.m_queryInName || alt.m_queryInName;
   res.m_placeFull = static_cast<uint8_t>(std::popcount(places.m_tokens));
   res.m_placePopulation = places.m_population;
-  res.m_placePopularity = places.m_popularity;
-  res.m_placePart = places.m_part;
-  res.m_placeSplit = places.m_split;
   if (nameTokens.m_count > 0)
   {
     auto const part = GetBestNamePart(ctx, type, id, nameTokens.m_mask);
@@ -711,12 +654,6 @@ void SearchResult::Poi::Calc(PreResult::Match const & match, Parse const & nameP
   {
     m_signals.m_streetFull = GetFullName(ctx, Type::STREET, m_streetID, nameParse) != FullName::No;
     m_signals.m_streetWithoutType = !m_signals.m_streetFull && IsStreetNamedWithoutType(ctx, m_streetID, nameParse);
-    Tokenizer::TokensMask street = 0;
-    for (size_t i = 0; i < nameParse.size(); ++i)
-      if (nameParse[i] == PredicateT::STREET)
-        street |= Tokenizer::TokensMask{1} << i;
-    auto const part = GetBestNamePart(ctx, Type::STREET, m_streetID, street);
-    m_signals.m_streetPart.Add(part.m_matched, part.m_words);
   }
   Tokenizer::TokensMask house = 0;
   for (size_t i = 0; i < nameParse.size(); ++i)
