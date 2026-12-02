@@ -1,12 +1,9 @@
-• Terren 3D, profunditad dal mar, curvas da nivel (m/ft), autezza dapertut
-• Datas OSM dals 10 da november
-• Importar e mussar areals KML/KMZ/GeoJSON
-• Detagls da lingias dal traffic public
-• Nov indicatur da sveltezza
-• Widget per registrar percurs
-• Autezza GPS sur il nivel mesaun da la mar
-• Frizzas e marcaziun da percurs
-• Opziuns separadas per auto, velo ed a pe
-• Invertir rutas cun fermadas
-• Curregì cumonds da registrar, temps d’arrivada e crashs dad Android Auto
-…dapli sin omaps.org/news
+• Suonda in fastiz memorisà en omaduas direcziuns d’in punct sin la charta u il profil d’autezza anora
+• Tschertga pli svelta dapertut, meglra tschertga d’adressas en ils SUA ed il Canada
+• Datas OSM dals 2 da december
+• Evitescha stgalas a pe ed en velo, e vias betg asfaltadas en velo
+• Sendas difficilas èn marcadas sin rutas a pe e sa laschan evitar
+• Registraziun da fastizs e recepziun GPS meglieradas
+• Correcturas per Android Auto
+• Animaziuns pli sveltas e fluidas
+Dapli sin omaps.org/news

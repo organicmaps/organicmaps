@@ -1,12 +1,9 @@
-• 3D reljefs, okeānu dziļumi, augstumlīknes (m/ft), augstums jebkurā punktā
-• OSM dati līdz 10. novembrim
-• KML/KMZ/GeoJSON apgabalu imports un attēlošana
-• Sabiedriskā transporta līniju informācija
-• Jauns ātruma rādījums
-• Pēdojuma ieraksta logrīks
-• GPS augstums virs jūras līmeņa
-• Pēdojumu virzienbultas un izcelšana
-• Atsevišķi iestatījumi auto, velosipēdam un iešanai
-• Maršruta apgriešana ar pieturām
-• Labotas ieraksta pogas, ierašanās laiki un Android Auto avārijas
-…omaps.org/news
+• Saglabāts ceļš: izvēlieties sākuma punktu kartē vai augstuma profilā. Turpiniet ceļu jebkurā virzienā.
+• Ātrāka meklēšana, precīzāki adrešu rezultāti ASV un Kanādā
+• OSM dati: 2. decembris
+• Izvairieties no kāpņu kāpšanas kājām vai ar velosipēdu, kā arī no neasfaltētiem ceļiem, braucot ar velosipēdu
+• Grūti ceļi pastaigās: brīdinājumi un iespēja tos apiet
+• Uzlabota pēdojumu reģistrēšana un GPS atjaunošana
+• „Android Auto“ labojumi
+• Ātrākas, plūdenākas kartes animācijas
+Plašāk: omaps.org/news

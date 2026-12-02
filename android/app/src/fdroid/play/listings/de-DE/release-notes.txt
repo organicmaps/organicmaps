@@ -1,12 +1,9 @@
-• 3D-Gelände, Meerestiefen, Höhenlinien (m/ft), Höhe an jedem Kartenpunkt
-• OSM-Daten vom 10. November
-• KML/KMZ/GeoJSON-Flächen importieren und anzeigen
-• Details zu ÖPNV-Linien
-• Neue Tempoanzeige
-• Widget zur Trackaufzeichnung
-• GPS-Höhe über dem Meeresspiegel
-• Richtungspfeile und Hervorhebung für Tracks
-• Eigene Optionen für Auto, Rad und zu Fuß
-• Routen samt Zwischenstopps umkehren
-• Aufnahmesteuerung, Ankunftszeiten und Abstürze in Android Auto korrigiert
-…mehr auf omaps.org/de/news
+• Start auf Karte oder Höhenprofil wählen und gespeicherten Track in beide Richtungen verfolgen
+• Bessere Adresssuche in den USA und Kanada. Weltweit schnellere Suche
+• OpenStreetMap-Daten vom 2. Dezember
+• Treppen zu Fuß und mit dem Rad meiden, unbefestigte Wege auch beim Radfahren
+• Schwierige Wanderwege sind markiert und lassen sich meiden
+• Bessere Trackaufzeichnung und GPS-Wiederherstellung
+• Android Auto korrigiert
+• Schnellere, flüssigere Kartenanimationen
+Mehr auf omaps.org/de/news

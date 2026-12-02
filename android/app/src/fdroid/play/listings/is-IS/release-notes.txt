@@ -1,12 +1,9 @@
-• Landslag í 3D, sjávardýpi, hæðarlínur (m/ft), hæð hvar sem er á kortinu
-• OSM-gögn frá 10. nóvember
-• Flytja inn og birta svæði í KML/KMZ/GeoJSON
-• Upplýsingar um almenningssamgönguleiðir
-• Endurhannaður hraðamælir
-• Græja fyrir ferilupptöku
-• GPS-hæð yfir meðalsjávarmáli
-• Stefnuörvar og auðkenning ferla
-• Aðskildir valkostir fyrir akstur, hjólreiðar og göngu
-• Snúa leiðum við ásamt millistoppum
-• Upptökustýringar, komutímar og hrun í Android Auto lagfærð
-…omaps.org/news
+• Veldu upphafsstað á kortinu eða hæðarferlinum og fylgdu vistuðu ferli í hvora áttina sem er
+• Betri heimilisleit í Bandaríkjunum og Kanada. Fljótlegri leit alls staðar.
+• OpenStreetMap-gögn frá og með 2. desember
+• Hægt er að forðast stiga á göngu og hjóli og ómalbikaða vegi á hjóli
+• Gönguleiðir merkja erfiða stíga svo þú getir forðast þá
+• Bætt upptöku ferla og GPS-endurheimt
+• Android Auto-leiðréttingar
+• Fljótvirkari og mýkri kortanímatíon
+Nánar á omaps.org/news

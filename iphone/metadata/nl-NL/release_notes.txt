@@ -1,55 +1,39 @@
-## Kaart en terrein
-• NIEUW: 3D-terrein en oceaandieptes, gedetailleerde hoogtelijnen in meters en voeten en de hoogte op elk kaartpunt
-• OpenStreetMap-gegevens per 10 november, Wikipedia-artikelen per 1 november
-• Tijdelijke waterlopen met streepjeslijnen, duidelijkere waternamen en nieuwe contouren van spoorbruggen
-• Barbiers, pilatesstudio’s, raaminstallateurs, waterwerken en overdekte reservoirs toegevoegd
-• Transliteratie en weergave van Hebreeuwse en Arabische kaartlabels hersteld
-• Minder geheugengebruik en verholpen crashes bij wisselen van kaartstijl
+## Tracks & bladwijzers
+• NIEUW! Volg een opgeslagen track. Tik op „Navigeren“ en kies je startpunt op de kaart of het hoogteprofiel
+• Keer de richting om in de planner en bekijk de hoogtewinst en -verlies voor het komende traject
+• Tik op een weergegeven wandel- of fietsroute om deze te volgen zonder deze eerst op te slaan
+• Richtingspijlen verschijnen alleen op het geselecteerde traject of wandelpad
+• Sleep over de hoogtekaart om het geselecteerde punt op de kaart in beeld te houden, zelfs bij lange tracks en routes
+• Problemen met opgenomen tracks opgelost
+• Geïmporteerde tracks behouden bruikbare delen, zelfs wanneer tijdstempels onvolledig zijn
+• Wanneer je een bladwijzer maakt voor een plaats die via een geolink is geopend, behoudt de bladwijzer de aangepaste naam van de link
 
-## Routebepaling en navigatie
-• Vernieuwde routeplanner met een knop om een route met alle tussenstops om te keren
-• Aparte vermijdingsopties voor autorijden, fietsen en wandelen
-• Verwijder het vertrekpunt of de bestemming rechtstreeks uit de routeplanner
-• Voeg een nieuwe bestemming toe, zelfs als de vorige route niet kon worden berekend
-• Beter routeherstel, herberekening, alternatieve routes en reistijdschattingen
-• Verbeterde aankomsttijdschattingen voor het openbaar vervoer, loopverbindingen en markeringen voor stationingangen
-• Opgeslagen routes behouden hun beginsegment en gebruiken een actuele positie
-• Verouderde waarschuwingen voor flitspalen zijn verholpen
-• Vervanging van routepunten bij het maximumaantal stops en de afgeknotte indicator voor route-instellingen hersteld
+## Routing en navigatie
+• NIEUW! Wandelroutes markeren moeilijke paden en routes die moeilijk te zien zijn. Tik op een waarschuwing om te zien hoe lang het traject is, of schakel ‘Vermijd moeilijke paden’ in
+• Schakel „Vermijd trappen“ in tijdens het wandelen of fietsen. Fietsers kunnen ook onverharde wegen vermijden
+• De hoogtekaart blijft zichtbaar terwijl de app een wandel- of fietsroute herberekent
+• Routes die zijn opgeslagen als KML of gedeeld als KMZ behouden de routevoorkeuren die zijn gebruikt om ze te berekenen
+• Een crash bij het overschakelen naar CarPlay terwijl de kaart volledig was ingezoomd, is verholpen
+• De routebegeleiding stopt als je het parcours dat je volgt of de bladwijzerlijst waarin het is opgenomen, verwijdert
+• Routeberekeningen zijn gecorrigeerd wanneer een route halverwege een weg met een voorwaardelijke snelheidslimiet begint of eindigt
+• Een overbodige vraag om hoogtelijnen tijdens het rijden bij te werken is verwijderd
 
-## Bladwijzers, tracks en gebieden
-• NIEUW: Importeer en toon KML-, KMZ- en GeoJSON-gebieden met vullingen, contouren en gaten
-• Richtingspijlen voor tracks en een contrasterende rand rond geselecteerde tracks
-• Als je een track uit een lijst opent, wordt het begin ervan geselecteerd
-• Elke minuut een automatische back-up van de trackopname voor herstel na een crash
-• KML-bestanden behouden de tussenstops en de vervoerswijze van een opgeslagen route
-• Bladwijzers en tracks worden op naam gesorteerd volgens de taalinstelling
-• Namen, beschrijvingen en afbeeldingen van bladwijzerlijsten worden bijgewerkt bij het herladen
-• Hoogteprofielen zijn gecorrigeerd na terugkeer naar de kaart en bij het bekijken van vlakke of ingezoomde delen
-• Crashes bij het verwijderen van bewerkte tracks en fouten bij de eerste import van bladwijzers verholpen
-• Verbeterde import van KML-, GPX- en GeoJSON-bestanden
+## Kaart, zoeken & downloads
+• OpenStreetMap-gegevens per 2 december
+• Verbeterde adreszoekfunctie in de VS en Canada. Het zoeken gaat overal sneller
+• Snellere kaartanimaties
+• Het scrollen op de kaart bij de polen en bij het vegen direct na een knijpgebaar is verholpen
+• Wanneer je een track selecteert in een regio die je niet hebt gedownload, kun je via een knop de kaart downloaden
+• Als een download niet opnieuw kan worden gestart, legt de app uit waarom en biedt de app aan om mobiele data in te schakelen indien nodig
+• Een crash verholpen die kon optreden bij het bijwerken of verwijderen van een kaart
+• Als een server tijdens het downloaden van een kaart niet meer reageert, probeert de app eerder de volgende server
+• Verbeterde namen voor gondels, stoeltjesliften en andere liften in het Perzisch, Arabisch, Russisch en Oekraïens
 
-## CarPlay
-• Bladwijzerlijsten worden vernieuwd na bewerkingen, herlaadbeurten en verwijderingen
-• Ontbrekende bladwijzers bij de limiet van de lijst en crashes bij het selecteren van verwijderde vermeldingen zijn verholpen
-
-## Zoeken & downloads
-• Zoeksuggesties behouden accenten en hoofdletters
-• Verbeterde detectie van kaartregio’s, ook over de 180°-meridiaan heen
-• Het annuleren, opnieuw proberen, hervatten en op de achtergrond downloaden van kaarten is verbeterd
-• Dubbele kaarttellingen en opgeblazen updategroottes zijn verholpen
-• Verbeterd zoeken in categorieën in de kaarteditor, sorteren op keuken en aanpassingen aan Noorse Bokmål-namen
-
-## Gebruikersinterface en vertalingen
-• Welsh toegevoegd
-• Betere sortering van navigatiestemmen en gecorrigeerde voorbeeldzinnen
-• Verbeterde voorbeelden van openbaar vervoer met meer vervoerssymbolen, regelafbreking bij lijnnummers en lay-outs van rechts naar links
-• De positie van het kompas in lay-outs van rechts naar links en het contrast van de routetekst in de donkere modus zijn gecorrigeerd
-• De bevestigingsknoppen voor navigatie blijven toegankelijk bij grote tekstgroottes
-• Problemen bij het slepen en sluiten van plaatsdetails en bij het achter elkaar openen van kaartlinks verholpen
-• Crash verholpen wanneer een kaartdownload plaatsdetails bijwerkt die nog aan het laden zijn
-• Links en markeringen in het menu en de instellingen zijn gecorrigeerd
-• Verbeterde vertalingen, gesproken routebeschrijvingen en taalkeuzes
-• Community-links in 'Over' zijn gecorrigeerd
+## Plaatsen & bewerken
+• De wekelijkse openingstijden beginnen nu met vandaag en tonen aparte tijdsvakken voor locaties die tijdens de lunch gesloten zijn
+• De kaart toont nu de namen van parkeergarages
+• De plaatsnaam blijft zichtbaar in de plaatsgegevens nadat je een bladwijzer hebt bewerkt
+• Het veld „Verdieping“ geeft nu aan dat de begane grond 0 is
+• Crashes verholpen bij het toevoegen van een plaats waarvoor een kaartdownload nodig is en bij het openen van het menu na het sluiten van ‘Layers’
 
 Volledige versie-informatie op organicmaps.app/nl/news

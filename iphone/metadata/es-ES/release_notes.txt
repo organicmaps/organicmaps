@@ -1,55 +1,39 @@
-## Mapa y terreno
-• NUEVO: relieve 3D, profundidad oceánica, curvas de nivel detalladas en metros y pies y altitud en cualquier punto
-• Datos de OpenStreetMap del 10 de noviembre y artículos de Wikipedia del 1 de noviembre
-• Cauces intermitentes con trazos discontinuos, etiquetas de agua más claras y contornos nuevos de puentes ferroviarios
-• Nuevas barberías, estudios de pilates, instaladores de ventanas, instalaciones de agua y depósitos cubiertos
-• Se corrigen la transliteración y la visualización de etiquetas en hebreo y árabe
-• Menor uso de memoria y corrección de cierres al cambiar de estilo de mapa
+## Trayectos y marcadores
+• ¡NUEVO! Sigue un recorrido guardado. Toca «Navegar» y elige tu punto de partida en el mapa o en el gráfico de altitud
+• Invierte la dirección en el planificador y consulta el desnivel positivo y negativo del tramo que tienes por delante
+• Toca una ruta de senderismo o ciclismo en el mapa para seguirla sin guardarla primero
+• Las flechas de dirección solo aparecen en el recorrido o sendero seleccionado
+• Desliza el cursor por el gráfico de elevación para mantener el punto seleccionado a la vista en el mapa, incluso en trayectorias y rutas largas
+• Se han solucionado problemas con los trayectos grabados
+• Los recorridos importados conservan las secciones utilizables incluso cuando las marcas de tiempo están incompletas
+• Cuando añades a los marcadores un lugar abierto desde un enlace geolocalizado, el marcador conserva el nombre personalizado del enlace
 
-## Rutas y navegación
-• Planificación renovada y botón para invertir la ruta con todas sus paradas intermedias
-• Configura por separado qué evitar en coche, en bici o a pie
-• Quita el origen o el destino desde el planificador
-• Añade un destino nuevo si falla el cálculo de la ruta
-• Mejoras al restaurar y recalcular rutas, buscar alternativas y estimar la duración
-• Mejoras en las previsiones de llegada del transporte público, los enlaces a pie y los marcadores de acceso a estaciones
-• Las rutas guardadas ya no pierden el tramo inicial ni usan una posición actual desfasada
-• Se corrigen los avisos de radares obsoletos
-• Se corrigen la sustitución de puntos al alcanzar el límite de paradas y el indicador de ajustes de ruta recortado
+## Planificación de rutas y navegación
+• ¡NUEVO! Las rutas a pie señalan senderos difíciles y caminos que son difíciles de ver. Toca una advertencia para ver la longitud del tramo, o activa «Evitar senderos difíciles»
+• Activa «Evitar escaleras» cuando camines o vayas en bicicleta. Los ciclistas también pueden evitar las carreteras sin asfaltar
+• El gráfico de elevación permanece visible mientras la aplicación recalcula una ruta a pie o en bicicleta
+• Las rutas guardadas como KML o compartidas como KMZ conservan las preferencias de trazado utilizadas para calcularlas
+• Se ha corregido un fallo que provocaba un bloqueo al cambiar a CarPlay con el mapa totalmente ampliado
+• La guía finaliza si eliminas el recorrido que estás siguiendo o la lista de marcadores que lo contiene
+• Se han corregido los cálculos de ruta cuando una ruta comienza o termina a mitad de una carretera con un límite de velocidad condicional
+• Se ha eliminado un mensaje innecesario que solicitaba actualizar las curvas de nivel mientras se conducía
 
-## Marcadores, trayectos y áreas
-• NUEVO: importa y muestra áreas KML, KMZ y GeoJSON con rellenos, contornos y huecos
-• Flechas de dirección y borde de contraste para los trayectos seleccionados
-• Al abrir un trayecto desde una lista se selecciona su inicio
-• Copia automática de la grabación cada minuto para recuperar el trayecto tras un cierre inesperado
-• Los archivos KML conservan las paradas intermedias y el modo de transporte de las rutas guardadas
-• Marcadores y trayectos ordenados por nombre según el idioma
-• Al recargar listas de marcadores se actualizan sus nombres, descripciones e imágenes
-• Se corrigen los perfiles de altitud al volver al mapa y en tramos planos o ampliados
-• Se corrigen cierres al borrar trayectos editados y errores en la primera importación de marcadores
-• Mejor importación de KML, GPX y GeoJSON
+## Mapa, búsqueda y descargas
+• Datos de OpenStreetMap a fecha de diciembre de 2
+• Se ha mejorado la búsqueda de direcciones en EE. UU. y Canadá. La búsqueda es más rápida en todas partes
+• Animaciones de mapas más rápidas
+• Se ha corregido el desplazamiento del mapa cerca de los polos y al deslizar el dedo inmediatamente después de un gesto de pellizco
+• Cuando seleccionas un recorrido en una región que no has descargado, un botón te permite descargar el mapa
+• Si no se puede reanudar una descarga, la aplicación explica el motivo y ofrece la opción de activar los datos móviles cuando sea necesario
+• Se ha corregido un fallo que podía producirse al actualizar o eliminar un mapa
+• Si un servidor deja de responder durante la descarga de un mapa, la aplicación prueba con el siguiente servidor lo antes posible
+• Nombres mejorados para telecabinas, telesillas y otros remontes en persa, árabe, ruso y ucraniano
 
-## CarPlay
-• Las listas de marcadores se actualizan tras editar, recargar o borrar
-• Se corrigen marcadores ausentes al alcanzar el límite y cierres al seleccionar entradas borradas
-
-## Búsqueda y descargas
-• Las sugerencias conservan tildes y mayúsculas
-• Mejor detección de regiones de mapas, incluso al cruzar el meridiano de 180°
-• Mejoras al cancelar, reintentar y reanudar descargas de mapas, y al descargar en segundo plano
-• Se corrigen recuentos duplicados de mapas y tamaños de actualización exagerados
-• Mejor búsqueda de categorías en el editor, orden por tipo de cocina y edición de nombres en noruego bokmål
-
-## Interfaz y traducciones
-• Se añade el galés
-• Mejor orden de las voces de navegación y corrección de las frases de muestra
-• Vistas previas del transporte público con más símbolos, números de línea en varias filas y diseños de derecha a izquierda
-• Se corrigen la posición de la brújula en diseños de derecha a izquierda y el contraste del texto de ruta en modo oscuro
-• Botones de confirmación de navegación accesibles con texto grande
-• Se corrigen el arrastre y cierre de fichas de lugares y la apertura de enlaces consecutivos al mapa
-• Se corrige un cierre cuando una descarga actualiza una ficha de lugar que aún se está cargando
-• Se corrigen enlaces y resaltados del menú y de Ajustes
-• Mejoras en traducciones, indicaciones de voz y opciones de idioma
-• Se corrigen los enlaces a la comunidad en «Acerca de»
+## Lugares y edición
+• El horario semanal de apertura ahora comienza hoy y muestra franjas horarias separadas para los locales que cierran a la hora del almuerzo
+• El mapa muestra ahora los nombres de los complejos de aparcamientos
+• El nombre del lugar sigue visible en su ficha después de editar un marcador
+• El campo «Piso» ahora explica que la planta baja es el 0
+• Se han solucionado los fallos al añadir un lugar que requiere la descarga de un mapa y al abrir el menú tras cerrar «Capas»
 
 Notas completas de la versión en organicmaps.app/es/news

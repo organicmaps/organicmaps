@@ -1,12 +1,9 @@
-• 3D teren, dubine oceana, izohipse (m/ft) i visina bilo gdje na karti
-• Podaci OSM-a od 10. studenoga
-• Uvoz i prikaz KML/KMZ/GeoJSON područja
-• Pojedinosti o rutama javnog prijevoza
-• Novi prikaz brzine
-• Widget za snimanje staze
-• Visina prema GPS-u iznad razine mora
-• Strelice smjera i isticanje staza
-• Zasebne opcije za auto, bicikl i hodanje
-• Obrtanje ruta s usputnim točkama
-• Ispravljeni gumbi za snimanje, vremena dolaska i rušenja u Android Auto
-…omaps.org/news
+• Odaberite gdje ćete se na karti ili visinskom profilu priključiti na spremljenu stazu. Pratite je u bilo kojem smjeru.
+• Bolja pretraga adresa u SAD-u i Kanadi. Brža pretraga svugdje
+• Podaci OpenStreetMap od 2. prosinca
+• Izbjegnite stepenice pješice ili biciklom, a biciklom i neasfaltirane ceste
+• Pješačke rute označavaju teške staze kako biste ih mogli izbjeći
+• Poboljšano snimanje staza i GPS obnova
+• Popravci za Android Auto
+• Brže i glađe animacije karte
+Više na omaps.org/news

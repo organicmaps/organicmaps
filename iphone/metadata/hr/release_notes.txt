@@ -1,55 +1,39 @@
-## Karta i teren
-• NOVO: 3D teren, dubine oceana, detaljne izohipse u metrima i stopama te nadmorska visina u bilo kojoj točki na karti
-• Podaci OpenStreetMapa od 10. studenoga, članci Wikipedije od 1. studenoga
-• Povremeni vodotoci prikazuju se isprekidano, oznake voda jasnije su, a željeznički mostovi imaju nove obrise
-• Dodane su brijačnice, studiji pilatesa, montažeri prozora, vodoopskrbna postrojenja i natkriveni spremnici vode
-• Ispravljena transliteracija i prikaz hebrejskih i arapskih natpisa na karti
-• Smanjena potrošnja memorije i ispravljena rušenja pri promjeni stila karte
+## Staze i zabilješke
+• NOVO! Slijedite spremljenu stazu. Dodirnite "Navigacija" i odaberite svoju polaznu točku na karti ili visinskom profilu.
+• Promijenite smjer u planeru i pogledajte dobitak i gubitak nadmorske visine za predstojeći dio
+• Dodirnite označenu pješačku ili biciklističku rutu kako biste je pratili bez prethodnog spremanja
+• Strelice za smjer pojavljuju se samo na odabranoj stazi ili putu
+• Povucite po grafikonu nadmorske visine kako biste zadržali odabranu točku vidljivom na karti, čak i na dugim stazama i rutama
+• Popravljeni problemi s zabilježenim stazama
+• Uvezeni zapisi zadržavaju upotrebljive dionice čak i kada su vremenski pečati nepotpuni
+• Kada spremite mjesto otvoreno putem geo poveznice u oznaku, oznaka zadržava prilagođeni naziv iz poveznice
 
-## Rute i navigacija
-• Poboljšano planiranje i dodan gumb za obrtanje rute sa svim usputnim točkama
-• Zasebne postavke izbjegavanja za vožnju, bicikl i hodanje
-• Uklonite polaznu točku ili odredište izravno iz planera rute
-• Dodajte novo odredište čak i ako prethodnu rutu nije bilo moguće izračunati
-• Bolja obnova i ponovni izračun rute, alternativne rute i procjene trajanja
-• Bolje procjene dolazaka javnog prijevoza, pješačke veze i oznake ulaza u postaje
-• Spremljene rute više ne gube početnu dionicu niti upotrebljavaju zastarjelu trenutačnu lokaciju
-• Ispravljena zastarjela upozorenja na kamere za nadzor brzine
-• Ispravljena zamjena točaka pri najvećem broju usputnih točaka i odrezani pokazatelj postavki rute
+## Ručanje i navigacija
+• NOVO! Pješačke rute označavaju teške staze i puteve koji su teško vidljivi. Dodirnite upozorenje da vidite koliko je duga dionica ili uključite "Izbjegni zahtjevne staze"
+• Uključite "Izbjegni stepenice" pri hodanju ili vožnji biciklom. Biciklisti također mogu izbjegavati neasfaltirane ceste
+• Grafikon nadmorske visine ostaje vidljiv dok aplikacija preračunava pješačku ili biciklističku rutu
+• Rute spremljene kao KML ili podijeljene kao KMZ zadržavaju postavke rutiranja koje su se koristile za njihovo izračunavanje
+• Popravljen je pad aplikacije pri prebacivanju na CarPlay s potpuno zumiranom kartom
+• Vodstvo prestaje ako izbrišete stazu koju pratite ili popis oznaka koji je sadrži
+• Popravljeno izračunavanje ruta kada ruta započinje ili završava usred ceste s uvjetnim ograničenjem brzine
+• Uklonjen nepotrebni upit za ažuriranje izohipa tijekom vožnje
 
-## Zabilješke, staze i područja
-• NOVO: Uvoz i prikaz područja iz datoteka KML, KMZ i GeoJSON, s ispunama, obrisima i otvorima
-• Dodane su strelice smjera staze i kontrastni obrub za odabrane staze
-• Otvaranje staze s popisa sada odabire njezin početak
-• Sigurnosna kopija snimke staze osvježava se svake minute za oporavak nakon rušenja
-• Datoteke KML čuvaju usputne točke i način putovanja spremljene rute
-• Zabilješke i staze sortiraju se po nazivu prema pravilima vašeg jezika
-• Nazivi, opisi i slike popisa zabilješki osvježavaju se pri ponovnom učitavanju
-• Popravljeni su profili nadmorske visine nakon povratka na kartu i pri pregledavanju ravnih ili zumiranih dionica
-• Ispravljena rušenja pri brisanju uređenih staza i pogreške pri prvom uvozu zabilješki
-• Poboljšan uvoz datoteka KML, GPX i GeoJSON
+## Karta, pretraživanje i preuzimanja
+• Podaci OpenStreetMap od 2. prosinca
+• Poboljšan pretraživanje adrese u SAD-u i Kanadi. Pretraživanje je svugdje brže
+• Brže animacije karte
+• Popravljeno pomicanje karte u blizini polova i pri klizanju odmah nakon geste stiskanja
+• Kada odaberete stazu u regiji koju niste preuzeli, gumb vam omogućuje preuzimanje karte
+• Ako se preuzimanje ne može ponovno pokrenuti, aplikacija objašnjava zašto i nudi omogućavanje mobilnih podataka kada je to potrebno
+• Popravljen je pad koji se mogao dogoditi pri ažuriranju ili brisanju karte
+• Ako poslužitelj prestane odgovarati tijekom preuzimanja karte, aplikacija prije pokuša sljedeći poslužitelj
+• Poboljšani su nazivi za gondolske žičare, sjedežnice i druge vrste žičara na perzijskom, arapskom, ruskom i ukrajinskom
 
-## CarPlay
-• Popisi zabilješki osvježavaju se nakon uređivanja, ponovnog učitavanja i brisanja
-• Ispravljeni su izostanak zabilješki pri najvećem broju stavki i rušenja pri odabiru izbrisanih stavki
-
-## Pretraživanje i preuzimanja
-• Prijedlozi za pretraživanje zadržavaju dijakritičke znakove te velika i mala slova
-• Bolje prepoznavanje područja karte, uključujući ona preko meridijana 180°
-• Poboljšano otkazivanje, ponavljanje i nastavljanje preuzimanja karata te preuzimanje u pozadini
-• Ispravljeno dvostruko brojanje karata i precijenjene veličine ažuriranja
-• Bolja pretraga kategorija u uređivaču karte, razvrstavanje po kuhinjama i uređivanje naziva na norveškom Bokmålu
-
-## Korisničko sučelje i prijevodi
-• Dodan velški
-• Bolje razvrstavanje glasova za navigaciju i ispravljene rečenice u zvučnom pregledu
-• Bolji prikaz javnog prijevoza s više simbola, prijelomom brojeva linija u novi redak i rasporedom zdesna nalijevo
-• Ispravljen položaj kompasa u rasporedu zdesna nalijevo i kontrast teksta rute u tamnom načinu rada
-• Gumbi za potvrdu navigacije dostupni su i uz velik tekst
-• Ispravljeno povlačenje i zatvaranje pojedinosti o mjestu i uzastopno otvaranje poveznica na kartu
-• Ispravljeno rušenje kada preuzeta karta osvježi pojedinosti o mjestu prije završetka njihova učitavanja
-• Ispravljene poveznice i isticanje u izborniku i postavkama
-• Poboljšani prijevodi, glasovne upute i odabir jezika
-• Ispravljene poveznice na zajednicu u odjeljku „O aplikaciji”
+## Mjesta i uređivanje
+• Tjedno radno vrijeme sada počinje od današnjeg dana i prikazuje odvojene vremenske raspone za mjesta koja zatvaraju zbog ručka
+• Karta sada prikazuje nazive garažnih kompleksa
+• Nakon uređivanja zabilješke naziv mjesta ostaje vidljiv u pojedinostima
+• Polje "Kat" sada objašnjava da je prizemlje 0
+• Popravljeni su padovi pri dodavanju mjesta za koje je potrebno preuzeti kartu i pri otvaranju izbornika nakon zatvaranja slojeva
 
 Detaljne bilješke o izdanju potražite na organicmaps.app/news

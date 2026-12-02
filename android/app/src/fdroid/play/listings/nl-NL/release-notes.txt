@@ -1,12 +1,9 @@
-• 3D-terrein, oceaandieptes, hoogtelijnen (m/ft), hoogte op elk kaartpunt
-• OSM: 10 november
-• KML/KMZ/GeoJSON-gebieden importeren en bekijken
-• Details van openbaarvervoersroutes
-• Nieuwe snelheidsweergave
-• Widget voor trackopname
-• GPS-hoogte boven zeeniveau
-• Richtingspijlen en gemarkeerde tracks
-• Aparte opties voor autorijden, fietsen en wandelen
-• Routes met tussenstops omkeren
-• Opnamebediening, aankomsttijden en crashes in Android Auto verholpen
-…omaps.org/nl/news
+• Kies het startpunt op de kaart of het hoogteprofiel en volg een opgeslagen track in beide richtingen
+• Beter zoeken naar adressen in de VS en Canada. Overal sneller zoeken
+• OpenStreetMap-gegevens van 2 december
+• Vermijd trappen te voet of op de fiets, en onverharde wegen op de fiets
+• Moeilijke paden staan op wandelroutes aangegeven en zijn te vermijden
+• Verbeterde trackopname en GPS-herstel
+• Oplossingen voor Android Auto
+• Snellere, vloeiendere kaartanimaties
+Meer op omaps.org/nl/news

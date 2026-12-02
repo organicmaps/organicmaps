@@ -1,12 +1,9 @@
-• Relief 3D, adâncimi marine, curbe de nivel (m/ft), altitudine oriunde
-• Date OSM din 10 noiembrie
-• Importă și afișează zone KML/KMZ/GeoJSON
-• Detalii rute de transport public
-• Indicator nou de viteză
-• Widget de înregistrare a traseelor
-• Altitudine GPS peste nivelul mării
-• Săgeți și evidențierea traseelor
-• Opțiuni separate auto, bicicletă și mers pe jos
-• Inversează rutele cu opriri
-• Comenzi de înregistrare, ore de sosire și blocări Android Auto corectate
-…omaps.org/news
+• Alege punctul de pornire pe hartă sau pe profilul de altitudine și urmează traseul salvat în ambele sensuri
+• Căutare mai rapidă peste tot și adrese mai ușor de găsit în SUA și Canada
+• Date OSM: 2 decembrie
+• Evită scările pe jos sau cu bicicleta și drumurile neasfaltate cu bicicleta
+• Poți vedea și evita potecile dificile pe rutele pietonale
+• Înregistrare îmbunătățită a traseelor și recuperare GPS
+• Corecții pentru Android Auto
+• Animații mai rapide și mai fluide
+Mai multe pe omaps.org/news
