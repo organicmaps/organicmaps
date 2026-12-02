@@ -1061,4 +1061,51 @@
     <string name="bookmark_hide_track_named">Скрыть трек «%s»</string>
     <!-- Accessibility action; %s is the full name of the list, bookmark or track. -->
     <string name="bookmark_show_track_named">Показать трек «%s»</string>
+    <!-- Role of a search result shown as an accessible map marker. -->
+    <string name="map_search_result">Результат поиска</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_read_orientation">Прочитать ориентацию карты</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_read_scale">Прочитать масштаб карты</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_reset_compass">Повернуть карту на север</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_orientation_value">Верх карты: %d градусов по часовой стрелке от севера</string>
+    <string name="map_scale_unavailable">Масштабная линейка сейчас не отображается</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_scale_value">Масштабная линейка: %s</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_saved_bookmark">Сохранённая метка</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_saved_track">Сохранённый трек</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_alternative_route">Вариант маршрута</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_feature">Объект карты</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_relative_to_user">%1$s, направление %2$s от вашего местоположения</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_relative_to_center">%1$s, направление %2$s от центра карты</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_north">север</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_north_east">северо-восток</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_east">восток</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_south_east">юго-восток</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_south">юг</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_south_west">юго-запад</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_west">запад</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_north_west">северо-запад</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_at_user_location">В вашем местоположении</string>
+    <!-- Android map accessibility. Bearings are geographic; distances are straight-line distances. -->
+    <string name="map_at_center">В центре карты</string>
+    <!-- Accessibility action opening the place card at the map center. -->
+    <string name="map_open_center">Открыть точку в центре карты</string>
 </resources>
