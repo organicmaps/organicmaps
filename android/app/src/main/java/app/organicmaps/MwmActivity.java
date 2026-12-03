@@ -121,6 +121,7 @@ import app.organicmaps.util.Utils;
 import app.organicmaps.util.WindowInsetUtils.BaselinePaddingInsetsListener;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetFragment;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetItem;
+import app.organicmaps.widget.menu.NavMenu;
 import app.organicmaps.widget.placepage.PlacePageController;
 import app.organicmaps.widget.placepage.PlacePageViewModel;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -132,7 +133,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     implements PlacePageActivationListener, MapRenderingListener, RoutingController.Container, LocationListener,
                SensorListener, LocationState.ModeChangeListener, BookmarkManager.BookmarksLoadingListener,
                MenuBottomSheetFragment.MenuBottomSheetInterfaceWithHeader, PlacePageController.PlacePageListener,
-               MapButtonsController.MapButtonClickListener, DisplayChangedListener, RoutingPlanController
+               MapButtonsController.MapButtonClickListener, DisplayChangedListener, RoutingPlanController,
+               NavMenu.NavMenuListener
 {
   private static final String TAG = MwmActivity.class.getSimpleName();
 
@@ -656,8 +658,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
     initNavigationButtons();
 
-    mNavigationController = new NavigationController(
-        this, v -> onSettingsOptionSelected(), v -> openVoiceInstructionsSettings(), this::updateBottomWidgetsOffset);
+    mNavigationController = new NavigationController(this, this, this::updateBottomWidgetsOffset);
     // TrafficManager.INSTANCE.attach(mNavigationController);
     initOnmapDownloader();
     initPositionChooser();
@@ -2176,6 +2177,32 @@ public class MwmActivity extends BaseMwmFragmentActivity
       toggleTrackRecordingPP();
     else
       startTrackRecording();
+  }
+
+  @Override
+  public void onStopClicked()
+  {
+    RoutingController.get().cancel();
+  }
+
+  @Override
+  public void onSettingsClicked()
+  {
+    onSettingsOptionSelected();
+  }
+
+  @Override
+  public void onTtsVoiceSettingsClicked()
+  {
+    openVoiceInstructionsSettings();
+  }
+
+  @Override
+  public void onTrackRecordingClicked()
+  {
+    if (TrackRecorder.nativeIsTrackRecordingEnabled())
+      mNavigationController.collapseNavMenu();
+    onTrackRecordingOptionSelected();
   }
 
   private void toggleTrackRecordingPP()
