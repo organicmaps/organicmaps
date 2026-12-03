@@ -65,6 +65,29 @@ final class SearchOnMapHeaderViewTests: XCTestCase {
 }
 
 final class SearchOnMapManagerTests: XCTestCase {
+  func test_GivenOpenSearch_WhenHiddenAndReopened_ThenPanelVisibilityFollowsThePresentationStep() throws {
+    let previousSearchMode = Search.searchMode()
+    defer { Search.setSearchMode(previousSearchMode) }
+    let mapViewController = try XCTUnwrap(MapViewController.shared())
+    mapViewController.loadViewIfNeeded()
+    let manager = SearchOnMapManager()
+    manager.startSearching(isRouting: false)
+    let controller = try XCTUnwrap(manager.viewController)
+    defer {
+      manager.close()
+      waitUntilDetached(controller)
+    }
+
+    XCTAssertTrue(controller.isPanelVisible)
+    manager.hide()
+    XCTAssertFalse(controller.isPanelVisible)
+    XCTAssertTrue(manager.viewController === controller)
+
+    manager.startSearching(isRouting: false)
+    XCTAssertTrue(controller.isPanelVisible)
+    XCTAssertTrue(manager.viewController === controller)
+  }
+
   @available(iOS 16.0, *)
   func test_GivenInitialLandscapeSearch_WhenAttached_ThenTabContentHasNoExtraLeadingInset() throws {
     let mapViewController = try XCTUnwrap(MapViewController.shared())

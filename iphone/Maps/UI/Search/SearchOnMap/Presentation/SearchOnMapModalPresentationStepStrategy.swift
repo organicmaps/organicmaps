@@ -54,7 +54,7 @@ struct SearchOnMapModalPresentationStepStrategy: ModalPresentationStepStrategy {
     let traitCollection = containerViewController.traitCollection
     var frame = CGRect(origin: .zero, size: containerSize)
 
-    if isIPad {
+    if isIPad || containerViewController.view.usesTabletLayout {
       frame.size.width = Constants.iPadWidth
       switch step {
       case .hidden:

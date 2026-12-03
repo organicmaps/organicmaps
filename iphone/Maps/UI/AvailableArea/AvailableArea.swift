@@ -147,6 +147,38 @@ class AvailableArea: UIView {
   @objc func notifyObserver() {}
 }
 
+extension UIView {
+  func topInset(forPanel frame: CGRect, minimumOcclusionInset: CGFloat = 0) -> CGFloat {
+    let safeTop = max(0, bounds.minY + safeAreaInsets.top - frame.minY)
+    guard safeTop > minimumOcclusionInset, #available(iOS 27.1, *), let window else { return safeTop }
+
+    let panelFrame = convert(frame, to: window)
+    guard panelFrame.intersects(window.bounds) else { return safeTop }
+
+    // The top safe area can include an obstruction outside the panel's column.
+    let topRegions = window.reservedRegions(kind: .occlusion)
+      .map(\.frame)
+      .filter { $0.minY < panelFrame.minY + safeTop && $0.maxY > panelFrame.minY }
+    guard !topRegions.isEmpty else { return safeTop }
+
+    let obstructionBottom = topRegions
+      .filter { $0.minX < panelFrame.maxX && $0.maxX > panelFrame.minX }
+      .map(\.maxY)
+      .max() ?? panelFrame.minY
+    return max(minimumOcclusionInset, obstructionBottom - panelFrame.minY)
+  }
+
+  @objc var usesTabletLayout: Bool {
+    if isiPad {
+      return true
+    }
+    guard #available(iOS 27.1, *) else { return false }
+    let traits = window?.traitCollection ?? traitCollection
+    // The preferred bar edge identifies the wide landscape layout even with horizontal bars.
+    return traits.horizontalSizeClass == .regular && traits.verticalBarEdge != .unspecified
+  }
+}
+
 extension MWMAvailableAreaAffectDirections: Hashable {
   public var hashValue: Int {
     rawValue

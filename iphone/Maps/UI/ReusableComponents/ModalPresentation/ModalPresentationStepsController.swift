@@ -23,6 +23,7 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
 
   var stepStrategy: any ModalPresentationStepStrategy<Step>
   var didUpdateHandler: ((StepUpdate) -> Void)?
+  var isPresented: Bool { currentStep != .hidden }
   var hiddenFrame: CGRect { frame(for: .hidden) }
   var maxAvailableFrame: CGRect { frame(for: topStep) }
 
@@ -92,7 +93,9 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
         return
       }
 
-      let animation: PresentationStepChangeAnimation = abs(velocity.y) > Constants.slowSwipeVelocity ? .slideAndBounce : .slide
+      let stopsAtTop = frame(for: nextStep).minY <= minimumTop
+      let shouldBounce = !stopsAtTop && abs(velocity.y) > Constants.slowSwipeVelocity
+      let animation: PresentationStepChangeAnimation = shouldBounce ? .slideAndBounce : .slide
       setStep(nextStep, animation: animation)
     case .cancelled:
       setStep(currentStep, animation: .slide)
@@ -126,9 +129,19 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
     }
   }
 
+  private var minimumTop: CGFloat {
+    guard let containerView = containerViewController?.view else { return 0 }
+    let topInset = containerView.usesTabletLayout ? 0 : containerView.safeAreaInsets.top
+    return containerView.bounds.minY + topInset
+  }
+
   private func frame(for step: Step) -> CGRect {
     guard let presentedView, let containerViewController else { return .zero }
-    return stepStrategy.frame(step, for: presentedView, in: containerViewController)
+    var frame = stepStrategy.frame(step, for: presentedView, in: containerViewController)
+    if step != .hidden {
+      frame.origin.y = max(frame.minY, minimumTop)
+    }
+    return frame
   }
 
   private func nearestStep(for positionY: CGFloat) -> Step {
