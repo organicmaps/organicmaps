@@ -229,13 +229,13 @@ using namespace storage;
     LOG(LERROR, ("editTrack called for non-track object"));
     return;
   }
-  EditTrackViewController * editTrackController =
-      [[EditTrackViewController alloc] initWithTrackId:data.trackData.trackId
-                                        editCompletion:^(BOOL edited) {
-                                          if (!edited)
-                                            return;
-                                          [MWMFrameworkHelper updatePlacePageData];
-                                        }];
+  EditTrackOrAreaViewController * editTrackController =
+      [[EditTrackOrAreaViewController alloc] initWithTrackId:data.trackData.trackId
+                                              editCompletion:^(BOOL edited) {
+                                                if (!edited)
+                                                  return;
+                                                [MWMFrameworkHelper updatePlacePageData];
+                                              }];
   [[MapViewController sharedController].navigationController pushViewController:editTrackController animated:YES];
 }
 
