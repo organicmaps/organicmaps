@@ -51,7 +51,9 @@
 		47CA68DD2502022400671019 /* MWMBookmark.h in Headers */ = {isa = PBXBuildFile; fileRef = 47CA68DB2502022400671019 /* MWMBookmark.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		47CA68DE2502022400671019 /* MWMBookmark.mm in Sources */ = {isa = PBXBuildFile; fileRef = 47CA68DC2502022400671019 /* MWMBookmark.mm */; };
 		47CA68E12506C01F00671019 /* MWMBookmark+Core.h in Headers */ = {isa = PBXBuildFile; fileRef = 47CA68DF2506C01F00671019 /* MWMBookmark+Core.h */; };
+		C61D0C260000000000000002 /* MWMArea.h in Headers */ = {isa = PBXBuildFile; fileRef = C61D0C260000000000000001 /* MWMArea.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		47CA68E82506F61300671019 /* MWMTrack.h in Headers */ = {isa = PBXBuildFile; fileRef = 47CA68E62506F61300671019 /* MWMTrack.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		C61D0C260000000000000004 /* MWMArea.m in Sources */ = {isa = PBXBuildFile; fileRef = C61D0C260000000000000003 /* MWMArea.m */; };
 		47CA68E92506F61400671019 /* MWMTrack.mm in Sources */ = {isa = PBXBuildFile; fileRef = 47CA68E72506F61300671019 /* MWMTrack.mm */; };
 		47CA68EC2506F6F100671019 /* MWMTrack+Core.h in Headers */ = {isa = PBXBuildFile; fileRef = 47CA68EA2506F6F100671019 /* MWMTrack+Core.h */; };
 		47D609DC234FE625008ECC47 /* MWMBookmarksObserver.h in Headers */ = {isa = PBXBuildFile; fileRef = 47D609DB234FE625008ECC47 /* MWMBookmarksObserver.h */; settings = {ATTRIBUTES = (Public, ); }; };
@@ -167,7 +169,9 @@
 		47CA68DB2502022400671019 /* MWMBookmark.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMBookmark.h; sourceTree = "<group>"; };
 		47CA68DC2502022400671019 /* MWMBookmark.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMBookmark.mm; sourceTree = "<group>"; };
 		47CA68DF2506C01F00671019 /* MWMBookmark+Core.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MWMBookmark+Core.h"; sourceTree = "<group>"; };
+		C61D0C260000000000000001 /* MWMArea.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMArea.h; sourceTree = "<group>"; };
 		47CA68E62506F61300671019 /* MWMTrack.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMTrack.h; sourceTree = "<group>"; };
+		C61D0C260000000000000003 /* MWMArea.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MWMArea.m; sourceTree = "<group>"; };
 		47CA68E72506F61300671019 /* MWMTrack.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMTrack.mm; sourceTree = "<group>"; };
 		47CA68EA2506F6F100671019 /* MWMTrack+Core.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MWMTrack+Core.h"; sourceTree = "<group>"; };
 		47D609DB234FE625008ECC47 /* MWMBookmarksObserver.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMBookmarksObserver.h; sourceTree = "<group>"; };
@@ -402,11 +406,13 @@
 				47CA68DB2502022400671019 /* MWMBookmark.h */,
 				47CA68DF2506C01F00671019 /* MWMBookmark+Core.h */,
 				47CA68DC2502022400671019 /* MWMBookmark.mm */,
+				C61D0C260000000000000001 /* MWMArea.h */,
 				47CA68E62506F61300671019 /* MWMTrack.h */,
 				47CA68EA2506F6F100671019 /* MWMTrack+Core.h */,
 				ED7306F02D0C5D2400523AA1 /* TrackInfo.h */,
 				ED7306F12D0C5D2400523AA1 /* TrackInfo.mm */,
 				ED7306F22D0C5D2400523AA1 /* TrackInfo+Core.h */,
+				C61D0C260000000000000003 /* MWMArea.m */,
 				47CA68E72506F61300671019 /* MWMTrack.mm */,
 				47F0D2132516847F00BC685E /* MWMBookmarksSection.h */,
 				47F0D2142516847F00BC685E /* MWMBookmarksSection.m */,
@@ -534,6 +540,7 @@
 				47F0D2152516847F00BC685E /* MWMBookmarksSection.h in Headers */,
 				ED46DE3B2D09BE21007CACD6 /* PlacePageTrackData.h in Headers */,
 				ED46DE3C2D09BE21007CACD6 /* PlacePageTrackData+Core.h in Headers */,
+				C61D0C260000000000000002 /* MWMArea.h in Headers */,
 				47CA68E82506F61300671019 /* MWMTrack.h in Headers */,
 				472602A824092C5B00731135 /* MWMGeoUtil.h in Headers */,
 				9957FADB237ACB1100855F48 /* DeepLinkSearchData.h in Headers */,
@@ -676,6 +683,7 @@
 				47C637D62354AEBE00E12DE0 /* MWMMapOverlayManager.mm in Sources */,
 				475784C32344B422008291A4 /* Framework.cpp in Sources */,
 				4718C4332355FC3C00640DF1 /* MWMNetworkPolicy.mm in Sources */,
+				C61D0C260000000000000004 /* MWMArea.m in Sources */,
 				47CA68E92506F61400671019 /* MWMTrack.mm in Sources */,
 				472602A924092C5B00731135 /* MWMGeoUtil.mm in Sources */,
 				47F701F0238C86F000D18E95 /* PlacePageOSMContributionData.mm in Sources */,

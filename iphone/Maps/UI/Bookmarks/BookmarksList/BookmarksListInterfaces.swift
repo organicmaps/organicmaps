@@ -13,6 +13,7 @@ enum GroupReloadingResult {
 enum BookmarksListItemId: Hashable {
   case bookmark(MWMMarkID)
   case track(MWMTrackID)
+  case area(MWMAreaID)
 }
 
 protocol IBookmarksListSectionViewModel {
@@ -26,7 +27,11 @@ protocol IBookmarksSectionViewModel: IBookmarksListSectionViewModel {
 }
 
 protocol ITracksSectionViewModel: IBookmarksListSectionViewModel {
-  var tracks: [ITrackViewModel] { get }
+  var tracks: [IHideableBookmarksListItemViewModel] { get }
+}
+
+protocol IAreasSectionViewModel: IBookmarksListSectionViewModel {
+  var areas: [IAreaViewModel] { get }
 }
 
 protocol IBookmarksListItemViewModel {
@@ -37,9 +42,13 @@ protocol IBookmarksListItemViewModel {
   var colorDidTapAction: ((_ anchor: UIView?) -> Void)? { get }
 }
 
-protocol ITrackViewModel: IBookmarksListItemViewModel {
+protocol IHideableBookmarksListItemViewModel: IBookmarksListItemViewModel {
   var isVisible: Bool { get }
   var visibilityDidTapAction: () -> Void { get }
+}
+
+protocol IAreaViewModel: IHideableBookmarksListItemViewModel {
+  var areaId: MWMAreaID { get }
 }
 
 protocol IBookmarksListMenuItem {
@@ -58,6 +67,7 @@ protocol IBookmarksListView: AnyObject {
   func showBatchColorPicker(_ completion: ((UIColor) -> Void)?)
   func finishEditing()
   func enableEditing(_ enable: Bool)
+  func enableSorting(_ enable: Bool)
   func share(_ url: URL, displayName: String, completion: @escaping () -> Void)
   func showError(title: String, message: String)
 }
@@ -98,7 +108,9 @@ protocol IBookmarksListInteractor {
   func viewOnMap()
   func viewBookmarkOnMap(_ bookmarkId: MWMMarkID)
   func viewTrackOnMap(_ trackId: MWMTrackID)
+  func viewAreaOnMap(_ areaId: MWMAreaID) -> Bool
   func setTrack(_ trackId: MWMTrackID, visible: Bool)
+  func setArea(_ areaId: MWMAreaID, visible: Bool)
   func sort(_ sortingType: BookmarksListSortingType,
             location: CLLocation?,
             completion: @escaping ([BookmarksSection]) -> Void)
@@ -121,6 +133,7 @@ protocol IBookmarksListRouter {
                    delegate: SelectBookmarkGroupViewControllerDelegate?)
   func editBookmark(bookmarkId: MWMMarkID, completion: @escaping (Bool) -> Void)
   func editTrack(trackId: MWMTrackID, completion: @escaping (Bool) -> Void)
+  func editArea(areaId: MWMAreaID, completion: @escaping (Bool) -> Void)
   func goBack()
 }
 

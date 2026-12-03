@@ -69,8 +69,16 @@ extension BookmarksListRouter: IBookmarksListRouter {
   }
 
   func editTrack(trackId: MWMTrackID, completion: @escaping (Bool) -> Void) {
-    let editTrackController = EditTrackViewController(trackId: trackId, editCompletion: completion)
+    let editTrackController = EditTrackOrAreaViewController(trackId: trackId, editCompletion: completion)
     coordinator?.push(editTrackController)
+  }
+
+  func editArea(areaId: MWMAreaID, completion: @escaping (Bool) -> Void) {
+    guard let area = BookmarksManager.shared().area(withId: areaId) else {
+      completion(true)
+      return
+    }
+    coordinator?.push(EditTrackOrAreaViewController(area: area, editCompletion: completion))
   }
 
   func goBack() {
