@@ -54,6 +54,11 @@ namespace power_management
 class PowerManager;
 }
 
+namespace transit_origin_tests
+{
+void UnitTest_TransitDisplay_RoutingManagerInitializesRemainingOrigin();
+}
+
 struct RoutePointInfo
 {
   std::string m_name;
@@ -378,6 +383,7 @@ public:
 
 private:
   struct FollowSession;
+  friend void transit_origin_tests::UnitTest_TransitDisplay_RoutingManagerInitializesRemainingOrigin();
 
   void SetRouterImpl(routing::RouterType type);
 
@@ -416,6 +422,10 @@ private:
   void InsertSingleRoute(routing::RouteBase const & route, bool isActive, double depthOffset,
                          std::shared_ptr<TransitRouteDisplay> const & transitRouteDisplay,
                          RoadWarningsCollection & roadWarnings);
+
+  drape_ptr<df::Subroute> MakeDrapeSubroute(routing::RouteBase const & route, size_t subrouteIndex,
+                                            std::vector<routing::RouteSegment> const & segments,
+                                            double baseDepth) const;
 
   // Point warnings (gate/lift_gate): barrier nodes precomputed on the routing thread and stored in
   // the route (see routing::RouteBase::GetWarnings); here we just map them to mark types.
