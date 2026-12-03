@@ -155,7 +155,7 @@ CGRect PaddedMapAccessibilityFrame(CGRect frame)
   UIBezierPath * m_drawnTrackPath;
   std::vector<df::ProjectedPolyline> m_trackPaths;
   std::optional<ScreenBase> m_trackScreen;
-  std::optional<CGPoint> m_explorationPoint;
+  std::optional<m2::PointD> m_exploredTrackPoint;
 }
 
 - (instancetype)initWithContainer:(UIView *)container
@@ -199,7 +199,6 @@ CGRect PaddedMapAccessibilityFrame(CGRect frame)
   {
     m_trackScreen = screen;
     m_trackPaths = std::move(object.m_pixelPaths);
-    m_explorationPoint.reset();
     UIBezierPath * line = [UIBezierPath bezierPath];
     for (auto const & path : m_trackPaths)
     {
@@ -220,8 +219,9 @@ CGRect PaddedMapAccessibilityFrame(CGRect frame)
     };
     m_drawnTrackPath = strokeInScreenCoordinates(width);
     self.accessibilityPath = strokeInScreenCoordinates(std::max(44.0, width));
+    CGFloat const radius = std::max(22.0, width / 2.0);
     self.accessibilityFrameInContainerSpace =
-        CGRectIntersection(CGRectInset(MapAccessibilityFrame(object.m_pixelRect, scale), -22.0, -22.0), viewport);
+        CGRectIntersection(CGRectInset(MapAccessibilityFrame(object.m_pixelRect, scale), -radius, -radius), viewport);
     return;
   }
 
@@ -276,44 +276,44 @@ CGRect PaddedMapAccessibilityFrame(CGRect frame)
 
 - (void)setMapExplorationPoint:(CGPoint)point
 {
-  if (m_trackScreen)
-    m_explorationPoint = point;
+  UIView * mapView = self.accessibilityContainer;
+  if (!m_trackScreen || !mapView.window)
+    return;
+
+  // Resolve the touch against the snapshot where it happened so a map refresh keeps the selected track point.
+  m_exploredTrackPoint.reset();
+  CGPoint const local = [mapView convertPoint:point fromCoordinateSpace:mapView.window.screen.coordinateSpace];
+  CGFloat const scale = mapView.contentScaleFactor;
+  m2::PointD const pixel(local.x * scale, local.y * scale);
+  double bestDistance = std::numeric_limits<double>::max();
+  for (auto const & path : m_trackPaths)
+  {
+    auto const & points = path.m_pixels;
+    for (size_t i = 1; i < points.size(); ++i)
+    {
+      m2::ParametrizedSegment<m2::PointD> const segment(points[i - 1], points[i]);
+      auto const nearest = segment.ClosestPointTo(pixel);
+      double const distance = nearest.SquaredLength(pixel);
+      if (distance < bestDistance)
+      {
+        bestDistance = distance;
+        auto mercator = m_trackScreen->PtoG(m_trackScreen->P3dtoP(nearest));
+        mercator.x -= path.m_worldOffsetX;
+        m_exploredTrackPoint = mercator;
+      }
+    }
+  }
 }
 
 - (void)accessibilityElementDidLoseFocus
 {
   [super accessibilityElementDidLoseFocus];
-  m_explorationPoint.reset();
+  m_exploredTrackPoint.reset();
 }
 
 - (BOOL)accessibilityActivate
 {
-  auto mercator = m_mercator;
-  UIView * mapView = self.accessibilityContainer;
-  if (m_explorationPoint && mapView.window)
-  {
-    CGPoint const local = [mapView convertPoint:*m_explorationPoint
-                            fromCoordinateSpace:mapView.window.screen.coordinateSpace];
-    CGFloat const scale = mapView.contentScaleFactor;
-    m2::PointD const pixel(local.x * scale, local.y * scale);
-    double bestDistance = std::numeric_limits<double>::max();
-    for (auto const & path : m_trackPaths)
-    {
-      auto const & points = path.m_pixels;
-      for (size_t i = 1; i < points.size(); ++i)
-      {
-        m2::ParametrizedSegment<m2::PointD> const segment(points[i - 1], points[i]);
-        auto const nearest = segment.ClosestPointTo(pixel);
-        double const distance = nearest.SquaredLength(pixel);
-        if (distance < bestDistance)
-        {
-          bestDistance = distance;
-          mercator = m_trackScreen->PtoG(m_trackScreen->P3dtoP(nearest));
-          mercator.x -= path.m_worldOffsetX;
-        }
-      }
-    }
-  }
+  auto const mercator = m_exploredTrackPoint.value_or(m_mercator);
   return [m_controller activateMapAccessibilityObject:m_identity mercator:mercator revision:m_revision zoom:m_zoom];
 }
 
@@ -1295,6 +1295,7 @@ CGRect PaddedMapAccessibilityFrame(CGRect frame)
           ![controller isMapAccessibleForVoiceOver] || controller.mapView.superview != controller.view)
         return;
 
+      // TODO: Revisit synchronous track projection if dense track collections cause noticeable VoiceOver delays.
       auto tracks = GetFramework().GetAccessibleTrackObjects(*result);
       auto & objects = result->m_objects;
       objects.insert(objects.end(), std::make_move_iterator(tracks.begin()), std::make_move_iterator(tracks.end()));
