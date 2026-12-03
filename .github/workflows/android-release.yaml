@@ -201,6 +201,14 @@ jobs:
           name: OrganicMaps-${{ needs.tag.outputs.code }}-google-release.aab
           path: ./android/app/build/outputs/bundle/googleRelease/OrganicMaps-${{ needs.tag.outputs.code }}-google-release.aab
 
+      - name: Upload Google R8 mapping to GitHub artifacts # Needed to retrace stack traces in user logs.
+        if: ${{ matrix.flavor == 'google' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: OrganicMaps-${{ needs.tag.outputs.code }}-google-release-mapping.txt
+          path: ./android/app/build/outputs/mapping/googleRelease/mapping.txt
+          if-no-files-found: error
+
       - name: Upload Huawei aab to GitHub artifacts
         if: ${{ matrix.flavor == 'huawei' }}
         uses: actions/upload-artifact@v7
