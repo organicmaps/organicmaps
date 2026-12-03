@@ -163,7 +163,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   private View mOsmDescriptionContainer;
   private TextView mTvOsmDescription;
   private MaterialButton mShareButton;
-  private MaterialButton closeButton;
 
   @Nullable
   private Observer<String> mTrackRecordingObserver;
@@ -314,7 +313,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     mShareButton = mPreview.findViewById(R.id.share_button);
     mShareButton.setOnClickListener(this::shareClickListener);
 
-    closeButton = mPreview.findViewById(R.id.close_button);
+    final MaterialButton closeButton = mPreview.findViewById(R.id.close_button);
     closeButton.setOnClickListener((v) -> mPlacePageViewListener.onPlacePageRequestClose());
 
     RelativeLayout address = mFrame.findViewById(R.id.ll__place_name);
@@ -529,7 +528,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
 
   private void refreshPreview()
   {
-    UiUtils.hideIf(mMapObject.isTrackRecording(), closeButton);
     UiUtils.setTextAndHideIfEmpty(mTvTitle, mMapObject.getTitle());
     UiUtils.setTextAndHideIfEmpty(mTvSecondaryTitle, mMapObject.getSecondaryTitle());
     if (mToolbar != null)

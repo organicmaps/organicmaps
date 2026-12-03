@@ -1,5 +1,6 @@
 package app.organicmaps.widget.menu;
 
+import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.location.Location;
 import android.util.Pair;
@@ -10,6 +11,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.MwmApplication;
@@ -34,6 +36,7 @@ public class NavMenu implements DefaultLifecycleObserver
   private final View mHeaderFrame;
 
   private final ImageView mTts;
+  private final ImageView mTrackRecording;
   private final View mSpeedViewContainer;
   private final TextView mSpeedValue;
   private final TextView mSpeedUnits;
@@ -116,6 +119,8 @@ public class NavMenu implements DefaultLifecycleObserver
     mSettings.setOnClickListener(v -> onSettingsClicked());
     mTts = bottomFrame.findViewById(R.id.tts_volume);
     mTts.setOnClickListener(v -> onTtsClicked());
+    mTrackRecording = bottomFrame.findViewById(R.id.track_recording);
+    mTrackRecording.setOnClickListener(v -> mNavMenuListener.onTrackRecordingClicked());
     Button stop = bottomFrame.findViewById(R.id.stop);
     stop.setOnClickListener(v -> onStopClicked());
     UiUtils.updateRedButton(stop);
@@ -204,6 +209,15 @@ public class NavMenu implements DefaultLifecycleObserver
     mTts.setImageDrawable(icon);
   }
 
+  public void refreshTrackRecording(boolean isRecording)
+  {
+    final int color = isRecording ? ContextCompat.getColor(mActivity, R.color.base_red)
+                                  : ThemeUtils.getColor(mActivity, R.attr.iconTint);
+    ImageViewCompat.setImageTintList(mTrackRecording, ColorStateList.valueOf(color));
+    mTrackRecording.setContentDescription(
+        mActivity.getString(isRecording ? R.string.track_recording_title : R.string.start_track_recording));
+  }
+
   private void updateTime(int seconds)
   {
     updateTimeLeft(seconds);
@@ -289,5 +303,7 @@ public class NavMenu implements DefaultLifecycleObserver
     void onSettingsClicked();
 
     void onTtsVoiceSettingsClicked();
+
+    void onTrackRecordingClicked();
   }
 }
