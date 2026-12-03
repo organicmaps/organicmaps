@@ -2415,7 +2415,7 @@ zh-Hant = 書籤和軌跡
 
 [name]
 comment = Add bookmark dialog - bookmark name
-tags = android-app,qt
+tags = android-app,qt,apple-maps
 en = Name
 af = Adres
 ar = الاسم
@@ -6155,7 +6155,7 @@ zh-Hant = 軌跡
 
 [areas_title]
 comment = Title for the section of imported polygon areas (zones or regions) in a bookmark list
-tags = android-app
+tags = android-app,apple-maps
 en = Areas
 af = Gebiede
 ar = المناطق
@@ -6212,7 +6212,7 @@ zh-Hant = 區域
 
 [unnamed_area]
 comment = Placeholder for an imported polygon area without a name.
-tags = android-app,qt
+tags = android-app,qt,apple-maps
 en = No name
 af = Geen naam
 ar = لا يوجد اسم
@@ -40384,7 +40384,7 @@ zh-Hant = 編輯軌跡
 
 [edit_area]
 comment = Title of the screen editing an imported polygon area (zone or region) of a bookmark list
-tags = android-app
+tags = android-app,apple-maps
 en = Edit Area
 af = Wysig gebied
 ar = تعديل المنطقة
@@ -41706,7 +41706,7 @@ zh-Hant = 顯示軌跡
 
 [hide_area]
 comment = Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map
-tags = android-app
+tags = android-app,apple-maps
 en = Hide area
 af = Versteek gebied
 ar = إخفاء المنطقة
@@ -41763,7 +41763,7 @@ zh-Hant = 隱藏區域
 
 [show_area]
 comment = Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map
-tags = android-app
+tags = android-app,apple-maps
 en = Show area
 af = Wys gebied
 ar = عرض المنطقة

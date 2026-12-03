@@ -12,26 +12,30 @@ final class BookmarksListCellStrategy {
   func tableCell(_ tableView: UITableView,
                  for viewModel: IBookmarksListSectionViewModel,
                  at indexPath: IndexPath) -> UITableViewCell {
+    let cell = tableView.dequeueReusableCell(cell: BookmarksListCell.self, indexPath: indexPath)
+    let infoAction: (UIView) -> Void = { [weak self, weak cell] _ in
+      guard let cell else { return }
+      self?.cellEditHandler?(cell)
+    }
+
     switch viewModel {
     case let bookmarksSection as IBookmarksSectionViewModel:
-      let bookmark = bookmarksSection.bookmarks[indexPath.row]
-      let cell = tableView.dequeueReusableCell(cell: BookmarksListCell.self, indexPath: indexPath)
-      cell.configure(.bookmark(bookmark, infoAction: { [weak self, weak cell] _ in
-        guard let cell else { return }
-        self?.cellEditHandler?(cell)
-      }))
-      return cell
+      cell.configure(.bookmark(bookmarksSection.bookmarks[indexPath.row], infoAction: infoAction))
     case let tracksSection as ITracksSectionViewModel:
       let track = tracksSection.tracks[indexPath.row]
-      let cell = tableView.dequeueReusableCell(cell: BookmarksListCell.self, indexPath: indexPath)
-      cell.configure(.track(track, infoAction: { [weak self, weak cell] _ in
-        guard let cell else { return }
-        self?.cellEditHandler?(cell)
-      }))
-      return cell
+      cell.configure(.hideable(track,
+                               visibilityLabel: L(track.isVisible ? "hide_track" : "show_track"),
+                               infoAction: infoAction))
+    case let areasSection as IAreasSectionViewModel:
+      let area = areasSection.areas[indexPath.row]
+      cell.configure(.hideable(area,
+                               visibilityLabel: L(area.isVisible ? "hide_area" : "show_area"),
+                               infoAction: infoAction))
     default:
       fatalError("Unexpected item")
     }
+
+    return cell
   }
 
   func headerView(_ tableView: UITableView,
