@@ -304,8 +304,9 @@ public:
   /// mark. optimize places only the new stop at the predicted position (needs both endpoints, ignored in Ruler mode,
   /// still applied while following). Returns false when a new point cannot be added at capacity.
   bool AddRoutePoint(RouteMarkData && markData, bool optimize);
-  /// Route from replaces only the start. Taking over My Position fixes the previous live mark at its stored
-  /// coordinates. Route to exchanges endpoints when both exist and the selection matches the start.
+  /// Route from replaces the start, or swaps the endpoints when selecting the finish of a route without stops.
+  /// Taking over My Position fixes the previous live mark at its stored coordinates. Route to exchanges endpoints
+  /// when both exist and the selection matches the start.
   /// Returns whether the selection changed the plan.
   bool SelectRouteEndpoint(RouteMarkData && selection);
   /// Replaces the target mark in place, or adds it without optimization if missing. Removing a previous My Position

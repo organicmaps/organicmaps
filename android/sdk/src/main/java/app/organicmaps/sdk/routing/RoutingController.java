@@ -1340,8 +1340,9 @@ public class RoutingController
   }
 
   /**
-   * Sets the start and preserves the stops and destination. Selecting My Position fixes any other live route
-   * point at its planned coordinates. Rebuilds when both endpoints are present.
+   * Sets the start and preserves the itinerary. Selecting the destination swaps endpoints on a route without stops.
+   * When replacing the start with My Position, any other live point is fixed at its planned coordinates.
+   * Rebuilds when both endpoints are present.
    *
    * @return whether the selection changed the plan
    */

@@ -743,7 +743,7 @@ public class PlacePageController
         // the chart can still move the selection while this page is open. A pending Start refuses as Busy,
         // which is ignored without a message, as in the planner.
         final boolean canNavigate = !RoutingController.get().isNavigating();
-        PlacePageButtons.addTrackButtons(buttons, mMaxButtons, RoutingController.get().isStopPointAllowed(),
+        PlacePageButtons.addTrackButtons(buttons, mMaxButtons, RoutingController.get().isStopPointAllowed(mapObject),
                                          canNavigate);
       }
       else

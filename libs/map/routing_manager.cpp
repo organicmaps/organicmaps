@@ -1434,13 +1434,13 @@ bool RoutingManager::SelectRouteEndpoint(RouteMarkData && selection)
 
   if (type == RouteMarkType::Start)
   {
-    if (!current)
-    {
-      auto const count = layout.GetRoutePointsCount();
-      if (count >= RoutePointsLayout::kMaxRoutePointsCount ||
-          (count == 1 && opposite && selection.m_position.EqualDxDy(opposite->GetPivot(), mercator::kPointEqualityEps)))
-        return false;
-    }
+    auto const count = layout.GetRoutePointsCount();
+    if (opposite && count == (current ? 2u : 1u) &&
+        ((selection.m_isMyPosition && opposite->IsMyPosition()) ||
+         selection.m_position.EqualDxDy(opposite->GetPivot(), mercator::kPointEqualityEps)))
+      return current && SwapRoutePointEndpoints();
+    if (!current && count >= RoutePointsLayout::kMaxRoutePointsCount)
+      return false;
     if (selection.m_isMyPosition && (!current || !current->IsMyPosition()))
     {
       if (auto const * live = layout.GetMyPositionPoint())
