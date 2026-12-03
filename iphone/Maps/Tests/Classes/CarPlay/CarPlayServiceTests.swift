@@ -447,7 +447,7 @@ final class CarPlayServiceTests: XCTestCase {
     let manager = BookmarksManager.shared()
     let bookmarkId = manager.bookmarkIds(forCategory: source.categoryId)[0]
 
-    manager.move(bookmarks: [bookmarkId], tracks: [], toGroupId: destination.categoryId)
+    manager.move(bookmarks: [bookmarkId], tracks: [], areas: [], toGroupId: destination.categoryId)
     waitForBookmarkRefresh()
 
     XCTAssertEqual(refreshCount, 1)
