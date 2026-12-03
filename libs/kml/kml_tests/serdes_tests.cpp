@@ -1173,6 +1173,121 @@ UNIT_TEST(Kml_InvalidTrackBeforeValidTrack)
   TEST_EQUAL(geometry.m_timestamps[0].size(), 2, ());
 }
 
+// Google Earth Pro qualifies KML elements with a "kml:" prefix and binds mwm: to a namespace of its own.
+UNIT_TEST(Kml_PrefixedKmlNamespace)
+{
+  std::string_view constexpr text = R"(<?xml version="1.0" encoding="UTF-8"?>
+<kml:kml xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:mwm="urn:undeclared-prefix:mwm">
+  <kml:Document>
+    <kml:Style id="s">
+      <kml:IconStyle>
+        <kml:color>FF5634F2</kml:color>
+      </kml:IconStyle>
+    </kml:Style>
+    <kml:Placemark>
+      <kml:name>Pin</kml:name>
+      <kml:styleUrl>#s</kml:styleUrl>
+      <kml:Point>
+        <kml:coordinates>8,47</kml:coordinates>
+      </kml:Point>
+    </kml:Placemark>
+    <kml:Placemark>
+      <kml:name>Aurice</kml:name>
+      <kml:ExtendedData>
+        <mwm:localId>7</mwm:localId>
+      </kml:ExtendedData>
+      <gx:Track>
+        <kml:when>2026-11-28T08:00:40Z</kml:when>
+        <kml:when>2026-11-28T08:02:47Z</kml:when>
+        <gx:coord>-0.603538 43.815213 74</gx:coord>
+        <gx:coord>-0.603663 43.815239 72</gx:coord>
+      </gx:Track>
+    </kml:Placemark>
+  </kml:Document>
+</kml:kml>)";
+
+  kml::FileData data;
+  TEST_NO_THROW({ kml::DeserializerKml(data).Deserialize(MemReader(text)); }, ());
+
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  auto const & bookmark = data.m_bookmarksData[0];
+  TEST_EQUAL(kml::GetDefaultStr(bookmark.m_name), "Pin", ());
+  TEST_EQUAL(bookmark.m_point, mercator::FromLatLon(47, 8), ());
+  TEST_EQUAL(bookmark.m_color.m_predefinedColor, kml::PredefinedColor::None, ());
+  TEST_EQUAL(bookmark.m_color.m_rgba, 0xF23456FFu, ());
+
+  TEST_EQUAL(data.m_tracksData.size(), 1, ());
+  auto const & track = data.m_tracksData[0];
+  TEST_EQUAL(kml::GetDefaultStr(track.m_name), "Aurice", ());
+  TEST_EQUAL(track.m_localId, 7, ());
+  auto const & geometry = track.m_geometry;
+  TEST_EQUAL(geometry.m_lines.size(), 1, ());
+  TEST_EQUAL(geometry.m_lines[0].size(), 2, ());
+  TEST_EQUAL(geometry.m_lines[0][1].GetPoint(), mercator::FromLatLon(43.815239, -0.603663), ());
+  TEST_EQUAL(geometry.m_lines[0][1].GetAltitude(), 72, ());
+  TEST_EQUAL(geometry.m_timestamps[0].size(), 2, ());
+  TEST_EQUAL(geometry.m_timestamps[0][1], base::StringToTimestamp("2026-11-28T08:02:47Z"), ());
+
+  // A rewrite by Python's ElementTree renames mwm: and keeps the placeholder namespace.
+  std::string renamed(text);
+  TEST(strings::ReplaceFirst(renamed, "xmlns:mwm=", "xmlns:ns1="), ());
+  for (auto pos = renamed.find("mwm:"); pos != std::string::npos; pos = renamed.find("mwm:", pos))
+    renamed.replace(pos, 4, "ns1:");
+  kml::FileData renamedData;
+  TEST_NO_THROW({ kml::DeserializerKml(renamedData).Deserialize(MemReader(renamed)); }, ());
+  TEST_EQUAL(renamedData, data, ());
+}
+
+// Python's ElementTree writes every namespace with its own prefix: ns0 for KML, ns1 for mwm, ns2 for gx.
+UNIT_TEST(Kml_RenamedNamespacePrefixes)
+{
+  // The inner ns0 is bound to another namespace: that element is not a placemark. The skipped compilation
+  // must not leave its binding of ns0 behind.
+  std::string_view constexpr text = R"(<?xml version="1.0" encoding="UTF-8"?>
+<ns0:kml xmlns:ns0="http://www.opengis.net/kml/2.2" xmlns:ns1="https://omaps.app" xmlns:ns2="http://www.google.com/kml/ext/2.2">
+  <ns0:Document>
+    <ns0:ExtendedData>
+      <ns1:compilation xmlns:ns0="urn:survey"/>
+    </ns0:ExtendedData>
+    <ns0:Placemark>
+      <ns0:name>Depot</ns0:name>
+      <ns0:ExtendedData>
+        <ns0:Placemark xmlns:ns0="urn:survey"/>
+        <ns1:minZoom>15</ns1:minZoom>
+      </ns0:ExtendedData>
+      <ns0:Point>
+        <ns0:coordinates>8,47</ns0:coordinates>
+      </ns0:Point>
+    </ns0:Placemark>
+    <ns0:Placemark>
+      <ns0:name>Trip</ns0:name>
+      <ns2:Track>
+        <ns0:when>2026-11-28T08:00:40Z</ns0:when>
+        <ns0:when>2026-11-28T08:02:47Z</ns0:when>
+        <ns2:coord>-0.603538 43.815213 74</ns2:coord>
+        <ns2:coord>-0.603663 43.815239 72</ns2:coord>
+      </ns2:Track>
+    </ns0:Placemark>
+  </ns0:Document>
+</ns0:kml>)";
+
+  kml::FileData data;
+  TEST_NO_THROW({ kml::DeserializerKml(data).Deserialize(MemReader(text)); }, ());
+
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  auto const & bookmark = data.m_bookmarksData[0];
+  TEST_EQUAL(kml::GetDefaultStr(bookmark.m_name), "Depot", ());
+  TEST_EQUAL(bookmark.m_point, mercator::FromLatLon(47, 8), ());
+  TEST_EQUAL(bookmark.m_minZoom, 15, ());
+
+  TEST_EQUAL(data.m_tracksData.size(), 1, ());
+  auto const & track = data.m_tracksData[0];
+  TEST_EQUAL(kml::GetDefaultStr(track.m_name), "Trip", ());
+  TEST_EQUAL(track.m_geometry.m_lines.size(), 1, ());
+  TEST_EQUAL(track.m_geometry.m_lines[0].size(), 2, ());
+  TEST_EQUAL(track.m_geometry.m_timestamps[0].size(), 2, ());
+}
+
 UNIT_TEST(Kml_OriginPointWithInvalidLine)
 {
   std::string_view constexpr input = R"(<?xml version="1.0" encoding="UTF-8"?>
