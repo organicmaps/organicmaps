@@ -23,11 +23,11 @@
 # For Guava used by Android Auto
 -dontwarn java.lang.reflect.AnnotatedType
 
-# Disable obfuscation since it is open-source app.
--dontobfuscate
-# R8 crypts the source line numbers in all log messages.
-# https://github.com/organicmaps/organicmaps/issues/6559#issuecomment-1812039926
--dontoptimize
+# Google Play requires optimization and obfuscation (https://github.com/organicmaps/organicmaps/issues/14000).
+# Obfuscate only third-party code: Organic Maps class names and most method names stay readable in logs and stack
+# traces. Lambda bodies and private methods that R8 makes static still get short names.
+# Flavors distributed outside of Google Play disable both in proguard-rules-readable.pro.
+-keepnames,allowoptimization class app.organicmaps.** { *; }
 
 # Room: keep no-arg constructors for generated _Impl classes (room-runtime:2.6.1 rule is insufficient for R8 full mode)
 # Used only when Firebase is enabled.
