@@ -32,11 +32,13 @@ import androidx.car.app.model.PaneTemplate;
 import androidx.car.app.navigation.model.MapController;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LifecycleRegistry;
 import app.organicmaps.car.screens.PlaceScreen;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
+import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.location.LocationHelper;
@@ -141,6 +143,21 @@ public class CarRoutePreviewTest
   }
 
   @Test
+  public void differentDestinationWithNonVehiclePlanStartsAVehiclePreview()
+  {
+    final RoutingController controller = mock(RoutingController.class);
+    when(controller.isPlanning()).thenReturn(true);
+    when(controller.getLastRouterType()).thenReturn(Router.Pedestrian);
+    when(controller.getEndPoint()).thenReturn(MapObject.createMapObject(MapObject.POI, "Previous", "", 4, 5));
+    final PlaceScreen screen = createScreen(controller, mDestination);
+
+    screen.onCreate(mock(LifecycleOwner.class));
+
+    verify(controller).prepare(mPosition, mDestination, Router.Vehicle);
+    verify(controller, never()).rebuildLastRoute();
+  }
+
+  @Test
   public void fixedOriginOffersToPlanFromTheLatestPosition()
   {
     final MapObject start = MapObject.createMapObject(MapObject.POI, "Start", "", 3, 4);
@@ -202,6 +219,7 @@ public class CarRoutePreviewTest
     final RoutingController controller =
         mock(RoutingController.class, withSettings().useConstructor().defaultAnswer(CALLS_REAL_METHODS));
     controller.markInitializedForTesting();
+    doReturn(false).when(controller).isFollowingTrack();
     doReturn(origin).when(controller).getStartPoint();
     doReturn(destination).when(controller).getEndPoint();
     doReturn(PlaceScreen.ROUTER).when(controller).getLastRouterType();

@@ -250,8 +250,9 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
           new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_follow_and_rotate)).build());
     routeAction.setOnClickListener(() -> {
       // The host can deliver clicks after the screen, preview, or phone route has changed.
-      if (mRoutingController.isFollowingTrack() || mMapObject != destination ||
-          !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED) || getScreenManager().getTop() != this)
+      if (mRoutingController.isFollowingTrack() || mMapObject != destination
+          || !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)
+          || getScreenManager().getTop() != this)
         return;
       if (canStart)
       {

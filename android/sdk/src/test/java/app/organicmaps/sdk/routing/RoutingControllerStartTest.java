@@ -17,6 +17,13 @@ public class RoutingControllerStartTest
   private static final class Controller extends RoutingController
   {
     MapObject start;
+    boolean followsTrack;
+
+    @Override
+    public boolean isFollowingTrack()
+    {
+      return followsTrack;
+    }
 
     @Override
     public MapObject getStartPoint()
@@ -41,6 +48,17 @@ public class RoutingControllerStartTest
     assertFalse(controller.canStartNavigation());
     setBuildState(controller, RoutingController.BuildState.BUILT);
     controller.start = null;
+    assertFalse(controller.canStartNavigation());
+  }
+
+  @Test
+  public void builtTrackCanStartWithoutAnEditableRoadOrigin() throws ReflectiveOperationException
+  {
+    final Controller controller = builtPreview();
+    controller.followsTrack = true;
+    assertTrue(controller.canStartNavigation());
+
+    setBuildState(controller, RoutingController.BuildState.BUILDING);
     assertFalse(controller.canStartNavigation());
   }
 

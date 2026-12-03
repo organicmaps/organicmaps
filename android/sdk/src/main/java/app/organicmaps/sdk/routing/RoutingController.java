@@ -1172,7 +1172,7 @@ public class RoutingController
   }
 
   /**
-   * Returns whether the current preview is built and starts from My Position.
+   * Returns whether the current preview is built and uses a captured track or starts from My Position.
    */
   public boolean canStartNavigation()
   {
