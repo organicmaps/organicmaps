@@ -187,6 +187,20 @@ public class RoutingControllerNavigationStateTest
     }
   }
 
+  @Test
+  public void selectingAnOriginDuringTrackNavigationStartsANewRoadPlan()
+  {
+    final RoutingController controller = spy(new RoutingController());
+    controller.markInitializedForTesting();
+    final MapObject origin = MapObject.createMapObject(MapObject.POI, "New start", "", 1, 2);
+    doReturn(true).when(controller).isFollowingTrack();
+    doNothing().when(controller).prepare(origin, null);
+
+    assertTrue(controller.setStartPoint(origin));
+    verify(controller).prepare(origin, null);
+    verify(controller, never()).selectRouteEndpoint(RouteMarkType.Start, origin);
+  }
+
   private static class RoadRoutingController extends RoutingController
   {
     int builds;

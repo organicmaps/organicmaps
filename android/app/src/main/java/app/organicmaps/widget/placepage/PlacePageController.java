@@ -740,7 +740,7 @@ public class PlacePageController
         // which is ignored without a message, as in the planner.
         final boolean canNavigate = !RoutingController.get().isNavigating();
         // A relation track is a transient preview: only saved tracks can be deleted.
-        PlacePageButtons.addTrackButtons(buttons, mMaxButtons, RoutingController.get().isStopPointAllowed(),
+        PlacePageButtons.addTrackButtons(buttons, mMaxButtons, RoutingController.get().isStopPointAllowed(mapObject),
                                          canNavigate, !track.isRelationTrack());
       }
       else
