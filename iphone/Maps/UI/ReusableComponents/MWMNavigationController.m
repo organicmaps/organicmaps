@@ -18,6 +18,16 @@ NSString * const kUserInterfaceStyleKey = @"UserInterfaceStyle";
   return UIStatusBarStyleLightContent;
 }
 
+- (UIVerticalBarBehavior)preferredVerticalBarBehavior API_AVAILABLE(ios(27.1))
+{
+  return UIVerticalBarBehaviorDisabled;
+}
+
+- (UIViewController *)childViewControllerForPreferredVerticalBarBehavior API_AVAILABLE(ios(27.1))
+{
+  // Keep the window's preference when pushing a different top view controller.
+  return nil;
+}
 - (void)viewDidLoad
 {
   [super viewDidLoad];
