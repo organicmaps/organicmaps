@@ -2417,7 +2417,7 @@ zh-Hant = 書籤和軌跡
 comment = Add bookmark dialog - bookmark name
 tags = android-app,qt,apple-maps
 en = Name
-af = Adres
+af = Naam
 ar = الاسم
 ast = Nome
 az = Ad
@@ -2466,9 +2466,9 @@ sv = Namn
 sw = Jina
 th = ชื่อ
 tr = Adı
-uk = Ім'я
+uk = Назва
 vi = Tên
-zh-Hans = 名字
+zh-Hans = 名称
 zh-Hant = 名稱
 
 [address]
