@@ -54,9 +54,9 @@ public:
 
   /// @name Parser callback functions.
   /// @{
-  bool Push(std::string name);
+  bool Push(std::string name, char const * const * attrs);
   void AddAttr(std::string attr, std::string value);
-  void Pop(std::string_view tag);
+  void Pop(std::string_view);
   void CharData(std::string & value);
   /// @}
 
@@ -134,6 +134,16 @@ private:
   FileData & m_data;
 
   std::vector<std::string> m_tags;
+  // Namespace declarations in scope, see Push().
+  struct NamespaceBinding
+  {
+    std::string m_prefix;
+    // The prefix the parser matches for the namespace, if the namespace is known.
+    std::optional<std::string_view> m_knownPrefix;
+    // Index in m_tags of the declaring element.
+    size_t m_depth;
+  };
+  std::vector<NamespaceBinding> m_namespaces;
   GeometryType m_geometryType;
 
   MultiGeometry m_geometry;

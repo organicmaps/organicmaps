@@ -27,6 +27,9 @@
 /// 2. std::string or std::string const & (temporary std::string is created from char const *)
 /// 3. std::string_view (created from char const *)
 ///
+/// Push can also take the attributes as the second parameter (char const * const *: name/value pairs,
+/// null-terminated), to see the namespace declarations of an element before its name is handled.
+///
 /// CharData accepts std::string const & or std::string & to modify the data before consumption.
 template <typename DispatcherT>
 class XmlParser
@@ -103,7 +106,13 @@ public:
     if (m_depth >= m_restrictDepth)
       return;
 
-    if (!m_dispatcher.Push(name))
+    /// @todo Replace m_dispatcher.AddAttr with passing attrs into Push always.
+    bool pushed;
+    if constexpr (requires { m_dispatcher.Push(name, attrs); })
+      pushed = m_dispatcher.Push(name, attrs);
+    else
+      pushed = m_dispatcher.Push(name);
+    if (!pushed)
     {
       m_restrictDepth = m_depth;
       return;

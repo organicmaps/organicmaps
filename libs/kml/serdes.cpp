@@ -35,6 +35,7 @@ std::string_view constexpr kCompilation = "mwm:compilation";
 std::string_view constexpr kExtendedDataHeader = "<ExtendedData xmlns:mwm=\"https://omaps.app\">\n";
 std::string_view constexpr kExtendedDataFooter = "</ExtendedData>\n";
 std::string_view constexpr kCoordinates = "coordinates";
+std::string_view constexpr kXmlnsPrefix = "xmlns:";
 
 bool IsTrack(std::string const & s)
 {
@@ -49,6 +50,21 @@ bool IsCoord(std::string_view s)
 bool IsTimestamp(std::string const & s)
 {
   return s == "when";
+}
+
+// The prefix the parser matches for names in the namespace: none for KML, gx: and mwm: for the extensions.
+std::optional<std::string_view> GetKnownPrefix(std::string_view uri)
+{
+  if (uri == "http://www.opengis.net/kml/2.2" || uri == "http://earth.google.com/kml/2.0" ||
+      uri == "http://earth.google.com/kml/2.1" || uri == "http://earth.google.com/kml/2.2")
+    return "";
+  if (uri == "http://www.google.com/kml/ext/2.2")
+    return "gx:";
+  // Written by OM and earlier by MAPS.ME, and Google Earth Pro's placeholder for an undeclared mwm: prefix.
+  if (uri == "https://omaps.app" || uri == "https://maps.me" || uri == "http://mapswith.me" ||
+      uri == "http://mapswithme.com" || uri == "urn:undeclared-prefix:mwm")
+    return "mwm:";
+  return {};
 }
 
 std::string_view constexpr kKmlHeader =
@@ -932,11 +948,31 @@ double KmlParser::GetTrackWidthForStyle(std::string_view styleUrl) const
   return kDefaultTrackWidth;
 }
 
-bool KmlParser::Push(std::string movedTag)
+bool KmlParser::Push(std::string movedTag, char const * const * attrs)
 {
+  // Tools which rewrite KML can give its namespaces other prefixes: <kml:Placemark>, <ns0:Placemark>.
+  // A prefix bound to a known namespace is replaced with the one the parser matches. Other names stay
+  // as written: Expat namespace processing would reject the undeclared gx: and mwm: of older files.
+  size_t const namespacesCount = m_namespaces.size();
+  for (; *attrs; attrs += 2)
+  {
+    std::string_view const attr = *attrs;
+    if (attr.starts_with(kXmlnsPrefix))
+      m_namespaces.push_back({std::string(attr.substr(kXmlnsPrefix.size())), GetKnownPrefix(attrs[1]), m_tags.size()});
+  }
+  if (auto const colon = movedTag.find(':'); colon != std::string::npos)
+  {
+    std::string_view const prefix(movedTag.data(), colon);
+    auto const it = std::find_if(m_namespaces.rbegin(), m_namespaces.rend(),
+                                 [prefix](NamespaceBinding const & ns) { return ns.m_prefix == prefix; });
+    if (it != m_namespaces.rend() && it->m_knownPrefix)
+      movedTag.replace(0, colon + 1, *it->m_knownPrefix);
+  }
+
   // Collections are not supported: returning false makes XmlParser skip the whole subtree.
   if (movedTag == kCompilation)
   {
+    m_namespaces.resize(namespacesCount);
     ++m_droppedCompilations;
     return false;
   }
@@ -1050,9 +1086,10 @@ void KmlParser::FinishTrackSection()
   }
 }
 
-void KmlParser::Pop(std::string_view tag)
+void KmlParser::Pop(std::string_view)
 {
-  ASSERT_EQUAL(m_tags.back(), tag, ());
+  ASSERT(!m_tags.empty(), ());
+  auto const & tag = m_tags.back();
 
   if (tag == kPlacemark)
   {
@@ -1217,6 +1254,8 @@ void KmlParser::Pop(std::string_view tag)
   }
 
   m_tags.pop_back();
+  while (!m_namespaces.empty() && m_namespaces.back().m_depth == m_tags.size())
+    m_namespaces.pop_back();
 }
 
 void KmlParser::CharData(std::string & value)
