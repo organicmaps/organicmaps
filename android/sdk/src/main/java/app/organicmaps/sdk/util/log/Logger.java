@@ -100,17 +100,13 @@ public final class Logger
     if (stackTrace.length <= callerFrame)
       return "Unknown";
     final StackTraceElement st = stackTrace[callerFrame];
-    StringBuilder sb = new StringBuilder(80);
-    final String fileName = st.getFileName();
-    if (fileName != null)
-    {
-      sb.append(fileName);
-      final int lineNumber = st.getLineNumber();
-      if (lineNumber >= 0)
-        sb.append(':').append(lineNumber);
-      sb.append(' ');
-    }
-    sb.append(st.getMethodName()).append("()");
+    // R8 keeps our class names but replaces source file names in optimized builds. The full class name also
+    // lets retrace decode the method and line, see docs/RELEASE_MANAGEMENT.md.
+    final StringBuilder sb = new StringBuilder(80);
+    sb.append(st.getClassName()).append('.').append(st.getMethodName());
+    final int lineNumber = st.getLineNumber();
+    if (lineNumber >= 0)
+      sb.append(':').append(lineNumber);
     return sb.toString();
   }
 
