@@ -4,7 +4,6 @@
 #include "search-v2/tokenizer.hpp"
 
 #include "base/cancellable.hpp"
-#include "base/lru_cache.hpp"
 
 #include <unordered_map>
 
@@ -32,8 +31,9 @@ class SamplesGenerator
 public:
   explicit SamplesGenerator(PredicateGen & predicateGen, SearchContext & ctx);
 
-  void GetOrUpdateCache(SearchSetPtr & p);
-  void ClearCache() { m_predicatesCache.Clear(); }
+  /// @return The loaded set of a predicate of a token of the last query, null when the token has none: the sets
+  /// which match nothing are not kept.
+  SearchSetPtr GetTokenSet(size_t tokenIdx, PredicateT predicate) const;
 
   /// @return false If request was cancelled.
   bool PrepareSamples();
@@ -101,7 +101,6 @@ private:
   size_t m_samplePos = 0;
   /// The house numbers of several tokens of the query in process, by the bits of their tokens.
   std::unordered_map<uint32_t, SearchSetPtr> m_mergedHouses;
-  LruCache<SearchSet::Key, SearchSetPtr> m_predicatesCache;
 
   PredicateGen & m_predicateGen;
   SearchContext & m_ctx;

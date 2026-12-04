@@ -134,7 +134,7 @@ struct SearchContextFull
   uint8_t GetPopularity(Type type, CommonID id) const override;
   bool IsAuxiliary(Type type, CommonID id) const override;
   CategoryNameMatch GetCategoryNameMatch(PoiID id, Tokenizer::TokensMask tokens,
-                                         CategoryLocales const & locales) const override;
+                                         CategoryContext const & categoryCtx) const override;
   std::string GetPoiHN(PoiID id, std::string const * hint = nullptr) const override;
   bool IsAddressInterpolation(PoiID id) const override;
   StreetID GetPoiStreet(PoiID id) const override;

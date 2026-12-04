@@ -365,9 +365,9 @@ bool SearchContextFull::IsAuxiliary(Type type, CommonID id) const
 }
 
 CategoryNameMatch SearchContextFull::GetCategoryNameMatch(PoiID id, Tokenizer::TokensMask tokens,
-                                                          CategoryLocales const & locales) const
+                                                          CategoryContext const & categoryCtx) const
 {
-  return v2::GetCategoryNameMatch(GetFeatureTypes(Type::POI, id), locales, m_tokenizer, tokens, m_settings);
+  return categoryCtx.GetNameMatch(GetFeatureTypes(Type::POI, id), m_tokenizer, tokens, m_settings);
 }
 
 std::string SearchContextFull::GetPoiHN(PoiID id, std::string const * /* hint */) const

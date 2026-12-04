@@ -37,11 +37,9 @@ protected:
                            PoiID id) override;
 
 private:
-  /// @param[in] makeSet  Makes the set of a token.
-  /// @param[in] getIds  Takes the ids of the set of all the tokens.
-  template <class MakeSet, class GetIds>
-  ParseIds const & GetParseIds(SearchResult::Parse const & parse, PredicateT predicate, MakeSet && makeSet,
-                               GetIds && getIds);
+  /// @param[in] getIds  Takes the ids of the set of all the tokens of the predicate.
+  template <class GetIds>
+  ParseIds const & GetParseIds(SearchResult::Parse const & parse, PredicateT predicate, GetIds && getIds);
 
   StreetsContext m_streetsCtx;
   PlaceNameMatches m_placeNameMatches;
