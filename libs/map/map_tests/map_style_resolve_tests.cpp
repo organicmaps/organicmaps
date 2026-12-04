@@ -2,7 +2,13 @@
 
 #include "map/framework.hpp"
 
+#include "routing/ruler_router.hpp"
+
 #include "indexer/map_style.hpp"
+
+#include "storage/routing_helpers.hpp"
+
+#include "base/scope_guard.hpp"
 
 namespace map_style_resolve_tests
 {
@@ -45,5 +51,39 @@ UNIT_TEST(Framework_MarkMapStyleSyncsNightMode)
   TEST_EQUAL(framework.ResolveMapStyleForMode(), MapStyleDefaultLight, ());
 
   framework.MarkMapStyle(kDefaultMapStyle);  // Restore for other tests.
+}
+UNIT_TEST(Framework_AppliesVehicleStyleWhileFollowing)
+{
+  Framework framework(FrameworkParams(false /* m_enableDiffs */), false /* loadMaps */);
+  auto & manager = framework.GetRoutingManager();
+  manager.Init(routing::CreateNumMwmIds(framework.GetStorage()));
+  auto const previousRouter = manager.GetRouter();
+  auto const previousStyle = framework.GetMapStyle();
+  auto const previousOutdoors = Framework::LoadOutdoorsEnabled();
+  SCOPE_GUARD(restoreStyle, [&]
+  {
+    manager.SetRouter(previousRouter);
+    Framework::SaveOutdoorsEnabled(previousOutdoors);
+    framework.MarkMapStyle(previousStyle);
+  });
+
+  manager.SetRouter(routing::RouterType::Vehicle);
+  TEST_EQUAL(manager.GetRenderRouterType(), routing::RouterType::Vehicle, ());
+  Framework::SaveOutdoorsEnabled(true);
+  framework.ApplyMapStyleForMode(true);
+  TEST_EQUAL(framework.GetMapStyle(), MapStyleOutdoorsDark, ());
+
+  routing::RulerRouter ruler;
+  routing::RoutesResult result;
+  routing::Checkpoints const checkpoints({1, 2}, {3, 4});
+  auto const code =
+      static_cast<routing::IRouter &>(ruler).CalculateRoute(checkpoints, {}, false /* adjust */, false, {}, result);
+  TEST_EQUAL(code, routing::RouterResultCode::NoError, ());
+  auto & session = manager.RoutingSession();
+  session.AssignRouteForTesting(routing::Route(result.GetActive()), code);
+  TEST(session.EnableFollowMode(), ());
+  TEST_EQUAL(framework.GetMapStyle(), MapStyleVehicleDark, ());
+  TEST(session.DisableFollowMode(), ());
+  TEST_EQUAL(framework.GetMapStyle(), MapStyleOutdoorsDark, ());
 }
 }  // namespace map_style_resolve_tests
