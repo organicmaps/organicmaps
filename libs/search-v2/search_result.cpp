@@ -482,6 +482,9 @@ struct NameMatch
   bool m_queryInName = false;
   // The name of the full name or of the start of a name is an alt name, @see RankingSignals::m_altName.
   bool m_altName = false;
+  // A name of another language than the ones of the user names the feature more than its other names do, @see
+  // RankingSignals::m_foreignName.
+  bool m_foreignName = false;
 };
 
 /// Sets the signals of a name match: of the names of the result and of its places.
@@ -495,6 +498,7 @@ void SetNameMatchSignals(NameMatch const & m, RankingSignals & s)
   s.m_namePart = m.m_namePart;
   s.m_queryInName = m.m_queryInName;
   s.m_altName = m.m_altName;
+  s.m_foreignName = m.m_foreignName;
 }
 
 /// @param[in] nameParse  The parse of the result: its name tokens are the query of the full-name signal.
@@ -517,12 +521,26 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
   // of the cathedral "Cathédrale Notre-Dame de Paris". An old name matches the query only: "$1 Pizza" with the old
   // name "Subway" is no Subway.
   NameMatch alt;
+  // A name of another language than the ones of the user is a name too: the names are matched in every language.
+  // Its match waits for the words of the other names, @see below.
+  struct ForeignName
+  {
+    std::vector<Tokenizer::TString> m_words;
+    NameMatch m_match;
+  };
+  std::vector<ForeignName> foreignNames;
+  std::vector<Tokenizer::TString> ownWords;
   ctx.ForEachName(type, id, [&](std::string const & name, SearchContext::NameKind kind)
   {
     Tokens tokens(ctx.m_settings, name);
+    ForeignName * foreignName = kind == SearchContext::NameKind::Foreign ? &foreignNames.emplace_back() : nullptr;
     if (kind != SearchContext::NameKind::Old)
     {
-      auto & m = kind == SearchContext::NameKind::Alt ? alt : res;
+      auto & words = foreignName ? foreignName->m_words : ownWords;
+      for (size_t i = 0; i < tokens.GetCount(); ++i)
+        words.push_back(tokens.GetToken(i));
+
+      auto & m = kind == SearchContext::NameKind::Alt ? alt : foreignName ? foreignName->m_match : res;
       m.m_fullName = std::max(m.m_fullName, nameTokens.GetFullName(tokens));
       m.m_nameStart = std::max(m.m_nameStart, ctx.m_tokenizer.GetNameStart(name, nameTokens.m_mask));
       m.m_queryInName = m.m_queryInName || nameTokens.IsQueryInName(tokens);
@@ -540,9 +558,23 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
     for (auto const * part : address)
       tokens.Append(ctx.m_settings, *part);
     // The whole category words of the query in a name tell its kind, @see SearchContext::GetCategoryTokens.
-    res.m_matched = std::max(
-        res.m_matched, ctx.m_tokenizer.GetMatchedCount(tokens, ctx.GetDFACache(), ~ctx.GetCategoryTokens(type), exact));
+    auto & matched = foreignName ? foreignName->m_match.m_matched : res.m_matched;
+    matched = std::max(matched,
+                       ctx.m_tokenizer.GetMatchedCount(tokens, ctx.GetDFACache(), ~ctx.GetCategoryTokens(type), exact));
   });
+  // The default name of a place of several languages joins its local names, "Piran / Pirano", "Bolzano - Bozen": a
+  // name whose words are all words of the names and the alt names of the feature is one of them, not a foreign one.
+  NameMatch foreign;
+  for (auto const & name : foreignNames)
+  {
+    bool const local = !name.m_words.empty() &&
+                       base::AllOf(name.m_words, [&](auto const & word) { return base::IsExist(ownWords, word); });
+    auto & m = local ? res : foreign;
+    m.m_matched = std::max(m.m_matched, name.m_match.m_matched);
+    m.m_fullName = std::max(m.m_fullName, name.m_match.m_fullName);
+    m.m_nameStart = std::max(m.m_nameStart, name.m_match.m_nameStart);
+    m.m_queryInName = m.m_queryInName || name.m_match.m_queryInName;
+  }
   // An alt name which names the feature more than its names do goes with a gap of its own.
   if (std::pair(alt.m_fullName, alt.m_nameStart) > std::pair(res.m_fullName, res.m_nameStart))
   {
@@ -551,6 +583,18 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
     res.m_altName = true;
   }
   res.m_queryInName = res.m_queryInName || alt.m_queryInName;
+  // So does a foreign name, which tells that the user hardly means the feature: the query is "ut", and only the
+  // Indonesian name "Korea Utara" of North Korea has it. It counts when it gives the signals more than the other
+  // names do: "Sucre" has many longer names, and its own one is the whole query.
+  using FullName = SearchResult::FullName;
+  res.m_foreignName = foreign.m_matched > res.m_matched ||
+                      (foreign.m_fullName != FullName::No && res.m_fullName == FullName::No) ||
+                      (foreign.m_nameStart != NameStart::No && res.m_nameStart == NameStart::No) ||
+                      (foreign.m_queryInName && !res.m_queryInName && res.m_fullName != FullName::OfQuery);
+  res.m_matched = std::max(res.m_matched, foreign.m_matched);
+  res.m_fullName = std::max(res.m_fullName, foreign.m_fullName);
+  res.m_nameStart = std::max(res.m_nameStart, foreign.m_nameStart);
+  res.m_queryInName = res.m_queryInName || foreign.m_queryInName;
   res.m_placeFull = static_cast<uint8_t>(std::popcount(places.m_tokens));
   res.m_placePopulation = places.m_population;
   res.m_placeNearest = static_cast<uint8_t>(std::popcount(places.m_nearest));

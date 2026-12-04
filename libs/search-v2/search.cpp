@@ -10,6 +10,8 @@
 #include "search-v2/street_set.hpp"
 #include "search-v2/utils.hpp"
 
+#include "indexer/feature_utils.hpp"
+
 #include "geometry/distance_on_sphere.hpp"
 
 #include "base/assert.hpp"
@@ -355,6 +357,11 @@ LangsBufferT MakeLangs(std::string const & language, std::string const & deviceL
 void Search::SetLanguage(std::string const & language, std::string const & deviceLanguage)
 {
   m_langs = MakeLangs(language, deviceLanguage);
+  m_ctx.m_userLangs.clear();
+  for (auto const lang : m_langs)
+    for (auto const similar : feature::GetSimilar(lang))
+      if (!base::IsExist(m_ctx.m_userLangs, similar))
+        m_ctx.m_userLangs.push_back(similar);
   // The kept sets of the tokens have the categories of the locales of the last query.
   if (auto locales = MakeCategoryLocales(language, deviceLanguage); locales != m_categoryLocales)
   {

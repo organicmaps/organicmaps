@@ -262,11 +262,19 @@ void SearchContextFull::ForEachName(Type type, CommonID id, NameFnT const & fn, 
     fn({}, NameKind::Name);  // Unnamed addresses still need house-number and street matching.
   else
   {
+    // The names which a user of any language asks by, like the v1 search takes them.
+    auto const isUserLang = [this](int8_t lang)
+    {
+      return m_userLangs.empty() || lang == StringUtf8Multilang::kDefaultCode ||
+             lang == StringUtf8Multilang::kInternationalCode || lang == StringUtf8Multilang::kEnglishCode ||
+             base::IsExist(m_userLangs, lang);
+    };
     names.ForEach([&](int8_t lang, std::string_view name)
     {
       auto const kind = lang == StringUtf8Multilang::kAltNameCode ? NameKind::Alt
                       : lang == StringUtf8Multilang::kOldNameCode ? NameKind::Old
-                                                                  : NameKind::Name;
+                      : isUserLang(lang)                          ? NameKind::Name
+                                                                  : NameKind::Foreign;
       fn(std::string(name), kind);
     });
     for (auto const & alias : aliasNames)

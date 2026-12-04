@@ -48,6 +48,10 @@ public:
   Tokenizer::TokensMask m_categoryTokens = 0;
   /// The tokens of the query which are street types, @see SettingsHandle::IsStreetType.
   Tokenizer::TokensMask m_streetTypeTokens = 0;
+  /// The languages of the user: the ones of the device and of the input with their similar ones, the search of the
+  /// query sets them. A name of another language is NameKind::Foreign. Empty when they are not known: no name is
+  /// foreign then.
+  LangsBufferT m_userLangs;
   /// @return The category tokens for a result of a type. A street type is a word of the name of a street, though the
   /// roads have a category of such names: "avenue road" names the street "Avenue Road", it does not ask for roads.
   Tokenizer::TokensMask GetCategoryTokens(Type type) const
@@ -101,12 +105,15 @@ public:
 
   /// The kind of a name of a feature: a name of a language (or an alias), an alt name, which is a name of today too,
   /// and an old name, which matches the query but does not name the feature: "$1 Pizza" with the old name "Subway" is
-  /// no Subway.
+  /// no Subway. A foreign name is a name of a language which the user does not ask in, @see m_userLangs: not the
+  /// default name, the international or the English one either. It names the feature like a name, and the result
+  /// which only it names is hardly meant: the Indonesian "Korea Utara" of "ut".
   enum class NameKind : uint8_t
   {
     Name,
     Alt,
-    Old
+    Old,
+    Foreign
   };
   /// The arguments: a name and its kind.
   using NameFnT = std::function<void(std::string const &, NameKind)>;
