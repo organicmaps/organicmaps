@@ -44,6 +44,8 @@ struct Settings
   std::set<StringT> m_articles;
   /// The words of an apartment or a suite of an address, with a number after them: "apt", "suite".
   std::set<StringT> m_unitWords;
+  /// The words which announce a house number: "дом 5", "д. 5".
+  std::set<StringT> m_houseWords;
 
   /// House-number building parts (@see search::v2::hn): full words, matched exactly
   /// ("корпус", "литера", "bis"), and abbreviations that may also glue a single
@@ -119,6 +121,8 @@ public:
   bool IsArticle(strings::UniString const & token) const;
   /// @return true for a word of an apartment or a suite, @see Settings::m_unitWords.
   bool IsUnitWord(strings::UniString const & token) const;
+  /// @return true for a word which announces a house number, @see Settings::m_houseWords.
+  bool IsHouseWord(strings::UniString const & token) const;
   /// @return true for a street type or a direction, as a query or a street key has it: "street", "st", "nw",
   /// "north".
   bool IsStreetLike(strings::UniString const & token) const;
