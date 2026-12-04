@@ -226,6 +226,21 @@ UNIT_TEST(SearchV2_QueryTokensLimit)
     TEST(!query.IsPrefix(9), (text));
     TEST(!query.IsHNPrefix(9), (text));
   }
+
+  // The words after the limit are kept apart, without the stop words: a result takes the ones of its address.
+  TEST(query.Set("t1 t2 t3 t4 t5 t6 t7 t8 t9 10 11 the t12"), ());
+  TEST_EQUAL(query.GetCutTokens().size(), 2, ());
+  TEST_EQUAL(strings::ToUtf8(query.GetCutTokens()[0]), "11", ());
+  TEST_EQUAL(strings::ToUtf8(query.GetCutTokens()[1]), "t12", ());
+  TEST_EQUAL(query.GetCutTokensSize(), 5, ());
+  // The last one of a query in process is a start of a word.
+  TEST(!query.IsCutPrefix(0), ());
+  TEST(query.IsCutPrefix(1), ());
+  TEST(query.Set("t1 t2 t3 t4 t5 t6 t7 t8 t9 10 11 "), ());
+  TEST_EQUAL(query.GetCutTokens().size(), 1, ());
+  TEST(!query.IsCutPrefix(0), ());
+  TEST(query.Set("t1 t2 "), ());
+  TEST(query.GetCutTokens().empty(), ());
 }
 
 UNIT_TEST(SearchV2_TokensOf)
@@ -303,6 +318,19 @@ UNIT_TEST(SearchV2_IsHouseNumber)
   TEST(!query.IsHouseNumber("21", 0b110), ());
   TEST(!query.IsHouseNumber("21.1", 0b10), ());
   TEST(!query.IsHouseNumber("21.12", 0b110), ());
+
+  // A part of a building with the number or apart from it: where a digit meets a letter.
+  TEST(query.Set("серебрянка 48 к2 "), ());
+  TEST_EQUAL(query.GetCount(), 3, ());
+  TEST(query.IsHouseNumber("48к2", 0b110), ());
+  TEST(query.IsHouseNumber("48 к2", 0b110), ());
+  TEST(!query.IsHouseNumber("48", 0b110), ());
+  TEST(!query.IsHouseNumber("48к2", 0b10), ());
+  TEST(query.Set("серебрянка 48к2 "), ());
+  TEST(query.IsHouseNumber("48 к2", 0b10), ());
+  // Two numbers are two numbers.
+  TEST(query.Set("main 12 3 "), ());
+  TEST(!query.IsHouseNumber("123", 0b110), ());
 }
 
 UNIT_TEST(SearchV2_LevenshteinDFACache)
