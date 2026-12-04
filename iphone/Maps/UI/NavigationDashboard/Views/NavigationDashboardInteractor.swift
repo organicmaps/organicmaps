@@ -194,7 +194,11 @@ extension NavigationDashboard {
 
     private func showTrackError(_ result: MWMFollowTrackResult) {
       guard result != .ok, result != .busy else { return }
-      Toast.show(withText: result.planningErrorMessage)
+      let message = result.planningErrorMessage
+      Toast.show(withText: message)
+      if UIAccessibility.isVoiceOverRunning {
+        UIAccessibility.post(notification: .announcement, argument: message)
+      }
     }
 
     fileprivate func clearRouteElevationActivePoint() {
@@ -314,7 +318,6 @@ extension NavigationDashboard.Interactor: NavigationDashboardView {
   }
 
   func stateError(_ errorMessage: String) {
-    process(.updateState(.error))
     process(.showError(errorMessage))
   }
 

@@ -8,9 +8,77 @@
 
 static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController";
 
+namespace
+{
+UIViewController * FrontmostViewController(UIWindow * window)
+{
+  UIViewController * controller = window.rootViewController;
+  while (controller)
+  {
+    UIViewController * presented = controller.presentedViewController;
+    if (presented && !presented.isBeingDismissed)
+    {
+      controller = presented;
+      continue;
+    }
+    if ([controller isKindOfClass:[UINavigationController class]])
+    {
+      if (UIViewController * top = static_cast<UINavigationController *>(controller).topViewController)
+      {
+        controller = top;
+        continue;
+      }
+    }
+    break;
+  }
+  return controller;
+}
+
+bool IsVisibleAccessibilityTarget(id target, UIWindow * window)
+{
+  if (!target || !window || ![target isAccessibilityElement])
+    return false;
+
+  id container = target;
+  while ([container isKindOfClass:[UIAccessibilityElement class]])
+  {
+    if ([container accessibilityElementsHidden])
+      return false;
+    auto const element = static_cast<UIAccessibilityElement *>(container);
+    container = element.accessibilityContainer;
+    if ([container isKindOfClass:[UIView class]])
+    {
+      NSArray * elements = [container accessibilityElements];
+      if (elements && ![elements containsObject:element])
+        return false;
+    }
+  }
+
+  if (![container isKindOfClass:[UIView class]])
+    return false;
+
+  UIView * view = static_cast<UIView *>(container);
+  CGRect const frame = [target accessibilityFrame];
+  if (view.window != window ||
+      !CGRectIntersectsRect(frame, UIAccessibilityConvertFrameToScreenCoordinates(window.bounds, window)))
+    return false;
+
+  for (; view; view = view.superview)
+  {
+    if (view.hidden || view.alpha <= 0.01 || view.accessibilityElementsHidden)
+      return false;
+    if (view.clipsToBounds &&
+        !CGRectIntersectsRect(frame, UIAccessibilityConvertFrameToScreenCoordinates(view.bounds, view)))
+      return false;
+  }
+  return true;
+}
+}  // namespace
+
 @interface MWMAlertViewController () <UIGestureRecognizerDelegate>
 
 @property(weak, nonatomic, readwrite) UIViewController * ownerViewController;
+@property(nonatomic) NSMapTable<MWMAlert *, id> * accessibilityReturnTargets;
 
 @end
 
@@ -272,6 +340,17 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
       if ([view isKindOfClass:[MWMLocationAlert class]])
         return;
   }
+  if (UIAccessibilityIsVoiceOverRunning())
+  {
+    id target = UIAccessibilityFocusedElement(UIAccessibilityNotificationVoiceOverIdentifier);
+    if (target)
+    {
+      if (!self.accessibilityReturnTargets)
+        self.accessibilityReturnTargets = [NSMapTable weakToWeakObjectsMapTable];
+      [self.accessibilityReturnTargets setObject:target forKey:alert];
+    }
+  }
+
   [UIView animateWithDuration:AppConstants.defaultAnimationDuration
                         delay:0
                       options:UIViewAnimationOptionBeginFromCurrentState
@@ -282,6 +361,7 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
                    }
                    completion:nil];
 
+  self.view.accessibilityViewIsModal = YES;
   [self removeFromParentViewController];
   alert.alertController = self;
   [ownerVC addChildViewController:self];
@@ -289,11 +369,17 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
   CGFloat const scale = 1.1;
   alert.transform = CGAffineTransformMakeScale(scale, scale);
   [UIView animateWithDuration:AppConstants.defaultAnimationDuration
-                   animations:^{
-                     self.view.alpha = 1.;
-                     alert.alpha = 1.;
-                     alert.transform = CGAffineTransformIdentity;
-                   }];
+      animations:^{
+        self.view.alpha = 1.;
+        alert.alpha = 1.;
+        alert.transform = CGAffineTransformIdentity;
+      }
+      completion:^(BOOL finished) {
+        if (finished && alert == self.view.subviews.lastObject && alert.alpha > 0 &&
+            UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
+            UIAccessibilityIsVoiceOverRunning())
+          UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, nil);
+      }];
   [ownerVC.view.window endEditing:YES];
 }
 
@@ -301,6 +387,13 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
 {
   NSArray * subviews = self.view.subviews;
   MWMAlert * closeAlert = subviews.lastObject;
+  if (!closeAlert)
+    return;
+
+  UIWindow * window = self.view.window;
+  UIViewController * contentController = FrontmostViewController(window);
+  __weak id returnFocus = [self.accessibilityReturnTargets objectForKey:closeAlert];
+  [self.accessibilityReturnTargets removeObjectForKey:closeAlert];
   MWMAlert * showAlert = (subviews.count >= 2 ? subviews[subviews.count - 2] : nil);
   [UIView animateWithDuration:AppConstants.defaultAnimationDuration
       delay:0
@@ -313,14 +406,28 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
           self.view.alpha = 0.;
       }
       completion:^(BOOL finished) {
+        if (closeAlert.superview != self.view)
+          return;
+
         [closeAlert removeFromSuperview];
-        if (!showAlert)
+        if (self.view.subviews.count == 0)
         {
           [self.view removeFromSuperview];
           [self removeFromParentViewController];
         }
         if (completion)
           completion();
+        if ([self.ownerViewController isKindOfClass:[MapViewController class]])
+          [(MapViewController *)self.ownerViewController refreshMapAccessibility];
+        if (!finished || self.view.subviews.lastObject != showAlert || !window ||
+            FrontmostViewController(window) != contentController ||
+            UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||
+            !UIAccessibilityIsVoiceOverRunning())
+          return;
+
+        id target = returnFocus;
+        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification,
+                                        IsVisibleAccessibilityTarget(target, window) ? target : nil);
       }];
 }
 

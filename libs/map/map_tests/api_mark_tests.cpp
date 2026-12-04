@@ -48,4 +48,24 @@ UNIT_TEST(ApiPoint_PointIdIsIndependentOfBackUrl)
     TEST_NOT_EQUAL(mark->GetApiID(), fm.GenerateApiBackUrl(*mark), ("point id and back URL are distinct"));
   }
 }
+
+UNIT_TEST(ApiPoint_VisiblePinHasAccessibleText)
+{
+  Framework fm(FrameworkParams(false /* m_enableDiffs */));
+  auto const * mark = CreateSingleApiMark(fm, "om://map?ll=1,2&n=Meetingpoint");
+  TEST(mark->HasAccessibilitySymbolBounds(), ());
+  TEST(fm.IsAccessibleMapObjectCurrent({}, mark->GetId(), kml::kInvalidTrackId, 10), ());
+  auto const [title, subtitle] = fm.GetAccessibleUserMarkText(mark->GetId());
+  TEST_EQUAL(title, "Meetingpoint", ());
+}
+
+UNIT_TEST(AccessibleMapObject_DeregisteredFeatureIsNotMyPosition)
+{
+  Framework framework({}, false /* loadMaps */);
+  framework.GetBookmarkManager().MyPositionMark().SetUserPosition({1, 2}, true);
+  FeatureID const expiredFeature(MwmSet::MwmId(std::make_shared<MwmInfo>()), 7);
+
+  TEST(framework.IsAccessibleMapObjectCurrent({}, kml::kInvalidMarkId, kml::kInvalidTrackId, 10), ());
+  TEST(!framework.IsAccessibleMapObjectCurrent(expiredFeature, kml::kInvalidMarkId, kml::kInvalidTrackId, 10), ());
+}
 }  // namespace api_mark_tests

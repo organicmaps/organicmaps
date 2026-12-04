@@ -18,7 +18,9 @@ final class RoutePointCollectionViewCellTests: XCTestCase {
         let size = CGSize(width: 320, height: RoutePointCollectionViewCell.height())
         let ordinary = RoutePointCollectionViewCell(frame: CGRect(origin: .zero, size: size))
         let fixed = RoutePointCollectionViewCell(frame: CGRect(origin: .zero, size: size))
-        var model = try RoutePointCollectionViewCell.PointViewModel(title: "A long track name that should use the space of both hidden controls", image: XCTUnwrap(UIImage(named: "route-point-1")),
+        var model = try RoutePointCollectionViewCell.PointViewModel(title: "A long track name that should use the space of both hidden controls",
+                                                                    accessibilityRole: nil,
+                                                                    image: XCTUnwrap(UIImage(named: "route-point-1")),
                                                                     usesCurrentPositionIcon: false, showCloseButton: false,
                                                                     maskedCorners: [], isPlaceholder: false, showSeparator: false,
                                                                     onCloseHandler: nil)
@@ -56,12 +58,55 @@ final class RoutePointCollectionViewCellTests: XCTestCase {
         XCTAssertTrue(fixedBackground.subviews.compactMap { $0 as? UIButton }.allSatisfy(\.isHidden))
         XCTAssertEqual(fixed.accessibilityLabel, model.title)
         XCTAssertTrue(fixed.isAccessibilityElement)
+        XCTAssertEqual(fixed.accessibilityTraits, .staticText)
+        XCTAssertFalse(fixed.accessibilityActivate())
         model.showReorderButton = true
         fixed.configure(with: .point(model), topConnector: .solid, bottomConnector: .solid)
-        XCTAssertFalse(fixed.isAccessibilityElement)
         XCTAssertEqual(fixedBackground.subviews.compactMap { $0 as? UIButton }.filter { !$0.isHidden }.count, 1)
       }
     }
+  }
+
+  func testRoutePointAndAddRowExposeTheirVoiceOverActions() {
+    let cell = RoutePointCollectionViewCell(frame: CGRect(origin: .zero, size: cellSize))
+    var edits = 0
+    var movesUp = 0
+    var movesDown = 0
+    var removals = 0
+    cell.onAccessibilitySelect = { edits += 1 }
+    cell.onAccessibilityMoveUp = { movesUp += 1 }
+    cell.onAccessibilityMoveDown = { movesDown += 1 }
+    var stop = RoutePointCollectionViewCell.PointViewModel(
+      title: "Kraków", accessibilityRole: "Stop 1", image: .routePointFinish, usesCurrentPositionIcon: false,
+      showCloseButton: true, maskedCorners: [], isPlaceholder: false, showSeparator: false,
+      onCloseHandler: { removals += 1 }
+    )
+    stop.showReorderButton = true
+    cell.configure(with: .point(stop), topConnector: .solid, bottomConnector: .solid)
+
+    XCTAssertTrue(cell.isAccessibilityElement)
+    XCTAssertEqual(cell.accessibilityTraits, .button)
+    XCTAssertEqual(cell.accessibilityLabel, "Stop 1")
+    XCTAssertEqual(cell.accessibilityValue, "Kraków")
+    XCTAssertTrue(cell.accessibilityActivate())
+    for action in cell.accessibilityCustomActions ?? [] {
+      XCTAssertTrue(action.actionHandler?(action) ?? false)
+    }
+    XCTAssertEqual(edits, 1)
+    XCTAssertEqual(movesUp, 1)
+    XCTAssertEqual(movesDown, 1)
+    XCTAssertEqual(removals, 1)
+
+    cell.prepareForReuse()
+    cell.onAccessibilitySelect = { edits += 1 }
+    cell.configure(with: .addPoint, topConnector: .threeDots, bottomConnector: .none)
+    XCTAssertTrue(cell.isAccessibilityElement)
+    XCTAssertEqual(cell.accessibilityTraits, .button)
+    XCTAssertEqual(cell.accessibilityLabel, L("route_add_destination"))
+    XCTAssertNil(cell.accessibilityValue)
+    XCTAssertTrue(cell.accessibilityActivate())
+    XCTAssertEqual(edits, 2)
+    XCTAssertTrue(cell.accessibilityCustomActions?.isEmpty ?? true)
   }
 
   private func iconColumnImage(_ cell: RoutePointCollectionViewCell, direction: UISemanticContentAttribute) throws -> Data {
@@ -84,6 +129,7 @@ final class RoutePointCollectionViewCellTests: XCTestCase {
     let finish = RoutePointCollectionViewCell(frame: CGRect(origin: .zero, size: cellSize))
     let finishModel = RoutePointCollectionViewCell.PointViewModel(
       title: "Finish",
+      accessibilityRole: nil,
       image: UIImage.routePointFinish,
       usesCurrentPositionIcon: false,
       showCloseButton: false,

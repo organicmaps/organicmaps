@@ -32,6 +32,7 @@
 - (void)performAction:(NSString * _Nonnull)action;
 
 - (void)openMenu;
+- (void)refreshMapAccessibility;
 - (void)closeCurrentView;
 - (void)openSettings;
 - (void)openMapsDownloader:(MWMMapDownloaderMode)mode;
@@ -58,7 +59,9 @@
 - (void)disableCarPlayRepresentation;
 
 - (void)dismissPlacePage;
+- (void)bookmarksReturnToMapDidFinish;
 - (BOOL)isMapFullyVisible;
+- (BOOL)canFocusInitialMapTabBar;
 
 @property(nonatomic, readonly) MWMMapViewControlsManager * _Nonnull controlsManager;
 @property(nonatomic, readonly) MWMMapDownloadDialog * _Nonnull downloadDialog;
