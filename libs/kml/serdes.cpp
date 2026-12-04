@@ -35,6 +35,8 @@ std::string_view constexpr kCompilation = "mwm:compilation";
 std::string_view constexpr kExtendedDataHeader = "<ExtendedData xmlns:mwm=\"https://omaps.app\">\n";
 std::string_view constexpr kExtendedDataFooter = "</ExtendedData>\n";
 std::string_view constexpr kCoordinates = "coordinates";
+// Some tools qualify KML elements with a prefix bound to the KML namespace: <kml:Placemark>.
+std::string_view constexpr kKmlPrefix = "kml:";
 
 bool IsTrack(std::string const & s)
 {
@@ -941,6 +943,8 @@ bool KmlParser::Push(std::string movedTag)
     return false;
   }
 
+  if (movedTag.starts_with(kKmlPrefix))
+    movedTag.erase(0, kKmlPrefix.size());
   m_tags.emplace_back(std::move(movedTag));
 
   auto const & tag = m_tags.back();
@@ -1052,6 +1056,8 @@ void KmlParser::FinishTrackSection()
 
 void KmlParser::Pop(std::string_view tag)
 {
+  if (tag.starts_with(kKmlPrefix))
+    tag.remove_prefix(kKmlPrefix.size());
   ASSERT_EQUAL(m_tags.back(), tag, ());
 
   if (tag == kPlacemark)
