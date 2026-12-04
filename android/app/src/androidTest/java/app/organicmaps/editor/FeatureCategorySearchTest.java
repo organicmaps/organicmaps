@@ -16,7 +16,9 @@ import app.organicmaps.sdk.util.Utils;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -49,11 +51,15 @@ public class FeatureCategorySearchTest
   @Before
   public void initializeCore() throws Exception
   {
+    final CountDownLatch initialized = new CountDownLatch(1);
     runOnMainThread(() -> {
       Context target = InstrumentationRegistry.getInstrumentation().getTargetContext();
-      MwmApplication.from(target).initOrganicMaps(null);
+      MwmApplication application = MwmApplication.from(target);
+      application.initOrganicMaps();
+      application.getMapsReadiness().runWhenReady(initialized::countDown);
       return null;
     });
+    assertTrue("Core initialization did not complete", initialized.await(30, TimeUnit.SECONDS));
   }
 
   @Test
