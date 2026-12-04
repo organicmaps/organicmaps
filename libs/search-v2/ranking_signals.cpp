@@ -90,6 +90,8 @@ Feature constexpr kFeatures[] = {
     {"name_start", [](Signals const & s) -> double { return s.m_nameStart != NameStart::No; }},
     // The names above by an alt name.
     {"alt_name", [](Signals const & s) -> double { return s.m_altName; }},
+    // The names above by a name of a language which the user does not ask in.
+    {"foreign_name", [](Signals const & s) -> double { return s.m_foreignName; }},
     {"matched_tokens", [](Signals const & s) { return GetShare(s.m_matchedTokens, s); }},
     {"place_full", [](Signals const & s) { return GetShare(s.m_placeFull, s); }},
     // A street type which the query has not is no part of the name: "santa fe 1176" names "Avenida Santa Fe" in full
@@ -142,6 +144,7 @@ Weight constexpr kWeights[] = {
   {"query_in_name", 0.385592},
   {"name_start", 0.351375},
   {"alt_name", -0.141838},
+  {"foreign_name", -0.085872},
   {"matched_tokens", 0.639229},
   {"place_full", 0.466744},
   {"street_full", 0.554053},

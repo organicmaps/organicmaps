@@ -375,6 +375,16 @@ its names, and a result which only an alt name names so has `alt_name`: "notre d
 cathedral "Cathédrale Notre-Dame de Paris". `matched_tokens` is the share of the query tokens which
 match a name or the address of the result.
 
+The names are matched in every language, and a name of a language which the user does not ask in
+names a result like its other names: not the default name, the international or the English one,
+nor a name of the languages of the device and of the input with their similar ones
+(`SearchContext::m_userLangs`, `NameKind::Foreign`). When only such a name gives a signal of the
+names (more matched tokens, a full name, a name start or the query in a name), the result has
+`foreign_name`: "ut" of an English user finds "Korea Utara", the Indonesian name of North Korea,
+and "Utvrda Wayne", the Croatian one of Fort Wayne. A result which its own names name as well has
+none: "Sucre" has longer names in other languages. The v1 search asked the names of the
+languages of the user only.
+
 Every name which a reading matches tells the part of it which the query has
 (`SearchResult::GetNamePart`): its words which the tokens of its role match, with typos, of all its words (the stop
 words, and the street types of a street, go with a name: "gässle" has the whole "Im Gässle", "ленина" the whole

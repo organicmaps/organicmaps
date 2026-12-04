@@ -677,8 +677,11 @@ UNIT_TEST(SearchV2_FullNameOfParse)
         fn("Tower London", NameKind::Old);
       if (id == 5)
         fn("Tower London", NameKind::Alt);
+      if (id == 2 || id == 6 || id == 7)
+        fn("Tower London", NameKind::Foreign);
     }
-    std::vector<std::string> m_names = {"Tower", "Tower Annex", "Tower London", "London Tower", "Pizza", "Bridge"};
+    std::vector<std::string> m_names = {"Tower", "Tower Annex", "Tower London", "London Tower",
+                                        "Pizza", "Bridge",      "Turm",         "Bridge / Tower London"};
   };
   NamedContext context;
   TEST(context.m_tokenizer.Set("tower london "), ());
@@ -721,6 +724,23 @@ UNIT_TEST(SearchV2_FullNameOfParse)
     poi.m_id = 2;
     poi.Calc(SearchResult::PreResult::Match{}, name, context);
     TEST(!poi.m_signals.m_altName, ());
+  }
+  // So does a name of another language than the ones of the user, when the other names name the POI less.
+  TEST_EQUAL(names(Poi(), 6, name), Names(FullName::OfQuery, 2), ());
+  {
+    SearchResult::Poi poi;
+    poi.m_id = 6;
+    poi.Calc(SearchResult::PreResult::Match{}, name, context);
+    TEST(poi.m_signals.m_foreignName, ());
+    TEST(!poi.m_signals.m_altName, ());
+    poi.m_id = 2;
+    poi.Calc(SearchResult::PreResult::Match{}, name, context);
+    TEST(!poi.m_signals.m_foreignName, ());
+    // A name of the words of the default name is a local name of a place of several languages.
+    poi.m_id = 7;
+    poi.Calc(SearchResult::PreResult::Match{}, name, context);
+    TEST(!poi.m_signals.m_foreignName, ());
+    TEST(poi.m_signals.m_fullName == FullName::OfQuery, ());
   }
 
   // A category or a left out token is not a part of the name.
