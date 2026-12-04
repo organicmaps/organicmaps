@@ -18,6 +18,7 @@ namespace search::v2
 {
 
 class SearchContext;
+class Tokens;
 
 /** \brief %Search result class.
  */
@@ -274,6 +275,9 @@ struct SearchResult
   };
   /// @param[in] mask  The query tokens by their bits, @see Tokenizer::TokensMask.
   static NamePart GetNamePart(SearchContext const & ctx, Type type, std::string const & name, uint32_t mask);
+  /// The same with the tokens of the name, for a caller which has them.
+  static NamePart GetNamePart(SearchContext const & ctx, Type type, std::string const & name, Tokens const & tokens,
+                              uint32_t mask);
 
   /// The point of the distances, @see Search::Parameters::m_pivot.
   PointT m_pivot;
