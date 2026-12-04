@@ -67,8 +67,9 @@ public:
   ///
   /// @param checkpoints start, finish and intermediate points
   /// @param startDirection start direction for routers with high cost of the turnarounds
-  /// @param adjustmentContext immutable state returned with the previously selected route;
-  ///                          null requests a full route calculation
+  /// @param adjustmentContext the selected route's strategy and adjustment baseline.
+  ///                          Null starts a full calculation with the default strategy.
+  ///                          The baseline is only considered if delegate.AllowAdjustment().
   /// @param needAlternatives compute alternative routes; false while navigating
   /// @param delegate callback functions and cancellation flag
   /// @param result populated with one or more alternative routes (as RouteBase) when successful;

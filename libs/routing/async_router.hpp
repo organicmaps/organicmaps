@@ -40,13 +40,14 @@ public:
   ///
   /// @param checkpoints start, finish and intermadiate points
   /// @param direction start direction for routers with high cost of the turnarounds
-  /// @param adjustmentContext state returned with the route selected for adjustment; null requests
-  ///                          a full route calculation
+  /// @param adjustmentContext the selected route's strategy and adjustment baseline.
+  ///                          Null starts a full calculation with the default strategy.
   /// @param needAlternatives compute alternative routes; false while navigating
   /// @param readyCallback function to return routing result
   /// @param progressCallback function to update the router progress
   /// @param timeoutSec timeout to cancel routing. 0 is infinity.
   /// @param routingOptions avoidance options for this request. If unset, IndexRouter loads the saved settings.
+  /// @param allowAdjustment allow the router to reuse the baseline. False forces a new calculation.
   // @TODO(bykoianko) Gather |readyCallback|, |needMoreMapsCallback| and |removeRouteCallback|
   // to one delegate. No need to add |progressCallback| to the delegate.
   void CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & direction,
@@ -54,7 +55,7 @@ public:
                       ReadyCallbackOwnership const & readyCallback, NeedMoreMapsCallback const & needMoreMapsCallback,
                       RemoveRouteCallback const & removeRouteCallback, ProgressCallback const & progressCallback,
                       uint32_t timeoutSec = RouterDelegate::kNoTimeout,
-                      std::optional<RoutingOptions> routingOptions = std::nullopt);
+                      std::optional<RoutingOptions> routingOptions = std::nullopt, bool allowAdjustment = true);
 
   void SetGuidesTracks(GuidesTracks && guides);
   /// Interrupt routing and clear buffers
@@ -79,7 +80,7 @@ private:
     RouterDelegateProxy(ReadyCallbackOwnership const & onReady, NeedMoreMapsCallback const & onNeedMoreMaps,
                         RemoveRouteCallback const & onRemoveRoute, PointCheckCallback const & onPointCheck,
                         ProgressCallback const & onProgress, uint32_t timeoutSec,
-                        std::optional<RoutingOptions> routingOptions);
+                        std::optional<RoutingOptions> routingOptions, bool allowAdjustment);
 
     void OnReady(std::shared_ptr<RoutesResult> result, RouterResultCode resultCode);
     void OnNeedMoreMaps(uint64_t routeId, std::set<std::string> const & absentCounties);

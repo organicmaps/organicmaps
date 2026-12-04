@@ -372,6 +372,15 @@ UNIT_CLASS_TEST(RoutingPreferenceFixture, ChangedAvoidanceInvalidatesCachedSuffi
   TEST(!Preferences(unchanged.GetActive()).m_avoidances.Has(RoutingOptions::Ferry), ());
   TEST_EQUAL(unchanged.GetActiveAdjustmentContext(), selectedContext, ());
 
+  // A forced full rebuild, such as a traffic refresh, keeps the selected strategy and builds a new baseline.
+  RouterDelegate const fullRebuild{RoutingOptions{}, false /* allowAdjustment */};
+  RoutesResult rebuilt;
+  TEST_EQUAL(Calculate(*router, rebuilt, fullRebuild, true, true, true, selectedContext), RouterResultCode::NoError,
+             ());
+  TEST_NOT_EQUAL(rebuilt.GetActiveAdjustmentContext(), selectedContext, ());
+  TEST_EQUAL(rebuilt.m_routes.size(), 2, ());
+  TEST_EQUAL(Preferences(rebuilt.GetActive()).m_strategy, RoadRoutingStrategy::DistanceBiased, ());
+
   // Applying the saved settings must discard the cached ferry leg and keep the selected strategy.
   RoutesResult after;
   TEST_EQUAL(Calculate(*router, after, {}, true, true, true, selectedContext), RouterResultCode::NoError, ());

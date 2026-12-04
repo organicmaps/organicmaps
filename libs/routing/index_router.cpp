@@ -482,12 +482,12 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     m_dataSource.SetCancellable(delegate.GetCancellable());
 
     auto const previous = adjustmentContext.get();
-    // Both adjustment and fallback rebuilding keep the selected variant (issue #13205). Guides
+    // Both adjustment and full rebuilding keep the selected variant (issue #13205). Guides
     // are not attached yet and may be priced above the DistanceBiased speed cap.
     auto const activeStrategy = previous ? previous->m_strategy : RoadRoutingStrategy::Normal;
     m_estimator->SetStrategy(activeStrategy, !m_guides.IsActive() /* tightHeuristicAllowed */);
     bool doCalculate = true;
-    if (previous && previous->m_avoidances == m_routingOptions.GetOptions() &&
+    if (delegate.AllowAdjustment() && previous && previous->m_avoidances == m_routingOptions.GetOptions() &&
         finalPoint == previous->m_route.GetFinish())
     {
       double const distanceToRoute = previous->m_route.CalcDistance(startPoint);
