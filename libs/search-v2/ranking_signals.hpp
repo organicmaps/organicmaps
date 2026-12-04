@@ -95,7 +95,7 @@ struct RankingSignals
   /// Ленина").
   bool m_streetFull : 1 = false;
   bool m_streetWithoutType : 1 = false;
-  /// The address of a house in full: its street and its number.
+  /// The address of a house in full: its street, or its nearest place when it has no street, and its number.
   bool m_addressFull : 1 = false;
   /// The reading is the category of a POI in its places which the query names in full: "Istanbul airport", "cafe
   /// лермонтов" of the cafes of the town Лермонтов.
