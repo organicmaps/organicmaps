@@ -785,6 +785,16 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
                  color:(UIColor *)color
            description:(NSString *)description
 {
+  [self updateBookmark:bookmarkId setGroupId:groupId title:title color:color description:description usePersonIcon:nil];
+}
+
+- (void)updateBookmark:(MWMMarkID)bookmarkId
+            setGroupId:(MWMMarkGroupID)groupId
+                 title:(NSString *)title
+                 color:(UIColor *)color
+           description:(NSString *)description
+         usePersonIcon:(NSNumber *)usePersonIcon
+{
   ASSERT_NOT_EQUAL(groupId, kml::kInvalidMarkGroupId, ());
   auto const currentGroupId = self.bm.GetBookmark(bookmarkId)->GetGroupId();
   auto editSession = self.bm.GetEditSession();
@@ -802,6 +812,12 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
   bookmark->SetDescription(description.UTF8String);
   if (title.UTF8String != bookmark->GetPreferredName())
     bookmark->SetCustomName(title.UTF8String);
+  if (usePersonIcon)
+  {
+    auto const icon = usePersonIcon.boolValue ? kml::BookmarkIcon::Person : kml::BookmarkIcon::None;
+    if (bookmark->GetIcon() != icon)
+      editSession.UpdateBookmark(bookmarkId, bookmark->MakeDataWithIcon(icon));
+  }
 }
 
 - (void)setCategory:(MWMMarkGroupID)groupId bookmarksColor:(UIColor *)color
