@@ -64,12 +64,14 @@ struct SearchResult
     static size_t constexpr kMaxMatches = 4;
     std::array<Match, kMaxMatches> m_matches;
     uint8_t m_matchesCount = 0;
-    /// The full name by the best reading, when the cut of the candidates has asked for it: reading the names of
-    /// every candidate costs too much, @see PreResultAggregator.
+    /// The full name by the reading which names the result the most, when the cut of the candidates has asked for
+    /// it: reading the names of every candidate costs too much, @see PreResultAggregator. The volcano "Эльбрус" of
+    /// "гора эльбрус" is a mountain of "Эльбрусский район" too, a reading without a name of the same pre-score.
     std::optional<FullName> m_fullName;
 
     Match const & GetBest() const { return m_matches[0]; }
-    /// The score of the cut: the best pre-score, with the full name when it is read.
+    /// The score of the cut: the best pre-score, with the full name when it is read. The most which the final rank
+    /// of a reading gets of both.
     double GetCutScore() const;
     /// Takes the readings of another candidate of the same id.
     void Merge(PreResult const & rhs);
@@ -220,9 +222,9 @@ struct SearchResult
     uint8_t m_street = 0;
     uint8_t m_house = 0;
     uint8_t m_postcode = 0;
-    /// The rank of the sample: the squares of the runs of the tokens of one predicate, summed. A reading of fewer
-    /// parts in a row ranks more: "name name name" more than "house street place", "street street name" more than
-    /// "street name street".
+    /// The rank of the sample: the squares of the runs of the tokens of one role, summed: the name, the places,
+    /// the street and so on. A reading of fewer parts in a row ranks more: "name name name" more than "house street
+    /// place", "street street name" more than "street name street".
     uint8_t m_runs = 0;
     /// A house number next to a token of the street.
     bool m_houseByStreet = false;

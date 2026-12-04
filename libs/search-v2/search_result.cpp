@@ -81,8 +81,16 @@ SearchResult::Roles SearchResult::GetRoles(Parse const & parse, Type type)
     default: break;
     }
   }
-  // A token which the parse leaves out breaks a run. A place and its state in a row are one run: "springfield il".
-  auto const kind = [&parse](size_t i) { return parse[i] == PredicateT::STATE ? PredicateT::PLACE : parse[i]; };
+  // A token which the parse leaves out breaks a run. The places of the result, a place and its state, in a row are
+  // one run: "springfield il". The name of the result is a run of its own, also the one of a place, whose reading
+  // tells its places as states: "мир минск" of the neighbourhood "Мир" of Minsk is a name and a place, like the one
+  // of the cinema "Мир" there.
+  auto const kind = [&parse, name](size_t i)
+  {
+    int constexpr kName = -1;
+    return (name >> i & 1) != 0 ? kName
+                                : static_cast<int>(parse[i] == PredicateT::PLACE ? PredicateT::STATE : parse[i]);
+  };
   size_t run = 0;
   for (size_t i = 0; i <= parse.size(); ++i)
   {
@@ -220,11 +228,14 @@ void SearchResult::PreResult::Merge(PreResult const & rhs)
 {
   ASSERT_EQUAL(m_id, rhs.m_id, ());
   auto const best = GetBest().m_parse;
+  // A reading which the candidate had not.
+  bool added = false;
   for (uint8_t i = 0; i < rhs.m_matchesCount; ++i)
   {
     auto const & match = rhs.m_matches[i];
     auto const end = m_matches.begin() + m_matchesCount;
     auto it = std::find_if(m_matches.begin(), end, [&match](Match const & m) { return m.m_parse == match.m_parse; });
+    added = added || it == end;
     if (it == end && m_matchesCount < kMaxMatches)
       ++m_matchesCount;
     else if (it == end)
@@ -236,10 +247,12 @@ void SearchResult::PreResult::Merge(PreResult const & rhs)
               [](Match const & a, Match const & b) { return a.m_preScore > b.m_preScore; });
   }
   if (GetBest().m_parse != best)
-  {
     m_cellDistance = rhs.m_cellDistance;
+  // The full name is of the readings: another one may name the candidate, so the cut asks again.
+  if (added)
+    m_fullName.reset();
+  else if (!m_fullName)
     m_fullName = rhs.m_fullName;
-  }
 }
 
 bool SearchResult::PreResult::Compare(PreResult const & rhs) const
@@ -372,16 +385,12 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
     for (auto const & placeName : holder.m_names)
     {
       Tokens const tokens(ctx.m_settings, placeName);
-      if (tokens.GetCount() == 0 || query.GetTokensOf(tokens, places) != tokens.GetCount())
+      // Like the place sets of the tokens find the place: a typo of its name names it too, and the typo is an error
+      // of the match. "Instanbul airport" is the airports of Istanbul.
+      auto const naming = query.GetNamingTokens(tokens, ctx.GetDFACache(), places);
+      if (naming == 0)
         continue;
-      for (size_t i = 0; i < query.GetCount(); ++i)
-      {
-        if ((places >> i & 1) == 0)
-          continue;
-        for (size_t j = 0; j < tokens.GetCount(); ++j)
-          if (tokens.GetToken(j) == query.GetToken(i))
-            covered |= Tokenizer::TokensMask{1} << i;
-      }
+      covered |= naming;
       full = true;
     }
     if (full)
@@ -498,9 +507,9 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
 
     for (auto const * part : address)
       tokens.Append(ctx.m_settings, *part);
-    // The whole category words of the query in a name tell its kind, @see SearchContext::m_categoryTokens.
-    res.m_matched = std::max(res.m_matched,
-                             ctx.m_tokenizer.GetMatchedCount(tokens, ctx.GetDFACache(), ~ctx.m_categoryTokens, exact));
+    // The whole category words of the query in a name tell its kind, @see SearchContext::GetCategoryTokens.
+    res.m_matched = std::max(
+        res.m_matched, ctx.m_tokenizer.GetMatchedCount(tokens, ctx.GetDFACache(), ~ctx.GetCategoryTokens(type), exact));
   });
   // An alt name which names the feature more than its names do goes with a gap of its own.
   if (std::pair(alt.m_fullName, alt.m_nameStart) > std::pair(res.m_fullName, res.m_nameStart))
