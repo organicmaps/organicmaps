@@ -111,7 +111,15 @@ the v1 `Geocoder` the maps with the v1 index, as it skips a map without it. With
 maps of both indexes on the device both give their candidates to the same pre-ranker
 and ranker, and `GeocoderV2` does not publish its candidates itself: the v1 geocoder
 publishes them with the first batch of its maps, so the first results are ranked
-together. Without maps of the v1 index the results of an everywhere search go by the
+together. That is the case while a map with the v1 index takes part in the query: it is around
+the viewport or the position (in the viewport for the search of the visible map). An old map far away takes
+no part: it does not change the order of the results around the user, and the v1 geocoder searches it like
+a far map with the v2 index, when the maps of the query have no exact result
+(`GeocoderV2::NeedV1Geocoder`); its results go after the ones of search v2. A far old map which a place of
+World named by the query points at takes part then: "Berlin Alexanderplatz" from Buenos Aires is ranked with
+the old map of Berlin, and "av Santa Fe", which names the cities of New Mexico and of Granada too, is not
+ranked with their old maps, as the avenue of Buenos Aires is an exact result.
+Without a map of the v1 index in the query the results of an everywhere search go by the
 final rank of search v2 (see Ranking), the ones of all the maps at once
 (`Ranker::EmitInOrder`): the ranker makes them, with their
 addresses and titles, and does not rank them; like for v1 it puts the completions of

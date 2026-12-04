@@ -559,7 +559,8 @@ void GeocoderV2::PrepareMaps(Mode mode)
     MwmSet::MwmId const id(info);
     if (!info->m_searchV2Index)
     {
-      m_hasV1Maps = m_hasV1Maps || info->GetType() == MwmInfo::COUNTRY;
+      if (info->GetType() == MwmInfo::COUNTRY)
+        m_v1Maps.push_back(id);
       continue;
     }
 
@@ -654,18 +655,8 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::SearchWorld(v2::Search::Parameter
   }
   m_stateRegions->Freeze();
 
-  // The v1 geocoder takes the localities for its maps. It searches the maps inside a locality and
-  // tells itself if the locality stands in for nothing found there, @see Geocoder::MatchCities.
-  for (auto & candidate : candidates)
-  {
-    auto const & info = candidate.m_info;
-    // A place which is found by its postcode only is not named by the query.
-    auto const & range = info.InnermostTokenRange();
-    if (!m_hasV1Maps || !IsLocality(info.m_type) || range.Empty() || range == info.m_postcodeRange)
-      continue;
-    m_worldLocalities.push_back({candidate.m_id, info.m_type, range, info.m_exactMatch});
-    candidate.m_fallback = false;
-  }
+  if (m_hasV1Maps)
+    FindWorldLocalities(candidates);
   // The search of the visible map takes the places in it.
   if (params.m_mode == Mode::Viewport)
   {
@@ -674,6 +665,22 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::SearchWorld(v2::Search::Parameter
   }
   FilterStreets(candidates, geocoderParams.m_pivot.Center(), params.m_filteringParams);
   return candidates;
+}
+
+// The v1 geocoder takes the localities for its maps. It searches the maps inside a locality and
+// tells itself if the locality stands in for nothing found there, @see Geocoder::MatchCities.
+void GeocoderV2::FindWorldLocalities(std::vector<Candidate> & world)
+{
+  for (auto & candidate : world)
+  {
+    auto const & info = candidate.m_info;
+    // A place which is found by its postcode only is not named by the query.
+    auto const & range = info.InnermostTokenRange();
+    if (!IsLocality(info.m_type) || range.Empty() || range == info.m_postcodeRange)
+      continue;
+    m_worldLocalities.push_back({candidate.m_id, info.m_type, range, info.m_exactMatch});
+    candidate.m_fallback = false;
+  }
 }
 
 // V1's order of the maps: World, the map of the pivot, the others by the distance to the pivot,
@@ -784,16 +791,18 @@ std::vector<v2::PlaceID> GeocoderV2::FindPlaceMaps(std::vector<Candidate> const 
       CHECK(feature, (candidate.m_id));
       place.m_rect = mercator::RectByCenterXYAndSizeInMeters(
           feature::GetCenter(*feature), ftypes::GetRadiusByPopulation(ftypes::GetPopulation(*feature)));
-      for (auto const & map : m_maps)
-        if (map.GetInfo()->GetType() == MwmInfo::COUNTRY && map.GetInfo()->m_bordersRect.IsIntersect(place.m_rect))
-          cityMaps.insert(map);
+      for (auto const * maps : {&m_maps, &m_v1Maps})
+        for (auto const & map : *maps)
+          if (map.GetInfo()->GetType() == MwmInfo::COUNTRY && map.GetInfo()->m_bordersRect.IsIntersect(place.m_rect))
+            cityMaps.insert(map);
     }
     else
     {
       place.m_regions = m_stateRegions->Get(id);
-      for (auto const & map : m_maps)
-        if (map.GetInfo()->GetType() == MwmInfo::COUNTRY && m_stateRegions->Covers(id, map))
-          regionMaps.insert(map);
+      for (auto const * maps : {&m_maps, &m_v1Maps})
+        for (auto const & map : *maps)
+          if (map.GetInfo()->GetType() == MwmInfo::COUNTRY && m_stateRegions->Covers(id, map))
+            regionMaps.insert(map);
     }
     best.push_back(id);
     if (!place.m_range.Empty())
@@ -1300,9 +1309,11 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     m_stateRegions->SetWorld(nullptr);
     m_world.reset();
     m_maps.clear();
+    m_v1Maps.clear();
     m_hasV1Maps = false;
   });
   m_worldLocalities.clear();
+  m_needV1Geocoder = true;
   // A query without words, like "-" or "#", finds no feature, like in the v1 geocoder: no map is opened for it.
   if (geocoderParams.IsEmpty())
     return;
@@ -1333,9 +1344,18 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
                "categorial:", params.m_categorialRequest));
 
   OrderMaps(geocoderParams.m_pivot.Center());
-  // Without maps of the v1 index the results keep the order of search v2: the v1 ranker orders the results
-  // of both indexes together otherwise.
-  bool const coreOrder = !m_hasV1Maps && params.m_mode == Mode::Everywhere;
+  // A map which intersects the rect around the viewport or the one around the position is near.
+  buffer_vector<m2::RectD, 2> nearRects{GetNearRect(params.m_viewport)};
+  if (params.m_position)
+    nearRects.push_back(mercator::RectByCenterXYAndSizeInMeters(*params.m_position, kNearMapsDistanceM));
+  auto const isNear = [&nearRects](m2::RectD const & rect)
+  { return base::AnyOf(nearRects, [&rect](m2::RectD const & nearRect) { return nearRect.IsIntersect(rect); }); };
+  // A near map with the v1 index takes part in the query.
+  m_hasV1Maps = base::AnyOf(m_v1Maps, [&](MwmSet::MwmId const & id)
+  {
+    auto const & rect = id.GetInfo()->m_bordersRect;
+    return viewportSearch ? params.m_viewport.IsIntersect(rect) : isNear(rect);
+  });
   MapCandidates candidates(m_maps.size());
   // The maps which the World places of the query point at.
   Maps cityMaps, regionMaps;
@@ -1355,14 +1375,13 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   }
   if (!viewportSearch)
     AddPostcodeMaps(geocoderParams, cityMaps);
+  // The results keep the order of search v2 while no map with the v1 index takes part in the query: the v1 ranker
+  // orders the results of both indexes together otherwise.
+  bool coreOrder = !m_hasV1Maps && params.m_mode == Mode::Everywhere;
 
   // World tells where to search: the maps of the places which the query names. The maps around the
   // viewport and around the position are searched for any query, and the other maps only when these have no
   // exact result: a far map has results for every word, they would take the time and the places of the near ones.
-  // A map which intersects the rect around the viewport or the one around the position is near.
-  buffer_vector<m2::RectD, 2> nearRects{GetNearRect(params.m_viewport)};
-  if (params.m_position)
-    nearRects.push_back(mercator::RectByCenterXYAndSizeInMeters(*params.m_position, kNearMapsDistanceM));
   size_t const firstSearch = firstBatch.size();
   std::vector<size_t> farMaps;
   for (size_t i = 0; i < m_maps.size(); ++i)
@@ -1374,8 +1393,7 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     auto const & rect = id.GetInfo()->m_bordersRect;
     bool const inViewport = params.m_viewport.IsIntersect(rect);
     bool const pointed = cityMaps.count(id) != 0 || regionMaps.count(id) != 0;
-    bool const near = std::any_of(nearRects.begin(), nearRects.end(),
-                                  [&rect](m2::RectD const & nearRect) { return nearRect.IsIntersect(rect); });
+    bool const near = isNear(rect);
     // The search of the visible map needs the maps in it only.
     if (viewportSearch ? !inViewport : !pointed && !near)
     {
@@ -1449,6 +1467,23 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     return std::any_of(map.begin(), map.end(), [](Candidate const & candidate)
     { return candidate.IsComplete() && candidate.m_signals.m_errors.GetTypos() == 0; });
   });
+  // A far map with the v1 index which a place of the query points at takes part when nothing exact is found. An
+  // exact result tells that the query names something else: "av Santa Fe" in Buenos Aires is its avenue, though
+  // the name points at the old maps of New Mexico and of Granada.
+  if (coreOrder && !exact && base::AnyOf(m_v1Maps, [&](MwmSet::MwmId const & id) {
+    return cityMaps.count(id) != 0 || regionMaps.count(id) != 0;
+  }))
+  {
+    m_hasV1Maps = true;
+    coreOrder = false;
+    // World is the first map of the first batch.
+    FindWorldLocalities(candidates[firstBatch.front()]);
+    Emit(candidates, firstBatch, isComplete, false /* coreOrder */);
+    Emit(candidates, otherMaps, isComplete, false /* coreOrder */);
+  }
+  // The other maps with the v1 index which take no part in the query are far maps: the v1 geocoder searches them
+  // when nothing exact is found.
+  m_needV1Geocoder = m_v1Maps.empty() || m_hasV1Maps || !exact;
   if (!exact && !farMaps.empty())
   {
     BailIfCancelled(m_cancellable);
