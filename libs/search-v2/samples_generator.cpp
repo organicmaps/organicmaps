@@ -94,37 +94,19 @@ private:
   int8_t m_size = 0;
 };
 
-// Sized for Tokenizer::kMaxTokens x the biggest per-token predicate count (SearchFull has 7):
-// a smaller cache is scan-evicted within one PrepareSamples pass and loses all
-// cross-keystroke reuse for longer queries.
 SamplesGenerator::SamplesGenerator(PredicateGen & predicateGen, SearchContext & ctx)
-  : m_predicatesCache(70)
-  , m_predicateGen(predicateGen)
+  : m_predicateGen(predicateGen)
   , m_ctx(ctx)
 {}
 
-void SamplesGenerator::GetOrUpdateCache(SearchSetPtr & p)
+SearchSetPtr SamplesGenerator::GetTokenSet(size_t tokenIdx, PredicateT predicate) const
 {
-  bool found;
-  auto & cached = m_predicatesCache.Find(p->GetCacheKey(), found);
-  if (!found)
-  {
-    cached = p;
-    p->Load();
-    return;
-  }
-
-  // A token which the query repeats ("main street main"): the set of the cache stands for the token at its own
-  // position, and a set knows its position. This one is loaded again.
-  auto const & tokenizer = m_ctx.m_tokenizer;
-  size_t const other = cached->GetTokenIdx();
-  if (other != p->GetTokenIdx() && other < tokenizer.GetCount() && tokenizer.GetToken(other) == p->GetToken() &&
-      tokenizer.IsPrefix(other) == !p->IsToken())
-  {
-    p->Load();
-    return;
-  }
-  AssignFromCache(p, cached);
+  if (tokenIdx >= m_branches.size())
+    return nullptr;
+  for (auto const & ptr : m_branches[tokenIdx])
+    if (ptr && ptr->GetPredicateId() == predicate)
+      return ptr;
+  return nullptr;
 }
 
 Tokenizer::TokensMask SamplesGenerator::GetTokens(PredicateT predicate) const
@@ -170,10 +152,7 @@ bool SamplesGenerator::PrepareSamples()
       if (IsCancelled())
         return false;
 
-      // A cached set keeps the token index of its last token, while a house number merges its tokens by their
-      // indexes, "1 unit 1": a house set has nothing to load anyway.
-      if (p->GetPredicateId() != PredicateT::HOUSE)
-        GetOrUpdateCache(p);
+      p->Load();
     }
 
     m_branches.push_back(std::move(predicates));
@@ -403,7 +382,6 @@ bool SamplesGenerator::AddSamples(SamplesBuilder & builder, size_t tokenIdx, uin
 void SamplesGenerator::GenerateSample(uint32_t sampleId, SampleT & sample, SearchResult::Parse * parse) const
 {
   sample.clear();
-  // By the branches: equal tokens of a query share their cached sets, which keep one token index.
   if (parse)
     parse->assign(m_branches.size(), PredicateT::COUNT);
   for (uint32_t tokenIdx = 0; tokenIdx < m_branches.size(); ++tokenIdx)

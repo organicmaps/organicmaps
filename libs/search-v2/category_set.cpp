@@ -51,9 +51,9 @@ void AddSubtrees(CategoriesHolder const & categories, Types const & types, buffe
 
 // Calls fn(type, errors) for the categories which have a name of the locales accepted by the automaton of a
 // token, @see BuildLevenshteinDFA_Category.
-template <class Fn>
+template <class Locales, class Fn>
 void ForEachFuzzyCategory(CategoriesHolder const & categories, strings::LevenshteinDFA const & dfa,
-                          CategoryLocales const & locales, Fn && fn)
+                          Locales const & locales, Fn && fn)
 {
   auto const visit = [&](auto && self, auto const & node, auto state) -> void
   {
@@ -81,14 +81,34 @@ void ForEachFuzzyCategory(CategoriesHolder const & categories, strings::Levensht
 }
 }  // namespace
 
-buffer_vector<uint32_t, 16> GetSearchCategoryTypes(strings::UniString const & token, CategoryLocales const & locales)
+CategoryContext::CategoryContext()
+  : m_locales{CategoriesHolder::kEnglishCode}
+  , m_categories(GetDefaultCategories())
+  , m_cuisines(GetDefaultCuisineCategories())
+  , m_isStreet(ftypes::IsStreetOrSquareChecker::Instance())
+  , m_isPlace(ftypes::IsPlaceChecker::Instance())
+  , m_isSuburb(ftypes::IsSuburbChecker::Instance())
+{}
+
+void CategoryContext::SetLocales(std::string const & language, std::string const & deviceLanguage)
+{
+  m_locales = {CategoriesHolder::kEnglishCode};
+  for (auto const * locale : {&deviceLanguage, &language})
+  {
+    auto const code = CategoriesHolder::MapLocaleToInteger(*locale);
+    if (code != CategoriesHolder::kUnsupportedLocaleCode && !base::IsExist(m_locales, code))
+      m_locales.push_back(code);
+  }
+}
+
+buffer_vector<uint32_t, 16> CategoryContext::GetSearchTypes(strings::UniString const & token) const
 {
   buffer_vector<uint32_t, 16> indexedTypes;
   auto const collect = [&](CategoriesHolder const & categories)
   {
     buffer_vector<uint32_t, 16> types;
     // A category word of another language is a word of names, like "san" of Vietnamese "khách sạn" in "San José".
-    for (auto const locale : locales)
+    for (auto const locale : m_locales)
       categories.ForEachTypeByName(locale, token, [&](uint32_t type) { types.push_back(type); });
     // Like OM category search, match emoji with modifiers by their first codepoint. A letter is no emoji: "e" of
     // the English "e-Waste" is not the category of every word which starts with it.
@@ -98,32 +118,18 @@ buffer_vector<uint32_t, 16> GetSearchCategoryTypes(strings::UniString const & to
     base::SortUnique(types);
     AddSubtrees(categories, types, indexedTypes);
   };
-  collect(GetDefaultCategories());
+  collect(m_categories);
   // Keep both interpretations of a token: "tea" must match shop-tea and cuisine-bubble_tea.
-  collect(GetDefaultCuisineCategories());
+  collect(m_cuisines);
   base::SortUnique(indexedTypes);
   return indexedTypes;
 }
 
-CategoryLocales MakeCategoryLocales(std::string const & language, std::string const & deviceLanguage)
-{
-  CategoryLocales locales{CategoriesHolder::kEnglishCode};
-  for (auto const * locale : {&deviceLanguage, &language})
-  {
-    auto const code = CategoriesHolder::MapLocaleToInteger(*locale);
-    if (code != CategoriesHolder::kUnsupportedLocaleCode &&
-        std::find(locales.begin(), locales.end(), code) == locales.end())
-      locales.push_back(code);
-  }
-  return locales;
-}
-
-CategoryNameMatch GetCategoryNameMatch(feature::TypesHolder const & types, CategoryLocales const & locales,
-                                       Tokenizer const & query, Tokenizer::TokensMask tokens,
-                                       SettingsHandle const & settings)
+CategoryNameMatch CategoryContext::GetNameMatch(feature::TypesHolder const & types, Tokenizer const & query,
+                                                Tokenizer::TokensMask tokens, SettingsHandle const & settings) const
 {
   CategoryNameMatch best;
-  for (auto const * categories : {&GetDefaultCategories(), &GetDefaultCuisineCategories()})
+  for (auto const * categories : {&m_categories, &m_cuisines})
   {
     for (auto type : types)
     {
@@ -132,7 +138,7 @@ CategoryNameMatch GetCategoryNameMatch(feature::TypesHolder const & types, Categ
         ftype::TruncValue(type, level);
         categories->ForEachNameByType(type, [&](CategoriesHolder::Category::Name const & name)
         {
-          if (std::find(locales.begin(), locales.end(), name.m_locale) == locales.end())
+          if (!base::IsExist(m_locales, name.m_locale))
             return;
           Tokens const words(settings, name.m_name);
           size_t const matched = query.GetTokensOf(words, tokens);
@@ -148,8 +154,8 @@ CategoryNameMatch GetCategoryNameMatch(feature::TypesHolder const & types, Categ
   return best;
 }
 
-Tokenizer::TokensMask GetWholeCategoryTokens(CategoryLocales const & locales, Tokenizer const & query,
-                                             Tokenizer::TokensMask tokens, SettingsHandle const & settings)
+Tokenizer::TokensMask CategoryContext::GetWholeTokens(Tokenizer const & query, Tokenizer::TokensMask tokens,
+                                                      SettingsHandle const & settings, bool streets) const
 {
   // The tokens of the mask which are the words of a name, one by one: none when a word of it is not in the query.
   auto const getWhole = [&](std::string const & name)
@@ -178,15 +184,18 @@ Tokenizer::TokensMask GetWholeCategoryTokens(CategoryLocales const & locales, To
   {
     if ((tokens >> i & 1) == 0)
       continue;
-    for (auto const * categories : {&GetDefaultCategories(), &GetDefaultCuisineCategories()})
+    for (auto const * categories : {&m_categories, &m_cuisines})
     {
-      for (auto const locale : locales)
+      for (auto const locale : m_locales)
       {
         categories->ForEachTypeByName(locale, query.GetToken(i), [&](uint32_t type)
         {
+          // The types of the streets of the index, @see generator's SearchFeatureClassifier::GetFeatureGroup.
+          if (streets && !m_isStreet(type))
+            return;
           categories->ForEachNameByType(type, [&](CategoriesHolder::Category::Name const & name)
           {
-            if (std::find(locales.begin(), locales.end(), name.m_locale) != locales.end())
+            if (base::IsExist(m_locales, name.m_locale))
               result |= getWhole(name.m_name);
           });
         });
@@ -196,9 +205,8 @@ Tokenizer::TokensMask GetWholeCategoryTokens(CategoryLocales const & locales, To
   return result;
 }
 
-buffer_vector<std::pair<uint32_t, uint8_t>, 16> GetFuzzySearchCategoryTypes(strings::UniString const & token,
-                                                                            CategoryLocales const & locales,
-                                                                            LevenshteinDFACache & dfaCache)
+buffer_vector<std::pair<uint32_t, uint8_t>, 16> CategoryContext::GetFuzzySearchTypes(
+    strings::UniString const & token, LevenshteinDFACache & dfaCache) const
 {
   buffer_vector<std::pair<uint32_t, uint8_t>, 16> result;
   if (GetMaxErrorsForToken_Category(token.size()) == 0)
@@ -206,9 +214,9 @@ buffer_vector<std::pair<uint32_t, uint8_t>, 16> GetFuzzySearchCategoryTypes(stri
 
   // One automaton of the token for both lists of the categories, and for the next query with the token.
   auto const dfa = dfaCache.GetCategory(token);
-  for (auto const * categories : {&GetDefaultCategories(), &GetDefaultCuisineCategories()})
+  for (auto const * categories : {&m_categories, &m_cuisines})
   {
-    ForEachFuzzyCategory(*categories, *dfa, locales, [&](uint32_t type, uint8_t errors)
+    ForEachFuzzyCategory(*categories, *dfa, m_locales, [&](uint32_t type, uint8_t errors)
     {
       buffer_vector<uint32_t, 16> indexedTypes;
       AddSubtrees(*categories, std::array{type}, indexedTypes);
@@ -223,9 +231,14 @@ buffer_vector<std::pair<uint32_t, uint8_t>, 16> GetFuzzySearchCategoryTypes(stri
   return result;
 }
 
-CategorySet::CategorySet(size_t tokenIdx, SearchContext const & ctx, CategoryLocales const & locales)
+bool CategoryContext::IsPlace(uint32_t type) const
+{
+  return !m_isStreet(type) && (m_isPlace(type) || m_isSuburb(type));
+}
+
+CategorySet::CategorySet(size_t tokenIdx, SearchContext const & ctx, CategoryContext const & categoryCtx)
   : PoiNameSet(tokenIdx, ctx)
-  , m_locales(locales)
+  , m_categoryCtx(categoryCtx)
 {
   m_predicateId = PredicateT::CATEGORY;
 }
@@ -242,29 +255,22 @@ void CategorySet::Load()
     searcher.ForEachData(searcher.TokenSearch(token).m_range,
                          [&](auto const & ids) { m_IDs.AddRangeWithErrors(ids, errors); });
   };
-  auto const types = GetSearchCategoryTypes(GetToken(), m_locales);
+  auto const types = m_categoryCtx.GetSearchTypes(GetToken());
   for (auto const type : types)
     load(type, 0);
   // Like OM category search, a typo only when no category has the token, in a name of a locale of the query.
   if (m_IDs.empty())
-    for (auto const & [type, errors] : GetFuzzySearchCategoryTypes(GetToken(), m_locales, GetContext().GetDFACache()))
+    for (auto const & [type, errors] : m_categoryCtx.GetFuzzySearchTypes(GetToken(), GetContext().GetDFACache()))
       load(type, errors);
 
   m_IDs.Normalize();
   FilterFeatureIds([&](CommonID id) { return GetContext().IsFeatureAvailable(GetResultType(), id); });
 
-  // Only a category of the places qualifies: a category of the streets is a street type of their names instead
-  // ("Santa Fe st"), @see Settings::IsStreetType, and a square is a street.
+  // Only a category of the places qualifies.
   auto const & cl = classif();
   for (auto const category : types)
-  {
-    auto const type = cl.GetTypeForIndex(category);
-    if (!ftypes::IsSquareChecker::Instance()(type) &&
-        (ftypes::IsPlaceChecker::Instance()(type) || ftypes::IsSuburbChecker::Instance()(type)))
-    {
+    if (m_categoryCtx.IsPlace(cl.GetTypeForIndex(category)))
       m_placeCategories.push_back(category);
-    }
-  }
   m_loaded = true;
 }
 

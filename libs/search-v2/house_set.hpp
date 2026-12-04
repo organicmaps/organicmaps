@@ -15,7 +15,6 @@ public:
   HouseSet(size_t tokenIdx, SearchContext const & ctx)
     : SearchSet(tokenIdx, ctx)
     , m_query(ctx.m_settings, {GetToken()}, !IsToken())
-    , m_tokensSize(GetToken().size())
   {
     m_loaded = true;
     m_predicateId = PredicateT::HOUSE;
@@ -24,22 +23,14 @@ public:
   /// Multi-token house number ("84 07", "63 17 литт", "16 к2"): adjacent HOUSE
   /// tokens are merged by SamplesGenerator into one set over the concatenated
   /// tokens - separators are irrelevant in the parts normal form, so
-  /// "84-07" == "84 07". Lives in the samples of one query, never in the predicates cache.
+  /// "84-07" == "84 07".
   HouseSet(size_t tokenIdx, SearchContext const & ctx, std::vector<strings::UniString> const & tokens, bool isPrefix)
     : SearchSet(tokenIdx, ctx)
     , m_query(ctx.m_settings, tokens, isPrefix)
-    , m_tokensSize(0)
   {
     m_loaded = true;
     m_predicateId = PredicateT::HOUSE;
-
-    for (auto const & t : tokens)
-      m_tokensSize += t.size();
   }
-
-  /// All consumed tokens count against the unconsumed-chars penalty ("16 к2" is
-  /// 4 chars, not 2), otherwise merged samples lose to junk interpretations.
-  size_t GetTokensSize() const override { return m_tokensSize; }
 
   uint64_t EstimateComplexity() override
   {
@@ -69,7 +60,6 @@ public:
 
 private:
   hn::QueryParse m_query;
-  size_t m_tokensSize;
   mutable std::unordered_map<PoiID, uint8_t> m_aroundErrors;
 };
 

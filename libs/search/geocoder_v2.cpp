@@ -1200,7 +1200,7 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
       signals.m_categoryTokens = roles.m_category;
       signals.m_sampleRank = roles.m_runs;
       signals.m_nameCategoryTokens =
-          v2::SearchResult::GetNameCategoryTokens(parse, v2::Type::POI, context.m_search.GetCategoryTokens());
+          v2::SearchResult::GetNameCategoryTokens(parse, v2::Type::POI, context.m_search.GetCategoryTokens().m_all);
       signals.m_population = feature->GetRank();
       signals.m_viewportDistance = static_cast<float>(mercator::DistanceOnEarth(center, params.m_viewport.Center()));
       signals.m_inViewport = params.m_viewport.IsPointInside(center);
@@ -1216,8 +1216,8 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
       signals.m_auxiliary = types == 0 && v2::IsAuxiliaryPoi(featureTypes);
       if (categories != 0)
       {
-        auto const match = v2::GetCategoryNameMatch(featureTypes, context.m_search.GetCategoryLocales(),
-                                                    ctx.m_tokenizer, categories, ctx.m_settings);
+        auto const match = context.m_search.GetCategoryContext().GetNameMatch(featureTypes, ctx.m_tokenizer, categories,
+                                                                              ctx.m_settings);
         signals.m_categoryPart.Add(match.m_matched, match.m_words);
       }
       if (named != 0)
@@ -1382,6 +1382,8 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     size_t const world = std::distance(m_maps.begin(), std::find(m_maps.begin(), m_maps.end(), m_world->m_id));
     candidates[world] = SearchWorld(query, params, geocoderParams, cityMaps, regionMaps, edited.m_places);
     firstBatch.push_back(world);
+    // The category tokens of the query are the same for every map.
+    query.m_categoryTokens = m_world->m_search.GetCategoryTokens();
   }
   if (!viewportSearch)
     AddPostcodeMaps(geocoderParams, cityMaps);

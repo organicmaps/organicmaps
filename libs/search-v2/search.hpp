@@ -1,5 +1,6 @@
 #pragma once
 
+#include "search-v2/category_set.hpp"
 #include "search-v2/decl.hpp"
 #include "search-v2/results_aggregator.hpp"
 #include "search-v2/samples_generator.hpp"
@@ -35,6 +36,14 @@ public:
   /// PreResultAggregator.
   static constexpr size_t kMaxCandidates = 256;
 
+  /// The tokens of a query which make whole category names, and the ones of them which name the categories of the
+  /// streets, @see SearchContext::m_categoryTokens: they depend on the query and its languages, not on a map.
+  struct CategoryTokens
+  {
+    Tokenizer::TokensMask m_all = 0;
+    Tokenizer::TokensMask m_streets = 0;
+  };
+
   /** \brief Input search query parameters set.
    */
   struct Parameters
@@ -60,8 +69,9 @@ public:
     /// Takes the results whose centers are in m_rect only, like the search of the visible map: the best
     /// m_maxResultsNum are chosen among them.
     bool m_inRectOnly = false;
-
-    std::string const & GetQuery() const { return m_query; }
+    /// The category tokens of the query, when a search of another map has told them, @see GetCategoryTokens: a
+    /// caller which searches several maps computes them once.
+    std::optional<CategoryTokens> m_categoryTokens;
   };
 
   /// Construct with search context.
@@ -72,10 +82,11 @@ public:
 
   /// @return Display languages set by the last SetLanguage/operator() call.
   LangsBufferT const & GetLanguages() const { return m_langs; }
-  /// @return The locales of the category names of the last SetLanguage/operator() call.
-  CategoryLocales const & GetCategoryLocales() const { return m_categoryLocales; }
-  /// The tokens of the last query which make whole category names, by their bits, @see GetWholeCategoryTokens.
-  Tokenizer::TokensMask GetCategoryTokens() const;
+  /// @return The categories of the locales of the last SetLanguage/operator() call.
+  CategoryContext const & GetCategoryContext() const { return m_categoryCtx; }
+  /// The tokens of the last query which make whole category names, by their bits, @see
+  /// CategoryContext::GetWholeTokens.
+  CategoryTokens GetCategoryTokens() const;
 
   /** \brief Lets the caller cancel the processing of a query.
    *
@@ -134,9 +145,11 @@ protected:
   std::map<std::pair<PredicateT, Tokenizer::TokensMask>, ParseIds> m_parseIds;
   /// @}
 
-  void ClearPredicatesCache() { m_samplesGenerator.ClearCache(); }
-  /// Loads the set of a token of the last query, or takes the loaded one.
-  void GetOrUpdateCache(SearchSetPtr & p) { m_samplesGenerator.GetOrUpdateCache(p); }
+  /// @return The loaded set of a predicate of a token of the last query, @see SamplesGenerator::GetTokenSet.
+  SearchSetPtr GetTokenSet(size_t tokenIdx, PredicateT predicate) const
+  {
+    return m_samplesGenerator.GetTokenSet(tokenIdx, predicate);
+  }
 
   SearchSetPtr Intersect(SearchSetPtr const & a, SearchSetPtr const & b) const;
   virtual SearchSetPtr IntersectImpl(SearchSetPtr const & a, SearchSetPtr const & b) const = 0;
@@ -201,7 +214,7 @@ private:
 
   /// Display languages priority, resolved from the device and input languages.
   LangsBufferT m_langs;
-  CategoryLocales m_categoryLocales;
+  CategoryContext m_categoryCtx;
   bool m_inRectOnly = false;
 };
 

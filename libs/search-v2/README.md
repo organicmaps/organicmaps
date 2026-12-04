@@ -76,7 +76,8 @@ A country search can borrow the places of World which its map does not have:
 `SearchFull(context, &worldPlaces)` with the `WorldPlaces` which are made after the
 World search of the query and take its place name matches: the names of World are
 searched once a query for all the maps, and so are the borrowed places which the tokens
-of the query name. The
+of the query name and the tokens which make whole category names
+(`Search::Parameters::m_categoryTokens`). The
 borrowed places stay places of the World context, in a set of their own, so the ids,
 links and stored data of the country do not change. A borrowed city or town qualifies
 the features of the map inside the circle of its population, a place nearby like the other holds of
@@ -341,9 +342,11 @@ or a postcode of the result, or is left out. The signals of a reading:
   more than "house street place", "street street name" more than "street name street";
 - a house number next to its street (`house_by_street`);
 - the name tokens when all of them make whole category names of the query locales
-  (`name_category`, `GetWholeCategoryTokens`): "hotel" names the cafe "Hotel" and asks for hotels,
+  (`name_category`, `CategoryContext::GetWholeTokens`): "hotel" names the cafe "Hotel" and asks for hotels,
   while "place" is a part of "place of worship" only and names the cafe "Place", and "western
-  province" or "al rawda school" are names with a category word.
+  province" or "al rawda school" are names with a category word. A street type is a word of the
+  name of a street, though the roads have a category of such names ("street", "road", "avenue"):
+  "avenue road" names the street "Avenue Road" (`SearchContext::GetCategoryTokens`).
 
 A result keeps up to four distinct readings (`SearchResult::PreResult::m_matches`), each scored
 by its own signals, and the one which scores more is the result with its parse. The others tell
@@ -392,7 +395,9 @@ holds it (`SearchResult::GetPlaceReading`): "kuzey lefkoşa" is the capital Lefk
 city Kuzey Lefkoşa. The place tokens of a result which name its
 places in full (`place_full`) and the most of the populations of those
 places (`place_population`): "szank beke" is "Béke utca" of Szank, the airports of
-Istanbul are the ones of "istanbul airport". A reading of a category in its places named in
+Istanbul are the ones of "istanbul airport". A token names a word of a place like the search finds
+the place (`Tokenizer::GetNamingTokens`): with its typos, which are the errors of the match, so
+"instanbul airport" is the same airports below a typo. A reading of a category in its places named in
 full (`category_place`): "cafe лермонтов" of the cafes of the town Лермонтов, against the cafe
 "Лермонтов" by the distances. The street of an address named in full (`street_full`) or without
 its type when the query has none (`street_without_type`): "ленина 5" is the house of "улица
@@ -425,9 +430,13 @@ weighted features which are known before the names are read (the errors, the lef
 the reading signals, the kind and the distance to the pivot or to the places of the sample).
 A candidate which the cut is going to drop gets its full name read when the weight of a full
 name could keep it, so nearer candidates with the word of a query in their longer names do not
-push it out. Up to 1024 names are read for a type of a query, the names of the feature itself
-and not its operator or brand. The kept candidates get their signals, and the best of them by
-the final rank are the results of the map.
+push it out. The name is asked for every kept reading of the candidate, not for the one of the
+best pre-score only: the volcano "Эльбрус" of "гора эльбрус" is a mountain of "Эльбрусский район"
+too, a reading without a name of the same pre-score, and the nearer mountains of that district
+do not push it out. Up to 1024 names are read for a type of a query, the names of the feature
+itself and not its operator or brand; a candidate whose readings have no name reads none and is
+not counted. The kept candidates get their signals, and the best of them by the final rank are
+the results of the map.
 
 ## Use
 
@@ -451,21 +460,26 @@ has them). The category is taken in a name of the query locales only, since a
 category word of another language is a word of names ("ville" of "Hôtel de Ville").
 A category of the streets is a street type of their names instead ("Santa Fe st",
 `Settings::IsStreetType`): as a qualifier of any street, "Street 4 Lane 1 31" took
-the house of "Street 1 Lane 4".
+the house of "Street 1 Lane 4". So is a name of a category of the streets: "herdecke hauptstraße" is the
+Hauptstraße of the town, not the station "Herdecke" next to it.
 
 `Settings` defines language-specific street aliases and priorities, stopwords,
 ordinal and house-number rules. Its ordinal rules are not applied: the tokenizer
 marks the Russian and Belarusian ordinals of street numbers itself ("1-й переулок",
 "1-ы завулак"), and such a number is no house number of the query.
 Generic `query_synonyms` cover name abbreviations (for example, `st` expands to
-`saint`, `dr` to `doctor`, and `св` to several forms of `святой`). Street types reuse
+`saint`, `dr` to `doctor`, and `св` to several forms of `святой`). The abbreviations of two parts
+are the ones of the v1 search (`PreprocessBeforeTokenization`): "м-н" is "микрорайон", "пр-т" is
+"проспект", one token of the normalized word. Street types reuse
 `street_synonyms`; ambiguous abbreviations use `street_query_synonyms`, which
 accepts one or several expansions without changing indexed keys. Direction
 rules remain in `direction_aliases`. Russian, Belarusian and Ukrainian forms
 belong to their own language settings.
 
 POI, locality and street name queries retain the original token and expand exact
-name abbreviations, including the final prefix token. Generic query-only rules
+name abbreviations, including the final prefix token. The signals of the names take a word
+for the abbreviation of the query which stands for it too (`Tokenizer::MatchToken`): "ntra sra
+de asuncion" has four words of "Barrio Nuestra Señora de la Asunción". Generic query-only rules
 do not change stored names or street keys. Abbreviations with name expansions
 survive stopword removal, and so do the stopwords of a name or a query which has
 nothing else (the town "Die"). A Latin letter which is a stop word names a lettered
@@ -474,7 +488,9 @@ street: a name of such letters with street types and directions only keeps them
 or a direction as an optional token, which a sample leaves out for free ("avenue d
 5" is a house of Avenue D, "place d italie" is "Place d'Italie"). A stop word which is a direction alias, "s" of
 "south", stays as such a token where an address has its direction, at the start of a query or after a number ("s
-fairfax st", "100 s fairfax st"), not after a word ("joe s pizza"). Normalization and street-key construction reuse OM
+fairfax st", "100 s fairfax st"), not after a word ("joe s pizza"). A direction alias of a query is the words of its
+direction in a name, like in the lookup of the streets: "s fairfax st" names South Fairfax Street in full, not North
+Fairfax Street. Normalization and street-key construction reuse OM
 helpers, while `Settings` defines the query vocabulary. A unit word (`unit_words`: "apt", "suite", "whg")
 after the first token goes away with its number of up to four chars, like the stop words: "730 Howard St
 Apt 4" is the house 730, while "Apt 84400" keeps the town Apt and its postcode.

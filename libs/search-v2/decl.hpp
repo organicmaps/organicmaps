@@ -1,7 +1,5 @@
 #pragma once
 
-#include "base/buffer_vector.hpp"
-
 #include <cstdint>
 #include <string>
 
@@ -18,9 +16,6 @@ enum Type
 
 /// The kind of a parent place of a result: not told, always zero.
 using PlaceTypeHolder = uint8_t;
-
-/// The codes of the locales of CategoriesHolder which a query takes the category names of.
-using CategoryLocales = buffer_vector<int8_t, 3>;
 
 /// How the category tokens of a query name the category of a result: the words of a name of the category which the
 /// tokens are, and all the words of that name. "tap" is 1 of the 2 words of "Water Tap", "place" of a French

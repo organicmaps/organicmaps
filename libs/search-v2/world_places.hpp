@@ -47,8 +47,8 @@ struct MapPlaces
     uint32_t m_population = 0;
     uint8_t m_rank = 0;
     Kind m_kind = Kind::None;
-    // The index of the category type of a named place, @see GetSearchCategoryTypes: a category word qualifies a
-    // place of a name, "Santa Fe city". A place has one category, the one of its place type.
+    // The index of the category type of a named place, @see CategoryContext::GetSearchTypes: a category word qualifies
+    // a place of a name, "Santa Fe city". A place has one category, the one of its place type.
     uint16_t m_category = kNoCategory;
   };
   static_assert(sizeof(Place) == 16);
@@ -102,7 +102,7 @@ struct MapPlaces
   bool IsCountry(PlaceID id) const { return Get(id).m_kind == Kind::Country; }
   uint32_t GetCount(bool states) const { return m_counts[states]; }
 
-  /// @param[in] categories  The indexes of the category types, @see GetSearchCategoryTypes.
+  /// @param[in] categories  The indexes of the category types, @see CategoryContext::GetSearchTypes.
   template <class Categories>
   bool HasCategory(PlaceID id, Categories const & categories) const
   {

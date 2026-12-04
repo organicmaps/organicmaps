@@ -88,9 +88,9 @@ SearchFull::SearchFull(SearchContextFull & ctx, WorldPlaces const * world, MapPl
   }
 }
 
-template <class MakeSet, class GetIds>
+template <class GetIds>
 Search::ParseIds const & SearchFull::GetParseIds(SearchResult::Parse const & parse, PredicateT predicate,
-                                                 MakeSet && makeSet, GetIds && getIds)
+                                                 GetIds && getIds)
 {
   Tokenizer::TokensMask tokens = 0;
   for (size_t i = 0; i < parse.size(); ++i)
@@ -107,10 +107,10 @@ Search::ParseIds const & SearchFull::GetParseIds(SearchResult::Parse const & par
     if (parse[i] != predicate)
       continue;
 
-    SearchSetPtr token = makeSet(i);
-    GetOrUpdateCache(token);
-    result = result ? Intersect(result, token) : token;
-    // The tokens name nothing together.
+    // The set which the samples of the query have of the token: none when the token names nothing, and the sets
+    // of the tokens may have nothing together.
+    auto const token = GetTokenSet(i, predicate);
+    result = !token ? nullptr : (result ? Intersect(result, token) : token);
     if (!result)
       return it->second;
   }
@@ -121,9 +121,7 @@ Search::ParseIds const & SearchFull::GetParseIds(SearchResult::Parse const & par
 
 Search::ParseIds const & SearchFull::GetParsePlaces(SearchResult::Parse const & parse)
 {
-  auto const & ctx = static_cast<SearchContextFull const &>(m_ctx);
-  return GetParseIds(parse, PredicateT::PLACE, [&](size_t i)
-  { return std::make_shared<PlaceSet>(i, ctx, m_placesCtx); }, [](SearchSet const & set, ParseIds & ids)
+  return GetParseIds(parse, PredicateT::PLACE, [](SearchSet const & set, ParseIds & ids)
   {
     auto const & places = static_cast<PlaceSet const &>(set);
     ids.m_ids = places.Get();
@@ -133,8 +131,7 @@ Search::ParseIds const & SearchFull::GetParsePlaces(SearchResult::Parse const & 
 
 FinalSet::Data const & SearchFull::GetParseStreets(SearchResult::Parse const & parse)
 {
-  return GetParseIds(parse, PredicateT::STREET, [&](size_t i)
-  { return std::make_shared<StreetSet>(i, m_streetsCtx); }, [](SearchSet const & set, ParseIds & ids) {
+  return GetParseIds(parse, PredicateT::STREET, [](SearchSet const & set, ParseIds & ids) {
     ids.m_ids = static_cast<StreetSet const &>(set).Get();
   }).m_ids;
 }
@@ -165,7 +162,7 @@ std::vector<SearchSetPtr> SearchFull::ProcessToken(size_t tokenIdx)
 
   parsed.emplace_back(SearchSetPtr(new PoiNameSet(tokenIdx, ctx)));
   parsed.emplace_back(SearchSetPtr(new StreetSet(tokenIdx, m_streetsCtx)));
-  parsed.emplace_back(SearchSetPtr(new CategorySet(tokenIdx, ctx, GetCategoryLocales())));
+  parsed.emplace_back(SearchSetPtr(new CategorySet(tokenIdx, ctx, GetCategoryContext())));
   parsed.emplace_back(SearchSetPtr(new PlaceSet(tokenIdx, ctx, m_placesCtx)));
   parsed.emplace_back(SearchSetPtr(new StateSet(tokenIdx, ctx, m_statesCtx)));
   if (!ctx.m_tokenizer.IsStreetOrdinal(tokenIdx))
