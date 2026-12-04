@@ -5,8 +5,6 @@
 
 #include "base/stl_helpers.hpp"
 
-#include <algorithm>
-
 namespace search::v2
 {
 

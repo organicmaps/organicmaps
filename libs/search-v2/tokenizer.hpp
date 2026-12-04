@@ -98,6 +98,9 @@ public:
   /// @return The number of the tokens of src which are tokens of the mask, without typos: "ice cream shop" has both
   /// tokens of "Ice Cream". The last token of a query in process may be the start of one.
   size_t GetTokensOf(Tokens const & src, TokensMask mask = kAllTokens) const;
+  /// @return The tokens of the mask which name src in full, 0 when a token of src is none of them. A token names
+  /// a word like the search finds it: with its typos, by its abbreviation, the last token in process by its start.
+  TokensMask GetNamingTokens(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask) const;
   /// @return true if the tokens of the house number are the house tokens of the query, one by one: "21.1" is
   /// "21 1", while the house "21" leaves out the "1". A typed number is its own house, not its completions.
   bool IsHouseNumber(std::string const & hn, TokensMask house) const;
@@ -129,6 +132,8 @@ private:
   mutable std::vector<LevenshteinDFACache::Ptr> m_dfas;
   // The street type keys of the tokens which are street types, sorted, @see SettingsHandle::GetStreetKeys.
   mutable std::vector<std::vector<TString>> m_streetKeys;
+  // The words which the tokens stand for as abbreviations, sorted, @see SettingsHandle::GetQuerySynonyms.
+  mutable std::vector<std::vector<TString>> m_synonyms;
   /// @}
 
   TString m_prefix;
