@@ -29,8 +29,6 @@ public:
   void Load() override;
   uint64_t EstimateComplexity() override;
   bool NeedToProcess() const override;
-  // The set depends on the tokens before its one.
-  Key GetCacheKey() const override;
 
   /// @return The holders of the postcodes which start with the first token of the set.
   Data const & Get(Type type) const { return m_postcodes.m_ids[type]; }
