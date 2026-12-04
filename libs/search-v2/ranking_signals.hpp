@@ -82,6 +82,11 @@ struct RankingSignals
   /// The full name or the start of a name is an alt name of the result, a name of today too: "Notre-Dame de Paris" of
   /// the cathedral "Cathédrale Notre-Dame de Paris".
   bool m_altName : 1 = false;
+  /// A name of another language than the ones of the user (and not the default, the international or the English
+  /// one) names the result more than its other names do: by more tokens of the query, or as a full name or a start of
+  /// one. The names are matched in every language, so "ut" finds "Korea Utara", the Indonesian name of North Korea,
+  /// which a user of another language hardly means.
+  bool m_foreignName : 1 = false;
   /// The result lies in the viewport, which the user looks at: the supermarkets "Carrefour" of the city on the screen
   /// before the city Carrefour of Haiti.
   bool m_inViewport : 1 = false;
