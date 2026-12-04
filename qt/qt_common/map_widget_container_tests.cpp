@@ -2,6 +2,7 @@
 
 #include "qt/qt_common/map_widget_container.hpp"
 
+#include "drape_frontend/animation_system.hpp"
 #include "drape_frontend/drape_frontend_tests/visual_params_fixture.hpp"
 #include "drape_frontend/user_event_stream.hpp"
 
@@ -82,12 +83,12 @@ public:
 void ProcessEvents(df::UserEventStream & stream)
 {
   bool model, viewport, active;
-  stream.ProcessEvents(model, viewport, active);
+  stream.ProcessEvents(model, viewport, active, df::AnimationClock::time_point{});
 }
 
 void ResetCamera(df::UserEventStream & stream)
 {
-  stream.AddEvent(make_unique_dp<df::SetRectEvent>(m2::RectD(-1, -0.6, 1, 0.6), false, -1, false, false, nullptr));
+  stream.AddEvent(make_unique_dp<df::SetRectEvent>(m2::RectD(-1, -0.6, 1, 0.6), false, -1, false, false));
   ProcessEvents(stream);
 }
 }  // namespace
@@ -231,7 +232,8 @@ UNIT_CLASS_TEST(VisualParamsFixture, MapContainer_VisibleAreaKeepsCameraAndPendi
     {
       for (bool perspective : {false, true})
       {
-        df::UserEventStream stream;
+        df::AnimationSystem animationSystem;
+        df::UserEventStream stream(animationSystem);
         stream.AddEvent(make_unique_dp<df::ResizeEvent>(window.m_map->width() * ratio, window.m_map->height() * ratio));
         ResetCamera(stream);
         stream.AddEvent(make_unique_dp<df::SetAnyRectEvent>(
@@ -256,11 +258,10 @@ UNIT_CLASS_TEST(VisualParamsFixture, MapContainer_VisibleAreaKeepsCameraAndPendi
         {
           if (trackSearch)
           {
-            stream.AddEvent(make_unique_dp<df::SetCenterEvent>(target, 14, true, true, nullptr));
+            stream.AddEvent(make_unique_dp<df::SetCenterEvent>(target, 14, true, true));
             ProcessEvents(stream);
           }
-          ScreenBase expected;
-          stream.GetTargetScreen(expected);
+          auto const expected = stream.GetTargetScreen();
           for (auto const areas : layouts)
           {
             window.m_left->setVisible(areas.testFlag(Qt::LeftDockWidgetArea));
@@ -268,8 +269,7 @@ UNIT_CLASS_TEST(VisualParamsFixture, MapContainer_VisibleAreaKeepsCameraAndPendi
             window.m_top->setVisible(areas.testFlag(Qt::TopDockWidgetArea));
             ProcessLayout();
             ProcessEvents(stream);
-            ScreenBase screen;
-            stream.GetTargetScreen(screen);
+            auto const screen = stream.GetTargetScreen();
             TEST_EQUAL(screen.PixelRectIn3d(), initial.PixelRectIn3d(), ());
             QPointF const center = QRectF(window.m_viewport).center() * ratio;
             auto const expectedPosition = trackSearch ? m2::PointD(center.x(), center.y()) : projection;
