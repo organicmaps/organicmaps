@@ -117,7 +117,7 @@ public:
 
   static RouterResultCode CalculateRequiredRoad(IndexRouter & router, RoutesResult & result)
   {
-    return router.CalculateRoute(Checkpoints(mercator::FromLatLon(2, 1.01), mercator::FromLatLon(2, 1.09)), {}, false,
+    return router.CalculateRoute(Checkpoints(mercator::FromLatLon(2, 1.01), mercator::FromLatLon(2, 1.09)), {}, nullptr,
                                  true, {}, result);
   }
 
@@ -204,7 +204,7 @@ UNIT_TEST(Routing_UsesAltitudeFromTheSelectedSnap)
     auto router = fixture.Router(VehicleType::Bicycle, true /* loadAltitudes */);
     RoutesResult result;
     Checkpoints const checkpoints(mercator::FromLatLon(2, 1.01), mercator::FromLatLon(2, 1.09));
-    TEST_EQUAL(router->CalculateRoute(checkpoints, {}, false, false, {}, result), RouterResultCode::NoError, ());
+    TEST_EQUAL(router->CalculateRoute(checkpoints, {}, nullptr, false, {}, result), RouterResultCode::NoError, ());
     return Route(result.GetActive());
   };
 
@@ -460,7 +460,7 @@ UNIT_CLASS_TEST(StepsRoutingFixture, RequiredStepsFailTheRoute)
       auto const calculate = [&](RoutesResult & result)
       {
         return router->CalculateRoute(
-            Checkpoints(mercator::FromLatLon(latitude, 1.01), mercator::FromLatLon(latitude, 1.09)), {}, false, true,
+            Checkpoints(mercator::FromLatLon(latitude, 1.01), mercator::FromLatLon(latitude, 1.09)), {}, nullptr, true,
             {}, result);
       };
       RoutesResult before;
@@ -509,11 +509,13 @@ UNIT_CLASS_TEST(TrailDifficultyFixture, WalkingCanAvoidBothTrailGrades)
   // The expert trail ends 16 m from the start, inside the initial snapping radius. With avoidance on,
   // the route should start on an ordinary path and take the detour around each grade.
   Checkpoints const checkpoints(mercator::FromLatLon(0.9999, 1.1401), mercator::FromLatLon(1, 1.01));
+  RouteAdjustmentContextPtr previous;
   for (bool const avoid : {false, true, false})
   {
     RoutingOptions::SaveToSettings(VehicleType::Pedestrian, RoutingOptions(avoid ? RoutingOptions::DifficultTrail : 0));
     RoutesResult result;
-    TEST_EQUAL(router->CalculateRoute(checkpoints, {}, true, true, {}, result), RouterResultCode::NoError, (avoid));
+    TEST_EQUAL(router->CalculateRoute(checkpoints, {}, previous, true, {}, result), RouterResultCode::NoError, (avoid));
+    previous = result.GetActiveAdjustmentContext();
     for (auto const grade : {RoutingOptions::DifficultTrail, RoutingOptions::ExpertTrail})
     {
       if (avoid)
@@ -546,7 +548,7 @@ UNIT_CLASS_TEST(TrailDifficultyFixture, WalkingStartOnAvoidedTrailKeepsPartialSe
     {
       auto const start = mercator::FromLatLon(latitude, midpointLon);
       RoutesResult result;
-      TEST_EQUAL(router->CalculateRoute(Checkpoints(start, onPath), {}, false, false, {}, result),
+      TEST_EQUAL(router->CalculateRoute(Checkpoints(start, onPath), {}, nullptr, false, {}, result),
                  RouterResultCode::NoError, (grade, latitude));
       auto const & segments = result.GetActive().GetRouteSegments();
       auto const trail =
@@ -563,8 +565,8 @@ UNIT_CLASS_TEST(TrailDifficultyFixture, RequiredExpertTrailFailsWithAvoidanceOn)
   auto router = Router(VehicleType::Pedestrian);
   auto const calculate = [&](RoutesResult & result)
   {
-    return router->CalculateRoute(Checkpoints(mercator::FromLatLon(2, 1.01), mercator::FromLatLon(2, 1.09)), {}, false,
-                                  true, {}, result);
+    return router->CalculateRoute(Checkpoints(mercator::FromLatLon(2, 1.01), mercator::FromLatLon(2, 1.09)), {},
+                                  nullptr, true, {}, result);
   };
   RoutesResult before;
   TEST_EQUAL(calculate(before), RouterResultCode::NoError, ());

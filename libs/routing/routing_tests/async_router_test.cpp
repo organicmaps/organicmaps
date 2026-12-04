@@ -269,7 +269,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, QueuedProgressIsDiscardedAfterCancellation)
     auto progress = make_shared<atomic<int>>(0);
     RunOnGui([&]
     {
-      async.CalculateRoute(Checkpoints({1, 2}, {5, 6}), {}, false, false, nullptr, nullptr, nullptr,
+      async.CalculateRoute(Checkpoints({1, 2}, {5, 6}), {}, nullptr, false, nullptr, nullptr, nullptr,
                            [progress](float value) { *progress = static_cast<int>(value); });
       TEST(raw->WaitStarted(), ());
       if (cancel)

@@ -2914,11 +2914,16 @@ UNIT_TEST(RoutingManager_SaveSelectedRoadRoutePreferences)
   TEST_EQUAL(paths.size(), 1, ());
   checkSelectedFile(paths.front());
 
-  // Rebuilding from further along the road now puts the distance-biased route first.
+  // A full rebuild keeps the selected strategy and produces a new adjustment baseline.
   auto const advanced = mercator::FromLatLon(47.35, 8.525);
+  routing::RouteAdjustmentContextPtr selectedContext;
+  manager.RoutingSession().RouteCall([&](routing::RoutesResult const & result)
+  { selectedContext = result.GetActiveAdjustmentContext(); });
+  TEST(selectedContext, ());
   auto const ready = [&](routing::RoutesResult const & result, routing::RouterResultCode code)
   {
     TEST_EQUAL(result.m_routes.size(), 2, ());
+    TEST_NOT_EQUAL(result.GetActiveAdjustmentContext(), selectedContext, ());
     fixture.m_buildCode = code;
   };
   manager.RoutingSession().RebuildRoute(advanced, ready, nullptr, nullptr, routing::RouterDelegate::kNoTimeout,

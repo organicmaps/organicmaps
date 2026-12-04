@@ -599,7 +599,7 @@ UNIT_TEST(TrackRouter_CancelledBuild)
   delegate.Cancel();
   RoutesResult result;
   TEST_EQUAL(router.CalculateRoute(Checkpoints(track.front().GetPoint(), track.back().GetPoint()), m2::PointD::Zero(),
-                                   false, false, delegate, result),
+                                   nullptr, false, delegate, result),
              RouterResultCode::Cancelled, ());
 }
 

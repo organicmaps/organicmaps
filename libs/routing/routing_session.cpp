@@ -97,8 +97,9 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
   checkpoints.SetPointFrom(startPoint);
   // Traffic updates reuse the preview options. Rerouting during navigation uses current settings.
   auto const options = m_isFollowing ? std::nullopt : m_routePlanningOptions;
+  // Full rebuilds also keep the selected strategy. A new itinerary starts without a previous result.
   RouteAdjustmentContextPtr adjustmentContext;
-  if (adjustToPrevRoute && m_lastResult)
+  if (routeRebuildingState != SessionState::RouteBuilding && m_lastResult)
     adjustmentContext = m_lastResult->GetActiveAdjustmentContext();
   // RoutingManager::InsertRoute draws alternatives only outside navigation, don't pay for them.
   m_router->CalculateRoute(checkpoints, direction, std::move(adjustmentContext), !m_isFollowing /* needAlternatives */,
@@ -106,7 +107,7 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
   {
     AssignRoute(result, code);
     readyCallback(result ? *result : RoutesResult{}, code);
-  }, needMoreMapsCallback, removeRouteCallback, m_progressCallback, timeoutSec, options);
+  }, needMoreMapsCallback, removeRouteCallback, m_progressCallback, timeoutSec, options, adjustToPrevRoute);
 }
 
 m2::PointD RoutingSession::GetEndPoint() const

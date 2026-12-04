@@ -19,13 +19,14 @@ AsyncRouter::RouterDelegateProxy::RouterDelegateProxy(ReadyCallbackOwnership con
                                                       RemoveRouteCallback const & onRemoveRoute,
                                                       PointCheckCallback const & onPointCheck,
                                                       ProgressCallback const & onProgress, uint32_t timeoutSec,
-                                                      std::optional<RoutingOptions> routingOptions)
+                                                      std::optional<RoutingOptions> routingOptions,
+                                                      bool allowAdjustment)
   : m_onReadyOwnership(onReady)
   , m_onNeedMoreMaps(onNeedMoreMaps)
   , m_onRemoveRoute(onRemoveRoute)
   , m_onPointCheck(onPointCheck)
   , m_onProgress(onProgress)
-  , m_delegate(routingOptions)
+  , m_delegate(routingOptions, allowAdjustment)
 {
   m_delegate.Reset();
   m_delegate.SetPointCheckCallback(std::bind(&RouterDelegateProxy::OnPointCheck, this, std::placeholders::_1));
@@ -170,7 +171,7 @@ void AsyncRouter::CalculateRoute(Checkpoints const & checkpoints, m2::PointD con
                                  NeedMoreMapsCallback const & needMoreMapsCallback,
                                  RemoveRouteCallback const & removeRouteCallback,
                                  ProgressCallback const & progressCallback, uint32_t timeoutSec,
-                                 std::optional<RoutingOptions> routingOptions)
+                                 std::optional<RoutingOptions> routingOptions, bool allowAdjustment)
 {
   lock_guard ul(m_guard);
 
@@ -181,9 +182,9 @@ void AsyncRouter::CalculateRoute(Checkpoints const & checkpoints, m2::PointD con
 
   ResetDelegate();
 
-  m_delegateProxy =
-      std::make_shared<RouterDelegateProxy>(readyCallback, needMoreMapsCallback, removeRouteCallback,
-                                            m_pointCheckCallback, progressCallback, timeoutSec, routingOptions);
+  m_delegateProxy = std::make_shared<RouterDelegateProxy>(readyCallback, needMoreMapsCallback, removeRouteCallback,
+                                                          m_pointCheckCallback, progressCallback, timeoutSec,
+                                                          routingOptions, allowAdjustment);
 
   m_hasRequest = true;
   m_threadCondVar.notify_one();

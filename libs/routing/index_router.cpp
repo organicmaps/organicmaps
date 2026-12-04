@@ -454,7 +454,8 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     auto const activeStrategy = previous ? previous->GetStrategy() : RoadRoutingStrategy::Normal;
     m_estimator->SetStrategy(activeStrategy, !m_guides.IsActive() /* tightHeuristicAllowed */);
     bool doCalculate = true;
-    if (previous && previous->GetRoutingOptions() == m_requestRoutingOptions->GetOptions() &&
+    if (delegate.AllowAdjustment() && previous &&
+        previous->GetRoutingOptions() == m_requestRoutingOptions->GetOptions() &&
         finalPoint == previous->GetRoute().GetFinish())
     {
       double const distanceToRoute = previous->GetRoute().CalcDistance(startPoint);

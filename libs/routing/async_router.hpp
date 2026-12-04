@@ -54,7 +54,7 @@ public:
                       ReadyCallbackOwnership const & readyCallback, NeedMoreMapsCallback const & needMoreMapsCallback,
                       RemoveRouteCallback const & removeRouteCallback, ProgressCallback const & progressCallback,
                       uint32_t timeoutSec = RouterDelegate::kNoTimeout,
-                      std::optional<RoutingOptions> routingOptions = std::nullopt);
+                      std::optional<RoutingOptions> routingOptions = std::nullopt, bool allowAdjustment = true);
 
   void SetGuidesTracks(GuidesTracks && guides);
   /// Interrupt routing and clear buffers
@@ -79,7 +79,7 @@ private:
     RouterDelegateProxy(ReadyCallbackOwnership const & onReady, NeedMoreMapsCallback const & onNeedMoreMaps,
                         RemoveRouteCallback const & onRemoveRoute, PointCheckCallback const & onPointCheck,
                         ProgressCallback const & onProgress, uint32_t timeoutSec,
-                        std::optional<RoutingOptions> routingOptions);
+                        std::optional<RoutingOptions> routingOptions, bool allowAdjustment);
 
     void OnReady(std::shared_ptr<RoutesResult> result, RouterResultCode resultCode);
     void OnNeedMoreMaps(uint64_t routeId, std::set<std::string> const & absentCounties);
