@@ -9,6 +9,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Router;
+import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
+import app.organicmaps.sdk.bookmarks.data.DataChangedListener;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingController;
@@ -30,6 +32,7 @@ public class RoutingControllerReorderTest
   private final Instrumentation mInstrumentation = InstrumentationRegistry.getInstrumentation();
   private final MwmApplication mApplication = MwmApplication.from(mInstrumentation.getTargetContext());
   private RoutingController mController;
+  private RoutingController.Container mContainer;
   private Router mOriginalRouter;
 
   @Before
@@ -39,8 +42,8 @@ public class RoutingControllerReorderTest
     onMain(() -> {
       try
       {
-        if (!mApplication.initOrganicMaps(initialized::countDown))
-          initialized.countDown();
+        mApplication.initOrganicMaps();
+        mApplication.getMapsReadiness().runWhenReady(initialized::countDown);
       }
       catch (IOException e)
       {
@@ -48,9 +51,12 @@ public class RoutingControllerReorderTest
       }
     });
     assertTrue("Core initialization did not complete", initialized.await(30, TimeUnit.SECONDS));
+    final DataChangedListener singletonBookmarksListener = getBookmarksListener(RoutingController.get());
     onMain(() -> {
+      BookmarkManager.INSTANCE.removeCategoriesUpdatesListener(singletonBookmarksListener);
       mOriginalRouter = Router.getLastUsed();
       Framework.nativeCloseRouting();
+      Framework.nativeDeleteSavedRoutePoints();
       mController = new RoutingController();
       mController.initialize(mApplication.getLocationHelper());
       mController.setRouterType(Router.Ruler);
@@ -62,9 +68,15 @@ public class RoutingControllerReorderTest
   {
     if (mController == null)
       return;
+    final DataChangedListener bookmarksListener = getBookmarksListener(mController);
     onMain(() -> {
+      if (mContainer != null)
+        mController.detach(mContainer);
+      mController.cancel();
       Framework.nativeCloseRouting();
+      Framework.nativeDeleteSavedRoutePoints();
       Router.set(mOriginalRouter);
+      BookmarkManager.INSTANCE.removeCategoriesUpdatesListener(bookmarksListener);
       RoutingController.get().initialize(mApplication.getLocationHelper());
     });
   }
@@ -76,20 +88,21 @@ public class RoutingControllerReorderTest
       for (int count : new int[] {3, 102})
       {
         mController.cancel();
-        seedRoute(count);
         mController.prepare(null, null, Router.Ruler);
+        seedRoute(count);
         final List<RouteMarkData> original = List.of(Framework.nativeGetRoutePoints());
         final int[] order = new int[count];
         for (int i = 0; i < count; ++i)
           order[i] = count - 1 - i;
         final int[] builds = {0};
-        mController.attach(new RoutingController.Container() {
+        mContainer = new RoutingController.Container() {
           @Override
           public void onStartRouteBuilding()
           {
             ++builds[0];
           }
-        });
+        };
+        mController.attach(mContainer);
 
         assertTrue(mController.reorderRoutePoints(original, ordered(original, order)));
 
@@ -106,7 +119,7 @@ public class RoutingControllerReorderTest
         assertEquals(1, builds[0]);
         assertEquals(Router.Ruler, mController.getLastRouterType());
         assertTrue(mController.isBuilding());
-        mController.detach();
+        mController.detach(mContainer);
       }
     });
   }
@@ -115,8 +128,8 @@ public class RoutingControllerReorderTest
   public void obsoleteSnapshotsCannotReplaceNativeEdits() throws Exception
   {
     onMain(() -> {
-      seedRoute(3);
       mController.prepare(null, null, Router.Ruler);
+      seedRoute(3);
       final List<RouteMarkData> original = List.of(Framework.nativeGetRoutePoints());
       assertTrue(Framework.nativeReverseRoutePoints());
       final RouteMarkData[] reversed = Framework.nativeGetRoutePoints();
@@ -147,8 +160,8 @@ public class RoutingControllerReorderTest
   public void unchangedOrderDoesNotBuild() throws Exception
   {
     onMain(() -> {
-      seedRoute(3);
       mController.prepare(null, null, Router.Ruler);
+      seedRoute(3);
       final List<RouteMarkData> original = List.of(Framework.nativeGetRoutePoints());
       assertFalse(mController.reorderRoutePoints(original, original));
       assertFalse(mController.isBuilding());
@@ -162,8 +175,8 @@ public class RoutingControllerReorderTest
       for (int count : new int[] {0, 1})
       {
         mController.cancel();
-        seedRoute(count);
         mController.prepare(null, null, Router.Ruler);
+        seedRoute(count);
         final int[] order = new int[count];
         final List<RouteMarkData> original = List.of(Framework.nativeGetRoutePoints());
         assertFalse(mController.reorderRoutePoints(original, original));
@@ -180,9 +193,12 @@ public class RoutingControllerReorderTest
     final Field listener = RoutingController.class.getDeclaredField("mRoutingListener");
     listener.setAccessible(true);
     onMain(() -> {
-      seedRoute(3);
       mController.prepare(null, null, Router.Ruler);
-      mController.onSaveState();
+      seedRoute(3);
+      mContainer = new RoutingController.Container() {};
+      mController.attach(mContainer);
+      mController.onSaveState(mContainer);
+      mController.detach(mContainer);
       try
       {
         ((RoutingListener) listener.get(mController))
@@ -195,13 +211,14 @@ public class RoutingControllerReorderTest
       final List<RouteMarkData> original = List.of(Framework.nativeGetRoutePoints());
       assertTrue(mController.reorderRoutePoints(original, ordered(original, 2, 1, 0)));
       final int[] errors = {0};
-      mController.attach(new RoutingController.Container() {
+      mContainer = new RoutingController.Container() {
         @Override
         public void onCommonBuildError(int code, String[] maps)
         {
           ++errors[0];
         }
-      });
+      };
+      mController.attach(mContainer);
       mController.restore();
       assertEquals(0, errors[0]);
       assertTrue(mController.isBuilding());
@@ -225,6 +242,14 @@ public class RoutingControllerReorderTest
                                                 : RouteMarkType.Intermediate;
       assertTrue(Framework.nativeAddRoutePoint("Point " + i, "", type, false, 1 + i * 0.001, 1 + i * 0.001, false));
     }
+  }
+
+  private static DataChangedListener getBookmarksListener(RoutingController controller)
+      throws ReflectiveOperationException
+  {
+    final Field field = RoutingController.class.getDeclaredField("mBookmarksListener");
+    field.setAccessible(true);
+    return (DataChangedListener) field.get(controller);
   }
 
   private void onMain(Runnable action) throws Exception

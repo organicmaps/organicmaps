@@ -1152,7 +1152,7 @@ UNIT_TEST(RoutingManager_FirstFixRespectsEditsToARestoredOrigin)
   for (auto edit : {Edit::None, Edit::AddStart, Edit::ReplaceStart, Edit::RemoveStart, Edit::Reverse,
                     Edit::MoveFinishToStart, Edit::AddStop, Edit::ReplaceFinish})
   {
-    WithSavedRoute([edit](RoutingManager & manager, BookmarkManager & bookmarks, TestGuiThread & gui)
+    WithSavedRoute([edit](RoutingManager & manager, BookmarkManager & bookmarks, TestGuiThread &)
     {
       auto origin = MakeRoutePoint(RouteMarkType::Start, 0, 1);
       origin.m_isMyPosition = true;
@@ -1161,10 +1161,9 @@ UNIT_TEST(RoutingManager_FirstFixRespectsEditsToARestoredOrigin)
       manager.AddRoutePoint(MakeRoutePoint(RouteMarkType::Intermediate, 0, 2), false);
       manager.AddRoutePoint(MakeRoutePoint(RouteMarkType::Finish, 0, 3), false);
       manager.SaveRoutePoints();
-      WaitForFileThread();
       manager.RemoveRoutePoints();
       bookmarks.MyPositionMark().SetUserPosition({1, 1}, false);
-      TEST(LoadRoutePoints(manager, gui), ());
+      TEST(manager.LoadRoutePoints(), ());
       TEST(manager.GetRoutePoints().front().m_replaceWithMyPositionAfterRestart, ());
 
       bool expectRecommendation = false;
@@ -1211,17 +1210,16 @@ UNIT_TEST(RoutingManager_FirstFixRespectsEditsToARestoredOrigin)
 
 UNIT_TEST(RoutingManager_FirstFixRecommendationIsReentrantlySingleUse)
 {
-  WithSavedRoute([](RoutingManager & manager, BookmarkManager & bookmarks, TestGuiThread & gui)
+  WithSavedRoute([](RoutingManager & manager, BookmarkManager & bookmarks, TestGuiThread &)
   {
     auto start = MakeRoutePoint(RouteMarkType::Start, 0, 1);
     start.m_replaceWithMyPositionAfterRestart = true;
     manager.AddRoutePoint(std::move(start), false);
     manager.AddRoutePoint(MakeRoutePoint(RouteMarkType::Finish, 0, 3), false);
     manager.SaveRoutePoints();
-    WaitForFileThread();
     manager.RemoveRoutePoints();
     bookmarks.MyPositionMark().SetUserPosition({1, 1}, false);
-    TEST(LoadRoutePoints(manager, gui), ());
+    TEST(manager.LoadRoutePoints(), ());
     m2::PointD const fix(2, 2);
     int recommendations = 0;
     manager.SetRouteRecommendationListener([&](RoutingManager::Recommendation)
@@ -1417,19 +1415,17 @@ UNIT_TEST(RoutingManager_ReorderedPassedStopsAndRecoveryFlagsSurviveRebuildAndRe
       built = true;
     });
     manager.BuildRoute();
-    while (!built)
-      gui.RunNext();
+    gui.RunUntil([&] { return built; });
     auto const rebuilt = manager.GetRoutePoints();
     TEST_EQUAL(rebuilt.size(), 3, ());
     TEST_EQUAL(rebuilt[0].m_position, m2::PointD(3, 3), ());
     TEST_EQUAL(rebuilt[1].m_position, m2::PointD(1, 1), ());
     TEST(rebuilt[1].m_replaceWithMyPositionAfterRestart, ());
     manager.SaveRoutePoints();
-    WaitForFileThread();
     manager.CloseRouting(true);
     TEST(manager.HasSavedRoutePoints(), ("Closing in-memory routing can preserve recovery."));
     bookmarks.MyPositionMark().SetUserPosition({10, 10}, true);
-    TEST(LoadRoutePoints(manager, gui), ());
+    TEST(manager.LoadRoutePoints(), ());
     auto const restored = manager.GetRoutePoints();
     TEST_EQUAL(restored.size(), rebuilt.size(), ());
     for (size_t i = 0; i < restored.size(); ++i)
