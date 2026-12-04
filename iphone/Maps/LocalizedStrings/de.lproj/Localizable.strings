@@ -422,6 +422,9 @@
 /* Alert title */
 "email_error_title" = "Fehler beim E-Mail-Versand";
 
+/* Button in the alert shown when no email client is configured; copies our support email address */
+"email_copy_address" = "Copy email address";
+
 /* Downloaded maps category */
 "downloader_available_maps" = "Verfügbar";
 "downloader_search_results" = "Gefunden";
