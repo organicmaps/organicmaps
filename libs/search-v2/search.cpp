@@ -275,15 +275,38 @@ SearchResult const & Search::operator()(Parameters const & params)
   }
   // By the names of the categories, not by the category sets of this map: a map without a hotel has the cafe "Hotel",
   // which a category word names all the same.
-  m_ctx.m_categoryTokens =
-      GetWholeCategoryTokens(m_categoryLocales, m_ctx.m_tokenizer, Tokenizer::kAllTokens, m_ctx.m_settings);
+  if (params.m_categoryTokens)
+  {
+    m_ctx.m_categoryTokens = params.m_categoryTokens->m_all;
+    m_ctx.m_streetCategoryTokens = params.m_categoryTokens->m_streets;
+  }
+  else
+  {
+    m_ctx.m_categoryTokens = m_categoryCtx.GetWholeTokens(m_ctx.m_tokenizer, Tokenizer::kAllTokens, m_ctx.m_settings);
+    m_ctx.m_streetCategoryTokens =
+        m_categoryCtx.GetWholeTokens(m_ctx.m_tokenizer, m_ctx.m_categoryTokens, m_ctx.m_settings, true /* streets */);
+  }
+  m_ctx.m_streetTypeTokens = 0;
+  for (size_t i = 0; i < m_ctx.m_tokenizer.GetCount(); ++i)
+    if (m_ctx.m_settings.IsStreetType(m_ctx.m_tokenizer.GetToken(i)))
+      m_ctx.m_streetTypeTokens |= Tokenizer::TokensMask{1} << i;
 
   // Keep a wider pre-result pool: the aggregator cuts by the pre-score of the readings, with the full name of the
   // candidates which it would drop, while the signals of the names and of the features come later in Item::Calc -
   // MakeResults cuts to m_maxResultsNum after that re-rank.
   m_resultsAgg.Init(std::max(params.m_maxResultsNum, std::min(16 * params.m_maxResultsNum, kMaxCandidates)),
                     [this](Type type, SearchResult::PreResult const & pre)
-  { return SearchResult::GetFullName(m_ctx, type, pre.m_id, m_result.m_parses[pre.GetBest().m_parse]); });
+  {
+    // Any kept reading may name the candidate in full, not the one of the best pre-score only.
+    std::optional<SearchResult::FullName> res;
+    for (uint8_t i = 0; i < pre.m_matchesCount; ++i)
+    {
+      auto const & parse = m_result.m_parses[pre.m_matches[i].m_parse];
+      if (SearchResult::GetNameTokens(parse, type) != 0)
+        res = std::max(res.value_or(FullName::No), SearchResult::GetFullName(m_ctx, type, pre.m_id, parse));
+    }
+    return res;
+  });
 
   std::vector<SearchSetPtr> sample;
   std::pair<uint32_t, int> sampleRank;
@@ -318,12 +341,7 @@ LangsBufferT MakeLangs(std::string const & language, std::string const & deviceL
 void Search::SetLanguage(std::string const & language, std::string const & deviceLanguage)
 {
   m_langs = MakeLangs(language, deviceLanguage);
-  // The kept sets of the tokens have the categories of the locales of the last query.
-  if (auto locales = MakeCategoryLocales(language, deviceLanguage); locales != m_categoryLocales)
-  {
-    m_categoryLocales = std::move(locales);
-    ClearPredicatesCache();
-  }
+  m_categoryCtx.SetLocales(language, deviceLanguage);
 }
 
 namespace
@@ -345,14 +363,14 @@ void Search::SetReadingSignals(Type type, SearchResult::Parse const & parse, Ran
   signals.m_streetTokens = roles.m_street;
   signals.m_sampleRank = roles.m_runs;
   signals.m_houseByStreet = roles.m_houseByStreet;
-  signals.m_nameCategoryTokens = SearchResult::GetNameCategoryTokens(parse, type, m_ctx.m_categoryTokens);
+  signals.m_nameCategoryTokens = SearchResult::GetNameCategoryTokens(parse, type, m_ctx.GetCategoryTokens(type));
   signals.m_type = type;
 }
 
 // The signals which a match and the feature tell: Calc() has taken the ones of the names.
-Tokenizer::TokensMask Search::GetCategoryTokens() const
+Search::CategoryTokens Search::GetCategoryTokens() const
 {
-  return m_ctx.m_categoryTokens;
+  return {m_ctx.m_categoryTokens, m_ctx.m_streetCategoryTokens};
 }
 
 void Search::SetSignals(Type type, SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
@@ -373,7 +391,7 @@ void Search::SetSignals(Type type, SearchResult::PreResult::Match const & match,
     for (size_t i = 0; i < parse.size(); ++i)
       if (parse[i] == PredicateT::CATEGORY)
         tokens |= Tokenizer::TokensMask{1} << i;
-    auto const match = m_ctx.GetCategoryNameMatch(item.m_id, tokens, m_categoryLocales);
+    auto const match = m_ctx.GetCategoryNameMatch(item.m_id, tokens, m_categoryCtx);
     signals.m_categoryPart.Add(match.m_matched, match.m_words);
   }
   // A minor way goes like a POI: the steps of a park take its name, while the street of an address may be a

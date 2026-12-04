@@ -21,6 +21,7 @@
 
 namespace search::v2
 {
+class CategoryContext;
 
 /** \brief Storage of search context (data + indices).
  */
@@ -42,10 +43,21 @@ public:
   /// Such a part is one continuous range of the tokens of the places and their qualifiers, @see
   /// SearchSet::NamesPlace; the other predicates take the whole query.
   bool m_skipAnyToken = false;
-  /// The tokens of the query which make whole category names, by their bits, @see GetWholeCategoryTokens: the search
-  /// of the query sets them. Their words in a name tell its kind: the tap "Water tap" of "water tap" is a tap like the
-  /// others.
+  /// The tokens of the query which make whole category names, by their bits, @see CategoryContext::GetWholeTokens: the
+  /// search of the query sets them. Their words in a name tell its kind: the tap "Water tap" of "water tap" is a tap
+  /// like the others.
   Tokenizer::TokensMask m_categoryTokens = 0;
+  /// The tokens of the query which are street types, @see SettingsHandle::IsStreetType, and the ones of
+  /// m_categoryTokens which make the names of the categories of the streets.
+  Tokenizer::TokensMask m_streetTypeTokens = 0;
+  Tokenizer::TokensMask m_streetCategoryTokens = 0;
+  /// @return The category tokens for a result of a type. A street type is a word of the name of a street, though the
+  /// roads have a category of such names: "avenue road" names the street "Avenue Road", it does not ask for roads. So
+  /// is a name of a category of the streets: "herdecke hauptstraße" names the Hauptstraße of the town.
+  Tokenizer::TokensMask GetCategoryTokens(Type type) const
+  {
+    return type == Type::STREET ? m_categoryTokens & ~(m_streetTypeTokens | m_streetCategoryTokens) : m_categoryTokens;
+  }
 
 private:
   /// @name Caches of the automata of the tokens, @see GetDFACache.
@@ -147,7 +159,7 @@ public:
   /// @return How the tokens of the query name the category of a POI in a name of the locales, @see
   /// CategoryNameMatch; no words when no name of its categories has them.
   virtual CategoryNameMatch GetCategoryNameMatch(PoiID /* id */, Tokenizer::TokensMask /* tokens */,
-                                                 CategoryLocales const & /* locales */) const
+                                                 CategoryContext const & /* categoryCtx */) const
   {
     return {};
   }

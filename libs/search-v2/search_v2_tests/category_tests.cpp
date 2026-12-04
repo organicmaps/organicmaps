@@ -17,11 +17,17 @@ namespace search_v2_tests
 {
 namespace
 {
+search::v2::CategoryContext MakeCategoryContext(std::string const & language)
+{
+  search::v2::CategoryContext ctx;
+  ctx.SetLocales(language);
+  return ctx;
+}
+
 // The categories of a token in the names of the locales of a query in the language: English and that language.
 auto GetTypes(std::string const & token, std::string const & language = {})
 {
-  return search::v2::GetSearchCategoryTypes(search::NormalizeAndSimplifyString(token),
-                                            search::v2::MakeCategoryLocales(language));
+  return MakeCategoryContext(language).GetSearchTypes(search::NormalizeAndSimplifyString(token));
 }
 }  // namespace
 
@@ -105,10 +111,7 @@ UNIT_TEST(SearchV2_CategoryTypos)
   { return base::IsExist(types, std::pair{type, errors}); };
   search::v2::LevenshteinDFACache dfaCache;
   auto const fuzzy = [&dfaCache](std::string const & token, std::string const & language = {})
-  {
-    return search::v2::GetFuzzySearchCategoryTypes(search::NormalizeAndSimplifyString(token),
-                                                   search::v2::MakeCategoryLocales(language), dfaCache);
-  };
+  { return MakeCategoryContext(language).GetFuzzySearchTypes(search::NormalizeAndSimplifyString(token), dfaCache); };
   // One typo in a long token, none in a short one: "cafe" must not be "care".
   TEST(has(fuzzy("transpurt"), transport, 1), ());
   TEST(fuzzy("care").empty(), ());
@@ -167,7 +170,7 @@ UNIT_TEST(SearchV2_CategoryNameMatch)
     TEST(tokenizer.Set(query), (query));
     feature::TypesHolder types;
     types.Add(cl.GetTypeByPath(type));
-    auto const res = GetCategoryNameMatch(types, MakeCategoryLocales(language), tokenizer, tokens, settings);
+    auto const res = MakeCategoryContext(language).GetNameMatch(types, tokenizer, tokens, settings);
     return Match(res.m_matched, res.m_words);
   };
 
@@ -201,11 +204,12 @@ UNIT_TEST(SearchV2_WholeCategoryTokens)
   using namespace search::v2;
   classificator::Load();
   SettingsHandle const settings(GetBuiltinSettings());
-  auto const whole = [&](std::string const & query, Tokenizer::TokensMask tokens, std::string const & language = {})
+  auto const whole = [&](std::string const & query, Tokenizer::TokensMask tokens, std::string const & language = {},
+                         bool streets = false)
   {
     Tokenizer tokenizer(settings);
     TEST(tokenizer.Set(query), (query));
-    return GetWholeCategoryTokens(MakeCategoryLocales(language), tokenizer, tokens, settings);
+    return MakeCategoryContext(language).GetWholeTokens(tokenizer, tokens, settings, streets);
   };
   TEST_EQUAL(whole("hotel ", 0b1), 0b1, ());
   TEST_EQUAL(whole("hotel paris ", 0b11), 0b1, ());
@@ -222,5 +226,9 @@ UNIT_TEST(SearchV2_WholeCategoryTokens)
   TEST_EQUAL(whole("hotell ", 0b1), 0, ());
   TEST_EQUAL(whole("кафе ", 0b1), 0, ());
   TEST_EQUAL(whole("кафе ", 0b1, "ru"), 0b1, ());
+  // The names of the categories of the streets: a word of a street name, @see SearchContext::GetCategoryTokens.
+  TEST_EQUAL(whole("herdecke hauptstraße ", 0b11, "de"), 0b10, ());
+  TEST_EQUAL(whole("herdecke hauptstraße ", 0b11, "de", true /* streets */), 0b10, ());
+  TEST_EQUAL(whole("hotel ", 0b1, {}, true /* streets */), 0, ());
 }
 }  // namespace search_v2_tests

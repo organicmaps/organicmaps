@@ -101,18 +101,6 @@ bool PostcodeSet::NeedToProcess() const
   return false;
 }
 
-SearchSet::Key PostcodeSet::GetCacheKey() const
-{
-  auto key = SearchSet::GetCacheKey();
-  for (size_t i = 0; i < m_continued.size() && i < m_tokenIdx; ++i)
-  {
-    auto const & token = m_ctx.m_tokenizer.GetToken(m_tokenIdx - 1 - i);
-    key.m_token.push_back(' ');
-    key.m_token.append(token.begin(), token.end());
-  }
-  return key;
-}
-
 std::shared_ptr<PostcodeSet> PostcodeSet::Continue(PostcodeSet const & first) const
 {
   auto copy = std::make_shared<PostcodeSet>(m_tokenIdx, m_streets, m_places);

@@ -4,6 +4,7 @@
 
 #include <array>
 #include <functional>
+#include <optional>
 #include <vector>
 
 namespace search::v2
@@ -16,8 +17,9 @@ class PreResultAggregator
 public:
   PreResultAggregator();
 
-  /// Tells how the query names a candidate in full, @see SearchResult::PreResult::m_fullName.
-  using FullNameFn = std::function<SearchResult::FullName(Type, ValueT const &)>;
+  /// Tells how the query names a candidate in full, @see SearchResult::PreResult::m_fullName: nothing for a
+  /// candidate whose reading has no name, which reads no name and is not counted, @see kMaxNamesRead.
+  using FullNameFn = std::function<std::optional<SearchResult::FullName>(Type, ValueT const &)>;
 
   /// The names which the cut reads for the candidates of a type, @see Flush.
   static constexpr size_t kMaxNamesRead = 1024;

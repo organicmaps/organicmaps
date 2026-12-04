@@ -5,13 +5,6 @@
 namespace search::v2
 {
 
-void AssignFromCache(SearchSetPtr & dest, SearchSetPtr cached)
-{
-  size_t const tokenIdx = dest->m_tokenIdx;
-  dest = std::move(cached);
-  dest->m_tokenIdx = tokenIdx;
-}
-
 SearchSet::SearchSet(size_t tokenIdx, SearchContext const & ctx)
   : m_tokenIdx(tokenIdx)
   , m_ctx(ctx)
