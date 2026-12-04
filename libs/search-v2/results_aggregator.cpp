@@ -113,8 +113,13 @@ void PreResultAggregator::Flush(Type idx)
         break;
       if (m_namesRead[idx] == kMaxNamesRead)
         break;
+      auto const fullName = m_fullNameFn(idx, *it);
+      it->m_fullName = fullName.value_or(SearchResult::FullName::No);
+      // A reading without a name has nothing to read: the peaks of "гора" before the volcano "Эльбрус" of "гора
+      // эльбрус" do not take its read.
+      if (!fullName)
+        continue;
       ++m_namesRead[idx];
-      it->m_fullName = m_fullNameFn(idx, *it);
       found = found || *it->m_fullName != SearchResult::FullName::No;
       // The found ones take their places before the next candidates are asked.
       if (++asked >= m_maxCount && found)

@@ -252,6 +252,32 @@ UNIT_TEST(SearchV2_TokensOf)
   TEST_EQUAL(count("ice cre ", "Ice Cream"), 1, ());
 }
 
+UNIT_TEST(SearchV2_NamingTokens)
+{
+  using namespace search::v2;
+  SettingsHandle const settings(GetBuiltinSettings());
+  Tokenizer query(settings);
+  LevenshteinDFACache cache;
+  auto const naming =
+      [&](std::string const & text, std::string const & name, Tokenizer::TokensMask mask = Tokenizer::kAllTokens)
+  {
+    TEST(query.Set(text), (text));
+    return query.GetNamingTokens(Tokens(settings, name), cache, mask);
+  };
+
+  TEST_EQUAL(naming("istanbul airport ", "Istanbul"), 0b01, ());
+  // A typo of a word names it, like the search finds it.
+  TEST_EQUAL(naming("instanbul airport ", "Istanbul"), 0b01, ());
+  // Every word of the name.
+  TEST_EQUAL(naming("new airport ", "New York"), 0, ());
+  TEST_EQUAL(naming("airport new york ", "New York"), 0b110, ());
+  // The tokens of the mask only.
+  TEST_EQUAL(naming("new york ", "New York", 0b01), 0, ());
+  // The last token of a query in process is a start of a word.
+  TEST_EQUAL(naming("airport istanb", "Istanbul"), 0b10, ());
+  TEST_EQUAL(naming("airport istanb ", "Istanbul"), 0, ());
+}
+
 UNIT_TEST(SearchV2_IsHouseNumber)
 {
   using namespace search::v2;
@@ -370,6 +396,39 @@ UNIT_TEST(SearchV2_FullNameOfQueryInProcess)
 }
 
 // The whole query in a longer name: a run of its words, at its start or inside it.
+// An abbreviation of the query matches the words which it stands for in the names, like the lookup of the names.
+UNIT_TEST(SearchV2_QueryAbbreviationsOfNames)
+{
+  using namespace search::v2;
+  SettingsHandle const settings(GetBuiltinSettings());
+  LevenshteinDFACache cache;
+  Tokenizer query(settings);
+  TEST(query.Set("ntra sra de asuncion "), ());
+
+  TEST_EQUAL(
+      query.GetMatchedCount(Tokens(settings, "Barrio Nuestra Señora de la Asunción"), cache, Tokenizer::kAllTokens),
+      query.GetCount(), ());
+  TEST(query.MatchesInOrder(Tokens(settings, "Nuestra Señora de Asunción"), cache, Tokenizer::kAllTokens), ());
+  // Another word is no word of the abbreviation.
+  TEST_EQUAL(query.GetMatchedCount(Tokens(settings, "Nuestro Señor"), cache, Tokenizer::kAllTokens), 0, ());
+}
+
+// An abbreviation of two parts is its word, normalized like the words of the names.
+UNIT_TEST(SearchV2_TwoPartAbbreviations)
+{
+  using namespace search::v2;
+  SettingsHandle const settings(GetBuiltinSettings());
+  Tokenizer query(settings);
+
+  TEST(query.Set("Пушкино м-н Серебрянка 48 к2 "), ());
+  TEST_EQUAL(query.GetCount(), 5, ());
+  TEST_EQUAL(query.GetTokenUtf8(1), "микрораион", ());
+
+  TEST(query.Set("Ленинский пр-т 5 "), ());
+  TEST_EQUAL(query.GetCount(), 3, ());
+  TEST_EQUAL(query.GetTokenUtf8(1), "проспект", ());
+}
+
 UNIT_TEST(SearchV2_QueryRunOfName)
 {
   using namespace search::v2;

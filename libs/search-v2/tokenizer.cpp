@@ -52,6 +52,7 @@ void Tokenizer::Clear()
   m_tokenWords.clear();
   m_dfas.clear();
   m_streetKeys.clear();
+  m_synonyms.clear();
   m_tokensUtf8.clear();
   m_prefix.clear();
   m_words.clear();
@@ -63,7 +64,11 @@ void Tokenizer::Clear()
 
 strings::UniChar Tokenizer::Tokenize(std::string const & str)
 {
-  strings::UniString const uniQuery = NormalizeAndSimplifyString(str);
+  strings::UniString uniQuery = NormalizeAndSimplifyString(str);
+  // The abbreviations of two parts, like the v1 search takes them: "м-н" is "микрорайон", "пр-т" is "проспект".
+  // Their words are normalized like the query: "микрораион".
+  if (auto const normalized = uniQuery; PreprocessBeforeTokenization(uniQuery), uniQuery != normalized)
+    uniQuery = NormalizeAndSimplifyString(strings::ToUtf8(uniQuery));
 
   SplitUniString(uniQuery, [this](strings::UniString && s) { m_tokens.push_back(std::move(s)); }, Delimiters());
   m_streetOrdinals.resize(m_tokens.size(), 0);
@@ -95,7 +100,9 @@ void Tokenizer::MarkStreetOrdinals(std::string const & query)
         // Count with the same normalizer/splitter as the complete query: Unicode expansion,
         // punctuation and possessives can change the number of preceding tokens.
         size_t count = 0;
-        auto const prefix = NormalizeAndSimplifyString(std::string_view(query.data(), end - query.data()));
+        auto prefix = NormalizeAndSimplifyString(std::string_view(query.data(), end - query.data()));
+        // Like Tokenize(): an abbreviation of two parts is one token.
+        PreprocessBeforeTokenization(prefix);
         SplitUniString(prefix, [&](auto const &) { ++count; }, Delimiters());
         if (count > m_streetOrdinals.size())
           return;
@@ -310,6 +317,7 @@ void Tokenizer::PrepareDFAs(LevenshteinDFACache & dfaCache) const
     auto const & token = m_tokens[m_dfas.size()];
     m_dfas.push_back(dfaCache.Get(token, static_cast<uint8_t>(index::NamesSearchIndex::GetErrorsCount(token))));
     m_streetKeys.push_back(m_settings.GetStreetKeys(token));
+    m_synonyms.push_back(m_settings.GetQuerySynonyms(token));
   }
 }
 
@@ -321,6 +329,10 @@ std::optional<size_t> Tokenizer::MatchToken(size_t i, TString const & token, boo
     for (auto const & key : m_settings.GetStreetKeys(token))
       if (std::binary_search(m_streetKeys[i].begin(), m_streetKeys[i].end(), key))
         return 0;
+  // An abbreviation of the query matches the words which it stands for, as the name lookup takes them: "ntra sra"
+  // is "Nuestra Señora".
+  if (std::binary_search(m_synonyms[i].begin(), m_synonyms[i].end(), token))
+    return 0;
 
   auto state = m_dfas[i]->Begin();
   if (!IsPrefix(i) || whole)
@@ -426,6 +438,24 @@ size_t Tokenizer::GetMatchedCount(Tokens const & src, LevenshteinDFACache & dfaC
     }
   }
 
+  return res;
+}
+
+Tokenizer::TokensMask Tokenizer::GetNamingTokens(Tokens const & src, LevenshteinDFACache & dfaCache,
+                                                 TokensMask mask) const
+{
+  PrepareDFAs(dfaCache);
+  TokensMask res = 0;
+  for (auto const & token : src.m_tokens)
+  {
+    TokensMask matched = 0;
+    for (size_t i = 0; i < m_tokens.size(); ++i)
+      if ((mask >> i & 1) != 0 && MatchToken(i, token))
+        matched |= TokensMask{1} << i;
+    if (matched == 0)
+      return 0;
+    res |= matched;
+  }
   return res;
 }
 

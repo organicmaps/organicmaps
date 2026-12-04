@@ -46,6 +46,14 @@ public:
   /// of the query sets them. Their words in a name tell its kind: the tap "Water tap" of "water tap" is a tap like the
   /// others.
   Tokenizer::TokensMask m_categoryTokens = 0;
+  /// The tokens of the query which are street types, @see SettingsHandle::IsStreetType.
+  Tokenizer::TokensMask m_streetTypeTokens = 0;
+  /// @return The category tokens for a result of a type. A street type is a word of the name of a street, though the
+  /// roads have a category of such names: "avenue road" names the street "Avenue Road", it does not ask for roads.
+  Tokenizer::TokensMask GetCategoryTokens(Type type) const
+  {
+    return type == Type::STREET ? m_categoryTokens & ~m_streetTypeTokens : m_categoryTokens;
+  }
 
 private:
   /// @name Caches of the automata of the tokens, @see GetDFACache.

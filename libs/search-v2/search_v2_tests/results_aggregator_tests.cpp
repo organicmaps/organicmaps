@@ -140,6 +140,32 @@ UNIT_TEST(SearchV2_CutReadsLimitedNames)
 }
 
 // A full name takes the place of a candidate of a higher pre-score when it adds more than their difference.
+// A candidate whose reading has no name reads no name: more of them than the names which the cut reads do not hide
+// a full name after them.
+UNIT_TEST(SearchV2_CutSkipsReadingsWithoutName)
+{
+  size_t constexpr kMaxCount = 20;
+  double const step = FullNameScore() / 100000;
+  uint32_t constexpr kNamed = 5000;
+  size_t asked = 0;
+  auto const fullName = [&](Type, PreResult const & pre) -> std::optional<FullName>
+  {
+    if (pre.m_id != kNamed)
+      return {};
+    ++asked;
+    return FullName::OfParse;
+  };
+
+  PreResultAggregator aggregator;
+  aggregator.Init(kMaxCount, fullName);
+  for (uint32_t id = 0; id < 2 * PreResultAggregator::kMaxNamesRead; ++id)
+    aggregator.Push(Type::POI, Make(id, -step * id, id));
+  aggregator.Push(Type::POI, Make(kNamed, -step * kNamed, kNamed));
+
+  TEST(GetIds(aggregator).contains(kNamed), ());
+  TEST_EQUAL(asked, 1, ());
+}
+
 UNIT_TEST(SearchV2_CutByScoreWithFullName)
 {
   size_t constexpr kMaxCount = 20;
@@ -204,5 +230,17 @@ UNIT_TEST(SearchV2_CandidateKeepsReadings)
     TEST_EQUAL(pre.m_matches[2].m_parse, 2, ());
     TEST_EQUAL(pre.m_matches[3].m_parse, 3, ());
   });
+
+  // The full name is of the readings of a candidate: one more reading asks for it again, the same ones keep it.
+  auto pre = Make(2, -1.0, 100, 0 /* parse */);
+  pre.m_fullName = FullName::No;
+  pre.Merge(Make(2, -2.0, 100, 0));
+  TEST(pre.m_fullName.has_value(), ());
+  pre.Merge(Make(2, -1.0, 100, 1));
+  TEST(!pre.m_fullName.has_value(), ());
+  auto asked = Make(2, -1.0, 100, 1);
+  asked.m_fullName = FullName::OfParse;
+  pre.Merge(asked);
+  TEST(pre.m_fullName == FullName::OfParse, ());
 }
 }  // namespace search_v2_results_aggregator_tests

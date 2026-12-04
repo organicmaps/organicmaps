@@ -740,10 +740,12 @@ UNIT_TEST(SearchV2_FullNameOfParse)
     auto const r = SearchResult::GetRoles(parse, type);
     return std::tuple<int, int, int, int>(r.m_name, r.m_place, r.m_category, r.m_runs);
   };
-  // A place and its state in a row are one run.
-  TEST(roles({P::PLACE, P::PLACE, P::STATE}, Type::PLACE) == std::tuple(2, 1, 0, 9), ());
-  TEST(roles({P::PLACE, P::STATE, P::STATE}, Type::PLACE) == std::tuple(1, 2, 0, 9), ());
+  // The name of a place is a run apart from its places, like the name of a POI: "new york ny" of the city is a name
+  // and a state. The places of a result, a place and its state, in a row are one run.
+  TEST(roles({P::PLACE, P::PLACE, P::STATE}, Type::PLACE) == std::tuple(2, 1, 0, 5), ());
+  TEST(roles({P::PLACE, P::STATE, P::STATE}, Type::PLACE) == std::tuple(1, 2, 0, 5), ());
   TEST(roles({P::STATE, P::STATE, P::COUNT}, Type::PLACE) == std::tuple(2, 0, 0, 4), ());
+  TEST(roles({P::POI, P::PLACE, P::STATE}, Type::POI) == std::tuple(1, 2, 0, 5), ());
   // The rank of the sample: the parts in a row. "street street name" ranks more than "street name street", a left
   // out token breaks a part.
   TEST(roles({P::STREET, P::STREET, P::POI}, Type::POI) == std::tuple(1, 0, 0, 5), ());
@@ -1509,6 +1511,43 @@ UNIT_TEST(SearchV2_StreetTypeAtOtherEnd)
   // A number goes with its type in its order: "14 Street" and "Street 14" are two streets of Kuwait.
   TEST(names("street 14 ", 1) == whole, ());
   TEST(names("14 street ", 1) == std::make_pair(FullName::No, false), ());
+}
+
+// A street type is a word of the name of a street, though the roads have a category of such names: "avenue road"
+// names the street "Avenue Road", and the POI "Avenue Road" by the words of a category.
+UNIT_TEST(SearchV2_StreetTypeIsNoCategoryWord)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+
+  class NamedContext : public SpatialContext
+  {
+  public:
+    std::string GetName(Type, CommonID) const override { return "Avenue Road"; }
+  };
+  NamedContext context;
+  TEST(context.m_tokenizer.Set("avenue road "), ());
+  // Both words are names of the category of the roads and street types.
+  context.m_categoryTokens = 0b11;
+  context.m_streetTypeTokens = 0b11;
+
+  TEST_EQUAL(context.GetCategoryTokens(Type::STREET), 0, ());
+  TEST_EQUAL(context.GetCategoryTokens(Type::POI), 0b11, ());
+
+  SearchResult::Street street;
+  street.m_id = 0;
+  street.Calc(SearchResult::PreResult::Match{}, {P::STREET, P::STREET}, context);
+  TEST_EQUAL(street.m_signals.m_matchedTokens, 2, ());
+  TEST_EQUAL(SearchResult::GetNameCategoryTokens({P::STREET, P::STREET}, Type::STREET,
+                                                 context.GetCategoryTokens(Type::STREET)),
+             0, ());
+
+  SearchResult::Poi poi;
+  poi.m_id = 0;
+  poi.Calc(SearchResult::PreResult::Match{}, {P::POI, P::POI}, context);
+  TEST_EQUAL(poi.m_signals.m_matchedTokens, 0, ());
+  TEST_EQUAL(SearchResult::GetNameCategoryTokens({P::POI, P::POI}, Type::POI, context.GetCategoryTokens(Type::POI)), 2,
+             ());
 }
 
 // The street of a house number named in full makes the address as whole as a name of the whole query.
