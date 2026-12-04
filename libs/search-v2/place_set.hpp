@@ -161,6 +161,11 @@ public:
     // A place of the map, whose links tell its features too. A borrowed place has no id here.
     std::optional<PlaceID> m_place;
     BasePlaceSet const * m_set = nullptr;
+    // The area tells a place nearby only: the circle of the population of a borrowed place which the map has itself
+    // with its boundary. The boundary holds the features of the place, the circle the ones around it: the town
+    // Valentín Alsina is not a half of Buenos Aires. Such a feature is not named by the place either, @see
+    // WorldPlaces::ForEachHolding.
+    bool m_nearby = false;
   };
 
   enum class Areas
@@ -173,7 +178,8 @@ public:
 
   /// Calls fn(Area) for the places of the set. A place of the map is the rect of its boundary, else the circle of
   /// its population; a state of World, which has no boundary, is the rect of its regions. A borrowed city or town
-  /// is the circle of its population: World has the nodes of its places only. A borrowed state has no area here,
+  /// is the circle of its population: World has the nodes of its places only. The circle of a place which the map
+  /// has itself with its boundary tells a place nearby, @see Area::m_nearby. A borrowed state has no area here,
   /// @see GetCoveringErrors.
   template <class FnT>
   void ForEachArea(FnT && fn, Areas areas = Areas::All) const
@@ -205,8 +211,17 @@ public:
     }
 
     if (auto const * world = m_places.GetWorld(); world && !m_places.IsStates())
+    {
+      auto const & own = ctx.m_ownWorldPlaces;
       for (auto const id : m_worldIDs)
-        fn(Area{world->GetPopulationRect(id.Get()), id.GetErrorKinds(), {}, this});
+      {
+        fn(Area{world->GetPopulationRect(id.Get()),
+                id.GetErrorKinds(),
+                {},
+                this,
+                std::binary_search(own.begin(), own.end(), id.Get())});
+      }
+    }
   }
 
   /// @return The errors of the borrowed state or country which holds the whole map, if there is one: it qualifies
