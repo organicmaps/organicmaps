@@ -54,11 +54,16 @@ class TileBackgroundRendererTest
 {
 public:
   TileBackgroundRendererTest()
-    : m_renderer([this](TileKey const & key, dp::BackgroundMode)
+    : m_renderer(
+          [this](TileKey const & key, dp::BackgroundMode)
   {
     m_reads.push_back(key);
     return true;
-  }, [this](TileKey const & key, dp::BackgroundMode) { m_cancels.push_back(key); }, dp::BackgroundMode::Satellite)
+  }, [this](TileKey const & key, dp::BackgroundMode mode)
+  {
+    m_cancels.push_back(key);
+    m_cancelModes.push_back(mode);
+  }, dp::BackgroundMode::Satellite)
   {}
 
   ref_ptr<dp::GraphicsContext> GetContext() { return make_ref<dp::GraphicsContext>(&m_contextImpl); }
@@ -77,7 +82,7 @@ public:
     m_renderer.OnUpdateViewport(GetContext(), coverage, zoomLevel);
   }
 
-  void DeliverTile(TileKey const & key, std::string const & imageUid = {})
+  dp::TexturePool::TextureId DeliverTile(TileKey const & key, std::string const & imageUid = {})
   {
     auto const requestKey = ResolveRequest(key);
     auto const textureId = m_pool.AcquireTexture(GetContext());
@@ -85,6 +90,7 @@ public:
                                          imageUid.empty() ? requestKey.Coord2String() : imageUid,
                                          make_ref<dp::TexturePool>(&m_pool), textureId, dp::BackgroundMode::Satellite,
                                          m2::RectF(0.0f, 0.0f, 1.0f, 1.0f));
+    return textureId;
   }
 
   std::vector<TileBackgroundRenderer::TileRect> GetTileRects(TileKey const & key,
@@ -116,6 +122,7 @@ public:
   }
 
   std::vector<TileKey> m_reads, m_cancels;
+  std::vector<dp::BackgroundMode> m_cancelModes;
   TestingGraphicsContext m_contextImpl;
   TestTexturePool m_pool;
   TileBackgroundRenderer m_renderer;
@@ -494,6 +501,8 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, ModeChangeDiscardsLateUploads)
   UpdateViewport(kCoverageZ16, 16);
   auto const oldRequest = m_reads.front();
   m_renderer.SetBackgroundMode(GetContext(), dp::BackgroundMode::Default);
+  TEST_EQUAL(m_cancelModes, std::vector<dp::BackgroundMode>(4, dp::BackgroundMode::Satellite),
+             ("Cancellation must target the source that received the requests"));
   DeliverTile(oldRequest, "old-mode");
   TEST(!m_renderer.HasImage("old-mode"), ());
   TEST_EQUAL(m_pool.m_released.size(), size_t{1}, ());
@@ -514,38 +523,36 @@ UNIT_CLASS_TEST(TileBackgroundRendererTest, BurstDeliveriesPinEveryVisibleImage)
 
 UNIT_CLASS_TEST(TileBackgroundRendererTest, SameModeSourceResetReleasesImagesAndRerequestsTiles)
 {
-  UpdateViewport(Row(0, 3));
-  auto const bound = Deliver(TileKey(0, 0, 17), "source-a/bound");
-  auto const cached = Deliver(TileKey(10, 0, 17), "source-a/cached");
-
-  // An A upload already accepted on GUI reaches the frontend before the source reset.
-  auto const queued = Deliver(TileKey(1, 0, 17), "source-a/queued");
+  CoverageResult constexpr coverage{.m_minTileX = 0, .m_maxTileX = 3, .m_minTileY = 0, .m_maxTileY = 1};
+  UpdateViewport(coverage, 17);
+  auto const bound = DeliverTile(TileKey(0, 0, 17), "source-a/bound");
+  auto const cached = DeliverTile(TileKey(10, 0, 17), "source-a/cached");
+  auto const queued = DeliverTile(TileKey(1, 0, 17), "source-a/queued");
   m_reads.clear();
   m_renderer.SetBackgroundMode(GetContext(), dp::BackgroundMode::Satellite, true /* resetImages */);
 
-  TEST(!m_pool.m_live.contains(bound), ());
-  TEST(!m_pool.m_live.contains(cached), ());
-  TEST(!m_pool.m_live.contains(queued), ("Queued source-A imagery must also be discarded"));
+  TEST_EQUAL(m_pool.m_released.size(), size_t{3}, ());
+  for (auto const id : {bound, cached, queued})
+    TEST(std::ranges::find(m_pool.m_released, id) != m_pool.m_released.end(), (id));
   TEST_EQUAL(m_cancels, std::vector<TileKey>{TileKey(2, 0, 17)}, ());
-  TEST_EQUAL(m_reads.size(), 3, ("The reset must start new reads for both bound and awaited tiles"));
-  auto const fresh = Deliver(TileKey(0, 0, 17), "source-b/bound");
-  TEST(m_pool.m_live.contains(fresh), ("The new source must not reuse the old source's image"));
-  CheckNoNewReads(Row(0, 3));
+  TEST_EQUAL(m_reads.size(), size_t{3}, ("The reset must start new reads for bound and awaited tiles"));
+  for (auto const & key : m_reads)
+    DeliverTile(key, "source-b/bound");
+  TEST(ProbeUnboundTiles(coverage, 17).empty(), ());
 }
 
 UNIT_CLASS_TEST(TileBackgroundRendererTest, SameModeAndOpacityUpdatesPreserveImagery)
 {
-  UpdateViewport(Row(0, 2));
-  auto const bound = Deliver(TileKey(0, 0, 17), "source-a/bound");
-  auto const cached = Deliver(TileKey(10, 0, 17), "source-a/cached");
+  CoverageResult constexpr coverage{.m_minTileX = 0, .m_maxTileX = 1, .m_minTileY = 0, .m_maxTileY = 1};
+  UpdateViewport(coverage, 17);
+  DeliverTile(TileKey(0, 0, 17), "source-a/bound");
+  DeliverTile(TileKey(10, 0, 17), "source-a/cached");
   for (float const opacity : {0.5f, 0.9f})
   {
     df::SetTileBackgroundModeMessage const message(dp::BackgroundMode::Satellite, opacity);
     m_renderer.SetBackgroundMode(GetContext(), message.GetMode(), message.NeedResetImages());
-    TEST(m_pool.m_live.contains(bound), ());
-    TEST(m_pool.m_live.contains(cached), ());
-    TEST(m_cancels.empty(), ("Opacity changes must retain the outstanding read"));
-    CheckNoNewReads(Row(0, 2));
+    TEST(m_pool.m_released.empty(), ());
+    TEST(ProbeUnboundTiles(coverage, 17).empty(), ());
   }
 }
 

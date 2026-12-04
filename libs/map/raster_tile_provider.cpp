@@ -96,27 +96,23 @@ bool DecodeMemoryToRGBA(char const * bytes, size_t size, std::vector<uint8_t> & 
   return FlipAndPack(data, w, h, rgba, width, height);
 }
 
-// Best-effort write of the raw encoded tile (PNG/JPEG) to the disk cache (temp + atomic rename).
-// Returns true if the file is now in place.
-bool WriteTileCache(std::string const & cachePath, char const * bytes, size_t size)
+// Stage downloaded bytes before publishing the cache entry under the cache lock.
+std::string StageTileCache(std::string const & cachePath, char const * bytes, size_t size)
 {
   static std::atomic<uint64_t> counter{0};
-  std::string const tmp = cachePath + ".tmp" + std::to_string(counter.fetch_add(1));
+  auto const tmp = cachePath + ".tmp" + std::to_string(counter.fetch_add(1));
   try
   {
-    {
-      FileWriter writer(tmp);
-      writer.Write(bytes, size);
-    }
-    if (base::RenameFileX(tmp, cachePath))
-      return true;
+    FileWriter writer(tmp);
+    writer.Write(bytes, size);
+    return tmp;
   }
   catch (RootException const & e)
   {
     LOG(LWARNING, ("RasterTileProvider: cache write failed", cachePath, e.what()));
+    base::DeleteFileX(tmp);
+    return {};
   }
-  base::DeleteFileX(tmp);
-  return false;
 }
 }  // namespace
 
@@ -386,7 +382,8 @@ bool RasterTileProvider::State::RequestTile(df::TileKey const & tileKey, dp::Bac
 }
 
 void RasterTileProvider::State::StartDownload(df::TileKey const & tileKey, dp::BackgroundMode mode,
-                                              std::string const & url, SourceTile const & src, uint64_t requestId)
+                                              std::string const & url, SourceTile const & src,
+                                              std::string const & sourceId, uint64_t sourceEpoch, uint64_t requestId)
 {
   platform::HttpClient::CompletionHandler handler = [weak = weak_from_this(), tileKey, mode, src, sourceId, sourceEpoch,
                                                      requestId](platform::HttpClient::Result result)
@@ -415,12 +412,22 @@ void RasterTileProvider::State::StartDownload(df::TileKey const & tileKey, dp::B
     }
 
     auto const fileName = sourceId + "_" + src.GetFileName();
+    auto const cachePath = state->m_cacheDir + fileName;
+    auto const stagedFile = StageTileCache(cachePath, body.data(), body.size());
+    if (!stagedFile.empty())
     {
-      std::lock_guard lock(state->m_cacheMutex);
-      if (state->m_stopped || sourceEpoch != state->m_sourceEpoch)
-        return;
-      if (WriteTileCache(state->m_cacheDir + fileName, body.data(), body.size()))
-        state->AddCacheEntryLocked(fileName, body.size());
+      bool published = false;
+      {
+        std::lock_guard lock(state->m_cacheMutex);
+        if (!state->m_stopped && sourceEpoch == state->m_sourceEpoch)
+        {
+          published = base::RenameFileX(stagedFile, cachePath);
+          if (published)
+            state->AddCacheEntryLocked(fileName, body.size());
+        }
+      }
+      if (!published)
+        base::DeleteFileX(stagedFile);
     }
 
     state->Deliver(tileKey, requestId, mode, sourceId + "/" + src.GetUid(), width, height, src.m_rect, std::move(rgba));

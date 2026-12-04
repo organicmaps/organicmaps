@@ -32,10 +32,6 @@
 #include <utility>
 #include <vector>
 
-#include <QCoreApplication>
-#include <QPointer>
-#include <QTimer>
-
 namespace
 {
 using RTP = RasterTileProvider;
@@ -57,24 +53,53 @@ df::TileKey OmTileAt(double lat, double lon, int omZoom)
   return df::GetTileKeyByPoint(mercator::FromLatLon(lat, lon), omZoom);
 }
 
-void DrainRasterGui()
+class RasterGuiQueue : public base::TaskLoop
 {
-  QTimer timeout;
-  timeout.setSingleShot(true);
-  QObject::connect(&timeout, &QTimer::timeout, QCoreApplication::instance(), &QCoreApplication::quit);
-  auto drained = std::make_shared<bool>(false);
-  TEST(GetPlatform()
-           .RunTask(Platform::Thread::Gui,
-                    [drained]
+public:
+  PushResult Push(Task && task) override
   {
-    *drained = true;
-    QCoreApplication::quit();
-  }).m_isSuccess,
-       ());
-  timeout.start(5000);
-  QCoreApplication::exec();
-  TEST(*drained, ());
-}
+    std::lock_guard lock(m_mutex);
+    m_tasks.push_back(std::move(task));
+    return {true, kNoId};
+  }
+
+  PushResult Push(Task const & task) override { return Push(Task(task)); }
+
+  size_t ExecuteTasks()
+  {
+    std::vector<Task> tasks;
+    {
+      std::lock_guard lock(m_mutex);
+      tasks.swap(m_tasks);
+    }
+    for (auto & task : tasks)
+      task();
+    return tasks.size();
+  }
+
+private:
+  std::mutex m_mutex;
+  std::vector<Task> m_tasks;
+};
+
+// Use only this fixture's callbacks, since unrelated tests may have left work on the main queue.
+class ScopedRasterGuiQueue
+{
+public:
+  ScopedRasterGuiQueue()
+  {
+    auto queue = std::make_unique<RasterGuiQueue>();
+    m_queue = queue.get();
+    GetPlatform().SetGuiThread(std::move(queue));
+  }
+
+  ~ScopedRasterGuiQueue() { GetPlatform().SetGuiThread(std::make_unique<platform::GuiThread>()); }
+
+  size_t Drain() { return m_queue->ExecuteTasks(); }
+
+private:
+  RasterGuiQueue * m_queue;
+};
 
 platform::HttpClient::Result FailedDownload()
 {
@@ -299,6 +324,7 @@ UNIT_TEST(RasterTileProvider_CancelStopsTransportAndSuppressesLateCompletion)
 {
   std::string const cacheSubdir = "raster_tile_provider_cancel_test";
   platform::tests_support::ScopedDirCleanup cleanup(base::JoinPath(GetPlatform().WritableDir(), cacheSubdir));
+  ScopedRasterGuiQueue gui;
   ControlledDownloader downloader;
   ReadyRecorder ready;
   // Stop the File thread before destroying the provider and its callback state.
@@ -313,7 +339,7 @@ UNIT_TEST(RasterTileProvider_CancelStopsTransportAndSuppressesLateCompletion)
   TEST(downloader.WaitCancelled(0), ());
 
   downloader.Complete(0, FailedDownload());
-  DrainRasterGui();
+  gui.Drain();
   TEST_EQUAL(ready.Count(), size_t{0}, ());
 }
 
@@ -321,6 +347,7 @@ UNIT_TEST(RasterTileProvider_CancelThenRerequestIgnoresOldCompletion)
 {
   std::string const cacheSubdir = "raster_tile_provider_rerequest_test";
   platform::tests_support::ScopedDirCleanup cleanup(base::JoinPath(GetPlatform().WritableDir(), cacheSubdir));
+  ScopedRasterGuiQueue gui;
   ControlledDownloader downloader;
   ReadyRecorder ready;
   // Stop the File thread before destroying the provider and its callback state.
@@ -338,11 +365,11 @@ UNIT_TEST(RasterTileProvider_CancelThenRerequestIgnoresOldCompletion)
   TEST(downloader.WaitForRequests(2), ());
 
   downloader.Complete(0, FailedDownload());
-  DrainRasterGui();
+  gui.Drain();
   TEST_EQUAL(ready.Count(), size_t{0}, ("The cancelled request must not consume its replacement"));
 
   downloader.Complete(1, FailedDownload());
-  DrainRasterGui();
+  gui.Drain();
   TEST_EQUAL(ready.Count(key), size_t{1}, ());
 }
 
@@ -350,6 +377,7 @@ UNIT_TEST(RasterTileProvider_ConcurrentCompletionsDeliverEachRequestOnce)
 {
   std::string const cacheSubdir = "raster_tile_provider_concurrent_test";
   platform::tests_support::ScopedDirCleanup cleanup(base::JoinPath(GetPlatform().WritableDir(), cacheSubdir));
+  ScopedRasterGuiQueue gui;
   ControlledDownloader downloader;
   ReadyRecorder ready;
   // Stop the File thread before destroying the provider and its callback state.
@@ -390,7 +418,7 @@ UNIT_TEST(RasterTileProvider_ConcurrentCompletionsDeliverEachRequestOnce)
   gateCv.notify_all();
   for (auto & thread : threads)
     thread.join();
-  DrainRasterGui();
+  gui.Drain();
 
   TEST_EQUAL(ready.Count(), kRequestCount, ());
   for (auto const & key : keys)
@@ -443,35 +471,6 @@ void CompleteOnTransportThread(HttpClient::CompletionHandler handler, bool green
   std::thread worker([handler = std::move(handler), green] { handler(Success(green)); });
   worker.join();
 }
-
-class TestGuiThread : public base::TaskLoop
-{
-public:
-  PushResult Push(Task && task) override
-  {
-    std::lock_guard lock(m_mutex);
-    m_tasks.push_back(std::move(task));
-    return {true, kNoId};
-  }
-
-  PushResult Push(Task const & task) override { return Push(Task(task)); }
-
-  size_t ExecuteTasks()
-  {
-    std::vector<Task> tasks;
-    {
-      std::lock_guard lock(m_mutex);
-      tasks.swap(m_tasks);
-    }
-    for (auto & task : tasks)
-      task();
-    return tasks.size();
-  }
-
-private:
-  std::mutex m_mutex;
-  std::vector<Task> m_tasks;
-};
 
 struct Delivery
 {
@@ -561,6 +560,7 @@ public:
     TEST(delivered.m_thread == std::this_thread::get_id(), ());
   }
 
+  ScopedRasterGuiQueue m_gui;
   std::vector<Delivery> m_deliveries;
   std::vector<HttpClient::CompletionHandler> m_pending;
   std::vector<std::string> m_urls;
@@ -574,10 +574,6 @@ void CheckInstalledGuiThreadDelivery(bool cacheHit)
 {
   Fixture f(cacheHit ? "custom_gui_cache" : "custom_gui_http");
   Platform::ThreadRunner runner;
-  auto guiThread = std::make_unique<TestGuiThread>();
-  auto & queue = *guiThread;
-  GetPlatform().SetGuiThread(std::move(guiThread));
-  SCOPE_GUARD(restoreGui, [] { GetPlatform().SetGuiThread(std::make_unique<platform::GuiThread>()); });
   if (cacheHit)
   {
     TEST(Platform::MkDirRecursively(f.CacheDir()), ());
@@ -597,7 +593,7 @@ void CheckInstalledGuiThreadDelivery(bool cacheHit)
     CompleteOnTransportThread(std::move(f.m_pending[0]));
   }
   TEST(f.m_deliveries.empty(), ());
-  auto const executed = queue.ExecuteTasks();
+  auto const executed = f.m_gui.Drain();
   TEST_EQUAL(executed, 1, ("The installed GUI queue must receive the delivery"));
   TEST_EQUAL(f.m_deliveries.size(), 1, ());
   f.CheckDelivery();
@@ -634,7 +630,7 @@ UNIT_TEST(RasterTileProvider_HeldHttpSuccessAfterDestruction)
   provider.reset();
   runner.reset();
   CompleteOnTransportThread(std::move(f.m_pending[0]));
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST(f.m_deliveries.empty(), ());
   TEST(!GetPlatform().IsFileExistsByFullPath(f.CachePath()), ());
 }
@@ -657,12 +653,12 @@ UNIT_TEST(RasterTileProvider_StoppedHttpCannotOverwriteReplacementCache)
   // Extra encoded bytes distinguish the new cache entry while preserving the decoded pixel.
   newImage.m_serverResponse += "replacement";
   f.m_pending[1](newImage);
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.m_deliveries.size(), 1, ());
   f.CheckDelivery();
 
   CompleteOnTransportThread(std::move(f.m_pending[0]));
-  DrainRasterGui();
+  f.m_gui.Drain();
   std::string cached;
   FileReader(f.CachePath()).ReadAsString(cached);
   TEST_EQUAL(cached, newImage.m_serverResponse, ());
@@ -690,7 +686,7 @@ UNIT_TEST(RasterTileProvider_QueuedFileWorkAfterDestruction)
   release->set_value();
   unblock.release();
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
 
   TEST(f.m_pending.empty(), ());
   TEST_EQUAL(f.m_deliveries.size(), 1, ());
@@ -722,7 +718,7 @@ UNIT_TEST(RasterTileProvider_RunningFileWorkRetainsState)
   release->set_value();
   unblock.release();
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST(f.m_deliveries.empty(), ());
   TEST(!GetPlatform().IsFileExistsByFullPath(f.CachePath()), ());
 }
@@ -751,7 +747,7 @@ UNIT_TEST(RasterTileProvider_QueuedGuiDeliveryDroppedAfterShutdown)
   render.join();
   TEST(!accepted, ());
   provider.reset();
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST(f.m_deliveries.empty(), ());
 }
 
@@ -775,7 +771,7 @@ UNIT_TEST(RasterTileProvider_GuiAffinityAndReentrantDestruction)
       f.m_pending[0](Success());
     else
       CompleteOnTransportThread(std::move(f.m_pending[0]));
-    DrainRasterGui();
+    f.m_gui.Drain();
     TEST(!provider, ());
     TEST_EQUAL(f.m_deliveries.size(), 1, ());
     f.CheckDelivery();
@@ -798,10 +794,10 @@ UNIT_TEST(RasterTileProvider_CancelRerequestRejectsOldHttpCompletion)
     TEST_EQUAL(f.m_pending.size(), 2, ());
 
     CompleteOnTransportThread(std::move(f.m_pending[0]));
-    DrainRasterGui();
+    f.m_gui.Drain();
     TEST(f.m_deliveries.empty(), ());
     CompleteOnTransportThread(std::move(f.m_pending[1]));
-    DrainRasterGui();
+    f.m_gui.Drain();
     TEST_EQUAL(f.m_deliveries.size(), 1, ());
     TEST_EQUAL(f.m_deliveries[0].m_tile.m_generation, generation, ());
   }
@@ -820,7 +816,7 @@ UNIT_TEST(RasterTileProvider_CancelRerequestRejectsQueuedGuiDelivery)
   df::TileKey const newTile(kTile, 42, 0);
   TEST(provider->RequestTile(newTile, kMode), ());
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
 
   TEST_EQUAL(f.m_deliveries.size(), 1, ());
   TEST_EQUAL(f.m_deliveries[0].m_tile.m_generation, 42, ());
@@ -838,9 +834,10 @@ UNIT_TEST(RasterTileProvider_FrameworkStopsProviderBeforeWorkers)
   TEST(rawProvider->RequestTile(kTile, kMode), ());
   DrainFile();
   TEST_EQUAL(f.m_pending.size(), 1, ());
+  f.m_gui.Drain();
   framework.reset();
   CompleteOnTransportThread(std::move(f.m_pending[0]));
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST(f.m_deliveries.empty(), ());
   TEST(!GetPlatform().IsFileExistsByFullPath(f.CachePath()), ());
 }
@@ -861,7 +858,7 @@ UNIT_TEST(RasterTileProvider_FrameworkRecreationDropsOldGuiDelivery)
   TEST(replacement->RequestTile(df::TileKey(kTile, 42, 0), kMode), ());
   framework.SetProvider(std::move(replacement));
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
 
   TEST_EQUAL(f.m_deliveries.size(), 1, ());
   TEST_EQUAL(f.m_deliveries[0].m_tile.m_generation, 42, ());
@@ -887,11 +884,11 @@ UNIT_TEST(RasterTileProvider_SourceChangeRejectsOldHttpAndCacheWrite)
     TEST_EQUAL(f.m_urls[1], "https://other.test/9/257/254.png?key=test-key", ());
 
     CompleteOnTransportThread(std::move(f.m_pending[0]));
-    DrainRasterGui();
+    f.m_gui.Drain();
     TEST(f.m_deliveries.empty(), ());
     TEST(f.CacheFiles().empty(), ("The obsolete success must not populate the disk cache"));
     CompleteOnTransportThread(std::move(f.m_pending[1]), true /* green */);
-    DrainRasterGui();
+    f.m_gui.Drain();
     TEST_EQUAL(f.m_deliveries.size(), 1, ());
     f.CheckDelivery(0, true /* green */);
     TEST(f.m_deliveries[0].m_uid.find("test-key") == std::string::npos, ());
@@ -917,17 +914,17 @@ UNIT_TEST(RasterTileProvider_SourceChangeRejectsQueuedGuiDelivery)
   TEST(provider->Reconfigure(kUrlB, 1024), ());
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST(f.m_deliveries.empty(), ());
   TEST_EQUAL(f.m_pending.size(), 2, ("B must download its own bytes"));
   CompleteOnTransportThread(std::move(f.m_pending[1]), true /* green */);
-  DrainRasterGui();
+  f.m_gui.Drain();
   f.CheckDelivery(0, true /* green */);
 
   TEST(provider->Reconfigure(kUrlA, 1024), ());
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.m_deliveries.size(), 2, ());
   TEST_EQUAL(f.m_pending.size(), 2, ("A was cached before the switch and remains reusable"));
   f.CheckDelivery(1);
@@ -942,7 +939,7 @@ UNIT_TEST(RasterTileProvider_ReconstructionUsesStableSourceIdentity)
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
   CompleteOnTransportThread(std::move(f.m_pending[0]));
-  DrainRasterGui();
+  f.m_gui.Drain();
   f.CheckDelivery();
   auto const uidA = f.m_deliveries[0].m_uid;
 
@@ -950,11 +947,11 @@ UNIT_TEST(RasterTileProvider_ReconstructionUsesStableSourceIdentity)
   provider = f.MakeProvider(1024, kUrlB);
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.m_deliveries.size(), 1, ("A's persistent cache must not satisfy a new B provider"));
   TEST_EQUAL(f.m_pending.size(), 2, ());
   CompleteOnTransportThread(std::move(f.m_pending[1]), true /* green */);
-  DrainRasterGui();
+  f.m_gui.Drain();
   f.CheckDelivery(1, true /* green */);
   TEST_NOT_EQUAL(f.m_deliveries[1].m_uid, uidA, ());
 
@@ -962,7 +959,7 @@ UNIT_TEST(RasterTileProvider_ReconstructionUsesStableSourceIdentity)
   provider = f.MakeProvider();
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.m_pending.size(), 2, ("The same source reuses its cache across reconstruction"));
   TEST_EQUAL(f.m_deliveries.size(), 3, ());
   TEST_EQUAL(f.m_deliveries[2].m_uid, uidA, ());
@@ -987,7 +984,7 @@ UNIT_TEST(RasterTileProvider_RapidSourceChangesRejectEarlierRequests)
   CompleteOnTransportThread(std::move(f.m_pending[2]));
   CompleteOnTransportThread(std::move(f.m_pending[1]), true /* green */);
   CompleteOnTransportThread(std::move(f.m_pending[0]), true /* green */);
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.m_deliveries.size(), 1, ());
   f.CheckDelivery();
 
@@ -995,7 +992,7 @@ UNIT_TEST(RasterTileProvider_RapidSourceChangesRejectEarlierRequests)
   provider = f.MakeProvider();
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.m_pending.size(), 3, ());
   TEST_EQUAL(f.m_deliveries.size(), 2, ());
   f.CheckDelivery(1);
@@ -1009,7 +1006,7 @@ UNIT_TEST(RasterTileProvider_SourceChangeRejectsQueuedFileRead)
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
   CompleteOnTransportThread(std::move(f.m_pending[0]));
-  DrainRasterGui();
+  f.m_gui.Drain();
 
   auto release = std::make_shared<std::promise<void>>();
   auto released = release->get_future().share();
@@ -1021,12 +1018,12 @@ UNIT_TEST(RasterTileProvider_SourceChangeRejectsQueuedFileRead)
   release->set_value();
   unblock.release();
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
 
   TEST_EQUAL(f.m_deliveries.size(), 1, ("The queued A read must not deliver its cached pixel"));
   TEST_EQUAL(f.m_pending.size(), 2, ());
   CompleteOnTransportThread(std::move(f.m_pending[1]), true /* green */);
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.m_deliveries.size(), 2, ());
   f.CheckDelivery(1, true /* green */);
 }
@@ -1041,13 +1038,13 @@ UNIT_TEST(RasterTileProvider_SameUrlAndCapChangesKeepRequestsAndCache)
   DrainFile();
   TEST_EQUAL(f.m_pending.size(), 1, ());
   CompleteOnTransportThread(std::move(f.m_pending[0]));
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.m_deliveries.size(), 1, ());
 
   TEST(!provider->Reconfigure(kUrlA, 1024), ());
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.m_pending.size(), 1, ());
   TEST_EQUAL(f.m_deliveries.size(), 2, ());
   TEST_EQUAL(f.m_deliveries[0].m_uid, f.m_deliveries[1].m_uid, ());
@@ -1071,7 +1068,7 @@ UNIT_TEST(RasterTileProvider_FailedCacheCommitDoesNotIndexOrLeak)
   TEST_EQUAL(Platform::MkDir(f.CachePath()), Platform::ERR_OK, ());
 
   CompleteOnTransportThread(std::move(f.m_pending[0]));
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.m_deliveries.size(), 1, ());
   f.CheckDelivery();
 
@@ -1101,14 +1098,14 @@ UNIT_TEST(RasterTileProvider_GlobalCapIncludesLegacyAndOtherSources)
   DrainFile();
   TEST_EQUAL(f.m_pending.size(), 1, ("Legacy coordinates cannot identify A's source"));
   CompleteOnTransportThread(std::move(f.m_pending[0]));
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.CacheBytes(), 3 * sizeof(kPng), ());
 
   TEST(provider->Reconfigure(kUrlB, 4 * sizeof(kPng)), ());
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
   CompleteOnTransportThread(std::move(f.m_pending[1]), true /* green */);
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.CacheBytes(), 4 * sizeof(kPng), ());
   TEST(!provider->Reconfigure(kUrlB, sizeof(kPng)), ());
   TEST_EQUAL(f.CacheBytes(), sizeof(kPng), ());
@@ -1116,7 +1113,7 @@ UNIT_TEST(RasterTileProvider_GlobalCapIncludesLegacyAndOtherSources)
 
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.m_pending.size(), 2, ("B is the most recent entry and must survive the smaller cap"));
   f.CheckDelivery(2, true /* green */);
   TEST(provider->Reconfigure(kUrlA, sizeof(kPng)), ());
@@ -1133,7 +1130,7 @@ UNIT_TEST(RasterTileProvider_SourceChangeBeforeInitialScanKeepsGlobalCap)
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
   CompleteOnTransportThread(std::move(f.m_pending[0]));
-  DrainRasterGui();
+  f.m_gui.Drain();
   provider.reset();
   {
     FileWriter writer(base::JoinPath(f.CacheDir(), "9_257_254.tile"));
@@ -1150,13 +1147,13 @@ UNIT_TEST(RasterTileProvider_SourceChangeBeforeInitialScanKeepsGlobalCap)
   release->set_value();
   unblock.release();
   DrainFile();
-  DrainRasterGui();
+  f.m_gui.Drain();
 
   TEST_EQUAL(f.CacheBytes(), sizeof(kPng), ("The delayed scan must include legacy and A entries"));
   TEST_EQUAL(f.m_deliveries.size(), 1, ());
   TEST_EQUAL(f.m_pending.size(), 2, ());
   CompleteOnTransportThread(std::move(f.m_pending[1]), true /* green */);
-  DrainRasterGui();
+  f.m_gui.Drain();
   TEST_EQUAL(f.CacheFiles().size(), 1, ("No pre-scan entry may escape the shared LRU cap"));
   TEST_EQUAL(f.CacheBytes(), sizeof(kPng), ());
   f.CheckDelivery(1, true /* green */);

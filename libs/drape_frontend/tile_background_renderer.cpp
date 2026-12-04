@@ -419,14 +419,11 @@ void TileBackgroundRenderer::SetBackgroundMode(ref_ptr<dp::GraphicsContext> cont
   if (m_currentMode == mode && !resetImages)
     return;
 
+  if (context != nullptr)
+    ClearContextDependentResources(context);
+
   m_currentMode = mode;
-
-  if (context == nullptr)
-    return;
-
-  ClearContextDependentResources(context);
-
-  if (m_currentMode != dp::BackgroundMode::Default)
+  if (context != nullptr && m_currentMode != dp::BackgroundMode::Default)
     OnUpdateViewport(context, m_lastCoverage, m_lastCurrentZoomLevel);
 }
 
