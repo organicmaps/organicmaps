@@ -1230,6 +1230,9 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::SearchMap(MwmSet::MwmId const & i
                                                          Geocoder::Params const & geocoderParams,
                                                          EditedQuery const & edited)
 {
+  // The query waits for the searches which it has started, also when it is cancelled, @see Go: a cancelled one does
+  // not open the rest of its maps, like the far ones of a typed query which a new one has replaced.
+  BailIfCancelled(m_cancellable);
   // The map is open while it is searched; it may be deregistered since the query started.
   auto const handle = m_dataSource.GetMwmHandleById(id);
   if (!handle.IsAlive())
@@ -1351,13 +1354,14 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     AddPostcodeMaps(geocoderParams, cityMaps);
 
   // World tells where to search: the maps of the places which the query names. The maps around the
-  // viewport and around the position are searched for any query, and no other map is: a far map has
-  // results for every word, they would take the time and the places of the near ones.
+  // viewport and around the position are searched for any query, and the other maps only when these have no
+  // exact result: a far map has results for every word, they would take the time and the places of the near ones.
   // A map which intersects the rect around the viewport or the one around the position is near.
   buffer_vector<m2::RectD, 2> nearRects{GetNearRect(params.m_viewport)};
   if (params.m_position)
     nearRects.push_back(mercator::RectByCenterXYAndSizeInMeters(*params.m_position, kNearMapsDistanceM));
   size_t const firstSearch = firstBatch.size();
+  std::vector<size_t> farMaps;
   for (size_t i = 0; i < m_maps.size(); ++i)
   {
     auto const & id = m_maps[i];
@@ -1372,6 +1376,8 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     // The search of the visible map needs the maps in it only.
     if (viewportSearch ? !inViewport : !pointed && !near)
     {
+      if (!viewportSearch)
+        farMaps.push_back(i);
       LOG(LDEBUG, ("GeocoderV2 skips", id));
       continue;
     }
@@ -1400,20 +1406,20 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   });
   size_t const searchesCount = firstBatch.size() - firstSearch + otherMaps.size();
   searches.reserve(searchesCount);
-  auto const start = [&](size_t map)
+  // @param[in] alone  The only map of the pass, which is searched on the thread of the query.
+  auto const start = [&](size_t map, bool alone)
   {
     auto task = std::make_shared<std::packaged_task<std::vector<Candidate>()>>(
         [this, map, &query, &params, &geocoderParams, &edited]
     { return SearchMap(m_maps[map], query, params, geocoderParams, edited); });
     searches.push_back({map, task->get_future()});
-    // One map is searched on the thread of the query.
-    if (searchesCount == 1 || !m_workers.Push([task] { (*task)(); }).m_isSuccess)
+    if (alone || !m_workers.Push([task] { (*task)(); }).m_isSuccess)
       (*task)();
   };
   for (size_t i = firstSearch; i < firstBatch.size(); ++i)
-    start(firstBatch[i]);
+    start(firstBatch[i], searchesCount == 1);
   for (auto const map : otherMaps)
-    start(map);
+    start(map, searchesCount == 1);
 
   // For the v1 ranker the complete interpretations of a batch are emitted when its maps are searched, the first
   // batch before the other maps: the results of the viewport, of the position and of the named cities do not wait
@@ -1431,6 +1437,28 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   take(firstBatch.size() - firstSearch, searches.size());
   if (!coreOrder)
     Emit(candidates, otherMaps, isComplete, false /* coreOrder */);
+
+  // The far maps are searched when the maps above have no exact result, a complete one without typos: the town
+  // "Marseillan" of a downloaded map far away, which World has not, before "Marseille" of World with a typo. Only
+  // the complete results of a far map are taken: its partial ones would stand in for the whole query.
+  bool const exact = std::any_of(candidates.begin(), candidates.end(), [](std::vector<Candidate> const & map)
+  {
+    return std::any_of(map.begin(), map.end(), [](Candidate const & candidate)
+    { return candidate.IsComplete() && candidate.m_signals.m_errors.GetTypos() == 0; });
+  });
+  if (!exact && !farMaps.empty())
+  {
+    BailIfCancelled(m_cancellable);
+    size_t const farSearch = searches.size();
+    for (auto const map : farMaps)
+      start(map, farMaps.size() == 1);
+    take(farSearch, searches.size());
+    for (auto const map : farMaps)
+      std::erase_if(candidates[map], [](Candidate const & candidate) { return !candidate.IsComplete(); });
+    if (!coreOrder)
+      Emit(candidates, farMaps, isComplete, false /* coreOrder */);
+    otherMaps.insert(otherMaps.end(), farMaps.begin(), farMaps.end());
+  }
 
   // The fallbacks stand in for nothing complete, so they wait for the last map. A fallback street stays with
   // the complete results unless one of them lies on it ("20 1st" is not the street "1st"), a fallback place
