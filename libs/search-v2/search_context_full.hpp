@@ -83,6 +83,9 @@ struct SearchContextFull
   MapPlaces const * m_places = nullptr;
   PlaceNameMatches const * m_placeNameMatches = nullptr;
   WorldPlaces const * m_worldPlaces = nullptr;
+  /// The places of World which this map has itself with their boundaries, sorted, @see WorldPlaces::GetOwn: their
+  /// circles tell the places nearby and hold no feature.
+  std::vector<PlaceID> m_ownWorldPlaces;
 
   index::NamesSearchIndex const & GetPostcodeIndex(Type type) const;
   uint32_t GetFeatureCount(Type type) const;
