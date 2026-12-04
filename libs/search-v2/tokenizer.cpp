@@ -60,6 +60,8 @@ void Tokenizer::Clear()
 
   m_lastHNSeparator = false;
   m_cutSize = 0;
+  m_cutTokens.clear();
+  m_cutPrefix = false;
 }
 
 strings::UniChar Tokenizer::Tokenize(std::string const & str)
@@ -126,14 +128,13 @@ bool Tokenizer::Set(std::string const & query)
   m_lastWordPrefix = lastPrefix;
   m_lastHNSeparator = (lastChar == '-' || lastChar == '/' || lastChar == '\\');
 
-  size_t constexpr maxSize = 32;
-  if (m_tokens.size() > maxSize)
+  if (m_tokens.size() > kMaxWords)
   {
-    for (size_t i = maxSize; i < m_tokens.size(); ++i)
+    for (size_t i = kMaxWords; i < m_tokens.size(); ++i)
       if (!IsStopWord(m_tokens[i]))
         m_cutSize += m_tokens[i].size();
-    m_tokens.resize(maxSize);
-    m_streetOrdinals.resize(maxSize);
+    m_tokens.resize(kMaxWords);
+    m_streetOrdinals.resize(kMaxWords);
     lastPrefix = false;
   }
   MarkStreetOrdinals(query);
@@ -183,6 +184,9 @@ bool Tokenizer::Set(std::string const & query)
   {
     if (!m_settings.IsUnitWord(m_tokens[i]))
       continue;
+    // "кв." also abbreviates квартал. Only treat it as an apartment after a house number.
+    if (m_settings.IsStreetType(m_tokens[i]) && !strings::IsASCIIDigit(m_tokens[i - 1].front()))
+      continue;
     if (i + 1 < count && isUnitNumber(m_tokens[i + 1]))
       unit[i] = unit[i + 1] = true;
     else if (i + 1 == count && !m_prefix.empty() && isUnitNumber(m_prefix))
@@ -230,6 +234,8 @@ bool Tokenizer::Set(std::string const & query)
   {
     for (size_t i = kMaxTokens; i < m_tokens.size(); ++i)
       m_cutSize += m_tokens[i].size();
+    m_cutTokens.assign(m_tokens.begin() + kMaxTokens, m_tokens.end());
+    m_cutPrefix = !m_prefix.empty();
     m_tokens.resize(kMaxTokens);
     m_streetOrdinals.resize(kMaxTokens);
     m_optional.resize(kMaxTokens);
@@ -488,23 +494,26 @@ size_t Tokenizer::GetTokensOf(Tokens const & src, TokensMask mask) const
 
 bool Tokenizer::IsHouseNumber(std::string const & hn, TokensMask house) const
 {
+  if (house == 0)
+    return false;
   // Query tokens are normalized: compare them with the same tokens of the house number ("12A"). A typed number is
-  // exactly its own house, "14" is not 14А or 141: they are its completions.
-  size_t i = 0;
-  auto const next = [&]()
+  // exactly its own house, "14" is not 14А or 141: they are its completions. A part of a building is written
+  // with the number or apart from it, "48к2" is "48 к2": the tokens go together where a digit meets a letter.
+  auto const append = [](TString & number, TString const & token)
   {
-    while (i < m_tokens.size() && (house >> i & 1) == 0)
-      ++i;
+    if (token.empty())
+      return;
+    if (!number.empty() && strings::IsASCIIDigit(number.back()) == strings::IsASCIIDigit(token.front()))
+      number.push_back(' ');
+    number.append(token.begin(), token.end());
   };
-  bool equal = house != 0;
-  ForEachNormalizedToken(hn, [&](TString const & token)
-  {
-    next();
-    equal = equal && i < m_tokens.size() && token == m_tokens[i];
-    ++i;
-  });
-  next();
-  return equal && i >= m_tokens.size();
+  TString number;
+  ForEachNormalizedToken(hn, [&](TString const & token) { append(number, token); });
+  TString query;
+  for (size_t i = 0; i < m_tokens.size(); ++i)
+    if ((house >> i & 1) != 0)
+      append(query, m_tokens[i]);
+  return number == query;
 }
 
 }  // namespace search::v2
