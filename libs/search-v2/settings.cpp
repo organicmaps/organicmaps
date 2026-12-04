@@ -124,6 +124,9 @@ constexpr char kBuiltInConfig[] = R"({
     "building_part_prefixes": [
       "корп", "кор", "лит", "стр", "бл", "к", "с"
     ],
+    "house_words": [
+      "дом", "д"
+    ],
     "stopwords": [
       "а", "в", "го", "е", "и", "к", "о", "с", "я"
     ],
@@ -359,6 +362,7 @@ SettingsHolder::SettingsHolder(char const * json)
     });
     ForEachArrayField(config, "articles", [&](UniString word) { settings.m_articles.insert(std::move(word)); });
     ForEachArrayField(config, "unit_words", [&](UniString word) { settings.m_unitWords.insert(std::move(word)); });
+    ForEachArrayField(config, "house_words", [&](UniString word) { settings.m_houseWords.insert(std::move(word)); });
 
     ForEachObjectField(config, "direction_aliases", [&](std::string const & key, JsonValue const & value)
     {
@@ -494,6 +498,14 @@ bool SettingsHandle::IsUnitWord(strings::UniString const & token) const
 {
   for (auto const & settings : *this)
     if (settings.m_unitWords.contains(token))
+      return true;
+  return false;
+}
+
+bool SettingsHandle::IsHouseWord(strings::UniString const & token) const
+{
+  for (auto const & settings : *this)
+    if (settings.m_houseWords.contains(token))
       return true;
   return false;
 }

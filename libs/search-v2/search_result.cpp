@@ -102,9 +102,25 @@ SearchResult::Roles SearchResult::GetRoles(Parse const & parse, Type type)
     roles.m_runs += static_cast<uint8_t>(run * run);
     run = i < parse.size() && parse[i] != PredicateT::COUNT ? 1 : 0;
   }
+  // A house number next to its street, also with the left out words between them: "ленина дом 5" is "ленина 5".
+  auto const isStreet = [&parse](size_t i, bool after)
+  {
+    if (after)
+    {
+      for (size_t j = i + 1; j < parse.size(); ++j)
+        if (parse[j] != PredicateT::COUNT)
+          return parse[j] == PredicateT::STREET;
+    }
+    else
+    {
+      for (size_t j = i; j-- > 0;)
+        if (parse[j] != PredicateT::COUNT)
+          return parse[j] == PredicateT::STREET;
+    }
+    return false;
+  };
   for (size_t i = 0; i < parse.size(); ++i)
-    if (parse[i] == PredicateT::HOUSE &&
-        ((i > 0 && parse[i - 1] == PredicateT::STREET) || (i + 1 < parse.size() && parse[i + 1] == PredicateT::STREET)))
+    if (parse[i] == PredicateT::HOUSE && (isStreet(i, false) || isStreet(i, true)))
       roles.m_houseByStreet = true;
   return roles;
 }
@@ -204,7 +220,9 @@ size_t SearchResult::GetUnconsumedSize(SearchContext const & ctx, Parse const & 
   for (size_t i = 0; i < parse.size(); ++i)
   {
     auto const & token = tokenizer.GetToken(i);
-    if (parse[i] == PredicateT::COUNT && !settings.IsStopWord(token) && !settings.IsArticle(token) &&
+    // A word which announces the house number of the parse is no word of the query either: "дом 2".
+    bool const houseWord = i + 1 < parse.size() && parse[i + 1] == PredicateT::HOUSE && settings.IsHouseWord(token);
+    if (parse[i] == PredicateT::COUNT && !settings.IsStopWord(token) && !settings.IsArticle(token) && !houseWord &&
         !(named && IsStreetSynonym(token)) && !(tokenizer.IsPrefix(i) && settings.IsStopWordPrefix(token)) &&
         !(token.size() == 1 && (token[0] < '0' || token[0] > '9')))
       size += token.size();
@@ -336,6 +354,8 @@ struct OwnPlaces
 {
   Tokenizer::TokensMask m_tokens = 0;
   uint8_t m_population = 0;
+  /// The tokens which name the nearest place of the result: the first one of its address.
+  Tokenizer::TokensMask m_nearest = 0;
 };
 
 /// @return The place tokens of the parse which name places of the result in full, each place by all the words of a
@@ -361,14 +381,18 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
   {
     std::vector<std::string> m_names;
     uint32_t m_rank;
+    bool m_nearest = false;
   };
   std::vector<Holder> holders;
-  for (auto const place : ctx.GetHolderPlaces(type, id))
+  // The holders by the links go from the nearest one.
+  auto const linked = ctx.GetHolderPlaces(type, id);
+  for (size_t i = 0; i < linked.size(); ++i)
   {
+    auto const place = linked[i];
     // A holder which no place token names has no name to read: New York with hundreds of them.
     if (!ctx.MayNamePlace(places, place))
       continue;
-    auto & holder = holders.emplace_back(Holder{{}, ctx.GetRank(Type::PLACE, place)});
+    auto & holder = holders.emplace_back(Holder{{}, ctx.GetRank(Type::PLACE, place), i == 0});
     ctx.ForEachName(Type::PLACE, place, [&holder](std::string const & placeName, SearchContext::NameKind kind)
     {
       if (kind != SearchContext::NameKind::Old)
@@ -378,10 +402,10 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
   ctx.ForEachQueryPlace(type, id, [&holders](std::vector<std::string> const & names, uint32_t rank)
   { holders.push_back({names, rank}); });
 
-  Tokenizer::TokensMask & covered = res.m_tokens;
   for (auto const & holder : holders)
   {
     bool full = false;
+    Tokenizer::TokensMask covered = 0;
     for (auto const & placeName : holder.m_names)
     {
       Tokens const tokens(ctx.m_settings, placeName);
@@ -393,8 +417,12 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
       covered |= naming;
       full = true;
     }
-    if (full)
-      res.m_population = std::max(res.m_population, static_cast<uint8_t>(std::min<uint32_t>(holder.m_rank, 255)));
+    if (!full)
+      continue;
+    res.m_tokens |= covered;
+    res.m_population = std::max(res.m_population, static_cast<uint8_t>(std::min<uint32_t>(holder.m_rank, 255)));
+    if (holder.m_nearest)
+      res.m_nearest = covered;
   }
   return res;
 }
@@ -442,9 +470,11 @@ struct NameMatch
   size_t m_matched = 0;
   SearchResult::FullName m_fullName = SearchResult::FullName::No;
   NameStart m_nameStart = NameStart::No;
-  // The place tokens which name places of the feature in full, and their size, @see GetOwnPlaceTokens.
+  // The place tokens which name places of the feature in full, and their size, @see GetOwnPlaceTokens: all of them,
+  // and the ones of its nearest place, the first one of its address.
   uint8_t m_placeFull = 0;
   uint8_t m_placePopulation = 0;
+  uint8_t m_placeNearest = 0;
   // The part of the name of the feature which the query has, @see RankingSignals::Part.
   RankingSignals::Part m_namePart;
   bool m_queryInName = false;
@@ -521,6 +551,7 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
   res.m_queryInName = res.m_queryInName || alt.m_queryInName;
   res.m_placeFull = static_cast<uint8_t>(std::popcount(places.m_tokens));
   res.m_placePopulation = places.m_population;
+  res.m_placeNearest = static_cast<uint8_t>(std::popcount(places.m_nearest));
   if (nameTokens.m_count > 0)
   {
     auto const part = GetBestNamePart(ctx, type, id, nameTokens.m_mask);
@@ -667,8 +698,18 @@ void SearchResult::Poi::Calc(PreResult::Match const & match, Parse const & nameP
     if (nameParse[i] == PredicateT::HOUSE)
       house |= Tokenizer::TokensMask{1} << i;
   m_signals.m_exactHouseNumber = ctx.m_tokenizer.IsHouseNumber(houseNum, house);
-  // The address of the house in full: its street and its number.
-  m_signals.m_addressFull = m_signals.m_exactHouseNumber && (m_signals.m_streetFull || m_signals.m_streetWithoutType);
+  // A house without a street has the address of its place: "Dąbie 14" is the house 14 of the village Dąbie, and the
+  // tokens of the place match its address like the ones of a street.
+  bool const placeAddress =
+      house != 0 && !m_houseNum.empty() && m_streetID == kInvalidStreetID && m.m_placeNearest != 0;
+  if (placeAddress)
+  {
+    m_signals.m_matchedTokens = static_cast<uint8_t>(
+        std::min<size_t>(m_signals.m_matchedTokens + m.m_placeNearest, ctx.m_tokenizer.GetCount()));
+  }
+  // The address of the house in full: its street, or its place when it has no street, and its number.
+  m_signals.m_addressFull =
+      m_signals.m_exactHouseNumber && (m_signals.m_streetFull || m_signals.m_streetWithoutType || placeAddress);
 }
 
 void SearchResult::Street::Calc(PreResult::Match const &, Parse const & nameParse, SearchContext const & ctx)

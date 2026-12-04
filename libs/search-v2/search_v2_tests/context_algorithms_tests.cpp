@@ -575,6 +575,11 @@ UNIT_TEST(SearchV2_SamplesOfMixedPredicates)
 
   TEST(has({P::HOUSE, P::HOUSE, P::HOUSE, kLeftOut, P::STREET, P::PLACE, kLeftOut}), ());
   TEST(has({kLeftOut, P::PLACE, P::POSTCODE, P::PLACE, P::CATEGORY, P::CATEGORY, kLeftOut}), ());
+  // The house number of a place, with its postcode, splits the place: "Sunnehof 2, 8932 Mettmenstetten".
+  TEST(has({kLeftOut, P::PLACE, P::HOUSE, P::PLACE, P::CATEGORY, P::CATEGORY, kLeftOut}), ());
+  TEST(has({kLeftOut, P::PLACE, P::HOUSE, P::PLACE, P::CATEGORY, P::POSTCODE, kLeftOut}), ());
+  // A street does not: the house number after it is the one of the street.
+  TEST(!has({kLeftOut, P::PLACE, P::STREET, P::PLACE, P::CATEGORY, P::CATEGORY, kLeftOut}), ());
   // Four house numbers.
   TEST(!has({P::HOUSE, P::HOUSE, P::HOUSE, P::HOUSE, P::STREET, P::PLACE, kLeftOut}), ());
   // A POI after a street.
@@ -634,6 +639,25 @@ UNIT_TEST(SearchV2_UnconsumedStreetType)
   TEST_EQUAL(SearchResult::GetUnconsumedSize(context, {P::STREET, P::STREET, P::PLACE}), 0, ());
   TEST_EQUAL(SearchResult::GetUnconsumedSize(context, {P::PLACE, P::COUNT, P::PLACE}), 4, ());
   TEST_EQUAL(SearchResult::GetUnconsumedSize(context, {P::CATEGORY, P::COUNT, P::PLACE}), 4, ());
+}
+
+// A word which announces the house number of a reading is no word of the query: "дом 2".
+UNIT_TEST(SearchV2_UnconsumedHouseWord)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+  SpatialContext context;
+  TEST(context.m_tokenizer.Set("19 квартал дом 2 "), ());
+  TEST_EQUAL(context.m_tokenizer.GetCount(), 4, ());
+  TEST_EQUAL(SearchResult::GetUnconsumedSize(context, {P::PLACE, P::PLACE, P::COUNT, P::HOUSE}), 0, ());
+  // Without the house number after it "дом" is a word, like the one of the name of a POI.
+  TEST_EQUAL(SearchResult::GetUnconsumedSize(context, {P::PLACE, P::PLACE, P::COUNT, P::COUNT}), 4, ());
+
+  // Nor does it part a street and its house number: "ленина дом 5" is the house of the street like "ленина 5".
+  TEST(context.m_tokenizer.Set("ленина дом 5 "), ());
+  SearchResult::Parse const address{P::STREET, P::COUNT, P::HOUSE};
+  TEST_EQUAL(SearchResult::GetUnconsumedSize(context, address), 0, ());
+  TEST(SearchResult::GetRoles(address, Type::POI).m_houseByStreet, ());
 }
 
 UNIT_TEST(SearchV2_FullNameOfParse)
@@ -752,8 +776,14 @@ UNIT_TEST(SearchV2_FullNameOfParse)
   TEST(roles({P::STREET, P::POI, P::STREET}, Type::POI) == std::tuple(1, 0, 0, 3), ());
   TEST(roles({P::POI, P::COUNT, P::POI}, Type::POI) == std::tuple(2, 0, 0, 2), ());
   TEST(roles({P::CATEGORY, P::PLACE}, Type::POI) == std::tuple(0, 1, 1, 2), ());
+  // A house number next to its street, also with a left out word between them ("ленина дом 5", "5 ул ленина"), not
+  // with another predicate between them.
   TEST(SearchResult::GetRoles({P::STREET, P::HOUSE, P::PLACE}, Type::POI).m_houseByStreet, ());
+  TEST(SearchResult::GetRoles({P::STREET, P::COUNT, P::HOUSE}, Type::POI).m_houseByStreet, ());
+  TEST(SearchResult::GetRoles({P::HOUSE, P::COUNT, P::COUNT, P::STREET}, Type::POI).m_houseByStreet, ());
   TEST(!SearchResult::GetRoles({P::HOUSE, P::PLACE, P::STREET}, Type::POI).m_houseByStreet, ());
+  TEST(!SearchResult::GetRoles({P::STREET, P::COUNT, P::PLACE, P::HOUSE}, Type::POI).m_houseByStreet, ());
+  TEST(!SearchResult::GetRoles({P::COUNT, P::HOUSE, P::PLACE}, Type::POI).m_houseByStreet, ());
 }
 
 // The whole category words of the query in a name tell its kind, @see SearchContext::m_categoryTokens: the tap "Water
@@ -1381,6 +1411,69 @@ UNIT_TEST(SearchV2_OwnPlaceTokensMatch)
 
 // A run of place tokens is the name of a place by the names which it has: the other tokens name a place which holds
 // it. "kuzey lefkoşa" of the capital Lefkoşa in the borrowed city Kuzey Lefkoşa.
+// A house without a street has the address of its nearest place, the first one of its address.
+UNIT_TEST(SearchV2_PlaceAddress)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+
+  // The houses 0 and 1 are in the village Dabie of the district Brezno, the house 2 is in the town Brezno of that
+  // district. The house 1 is on a street.
+  class PlacesContext : public SpatialContext
+  {
+  public:
+    enum : PlaceID
+    {
+      kVillage,
+      kTown,
+      kDistrict
+    };
+    std::string GetName(Type type, CommonID id) const override
+    {
+      if (type == Type::PLACE)
+        return id == kVillage ? "Dabie" : "Brezno";
+      return type == Type::STREET ? "Skolska" : std::string();
+    }
+    PlaceID GetPlace(Type type, CommonID id) const override
+    {
+      if (type == Type::POI)
+        return id == 2 ? kTown : kVillage;
+      return type == Type::PLACE && id != kDistrict ? kDistrict : kInvalidPlaceID;
+    }
+    std::string GetPoiHN(PoiID, std::string const *) const override { return "14"; }
+    StreetID GetPoiStreet(PoiID id) const override { return id == 1 ? 0 : kInvalidStreetID; }
+  };
+  PlacesContext context;
+
+  // {the address in full, the matched tokens}
+  using Address = std::pair<bool, int>;
+  auto const address = [&](std::string const & query, uint32_t id, SearchResult::Parse const & parse)
+  {
+    TEST(context.m_tokenizer.Set(query), (query));
+    SearchResult::Poi poi;
+    poi.m_id = id;
+    auto const it = std::find(parse.begin(), parse.end(), P::HOUSE);
+    auto const hnIndex = static_cast<int8_t>(it == parse.end() ? -1 : it - parse.begin());
+    poi.Calc(SearchResult::PreResult::Match{.m_hnIndex = hnIndex}, parse, context);
+    auto const & s = poi.m_signals;
+    return Address(s.m_addressFull, s.m_matchedTokens);
+  };
+
+  SearchResult::Parse const placeHouse{P::PLACE, P::HOUSE};
+  // The house of the village without a street: the village and the number are its address.
+  TEST(address("dabie 14 ", 0, placeHouse) == Address(true, 2), ());
+  // The house of a street of the village: its address has the street.
+  TEST(address("dabie 14 ", 1, placeHouse) == Address(false, 1), ());
+  // The district is not the nearest place of a house of the village, it is no address of the house.
+  TEST(address("brezno 14 ", 0, placeHouse) == Address(false, 1), ());
+  // The town of the name of its district is the nearest place of its house.
+  TEST(address("brezno 14 ", 2, placeHouse) == Address(true, 2), ());
+  // Another number.
+  TEST(address("dabie 15 ", 0, placeHouse) == Address(false, 1), ());
+  // Without a house number the place is no address: its token is not one of the names of the POI.
+  TEST(address("dabie ", 0, {P::PLACE}) == Address(false, 0), ());
+}
+
 UNIT_TEST(SearchV2_PlaceReadingByNames)
 {
   using namespace search::v2;

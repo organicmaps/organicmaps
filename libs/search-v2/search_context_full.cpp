@@ -4,6 +4,7 @@
 #include "search-v2/feature_id.hpp"
 #include "search-v2/ids_set.hpp"
 #include "search-v2/multilang.hpp"
+#include "search-v2/postcode_set.hpp"
 #include "search-v2/world_places.hpp"
 
 #include "indexer/classificator.hpp"
@@ -555,6 +556,93 @@ void SearchContextFull::ForEachQueryPlace(Type type, CommonID id, PlaceNamesFn c
     }, false /* aliases */);
     fn(names, GetRank(Type::PLACE, state));
   }
+}
+
+SearchContextFull::CutMatches const & SearchContextFull::GetCutMatches() const
+{
+  auto const & words = m_tokenizer.GetCutTokens();
+  bool const prefix = !words.empty() && m_tokenizer.IsCutPrefix(words.size() - 1);
+  auto & cut = m_cutMatches;
+  if (cut.m_words == words && cut.m_prefix == prefix)
+    return cut;
+
+  cut = {};
+  cut.m_words = words;
+  cut.m_prefix = prefix;
+  cut.m_places.resize(words.size());
+  cut.m_postcodes.resize(words.size());
+  for (size_t i = 0; i < words.size(); ++i)
+  {
+    bool const isToken = !m_tokenizer.IsCutPrefix(i);
+    // The names of the places like a place set reads them, the exact ones only: a word out of the samples has no
+    // errors to count.
+    CutMatches::Data ids;
+    PoiNameSet::LoadNames(m_placeNameIndex, *this, words[i], isToken, ids);
+    for (auto const id : ids)
+      if (id.GetErrors() == 0 && IsFeatureAvailable(Type::PLACE, id.Get()))
+        cut.m_places[i](idset::IdValue<CommonID>(id.Get(), 0 /* typos */));
+    cut.m_places[i].CheckNormalized();
+
+    // The postcodes of some words in a row, joined like the index has them: "KT1 2AB".
+    std::string key;
+    for (size_t n = 0; n < CutMatches::kMaxPostcodeWords && i + n < words.size(); ++n)
+    {
+      key += strings::ToUtf8(words[i + n]);
+      bool const last = m_tokenizer.IsCutPrefix(i + n);
+      PostcodeSet::LoadHolders(*this, key, !last || words[i + n].size() < PostcodeSet::kMinPrefixLength,
+                               cut.m_postcodes[i][n]);
+    }
+  }
+  return cut;
+}
+
+uint32_t SearchContextFull::GetAddressCutTokens(Type type, CommonID id) const
+{
+  auto const & cut = GetCutMatches();
+  size_t const count = cut.m_words.size();
+  if (count == 0)
+    return 0;
+
+  auto holders = GetHolderPlaces(type, id);
+  std::sort(holders.begin(), holders.end());
+  auto const center = GetCenter(type, id);
+  auto const has = [](CutMatches::Data const & ids, CommonID id)
+  { return std::binary_search(ids.begin(), ids.end(), id, idset::LessIdValue()); };
+  auto const street = type == Type::POI ? GetPoiStreet(id) : kInvalidStreetID;
+
+  uint32_t res = 0;
+  for (size_t i = 0; i < count; ++i)
+  {
+    // A place which holds the feature by the links of the map, or a state of the map by its area: the World map.
+    for (auto const value : cut.m_places[i])
+    {
+      auto const place = value.Get();
+      if (type == Type::PLACE && place == id)
+        continue;
+      if (std::binary_search(holders.begin(), holders.end(), place) ||
+          (m_stateAreas && m_places && m_places->IsState(place) && m_stateAreas->GetRect(place).IsPointInside(center) &&
+           m_stateAreas->Holds(place, center)))
+      {
+        res |= uint32_t{1} << i;
+        break;
+      }
+    }
+
+    // The postcode of the feature, of its street or of a place which holds it.
+    for (size_t n = 0; n < CutMatches::kMaxPostcodeWords && i + n < count; ++n)
+    {
+      auto const & ids = cut.m_postcodes[i][n];
+      bool found = has(ids[type], id) || (street != kInvalidStreetID && has(ids[Type::STREET], street));
+      for (auto const place : holders)
+        found = found || has(ids[Type::PLACE], place);
+      if (found)
+        for (size_t k = 0; k <= n; ++k)
+          res |= uint32_t{1} << (i + k);
+    }
+  }
+  if (m_worldPlaces)
+    res |= m_worldPlaces->GetHoldingCutTokens(center, GetMwmId(), m_ownWorldPlaces);
+  return res;
 }
 
 bool SearchContextFull::MayNamePlace(Tokenizer::TokensMask tokens, PlaceID place) const

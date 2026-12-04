@@ -64,8 +64,14 @@ public:
   void Clear();
   bool Set(std::string const & query);
 
-  /// The length of the words of the query after the first kMaxTokens: no result takes them.
+  /// The length of the words of the query after the first kMaxTokens: no sample takes them.
   size_t GetCutTokensSize() const { return m_cutSize; }
+  /// The words of the query after the first kMaxTokens, without the ones after its first 32 words. A result takes
+  /// the ones which its address has, @see SearchContext::GetAddressCutTokens: the tail of a long address is its
+  /// places, its postcode and its country.
+  std::vector<TString> const & GetCutTokens() const { return m_cutTokens; }
+  /// @return true for the last cut token of a query in process: a start of a word.
+  bool IsCutPrefix(size_t i) const { return m_cutPrefix && i + 1 == m_cutTokens.size(); }
 
   std::string const & GetTokenUtf8(size_t i) const { return m_tokensUtf8[i]; }
 
@@ -139,6 +145,8 @@ private:
   TString m_prefix;
   bool m_lastHNSeparator = false;
   size_t m_cutSize = 0;
+  std::vector<TString> m_cutTokens;
+  bool m_cutPrefix = false;
 
   buffer_vector<std::string, 32> m_tokensUtf8;
   SettingsHandle m_settings;

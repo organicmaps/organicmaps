@@ -136,6 +136,10 @@ public:
   /// @return The places which hold a feature by the links of the map: its parents, and a unit right after its seat
   /// which an address leaves out, "elmfield municipality" is the town in its municipality.
   virtual std::vector<PlaceID> GetHolderPlaces(Type type, CommonID id) const { return GetParentPlaces(type, id); }
+  /// @return The words of the query after its tokens, @see Tokenizer::GetCutTokens, which the address of a feature
+  /// has, by their bits: a word of a name of a place which holds the feature, or its postcode. No sample takes these
+  /// words, so a result is asked about them: the tail of a long address is its places, its postcode and its country.
+  virtual uint32_t GetAddressCutTokens(Type /* type */, CommonID /* id */) const { return 0; }
   /// @return false when no token of the mask names the place in the index, whole or with typos: none of its names
   /// has a word of them to read. True when the context does not know the matches of a token.
   virtual bool MayNamePlace(Tokenizer::TokensMask /* tokens */, PlaceID /* place */) const { return true; }

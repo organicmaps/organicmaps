@@ -57,7 +57,8 @@ bool IsHouseNextToStreet(std::array<PredicateT, Tokenizer::kMaxTokens> const & t
 // "hn st st" - ok
 // "st hn st" - not ok
 // "pl post pl" - ok (POSTCODE can split PLACE)
-// "pl st post pl" - not ok (only an adjacent POSTCODE continues PLACE)
+// "pl hn pl", "pl hn post pl" - ok (the HOUSE of a place can split PLACE: "Sunnehof 2, 8932 Mettmenstetten")
+// "pl st post pl" - not ok (only an adjacent POSTCODE or HOUSE continues PLACE)
 // "post pl post" - not ok
 class SamplesGenerator::Continuity
 {
@@ -74,8 +75,9 @@ public:
       return false;
     last = m_size;
 
-    // A postcode which follows the place is taken for the place.
-    if (predicate == PredicateT::POSTCODE)
+    // A postcode which follows the place is taken for the place, and so is the house number of a house without a
+    // street, whose address is its place: the farm "Sunnehof 2" of "8932 Mettmenstetten".
+    if (predicate == PredicateT::POSTCODE || predicate == PredicateT::HOUSE)
     {
       auto & place = m_last[static_cast<size_t>(PredicateT::PLACE)];
       if (place != kNone && place + 1 == m_size)
@@ -242,7 +244,12 @@ bool SamplesGenerator::PrepareSamples()
     // skip if empty, or if only the places of the World map have the token: like a query out of this map
     bool const found = base::AnyOf(predicates, [](SearchSetPtr const & ptr) { return ptr->HasOwnCandidates(); });
 
-    bool const skipToken = address || stopWord || streetType || !found;
+    // a word which announces the house number of the next token: "19 квартал, дом 2" is the house 2, not a POI
+    // "Дом ..."
+    bool const houseWord = i + 1 < m_branches.size() && m_ctx.m_settings.IsHouseWord(token) &&
+                           strings::IsASCIIDigit(m_ctx.m_tokenizer.GetToken(i + 1)[0]);
+
+    bool const skipToken = address || stopWord || streetType || houseWord || !found;
     // A sample leaves out a stop word or a word which finds nothing, also inside a range of the places, while a
     // street type, a house number and a postcode end the range: "city" of "san martin city av santa fe" is not a
     // category of "Santa Fe".
