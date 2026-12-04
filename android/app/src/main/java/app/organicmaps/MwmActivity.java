@@ -140,6 +140,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public static final String EXTRA_CATEGORY_ID = "category_id";
   public static final String EXTRA_BOOKMARK_ID = "bookmark_id";
   public static final String EXTRA_TRACK_ID = "track_id";
+  public static final String EXTRA_AREA_ID = "area_id";
   public static final String EXTRA_UPDATE_THEME = "update_theme";
   public static final String EXTRA_START_TRACK_RECORDING = "start_track_recording";
   public static final String EXTRA_FINISH_TRACK_RECORDING = "finish_track_recording";
@@ -292,6 +293,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     final long categoryId = intent.getLongExtra(EXTRA_CATEGORY_ID, -1);
     final long bookmarkId = intent.getLongExtra(EXTRA_BOOKMARK_ID, -1);
     final long trackId = intent.getLongExtra(EXTRA_TRACK_ID, -1);
+    final long areaId = intent.getLongExtra(EXTRA_AREA_ID, -1);
     if (bookmarkId != -1)
     {
       Objects.requireNonNull(BookmarkManager.INSTANCE.getBookmarkInfo(bookmarkId));
@@ -302,6 +304,11 @@ public class MwmActivity extends BaseMwmFragmentActivity
     {
       Objects.requireNonNull(BookmarkManager.INSTANCE.getTrack(trackId));
       Framework.nativeShowTrackRect(trackId);
+      return;
+    }
+    else if (areaId != -1)
+    {
+      Framework.nativeShowAreaRect(areaId);
       return;
     }
     else if (categoryId != -1)

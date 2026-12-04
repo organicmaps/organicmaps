@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		A14192000000000000000002 /* ElevationXAxisTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14192000000000000000001 /* ElevationXAxisTests.swift */; };
+		C61D0C260000000000000007 /* MWMBookmarksAreaTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = C61D0C260000000000000008 /* MWMBookmarksAreaTests.mm */; };
+		C61D0C260000000000000009 /* EditAreaEditorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C61D0C26000000000000000A /* EditAreaEditorTests.swift */; };
 		C01F84D927D2414E9A530001 /* BookmarksListSortingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01F84D927D2414E9A530002 /* BookmarksListSortingTests.swift */; };
 		0F13484A0000000000000002 /* UITableViewCell+SeparatorInset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F13484A0000000000000001 /* UITableViewCell+SeparatorInset.swift */; };
 		C50A71010000000000000001 /* MWMSearchSpotlightTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = C50A71010000000000000002 /* MWMSearchSpotlightTests.mm */; };
@@ -185,7 +187,7 @@
 		ED82C5372F90180300FA103D /* SearchMapsDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3162F90180300FA103D /* SearchMapsDataSource.swift */; };
 		ED82C53A2F90180300FA103D /* BookmarkUIUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C31B2F90180300FA103D /* BookmarkUIUtils.swift */; };
 		ED82C53B2F90180300FA103D /* EditBookmarkViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C31C2F90180300FA103D /* EditBookmarkViewController.swift */; };
-		ED82C53C2F90180300FA103D /* EditTrackViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C31D2F90180300FA103D /* EditTrackViewController.swift */; };
+		ED82C53C2F90180300FA103D /* EditTrackOrAreaViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C31D2F90180300FA103D /* EditTrackOrAreaViewController.swift */; };
 		ED82C53D2F90180300FA103D /* SelectBookmarkGroupViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C31E2F90180300FA103D /* SelectBookmarkGroupViewController.swift */; };
 		ED82C53E2F90180300FA103D /* MWMEditorAdditionalNamesTableViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3212F90180300FA103D /* MWMEditorAdditionalNamesTableViewController.mm */; };
 		ED82C53F2F90180300FA103D /* EditorAdditionalNamePlaceholderTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3232F90180300FA103D /* EditorAdditionalNamePlaceholderTableViewCell.swift */; };
@@ -790,6 +792,8 @@
 
 /* Begin PBXFileReference section */
 		A14192000000000000000001 /* ElevationXAxisTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevationXAxisTests.swift; sourceTree = "<group>"; };
+		C61D0C260000000000000008 /* MWMBookmarksAreaTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMBookmarksAreaTests.mm; sourceTree = "<group>"; };
+		C61D0C26000000000000000A /* EditAreaEditorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditAreaEditorTests.swift; sourceTree = "<group>"; };
 		C01F84D927D2414E9A530002 /* BookmarksListSortingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksListSortingTests.swift; sourceTree = "<group>"; };
 		0F13484A0000000000000001 /* UITableViewCell+SeparatorInset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UITableViewCell+SeparatorInset.swift"; sourceTree = "<group>"; };
 		C50A71010000000000000002 /* MWMSearchSpotlightTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMSearchSpotlightTests.mm; sourceTree = "<group>"; };
@@ -1099,7 +1103,7 @@
 		ED82C3162F90180300FA103D /* SearchMapsDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchMapsDataSource.swift; sourceTree = "<group>"; };
 		ED82C31B2F90180300FA103D /* BookmarkUIUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkUIUtils.swift; sourceTree = "<group>"; };
 		ED82C31C2F90180300FA103D /* EditBookmarkViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditBookmarkViewController.swift; sourceTree = "<group>"; };
-		ED82C31D2F90180300FA103D /* EditTrackViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditTrackViewController.swift; sourceTree = "<group>"; };
+		ED82C31D2F90180300FA103D /* EditTrackOrAreaViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditTrackOrAreaViewController.swift; sourceTree = "<group>"; };
 		ED82C31E2F90180300FA103D /* SelectBookmarkGroupViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectBookmarkGroupViewController.swift; sourceTree = "<group>"; };
 		ED82C3202F90180300FA103D /* MWMEditorAdditionalNamesTableViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMEditorAdditionalNamesTableViewController.h; sourceTree = "<group>"; };
 		ED82C3212F90180300FA103D /* MWMEditorAdditionalNamesTableViewController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMEditorAdditionalNamesTableViewController.mm; sourceTree = "<group>"; };
@@ -2599,7 +2603,7 @@
 			children = (
 				ED82C31B2F90180300FA103D /* BookmarkUIUtils.swift */,
 				ED82C31C2F90180300FA103D /* EditBookmarkViewController.swift */,
-				ED82C31D2F90180300FA103D /* EditTrackViewController.swift */,
+				ED82C31D2F90180300FA103D /* EditTrackOrAreaViewController.swift */,
 				ED82C31E2F90180300FA103D /* SelectBookmarkGroupViewController.swift */,
 			);
 			path = EditBookmark;
@@ -4197,6 +4201,8 @@
 		EDC4E3442C5D1BD3009286A2 /* Bookmarks */ = {
 			isa = PBXGroup;
 			children = (
+				C61D0C260000000000000008 /* MWMBookmarksAreaTests.mm */,
+				C61D0C26000000000000000A /* EditAreaEditorTests.swift */,
 				C01F84D927D2414E9A530002 /* BookmarksListSortingTests.swift */,
 				EDC4E3432C5D1BD3009286A2 /* Categories */,
 			);
@@ -4690,7 +4696,7 @@
 				ED82C5372F90180300FA103D /* SearchMapsDataSource.swift in Sources */,
 				ED82C53A2F90180300FA103D /* BookmarkUIUtils.swift in Sources */,
 				ED82C53B2F90180300FA103D /* EditBookmarkViewController.swift in Sources */,
-				ED82C53C2F90180300FA103D /* EditTrackViewController.swift in Sources */,
+				ED82C53C2F90180300FA103D /* EditTrackOrAreaViewController.swift in Sources */,
 				ED82C53D2F90180300FA103D /* SelectBookmarkGroupViewController.swift in Sources */,
 				ED82C53E2F90180300FA103D /* MWMEditorAdditionalNamesTableViewController.mm in Sources */,
 				ED82C53F2F90180300FA103D /* EditorAdditionalNamePlaceholderTableViewCell.swift in Sources */,
@@ -5155,6 +5161,8 @@
 				81711202831385EF1E2F0356 /* TTSVoicePreviewPlayerTests.swift in Sources */,
 				EDF838C22C00B9D6007E4E67 /* MetadataItemStubs.swift in Sources */,
 				EDC4E3612C5E2576009286A2 /* RecentlyDeletedCategoriesViewModelTests.swift in Sources */,
+				C61D0C260000000000000007 /* MWMBookmarksAreaTests.mm in Sources */,
+				C61D0C260000000000000009 /* EditAreaEditorTests.swift in Sources */,
 				C01F84D927D2414E9A530001 /* BookmarksListSortingTests.swift in Sources */,
 				4B4153B52BF9695500EE4B02 /* MWMTextToSpeechTests.mm in Sources */,
 				C50A71010000000000000001 /* MWMSearchSpotlightTests.mm in Sources */,

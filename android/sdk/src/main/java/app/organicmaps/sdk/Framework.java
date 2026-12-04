@@ -104,6 +104,8 @@ public class Framework
 
   public static native void nativeShowTrackRect(long track);
 
+  public static native void nativeShowAreaRect(long areaId);
+
   public static native int nativeGetDrawScale();
 
   public static native void nativePokeSearchInViewport();

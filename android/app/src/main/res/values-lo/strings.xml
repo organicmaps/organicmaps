@@ -143,6 +143,10 @@
     <string name="osm_log_out_confirmation">ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການອອກຈາກລະບົບ OpenStreetMap?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">ເສັ້ນທາງ</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">ເຂດ</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">ບໍ່ມີຊື່</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">ຄວາມຍາວ</string>
     <string name="share_my_location">ແບ່ງປັນຕຳແໜ່ງຂອງຂ້ອຍ</string>
@@ -813,19 +817,21 @@
     <string name="error_no_file_manager_app">ບໍ່ສາມາດສະແດງໜ້າຈໍເລືອກໂຟນເດີໄດ້ເນື່ອງຈາກບໍ່ມີແອັບທີ່ເໝາະສົມຕິດຕັ້ງໃນອຸປະກອນຂອງທ່ານ. ກະລຸນາຕິດຕັ້ງແອັບຈັດການໄຟລ໌ ແລະ ລອງໃໝ່ອີກຄັ້ງ.</string>
     <string name="choose_color">ເລືອກສີ</string>
     <string name="edit_track">ແກ້ໄຂເສັ້ນທາງ</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">ແກ້ໄຂເຂດ</string>
     <string name="uri_open_location_failed">ບໍ່ມີແອັບທີ່ຕິດຕັ້ງໄວ້ເຊິ່ງສາມາດເປີດຕຳແໜ່ງທີ່ຕັ້ງນີ້ໄດ້</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">ຕາມລະບົບ</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">ແບ່ງປັນເສັ້ນທາງ</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">ລຶບ %s ບໍ່?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">ລຶບ %s ບໍ່?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="zero">ເລືອກ %d</item>
         <item quantity="other">ເລືອກ %d</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="zero">ລຶບ %d ລາຍການບໍ?</item>
         <item quantity="other">ລຶບ %d ລາຍການບໍ?</item>
@@ -834,6 +840,10 @@
     <string name="move">ຍ້າຍ</string>
     <!-- Text for the editing the Track's color button. -->
     <string name="change_color">ປ່ຽນສີ</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">ເຊື່ອງເຂດ</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">ສະແດງເຂດ</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

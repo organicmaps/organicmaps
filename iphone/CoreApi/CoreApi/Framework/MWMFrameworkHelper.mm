@@ -259,6 +259,16 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
   GetFramework().ShowBookmark(bookmarkId);
 }
 
++ (BOOL)showArea:(MWMAreaID)areaId
+{
+  auto & framework = GetFramework();
+  if (!framework.GetBookmarkManager().GetArea(areaId))
+    return NO;
+
+  framework.ShowArea(areaId);
+  return YES;
+}
+
 + (void)showTrack:(MWMTrackID)trackId
 {
   GetFramework().ShowTrack(trackId);

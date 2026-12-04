@@ -171,6 +171,12 @@ JNIEXPORT jlongArray Java_app_organicmaps_sdk_bookmarks_data_BookmarkCategory_na
   return jni::ToJavaLongArray(env, frm()->GetBookmarkManager().GetTrackIds(static_cast<kml::MarkGroupId>(catId)));
 }
 
+JNIEXPORT jlongArray Java_app_organicmaps_sdk_bookmarks_data_BookmarkCategory_nativeGetAreaIds(JNIEnv * env, jclass,
+                                                                                               jlong catId)
+{
+  return jni::ToJavaLongArray(env, frm()->GetBookmarkManager().GetAreaIds(static_cast<kml::MarkGroupId>(catId)));
+}
+
 JNIEXPORT jboolean JNICALL
 Java_app_organicmaps_sdk_bookmarks_data_BookmarkCategory_nativeHasLastSortingType(JNIEnv *, jclass, jlong catId)
 {

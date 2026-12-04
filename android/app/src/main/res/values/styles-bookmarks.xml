@@ -72,8 +72,8 @@
     </style>
 
     <style name="BookmarkListRow.Icon" parent="">
-        <item name="android:layout_width">@dimen/track_circle_size</item>
-        <item name="android:layout_height">@dimen/track_circle_size</item>
+        <item name="android:layout_width">@dimen/color_circle_size</item>
+        <item name="android:layout_height">@dimen/color_circle_size</item>
         <item name="android:layout_gravity">center_vertical</item>
         <item name="android:layout_marginEnd">@dimen/margin_base</item>
         <item name="android:background">?selectableItemBackgroundBorderless</item>
