@@ -3,6 +3,7 @@
 #include "search-v2/adapters_file.hpp"
 #include "search-v2/admin_boundaries.hpp"
 #include "search-v2/feature_mapping.hpp"
+#include "search-v2/ids_set.hpp"
 #include "search-v2/name_search_index.hpp"
 #include "search-v2/prediction_index.hpp"
 #include "search-v2/search_context.hpp"
@@ -150,6 +151,22 @@ struct SearchContextFull
   PlacesT GetHolderPlaces(Type type, CommonID id) const override;
   /// By the name matches of the places, @see PlaceNameMatches.
   bool MayNamePlace(Tokenizer::TokensMask tokens, PlaceID place) const override;
+  /// What the map has for the words of the query after its tokens, @see Tokenizer::GetCutTokens.
+  struct CutMatches
+  {
+    using Data = idset::VectorWithErrors<CommonID>;
+    // The words which the matches are of, and if the last one is in process.
+    std::vector<strings::UniString> m_words;
+    bool m_prefix = false;
+    // By a word: the places of the map which have the word in a name, without typos.
+    std::vector<Data> m_places;
+    // By a word and a number of words: the holders of the postcode made of the words from the word, by their types.
+    static constexpr size_t kMaxPostcodeWords = 3;
+    std::vector<std::array<std::array<Data, 3>, kMaxPostcodeWords>> m_postcodes;
+  };
+  CutMatches const & GetCutMatches() const;
+  /// By the links of the map, the areas of its states, the borrowed places of World and the postcode indexes.
+  uint32_t GetAddressCutTokens(Type type, CommonID id) const override;
   /// A place which the map does not hold whole: a state which the map cuts, the city of a city map. The links
   /// lead to it for the joins of a query, and the region of the map names it in an address.
   bool IsOuterPlace(PlaceID id) const { return m_outerPlaces[id]; }
@@ -197,6 +214,12 @@ private:
   /// @{
   mutable std::unique_ptr<RankTable> m_popularity;
   mutable bool m_popularityLoaded = false;
+  /// @}
+
+  /// @name Cache of the matches of the words of the last query after its tokens, made for the first result which
+  /// asks, @see GetCutMatches.
+  /// @{
+  mutable CutMatches m_cutMatches;
   /// @}
 
   std::array<std::optional<geom::PredictionIndex>, 3> m_predictions;

@@ -269,6 +269,32 @@ public:
     }
   }
 
+  /// The places of World which the words of the query after its tokens name, by a word, @see
+  /// SearchContextFull::GetCutMatches. Set before the searches of the other maps, like the rest.
+  void SetCutPlaces(std::vector<std::vector<PlaceID>> places) { m_cutPlaces = std::move(places); }
+
+  /// @return The words of the query after its tokens which name a place of World that holds a point of a map, by
+  /// their bits: a state by its regions, another place by the circle of its population, @see ForEachHolding.
+  uint32_t GetHoldingCutTokens(m2::PointD const & point, MwmSet::MwmId const & map,
+                               std::vector<PlaceID> const & own) const
+  {
+    uint32_t res = 0;
+    for (size_t i = 0; i < m_cutPlaces.size(); ++i)
+    {
+      for (auto const id : m_cutPlaces[i])
+      {
+        if (std::binary_search(own.begin(), own.end(), id))
+          continue;
+        if (m_places.IsState(id) ? Covers(id, map) || Holds(id, point) : GetPopulationRect(id).IsPointInside(point))
+        {
+          res |= uint32_t{1} << i;
+          break;
+        }
+      }
+    }
+    return res;
+  }
+
   /// The best places of a class which have the token in a name.
   void Load(strings::UniString const & token, bool isToken, bool states, FinalSet::Data & ids) const
   {
@@ -319,6 +345,7 @@ private:
   StateAreas const * m_states;
   std::vector<PlaceID> m_best;
   std::vector<Borrowed> m_borrowed;
+  std::vector<std::vector<PlaceID>> m_cutPlaces;
 };
 
 }  // namespace search::v2

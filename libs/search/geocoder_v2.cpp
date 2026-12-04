@@ -646,6 +646,19 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::SearchWorld(v2::Search::Parameter
   }
   m_worldPlaces =
       std::make_unique<v2::WorldPlaces>(matches, places, m_stateRegions.get(), std::move(best), std::move(borrowed));
+  // The words after the tokens name places of World too, which no sample takes: the country of a long address.
+  std::vector<std::vector<v2::PlaceID>> cutPlaces;
+  for (auto const & ids : world.GetCutMatches().m_places)
+  {
+    auto & named = cutPlaces.emplace_back();
+    for (auto const id : ids)
+    {
+      named.push_back(id.Get());
+      if (places.IsState(id.Get()))
+        m_stateRegions->Get(id.Get());
+    }
+  }
+  m_worldPlaces->SetCutPlaces(std::move(cutPlaces));
   v2::FinalSet::Data states;
   for (size_t i = 0; i < tokenizer.GetCount(); ++i)
   {

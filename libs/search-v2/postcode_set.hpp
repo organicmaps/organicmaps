@@ -10,6 +10,7 @@ namespace search::v2
 {
 class PlacesContext;
 class StreetsContext;
+struct SearchContextFull;
 
 // The holders of the postcodes of a token within their partitions, before address matching: of the postcodes
 // which start with the token, and of the ones which start some tokens before it and go on with it, "KT1 2AB".
@@ -23,6 +24,8 @@ public:
 
   // Like the v1 search, @see search::GetMaxNumTokensInPostcode().
   static constexpr size_t kMaxTokens = 3;
+  // A postcode in process is completed from this length: a shorter one is a complete fragment.
+  static constexpr size_t kMinPrefixLength = 4;
 
   PostcodeSet(size_t tokenIdx, StreetsContext & streets, PlacesContext const & places);
 
@@ -38,6 +41,10 @@ public:
   /// the tokens of \a first are not the ones before it.
   std::shared_ptr<PostcodeSet> Continue(PostcodeSet const & first) const;
   std::shared_ptr<FinalSet> GetResultSet(Type type) const;
+
+  /// The holders of the postcodes of a key by their types: of the postcode which is the key, and of the ones which
+  /// start with it unless \a exact or they are too many.
+  static void LoadHolders(SearchContextFull const & ctx, std::string const & key, bool exact, TypedData & holders);
 
 private:
   struct Postcodes

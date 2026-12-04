@@ -148,7 +148,11 @@ pre-ranker the token ranges of its parse, its street and its locality, and an ex
 match when its match has no typo: a place which holds it by the geometry only and an
 interpretation of its house number are errors of other kinds. An interpretation is complete when it takes every word of the
 query: the words after the first ten, which the samples do not take
-(`Tokenizer::kMaxTokens`), make every one partial. A token which the query repeats
+(`Tokenizer::kMaxTokens`), make it partial unless the address of the result has them
+(`SearchContext::GetAddressCutTokens`). The tail of a long address is its places, its postcode
+and its country, "…, Oregon, 97209, United States": a word of a name of a place which holds the
+result (by the links of the map, a state of World by its regions, a borrowed place by its
+circle) or its postcode, of the result, its street or its place, without typos. A token which the query repeats
 has a set of its own: a set knows its position. Complete
 interpretations come first; a partial street stands with them unless a complete
 result uses a street of its name, and partial streets and places stand in when
@@ -325,7 +329,10 @@ keeps the one of fewer typos, then of fewer places nearby.
 ### Readings
 
 A sample reads the query: every token is a name, a category, a place, a street, a house number
-or a postcode of the result, or is left out. The signals of a reading:
+or a postcode of the result, or is left out. The tokens of a predicate go in a row, but a
+postcode or a house number right after a place does not end the place: "Sunnehof 2, 8932
+Mettmenstetten" is the house 2 of the farm Sunnehof of the village, a house without a street
+whose address is its place. The signals of a reading:
 - the shares of the query tokens which the reading takes for a category (`category_tokens`) and
   for the street of an address (`street_tokens`, `SearchResult::GetRoles`), the left out chars
   (`unconsumed`) and the errors. The share of the tokens of a name counts with what they name
@@ -334,7 +341,8 @@ or a postcode of the result, or is left out. The signals of a reading:
 - the rank of the sample (`sample_rank`): the squares of the runs of one predicate over the
   square of the tokens, a place and its state in a row are one run. "name name name" reads
   more than "house street place", "street street name" more than "street name street";
-- a house number next to its street (`house_by_street`);
+- a house number next to its street, also with the left out words between them: "ленина дом 5" like "ленина 5"
+  (`house_by_street`);
 - the name tokens when all of them make whole category names of the query locales
   (`name_category`, `GetWholeCategoryTokens`): "hotel" names the cafe "Hotel" and asks for hotels,
   while "place" is a part of "place of worship" only and names the cafe "Place", and "western
@@ -396,7 +404,11 @@ full (`category_place`): "cafe лермонтов" of the cafes of the town Ле
 "Лермонтов" by the distances. The street of an address named in full (`street_full`) or without
 its type when the query has none (`street_without_type`): "ленина 5" is the house of "улица
 Ленина", "Landstrasse 8" not the one of "Alte Landstrasse". The exact house number
-(`house_number_exact`: "14" is not 14А) and the whole address (`address_full`).
+(`house_number_exact`: "14" is not 14А, while a part of a building goes with the number or apart
+from it, "48 к2" is "48к2") and the whole address (`address_full`): the number with
+its street, or with its nearest place when the house has no street. "Dąbie 14" is the house 14
+of the village Dąbie, and the tokens of the village match its address like the ones of a street
+(`matched_tokens`).
 
 The category tokens of the query are a part of a name of the category of a POI
 (`CategoryNameMatch`, `category_part`). A feature which serves another one or the street (a parking, an ATM, a stop, a
@@ -450,7 +462,10 @@ streets ("city", "town", "island", "street", "square") finds nothing alone, unli
 v1. A category of the places qualifies a place of a name: "Santa Fe city" is the
 city and not the cafe "Santa Fe". The join of a `CategorySet` keeps the places of
 the set of its categories, which `MapPlaces` keeps in the record of a place (no index
-has them). The category is taken in a name of the query locales only, since a
+has them). It is the set of the nearest token which names a place of the category,
+the token before it first, and the join goes before the tokens of the places are
+merged: "Multnomah County" of "Old Town, Portland, Multnomah County" is the county
+which holds the neighbourhood, not a neighbourhood which is a county. The category is taken in a name of the query locales only, since a
 category word of another language is a word of names ("ville" of "Hôtel de Ville").
 A category of the streets is a street type of their names instead ("Santa Fe st",
 `Settings::IsStreetType`): as a qualifier of any street, "Street 4 Lane 1 31" took
@@ -482,7 +497,23 @@ or a direction as an optional token, which a sample leaves out for free ("avenue
 5" is a house of Avenue D, "place d italie" is "Place d'Italie"). Normalization and street-key construction reuse OM
 helpers, while `Settings` defines the query vocabulary. A unit word (`unit_words`: "apt", "suite", "whg")
 after the first token goes away with its number of up to four chars, like the stop words: "730 Howard St
-Apt 4" is the house 730, while "Apt 84400" keeps the town Apt and its postcode.
+Apt 4" is the house 730, while "Apt 84400" keeps the town Apt and its postcode. A house word (`house_words`: "дом",
+"д") announces the house number of the next token: a sample may leave it out, and it is no left out word of a
+reading with that house number. "19 квартал, дом 2" is the house 2 of the quarter, not a POI "Дом ...".
+
+A house number of the query takes up to 3 tokens, which go together where a digit meets a letter: "48 к2" is
+the house "48к2", "12 3" is not "123". A building part word starts the number of the next token and does not
+count among its tokens: "корпус 339Б строение 1" and "к339Б с1" are the houses of Zelenograd, which are numbered
+by the корпус. A sample whose house number does not parse is dropped: it matches nothing. The range of a house
+has the numbers of its parity between its ends with an error ("12-16" has 14, a dash of any kind), a list its
+numbers ("12;16"), an interpolation line the numbers of its kind between its ends. Queens numbers its houses by
+the blocks of its cross streets: "14-33" is the house 33 of the block 14, never a range (`hn::IsBlockNumbered`).
+A house which has a place and no street, like a house whose address names its street another way than the map,
+is the house of a street of the query within 100 m (`StreetsAround::kHouseRadiusM`) with the error of a place
+nearby: "9 rue du 8 mai 1945 l'haÿ-les-roses" is the house of "Rue du Huit Mai 1945". A place and a house number
+without a street are a house which states the place itself (`SearchContextFull::GetPoiPlace`): a house without a
+street, or a house of a street by its `addr:place`, "Brno Štýřice 54" of the conscription number of the city part. A
+house of a street is the house of its street only: "20 new york" is no house 20 of every street of the city.
 
 Postcode candidates stay in separate POI, street and place buckets. The index
 has the tokens of a postcode joined from the first one, and a query token takes

@@ -162,8 +162,9 @@ private:
   void SetReadingSignals(Type type, SearchResult::Parse const & parse, RankingSignals & signals) const;
   /// Fills the signals of the final rank of a result by one match of it, @see RankingSignals.
   /// @param[in] parse  The reading of the match, @see SearchResult::GetPlaceReading.
+  /// @param[in] cutSize  The size of the words after the tokens which the address of the result has.
   void SetSignals(Type type, SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
-                  SearchResult::Item & item) const;
+                  size_t cutSize, SearchResult::Item & item) const;
 
   /// @return false If search was cancelled.
   template <class TFilter>

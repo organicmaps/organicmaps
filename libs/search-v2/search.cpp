@@ -59,23 +59,75 @@ template <class TFilter>
 bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && filter, int8_t hnIndex,
                            SearchResult::Parse const & parse)
 {
+  // A category of the places qualifies the places of the nearest token which names a place of it, the token before
+  // it first, and before the tokens of the places are merged: "Multnomah County" of "Old Town Portland Multnomah
+  // County" is the county and not the neighbourhood, "av santa fe" of "san martin city av santa fe" is in the city.
+  // A category which qualifies none of them stays one of the POIs.
+  SetsT sets(sample.begin(), sample.end());
+  auto const findPlaces = [&sets](size_t tokenIdx) -> SearchSetPtr *
+  {
+    for (auto & ptr : sets)
+    {
+      auto const predicate = ptr->GetPredicateId();
+      if (ptr->GetTokenIdx() == tokenIdx && (predicate == PredicateT::PLACE || predicate == PredicateT::STATE))
+        return &ptr;
+    }
+    return nullptr;
+  };
+  for (size_t i = 0; i < sets.size();)
+  {
+    SearchSetPtr const category = sets[i];
+    auto const * qualifier =
+        category->GetPredicateId() == PredicateT::CATEGORY ? CastTo<CategorySet>(category) : nullptr;
+    if (qualifier)
+      category->Load();
+    bool qualified = false;
+    if (qualifier && !qualifier->GetPlaceCategories().empty())
+    {
+      size_t const idx = category->GetTokenIdx();
+      for (size_t distance = 1; distance < Tokenizer::kMaxTokens && !qualified; ++distance)
+      {
+        for (size_t const tokenIdx : {idx - distance, idx + distance})
+        {
+          // An index before the first token is of no set.
+          auto * places = findPlaces(tokenIdx);
+          if (!places)
+            continue;
+          (*places)->Load();
+          auto const & copy = GetJoin(m_merges, *places, category, [&]
+          { return CastTo<BasePlaceSet>(*places)->CopyOfCategories(qualifier->GetPlaceCategories()); });
+          if (copy)
+          {
+            *places = copy;
+            qualified = true;
+            break;
+          }
+        }
+      }
+    }
+    if (qualified)
+      sets.erase(sets.begin() + i);
+    else
+      ++i;
+  }
+
   SetsT merged;
-  for (size_t i = 0; i < sample.size();)
+  for (size_t i = 0; i < sets.size();)
   {
     if (IsCancelled())
       return false;
 
     size_t j = i + 1;
-    auto curPtr = sample[i];
+    auto curPtr = sets[i];
     auto currPredicate = curPtr->GetPredicateId();
     curPtr->Load();
 
-    while (j < sample.size() && sample[j]->GetPredicateId() == currPredicate)
+    while (j < sets.size() && sets[j]->GetPredicateId() == currPredicate)
     {
       if (IsCancelled())
         return false;
 
-      auto newPtr = sample[j];
+      auto newPtr = sets[j];
       newPtr->Load();
       curPtr = GetJoin(m_merges, curPtr, newPtr, [&] { return Intersect(curPtr, newPtr); });
       // Every same-predicate pair has a dispatch arm, @see v2::Intersect.
@@ -86,30 +138,6 @@ bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && 
 
     i = j;
     merged.push_back(curPtr);
-  }
-
-  // A category of the places qualifies the places of the sample before the joins with the other predicates take
-  // them away: "av santa fe" of "san martin city av santa fe" is in the city. A category which qualifies none of
-  // them stays one of the POIs.
-  auto const find = [&merged](PredicateT predicate)
-  {
-    return std::find_if(merged.begin(), merged.end(),
-                        [predicate](SearchSetPtr const & ptr) { return ptr->GetPredicateId() == predicate; });
-  };
-  auto const category = find(PredicateT::CATEGORY);
-  auto places = find(PredicateT::PLACE);
-  if (places == merged.end())
-    places = find(PredicateT::STATE);
-  auto const * qualifier = category != merged.end() ? CastTo<CategorySet>(*category) : nullptr;
-  if (qualifier && !qualifier->GetPlaceCategories().empty() && places != merged.end())
-  {
-    auto const & qualified = GetJoin(m_merges, *places, *category, [&]
-    { return CastTo<BasePlaceSet>(*places)->CopyOfCategories(qualifier->GetPlaceCategories()); });
-    if (qualified)
-    {
-      *places = qualified;
-      merged.erase(category);
-    }
   }
 
   bool doProcess = true;
@@ -365,12 +393,14 @@ Tokenizer::TokensMask Search::GetCategoryTokens() const
 }
 
 void Search::SetSignals(Type type, SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
-                        SearchResult::Item & item) const
+                        size_t cutSize, SearchResult::Item & item) const
 {
   auto const count = [&parse](PredicateT predicate) { return std::count(parse.begin(), parse.end(), predicate); };
 
   auto & signals = item.m_signals;
   SetReadingSignals(type, parse, signals);
+  // The words after the tokens which the address of the result has are words of the result.
+  signals.m_unconsumed -= static_cast<uint16_t>(std::min<size_t>(cutSize, signals.m_unconsumed));
   signals.m_errors = match.m_errors;
   // A category of the query asks for such a POI: the ATM of "sberbank atm" is not after the bank offices. An address
   // asks for the house.
@@ -423,6 +453,17 @@ void Search::MakeResults(size_t maxCount)
       data.SetDistanceTo(m_result.m_pivot);
       data.m_name = m_ctx.GetName(type, data.m_id, m_langs);
 
+      // No sample takes the words after the tokens: the tail of a long address, which the address of the result
+      // may have.
+      size_t cutSize = 0;
+      if (auto const & cut = m_ctx.m_tokenizer.GetCutTokens(); !cut.empty())
+      {
+        auto const taken = m_ctx.GetAddressCutTokens(type, data.m_id);
+        for (size_t k = 0; k < cut.size(); ++k)
+          if ((taken >> k & 1) != 0)
+            cutSize += cut[k].size();
+      }
+
       // A kept sample is one reading with its own signals: the errors of a parse with the names of another one
       // describe no reading. The reading which scores more is the result.
       auto const score = [&](SearchResult::PreResult::Match const & match, auto & item)
@@ -440,12 +481,12 @@ void Search::MakeResults(size_t maxCount)
         {
           auto const reading = SearchResult::GetPlaceReading(m_ctx, item.m_id, parse);
           item.Calc(match, reading, m_ctx);
-          SetSignals(type, match, reading, item);
+          SetSignals(type, match, reading, cutSize, item);
         }
         else
         {
           item.Calc(match, parse, m_ctx);
-          SetSignals(type, match, parse, item);
+          SetSignals(type, match, parse, cutSize, item);
         }
         item.m_relevance = item.m_signals.GetScore();
       };
