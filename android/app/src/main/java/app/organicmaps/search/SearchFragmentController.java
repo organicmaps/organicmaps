@@ -52,10 +52,11 @@ public class SearchFragmentController extends Fragment implements SearchFragment
         // Only restore search page if search is actually enabled
         Boolean searchEnabled = mViewModel.getSearchEnabled().getValue();
         Integer lastState = mViewModel.getSearchPageLastState().getValue();
-        if (searchEnabled != null && searchEnabled && lastState != null && lastState != BottomSheetBehavior.STATE_HIDDEN
-            && mViewModel.isHiddenByPlacePage())
+        if (searchEnabled != null && searchEnabled && mViewModel.isHiddenByPlacePage())
         {
-          showSearchSheet(lastState);
+          // HIDDEN: the place page interrupted the first slide up to EXPANDED.
+          showSearchSheet(lastState != BottomSheetBehavior.STATE_HIDDEN ? lastState
+                                                                        : BottomSheetBehavior.STATE_EXPANDED);
           mViewModel.setHiddenByPlacePage(false);
         }
       }
