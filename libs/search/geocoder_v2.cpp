@@ -650,8 +650,8 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::SearchWorld(v2::Search::Parameter
         names.push_back(name);
     }, false /* aliases */);
   }
-  m_worldPlaces =
-      std::make_unique<v2::WorldPlaces>(matches, places, m_stateRegions.get(), std::move(best), std::move(borrowed));
+  m_worldPlaces = std::make_unique<v2::WorldPlaces>(tokenizer, matches, places, m_stateRegions.get(), std::move(best),
+                                                    std::move(borrowed));
   v2::FinalSet::Data states;
   for (size_t i = 0; i < tokenizer.GetCount(); ++i)
   {
