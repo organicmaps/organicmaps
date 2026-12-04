@@ -376,7 +376,7 @@ private:
 
   downloader::Progress GetActiveMapProgress(CountryId const & countryId, bool includeCompleted = false) const;
   downloader::Progress GetTerrainDownloadingProgress(CountryId const & countryId, bool includeCompleted = false) const;
-  void ReportProgressForHierarchy(CountriesSet const & countryIds, std::weak_ptr<int> const * mapLifetime = nullptr);
+  void ReportProgressForHierarchy(CountriesSet const & countryIds);
 
   // QueuedCountry::Subscriber overrides:
   void OnCountryInQueue(QueuedCountry const & queuedCountry) override;

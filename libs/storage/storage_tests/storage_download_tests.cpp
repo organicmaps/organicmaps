@@ -565,7 +565,7 @@ UNIT_CLASS_TEST(StorageDownloadTest, CancelFromProgressObserver)
         storage.CancelDownloadNode(cancelId);
         if (retry)
         {
-          // A 404 replacement creates a new attempt without adding its own progress notifications.
+          // A missing file keeps the replacement from adding any downloaded bytes.
           storage.SetDownloadingServersForTesting({"http://localhost:24568/not-found/"});
           storage.DownloadNode(kWest);
         }
@@ -574,6 +574,12 @@ UNIT_CLASS_TEST(StorageDownloadTest, CancelFromProgressObserver)
       bool sawRootAfterCancellation = false;
       storage.Subscribe([](CountryId const &) {}, [&](CountryId const & countryId, Progress const & progress)
       {
+        if (cancelled && countryId != cancelId)
+        {
+          auto const current = storage.GetDownloadingProgress(countryId);
+          TEST_EQUAL(progress.m_mwmDownloaded, current.m_mwmDownloaded, (countryId, retry));
+          TEST_EQUAL(progress.m_mwmTotal, current.m_mwmTotal, (countryId, retry));
+        }
         if (countryId == storage.GetRootId())
         {
           if (!notified.empty() && notified.back() == cancelId)
