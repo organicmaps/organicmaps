@@ -44,6 +44,8 @@ struct Settings
   std::set<StringT> m_articles;
   /// The words of an apartment or a suite of an address, with a number after them: "apt", "suite".
   std::set<StringT> m_unitWords;
+  /// The words which announce a house number: "дом 5", "д. 5".
+  std::set<StringT> m_houseWords;
   /// The words of the place types which a place name or an address may have with the name, and their abbreviations:
   /// addr:place "Tolvajos tanya" of the place "Tolvajos", @see SettingsHandle::GetPlaceNameWithoutType.
   std::set<StringT> m_placeSynonyms;
@@ -122,6 +124,8 @@ public:
   bool IsArticle(strings::UniString const & token) const;
   /// @return true for a word of an apartment or a suite, @see Settings::m_unitWords.
   bool IsUnitWord(strings::UniString const & token) const;
+  /// @return true for a word which announces a house number, @see Settings::m_houseWords.
+  bool IsHouseWord(strings::UniString const & token) const;
   /// @return true for a word of a place type, @see Settings::m_placeSynonyms.
   bool IsPlaceType(strings::UniString const & token) const;
   /// @return The normalized name without the word of a place type at its end, or at its start with the stop words
