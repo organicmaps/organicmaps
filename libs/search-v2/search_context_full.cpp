@@ -525,7 +525,7 @@ void SearchContextFull::ForEachQueryPlace(Type type, CommonID id, PlaceNamesFn c
 {
   auto const center = GetCenter(type, id);
   if (m_worldPlaces)
-    m_worldPlaces->ForEachHolding(m_tokenizer, center, fn);
+    m_worldPlaces->ForEachHolding(m_tokenizer, center, m_ownWorldPlaces, fn);
   if (!m_stateAreas || !m_places || !m_placeNameMatches)
     return;
   std::vector<PlaceID> states;

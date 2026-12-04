@@ -6,6 +6,7 @@
 #include "indexer/classificator.hpp"
 #include "indexer/ftypes_matcher.hpp"
 
+#include "geometry/distance_on_sphere.hpp"
 #include "geometry/mercator.hpp"
 #include "geometry/point2d.hpp"
 
@@ -213,17 +214,51 @@ public:
     ASSERT_EQUAL(m_best.size(), m_borrowed.size(), ());
   }
 
+  /// @return The places which a map has itself with their boundaries, sorted: the place of the same population
+  /// around the same point. The boundary tells the features of such a place, and the circle of its population the
+  /// ones around it: they are nearby, @see BasePlaceSet::Area::m_nearby, and the place does not hold them, @see
+  /// ForEachHolding. A place without a boundary has that circle only, and a state holds the maps of its affiliation.
+  /// @param[in] hasBoundary  Tells if a place of the map has a boundary.
+  template <class FnT>
+  std::vector<PlaceID> GetOwn(MapPlaces const & map, FnT && hasBoundary) const
+  {
+    std::vector<PlaceID> own;
+    for (auto const id : m_best)
+    {
+      if (m_places.IsState(id))
+        continue;
+      auto const & place = m_places.Get(id);
+      for (PlaceID other = 0; other < map.m_places.size(); ++other)
+      {
+        auto const & candidate = map.m_places[other];
+        if (candidate.m_kind == MapPlaces::Kind::Place && candidate.m_population == place.m_population &&
+            ms::DistanceOnEarth(place.m_center.y, place.m_center.x, candidate.m_center.y, candidate.m_center.x) <
+                kSamePlaceM &&
+            hasBoundary(other))
+        {
+          own.push_back(id);
+          break;
+        }
+      }
+    }
+    return own;
+  }
+
   /// Calls fn(names, rank) for the borrowed places which a token of the query names and which hold a
   /// point, [lon, lat]: a state by its regions, another place by the circle of its population, like the areas of the
   /// joins, @see BasePlaceSet::ForEachArea.
+  /// @param[in] own  The places which the map of the point has itself with their boundaries, @see GetOwn: the
+  /// links and the boundaries of the map tell which features they hold, their circles hold none.
   template <class FnT>
-  void ForEachHolding(Tokenizer const & query, m2::PointD const & point, FnT && fn) const
+  void ForEachHolding(Tokenizer const & query, m2::PointD const & point, std::vector<PlaceID> const & own,
+                      FnT && fn) const
   {
     std::vector<PlaceID> named;
     for (size_t i = 0; i < query.GetCount(); ++i)
       if (auto const * ids = m_matches.Find(query.GetToken(i), !query.IsPrefix(i)))
         for (auto const id : *ids)
-          if (std::binary_search(m_best.begin(), m_best.end(), id.Get()))
+          if (std::binary_search(m_best.begin(), m_best.end(), id.Get()) &&
+              !std::binary_search(own.begin(), own.end(), id.Get()))
             named.push_back(id.Get());
     base::SortUnique(named);
     for (auto const id : named)
@@ -277,6 +312,9 @@ public:
   }
 
 private:
+  // The node of a place is the same point in World and in its map, but for the precision of their coordinates.
+  static double constexpr kSamePlaceM = 1000;
+
   PlaceNameMatches const & m_matches;
   MapPlaces const & m_places;
   StateAreas const * m_states;

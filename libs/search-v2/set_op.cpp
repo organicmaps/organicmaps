@@ -52,7 +52,7 @@ void IntersectLikeRectImpl(typename BSetT::Data & intersection, ASetT * a, BSetT
   {
     if (area.m_place)
       area.m_rect = rectFn(area.m_rect, idset::IdValue<PlaceID>(*area.m_place, area.m_errors));
-    area.m_errors.AddNearby(nearby);
+    area.m_errors.AddNearby(std::max<uint8_t>(nearby, area.m_nearby ? 1 : 0));
     areas.push_back(area);
   }, which);
 
@@ -338,6 +338,7 @@ SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx
   std::vector<m2::RectD> rects;
   a->ForEachArea([&](BasePlaceSet::Area area)
   {
+    area.m_errors.AddNearby(area.m_nearby ? 1 : 0);
     rects.push_back(area.m_rect);
     areas.push_back({std::move(area), {}, {}});
   });

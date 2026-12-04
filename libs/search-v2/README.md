@@ -79,7 +79,14 @@ searched once a query for all the maps. The
 borrowed places stay places of the World context, in a set of their own, so the ids,
 links and stored data of the country do not change. A borrowed city or town qualifies
 the features of the map inside the circle of its population, a place nearby like the other holds of
-such a circle; a borrowed
+such a circle. A map which has the place itself with its boundary borrows it too: the boundary
+tells the features of the place, and the circle the ones around it, which are nearby for a POI
+and a house as well (`BasePlaceSet::Area::m_nearby`, `WorldPlaces::GetOwn`: the place of the same
+population at the same point). Such a feature is around the place and not of it: the place does
+not hold it for the signals of the places of a result (`WorldPlaces::ForEachHolding`), so its
+name is no name of a place of the feature. The circle of the town Valentín Alsina, 10 km, is a half of Buenos
+Aires: "valentin alsina armenia" is the street "Armenia" of the town, not a shop in Palermo, and
+"9 rue du 8 mai 1945 l'haÿ-les-roses" is the house of that town, not the one of Maisons-Alfort. A borrowed
 state or country holds every feature of a map of its affiliation. World has no
 boundaries of its states and countries, so the caller tells their areas
 (`StateAreas`: the rect of a state, its points, the maps which it holds: the maps of its affiliation by

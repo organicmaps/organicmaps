@@ -82,6 +82,11 @@ SearchFull::SearchFull(SearchContextFull & ctx, WorldPlaces const * world, MapPl
   ctx.m_places = m_mapPlaces;
   ctx.m_placeNameMatches = &m_placeNameMatches;
   ctx.m_worldPlaces = world;
+  if (world)
+  {
+    ctx.m_ownWorldPlaces =
+        world->GetOwn(*m_mapPlaces, [&ctx](PlaceID id) { return ctx.GetPlaceRegion(id) != kInvalidRegionID; });
+  }
 }
 
 template <class MakeSet>
