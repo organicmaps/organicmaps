@@ -176,6 +176,34 @@ packages only when building it:
 To enable the sandbox again in an existing build directory, configure with
 `-DBUILD_DEV_SANDBOX=ON` and build the `dev_sandbox` target.
 
+#### GTK app (Linux)
+
+An optional GTK 4/libadwaita app is built with `-DBUILD_GTK_APP=ON`. It needs
+GTK **4.12+** and libadwaita **1.6+** (Debian 13, Ubuntu 25.04, Fedora 41,
+Alpine 3.21 or newer) in addition to the dependencies above:
+
+| Distribution | Packages |
+| --- | --- |
+| Debian, Ubuntu | `libgtk-4-dev libadwaita-1-dev libgeoclue-2-dev` |
+| Fedora | `gtk4-devel libadwaita-devel geoclue2-devel` |
+| Arch | `gtk4 libadwaita geoclue` |
+| Alpine, postmarketOS | `gtk4.0-dev libadwaita-dev geoclue-dev` |
+
+```bash
+cmake --preset debug -DBUILD_DEV_SANDBOX=OFF -DBUILD_GTK_APP=ON
+cmake --build --preset debug --target organicmaps_gtk
+build/debug/organicmaps-gtk
+```
+
+Add `-DSKIP_QT_GUI=ON` to skip the Qt app. The GTK tests also need the XTest
+library and `dbus-daemon` (Ubuntu: `libxtst-dev dbus-daemon`). The window tests
+run in Xvfb with the other rendering tests:
+
+```bash
+QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=true \
+  xvfb-run -a -s '-screen 0 1280x1024x24 -noreset' ctest --preset drape-debug
+```
+
 #### Note: Homebrew (Linuxbrew) Qt6 on Linux with NVIDIA
 
 Installing Qt6 via Homebrew (Linuxbrew) on a Linux machine that uses the
