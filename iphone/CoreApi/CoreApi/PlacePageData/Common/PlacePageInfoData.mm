@@ -139,9 +139,15 @@ NSString * GetLocalizedMetadataValueString(MapObject::MetadataID metaID, std::st
     // An unavailable format (OS Grid outside Great Britain, UTM/MGRS near the poles) is an empty
     // string; the Swift VC skips empties and shows the next available format.
     NSMutableArray<NSString *> * coordFormats = [NSMutableArray array];
+    NSMutableArray<NSString *> * coordValues = [NSMutableArray array];
     for (auto const format : place_page::AllCoordinateFormats())
+    {
       [coordFormats addObject:@(rawData.GetFormattedCoordinate(format).c_str())];
+      auto const value = place_page::FormatCoordinateValue(format, rawData.GetLatLon(), rawData.GetCountryId());
+      [coordValues addObject:@(value.c_str())];
+    }
     _coordFormats = [coordFormats copy];
+    _coordValues = [coordValues copy];
   }
   return self;
 }
