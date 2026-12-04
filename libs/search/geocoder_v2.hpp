@@ -93,6 +93,11 @@ public:
   /// the v1 geocoder takes them for the maps with the v1 search index, @see Geocoder::SetWorldLocalities.
   std::vector<WorldLocality> const & GetWorldLocalities() const { return m_worldLocalities; }
 
+  /// @return false when the last Go() has left nothing to the geocoder of the maps with the v1 index: none of them
+  /// takes part in the query, @see m_hasV1Maps, and the maps with the v2 index have an exact result. They are far
+  /// maps then, and they are searched like the far maps with the v2 index, when nothing exact is found.
+  bool NeedV1Geocoder() const { return m_needV1Geocoder; }
+
 private:
   struct Context;
   struct Candidate;
@@ -117,6 +122,8 @@ private:
   /// @return The best places of World, sorted: they point at the maps, and the other maps borrow them only.
   std::vector<v2::PlaceID> FindPlaceMaps(std::vector<Candidate> const & places, Maps & cityMaps, Maps & regionMaps,
                                          std::vector<WorldPlace> & named) const;
+  /// Tells the localities among the candidates of World to the v1 geocoder, @see GetWorldLocalities.
+  void FindWorldLocalities(std::vector<Candidate> & world);
   /// Adds the maps of the postcode points which a part of the query names, @see FindPlaceMaps.
   void AddPostcodeMaps(QueryParams const & params, Maps & maps) const;
   /// The results of a search of a map with their types.
@@ -165,8 +172,14 @@ private:
   // The maps of the query in process. Only World stays open for the search, with its places which
   // the other maps borrow: any other map is open while it is searched.
   std::vector<MwmSet::MwmId> m_maps;
-  // There are country maps with the v1 search index: the v1 geocoder searches them.
+  // The country maps with the v1 search index, which the v1 geocoder searches. One of them takes part in the query
+  // when it is around the viewport or the position (in the viewport for the search of the visible map), or a place
+  // of World which the query names points at it and the maps with the v2 index have no exact result: the v1 ranker
+  // orders the results of both indexes together then. The results keep the order of search v2 while all the maps
+  // of the query have its index: an old map far away does not change the results around the user.
+  std::vector<MwmSet::MwmId> m_v1Maps;
   bool m_hasV1Maps = false;
+  bool m_needV1Geocoder = true;
   std::unique_ptr<Context> m_world;
   std::unique_ptr<v2::WorldPlaces> m_worldPlaces;
   std::vector<WorldLocality> m_worldLocalities;
