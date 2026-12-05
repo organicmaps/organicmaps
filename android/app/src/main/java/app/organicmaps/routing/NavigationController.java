@@ -62,11 +62,12 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   private final View mNextTurnContainer;
 
   private final NavMenu mNavMenu;
-  View.OnClickListener mOnSettingsClickListener;
-  View.OnClickListener mOnVoiceSettingsClickListener;
+  private final Runnable mOnSettingsClickListener;
+  private final Runnable mOnVoiceSettingsClickListener;
+  private final Runnable mOnTrackRecordingClickListener;
 
-  public NavigationController(AppCompatActivity activity, View.OnClickListener onSettingsClickListener,
-                              View.OnClickListener onVoiceSettingsClickListener,
+  public NavigationController(AppCompatActivity activity, Runnable onSettingsClickListener,
+                              Runnable onVoiceSettingsClickListener, Runnable onTrackRecordingClickListener,
                               NavMenu.OnMenuSizeChangedListener onMenuSizeChangedListener)
   {
     mMapButtonsViewModel = new ViewModelProvider(activity).get(MapButtonsViewModel.class);
@@ -75,6 +76,8 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mNavMenu = new NavMenu(activity, this, onMenuSizeChangedListener);
     mOnSettingsClickListener = onSettingsClickListener;
     mOnVoiceSettingsClickListener = onVoiceSettingsClickListener;
+    mOnTrackRecordingClickListener = onTrackRecordingClickListener;
+    mMapButtonsViewModel.getTrackRecorderState().observe(activity, mNavMenu::refreshTrackRecording);
 
     // Top frame
     mTopFrame = mFrame.findViewById(R.id.nav_top_frame);
@@ -294,13 +297,19 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   @Override
   public void onSettingsClicked()
   {
-    mOnSettingsClickListener.onClick(null);
+    mOnSettingsClickListener.run();
   }
 
   @Override
   public void onTtsVoiceSettingsClicked()
   {
-    mOnVoiceSettingsClickListener.onClick(null);
+    mOnVoiceSettingsClickListener.run();
+  }
+
+  @Override
+  public void onTrackRecordingClicked()
+  {
+    mOnTrackRecordingClickListener.run();
   }
 
   @Override
