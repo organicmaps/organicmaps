@@ -48,4 +48,7 @@
     <string name="subway_data_unavailable">Subway map is unavailable</string>
     <!-- Settings/Highlight downloaded regions on the map -->
     <string name="show_downloaded_regions">Purple downloaded regions</string>
+
+    <!-- SECTION: gps strings -->
+    <string name="search_similar_street_names">Similar street names</string>
 </resources>

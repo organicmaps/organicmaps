@@ -28,6 +28,10 @@ public:
   }
 
   bool AddResult(Result && res) { return m_results.AddResult(std::move(res)); }
+  void InsertFeature(Result && res, size_t position, size_t limit)
+  {
+    m_results.InsertFeature(std::move(res), position, limit);
+  }
   void AddResultNoChecks(Result && res) { m_results.AddResultNoChecks(std::move(res)); }
   void AddBookmarkResult(bookmarks::Result const & result) { m_results.AddBookmarkResult(result); }
 

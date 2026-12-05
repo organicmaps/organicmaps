@@ -14,6 +14,7 @@
 #include "base/checked_cast.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -53,6 +54,16 @@ public:
     std::string m_description;
   };
 
+  struct AddressIdentity
+  {
+    std::string m_houseNumber;
+    std::string m_street;
+    std::vector<std::string> m_streetNames = {};
+    std::vector<std::string> m_matchedLocalityTokens = {};
+    FeatureID m_streetId = {};
+    FeatureID m_localityId = {};
+  };
+
   // Min distance to search result when popularity label has a higher priority (in meters).
   static auto constexpr kPopularityHighPriorityMinDistance = 50000.0;
 
@@ -60,7 +71,13 @@ public:
   void FromFeature(FeatureID const & id, uint32_t mainType, uint32_t matchedType, Details const & details);
 
   void SetAddress(std::string && address) { m_address = std::move(address); }
+  // An empty identity explicitly means this feature has no exact mapped address. Never use
+  // a nearby reverse-geocoded address to validate its location.
+  void SetAddressIdentity(AddressIdentity identity) { m_addressIdentity = std::move(identity); }
+  std::optional<AddressIdentity> const & GetAddressIdentity() const { return m_addressIdentity; }
   void SetType(Result::Type type) { m_resultType = type; }
+  void SetStreetVariant() { m_isStreetVariant = true; }
+  bool IsStreetVariant() const { return m_isStreetVariant; }
 
   // For Type::PureSuggest.
   Result(std::string str, std::string && suggest);
@@ -153,6 +170,8 @@ private:
   m2::PointD m_center;
   std::string m_str;
   std::string m_address;
+  std::optional<AddressIdentity> m_addressIdentity;
+  bool m_isStreetVariant = false;
   uint32_t m_mainType = 0;
   uint32_t m_matchedType = 0;
   std::string m_suggestionStr;
@@ -198,6 +217,8 @@ public:
 
   // Used for results in the list.
   bool AddResult(Result && result);
+  // Insert a ranked feature, retaining at most |limit| results.
+  void InsertFeature(Result && result, size_t position, size_t limit);
 
   // Fast version of AddResult() that doesn't do any checks for duplicates.
   // Used for results in the viewport.
