@@ -242,8 +242,9 @@ TrackRouter::TrackRouter(VehicleType vehicleType, std::shared_ptr<TrackFollowing
 }
 
 RouterResultCode TrackRouter::CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & /* startDirection */,
-                                             bool /* adjustToPrevRoute */, bool /* needAlternatives */,
-                                             RouterDelegate const & delegate, RoutesResult & result)
+                                             RouteAdjustmentContextPtr const & /* adjustmentContext */,
+                                             bool /* needAlternatives */, RouterDelegate const & delegate,
+                                             RoutesResult & result)
 {
   if (delegate.IsCancelled())
     return RouterResultCode::Cancelled;
