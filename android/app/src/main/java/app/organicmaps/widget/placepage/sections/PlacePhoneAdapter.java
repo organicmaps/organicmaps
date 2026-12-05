@@ -5,12 +5,15 @@ import android.content.Context;
 import android.os.Build;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
+import app.organicmaps.util.SharingUtils;
 import app.organicmaps.util.Utils;
 import java.util.ArrayList;
 
@@ -60,6 +63,9 @@ public class PlacePhoneAdapter extends RecyclerView.Adapter<PlacePhoneAdapter.Vi
   public static class ViewHolder
       extends RecyclerView.ViewHolder implements View.OnClickListener, View.OnLongClickListener
   {
+    private static final int MENU_COPY = 0;
+    private static final int MENU_SHARE = 1;
+
     private final TextView mPhone;
 
     public ViewHolder(@NonNull View itemView)
@@ -87,6 +93,25 @@ public class PlacePhoneAdapter extends RecyclerView.Adapter<PlacePhoneAdapter.Vi
     {
       final String phoneNumber = mPhone.getText().toString();
       final Context ctx = view.getContext();
+
+      final PopupMenu popup = new PopupMenu(ctx, view);
+      final Menu menu = popup.getMenu();
+      menu.add(Menu.NONE, MENU_COPY, MENU_COPY, android.R.string.copy);
+      menu.add(Menu.NONE, MENU_SHARE, MENU_SHARE, R.string.share);
+      popup.setOnMenuItemClickListener(item -> {
+        if (item.getItemId() == MENU_SHARE)
+          SharingUtils.shareText(ctx, phoneNumber);
+        else
+          copyPhone(view, phoneNumber);
+        return true;
+      });
+      popup.show();
+      return true;
+    }
+
+    private void copyPhone(@NonNull View view, @NonNull String phoneNumber)
+    {
+      final Context ctx = view.getContext();
       Utils.copyTextToClipboard(ctx, phoneNumber);
 
       KeyguardManager keyguardManager = (KeyguardManager) ctx.getSystemService(Context.KEYGUARD_SERVICE);
@@ -95,7 +120,6 @@ public class PlacePhoneAdapter extends RecyclerView.Adapter<PlacePhoneAdapter.Vi
         Utils.showSnackbarAbove(view.getRootView().findViewById(R.id.pp_buttons_layout), view,
                                 ctx.getString(R.string.copied_to_clipboard, phoneNumber));
       }
-      return true;
     }
   }
 }
