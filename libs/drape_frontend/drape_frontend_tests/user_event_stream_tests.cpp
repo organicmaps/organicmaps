@@ -280,6 +280,14 @@ struct SelectionOffsetListener : ListenerStub
   m2::PointD const m_offset{0.1, 0.05};
 };
 
+struct ScrollListener : ListenerStub
+{
+  void OnScrolled(m2::PointD const & distance) override { m_scrolls.push_back(distance); }
+  bool OnNewVisibleViewport(m2::RectD const &, m2::RectD const &, bool, m2::PointD &) override { return false; }
+
+  std::vector<m2::PointD> m_scrolls;
+};
+
 // Keeps a selected point visible the way FrontendRenderer::OnNewVisibleViewport() does.
 struct SelectionTrackingListener : ListenerStub
 {
@@ -311,6 +319,18 @@ struct SelectionTrackingListener : ListenerStub
   df::SelectionTrackInfo m_info;
 };
 }  // namespace
+
+// FrontendRenderer::OnScrolled() relies on this to stop the selection tracking on car pans.
+UNIT_CLASS_TEST(CameraAnimationFixture, ScrollEventReportsTheMapShift)
+{
+  ScrollListener listener;
+  m_stream.SetListener(make_ref(&listener));
+  auto const time = AddEvent<df::ScrollEvent>(10.0, -20.0);
+  Process(time);
+  m_stream.SetListener(nullptr);
+  TEST_EQUAL(listener.m_scrolls.size(), 1, ());
+  TEST_EQUAL(listener.m_scrolls[0], m2::PointD(-10.0, 20.0), ());
+}
 
 UNIT_CLASS_TEST(CameraAnimationFixture, UnchangedVisibleViewportPreservesCameraAnimation)
 {

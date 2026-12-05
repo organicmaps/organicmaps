@@ -2305,6 +2305,9 @@ void FrontendRenderer::OnRotated()
 void FrontendRenderer::OnScrolled(m2::PointD const & distance)
 {
   m_myPositionController->Scrolled(distance);
+  // Scroll events (car screens) do not come with a map touch, so a manual pan must stop the selection tracking here.
+  if (!distance.IsAlmostZero())
+    m_selectionTrackInfo.reset();
 }
 
 void FrontendRenderer::CorrectScalePoint(m2::PointD & pt) const
