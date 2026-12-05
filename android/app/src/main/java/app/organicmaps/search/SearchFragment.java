@@ -182,6 +182,13 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   @SuppressWarnings("NullableProblems")
   @NonNull
   private SearchAdapter mSearchAdapter;
+  private final RecyclerView.AdapterDataObserver mResultsObserver = new RecyclerView.AdapterDataObserver() {
+    @Override
+    public void onChanged()
+    {
+      updateResultsPlaceholder();
+    }
+  };
   private final LocationListener mLocationListener = new LocationListener() {
     @Override
     public void onLocationUpdated(@NonNull Location location)
@@ -455,13 +462,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mResultsPlaceholder = mResultsFrame.findViewById(R.id.placeholder);
     mResultsPlaceholder.setContent(R.string.search_not_found, R.string.search_not_found_query);
     mShimmerView = mResultsFrame.findViewById(R.id.search_shimmer);
-    mSearchAdapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
-      @Override
-      public void onChanged()
-      {
-        updateResultsPlaceholder();
-      }
-    });
+    mSearchAdapter.registerAdapterDataObserver(mResultsObserver);
 
     mResults.setLayoutManager(new LinearLayoutManager(view.getContext()));
     mResults.setAdapter(mSearchAdapter);
@@ -620,6 +621,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   {
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
     SearchEngine.INSTANCE.removeListener(this);
+    mSearchAdapter.unregisterAdapterDataObserver(mResultsObserver);
+    mResults.setAdapter(null);
     if (mPickerActionsAnimator != null)
       mPickerActionsAnimator.cancel();
     super.onDestroyView();
