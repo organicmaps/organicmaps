@@ -1055,7 +1055,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
   case Message::Type::SetTileBackgroundMode:
   {
     ref_ptr<SetTileBackgroundModeMessage> msg = message;
-    m_tileBackgroundRenderer->SetBackgroundMode(m_context, msg->GetMode());
+    m_tileBackgroundRenderer->SetBackgroundMode(m_context, msg->GetMode(), msg->NeedResetImages());
     if (msg->NeedInvalidate())
       InvalidateRect(m_userEventStream.GetCurrentScreen().ClipRect());
     break;
@@ -1075,15 +1075,9 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     }
 
     m_tileBackgroundRenderer->AssignTileBackgroundImage(m_context, msg->GetTileKey(), msg->GetUid(),
-                                                        msg->GetTexturePool(), msg->GetTextureId(), msg->GetMode());
+                                                        msg->GetTexturePool(), msg->GetTextureId(), msg->GetMode(),
+                                                        msg->GetRect());
     msg->MarkProcessed();
-    break;
-  }
-
-  case Message::Type::SetTileBackgroundData:
-  {
-    ref_ptr<SetTileBackgroundDataMessage> msg = message;
-    m_tileBackgroundRenderer->SetTileBackgroundData(m_context, msg->GetTileKey(), msg->GetImageUid(), msg->GetRect());
     break;
   }
 
