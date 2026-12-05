@@ -543,6 +543,10 @@
     <string name="route_add_destination">Добавить пункт назначения</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Добавить остановку</string>
+    <!-- Accessibility action to move a route point one position earlier in the route. -->
+    <string name="move_route_point_up">Переместить выше</string>
+    <!-- Accessibility action to move a route point one position later in the route. -->
+    <string name="move_route_point_down">Переместить ниже</string>
     <string name="drag_to_reorder">Изменить порядок</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Пожалуйста войдите в аккаунт OpenStreetMap.org, чтобы публиковать ваши изменения карты. Подробности по <a href="https://github.com/organicmaps/organicmaps/issues/6144">ссылке</a>.</string>
@@ -987,4 +991,14 @@
     <string name="navigate_track_finish">Конец трека</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">В этом направлении трека больше нет. Выберите другую точку.</string>
+
+    <!-- SECTION: Accessibility -->
+    <!-- Accessibility role of the route start marker on the map. -->
+    <string name="map_route_start">Начало маршрута</string>
+    <!-- Accessibility role of the route destination marker on the map. -->
+    <string name="map_route_finish">Конец маршрута</string>
+    <!-- Accessibility role of an intermediate route marker. %d is its one-based route order. -->
+    <string name="map_route_stop">Промежуточная точка %d</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="route_point_reorder_named">Изменить порядок: %s</string>
 </resources>
