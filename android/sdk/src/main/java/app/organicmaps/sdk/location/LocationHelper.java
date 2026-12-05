@@ -718,6 +718,13 @@ public class LocationHelper
     unsubscribeFromGnssStatusUpdates();
     mSensorHelper.stop();
     mHandler.removeCallbacks(mLocationTimeoutRunnable);
+    final long revision = mLocationRevision;
+    for (final LocationListener listener : mListeners)
+    {
+      if (mActive || revision != mLocationRevision)
+        break;
+      listener.onLocationStopped();
+    }
   }
 
   /**
