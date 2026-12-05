@@ -224,6 +224,7 @@ if (WITH_SYSTEM_PROVIDED_3PARTY)
 
   find_package(expat 2.9.0 CONFIG REQUIRED)
 
+  find_package(glaze REQUIRED)
   find_package(pugixml REQUIRED)
   find_package(utf8cpp REQUIRED)
   find_package(Boost REQUIRED)
