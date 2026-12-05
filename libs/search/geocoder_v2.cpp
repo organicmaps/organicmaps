@@ -41,6 +41,7 @@
 #include "defines.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <bit>
 #include <future>
 #include <limits>
@@ -220,6 +221,10 @@ uint64_t GetReading(v2::SearchResult::Parse const & parse)
 // A result may lie over the border of the map of the viewport or of the position, so the maps within this
 // distance of them are searched too: the radius of the position of the v1 search, @see Processor::GetPivotRect.
 double constexpr kNearMapsDistanceM = 50000.0;
+
+// The far maps are searched while the near country maps have fewer exact results. World does not count: it has the
+// big places only, and its town "Зерноград" of the prefix "Зерно" does not tell that the query names it.
+size_t constexpr kEnoughExactResults = 3;
 
 // The rect with a margin of kNearMapsDistanceM.
 m2::RectD GetNearRect(m2::RectD const & rect)
@@ -1440,12 +1445,26 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   });
   size_t const searchesCount = firstBatch.size() - firstSearch + otherMaps.size();
   searches.reserve(searchesCount);
+  // Like the soft deadline of the processor, a query which has found something goes no further after its deadline,
+  // @see Processor::IsCancelled. The processor tells it by the pre-ranker, which the order of search v2 does not fill:
+  // the far maps ask the deadline themselves.
+  std::atomic<bool> found = false;
+  auto const pastDeadline = [this]
+  { return m_cancellable.CancellationStatus() == base::Cancellable::Status::DeadlineExceeded; };
   // @param[in] alone  The only map of the pass, which is searched on the thread of the query.
-  auto const start = [&](size_t map, bool alone)
+  // @param[in] far  A far map: it is not opened after the deadline, and its complete results are found results.
+  auto const start = [&](size_t map, bool alone, bool far = false)
   {
     auto task = std::make_shared<std::packaged_task<std::vector<Candidate>()>>(
-        [this, map, &query, &params, &geocoderParams, &edited]
-    { return SearchMap(m_maps[map], query, params, geocoderParams, edited); });
+        [this, map, far, &found, &pastDeadline, &query, &params, &geocoderParams, &edited]
+    {
+      if (far && found && pastDeadline())
+        return std::vector<Candidate>();
+      auto candidates = SearchMap(m_maps[map], query, params, geocoderParams, edited);
+      if (far && base::AnyOf(candidates, [](Candidate const & c) { return c.IsComplete(); }))
+        found = true;
+      return candidates;
+    });
     searches.push_back({map, task->get_future()});
     if (alone || !m_workers.Push([task] { (*task)(); }).m_isSuccess)
       (*task)();
@@ -1472,14 +1491,32 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   if (!coreOrder)
     Emit(candidates, otherMaps, isComplete, false /* coreOrder */);
 
-  // The far maps are searched when the maps above have no exact result, a complete one without typos: the town
-  // "Marseillan" of a downloaded map far away, which World has not, before "Marseille" of World with a typo. Only
-  // the complete results of a far map are taken: its partial ones would stand in for the whole query.
-  bool const exact = std::any_of(candidates.begin(), candidates.end(), [](std::vector<Candidate> const & map)
+  // The far maps are searched when the country maps above have fewer than kEnoughExactResults exact results, complete
+  // ones without typos: the town "Marseillan" of a downloaded map far away, which World has not, before "Marseille" of
+  // World with a typo. Only the complete results of a far map are taken: its partial ones would stand in for the
+  // whole query. The segments of a street are one result.
+  auto const isExact = [](Candidate const & candidate)
+  { return candidate.IsComplete() && candidate.m_signals.m_errors.GetTypos() == 0; };
+  // An exact result of any map, World too.
+  bool exact = false;
+  size_t exactCount = 0;
+  std::set<std::pair<MwmSet::MwmId, std::string_view>> exactStreets;
+  for (size_t i = 0; i < candidates.size(); ++i)
   {
-    return std::any_of(map.begin(), map.end(), [](Candidate const & candidate)
-    { return candidate.IsComplete() && candidate.m_signals.m_errors.GetTypos() == 0; });
-  });
+    bool const world = m_world && m_maps[i] == m_world->m_id;
+    for (auto const & candidate : candidates[i])
+    {
+      if (!isExact(candidate))
+        continue;
+      exact = true;
+      if (!world && (candidate.m_info.m_type != Model::TYPE_STREET ||
+                     exactStreets.emplace(candidate.m_id.m_mwmId, candidate.m_streetName).second))
+      {
+        ++exactCount;
+      }
+    }
+  }
+  bool const searchFar = exactCount < kEnoughExactResults && !farMaps.empty();
   // A far map with the v1 index which a place of the query points at takes part when nothing exact is found. An
   // exact result tells that the query names something else: "av Santa Fe" in Buenos Aires is its avenue, though
   // the name points at the old maps of New Mexico and of Granada.
@@ -1494,15 +1531,90 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     Emit(candidates, firstBatch, isComplete, false /* coreOrder */);
     Emit(candidates, otherMaps, isComplete, false /* coreOrder */);
   }
-  // The other maps with the v1 index which take no part in the query are far maps: the v1 geocoder searches them
-  // when nothing exact is found.
-  m_needV1Geocoder = m_v1Maps.empty() || m_hasV1Maps || !exact;
-  if (!exact && !farMaps.empty())
+  // A result to show: a complete one, or a partial street or place which may stand in.
+  found = base::AnyOf(candidates, [](std::vector<Candidate> const & map)
+  {
+    return base::AnyOf(map, [](Candidate const & candidate) { return candidate.IsComplete() || candidate.m_fallback; });
+  });
+  // The results of the maps which are searched: the complete ones and the fallbacks which stand in for them. In the
+  // order of search v2 they go in place of the emitted ones, @see Ranker::EmitInOrder.
+  auto const emitResults = [&]
+  {
+    // The fallbacks stand in for nothing complete of the searched maps: for the v1 ranker they wait for the last map.
+    // A fallback street stays with the complete results unless one of them lies on it ("20 1st" is not the street
+    // "1st"), a fallback place does not, @see Geocoder::MatchCities.
+    bool complete = false;
+    // How the fallbacks read the query, with the chars which they leave out.
+    std::set<std::pair<uint64_t, uint16_t>> fallbacks;
+    std::set<FeatureID> used;
+    // Like the street clusters of the geocoder, the other segments of a used street are used too.
+    std::set<std::string> usedStreets;
+    for (auto const & map : candidates)
+    {
+      for (auto const & candidate : map)
+      {
+        if (candidate.m_fallback)
+          fallbacks.insert(candidate.m_readings.begin(), candidate.m_readings.end());
+        if (!candidate.IsComplete())
+          continue;
+        complete = true;
+        used.insert(candidate.m_id);
+        auto const & info = candidate.m_info;
+        if (info.m_geoParts.m_street != IntersectionResult::kInvalidId)
+        {
+          used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_street);
+          usedStreets.insert(candidate.m_streetName);
+        }
+        if (info.m_geoParts.m_suburb != IntersectionResult::kInvalidId)
+          used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_suburb);
+        if (info.m_cityId.IsValid())
+          used.insert(info.m_cityId);
+      }
+    }
+
+    auto const standsIn = [&](Candidate const & candidate)
+    {
+      if (candidate.IsComplete() || !candidate.m_fallback || params.m_categorialRequest)
+        return false;
+      if (!complete)
+      {
+        // A fallback stands in unless another one reads all its tokens the same way and takes more of the query:
+        // the street of "springfield evergren drive 99" stands in for its city. "Preston Road" of "opportunity way,
+        // reston, va" does not hide the city Reston, whose name it takes for its own with a typo, though it leaves
+        // out a char less.
+        // Any reading of the fallback: "springfield evergren" of the street is its city and the street.
+        return base::AnyOf(candidate.m_readings, [&](auto const & reading)
+        {
+          uint64_t tokens = 0;
+          for (size_t i = 0; i < v2::Tokenizer::kMaxTokens; ++i)
+            if ((reading.first >> (kReadingBits * i) & kReadingMask) != 0)
+              tokens |= kReadingMask << (kReadingBits * i);
+          return std::none_of(fallbacks.begin(), fallbacks.end(), [&](auto const & other)
+          { return other.second < reading.second && (other.first & tokens) == reading.first; });
+        });
+      }
+      return candidate.m_info.m_type == Model::TYPE_STREET && used.count(candidate.m_id) == 0 &&
+             usedStreets.count(candidate.m_streetName) == 0;
+    };
+    auto maps = firstBatch;
+    maps.insert(maps.end(), otherMaps.begin(), otherMaps.end());
+    // A street which stands in for an address goes by its rank too: before the complete matches of typos.
+    if (coreOrder)
+      Emit(candidates, maps, [&](Candidate const & c) { return isComplete(c) || standsIn(c); }, true);
+    else
+      Emit(candidates, maps, standsIn, false /* coreOrder */);
+  };
+  // The order of search v2 shows the results of the maps above before the far maps are searched, and all the results
+  // in their order after them: the cafes "Зерно" of a far map before the town "Зерноград" of World and its places of a
+  // typo, which would take the whole list before them.
+  if (searchFar && coreOrder)
+    emitResults();
+  if (searchFar)
   {
     BailIfCancelled(m_cancellable);
     size_t const farSearch = searches.size();
     for (auto const map : farMaps)
-      start(map, farMaps.size() == 1);
+      start(map, farMaps.size() == 1, true /* far */);
     take(farSearch, searches.size());
     for (auto const map : farMaps)
       std::erase_if(candidates[map], [](Candidate const & candidate) { return !candidate.IsComplete(); });
@@ -1510,68 +1622,11 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
       Emit(candidates, farMaps, isComplete, false /* coreOrder */);
     otherMaps.insert(otherMaps.end(), farMaps.begin(), farMaps.end());
   }
+  // The other maps with the v1 index which take no part in the query are far maps: the v1 geocoder searches them
+  // like the far maps with the v2 index, before the deadline of a query which has found something.
+  m_needV1Geocoder =
+      m_v1Maps.empty() || m_hasV1Maps || (exactCount < kEnoughExactResults && !(found && pastDeadline()));
 
-  // The fallbacks stand in for nothing complete, so they wait for the last map. A fallback street stays with
-  // the complete results unless one of them lies on it ("20 1st" is not the street "1st"), a fallback place
-  // does not, @see Geocoder::MatchCities.
-  bool complete = false;
-  // How the fallbacks read the query, with the chars which they leave out.
-  std::set<std::pair<uint64_t, uint16_t>> fallbacks;
-  std::set<FeatureID> used;
-  // Like the street clusters of the geocoder, the other segments of a used street are used too.
-  std::set<std::string> usedStreets;
-  for (auto const & map : candidates)
-  {
-    for (auto const & candidate : map)
-    {
-      if (candidate.m_fallback)
-        fallbacks.insert(candidate.m_readings.begin(), candidate.m_readings.end());
-      if (!candidate.IsComplete())
-        continue;
-      complete = true;
-      used.insert(candidate.m_id);
-      auto const & info = candidate.m_info;
-      if (info.m_geoParts.m_street != IntersectionResult::kInvalidId)
-      {
-        used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_street);
-        usedStreets.insert(candidate.m_streetName);
-      }
-      if (info.m_geoParts.m_suburb != IntersectionResult::kInvalidId)
-        used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_suburb);
-      if (info.m_cityId.IsValid())
-        used.insert(info.m_cityId);
-    }
-  }
-
-  auto const standsIn = [&](Candidate const & candidate)
-  {
-    if (candidate.IsComplete() || !candidate.m_fallback || params.m_categorialRequest)
-      return false;
-    if (!complete)
-    {
-      // A fallback stands in unless another one reads all its tokens the same way and takes more of the query:
-      // the street of "springfield evergren drive 99" stands in for its city. "Preston Road" of "opportunity way,
-      // reston, va" does not hide the city Reston, whose name it takes for its own with a typo, though it leaves
-      // out a char less.
-      // Any reading of the fallback: "springfield evergren" of the street is its city and the street.
-      return std::any_of(candidate.m_readings.begin(), candidate.m_readings.end(), [&](auto const & reading)
-      {
-        uint64_t tokens = 0;
-        for (size_t i = 0; i < v2::Tokenizer::kMaxTokens; ++i)
-          if ((reading.first >> (kReadingBits * i) & kReadingMask) != 0)
-            tokens |= kReadingMask << (kReadingBits * i);
-        return std::none_of(fallbacks.begin(), fallbacks.end(), [&](auto const & other)
-        { return other.second < reading.second && (other.first & tokens) == reading.first; });
-      });
-    }
-    return candidate.m_info.m_type == Model::TYPE_STREET && used.count(candidate.m_id) == 0 &&
-           usedStreets.count(candidate.m_streetName) == 0;
-  };
-  firstBatch.insert(firstBatch.end(), otherMaps.begin(), otherMaps.end());
-  // A street which stands in for an address goes by its rank too: before the complete matches of typos.
-  if (coreOrder)
-    Emit(candidates, firstBatch, [&](Candidate const & c) { return isComplete(c) || standsIn(c); }, true);
-  else
-    Emit(candidates, firstBatch, standsIn, false /* coreOrder */);
+  emitResults();
 }
 }  // namespace search

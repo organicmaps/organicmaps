@@ -114,7 +114,7 @@ publishes them with the first batch of its maps, so the first results are ranked
 together. That is the case while a map with the v1 index takes part in the query: it is around
 the viewport or the position (in the viewport for the search of the visible map). An old map far away takes
 no part: it does not change the order of the results around the user, and the v1 geocoder searches it like
-a far map with the v2 index, when the maps of the query have no exact result
+a far map with the v2 index, when the maps of the query have too few exact results
 (`GeocoderV2::NeedV1Geocoder`); its results go after the ones of search v2. A far old map which a place of
 World named by the query points at takes part then: "Berlin Alexanderplatz" from Buenos Aires is ranked with
 the old map of Berlin, and "av Santa Fe", which names the cities of New Mexico and of Granada too, is not
@@ -246,13 +246,25 @@ goes before the other maps and serves four purposes:
   the cities take them all ("plymouth city massachusetts"): the states of the tokens
   which hold such a city are borrowed too, and point at nothing. A full UK postcode of the query points at the map
   of its postcode points like a city ("Nero G4 9HS" is in Glasgow, `GeocoderV2::AddPostcodeMaps`): a postcode of
-  tokens of letters and digits, not a number, which is a house number more often. Only the pointed maps, the maps
+  tokens of letters and digits, not a number, which is a house number more often. The pointed maps, the maps
   around the viewport and the maps around the position (within 50 km, `kNearMapsDistanceM`) are
-  searched, whatever the query names, and the maps of the cities go to the first batch
+  searched whatever the query names, and the maps of the cities go to the first batch
   with the maps of the viewport. A far map which no place of the query points at is
-  not searched: it has results for every word, which would take the time and the places
-  of the near ones. The v1 geocoder goes on to such maps while the near ones give too
-  few results (`PreRanker::ContinueSearch`); v2 does not. The search of the visible
+  searched only when the country maps among them have fewer than three exact results, complete ones without
+  typos (the segments of a street are one; World, of the big places only, does not count), and only its complete
+  results are taken: it has results for every word, which would take the time and the places of the near ones,
+  and its partial ones would stand in for the whole query. The town "Marseillan" of a downloaded map far away,
+  which World has not, is found so, before "Marseille" of World with a typo, and the cafe "Зерно" of a
+  downloaded map far away before the town "Зерноград" of World, which the query names by a prefix. The order of
+  search v2 emits the results of the near maps before the far maps are searched, and then the results of all the
+  maps in place of them, in their order (`Ranker::EmitInOrder`: a batch has all the results of the query so
+  far): the places of World with a typo of "Зерно" would take the whole list before the cafe otherwise. The
+  results of the v1 index and the ones which the query has before the first batch, a coordinate or a postcode,
+  stay apart from the batches. The v1 geocoder goes on to the far maps while the near ones give too few results
+  (`PreRanker::ContinueSearch`). A query which has found something opens no far map after its deadline
+  (`SearchParams::m_timeout`), and the v1 geocoder searches no far map of the v1 index then: the processor
+  ignores the deadline while its pre-ranker has nothing, and the results in the order of search v2 do not go
+  through the pre-ranker, so the far maps ask the deadline themselves. The search of the visible
   map takes the maps which the viewport shows, and the results in the viewport only:
   the best results of a map are chosen among them. It shows a place of World once when the map of the
   viewport has the place too (`Result::IsEqualFeature`): both are searched.
