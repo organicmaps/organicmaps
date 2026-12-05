@@ -30,6 +30,8 @@ public:
   bool AddResult(Result && res) { return m_results.AddResult(std::move(res)); }
   void AddResultNoChecks(Result && res) { m_results.AddResultNoChecks(std::move(res)); }
   void AddBookmarkResult(bookmarks::Result const & result) { m_results.AddBookmarkResult(result); }
+  /// The results which the emitter had before: the next ones go in place of the ones added after them.
+  void ResetResults(Results const & results) { m_results = results; }
 
   void Emit(bool force = false)
   {

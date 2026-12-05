@@ -711,7 +711,7 @@ void Ranker::Init(Params const & params, Geocoder::Params const & geocoderParams
   m_geocoderParams = geocoderParams;
   m_preRankerResults.clear();
   m_tentativeResults.clear();
-  m_emittedInOrder.clear();
+  m_resultsBeforeInOrder.reset();
   m_noSuggests = false;
 }
 
@@ -1016,13 +1016,12 @@ void Ranker::UpdateResults(bool lastUpdate)
 
 void Ranker::EmitInOrder(std::vector<OrderedResult> const & results)
 {
-  RankerResultMaker maker(*this, m_dataSource, m_infoGetter, m_reverseGeocoder, m_geocoderParams);
-  auto const isEmitted = [](std::vector<RankerResult> const & emitted, RankerResult const & res)
-  {
-    return std::any_of(emitted.begin(), emitted.end(),
-                       [&res](RankerResult const & r) { return IsDuplicatingLinear(r, res); });
-  };
+  if (m_resultsBeforeInOrder)
+    m_emitter.ResetResults(*m_resultsBeforeInOrder);
+  else
+    m_resultsBeforeInOrder = m_emitter.GetResults();
 
+  RankerResultMaker maker(*this, m_dataSource, m_infoGetter, m_reverseGeocoder, m_geocoderParams);
   std::vector<RankerResult> batch;
   // The signals of the results of the batch, for their debug info.
   std::vector<v2::RankingSignals const *> signals;
@@ -1034,7 +1033,7 @@ void Ranker::EmitInOrder(std::vector<OrderedResult> const & results)
 
     // The ranking information describes the match; the order stays.
     auto res = maker(ordered.m_result);
-    if (res && !isEmitted(m_emittedInOrder, *res) && !isEmitted(batch, *res))
+    if (res && !base::AnyOf(batch, [&res](RankerResult const & r) { return IsDuplicatingLinear(r, *res); }))
     {
       batch.push_back(std::move(*res));
       signals.push_back(&ordered.m_signals);
@@ -1052,10 +1051,10 @@ void Ranker::EmitInOrder(std::vector<OrderedResult> const & results)
     auto result = MakeResult(batch[i], m_params.m_needAddress, m_params.m_needHighlighting);
     if (m_geocoderParams.m_useDebugInfo)
       result.SetV2RankingSignals(std::make_shared<v2::RankingSignals const>(*signals[i]));
-    if (m_emitter.AddResult(std::move(result)))
-      m_emittedInOrder.push_back(std::move(batch[i]));
+    m_emitter.AddResult(std::move(result));
   }
-  m_emitter.Emit();
+  // A new order may have the same count.
+  m_emitter.Emit(true /* force */);
 }
 
 void Ranker::ClearCaches()

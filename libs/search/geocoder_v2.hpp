@@ -66,13 +66,16 @@ TokenRange GetRange(v2::SearchResult::Parse const & parse, TokensMap const & tok
 // World goes first, on the thread of the query, and the other maps are searched in parallel. The complete
 // interpretations of the first batch (World, the maps of the viewport, of the position and of the named
 // cities) are emitted when its maps are searched, then the ones of the other maps, and the partial ones
-// after the last map: they stand in for nothing complete.
+// after the last map: they stand in for nothing complete. The order of search v2 emits the results of all the
+// maps at once, and the ones of the near maps before the far maps are searched: the results of all the maps go in
+// place of them, in their order.
 //
 // World has only the nodes of the places, so it finds the places which a query names
 // and tells where to search: the maps around a named city or town and the maps of a named state or
-// country. The maps around the viewport and around the position are searched for any query, and no
-// other map is. A map checks its features against a place by the address links and the boundary
-// which it has: by the rect of the boundary for a query, by the boundary itself for the address of a result.
+// country. The maps around the viewport and around the position are searched for any query, and the other
+// maps when these have fewer than three exact results (World does not count), before the deadline of the query.
+// A map checks its features against a place by the address links and the boundary which it has: by the rect of
+// the boundary for a query, by the boundary itself for the address of a result.
 //
 // The maps with the v1 search index stay with the v1 geocoder. World with the v2 index has no v1 one to
 // find their localities, so the search of World tells them: the places which any part of the query names.
@@ -94,8 +97,8 @@ public:
   std::vector<WorldLocality> const & GetWorldLocalities() const { return m_worldLocalities; }
 
   /// @return false when the last Go() has left nothing to the geocoder of the maps with the v1 index: none of them
-  /// takes part in the query, @see m_hasV1Maps, and the maps with the v2 index have an exact result. They are far
-  /// maps then, and they are searched like the far maps with the v2 index, when nothing exact is found.
+  /// takes part in the query, @see m_hasV1Maps, and the maps with the v2 index have enough exact results. They are
+  /// far maps then, and they are searched like the far maps with the v2 index.
   bool NeedV1Geocoder() const { return m_needV1Geocoder; }
 
 private:
