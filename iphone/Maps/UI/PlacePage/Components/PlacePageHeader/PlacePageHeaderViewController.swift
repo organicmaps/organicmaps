@@ -16,6 +16,9 @@ final class PlacePageHeaderViewController: UIViewController {
   }
 
   @IBOutlet private var headerView: PlacePageHeaderView!
+  @IBOutlet private var headerTopConstraint: NSLayoutConstraint!
+  @IBOutlet private var headerContentTopConstraint: NSLayoutConstraint!
+  @IBOutlet private var grabberTopConstraint: NSLayoutConstraint!
   @IBOutlet private var titleTextView: UITextView!
   @IBOutlet private var clearTitleTextButton: CircleImageButton!
   @IBOutlet private var subtitleLabel: UILabel!
@@ -26,6 +29,8 @@ final class PlacePageHeaderViewController: UIViewController {
   @IBOutlet private var shareButton: CircleImageButton!
   @IBOutlet private var trackCandidatesButton: UIButton!
   @IBOutlet private var cancelButton: UIButton!
+  private lazy var expandTapGesture = UITapGestureRecognizer(target: self, action: #selector(onExpandPressed(sender:)))
+  private lazy var grabberTopInset = grabberTopConstraint.constant
   private var titleText: String?
   private var subtitleText: String?
   private weak var trackCandidatesSelectorViewController: PopoverListSelectorViewController?
@@ -44,12 +49,8 @@ final class PlacePageHeaderViewController: UIViewController {
     super.viewDidLoad()
     presenter?.configure()
 
-    let tap = UITapGestureRecognizer(target: self, action: #selector(onExpandPressed(sender:)))
-    expandView.addGestureRecognizer(tap)
+    expandView.addGestureRecognizer(expandTapGesture)
     headerView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-    iPadSpecific { [weak self] in
-      self?.grabberView.isHidden = true
-    }
     closeButton.setImage(UIImage(resource: .icClose))
     shareButton.setImage(UIImage(resource: .icShare))
     shareButton.isHidden = !(presenter?.canShare ?? true)
@@ -89,6 +90,17 @@ final class PlacePageHeaderViewController: UIViewController {
     if presenter?.objectType == .track, presenter?.canShare == true {
       configureTrackSharingMenu()
     }
+  }
+
+  override func viewWillLayoutSubviews() {
+    super.viewWillLayoutSubviews()
+    let usesTabletLayout = view.usesTabletLayout
+    grabberView.isHidden = usesTabletLayout
+    expandTapGesture.isEnabled = !usesTabletLayout
+    let contentInset = usesTabletLayout ? max(0, view.topInset(forPanel: view.bounds) - grabberTopInset) : 0
+    headerTopConstraint.constant = usesTabletLayout ? -view.safeAreaInsets.top : 0
+    headerContentTopConstraint.constant = contentInset
+    grabberTopConstraint.constant = grabberTopInset + contentInset
   }
 
   override func viewDidAppear(_ animated: Bool) {

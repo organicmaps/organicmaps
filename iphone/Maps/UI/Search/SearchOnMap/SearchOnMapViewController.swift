@@ -25,6 +25,7 @@ final class SearchOnMapViewController: UIViewController {
   var interactor: SearchOnMapInteractor?
 
   @objc let availableAreaView = SearchOnMapAreaView()
+  @objc var isPanelVisible: Bool { presentationStepsController.isPresented }
   private let contentView = UIView()
   private let headerView = SearchOnMapHeaderView()
   private let searchResultsView = UIView()
@@ -103,21 +104,15 @@ final class SearchOnMapViewController: UIViewController {
 
   override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
     super.viewWillTransition(to: size, with: coordinator)
-    if ProcessInfo.processInfo.isiOSAppOnMac {
-      updateFrameOfPresentedViewInContainerView()
-    }
+    coordinator.animate(alongsideTransition: nil, completion: { _ in
+      self.updateFrameOfPresentedViewInContainerView()
+    })
   }
 
   // MARK: - Private methods
 
   private func setupViews() {
-    if isiPad {
-      availableAreaView.setStyleAndApply(.sideMenuBackground)
-      contentView.setStyleAndApply(.sideMenuContent)
-    } else {
-      availableAreaView.setStyleAndApply(.modalSheetBackground)
-      contentView.setStyleAndApply(.modalSheetContent)
-    }
+    updatePresentationStyle(force: true)
 
     setupGestureRecognizers()
     setupDimView()
@@ -125,6 +120,19 @@ final class SearchOnMapViewController: UIViewController {
     setupSearchResultsView()
     setupResultsTableView()
     setupHistoryAndCategoryTabView()
+  }
+
+  private func updatePresentationStyle(force: Bool = false) {
+    let usesSidePanel = view.usesTabletLayout
+    guard force || headerView.showsGrabber == usesSidePanel else { return }
+    headerView.showsGrabber = !usesSidePanel
+    if usesSidePanel {
+      availableAreaView.setStyleAndApply(.sideMenuBackground)
+      contentView.setStyleAndApply(.sideMenuContent)
+    } else {
+      availableAreaView.setStyleAndApply(.modalSheetBackground)
+      contentView.setStyleAndApply(.modalSheetContent)
+    }
   }
 
   private func setupDimView() {
@@ -258,6 +266,7 @@ final class SearchOnMapViewController: UIViewController {
   // MARK: - Handle Presentation Steps
 
   private func updateFrameOfPresentedViewInContainerView() {
+    updatePresentationStyle()
     presentationStepsController.updateFrame()
     view.layoutIfNeeded()
   }
@@ -272,6 +281,7 @@ final class SearchOnMapViewController: UIViewController {
 
   @objc
   private func handlePan(_ gesture: UIPanGestureRecognizer) {
+    guard !view.usesTabletLayout else { return }
     interactor?.handle(.didStartDraggingSearch)
     presentationStepsController.handlePan(gesture)
   }
@@ -294,8 +304,8 @@ final class SearchOnMapViewController: UIViewController {
 
   private func visibleAreaInsets(for frame: CGRect) -> UIEdgeInsets {
     let isCompact = traitCollection.verticalSizeClass == .compact
-    let bottom = (isCompact || isiPad) ? 0 : frame.height - frame.origin.y
-    let left = isiPad ? frame.origin.x + frame.width : 0
+    let bottom = (isCompact || view.usesTabletLayout) ? 0 : frame.height - frame.origin.y
+    let left = view.usesTabletLayout ? frame.origin.x + frame.width : 0
     return UIEdgeInsets(top: 0, left: left, bottom: bottom, right: 0)
   }
 
@@ -306,7 +316,7 @@ final class SearchOnMapViewController: UIViewController {
     let alpha = (1 - (currentTop - maxTop) / Constants.dimViewThreshold) * Constants.dimAlpha
     let isCloseToTop = currentTop - maxTop < Constants.dimViewThreshold
     let isPortrait = view.window?.windowScene?.interfaceOrientation.isPortrait ?? true
-    let shouldDim = isCloseToTop && isPortrait
+    let shouldDim = isCloseToTop && isPortrait && !view.usesTabletLayout
     UIView.animate(withDuration: AppConstants.fastAnimationDuration) {
       dimView.alpha = shouldDim ? alpha : 0
       dimView.isHidden = !shouldDim
@@ -525,8 +535,8 @@ extension SearchOnMapViewController: SearchTabViewControllerDelegate {
 // MARK: - UIGestureRecognizerDelegate
 
 extension SearchOnMapViewController: UIGestureRecognizerDelegate {
-  func gestureRecognizerShouldBegin(_: UIGestureRecognizer) -> Bool {
-    true
+  func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+    !(gestureRecognizer is UIPanGestureRecognizer && view.usesTabletLayout)
   }
 
   func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
