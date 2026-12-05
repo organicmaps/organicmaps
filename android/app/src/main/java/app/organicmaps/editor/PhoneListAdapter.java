@@ -10,12 +10,13 @@ import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
 import app.organicmaps.sdk.editor.Editor;
 import app.organicmaps.sdk.util.StringUtils;
+import app.organicmaps.util.MultiTouchDelegate;
 import app.organicmaps.util.UiUtils;
+import app.organicmaps.widget.ButtonAccessibility;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 public class PhoneListAdapter extends RecyclerView.Adapter<PhoneListAdapter.ViewHolder>
 {
@@ -124,6 +125,7 @@ public class PhoneListAdapter extends RecyclerView.Adapter<PhoneListAdapter.View
       super(itemView);
 
       mInput = itemView.findViewById(R.id.input);
+      deleteButton = itemView.findViewById(R.id.delete_icon);
       final TextInputLayout phoneInput = itemView.findViewById(R.id.phone_input);
       mInput.addTextChangedListener(new StringUtils.SimpleTextWatcher() {
         @Override
@@ -135,11 +137,18 @@ public class PhoneListAdapter extends RecyclerView.Adapter<PhoneListAdapter.View
                                                 mInput.getText().toString());
           if (isNewPhoneRow)
             setNewPhoneRow(false); // When user edits text in new phone row then it's not a new phone row anymore
+          updateDeleteDescription();
         }
       });
 
-      deleteButton = itemView.findViewById(R.id.delete_icon);
       deleteButton.setOnClickListener(this);
+      ButtonAccessibility.attach(deleteButton);
+      var resources = itemView.getResources();
+      MultiTouchDelegate.expand((ViewGroup) itemView, deleteButton,
+                                resources.getDimensionPixelSize(R.dimen.margin_half_plus),
+                                resources.getDimensionPixelSize(R.dimen.margin_base),
+                                resources.getDimensionPixelSize(R.dimen.margin_half_plus),
+                                resources.getDimensionPixelSize(R.dimen.margin_half));
 
       setNewPhoneRow(isNewPhoneRow);
     }
@@ -148,6 +157,15 @@ public class PhoneListAdapter extends RecyclerView.Adapter<PhoneListAdapter.View
     {
       if (!mInput.getText().toString().equals(phone))
         mInput.setText(phone);
+      updateDeleteDescription();
+    }
+
+    private void updateDeleteDescription()
+    {
+      String phone = mInput.getText().toString().trim();
+      deleteButton.setContentDescription(
+          phone.isEmpty() ? itemView.getContext().getString(R.string.editor_delete_empty_phone)
+                          : itemView.getContext().getString(R.string.editor_delete_phone_named, phone));
     }
 
     public void setNewPhoneRow(boolean newPhoneRow)

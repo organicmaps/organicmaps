@@ -4,6 +4,7 @@ import android.content.DialogInterface
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -30,6 +31,7 @@ import app.organicmaps.sdk.bookmarks.data.BookmarkManager
 import app.organicmaps.sdk.bookmarks.data.FileType
 import app.organicmaps.util.SharingUtils
 import app.organicmaps.util.UiUtils
+import app.organicmaps.widget.ButtonAccessibility
 import app.organicmaps.widget.colorpicker.ColorPickerFragment
 import com.google.android.material.textfield.TextInputEditText
 
@@ -76,7 +78,22 @@ class EditBookmarkFragment :
         etName = view.findViewById(R.id.et__bookmark_name)
         etDescription = view.findViewById(R.id.et__description)
         tvBookmarkGroup = view.findViewById<TextInputEditText>(R.id.tv__bookmark_set)
-            .apply { setOnClickListener { selectBookmarkSet() } }
+            .apply {
+                showSoftInputOnFocus = false
+                keyListener = null
+                setOnClickListener { selectBookmarkSet() }
+                ButtonAccessibility.attach(this)
+                setOnKeyListener { v, key, event ->
+                    if (key != KeyEvent.KEYCODE_ENTER && key != KeyEvent.KEYCODE_DPAD_CENTER) {
+                        false
+                    } else if (!v.isEnabled || !event.hasNoModifiers()) {
+                        false
+                    } else {
+                        if (event.action == KeyEvent.ACTION_UP) v.performClick()
+                        true
+                    }
+                }
+            }
         ivColor = view.findViewById(R.id.iv__bookmark_color)
         ivVisibility = view.findViewById<ImageView>(R.id.iv__track_visibility)
             .apply { setOnClickListener { toggleVisibility() } }
@@ -311,6 +328,7 @@ class EditBookmarkFragment :
 
     private fun refreshCategory() {
         tvBookmarkGroup.setText(bookmarkCategory.name)
+        tvBookmarkGroup.contentDescription = "${getString(R.string.select_list)}: ${bookmarkCategory.name}"
     }
 
     private fun bindTarget() {
