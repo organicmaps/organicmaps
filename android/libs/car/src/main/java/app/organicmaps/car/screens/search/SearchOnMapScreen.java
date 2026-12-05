@@ -39,6 +39,10 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
 
   @Nullable
   private ItemList mResults = null;
+  // An update may bring another order of the results, and a row shows its result by the index in the last one:
+  // the list is made when the search ends.
+  @NonNull
+  private SearchResult[] mLastUpdate = {};
 
   private SearchOnMapScreen(@NonNull Builder builder)
   {
@@ -77,14 +81,17 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
   @Override
   public void onResultsUpdate(@NonNull SearchResult[] results, long timestamp)
   {
-    if (mResults != null)
-      return;
+    mLastUpdate = results;
+  }
 
+  @Override
+  public void onResultsEnd(long timestamp)
+  {
     final ItemList.Builder builder = new ItemList.Builder();
     builder.setNoItemsMessage(getCarContext().getString(R.string.search_not_found));
-    final int resultsSize = Math.min(results.length, MAX_RESULTS_SIZE);
+    final int resultsSize = Math.min(mLastUpdate.length, MAX_RESULTS_SIZE);
     for (int i = 0; i < resultsSize; i++)
-      builder.addItem(createResultItem(results[i], i));
+      builder.addItem(createResultItem(mLastUpdate[i], i));
     mResults = builder.build();
 
     invalidate();
