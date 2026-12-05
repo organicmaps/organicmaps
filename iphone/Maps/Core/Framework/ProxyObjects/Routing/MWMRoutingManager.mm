@@ -6,6 +6,7 @@
 #import "MWMLocationManager.h"
 #import "MWMLocationObserver.h"
 #import "MWMRoutePoint+CPP.h"
+#import "MWMTextToSpeech.h"
 #import "SwiftBridge.h"
 
 #include <CoreApi/Framework.h>
@@ -259,6 +260,8 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
 - (void)startRoute
 {
   [self saveRoute];
+  // Following a track can queue its first announcement immediately.
+  (void)[MWMTextToSpeech tts];
   self.rm.FollowRoute();
   [MWMThemeManager invalidate];
 }
