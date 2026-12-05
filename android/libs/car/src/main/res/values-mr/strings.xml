@@ -109,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Organic Maps Android Auto मध्ये प्रभावीपणे कार्य करण्यासाठी स्थान परवानग्या आवश्यक आहेत</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">परवानग्या द्या</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">टप्प्याची सुरुवात</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">टप्प्याचा शेवट</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">ट्रॅकची सुरुवात</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">ट्रॅकचा शेवट</string>
 </resources>

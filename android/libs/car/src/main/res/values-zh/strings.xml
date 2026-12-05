@@ -109,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Android Auto 中的 Organic Maps 需要位置权限才能有效工作</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">授予权限</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">路段起点</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">路段终点</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">轨迹起点</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">轨迹终点</string>
 </resources>

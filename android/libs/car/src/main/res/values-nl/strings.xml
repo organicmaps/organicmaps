@@ -109,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Organic Maps in Android Auto heeft locatietoestemming nodig om effectief te werken</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Geef toestemming</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Begin van het segment</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Einde van het segment</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Begin van track</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Einde van track</string>
 </resources>

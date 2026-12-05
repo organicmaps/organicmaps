@@ -78,6 +78,9 @@ public abstract class CarAppSessionBase
   private final Runnable mIntentWhenReady = this::processPendingIntents;
   @NonNull
   private final Runnable mPlaceWhenReady = this::showPendingPlace;
+  @NonNull
+  private final RoutingController.NavigationStateListener mNavigationStateListener =
+      active -> onNavigationStateChanged();
 
   public CarAppSessionBase(@NonNull OrganicMaps organicMapsContext, @NonNull DisplayManager displayManager,
                            @NonNull SessionInfo sessionInfo, boolean isDebug)
@@ -101,6 +104,14 @@ public abstract class CarAppSessionBase
         RendererFactory.create(getCarContext(), mDisplayManager, mOrganicMapsContext.getLocationHelper(), owner);
     mSensorsManager = new CarSensorsManager(getCarContext(), mOrganicMapsContext.getSensorHelper(),
                                             mOrganicMapsContext.getLocationHelper());
+    RoutingController.get().addNavigationStateListener(mNavigationStateListener);
+  }
+
+  @CallSuper
+  @Override
+  public void onDestroy(@NonNull LifecycleOwner owner)
+  {
+    RoutingController.get().removeNavigationStateListener(mNavigationStateListener);
   }
 
   @CallSuper
@@ -299,32 +310,39 @@ public abstract class CarAppSessionBase
     mScreenManager.popToRoot();
   }
 
+  // A phone track preview has no car screen attached to the routing controller, so entering navigation
+  // and returning to the preview are presented from here. cancel() notifies while the core still follows
+  // the track; the attached NavigationScreen closes itself in onNavigationCancelled().
+  private void onNavigationStateChanged()
+  {
+    final RoutingController routing = RoutingController.get();
+    if (canShowCarScreen())
+    {
+      if (routing.isFollowingTrack() && (routing.isNavigating() || routing.isPlanning()))
+        onRestoreRoute();
+    }
+    else if (!mDisplayManager.isCarDisplayUsed() && !routing.isNavigating())
+    {
+      // After Continue on phone the car guidance below the placeholder no longer gets routing callbacks.
+      // Removing it keeps the placeholder on top and ends the guidance on the car displays.
+      final Screen navigationScreen = findNavigationScreen();
+      if (navigationScreen != null)
+        navigationScreen.finish();
+    }
+  }
+
   private void onRestoreRoute()
   {
     final RoutingController routingController = RoutingController.get();
-    // Track previews and journeys remain phone-owned until a geometric car trip is supported.
-    // Only a road-route stack is stale then; permission, download and settings screens stay.
-    if (routingController.isFollowingTrack())
+    if (routingController.isVehicleNavigation())
     {
-      if (hasRouteScreenInStack())
-        mScreenManager.popToRoot();
+      showNavigationScreen();
       return;
     }
 
-    final boolean isNavigating = routingController.isNavigating();
-    final boolean hasNavigatingScreen = hasNavigationScreenInStack();
-
-    if (!isNavigating && hasNavigatingScreen)
-      mScreenManager.popToRoot();
-
-    final boolean isCarNavigation = isNavigating && routingController.getLastRouterType() == PlaceScreen.ROUTER;
-    if (isCarNavigation && hasNavigatingScreen)
-    {
-      mScreenManager.popTo(NavigationScreen.MARKER);
-      return;
-    }
-
-    if (routingController.isPlanning() || isNavigating || routingController.hasSavedRoute())
+    // Track previews and non-car navigation stay on the phone.
+    if (!routingController.isFollowingTrack() && !routingController.isNavigating()
+        && (routingController.isPlanning() || routingController.hasSavedRoute()))
     {
       final PlaceScreen placeScreen = new PlaceScreen.Builder(getCarContext(), mOrganicMapsContext, mSurfaceRenderer)
                                           .setMapObject(routingController.getEndPoint())
@@ -333,16 +351,31 @@ public abstract class CarAppSessionBase
       mScreenManager.popToRoot();
       mScreenManager.push(placeScreen);
     }
+    // Other route screens are stale; permission, download and settings screens stay.
+    else if (hasRouteScreenInStack())
+      mScreenManager.popToRoot();
   }
 
-  private boolean hasNavigationScreenInStack()
+  private void showNavigationScreen()
+  {
+    // Pops to the root when there is no navigation screen to reuse.
+    mScreenManager.popTo(NavigationScreen.MARKER);
+    if (mScreenManager.getTop() instanceof NavigationScreen)
+      return;
+    mScreenManager.push(new NavigationScreen.Builder(getCarContext(), mOrganicMapsContext, mSurfaceRenderer)
+                            .setDebugMode(mIsDebug)
+                            .build());
+  }
+
+  @Nullable
+  private Screen findNavigationScreen()
   {
     for (final Screen screen : mScreenManager.getScreenStack())
     {
       if (NavigationScreen.MARKER.equals(screen.getMarker()))
-        return true;
+        return screen;
     }
-    return false;
+    return null;
   }
 
   private boolean hasRouteScreenInStack()
