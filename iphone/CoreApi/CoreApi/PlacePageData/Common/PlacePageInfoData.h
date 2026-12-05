@@ -26,6 +26,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly, nullable) NSString * ppOperator;
 @property(nonatomic, readonly, nullable) NSString * address;
 @property(nonatomic, readonly, nullable) NSArray * coordFormats;
+/// Same order as coordFormats, without the "UTM: "/"MGRS: " style labels; used for copying.
+@property(nonatomic, readonly, nullable) NSArray * coordValues;
 @property(nonatomic, readonly, nullable) NSString * wifiAvailable;
 @property(nonatomic, readonly, nullable) NSString * level;
 @property(nonatomic, readonly, nullable) NSString * atm;
