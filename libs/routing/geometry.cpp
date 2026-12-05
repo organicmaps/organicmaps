@@ -213,9 +213,7 @@ void RoadGeometry::Load(VehicleModelInterface const & vehicleModel, FeatureType 
     }
   }
 
-  for (uint32_t type : types)
-    if (auto const it = optionsClassifier.Get(type))
-      m_routingOptions.Add(*it);
+  m_routingOptions = optionsClassifier.Get(types);
 
   m_junctions.clear();
   m_junctions.reserve(count);

@@ -10,10 +10,12 @@
 
 namespace routing
 {
-void FakeGraph::AddStandaloneVertex(Segment const & newSegment, FakeVertex const & newVertex)
+void FakeGraph::AddStandaloneVertex(Segment const & newSegment, FakeVertex const & newVertex, Segment const * real)
 {
   m_segmentToVertex[newSegment] = newVertex;
   m_vertexToSegment[newVertex] = newSegment;
+  if (real)
+    m_fakeToReal.emplace(newSegment, *real);
 }
 
 void FakeGraph::AddVertex(Segment const & existentSegment, Segment const & newSegment, FakeVertex const & newVertex,
