@@ -60,11 +60,16 @@ public class LocationHelperTest
 
     @Implementation
     protected static void nativeLocationUpdated(long time, double latitude, double longitude, float accuracy,
-                                                double altitude, float altitudeAccuracy, float speed, float bearing)
+                                                double altitude, float altitudeAccuracy, float speed, float bearing,
+                                                long elapsed, long liveUntil, boolean reset)
     {
       ++sUpdates;
       sUpdateTimes.add(time);
     }
+
+    @Implementation
+    protected static void nativeResetLocationPrediction()
+    {}
   }
 
   @Implements(value = TrackRecorder.class, isInAndroidSdk = false)
@@ -128,6 +133,7 @@ public class LocationHelperTest
   @Before
   public void setUp()
   {
+    ShadowSystemClock.advanceBy(Duration.ofSeconds(3));
     LocationStateShadow.sErrors.clear();
     LocationStateShadow.sUpdateTimes.clear();
     LocationStateShadow.sUpdates = 0;
@@ -266,10 +272,12 @@ public class LocationHelperTest
     {
       advance(cadenceMillis);
       provider.emit(freshLocation(2000));
+      if (elapsed == 0)
+        assertSame(first, mHelper.getSavedLocation());
     }
     assertTrue(mNativeProviders.isEmpty());
     assertTrue(provider.mStarted);
-    assertSame(first, mHelper.getSavedLocation());
+    assertEquals(2000.0f, mHelper.getSavedLocation().getAccuracy(), 0.0f);
   }
 
   @Test

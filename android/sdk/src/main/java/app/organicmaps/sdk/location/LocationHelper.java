@@ -17,6 +17,7 @@ import androidx.annotation.RequiresPermission;
 import androidx.annotation.UiThread;
 import androidx.core.content.ContextCompat;
 import androidx.core.location.GnssStatusCompat;
+import androidx.core.location.LocationCompat;
 import androidx.core.location.LocationManagerCompat;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Map;
@@ -26,6 +27,8 @@ import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.NetworkPolicy;
 import app.organicmaps.sdk.util.log.Logger;
+import java.util.HashMap;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import org.chromium.base.ObserverList;
 
@@ -36,6 +39,10 @@ import org.chromium.base.ObserverList;
  */
 public class LocationHelper
 {
+  private record Source(long session, String name, boolean mock, boolean simulated)
+  {
+  }
+
   // Use a nonzero interval because some LineageOS, /e/OS, and microG setups stall with zero.
   // https://github.com/organicmaps/organicmaps/issues/11076
   // Probably https://github.com/organicmaps/organicmaps/issues/10133
@@ -67,6 +74,13 @@ public class LocationHelper
   // Compare accuracy within one backend while retaining the displayed location across replacements.
   @Nullable
   private Location mLocationForFiltering;
+  private long mSavedLiveUntilNanos;
+  @Nullable
+  private Source mSavedSource;
+  @Nullable
+  private Source mCoreSource;
+  private long mSourceSession;
+  private final HashMap<Source, Long> mLastSourceTimes = new HashMap<>();
   private MapObject mMyPosition;
   @NonNull
   private final LocationProviderFactory mLocationProviderFactory;
@@ -201,6 +215,7 @@ public class LocationHelper
   private void replaceProvider(boolean nativeOnly)
   {
     mNativeFallback = nativeOnly;
+    resetPrediction();
     clearFusedAcquisition();
     final BaseLocationProvider.Listener listener = createProviderListener();
     if (mActive)
@@ -348,6 +363,7 @@ public class LocationHelper
    * {@link androidx.core.location.LocationCompat} metadata.
    * The accepted provider location is augmented in place before it is saved and delivered to listeners.
    * {@link Location#getAltitude()} retains the provider's WGS84 ellipsoidal altitude.
+   * The returned location may be historical. Live consumers should register a LocationListener.
    * @return {@code null} if no location is saved.
    */
   @Nullable
@@ -369,34 +385,50 @@ public class LocationHelper
     if (mSavedLocation == null)
       throw new IllegalStateException("No saved location");
     final Location location = mSavedLocation;
-    final long locationRevision = ++mLocationRevision;
-
-    mHandler.removeCallbacks(mLocationTimeoutRunnable);
-    mHandler.postDelayed(mLocationTimeoutRunnable, LOCATION_UPDATE_TIMEOUT_MS); // Reset the timeout.
-
-    mListenersIterator.rewind();
-    while (mListenersIterator.hasNext())
+    final long liveUntilNanos = mSavedLiveUntilNanos;
+    final long revision = ++mLocationRevision;
+    final Source source = Objects.requireNonNull(mSavedSource);
+    if (LocationUtils.isLocationFresh(location, SystemClock.elapsedRealtimeNanos(), liveUntilNanos))
     {
-      mListenersIterator.next().onLocationUpdated(location);
-      // A listener can stop/restart acquisition, replace its backend, or deliver a newer fix synchronously.
-      if (locationRevision != mLocationRevision)
-        return;
+      mHandler.removeCallbacks(mLocationTimeoutRunnable);
+      mHandler.postDelayed(mLocationTimeoutRunnable, LOCATION_UPDATE_TIMEOUT_MS);
+
+      mListenersIterator.rewind();
+      while (mListenersIterator.hasNext() && mActive && revision == mLocationRevision)
+        mListenersIterator.next().onLocationUpdated(location);
     }
 
     // If we are still in the first run mode, i.e. user is staying on the first run screens,
     // not on the map, we mustn't post location update to the core. Only this preserving allows us
     // to play nice zoom animation once a user will leave first screens and will see a map.
+    if (!mActive || revision != mLocationRevision)
+      return;
     if (mInFirstRun)
     {
       Logger.d(TAG, "Location update is obtained and must be ignored, because the app is in a first run mode");
       return;
     }
 
+    final boolean reset = !source.equals(mCoreSource);
+    mCoreSource = source;
     final LocationCompatExtractor.Altitude altitude = LocationCompatExtractor.getAltitude(location);
     LocationState.nativeLocationUpdated(
         location.getTime(), location.getLatitude(), location.getLongitude(), location.getAccuracy(),
         altitude != null ? altitude.altitude() : 0, altitude != null ? altitude.accuracy() : -1,
-        location.hasSpeed() ? location.getSpeed() : -1, location.hasBearing() ? location.getBearing() : -1);
+        location.hasSpeed() ? location.getSpeed() : -1, location.hasBearing() ? location.getBearing() : -1,
+        location.getElapsedRealtimeNanos(), liveUntilNanos, reset);
+  }
+
+  private void resetPrediction()
+  {
+    ++mLocationRevision;
+    ++mSourceSession;
+    mLastSourceTimes.clear();
+    mSavedLiveUntilNanos = Math.min(mSavedLiveUntilNanos, SystemClock.elapsedRealtimeNanos());
+    final boolean hadCoreSource = mCoreSource != null;
+    mCoreSource = null;
+    if (hadCoreSource)
+      LocationState.nativeResetLocationPrediction();
   }
 
   private void notifyLocationUpdateTimeout()
@@ -431,23 +463,42 @@ public class LocationHelper
       return;
     }
 
-    // Keep fixes in time order; after a backend switch, a future-dated saved fix does not block the new backend.
-    if (mSavedLocation != null && location.getElapsedRealtimeNanos() < mSavedLocation.getElapsedRealtimeNanos()
-        && mSavedLocation.getElapsedRealtimeNanos() <= SystemClock.elapsedRealtimeNanos())
-    {
-      Logger.d(TAG, "The new " + location + " is older than the saved " + mSavedLocation);
-      return;
-    }
-
     if (!LocationUtils.isAccuracySatisfied(location))
     {
       Logger.w(TAG, "Unsatisfied accuracy for location = " + location);
       return;
     }
 
-    if (mLocationForFiltering != null)
+    final long nowNanos = SystemClock.elapsedRealtimeNanos();
+    final long observedAt = location.getElapsedRealtimeNanos();
+    if (observedAt <= 0 || observedAt > nowNanos)
     {
-      if (!LocationUtils.isLocationBetterThanLast(location, mLocationForFiltering))
+      Logger.w(TAG, "Invalid elapsed measurement time");
+      return;
+    }
+    final long maxAgeNanos = TimeUnit.MILLISECONDS.toNanos(Math.max(5000, 3 * mInterval));
+    final long liveUntilNanos = observedAt + maxAgeNanos;
+    final boolean fresh = LocationUtils.isLocationFresh(location, nowNanos, liveUntilNanos);
+    final Source source =
+        new Source(mSourceSession, location.getProvider(), LocationCompat.isMock(location), mSimulating);
+    final Long lastObservedAt = mLastSourceTimes.get(source);
+    if (lastObservedAt != null && observedAt < lastObservedAt)
+      return;
+    mLastSourceTimes.put(source, observedAt);
+
+    if (mSavedLocation != null)
+    {
+      // A replacement provider can first report cached positions from before the last physical fix.
+      if (mLocationForFiltering == null && !source.simulated() && !Objects.requireNonNull(mSavedSource).simulated()
+          && observedAt < mSavedLocation.getElapsedRealtimeNanos())
+        return;
+
+      final boolean previousFresh = LocationUtils.isLocationFresh(mSavedLocation, nowNanos, mSavedLiveUntilNanos);
+      if (!fresh && previousFresh)
+        return;
+      final boolean compareAccuracy = !fresh || previousFresh;
+      if (compareAccuracy && mLocationForFiltering != null
+          && !LocationUtils.isLocationBetterThanLast(location, mLocationForFiltering, source.equals(mSavedSource)))
       {
         Logger.d(TAG, "The new " + location + " is worse than the last " + mLocationForFiltering);
         return;
@@ -457,6 +508,8 @@ public class LocationHelper
     MslAltitudeConverter.addMslAltitude(mContext, location);
     mLocationForFiltering = location;
     mSavedLocation = location;
+    mSavedSource = source;
+    mSavedLiveUntilNanos = liveUntilNanos;
     mMyPosition = null;
     notifyLocationUpdated();
   }
@@ -495,6 +548,7 @@ public class LocationHelper
     Logger.i(TAG);
     if (mSimulating)
       throw new IllegalStateException("Simulation is already started");
+    resetPrediction();
     clearFusedAcquisition();
     final BaseLocationProvider.Listener listener = createProviderListener();
     if (mActive)
@@ -551,7 +605,7 @@ public class LocationHelper
   }
 
   /**
-   * Registers a main-thread location listener and immediately replays a saved location if one is available.
+   * Registers a main-thread location listener and immediately replays a saved location if it is still fresh.
    * Remove the listener when its host ends.
    */
   @UiThread
@@ -560,7 +614,8 @@ public class LocationHelper
     Logger.d(TAG, "listener: " + listener + " count was: " + mListeners.size());
 
     mListeners.addObserver(listener);
-    if (mSavedLocation != null)
+    if (mSavedLocation != null
+        && LocationUtils.isLocationFresh(mSavedLocation, SystemClock.elapsedRealtimeNanos(), mSavedLiveUntilNanos))
       listener.onLocationUpdated(mSavedLocation);
   }
 
@@ -657,7 +712,7 @@ public class LocationHelper
 
     Logger.i(TAG);
     mActive = false;
-    ++mLocationRevision;
+    resetPrediction();
     clearFusedAcquisition();
     mLocationProvider.stop();
     unsubscribeFromGnssStatusUpdates();
