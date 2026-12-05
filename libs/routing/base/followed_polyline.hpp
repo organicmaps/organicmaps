@@ -2,6 +2,8 @@
 
 #include "geometry/polyline2d.hpp"
 
+#include "base/assert.hpp"
+
 #include <limits>
 #include <optional>
 #include <vector>
