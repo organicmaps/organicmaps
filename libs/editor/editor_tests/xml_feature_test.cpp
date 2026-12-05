@@ -1,5 +1,6 @@
 #include "testing/testing.hpp"
 
+#include "editor/osm_tag_policy.hpp"
 #include "editor/xml_feature.hpp"
 
 #include "generator/osm2type.hpp"
@@ -171,7 +172,8 @@ UNIT_TEST(XMLFeature_NorwegianNameEdits)
       {
         auto const & tag = std::get<osm::TagModData>(entry.data);
         TEST_EQUAL(tag.key, "name:no", (testCase.m_tags));
-        feature.UpdateOSMTag(tag.key, tag.new_value);
+        TEST_EQUAL(ApplyFieldEdit(feature, tag.key, tag.old_value, tag.new_value).m_status, FieldWriteStatus::Written,
+                   (testCase.m_tags));
       }
 
       if (replacement.empty())
@@ -197,6 +199,22 @@ UNIT_TEST(XMLFeature_NorwegianNameEdits)
       TEST_EQUAL(feature.GetName("nn"), "Nynorsk", (testCase.m_tags));
     }
   }
+}
+
+UNIT_TEST(XMLFeature_NorwegianNameEditKeepsNewerServerName)
+{
+  XMLFeature feature(XMLFeature::Type::Node);
+  feature.SetTagValue("name:no", "Original");
+  feature.SetTagValue("name:nb", "Newer server name");
+
+  auto const result = ApplyFieldEdit(feature, "name:no", "Original", "My edit");
+  TEST_EQUAL(result.m_status, FieldWriteStatus::Unrepresentable, ());
+  TEST_EQUAL(result.m_serverValue, "Newer server name", ());
+  TEST_EQUAL(feature.GetTagValue("name:no"), "Original", ());
+  TEST_EQUAL(feature.GetTagValue("name:nb"), "Newer server name", ());
+
+  TEST_EQUAL(ApplyFieldEdit(feature, "name:no", "Original", "Newer server name").m_status,
+             FieldWriteStatus::NothingToDo, ());
 }
 
 UNIT_TEST(XMLFeature_ToOSMString)
