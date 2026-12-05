@@ -1,11 +1,13 @@
 #include "drape_frontend/map_data_provider.hpp"
 
+#include "indexer/data_source.hpp"
+
 #include "base/assert.hpp"
 
 namespace df
 {
 MapDataProvider::MapDataProvider(TReadIDsFn && idsReader, TReadFeaturesFn && featureReader,
-                                 TIsCountryLoadedByNameFn && isCountryLoadedByNameFn,
+                                 DataSource const & dataSource, TIsCountryLoadedByNameFn && isCountryLoadedByNameFn,
                                  TUpdateCurrentCountryFn && updateCurrentCountryFn,
                                  TTileBackgroundReadFn && tileBackgroundReadFn,
                                  TCancelTileBackgroundReadingFn && cancelTileBackgroundReadingFn,
@@ -13,6 +15,7 @@ MapDataProvider::MapDataProvider(TReadIDsFn && idsReader, TReadFeaturesFn && fea
   : m_isCountryLoadedByName(std::move(isCountryLoadedByNameFn))
   , m_featureReader(std::move(featureReader))
   , m_idsReader(std::move(idsReader))
+  , m_dataSource(dataSource)
   , m_updateCurrentCountry(std::move(updateCurrentCountryFn))
   , m_tileBackgroundReader(std::move(tileBackgroundReadFn))
   , m_cancelTileBackgroundReading(std::move(cancelTileBackgroundReadingFn))
@@ -48,6 +51,11 @@ void MapDataProvider::ReadTerrain(m2::RectD const & rect, int zoom, terrain::Ter
                                   base::SharedCancellable const & isCancellable) const
 {
   m_readTerrain(rect, zoom, data, isCancellable);
+}
+
+MwmSet::MwmHandle MapDataProvider::GetMwmHandle(MwmSet::MwmId const & id) const
+{
+  return m_dataSource.GetMwmHandleById(id);
 }
 
 MapDataProvider::TTileBackgroundReadFn MapDataProvider::ReadTileBackgroundFn() const
