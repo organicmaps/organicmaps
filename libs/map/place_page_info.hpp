@@ -118,6 +118,9 @@ struct BuildInfo
 
   bool IsTrackMatchingEnabled() const { return m_match == Match::Everything || m_match == Match::TrackOnly; }
 
+  /// @return Index of the track picked in the chooser among the candidates, 0 (the nearest) if it is not there.
+  size_t GetPreferredTrackIndex(std::vector<Track::TrackSelectionInfo> const & candidates) const;
+
   Source m_source = Source::Other;
   m2::PointD m_mercator;
   bool m_isLongTap = false;
@@ -126,6 +129,9 @@ struct BuildInfo
   Match m_match = Match::Everything;
   kml::MarkId m_userMarkId = kml::kInvalidMarkId;
   kml::TrackId m_trackId = kml::kInvalidTrackId;
+  /// Track picked in the chooser among the tap candidates. Unlike m_trackId, it keeps the other candidates.
+  kml::TrackId m_preferredTrackId = kml::kInvalidTrackId;
+  RelationID m_preferredRelationId;
   bool m_isGeometrySelectionAllowed = false;
   bool m_animateSelection = true;
 };
