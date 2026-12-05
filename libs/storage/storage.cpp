@@ -1511,7 +1511,9 @@ void Storage::DownloadCountry(CountryId const & countryId, MapFileType type)
 
   if (HasDownloadedFile(GetFileDownloadPath(countryId, type), type))
   {
-    OnStartDownloading(queuedCountry);
+    // Subscribers may synchronously replace the operation under the same country ID.
+    if (!StartDownloading(queuedCountry))
+      return;
     SaveDownloadQueue();
     OnDownloadFinished(queuedCountry, DownloadStatus::Completed);
     return;
@@ -1740,19 +1742,28 @@ void Storage::OnCountryInQueue(QueuedCountry const & queuedCountry)
 
 void Storage::OnStartDownloading(QueuedCountry const & queuedCountry)
 {
+  StartDownloading(queuedCountry);
+}
+
+bool Storage::StartDownloading(QueuedCountry const & queuedCountry)
+{
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
   auto const countryId = queuedCountry.GetCountryId();
   auto const [it, inserted] = m_downloadingCountries.try_emplace(countryId);
   VERIFY(inserted, (countryId));
   it->second.m_progress = {0, static_cast<int64_t>(queuedCountry.GetDownloadSize())};
+  std::weak_ptr<int> const lifetime = it->second.m_lifetime;
   if (m_startDownloadingCallback)
     m_startDownloadingCallback();
 
+  // Either notification can synchronously cancel or replace this attempt.
+  if (lifetime.expired())
+    return false;
   ReportProgressForHierarchy({countryId});
-  // An observer can cancel the download synchronously.
-  if (m_downloadingCountries.contains(countryId))
+  if (!lifetime.expired())
     NotifyStatusChangedForHierarchy(countryId);
+  return !lifetime.expired();
 }
 
 void Storage::OnDownloadProgress(QueuedCountry const & queuedCountry, downloader::Progress const & progress)

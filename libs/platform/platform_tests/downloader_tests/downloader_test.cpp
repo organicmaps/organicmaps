@@ -565,10 +565,84 @@ UNIT_TEST(DownloadResumeChunks)
   }
 }
 
-// Cancel mid-flight with doCleanOnCancel=true (the "user removes country" path).
-// Asserts: ~FileHttpRequest wipes both .downloading and .resume when destroyed while
-// the request is still InProgress. No other test exercises this branch — DownloadChunks
-// always lets requests complete naturally.
+UNIT_TEST(HttpRequest_CancelFromProgressCallback)
+{
+  ScopedDownloadArtifacts files{"http_cancel_callback_"};
+  std::unique_ptr<HttpRequest> request;
+  bool cancelled = false;
+  request.reset(HttpRequest::GetFile({kTestUrlBigFile}, files.m_path, kBigFileSize, [](HttpRequest &)
+  { TEST(false, ("Cancelled download completed")); }, [&](HttpRequest &)
+  {
+    request.reset();
+    cancelled = true;
+    testing::StopEventLoop();
+  }));
+  TEST(request, ());
+  testing::RunEventLoop();
+  TEST(cancelled, ());
+  TEST(!Platform::IsFileExistsByFullPath(files.m_path), ());
+  TEST(!Platform::IsFileExistsByFullPath(files.Downloading()), ());
+  TEST(!Platform::IsFileExistsByFullPath(files.Resume()), ());
+}
+
+UNIT_TEST(HttpRequest_ResumeAllCompletedChunks)
+{
+  ScopedDownloadArtifacts files{"http_completed_resume_"};
+  std::unique_ptr<HttpRequest> request;
+  request.reset(HttpRequest::GetFile({kTestUrlBigFile}, files.m_path, kBigFileSize, [](HttpRequest &)
+  { TEST(false, ("Cancelled request completed")); }, [&](HttpRequest & current)
+  {
+    auto const progress = current.GetProgress();
+    if (progress.m_bytesDownloaded == progress.m_bytesTotal)
+    {
+      request.reset();
+      testing::StopEventLoop();
+    }
+  }, false, 1024));
+  TEST(request, ());
+  testing::RunEventLoop();
+  TEST(!request, ());
+  TEST_EQUAL(LoadResumeBytes(files.Resume(), kBigFileSize, 1024), kBigFileSize, ());
+
+  for (bool const cancel : {true, false})
+  {
+    bool completed = false;
+    request.reset(HttpRequest::GetFile({kTestUrlBigFile}, files.m_path, kBigFileSize, [&](HttpRequest & current)
+    {
+      TEST_EQUAL(current.GetStatus(), DownloadStatus::Completed, ());
+      request.reset();
+      completed = true;
+    }, {}, false, 1024));
+    TEST(request, ());
+    TEST(!completed, ("Completion must be deferred"));
+    if (cancel)
+      request.reset();
+    // FIFO GUI posts let the completion run or be discarded before the marker exits the loop.
+    TEST(platform::GuiThread().Push([] { testing::StopEventLoop(); }).m_isSuccess, ());
+    testing::RunEventLoop();
+    TEST_EQUAL(completed, !cancel, ());
+  }
+  FinishDownloadSuccess(files.m_path);
+}
+
+UNIT_TEST(HttpRequest_MutableProgressCallback)
+{
+  ScopedDownloadArtifacts files{"http_mutable_callback_"};
+  size_t calls = 0;
+  std::unique_ptr<HttpRequest> const request(HttpRequest::GetFile({kTestUrlBigFile}, files.m_path, kBigFileSize,
+                                                                  [](HttpRequest &) { testing::StopEventLoop(); },
+                                                                  [&calls, count = size_t{0}](HttpRequest &) mutable
+  {
+    ++count;
+    ++calls;
+    TEST_EQUAL(count, calls, ());
+  }, true, 1024));
+  TEST(request, ());
+  testing::RunEventLoop();
+  TEST_GREATER(calls, 1, ());
+}
+
+// Cancellation with cleanup must remove both the partial file and its saved checkpoints.
 UNIT_TEST(HttpRequest_CancelMidFlight_DoClean_WipesArtifacts)
 {
   ScopedDownloadArtifacts files{"http_cancel_clean_"};
