@@ -1,5 +1,7 @@
 #include "map/framework.hpp"
 #include "base/assert.hpp"
+#include "map/accessibility.hpp"
+
 #include "map/benchmark_tools.hpp"
 #include "map/gps_tracker.hpp"
 #include "map/place_page_info.hpp"
@@ -58,10 +60,12 @@
 
 #include "geometry/angles.hpp"
 #include "geometry/any_rect2d.hpp"
+#include "geometry/clipping.hpp"
 #include "geometry/distance_on_sphere.hpp"
 #include "geometry/latlon.hpp"
 #include "geometry/mercator.hpp"
 #include "geometry/rect2d.hpp"
+#include "geometry/robust_orientation.hpp"
 
 #include "base/checked_cast.hpp"
 #include "base/logging.hpp"
@@ -72,6 +76,8 @@
 #include "std/target_os.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 
 using namespace location;
 using namespace routing;
@@ -1168,6 +1174,13 @@ void Framework::DeleteTrack(kml::TrackId trackId)
   GetBookmarkManager().GetEditSession().DeleteTrack(trackId);
 }
 
+bool Framework::DeleteBookmarkCategory(kml::MarkGroupId categoryId, bool permanently)
+{
+  if (m_currentPlacePageInfo && m_currentPlacePageInfo->GetBookmarkCategoryId() == categoryId)
+    DeactivateMapSelection();
+  return GetBookmarkManager().GetEditSession().DeleteBmCategory(categoryId, permanently);
+}
+
 void Framework::DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds,
                                          kml::TrackIdCollection const & trackIds)
 {
@@ -1285,6 +1298,484 @@ void Framework::ShowAll()
 m2::PointD Framework::GetVisiblePixelCenter() const
 {
   return m_visibleViewport.Center();
+}
+
+struct Framework::AccessibilityState
+{
+  bool m_pending = false;
+  bool m_refreshMetadata = false;
+  std::optional<df::AccessibilitySnapshot> m_rendered;
+  std::map<std::string, AccessibleMapObject> m_objects;
+  std::optional<AccessibleMapObject> m_selected;
+  struct TrackCache
+  {
+    ScreenBase m_screen;
+    m2::RectD m_viewport;
+    std::optional<Track::TrackSelectionInfo> m_selection;
+  };
+  std::map<kml::TrackId, TrackCache> m_tracks;
+  ScreenBase m_geometryScreen;
+  m2::RectD m_geometryViewport;
+  std::chrono::steady_clock::time_point m_geometryRefresh;
+  std::vector<df::AccessibilityOverlay> m_geometry;
+};
+
+Framework::AccessibleMapSnapshot Framework::GetAccessibleMapSnapshot()
+{
+  AccessibleMapSnapshot result;
+  if (!m_drapeEngine)
+    return result;
+  if (!m_accessibilityState)
+    m_accessibilityState = std::make_shared<AccessibilityState>();
+  auto & state = *m_accessibilityState;
+  if (!state.m_pending)
+  {
+    state.m_pending = true;
+    std::weak_ptr<AccessibilityState> weak = m_accessibilityState;
+    m_drapeEngine->RequestAccessibility([weak](df::AccessibilitySnapshot && snapshot)
+    {
+      GetPlatform().RunTask(Platform::Thread::Gui, [weak, snapshot = std::move(snapshot)]() mutable
+      {
+        if (auto state = weak.lock())
+        {
+          state->m_rendered = std::move(snapshot);
+          state->m_pending = false;
+        }
+      });
+    });
+  }
+  if (!state.m_rendered || !state.m_rendered->m_viewport.IsValid() || state.m_rendered->m_viewport.Area() == 0)
+    return result;
+  auto const & rendered = *state.m_rendered;
+  auto const center = rendered.m_viewport.Center();
+  result.m_reference = rendered.m_screen.PtoG(rendered.m_screen.P3dtoP(center));
+  auto const north = rendered.m_screen.PtoG(rendered.m_screen.P3dtoP(center - m2::PointD(0, 1)));
+  auto const direction = north - result.m_reference;
+  result.m_bearing = std::atan2(direction.x, direction.y) * 180.0 / math::pi;
+  if (result.m_bearing < 0)
+    result.m_bearing += 360;
+  result.m_ruler = rendered.m_ruler;
+  auto const & manager = GetBookmarkManager();
+  std::map<std::string, AccessibleMapObject> objects;
+  auto assignId = [&](AccessibleMapObject & object, std::string const & key)
+  {
+    auto sameObject = [&](AccessibleMapObject const & old)
+    {
+      auto isFeature = [](int kind)
+      {
+        return kind == AccessibleMapObject::Feature || kind == AccessibleMapObject::Building ||
+               kind == AccessibleMapObject::Line || kind == AccessibleMapObject::Area;
+      };
+      return (old.m_kind == object.m_kind || (isFeature(old.m_kind) && isFeature(object.m_kind))) &&
+             old.m_selection.m_featureId == object.m_selection.m_featureId &&
+             old.m_selection.m_userMarkId == object.m_selection.m_userMarkId &&
+             old.m_selection.m_trackId == object.m_selection.m_trackId;
+    };
+    auto const old = state.m_objects.find(key);
+    if (old != state.m_objects.end() && sameObject(old->second))
+      object.m_id = old->second.m_id;
+    else if (state.m_selected && sameObject(*state.m_selected))
+      object.m_id = state.m_selected->m_id;
+    else
+      object.m_id = m_nextAccessibilityId++;
+  };
+  if (manager.MyPositionMark().HasPosition())
+  {
+    result.m_reference = manager.MyPositionMark().GetPivot();
+    result.m_userReference = true;
+  }
+  auto overlays = rendered.m_overlays;
+  // Geometry stays accessible without captions. Keep the renderer's zoom/style gates and clip the real geometry.
+  int const zoom = df::GetStyleZoom(rendered.m_screen);
+  if (zoom > 0)
+  {
+    auto const now = std::chrono::steady_clock::now();
+    if (state.m_geometryScreen != rendered.m_screen ||
+        state.m_geometryScreen.GetRotationAngle() != rendered.m_screen.GetRotationAngle() ||
+        state.m_geometryViewport != rendered.m_viewport || now >= state.m_geometryRefresh)
+    {
+      state.m_geometry.clear();
+      state.m_geometryScreen = rendered.m_screen;
+      state.m_geometryViewport = rendered.m_viewport;
+      m_featuresFetcher.ForEachFeature(rendered.m_screen.ClipRect(), [&](FeatureType & feature)
+      {
+        bool const isLine = feature.GetGeomType() == feature::GeomType::Line;
+        bool const isBuilding = ftypes::IsBuildingChecker::Instance()(feature);
+        if (!isLine &&
+            (feature.GetGeomType() != feature::GeomType::Area || ftypes::IsCoastlineChecker::Instance()(feature) ||
+             (isBuilding && zoom < m_minBuildingsTapZoom)))
+          return;
+        drule::KeysT rules;
+        feature::GetDrawRule(feature::TypesHolder(feature), zoom, rules);
+        feature::FilterRulesByRuntimeSelector(feature, zoom, drule::GetCurrentRules(), rules);
+        if (std::none_of(rules.begin(), rules.end(),
+                         [&](auto const & rule) { return rule.m_type == (isLine ? drule::line : drule::area); }))
+          return;
+        if (isLine)
+        {
+          map_accessibility::VisibleLinePoint visible(rendered.m_screen, rendered.m_viewport);
+          feature.ForEachPoint([&](m2::PointD const & point) { visible.Add(point); }, zoom);
+          if (auto const & position = visible.Get())
+          {
+            auto const pixel = rendered.m_screen.PtoP3d(
+                rendered.m_screen.GtoP(mercator::NearestWorldCopy(*position, rendered.m_screen.GetOrg().x)));
+            double const radius = 24 * df::VisualParams::Instance().GetVisualScale();
+            m2::RectD bounds(pixel - m2::PointD(radius, radius), pixel + m2::PointD(radius, radius));
+            bounds.Intersect(rendered.m_viewport);
+            state.m_geometry.push_back({dp::OverlayID(feature.GetID()), bounds, *position, false, true});
+          }
+          return;
+        }
+        m2::RectD bounds;
+        std::optional<m2::PointD> position;
+        feature.ForEachTriangle([&](m2::PointD a, m2::PointD b, m2::PointD c)
+        {
+          auto project = [&](m2::PointD p)
+          { return rendered.m_screen.GtoP(mercator::NearestWorldCopy(p, rendered.m_screen.GetOrg().x)); };
+          a = project(a);
+          b = project(b);
+          c = project(c);
+          if (rendered.m_screen.IsReverseProjection3d(a) || rendered.m_screen.IsReverseProjection3d(b) ||
+              rendered.m_screen.IsReverseProjection3d(c))
+            return;
+          a = rendered.m_screen.PtoP3d(a);
+          b = rendered.m_screen.PtoP3d(b);
+          c = rendered.m_screen.PtoP3d(c);
+          auto const orientation = m2::robust::OrientedS(a, b, c);
+          if (orientation == 0)
+            return;
+          if (orientation > 0)
+            std::swap(b, c);
+          m2::ClipTriangleByRect(rendered.m_viewport, a, b, c,
+                                 [&](m2::PointD const & p, m2::PointD const & q, m2::PointD const & r)
+          {
+            bounds.Add(p);
+            bounds.Add(q);
+            bounds.Add(r);
+            if (!position)
+              position = rendered.m_screen.PtoG(rendered.m_screen.P3dtoP((p + q + r) / 3.0));
+          });
+        }, zoom);
+        if (position && bounds.Area() > 0)
+          state.m_geometry.push_back({dp::OverlayID(feature.GetID()), bounds, *position, true, false, isBuilding});
+      }, zoom);
+      state.m_geometryRefresh = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+    }
+    overlays.insert(overlays.end(), state.m_geometry.begin(), state.m_geometry.end());
+  }
+  auto fillFeatureLabel = [&](FeatureID const & fid, AccessibleMapObject & object)
+  {
+    bool found = false;
+    if (!fid.IsValid())
+      return found;
+    // Do not load full place pages (metadata, geometry, addresses and descriptions) while enumerating the map.
+    m_featuresFetcher.GetDataSource().ReadFeature([&](FeatureType & feature)
+    {
+      feature::TypesHolder types(feature);
+      types.RemoveIf([](uint32_t type) { return !classif().IsTypeValid(type); });
+      if (types.Empty())
+        return;
+      types.SortBySpec();
+      object.m_category = platform::GetLocalizedTypeName(classif().GetReadableObjectName(types.GetBestType()));
+      if (object.m_title.empty())
+      {
+        feature::NameParamsOut names;
+        feature.GetReadableName(true, StringUtf8Multilang::GetLangIndex(languages::GetCurrentMapLanguage()), names);
+        object.m_title = names.GetPrimary();
+        if (object.m_title.empty())
+          object.m_title = feature.GetHouseNumber();
+      }
+      if (object.m_kind == AccessibleMapObject::Feature)
+        object.m_position = feature::GetCenter(feature);
+      found = true;
+    }, fid);
+    return found;
+  };
+  for (auto const & overlay : overlays)
+  {
+    auto const & fid = overlay.m_id.m_featureId;
+    auto const markId = overlay.m_id.m_markId;
+    std::string key;
+    AccessibleMapObject object;
+    object.m_kind = overlay.m_isArea
+                      ? (overlay.m_isBuilding ? AccessibleMapObject::Building : AccessibleMapObject::Area)
+                      : (overlay.m_isLine ? AccessibleMapObject::Line : AccessibleMapObject::Feature);
+    object.m_bounds = overlay.m_bounds;
+    object.m_position = overlay.m_position;
+    object.m_selection.m_source = place_page::BuildInfo::Source::User;
+    object.m_selection.m_mercator = object.m_position;
+    if (markId != kml::kInvalidMarkId)
+    {
+      UserMark const * mark = UserMark::GetMarkType(markId) == UserMark::Type::BOOKMARK ? manager.GetBookmark(markId)
+                                                                                        : manager.GetUserMark(markId);
+      if (!mark || !mark->IsVisible() || !manager.IsVisible(mark->GetGroupId()))
+        continue;
+      key = "m:" + std::to_string(markId);
+      object.m_selection.m_match = place_page::BuildInfo::Match::UserMarkOnly;
+      object.m_selection.m_userMarkId = markId;
+      object.m_position = mark->GetPivot();
+      object.m_selection.m_mercator = object.m_position;
+      if (UserMark::GetMarkType(markId) == UserMark::Type::BOOKMARK)
+      {
+        object.m_kind = AccessibleMapObject::SavedBookmark;
+        object.m_title = manager.GetBookmark(markId)->GetPreferredName();
+      }
+      else if (UserMark::GetMarkType(markId) == UserMark::Type::ROUTE_ALT)
+      {
+        auto const & alternative = static_cast<RouteAltMark const &>(*mark);
+        object.m_kind = AccessibleMapObject::AlternativeRoute;
+        object.m_title = alternative.GetEta();
+        object.m_category = alternative.GetAccessibilityDistance();
+        object.m_selected = alternative.IsActive();
+      }
+      else if (UserMark::GetMarkType(markId) == UserMark::Type::SEARCH)
+      {
+        auto const & search = static_cast<SearchMarkPoint const &>(*mark);
+        object.m_kind = AccessibleMapObject::SearchResult;
+        object.m_selection.m_featureId = search.GetFeatureID();
+        object.m_title = search.GetMatchedName();
+        auto const cached = state.m_objects.find(key);
+        if (!state.m_refreshMetadata && cached != state.m_objects.end() &&
+            cached->second.m_selection.m_featureId == search.GetFeatureID() &&
+            (search.GetMatchedName().empty() || cached->second.m_title == search.GetMatchedName()))
+        {
+          object.m_title = cached->second.m_title;
+          object.m_category = cached->second.m_category;
+        }
+        else
+        {
+          fillFeatureLabel(search.GetFeatureID(), object);
+        }
+      }
+      else
+        continue;
+    }
+    else if (fid.IsValid())
+    {
+      key = "f:" + fid.GetMwmName() + ":" + std::to_string(fid.GetMwmVersion()) + ":" + std::to_string(fid.m_index);
+      object.m_selection.m_match = place_page::BuildInfo::Match::FeatureOnly;
+      object.m_selection.m_featureId = fid;
+      object.m_selection.m_isGeometrySelectionAllowed = overlay.m_isLine || overlay.m_isArea;
+      if (auto it = objects.find(key); it != objects.end())
+      {
+        if (it->second.m_kind == AccessibleMapObject::Feature && object.m_kind == AccessibleMapObject::Feature)
+          it->second.m_bounds.Add(object.m_bounds);
+        continue;
+      }
+      auto const cached = state.m_objects.find(key);
+      if (!state.m_refreshMetadata && cached != state.m_objects.end() &&
+          cached->second.m_selection.m_featureId == fid &&
+          (cached->second.m_kind == AccessibleMapObject::Line) == overlay.m_isLine &&
+          (cached->second.m_kind == AccessibleMapObject::Area ||
+           cached->second.m_kind == AccessibleMapObject::Building) == overlay.m_isArea)
+      {
+        object.m_title = cached->second.m_title;
+        object.m_category = cached->second.m_category;
+        if (!overlay.m_isLine && !overlay.m_isArea)
+          object.m_position = cached->second.m_position;
+      }
+      else
+      {
+        if (!fillFeatureLabel(fid, object))
+          continue;
+      }
+    }
+    else
+      continue;
+    object.m_selection.m_mercator = object.m_position;
+    if (auto it = objects.find(key); it != objects.end())
+    {
+      // Prefer a rendered symbol/text target to the footprint of the same feature.
+      if (it->second.m_kind == AccessibleMapObject::Feature && object.m_kind == AccessibleMapObject::Feature)
+        it->second.m_bounds.Add(object.m_bounds);
+      continue;
+    }
+    assignId(object, key);
+    objects.emplace(key, std::move(object));
+  }
+  std::map<kml::TrackId, AccessibilityState::TrackCache> trackCache;
+  for (auto const group : manager.GetSortedBmGroupIdList())
+  {
+    if (!manager.IsVisible(group))
+      continue;
+    for (auto const trackId : manager.GetTrackIds(group))
+    {
+      auto const * track = manager.GetTrack(trackId);
+      if (!track || !track->IsVisible())
+        continue;
+      auto const oldTrack = state.m_tracks.find(trackId);
+      auto selection = oldTrack != state.m_tracks.end() && oldTrack->second.m_screen == rendered.m_screen &&
+                               oldTrack->second.m_screen.GetRotationAngle() == rendered.m_screen.GetRotationAngle() &&
+                               oldTrack->second.m_viewport == rendered.m_viewport
+                         ? oldTrack->second.m_selection
+                         : track->GetVisibleSelection(rendered.m_screen, rendered.m_viewport);
+      trackCache.emplace(trackId, AccessibilityState::TrackCache{rendered.m_screen, rendered.m_viewport, selection});
+      if (!selection)
+        continue;
+      std::string const key = "t:" + std::to_string(trackId);
+      AccessibleMapObject object;
+      object.m_kind = AccessibleMapObject::SavedTrack;
+      object.m_title = track->GetName();
+      object.m_category = platform::Distance::CreateFormatted(track->GetLengthMeters()).ToString();
+      object.m_position = selection->m_trackPoint;
+      auto const pixel = rendered.m_screen.PtoP3d(
+          rendered.m_screen.GtoP(mercator::NearestWorldCopy(object.m_position, rendered.m_screen.GetOrg().x)));
+      double const radius = 24 * df::VisualParams::Instance().GetVisualScale();
+      object.m_bounds = m2::RectD(pixel - m2::PointD(radius, radius), pixel + m2::PointD(radius, radius));
+      object.m_bounds.Intersect(rendered.m_viewport);
+      object.m_selection.m_source = place_page::BuildInfo::Source::User;
+      object.m_selection.m_match = place_page::BuildInfo::Match::TrackOnly;
+      object.m_selection.m_trackId = trackId;
+      object.m_selection.m_mercator = object.m_position;
+      object.m_trackSelection = selection;
+      assignId(object, key);
+      objects.emplace(key, std::move(object));
+    }
+  }
+  state.m_tracks = std::move(trackCache);
+  auto const currentPosition = GetCurrentPosition();
+  if (rendered.m_myPosition && currentPosition)
+  {
+    auto const pixel = rendered.m_screen.PtoP3d(
+        rendered.m_screen.GtoP(mercator::NearestWorldCopy(*currentPosition, rendered.m_screen.GetOrg().x)));
+    if (rendered.m_viewport.IsPointInside(pixel))
+    {
+      AccessibleMapObject object;
+      object.m_kind = AccessibleMapObject::MyPosition;
+      object.m_position = *currentPosition;
+      double const radius = 24 * df::VisualParams::Instance().GetVisualScale();
+      object.m_bounds = m2::RectD(pixel - m2::PointD(radius, radius), pixel + m2::PointD(radius, radius));
+      object.m_bounds.Intersect(rendered.m_viewport);
+      object.m_selection.m_source = place_page::BuildInfo::Source::User;
+      object.m_selection.m_match = place_page::BuildInfo::Match::Nothing;
+      object.m_selection.m_isMyPosition = true;
+      object.m_selection.m_mercator = object.m_position;
+      assignId(object, "position");
+      objects.emplace("position", std::move(object));
+    }
+  }
+  if (m_currentPlacePageInfo)
+  {
+    auto const & info = *m_currentPlacePageInfo;
+    for (auto & [key, object] : objects)
+    {
+      if (object.m_kind == AccessibleMapObject::AlternativeRoute)
+        continue;
+      if (info.IsBookmark())
+        object.m_selected = object.m_kind == AccessibleMapObject::SavedBookmark &&
+                            object.m_selection.m_userMarkId == info.GetBookmarkId();
+      else if (info.IsTrack())
+        object.m_selected =
+            object.m_kind == AccessibleMapObject::SavedTrack && object.m_selection.m_trackId == info.GetTrackId();
+      else if (info.IsMyPosition())
+        object.m_selected = object.m_kind == AccessibleMapObject::MyPosition;
+      else
+        object.m_selected = (info.IsFeature() && object.m_selection.m_featureId == info.GetID()) ||
+                            (object.m_selection.m_userMarkId != kml::kInvalidMarkId &&
+                             object.m_selection.m_userMarkId == info.GetBuildInfo().m_userMarkId);
+    }
+  }
+  state.m_refreshMetadata = false;
+  state.m_objects = std::move(objects);
+  for (auto const & [key, object] : state.m_objects)
+    result.m_objects.push_back(object);
+  return result;
+}
+
+Framework::AccessibleMapScrollState Framework::GetAccessibleMapScrollState(ms::LatLon const & previousCenter) const
+{
+  auto const center = GetViewportCenter();
+  return {mercator::ToLatLon(center),
+          map_accessibility::ScrollDelta(m_currentModelView, center, mercator::FromLatLon(previousCenter))};
+}
+
+bool Framework::SelectAccessibleMapObject(uint64_t id)
+{
+  if (!m_drapeEngine || !m_accessibilityState)
+    return false;
+  auto const snapshot = GetAccessibleMapSnapshot();
+  for (auto const & object : snapshot.m_objects)
+  {
+    if (object.m_id != id)
+      continue;
+    if (object.m_selection.m_featureId.IsValid())
+    {
+      auto const & fid = object.m_selection.m_featureId;
+      FeaturesLoaderGuard guard(m_featuresFetcher.GetDataSource(), fid.m_mwmId);
+      if (!guard.GetFeatureByIndex(fid.m_index))
+        return false;
+    }
+    if (object.m_trackSelection)
+      GetBookmarkManager().SetTrackSelectionInfo(*object.m_trackSelection, false);
+    // Keep one identity while its card hides it from the viewport; do not retain every object ever panned past.
+    m_accessibilityState->m_selected = object;
+    OnTapEvent(object.m_selection);
+    return true;
+  }
+  return false;
+}
+
+void Framework::InvalidateAccessibleMapMetadata()
+{
+  if (!m_accessibilityState)
+    return;
+  // Keep IDs/focus; only the labels and style-filtered geometry need reloading after an edit.
+  m_accessibilityState->m_refreshMetadata = true;
+  m_accessibilityState->m_geometryRefresh = {};
+}
+
+bool Framework::ResetAccessibleCompass()
+{
+  if (!m_drapeEngine)
+    return false;
+  m_drapeEngine->ResetCompass();
+  return true;
+}
+
+std::vector<Framework::VisibleRoutePoint> Framework::GetVisibleRoutePoints() const
+{
+  std::vector<VisibleRoutePoint> points;
+  if (!m_drapeEngine)
+    return points;
+
+  auto const & manager = GetBookmarkManager();
+  for (auto const id : manager.GetUserMarkIds(UserMark::ROUTING))
+  {
+    auto const * mark = static_cast<RouteMarkPoint const *>(manager.GetUserMark(id));
+    ASSERT(mark, (id));
+    if (!mark->IsVisible() || mark->IsPassed())
+      continue;
+    auto const pixel =
+        m_currentModelView.GtoP(mercator::NearestWorldCopy(mark->GetPivot(), m_currentModelView.GetOrg().x));
+    if (m_currentModelView.IsReverseProjection3d(pixel))
+      continue;
+    auto const projected = m_currentModelView.PtoP3d(pixel);
+    if (m_visibleViewport.IsPointInside(projected))
+      points.push_back({id, mark->GetMarkData(), projected});
+  }
+  std::sort(points.begin(), points.end(), [](auto const & a, auto const & b)
+  {
+    if (a.m_data.m_pointType != b.m_data.m_pointType)
+      return a.m_data.m_pointType < b.m_data.m_pointType;
+    return a.m_data.m_intermediateIndex < b.m_data.m_intermediateIndex;
+  });
+  return points;
+}
+
+bool Framework::SelectRoutePoint(kml::MarkId id)
+{
+  if (!m_drapeEngine || UserMark::GetMarkType(id) != UserMark::ROUTING)
+    return false;
+  auto const * mark = static_cast<RouteMarkPoint const *>(GetBookmarkManager().GetUserMark(id));
+  if (!mark || !mark->IsVisible() || mark->IsPassed())
+    return false;
+  place_page::BuildInfo info;
+  info.m_source = place_page::BuildInfo::Source::User;
+  info.m_mercator = mark->GetPivot();
+  info.m_userMarkId = id;
+  info.m_match = place_page::BuildInfo::Match::UserMarkOnly;
+  OnTapEvent(info);
+  return true;
 }
 
 m2::PointD Framework::GetViewportCenter() const
@@ -2115,6 +2606,7 @@ ref_ptr<df::DrapeEngine> Framework::GetDrapeEngine()
 
 void Framework::DestroyDrapeEngine()
 {
+  m_accessibilityState.reset();
   if (m_drapeEngine != nullptr)
   {
     m_drapeApi.SetDrapeEngine(nullptr);
@@ -2562,12 +3054,14 @@ void Framework::OnTapEvent(place_page::BuildInfo buildInfo)
       return;
     }
   }
-  else if (m_routingManager.TryTapOnAlternativeRoute(buildInfo.m_mercator, m_currentModelView.GetScale()))
+  else if (buildInfo.m_match == place_page::BuildInfo::Match::Everything &&
+           m_routingManager.TryTapOnAlternativeRoute(buildInfo.m_mercator, m_currentModelView.GetScale()))
     return;
 
   // A map tap moves a track preview's entry to the tapped track point, like its chart. Marks, POIs and the position
   // keep their place pages, as do points opened from map links.
-  if (buildInfo.m_source == place_page::BuildInfo::Source::User && umID == kml::kInvalidMarkId &&
+  if (buildInfo.m_match == place_page::BuildInfo::Match::Everything &&
+      buildInfo.m_source == place_page::BuildInfo::Source::User && umID == kml::kInvalidMarkId &&
       !buildInfo.m_featureId.IsValid() && !buildInfo.m_isMyPosition)
   {
     auto const touchRect = df::TapInfo::GetDefaultTapRect(buildInfo.m_mercator, m_currentModelView).GetGlobalRect();
@@ -2779,6 +3273,11 @@ place_page::Info Framework::BuildPlacePageInfoImpl(place_page::BuildInfo const &
   if (buildInfo.m_featureId.IsValid())
   {
     sp.FillFeatureInfo(buildInfo.m_featureId, outInfo);
+    // Explicitly explored geometry uses its visible point, rather than a possibly offscreen feature center.
+    if (buildInfo.m_source == place_page::BuildInfo::Source::User &&
+        buildInfo.m_match == place_page::BuildInfo::Match::FeatureOnly && buildInfo.m_isGeometrySelectionAllowed &&
+        (outInfo.GetGeomType() == feature::GeomType::Line || outInfo.GetGeomType() == feature::GeomType::Area))
+      outInfo.SetMercator(buildInfo.m_mercator);
 
     if (buildInfo.IsUserMarkMatchingEnabled() && !outInfo.IsBookmark())
     {
@@ -3978,6 +4477,7 @@ osm::Editor::SaveResult Framework::SaveEditedMapObject(osm::EditableMapObject em
   }
 
   auto const result = osm::Editor::Instance().SaveEditedFeature(emo);
+  InvalidateAccessibleMapMetadata();
 
   place_page::BuildInfo info;
   info.m_mercator = emo.GetMercator();
@@ -3991,6 +4491,7 @@ osm::Editor::SaveResult Framework::SaveEditedMapObject(osm::EditableMapObject em
 void Framework::DeleteFeature(FeatureID const & fid)
 {
   osm::Editor::Instance().DeleteFeature(fid);
+  InvalidateAccessibleMapMetadata();
   UpdatePlacePageInfoForCurrentSelection();
 }
 
@@ -4006,6 +4507,7 @@ bool Framework::RollBackChanges(FeatureID const & fid)
   auto const rolledBack = editor.RollBackChanges(fid);
   if (rolledBack)
   {
+    InvalidateAccessibleMapMetadata();
     if (status == FeatureStatus::Created)
       DeactivateMapSelection();
     else

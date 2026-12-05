@@ -6,6 +6,8 @@
 
 #include "storage/storage_defines.hpp"
 
+#include "geometry/mercator.hpp"
+
 #include "base/logging.hpp"
 
 #include "platform/settings.hpp"
@@ -21,6 +23,87 @@ void OnRenderingInitializationFinished(std::shared_ptr<jobject> const & listener
 
 extern "C"
 {
+JNIEXPORT jobject Java_app_organicmaps_sdk_Map_getAccessibilityScrollState(JNIEnv * env, jclass, jdouble lat,
+                                                                           jdouble lon)
+{
+  if (!g_framework->IsDrapeEngineCreated())
+    return nullptr;
+  static jclass const stateClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/MapScrollState");
+  static jmethodID const constructor = jni::GetConstructorID(env, stateClass, "(DDDD)V");
+  auto const state = g_framework->NativeFramework()->GetAccessibleMapScrollState({lat, lon});
+  return env->NewObject(stateClass, constructor, state.m_center.m_lat, state.m_center.m_lon, state.m_delta.x,
+                        state.m_delta.y);
+}
+
+JNIEXPORT jobject Java_app_organicmaps_sdk_Map_getAccessibilitySnapshot(JNIEnv * env, jclass)
+{
+  static jclass const objectClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/MapAccessibleObject");
+  static jmethodID const objectConstructor =
+      jni::GetConstructorID(env, objectClass, "(JILjava/lang/String;Ljava/lang/String;FFFFDDZ)V");
+  static jclass const snapshotClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/MapAccessibilitySnapshot");
+  static jmethodID const snapshotConstructor =
+      jni::GetConstructorID(env, snapshotClass, "([Lapp/organicmaps/sdk/MapAccessibleObject;Ljava/lang/String;DDDZ)V");
+  auto const snapshot = g_framework->NativeFramework()->GetAccessibleMapSnapshot();
+  jni::TScopedLocalRef objects(env, jni::ToJavaArray(env, objectClass, snapshot.m_objects,
+                                                     [](JNIEnv * env, ::Framework::AccessibleMapObject const & object)
+  {
+    jni::TScopedLocalRef title(env, jni::ToJavaString(env, object.m_title));
+    jni::TScopedLocalRef category(env, jni::ToJavaString(env, object.m_category));
+    auto const ll = mercator::ToLatLon(object.m_position);
+    return env->NewObject(objectClass, objectConstructor, static_cast<jlong>(object.m_id), object.m_kind, title.get(),
+                          category.get(), static_cast<jfloat>(object.m_bounds.minX()),
+                          static_cast<jfloat>(object.m_bounds.minY()), static_cast<jfloat>(object.m_bounds.maxX()),
+                          static_cast<jfloat>(object.m_bounds.maxY()), ll.m_lat, ll.m_lon,
+                          static_cast<jboolean>(object.m_selected));
+  }));
+  jni::TScopedLocalRef ruler(env, jni::ToJavaString(env, snapshot.m_ruler));
+  auto const reference = mercator::ToLatLon(snapshot.m_reference);
+  return env->NewObject(snapshotClass, snapshotConstructor, objects.get(), ruler.get(), snapshot.m_bearing,
+                        reference.m_lat, reference.m_lon, static_cast<jboolean>(snapshot.m_userReference));
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Map_selectAccessibleMapObject(JNIEnv *, jclass, jlong id)
+{
+  return g_framework->NativeFramework()->SelectAccessibleMapObject(static_cast<uint64_t>(id));
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Map_openAccessibleMapCenter(JNIEnv *, jclass)
+{
+  auto & framework = *g_framework->NativeFramework();
+  place_page::BuildInfo info;
+  info.m_source = place_page::BuildInfo::Source::User;
+  info.m_mercator = framework.GetViewportCenter();
+  info.m_match = place_page::BuildInfo::Match::Nothing;
+  framework.BuildAndSetPlacePageInfo(info);
+  return true;
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Map_resetAccessibleCompass(JNIEnv *, jclass)
+{
+  return g_framework->NativeFramework()->ResetAccessibleCompass();
+}
+
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Map_getVisibleRoutePoints(JNIEnv * env, jclass)
+{
+  static jclass const clazz = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/MapRoutePoint");
+  static jmethodID const constructor = jni::GetConstructorID(env, clazz, "(JLjava/lang/String;IIFFDD)V");
+  auto const points = g_framework->NativeFramework()->GetVisibleRoutePoints();
+  return jni::ToJavaArray(env, clazz, points, [](JNIEnv * env, ::Framework::VisibleRoutePoint const & point)
+  {
+    jni::TScopedLocalRef title(env, jni::ToJavaString(env, point.m_data.m_title));
+    auto const ll = mercator::ToLatLon(point.m_data.m_position);
+    return env->NewObject(clazz, constructor, static_cast<jlong>(point.m_id), title.get(),
+                          static_cast<jint>(point.m_data.m_pointType),
+                          static_cast<jint>(point.m_data.m_intermediateIndex), static_cast<jfloat>(point.m_pixel.x),
+                          static_cast<jfloat>(point.m_pixel.y), ll.m_lat, ll.m_lon);
+  });
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Map_selectRoutePoint(JNIEnv *, jclass, jlong id)
+{
+  return g_framework->NativeFramework()->SelectRoutePoint(static_cast<kml::MarkId>(id));
+}
+
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Map_nativeCreateEngine(JNIEnv * env, jclass, jobject surface, jint density,
                                                                    jboolean firstLaunch, jboolean isLaunchByDeepLink,
                                                                    jint appVersionCode, jboolean isCustomROM)

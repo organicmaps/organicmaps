@@ -98,6 +98,8 @@ public class SearchFragmentController extends Fragment implements SearchFragment
   private WindowInsetsCompat mCurrentWindowInsets;
   private int mTopHeaderHeight = 0;
   private View mMapView;
+  private boolean mMapAccessibilityHidden;
+  private int mMapAccessibilityImportance;
   private final BottomSheetBehavior.BottomSheetCallback mDefaultBottomSheetCallback =
       new BottomSheetBehavior.BottomSheetCallback() {
         @Override
@@ -268,6 +270,7 @@ public class SearchFragmentController extends Fragment implements SearchFragment
     super.onDestroyView();
     if (mMapView != null)
     {
+      restoreMapAccessibility();
       mMapView.setOnTouchListener(null);
       mMapView = null;
     }
@@ -279,6 +282,7 @@ public class SearchFragmentController extends Fragment implements SearchFragment
     super.onStart();
     mPlacePageViewModel.getMapObject().observe(getViewLifecycleOwner(), mPlacePageMapObjectObserver);
     mBottomSheetBehavior.addBottomSheetCallback(mDefaultBottomSheetCallback);
+    updateMapTouchListener(mBottomSheetBehavior.getState());
     mViewModel.getSearchEnabled().observe(getViewLifecycleOwner(), mSearchPageEnabledObserver);
     mViewModel.getToolbarHeight().observe(getViewLifecycleOwner(), mToolbarHeightObserver);
     mMapButtonsViewModel.getTopHeaderHeight().observe(getViewLifecycleOwner(), mTopHeaderHeightObserver);
@@ -324,10 +328,27 @@ public class SearchFragmentController extends Fragment implements SearchFragment
   {
     if (mMapView == null)
       return;
+    if (state == BottomSheetBehavior.STATE_EXPANDED && !mMapAccessibilityHidden)
+    {
+      mMapAccessibilityImportance = mMapView.getImportantForAccessibility();
+      mMapView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+      mMapAccessibilityHidden = true;
+    }
+    else if (state == BottomSheetBehavior.STATE_HIDDEN || state == BottomSheetBehavior.STATE_COLLAPSED
+             || state == BottomSheetBehavior.STATE_HALF_EXPANDED)
+      restoreMapAccessibility();
     if (state == BottomSheetBehavior.STATE_HIDDEN)
       mMapView.setOnTouchListener(null);
     else
       mMapView.setOnTouchListener(mMapTouchListener);
+  }
+
+  private void restoreMapAccessibility()
+  {
+    if (!mMapAccessibilityHidden)
+      return;
+    mMapView.setImportantForAccessibility(mMapAccessibilityImportance);
+    mMapAccessibilityHidden = false;
   }
 
   boolean isDrag(MotionEvent event)
