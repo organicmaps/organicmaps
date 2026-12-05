@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -94,7 +95,8 @@ public:
   };
   /// Emits the results in the given order, without the ranking of this ranker: the results of the maps
   /// with the search v2 index ranked by search v2. The segments of a street go once, the first of them.
-  /// A query emits its results in batches: the next ones go after the emitted ones.
+  /// A query emits its results in batches: a batch has all the results of the query so far and goes in place of the
+  /// previous one, in its order. The results which the query has before its first batch stay before them.
   void EmitInOrder(std::vector<OrderedResult> const & results);
 
   void SuggestStrings();
@@ -150,8 +152,8 @@ private:
 
   std::vector<PreRankerResult> m_preRankerResults;
   std::vector<RankerResult> m_tentativeResults;
-  // The results of EmitInOrder() of a query: the segments of their streets are not emitted again.
-  std::vector<RankerResult> m_emittedInOrder;
+  // The results of a query before its first EmitInOrder(), which every batch keeps: a coordinate, a postcode.
+  std::optional<Results> m_resultsBeforeInOrder;
   bool m_noSuggests = false;
 };
 }  // namespace search
