@@ -18,10 +18,16 @@ final class RoutePointCollectionViewCellTests: XCTestCase {
         let size = CGSize(width: 320, height: RoutePointCollectionViewCell.height())
         let ordinary = RoutePointCollectionViewCell(frame: CGRect(origin: .zero, size: size))
         let fixed = RoutePointCollectionViewCell(frame: CGRect(origin: .zero, size: size))
-        var model = try RoutePointCollectionViewCell.PointViewModel(title: "A long track name that should use the space of both hidden controls", image: XCTUnwrap(UIImage(named: "route-point-1")),
-                                                                    usesCurrentPositionIcon: false, showCloseButton: false,
-                                                                    maskedCorners: [], isPlaceholder: false, showSeparator: false,
-                                                                    onCloseHandler: nil)
+        var model = RoutePointCollectionViewCell.PointViewModel(
+          title: "A long track name that should use the space of both hidden controls",
+          image: RoutePointIconRenderer.image(number: 1),
+          usesCurrentPositionIcon: false,
+          showCloseButton: false,
+          maskedCorners: [],
+          isPlaceholder: false,
+          showSeparator: false,
+          onCloseHandler: nil
+        )
         ordinary.configure(with: .point(model), topConnector: .solid, bottomConnector: .solid)
         model.showReorderButton = false
         fixed.configure(with: .point(model), topConnector: .solid, bottomConnector: .solid)
