@@ -57,6 +57,11 @@ struct SearchParams
   // would only need to redraw the appended part and therefore would
   // be fast enough if the two calls are the same. The implementation of
   // the search may decide against duplicating calls but no guarantees are given.
+  //
+  // The order of search v2 is the exception to the prefix rule, @see Ranker::EmitInOrder: the results of the maps
+  // around are shown before the far maps are searched, and the results of all the maps go in place of them then, in
+  // their order, so the argument of this one later call may have other results at the places of the previous one. A
+  // client takes a result by its index in the argument of the last call only.
   OnResults m_onResults;
 
   std::string m_query;
