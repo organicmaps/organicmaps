@@ -180,7 +180,7 @@ class DownloadMapsViewController: MWMViewController {
         })
       case .retryDownload:
         action = UIAlertAction(title: L("downloader_retry"), style: .destructive, handler: { _ in
-          Storage.shared().retryDownloadNode(nodeAttrs.countryId)
+          Storage.shared().retryDownloadNode(withAlerts: nodeAttrs.countryId)
         })
       case .delete:
         action = UIAlertAction(title: L("downloader_delete_map"), style: .destructive, handler: { _ in
@@ -385,7 +385,7 @@ extension DownloadMapsViewController: MWMMapDownloaderTableViewCellDelegate {
     let nodeAttrs = dataSource.item(at: indexPath)
     switch nodeAttrs.nodeStatus {
     case .undefined, .error:
-      Storage.shared().retryDownloadNode(nodeAttrs.countryId)
+      Storage.shared().retryDownloadNode(withAlerts: nodeAttrs.countryId)
     case .downloading, .applying, .inQueue:
       Storage.shared().cancelDownloadNode(nodeAttrs.countryId)
     case .onDiskOutOfDate:
@@ -499,7 +499,7 @@ extension DownloadMapsViewController: DownloadAllViewDelegate {
   func onRetryButtonPressed() {
     skipCountryEvent = true
     let id = dataSource.getParentCountryId()
-    Storage.shared().retryDownloadNode(id)
+    Storage.shared().retryDownloadNode(withAlerts: id)
     skipCountryEvent = false
     processCountryEvent(id)
   }
