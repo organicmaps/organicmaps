@@ -98,6 +98,13 @@ jobs:
           path: android/app/build/outputs/apk/google/beta/OrganicMaps-${{ env.ANDROID_CODE }}-google-beta.apk
           if-no-files-found: error
 
+      - name: Upload beta R8 mapping to GitHub artifacts # Needed to retrace stack traces in user logs.
+        uses: actions/upload-artifact@v7
+        with:
+          name: OrganicMaps-${{ env.ANDROID_CODE }}-google-beta-mapping.txt
+          path: android/app/build/outputs/mapping/googleBeta/mapping.txt
+          if-no-files-found: error
+
       - name: Upload beta debug symbols to GitHub artifacts
         uses: actions/upload-artifact@v7
         with:
