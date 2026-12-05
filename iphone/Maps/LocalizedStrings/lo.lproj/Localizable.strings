@@ -422,6 +422,9 @@
 /* Alert title */
 "email_error_title" = "ເກີດຂໍ້ຜິດພາດໃນການສົ່ງອີເມລ";
 
+/* Button in the alert shown when no email client is configured; copies our support email address */
+"email_copy_address" = "Copy email address";
+
 /* Downloaded maps category */
 "downloader_available_maps" = "ມີໃຫ້ໃຊ້";
 "downloader_search_results" = "ພົບ";
