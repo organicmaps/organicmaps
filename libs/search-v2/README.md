@@ -417,8 +417,8 @@ whose names the World search reads for the other maps (`WorldPlaces::Borrowed`).
 tokens is the name of a place result by the names which it has, the other tokens name a place which
 holds it (`SearchResult::GetPlaceReading`): "kuzey lefkoşa" is the capital Lefkoşa in the borrowed
 city Kuzey Lefkoşa. The place tokens of a result which name its
-places in full (`place_full`) and the most of the populations of those
-places (`place_population`): "szank beke" is "Béke utca" of Szank, the airports of
+places in full (`place_full`) and the most of the populations and of the popularities of those
+places (`place_population`, `place_popularity`): "szank beke" is "Béke utca" of Szank, the airports of
 Istanbul are the ones of "istanbul airport". A token names a word of a place like the search finds
 the place (`Tokenizer::GetNamingTokens`): with its typos, which are the errors of the match, so
 "instanbul airport" is the same airports below a typo. A reading of a category in its places named in
@@ -442,20 +442,27 @@ service road) goes with the kind of a POI.
 
 The kind (a POI, a street, a place: `kind`), the population (`population`), the popularity (`popularity`) and
 the capital level of the feature: of a city and a state which the query names alike, they tell "New York",
-"Istanbul" and "Moscow" the cities, "Florida" and "Ontario" the states. The size of a place tells about it
-everywhere, the biggest Springfield of "springfield" from far away. The capital of a unit tells about it near
-(`capital`, by the nearness): from far only its fame does, the popularity by the distance (`far_fame`), so Los
-Angeles is an answer to "los angeles" from Zurich and the city Carrefour of Haiti is none to "carrefour" in
-Madrid. The distance has a logarithmic and a linear feature (`distance_log`, `distance_lin`); the distance to
-the viewport center and the one to the position of the user share their weights, 0.7 and 0.3
-(`kViewportShare`). A result on the screen has `in_viewport`.
+"Istanbul" and "Moscow" the cities, "Florida" and "Ontario" the states. The popularity is the one of the map
+(see `generator/search-v2/README.md`): New Delhi is more popular than Santa Fe of New Mexico. The size of a
+place tells about it everywhere, the biggest Springfield of
+"springfield" from far away. The capital of a unit tells about it near (`capital`, by the logarithmic nearness):
+from far only its fame does, the popularity by the logarithm of the distance (`far_fame`), so Los Angeles is an
+answer to "los angeles" from Zurich and the city Carrefour of Haiti is none to "carrefour" in Madrid.
+
+The distance is one feature, the location bias of Photon and Pelias (`nearness`, `GetNearness`): 2^(-d / scale),
+1 at the viewport and halved every scale away, the scale being the radius of the viewport (the half of its
+diagonal) and 8 km at least, as Photon scales its bias by the zoom. Closer is better, the bookstore "Santa Fe" in
+the viewport before the city Santa Fe 400 km away, while a far result is as far as any other: the cafe "Зерно" of
+Minsk and the plaque "Зернов" of Grodno from Buenos Aires. The distance to the viewport center and the one to the
+position of the user share it, 0.7 and 0.3 (`kViewportShare`). From a viewport of a whole city the streets of a
+name in the towns around are about as near as the ones in its center.
 
 ### The cut
 
 Before the final rank the candidates of every type are cut to 16 times the asked count, to 256
 at most while fewer results are asked, by their pre-score (`RankingSignals::GetPreScore`): the
 weighted features which are known before the names are read (the errors, the left out chars,
-the reading signals, the kind and the distance to the pivot or to the places of the sample).
+the reading signals, the kind and the nearness to the pivot or to the places of the sample).
 A candidate which the cut is going to drop gets its full name read when the weight of a full
 name could keep it, so nearer candidates with the word of a query in their longer names do not
 push it out. The name is asked for every kept reading of the candidate, not for the one of the

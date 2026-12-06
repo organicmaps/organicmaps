@@ -642,6 +642,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::SearchWorld(v2::Search::Parameter
   auto const & world = m_world->m_context;
   for (size_t i = 0; i < best.size(); ++i)
   {
+    borrowed[i].m_popularity = world.GetPopularity(v2::Type::PLACE, best[i]);
     world.ForEachName(v2::Type::PLACE, best[i],
                       [&names = borrowed[i].m_names](std::string const & name, v2::SearchContext::NameKind kind)
     {
@@ -1211,7 +1212,8 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
           v2::SearchResult::GetNameCategoryTokens(parse, v2::Type::POI, context.m_search.GetCategoryTokens());
       signals.m_population = feature->GetRank();
       signals.m_viewportDistance = static_cast<float>(mercator::DistanceOnEarth(center, params.m_viewport.Center()));
-      signals.m_inViewport = params.m_viewport.IsPointInside(center);
+      signals.m_viewportRadius =
+          static_cast<float>(mercator::DistanceOnEarth(params.m_viewport.Center(), params.m_viewport.RightTop()));
       if (params.m_position)
       {
         signals.m_hasPosition = true;

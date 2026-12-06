@@ -199,6 +199,7 @@ bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && 
     RankingSignals reading;
     SetReadingSignals(type, parse, reading);
     reading.m_hasPosition = m_distanceCalc->m_position.has_value();
+    reading.m_viewportRadius = m_distanceCalc->m_viewportRadius;
     // A token which the query repeats for the name of a place is in a name of the place as many times: "new york
     // new york" is the city in its state, not the city "New York" of four words, while "baden baden" is
     // "Baden-Baden".
@@ -428,7 +429,7 @@ void Search::SetSignals(Type type, SearchResult::PreResult::Match const & match,
   auto const distance = [&item](m2::PointD const & pt)
   { return static_cast<float>(ms::DistanceOnEarth(item.m_center.y, item.m_center.x, pt.y, pt.x)); };
   signals.m_viewportDistance = distance(m_distanceCalc->m_viewport.Center());
-  signals.m_inViewport = m_distanceCalc->m_viewport.IsPointInside(item.m_center);
+  signals.m_viewportRadius = m_distanceCalc->m_viewportRadius;
   if (auto const & position = m_distanceCalc->m_position)
   {
     signals.m_hasPosition = true;

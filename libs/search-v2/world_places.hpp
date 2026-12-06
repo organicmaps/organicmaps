@@ -188,11 +188,12 @@ private:
 class WorldPlaces
 {
 public:
-  /// A place which the other maps borrow: its names but the old ones, which the signals of the places which hold a
-  /// result read, @see ForEachHolding.
+  /// A place which the other maps borrow: its names but the old ones, and its popularity, which the signals of the
+  /// places which hold a result read, @see ForEachHolding.
   struct Borrowed
   {
     std::vector<std::string> m_names;
+    uint8_t m_popularity = 0;
   };
 
   /// @param[in] matches  The name matches of the World search of the query.
@@ -243,7 +244,7 @@ public:
     return own;
   }
 
-  /// Calls fn(names, rank) for the borrowed places which a token of the query names and which hold a
+  /// Calls fn(names, rank, popularity) for the borrowed places which a token of the query names and which hold a
   /// point, [lon, lat]: a state by its regions, another place by the circle of its population, like the areas of the
   /// joins, @see BasePlaceSet::ForEachArea.
   /// @param[in] own  The places which the map of the point has itself with their boundaries, @see GetOwn: the
@@ -265,7 +266,7 @@ public:
       if (m_places.IsState(id) ? !Holds(id, point) : !GetPopulationRect(id).IsPointInside(point))
         continue;
       auto const & borrowed = m_borrowed[std::lower_bound(m_best.begin(), m_best.end(), id) - m_best.begin()];
-      fn(borrowed.m_names, GetRank(id));
+      fn(borrowed.m_names, GetRank(id), borrowed.m_popularity);
     }
   }
 
