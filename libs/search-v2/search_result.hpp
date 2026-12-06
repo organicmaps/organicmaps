@@ -248,7 +248,10 @@ struct SearchResult
   static bool HasNameTokens(SearchContext const & ctx, Type type, CommonID id, Parse const & nameParse);
   /// @return How the name tokens of the parse cover a name of the feature. Reads its names, and not the
   /// aliases which the relevance takes too, like an operator: they cost a read of the metadata.
-  static FullName GetFullName(SearchContext const & ctx, Type type, CommonID id, Parse const & nameParse);
+  /// @param[in] withoutTypes  The name of a street goes without its street type too, like the name of a street result,
+  /// @see RankingSignals::m_nameWithoutType; the street of an address has a signal of it apart.
+  static FullName GetFullName(SearchContext const & ctx, Type type, CommonID id, Parse const & nameParse,
+                              bool withoutTypes = false);
   /// The same for one name: the one of a feature which the index has not, like an edited one.
   static FullName GetFullName(SearchContext const & ctx, Type type, Parse const & nameParse, std::string const & name);
   /// @return true if the name tokens of the parse are the whole query and a run of the words of the name, which has

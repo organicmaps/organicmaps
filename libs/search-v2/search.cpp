@@ -320,7 +320,11 @@ SearchResult const & Search::operator()(Parameters const & params)
     {
       auto const & parse = m_result.m_parses[pre.m_matches[i].m_parse];
       if (SearchResult::GetNameTokens(parse, type) != 0)
-        res = std::max(res.value_or(FullName::No), SearchResult::GetFullName(m_ctx, type, pre.m_id, parse));
+      {
+        // Like the name match of the result, @see GetBestNameMatch.
+        res = std::max(res.value_or(FullName::No),
+                       SearchResult::GetFullName(m_ctx, type, pre.m_id, parse, true /* withoutTypes */));
+      }
     }
     return res;
   });

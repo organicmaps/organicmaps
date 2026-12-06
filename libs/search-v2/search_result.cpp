@@ -432,6 +432,41 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
   return res;
 }
 
+/// @return The words of a name but its street types, empty when it has no street type or no other word but numbers:
+/// "Avenida Santa Fe" is "santa fe", while a number goes with its type, "14 Street" and "Street 14" are two streets of
+/// Kuwait, @see MoveStreetTypes.
+std::string GetWithoutStreetTypes(SettingsHandle const & settings, Tokens const & tokens)
+{
+  std::string res;
+  size_t words = 0;
+  bool named = false;
+  for (size_t i = 0; i < tokens.GetCount(); ++i)
+  {
+    auto const & token = tokens.GetToken(i);
+    if (!settings.IsStreetType(token))
+    {
+      res += strings::ToUtf8(token) + ' ';
+      ++words;
+      named = named || !strings::IsASCIINumeric(token);
+    }
+  }
+  return named && words < tokens.GetCount() ? res : std::string();
+}
+
+/// @return true if the query names a street with its street type: a name token of the parse is a street type, or a
+/// token which the parse leaves out is. "улица ленина 5" is not the house of "проспект Ленина", "rue de vaugirard 36"
+/// not the one of "Boulevard de Vaugirard".
+bool HasStreetType(SearchContext const & ctx, Tokenizer::TokensMask nameMask, SearchResult::Parse const & nameParse)
+{
+  for (size_t i = 0; i < ctx.m_tokenizer.GetCount(); ++i)
+  {
+    bool const nameOrLeftOut = (nameMask >> i & 1) != 0 || (i < nameParse.size() && nameParse[i] == PredicateT::COUNT);
+    if (nameOrLeftOut && ctx.m_settings.IsStreetType(ctx.m_tokenizer.GetToken(i)))
+      return true;
+  }
+  return false;
+}
+
 /// @return The name of a street with its street types at the other end, empty when it has them in the middle or
 /// has no other words: a language puts the type before or after the name, "улица Центральная" is "Центральная улица".
 std::string MoveStreetTypes(SettingsHandle const & settings, Tokens const & tokens)
@@ -489,6 +524,9 @@ struct NameMatch
   // A name of another language than the ones of the user names the feature more than its other names do, @see
   // RankingSignals::m_foreignName.
   bool m_foreignName = false;
+  // The full name or the start of a name is the name of a street without its street type, @see
+  // RankingSignals::m_nameWithoutType.
+  bool m_nameWithoutType = false;
 };
 
 /// Sets the signals of a name match: of the names of the result and of its places.
@@ -504,6 +542,7 @@ void SetNameMatchSignals(NameMatch const & m, RankingSignals & s)
   s.m_queryInName = m.m_queryInName;
   s.m_altName = m.m_altName;
   s.m_foreignName = m.m_foreignName;
+  s.m_nameWithoutType = m.m_nameWithoutType;
 }
 
 /// @param[in] nameParse  The parse of the result: its name tokens are the query of the full-name signal.
@@ -518,6 +557,9 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
 {
   NameTokens const nameTokens(ctx, type, nameParse);
   auto const places = GetOwnPlaceTokens(ctx, type, id, nameParse);
+  // A street goes without its street type when the query has none: "santa fe" names "Avenida Santa Fe".
+  bool const typeless =
+      type == Type::STREET && nameTokens.m_count > 0 && !HasStreetType(ctx, nameTokens.m_mask, nameParse);
 
   // Take the best matched count across all name variants - the result could be
   // matched via a different language than the display name.
@@ -557,6 +599,18 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
           m.m_fullName = std::max(m.m_fullName, nameTokens.GetFullName(movedTokens));
           m.m_nameStart = std::max(m.m_nameStart, ctx.m_tokenizer.GetNameStart(moved, nameTokens.m_mask));
         }
+        if (auto const stripped = typeless ? GetWithoutStreetTypes(ctx.m_settings, tokens) : std::string();
+            !stripped.empty())
+        {
+          auto const fullName = nameTokens.GetFullName(Tokens(ctx.m_settings, stripped));
+          auto const nameStart = ctx.m_tokenizer.GetNameStart(stripped, nameTokens.m_mask);
+          if (std::pair(fullName, nameStart) > std::pair(m.m_fullName, m.m_nameStart))
+          {
+            m.m_fullName = std::max(m.m_fullName, fullName);
+            m.m_nameStart = std::max(m.m_nameStart, nameStart);
+            m.m_nameWithoutType = true;
+          }
+        }
       }
     }
 
@@ -576,6 +630,8 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
                        base::AllOf(name.m_words, [&](auto const & word) { return base::IsExist(ownWords, word); });
     auto & m = local ? res : foreign;
     m.m_matched = std::max(m.m_matched, name.m_match.m_matched);
+    if (std::pair(name.m_match.m_fullName, name.m_match.m_nameStart) > std::pair(m.m_fullName, m.m_nameStart))
+      m.m_nameWithoutType = name.m_match.m_nameWithoutType;
     m.m_fullName = std::max(m.m_fullName, name.m_match.m_fullName);
     m.m_nameStart = std::max(m.m_nameStart, name.m_match.m_nameStart);
     m.m_queryInName = m.m_queryInName || name.m_match.m_queryInName;
@@ -586,6 +642,7 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
     res.m_fullName = alt.m_fullName;
     res.m_nameStart = alt.m_nameStart;
     res.m_altName = true;
+    res.m_nameWithoutType = alt.m_nameWithoutType;
   }
   res.m_queryInName = res.m_queryInName || alt.m_queryInName;
   // So does a foreign name, which tells that the user hardly means the feature: the query is "ut", and only the
@@ -597,6 +654,8 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
                       (foreign.m_nameStart != NameStart::No && res.m_nameStart == NameStart::No) ||
                       (foreign.m_queryInName && !res.m_queryInName && res.m_fullName != FullName::OfQuery);
   res.m_matched = std::max(res.m_matched, foreign.m_matched);
+  if (std::pair(foreign.m_fullName, foreign.m_nameStart) > std::pair(res.m_fullName, res.m_nameStart))
+    res.m_nameWithoutType = foreign.m_nameWithoutType;
   res.m_fullName = std::max(res.m_fullName, foreign.m_fullName);
   res.m_nameStart = std::max(res.m_nameStart, foreign.m_nameStart);
   res.m_queryInName = res.m_queryInName || foreign.m_queryInName;
@@ -619,29 +678,16 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
 bool IsStreetNamedWithoutType(SearchContext const & ctx, StreetID id, SearchResult::Parse const & nameParse)
 {
   NameTokens const nameTokens(ctx, Type::STREET, nameParse);
-  if (nameTokens.m_count == 0)
+  if (nameTokens.m_count == 0 || HasStreetType(ctx, nameTokens.m_mask, nameParse))
     return false;
-  auto const & settings = ctx.m_settings;
-  for (size_t i = 0; i < ctx.m_tokenizer.GetCount(); ++i)
-  {
-    bool const streetOrLeftOut =
-        (nameTokens.m_mask >> i & 1) != 0 || (i < nameParse.size() && nameParse[i] == PredicateT::COUNT);
-    if (streetOrLeftOut && settings.IsStreetType(ctx.m_tokenizer.GetToken(i)))
-      return false;
-  }
 
   bool res = false;
   ctx.ForEachName(Type::STREET, id, [&](std::string const & name, SearchContext::NameKind kind)
   {
     if (res || kind == SearchContext::NameKind::Old)
       return;
-    Tokens const tokens(settings, name);
-    std::string withoutTypes;
-    for (size_t i = 0; i < tokens.GetCount(); ++i)
-      if (!settings.IsStreetType(tokens.GetToken(i)))
-        withoutTypes += strings::ToUtf8(tokens.GetToken(i)) + ' ';
-    Tokens const stripped(settings, withoutTypes);
-    res = stripped.GetCount() < tokens.GetCount() && nameTokens.GetFullName(stripped) != SearchResult::FullName::No;
+    auto const stripped = GetWithoutStreetTypes(ctx.m_settings, Tokens(ctx.m_settings, name));
+    res = !stripped.empty() && nameTokens.GetFullName(Tokens(ctx.m_settings, stripped)) != SearchResult::FullName::No;
   }, false /* aliases */);
   return res;
 }
@@ -674,19 +720,25 @@ bool SearchResult::HasNameTokens(SearchContext const & ctx, Type type, CommonID 
 }
 
 SearchResult::FullName SearchResult::GetFullName(SearchContext const & ctx, Type type, CommonID id,
-                                                 Parse const & nameParse)
+                                                 Parse const & nameParse, bool withoutTypes)
 {
   NameTokens const nameTokens(ctx, type, nameParse);
   auto res = FullName::No;
   if (nameTokens.m_count == 0)
     return res;
 
+  bool const typeless = withoutTypes && type == Type::STREET && !HasStreetType(ctx, nameTokens.m_mask, nameParse);
   ctx.ForEachName(type, id, [&](std::string const & name, SearchContext::NameKind kind)
   {
     if (kind == SearchContext::NameKind::Old)
       return;
     Tokens const tokens(ctx.m_settings, name);
     res = std::max(res, nameTokens.GetFullName(tokens));
+    if (auto const stripped = typeless ? GetWithoutStreetTypes(ctx.m_settings, tokens) : std::string();
+        !stripped.empty())
+    {
+      res = std::max(res, nameTokens.GetFullName(Tokens(ctx.m_settings, stripped)));
+    }
   }, false /* aliases */);
   return res;
 }

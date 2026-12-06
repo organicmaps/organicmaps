@@ -1749,4 +1749,52 @@ UNIT_TEST(SearchV2_AddressFullName)
        ());
 }
 
+// The name of a street goes without its street type when the query has none: "santa fe" names "Avenida Santa Fe" in
+// full, like the street "Santa Fe", with the signal of it; the candidates of the cut have that full name too.
+UNIT_TEST(SearchV2_StreetNameWithoutType)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+
+  class StreetsContext : public SpatialContext
+  {
+  public:
+    std::string GetName(Type type, CommonID id) const override
+    {
+      return type == Type::STREET ? m_streets[id] : std::string();
+    }
+    std::vector<std::string> m_streets = {"Avenida Santa Fe", "Santa Fe", "Red Lion Street", "Avenida", "14 Street"};
+  };
+  StreetsContext context;
+
+  using FullName = SearchResult::FullName;
+  // {the full name, the name start, the name without its street type}
+  using Name = std::tuple<FullName, NameStart, bool>;
+  auto const name = [&](std::string const & query, uint32_t id, SearchResult::Parse const & parse)
+  {
+    TEST(context.m_tokenizer.Set(query), (query));
+    SearchResult::Street street;
+    street.m_id = id;
+    street.Calc(SearchResult::PreResult::Match{}, parse, context);
+    auto const & s = street.m_signals;
+    // The cut reads the same full name.
+    TEST_EQUAL(SearchResult::GetFullName(context, Type::STREET, id, parse, true /* withoutTypes */), s.m_fullName,
+               (query, id));
+    return Name(s.m_fullName, s.m_nameStart, s.m_nameWithoutType);
+  };
+
+  SearchResult::Parse const twoWords{P::STREET, P::STREET};
+  TEST(name("santa fe ", 0, twoWords) == Name(FullName::OfQuery, NameStart::Whole, true), ());
+  TEST(name("santa fe ", 1, twoWords) == Name(FullName::OfQuery, NameStart::Whole, false), ());
+  TEST(name("red lion ", 2, twoWords) == Name(FullName::OfQuery, NameStart::Whole, true), ());
+  // The street type of the query names the street with it.
+  SearchResult::Parse const threeWords{P::STREET, P::STREET, P::STREET};
+  TEST(name("avenida santa fe ", 0, threeWords) == Name(FullName::OfQuery, NameStart::Whole, false), ());
+  // So does a type which the reading leaves out: "avenida" is not "Santa Fe" without a type.
+  TEST(std::get<2>(name("avenida santa fe ", 1, {P::COUNT, P::STREET, P::STREET})) == false, ());
+  // A name of a street type only has no name without it, and a number goes with its type.
+  TEST(std::get<2>(name("avenida ", 3, {P::STREET})) == false, ());
+  TEST(name("14 ", 4, {P::STREET}) == Name(FullName::No, NameStart::Start, false), ());
+}
+
 }  // namespace search_v2_tests

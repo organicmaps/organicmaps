@@ -425,7 +425,10 @@ the place (`Tokenizer::GetNamingTokens`): with its typos, which are the errors o
 full (`category_place`): "cafe лермонтов" of the cafes of the town Лермонтов, against the cafe
 "Лермонтов" by the distances. The street of an address named in full (`street_full`) or without
 its type when the query has none (`street_without_type`): "ленина 5" is the house of "улица
-Ленина", "Landstrasse 8" not the one of "Alte Landstrasse". The exact house number
+Ленина", "Landstrasse 8" not the one of "Alte Landstrasse". A street result is named in full
+without its street types the same way, with a gap of its own (`name_without_type`): "santa fe" names
+"Avenida Santa Fe" and "red lion" "Red Lion Street", near the streets and the POIs of the exact name,
+while a name of numbers goes with its type ("14 Street" and "Street 14" are two streets). The exact house number
 (`house_number_exact`: "14" is not 14А, while a part of a building goes with the number or apart
 from it, "48 к2" is "48к2") and the whole address (`address_full`): the number with
 its street, or with its nearest place when the house has no street. "Dąbie 14" is the house 14
@@ -464,13 +467,14 @@ at most while fewer results are asked, by their pre-score (`RankingSignals::GetP
 weighted features which are known before the names are read (the errors, the left out chars,
 the reading signals, the kind and the nearness to the pivot or to the places of the sample).
 A candidate which the cut is going to drop gets its full name read when the weight of a full
-name could keep it, so nearer candidates with the word of a query in their longer names do not
-push it out. The name is asked for every kept reading of the candidate, not for the one of the
-best pre-score only: the volcano "Эльбрус" of "гора эльбрус" is a mountain of "Эльбрусский район"
-too, a reading without a name of the same pre-score, and the nearer mountains of that district
-do not push it out. Up to 1024 names are read for a type of a query, the names of the feature
-itself and not its operator or brand; a candidate whose readings have no name reads none and is
-not counted. The kept candidates get their signals, and the best of them by the final rank are
+name could keep it, a street without its street types too, so nearer candidates with the word of
+a query in their longer names do not push it out. The name is asked for every kept reading of
+the candidate, not for the one of the best pre-score only: the volcano "Эльбрус" of "гора
+эльбрус" is a mountain of "Эльбрусский район" too, a reading without a name of the same
+pre-score, and the nearer mountains of that district do not push it out. Up to 1024 names are
+read for a type of a query, the names of the feature itself and not its operator or brand; a
+candidate whose readings have no name reads none and is not counted.
+The kept candidates get their signals, and the best of them by the final rank are
 the results of the map.
 
 ## Use
