@@ -42,6 +42,8 @@ struct RankingSignals
   /// share them, @see kViewportShare.
   float m_viewportDistance = 0;
   float m_positionDistance = 0;
+  /// The half of the diagonal of the viewport, in meters: the scale of the nearness by the zoom, @see GetNearness.
+  float m_viewportRadius = 0;
   bool m_hasPosition : 1 = false;
   /// The query chars which the parse leaves out, @see SearchResult::GetUnconsumedSize.
   uint16_t m_unconsumed = 0;
@@ -87,15 +89,14 @@ struct RankingSignals
   /// one. The names are matched in every language, so "ut" finds "Korea Utara", the Indonesian name of North Korea,
   /// which a user of another language hardly means.
   bool m_foreignName : 1 = false;
-  /// The result lies in the viewport, which the user looks at: the supermarkets "Carrefour" of the city on the screen
-  /// before the city Carrefour of Haiti.
-  bool m_inViewport : 1 = false;
   /// The house number is the one of the query ("14", not "14 литА").
   bool m_exactHouseNumber : 1 = false;
   /// The place tokens which name places of the result in full, and the most of the populations of the places which
   /// they name: the airports of Istanbul.
   uint8_t m_placeFull : 4 = 0;
   uint8_t m_placePopulation = 0;
+  /// And the most of the popularities of the places which they name, @see m_popularity.
+  uint8_t m_placePopularity = 0;
   /// The street tokens name the street of the result in full, and without its street type ("ленина" of "улица
   /// Ленина").
   bool m_streetFull : 1 = false;

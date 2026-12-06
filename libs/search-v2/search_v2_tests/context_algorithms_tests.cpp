@@ -1396,6 +1396,8 @@ UNIT_TEST(SearchV2_OwnPlaceTokensMatch)
       return type == Type::PLACE ? m_places[id] : std::string("Béke utca");
     }
     PlaceID GetPlace(Type type, CommonID id) const override { return type == Type::STREET ? id : kInvalidPlaceID; }
+    uint32_t GetRank(Type type, CommonID id) const override { return type == Type::PLACE ? 100 * (id + 1) : 0; }
+    uint8_t GetPopularity(Type type, CommonID id) const override { return type == Type::PLACE ? 40 * (id + 1) : 0; }
     std::vector<std::string> m_places = {"Szank", "Szank Puszta"};
   };
   PlacesContext context;
@@ -1413,6 +1415,17 @@ UNIT_TEST(SearchV2_OwnPlaceTokensMatch)
   TEST_EQUAL(matched(1, {P::PLACE, P::STREET}), std::pair(1, false), ());
   // A token which the reading takes for a state names the town of the street in full too.
   TEST_EQUAL(matched(0, {P::STATE, P::STREET}), std::pair(1, true), ());
+
+  // The size and the fame of the place which the place tokens name in full: Szank, not Szank Puszta of the street 1.
+  auto const place = [&](uint32_t id)
+  {
+    SearchResult::Street street;
+    street.m_id = id;
+    street.Calc(SearchResult::PreResult::Match{}, {P::PLACE, P::STREET}, context);
+    return std::pair<int, int>(street.m_signals.m_placePopulation, street.m_signals.m_placePopularity);
+  };
+  TEST_EQUAL(place(0), std::pair(100, 40), ());
+  TEST_EQUAL(place(1), std::pair(0, 0), ());
 
   // The part of the name of the street which the query has: a half of "Béke utca", the settings of the test have no
   // Hungarian street types.

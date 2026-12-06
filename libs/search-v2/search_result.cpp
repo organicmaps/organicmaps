@@ -354,6 +354,7 @@ struct OwnPlaces
 {
   Tokenizer::TokensMask m_tokens = 0;
   uint8_t m_population = 0;
+  uint8_t m_popularity = 0;
   /// The tokens which name the nearest place of the result: the first one of its address.
   Tokenizer::TokensMask m_nearest = 0;
 };
@@ -381,6 +382,7 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
   {
     std::vector<std::string> m_names;
     uint32_t m_rank;
+    uint8_t m_popularity;
     bool m_nearest = false;
   };
   std::vector<Holder> holders;
@@ -392,15 +394,16 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
     // A holder which no place token names has no name to read: New York with hundreds of them.
     if (!ctx.MayNamePlace(places, place))
       continue;
-    auto & holder = holders.emplace_back(Holder{{}, ctx.GetRank(Type::PLACE, place), i == 0});
+    auto & holder = holders.emplace_back(
+        Holder{{}, ctx.GetRank(Type::PLACE, place), ctx.GetPopularity(Type::PLACE, place), i == 0});
     ctx.ForEachName(Type::PLACE, place, [&holder](std::string const & placeName, SearchContext::NameKind kind)
     {
       if (kind != SearchContext::NameKind::Old)
         holder.m_names.push_back(placeName);
     }, false /* aliases */);
   }
-  ctx.ForEachQueryPlace(type, id, [&holders](std::vector<std::string> const & names, uint32_t rank)
-  { holders.push_back({names, rank}); });
+  ctx.ForEachQueryPlace(type, id, [&holders](std::vector<std::string> const & names, uint32_t rank, uint8_t popularity)
+  { holders.push_back({names, rank, popularity}); });
 
   for (auto const & holder : holders)
   {
@@ -421,6 +424,7 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
       continue;
     res.m_tokens |= covered;
     res.m_population = std::max(res.m_population, static_cast<uint8_t>(std::min<uint32_t>(holder.m_rank, 255)));
+    res.m_popularity = std::max(res.m_popularity, holder.m_popularity);
     if (holder.m_nearest)
       res.m_nearest = covered;
   }
@@ -474,6 +478,7 @@ struct NameMatch
   // and the ones of its nearest place, the first one of its address.
   uint8_t m_placeFull = 0;
   uint8_t m_placePopulation = 0;
+  uint8_t m_placePopularity = 0;
   uint8_t m_placeNearest = 0;
   // The part of the name of the feature which the query has, @see RankingSignals::Part.
   RankingSignals::Part m_namePart;
@@ -493,6 +498,7 @@ void SetNameMatchSignals(NameMatch const & m, RankingSignals & s)
   s.m_nameStart = m.m_nameStart;
   s.m_placeFull = m.m_placeFull;
   s.m_placePopulation = m.m_placePopulation;
+  s.m_placePopularity = m.m_placePopularity;
   s.m_namePart = m.m_namePart;
   s.m_queryInName = m.m_queryInName;
   s.m_altName = m.m_altName;
@@ -595,6 +601,7 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
   res.m_queryInName = res.m_queryInName || foreign.m_queryInName;
   res.m_placeFull = static_cast<uint8_t>(std::popcount(places.m_tokens));
   res.m_placePopulation = places.m_population;
+  res.m_placePopularity = places.m_popularity;
   res.m_placeNearest = static_cast<uint8_t>(std::popcount(places.m_nearest));
   if (nameTokens.m_count > 0)
   {
