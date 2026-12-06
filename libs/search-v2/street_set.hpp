@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <deque>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -187,6 +188,9 @@ public:
       }
       auto const querySynonyms = ctx.m_settings.GetQuerySynonyms(GetToken());
       synonyms.insert(synonyms.end(), querySynonyms.begin(), querySynonyms.end());
+      // A number names the streets of its ordinal too: "23 road" is "23rd Road".
+      if (auto ordinal = isToken ? ctx.m_settings.GetOrdinal(GetToken()) : std::nullopt)
+        synonyms.push_back(std::move(*ordinal));
       synonyms.push_back(GetToken());
       std::sort(synonyms.begin(), synonyms.end());
       synonyms.erase(std::unique(synonyms.begin(), synonyms.end()), synonyms.end());

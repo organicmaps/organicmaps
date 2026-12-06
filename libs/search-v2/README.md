@@ -426,7 +426,8 @@ its type when the query has none (`street_without_type`): "ленина 5" is th
 Ленина", "Landstrasse 8" not the one of "Alte Landstrasse". A street result is named in full
 without its street types the same way, with a gap of its own (`name_without_type`): "santa fe" names
 "Avenida Santa Fe" and "red lion" "Red Lion Street", near the streets and the POIs of the exact name,
-while a name of numbers goes with its type ("14 Street" and "Street 14" are two streets). The exact house number
+while a name of numbers goes with its type ("14 Street" and "Street 14" are two streets), and so does an ordinal
+("34th Avenue" and "34th Street"). The exact house number
 (`house_number_exact`: "14" is not 14А, while a part of a building goes with the number or apart
 from it, "48 к2" is "48к2") and the whole address (`address_full`): the number with
 its street, or with its nearest place when the house has no street. "Dąbie 14" is the house 14
@@ -503,9 +504,12 @@ A category of the streets is a street type of their names instead ("Santa Fe st"
 the house of "Street 1 Lane 4".
 
 `Settings` defines language-specific street aliases and priorities, stopwords,
-ordinal and house-number rules. Its ordinal rules are not applied: the tokenizer
-marks the Russian and Belarusian ordinals of street numbers itself ("1-й переулок",
-"1-ы завулак"), and such a number is no house number of the query.
+ordinal and house-number rules. The tokenizer marks the Russian and Belarusian ordinals of street numbers itself
+("1-й переулок", "1-ы завулак"), and such a number is no house number of the query. The English ordinal suffixes
+(`ordinal_suffixes`) make the ordinal of a number: a number of the query names the streets of its ordinal too
+("23 road" is "23rd Road" of Queens), and the signals of the names take a number and its ordinal for one word both
+ways (`SettingsHandle::IsOrdinal`): "23 road" names "23rd Road" in full like "23rd road", and "129th street" names
+"East 129 Street". A house number is no ordinal.
 Generic `query_synonyms` cover name abbreviations (for example, `st` expands to
 `saint`, `dr` to `doctor`, and `св` to several forms of `святой`). The abbreviations of two parts
 are the ones of the v1 search (`PreprocessBeforeTokenization`): "м-н" is "микрорайон", "пр-т" is

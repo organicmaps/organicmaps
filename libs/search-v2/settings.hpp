@@ -5,6 +5,7 @@
 
 #include <limits>
 #include <map>
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -34,6 +35,9 @@ struct Settings
   std::map<StringT, std::vector<StringT>> m_streetQuerySynonyms;
   // One-to-many query expansions also apply to POI and locality names.
   std::map<StringT, std::vector<StringT>> m_querySynonyms;
+  /// The ordinal suffixes of the numbers which end with 1, 2 and 3 and of the other ones: "st", "nd", "rd", "th".
+  /// @see SettingsHandle::GetQuerySynonyms.
+  std::vector<StringT> m_ordinalSuffixes;
   std::map<StringT, StringT> m_directionAliases;
   /// The words of the direction aliases: "north", "west".
   std::set<StringT> m_directionWords;
@@ -115,6 +119,11 @@ public:
   /// @return true for a word of a street type: "street", "st", "rue", "улица".
   bool IsStreetType(strings::UniString const & token) const;
   std::vector<strings::UniString> GetQuerySynonyms(strings::UniString const & token) const;
+  /// @return The ordinal of a number, "23rd" of "23", nothing for another token.
+  std::optional<strings::UniString> GetOrdinal(strings::UniString const & number) const;
+  /// @return true if the ordinal is the one of the number, "23rd" of "23": a number and its ordinal are one word
+  /// both ways, "23 road" names "23rd Road" and "129th street" names "East 129 Street".
+  bool IsOrdinal(strings::UniString const & number, strings::UniString const & ordinal) const;
   bool IsStopWord(strings::UniString const & token) const;
   bool IsStopWordPrefix(strings::UniString const & token) const;
   /// @return true for an article which is no stop word, @see Settings::m_articles.
