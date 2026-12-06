@@ -434,9 +434,14 @@ OwnPlaces GetOwnPlaceTokens(SearchContext const & ctx, Type type, SearchResult::
 
 /// @return The words of a name but its street types, empty when it has no street type or no other word but numbers:
 /// "Avenida Santa Fe" is "santa fe", while a number goes with its type, "14 Street" and "Street 14" are two streets of
-/// Kuwait, @see MoveStreetTypes.
+/// Kuwait, and so does an ordinal, "34th Avenue" and "34th Street" of New York, @see MoveStreetTypes.
 std::string GetWithoutStreetTypes(SettingsHandle const & settings, Tokens const & tokens)
 {
+  auto const isNumber = [&settings](strings::UniString const & token)
+  {
+    return strings::IsASCIINumeric(token) ||
+           (token.size() > 2 && settings.IsOrdinal(strings::UniString(token.begin(), token.end() - 2), token));
+  };
   std::string res;
   size_t words = 0;
   bool named = false;
@@ -447,7 +452,7 @@ std::string GetWithoutStreetTypes(SettingsHandle const & settings, Tokens const 
     {
       res += strings::ToUtf8(token) + ' ';
       ++words;
-      named = named || !strings::IsASCIINumeric(token);
+      named = named || !isNumber(token);
     }
   }
   return named && words < tokens.GetCount() ? res : std::string();

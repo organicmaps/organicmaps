@@ -1763,7 +1763,8 @@ UNIT_TEST(SearchV2_StreetNameWithoutType)
     {
       return type == Type::STREET ? m_streets[id] : std::string();
     }
-    std::vector<std::string> m_streets = {"Avenida Santa Fe", "Santa Fe", "Red Lion Street", "Avenida", "14 Street"};
+    std::vector<std::string> m_streets = {"Avenida Santa Fe", "Santa Fe",  "Red Lion Street",
+                                          "Avenida",          "14 Street", "34th Avenue"};
   };
   StreetsContext context;
 
@@ -1795,6 +1796,10 @@ UNIT_TEST(SearchV2_StreetNameWithoutType)
   // A name of a street type only has no name without it, and a number goes with its type.
   TEST(std::get<2>(name("avenida ", 3, {P::STREET})) == false, ());
   TEST(name("14 ", 4, {P::STREET}) == Name(FullName::No, NameStart::Start, false), ());
+  // So does an ordinal: "34" and "34th" are no name of "34th Avenue" without its type, while "34 avenue" names it.
+  TEST(name("34 ", 5, {P::STREET}) == Name(FullName::No, NameStart::Start, false), ());
+  TEST(name("34th ", 5, {P::STREET}) == Name(FullName::No, NameStart::Start, false), ());
+  TEST(name("34 avenue ", 5, twoWords) == Name(FullName::OfQuery, NameStart::Whole, false), ());
 }
 
 }  // namespace search_v2_tests

@@ -5,6 +5,8 @@
 
 #include "coding/serdes_json.hpp"
 
+#include "base/stl_helpers.hpp"
+
 #include <algorithm>
 
 namespace search::v2
@@ -13,6 +15,17 @@ namespace
 {
 using coding::JsonValue;
 using strings::UniString;
+
+/// @return The ordinal suffix of a number ("rd" of "23"), nullptr for another token. 11, 12 and 13 end like 4.
+UniString const * GetOrdinalSuffix(Settings const & settings, UniString const & number)
+{
+  if (settings.m_ordinalSuffixes.empty() || number.empty() ||
+      !base::AllOf(number, strings::IsASCIIDigit<strings::UniChar>))
+    return nullptr;
+  size_t const last = number.back() - '0';
+  bool const teen = number.size() > 1 && number[number.size() - 2] == '1';
+  return &settings.m_ordinalSuffixes[teen || last == 0 || last > 3 ? 3 : last - 1];
+}
 
 // Name abbreviations, street types and directions use separate rules.
 // Every map and every query take the stop words of all the languages: no stop word may be a word which tells a
@@ -27,6 +40,7 @@ constexpr char kBuiltInConfig[] = R"({
       "st": ["saint"],
       "dr": ["doctor"]
     },
+    "ordinal_suffixes": ["st", "nd", "rd", "th"],
     "direction_aliases": {
       "n": "north",
       "s": "south",
@@ -361,6 +375,9 @@ SettingsHolder::SettingsHolder(char const * json)
       settings.m_stopwords.insert(std::move(word));
     });
     ForEachArrayField(config, "articles", [&](UniString word) { settings.m_articles.insert(std::move(word)); });
+    ForEachArrayField(config, "ordinal_suffixes",
+                      [&](UniString suffix) { settings.m_ordinalSuffixes.push_back(std::move(suffix)); });
+    CHECK(settings.m_ordinalSuffixes.empty() || settings.m_ordinalSuffixes.size() == 4, (language));
     ForEachArrayField(config, "unit_words", [&](UniString word) { settings.m_unitWords.insert(std::move(word)); });
     ForEachArrayField(config, "house_words", [&](UniString word) { settings.m_houseWords.insert(std::move(word)); });
 
@@ -484,6 +501,33 @@ std::vector<strings::UniString> SettingsHandle::GetQuerySynonyms(strings::UniStr
   std::sort(result.begin(), result.end());
   result.erase(std::unique(result.begin(), result.end()), result.end());
   return result;
+}
+
+std::optional<strings::UniString> SettingsHandle::GetOrdinal(strings::UniString const & number) const
+{
+  for (auto const & settings : *this)
+  {
+    if (auto const * suffix = GetOrdinalSuffix(settings, number))
+    {
+      auto ordinal = number;
+      ordinal.append(*suffix);
+      return ordinal;
+    }
+  }
+  return {};
+}
+
+bool SettingsHandle::IsOrdinal(strings::UniString const & number, strings::UniString const & ordinal) const
+{
+  if (ordinal.size() != number.size() + 2 || !std::equal(number.begin(), number.end(), ordinal.begin()))
+    return false;
+  for (auto const & settings : *this)
+  {
+    auto const * suffix = GetOrdinalSuffix(settings, number);
+    if (suffix && std::equal(suffix->begin(), suffix->end(), ordinal.begin() + number.size()))
+      return true;
+  }
+  return false;
 }
 
 bool SettingsHandle::IsStopWord(strings::UniString const & token) const
