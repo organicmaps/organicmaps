@@ -99,6 +99,8 @@ Feature constexpr kFeatures[] = {
     {"name_start", [](Signals const & s) -> double { return s.m_nameStart != NameStart::No; }},
     // The names above by an alt name.
     {"alt_name", [](Signals const & s) -> double { return s.m_altName; }},
+    // The names above by the name of a street without its street type.
+    {"name_without_type", [](Signals const & s) -> double { return s.m_nameWithoutType; }},
     // The names above by a name of a language which the user does not ask in.
     {"foreign_name", [](Signals const & s) -> double { return s.m_foreignName; }},
     {"matched_tokens", [](Signals const & s) { return GetShare(s.m_matchedTokens, s); }},
@@ -168,6 +170,7 @@ Weight constexpr kWeights[] = {
   {"far_fame", 0.589850},
   {"capital", 0.447589},
   {"place_popularity", 0.290033},
+  {"name_without_type", -0.281744},
 };
 // clang-format on
 
