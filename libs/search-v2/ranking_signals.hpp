@@ -89,6 +89,9 @@ struct RankingSignals
   /// one. The names are matched in every language, so "ut" finds "Korea Utara", the Indonesian name of North Korea,
   /// which a user of another language hardly means.
   bool m_foreignName : 1 = false;
+  /// The full name or the start of a name is the name of a street without its street type, which the query has not:
+  /// "santa fe" of "Avenida Santa Fe", "red lion" of "Red Lion Street".
+  bool m_nameWithoutType : 1 = false;
   /// The house number is the one of the query ("14", not "14 литА").
   bool m_exactHouseNumber : 1 = false;
   /// The place tokens which name places of the result in full, and the most of the populations of the places which
