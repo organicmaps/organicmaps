@@ -441,6 +441,36 @@ UNIT_TEST(SearchV2_QueryAbbreviationsOfNames)
   TEST_EQUAL(query.GetMatchedCount(Tokens(settings, "Nuestro Señor"), cache, Tokenizer::kAllTokens), 0, ());
 }
 
+// A number and its English ordinal are one word of a name both ways: "23 road" is "23rd Road", "129th street" is
+// "East 129 Street".
+UNIT_TEST(SearchV2_OrdinalsOfNames)
+{
+  using namespace search::v2;
+  SettingsHandle const settings(GetBuiltinSettings());
+  LevenshteinDFACache cache;
+  Tokenizer query(settings);
+  auto const inOrder = [&](std::string const & text, std::string const & name)
+  {
+    TEST(query.Set(text), (text));
+    return query.MatchesInOrder(Tokens(settings, name), cache, Tokenizer::kAllTokens);
+  };
+
+  TEST(inOrder("23 road ", "23rd Road"), ());
+  TEST(inOrder("23rd road ", "23 Road"), ());
+  TEST(inOrder("east 129th street ", "East 129 Street"), ());
+  TEST(inOrder("1 avenue ", "1st Avenue"), ());
+  TEST(!inOrder("23 road ", "22nd Road"), ());
+  TEST(!inOrder("23 road ", "230th Road"), ());
+  TEST(!inOrder("2 avenue ", "23rd Avenue"), ());
+
+  TEST(query.Set("23 road "), ());
+  TEST_EQUAL(query.GetNameStart("23rd Road", Tokenizer::kAllTokens), NameStart::Whole, ());
+  TEST(query.Set("23rd road "), ());
+  TEST_EQUAL(query.GetNameStart("23 Road", Tokenizer::kAllTokens), NameStart::Whole, ());
+  TEST(query.Set("23 "), ());
+  TEST_EQUAL(query.GetNameStart("23rd Road", Tokenizer::kAllTokens), NameStart::Start, ());
+}
+
 // An abbreviation of two parts is its word, normalized like the words of the names.
 UNIT_TEST(SearchV2_TwoPartAbbreviations)
 {
