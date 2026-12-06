@@ -66,7 +66,7 @@ Make sure that swiftformat is in your PATH.
 
 ## Kotlin Style
 
-We are using [ktlint](https://pinterest.github.io/ktlint/) for Kotlin code formatting.
+We are using [ktlint](https://ktlint.github.io/ktlint/) for Kotlin code formatting.
 
 ### Installation
 
