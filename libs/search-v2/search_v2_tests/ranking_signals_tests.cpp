@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <map>
+#include <optional>
 #include <string_view>
 
 namespace ranking_signals_tests
@@ -61,8 +62,6 @@ UNIT_TEST(SearchV2_RankingSignals_Features)
   // The importance of a capital by its nearness: 2500 km away (log) of the viewport and 10 km of the position.
   double const near = 1 - (0.7 * std::log10(1 + 2500.0) + 0.3 * std::log10(1 + 10.0)) / std::log10(20001.0);
   TEST_ALMOST_EQUAL_ABS(f.at("capital"), near, 1e-6, ());
-  // The linear distance stops at 2000 km; the viewport and the position share it.
-  TEST_ALMOST_EQUAL_ABS(f.at("distance_lin"), 0.7 * 1 + 0.3 * 10.0 / 2000, 1e-9, ());
   TEST_EQUAL(f.at("unconsumed"), 0, ());
 
   auto const street = GetFeatures(MakeStreet());
@@ -71,8 +70,6 @@ UNIT_TEST(SearchV2_RankingSignals_Features)
   TEST_EQUAL(street.at("matched_tokens"), 1, ());
   TEST_EQUAL(street.at("sample_rank"), 1, ());
   TEST_EQUAL(street.at("kind"), 0.5, ());
-  // Without a position the distance is the one to the viewport.
-  TEST_ALMOST_EQUAL_ABS(street.at("distance_lin"), 1.0 / 2000, 1e-9, ());
 
   // A whole name counts by the share of the query which it takes, and the whole query in a longer name goes to a result
   // without a name of the whole query.
@@ -107,6 +104,38 @@ UNIT_TEST(SearchV2_RankingSignals_Features)
   TEST_ALMOST_EQUAL_ABS(GetFeatures(famous).at("far_fame"), 1.0, 1e-6, ());
   famous.m_viewportDistance = 0;
   TEST_EQUAL(GetFeatures(famous).at("far_fame"), 0, ());
+}
+
+// Close is better, exponentially, like the location bias of Photon: halved every radius of the viewport, 8 km at
+// least, and a far result as far as any other: the cafe "Зерно" of Minsk, 12808 km from Buenos Aires, and the plaque
+// "Зернов" of Grodno, 12584 km from it.
+UNIT_TEST(SearchV2_RankingSignals_Nearness)
+{
+  auto const nearness = [](float radius, float viewport, std::optional<float> position = {})
+  {
+    RankingSignals s = MakeStreet();
+    s.m_viewportRadius = radius;
+    s.m_viewportDistance = viewport;
+    if (position)
+    {
+      s.m_hasPosition = true;
+      s.m_positionDistance = *position;
+    }
+    return GetFeatures(s).at("nearness");
+  };
+
+  // A city viewport: the scale is 8 km.
+  TEST_EQUAL(nearness(2000, 0), 1, ());
+  TEST_ALMOST_EQUAL_ABS(nearness(2000, 8000), 0.5, 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(nearness(2000, 16000), 0.25, 1e-9, ());
+  TEST_LESS(nearness(2000, 400000), 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(nearness(2000, 12808000), nearness(2000, 12584000), 1e-12, ());
+  // A viewport of a region: its radius.
+  TEST_ALMOST_EQUAL_ABS(nearness(50000, 50000), 0.5, 1e-9, ());
+
+  // The viewport and the position share it.
+  TEST_ALMOST_EQUAL_ABS(nearness(2000, 0, 8000), 0.7 + 0.3 * 0.5, 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(nearness(2000, 12808000, 0), 0.3, 1e-9, ());
 }
 
 // The parts of the names of a kind which the query has not, each a feature: "b y" of the POI "A B" of the category "X

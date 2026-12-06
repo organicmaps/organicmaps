@@ -7,6 +7,7 @@
 #include "search-v2/search_result.hpp"
 #include "search-v2/search_set.hpp"
 
+#include "geometry/distance_on_sphere.hpp"
 #include "geometry/rect2d.hpp"
 
 #include "coding/string_utf8_multilang.hpp"
@@ -106,6 +107,8 @@ public:
                              std::optional<m2::PointD> const & position)
     {
       m_viewport = viewport;
+      m_viewportRadius = static_cast<float>(
+          ms::DistanceOnEarth(viewport.minY(), viewport.minX(), viewport.maxY(), viewport.maxX()) / 2);
       m_pivot = pivot;
       m_position = position;
     }
@@ -121,6 +124,8 @@ public:
 
   public:
     m2::RectD m_viewport;
+    /// @see RankingSignals::m_viewportRadius.
+    float m_viewportRadius = 0;
     /// @see Parameters::m_pivot.
     m2::PointD m_pivot;
     /// @see Parameters::m_position.
