@@ -167,12 +167,31 @@ UNIT_TEST(SearchV2_Settings_QuerySynonyms)
   for (auto const token : {"sai", "ntr", "doc", "unknown", "s", "sw", "al", "pl", "cd", "пр", "наб", "ш"})
     TEST(builtin.GetQuerySynonyms(normalize(token)).empty(), (token));
 
+  // The English ordinal of a number: "23 road" is "23rd Road", and back "129th street" is "East 129 Street".
+  auto const ordinal = [&](std::string_view number) { return strings::ToUtf8(*builtin.GetOrdinal(normalize(number))); };
+  TEST_EQUAL(ordinal("1"), "1st", ());
+  TEST_EQUAL(ordinal("2"), "2nd", ());
+  TEST_EQUAL(ordinal("23"), "23rd", ());
+  TEST_EQUAL(ordinal("4"), "4th", ());
+  TEST_EQUAL(ordinal("10"), "10th", ());
+  TEST_EQUAL(ordinal("11"), "11th", ());
+  TEST_EQUAL(ordinal("12"), "12th", ());
+  TEST_EQUAL(ordinal("113"), "113th", ());
+  TEST_EQUAL(ordinal("101"), "101st", ());
+  TEST(!builtin.GetOrdinal(normalize("23a")), ());
+  TEST(builtin.GetQuerySynonyms(normalize("23")).empty(), ());
+  TEST(builtin.IsOrdinal(normalize("23"), normalize("23rd")), ());
+  TEST(!builtin.IsOrdinal(normalize("23"), normalize("23th")), ());
+  TEST(!builtin.IsOrdinal(normalize("23rd"), normalize("23")), ());
+  TEST(!builtin.IsOrdinal(normalize("2"), normalize("23rd")), ());
+
   SettingsHandle const english(GetBuiltinSettings(), {"en"});
   SettingsHandle const russian(GetBuiltinSettings(), {"ru"});
   SettingsHandle const spanish(GetBuiltinSettings(), {"es"});
   TEST(english.GetQuerySynonyms(normalize("св")).empty(), ());
   TEST(english.GetQuerySynonyms(normalize("ntra")).empty(), ());
   TEST(russian.GetQuerySynonyms(normalize("st")).empty(), ());
+  TEST(!russian.GetOrdinal(normalize("23")), ());
   TEST_EQUAL(spanish.GetQuerySynonyms(normalize("ntra")), (std::vector<strings::UniString>{normalize("nuestra")}), ());
 
   // Name-query aliases do not change indexed street keys.
