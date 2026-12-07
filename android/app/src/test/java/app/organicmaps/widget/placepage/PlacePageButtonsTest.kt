@@ -18,10 +18,11 @@ class PlacePageButtonsTest {
         defaultMax: Int,
         stopAllowed: Boolean,
         canNavigate: Boolean = true,
+        canDelete: Boolean = true,
         prefix: List<ButtonType> = emptyList(),
     ): List<ButtonType> {
         val buttons = prefix.toMutableList()
-        PlacePageButtons.addTrackButtons(buttons, defaultMax, stopAllowed, canNavigate)
+        PlacePageButtons.addTrackButtons(buttons, defaultMax, stopAllowed, canNavigate, canDelete)
         return buttons
     }
 
@@ -94,6 +95,20 @@ class PlacePageButtonsTest {
             assertEquals(bar.first, buttons.take(shown))
             assertEquals(bar.second, buttons.drop(shown))
         }
+    }
+
+    @Test
+    fun relationTrackHasNoDelete() {
+        assertEquals(
+            listOf(
+                ButtonType.ROUTE_FROM,
+                ButtonType.ROUTE_ADD,
+                ButtonType.BOOKMARK_SAVE,
+                ButtonType.TRACK_NAVIGATE,
+                ButtonType.ROUTE_TO,
+            ),
+            trackButtons(4, stopAllowed = true, canDelete = false),
+        )
     }
 
     @Test
