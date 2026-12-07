@@ -1327,12 +1327,13 @@ JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetFollowedTrackInfo(
     return nullptr;
 
   static jclass const infoClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/routing/FollowedTrackInfo");
-  static jmethodID const infoCtor = jni::GetConstructorID(env, infoClass, "(JLjava/lang/String;DZZZ)V");
+  static jmethodID const infoCtor = jni::GetConstructorID(env, infoClass, "(JLjava/lang/String;DZZZZ)V");
 
   jni::TScopedLocalRef const name(env, jni::ToJavaStringWithSupplementalCharsFix(env, info->m_name));
   return env->NewObject(infoClass, infoCtor, static_cast<jlong>(info->m_id), name.get(),
                         static_cast<jdouble>(info->m_entryDistanceM), static_cast<jboolean>(info->m_reversed),
-                        static_cast<jboolean>(info->m_canReverse), static_cast<jboolean>(info->m_endsAtGap));
+                        static_cast<jboolean>(info->m_canReverse), static_cast<jboolean>(info->m_endsAtGap),
+                        static_cast<jboolean>(info->m_id == kml::kTempRelationTrackId));
 }
 
 JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeGetRenderRouterType(JNIEnv *, jclass)
