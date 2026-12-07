@@ -130,12 +130,12 @@ final class SearchOnMapTests: XCTestCase {
 
   func test_GivenHalfScreenSearch_WhenTapSearch_ThenShowMapInCompact() {
     interactor.handle(.openSearch)
-    interactor.handle(.didUpdatePresentationStep(.halfScreen))
+    interactor.handle(.didUpdatePresentationStep(.halfScreen, usesSidePanel: false))
     XCTAssertEqual(view.viewModel.presentationStep, .halfScreen)
 
     let query = SearchQuery("text", source: .typedText)
     interactor.handle(.searchButtonDidTap(query))
-    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep))
+    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep, usesSidePanel: false))
 
     XCTAssertEqual(view.viewModel.presentationStep, .compact)
     XCTAssertEqual(view.viewModel.isTyping, false)
@@ -315,20 +315,26 @@ final class SearchOnMapTests: XCTestCase {
 
   func test_GivenSearchIsActive_WhenPresentationStepUpdate_ThenUpdateSearchMode() {
     interactor.handle(.openSearch)
-    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep))
-    XCTAssertEqual(searchManager.searchMode(), isiPad ? .everywhereAndViewport : .everywhere)
+    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep, usesSidePanel: false))
+    XCTAssertEqual(searchManager.searchMode(), .everywhere)
 
-    interactor.handle(.didUpdatePresentationStep(.halfScreen))
+    interactor.handle(.didUpdatePresentationStep(.halfScreen, usesSidePanel: false))
     XCTAssertEqual(searchManager.searchMode(), .everywhereAndViewport)
 
-    interactor.handle(.didUpdatePresentationStep(.compact))
+    interactor.handle(.didUpdatePresentationStep(.compact, usesSidePanel: false))
     XCTAssertEqual(searchManager.searchMode(), .everywhereAndViewport)
 
-    interactor.handle(.didUpdatePresentationStep(.hidden))
+    interactor.handle(.didUpdatePresentationStep(.hidden, usesSidePanel: false))
     XCTAssertEqual(searchManager.searchMode(), .viewport)
 
-    interactor.handle(.didUpdatePresentationStep(.expanded))
-    XCTAssertEqual(searchManager.searchMode(), isiPad ? .everywhereAndViewport : .everywhere)
+    interactor.handle(.didUpdatePresentationStep(.expanded, usesSidePanel: false))
+    XCTAssertEqual(searchManager.searchMode(), .everywhere)
+  }
+
+  func test_GivenSidePanel_WhenSearchIsExpanded_ThenSearchesViewport() {
+    interactor.handle(.openSearch)
+    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep, usesSidePanel: true))
+    XCTAssertEqual(searchManager.searchMode(), .everywhereAndViewport)
   }
 
   func test_GivenRoutePointSearch_WhenSearchOpens_ThenShowsRoutePointActions() {
