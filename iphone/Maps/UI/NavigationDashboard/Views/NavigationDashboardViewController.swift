@@ -34,6 +34,7 @@ final class NavigationDashboardViewController: UIViewController {
 
   let availableAreaView = SearchOnMapAreaView()
   private let grabberView = UIView()
+  private lazy var grabberTopConstraint = grabberView.topAnchor.constraint(equalTo: availableAreaView.topAnchor)
   private let closeButton = CircleImageButton()
   private var transportOptionsView = TransportOptionsView()
   private let estimatesStackView = UIStackView()
@@ -123,6 +124,12 @@ final class NavigationDashboardViewController: UIViewController {
     bottomActionsMenu.setShadowVisible(routePointsBottomPoint.y > bottomActionsMenu.origin.y)
   }
 
+  override func viewSafeAreaInsetsDidChange() {
+    super.viewSafeAreaInsetsDidChange()
+    guard availableAreaView.superview != nil else { return }
+    updateFrameOfPresentedViewInContainerView()
+  }
+
   override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
     super.traitCollectionDidChange(previousTraitCollection)
     updateFrameOfPresentedViewInContainerView()
@@ -180,6 +187,8 @@ final class NavigationDashboardViewController: UIViewController {
       case .didClose:
         self.interactor?.process(.close)
       case .didUpdateFrame(let frame):
+        let headerInset = view.usesTabletLayout ? view.topInset(forPanel: frame) : 0
+        grabberTopConstraint.constant = Constants.grabberTopInset + headerInset
         self.interactor?.process(.updateVisibleAreaInsets(visibleAreaInsets(for: frame)))
       case .didUpdateStep(let step):
         self.presentationStep = step
@@ -190,7 +199,7 @@ final class NavigationDashboardViewController: UIViewController {
 
   private func visibleAreaInsets(for frame: CGRect) -> UIEdgeInsets {
     let isCompact = traitCollection.verticalSizeClass == .compact
-    let bottom = (isCompact || isiPad) ? 0 : frame.height - frame.origin.y
+    let bottom = (isCompact || view.usesTabletLayout) ? 0 : frame.height - frame.origin.y
     return UIEdgeInsets(top: 0, left: 0, bottom: bottom, right: 0)
   }
 
@@ -443,7 +452,7 @@ final class NavigationDashboardViewController: UIViewController {
     NSLayoutConstraint.activate([
       grabberView.centerXAnchor.constraint(equalTo: availableAreaView.centerXAnchor),
       grabberView.widthAnchor.constraint(equalToConstant: Constants.grabberWidth),
-      grabberView.topAnchor.constraint(equalTo: availableAreaView.topAnchor, constant: Constants.grabberTopInset),
+      grabberTopConstraint,
       grabberView.heightAnchor.constraint(equalToConstant: Constants.grabberHeight),
 
       closeButton.trailingAnchor.constraint(equalTo: availableAreaView.safeAreaLayoutGuide.trailingAnchor, constant: Constants.closeButtonInsets.right),
