@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">Вы уверены, что хотите выйти из своей учетной записи OpenStreetMap?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Треки</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Зоны</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Без названия</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Длина</string>
     <string name="share_my_location">Поделиться местоположением</string>
@@ -871,21 +875,23 @@
     <string name="error_no_file_manager_app">Невозможно отобразить диалог выбора папки, потому что на вашем устройстве не установлено подходящее приложение. Пожалуйста, установите менеджер файлов и повторите попытку.</string>
     <string name="choose_color">Выберите цвет</string>
     <string name="edit_track">Редактировать трек</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Редактировать зону</string>
     <string name="uri_open_location_failed">Не установлено приложение, которое может открыть местоположение</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Как в системе</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Поделиться треком</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Удалить %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Удалить %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="one">Выбрано: %d</item>
         <item quantity="few">Выбрано: %d</item>
         <item quantity="many">Выбрано: %d</item>
         <item quantity="other">Выбрано: %d</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="one">Удалить %d объект?</item>
         <item quantity="few">Удалить %d объекта?</item>
@@ -900,6 +906,10 @@
     <string name="hide_track">Скрыть трек</string>
     <!-- Text for the showing track. -->
     <string name="show_track">Показать трек</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Скрыть зону</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Показать зону</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

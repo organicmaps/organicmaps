@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">Ydych chi\'n siŵr eich bod chi eisiau allgofnodi o\'ch cyfrif OpenStreetMap?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Traciau</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Ardaloedd</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Dim enw</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Hyd</string>
     <string name="share_my_location">Rhannu fy lleoliad</string>
@@ -878,14 +882,16 @@
     <string name="error_no_file_manager_app">Methu dangos deialog dewis ffolder oherwydd nad oes ap addas wedi\'i osod ar eich dyfais. Gosodwch ap rheoli ffeiliau a cheisiwch eto.</string>
     <string name="choose_color">Dewis lliw</string>
     <string name="edit_track">Golygu trac</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Golygu ardal</string>
     <string name="uri_open_location_failed">Dim ap wedi\'i osod a all agor y lleoliad</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Dilyn y system</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Rhannu trac</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Dileu %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Dileu %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="zero">Dewiswyd %d</item>
         <item quantity="one">Dewiswyd %d</item>
@@ -894,7 +900,7 @@
         <item quantity="many">Dewiswyd %d</item>
         <item quantity="other">Dewiswyd %d</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="zero">Dileu %d eitem?</item>
         <item quantity="one">Dileu %d eitem?</item>
@@ -911,6 +917,10 @@
     <string name="hide_track">Cuddio trac</string>
     <!-- Text for the showing track. -->
     <string name="show_track">Dangos trac</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Cuddio ardal</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Dangos ardal</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
