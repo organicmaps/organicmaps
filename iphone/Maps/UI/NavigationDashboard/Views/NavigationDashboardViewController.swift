@@ -130,7 +130,6 @@ final class NavigationDashboardViewController: UIViewController {
 
   override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
     super.viewWillTransition(to: size, with: coordinator)
-    routePointsView.viewWillTransition(to: size, with: coordinator)
     coordinator.animate(alongsideTransition: { _ in
       self.updateFrameOfPresentedViewInContainerView()
     })
