@@ -60,6 +60,9 @@
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Nodau tudalen a thraciau";
 
+/* Add bookmark dialog - bookmark name */
+"name" = "Enw";
+
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Cyfeiriad";
 
@@ -203,6 +206,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Traciau";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Ardaloedd";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Dim enw";
 
 /* Length of track in cell that describes route */
 "length" = "Hyd";
@@ -1055,6 +1064,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Mae'r trac yn wag - dim i'w gadw";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Golygu ardal";
 "downloader_updating_ios" = "Diweddaru";
 
 /* Autoupdate dialog on start */
@@ -1092,6 +1104,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Dangos trac";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Cuddio ardal";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Dangos ardal";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Map";

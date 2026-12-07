@@ -71,7 +71,7 @@
 <message id="name">
 <extracomment>Add bookmark dialog - bookmark name</extracomment>
 <source>Name</source>
-<translation>名字</translation>
+<translation>名称</translation>
 </message>
 <message id="settings">
 <extracomment>Settings button in system menu</extracomment>
@@ -237,6 +237,11 @@
 <extracomment>Title for tracks category in bookmarks manager</extracomment>
 <source>Tracks</source>
 <translation>轨迹</translation>
+</message>
+<message id="unnamed_area">
+<extracomment>Placeholder for an imported polygon area without a name.</extracomment>
+<source>No name</source>
+<translation>无名称</translation>
 </message>
 <message id="prefs_group_route">
 <source>Navigation</source>
@@ -1091,11 +1096,6 @@
 <message id="unnamed_track">
 <source>No name</source>
 <translation>No name</translation>
-</message>
-<message id="unnamed_area">
-<extracomment>Placeholder for an imported polygon area without a name.</extracomment>
-<source>No name</source>
-<translation>无名称</translation>
 </message>
 <message id="bookmark_title_with_type">
 <extracomment>Bookmark tree item or place page title. %@ is the name.</extracomment>

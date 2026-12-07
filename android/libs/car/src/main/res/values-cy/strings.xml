@@ -109,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Mae angen caniatâd lleoliad ar Organic Maps yn Android Auto i weithio\'n effeithiol</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Rhoi caniatadau</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Dechrau’r cymal</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Diwedd y cymal</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Dechrau’r trac</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Diwedd y trac</string>
 </resources>

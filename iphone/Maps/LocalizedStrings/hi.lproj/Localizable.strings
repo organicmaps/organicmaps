@@ -60,6 +60,9 @@
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "बुकमार्क और ट्रैक";
 
+/* Add bookmark dialog - bookmark name */
+"name" = "नाम";
+
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "पता";
 
@@ -203,6 +206,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "पटरियों";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "क्षेत्र";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "कोई नाम नहीं";
 
 /* Length of track in cell that describes route */
 "length" = "लंबाई";
@@ -1055,6 +1064,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "मार्ग खाली है - बचाने के लिए कुछ नहीं";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "क्षेत्र संपादित करें";
 "downloader_updating_ios" = "अपडेट हो रहा है";
 
 /* Autoupdate dialog on start */
@@ -1092,6 +1104,12 @@
 
 /* Text for the showing track. */
 "show_track" = "मार्ग दिखाएँ";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "क्षेत्र छिपाएँ";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "क्षेत्र दिखाएँ";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "नक्शा";

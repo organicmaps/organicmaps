@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">Quere saír da súa conta de OpenStreetMap?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Traxectos</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Áreas</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Sen nome</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Lonxitude</string>
     <string name="share_my_location">Compartir a miña localización</string>
@@ -865,20 +869,22 @@
     <string name="error_no_file_manager_app">Non se pode mostrar o diálogo de selección de cartafoles porque non hai ningunha aplicación adecuada instalada no dispositivo. Instale un xestor de arquivos e ténteo de novo.</string>
     <string name="choose_color">Elixir cor</string>
     <string name="edit_track">Editar traxecto</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Editar área</string>
     <string name="uri_open_location_failed">Non hai ningunha aplicación instalada que poida abrir a localización</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Seguir o sistema</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Compartir pista</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Eliminar %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Eliminar %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="zero">%d seleccionados</item>
         <item quantity="one">%d seleccionado</item>
         <item quantity="other">%d seleccionados</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="zero">Eliminar %d elementos?</item>
         <item quantity="one">Eliminar %d elemento?</item>
@@ -888,6 +894,10 @@
     <string name="move">Mover</string>
     <!-- Text for the editing the Track's color button. -->
     <string name="change_color">Cambiar cor</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Ocultar área</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Amosar área</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

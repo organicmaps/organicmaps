@@ -109,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Organic Maps ב-Android Auto זקוק להרשאות מיקום כדי לפעול ביעילות</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">הענק הרשאות</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">תחילת המקטע</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">סוף המקטע</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">תחילת המסלול</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">סוף המסלול</string>
 </resources>
