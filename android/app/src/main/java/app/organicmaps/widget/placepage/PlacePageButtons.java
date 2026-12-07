@@ -123,7 +123,7 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
   // The track actions in the iOS bar order. Navigate never falls into More: with it the bar fits
   // defaultMax + 1 actions (see getMaxButtons()), so index defaultMax - 1 is its last slot ahead of More.
   static void addTrackButtons(@NonNull List<ButtonType> buttons, int defaultMax, boolean stopAllowed,
-                              boolean canNavigate)
+                              boolean canNavigate, boolean canDelete)
   {
     buttons.add(ButtonType.ROUTE_FROM);
     if (stopAllowed)
@@ -132,7 +132,8 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
     buttons.add(ButtonType.ROUTE_TO);
     if (canNavigate)
       buttons.add(Math.min(buttons.size(), defaultMax - 1), ButtonType.TRACK_NAVIGATE);
-    buttons.add(ButtonType.TRACK_DELETE);
+    if (canDelete)
+      buttons.add(ButtonType.TRACK_DELETE);
   }
 
   @VisibleForTesting
