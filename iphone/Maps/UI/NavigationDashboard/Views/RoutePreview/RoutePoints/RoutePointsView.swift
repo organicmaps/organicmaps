@@ -1,4 +1,5 @@
 final class RoutePointsView: UIView {
+  private let flowLayout = UICollectionViewFlowLayout()
   private var collectionView: UICollectionView!
   private var routePoints: NavigationDashboard.RoutePoints = .empty
 
@@ -27,24 +28,26 @@ final class RoutePointsView: UIView {
     fatalError("init(coder:) has not been implemented")
   }
 
-  func viewWillTransition(to _: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
-    coordinator.animate(alongsideTransition: { _ in
-      self.collectionView.collectionViewLayout.invalidateLayout()
-    }, completion: nil)
+  override func layoutSubviews() {
+    let itemSize = CGSize(width: bounds.width, height: RoutePointCollectionViewCell.height())
+    if itemSize.width > 0, flowLayout.itemSize != itemSize {
+      flowLayout.itemSize = itemSize
+    }
+    super.layoutSubviews()
   }
 
   override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
     super.traitCollectionDidChange(previousTraitCollection)
     if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
-      collectionView.collectionViewLayout.invalidateLayout()
+      setNeedsLayout()
       invalidateIntrinsicContentSize()
     }
   }
 
   private func setupView() {
-    let layout = UICollectionViewFlowLayout()
-    layout.scrollDirection = .vertical
-    collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+    flowLayout.scrollDirection = .vertical
+    flowLayout.minimumLineSpacing = 0
+    collectionView = UICollectionView(frame: .zero, collectionViewLayout: flowLayout)
     collectionView.backgroundColor = .clear
     collectionView.dragInteractionEnabled = true
     collectionView.alwaysBounceVertical = false
@@ -126,18 +129,6 @@ extension RoutePointsView: UICollectionViewDataSource, UICollectionViewDelegate 
                                              shouldAppend: false)
       interactor?.process(.selectRoutePoint(selection))
     }
-  }
-}
-
-// MARK: - UICollectionViewDelegateFlowLayout
-
-extension RoutePointsView: UICollectionViewDelegateFlowLayout {
-  func collectionView(_ collectionView: UICollectionView, layout _: UICollectionViewLayout, sizeForItemAt _: IndexPath) -> CGSize {
-    CGSize(width: collectionView.bounds.width, height: RoutePointCollectionViewCell.height())
-  }
-
-  func collectionView(_: UICollectionView, layout _: UICollectionViewLayout, minimumLineSpacingForSectionAt _: Int) -> CGFloat {
-    0
   }
 }
 
