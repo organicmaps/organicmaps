@@ -364,10 +364,6 @@ final class NavigationControlView: SolidTouchView {
   override var widgetsAreaAffectDirections: MWMAvailableAreaAffectDirections {
     alternative(iPhone: .bottom, iPad: [])
   }
-
-  override var trackRecordingButtonAreaAffectDirections: MWMAvailableAreaAffectDirections {
-    .bottom
-  }
 }
 
 extension NavigationControlView: MWMTextToSpeechObserver {

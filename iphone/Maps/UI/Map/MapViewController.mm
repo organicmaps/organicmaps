@@ -13,6 +13,7 @@
 #import "MWMNetworkPolicy+UI.h"
 #import "MWMObjectsCategorySelectorController.h"
 #import "MWMPlacePageProtocol.h"
+#import "MWMSideButtons.h"
 #import "MapsAppDelegate.h"
 #import "SwiftBridge.h"
 #import "TrackRecordingState.h"
@@ -1170,7 +1171,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   PlacePageData * placePageData =
       [[PlacePageData alloc] initWithTrackInfo:self.trackRecordingManager.trackRecordingInfo
                                  elevationInfo:self.trackRecordingManager.trackRecordingElevationProfileData];
-  [self.controlsManager setTrackRecordingButtonState:TrackRecordingButtonStateHidden];
+  [self.controlsManager setTrackRecordingButtonVisible:NO];
   [self showOrUpdatePlacePage:placePageData];
   [self startObservingTrackRecordingUpdatesForPlacePageData:placePageData];
 }
@@ -1190,7 +1191,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
           case TrackRecordingStateActive:
             if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive)
               return;
-            [self.controlsManager setTrackRecordingButtonState:TrackRecordingButtonStateHidden];
+            [self.controlsManager setTrackRecordingButtonVisible:NO];
             [placePageData updateWithTrackInfo:trackInfo elevationInfo:elevationData()];
             break;
           }
@@ -1200,10 +1201,8 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)stopObservingTrackRecordingUpdates
 {
   [self.trackRecordingManager removeObserver:self];
-  // Saving can open the completed track while the recording place page still owns the button.
-  [self.controlsManager setTrackRecordingButtonState:self.trackRecordingManager.isActive
-                                                         ? TrackRecordingButtonStateVisible
-                                                         : TrackRecordingButtonStateClosed];
+  // Saving can open the completed track while the recording place page is still observing updates.
+  [self.controlsManager setTrackRecordingButtonVisible:self.trackRecordingManager.isActive];
 }
 
 // MARK: - Handle macOS trackpad gestures
