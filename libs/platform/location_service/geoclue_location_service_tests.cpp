@@ -645,10 +645,11 @@ void TestPortalDenialAndRetry(FakeGeoClueServices & services)
   TEST(RunUntil([&]() { return services.Count("Close") == 2; }), (services.Calls()));
 }
 
-void TestPortalStopDuringStart(FakeGeoClueServices & services)
+void TestPortalStopWithPendingRequest(FakeGeoClueServices & services, PendingStage stage)
 {
   services.Reset();
-  services.HoldStart(true);
+  services.HoldClientCreation(stage == PendingStage::ClientCreation);
+  services.HoldStart(stage == PendingStage::ClientStart);
   Observer observer;
   GeoClueLocationService service(observer, kDesktopId);
   service.Start();
@@ -679,7 +680,8 @@ UNIT_TEST(GeoClueLocationService_AsyncLifecycle)
     TestMotion(services, [&]() { services.PublishPortalFix(); });
     TestPortalStopOnFirstFix(services);
     TestPortalDenialAndRetry(services);
-    TestPortalStopDuringStart(services);
+    for (auto const stage : {PendingStage::ClientCreation, PendingStage::ClientStart})
+      TestPortalStopWithPendingRequest(services, stage);
     // Cancelled calls complete from the main loop.
     RunFor(100);
     return;

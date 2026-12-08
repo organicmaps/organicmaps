@@ -87,7 +87,7 @@ inline void RunFor(int ms)
 }
 
 // GeoClue and the location portal on a private bus that serves as both the system and the session bus.
-// Client creation, Client.Start, the client and location properties may be held to complete later,
+// Client or portal session creation, Start, the client and location properties may be held to complete later,
 // e.g. after the service has been stopped.
 // Clients follow the GeoClue 2.7.2 manager: a new client has no location, GetClient reuses the caller's client,
 // DeleteClient removes only a client of the caller, and a disconnected caller loses its clients and its
@@ -463,7 +463,7 @@ private:
     self->m_calls.push_back(name);
     if (g_str_equal(iface, "org.freedesktop.portal.Location"))
     {
-      if (name == "Start" && self->m_holdStart)
+      if ((name == "Start" && self->m_holdStart) || (name == "CreateSession" && self->m_holdClientCreation))
         self->m_held.push_back(invocation);
       else
         self->ReplyPortal(invocation);
