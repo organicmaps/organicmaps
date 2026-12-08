@@ -56,6 +56,10 @@ if (BUILD_TESTING AND PLATFORM_DESKTOP)
   set(TEST_OPTIONS NO_PLATFORM_INIT)
   # The Qt adapter is used on Sailfish OS, which builds no tests. Keep it out of the GeoClue test binary,
   # which runs the GLib main context itself.
+  if (NOT GEOCLUE_LOCATION_SERVICE)
+    # Optional: test the adapter where Qt 6 Positioning is installed next to the Qt found above.
+    find_package(Qt6 QUIET OPTIONAL_COMPONENTS Positioning)
+  endif()
   if (TARGET Qt6::Positioning AND NOT GEOCLUE_LOCATION_SERVICE)
     set(QT_LOCATION_SERVICE_TESTS true)
     list(APPEND TEST_OPTIONS REQUIRE_QT)
