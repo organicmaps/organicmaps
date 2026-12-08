@@ -10,6 +10,19 @@
 
 namespace location
 {
+namespace
+{
+char constexpr kGeoClueName[] = "org.freedesktop.GeoClue2";
+
+// Unlike the generated setters, doesn't warn when Stop() closes the connection before the reply.
+void SetClientProperty(GClueClient * client, char const * name, GVariant * value)
+{
+  g_dbus_proxy_call(G_DBUS_PROXY(client), "org.freedesktop.DBus.Properties.Set",
+                    g_variant_new("(ssv)", "org.freedesktop.GeoClue2.Client", name, value), G_DBUS_CALL_FLAGS_NONE, -1,
+                    nullptr, nullptr, nullptr);
+}
+}  // namespace
+
 struct GeoClueLocationService::Request
 {
   GeoClueLocationService * m_self;
@@ -59,8 +72,15 @@ void GeoClueLocationService::Start()
     return;
   }
 #endif
-  gclue_client_proxy_create_full(m_desktopId.c_str(), GCLUE_ACCURACY_LEVEL_EXACT, GCLUE_CLIENT_PROXY_CREATE_AUTO_DELETE,
-                                 m_cancellable, &GeoClueLocationService::OnClientReady, NewRequest());
+  // GeoClue deletes the clients of a closed connection. Stop() closes this one, so a client that GeoClue creates
+  // after Stop() (e.g. once the authorization agent registers) is deleted as well. GetClient returns the same
+  // client to one connection, so the next run, with its own connection, gets a new client.
+  // GLib falls back to the default address of the system bus.
+  g_autofree char * address = g_dbus_address_get_for_bus_sync(G_BUS_TYPE_SYSTEM, nullptr, nullptr);
+  g_dbus_connection_new_for_address(address,
+                                    GDBusConnectionFlags(G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT |
+                                                         G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION),
+                                    nullptr, m_cancellable, &GeoClueLocationService::OnConnectionReady, NewRequest());
 }
 
 void GeoClueLocationService::Stop()
@@ -80,8 +100,13 @@ void GeoClueLocationService::Stop()
   if (m_client)
   {
     g_signal_handlers_disconnect_by_data(m_client, this);
-    gclue_client_call_stop(m_client, nullptr, nullptr, nullptr);
     g_clear_object(&m_client);
+  }
+  if (m_connection)
+  {
+    // GeoClue stops and deletes the client of this run.
+    g_dbus_connection_close(m_connection, nullptr, nullptr, nullptr);
+    g_clear_object(&m_connection);
   }
   if (m_simple)
   {
@@ -122,10 +147,60 @@ gboolean GeoClueLocationService::OnFirstFixTimeout(gpointer data)
   return G_SOURCE_REMOVE;
 }
 
+void GeoClueLocationService::OnConnectionReady(GObject *, GAsyncResult * res, gpointer data)
+{
+  GError * error = nullptr;
+  GDBusConnection * connection = g_dbus_connection_new_for_address_finish(res, &error);
+  auto * self = TakeRequest(data);
+  if (!self)
+  {
+    if (connection)
+    {
+      g_dbus_connection_close(connection, nullptr, nullptr, nullptr);
+      g_object_unref(connection);
+    }
+    g_clear_error(&error);
+    return;
+  }
+  if (!connection)
+  {
+    self->LocationError(error);
+    return;
+  }
+  self->m_connection = connection;
+  g_dbus_connection_call(connection, kGeoClueName, "/org/freedesktop/GeoClue2/Manager",
+                         "org.freedesktop.GeoClue2.Manager", "GetClient", nullptr, G_VARIANT_TYPE("(o)"),
+                         G_DBUS_CALL_FLAGS_NONE, -1, self->m_cancellable, &GeoClueLocationService::OnClientPathReady,
+                         self->NewRequest());
+}
+
+void GeoClueLocationService::OnClientPathReady(GObject * source, GAsyncResult * res, gpointer data)
+{
+  GError * error = nullptr;
+  GVariant * result = g_dbus_connection_call_finish(G_DBUS_CONNECTION(source), res, &error);
+  auto * self = TakeRequest(data);
+  if (!self)
+  {
+    g_clear_pointer(&result, g_variant_unref);
+    g_clear_error(&error);
+    return;
+  }
+  if (!result)
+  {
+    self->LocationError(error);
+    return;
+  }
+  char const * path = nullptr;
+  g_variant_get(result, "(&o)", &path);
+  gclue_client_proxy_new(self->m_connection, G_DBUS_PROXY_FLAGS_NONE, kGeoClueName, path, self->m_cancellable,
+                         &GeoClueLocationService::OnClientReady, self->NewRequest());
+  g_variant_unref(result);
+}
+
 void GeoClueLocationService::OnClientReady(GObject *, GAsyncResult * res, gpointer data)
 {
   GError * error = nullptr;
-  auto * client = gclue_client_proxy_create_full_finish(res, &error);
+  GClueClient * client = gclue_client_proxy_new_finish(res, &error);
   auto * self = TakeRequest(data);
   if (!self)
   {
@@ -141,9 +216,11 @@ void GeoClueLocationService::OnClientReady(GObject *, GAsyncResult * res, gpoint
   self->m_client = client;
   g_signal_connect(client, "notify::active", G_CALLBACK(&GeoClueLocationService::OnClientActiveNotify), self);
   g_signal_connect(client, "location-updated", G_CALLBACK(&GeoClueLocationService::OnLocationUpdated), self);
+  SetClientProperty(client, "DesktopId", g_variant_new_string(self->m_desktopId.c_str()));
+  SetClientProperty(client, "RequestedAccuracyLevel", g_variant_new_uint32(GCLUE_ACCURACY_LEVEL_EXACT));
   // At most one fix per second, as Qt Positioning requested. The portal path can't set it:
   // GClueSimple (2.7.2 to 2.8.0 at least) always asks the portal for a zero threshold.
-  gclue_client_set_time_threshold(client, 1);
+  SetClientProperty(client, "TimeThreshold", g_variant_new_uint32(1));
   gclue_client_call_start(client, self->m_cancellable, &GeoClueLocationService::OnClientStarted, self->NewRequest());
 }
 
@@ -216,15 +293,14 @@ void GeoClueLocationService::LoadLocation(char const * path)
     g_clear_object(&m_locationRequest);
   }
   m_locationRequest = g_cancellable_new();
-  gclue_location_proxy_new_for_bus(G_BUS_TYPE_SYSTEM, G_DBUS_PROXY_FLAGS_NONE, "org.freedesktop.GeoClue2", path,
-                                   m_locationRequest, &GeoClueLocationService::OnLocationReady,
-                                   NewRequest(m_locationRequest));
+  gclue_location_proxy_new(m_connection, G_DBUS_PROXY_FLAGS_NONE, kGeoClueName, path, m_locationRequest,
+                           &GeoClueLocationService::OnLocationReady, NewRequest(m_locationRequest));
 }
 
 void GeoClueLocationService::OnLocationReady(GObject *, GAsyncResult * res, gpointer data)
 {
   GError * error = nullptr;
-  auto * loc = gclue_location_proxy_new_for_bus_finish(res, &error);
+  auto * loc = gclue_location_proxy_new_finish(res, &error);
   auto * self = TakeRequest(data);
   if (self && !loc)
     self->LocationError(error);

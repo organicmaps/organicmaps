@@ -148,8 +148,9 @@ void TestRestartIgnoresOldRequests(FakeGeoClueServices & services)
   RunFor(100);
   TEST_EQUAL(observer.m_locations, 1, ());
   TEST_EQUAL(observer.m_errors, 0, ());
+  TEST_EQUAL(services.ClientCount(), 1, ());
   service.Stop();
-  RunFor(100);
+  TEST(RunUntil([&]() { return services.ClientCount() == 0; }), (services.Calls()));
 }
 
 enum class PendingStage
@@ -180,11 +181,32 @@ void TestDestroyWithPendingRequest(FakeGeoClueServices & services, PendingStage 
   }
   services.Answer();
   services.PublishFix();
+  TEST(RunUntil([&]() { return services.ClientCount() == 0; }), (services.Calls()));
   RunFor(200);
   TEST_EQUAL(observer.m_locations + observer.m_errors, 0, ());
-  int const clientCalls = stage == PendingStage::ClientCreation ? 0 : 1;
-  TEST_EQUAL(services.Count("Stop"), clientCalls, (services.Calls()));
-  TEST_EQUAL(services.Count("DeleteClient"), clientCalls, (services.Calls()));
+}
+
+// GeoClue 2.7.2 holds GetClient until the authorization agent registers, and creates the client then.
+void TestStopWithPendingClientCreation(FakeGeoClueServices & services)
+{
+  services.Reset();
+  services.HoldClientCreation(true);
+  Observer observer;
+  GeoClueLocationService service(observer, kDesktopId);
+  service.Start();
+  TEST(RunUntil([&]() { return services.HeldCount() == 1; }), (services.Calls()));
+  service.Stop();
+  services.Answer();
+  TEST(RunUntil([&]() { return services.ClientCount() == 0; }), (services.Calls()));
+
+  service.Start();
+  TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
+  TEST_EQUAL(services.ClientCount(), 1, ());
+  services.PublishFix();
+  TEST(RunUntil([&]() { return observer.m_locations == 1; }), (services.Calls()));
+  TEST_EQUAL(observer.m_errors, 0, ());
+  service.Stop();
+  TEST(RunUntil([&]() { return services.ClientCount() == 0; }), (services.Calls()));
 }
 
 void TestStopBeforeFirstFix(FakeGeoClueServices & services)
@@ -201,7 +223,7 @@ void TestStopBeforeFirstFix(FakeGeoClueServices & services)
   RunFor(200);
   TEST(!service.IsStarted(), ());
   TEST_EQUAL(services.Count("CreateClient") + services.Count("GetClient"), 1, (services.Calls()));
-  TEST_EQUAL(services.Count("Stop"), 1, ());
+  TEST(RunUntil([&]() { return services.ClientCount() == 0; }), (services.Calls()));
   TEST_EQUAL(observer.m_locations + observer.m_errors, 0, ());
 }
 
@@ -661,6 +683,7 @@ UNIT_TEST(GeoClueLocationService_AsyncLifecycle)
   for (auto const stage : {PendingStage::ClientCreation, PendingStage::ClientStart, PendingStage::ClientProperties,
                            PendingStage::Location})
     TestDestroyWithPendingRequest(services, stage);
+  TestStopWithPendingClientCreation(services);
   TestStopBeforeFirstFix(services);
   TestClientDeactivationAndRetry(services);
   TestDeactivationBeforeFirstFix(services);

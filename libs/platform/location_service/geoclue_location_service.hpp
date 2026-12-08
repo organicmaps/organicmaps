@@ -46,6 +46,8 @@ private:
   void Fail(TLocationError error);
   void LocationError(GError * error);
   static gboolean OnFirstFixTimeout(gpointer data);
+  static void OnConnectionReady(GObject * source, GAsyncResult * res, gpointer data);
+  static void OnClientPathReady(GObject * source, GAsyncResult * res, gpointer data);
   static void OnClientReady(GObject * source, GAsyncResult * res, gpointer data);
   static void OnClientStarted(GObject * source, GAsyncResult * res, gpointer data);
   static void OnClientPropertiesReady(GObject * source, GAsyncResult * res, gpointer data);
@@ -64,6 +66,8 @@ private:
   guint m_firstFixTimer = 0;
   GCancellable * m_cancellable = nullptr;
   GClueSimple * m_simple = nullptr;
+  // The system bus connection of the native client, one per Start().
+  GDBusConnection * m_connection = nullptr;
   GClueClient * m_client = nullptr;
   bool m_clientStarted = false;
   GCancellable * m_locationRequest = nullptr;
