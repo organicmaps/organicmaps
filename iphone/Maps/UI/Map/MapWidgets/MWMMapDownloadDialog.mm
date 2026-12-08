@@ -181,7 +181,7 @@ using namespace storage;
   self.progress.state = MWMCircularProgressStateFailed;
   MWMAlertViewController * avc = self.controller.alertController;
   [self addToSuperview];
-  // Every storage event of the failed map (e.g. of each terrain block) comes here, and the alerts stack.
+  // Every storage event of the failed map (e.g. of each terrain block) comes here: alert only once.
   if (m_errorAlertCountryId == m_countryId)
     return;
   m_errorAlertCountryId = m_countryId;
