@@ -24,7 +24,7 @@ public:
   // Allow receivers without assisted GPS up to 30 minutes to acquire a usable fix.
   static constexpr std::chrono::milliseconds kFirstFixTimeout = std::chrono::minutes(30);
 
-  // desktopId is the name of the app's .desktop file, the system service authorizes the app by it.
+  // GeoClue authorizes the app by its desktop filename with the final .desktop suffix removed.
   GeoClueLocationService(LocationObserver & observer, std::string desktopId,
                          std::chrono::milliseconds firstFixTimeout = kFirstFixTimeout);
   ~GeoClueLocationService() override;

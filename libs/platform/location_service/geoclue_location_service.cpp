@@ -218,8 +218,7 @@ void GeoClueLocationService::OnClientReady(GObject *, GAsyncResult * res, gpoint
   g_signal_connect(client, "location-updated", G_CALLBACK(&GeoClueLocationService::OnLocationUpdated), self);
   SetClientProperty(client, "DesktopId", g_variant_new_string(self->m_desktopId.c_str()));
   SetClientProperty(client, "RequestedAccuracyLevel", g_variant_new_uint32(GCLUE_ACCURACY_LEVEL_EXACT));
-  // At most one fix per second, as Qt Positioning requested. The portal path can't set it:
-  // GClueSimple (2.7.2 to 2.8.0 at least) always asks the portal for a zero threshold.
+  // Request a one-second interval on the native client. GClueSimple 2.7.2–2.8.0 requests zero on the portal path.
   SetClientProperty(client, "TimeThreshold", g_variant_new_uint32(1));
   gclue_client_call_start(client, self->m_cancellable, &GeoClueLocationService::OnClientStarted, self->NewRequest());
 }
