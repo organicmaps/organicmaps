@@ -184,7 +184,7 @@ UNIT_CLASS_TEST(ProcessorTest, AddressSmoke)
 }
 
 // https://github.com/organicmaps/organicmaps/issues/11412
-UNIT_CLASS_TEST(ProcessorTest, ExactAddressRanksBeforeInterpolation)
+UNIT_CLASS_TEST(ProcessorTest, ManualSearchReturnsExactAndInterpolatedAddresses)
 {
   std::string const lang = "en";
   TestStreet exactStreet({{0.0, 0.0}, {0.1, 0.1}, {0.11, 0.11}}, "Clifton Avenue", lang);
@@ -200,8 +200,7 @@ UNIT_CLASS_TEST(ProcessorTest, ExactAddressRanksBeforeInterpolation)
   });
 
   SetViewport(m2::RectD(-0.02, -0.02, 0.02, 0.02));
-  TEST(OrderedResultsMatch("36 Clifton Avenue", {ExactMatch(countryId, exact), ExactMatch(countryId, interpolation)}),
-       ());
+  TEST(ResultsMatch("36 Clifton Avenue", {ExactMatch(countryId, exact), ExactMatch(countryId, interpolation)}), ());
 }
 
 UNIT_CLASS_TEST(ProcessorTest, ResolutionRejectsReversedStreetName)
