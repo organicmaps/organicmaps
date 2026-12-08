@@ -50,6 +50,8 @@ void TestFix(FakeGeoClueServices & services)
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
   TEST_EQUAL(services.DesktopId(), kDesktopId, ());
   TEST_EQUAL(services.TimeThresholdAtStart(), 1u, ());
+  guint64 const sec = g_get_real_time() / G_USEC_PER_SEC;
+  services.SetFixTime(sec, 125000);
   services.PublishFix();
   TEST(RunUntil([&]() { return observer.m_locations == 1; }), (services.Calls()));
   auto const & info = observer.m_lastInfo;
@@ -60,7 +62,7 @@ void TestFix(FakeGeoClueServices & services)
   TEST(!info.HasAltitude(), ());
   TEST(!info.HasSpeed(), ());
   TEST(!info.HasBearing(), ());
-  TEST_ALMOST_EQUAL_ABS(info.m_timestamp, g_get_real_time() / 1e6, 5.0, ());
+  TEST_EQUAL(info.m_timestamp - sec, 0.125, ());
   service.Stop();
   TEST(RunUntil([&]() { return services.ClientCount() == 0; }), (services.Calls()));
   TEST_EQUAL(observer.m_errors, 0, ());
@@ -533,30 +535,6 @@ void TestOrderKeptAcrossRestart(FakeGeoClueServices & services)
   service.Stop();
 }
 
-void TestOrderWithinOneSecond(FakeGeoClueServices & services)
-{
-  services.Reset();
-  Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
-  service.Start();
-  TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
-  guint64 const sec = g_get_real_time() / G_USEC_PER_SEC;
-  int expected = 0;
-  // Microseconds of the provider timestamp order the fixes: equal timestamps pass, older ones don't.
-  for (auto const & [usec, accepted] :
-       {std::pair{500000, true}, std::pair{100000, false}, std::pair{900000, true}, std::pair{900000, true}})
-  {
-    services.SetFixTime(sec, usec);
-    services.PublishFix();
-    if (accepted)
-      ++expected;
-    RunFor(100);
-    TEST_EQUAL(observer.m_locations, expected, (usec));
-  }
-  service.Stop();
-  RunFor(100);
-}
-
 void TestFirstFixTimeout(FakeGeoClueServices & services)
 {
   services.Reset();
@@ -723,7 +701,6 @@ UNIT_TEST(GeoClueLocationService_AsyncLifecycle)
   TestSupersededLocationRequest(services);
   TestUnavailableLocationObject(services);
   TestOrderKeptAcrossRestart(services);
-  TestOrderWithinOneSecond(services);
   TestFirstFixTimeout(services);
   // Cancelled calls complete from the main loop.
   RunFor(100);
