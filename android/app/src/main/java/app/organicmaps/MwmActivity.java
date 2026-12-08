@@ -152,6 +152,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private static final String LAYERS_MENU_ID = "LAYERS_MENU_BOTTOM_SHEET";
 
   private static final String POWER_SAVE_DISCLAIMER_SHOWN = "POWER_SAVE_DISCLAIMER_SHOWN";
+  private static final String TRACK_RECORDING_PP_OPENED = "TRACK_RECORDING_PP_OPENED";
 
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
@@ -971,6 +972,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     RoutingController.get().saveRoute();
 
     outState.putBoolean(POWER_SAVE_DISCLAIMER_SHOWN, mPowerSaveDisclaimerShown);
+    outState.putBoolean(TRACK_RECORDING_PP_OPENED, isTrackRecordingPPOpened());
     outState.putBoolean(EXTRA_CONSUMED, mIntentConsumed);
     super.onSaveInstanceState(outState);
   }
@@ -982,6 +984,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // The routing plan fragment is restored by the FragmentManager and re-applies its own saved sheet state,
     // so there is nothing routing-related to restore here.
     mPowerSaveDisclaimerShown = savedInstanceState.getBoolean(POWER_SAVE_DISCLAIMER_SHOWN, false);
+    // Unlike a POI selection, the core doesn't replay the recording PP. On rotation the ViewModel still has it.
+    if (savedInstanceState.getBoolean(TRACK_RECORDING_PP_OPENED, false) && TrackRecorder.nativeIsTrackRecordingEnabled()
+        && !isTrackRecordingPPOpened())
+      showTrackRecordingPP();
   }
 
   private void rebuildLastRoute()

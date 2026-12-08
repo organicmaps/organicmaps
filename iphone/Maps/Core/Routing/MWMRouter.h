@@ -121,7 +121,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (BOOL)saveRouteAsTrack;
 + (nullable RouteElevationPreviewData *)routeElevationProfileData;
 + (nullable NSNumber *)routeElevationActivePointDistance;
-+ (void)setRouteElevationActivePointDistance:(double)distance;
+/// @param keepInView Scroll the map to the point even when it is out of view, for chart drags.
++ (void)setRouteElevationActivePointDistance:(double)distance keepInView:(BOOL)keepInView;
 + (void)resetRouteElevationActivePoint;
 
 + (void)saveRouteIfNeeded;

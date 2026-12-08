@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Téléphérique</string>
     <string name="type.aerialway.chair_lift">Télésiège</string>
     <string name="type.aerialway.drag_lift">Téléski</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Téléphérique à matériaux</string>
     <string name="type.aerialway.gondola">Télécabine</string>
     <string name="type.aerialway.mixed_lift">Téléporté mixte</string>
     <string name="type.aerialway.station">Remontées mécaniques</string>

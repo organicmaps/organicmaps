@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">ロープウェイ</string>
     <string name="type.aerialway.chair_lift">チェアリフト</string>
     <string name="type.aerialway.drag_lift">牽引リフト</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">貨物索道</string>
     <string name="type.aerialway.gondola">ゴンドラ</string>
     <string name="type.aerialway.mixed_lift">混合リフト</string>
     <string name="type.aerialway.station">ケーブルカー駅</string>

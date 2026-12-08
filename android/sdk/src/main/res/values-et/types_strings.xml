@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Köistee suurte vagunitega</string>
     <string name="type.aerialway.chair_lift">Istelift</string>
     <string name="type.aerialway.drag_lift">Suusatõstuk</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Kaubaköistee</string>
     <string name="type.aerialway.gondola">Köistee väikeste vagunitega</string>
     <string name="type.aerialway.mixed_lift">Segatõstuk</string>
     <string name="type.aerialway.station">Köistee jaam</string>

@@ -1,12 +1,9 @@
-• Địa hình 3D, độ sâu đại dương, đường đẳng cao (m/ft), độ cao các điểm trên bản đồ
-• OSM: Ngày 10 tháng 11
-• Nhập và hiển thị vùng KML/KMZ/GeoJSON
-• Chi tiết tuyến giao thông công cộng
-• Giao diện hiển thị tốc độ mới
-• Widget ghi lại hành trình
-• Độ cao GPS so với mực nước biển
-• Mũi tên chỉ hướng và tô sáng hành trình
-• Cài đặt riêng biệt cho ô tô, xe đạp và đi bộ
-• Đảo ngược lộ trình có điểm dừng
-• Sửa nút ghi hành trình, giờ đến và lỗi treo Android Auto
-…omaps.org/news
+• Chọn điểm đầu trên bản đồ hoặc biểu đồ độ cao và đi theo vệt đã lưu theo cả hai chiều
+• Tìm kiếm nhanh hơn, kết quả địa chỉ chính xác hơn tại Mỹ và Canada
+• Dữ liệu OSM: 2 tháng 12
+• Tránh cầu thang khi đi bộ hoặc đạp xe, và tránh đường chưa trải nhựa khi đạp xe
+• Các con đường khó đi khi đi bộ: cảnh báo và tùy chọn để tránh chúng
+• Ghi lại dấu vết và khôi phục GPS tốt hơn
+• Các bản sửa lỗi cho Android Auto
+• Hiệu ứng chuyển động bản đồ nhanh hơn, mượt mà hơn
+Xem thêm tại omaps.org/news

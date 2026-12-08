@@ -421,7 +421,6 @@
     <string name="select_cuisine">Välj mat</string>
     <!-- login text field -->
     <string name="email_or_username">E-postadress eller användarnamn</string>
-    <string name="editor_add_phone">Lägg till telefon</string>
     <!-- Building level -->
     <string name="level_value_generic">Nivå: %s</string>
     <string name="downloader_delete_map_dialog">Alla kartändringar kommer att raderas tillsammans med kartan.</string>
@@ -571,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Det här namnet är redan taget</string>
     <string name="bookmarks_error_message_list_name_already_taken">Vänligen välj ett annat namn</string>
     <string name="please_wait">Vänligen vänta…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefonnummer</string>
     <string name="profile">OpenStreetMap profil</string>
     <plurals name="bookmarks_detect_message">
@@ -846,8 +846,8 @@
     <string name="outdoor_seating">Sittplatser utomhus</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">För att få den mest exakta navigeringen rekommenderar vi att du avaktiverar energisparläget i telefonens batteriinställningar.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Varning om spårinspelning i bakgrunden</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Spårinspelningen kan avbrytas</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">För att spårinspelningen inte ska avbrytas när skärmen är avstängd, undanta Organic Maps från batterioptimeringen. På Samsung-enheter lägger du till appen i listan ”Appar som aldrig sätts i viloläge”.</string>
     <!-- Prompt to start recording a track. -->

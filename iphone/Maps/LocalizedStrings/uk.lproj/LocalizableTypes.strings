@@ -6,12 +6,15 @@
 "type.addr_interpolation.even" = "Адреса/блок";
 "type.addr_interpolation.odd" = "Адреса/блок";
 "type.aerialway" = "Канатна дорога";
-"type.aerialway.cable_car" = "Канатна дорога";
-"type.aerialway.chair_lift" = "Канатна дорога";
-"type.aerialway.drag_lift" = "Канатна дорога";
-"type.aerialway.gondola" = "Канатна дорога";
-"type.aerialway.mixed_lift" = "Канатна дорога";
-"type.aerialway.station" = "Канатна дорога";
+"type.aerialway.cable_car" = "Маятникова канатна дорога";
+"type.aerialway.chair_lift" = "Крісельний підйомник";
+"type.aerialway.drag_lift" = "Бугельний витяг";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Вантажна канатна дорога";
+"type.aerialway.gondola" = "Гондольний підйомник";
+"type.aerialway.mixed_lift" = "Комбінований підйомник";
+"type.aerialway.station" = "Станція канатної дороги";
 "type.aeroway" = "Аерокосмічна інфраструктура";
 "type.aeroway.aerodrome" = "Аеропорт";
 "type.aeroway.aerodrome.international" = "Міжнародний аеропорт";

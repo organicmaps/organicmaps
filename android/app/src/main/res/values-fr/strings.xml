@@ -421,7 +421,6 @@
     <string name="select_cuisine">Sélectionner une cuisine</string>
     <!-- login text field -->
     <string name="email_or_username">Email ou nom d\'utilisateur</string>
-    <string name="editor_add_phone">Ajouter un numéro de téléphone</string>
     <!-- Building level -->
     <string name="level_value_generic">Niveau : %s</string>
     <string name="downloader_delete_map_dialog">Toutes vos modifications de la carte seront supprimées avec elle.</string>
@@ -571,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Ce nom est déjà pris</string>
     <string name="bookmarks_error_message_list_name_already_taken">Merci de choisir un autre nom</string>
     <string name="please_wait">Veuillez patienter…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Numéro de téléphone</string>
     <string name="profile">Profil OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -851,8 +851,8 @@
     <string name="outdoor_seating">Places en terrasse</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Pour une navigation plus précise, nous vous recommandons de désactiver le mode d\'économie d\'énergie dans les paramètres de la batterie du téléphone.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Alerte d’enregistrement en arrière-plan</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">L\'enregistrement de la trace peut s\'interrompre</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Pour éviter que l’enregistrement de la trace ne s’arrête lorsque l’écran est éteint, veuillez exclure Organic Maps de l’optimisation de la batterie. Sur les appareils Samsung, ajoutez l’application à la liste « Applications jamais en veille ».</string>
     <!-- Prompt to start recording a track. -->

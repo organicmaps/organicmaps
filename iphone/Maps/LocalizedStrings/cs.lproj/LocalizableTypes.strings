@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Visutá lanovka";
 "type.aerialway.chair_lift" = "Sedačková lanovka";
 "type.aerialway.drag_lift" = "Vlek";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Nákladní lanovka";
 "type.aerialway.gondola" = "Kabinková lanovka";
 "type.aerialway.mixed_lift" = "Smíšená lanovka";
 "type.aerialway.station" = "Stanice lanové dráhy";

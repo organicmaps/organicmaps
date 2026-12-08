@@ -160,7 +160,7 @@ final class RoutingBottomMenuController
       @Override
       public void onElevationPointSelected(double distanceMeters)
       {
-        Framework.nativeRouteSetElevationActivePoint(distanceMeters);
+        Framework.nativeRouteSetElevationActivePoint(distanceMeters, true /* keepInView */);
       }
 
       @Override
@@ -464,7 +464,7 @@ final class RoutingBottomMenuController
     else
       distance = mRouteElevationChartController.getSelectedDistance();
     if (!Double.isNaN(distance))
-      Framework.nativeRouteSetElevationActivePoint(distance);
+      Framework.nativeRouteSetElevationActivePoint(distance, false /* keepInView */);
   }
 
   private void updateFollowedTrackEntry(double distanceMeters)

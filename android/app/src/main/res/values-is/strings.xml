@@ -421,7 +421,6 @@
     <string name="select_cuisine">Veldu matreiðsluhefð</string>
     <!-- login text field -->
     <string name="email_or_username">Tölvupóstur eða notandanafn</string>
-    <string name="editor_add_phone">Bæta við símanúmeri</string>
     <!-- Building level -->
     <string name="level_value_generic">Hæð: %s</string>
     <string name="downloader_delete_map_dialog">Öllum breytingunum þínum verður eytt með kortinu.</string>
@@ -572,6 +571,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Þetta nafn er þegar í notkun</string>
     <string name="bookmarks_error_message_list_name_already_taken">Veldu eitthvað annað heiti</string>
     <string name="please_wait">Bíddu aðeins…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Símanúmer</string>
     <string name="profile">OpenStreetMap-notandasnið</string>
     <plurals name="bookmarks_detect_message">
@@ -849,8 +849,8 @@
     <string name="outdoor_seating">Sæti utandyra</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Til að tryggja nákvæma leiðsögn ættirðu að gera orkusparnaðarham óvirkan í raflöðustillingum símans.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Viðvörun um skráningu í bakgrunni</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Skráning ferils gæti stöðvast</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Til að skráning ferils stöðvist ekki þegar slökkt er á skjánum skaltu slökkva á rafhlöðubestun fyrir Organic Maps. Á Samsung-tækjum skaltu bæta forritinu við listann „Forrit sem sofna aldrei“.</string>
     <!-- Prompt to start recording a track. -->

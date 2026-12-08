@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Car Cebl</string>
     <string name="type.aerialway.chair_lift">Lifft Cadair</string>
     <string name="type.aerialway.drag_lift">Lifft Llusgo</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Car Cebl Nwyddau</string>
     <string name="type.aerialway.gondola">Gondola</string>
     <string name="type.aerialway.mixed_lift">Lifft Cymysg</string>
     <string name="type.aerialway.station">Gorsaf Ffordd Gebl</string>

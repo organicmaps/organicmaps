@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Teleferik</string>
     <string name="type.aerialway.chair_lift">Telesiyej</string>
     <string name="type.aerialway.drag_lift">Kayak Teleferiği</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Yük teleferiği</string>
     <string name="type.aerialway.gondola">Telekabin</string>
     <string name="type.aerialway.mixed_lift">Karışık Teleferik</string>
     <string name="type.aerialway.station">Teleferik İstasyonu</string>

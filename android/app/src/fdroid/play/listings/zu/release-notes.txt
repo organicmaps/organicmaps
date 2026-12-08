@@ -1,12 +1,9 @@
-• Indawo ye-3D, ukujula kolwandle, imigqa yokuphakama (m/ft), ukuphakama noma kuphi
-• I-OSM yango-10 Novemba
-• Ngenisa ubonise izindawo ze-KML/KMZ/GeoJSON
-• Imininingwane yemizila yezithuthi zomphakathi
-• Isibonisi esisha sejubane
-• Iwijethi yokuqopha imikhondo
-• Ukuphakama kwe-GPS (MSL)
-• Imicibisholo nokugqamisa imikhondo
-• Izinketho zemoto, zebhayisikili nezokuhamba zihlukene
-• Hlehlisa umzila nezitobhi
-• Kulungiswe izilawuli zokuqopha, ama-ETA nokuphahlazeka kwe-Android Auto
-…omaps.org/news
+• Khetha isiqalo ebalazweni noma eshadini lokuphakama, ulandele umzila ogciniwe kunoma yiluphi uhlangothi
+• Ukuseshwa okusheshayo, imiphumela yekheli engcono e-US naseCanada
+• OSM: 2 Disemba
+• Gwema izitebhisi ngezinyawo noma ngebhayisikili, nemigwaqo engakhonkiwe ngebhayisikili
+• Imigudu enzima iphawuliwe ukuze uyigweme uma uhamba ngezinyawo
+• Ukuqoshwa komzila nokubuyiswa kwe-GPS okuthuthukile
+• Izilungiso ze-Android Auto
+• Imephu inyakaza ngokushesha nangokushelela
+Kabanzi ku-omaps.org/news

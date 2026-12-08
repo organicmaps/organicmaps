@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "हवाई मार्ग";
 "type.aerialway.chair_lift" = "हवाई मार्ग";
 "type.aerialway.drag_lift" = "हवाई मार्ग";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "मालवाहू रोपवे";
 "type.aerialway.gondola" = "हवाई मार्ग";
 "type.aerialway.mixed_lift" = "हवाई मार्ग";
 "type.aerialway.station" = "हवाई स्थानक";

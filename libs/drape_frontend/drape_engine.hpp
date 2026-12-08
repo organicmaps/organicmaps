@@ -133,8 +133,6 @@ public:
 
   void MakeFrameActive();
 
-  void ScaleAndSetCenter(m2::PointD const & centerPt, double scaleFactor, bool isAnim, bool trackVisibleViewport);
-
   // If zoom == -1 then current zoom will not be changed.
   void SetModelViewCenter(m2::PointD const & centerPt, int zoom, bool isAnim, bool trackVisibleViewport);
   void SetModelViewRect(m2::RectD const & rect, bool applyRotation, int zoom, bool isAnim, bool useVisibleViewport);
@@ -190,8 +188,9 @@ public:
   using UserPositionChangedHandler = FrontendRenderer::UserPositionChangedHandler;
   void SetUserPositionListener(UserPositionChangedHandler && fn);
 
+  /// @param keepInView Scroll the map to the selection even when it is out of view, see SelectionTrackInfo.
   void SelectObject(SelectionShape::ESelectedObject obj, m2::PointD const & pt, FeatureID const & featureID,
-                    bool isGeometrySelectionAllowed, bool animateSelection);
+                    bool isGeometrySelectionAllowed, bool animateSelection, bool keepInView);
   void DeselectObject(bool restoreViewport);
 
   /// Highlights @p lines as overlay geometry on top of the current selection, using @p color.

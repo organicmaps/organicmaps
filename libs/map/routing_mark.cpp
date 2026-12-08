@@ -60,7 +60,7 @@ dp::Color const kRouteAltMarkActiveOutline{36, 116, 233, 255};  // route-blue
 dp::Color const kRouteAltMarkAltOutline{160, 160, 160, 255};    // muted gray
 }  // namespace
 
-RouteMarkPoint::RouteMarkPoint(m2::PointD const & ptOrg) : UserMark(ptOrg, Type::ROUTING)
+RouteMarkPoint::RouteMarkPoint(m2::PointD const & ptOrg, Type type) : UserMark(ptOrg, type)
 {
   m_titleDecl.m_anchor = dp::Top;
   m_titleDecl.m_primaryTextFont.m_color = df::GetColorConstant(kRouteMarkPrimaryText);

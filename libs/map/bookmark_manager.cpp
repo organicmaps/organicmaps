@@ -921,7 +921,8 @@ void BookmarkManager::SetElevationActivePoint(kml::TrackId const & trackId, doub
   SetTrackSelectionInfo({trackId, pt, targetDistance}, true /* notifyListeners */);
 
   m_drapeEngine.SafeCall(&df::DrapeEngine::SelectObject, df::SelectionShape::ESelectedObject::OBJECT_TRACK, pt,
-                         FeatureID(), false /* isGeometrySelectionAllowed */, false /* animateSelection */);
+                         FeatureID(), false /* isGeometrySelectionAllowed */, false /* animateSelection */,
+                         true /* keepInView */);
 }
 
 double BookmarkManager::GetElevationActivePoint(kml::TrackId const & trackId) const
@@ -1204,7 +1205,8 @@ std::string BookmarkManager::GenerateSavedRouteName(std::string const & from, st
 }
 
 kml::TrackId BookmarkManager::SaveRoute(kml::TrackGeometry points, std::string const & from, std::string const & to,
-                                        std::vector<kml::TrackStopData> stops, std::string routerType)
+                                        std::vector<kml::TrackStopData> stops, std::string routerType,
+                                        kml::Properties properties)
 {
   CHECK_GREATER(points.size(), 1, ());
 
@@ -1213,6 +1215,7 @@ kml::TrackId BookmarkManager::SaveRoute(kml::TrackGeometry points, std::string c
   trackData.m_geometry.m_timestamps.emplace_back();
   trackData.m_stops = std::move(stops);
   trackData.m_routerType = std::move(routerType);
+  trackData.m_properties = std::move(properties);
 
   kml::SetDefaultStr(trackData.m_name, GenerateSavedRouteName(from, to));
 

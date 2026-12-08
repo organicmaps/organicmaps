@@ -421,7 +421,6 @@
     <string name="select_cuisine">Chagua aina ya chakula</string>
     <!-- login text field -->
     <string name="email_or_username">Barua pepe au jina la mtumiaji</string>
-    <string name="editor_add_phone">Ongeza Simu</string>
     <!-- Building level -->
     <string name="level_value_generic">Kiwango: %s</string>
     <string name="downloader_delete_map_dialog">Marekebisho yako yote ya ramani yatafutwa pamoja na ramani.</string>
@@ -568,6 +567,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Jina hili tayari limechukuliwa</string>
     <string name="bookmarks_error_message_list_name_already_taken">Tafadhali chagua jina lingine</string>
     <string name="please_wait">Tafadhali subiri…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Nambari ya simu</string>
     <string name="profile">Wasifu wa OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -827,8 +827,8 @@
     <string name="outdoor_seating">Viti vya nje</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Kwa urambazaji sahihi zaidi, tunapendekeza kuzima hali ya kuokoa nishati katika mipangilio ya betri ya simu.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Onyo kuhusu urekodi wa njia chinichini</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Kurekodi njia kunaweza kusitishwa</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Ili urekodi wa njia uendelee hata skrini inapozimwa, zima uboreshaji wa betri kwa Organic Maps. Kwenye vifaa vya Samsung, iongeze kwenye orodha ya “Programu zisizolala kamwe”.</string>
     <!-- Prompt to start recording a track. -->

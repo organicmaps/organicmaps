@@ -104,9 +104,9 @@ using namespace routing;
   return info && !manager.IsRoutingFollowing() ? @(info->m_entryDistanceM) : nil;
 }
 
-+ (void)setRouteElevationActivePointDistance:(double)distance
++ (void)setRouteElevationActivePointDistance:(double)distance keepInView:(BOOL)keepInView
 {
-  GetFramework().SetRouteElevationActivePoint(distance);
+  GetFramework().SetRouteElevationActivePoint(distance, keepInView);
 }
 
 + (void)resetRouteElevationActivePoint
@@ -306,7 +306,8 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   // Core is still publishing bookmark edits. Recheck the current session after that edit finishes.
   dispatch_async(dispatch_get_main_queue(), ^{
     auto const info = [MWMRouter followedTrackInfo];
-    if (info && ![MWMBookmarksManager.sharedManager hasTrack:info.trackId])
+    // Closing a relation place page clears its temporary track; routing owns the selected geometry.
+    if (info && info.trackId != kml::kTempRelationTrackId && ![MWMBookmarksManager.sharedManager hasTrack:info.trackId])
       [MWMRouter stopRouting];
   });
 }

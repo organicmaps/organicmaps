@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Kabinelift</string>
     <string name="type.aerialway.chair_lift">Stolelift</string>
     <string name="type.aerialway.drag_lift">Træklift</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Materialesvævebane</string>
     <string name="type.aerialway.gondola">Gondol</string>
     <string name="type.aerialway.mixed_lift">Blandet lift</string>
     <string name="type.aerialway.station">Svævebanestation</string>

@@ -1,5 +1,7 @@
 #include "testing/testing.hpp"
 
+#include "generator/generator_tests_support/test_generator.hpp"
+
 #include "map/bookmark_helpers.hpp"
 #include "map/framework.hpp"
 #include "map/routing_mark.hpp"
@@ -37,6 +39,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -1698,7 +1701,7 @@ UNIT_TEST(RoutingManager_TemporaryTrackReplacementKeepsFrozenPreview)
   fixture.WaitForBuildResult();
 
   // Selecting another OSM relation replaces the temporary track under the same ID.
-  replacement.m_geometry.m_lines[0] = {{MeterPoint(0, 0), 500}, {MeterPoint(2000, 0), 700}};
+  replacement.m_geometry.m_lines[0] = {{MeterPoint(500, 0), 500}, {MeterPoint(2000, 0), 700}};
   TEST_EQUAL(bookmarks.SetTempRelationTrack(std::move(replacement)), id, ());
   TEST_EQUAL(manager.SetFollowTrackProfile(routing::RouterType::Bicycle), FollowTrackResult::Ok, ());
   fixture.WaitForBuildResult();
@@ -1709,16 +1712,21 @@ UNIT_TEST(RoutingManager_TemporaryTrackReplacementKeepsFrozenPreview)
   TEST_EQUAL(chart->m_statistics.m_maxElevation, 200, ());
   TEST_EQUAL(manager.RoutingSession().GetRoute()->GetPoly().Back(), MeterPoint(1000, 0), ());
 
+  TEST_EQUAL(manager.ReverseFollowedTrack(), FollowTrackResult::Ok, ());
+  fixture.WaitForBuildResult();
+  TEST_EQUAL(manager.GetFollowedTrackInfo()->m_entryDistanceM, 100.0, ());
+  TEST_EQUAL(manager.RoutingSession().GetRoute()->GetPoly().Back(), MeterPoint(0, 0), ());
+
   bookmarks.ClearTempRelationTrack();
   TEST_EQUAL(manager.SetFollowTrackProfile(routing::RouterType::Pedestrian), FollowTrackResult::Ok, ());
   fixture.WaitForBuildResult();
   TEST_EQUAL(manager.UpdateFollowedTrackEntryAt(200.0), FollowTrackResult::Ok, ());
   fixture.WaitForBuildResult();
-  TEST_EQUAL(manager.RoutingSession().GetRoute()->GetPoly().Back(), MeterPoint(1000, 0), ());
-  TEST_EQUAL(manager.ReverseFollowedTrack(), FollowTrackResult::Ok, ());
-  fixture.WaitForBuildResult();
   TEST_EQUAL(manager.RoutingSession().GetRoute()->GetPoly().Back(), MeterPoint(0, 0), ());
   TEST_ALMOST_EQUAL_ABS(GetFollowedTrackLengthMeters(manager), 200.0, 0.01, ());
+  TEST_EQUAL(manager.ReverseFollowedTrack(), FollowTrackResult::Ok, ());
+  fixture.WaitForBuildResult();
+  TEST_EQUAL(manager.RoutingSession().GetRoute()->GetPoly().Back(), MeterPoint(1000, 0), ());
   manager.CloseRouting(true);
 }
 
@@ -2326,6 +2334,114 @@ UNIT_TEST(RoutingManager_TrackPreviewEntryDistanceUsesChartGapBoundary)
   TEST_EQUAL(manager.RoutingSession().GetRoute()->GetPoly().Back(), MeterPoint(500, 0), ());
 }
 
+UNIT_TEST(RoutingManager_TrackPreviewMarkersFollowTheSelectedSection)
+{
+  df::VisualParams::Init(1.0, 1024);
+  AsyncBuildFixture fixture;
+  auto & framework = fixture.m_framework;
+  auto & manager = framework.GetRoutingManager();
+  auto & bookmarks = framework.GetBookmarkManager();
+  auto const id = CreateTestTrack(bookmarks, "pedestrian",
+                                  {{MeterPoint(100, 0), "A"}, {MeterPoint(200, 0), "B"}, {MeterPoint(600, 0), "C"}},
+                                  {{MeterPoint(0, 0), 100}, {MeterPoint(1000, 0), 100}});
+  bookmarks.SetTrackSelectionInfo({id, MeterPoint(0, 0), 0.0}, false);
+
+  using Markers = std::map<std::string, int>;
+  auto const visibleMarkers = [&]
+  {
+    Markers result;
+    for (auto markId : bookmarks.GetUserMarkIds(UserMark::TRACK_ROUTE))
+    {
+      auto const * mark = bookmarks.GetMark<RouteMarkPoint>(markId);
+      if (!mark->IsVisible())
+        continue;
+      auto const symbols = mark->GetSymbolNames();
+      auto const label = symbols ? symbols->begin()->second : mark->GetTitleDecl()->front().m_primaryText;
+      auto const meters = std::lround(mark->GetPivot().x / mercator::MetersToMercator(1));
+      TEST(result.emplace(label, meters).second, (label, meters));
+    }
+    TEST_EQUAL(manager.GetRoutePointsCount(), 0, ("Track checkpoints do not belong to the editable planner"));
+    return result;
+  };
+
+  TEST(visibleMarkers().empty(), ());
+  TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Ok, ());
+  TEST_EQUAL(visibleMarkers(),
+             (Markers{{"route-point-start", 0}, {"1", 100}, {"2", 200}, {"3", 600}, {"route-point-finish", 1000}}), ());
+  fixture.WaitForBuildResult();
+
+  // The GPS approach and the chosen track entry have different origins.
+  fixture.SetGpsPosition(MeterPoint(400, 150));
+  TEST_EQUAL(manager.UpdateFollowedTrackEntryAt(mercator::DistanceOnEarth(MeterPoint(0, 0), MeterPoint(400, 0))),
+             FollowTrackResult::Ok, ());
+  fixture.WaitForBuildResult();
+  TEST_EQUAL(visibleMarkers(), (Markers{{"route-point-start", 400}, {"1", 600}, {"route-point-finish", 1000}}), ());
+  TEST_EQUAL(manager.ReverseFollowedTrack(), FollowTrackResult::Ok, ());
+  fixture.WaitForBuildResult();
+  TEST_EQUAL(visibleMarkers(), (Markers{{"route-point-start", 400}, {"1", 200}, {"2", 100}, {"route-point-finish", 0}}),
+             ());
+
+  fixture.SetGpsPosition(MeterPoint(400, 0));
+  manager.FollowRoute();
+  TEST(fixture.m_guiLoop.m_loop->PumpUntil([&] { return manager.IsRoutingFollowing(); }, kAsyncBuildTimeout), ());
+  TEST_EQUAL(visibleMarkers(), (Markers{{"1", 200}, {"2", 100}, {"route-point-finish", 0}}), ());
+  for (int x = 400; x >= 150; x -= 25)
+  {
+    location::GpsInfo fix;
+    auto const pt = mercator::ToLatLon(MeterPoint(x, 0));
+    fix.m_latitude = pt.m_lat;
+    fix.m_longitude = pt.m_lon;
+    fix.m_horizontalAccuracy = 5;
+    fix.m_timestamp = 500 - x;
+    fix.m_bearing = 270;
+    fix.m_speed = 1;
+    manager.RoutingSession().OnLocationPositionChanged(fix);
+  }
+  TEST_EQUAL(visibleMarkers(), (Markers{{"2", 100}, {"route-point-finish", 0}}), ());
+  TEST_EQUAL(manager.ResetFollowedTrackToPlanning(), FollowTrackResult::Ok, ());
+  fixture.WaitForBuildResult();
+  TEST_EQUAL(visibleMarkers(), (Markers{{"route-point-start", 400}, {"1", 200}, {"2", 100}, {"route-point-finish", 0}}),
+             ());
+  manager.SetRouter(routing::RouterType::Pedestrian);
+  TEST(bookmarks.GetUserMarkIds(UserMark::TRACK_ROUTE).empty(), ());
+}
+
+UNIT_TEST(RoutingManager_TrackEntryMarkStaysVisibleOnTheApproach)
+{
+  AsyncBuildFixture fixture;
+  auto & manager = fixture.m_framework.GetRoutingManager();
+  auto & bookmarks = fixture.m_framework.GetBookmarkManager();
+  auto const id = CreateTestTrack(bookmarks, "pedestrian", {}, {{MeterPoint(0, 0), 100}, {MeterPoint(1000, 0), 100}});
+  bookmarks.SetTrackSelectionInfo({id, MeterPoint(0, 0), 0.0}, false);
+  fixture.SetGpsPosition(MeterPoint(-150, 0));
+  TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Ok, ());
+  fixture.WaitForBuildResult();
+  auto const & marks = bookmarks.GetUserMarkIds(UserMark::TRACK_ROUTE);
+  auto const start = std::ranges::find_if(marks, [&](auto markId)
+  { return bookmarks.GetMark<RouteMarkPoint>(markId)->GetRoutePointType() == RouteMarkType::Start; });
+  TEST(start != marks.end(), ());
+  auto const startId = *start;
+  manager.FollowRoute();
+  TEST(manager.IsRoutingFollowing(), ());
+  TEST(bookmarks.GetMark<RouteMarkPoint>(startId)->IsVisible(), ("The approach still leads to the entry"));
+
+  for (int x = -150; x <= 25; x += 25)
+  {
+    location::GpsInfo fix;
+    auto const pt = mercator::ToLatLon(MeterPoint(x, 0));
+    fix.m_latitude = pt.m_lat;
+    fix.m_longitude = pt.m_lon;
+    fix.m_horizontalAccuracy = 5;
+    fix.m_timestamp = 200 + x;
+    fix.m_bearing = 90;
+    fix.m_speed = 1;
+    manager.CheckLocationForRouting(fix);
+    if (x < 0)
+      TEST(bookmarks.GetMark<RouteMarkPoint>(startId)->IsVisible(), (x));
+  }
+  TEST(!bookmarks.GetMark<RouteMarkPoint>(startId)->IsVisible(), ("Entry reached before the first checkpoint"));
+}
+
 UNIT_TEST(RoutingManager_TrackPreviewTapMovesEntryOnTheSource)
 {
   size_t tapBuilds = 0;
@@ -2418,7 +2534,8 @@ UNIT_TEST(RoutingManager_TrackPreviewMapTapKeepsOtherSelections)
   ScreenBase screen;
   screen.SetFromRect(m2::AnyRectD(m2::RectD(MeterPoint(-100, -500), MeterPoint(1100, 500))));
   framework.SetViewport(screen);
-  auto const id = CreateTestTrack(bookmarks, {}, {}, {{MeterPoint(0, 0), 100}, {MeterPoint(1000, 0), 100}});
+  auto const id = CreateTestTrack(bookmarks, {}, {{MeterPoint(700, 0), "Stop"}},
+                                  {{MeterPoint(0, 0), 100}, {MeterPoint(1000, 0), 100}});
   kml::BookmarkData bookmark;
   bookmark.m_point = MeterPoint(400, 0);
   auto const category = bookmarks.CreateBookmarkCategory("Marks", false /* autoSave */);
@@ -2474,7 +2591,12 @@ UNIT_TEST(RoutingManager_TrackPreviewMapTapKeepsOtherSelections)
   linkTap.m_mercator = MeterPoint(600, 0);
   testOpensPlacePage(linkTap, "Map link");
 
-  framework.BuildAndSetPlacePageInfo(tapOnTrack(700));
+  auto stopTap = tapOnTrack(700);
+  for (auto markId : bookmarks.GetUserMarkIds(UserMark::TRACK_ROUTE))
+    if (bookmarks.GetMark<RouteMarkPoint>(markId)->GetRoutePointType() == RouteMarkType::Intermediate)
+      stopTap.m_userMarkId = markId;
+  TEST_NOT_EQUAL(stopTap.m_userMarkId, kml::kInvalidMarkId, ());
+  framework.BuildAndSetPlacePageInfo(stopTap);
   TEST(!framework.HasPlacePageInfo(), ("A track tap closes the open place page"));
   double const entryDistance = mercator::DistanceOnEarth(MeterPoint(0, 0), MeterPoint(700, 0));
   TEST_ALMOST_EQUAL_ABS(manager.GetFollowedTrackInfo()->m_entryDistanceM, entryDistance, 0.01, ());
@@ -2704,10 +2826,106 @@ UNIT_TEST(RoutingManager_SaveRouteKeepsStopNames)
     // The from/to names keep the subtitle guard: the start placeholder is filtered out.
     TEST_EQUAL(track->GetName(), "Paris", ());
     TEST_EQUAL(track->GetData().m_routerType, "ruler", ());
+    TEST(track->GetData().m_properties.empty(), ());
     TEST_EQUAL(track->GetData().m_stops, expectedStops, ());
     for (auto const & point : track->GetGeometry())
       TEST_EQUAL(point.GetAltitude(), geometry::kInvalidAltitude, ());
   });
+}
+
+UNIT_TEST(RoutingManager_SaveSelectedRoadRoutePreferences)
+{
+  generator::tests_support::TestRawGenerator generator;
+  std::string const mwmName = "Switzerland_Zurich";
+  generator.BuildFB(GetPlatform().ReadPathForFile("test_data/osm/saved_route_preferences.osm"), mwmName);
+  generator.BuildFeatures(mwmName);
+  generator.BuildRouting(mwmName, "Switzerland");
+  generator.BuildCrossMwm(mwmName, "Switzerland");
+
+  AsyncBuildFixture fixture;
+  auto & framework = fixture.m_framework;
+  framework.DeregisterAllMaps();
+  auto const file = platform::LocalCountryFile::MakeTemporary(generator.GetMwmPath(mwmName));
+  TEST_EQUAL(framework.RegisterMap(file).second, MwmSet::RegResult::Success, ());
+  auto & manager = framework.GetRoutingManager();
+  auto & bookmarks = framework.GetBookmarkManager();
+  bookmarks.EnableTestMode(true);
+  SCOPE_GUARD(restoreTestMode, [&] { bookmarks.EnableTestMode(false); });
+  routing::RoutingOptionSetter carOptions(0);
+  manager.SetRouter(routing::RouterType::Vehicle);
+
+  RouteMarkData start;
+  start.m_pointType = RouteMarkType::Start;
+  start.m_position = mercator::FromLatLon(47.35, 8.52);
+  TEST(manager.AddRoutePoint(std::move(start), false), ());
+  RouteMarkData finish;
+  finish.m_pointType = RouteMarkType::Finish;
+  finish.m_position = mercator::FromLatLon(47.35, 8.62);
+  TEST(manager.AddRoutePoint(std::move(finish), false), ());
+
+  auto const save = [&]
+  {
+    auto const * track = bookmarks.GetTrack(manager.SaveRoute());
+    TEST(track, ());
+    return track;
+  };
+
+  manager.BuildRoute();
+  fixture.WaitForBuildResult();
+  auto const * primary = save();
+  TEST_EQUAL(primary->GetData().m_properties.at("routing.road.strategy"), "normal", ());
+  double const primaryLength = primary->GetLengthMeters();
+  bookmarks.GetEditSession().DeleteTrack(primary->GetId());
+
+  TEST(manager.SwapActiveAlternative(1), ());
+  fixture.WaitForBuildResult();
+  double const selectedLength = manager.RoutingSession().GetRoute()->GetTotalDistanceMeters();
+  TEST_LESS(selectedLength, primaryLength, ());
+  // Change the global default after selecting the shorter road: the route used no avoidances.
+  routing::RoutingOptions::SaveToSettings(routing::VehicleType::Car,
+                                          routing::RoutingOptions(routing::RoutingOptions::Motorway));
+  auto const * alternate = save();
+  auto const checkSelectedFile = [&](std::string const & path)
+  {
+    auto const file = LoadKmlFile(path, FileType::Kml);
+    TEST(file, (path));
+    TEST_EQUAL(file->m_tracksData.size(), 1, (path));
+    Track const track(std::move(file->m_tracksData.front()));
+    TEST_EQUAL(track.GetData().m_routerType, "vehicle", (path));
+    TEST_EQUAL(track.GetData().m_properties.at("routing.road.strategy"), "distance_biased", (path));
+    TEST_EQUAL(track.GetData().m_properties.at("routing.avoid.motorway"), "false", (path));
+    TEST_ALMOST_EQUAL_ABS(track.GetLengthMeters(), selectedLength, 2.0, (path));
+  };
+  checkSelectedFile(bookmarks.GetCategoryFileName(alternate->GetGroupId()));
+
+  std::string archive;
+  bookmarks.PrepareTrackFileForSharing(alternate->GetId(), [&](BookmarkManager::SharingResult const & result)
+  {
+    TEST(result.m_code == BookmarkManager::SharingResult::Code::Success, (result.m_errorString));
+    archive = result.m_sharingPath;
+  }, FileType::Kml);
+  fixture.m_guiLoop.m_loop->RunUntil([&] { return !archive.empty(); });
+  TEST(GetFileType(archive) == FileType::Kmz, (archive));
+  SCOPE_GUARD(removeArchive, [&] { base::DeleteFileX(archive); });
+  auto const paths = GetKMLOrGPXFilesPathsToLoad(archive);
+  TEST_EQUAL(paths.size(), 1, ());
+  checkSelectedFile(paths.front());
+
+  // Rebuilding from further along the road now puts the distance-biased route first.
+  auto const advanced = mercator::FromLatLon(47.35, 8.525);
+  auto const ready = [&](routing::RoutesResult const & result, routing::RouterResultCode code)
+  {
+    TEST_EQUAL(result.m_routes.size(), 2, ());
+    fixture.m_buildCode = code;
+  };
+  manager.RoutingSession().RebuildRoute(advanced, ready, nullptr, nullptr, routing::RouterDelegate::kNoTimeout,
+                                        routing::SessionState::RouteRebuilding, false /* adjustToPrevRoute */);
+  fixture.WaitForBuildResult();
+  auto const * rebuilt = save();
+  TEST_EQUAL(rebuilt->GetData().m_properties.at("routing.road.strategy"), "distance_biased", ());
+  TEST_EQUAL(rebuilt->GetData().m_properties.at("routing.avoid.motorway"), "false", ());
+  TEST_ALMOST_EQUAL_ABS(rebuilt->GetLengthMeters(), mercator::DistanceOnEarth(advanced, manager.GetRouteEndPoint()),
+                        2.0, ());
 }
 
 UNIT_TEST(RoutingManager_RecoveryOperationsCompleteBeforeReturning)
@@ -2959,6 +3177,7 @@ UNIT_TEST(RoutingManager_SaveRoutePreservesSingleSegmentGeometry)
     TEST_EQUAL(track->GetData().m_geometry.m_lines.size(), 1, ());
     TEST_EQUAL(track->GetGeometry(), (kml::TrackGeometry{start, finish}), ());
     TEST_EQUAL(track->GetData().m_routerType, "ruler", ());
+    TEST(track->GetData().m_properties.empty(), ());
   });
 }
 

@@ -7,8 +7,10 @@
     <string name="type.addr_interpolation.odd">آدرس/بلاک</string>
     <string name="type.aerialway">تراموا هوایی</string>
     <string name="type.aerialway.cable_car">تله‌کابین</string>
-    <string name="type.aerialway.chair_lift">تله کابین</string>
-    <string name="type.aerialway.gondola">قایق پارویی</string>
+    <string name="type.aerialway.chair_lift">تله‌سی‌یژ</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">تله‌کابین حمل بار</string>
+    <string name="type.aerialway.gondola">تله‌کابین گوندولا</string>
     <string name="type.aerialway.station">ایستگاه تله کابین</string>
     <string name="type.aeroway">زیرساخت‌های حریم هوایی</string>
     <string name="type.aeroway.aerodrome">فرودگاه</string>

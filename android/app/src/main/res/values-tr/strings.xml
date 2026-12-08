@@ -421,7 +421,6 @@
     <string name="select_cuisine">Mutfak Seç</string>
     <!-- login text field -->
     <string name="email_or_username">E-posta veya kullanıcı adı</string>
-    <string name="editor_add_phone">Telefon Ekle</string>
     <!-- Building level -->
     <string name="level_value_generic">Kat sayısı: %s</string>
     <string name="downloader_delete_map_dialog">Harita ile birlikte tüm harita değişiklikleri de silinecektir.</string>
@@ -572,6 +571,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Bu ad zaten alınmış</string>
     <string name="bookmarks_error_message_list_name_already_taken">Lütfen başka ad seçin</string>
     <string name="please_wait">Lütfen bekleyin…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefon numarası</string>
     <string name="profile">OpenStreetMap profili</string>
     <plurals name="bookmarks_detect_message">
@@ -847,8 +847,8 @@
     <string name="outdoor_seating">Açık oturma alanı</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">En doğru navigasyon için telefonunuzun pil ayarlarından güç tutum kipini devre dışı bırakmanızı öneririz.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Arka Planda İz Kaydı Uyarısı</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">İz kaydı durabilir</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Ekran kapalıyken iz kaydının durmasını önlemek için Organic Maps\'i pil optimizasyonundan hariç tutun. Samsung cihazlarda uygulamayı “Hiç uyumayan uygulamalar” listesine ekleyin.</string>
     <!-- Prompt to start recording a track. -->

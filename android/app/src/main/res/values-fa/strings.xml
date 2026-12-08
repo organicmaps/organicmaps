@@ -421,7 +421,6 @@
     <string name="select_cuisine">انتخاب غذاخوری</string>
     <!-- login text field -->
     <string name="email_or_username">ایمیل یا نام کاربری</string>
-    <string name="editor_add_phone">افزودن تلفن</string>
     <!-- Building level -->
     <string name="level_value_generic">سطح: %s</string>
     <string name="downloader_delete_map_dialog">تمام ویرایش‌های که بر روی نقشه انجام داده اید به همراه نقشه حذف شد.</string>
@@ -571,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">این اسم قبلا انتخاب شده است</string>
     <string name="bookmarks_error_message_list_name_already_taken">لطفا نام دیگری را انتخاب کنید</string>
     <string name="please_wait">لطفا صبر کنید…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">شماره تلفن</string>
     <string name="profile">نمایه OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -846,8 +846,8 @@
     <string name="outdoor_seating">نشستن در فضای باز</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">برای دقیقu200cترین ناوبری، توصیه میu200cکنیم حالت صرفهu200cجویی در مصرف انرژی را در تنظیمات باتری گوشی غیرفعال کنید.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">هشدار ضبط در پس‌زمینه</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">ضبط مسیر ممکن است متوقف شود</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">برای جلوگیری از توقف ضبط مسیر هنگام خاموش بودن صفحه‌نمایش، لطفاً Organic Maps را از بهینه‌سازی باتری مستثنی کنید. در دستگاه‌های Samsung، آن را به فهرست «برنامه‌هایی که هرگز به حالت خواب نمی‌روند» اضافه کنید.</string>
     <!-- Prompt to start recording a track. -->

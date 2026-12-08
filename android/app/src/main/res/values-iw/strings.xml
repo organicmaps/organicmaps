@@ -421,7 +421,6 @@
     <string name="select_cuisine">בחר סיגנון בישול</string>
     <!-- login text field -->
     <string name="email_or_username">דוא\"ל או שם משתמש</string>
-    <string name="editor_add_phone">הוסף טלפון</string>
     <!-- Building level -->
     <string name="level_value_generic">רמה: %s</string>
     <string name="downloader_delete_map_dialog">כל העריכות שלך במפה יימחקו יחד עם המפה.</string>
@@ -571,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">השם הזה כבר תפוס</string>
     <string name="bookmarks_error_message_list_name_already_taken">נא לבחור שם אחר</string>
     <string name="please_wait">נא להמתין…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">מספר טלפון</string>
     <string name="profile">פרופיל OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -837,8 +837,8 @@
     <string name="outdoor_seating">ישיבה בחוץ</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">לניווט המדויק ביותר, אנו ממליצים להשבית את מצב חיסכון בחשמל בהגדרות הסוללה של הטלפון.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">התראה על הקלטה ברקע</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">הקלטת המסלול עשויה להיפסק</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">כדי למנוע הפסקת הקלטת המסלול כשהמסך כבוי, אנא הוציאו את Organic Maps מהאופטימיזציה של הסוללה. במכשירי Samsung, הוסיפו אותה לרשימת \"אפליקציות שלא נכנסות למצב שינה\".</string>
     <!-- Prompt to start recording a track. -->

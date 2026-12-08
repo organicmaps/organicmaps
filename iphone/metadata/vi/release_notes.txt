@@ -1,55 +1,39 @@
-## Bản đồ & địa hình
-• MỚI: địa hình 3D, độ sâu đại dương, đường đồng mức chi tiết tính bằng mét và feet, độ cao ở mọi điểm trên bản đồ
-• Dữ liệu OpenStreetMap tính đến 10 tháng 11 và bài viết Wikipedia tính đến 1 tháng 11
-• Nét đứt cho dòng chảy theo mùa, nhãn thủy vực rõ hơn và đường viền mới cho cầu đường sắt
-• Thêm tiệm cắt tóc nam, phòng tập Pilates, dịch vụ lắp cửa sổ, công trình cấp nước và bể chứa có mái che
-• Đã khắc phục vấn đề chuyển tự và hiển thị nhãn bản đồ bằng tiếng Do Thái và tiếng Ả Rập
-• Giảm mức tiêu thụ bộ nhớ và khắc phục các lỗi treo ứng dụng khi chuyển đổi kiểu bản đồ
+## Dấu vết & điểm đánh dấu
+• MỚI! Theo dõi một đường đi đã lưu. Nhấn vào “Dẫn đường” và chọn điểm xuất phát trên bản đồ hoặc biểu đồ độ cao
+• Đảo ngược hướng trong công cụ lập kế hoạch và xem độ cao tăng và giảm cho đoạn đường phía trước
+• Nhấn vào một tuyến đường đi bộ hoặc đạp xe trên bản đồ để đi theo tuyến đó mà không cần lưu lại trước
+• Các mũi tên chỉ hướng chỉ xuất hiện trên đường đi hoặc lối mòn đã chọn
+• Kéo dọc theo biểu đồ độ cao để giữ điểm đã chọn trong tầm nhìn trên bản đồ, ngay cả trên các đường đi và tuyến đường dài
+• Đã khắc phục các sự cố liên quan đến các đường đi đã ghi lại
+• Các đường đi được nhập vào vẫn giữ được các đoạn có thể sử dụng ngay cả khi dấu thời gian không đầy đủ
+• Khi bạn đánh dấu một địa điểm được mở từ liên kết địa lý, dấu trang sẽ giữ nguyên tên tùy chỉnh từ liên kết đó
 
 ## Lập lộ trình & điều hướng
-• Cập nhật trình lập lộ trình và thêm nút đảo chiều cả lộ trình lẫn mọi điểm dừng trung gian
-• Tùy chọn tránh đường riêng cho ô tô, xe đạp và đi bộ
-• Xóa điểm xuất phát hoặc điểm đến trực tiếp từ công cụ lập lộ trình
-• Đặt điểm đến mới sau khi tính toán lộ trình thất bại
-• Cải thiện tính năng khôi phục lộ trình, tính toán lại, lộ trình thay thế và ước tính thời gian di chuyển
-• Cải thiện dự đoán thời gian đến của phương tiện giao thông công cộng, các tuyến đường đi bộ và các điểm đánh dấu lối vào ga
-• Lộ trình đã lưu giữ đoạn đầu và dùng vị trí cập nhật
-• Đã khắc phục các cảnh báo về camera đo tốc độ đã lỗi thời
-• Sửa lỗi thay điểm khi đã đạt giới hạn điểm dừng và chỉ báo cài đặt lộ trình bị cắt
+• MỚI! Các tuyến đường đi bộ đánh dấu những con đường mòn khó đi và những lối đi khó nhận biết. Nhấn vào cảnh báo để xem đoạn đường đó dài bao nhiêu, hoặc bật “Tránh đường mòn khó đi”
+• Bật “Tránh bậc thang” khi đi bộ hoặc đạp xe. Người đi xe đạp cũng có thể tránh các con đường chưa được trải nhựa
+• Biểu đồ độ cao vẫn hiển thị trong khi ứng dụng tính toán lại tuyến đường đi bộ hoặc đạp xe
+• Các tuyến đường được lưu dưới dạng KML hoặc chia sẻ dưới dạng KMZ sẽ giữ nguyên các tùy chọn định tuyến được sử dụng để tính toán chúng
+• Đã khắc phục lỗi ứng dụng bị treo khi chuyển sang CarPlay trong khi bản đồ đang được phóng to tối đa
+• Hướng dẫn sẽ kết thúc nếu bạn xóa dấu vết mà bạn đang theo dõi hoặc danh sách điểm đánh dấu chứa dấu vết đó
+• Đã sửa lỗi tính toán tuyến đường khi tuyến đường bắt đầu hoặc kết thúc ở giữa một đoạn đường có giới hạn tốc độ có điều kiện
+• Đã loại bỏ lời nhắc không cần thiết về việc cập nhật đường đồng mức trong khi lái xe
 
-## Dấu trang, hành trình & khu vực
-• MỚI: Nhập và hiển thị các khu vực từ các tệp KML, KMZ và GeoJSON, bao gồm vùng tô màu, đường viền và vùng trống
-• Mũi tên chỉ hướng và đường viền tương phản cho hành trình được chọn
-• Mở hành trình từ danh sách sẽ chọn điểm bắt đầu của nó
-• Tự sao lưu bản ghi hành trình mỗi phút để phục hồi sau sự cố
-• Các tệp KML giữ nguyên các điểm dừng trung gian và phương thức di chuyển của lộ trình đã lưu
-• Dấu trang và hành trình được xếp theo tên theo thứ tự của ngôn ngữ đang dùng
-• Tên, mô tả và ảnh của danh sách dấu trang cập nhật khi tải lại
-• Đã khắc phục các biểu đồ độ cao sau khi quay lại bản đồ và khi xem các phần bằng phẳng hoặc được phóng to
-• Sửa lỗi treo khi xóa hành trình đã sửa và lỗi nhập dấu trang lần đầu
-• Cải thiện tính năng nhập tệp KML, GPX và GeoJSON
+## Bản đồ, tìm kiếm & tải xuống
+• Dữ liệu OpenStreetMap tính đến ngày 2 tháng 12
+• Cải thiện tính năng tìm kiếm địa chỉ tại Mỹ và Canada. Tốc độ tìm kiếm nhanh hơn ở mọi nơi
+• Hiệu ứng chuyển động bản đồ nhanh hơn
+• Đã khắc phục lỗi cuộn bản đồ gần các cực và khi vuốt ngay sau thao tác thu nhỏ bằng hai ngón tay
+• Khi bạn chọn một đường đi trong một khu vực mà bạn chưa tải xuống, một nút sẽ cho phép bạn tải xuống bản đồ
+• Nếu quá trình tải xuống không thể tiếp tục, ứng dụng sẽ giải thích lý do và đề xuất bật dữ liệu di động khi cần thiết
+• Đã khắc phục lỗi gây treo ứng dụng có thể xảy ra khi cập nhật hoặc xóa bản đồ
+• Nếu máy chủ ngừng phản hồi trong quá trình tải bản đồ, ứng dụng sẽ thử kết nối với máy chủ tiếp theo sớm hơn
+• Cải thiện tên gọi cho các loại cáp treo, ghế treo và các phương tiện nâng khác bằng tiếng Ba Tư, tiếng Ả Rập, tiếng Nga và tiếng Ukraina
 
-## CarPlay
-• Danh sách dấu trang được làm mới sau khi chỉnh sửa, tải lại và xóa
-• Đã khắc phục lỗi thiếu dấu trang khi đạt giới hạn danh sách và lỗi ứng dụng bị treo khi chọn các mục đã xóa
-
-## Tìm kiếm & tải xuống
-• Các đề xuất tìm kiếm giữ nguyên dấu trọng âm và chữ hoa
-• Nhận diện vùng bản đồ tốt hơn, kể cả khi vùng cắt qua kinh tuyến 180°
-• Cải thiện tính năng hủy, thử lại, tiếp tục và tải xuống nền khi tải bản đồ
-• Sửa lỗi đếm trùng bản đồ và báo dung lượng bản cập nhật quá lớn
-• Cải thiện tính năng tìm kiếm theo danh mục trong trình chỉnh sửa bản đồ, sắp xếp theo loại ẩm thực và chỉnh sửa tên bằng tiếng Na Uy (Bokmål)
-
-## Giao diện người dùng & bản dịch
-• Thêm tiếng Wales
-• Sắp xếp giọng nói điều hướng tốt hơn và đã khắc phục các cụm từ xem trước
-• Cải thiện bản xem trước phương tiện công cộng với nhiều biểu tượng phương tiện hơn, số tuyến được tự động xuống dòng và bố cục từ phải sang trái
-• Đã khắc phục vị trí la bàn trong bố cục từ phải sang trái và độ tương phản của văn bản lộ trình trong chế độ tối
-• Đảm bảo các nút xác nhận điều hướng vẫn dễ tiếp cận ngay cả khi sử dụng kích thước chữ lớn
-• Sửa lỗi kéo và đóng thẻ chi tiết địa điểm và mở các liên kết bản đồ liên tiếp
-• Sửa lỗi treo khi tải bản đồ cập nhật thông tin địa điểm vẫn đang tải
-• Đã khắc phục các liên kết và hiệu ứng làm nổi bật trong menu và phần Cài đặt
-• Cải thiện bản dịch, hướng dẫn bằng giọng nói và tùy chọn ngôn ngữ
-• Đã khắc phục các liên kết cộng đồng trong phần “Giới thiệu”
+## Địa điểm & chỉnh sửa
+• Giờ mở cửa hàng tuần hiện bắt đầu từ hôm nay và hiển thị các khoảng thời gian riêng biệt cho các địa điểm đóng cửa vào giờ ăn trưa
+• Bản đồ hiện hiển thị tên của các khu phức hợp gara
+• Tên địa điểm vẫn hiển thị trong phần thông tin sau khi bạn chỉnh sửa dấu trang
+• Trường “Tầng” hiện giải thích rằng tầng trệt là 0
+• Đã khắc phục lỗi treo ứng dụng khi thêm một địa điểm cần tải bản đồ và khi mở menu sau khi đóng Layers
 
 Ghi chú phát hành đầy đủ tại organicmaps.app/news

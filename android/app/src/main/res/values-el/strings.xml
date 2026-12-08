@@ -421,7 +421,6 @@
     <string name="select_cuisine">Επιλέξτε κουζίνα</string>
     <!-- login text field -->
     <string name="email_or_username">Email ή όνομα χρήστη</string>
-    <string name="editor_add_phone">Προσθήκη Τηλεφώνου</string>
     <!-- Building level -->
     <string name="level_value_generic">Όροφος: %s</string>
     <string name="downloader_delete_map_dialog">Όλες οι αλλαγές που έχετε κάνει στο χάρτη θα διαγραφούν μαζί με το χάρτη.</string>
@@ -571,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Αυτό το όνομα χρησιμοποιείται ήδη</string>
     <string name="bookmarks_error_message_list_name_already_taken">Επιλέξτε άλλο όνομα</string>
     <string name="please_wait">Παρακαλώ περιμένετε…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Αριθμός τηλεφώνου</string>
     <string name="profile">Προφίλ OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -847,8 +847,8 @@
     <string name="outdoor_seating">Εξωτερικά καθίσματα</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Για την πιο ακριβή πλοήγηση, συνιστούμε να απενεργοποιήσετε τη λειτουργία εξοικονόμησης ενέργειας στις ρυθμίσεις μπαταρίας του τηλεφώνου.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Ειδοποίηση εγγραφής στο παρασκήνιο</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Η καταγραφή διαδρομής ενδέχεται να διακοπεί</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Για να αποτρέψετε τη διακοπή της καταγραφής διαδρομής όταν η οθόνη είναι απενεργοποιημένη, παρακαλούμε να εξαιρέσετε το Organic Maps από τη βελτιστοποίηση της μπαταρίας. Στις συσκευές Samsung, προσθέστε την εφαρμογή στη λίστα «Εφαρμογές που δεν τίθενται ποτέ σε κατάσταση αναστολής λειτουργίας».</string>
     <!-- Prompt to start recording a track. -->

@@ -8,6 +8,7 @@ world  +
         chair_lift  -
         drag_lift  -
         gondola  -
+        goods  -
         j-bar  -
         magic_carpet  -
         mixed_lift  -

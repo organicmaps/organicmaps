@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Teleférico";
 "type.aerialway.chair_lift" = "Telecadeira";
 "type.aerialway.drag_lift" = "Telesquis";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Teleférico de carga";
 "type.aerialway.gondola" = "Telecabine";
 "type.aerialway.mixed_lift" = "Teleférico híbrido";
 "type.aerialway.station" = "Estação de teleférico";

@@ -8,6 +8,8 @@
     <string name="type.aerialway.cable_car">רכבל</string>
     <string name="type.aerialway.chair_lift">רכבל סקי</string>
     <string name="type.aerialway.drag_lift">מעלית גרר לסקי</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">רכבל משא</string>
     <string name="type.aerialway.gondola">מעלית גונדולה</string>
     <string name="type.aerialway.mixed_lift">רכבל מעורב</string>
     <string name="type.aerialway.station">תחנת רכבל</string>

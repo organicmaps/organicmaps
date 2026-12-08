@@ -111,6 +111,7 @@ public:
   /// Track previews start matching GPS positions only after the user presses Start.
   /// Returns true when following is active.
   bool EnableFollowMode();
+  bool HasReachedFollowedTrack() const { return m_reachedFollowedTrack; }
 
   void SetRoutingSettings(RoutingSettings const & routingSettings);
   void SetRoutingCallbacks(ReadyCallback const & buildReadyCallback, ReadyCallback const & rebuildReadyCallback,

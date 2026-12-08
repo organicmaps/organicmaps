@@ -421,7 +421,6 @@
     <string name="select_cuisine">Vali köök</string>
     <!-- login text field -->
     <string name="email_or_username">E-post või kasutajanimi</string>
-    <string name="editor_add_phone">Lisa telefon</string>
     <!-- Building level -->
     <string name="level_value_generic">Korrus: %s</string>
     <string name="downloader_delete_map_dialog">Kõik sinu kaardimuudatused kustutatakse koos kaardiga.</string>
@@ -572,6 +571,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">See nimi on juba kasutusel</string>
     <string name="bookmarks_error_message_list_name_already_taken">Palun vali teine nimi</string>
     <string name="please_wait">Palun oota…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefoni number</string>
     <string name="profile">OpenStreetMapi profiil</string>
     <plurals name="bookmarks_detect_message">
@@ -849,8 +849,8 @@
     <string name="outdoor_seating">Istekohad õues</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Kõige täpsema tee juhatamise tagamiseks soovitame, et lülitad telefoni akuhalduse seadistused energiasäästurežiimi välja.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Taustsalvestuse hoiatus</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Raja salvestamine võib katkeda</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Et raja salvestamine ei katkeks, kui ekraan on välja lülitatud, jäta Organic Maps aku optimeerimisest välja. Samsungi seadmetes lisa see loendisse „Rakendused, mida ei panda kunagi unerežiimi“.</string>
     <!-- Prompt to start recording a track. -->

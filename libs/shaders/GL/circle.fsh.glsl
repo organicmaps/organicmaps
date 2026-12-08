@@ -32,5 +32,9 @@ void main()
   float stepValue = smoothstep(smallRadius * smallRadius, v_radius.z * v_radius.z,
                                v_radius.x * v_radius.x + v_radius.y * v_radius.y);
   finalColor.a = finalColor.a * u_opacity * (1.0 - stepValue);
+  // The triangle corners outside the circle would still write depth and cut holes in the geometry drawn later
+  // at a lower depth, like the hillshade.
+  if (finalColor.a == 0.0)
+    discard;
   v_FragColor = finalColor;
 }

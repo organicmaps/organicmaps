@@ -421,7 +421,6 @@
     <string name="select_cuisine">Wybierz kuchnię</string>
     <!-- login text field -->
     <string name="email_or_username">Email lub nazwa użytkownika</string>
-    <string name="editor_add_phone">Dodaj numer telefonu</string>
     <!-- Building level -->
     <string name="level_value_generic">Piętro: %s</string>
     <string name="downloader_delete_map_dialog">Wszystkie zmiany dotyczące mapy zostaną usunięte wraz z nią.</string>
@@ -573,6 +572,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Ta nazwa jest już zajęta</string>
     <string name="bookmarks_error_message_list_name_already_taken">Wybierz inną nazwę</string>
     <string name="please_wait">Proszę czekać…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Numer telefonu</string>
     <string name="profile">Profil OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -854,8 +854,8 @@
     <string name="outdoor_seating">Siedzenia na zewnątrz</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Aby uzyskać najbardziej dokładną nawigację, zalecamy wyłączenie trybu oszczędzania energii w ustawieniach baterii telefonu.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Ostrzeżenie o rejestrowaniu śladu w tle</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Zapis śladu może zostać przerwany</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Aby zapis śladu nie został przerwany przy wyłączonym ekranie, wyłącz optymalizację baterii dla Organic Maps. Na urządzeniach Samsung dodaj aplikację do listy „Nigdy nie usypiaj aplikacji automatycznie”.</string>
     <!-- Prompt to start recording a track. -->

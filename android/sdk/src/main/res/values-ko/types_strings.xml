@@ -5,6 +5,9 @@
     <string name="type.addr_interpolation">주소/블록</string>
     <string name="type.addr_interpolation.even">주소/블록</string>
     <string name="type.addr_interpolation.odd">주소/블록</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">화물 삭도</string>
+    <string name="type.aerialway.gondola">곤돌라 리프트</string>
     <string name="type.aerialway.station">케이블카 역</string>
     <string name="type.aeroway.aerodrome">공항</string>
     <string name="type.aeroway.aerodrome.international">공항</string>

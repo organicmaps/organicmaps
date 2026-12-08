@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Kabinbana</string>
     <string name="type.aerialway.chair_lift">Stollift</string>
     <string name="type.aerialway.drag_lift">Släplift</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Transportlinbana</string>
     <string name="type.aerialway.gondola">Gondolbana</string>
     <string name="type.aerialway.mixed_lift">Telemixlift</string>
     <string name="type.aerialway.station">Linbanestation</string>

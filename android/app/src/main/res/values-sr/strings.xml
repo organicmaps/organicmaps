@@ -421,7 +421,6 @@
     <string name="select_cuisine">Изаберите кухињу</string>
     <!-- login text field -->
     <string name="email_or_username">Email или корисничко име</string>
-    <string name="editor_add_phone">Додај број телефона</string>
     <!-- Building level -->
     <string name="level_value_generic">Спрат: %s</string>
     <string name="downloader_delete_map_dialog">Све ваше промене на мапи ће бити обрисане заједно са мапом.</string>
@@ -572,6 +571,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Овај назив већ постоји</string>
     <string name="bookmarks_error_message_list_name_already_taken">Молим Вас изаберите други назив</string>
     <string name="please_wait">Молим Вас сачекајте…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Број телефона</string>
     <string name="profile">OpenStreetMap профил</string>
     <plurals name="bookmarks_detect_message">
@@ -848,8 +848,8 @@
     <string name="outdoor_seating">Башта</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">За прецизнију навигацију препоручујемо да се искључи режим чувања батерије у Подешавањима везаним за бетерију телефона.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Упозорење о снимању путање у позадини</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Снимање путање може да се прекине</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Да се снимање путање не би прекинуло када је екран искључен, изузмите Organic Maps из оптимизације батерије. На Samsung уређајима додајте апликацију на листу „Апликације које никада не спавају“.</string>
     <!-- Prompt to start recording a track. -->

@@ -421,7 +421,6 @@
     <string name="select_cuisine">Selecteer keuken</string>
     <!-- login text field -->
     <string name="email_or_username">E-mailadres of gebruikersnaam</string>
-    <string name="editor_add_phone">Voeg telefoonnummer toe</string>
     <!-- Building level -->
     <string name="level_value_generic">Niveau: %s</string>
     <string name="downloader_delete_map_dialog">Alle wijzigingen aan de kaart zullen samen met de kaart worden verwijderd.</string>
@@ -572,6 +571,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Deze naam is al in gebruik</string>
     <string name="bookmarks_error_message_list_name_already_taken">Kies alstublieft een andere naam</string>
     <string name="please_wait">Even geduld aub…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefoonnummer</string>
     <string name="profile">OpenStreetMap-profiel</string>
     <plurals name="bookmarks_detect_message">
@@ -849,8 +849,8 @@
     <string name="outdoor_seating">Zitplaatsen buiten</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Voor de meest nauwkeurige navigatie raden we aan om de energiebesparende modus uit te schakelen in de batterij-instellingen van de telefoon.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Waarschuwing voor trackopname op de achtergrond</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">De trackopname kan worden onderbroken</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Om te voorkomen dat de trackopname stopt als het scherm uit is, sluit u Organic Maps uit van batterijoptimalisatie. Voeg de app op Samsung-toestellen toe aan de lijst ‘Apps die nooit sluimeren’.</string>
     <!-- Prompt to start recording a track. -->

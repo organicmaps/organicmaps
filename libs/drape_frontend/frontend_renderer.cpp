@@ -300,6 +300,8 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     }
     UpdateCanBeDeletedStatus();
 
+    m_firstTilesReady = true;
+    CenterFirstLaunchViewportIfReady();
     break;
   }
 
@@ -1017,7 +1019,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
       ++m_scenarioViewportRevision;
       m_scenarioViewportStage = ScenarioViewportStage::WaitViewport;
       AddUserEvent(make_unique_dp<SetCenterEvent>(request->m_center, request->m_zoom, false /* isAnim */,
-                                                  false /* trackVisibleViewport */, nullptr));
+                                                  false /* trackVisibleViewport */));
     }
     break;
   }
@@ -1432,10 +1434,8 @@ void FrontendRenderer::ProcessSelection(ref_ptr<SelectObjectMessage> msg)
     m_selectionShape->Show(msg->GetSelectedObject(), msg->GetPosition(), offsetZ, msg->ShouldAnimateSelection());
 
     if (!m_myPositionController->IsModeChangeViewport())
-    {
-      if (auto const startPosition = m_selectionShape->GetPixelPosition(modelView))
-        m_selectionTrackInfo = SelectionTrackInfo(modelView.GlobalRect(), *startPosition);
-    }
+      m_selectionTrackInfo =
+          SelectionTrackInfo{.m_startRect = modelView.GlobalRect(), .m_keepInView = msg->ShouldKeepInView()};
 
     if (msg->IsGeometrySelectionAllowed())
     {
@@ -1480,7 +1480,7 @@ void FrontendRenderer::EndUpdateOverlayTree()
   }
 }
 
-bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFrame, AnimationClock::time_point now)
+bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFrame)
 {
   TRACE_SECTION("[drape] RenderScene");
   CHECK(m_context != nullptr, ());
@@ -1595,8 +1595,8 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
       clearBits |= dp::ClearBits::StencilBit;
     m_context->Clear(clearBits, dp::kClearBitsStoreAll);
 
-    m_myPositionController->Render(m_context, make_ref(m_gpuProgramManager), modelView, GetCurrentZoom(), m_frameValues,
-                                   now);
+    m_myPositionController->Render(m_context, make_ref(m_gpuProgramManager), modelView, GetCurrentZoom(),
+                                   m_frameValues);
   }
 
   if (m_guiRenderer && !m_screenshotMode)
@@ -1606,7 +1606,7 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
     if (gui.GetCopyrightState() == CopyrightState::Pending && m_guiRenderer->HasWidget(gui::WIDGET_COPYRIGHT))
     {
       gui.SetCopyrightState(CopyrightState::Visible);
-      m_notifier->Notify(ThreadsCommutator::RenderThread, std::chrono::seconds(10), false /* repeating */,
+      m_notifier->Notify(ThreadsCommutator::RenderThread, kCopyrightVisibleTime, false /* repeating */,
                          [](uint64_t) { gui::DrapeGui::Instance().SetCopyrightState(CopyrightState::Fading); });
     }
     m_guiRenderer->Render(m_context, make_ref(m_gpuProgramManager), m_myPositionController->IsInRouting(), modelView);
@@ -1923,9 +1923,9 @@ void FrontendRenderer::RenderFrame()
     m_overlayTree->InvalidateOnNextFrame();
     m_searchMarkTextOverlayTree->InvalidateOnNextFrame();
   }
-  bool const sceneRendered = RenderScene(modelView, isActiveFrameForScene || readyRequest != nullptr, now);
+  bool const sceneRendered = RenderScene(modelView, isActiveFrameForScene || readyRequest != nullptr);
 #else
-  RenderScene(modelView, isActiveFrameForScene, now);
+  RenderScene(modelView, isActiveFrameForScene);
 #endif
 
   if (m_renderInjectionHandler)
@@ -2282,7 +2282,7 @@ bool FrontendRenderer::OnSingleTouchFiltrate(m2::PointD const & pt, TouchEvent::
 void FrontendRenderer::OnDragStarted()
 {
   m_firstLaunchViewport = FirstLaunchViewport::Done;
-  m_myPositionController->DragStarted(m_userEventStream.GetCurrentScreen());
+  m_myPositionController->DragStarted();
 }
 
 void FrontendRenderer::OnDragEnded(m2::PointD const & distance)
@@ -2392,39 +2392,7 @@ bool FrontendRenderer::OnNewVisibleViewport(m2::RectD const & oldViewport, m2::R
     rect.Inflate(kOffset, kOffset);
   }
 
-  if (newViewport.SizeX() < rect.SizeX() || newViewport.SizeY() < rect.SizeY())
-    return false;
-
-  m2::PointD pOffset(0.0, 0.0);
-  bool const fits = newViewport.IsRectInside(rect);
-  if ((!fits && oldViewport.IsIntersect(rect)) || (fits && m_selectionTrackInfo->m_snapSides != m2::PointI::Zero()))
-  {
-    // In case the rect of the selection is [partly] hidden, scroll the map to keep it visible.
-    // In case the rect of the selection is visible after the map scrolling,
-    // try to rollback part of that scrolling to return the map to its original position.
-    if (rect.minX() < newViewport.minX() || m_selectionTrackInfo->m_snapSides.x < 0)
-    {
-      pOffset.x = std::max(m_selectionTrackInfo->m_startPos.x - pos->x, newViewport.minX() - rect.minX());
-      m_selectionTrackInfo->m_snapSides.x = -1;
-    }
-    else if (rect.maxX() > newViewport.maxX() || m_selectionTrackInfo->m_snapSides.x > 0)
-    {
-      pOffset.x = std::min(m_selectionTrackInfo->m_startPos.x - pos->x, newViewport.maxX() - rect.maxX());
-      m_selectionTrackInfo->m_snapSides.x = 1;
-    }
-
-    if (rect.minY() < newViewport.minY() || m_selectionTrackInfo->m_snapSides.y < 0)
-    {
-      pOffset.y = std::max(m_selectionTrackInfo->m_startPos.y - pos->y, newViewport.minY() - rect.minY());
-      m_selectionTrackInfo->m_snapSides.y = -1;
-    }
-    else if (rect.maxY() > newViewport.maxY() || m_selectionTrackInfo->m_snapSides.y > 0)
-    {
-      pOffset.y = std::min(m_selectionTrackInfo->m_startPos.y - pos->y, newViewport.maxY() - rect.maxY());
-      m_selectionTrackInfo->m_snapSides.y = 1;
-    }
-  }
-
+  auto const pOffset = m_selectionTrackInfo->CalcOffset(oldViewport, newViewport, rect, *pos);
   if (pOffset == m2::PointD::Zero())
     return false;
 
@@ -2539,6 +2507,7 @@ void FrontendRenderer::OnContextDestroy()
   m_context = nullptr;
 
   m_needRestoreSize = true;
+  m_firstTilesReady = false;
 
   m_finishTexturesInitialization = false;
 }
@@ -2889,7 +2858,9 @@ void FrontendRenderer::CollectShowOverlaysEvents()
 
 void FrontendRenderer::CenterFirstLaunchViewportIfReady()
 {
-  if (m_firstLaunchViewport != FirstLaunchViewport::WaitingForPosition || !m_myPositionController->IsModeHasPosition())
+  // Center once, when the first tiles are shown and the position is known, unless the user moved the map before.
+  if (m_firstLaunchViewport != FirstLaunchViewport::WaitingForPosition || !m_firstTilesReady ||
+      !m_myPositionController->IsModeHasPosition())
     return;
   m_firstLaunchViewport = FirstLaunchViewport::Done;
 

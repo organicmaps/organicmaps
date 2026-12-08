@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Kláflyfta";
 "type.aerialway.chair_lift" = "Stólalyfta";
 "type.aerialway.drag_lift" = "Toglyfta";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Vöruflutningakláfur";
 "type.aerialway.gondola" = "Eggjalyfta";
 "type.aerialway.mixed_lift" = "Blönduð gerð víralyftu";
 "type.aerialway.station" = "Lyftustöð";

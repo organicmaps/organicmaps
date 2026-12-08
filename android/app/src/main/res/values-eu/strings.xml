@@ -421,7 +421,6 @@
     <string name="select_cuisine">Aukeratu sukaldea</string>
     <!-- login text field -->
     <string name="email_or_username">Posta elektronikoa edo erabiltzailea</string>
-    <string name="editor_add_phone">Gehitu telefonoa</string>
     <!-- Building level -->
     <string name="level_value_generic">Maila: %s</string>
     <string name="downloader_delete_map_dialog">Mapan egin dituzun aldaketa guztiak maparekin batera ezabatuko dira.</string>
@@ -571,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Izen hau dagoeneko hartua da</string>
     <string name="bookmarks_error_message_list_name_already_taken">Aukeratu beste izen bat</string>
     <string name="please_wait">Itxaron mesedez…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefono zenbakia</string>
     <string name="profile">OpenStreetMap profila</string>
     <plurals name="bookmarks_detect_message">
@@ -846,10 +846,10 @@
     <string name="outdoor_seating">Kanpoko eserlekuak</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Nabigazio zehatzena lortzeko, telefonoaren bateriaren ezarpenetan energia aurrezteko modua desgaitzea gomendatzen dugu.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Atzeko planoko grabazioaren abisua</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Arrastoaren grabaketa eten daiteke</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
-    <string name="background_recording_warning_message">Pantaila itzalita dagoenean ibilbidearen grabazioa eten ez dadin, salbuetsi Organic Maps bateriaren optimizaziotik. Samsung gailuetan, gehitu aplikazioa «Inoiz lo moduan sartzen ez diren aplikazioak» zerrendara.</string>
+    <string name="background_recording_warning_message">Pantaila itzalita dagoenean arrastoaren grabaketa eten ez dadin, salbuetsi Organic Maps bateriaren optimizaziotik. Samsung gailuetan, gehitu aplikazioa «Inoiz lo moduan sartzen ez diren aplikazioak» zerrendara.</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">Grabatu arrastoa</string>
     <!-- Prompt for stopping a track recording. -->

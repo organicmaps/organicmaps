@@ -1,12 +1,9 @@
-• 3D-maasto, meren syvyydet, korkeuskäyrät (m/ft) ja korkeus missä tahansa
-• OSM-tiedot 10. marraskuuta asti
-• KML-/KMZ-/GeoJSON-alueiden tuonti ja näyttö
-• Julkisen liikenteen reittitiedot
-• Uusi nopeusnäyttö
-• Reitin tallennuspienoisohjelma
-• GPS-korkeus merenpinnan yläpuolella
-• Reitin suuntanuolet ja korostus
-• Eri asetukset autoiluun, pyöräilyyn ja kävelyyn
-• Reitin kääntö välipisteineen
-• Korjattu tallennuksen painikkeet, saapumisajat ja Android Auton kaatumiset
-…omaps.org/news
+• Valitse alku kartalta tai korkeusprofiilista ja seuraa tallennettua jälkeä kumpaan suuntaan tahansa
+• Parempi osoitehaku Yhdysvalloissa ja Kanadassa. Nopeampi haku kaikkialla
+• OSM-tiedot 2. joulukuuta
+• Vältä portaita kävellen ja pyörällä sekä päällystämättömiä teitä pyörällä
+• Vaikeat polut näkyvät kävelyreitillä, joten voit välttää niitä
+• Parempi jäljen tallennus ja GPS-yhteyden palautus
+• Android Auto -korjauksia
+• Nopeammat ja sulavammat kartta-animaatiot
+Lue lisää: omaps.org/news

@@ -421,7 +421,6 @@
     <string name="select_cuisine">Konyha kiválasztása</string>
     <!-- login text field -->
     <string name="email_or_username">E-mail-cím vagy felhasználónév</string>
-    <string name="editor_add_phone">Telefonszám hozzáadása</string>
     <!-- Building level -->
     <string name="level_value_generic">%s. szint</string>
     <string name="downloader_delete_map_dialog">Az összes térképszerkesztés törlődik a térképpel együtt.</string>
@@ -572,6 +571,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Ez a név már foglalt</string>
     <string name="bookmarks_error_message_list_name_already_taken">Válasszon másik nevet</string>
     <string name="please_wait">Kis türelmet…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefonszám</string>
     <string name="profile">OpenStreetMap profil</string>
     <plurals name="bookmarks_detect_message">
@@ -849,8 +849,8 @@
     <string name="outdoor_seating">Kiülős helyek</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">A legpontosabb navigáció érdekében javasoljuk az energiatakarékos üzemmód kikapcsolását az eszköz akkumulátor-beállításaiban.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Figyelmeztetés a háttérben történő nyomvonalrögzítésre</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">A nyomvonal rögzítése leállhat</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Annak érdekében, hogy a nyomvonalrögzítés ne álljon le a képernyő kikapcsolásakor, zárja ki az Organic Maps alkalmazást az akkumulátor-optimalizálásból. Samsung-eszközökön adja hozzá az alkalmazást a „Soha nem alvó alkalmazások” listájához.</string>
     <!-- Prompt to start recording a track. -->

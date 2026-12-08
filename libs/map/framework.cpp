@@ -1632,7 +1632,7 @@ void Framework::SelectSearchResult(search::Result const & result, bool animation
   using namespace search;
   place_page::BuildInfo info;
   info.m_source = place_page::BuildInfo::Source::Search;
-  info.m_animateSelection = animation;
+  info.m_animateSelection = false;
   int scale = -1;
   switch (result.GetResultType())
   {
@@ -2451,7 +2451,7 @@ void Framework::ActivateMapSelection()
   {
     auto const & bi = m_currentPlacePageInfo->GetBuildInfo();
     m_drapeEngine->SelectObject(selObj, m_currentPlacePageInfo->GetMercator(), featureId,
-                                bi.m_isGeometrySelectionAllowed, bi.m_animateSelection);
+                                bi.m_isGeometrySelectionAllowed, bi.m_animateSelection, false /* keepInView */);
   }
 
   /// @todo Current android logic is strange (see SetPlacePageListeners comments), so skip assert.
@@ -2513,14 +2513,14 @@ void Framework::DeactivateMapSelectionCircle(bool restoreViewport)
     m_drapeEngine->DeselectObject(restoreViewport);
 }
 
-void Framework::SetRouteElevationActivePoint(double distanceMeters)
+void Framework::SetRouteElevationActivePoint(double distanceMeters, bool keepInView)
 {
   // Route chart callbacks can arrive while the place page is using the same map selection circle.
   if (!m_drapeEngine || HasPlacePageInfo())
     return;
   if (auto const point = m_routingManager.GetRoutePointAtDistance(distanceMeters))
     m_drapeEngine->SelectObject(df::SelectionShape::ESelectedObject::OBJECT_TRACK, *point, FeatureID(),
-                                false /* isGeometrySelectionAllowed */, false /* animateSelection */);
+                                false /* isGeometrySelectionAllowed */, false /* animateSelection */, keepInView);
 }
 
 void Framework::ResetRouteElevationActivePoint()
@@ -2547,13 +2547,19 @@ void Framework::DeactivateHotelSearchMark()
     m_searchMarks.OnDeactivate(m_currentPlacePageInfo->GetID());
 }
 
-void Framework::OnTapEvent(place_page::BuildInfo const & buildInfo)
+void Framework::OnTapEvent(place_page::BuildInfo buildInfo)
 {
   if (buildInfo.m_isLongTap)
   {
     SwitchFullScreen();
     return;
   }
+
+  // Track checkpoints are display-only. Let a tap on a stop number reach the map underneath
+  // so it can move the preview entry. FillUserMarkInfo handles interactive marks.
+  if (buildInfo.m_userMarkId != kml::kInvalidMarkId &&
+      UserMark::GetMarkType(buildInfo.m_userMarkId) == UserMark::TRACK_ROUTE)
+    buildInfo.m_userMarkId = kml::kInvalidMarkId;
 
   // Taps on an alternative route's ETA balloon (ROUTE_ALT mark) or on its polyline,
   // swap the active variant instead of PP opening.
@@ -2642,9 +2648,9 @@ void Framework::OnTapEvent(place_page::BuildInfo const & buildInfo)
     {
       if (m_drapeEngine)
       {
-        m_drapeEngine->SelectObject(df::SelectionShape::ESelectedObject::OBJECT_TRACK,
-                                    m_currentPlacePageInfo->GetMercator(), FeatureID(),
-                                    false /* isGeometrySelectionAllowed */, false /* animateSelection */);
+        m_drapeEngine->SelectObject(
+            df::SelectionShape::ESelectedObject::OBJECT_TRACK, m_currentPlacePageInfo->GetMercator(), FeatureID(),
+            false /* isGeometrySelectionAllowed */, false /* animateSelection */, false /* keepInView */);
       }
       return;
     }

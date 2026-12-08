@@ -37,6 +37,14 @@ Points MakeWalk(size_t count)
   return points;
 }
 
+// A coarse fix 10 km away, e.g. from Wi-Fi after GPS is lost indoors.
+location::GpsInfo MakeCoarse(double timestamp)
+{
+  auto info = Make(timestamp, 0.0, 10000.0 * kDegPerMeter, 15.0);
+  info.m_horizontalAccuracy = 1000;
+  return info;
+}
+
 UNIT_TEST(GpsTrackFilter_RepeatedFixKeepsNextFix)
 {
   Points const walk = MakeWalk(4);
@@ -126,6 +134,49 @@ UNIT_TEST(GpsTrackFilter_ZeroAccuracyBypassesSampling)
   TEST_EQUAL(out[1].m_timestamp, points.front().m_timestamp, ());
   TEST(!out[1].HasAltitude(), ());
   TEST_EQUAL(out[2].m_timestamp, points.back().m_timestamp, ());
+}
+
+UNIT_TEST(GpsTrackFilter_StartsAtFirstAccurateFix)
+{
+  GpsTrackFilter filter;
+  Points out;
+
+  filter.Process({MakeCoarse(99.0)}, out);
+  TEST(out.empty(), ());
+
+  auto const accurate = Make(100.0, 0.0, 0.0, 15.0);
+  filter.Process({accurate}, out);
+  TEST_EQUAL(out.size(), 1, ());
+  TEST_EQUAL(out.front().m_timestamp, accurate.m_timestamp, ());
+}
+
+UNIT_TEST(GpsTrackFilter_InaccurateFixKeepsNextFixes)
+{
+  Points const walk = MakeWalk(6);
+  GpsTrackFilter filter;
+  Points out;
+  filter.Process({walk[0], walk[1], walk[2], MakeCoarse(102.5), walk[3], walk[4], walk[5]}, out);
+  TEST_EQUAL(out.size(), 6, ());
+  TEST_EQUAL(out[3].m_timestamp, walk[3].m_timestamp, ());
+}
+
+UNIT_TEST(GpsTrackFilter_FinalizeEndsAtLastAccurateFix)
+{
+  GpsTrackFilter filter;
+  Points out;
+  filter.Process(MakeWalk(3), out);
+  TEST_EQUAL(out.size(), 3, ());
+
+  // Sampling skips the accurate fix 5 m from the last accepted point. It still becomes the endpoint
+  // when a coarse fix follows it.
+  auto const close = Make(103.0, 0.0, 35.0 * kDegPerMeter, 15.0);
+  out.clear();
+  filter.Process({close, MakeCoarse(104.0)}, out);
+  TEST(out.empty(), ());
+  filter.Finalize(out);
+  TEST_EQUAL(out.size(), 1, ());
+  TEST_EQUAL(out.front().m_timestamp, close.m_timestamp, ());
+  TEST_EQUAL(out.front().m_longitude, close.m_longitude, ());
 }
 
 }  // namespace gps_track_filter_test

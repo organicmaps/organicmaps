@@ -1,12 +1,9 @@
-• 3D-terreng og havdybder, høydekurver (m/ft), høyde hvor som helst
-• OSM-data per 10. november
-• Importer og vis KML/KMZ/GeoJSON-områder
-• Ruteinformasjon for offentlig transport
-• Nydesignet hastighetsvisning
-• Widget for sporopptak
-• GPS-høyde over gjennomsnittlig havnivå
-• Retningspiler og utheving av spor
-• Separate alternativer for bilkjøring, sykling og gange
-• Snu ruter med mellomstopp
-• Fikset opptaksknapper, ankomsttider og krasj i Android Auto
-…mer på omaps.org/news
+• Velg hvor du vil starte en lagret spor på kartet eller høydekurven. Følg den i begge retninger
+• Bedre adressesøk i USA og Canada. Raskere søk overalt
+• OpenStreetMap-data per 2. desember
+• Unngå trapper til fots eller på sykkel, og grusveier på sykkel
+• Vandringsruter markerer vanskelige stier, slik at du kan unngå dem
+• Forbedret sporregistrering og GPS-gjenoppretting
+• Rettelser for Android Auto
+• Raskere og jevnere kartanimasjoner
+Mer på omaps.org/news

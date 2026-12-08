@@ -1,12 +1,9 @@
-• 3D arazi, okyanus derinlikleri, eş yükselti eğrileri (m/ft) ve her noktanın rakımı
-• OSM verileri: 10 Kasım
-• KML/KMZ/GeoJSON alanlarını içe aktarma ve gösterme
-• Toplu taşıma güzergâh ayrıntıları
-• Yeni hız göstergesi
-• İz kaydetme widget’ı
-• Ortalama deniz seviyesine göre GPS rakımı
-• İz yön okları ve vurgulama
-• Araç, bisiklet ve yaya için ayrı seçenekler
-• Ara duraklarla rotayı tersine çevirme
-• Kayıt düğmeleri, varış süreleri ve Android Auto çökmeleri düzeltildi
-…omaps.org/tr/news
+• Haritada veya yükseklik profilinde başlangıç noktasını seçip kayıtlı izi istediğiniz yönde takip edin
+• Daha hızlı arama, ABD ve Kanada'da daha iyi adres sonuçları
+• OSM verileri: 2 Aralık
+• Yürürken veya bisikletle merdivenlerden, bisikletle ise asfaltsız yollardan kaçının
+• Yürüyüşlerdeki zorlu yollar: uyarılar ve bunları önleme seçeneği
+• Daha iyi iz kaydı ve GPS kurtarma
+• Android Auto düzeltmeleri
+• Daha hızlı, daha akıcı harita animasyonları
+Ayrıntılar: omaps.org/tr/news

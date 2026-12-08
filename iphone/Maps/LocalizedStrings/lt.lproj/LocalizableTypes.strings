@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Kabininis keltuvas";
 "type.aerialway.chair_lift" = "Kėdutinis keltuvas";
 "type.aerialway.drag_lift" = "Vilkimo keltuvas";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Krovininis keltuvas";
 "type.aerialway.gondola" = "Gondola";
 "type.aerialway.mixed_lift" = "Mišrus keltuvas";
 "type.aerialway.station" = "Keltuvo stotis";

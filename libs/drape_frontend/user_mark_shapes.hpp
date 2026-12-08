@@ -73,7 +73,6 @@ struct UserLineRenderParams
   std::vector<LineLayer> m_layers;
   std::vector<m2::SharedSpline> m_splines;
   bool m_visible = true;
-  bool m_hasDirection = true;
 };
 
 struct UserAreaRenderParams

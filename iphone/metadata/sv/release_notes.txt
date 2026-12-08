@@ -1,55 +1,39 @@
-## Karta och terräng
-• NYTT: 3D-terräng och havsdjup, detaljerade höjdkurvor i meter och fot samt höjdangivelser för valfri punkt på kartan
-• OpenStreetMap-data per den 10 november, Wikipedia-artiklar per den 1 november
-• Streckade tidvis vattenförande vattendrag, tydligare vattennamn och nya konturer för järnvägsbroar
-• Barberare, pilatesstudior, fönstermontörer, vattenverk och täckta reservoarer har lagts till
-• Korrigerad translitterering och visning av kartetiketter på hebreiska och arabiska
-• Minskad minnesanvändning och krascher vid byte av kartstilar har åtgärdats
+## Spår och bokmärken
+• NYTT! Följ ett sparat spår. Tryck på ”Navigera” och välj din startpunkt på kartan eller höjddiagrammet
+• Vänd riktningen i planeraren och se höjdökningen och höjdförlusten för den kommande sträckan
+• Tryck på en kartlagd vandrings- eller cykelrutt för att följa den utan att spara den först
+• Riktningspilar visas bara på det valda spåret eller den valda leden
+• Dra längs höjddiagrammet för att hålla den valda punkten synlig på kartan, även på långa spår och rutter
+• Problem med inspelade spår har åtgärdats
+• Importerade spår behåller användbara avsnitt även när tidsstämplarna är ofullständiga
+• När du bokmärker en plats som öppnats från en geolänk behåller bokmärket det anpassade namnet från länken
 
 ## Ruttplanering och navigering
-• Uppdaterad ruttplanerare med en knapp för att vända planerade rutter med alla mellanstopp
-• Separata inställningar för vad som ska undvikas med bil, cykel och till fots
-• Ta bort start- eller målplatsen direkt från ruttplaneraren
-• Lägg till ett nytt resmål även om den föregående rutten inte kunde beräknas
-• Förbättrad återställning av rutter, omberäkning, alternativa rutter och uppskattningar av restid
-• Förbättrade ankomsttider för kollektivtrafik, gångförbindelser och markörer för stationsingångar
-• Sparade rutter behåller sitt startsegment och använder en aktuell position
-• Korrigerade föråldrade varningar om hastighetskameror
-• Åtgärdat byte av ruttpunkter vid maxantalet stopp och avklippt indikator för ruttinställningar
+• NYTT! Vandringsrutter markerar svåra stigar och vägar som är svåra att se. Tryck på en varning för att se hur lång sträckan är, eller aktivera ”Undvik svåra stigar”
+• Aktivera ”Undvik trappor” när du går eller cyklar. Cyklister kan också undvika oasfalterade vägar
+• Höjddiagrammet förblir synligt medan appen beräknar om en vandrings- eller cykelrutt
+• Rutter som sparats som KML eller delats som KMZ behåller de ruttinställningar som använts för att beräkna dem
+• Åtgärdat ett kraschat när man byter till CarPlay med kartan helt inzoomad
+• Vägledningen avslutas om du raderar spåret du följer eller bokmärkeslistan som innehåller det
+• Korrigerade ruttberäkningar när en rutt börjar eller slutar mitt på en väg med villkorlig hastighetsbegränsning
+• En onödig uppmaning att uppdatera konturlinjerna under körning har tagits bort
 
-## Bokmärken, spår och områden
-• NYTT: Importera och visa områden från KML-, KMZ- och GeoJSON-filer, inklusive fyllningar, konturer och hål
-• Lagt till riktningspilar för spår och en kontrasterande kontur för valda spår
-• När ett spår öppnas från en lista markeras dess startpunkt
-• Automatisk säkerhetskopia av spårinspelningen varje minut för återställning efter en krasch
-• KML-filer bevarar mellanstopp och färdsätt för sparade rutter
-• Bokmärken och spår sorteras efter namn enligt språket
-• Namn, beskrivningar och bilder i bokmärkeslistan uppdateras korrekt efter omladdning
-• Korrigerade höjdprofiler efter återgång till kartan och vid visning av plana eller inzoomade avsnitt
-• Krascher vid radering av redigerade spår och fel vid den första importen av bokmärken har åtgärdats
-• Förbättrad import av KML-, GPX- och GeoJSON-filer
+## Karta, sökning och nedladdningar
+• OpenStreetMap-data per den 2 december
+• Förbättrad adresssökning i USA och Kanada. Sökningen går snabbare överallt
+• Snabbare kartanimationer
+• Korrigering av kartrullning nära polerna och vid svepning direkt efter en nypgest
+• När du väljer ett spår i en region som du inte har laddat ner kan du ladda ner kartan med hjälp av en knapp
+• Om en nedladdning inte kan startas om förklarar appen varför och erbjuder att aktivera mobildata vid behov
+• Ett kraschfel som kunde uppstå vid uppdatering eller radering av en karta har åtgärdats
+• Om en server slutar svara under en kartnedladdning försöker appen med nästa server tidigare
+• Förbättrade namn för gondoler, stolliftar och andra liftar på persiska, arabiska, ryska och ukrainska
 
-## CarPlay
-• Bokmärkeslistor uppdateras efter redigeringar, omladdningar och raderingar
-• Åtgärdat problem med saknade bokmärken vid listgränsen samt krascher vid val av raderade poster
-
-## Sökning och nedladdningar
-• Sökförslag behåller accenter och versaler
-• Förbättrad kartregionsdetektering, även över 180°-meridianen
-• Förbättrad avbrytning, omförsök, återupptagning och nedladdning i bakgrunden av kartor
-• Åtgärdat dubbla kartantal och överdrivna uppdateringsstorlekar
-• Bättre kategorisökning i kartredigeraren, sortering efter typ av kök och redigering av namn på norska (bokmål)
-
-## Användargränssnitt och översättningar
-• Lagt till walesiska
-• Förbättrad sortering av navigationsröster och korrigerade fraser i röstförhandsvisningen
-• Bättre förhandsvisning av kollektivtrafik med fler symboler, radbrytning av linjenummer och layout från höger till vänster
-• Kompassens placering i höger-till-vänster-layouter och kontrasten i rutttexten i mörkt läge har korrigerats
-• Navigeringens bekräftelseknappar är tillgängliga även med stor text
-• Åtgärdat fel vid dragning och stängning av platsdetaljer och vid öppning av kartlänkar i följd
-• Åtgärdat en krasch när en kartnedladdning uppdaterar platsdetaljer som ännu läses in
-• Korrigering av länkar och markeringar i menyn och inställningarna
-• Förbättrade översättningar, röstvägbeskrivningar och språkval
-• Korrigering av länkar till användargemenskapen i ”Om”
+## Platser och redigering
+• Veckans öppettider börjar nu med idag och visar separata tidsintervall för platser som stänger för lunch
+• Kartan visar nu namn på garageområden
+• Platsens namn syns fortfarande i platsinformationen efter att du har redigerat ett bokmärke
+• Fältet ”Våningsplan” förklarar nu att bottenvåningen är 0
+• Krascher vid tillägg av en plats som kräver nedladdning av karta och vid öppning av menyn efter stängning av Lager har åtgärdats
 
 Se de detaljerade releaseanteckningarna på organicmaps.app/sv/news
