@@ -442,6 +442,30 @@ void TestNoService(FakeGeoClueServices & services)
   RunFor(100);
 }
 
+// Losing the service, e.g. on its restart, is not the user turning location off.
+void TestServiceLoss(FakeGeoClueServices & services)
+{
+  services.Reset();
+  Observer observer;
+  GeoClueLocationService service(observer, kDesktopId);
+  observer.m_onError = [&]() { TEST(!service.IsStarted(), ("Stop the client before notifying the observer")); };
+  service.Start();
+  TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
+  services.PublishFix();
+  TEST(RunUntil([&]() { return observer.m_locations == 1; }), (services.Calls()));
+  services.SetGeoClueAvailable(false);
+  TEST(RunUntil([&]() { return observer.m_errors == 1; }), (services.Calls()));
+  TEST_EQUAL(observer.m_lastError, ENotSupported, ());
+  services.SetGeoClueAvailable(true);
+  service.Start();
+  TEST(RunUntil([&]() { return services.Count("Start") == 2; }), (services.Calls()));
+  services.PublishFix();
+  TEST(RunUntil([&]() { return observer.m_locations == 2; }), (services.Calls()));
+  TEST_EQUAL(observer.m_errors, 1, ());
+  service.Stop();
+  TEST(RunUntil([&]() { return services.ClientCount() == 0; }), (services.Calls()));
+}
+
 void TestSupersededLocationRequest(FakeGeoClueServices & services)
 {
   services.Reset();
@@ -695,6 +719,7 @@ UNIT_TEST(GeoClueLocationService_AsyncLifecycle)
   TestObserverRestartsOnError(services);
   TestObserverStopsOnFix(services);
   TestNoService(services);
+  TestServiceLoss(services);
   TestSupersededLocationRequest(services);
   TestUnavailableLocationObject(services);
   TestOrderKeptAcrossRestart(services);

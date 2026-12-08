@@ -344,8 +344,9 @@ bool GeoClueLocationService::CheckClientActive(bool active)
   // Active=false is normal until Client.Start has completed.
   if (!m_clientStarted || active)
     return true;
-  LOG(LWARNING, ("GeoClue deactivated the client: location is turned off"));
-  Fail(EGPSIsOff);
+  g_autofree char * owner = g_dbus_proxy_get_name_owner(G_DBUS_PROXY(m_client));
+  LOG(LWARNING, (owner ? "GeoClue deactivated the client" : "GeoClue service disappeared"));
+  Fail(owner ? EGPSIsOff : ENotSupported);
   return false;
 }
 
