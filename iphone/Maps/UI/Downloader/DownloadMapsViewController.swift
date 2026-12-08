@@ -24,7 +24,7 @@ class DownloadMapsViewController: MWMViewController {
   private var searchController = UISearchController(searchResultsController: nil)
   var dataSource: IDownloaderDataSource!
   @objc var mode: MWMMapDownloaderMode = .downloaded
-  private var skipCountryEvent = false
+  private var pendingCountryIds = Set<String>()
   private var footerShowsProgress = false
   private var hasAddMapSection: Bool { dataSource.isRoot && mode == .downloaded }
 
@@ -104,6 +104,7 @@ class DownloadMapsViewController: MWMViewController {
   override func viewDidDisappear(_ animated: Bool) {
     super.viewDidDisappear(animated)
     Storage.shared().remove(self)
+    pendingCountryIds.removeAll()
   }
 
   override func viewDidLayoutSubviews() {
@@ -415,9 +416,19 @@ extension DownloadMapsViewController: MWMMapDownloaderTableViewCellDelegate {
 
 extension DownloadMapsViewController: StorageObserver {
   func processCountryEvent(_ countryId: String) {
-    if skipCountryEvent, countryId == dataSource.getParentCountryId() {
-      return
+    let needsRefresh = pendingCountryIds.isEmpty
+    pendingCountryIds.insert(countryId)
+    guard needsRefresh else { return }
+    // Enqueueing a folder emits an event for every map and ancestor in the same main-queue turn.
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self, !self.pendingCountryIds.isEmpty else { return }
+      let countryIds = self.pendingCountryIds
+      self.pendingCountryIds.removeAll()
+      self.refreshCountries(countryIds)
     }
+  }
+
+  private func refreshCountries(_ countryIds: Set<String>) {
     let dataStructureChanged = dataSource.reload()
     updateNoMapsVisibility()
     if dataStructureChanged {
@@ -425,7 +436,7 @@ extension DownloadMapsViewController: StorageObserver {
     } else {
       for cell in tableView.visibleCells {
         guard let downloaderCell = cell as? MWMMapDownloaderTableViewCell,
-              downloaderCell.nodeAttrs.countryId == countryId,
+              countryIds.contains(downloaderCell.nodeAttrs.countryId),
               let indexPath = tableView.indexPath(for: downloaderCell) else { continue }
         downloaderCell.config(dataSource.item(at: indexPath), searchQuery: searchController.searchBar.text)
       }
@@ -485,31 +496,21 @@ extension DownloadMapsViewController: DownloadAllViewDelegate {
   }
 
   func onDownloadButtonPressed() {
-    skipCountryEvent = true
     let id = dataSource.getParentCountryId()
     if mode == .downloaded {
       Storage.shared().updateNode(id)
     } else {
       Storage.shared().downloadNode(id)
     }
-    skipCountryEvent = false
-    processCountryEvent(id)
   }
 
   func onRetryButtonPressed() {
-    skipCountryEvent = true
     let id = dataSource.getParentCountryId()
     Storage.shared().retryDownloadNode(withAlerts: id)
-    skipCountryEvent = false
-    processCountryEvent(id)
   }
 
   func onCancelButtonPressed() {
-    skipCountryEvent = true
     let id = dataSource.getParentCountryId()
     Storage.shared().cancelDownloadNode(id)
-    skipCountryEvent = false
-    processCountryEvent(id)
-    reloadTableView()
   }
 }
