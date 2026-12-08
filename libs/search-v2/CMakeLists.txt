@@ -36,6 +36,8 @@ set(SRC
   ranking_signals.hpp
   results_aggregator.cpp
   results_aggregator.hpp
+  reverse_geocoder.cpp
+  reverse_geocoder.hpp
   samples_generator.cpp
   samples_generator.hpp
   search.cpp

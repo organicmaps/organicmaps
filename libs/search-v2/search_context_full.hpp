@@ -138,6 +138,10 @@ struct SearchContextFull
                                          CategoryContext const & categoryCtx) const override;
   std::string GetPoiHN(PoiID id, std::string const * hint = nullptr) const override;
   bool IsAddressInterpolation(PoiID id) const override;
+  /// The [lon, lat] points of a POI, like the ones of an interpolation line.
+  std::vector<m2::PointD> GetPoiGeometry(PoiID id) const;
+  /// The distance in meters from a [lon, lat] point to a POI, 0 inside its area.
+  double GetPoiDistance(PoiID id, m2::PointD const & point) const;
   StreetID GetPoiStreet(PoiID id) const override;
   uint8_t MatchHouseNumber(PoiID id, hn::QueryParse const & query) const override;
   void GetStreetGeometry(StreetID id, StreetPointsT & points) const override;
@@ -196,6 +200,8 @@ private:
   /// @return The place, or its first ancestor which the edits did not remove.
   PlaceID GetAvailablePlace(PlaceID place) const;
   FeatureType & GetFeature(Type type, CommonID id) const;
+  std::vector<m2::PointD> GetGeometry(Type type, CommonID id) const;
+  double GetDistance(Type type, CommonID id, m2::PointD const & point) const;
 
   /// @return true for a feature which the editor has changed: it may be anywhere, the index tells it as it was.
   bool IsEdited(Type type, CommonID id) const;

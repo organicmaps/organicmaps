@@ -134,6 +134,8 @@ set(SRC
   retrieval.hpp
   reverse_geocoder.cpp
   reverse_geocoder.hpp
+  reverse_geocoder_v2.cpp
+  reverse_geocoder_v2.hpp
   search_index_values.hpp
   search_params.cpp
   search_params.hpp
