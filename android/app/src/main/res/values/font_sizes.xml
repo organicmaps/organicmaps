@@ -58,7 +58,6 @@
 
   <dimen name="text_size_nav_street">19sp</dimen>
   <dimen name="text_size_nav_then">16sp</dimen>
-  <dimen name="text_size_nav_next_turn">48sp</dimen>
   <dimen name="text_size_nav_circle_exit">22sp</dimen>
   <dimen name="text_size_nav_distance">48sp</dimen>
   <dimen name="text_size_nav_distance_units">24sp</dimen>

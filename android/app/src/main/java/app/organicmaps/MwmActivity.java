@@ -172,8 +172,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private String mDonatesUrl;
 
   private int mNavBarHeight;
-  // Whether the last viewport we wrote was the one reserved for the start-side navigation panel.
-  private boolean mSideNavPanelViewport;
+  // Where the start-side navigation panel ends, 0 without one (see NavColumnMetrics.panelEnd).
+  private int mNavPanelEnd;
 
   private RoutingPlanViewModel mRoutingPlanViewModel;
   private PlacePageViewModel mPlacePageViewModel;
@@ -230,7 +230,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public void onRenderingRestored()
   {
     // The surface resize has just reset the rect to the whole screen.
-    if (mSideNavPanelViewport)
+    if (mNavPanelEnd > 0)
       updateMapViewport();
   }
 
@@ -555,6 +555,13 @@ public class MwmActivity extends BaseMwmFragmentActivity
     });
     // We don't need to manually handle removing the observers it follows the activity lifecycle
     mMapButtonsViewModel.getBottomButtonsHeight().observe(this, this::onMapBottomButtonsHeightChange);
+    mMapButtonsViewModel.getNavColumnMetrics().observe(this, metrics -> {
+      if (metrics.getPanelEnd() == mNavPanelEnd)
+        return;
+      mNavPanelEnd = metrics.getPanelEnd();
+      updateBottomWidgetsOffset();
+      updateMapViewport();
+    });
     mMapButtonsViewModel.getLayoutMode().observe(this, this::initNavigationButtons);
     // Bridge search-active state into RoutingPlanViewModel so the routing sheet hides under the search
     // bottom sheet. RoutingPlanFragment stays decoupled from SearchPageViewModel; the activity is the
@@ -623,7 +630,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   private void refreshLightStatusBar()
   {
-    // White icons only over the full-width green card (portrait nav); dark over the light map elsewhere.
+    // White icons only over the full-width dark card (portrait nav); dark over the light map elsewhere.
     final boolean navOverCard =
         RoutingController.get().isNavigating() && getResources().getBoolean(R.bool.nav_full_width_card);
     UiUtils.setLightStatusBar(
@@ -859,7 +866,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private void cancelNavigationSearch()
   {
     mMapButtonsViewModel.setSearchOption(null);
-    // The navigation search wheel runs a viewport search without the sheet, so closing the sheet doesn't cancel it.
+    // The navigation search options run a viewport search without the sheet, so closing the sheet doesn't cancel it.
     SearchEngine.INSTANCE.cancelInteractiveSearch();
   }
 
@@ -1309,8 +1316,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     if (bottomButtonHeight != null)
       offsetY = Math.max(offsetY, bottomButtonHeight.intValue() + mNavBarHeight);
     // A start-side sheet (landscape, tablets) covers neither the marker nor the area it centers in.
-    final boolean hasSideNavPanel =
-        RoutingController.get().isNavigating() && !getResources().getBoolean(R.bool.nav_full_width_card);
+    final boolean hasSideNavPanel = mNavPanelEnd > 0;
     int positionOffsetY = offsetY;
     final View navBottomSheetLineFrame = findViewById(R.id.line_frame);
     final View navBottomSheetNavBar = findViewById(R.id.nav_bottom_sheet_nav_bar);
@@ -1325,11 +1331,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
     {
       mMapController.updateBottomWidgetsOffset(offsetX, offsetY);
       mMapController.updateMyPositionRoutingOffset(positionOffsetY);
-      // The place page and the search sheet set the viewport for their own sheets, so only touch the
-      // rect while the start-side panel narrows it, plus once when the panel is gone.
-      if (hasSideNavPanel || mSideNavPanelViewport)
-        updateMapViewport();
-      mSideNavPanelViewport = hasSideNavPanel;
     }
   }
 
@@ -1347,7 +1348,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
           return;
         bottom = placePageTop;
       }
-      PlacePageUtils.setMapVisibleRect(map, bottom);
+      PlacePageUtils.setMapVisibleRect(map, bottom, mNavPanelEnd);
     });
   }
 
@@ -1416,8 +1417,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // TODO:
     // mPlacePage.refreshViews();
     mNavigationController.show(show);
-    // The start-side panel has just appeared or gone: update the map's visible rect right away.
-    updateBottomWidgetsOffset();
     if (mOnmapDownloader != null)
       mOnmapDownloader.updateState(false);
   }

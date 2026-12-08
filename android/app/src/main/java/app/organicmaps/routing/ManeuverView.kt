@@ -50,6 +50,9 @@ class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(contex
         ViewCompat.requireViewById(nextNextTurnFrame, R.id.maneuver_next_next_turn)
     private val nextNextTurnStreet: TextView =
         ViewCompat.requireViewById(nextNextTurnFrame, R.id.maneuver_next_next_turn_street)
+    private val streetMaxLines = street.maxLines
+    private val nextNextTurnStreetMaxLines = nextNextTurnStreet.maxLines
+    private var streetLinesContent: List<Any?>? = null
     private var fillToTop = false
 
     init {
@@ -95,6 +98,26 @@ class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(contex
         )
     }
 
+    fun dropStreetLine(): Boolean {
+        val textView = listOf(nextNextTurnStreet, street).firstOrNull { it.isShown && it.lineCount > 1 }
+            ?: return false
+        textView.maxLines = textView.lineCount - 1
+        return true
+    }
+
+    fun resetStreetLines() {
+        street.maxLines = streetMaxLines
+        nextNextTurnStreet.maxLines = nextNextTurnStreetMaxLines
+    }
+
+    // Lines dropped for a crowded maneuver come back with new content; the next layout drops them again if needed.
+    private fun resetStreetLinesOnChange(content: List<Any?>) {
+        if (content != streetLinesContent) {
+            streetLinesContent = content
+            resetStreetLines()
+        }
+    }
+
     fun updateVehicle(info: RoutingInfo) {
         lanes.setLanes(info.lanes, info.lanesTrimmedLeft, info.lanesTrimmedRight)
         turnImage.setImageResource(info.carDirection.getTurnRes(info.exitNum))
@@ -116,6 +139,7 @@ class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(contex
         }
 
         updateCommon(info)
+        resetStreetLinesOnChange(listOf(info.nextStreet, showNextNextTurn, info.nextNextStreet, info.lanes != null))
     }
 
     fun updatePedestrian(info: RoutingInfo) {
@@ -123,6 +147,7 @@ class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(contex
         turnImage.setImageResource(info.pedestrianDirection.turnRes)
         showNextNextTurnFrame(false)
         updateCommon(info)
+        resetStreetLinesOnChange(listOf(info.nextStreet))
     }
 
     /** The card's corner above the tab follows the tab, so reshape only when it appears or goes. */

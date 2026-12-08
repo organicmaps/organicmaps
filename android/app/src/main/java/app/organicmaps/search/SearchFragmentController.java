@@ -112,7 +112,7 @@ public class SearchFragmentController extends Fragment implements SearchFragment
           // A sheet hidden by the place page must not override the viewport the place page reports.
           if (!mViewModel.isHiddenByPlacePage() && !RoutingController.get().isNavigating()
               && !RoutingController.get().isPlanning())
-            PlacePageUtils.updateMapViewport(mCoordinator, mDistanceToTop, mViewportMinHeight);
+            PlacePageUtils.updateMapViewport(mCoordinator, mDistanceToTop, mViewportMinHeight, /* navPanelEnd */ 0);
 
           if (PlacePageUtils.isHiddenState(newState))
           {

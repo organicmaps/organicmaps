@@ -32,6 +32,7 @@ import app.organicmaps.R;
 import app.organicmaps.api.Const;
 import app.organicmaps.bookmarks.ChooseBookmarkCategoryFragment;
 import app.organicmaps.intent.Factory;
+import app.organicmaps.maplayer.MapButtonsViewModel;
 import app.organicmaps.sdk.ChoosePositionMode;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.bookmarks.data.Bookmark;
@@ -77,6 +78,7 @@ public class PlacePageController
   private int mButtonsHeight;
   private int mMaxButtons;
   private PlacePageViewModel mViewModel;
+  private MapButtonsViewModel mMapButtonsViewModel;
   private int mPreviewHeight;
   private int mFrameHeight;
   @Nullable
@@ -106,7 +108,8 @@ public class PlacePageController
           if (PlacePageUtils.isSettlingState(newState) || PlacePageUtils.isDraggingState(newState))
             return;
 
-          PlacePageUtils.updateMapViewport(mCoordinator, mDistanceToTop, mViewportMinHeight);
+          PlacePageUtils.updateMapViewport(mCoordinator, mDistanceToTop, mViewportMinHeight,
+                                           mMapButtonsViewModel.getNavPanelEnd());
 
           if (PlacePageUtils.isExpandedState(newState))
             mEasyDismissEnabled = false;
@@ -184,6 +187,7 @@ public class PlacePageController
 
     UiUtils.bringViewToFrontOf(view.findViewById(R.id.pp_buttons_fragment), mPlacePage);
     mViewModel = new ViewModelProvider(requireActivity()).get(PlacePageViewModel.class);
+    mMapButtonsViewModel = new ViewModelProvider(requireActivity()).get(MapButtonsViewModel.class);
 
     ViewCompat.setOnApplyWindowInsetsListener(mPlacePage, (v, windowInsets) -> {
       mCurrentWindowInsets = windowInsets;
@@ -436,7 +440,8 @@ public class PlacePageController
       mViewModel.setPlacePageDistanceToTop(mDistanceToTop);
       if (value == peekHeight)
       {
-        PlacePageUtils.updateMapViewport(mCoordinator, mDistanceToTop, mViewportMinHeight);
+        PlacePageUtils.updateMapViewport(mCoordinator, mDistanceToTop, mViewportMinHeight,
+                                         mMapButtonsViewModel.getNavPanelEnd());
         setPlacePageHeightBounds();
       }
     });

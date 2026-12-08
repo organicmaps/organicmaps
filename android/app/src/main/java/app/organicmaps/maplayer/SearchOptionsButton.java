@@ -2,11 +2,9 @@ package app.organicmaps.maplayer;
 
 import android.animation.Animator;
 import android.animation.AnimatorInflater;
-import android.content.Context;
 import android.text.TextUtils;
-import android.util.DisplayMetrics;
 import android.view.View;
-import android.view.WindowManager;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.IdRes;
@@ -21,11 +19,13 @@ import app.organicmaps.search.SearchPageViewModel;
 import app.organicmaps.util.Graphics;
 import app.organicmaps.util.UiUtils;
 
-public class SearchWheel implements View.OnClickListener
+public class SearchOptionsButton implements View.OnClickListener
 {
   private final View mFrame;
 
   private View mSearchLayout;
+  @Nullable
+  private ViewGroup mSearchOptionsScroll;
   private final ImageView mSearchButton;
   @Nullable
   private final View mTouchInterceptor;
@@ -85,9 +85,9 @@ public class SearchWheel implements View.OnClickListener
     }
   }
 
-  public SearchWheel(View frame, @NonNull View.OnClickListener onSearchPressedListener,
-                     @NonNull View.OnClickListener onSearchCanceledListener, MapButtonsViewModel mapButtonsViewModel,
-                     SearchPageViewModel searchPageViewModel)
+  public SearchOptionsButton(View frame, @NonNull View.OnClickListener onSearchPressedListener,
+                             @NonNull View.OnClickListener onSearchCanceledListener,
+                             MapButtonsViewModel mapButtonsViewModel, SearchPageViewModel searchPageViewModel)
   {
     mFrame = frame;
     mMapButtonsViewModel = mapButtonsViewModel;
@@ -111,20 +111,8 @@ public class SearchWheel implements View.OnClickListener
     if (mSearchLayout == null)
       return false;
 
-    DisplayMetrics displayMetrics = new DisplayMetrics();
-    WindowManager windowmanager = (WindowManager) mFrame.getContext().getSystemService(Context.WINDOW_SERVICE);
-    windowmanager.getDefaultDisplay().getMetrics(displayMetrics);
-    // Get available screen height in DP
-    int height = Math.round(displayMetrics.heightPixels / displayMetrics.density);
-    // If height is less than 400dp, the search wheel in a straight line
-    // In this case, move the pivot for the animation
-    if (height < 400)
-    {
-      UiUtils.waitLayout(mSearchLayout, () -> {
-        mSearchLayout.setPivotX(0);
-        mSearchLayout.setPivotY(mSearchLayout.getMeasuredHeight() / 2f);
-      });
-    }
+    // Present only where the options are a scrollable strip; the radial layout has no scroll view.
+    mSearchOptionsScroll = mSearchLayout.findViewById(R.id.search_options_scroll);
     for (SearchOption searchOption : SearchOption.values())
       mFrame.findViewById(searchOption.mResId).setOnClickListener(this);
     return true;
@@ -168,6 +156,14 @@ public class SearchWheel implements View.OnClickListener
   {
     if (initSearchLayout())
     {
+      final boolean isRtl = mSearchLayout.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+      // The strip slides out of the search button, so zoom from the edge next to it. Set on every
+      // toggle: the strip width follows the free space.
+      if (mSearchOptionsScroll != null)
+      {
+        mSearchLayout.setPivotX(isRtl ? mSearchLayout.getWidth() : 0);
+        mSearchLayout.setPivotY(mSearchLayout.getHeight() / 2f);
+      }
       final int animRes;
       if (mIsExpanded)
       {
@@ -176,6 +172,9 @@ public class SearchWheel implements View.OnClickListener
       else
       {
         animRes = R.animator.show_zoom_in_alpha;
+        // Reset the scroll offset kept while hidden; in RTL the strip starts at the far end of the range.
+        if (mSearchOptionsScroll != null)
+          mSearchOptionsScroll.scrollTo(isRtl ? mSearchOptionsScroll.getChildAt(0).getWidth() : 0, 0);
         UiUtils.show(mSearchLayout);
       }
       mIsExpanded = !mIsExpanded;
@@ -283,7 +282,7 @@ public class SearchWheel implements View.OnClickListener
   {
     mMapButtonsViewModel.setSearchOption(searchOption);
     final String query = mFrame.getContext().getString(searchOption.mQueryId);
-    // Category request from navigation search wheel.
+    // Category request from navigation search options.
     SearchEngine.INSTANCE.searchInteractive(mFrame.getContext(), query, true, System.nanoTime(), false);
     SearchEngine.INSTANCE.setQuery(query);
     refreshSearchButtonImage();

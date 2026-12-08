@@ -47,6 +47,7 @@
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:maxLines="3"
+          android:ellipsize="end"
           android:textAlignment="viewStart"
           android:textColor="@color/on_nav_card"
           tools:text="Exit 399B onto Old Middlefield Way" />
@@ -94,6 +95,7 @@
       android:layout_height="wrap_content"
       android:layout_marginStart="@dimen/margin_half"
       android:maxLines="2"
+      android:ellipsize="end"
       android:textColor="@color/on_nav_card"
       tools:text="Harlem River Drive" />
   </LinearLayout>

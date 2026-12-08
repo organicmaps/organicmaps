@@ -33,7 +33,7 @@
       app:layout_constraintBottom_toBottomOf="parent"
       app:layout_constraintStart_toStartOf="parent" />
     <include
-      layout="@layout/map_buttons_search_frame"
+      layout="@layout/map_buttons_search_wheel"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_alignParentBottom="true"
