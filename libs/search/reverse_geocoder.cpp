@@ -251,10 +251,14 @@ std::string const & ReverseGeocoder::GetHouseNumber(FeatureType & ft) const
 void ReverseGeocoder::GetNearbyHNObjects(m2::PointD const & center, double radius,
                                          std::vector<Building> & buildings) const
 {
+  auto const rect = mercator::RectByCenterXYAndSizeInMeters(center, radius);
   auto const addFn = [&](FeatureType & ft)
   {
     std::string const & hn = GetHouseNumber(ft);
     if (hn.empty())
+      return;
+    // The bounds tell a far feature without the distance to every segment of its geometry.
+    if (!rect.IsIntersect(ft.GetLimitRect(FeatureType::BEST_GEOMETRY)))
       return;
 
     auto const distance = feature::GetMinDistanceMeters(ft, center);
