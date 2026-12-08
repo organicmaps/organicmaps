@@ -62,8 +62,7 @@ void TestFix(FakeGeoClueServices & services)
   TEST(!info.HasBearing(), ());
   TEST_ALMOST_EQUAL_ABS(info.m_timestamp, g_get_real_time() / 1e6, 5.0, ());
   service.Stop();
-  TEST(RunUntil([&]() { return services.Count("DeleteClient") == 1; }), (services.Calls()));
-  TEST_EQUAL(services.Count("Stop"), 1, ());
+  TEST(RunUntil([&]() { return services.ClientCount() == 0; }), (services.Calls()));
   TEST_EQUAL(observer.m_errors, 0, ());
 }
 
@@ -217,16 +216,17 @@ void TestClientDeactivationAndRetry(FakeGeoClueServices & services)
   services.PublishFix();
   TEST(RunUntil([&]() { return observer.m_locations == 1; }), ());
   services.SetActive(false);
-  TEST(RunUntil([&]() { return observer.m_errors == 1 && services.Count("Stop") == 1; }), (services.Calls()));
+  TEST(RunUntil([&]() { return observer.m_errors == 1 && services.ClientCount() == 0; }), (services.Calls()));
   TEST_EQUAL(observer.m_lastError, EGPSIsOff, ());
   services.PublishFix();
   RunFor(100);
   TEST_EQUAL(observer.m_locations, 1, ());
   TEST_EQUAL(observer.m_errors, 1, ());
 
-  services.SetActive(true);
   service.Start();
-  TEST(RunUntil([&]() { return services.Count("Start") == 2 && observer.m_locations == 2; }), (services.Calls()));
+  TEST(RunUntil([&]() { return services.Count("Start") == 2; }), (services.Calls()));
+  services.PublishFix();
+  TEST(RunUntil([&]() { return observer.m_locations == 2; }), (services.Calls()));
   TEST(service.IsStarted(), ());
   TEST_EQUAL(observer.m_errors, 1, ());
   service.Stop();
@@ -251,6 +251,8 @@ void TestDeactivationBeforeFirstFix(FakeGeoClueServices & services)
   TEST_EQUAL(observer.m_locations, 0, ());
   TEST_EQUAL(observer.m_errors, 1, ());
   service.Start();
+  TEST(RunUntil([&]() { return services.Count("Start") == 2; }), (services.Calls()));
+  services.PublishFix();
   TEST(RunUntil([&]() { return observer.m_locations == 1; }), (services.Calls()));
   TEST(service.IsStarted(), ());
   service.Stop();
@@ -387,7 +389,7 @@ void TestObserverStopsOnFix(FakeGeoClueServices & services)
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
   services.PublishFix();
-  TEST(RunUntil([&]() { return services.Count("Stop") == 1; }), (services.Calls()));
+  TEST(RunUntil([&]() { return services.ClientCount() == 0; }), (services.Calls()));
   TEST(!service.IsStarted(), ());
   observer.m_onLocation = {};
   service.Start();
@@ -448,7 +450,7 @@ void TestUnavailableLocationObject(FakeGeoClueServices & services)
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
   // A proxy for an object that is not exported has default properties and no timestamp.
-  services.PublishFix("/org/freedesktop/GeoClue2/Client/1/Location/Missing");
+  services.PublishFix("/org/freedesktop/GeoClue2/Location/Missing");
   RunFor(100);
   TEST_EQUAL(observer.m_locations, 0, ());
   services.PublishFix();
@@ -523,7 +525,7 @@ void TestFirstFixTimeout(FakeGeoClueServices & services)
   TEST(RunUntil([&]() { return observer.m_errors == 1; }), (services.Calls()));
   TEST_EQUAL(observer.m_lastError, ETimeout, ());
   TEST_EQUAL(observer.m_locations, 0, ());
-  TEST(RunUntil([&]() { return services.Count("Stop") == 1; }), (services.Calls()));
+  TEST(RunUntil([&]() { return services.ClientCount() == 0; }), (services.Calls()));
   services.SetFixAge(0);
   services.PublishFix();
   RunFor(100);

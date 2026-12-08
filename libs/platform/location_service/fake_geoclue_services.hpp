@@ -5,7 +5,9 @@
 #include <gio/gio.h>
 
 #include <algorithm>
+#include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -58,9 +60,10 @@ char constexpr kXml[] = R"xml(
 </node>)xml";
 
 char constexpr kGeoClueName[] = "org.freedesktop.GeoClue2";
-char constexpr kClientPath[] = "/org/freedesktop/GeoClue2/Client/1";
-char constexpr kLocationPath[] = "/org/freedesktop/GeoClue2/Client/1/Location/1";
-char constexpr kSecondLocationPath[] = "/org/freedesktop/GeoClue2/Client/1/Location/2";
+char constexpr kClientPathPrefix[] = "/org/freedesktop/GeoClue2/Client/";
+// Location objects are shared by all clients.
+char constexpr kLocationPath[] = "/org/freedesktop/GeoClue2/Location/1";
+char constexpr kSecondLocationPath[] = "/org/freedesktop/GeoClue2/Location/2";
 double constexpr kLatitude = 52.52;
 double constexpr kLongitude = 13.40;
 double constexpr kAccuracy = 10;
@@ -86,6 +89,9 @@ inline void RunFor(int ms)
 // GeoClue and the location portal on a private bus that serves as both the system and the session bus.
 // Client creation, Client.Start, the client and location properties may be held to complete later,
 // e.g. after the service has been stopped.
+// Clients follow the GeoClue 2.7.2 manager: a new client has no location, GetClient reuses the caller's client,
+// DeleteClient removes only a client of the caller, and a disconnected caller loses its clients and its
+// pending client requests.
 class FakeGeoClueServices
 {
 public:
@@ -108,16 +114,17 @@ public:
                                                                     G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION),
                                                nullptr, nullptr, nullptr);
     m_node = g_dbus_node_info_new_for_xml(kXml, nullptr);
-    Register("/org/freedesktop/GeoClue2/Manager", "org.freedesktop.GeoClue2.Manager");
-    Register(kClientPath, "org.freedesktop.GeoClue2.Client");
-    Register(kClientPath, "org.freedesktop.DBus.Properties");
+    m_registrations.push_back(Register("/org/freedesktop/GeoClue2/Manager", "org.freedesktop.GeoClue2.Manager"));
     for (char const * path : {kLocationPath, kSecondLocationPath})
     {
-      Register(path, "org.freedesktop.GeoClue2.Location");
+      m_registrations.push_back(Register(path, "org.freedesktop.GeoClue2.Location"));
       // Override automatic Properties replies so GetAll can complete asynchronously.
-      Register(path, "org.freedesktop.DBus.Properties");
+      m_registrations.push_back(Register(path, "org.freedesktop.DBus.Properties"));
     }
-    Register("/org/freedesktop/portal/desktop", "org.freedesktop.portal.Location");
+    m_registrations.push_back(Register("/org/freedesktop/portal/desktop", "org.freedesktop.portal.Location"));
+    m_nameOwnerChanged = g_dbus_connection_signal_subscribe(
+        m_conn, "org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged", "/org/freedesktop/DBus", nullptr,
+        G_DBUS_SIGNAL_FLAGS_NONE, &FakeGeoClueServices::OnNameOwnerChanged, this, nullptr);
     SetGeoClueAvailable(true);
     CallBus("RequestName", g_variant_new("(su)", "org.freedesktop.portal.Desktop", 4u /* DO_NOT_QUEUE */));
   }
@@ -125,6 +132,8 @@ public:
   ~FakeGeoClueServices()
   {
     Answer();
+    g_dbus_connection_signal_unsubscribe(m_conn, m_nameOwnerChanged);
+    DeleteClients([](std::string const &, Client const &) { return true; });
     for (guint id : m_registrations)
       g_dbus_connection_unregister_object(m_conn, id);
     g_dbus_node_info_unref(m_node);
@@ -155,12 +164,9 @@ public:
   void Reset()
   {
     m_calls.clear();
-    m_locationPath = "/";
-    m_active = false;
     m_holdStart = false;
     m_holdLocation = false;
     m_holdClientProperties = false;
-    m_clientHasStarted = false;
     m_delayStartNotifications = false;
     m_publishLocationDuringStart = false;
     m_deactivateOnStart = false;
@@ -172,11 +178,12 @@ public:
     m_fixAltitude = -G_MAXDOUBLE;
     m_fixSpeed = -1;
     m_fixHeading = -1;
-    m_timeThreshold = 0;
     m_timeThresholdAtStart.reset();
   }
 
   size_t HeldCount() const { return m_held.size(); }
+  // Clients that exist on the service, whether their caller still uses them or not.
+  size_t ClientCount() const { return m_clients.size(); }
   std::vector<std::string> const & Calls() const { return m_calls; }
   int Count(std::string const & method) const { return static_cast<int>(std::ranges::count(m_calls, method)); }
   std::string const & DesktopId() const { return m_desktopId; }
@@ -195,11 +202,11 @@ public:
   void DelayStartNotifications(bool delay) { m_delayStartNotifications = delay; }
   void PublishLocationDuringStart(bool publish) { m_publishLocationDuringStart = publish; }
 
+  // Updates the newest client, if any.
   void PublishFix(char const * path = kLocationPath)
   {
-    m_locationPath = path;
-    g_dbus_connection_emit_signal(m_conn, nullptr, kClientPath, "org.freedesktop.GeoClue2.Client", "LocationUpdated",
-                                  g_variant_new("(oo)", "/", path), nullptr);
+    if (m_clients.contains(m_newestClient))
+      PublishFix(m_newestClient, path);
   }
 
   void SetFixAge(guint64 seconds) { m_fixAgeSec = seconds; }
@@ -212,15 +219,11 @@ public:
     m_fixHeading = heading;
   }
 
+  // Updates the newest client, if any.
   void SetActive(bool active)
   {
-    m_active = active;
-    GVariantBuilder changed;
-    g_variant_builder_init(&changed, G_VARIANT_TYPE("a{sv}"));
-    g_variant_builder_add(&changed, "{sv}", "Active", g_variant_new_boolean(active));
-    g_dbus_connection_emit_signal(m_conn, nullptr, kClientPath, "org.freedesktop.DBus.Properties", "PropertiesChanged",
-                                  g_variant_new("(sa{sv}as)", "org.freedesktop.GeoClue2.Client", &changed, nullptr),
-                                  nullptr);
+    if (m_clients.contains(m_newestClient))
+      SetActive(m_newestClient, active);
   }
 
   void HoldStart(bool hold) { m_holdStart = hold; }
@@ -239,6 +242,16 @@ public:
   }
 
 private:
+  struct Client
+  {
+    std::string m_sender;
+    std::string m_location = "/";
+    bool m_active = false;
+    bool m_started = false;
+    guint m_timeThreshold = 0;
+    std::vector<guint> m_registrations;
+  };
+
   void CallBus(char const * method, GVariant * args)
   {
     GVariant * reply =
@@ -248,14 +261,89 @@ private:
     g_variant_unref(reply);
   }
 
-  void Register(char const * path, char const * iface)
+  guint Register(char const * path, char const * iface)
   {
     static GDBusInterfaceVTable const vtable = {&FakeGeoClueServices::OnMethodCall,
                                                 &FakeGeoClueServices::OnGetProperty,
                                                 &FakeGeoClueServices::OnSetProperty,
                                                 {}};
-    m_registrations.push_back(g_dbus_connection_register_object(
-        m_conn, path, g_dbus_node_info_lookup_interface(m_node, iface), &vtable, this, nullptr, nullptr));
+    return g_dbus_connection_register_object(m_conn, path, g_dbus_node_info_lookup_interface(m_node, iface), &vtable,
+                                             this, nullptr, nullptr);
+  }
+
+  // Replies to GetClient or CreateClient.
+  void AllocateClient(GDBusMethodInvocation * invocation)
+  {
+    std::string const sender = g_dbus_method_invocation_get_sender(invocation);
+    // GeoClue fails a request of a caller that has disconnected while it waited for the agent.
+    if (m_vanished.contains(sender))
+    {
+      g_dbus_method_invocation_return_dbus_error(invocation, "org.freedesktop.DBus.Error.Disconnected",
+                                                 "The caller has disconnected");
+      return;
+    }
+    std::string path;
+    if (g_str_equal(g_dbus_method_invocation_get_method_name(invocation), "GetClient"))
+    {
+      auto const it = std::ranges::find(m_clients, sender, [](auto const & c) { return c.second.m_sender; });
+      if (it != m_clients.end())
+        path = it->first;
+    }
+    if (path.empty())
+    {
+      path = kClientPathPrefix + std::to_string(++m_lastClientId);
+      Client & client = m_clients[path];
+      client.m_sender = sender;
+      client.m_registrations = {Register(path.c_str(), "org.freedesktop.GeoClue2.Client"),
+                                Register(path.c_str(), "org.freedesktop.DBus.Properties")};
+      m_newestClient = path;
+    }
+    g_dbus_method_invocation_return_value(invocation, g_variant_new("(o)", path.c_str()));
+  }
+
+  // pred(path, client) selects the clients to delete.
+  template <typename Pred>
+  void DeleteClients(Pred && pred)
+  {
+    std::erase_if(m_clients, [&](auto const & entry)
+    {
+      if (!pred(entry.first, entry.second))
+        return false;
+      for (guint id : entry.second.m_registrations)
+        g_dbus_connection_unregister_object(m_conn, id);
+      return true;
+    });
+  }
+
+  void PublishFix(std::string const & client, char const * location)
+  {
+    m_clients.at(client).m_location = location;
+    g_dbus_connection_emit_signal(m_conn, nullptr, client.c_str(), "org.freedesktop.GeoClue2.Client", "LocationUpdated",
+                                  g_variant_new("(oo)", "/", location), nullptr);
+  }
+
+  void SetActive(std::string const & path, bool active)
+  {
+    m_clients.at(path).m_active = active;
+    GVariantBuilder changed;
+    g_variant_builder_init(&changed, G_VARIANT_TYPE("a{sv}"));
+    g_variant_builder_add(&changed, "{sv}", "Active", g_variant_new_boolean(active));
+    g_dbus_connection_emit_signal(m_conn, nullptr, path.c_str(), "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                                  g_variant_new("(sa{sv}as)", "org.freedesktop.GeoClue2.Client", &changed, nullptr),
+                                  nullptr);
+  }
+
+  static void OnNameOwnerChanged(GDBusConnection *, char const *, char const *, char const *, char const *,
+                                 GVariant * args, gpointer data)
+  {
+    auto * self = static_cast<FakeGeoClueServices *>(data);
+    char const * name = nullptr;
+    char const * newOwner = nullptr;
+    g_variant_get(args, "(&s&s&s)", &name, nullptr, &newOwner);
+    if (name[0] != ':' || newOwner[0] != '\0')
+      return;
+    self->m_vanished.insert(name);
+    self->DeleteClients([name](std::string const &, Client const & c) { return c.m_sender == name; });
   }
 
   GVariant * LocationProperties()
@@ -272,25 +360,33 @@ private:
   void Reply(GDBusMethodInvocation * invocation)
   {
     std::string const method = g_dbus_method_invocation_get_method_name(invocation);
+    char const * path = g_dbus_method_invocation_get_object_path(invocation);
+    bool const onClient = g_str_has_prefix(path, kClientPathPrefix);
     if (g_str_equal(g_dbus_method_invocation_get_interface_name(invocation), "org.freedesktop.portal.Location"))
       ReplyPortal(invocation);
+    else if (onClient && !m_clients.contains(path))
+    {
+      // A held call to a client that has been deleted since.
+      g_dbus_method_invocation_return_dbus_error(invocation, "org.freedesktop.DBus.Error.UnknownObject",
+                                                 "The client has been deleted");
+    }
     else if (method == "Get")
     {
       char const * iface = nullptr;
       char const * prop = nullptr;
       g_variant_get(g_dbus_method_invocation_get_parameters(invocation), "(&s&s)", &iface, &prop);
       g_dbus_method_invocation_return_value(
-          invocation, g_variant_new("(v)", OnGetProperty(nullptr, nullptr, nullptr, iface, prop, nullptr, this)));
+          invocation, g_variant_new("(v)", OnGetProperty(nullptr, nullptr, path, iface, prop, nullptr, this)));
     }
     else if (method == "GetAll")
     {
-      if (g_str_equal(g_dbus_method_invocation_get_object_path(invocation), kClientPath))
+      if (onClient)
       {
         GVariantBuilder values;
         g_variant_builder_init(&values, G_VARIANT_TYPE_VARDICT);
         for (char const * prop : {"Active", "Location"})
           g_variant_builder_add(&values, "{sv}", prop,
-                                OnGetProperty(nullptr, nullptr, nullptr, nullptr, prop, nullptr, this));
+                                OnGetProperty(nullptr, nullptr, path, nullptr, prop, nullptr, this));
         g_dbus_method_invocation_return_value(invocation, g_variant_new("(a{sv})", &values));
       }
       else
@@ -300,25 +396,32 @@ private:
     }
     else if (method == "GetClient" || method == "CreateClient")
     {
-      g_dbus_method_invocation_return_value(invocation, g_variant_new("(o)", kClientPath));
+      AllocateClient(invocation);
     }
     else
     {
+      if (method == "DeleteClient")
+      {
+        char const * client = nullptr;
+        g_variant_get(g_dbus_method_invocation_get_parameters(invocation), "(&o)", &client);
+        char const * sender = g_dbus_method_invocation_get_sender(invocation);
+        DeleteClients([&](std::string const & p, Client const & c) { return p == client && c.m_sender == sender; });
+      }
       if (method == "Start")
       {
-        m_clientHasStarted = true;
+        m_clients.at(path).m_started = true;
         if (!m_deactivateOnStart)
         {
           if (m_delayStartNotifications)
-            m_active = true;
+            m_clients.at(path).m_active = true;
           else
-            SetActive(true);
+            SetActive(path, true);
         }
         if (m_publishLocationDuringStart)
-          PublishFix();
+          PublishFix(path, kLocationPath);
       }
       if (method == "Stop")
-        SetActive(false);
+        SetActive(path, false);
       g_dbus_method_invocation_return_value(invocation, nullptr);
     }
   }
@@ -340,7 +443,7 @@ private:
     if (name == "CreateSession")
     {
       m_portalSession = path;
-      Register(path.c_str(), "org.freedesktop.portal.Session");
+      m_registrations.push_back(Register(path.c_str(), "org.freedesktop.portal.Session"));
     }
     g_dbus_method_invocation_return_value(invocation, g_variant_new("(o)", path.c_str()));
     if (name == "Start")
@@ -351,7 +454,7 @@ private:
     g_variant_unref(options);
   }
 
-  static void OnMethodCall(GDBusConnection *, char const *, char const *, char const * iface, char const * method,
+  static void OnMethodCall(GDBusConnection *, char const *, char const * path, char const * iface, char const * method,
                            GVariant * args, GDBusMethodInvocation * invocation, gpointer data)
   {
     auto * self = static_cast<FakeGeoClueServices *>(data);
@@ -373,33 +476,34 @@ private:
       if (g_str_equal(prop, "DesktopId"))
         self->m_desktopId = g_variant_get_string(value, nullptr);
       else if (g_str_equal(prop, "TimeThreshold"))
-        self->m_timeThreshold = g_variant_get_uint32(value);
+        self->m_clients.at(path).m_timeThreshold = g_variant_get_uint32(value);
       g_variant_unref(value);
     }
+    auto const client = self->m_clients.find(path);
     if (name == "Start" && g_str_equal(iface, "org.freedesktop.GeoClue2.Client"))
-      self->m_timeThresholdAtStart = self->m_timeThreshold;
+      self->m_timeThresholdAtStart = client->second.m_timeThreshold;
     if (name == "Start" && !self->m_startError.empty())
     {
       g_dbus_method_invocation_return_dbus_error(invocation, self->m_startError.c_str(), "Failed by test");
       return;
     }
     bool const createsClient = name == "GetClient" || name == "CreateClient";
-    bool const clientProperties = g_str_equal(g_dbus_method_invocation_get_object_path(invocation), kClientPath);
+    bool const clientProperties = client != self->m_clients.end();
     if ((createsClient && self->m_holdClientCreation) || (name == "Start" && self->m_holdStart) ||
         (name == "GetAll" &&
-         (clientProperties ? self->m_holdClientProperties && self->m_clientHasStarted : self->m_holdLocation)))
+         (clientProperties ? self->m_holdClientProperties && client->second.m_started : self->m_holdLocation)))
       self->m_held.push_back(invocation);
     else
       self->Reply(invocation);
   }
 
-  static GVariant * OnGetProperty(GDBusConnection *, char const *, char const *, char const *, char const * prop,
+  static GVariant * OnGetProperty(GDBusConnection *, char const *, char const * path, char const *, char const * prop,
                                   GError **, gpointer data)
   {
     auto const * self = static_cast<FakeGeoClueServices *>(data);
     std::string const name = prop;
     if (name == "Active")
-      return g_variant_new_boolean(self->m_active);
+      return g_variant_new_boolean(self->m_clients.at(path).m_active);
     if (name == "InUse")
       return g_variant_new_boolean(TRUE);
     if (name == "version")
@@ -407,13 +511,13 @@ private:
     if (name == "AvailableAccuracyLevel")
       return g_variant_new_uint32(8);
     if (name == "TimeThreshold")
-      return g_variant_new_uint32(self->m_timeThreshold);
+      return g_variant_new_uint32(self->m_clients.at(path).m_timeThreshold);
     if (name == "DistanceThreshold" || name == "RequestedAccuracyLevel")
       return g_variant_new_uint32(0);
     if (name == "DesktopId" || name == "Description")
       return g_variant_new_string("");
     if (name == "Location")
-      return g_variant_new_object_path(self->m_locationPath.c_str());
+      return g_variant_new_object_path(self->m_clients.at(path).m_location.c_str());
     if (name == "Timestamp")
     {
       if (self->m_fixTime)
@@ -449,14 +553,19 @@ private:
   GDBusConnection * m_conn = nullptr;
   GDBusNodeInfo * m_node = nullptr;
   std::vector<guint> m_registrations;
+  guint m_nameOwnerChanged = 0;
+  // By object path.
+  std::map<std::string, Client> m_clients;
+  guint m_lastClientId = 0;
+  std::string m_newestClient;
+  // Unique names of the callers that have disconnected.
+  std::set<std::string> m_vanished;
   std::vector<GDBusMethodInvocation *> m_held;
   std::vector<std::string> m_calls;
   bool m_holdClientCreation = false;
-  bool m_active = false;
   bool m_holdStart = false;
   bool m_holdLocation = false;
   bool m_holdClientProperties = false;
-  bool m_clientHasStarted = false;
   bool m_delayStartNotifications = false;
   bool m_publishLocationDuringStart = false;
   bool m_deactivateOnStart = false;
@@ -468,9 +577,7 @@ private:
   double m_fixAltitude = -G_MAXDOUBLE;
   double m_fixSpeed = -1;
   double m_fixHeading = -1;
-  guint m_timeThreshold = 0;
   std::optional<guint> m_timeThresholdAtStart;
-  std::string m_locationPath = "/";
   std::string m_portalSession;
   std::string m_desktopId;
 };
