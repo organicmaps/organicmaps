@@ -192,8 +192,6 @@ bool SearchAPI::SearchEverywhere(EverywhereSearchParams params)
   p.m_needAddress = true;
   p.m_needHighlighting = true;
   p.m_categorialRequest = params.m_isCategory;
-  p.m_allowNearbyHouseNumbers = params.m_allowNearbyHouseNumbers && !params.m_isCategory &&
-                               search::IsAddressQuery(p.m_query);
   if (params.m_timeout)
     p.m_timeout = *params.m_timeout;
 

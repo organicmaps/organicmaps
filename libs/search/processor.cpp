@@ -2,7 +2,6 @@
 
 #include "ge0/parser.hpp"
 
-#include "search/address_matcher.hpp"
 #include "search/common.hpp"
 #include "search/geometry_utils.hpp"
 #include "search/intermediate_result.hpp"
@@ -897,10 +896,7 @@ void Processor::InitGeocoder(Geocoder::Params & geocoderParams, SearchParams con
   geocoderParams.m_tracer = searchParams.m_tracer;
   geocoderParams.m_filteringParams = searchParams.m_filteringParams;
   geocoderParams.m_useDebugInfo = searchParams.m_useDebugInfo;
-  geocoderParams.m_allowNearbyHouseNumbers = searchParams.m_allowNearbyHouseNumbers;
   geocoderParams.m_requireCompleteResults = searchParams.m_requireCompleteResults;
-  geocoderParams.m_isAddressQuery = searchParams.m_mode == Mode::Everywhere && !searchParams.m_categorialRequest &&
-                                    IsAddressQuery(searchParams.m_query);
 
   m_geocoder.SetParams(geocoderParams);
 }
@@ -962,8 +958,7 @@ void Processor::InitRanker(Geocoder::Params const & geocoderParams, SearchParams
   // Remove "secondary" category types from preferred.
   base::EraseIf(params.m_preferredTypes, NotInPreffered::Instance());
 
-  // A complete house-and-street query should return addresses, not fuzzy street completions.
-  params.m_suggestsEnabled = searchParams.m_suggestsEnabled && !geocoderParams.m_isAddressQuery;
+  params.m_suggestsEnabled = searchParams.m_suggestsEnabled;
   params.m_needAddress = searchParams.m_needAddress;
   params.m_needHighlighting = searchParams.m_needHighlighting && !geocoderParams.IsCategorialRequest();
   params.m_query = m_query;

@@ -344,27 +344,6 @@ UNIT_CLASS_TEST(ProcessorTest, ResolutionCoalescesNearbyBuildingAndEntrance)
   TEST(!FindUniqueAddressResult("200 Example Drive", results), ());
 }
 
-UNIT_CLASS_TEST(ProcessorTest, NearbyAddressHouseNumber)
-{
-  std::string const lang = "en";
-  TestStreet street({{-0.1, 0.0}, {0.0, 0.0}, {0.1, 0.0}}, "131A Street", lang);
-  TestBuilding building({0.0, 0.0}, {}, "6492", street.GetName(lang), lang);
-
-  auto const countryId = BuildCountry("Nearby Addressland", [&](TestMwmBuilder & builder)
-  {
-    builder.Add(street);
-    builder.Add(building);
-  });
-
-  SetViewport(m2::RectD(-0.2, -0.2, 0.2, 0.2));
-  TEST(ResultsMatch("6498 131A Street", {ExactMatch(countryId, street)}), ());
-
-  auto params = GetDefaultSearchParams("6498 131A Street");
-  params.m_allowNearbyHouseNumbers = true;
-  auto const request = MakeRequest(params);
-  TEST(ResultsMatch(request->Results(), {ExactMatch(countryId, building)}), ());
-}
-
 UNIT_CLASS_TEST(ProcessorTest, AddressPlaceSmoke)
 {
   string const lang = "default";

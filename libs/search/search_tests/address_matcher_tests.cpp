@@ -123,7 +123,6 @@ UNIT_TEST(AddressMatcher_NormalizesQueriesConsistently)
   for (auto const & query :
        {"578 Corydon Ave #10, Winnipeg, MB R3L 0P2, Canada", "Unit 10, 578 Corydon Ave, Winnipeg, MB R3L0P2, Canada"})
   {
-    TEST(IsAddressQuery(query), (query));
     TEST(IsAddressResultMatchingQuery(query, result), (query));
     TEST_EQUAL(GetAddressResultMatch(query, result), AddressResultMatch::Exact, (query));
   }
@@ -181,14 +180,10 @@ UNIT_TEST(AddressMatcher_InternationalHouseOrderAndPostcodes)
     auto const wrong = MakeAddress(0, 1, example.m_name, "Othercity, Othercountry", example.m_identity);
     TEST(!IsAddressResultMatchingQuery(example.m_query, wrong), (example.m_query));
   }
-  for (auto const & query : {"12 Rue de Rivoli", "12a Rue de Rivoli", "12a Calle Mayor", "Calle Mayor 12",
-                             "Hauptstraße 12a", "улица Ленина 12"})
-    TEST(IsAddressQuery(query), (query));
   auto const esplanade = MakeAddress(0, 0, "The Esplanade, 14", "Sydney, Australia", {"14", "The Esplanade"});
   TEST(IsAddressResultMatchingQuery("2/14 The Esplanade, Sydney, Australia", esplanade), ());
   TEST(IsAddressResultMatchingQuery("2/14 The Esplanade, Sydney Australia", esplanade, "2/14 The Esplanade"), ());
   TEST(!IsAddressResultMatchingQuery("2/14 The Esplanade, Sydney", esplanade), ());
-  TEST(!IsAddressQuery("Studio 54"), ());
   TEST(!ParseAddressQuery("SW1A 2AA"), ());
   TEST(!ParseAddressQuery("Hauptstraße 999999999999999999999999"), ());
   TEST(!IsAddressResultMatchingQuery("12 MG Road, Sector 123, India",
@@ -281,14 +276,10 @@ UNIT_TEST(AddressMatcher_LocalityAbbreviationsRetainDisambiguation)
   TEST(IsAddressResultMatchingQuery("123 Main St Queens Boro. New York", borough), ());
 }
 
-UNIT_TEST(AddressMatcher_RecognizesOnlyHouseAndStreetQueries)
+UNIT_TEST(AddressMatcher_BoundsAddressInput)
 {
-  for (auto const * query : {"6498 131a st, surrey", "868 West 67 Ave Vancouver", "122 Main Street"})
-    TEST(IsAddressQuery(query), (query));
-  for (auto const * query :
-       {"coffee", "123 coffee", "131a st Surrey", "6498", "6498 street", "999999999999999999999999 Main Street"})
-    TEST(!IsAddressQuery(query), (query));
-  TEST(!IsAddressQuery(std::string(10000, '9') + " Main Street"), ());
+  TEST(!ParseAddressQuery("999999999999999999999999 Main Street"), ());
+  TEST(!ParseAddressQuery(std::string(10000, '9') + " Main Street"), ());
 }
 
 UNIT_TEST(AddressMatcher_DoesNotInventMissingHouseNumbers)

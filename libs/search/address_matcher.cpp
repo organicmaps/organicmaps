@@ -428,35 +428,6 @@ std::string DebugPrint(AddressResultMatch match)
   UNREACHABLE();
 }
 
-bool IsAddressQuery(std::string const & query)
-{
-  auto const address = ParseAddressQuery(query);
-  if (!address || address->m_streetAndLocalityTokens.empty())
-    return false;
-  auto const first = query.find_first_not_of(" \t\r\n");
-  bool const houseFirst = first != std::string::npos && query[first] >= '0' && query[first] <= '9';
-  auto const & firstToken = address->m_streetAndLocalityTokens.front();
-  bool const numberedStreet = houseFirst &&
-                              (firstToken == "st" || firstToken == "street" || firstToken == "ave" ||
-                               firstToken == "avenue" || firstToken == "rd" || firstToken == "road") &&
-                              !address->m_houseIdentifier.empty() && address->m_houseIdentifier.back() >= 'a' &&
-                              address->m_houseIdentifier.back() <= 'z';
-  return std::any_of(address->m_streetAndLocalityTokens.begin(), address->m_streetAndLocalityTokens.end(),
-                     [&](std::string const & token)
-  {
-    auto const normalized = strings::MakeUniString(token);
-    if (address->m_streetAndLocalityTokens.size() > 1 && IsStreetSynonym(normalized) &&
-        (!numberedStreet || token != address->m_streetAndLocalityTokens.front()))
-      return true;
-    // Some languages join the street type to its name (e.g. Hauptstraße).
-    // Reuse the multilingual dictionary, requiring both a name and a substantial suffix.
-    for (size_t i = 2; i + 4 <= normalized.size(); ++i)
-      if (IsStreetSynonym(strings::UniString(normalized.begin() + i, normalized.end())))
-        return true;
-    return false;
-  });
-}
-
 AddressMatchRank GetAddressMatchRank(AddressQuery const & query, Result const & result)
 {
   return ClassifyAddressResult(query, result, {});

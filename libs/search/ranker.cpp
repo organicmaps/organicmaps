@@ -392,8 +392,8 @@ private:
     /// Why not to prolong until MakeResult? If yes, avoid reading street's FeatureType,
     /// since we already have addr.m_street.m_multilangName
 
-    // Address resolution needs street/house-number names even for viewport searches.
-    if ((!m_isViewportMode || m_ranker.m_params.m_needAddress) && name.empty())
+    // Insert exact address (street and house number) instead of empty result name.
+    if (!m_isViewportMode && name.empty())
     {
       feature::TypesHolder featureTypes(*ft);
       featureTypes.SortBySpec();
@@ -667,9 +667,7 @@ void Ranker::Init(Params const & params, Geocoder::Params const & geocoderParams
   m_geocoderParams = geocoderParams;
   m_preRankerResults.clear();
   m_tentativeResults.clear();
-  m_addressQuery = !params.m_viewportSearch && (geocoderParams.m_isAddressQuery || geocoderParams.m_requireCompleteResults)
-                       ? ParseAddressQuery(params.m_query.m_query)
-                       : std::nullopt;
+  m_addressQuery = geocoderParams.m_requireCompleteResults ? ParseAddressQuery(params.m_query.m_query) : std::nullopt;
   m_noSuggests = false;
 }
 

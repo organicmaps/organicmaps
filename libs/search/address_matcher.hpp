@@ -9,9 +9,6 @@
 
 namespace search
 {
-// Recognize a bounded numeric house/street query, not a number followed by an arbitrary POI name.
-bool IsAddressQuery(std::string const & query);
-
 enum class AddressResultMatch
 {
   None,
