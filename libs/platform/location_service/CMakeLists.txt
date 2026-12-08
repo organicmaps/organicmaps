@@ -2,7 +2,7 @@ project(location_service)
 
 if (NOT SKIP_QT_GUI AND PLATFORM_DESKTOP AND PLATFORM_LINUX)
   find_package(PkgConfig REQUIRED)
-  pkg_check_modules(GEOCLUE REQUIRED IMPORTED_TARGET libgeoclue-2.0)
+  pkg_check_modules(GEOCLUE REQUIRED IMPORTED_TARGET libgeoclue-2.0>=2.5.3)
   set(GEOCLUE_LOCATION_SERVICE true)
 elseif(NOT SKIP_QT_GUI AND PLATFORM_SAILFISH)
   # Sailfish OS has only GeoClue 1, which Qt Positioning supports.
