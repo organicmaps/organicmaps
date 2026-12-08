@@ -293,8 +293,8 @@ void GeoClueLocationService::LoadLocation(char const * path)
     g_clear_object(&m_locationRequest);
   }
   m_locationRequest = g_cancellable_new();
-  gclue_location_proxy_new(m_connection, G_DBUS_PROXY_FLAGS_NONE, kGeoClueName, path, m_locationRequest,
-                           &GeoClueLocationService::OnLocationReady, NewRequest(m_locationRequest));
+  gclue_location_proxy_new(m_connection, G_DBUS_PROXY_FLAGS_DO_NOT_CONNECT_SIGNALS, kGeoClueName, path,
+                           m_locationRequest, &GeoClueLocationService::OnLocationReady, NewRequest(m_locationRequest));
 }
 
 void GeoClueLocationService::OnLocationReady(GObject *, GAsyncResult * res, gpointer data)
