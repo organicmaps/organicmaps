@@ -274,7 +274,7 @@ jobject CreateRoutingInfo(JNIEnv * env, routing::FollowingInfo const & info, Rou
     ToJavaPedestrianDirection(env, info.m_pedestrianTurn),
     info.m_exitNum,
     info.m_time,
-    CreateLanesInfo(env, info.m_lanes),
+    CreateLanesInfo(env, info.m_lanes.lanes),
     info.m_speedLimitMps,
     static_cast<jboolean>(rm.IsSpeedCamLimitExceeded()),
     static_cast<jboolean>(rm.GetSpeedCamManager().ShouldPlayBeepSignal())

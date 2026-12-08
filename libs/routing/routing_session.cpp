@@ -1,5 +1,7 @@
 #include "routing/routing_session.hpp"
 
+#include "routing/lanes/lanes_collapse.hpp"
+
 #include "platform/distance.hpp"
 #include "platform/location.hpp"
 #include "platform/measurement_utils.hpp"
@@ -498,10 +500,10 @@ void RoutingSession::GetRouteFollowingInfo(FollowingInfo & info) const
   m_route->GetNextNextTurnStreetName(nextNextRoadNameInfo);
   GetFullRoadName(nextNextRoadNameInfo, info.m_nextNextStreetShields, info.m_nextNextStreetName);
 
-  // Lane information
-  info.m_lanes.clear();
+  // Lane information, collapsed for display.
+  info.m_lanes = {};
   if (distanceToTurnMeters < kShowLanesMinDistInMeters || m_route->GetCurrentTimeToNearestTurnSec() < 60.0)
-    info.m_lanes = turn.m_lanes;
+    info.m_lanes = turns::lanes::CollapseLanes(std::move(turn.m_lanes));
 
   // Pedestrian info.
   info.m_pedestrianTurn =
