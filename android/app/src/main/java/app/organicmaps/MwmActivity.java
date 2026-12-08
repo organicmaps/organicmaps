@@ -1058,7 +1058,14 @@ public class MwmActivity extends BaseMwmFragmentActivity
     super.onResumeFragments();
     final RoutingController routing = RoutingController.get();
     routing.restore();
-    if (routing.isPlanning() || routing.isNavigating())
+    if (routing.isPlanning())
+    {
+      // Navigation can return to planning while this activity is detached.
+      if (mMapButtonsViewModel.getLayoutMode().getValue() == MapButtonsController.LayoutMode.navigation)
+        onResetToPlanningState();
+      return;
+    }
+    if (routing.isNavigating())
       return;
 
     // Routing can end while this activity is detached, e.g. when its track is deleted from Bookmarks or Stop is tapped
