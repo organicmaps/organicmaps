@@ -665,8 +665,14 @@ void TestPortalStopDuringStart(FakeGeoClueServices & services)
 // One bus for all cases: the system bus singleton is created once.
 UNIT_TEST(GeoClueLocationService_AsyncLifecycle)
 {
+  bool const portal = g_strcmp0(g_getenv("GTK_USE_PORTAL"), "1") == 0;
+#ifdef GEOCLUE_PORTAL
+  // In Flatpak the service always uses the portal: test it once, in location_service_portal_tests.
+  if (!portal && g_file_test("/.flatpak-info", G_FILE_TEST_EXISTS))
+    return;
+#endif
   FakeGeoClueServices services;
-  if (g_strcmp0(g_getenv("GTK_USE_PORTAL"), "1") == 0)
+  if (portal)
   {
     TestPortalLifecycle(services);
     TestAltitudeWithUnknownAccuracy(services, [&]() { services.PublishPortalFix(); });

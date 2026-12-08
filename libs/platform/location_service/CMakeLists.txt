@@ -78,6 +78,7 @@ if (BUILD_TESTING AND PLATFORM_DESKTOP)
     target_link_libraries(location_service_tests PRIVATE PkgConfig::GEOCLUE)
     set_tests_properties(location_service_tests PROPERTIES ENVIRONMENT "GTK_USE_PORTAL=0;G_DEBUG=fatal-criticals")
     if (GEOCLUE_VERSION VERSION_GREATER_EQUAL 2.7.2)
+      target_compile_definitions(location_service_tests PRIVATE "GEOCLUE_PORTAL")
       # GClueSimple caches its backend selection: test the portal in a separate process.
       add_test(NAME location_service_portal_tests
         COMMAND location_service_tests --filter=GeoClueLocationService_AsyncLifecycle)
