@@ -138,15 +138,15 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
 
           // A task of the previous app session duplicating a request of this one is cancelled: the caller holds
           // the identifier of the issued task, and the restored partial progress is lost.
+          // So is a task without a request URL (currentRequest is nullable): no request can re-attach it.
           NSString * urlPath = downloadTask.currentRequest.URL.path;
-          if ([self isSupersededTask:downloadTask] || [self hasTaskWithUrlPath:urlPath])
+          if (urlPath == nil || [self isSupersededTask:downloadTask] || [self hasTaskWithUrlPath:urlPath])
           {
             [downloadTask cancel];
             [self.cancelledTasks addObject:@(downloadTask.taskIdentifier)];
             continue;
           }
-          if (urlPath)
-            [self.restoredTasks setObject:downloadTask forKey:urlPath];
+          [self.restoredTasks setObject:downloadTask forKey:urlPath];
         }
       });
     }];
@@ -196,7 +196,6 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
   {
     [info.task cancel];
     [self.cancelledTasks addObject:@(taskIdentifier)];
-    [self removeResumeDataForTask:info.task];
     [self.tasks removeObjectForKey:@(taskIdentifier)];
   }
   else
@@ -208,7 +207,6 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
       {
         [restoredTask cancel];
         [self.cancelledTasks addObject:@(taskIdentifier)];
-        [self removeResumeDataForTask:restoredTask];
         [self.restoredTasks removeObjectForKey:key];
         break;
       }
@@ -266,14 +264,6 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
     [self.restoredTasks removeObjectForKey:urlPath];
 }
 
-- (void)removeResumeDataForTask:(NSURLSessionTask *)task
-{
-  // currentRequest is nullable, and a nil dictionary key throws.
-  NSString * urlString = task.currentRequest.URL.absoluteString;
-  if (urlString)
-    [self.resumeData removeObjectForKey:urlString];
-}
-
 #pragma mark - NSURLSessionDownloadDelegate implementation
 
 - (void)finishDownloading:(NSURLSessionTask *)downloadTask error:(nullable NSError *)error
@@ -281,12 +271,10 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
   [self forgetRestoredTask:downloadTask];
 
   // Resume data is keyed by the full URL (see resumeData declaration), unlike restoredTasks above.
+  // currentRequest is nullable, and a nil key throws. A nil object removes the entry.
   NSString * urlString = downloadTask.currentRequest.URL.absoluteString;
-  NSData * resumeData = error.userInfo[NSURLSessionDownloadTaskResumeData];
-  if (urlString && resumeData)
-    self.resumeData[urlString] = resumeData;
-  else
-    [self removeResumeDataForTask:downloadTask];
+  if (urlString)
+    self.resumeData[urlString] = error.userInfo[NSURLSessionDownloadTaskResumeData];
 
   TaskInfo * info = [self.tasks objectForKey:@(downloadTask.taskIdentifier)];
   if (!info)
