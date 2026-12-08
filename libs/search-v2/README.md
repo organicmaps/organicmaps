@@ -618,6 +618,23 @@ the `OMS` signature and format version 1. Prediction sections use the container
 format without separate version fields. The metadata stores the feature count of
 the MWM. The index is generated with `generator/search-v2`.
 
+### Reverse geocoding
+
+`GetNearestAddress()` (`reverse_geocoder.hpp`) gives the address of a point in a map: the
+nearest house within the radius, a POI with a house number or an interpolation line, else
+the nearest street with a name, with the places of the address like the ones of a result
+(`GetParentPlaces`), and without both the places of the boundaries around the point. The
+houses are looked up within 50 m first. A house goes before a line which is not 1 m nearer:
+the line passes by the houses which it stands for. A line gives its range "low:high" and the
+point of the line nearest to the point.
+
+`search::ReverseGeocoderV2` (`libs/search/reverse_geocoder_v2.hpp`) takes the nearest address
+of the maps around the point, a house of any map before a street, and names it like the
+address of a result of the search (`Ranker::ResolveAddress`, the same `GetPlaceNames()`): the
+street and the number (the number first in a map of the US-like addresses), the postcode, the
+places from the nearest one and the region of the map by `CountryInfoGetter`. A house without
+a street has its place for the street.
+
 ## Possible shared encoding improvements
 
 - Native area streets use their existing triangle geometry. Neighborhood discovery

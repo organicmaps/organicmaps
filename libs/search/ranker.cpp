@@ -6,6 +6,7 @@
 #include "search/model.hpp"
 #include "search/pre_ranking_info.hpp"
 #include "search/ranking_utils.hpp"
+#include "search/reverse_geocoder_v2.hpp"
 #include "search/token_slice.hpp"
 
 #include "search-v2/feature_id.hpp"
@@ -793,41 +794,7 @@ std::string Ranker::ResolveAddress(RankerResult const & res) const
   if (res.GetID().IsValid() && GetPlaceHierarchy(res.GetID(), places))
   {
     // The map tells the places of its feature: all of them go before the region, from the nearest one.
-    FeaturesLoaderGuard loader(m_dataSource, res.GetID().m_mwmId);
-    std::vector<std::string> names;
-    bool hasState = false;
-    for (auto const & place : places)
-    {
-      auto ft = loader.GetFeatureByIndex(place.m_index);
-      if (!ft)
-        continue;
-      hasState = hasState || ftypes::IsLocalityChecker::Instance().GetType(*ft) == ftypes::LocalityType::State;
-
-      /// @todo https://github.com/organicmaps/organicmaps/issues/2613
-      auto const defName = ft->GetName(StringUtf8Multilang::kDefaultCode);
-      if (countryID.starts_with("China_") && (defName.contains("Macau") || defName.contains("Hong Kong")))
-        region.clear();
-
-      std::string name(ft->GetReadableName());
-      if (!name.empty() && std::find(names.begin(), names.end(), name) == names.end())
-        names.push_back(std::move(name));
-    }
-
-    // A map of several states keeps the states which it holds whole: then the region of the map gives the
-    // country only, not the state of the map's name ("Guadalajara, Jalisco, Mexico", not "..., Nayarit").
-    if (hasState && !region.empty())
-      leaveCountry();
-
-    // The region of the map may name the last places again.
-    std::vector<std::string_view> regions;
-    strings::Tokenize(std::string_view(region), ",", [&regions](std::string_view part)
-    {
-      strings::Trim(part);
-      regions.push_back(part);
-    });
-    std::erase_if(names, [&regions](std::string const & name)
-    { return std::find(regions.begin(), regions.end(), name) != regions.end(); });
-
+    auto names = GetPlaceNames(m_dataSource, places, countryID, m_regionInfoGetter, region);
     if (!region.empty())
       names.push_back(std::move(region));
     region = strings::JoinStrings(names, ", ");

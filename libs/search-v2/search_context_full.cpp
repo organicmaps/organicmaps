@@ -401,10 +401,19 @@ StreetID SearchContextFull::GetPoiStreet(PoiID id) const
 
 std::vector<m2::PointD> SearchContextFull::GetStreetGeometry(StreetID id) const
 {
+  return GetGeometry(Type::STREET, id);
+}
+
+std::vector<m2::PointD> SearchContextFull::GetPoiGeometry(PoiID id) const
+{
+  return GetGeometry(Type::POI, id);
+}
+
+std::vector<m2::PointD> SearchContextFull::GetGeometry(Type type, CommonID id) const
+{
   std::vector<m2::PointD> points;
-  GetFeature(Type::STREET, id).ForEachPoint([&](m2::PointD const & point) {
-    points.push_back(ToLonLat(point));
-  }, FeatureType::BEST_GEOMETRY);
+  GetFeature(type, id).ForEachPoint([&](m2::PointD const & point) { points.push_back(ToLonLat(point)); },
+                                    FeatureType::BEST_GEOMETRY);
   return points;
 }
 
@@ -433,7 +442,17 @@ m2::RectD SearchContextFull::GetStreetBounds(StreetID id) const
 
 double SearchContextFull::GetStreetDistance(StreetID id, m2::PointD const & point) const
 {
-  return feature::GetMinDistanceMeters(GetFeature(Type::STREET, id), mercator::FromLatLon(point.y, point.x));
+  return GetDistance(Type::STREET, id, point);
+}
+
+double SearchContextFull::GetPoiDistance(PoiID id, m2::PointD const & point) const
+{
+  return GetDistance(Type::POI, id, point);
+}
+
+double SearchContextFull::GetDistance(Type type, CommonID id, m2::PointD const & point) const
+{
+  return feature::GetMinDistanceMeters(GetFeature(type, id), mercator::FromLatLon(point.y, point.x));
 }
 
 PlaceID SearchContextFull::GetPlace(Type type, CommonID id) const
