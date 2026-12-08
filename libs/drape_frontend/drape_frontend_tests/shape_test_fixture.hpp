@@ -62,6 +62,10 @@ public:
   /// Add a shape to the current batch. Only valid inside the Render() callback.
   void AddShape(drape_ptr<MapShape> && shape);
 
+  /// Cache user marks into the current batch. Only valid inside the Render() callback.
+  void AddUserMarks(TileKey const & tileKey, MarksSource const & source,
+                    UserMarksRenderCollection const & renderParams);
+
   /// Cache user lines into the current batch. Only valid inside the Render() callback.
   void AddUserLines(TileKey const & tileKey, TracksSource const & source,
                     UserLinesRenderCollection const & renderParams);
