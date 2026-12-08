@@ -6,8 +6,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModelProvider
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
+import app.organicmaps.maplayer.MapButtonsViewModel
+import app.organicmaps.maplayer.NavColumnMetrics
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.Router
 import app.organicmaps.sdk.routing.RoutingController
@@ -37,14 +40,53 @@ class NavigationController(
     private val bottomSheet: View = ViewCompat.requireViewById(frame, R.id.nav_bottom_sheet)
     private val navigationBarBackground: View = ViewCompat.requireViewById(frame, R.id.nav_bottom_sheet_nav_bar)
     private val minStartMargin = dimen(activity, R.dimen.nav_side_margin_min)
-    private val navMenu = NavMenu(activity, this, onMenuSizeChangedListener)
+
+    private val speedMargin = dimen(activity, R.dimen.margin_half)
+    private val mapButtonsViewModel = ViewModelProvider(activity)[MapButtonsViewModel::class.java]
+
+    // The peek height also defines the free space left in the start column for the map buttons.
+    private val navMenu = NavMenu(activity, this) {
+        onMenuSizeChangedListener.OnMenuSizeChange()
+        updateNavColumnMetrics()
+    }
+
+    // Landscape phone only: the map buttons beside the maneuver card have to clear the speed widget.
+    private val isSpeedLimitTopEnd = activity.resources.getBoolean(R.bool.nav_speed_limit_top_end)
 
     // Edge-to-edge portrait phone layout; landscape and tablets use a fixed-width floating card.
     private val isFullWidthCard = activity.resources.getBoolean(R.bool.nav_full_width_card)
 
     init {
+        // The view model outlives the activity, so drop what the previous layout reported.
+        mapButtonsViewModel.setNavColumnMetrics(NavColumnMetrics())
         updateCurrentSpeed()
         ViewCompat.setOnApplyWindowInsetsListener(frame) { _, insets -> applyNavInsets(insets) }
+
+        if (!isFullWidthCard) {
+            // Any child relayout (card content, speed widget size or visibility) re-lays out the
+            // frame too, and its listeners run after the children are positioned.
+            frame.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateNavColumnMetrics() }
+        }
+    }
+
+    // Reports where the start column ends and the space between its top content and the ETA sheet.
+    private fun updateNavColumnMetrics() {
+        if (isFullWidthCard || !UiUtils.isVisible(frame) || bottomSheet.width == 0) {
+            return
+        }
+        // Collapsed height only: expanding the sheet dims the map, the buttons must not jump.
+        val panelHeight = navMenu.peekHeight + navigationBarBackground.height
+        val isSpeedVisible = UiUtils.isVisible(speedView)
+        val columnTop =
+            if (!isSpeedLimitTopEnd && isSpeedVisible) speedView.bottom + speedMargin else maneuverView.bottom
+        val freeHeight = frame.height - panelHeight - columnTop
+        // The widget widens when a limit appears, so take its laid out width.
+        val endSlotWidth = if (isSpeedLimitTopEnd && isSpeedVisible) speedView.width + 2 * speedMargin else 0
+        // The sheet is shifted past a side cutout by translationX, see applySheetTranslation().
+        val sheetShift = bottomSheet.translationX.toInt()
+        val isRtl = frame.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val panelEnd = if (isRtl) frame.width - bottomSheet.left - sheetShift else bottomSheet.right + sheetShift
+        mapButtonsViewModel.setNavColumnMetrics(NavColumnMetrics(freeHeight, panelHeight, endSlotWidth, panelEnd))
     }
 
     // Pads nav_top_frame so the card and the speed limit shift together.
@@ -71,6 +113,8 @@ class NavigationController(
 
         applySheetTranslation(isRtl, startMargin)
         applyNavBarStrip(isRtl, startMargin, windowInsets)
+        // A translation alone triggers no layout pass.
+        updateNavColumnMetrics()
         return windowInsets
     }
 
@@ -126,6 +170,9 @@ class NavigationController(
             update(RoutingController.get().cachedRoutingInfo)
         }
         UiUtils.showIf(visible, frame)
+        if (!visible) {
+            mapButtonsViewModel.setNavColumnMetrics(NavColumnMetrics())
+        }
     }
 
     fun isNavMenuCollapsed(): Boolean = navMenu.bottomSheetState == BottomSheetBehavior.STATE_COLLAPSED

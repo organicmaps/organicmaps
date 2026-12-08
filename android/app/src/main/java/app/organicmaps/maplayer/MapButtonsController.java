@@ -15,6 +15,7 @@ import android.view.ViewTreeObserver;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
@@ -61,12 +62,17 @@ public class MapButtonsController extends Fragment
   FloatingActionButton mTrackRecordingStatusButton;
   @Nullable
   private MyPositionButton mNavMyPosition;
-  private SearchWheel mSearchWheel;
+  private SearchOptionsButton mSearchOptionsButton;
+  private View mSearchOptionsFrame;
   private BadgeDrawable mBadgeDrawable;
   @Nullable
   private ObjectAnimator mBlinkingAnimator;
   private float mContentHeight;
   private float mContentWidth;
+  private boolean mIsNavSideColumn;
+  private boolean mLeftButtonsAbovePanel;
+  @NonNull
+  private NavColumnMetrics mNavColumnMetrics = new NavColumnMetrics(0, 0, 0, 0);
 
   private MapButtonClickListener mMapButtonClickListener;
   private PlacePageViewModel mPlacePageViewModel;
@@ -81,12 +87,13 @@ public class MapButtonsController extends Fragment
   private final Observer<Integer> mSearchPageDistanceToTopObserver = this::moveForSearch;
   private final Observer<Boolean> mButtonHiddenObserver = this::setButtonsHidden;
   private final Observer<Integer> mMyPositionModeObserver = this::updateNavMyPositionButton;
-  private final Observer<SearchWheel.SearchOption> mSearchOptionObserver = this::onSearchOptionChange;
+  private final Observer<SearchOptionsButton.SearchOption> mSearchOptionObserver = this::onSearchOptionChange;
   private final Observer<Boolean> mTrackRecorderObserver = (enable) ->
   {
     updateMenuBadge(enable);
     showButton(enable, MapButtons.trackRecordingStatus);
   };
+  private final Observer<NavColumnMetrics> mNavColumnMetricsObserver = this::updateLeftButtonsPlacement;
 
   @Nullable
   @Override
@@ -107,6 +114,14 @@ public class MapButtonsController extends Fragment
     mInnerLeftButtonsFrame = mFrame.findViewById(R.id.map_buttons_inner_left);
     mInnerRightButtonsFrame = mFrame.findViewById(R.id.map_buttons_inner_right);
     mBottomButtonsFrame = mFrame.findViewById(R.id.map_buttons_bottom);
+
+    // Same R.bool as the layouts: a tablet in portrait has the start column too.
+    mIsNavSideColumn = mMapButtonsViewModel.getLayoutMode().getValue() == LayoutMode.navigation
+                    && !getResources().getBoolean(R.bool.nav_full_width_card);
+    // Window insets land on mFrame as padding after the first layout pass.
+    if (mIsNavSideColumn)
+      mInnerLeftButtonsFrame.addOnLayoutChangeListener(
+          (v, l, t, r, b, oldL, oldT, oldR, oldB) -> updateLeftButtonsPlacement(mNavColumnMetrics));
 
     final FloatingActionButton helpButton = mFrame.findViewById(R.id.help_button);
     final View zoomFrame = mFrame.findViewById(R.id.zoom_buttons_container);
@@ -150,12 +165,13 @@ public class MapButtonsController extends Fragment
     if (helpButton != null)
       helpButton.setOnClickListener((v) -> mMapButtonClickListener.onMapButtonClick(MapButtons.help));
 
-    mSearchWheel =
-        new SearchWheel(mFrame,
-                        (v)
-                            -> mMapButtonClickListener.onMapButtonClick(MapButtons.search),
-                        (v) -> mMapButtonClickListener.onSearchCanceled(), mMapButtonsViewModel, mSearchPageViewModel);
+    mSearchOptionsButton = new SearchOptionsButton(
+        mFrame,
+        (v)
+            -> mMapButtonClickListener.onMapButtonClick(MapButtons.search),
+        (v) -> mMapButtonClickListener.onSearchCanceled(), mMapButtonsViewModel, mSearchPageViewModel);
     final View searchButton = mFrame.findViewById(R.id.btn_search);
+    mSearchOptionsFrame = mFrame.findViewById(R.id.search_frame);
 
     // Used to get the maximum height the buttons will evolve in
     mFrame.addOnLayoutChangeListener(new MapButtonsController.ContentViewLayoutChangeListener(mFrame));
@@ -206,7 +222,7 @@ public class MapButtonsController extends Fragment
       if (mNavMyPosition != null)
         mNavMyPosition.showButton(show);
       break;
-    case search: mSearchWheel.show(show);
+    case search: mSearchOptionsButton.show(show);
     case bookmarks:
     case menu: UiUtils.showIf(show, buttonView); break;
     case trackRecordingStatus:
@@ -237,6 +253,90 @@ public class MapButtonsController extends Fragment
   private static int dpToPx(float dp, Context context)
   {
     return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, context.getResources().getDisplayMetrics());
+  }
+
+  // Start-column navigation: the bookmarks and search buttons form a row above the ETA panel, or
+  // stack beside the maneuver card while the column is too short.
+  private void updateLeftButtonsPlacement(@NonNull NavColumnMetrics metrics)
+  {
+    mNavColumnMetrics = metrics;
+    // Until the navigation panel reports its place the buttons keep the one from the layout.
+    if (!mIsNavSideColumn || metrics.getPanelEnd() == 0)
+      return;
+
+    // From the dimens, not measured: the container may currently hold the other arrangement.
+    final int padding = getResources().getDimensionPixelSize(R.dimen.nav_frame_padding);
+    final int rowHeight = getResources().getDimensionPixelSize(R.dimen.map_button_size) + 2 * padding;
+    // Hysteresis: the card height drifts between maneuvers.
+    final boolean abovePanel = metrics.getFreeHeight() >= (mLeftButtonsAbovePanel ? rowHeight : rowHeight + padding);
+    if (abovePanel != mLeftButtonsAbovePanel)
+    {
+      applyLeftButtonsArrangement(abovePanel);
+      mLeftButtonsAbovePanel = abovePanel;
+    }
+    updateSearchOptionsWidth(abovePanel, padding, metrics.getEndSlotWidth());
+
+    final int marginStart = abovePanel ? 0 : getNavPanelEnd();
+    // mFrame is already padded by the navigation bar inset, so only the sheet's peek height is left.
+    final int marginBottom = abovePanel ? Math.max(0, metrics.getPanelHeight() - mFrame.getPaddingBottom()) : 0;
+    final int topTo = abovePanel ? ConstraintLayout.LayoutParams.UNSET : ConstraintLayout.LayoutParams.PARENT_ID;
+    final int bottomTo = abovePanel ? ConstraintLayout.LayoutParams.PARENT_ID : ConstraintLayout.LayoutParams.UNSET;
+
+    final ConstraintLayout.LayoutParams params =
+        (ConstraintLayout.LayoutParams) mInnerLeftButtonsFrame.getLayoutParams();
+    if (params.topToTop == topTo && params.bottomToBottom == bottomTo && params.getMarginStart() == marginStart
+        && params.bottomMargin == marginBottom)
+      return;
+    params.topToTop = topTo;
+    params.bottomToBottom = bottomTo;
+    params.setMarginStart(marginStart);
+    params.bottomMargin = marginBottom;
+    mInnerLeftButtonsFrame.setLayoutParams(params);
+  }
+
+  // From mFrame's padded start edge.
+  private int getNavPanelEnd()
+  {
+    return Math.max(0, mNavColumnMetrics.getPanelEnd() - mFrame.getPaddingStart());
+  }
+
+  // Beside the maneuver card only the leftover screen width is available, so the strip is capped and scrolls.
+  private void updateSearchOptionsWidth(boolean abovePanel, int padding, int endSlotWidth)
+  {
+    if (mFrame.getWidth() == 0)
+      return;
+    final int fullWidth = getResources().getDimensionPixelSize(R.dimen.nav_search_options_width);
+    final int leftover = mFrame.getWidth() - mFrame.getPaddingStart() - mFrame.getPaddingEnd() - getNavPanelEnd()
+                       - 2 * padding - endSlotWidth;
+    // Keep the lead-in that clears the search button plus one category, or the strip opens empty.
+    final int minWidth = getResources().getDimensionPixelSize(R.dimen.nav_search_options_min_width);
+    final int width = abovePanel ? fullWidth : Math.min(fullWidth, Math.max(minWidth, leftover));
+    final ViewGroup.LayoutParams params = mSearchOptionsFrame.getLayoutParams();
+    if (params.width == width)
+      return;
+    params.width = width;
+    mSearchOptionsFrame.setLayoutParams(params);
+  }
+
+  // Row above the panel: bookmarks, then search. Beside the card: search above bookmarks.
+  private void applyLeftButtonsArrangement(boolean row)
+  {
+    final View searchButton = mButtonsMap.get(MapButtons.search);
+    final View bookmarksButton = mButtonsMap.get(MapButtons.bookmarks);
+    final int gap = getResources().getDimensionPixelSize(R.dimen.margin_half);
+
+    final ConstraintLayout.LayoutParams searchParams = (ConstraintLayout.LayoutParams) searchButton.getLayoutParams();
+    searchParams.startToStart = row ? ConstraintLayout.LayoutParams.UNSET : ConstraintLayout.LayoutParams.PARENT_ID;
+    searchParams.startToEnd = row ? R.id.btn_bookmarks : ConstraintLayout.LayoutParams.UNSET;
+    searchParams.setMarginStart(row ? gap : 0);
+    searchButton.setLayoutParams(searchParams);
+
+    final ConstraintLayout.LayoutParams bookmarksParams =
+        (ConstraintLayout.LayoutParams) bookmarksButton.getLayoutParams();
+    bookmarksParams.topToTop = row ? ConstraintLayout.LayoutParams.PARENT_ID : ConstraintLayout.LayoutParams.UNSET;
+    bookmarksParams.topToBottom = row ? ConstraintLayout.LayoutParams.UNSET : R.id.btn_search;
+    bookmarksParams.topMargin = row ? 0 : gap;
+    bookmarksButton.setLayoutParams(bookmarksParams);
   }
 
   @OptIn(markerClass = ExperimentalBadgeUtils.class)
@@ -368,7 +468,8 @@ public class MapButtonsController extends Fragment
     if (mInnerRightButtonsFrame != null
         && (isBehindSearchSheet(mInnerRightButtonsFrame) || isMoving(mInnerRightButtonsFrame)))
       applyMove(mInnerRightButtonsFrame, translationY);
-    if (mInnerLeftButtonsFrame != null
+    // The navigation side column owns its placement; applyMove would throw it over the maneuver card.
+    if (mInnerLeftButtonsFrame != null && !mIsNavSideColumn
         && (isBehindSearchSheet(mInnerLeftButtonsFrame) || isMoving(mInnerLeftButtonsFrame)))
       applyMove(mInnerLeftButtonsFrame, translationY);
   }
@@ -471,6 +572,7 @@ public class MapButtonsController extends Fragment
     mMapButtonsViewModel.getMyPositionMode().observe(viewLifecycleOwner, mMyPositionModeObserver);
     mMapButtonsViewModel.getSearchOption().observe(viewLifecycleOwner, mSearchOptionObserver);
     mMapButtonsViewModel.getTrackRecorderState().observe(viewLifecycleOwner, mTrackRecorderObserver);
+    mMapButtonsViewModel.getNavColumnMetrics().observe(viewLifecycleOwner, mNavColumnMetricsObserver);
   }
 
   @Override
@@ -478,7 +580,7 @@ public class MapButtonsController extends Fragment
   {
     super.onResume();
     if (mMapButtonsViewModel.getLayoutMode().getValue() == LayoutMode.navigation)
-      mSearchWheel.onResume();
+      mSearchOptionsButton.onResume();
     updateMenuBadge();
     updateLayerButton();
     updateHelpButtonIcon();
@@ -495,10 +597,10 @@ public class MapButtonsController extends Fragment
     }
   }
 
-  public void onSearchOptionChange(@Nullable SearchWheel.SearchOption searchOption)
+  public void onSearchOptionChange(@Nullable SearchOptionsButton.SearchOption searchOption)
   {
     if (searchOption == null && mMapButtonsViewModel.getLayoutMode().getValue() == LayoutMode.navigation)
-      mSearchWheel.reset();
+      mSearchOptionsButton.reset();
   }
 
   public enum LayoutMode
