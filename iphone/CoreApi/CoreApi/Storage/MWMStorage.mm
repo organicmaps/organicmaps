@@ -100,12 +100,6 @@ using namespace storage;
   return GetFramework().GetStorage().GetDownloadSize({countryId.UTF8String});
 }
 
-- (void)retryDownloadNode:(NSString *)countryId
-{
-  if ([self checkConnection:nil])
-    GetFramework().GetStorage().RetryDownloadNode(countryId.UTF8String);
-}
-
 - (BOOL)retryDownloadNode:(NSString *)countryId error:(NSError * __autoreleasing _Nullable *)error
 {
   auto & storage = GetFramework().GetStorage();
