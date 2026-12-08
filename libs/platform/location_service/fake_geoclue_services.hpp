@@ -104,7 +104,8 @@ public:
     g_setenv("DBUS_SYSTEM_BUS_ADDRESS", address, TRUE);
     // A real app keeps the session connection alive while portal sessions close.
     m_session = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
-    // The tested code uses this singleton. Closing the test bus must not exit the process.
+    // Like an app, keep the shared system bus connection: GeoClue would keep its clients until the end.
+    // Closing the test bus must not exit the process.
     m_system = g_bus_get_sync(G_BUS_TYPE_SYSTEM, nullptr, nullptr);
     g_dbus_connection_set_exit_on_close(m_system, FALSE);
 

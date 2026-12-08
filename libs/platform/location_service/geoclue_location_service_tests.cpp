@@ -662,7 +662,7 @@ void TestPortalStopDuringStart(FakeGeoClueServices & services)
 }
 
 // Every async request may complete after Stop(), the next Start() or the destruction of the service.
-// One bus for all cases: the system bus singleton is created once.
+// One bus for all cases: the fake keeps the session and system bus singletons.
 UNIT_TEST(GeoClueLocationService_AsyncLifecycle)
 {
   bool const portal = g_strcmp0(g_getenv("GTK_USE_PORTAL"), "1") == 0;
