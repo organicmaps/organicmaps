@@ -72,6 +72,8 @@ class DownloadMapsViewController: MWMViewController {
     tableView.registerNib(cell: MWMMapDownloaderLargeCountryTableViewCell.self)
     tableView.registerNib(cell: MWMMapDownloaderSubplaceTableViewCell.self)
     tableView.registerNib(cell: MWMMapDownloaderButtonTableViewCell.self)
+    // Storage events refresh only the visible cells, so a cell prepared offscreen would keep its old status.
+    tableView.isPrefetchingEnabled = false
     title = dataSource.title
     if mode == .downloaded {
       let image = UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(weight: .medium))!
