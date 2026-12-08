@@ -3,6 +3,7 @@ package app.organicmaps.routing;
 import static android.Manifest.permission.ACCESS_COARSE_LOCATION;
 import static android.Manifest.permission.ACCESS_FINE_LOCATION;
 import static android.Manifest.permission.POST_NOTIFICATIONS;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.app.ActivityManager;
@@ -12,11 +13,14 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.SystemClock;
 import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import app.organicmaps.MwmActivity;
 import app.organicmaps.MwmApplication;
+import app.organicmaps.maplayer.MapButtonsController;
+import app.organicmaps.maplayer.MapButtonsViewModel;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
@@ -111,6 +115,7 @@ public class NavigationServiceLifetimeTest
       assertTrue(mController.isPlanning());
     });
     await("Returning to planning left the service running", () -> !isServiceRunning());
+    assertPlanningLayoutOnResume();
   }
 
   @Test
@@ -151,6 +156,15 @@ public class NavigationServiceLifetimeTest
   {
     final ActivityManager.RunningServiceInfo service = getService();
     return service != null && service.foreground;
+  }
+
+  private void assertPlanningLayoutOnResume()
+  {
+    mScenario.moveToState(Lifecycle.State.RESUMED);
+    mScenario.onActivity(activity -> {
+      final MapButtonsViewModel buttons = new ViewModelProvider(activity).get(MapButtonsViewModel.class);
+      assertEquals(MapButtonsController.LayoutMode.planning, buttons.getLayoutMode().getValue());
+    });
   }
 
   private void await(String message, BooleanSupplier condition) throws Exception
