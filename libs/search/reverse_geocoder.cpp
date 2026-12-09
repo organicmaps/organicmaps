@@ -1,6 +1,7 @@
 #include "search/reverse_geocoder.hpp"
 
 #include "search/city_finder.hpp"
+#include "search/house_numbers_matcher.hpp"
 #include "search/house_to_street_table.hpp"
 #include "search/mwm_context.hpp"
 #include "search/region_info_getter.hpp"
@@ -240,11 +241,11 @@ bool ReverseGeocoder::GetSavedAddress(HouseTable & table, Building const & bld, 
   }
 }
 
-std::string const & ReverseGeocoder::GetHouseNumber(FeatureType & ft) const
+std::string ReverseGeocoder::GetHouseNumber(FeatureType & ft) const
 {
   std::string const & hn = ft.GetHouseNumber();
   if (hn.empty() && m_isAddressInterpol(ft))
-    return ft.GetRef();
+    return house_numbers::FormatHouseNumber(ft.GetRef(), true /* interpolation */);
   return hn;
 }
 
@@ -367,18 +368,20 @@ std::string ReverseGeocoder::Address::FormatAddress() const
   if (m_building.m_distanceMeters > 200.0)
     return {};
 
+  auto const hn = house_numbers::FormatHouseNumber(m_building.m_name, false /* interpolation */);
   if (IsAddressLikeUS())
-    return Join(m_building.m_name, m_street.m_name, m_building.m_postcode);
+    return Join(hn, m_street.m_name, m_building.m_postcode);
   else
-    return Join(m_street.m_name, m_building.m_name, m_building.m_postcode);
+    return Join(m_street.m_name, hn, m_building.m_postcode);
 }
 
 std::string ReverseGeocoder::Address::FormatStreetHN(std::string const & street) const
 {
+  auto const hn = house_numbers::FormatHouseNumber(m_building.m_name, false /* interpolation */);
   if (IsAddressLikeUS())
-    return Join(m_building.m_name, street);
+    return Join(hn, street);
   else
-    return Join(street, m_building.m_name);
+    return Join(street, hn);
 }
 
 bool ReverseGeocoder::RegionAddress::IsValid() const

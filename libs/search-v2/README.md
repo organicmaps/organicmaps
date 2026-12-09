@@ -633,7 +633,9 @@ of the maps around the point, a house of any map before a street, and names it l
 address of a result of the search (`Ranker::ResolveAddress`, the same `GetPlaceNames()`): the
 street and the number (the number first in a map of the US-like addresses), the postcode, the
 places from the nearest one and the region of the map by `CountryInfoGetter`. A house without
-a street has its place for the street.
+a street has its place for the street. The number of a line is its range "1701-1799", and a
+list of numbers in a row is one range too, "854-866" of "854;856;...;866", like in the address
+of a result (`house_numbers::FormatHouseNumber`).
 
 ## Possible shared encoding improvements
 

@@ -233,7 +233,8 @@ private:
   /// Ignores changes from editor if |ignoreEdits| is true.
   bool GetSavedAddress(HouseTable & table, Building const & bld, bool ignoreEdits, Address & addr) const;
 
-  std::string const & GetHouseNumber(FeatureType & ft) const;
+  /// @return The house number of a feature, the range "1701-1799" of an interpolation line.
+  std::string GetHouseNumber(FeatureType & ft) const;
 
   /// Get sorted by distance objects (not only building, but any address-like object) vector with valid house number.
   void GetNearbyHNObjects(m2::PointD const & center, double maxDistanceM, std::vector<Building> & buildings) const;
