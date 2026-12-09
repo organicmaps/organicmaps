@@ -458,9 +458,10 @@ UNIT_CLASS_TEST(TrailDifficultyFixture, WalkingRouteRetainsTrailGrades)
   RoutesResult result;
   TEST_EQUAL(Calculate(*router, result), RouterResultCode::NoError, ());
   auto const & route = result.GetActive();
-  // The direct route uses both graded trails even though each has an ordinary detour.
+  // The direct route uses the difficult trail though it has an ordinary detour; the expert one costs more
+  // than its detour, as Valhalla's sac_scale cost factors (pedestrian_model.cpp).
   TEST(UsesRoadType(route, RoutingOptions::DifficultTrail), ());
-  TEST(UsesRoadType(route, RoutingOptions::ExpertTrail), ());
+  TEST(!UsesRoadType(route, RoutingOptions::ExpertTrail), ());
 
   bool unpavedDifficultTrail = false;
   for (auto const & segment : route.GetRouteSegments())
@@ -491,7 +492,8 @@ UNIT_CLASS_TEST(TrailDifficultyFixture, WalkingCanAvoidBothTrailGrades)
       if (avoid)
         for (auto const & variant : result.m_routes)
           TEST(!UsesRoadType(variant, grade), (grade));
-      else
+      // Not avoided, the expert trail is still left for its detour by its cost (pedestrian_model.cpp).
+      else if (grade == RoutingOptions::DifficultTrail)
         TEST(UsesRoadType(result.GetActive(), grade), (grade));
     }
   }
