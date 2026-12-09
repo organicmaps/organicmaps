@@ -8,7 +8,6 @@
 #include "indexer/feature_visibility.hpp"
 #include "indexer/map_object.hpp"
 
-
 #include <sstream>
 #include <string>
 #include <vector>
