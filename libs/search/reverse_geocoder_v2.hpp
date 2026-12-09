@@ -44,6 +44,7 @@ public:
   {
     /// The house, the interpolation line or the street, invalid when there is none of them around the point.
     FeatureID m_feature;
+    /// The number to show: "1701-1799" of an interpolation line, @see house_numbers::FormatHouseNumber.
     std::string m_houseNumber;
     bool m_interpolated = false;
     /// The street of the house, or the place which a house without a street has.
