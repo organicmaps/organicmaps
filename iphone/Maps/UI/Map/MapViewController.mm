@@ -692,7 +692,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
   self.userTouchesAction = UserTouchesActionNone;
   [[MWMBookmarksManager sharedManager] addObserver:self];
-  [[MWMBookmarksManager sharedManager] loadBookmarks];
+  [self loadBookmarksAfterFirstUnlock];
   [MWMFrameworkListener addObserver:self];
 }
 
@@ -700,6 +700,43 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 {
   [[MWMBookmarksManager sharedManager] removeObserver:self];
   [MWMFrameworkListener removeObserver:self];
+}
+
+// After a reboot, iOS may launch the app in the background before the user unlocks the device. Bookmark files can't
+// be read then, and the core would replace them with an empty default category that it can't save either.
+- (void)loadBookmarksAfterFirstUnlock
+{
+  if ([MapViewController areFilesLockedUntilFirstUnlock])
+  {
+    LOG(LINFO, ("Bookmarks loading is deferred until the first unlock"));
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(onProtectedDataDidBecomeAvailable)
+                                               name:UIApplicationProtectedDataDidBecomeAvailable
+                                             object:nil];
+    return;
+  }
+  [[MWMBookmarksManager sharedManager] loadBookmarks];
+}
+
+- (void)onProtectedDataDidBecomeAvailable
+{
+  [NSNotificationCenter.defaultCenter removeObserver:self name:UIApplicationProtectedDataDidBecomeAvailable object:nil];
+  [self loadBookmarksAfterFirstUnlock];
+}
+
+// Files with the default protection class are encrypted only until the first unlock after a reboot.
+// UIApplication.isProtectedDataAvailable can't detect this: it is also NO whenever the device is locked,
+// e.g. while CarPlay is used, though bookmark files are readable then.
++ (BOOL)areFilesLockedUntilFirstUnlock
+{
+  NSString * probe = [NSTemporaryDirectory() stringByAppendingPathComponent:@"first_unlock_probe"];
+  NSError * error;
+  if ([NSData.data writeToFile:probe
+                       options:NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication
+                         error:&error])
+    return NO;
+  // Other failures, e.g. no free space, must not block loading forever.
+  return error.code == NSFileWriteNoPermissionError;
 }
 
 - (void)addListener:(id<MWMLocationModeListener>)listener
