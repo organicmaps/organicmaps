@@ -2,6 +2,8 @@
 
 #include "indexer/string_set.hpp"
 
+#include "base/buffer_vector.hpp"
+
 #include <algorithm>
 #include <iterator>
 #include <limits>
@@ -562,6 +564,46 @@ bool HouseNumbersMatchRange(std::string_view const hnRange, TokensT const & quer
     return false;
 
   return feature::HouseNumberMatchesInterpolation(hnRange, ToUInt(queryParse[0].m_value), interpol);
+}
+
+std::string FormatHouseNumber(std::string_view hn, bool interpolation)
+{
+  if (interpolation)
+  {
+    std::string res(hn);
+    std::replace(res.begin(), res.end(), ':', '-');
+    return res;
+  }
+
+  buffer_vector<std::string_view, 8> parts;
+  strings::Tokenize(hn, ";", [&parts](std::string_view part)
+  {
+    strings::Trim(part);
+    parts.push_back(part);
+  });
+  if (parts.size() < 2)
+    return std::string(hn);
+
+  // The numbers go up by one or by two, a difference of a smaller number wraps around.
+  uint64_t previous = 0;
+  uint64_t step = 0;
+  for (size_t i = 0; i < parts.size(); ++i)
+  {
+    uint64_t number;
+    // A number of digits only: "12a" is no number of a row.
+    if (!strings::IsASCIINumeric(parts[i]) || !strings::to_uint(parts[i], number))
+      return std::string(hn);
+    if (i == 1)
+      step = number - previous;
+    if (i > 0 && ((step != 1 && step != 2) || number - previous != step))
+      return std::string(hn);
+    previous = number;
+  }
+
+  std::string res(parts.front());
+  res += '-';
+  res += parts.back();
+  return res;
 }
 
 bool LooksLikeHouseNumber(UniString const & s, bool isPrefix)
