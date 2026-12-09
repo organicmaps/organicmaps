@@ -1,5 +1,6 @@
 #include "search/reverse_geocoder_v2.hpp"
 
+#include "search/house_numbers_matcher.hpp"
 #include "search/reverse_geocoder.hpp"
 
 #include "search-v2/reverse_geocoder.hpp"
@@ -133,7 +134,7 @@ ReverseGeocoderV2::Address ReverseGeocoderV2::Find(m2::PointD const & point, dou
     if (nearest.HasHouse())
     {
       res.m_feature = {mwmId, ctx.GetNativeFeatureId(v2::Type::POI, nearest.m_house)};
-      res.m_houseNumber = nearest.m_houseNumber;
+      res.m_houseNumber = house_numbers::FormatHouseNumber(nearest.m_houseNumber, nearest.m_interpolated);
       res.m_interpolated = nearest.m_interpolated;
       if (auto ft = loader.GetFeatureByIndex(res.m_feature.m_index))
         res.m_postcode = ft->GetMetadata(feature::Metadata::FMD_POSTCODE);
