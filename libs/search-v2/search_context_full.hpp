@@ -146,11 +146,11 @@ struct SearchContextFull
   m2::RectD GetStreetBounds(StreetID id) const override;
   double GetStreetDistance(StreetID id, m2::PointD const & point) const override;
   RegionID GetPlaceRegion(PlaceID id) const override;
-  /// The places of the address of a feature from the nearest one: the chain of its address links, else the
-  /// boundaries which enclose it, the smallest first. The places which the map does not hold whole are not
-  /// among them, @see IsOuterPlace, and neither is the unit right after its seat, @see IsSeatOfParent. A place
-  /// with a link has the places of its chain only.
   void ForEachQueryPlace(Type type, CommonID id, PlaceNamesFn const & fn) const override;
+  /// The places of the address of a feature from the nearest one: the chain of its address links, else the
+  /// boundaries which enclose it, the smallest first. Of the places which the map does not hold whole, @see
+  /// IsOuterPlace, only the localities are among them, after the places of the map, @see IsOuterLocality. The unit
+  /// right after its seat is not, @see IsSeatOfParent. A place with a link has the places of its chain only.
   PlacesT GetParentPlaces(Type type, CommonID id) const override;
   PlacesT GetHolderPlaces(Type type, CommonID id) const override;
   /// By the name matches of the places, @see PlaceNameMatches.
@@ -172,8 +172,12 @@ struct SearchContextFull
   /// By the links of the map, the areas of its states, the borrowed places of World and the postcode indexes.
   uint32_t GetAddressCutTokens(Type type, CommonID id) const override;
   /// A place which the map does not hold whole: a state which the map cuts, the city of a city map. The links
-  /// lead to it for the joins of a query, and the region of the map names it in an address.
+  /// lead to it for the joins of a query, and an address names it after the places of the map, @see GetParentPlaces.
   bool IsOuterPlace(PlaceID id) const { return m_outerPlaces[id]; }
+  /// An outer city, town or village, like the city of a city map: an address names it, since the region of the
+  /// map may not. The region names an outer state, and an address leaves out an outer division, like the
+  /// Regierungsbezirk of a map.
+  bool IsOuterLocality(PlaceID id) const;
   /// A place whose parent is a unit of which it is the seat: the town Grocka of "Grocka Urban Municipality".
   /// The address of the town names it once, the one of a village of the unit names the unit.
   bool IsSeatOfParent(PlaceID id) const { return m_seatPlaces[id]; }

@@ -98,11 +98,11 @@ NearestAddress GetNearestAddress(SearchContextFull const & ctx, m2::PointD const
     return res;
   }
 
-  // The places of the point by the boundaries around it, the smallest first.
+  // The places of the point by the boundaries around it, the smallest first, like the ones of an address.
   res.m_point = point;
   if (auto const place = ctx.GetBoundaryPlace(point); place != kInvalidPlaceID)
   {
-    if (!ctx.IsOuterPlace(place))
+    if (!ctx.IsOuterPlace(place) || ctx.IsOuterLocality(place))
       res.m_places.push_back(place);
     for (auto const parent : ctx.GetParentPlaces(Type::PLACE, place))
       res.m_places.push_back(parent);

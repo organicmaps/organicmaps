@@ -670,6 +670,15 @@ bool SearchContextFull::MayNamePlace(Tokenizer::TokensMask tokens, PlaceID place
   return false;
 }
 
+bool SearchContextFull::IsOuterLocality(PlaceID id) const
+{
+  if (!IsOuterPlace(id))
+    return false;
+  auto const locality = ftypes::IsLocalityChecker::Instance().GetType(GetFeature(Type::PLACE, id));
+  return locality == ftypes::LocalityType::City || locality == ftypes::LocalityType::Town ||
+         locality == ftypes::LocalityType::Village;
+}
+
 SearchContextFull::PlacesT SearchContextFull::GetParentPlaces(Type type, CommonID id) const
 {
   return GetParentPlaces(type, id, false /* seatUnits */);
@@ -682,19 +691,32 @@ SearchContextFull::PlacesT SearchContextFull::GetHolderPlaces(Type type, CommonI
 
 SearchContextFull::PlacesT SearchContextFull::GetParentPlaces(Type type, CommonID id, bool seatUnits) const
 {
-  // The links go on to the places which the map does not hold whole, for the joins of a query. The region of the
-  // map names them. A unit right after its seat names the seat again: an address leaves it out.
+  // The links go on to the places which the map does not hold whole, for the joins of a query. The holders leave
+  // them out. The region of the map names an outer state, but maybe not the city of a city map: an address names an
+  // outer locality after the places of the map, "Chiyoda, Tokyo, Kantō Region, Japan" of the Japan_Kanto_Tokyo map,
+  // and the caller drops the one which the region names. A unit right after its seat names the seat again: an
+  // address leaves it out.
   PlacesT result;
+  PlacesT outer;
   PlaceID previous = type == Type::PLACE ? id : kInvalidPlaceID;
   auto const isAfterSeat = [&](PlaceID place)
   {
     return !seatUnits && previous != kInvalidPlaceID && IsSeatOfParent(previous) &&
            GetPlace(Type::PLACE, previous) == place;
   };
+  auto const isNamedOuter = [&](PlaceID place) { return !seatUnits && IsOuterLocality(place); };
+  auto const add = [&](PlaceID place)
+  {
+    if (isAfterSeat(place))
+      return;
+    if (!IsOuterPlace(place))
+      result.push_back(place);
+    else if (isNamedOuter(place) && !base::IsExist(outer, place))
+      outer.push_back(place);
+  };
   for (auto parent = GetAddressPlace(type, id); parent != kInvalidPlaceID; parent = GetPlace(Type::PLACE, parent))
   {
-    if (!isAfterSeat(parent) && !IsOuterPlace(parent))
-      result.push_back(parent);
+    add(parent);
     previous = parent;
   }
 
@@ -715,8 +737,8 @@ SearchContextFull::PlacesT SearchContextFull::GetParentPlaces(Type type, CommonI
                                 [&](PlaceID place)
     {
       auto const area = m_adminBounds.GetAdminBound(GetPlaceRegion(place)).m_area;
-      if ((type != Type::PLACE || (place != id && area >= ownArea)) && !IsOuterPlace(place) &&
-          IsFeatureAvailable(Type::PLACE, place))
+      if ((type != Type::PLACE || (place != id && area >= ownArea)) && IsFeatureAvailable(Type::PLACE, place) &&
+          (!IsOuterPlace(place) || isNamedOuter(place)))
       {
         enclosing.emplace_back(area, place);
       }
@@ -725,11 +747,11 @@ SearchContextFull::PlacesT SearchContextFull::GetParentPlaces(Type type, CommonI
     previous = type == Type::PLACE ? id : kInvalidPlaceID;
     for (auto const & [area, place] : enclosing)
     {
-      if (!isAfterSeat(place))
-        result.push_back(place);
+      add(place);
       previous = place;
     }
   }
+  result.append(outer);
   return result;
 }
 

@@ -195,8 +195,13 @@ For a result of a map with the v2 index the ranker asks
 (POI to street or place, street to place, place to parent), else the boundaries which
 enclose it, the smallest first; a place takes the ones which are not smaller than its
 own, since the point of a county is in one of its towns. The places which the map does
-not hold whole (`IsOuterPlace`) are in neither of them: the links lead to such a place
-for the joins of a query, "street Berlin" in the Berlin map. Neither is a unit right
+not hold whole (`IsOuterPlace`) go after the ones of the map: the links lead to such a place
+for the joins of a query, "street Berlin" in the Berlin map. The region of the map names an
+outer state, and an address leaves out an outer division, like the Regierungsbezirk of a
+map. The region may not name an outer city, town or village, the city of a city map
+(`IsOuterLocality`): the address keeps it unless the region names it, Tokyo of the
+`Japan_Kanto_Tokyo` map, whose region is "Kantō Region, Japan", but not "Berlin" of
+"Berlin, Germany". The holders of the ranking take no outer place. Neither is a unit right
 after its seat (`IsSeatOfParent`): the town Grocka is "Grocka, City of Belgrade", a
 village of "Grocka Urban Municipality" names the unit. A place with a link takes its
 chain only: when the map names no place of it, like the unit of a seat inside a state
