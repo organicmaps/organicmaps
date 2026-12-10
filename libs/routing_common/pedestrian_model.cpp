@@ -138,6 +138,12 @@ VehicleModel::SurfaceInitList const kPedestrianSurface = {
     {{"psurface", "paved_bad"}, {1.0, 1.0}},
     {{"psurface", "unpaved_good"}, {1.0, 1.0}},
     {{"psurface", "unpaved_bad"}, {0.8, 0.8}},
+    // How hard a trail is (sac_scale in the generator), as Valhalla's pedestrian costing: the walking time
+    // 1.54 times longer on a demanding mountain path (T3), 2.5 times on alpine ones (T4, the least of them),
+    // and their weight by its cost factors too (kSacScaleSpeedFactor, kSacScaleCostFactor). The trails stay
+    // allowed; RoutingOptions::DifficultTrail still avoids them altogether.
+    {{"highway", "path", "difficult"}, {0.3, 0.65}},
+    {{"highway", "path", "expert"}, {0.13, 0.4}},
     // no dedicated sidewalk, doesn't mean that foot is not allowed, just lower weight
     {{"hwtag", "nosidewalk"}, {0.8, 0.8}},
 };

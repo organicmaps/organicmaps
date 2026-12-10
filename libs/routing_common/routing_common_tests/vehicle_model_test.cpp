@@ -395,6 +395,26 @@ UNIT_CLASS_TEST(VehicleModelTest, PedestrianModel_Speeds)
   }
 }
 
+UNIT_CLASS_TEST(VehicleModelTest, PedestrianModel_TrailDifficulty)
+{
+  auto const & model = PedestrianModel::AllLimitsInstance();
+  auto const & c = classif();
+  auto const p = DefaultParams();
+
+  feature::TypesHolder easy, difficult, expert;
+  easy.Add(path);
+  difficult.Add(c.GetTypeByPath({"highway", "path", "difficult"}));
+  expert.Add(c.GetTypeByPath({"highway", "path", "expert"}));
+
+  // Slower and costlier the harder the trail, as Valhalla's sac_scale factors.
+  TEST_LESS_SPEED(model.GetSpeed(difficult, p), model.GetSpeed(easy, p));
+  TEST_LESS_SPEED(model.GetSpeed(expert, p), model.GetSpeed(difficult, p));
+  TEST_ALMOST_EQUAL_ABS(model.GetSpeed(difficult, p).m_eta, model.GetSpeed(easy, p).m_eta * 0.65, 1e-6, ());
+  TEST_ALMOST_EQUAL_ABS(model.GetSpeed(expert, p).m_eta, model.GetSpeed(easy, p).m_eta * 0.4, 1e-6, ());
+  // Still ways for a walker: they have a speed.
+  TEST_GREATER(model.GetSpeed(expert, p).m_weight, 0, ());
+}
+
 #undef TEST_LESS_SPEED
 #undef TEST_LESS_OR_EQUAL_SPEED
 
