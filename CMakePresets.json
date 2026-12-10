@@ -166,20 +166,20 @@
           "label": "omim-test"
         },
         "exclude": {
-          "name": "drape_tests|drape_frontend_tests|generator_integration_tests|routing_benchmarks|routing_integration_tests|routing_quality_tests|search_quality_tests|storage_integration_tests|shaders_tests"
+          "name": "drape_tests|drape_frontend_tests|gtk_gl_factory_tests|gtk_window_tests|generator_integration_tests|routing_benchmarks|routing_integration_tests|routing_quality_tests|search_quality_tests|storage_integration_tests|shaders_tests"
         }
       }
     },
     {
       "name": "drape-tests",
       "hidden": true,
-      "description": "Rendering tests that need offscreen GL; run separately from the main suite.",
+      "description": "Rendering tests that need offscreen GL or a display; run separately from the main suite.",
       "output": {
         "outputOnFailure": true
       },
       "filter": {
         "include": {
-          "name": "drape_tests|drape_frontend_tests|shaders_tests"
+          "name": "drape_tests|drape_frontend_tests|gtk_gl_factory_tests|gtk_window_tests|shaders_tests"
         }
       }
     },

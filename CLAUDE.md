@@ -106,10 +106,12 @@ std::string DebugPrint(MyType const & t);
 3. To run tests:
 ```bash
 # Mirrors the default CMake test preset while keeping the per-agent build dir.
-CTEST_EXCLUDE_REGEX="drape_tests|drape_frontend_tests|generator_integration_tests|routing_benchmarks|routing_integration_tests|routing_quality_tests|search_quality_tests|storage_integration_tests|shaders_tests"
+CTEST_EXCLUDE_REGEX="drape_tests|drape_frontend_tests|gtk_gl_factory_tests|gtk_window_tests|generator_integration_tests|routing_benchmarks|routing_integration_tests|routing_quality_tests|search_quality_tests|storage_integration_tests|shaders_tests"
 ctest -j --test-dir build-$YOUR_NAME --stop-on-failure --output-on-failure -L "omim-test" -E "$CTEST_EXCLUDE_REGEX"
 # Rendering tests need offscreen GL and are run separately.
 QT_QPA_PLATFORM=offscreen ctest --test-dir build-$YOUR_NAME --stop-on-failure --output-on-failure -R "drape_tests|drape_frontend_tests|shaders_tests"
+# GTK window tests (BUILD_GTK_APP=ON) need an X server without a window manager.
+xvfb-run -a ctest --test-dir build-$YOUR_NAME --output-on-failure -R "gtk_gl_factory_tests|gtk_window_tests"
 # Run only a specific test:
 ctest -j --test-dir build-$YOUR_NAME --stop-on-failure --output-on-failure -R test_name
 ```
