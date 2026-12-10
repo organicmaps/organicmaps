@@ -137,7 +137,8 @@ extension ElevationProfilePresenter: ElevationProfilePresenterProtocol {
 
   private func configureInteractiveProfile(_ data: ElevationProfileDisplayData) {
     view?.setChartData(ChartPresentationData(data.chartData, formatter: formatter))
-    view?.reloadDescription()
+    view?.setChartAccessibility(data.chartData, interactive: true)
+    reloadDescription()
     view?.userInteractionEnabled = true
     view?.isChartViewInfoHidden = false
     view?.setActivePointDistance(data.activePointDistance)
@@ -146,7 +147,8 @@ extension ElevationProfilePresenter: ElevationProfilePresenterProtocol {
 
   private func configureTrackRecording(_ data: ElevationProfileDisplayData) {
     view?.setChartData(ChartPresentationData(data.chartData, formatter: formatter))
-    view?.reloadDescription()
+    view?.setChartAccessibility(data.chartData, interactive: false)
+    reloadDescription()
     view?.userInteractionEnabled = false
     view?.isChartViewInfoHidden = true
   }
@@ -162,6 +164,12 @@ extension ElevationProfilePresenter: ElevationProfilePresenterProtocol {
 
   func onSelectionCancelled() {
     delegate?.didCancelSelectingPoint()
+  }
+
+  private func reloadDescription() {
+    view?.reloadDescription()
+    let summary = descriptionModels.map { "\($0.title): \($0.value)" }.joined(separator: ", ")
+    view?.setDescriptionAccessibility(summary)
   }
 }
 
@@ -213,6 +221,7 @@ struct ElevationProfileChartData {
   let chartValues: [ChartValue]
   let chartLines: [Line]
   let distances: [Double]
+  let altitudes: [Double]
   let segmentBoundaryDistances: [Double]
   let maxDistance: Double
   let pointsCount: Int
@@ -224,9 +233,22 @@ struct ElevationProfileChartData {
     chartLines = [Line(values: chartValues, color: .chartLine, type: .line),
                   Line(values: chartValues, color: .chartShadow, type: .lineArea)]
     distances = points.map(\.distance)
+    altitudes = points.map(\.altitude)
     segmentBoundaryDistances = elevationData.segmentDistances.map(\.doubleValue)
     maxDistance = distances.last ?? 0
     pointsCount = chartValues.count
+  }
+
+  func altitude(at distance: Double) -> Double? {
+    guard let upperIndex = distances.firstIndexAtOrAfter(distance, by: \.self) else {
+      return altitudes.last
+    }
+    guard upperIndex > 0 else { return altitudes.first }
+    let lowerIndex = upperIndex - 1
+    let span = distances[upperIndex] - distances[lowerIndex]
+    guard span > 0 else { return altitudes[upperIndex] }
+    let progress = (distance - distances[lowerIndex]) / span
+    return altitudes[lowerIndex] + progress * (altitudes[upperIndex] - altitudes[lowerIndex])
   }
 }
 

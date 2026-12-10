@@ -225,6 +225,37 @@ final class SearchOnMapManagerTests: XCTestCase {
 }
 
 final class MapPointPickerViewControllerTests: XCTestCase {
+  func testClosingPickerCancelsConfirmationWhileVoiceOverPanIsPending() throws {
+    let mapViewController = try XCTUnwrap(MapViewController.shared())
+    mapViewController.loadViewIfNeeded()
+    let picker = MapPointPickerViewController(title: "Choose point",
+                                              hint: "Move the map",
+                                              enableBounds: false,
+                                              initialMercatorPosition: nil,
+                                              shouldChangeViewport: false)
+    var didConfirm = false
+    picker.doneHandler = { _ in didConfirm = true }
+    picker.present(in: mapViewController)
+    defer { picker.close() }
+    let done = try XCTUnwrap(picker.view.firstDescendant {
+      ($0 as? UIButton)?.title(for: .normal) == L("done")
+    } as? UIButton)
+
+    XCTAssertFalse(picker.view.accessibilityScroll(.next))
+    XCTAssertTrue(picker.view.accessibilityScroll(.right))
+    done.sendActions(for: .touchUpInside)
+    XCTAssertTrue(done.isEnabled)
+
+    picker.close()
+    picker.mapViewportDidChange()
+    let detached = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+      picker.parent == nil
+    }, object: nil)
+    wait(for: [detached], timeout: 3)
+    XCTAssertFalse(didConfirm)
+    XCTAssertFalse(picker.view.accessibilityScroll(.right))
+  }
+
   func test_GivenVisibleMapControls_WhenPickerIsPresentedAndClosed_ThenKeepsControlsVisible() throws {
     let mapViewController = try XCTUnwrap(MapViewController.shared())
     mapViewController.loadViewIfNeeded()

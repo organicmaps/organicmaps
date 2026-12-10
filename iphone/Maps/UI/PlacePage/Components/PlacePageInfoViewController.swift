@@ -92,6 +92,8 @@ class PlacePageInfoViewController: UIViewController {
                                      accessoryImageTapHandler: { [weak self] in
                                        self?.showRoutesSelector()
                                      })
+      routeRefsView?.iconButton.isAccessibilityElement = false
+      routeRefsView?.accessoryButton.isAccessibilityElement = false
       selectedRouteRelId = routes.first { $0.ref == FrameworkHelper.activeTransitRouteRef() }?.relId
       updateRouteRefsLabel()
     }
@@ -216,6 +218,7 @@ class PlacePageInfoViewController: UIViewController {
       })
     })
     coordinatesView?.setAccessoryMenu(menu)
+    coordinatesView?.accessoryButton.accessibilityLabel = L("placepage_choose_coordinate_format")
   }
 
   /// The format index actually shown: the saved one if available here, otherwise the next available.
@@ -242,7 +245,7 @@ class PlacePageInfoViewController: UIViewController {
     guard let coordFormats = placePageInfoData.coordFormats as? [String] else { return }
     coordinatesFormatId = formatId
     let coordinates: String = coordFormats[formatId]
-    coordinatesView?.setTitle(coordinates, style: .link)
+    coordinatesView?.setTitle(coordinates, style: .link, isCopyable: true)
   }
 
   private func copyCoordinatesToPasteboard() {
@@ -381,7 +384,11 @@ class PlacePageInfoViewController: UIViewController {
                               accessoryImageTapHandler: TapHandler? = nil) -> InfoItemView {
     let view = InfoItemView()
     addToStack(view)
-    view.setTitle(info, style: style, tapHandler: tapHandler, longPressHandler: longPressHandler)
+    view.setTitle(info,
+                  style: style,
+                  tapHandler: tapHandler,
+                  longPressHandler: longPressHandler,
+                  isCopyable: longPressHandler != nil)
     view.setIcon(image: icon?.withRenderingMode(.alwaysTemplate), tapHandler: tapIconHandler)
     view.setAccessory(image: accessoryImage, tapHandler: accessoryImageTapHandler)
     return view
