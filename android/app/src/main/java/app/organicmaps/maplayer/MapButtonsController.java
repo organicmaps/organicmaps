@@ -69,7 +69,7 @@ public class MapButtonsController extends Fragment
   private ObjectAnimator mBlinkingAnimator;
   private float mContentHeight;
   private float mContentWidth;
-  private boolean mIsNavSideColumn;
+  private boolean mIsNavigationLayout;
   private boolean mLeftButtonsAbovePanel;
   @NonNull
   private NavColumnMetrics mNavColumnMetrics = new NavColumnMetrics(0, 0, 0, 0);
@@ -106,7 +106,8 @@ public class MapButtonsController extends Fragment
     mPlacePageViewModel = new ViewModelProvider(activity).get(PlacePageViewModel.class);
     mMapButtonsViewModel = new ViewModelProvider(activity).get(MapButtonsViewModel.class);
     mSearchPageViewModel = new ViewModelProvider(activity).get(SearchPageViewModel.class);
-    if (mMapButtonsViewModel.getLayoutMode().getValue() == LayoutMode.navigation)
+    mIsNavigationLayout = mMapButtonsViewModel.getLayoutMode().getValue() == LayoutMode.navigation;
+    if (mIsNavigationLayout)
       mFrame = inflater.inflate(R.layout.map_buttons_layout_navigation, container, false);
     else
       mFrame = inflater.inflate(R.layout.map_buttons_layout_regular, container, false);
@@ -115,11 +116,8 @@ public class MapButtonsController extends Fragment
     mInnerRightButtonsFrame = mFrame.findViewById(R.id.map_buttons_inner_right);
     mBottomButtonsFrame = mFrame.findViewById(R.id.map_buttons_bottom);
 
-    // Same R.bool as the layouts: a tablet in portrait has the start column too.
-    mIsNavSideColumn = mMapButtonsViewModel.getLayoutMode().getValue() == LayoutMode.navigation
-                    && !getResources().getBoolean(R.bool.nav_full_width_card);
     // Window insets land on mFrame as padding after the first layout pass.
-    if (mIsNavSideColumn)
+    if (mIsNavigationLayout)
       mInnerLeftButtonsFrame.addOnLayoutChangeListener(
           (v, l, t, r, b, oldL, oldT, oldR, oldB) -> updateLeftButtonsPlacement(mNavColumnMetrics));
 
@@ -261,7 +259,7 @@ public class MapButtonsController extends Fragment
   {
     mNavColumnMetrics = metrics;
     // Until the navigation panel reports its place the buttons keep the one from the layout.
-    if (!mIsNavSideColumn || metrics.getPanelEnd() == 0)
+    if (!hasNavSideColumn())
       return;
 
     // From the dimens, not measured: the container may currently hold the other arrangement.
@@ -292,6 +290,13 @@ public class MapButtonsController extends Fragment
     params.setMarginStart(marginStart);
     params.bottomMargin = marginBottom;
     mInnerLeftButtonsFrame.setLayoutParams(params);
+  }
+
+  // Only the start-side panel reports its end. The regular layout still observes until the navigation one
+  // replaces it, so it can see the metrics too.
+  private boolean hasNavSideColumn()
+  {
+    return mIsNavigationLayout && mNavColumnMetrics.getPanelEnd() > 0;
   }
 
   // From mFrame's padded start edge.
@@ -469,7 +474,7 @@ public class MapButtonsController extends Fragment
         && (isBehindSearchSheet(mInnerRightButtonsFrame) || isMoving(mInnerRightButtonsFrame)))
       applyMove(mInnerRightButtonsFrame, translationY);
     // The navigation side column owns its placement; applyMove would throw it over the maneuver card.
-    if (mInnerLeftButtonsFrame != null && !mIsNavSideColumn
+    if (mInnerLeftButtonsFrame != null && !hasNavSideColumn()
         && (isBehindSearchSheet(mInnerLeftButtonsFrame) || isMoving(mInnerLeftButtonsFrame)))
       applyMove(mInnerLeftButtonsFrame, translationY);
   }

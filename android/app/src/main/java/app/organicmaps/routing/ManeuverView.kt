@@ -16,14 +16,15 @@ import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.widget.roadshield.RoadShieldUtils
 import app.organicmaps.sdk.widgets.lanes.LanesView
 import app.organicmaps.util.UiUtils
-import app.organicmaps.util.Utils
 
 /**
  * Navigation maneuver card: the turn arrow with the distance and the street beside it, the lane
  * strip below, and a tab hanging below the card with the maneuver after this one
  * (see [RoutingInfo.hasNextNextTurn]).
  */
-class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(context, attrs) {
+class ManeuverView(context: Context, attrs: AttributeSet?) :
+    LinearLayout(context, attrs),
+    ManeuverPanel {
 
     init {
         orientation = VERTICAL
@@ -33,8 +34,6 @@ class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(contex
         LayoutInflater.from(context).inflate(R.layout.view_maneuver, this, true)
     }
 
-    private val card: View = ViewCompat.requireViewById(this, R.id.maneuver_card)
-    private val cardPaddingTop = card.paddingTop
     private val cornerRadius = resources.getDimension(R.dimen.corner_radius_large)
 
     // Dark in both themes: the on_nav_card foreground colors are white regardless of the theme.
@@ -53,10 +52,9 @@ class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(contex
     private val streetMaxLines = street.maxLines
     private val nextNextTurnStreetMaxLines = nextNextTurnStreet.maxLines
     private var streetLinesContent: List<Any?>? = null
-    private var fillToTop = false
 
     init {
-        card.background = cardBackground
+        ViewCompat.requireViewById<View>(this, R.id.maneuver_card).background = cardBackground
         updateCardShape()
     }
 
@@ -65,18 +63,17 @@ class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(contex
         updateCardShape()
     }
 
-    /** Square top when the card fills to the screen top, square bottom-start corner above the tab. */
+    /** Square bottom-start corner above the tab. */
     private fun updateCardShape() {
-        val top = if (fillToTop) 0f else cornerRadius
         val bottomStart = if (UiUtils.isVisible(nextNextTurnFrame)) 0f else cornerRadius
         val isRtl = layoutDirection == LAYOUT_DIRECTION_RTL
         val bottomLeft = if (isRtl) cornerRadius else bottomStart
         val bottomRight = if (isRtl) bottomStart else cornerRadius
         cardBackground.cornerRadii = floatArrayOf(
-            top,
-            top,
-            top,
-            top,
+            cornerRadius,
+            cornerRadius,
+            cornerRadius,
+            cornerRadius,
             bottomRight,
             bottomRight,
             bottomLeft,
@@ -84,19 +81,7 @@ class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(contex
         )
     }
 
-    /** Fills the card to the screen top, behind the status bar, with the content padded by [topInset]. */
-    fun setFillToTop(enabled: Boolean, topInset: Int) {
-        if (fillToTop != enabled) {
-            fillToTop = enabled
-            updateCardShape()
-        }
-        card.setPadding(
-            card.paddingLeft,
-            cardPaddingTop + if (enabled) topInset else 0,
-            card.paddingRight,
-            card.paddingBottom,
-        )
-    }
+    override fun showManeuver(show: Boolean) = UiUtils.visibleIf(show, this)
 
     fun dropStreetLine(): Boolean {
         val textView = listOf(nextNextTurnStreet, street).firstOrNull { it.isShown && it.lineCount > 1 }
@@ -118,7 +103,7 @@ class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(contex
         }
     }
 
-    fun updateVehicle(info: RoutingInfo) {
+    override fun updateVehicle(info: RoutingInfo) {
         lanes.setLanes(info.lanes, info.lanesTrimmedLeft, info.lanesTrimmedRight)
         turnImage.setImageResource(info.carDirection.getTurnRes(info.exitNum))
 
@@ -138,16 +123,23 @@ class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(contex
             }
         }
 
-        updateCommon(info)
+        updateDistanceAndStreet(info)
         resetStreetLinesOnChange(listOf(info.nextStreet, showNextNextTurn, info.nextNextStreet, info.lanes != null))
     }
 
-    fun updatePedestrian(info: RoutingInfo) {
+    override fun updatePedestrian(info: RoutingInfo) {
         lanes.setLanes(null)
         turnImage.setImageResource(info.pedestrianDirection.turnRes)
         showNextNextTurnFrame(false)
-        updateCommon(info)
+        updateDistanceAndStreet(info)
         resetStreetLinesOnChange(listOf(info.nextStreet))
+    }
+
+    private fun updateDistanceAndStreet(info: RoutingInfo) {
+        showDistanceAndStreet(info, distance, street)
+        if (TextUtils.isEmpty(info.nextStreet)) {
+            street.text = null
+        }
     }
 
     /** The card's corner above the tab follows the tab, so reshape only when it appears or goes. */
@@ -157,25 +149,5 @@ class ManeuverView(context: Context, attrs: AttributeSet?) : LinearLayout(contex
         }
         UiUtils.showIf(show, nextNextTurnFrame)
         updateCardShape()
-    }
-
-    private fun updateCommon(info: RoutingInfo) {
-        // Off the route or while it is being rebuilt the core reports neither a turn nor street names,
-        // so only the distance to the destination is left to show.
-        val distanceToShow = if (info.distToTurn.isValid) info.distToTurn else info.distToTarget
-        distance.text = Utils.formatDistance(context, distanceToShow)
-
-        // The turn's target street, left blank when it is unnamed: the current road under a turn arrow
-        // would read as the road to turn onto.
-        val hasStreet = !TextUtils.isEmpty(info.nextStreet)
-        // INVISIBLE, not GONE: keeps the row height so the card doesn't jump between maneuvers.
-        UiUtils.visibleIf(hasStreet, street)
-        if (hasStreet) {
-            street.text = RoadShieldUtils.createStreetTextWithShields(
-                info.nextStreet,
-                info.nextStreetRoadShields,
-                street.textSize,
-            )
-        }
     }
 }
