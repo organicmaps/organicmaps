@@ -396,9 +396,10 @@ UNIT_TEST(SelectedTrackTranslucentLayersGpuTest)
     track.m_layers = {{dp::Color::Red(), 9.0f, -20.0f}, {dp::Color::Yellow(), 3.0f, 10.0f}};
     auto const opaque =
         RenderTracks("Selected opaque track layers", kWidth, kHeight, {track}, {.m_background = background});
+    // The Apple software renderer can round blended RGB one level differently at antialiased caps.
     TEST(ImagesEqual(
              background == dp::Color::White() ? "selected-track-translucent-white" : "selected-track-translucent-black",
-             image, opaque),
+             image, opaque, 1 /* blendedRgbTolerance */),
          ("Selected tracks use their original RGB colors without tinting", background));
   }
 }
