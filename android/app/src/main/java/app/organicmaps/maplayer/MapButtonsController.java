@@ -117,7 +117,7 @@ public class MapButtonsController extends Fragment
 
     // Same R.bool as the layouts: a tablet in portrait has the start column too.
     mIsNavSideColumn = mMapButtonsViewModel.getLayoutMode().getValue() == LayoutMode.navigation
-                    && !getResources().getBoolean(R.bool.nav_full_width_card);
+                    && getResources().getBoolean(R.bool.nav_side_column);
     // Window insets land on mFrame as padding after the first layout pass.
     if (mIsNavSideColumn)
       mInnerLeftButtonsFrame.addOnLayoutChangeListener(

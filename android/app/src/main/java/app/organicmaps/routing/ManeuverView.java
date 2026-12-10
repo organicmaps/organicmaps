@@ -26,20 +26,17 @@ import app.organicmaps.util.Utils;
  * strip below, and a tab hanging below the card with the maneuver after this one
  * (see {@link RoutingInfo#hasNextNextTurn()}).
  */
-public class ManeuverView extends LinearLayout
+public class ManeuverView extends LinearLayout implements ManeuverPanel
 {
   private final ImageView mTurnImage;
   private final TextView mDistance;
   private final TextView mStreet;
   private final LanesView mLanes;
-  private final View mCard;
   private final GradientDrawable mCardBackground = new GradientDrawable();
   private final float mCornerRadius;
-  private final int mCardPaddingTop;
   private final View mNextNextTurnFrame;
   private final ImageView mNextNextTurnImage;
   private final TextView mNextNextTurnStreet;
-  private boolean mFillToTop;
 
   public ManeuverView(@NonNull Context context, @Nullable AttributeSet attrs)
   {
@@ -49,12 +46,10 @@ public class ManeuverView extends LinearLayout
     setClipChildren(false);
     setClipToPadding(false);
     LayoutInflater.from(context).inflate(R.layout.view_maneuver, this, true);
-    mCard = ViewCompat.requireViewById(this, R.id.maneuver_card);
-    mCardPaddingTop = mCard.getPaddingTop();
     mCornerRadius = getResources().getDimension(R.dimen.corner_radius_large);
     // Dark in both themes: the on_nav_card foreground colors are white regardless of the theme.
     mCardBackground.setColor(ContextCompat.getColor(context, R.color.nav_card_bg));
-    mCard.setBackground(mCardBackground);
+    ViewCompat.requireViewById(this, R.id.maneuver_card).setBackground(mCardBackground);
     mTurnImage = ViewCompat.requireViewById(this, R.id.maneuver_turn);
     mDistance = ViewCompat.requireViewById(this, R.id.maneuver_distance);
     mStreet = ViewCompat.requireViewById(this, R.id.maneuver_street);
@@ -72,29 +67,18 @@ public class ManeuverView extends LinearLayout
     updateCardShape();
   }
 
-  /** Square top when the card fills to the screen top, square bottom-start corner above the tab. */
+  /** Square bottom-start corner above the tab. */
   private void updateCardShape()
   {
-    final float top = mFillToTop ? 0 : mCornerRadius;
     final float bottomStart = UiUtils.isVisible(mNextNextTurnFrame) ? 0 : mCornerRadius;
     final boolean isRtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
     final float bottomLeft = isRtl ? mCornerRadius : bottomStart;
     final float bottomRight = isRtl ? bottomStart : mCornerRadius;
-    mCardBackground.setCornerRadii(new float[] {top, top, top, top, bottomRight, bottomRight, bottomLeft, bottomLeft});
+    mCardBackground.setCornerRadii(new float[] {mCornerRadius, mCornerRadius, mCornerRadius, mCornerRadius, bottomRight,
+                                                bottomRight, bottomLeft, bottomLeft});
   }
 
-  /** Fills the card to the screen top, behind the status bar, with the content padded by {@code topInset}. */
-  public void setFillToTop(boolean enabled, int topInset)
-  {
-    if (mFillToTop != enabled)
-    {
-      mFillToTop = enabled;
-      updateCardShape();
-    }
-    mCard.setPadding(mCard.getPaddingLeft(), mCardPaddingTop + (enabled ? topInset : 0), mCard.getPaddingRight(),
-                     mCard.getPaddingBottom());
-  }
-
+  @Override
   public void updateVehicle(@NonNull RoutingInfo info)
   {
     mLanes.setLanes(info.lanes, info.lanesTrimmedLeft, info.lanesTrimmedRight);
@@ -117,6 +101,7 @@ public class ManeuverView extends LinearLayout
     updateCommon(info);
   }
 
+  @Override
   public void updatePedestrian(@NonNull RoutingInfo info)
   {
     mLanes.setLanes(null);

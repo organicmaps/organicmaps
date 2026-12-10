@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <bool name="nav_full_width_card">false</bool>
+  <bool name="nav_side_column">true</bool>
 
   <bool name="nav_speed_limit_top_end">true</bool>
 </resources>

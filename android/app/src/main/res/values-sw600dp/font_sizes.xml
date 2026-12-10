@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="text_size_nav_street">19sp</dimen>
+  <dimen name="text_size_nav_distance">48sp</dimen>
+  <dimen name="text_size_nav_distance_units">24sp</dimen>
+</resources>
