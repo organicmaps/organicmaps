@@ -1,15 +1,14 @@
 #include "indexer/drules_selector_parser.hpp"
 
 #include "base/assert.hpp"
-
-#include <algorithm>
+#include "base/string_utils.hpp"
 
 namespace drule
 {
 namespace
 {
 
-bool IsTag(std::string const & str)
+bool IsTag(std::string_view str)
 {
   // tag consists of a-z or A-Z letters or _ and not empty
   for (auto const c : str)
@@ -58,25 +57,12 @@ bool ParseSelector(std::string const & str, SelectorExpression & e)
     return true;
   }
 
-  // Find first entrance of >, < or =
-  size_t pos = std::string::npos;
-  size_t len = 0;
-  char const c[] = {'>', '<', '=', 0};
-  for (size_t i = 0; c[i] != 0; ++i)
-  {
-    size_t p = str.find(c[i]);
-    if (p != std::string::npos)
-    {
-      pos = (pos == std::string::npos) ? p : std::min(p, pos);
-      len = 1;
-    }
-  }
+  size_t pos = str.find_first_of("<>=");
+  if (pos == std::string::npos || pos == 0)
+    return false;
+  size_t len = 1;
 
-  // If there is no entrance or no space for tag or value then it is invalid format
-  if (pos == 0 || len == 0 || pos == str.size() - 1)
-    return false;  // invalid format
-
-  // Dedicate the operator type, real operator position and length
+  // Resolve the full operator before checking its operand.
   SelectorOperatorType op = SelectorOperatorUnknown;
   if (str[pos] == '>')
   {
@@ -108,13 +94,17 @@ bool ParseSelector(std::string const & str, SelectorExpression & e)
     }
   }
 
-  std::string tag(str.begin(), str.begin() + pos);
-  if (!IsTag(tag) || pos + len == str.size())
-    return false;  // invalid format
+  std::string_view const expression(str);
+  auto tag = expression.substr(0, pos);
+  auto value = expression.substr(pos + len);
+  strings::Trim(tag);
+  strings::Trim(value);
+  if (!IsTag(tag) || value.empty())
+    return false;
 
   e.m_operator = op;
-  e.m_tag = std::move(tag);
-  e.m_value = std::string(str.begin() + pos + len, str.end());
+  e.m_tag = tag;
+  e.m_value = value;
   return true;
 }
 
