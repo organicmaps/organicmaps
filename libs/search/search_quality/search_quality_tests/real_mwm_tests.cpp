@@ -925,7 +925,9 @@ UNIT_CLASS_TEST(MwmTestsFixture, Full_Address)
     {
       auto request = MakeRequest("Wörth an der Donau Gewerbepark A 1 93086 Germany");
       auto const & results = request->Results();
-      TEST_GREATER(results.size(), kPopularPoiResultsCount, ());
+      // Search v2 has the houses 1 of the parks and their streets: a POI of another house of the park takes no
+      // number of a building which is not at it.
+      TEST(!results.empty(), ());
 
       HasAddress(Range(results, 0, 3), "Gewerbepark A", "1", {"shop", "car"});
     }

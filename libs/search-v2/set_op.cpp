@@ -591,12 +591,22 @@ SearchSetPtr Intersect(PoiNameSet * a, HouseSet * b, SearchContextFull const & c
         uint8_t errors = hn::kNoMatch;
         if (IsBuilding(ctx, id.Get()))
           return errors;
+        // The lookup gives the POIs of the index cells around the rect, which may be hundreds of meters away: a
+        // building is around the POI by the bounds of the prediction index, then by its distance.
         auto const center = ctx.GetCenter(Type::POI, id.Get());
-        ctx.ForEach(Type::POI, mercator::MetersToLatLon(center.x, center.y, kSamePlaceMeters, kSamePlaceMeters),
-                    [&](PoiID house)
+        auto const rect = mercator::MetersToLatLon(center.x, center.y, kSamePlaceMeters, kSamePlaceMeters);
+        auto const bounds = ctx.EncodePredictedBounds(Type::POI, rect);
+        ctx.ForEach(Type::POI, rect, [&](PoiID house)
         {
-          if (house != id.Get() && IsBuilding(ctx, house))
-            errors = std::min(errors, b->MatchErrors(house));
+          if (house == id.Get() ||
+              !geom::PredictionIndex::IsIntersect(ctx.GetPredictedBounds(Type::POI, house), bounds) ||
+              !IsBuilding(ctx, house))
+          {
+            return;
+          }
+          auto const houseErrors = b->MatchErrors(house);
+          if (houseErrors < errors && ctx.GetPoiDistanceEx(house, center).second <= kSamePlaceMeters)
+            errors = houseErrors;
         });
         return errors;
       });
@@ -613,7 +623,9 @@ SearchSetPtr Intersect(PoiNameSet * a, HouseSet * b, SearchContextFull const & c
 }
 
 /// The streets nearest to a mercator point, by the bounds which the prediction index keeps of a street and its
-/// neighbours: neither the index of the map nor a feature is read for them.
+/// neighbours: neither the index of the map nor a feature is read for them. The cut is approximate: the distance to
+/// the bounds is a lower one, the same for the streets of a block and zero for an edited street, for a point in the
+/// bounds and for a map without the index. The streets of one distance go by their ids.
 StreetSet::Data GetNearestStreets(StreetSet::Data const & streets, size_t count, SearchContextFull const & ctx,
                                   m2::PointD const & point)
 {
