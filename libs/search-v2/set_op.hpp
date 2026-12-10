@@ -42,10 +42,11 @@ private:
 
 SearchSetPtr IntersectPostcodePoi(PoiNameSet const & pois, StreetSet const & streets, SearchContext const & ctx);
 
-// a <= b in PredicateGen::GetIntersectPriority order.
-SearchSetPtr Intersect(SearchSetPtr const & a, SearchSetPtr const & b, SearchContext const & ctx);
+// a <= b in PredicateGen::GetIntersectPriority order. The sets are the ones of SearchFull: a set is of the class of
+// its predicate.
+SearchSetPtr Intersect(SearchSetPtr const & a, SearchSetPtr const & b, SearchContextFull const & ctx);
 // The candidates of a set which has too many of them (SearchSet::NeedToFilter): the ones nearest to the center
 // of the viewport, a [lon, lat] point. Null for a set of a kind which is not cut.
-SearchSetPtr CutByViewport(SearchSetPtr const & a, m2::PointD const & center, SearchContext const & ctx);
+SearchSetPtr CutByViewport(SearchSetPtr const & a, m2::PointD const & center, SearchContextFull const & ctx);
 
 }  // namespace search::v2

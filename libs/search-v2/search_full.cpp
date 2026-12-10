@@ -40,8 +40,6 @@ public:
       anchors.assign(1, m_pivot);
   }
 
-  void SetBeforeIsect(SearchSetPtr const &) override {}
-
   void SetAfterIsect(SearchSetPtr const & ptr) override
   {
     auto const place = CastTo<PlaceSet>(ptr);
@@ -141,7 +139,7 @@ StreetID SearchFull::GetNearbyStreet(SearchResult::PreResult::Match const & matc
 {
   // A nearby match of a house number with a street in the parse, of a house whose address tells no street, @see
   // Intersect(StreetSet, HouseSet).
-  auto const & ctx = static_cast<SearchContextFull const &>(m_ctx);
+  auto const & ctx = GetContext();
   if (match.m_hnIndex < 0 || match.m_errors.GetNearby() == 0 || !base::IsExist(parse, PredicateT::STREET) ||
       ctx.GetPoiStreet(id) != kInvalidStreetID)
     return kInvalidStreetID;
@@ -158,7 +156,7 @@ std::vector<SearchSetPtr> SearchFull::ProcessToken(size_t tokenIdx)
 {
   std::vector<SearchSetPtr> parsed;
 
-  auto const & ctx = dynamic_cast<SearchContextFull const &>(m_ctx);
+  auto const & ctx = GetContext();
 
   parsed.emplace_back(SearchSetPtr(new PoiNameSet(tokenIdx, ctx)));
   parsed.emplace_back(SearchSetPtr(new StreetSet(tokenIdx, m_streetsCtx)));
@@ -187,27 +185,6 @@ uint8_t SearchFull::GetIntersectPriority(PredicateT predicateId) const
   }
 }
 
-uint8_t SearchFull::GetRankPriority(PredicateT predicateId) const
-{
-  // Higher index means higher priority in ranking.
-  // A NAME match must outrank a CATEGORY match - the aggregator cut is per result
-  // type, so category interpretations ("tower" -> man_made-tower) compete with
-  // name interpretations inside the POI bucket and must not push out the POI
-  // literally named "Tower". Streets stay above plain name matches.
-  switch (predicateId)
-  {
-  case PredicateT::CATEGORY: return 0;
-  case PredicateT::POI: return 1;
-  case PredicateT::STREET: return 2;
-  case PredicateT::PLACE: return 3;
-  case PredicateT::STATE: return 4;
-  case PredicateT::HOUSE: return 5;
-  case PredicateT::POSTCODE: return 6;
-
-  default: ASSERT(false, ()); return 0;
-  }
-}
-
 uint64_t SearchFull::GetIntersectionComplexity(PredicateT predA, uint64_t cmplA, PredicateT predB, uint64_t cmplB) const
 {
   /// @todo reconsider.
@@ -225,13 +202,13 @@ uint64_t SearchFull::GetIntersectionComplexity(PredicateT predA, uint64_t cmplA,
 
 SearchSetPtr SearchFull::IntersectImpl(SearchSetPtr const & a, SearchSetPtr const & b) const
 {
-  return v2::Intersect(a, b, m_ctx);
+  return v2::Intersect(a, b, GetContext());
 }
 
 void SearchFull::FilterImpl(SearchSetPtr & ptr)
 {
   if (ptr && ptr->NeedToFilter())
-    ptr = CutByViewport(ptr, m_distanceCalc->m_pivot, m_ctx);
+    ptr = CutByViewport(ptr, m_distanceCalc->m_pivot, GetContext());
 }
 
 }  // namespace search::v2
