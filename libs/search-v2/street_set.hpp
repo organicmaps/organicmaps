@@ -182,9 +182,6 @@ public:
       }
       auto const querySynonyms = ctx.m_settings.GetQuerySynonyms(GetToken());
       synonyms.insert(synonyms.end(), querySynonyms.begin(), querySynonyms.end());
-      // A number names the streets of its ordinal too: "23 road" is "23rd Road".
-      if (auto ordinal = isToken ? ctx.m_settings.GetOrdinal(GetToken()) : std::nullopt)
-        synonyms.push_back(std::move(*ordinal));
       synonyms.push_back(GetToken());
       std::sort(synonyms.begin(), synonyms.end());
       synonyms.erase(std::unique(synonyms.begin(), synonyms.end()), synonyms.end());
@@ -195,6 +192,19 @@ public:
       if (!LoadCompound(ctx) || m_IDs.empty())
         for (auto const & token : synonyms)
           ctx.m_streetPoiSearch.FillFidsContainer(token, isToken, m_IDs);
+
+      // A number names the streets of its ordinal too, "23 road" is "23rd Road", and an ordinal names the streets
+      // of its number, "67th avenue" is "67 Avenue", a token in process too: the other form is a whole word of the
+      // name, without typos, "23rd" names "23 Road" and no "230 Road".
+      auto ordinal = ctx.m_settings.GetOrdinal(GetToken());
+      if (!ordinal)
+        ordinal = ctx.m_settings.GetOrdinalNumber(GetToken());
+      if (ordinal)
+      {
+        auto const & index = ctx.m_streetNameIndex;
+        index.ForEachData(index.TokenSearch(strings::ToUtf8(*ordinal)).m_range,
+                          [this](auto const & range) { m_IDs.AddRangeWithErrors(range, 0); });
+      }
 
       // Street keys store a direction as separate words ("nw", "northwest" -> "north west"),
       // so a direction token also matches the streets that have all of them.

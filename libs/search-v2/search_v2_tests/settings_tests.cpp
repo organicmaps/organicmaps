@@ -184,6 +184,16 @@ UNIT_TEST(SearchV2_Settings_QuerySynonyms)
   TEST(!builtin.IsOrdinal(normalize("23"), normalize("23th")), ());
   TEST(!builtin.IsOrdinal(normalize("23rd"), normalize("23")), ());
   TEST(!builtin.IsOrdinal(normalize("2"), normalize("23rd")), ());
+  auto const number = [&](std::string_view ordinal)
+  {
+    auto const res = builtin.GetOrdinalNumber(normalize(ordinal));
+    return res ? strings::ToUtf8(*res) : std::string();
+  };
+  TEST_EQUAL(number("23rd"), "23", ());
+  TEST_EQUAL(number("101st"), "101", ());
+  TEST_EQUAL(number("112th"), "112", ());
+  for (auto const * token : {"23", "23th", "23rds", "rd", "a23rd", "2a3rd", ""})
+    TEST_EQUAL(number(token), "", (token));
 
   SettingsHandle const english(GetBuiltinSettings(), {"en"});
   SettingsHandle const russian(GetBuiltinSettings(), {"ru"});
@@ -192,6 +202,7 @@ UNIT_TEST(SearchV2_Settings_QuerySynonyms)
   TEST(english.GetQuerySynonyms(normalize("ntra")).empty(), ());
   TEST(russian.GetQuerySynonyms(normalize("st")).empty(), ());
   TEST(!russian.GetOrdinal(normalize("23")), ());
+  TEST(!russian.GetOrdinalNumber(normalize("23rd")), ());
   TEST_EQUAL(spanish.GetQuerySynonyms(normalize("ntra")), (std::vector<strings::UniString>{normalize("nuestra")}), ());
 
   // Name-query aliases do not change indexed street keys.

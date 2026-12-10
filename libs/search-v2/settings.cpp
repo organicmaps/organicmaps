@@ -518,6 +518,15 @@ std::optional<strings::UniString> SettingsHandle::GetOrdinal(strings::UniString 
   return {};
 }
 
+std::optional<strings::UniString> SettingsHandle::GetOrdinalNumber(strings::UniString const & ordinal) const
+{
+  strings::UniString number(ordinal.begin(),
+                            std::find_if_not(ordinal.begin(), ordinal.end(), strings::IsASCIIDigit<strings::UniChar>));
+  if (!IsOrdinal(number, ordinal))
+    return {};
+  return number;
+}
+
 bool SettingsHandle::IsOrdinal(strings::UniString const & number, strings::UniString const & ordinal) const
 {
   if (ordinal.size() <= number.size() || !std::equal(number.begin(), number.end(), ordinal.begin()))

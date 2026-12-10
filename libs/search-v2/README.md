@@ -519,7 +519,9 @@ the house of "Street 1 Lane 4".
 ordinal and house-number rules. The tokenizer marks the Russian and Belarusian ordinals of street numbers itself
 ("1-й переулок", "1-ы завулак"), and such a number is no house number of the query. The English ordinal suffixes
 (`ordinal_suffixes`) make the ordinal of a number: a number of the query names the streets of its ordinal too
-("23 road" is "23rd Road" of Queens), and the signals of the names take a number and its ordinal for one word both
+("23 road" is "23rd Road" of Queens), an ordinal names the streets of its number ("67th avenue" is "67 Avenue"),
+a token in process too, while the other form is a whole word of a street name without typos ("67th" names no
+"670 Avenue"), and the signals of the names take a number and its ordinal for one word both
 ways (`SettingsHandle::IsOrdinal`): "23 road" names "23rd Road" in full like "23rd road", and "129th street" names
 "East 129 Street". A house number is no ordinal.
 Generic `query_synonyms` cover name abbreviations (for example, `st` expands to
