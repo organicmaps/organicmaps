@@ -18,6 +18,7 @@
 
 #include "geometry/mercator.hpp"
 
+#include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
 #include <algorithm>
@@ -63,15 +64,15 @@ std::vector<std::string> GetPlaceNames(DataSource const & dataSource, std::vecto
     region = parts.back();
   }
 
-  // The region of the map may name the last places again.
-  std::vector<std::string_view> regions;
+  // The region of the map may name the last places again, like the city of a city map: "Berlin" of "Berlin, Germany".
+  std::vector<std::string> regions;
   strings::Tokenize(std::string_view(region), ",", [&regions](std::string_view part)
   {
     strings::Trim(part);
-    regions.push_back(part);
+    regions.push_back(strings::MakeLowerCase(std::string(part)));
   });
-  std::erase_if(names, [&regions](std::string const & name)
-  { return std::find(regions.begin(), regions.end(), name) != regions.end(); });
+  std::erase_if(names,
+                [&regions](std::string const & name) { return base::IsExist(regions, strings::MakeLowerCase(name)); });
   return names;
 }
 
