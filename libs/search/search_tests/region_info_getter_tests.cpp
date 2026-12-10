@@ -2,6 +2,10 @@
 
 #include "search/region_info_getter.hpp"
 
+#include "storage/country_tree.hpp"
+
+#include "defines.hpp"
+
 #include <string>
 
 using namespace search;
@@ -66,7 +70,34 @@ UNIT_CLASS_TEST(RegionInfoGetterTest, FullName)
 
   // The map and its group have one name.
   TEST_EQUAL(GetLocalizedFullName("Georgia"), "Грузия", ());
+  // A map which is a part of its country by a direction has the short name of the country.
+  TEST_EQUAL(GetLocalizedFullName("Mexico_East"), "Мексика", ());
   SetLocale("en");
   TEST_EQUAL(GetLocalizedFullName("Georgia"), "Georgia", ());
+  TEST_EQUAL(GetLocalizedFullName("Mexico_East"), "Mexico", ());
+  TEST_EQUAL(GetLocalizedFullName("Congo-Kinshasa_West"), "Congo", ());
+  TEST_EQUAL(GetLocalizedFullName("New Zealand North_Auckland"), "New Zealand", ());
+}
+
+// The name of a map which splits a bigger one, "Mexico — East", is for the list of the maps: an address has the short
+// name of the map.
+UNIT_CLASS_TEST(RegionInfoGetterTest, NoSplitNamesInAddress)
+{
+  storage::CountryTree countries;
+  storage::CountriesInfo info;
+  storage::LoadCountriesFromFile(COUNTRIES_FILE, countries, info);
+
+  SetLocale("en");
+  size_t maps = 0;
+  countries.GetRoot().ForEachDescendant([&](storage::CountryTree::Node const & node)
+  {
+    if (!node.IsLeaf())
+      return;
+    ++maps;
+    auto const & id = node.Value().Name();
+    auto const name = GetLocalizedFullName(id);
+    TEST(name.find(" — ") == std::string::npos, (id, name));
+  });
+  TEST_GREATER(maps, 1000, ());
 }
 }  // namespace
