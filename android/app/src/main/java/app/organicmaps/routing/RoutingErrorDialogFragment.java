@@ -2,7 +2,6 @@ package app.organicmaps.routing;
 
 import android.content.Context;
 import android.content.DialogInterface;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Pair;
@@ -40,15 +39,13 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
         context, MwmApplication.from(context).getLocationHelper(), mResultCode, mMissingMaps.size());
     Pair<String, String> titleMessage = resHolder.getTitleMessage();
 
-    TextView titleView = new TextView(context);
+    TextView titleView = new TextView(builder.getContext(), null, 0, R.style.MwmTheme_DialogTitleStyle);
     titleView.setText(titleMessage.first);
     titleView.setPaddingRelative(Utils.dimen(context, R.dimen.margin_base_plus),
                                  Utils.dimen(context, R.dimen.margin_base), Utils.dimen(context, R.dimen.margin_base),
                                  Utils.dimen(context, R.dimen.margin_half));
-    titleView.setTextSize(18);
     titleView.setMaxLines(4);
     titleView.setEllipsize(TextUtils.TruncateAt.END);
-    titleView.setTypeface(null, Typeface.BOLD);
     builder.setCustomTitle(titleView);
 
     mMessage = titleMessage.second;
