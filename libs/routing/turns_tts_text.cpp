@@ -99,9 +99,10 @@ void GetTtsText::ForTestingSetLocaleWithJson(std::string const & jsonBuffer, std
  * So if link has no info at all, "ref; name" of next will be returned (as for next street).
  *
  * @arg RouteSegment::RoadNameInfo & road - structured info input about the next street
+ * @arg std::string_view locale - TTS locale, used to adapt road refs for pronunciation
  * @arg std::string & name - semicolon-delimited string output for the TTS engine
  */
-void FormatFullRoadName(RouteSegment::RoadNameInfo & road, std::string & name)
+void FormatFullRoadName(RouteSegment::RoadNameInfo & road, std::string_view locale, std::string & name)
 {
   name.clear();
 
@@ -109,6 +110,12 @@ void FormatFullRoadName(RouteSegment::RoadNameInfo & road, std::string & name)
     road.m_ref = sh[0].m_name;
   if (auto const & sh = ftypes::GetRoadShields(road.m_destination_ref); !sh.empty())
     road.m_destination_ref = sh[0].m_name;
+
+  if (locale == "es")
+  {
+    road.m_ref = SpanishRoadRefForTts(road.m_ref);
+    road.m_destination_ref = SpanishRoadRefForTts(road.m_destination_ref);
+  }
 
   std::vector<std::string> outArr;
 
@@ -177,7 +184,7 @@ std::string GetTtsText::GetTurnNotification(Notification const & notification) c
   // In the future we could use the full RoadNameInfo struct to do some nice formatting.
   std::string streetOut;
   RouteSegment::RoadNameInfo nsi = notification.m_nextStreetInfo;  // extract non-const
-  FormatFullRoadName(nsi, streetOut);
+  FormatFullRoadName(nsi, localeKey, streetOut);
 
   if (!streetOut.empty())
   {
