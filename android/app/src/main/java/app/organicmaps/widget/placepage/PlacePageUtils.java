@@ -16,17 +16,32 @@ import java.util.List;
 
 public class PlacePageUtils
 {
-  public static void updateMapViewport(@NonNull View parent, int placePageDistanceToTop, int viewportMinHeight)
+  public static void updateMapViewport(@NonNull View parent, int placePageDistanceToTop, int viewportMinHeight,
+                                       int navPanelEnd)
   {
     parent.post(() -> {
       // Because of the post(), this lambda is called after the car.SurfaceRenderer.onStableAreaChanged() and breaks the
       // visibleRect configuration
       if (MwmApplication.from(parent.getContext()).getDisplayManager().isCarDisplayUsed())
         return;
-      final int screenWidth = parent.getWidth();
       if (placePageDistanceToTop >= viewportMinHeight)
-        Framework.nativeSetVisibleRect(0, 0, screenWidth, placePageDistanceToTop);
+        setMapVisibleRect(parent, placePageDistanceToTop, navPanelEnd);
     });
+  }
+
+  // The visible map ends at |bottom| and starts past the start-side navigation panel, if there is one
+  // (see NavColumnMetrics.panelEnd).
+  public static void setMapVisibleRect(@NonNull View map, int bottom, int navPanelEnd)
+  {
+    final int width = map.getWidth();
+    if (width == 0 || bottom <= 0)
+      return;
+    // A split-screen window can be narrower than the panel, and an inverted rect asserts natively.
+    final int panel = navPanelEnd < width ? navPanelEnd : 0;
+    if (map.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL)
+      Framework.nativeSetVisibleRect(0, 0, width - panel, bottom);
+    else
+      Framework.nativeSetVisibleRect(panel, 0, width, bottom);
   }
 
   public static boolean isSettlingState(@BottomSheetBehavior.State int state)

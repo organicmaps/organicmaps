@@ -5,6 +5,19 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import app.organicmaps.sdk.location.TrackRecorder
 
+/**
+ * Start-side navigation column (landscape, tablets): [freeHeight] between the column's top content
+ * and the collapsed ETA panel, [panelHeight] of that panel from the window bottom, [endSlotWidth]
+ * held by the speed limit sign in the opposite top corner, [panelEnd] from the window's start edge
+ * to the column's end edge. All zero while there is no such column.
+ */
+data class NavColumnMetrics(
+    val freeHeight: Int = 0,
+    val panelHeight: Int = 0,
+    val endSlotWidth: Int = 0,
+    val panelEnd: Int = 0,
+)
+
 class MapButtonsViewModel : ViewModel() {
 
     private val _buttonsHidden = MutableLiveData(false)
@@ -19,24 +32,22 @@ class MapButtonsViewModel : ViewModel() {
     private val _bottomButtonsHeight = MutableLiveData(0f)
     val bottomButtonsHeight: LiveData<Float> = _bottomButtonsHeight
 
-    private val _topButtonsMarginTop = MutableLiveData(-1)
-    val topButtonsMarginTop: LiveData<Int> = _topButtonsMarginTop
-
     private val _layoutMode = MutableLiveData(MapButtonsController.LayoutMode.regular)
     val layoutMode: LiveData<MapButtonsController.LayoutMode> = _layoutMode
 
     private val _myPositionMode = MutableLiveData<Int>()
     val myPositionMode: LiveData<Int> = _myPositionMode
 
-    private val _searchOption = MutableLiveData<SearchWheel.SearchOption?>()
-    val searchOption: LiveData<SearchWheel.SearchOption?> = _searchOption
+    private val _searchOption = MutableLiveData<SearchOptionsButton.SearchOption?>()
+    val searchOption: LiveData<SearchOptionsButton.SearchOption?> = _searchOption
 
     private val _trackRecorderState = MutableLiveData(TrackRecorder.nativeIsTrackRecordingEnabled())
     val trackRecorderState: LiveData<Boolean> = _trackRecorderState
 
-    // Height of the top header (routing plan / navigation frame) the search sheet must clear when expanded.
-    private val _topHeaderHeight = MutableLiveData(0)
-    val topHeaderHeight: LiveData<Int> = _topHeaderHeight
+    private val _navColumnMetrics = MutableLiveData(NavColumnMetrics())
+    val navColumnMetrics: LiveData<NavColumnMetrics> = _navColumnMetrics
+    val navPanelEnd: Int
+        get() = _navColumnMetrics.value?.panelEnd ?: 0
 
     fun setButtonsHidden(buttonsHidden: Boolean) {
         _buttonsHidden.value = buttonsHidden
@@ -54,10 +65,6 @@ class MapButtonsViewModel : ViewModel() {
         _bottomButtonsHeight.value = height
     }
 
-    fun setTopButtonsMarginTop(margin: Int) {
-        _topButtonsMarginTop.value = margin
-    }
-
     fun setLayoutMode(layoutMode: MapButtonsController.LayoutMode) {
         _layoutMode.value = layoutMode
     }
@@ -66,7 +73,7 @@ class MapButtonsViewModel : ViewModel() {
         _myPositionMode.value = mode
     }
 
-    fun setSearchOption(searchOption: SearchWheel.SearchOption?) {
+    fun setSearchOption(searchOption: SearchOptionsButton.SearchOption?) {
         _searchOption.value = searchOption
     }
 
@@ -74,11 +81,10 @@ class MapButtonsViewModel : ViewModel() {
         _trackRecorderState.value = state
     }
 
-    fun setTopHeaderHeight(height: Int) {
-        // Layout listeners call this on every pass; skip redundant updates so the search sheet's
-        // expanded offset is recomputed only when the height actually changes.
-        if (_topHeaderHeight.value != height) {
-            _topHeaderHeight.value = height
+    fun setNavColumnMetrics(metrics: NavColumnMetrics) {
+        // Layout listeners fire on every pass, and re-applying the placement would schedule another one.
+        if (_navColumnMetrics.value != metrics) {
+            _navColumnMetrics.value = metrics
         }
     }
 }

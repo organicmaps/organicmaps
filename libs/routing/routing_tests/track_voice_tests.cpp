@@ -837,7 +837,7 @@ UNIT_CLASS_TEST(TrackVoiceTest, DepartureKeepsCompletionAndSuppressesStaleTurns)
     TEST_EQUAL(info.m_nextTurn, turns::CarDirection::None, ());
     TEST(!info.m_distToTurn.IsValid(), ());
     TEST(info.m_currentStreetName.empty() && info.m_nextStreetName.empty(), ());
-    TEST(info.m_lanes.empty(), ());
+    TEST(info.m_lanes.lanes.empty(), ());
   });
   Voice(true);
   auto const containsTurn = [](std::vector<std::string> const & notifications)

@@ -8,6 +8,7 @@
   <dimen name="nav_menu_content_height">48dp</dimen>
   <dimen name="nav_bottom_gap">24dp</dimen>
   <dimen name="zoom_buttons_margin">48dp</dimen>
+  <dimen name="nav_side_zoom_buttons_margin">@dimen/margin_half</dimen>
 
   <dimen name="start_button_width">128dp</dimen>
 

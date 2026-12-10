@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <bool name="nav_side_column">true</bool>
+  <bool name="nav_speed_limit_top_end">false</bool>
+</resources>

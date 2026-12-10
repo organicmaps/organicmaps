@@ -4,7 +4,7 @@
 
 #include "indexer/road_shields_parser.hpp"
 
-#include "routing/lanes/lane_info.hpp"
+#include "routing/lanes/lanes_collapse.hpp"
 #include "routing/turns.hpp"
 
 #include <string>
@@ -51,8 +51,8 @@ public:
   //@}
   // Remaining time in whole seconds, not rounded for display.
   int m_time;
-  /// Contains lane information on the edge before the turn.
-  turns::lanes::LanesInfo m_lanes;
+  /// Lane information on the edge before the turn, prepared for display by lanes::CollapseLanes.
+  turns::lanes::CollapsedLanes m_lanes;
   // m_turnNotifications contains information about the next turn notifications.
   // If there is nothing to pronounce m_turnNotifications is empty.
   // If there is something to pronounce the size of m_turnNotifications may be one or even more
