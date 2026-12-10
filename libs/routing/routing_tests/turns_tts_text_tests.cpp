@@ -183,6 +183,67 @@ UNIT_TEST(EndsInAcronymOrNumTest)
   TEST_EQUAL(EndsInAcronymOrNum(strings::MakeUniString("AA Highway")), false, ());
 }
 
+UNIT_TEST(SpanishRoadRefForTtsTest)
+{
+  TEST_EQUAL(SpanishRoadRefForTts(""), "", ());
+  TEST_EQUAL(SpanishRoadRefForTts("N-620"), "ene 620", ());
+  TEST_EQUAL(SpanishRoadRefForTts("N-632a"), "ene 632 a", ());
+  TEST_EQUAL(SpanishRoadRefForTts("N-620/N-620a"), "ene 620 ene 620 a", ());
+  TEST_EQUAL(SpanishRoadRefForTts("GR-30"), "ge erre 30", ());
+  TEST_EQUAL(SpanishRoadRefForTts("EX-A1"), "e equis a 1", ());
+  TEST_EQUAL(SpanishRoadRefForTts("E 70"), "e 70", ());
+  TEST_EQUAL(SpanishRoadRefForTts("ÑV-1"), "eñe uve 1", ());
+  TEST_EQUAL(SpanishRoadRefForTts("ABCD-1"), "ABCD 1", ());
+  // Old radial roads use Roman numerals after the prefix.
+  TEST_EQUAL(SpanishRoadRefForTts("N-II"), "ene 2", ());
+  TEST_EQUAL(SpanishRoadRefForTts("N-IV"), "ene 4", ());
+  TEST_EQUAL(SpanishRoadRefForTts("N-VI"), "ene 6", ());
+  TEST_EQUAL(SpanishRoadRefForTts("A-VIII"), "a 8", ());
+  TEST_EQUAL(SpanishRoadRefForTts("V-21"), "uve 21", ());
+  TEST_EQUAL(SpanishRoadRefForTts("N-IIV"), "ene i i uve", ());
+  TEST_EQUAL(SpanishRoadRefForTts("Ronda Sur"), "Ronda Sur", ());
+}
+
+UNIT_TEST(GetTtsSpanishRoadRefTest)
+{
+  string const esShortJson =
+      R"({
+      "in_500_meters":"En quinientos metros",
+      "onto":"hacia",
+      "make_a_right_turn":"Gire a la derecha.",
+      "make_a_right_turn_street":"NULL",
+      "take_exit_number":"Tome la salida",
+      "dist_direction_onto_street":"%1$s %2$s %3$s %4$s"
+      })";
+
+  auto const makeRef = [](string ref, string name)
+  {
+    routing::RouteSegment::RoadNameInfo info(std::move(name));
+    info.m_ref = std::move(ref);
+    return Notification(500, 0, false, CarDirection::TurnRight, Units::Metric, info);
+  };
+
+  GetTtsText getTtsText;
+  getTtsText.ForTestingSetLocaleWithJson(esShortJson, "es");
+  // A letter glued to the number ("620a") is read as an ordinal and "N-" as "ne".
+  TEST_EQUAL(getTtsText.GetTurnNotification(makeRef("N-620a", "")),
+             "En quinientos metros Gire a la derecha hacia ene 620 a", ());
+  TEST_EQUAL(getTtsText.GetTurnNotification(makeRef("N-632", "Avenida de Galicia")),
+             "En quinientos metros Gire a la derecha hacia ene 632; Avenida de Galicia", ());
+  TEST_EQUAL(getTtsText.GetTurnNotification(makeRef("AP-6", "")), "En quinientos metros Gire a la derecha hacia a pe 6",
+             ());
+  TEST_EQUAL(getTtsText.GetTurnNotification(makeRef("LU-P-2901", "")),
+             "En quinientos metros Gire a la derecha hacia ele u pe 2901", ());
+  Notification const exit(500, 0, false, CarDirection::TurnRight, Units::Metric,
+                          routing::RouteSegment::RoadNameInfo("Oviedo", "A-66", "14"));
+  TEST_EQUAL(getTtsText.GetTurnNotification(exit), "En quinientos metros Tome la salida 14; a 66; Oviedo", ());
+
+  // Only Spanish is affected.
+  getTtsText.ForTestingSetLocaleWithJson(esShortJson, "es-MX");
+  TEST_EQUAL(getTtsText.GetTurnNotification(makeRef("N-620a", "")),
+             "En quinientos metros Gire a la derecha hacia N-620a", ());
+}
+
 UNIT_TEST(GetTtsStreetTextTest)
 {
   // we can use "NULL" to indicate that the regular "_turn" string should be used and not "_turn_street"

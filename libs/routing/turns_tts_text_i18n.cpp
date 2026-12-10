@@ -1,7 +1,10 @@
 #include "base/logging.hpp"
 #include "base/string_utils.hpp"
 
+#include <algorithm>
+#include <array>
 #include <string>
+#include <string_view>
 
 #include <unicode/uchar.h>
 
@@ -153,6 +156,79 @@ uint8_t CategorizeHungarianLastWordVowels(std::string const & hungarianString)
 
   LOG(LWARNING, ("Hungarian word not found:", hungarianString));
   return 2;
+}
+
+namespace
+{
+// Returns the value of a canonical Roman numeral made of I, V and X (1..39), or 0.
+int ParseSmallRomanNumeral(strings::UniString const & word)
+{
+  std::array<std::string_view, 10> constexpr kUnits = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"};
+  std::string const s = strings::ToUtf8(word);
+  for (int value = 1; value < 40; ++value)
+    if (s == std::string(value / 10, 'X') + std::string(kUnits[value % 10]))
+      return value;
+  return 0;
+}
+}  // namespace
+
+std::string SpanishRoadRefForTts(std::string const & ref)
+{
+  std::array<std::string_view, 26> constexpr kLetterNames = {
+      "a",   "be", "ce", "de", "e",    "efe", "ge", "hache", "i",   "jota",      "ka",    "ele", "eme",
+      "ene", "o",  "pe", "cu", "erre", "ese", "te", "u",     "uve", "uve doble", "equis", "ye",  "zeta"};
+  size_t constexpr kMaxSpelledLength = 3;
+
+  std::string out;
+  auto const appendWord = [&out](std::string_view word)
+  {
+    if (!out.empty())
+      out.push_back(' ');
+    out.append(word);
+  };
+
+  strings::UniString const s = strings::MakeUniString(ref);
+  for (size_t i = 0, j = 0; i < s.size(); i = j)
+  {
+    j = i + 1;
+    if (strings::IsASCIIDigit(s[i]))
+    {
+      while (j < s.size() && strings::IsASCIIDigit(s[j]))
+        ++j;
+      appendWord(strings::ToUtf8(strings::UniString(s.begin() + i, s.begin() + j)));
+    }
+    else if (u_isalpha(s[i]))
+    {
+      while (j < s.size() && u_isalpha(s[j]))
+        ++j;
+      strings::UniString const word(s.begin() + i, s.begin() + j);
+      // A numeral after the prefix, like N-VI, is a road number.
+      if (int const roman = out.empty() ? 0 : ParseSmallRomanNumeral(word); roman > 0)
+      {
+        appendWord(strings::to_string(roman));
+        continue;
+      }
+      bool const isAcronym =
+          word.size() == 1 || (word.size() <= kMaxSpelledLength &&
+                               std::all_of(word.begin(), word.end(), [](char32_t c) { return u_isupper(c); }));
+      if (!isAcronym)
+      {
+        appendWord(strings::ToUtf8(word));
+        continue;
+      }
+      for (char32_t const c : word)
+      {
+        char32_t const lower = u_tolower(c);
+        if (lower >= U'a' && lower <= U'z')
+          appendWord(kLetterNames[lower - U'a']);
+        else if (lower == U'ñ')
+          appendWord("eñe");
+        else
+          appendWord(strings::ToUtf8(strings::UniString(1, c)));
+      }
+    }
+  }
+  return out;
 }
 
 }  // namespace routing::turns::sound
