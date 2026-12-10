@@ -27,19 +27,20 @@
                         </userDefinedRuntimeAttributes>
                     </imageView>
                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" verticalCompressionResistancePriority="1000" text="New Arbat Avenue" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="gWP-Zj-GCt">
-                        <rect key="frame" x="52" y="6" width="252" height="32"/>
+                        <rect key="frame" x="56" y="6" width="248" height="32"/>
                         <fontDescription key="fontDescription" type="system" weight="medium" pointSize="17"/>
                         <color key="textColor" red="0.12549019610000001" green="0.58823529409999997" blue="0.95294117649999999" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <nil key="highlightedColor"/>
                     </label>
                 </subviews>
                 <constraints>
+                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" id="bog-Mm-JhP"/>
                     <constraint firstItem="gWP-Zj-GCt" firstAttribute="top" secondItem="H2p-sc-9uM" secondAttribute="top" constant="6" id="MCo-oG-6eL"/>
                     <constraint firstAttribute="bottom" secondItem="gWP-Zj-GCt" secondAttribute="bottom" constant="6" id="XYc-sY-xU8"/>
                     <constraint firstAttribute="trailing" secondItem="gWP-Zj-GCt" secondAttribute="trailing" constant="16" id="c1H-CR-1P7"/>
                     <constraint firstItem="1IA-T9-KOb" firstAttribute="centerY" secondItem="H2p-sc-9uM" secondAttribute="centerY" id="g5X-od-XWO"/>
                     <constraint firstItem="1IA-T9-KOb" firstAttribute="leading" secondItem="H2p-sc-9uM" secondAttribute="leading" constant="16" id="l2F-lx-j3x"/>
-                    <constraint firstItem="gWP-Zj-GCt" firstAttribute="leading" secondItem="1IA-T9-KOb" secondAttribute="trailing" constant="12" id="xfc-Vx-bth"/>
+                    <constraint firstItem="gWP-Zj-GCt" firstAttribute="leading" secondItem="1IA-T9-KOb" secondAttribute="trailing" constant="16" id="xfc-Vx-bth"/>
                 </constraints>
             </tableViewCellContentView>
             <userDefinedRuntimeAttributes>
