@@ -125,7 +125,6 @@
 		ED82C4F52F90180300FA103D /* PlacePageArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C29E2F90180300FA103D /* PlacePageArea.swift */; };
 		ED82C4F62F90180300FA103D /* SideButtonsArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C29F2F90180300FA103D /* SideButtonsArea.swift */; };
 		ED82C4F72F90180300FA103D /* TabBarArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C2A02F90180300FA103D /* TabBarArea.swift */; };
-		ED82C4F82F90180300FA103D /* TrackRecordingButtonArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C2A12F90180300FA103D /* TrackRecordingButtonArea.swift */; };
 		ED82C4F92F90180300FA103D /* TrafficButtonArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C2A22F90180300FA103D /* TrafficButtonArea.swift */; };
 		ED82C4FA2F90180300FA103D /* VisibleArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C2A32F90180300FA103D /* VisibleArea.swift */; };
 		ED82C4FB2F90180300FA103D /* WidgetsArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C2A42F90180300FA103D /* WidgetsArea.swift */; };
@@ -233,7 +232,7 @@
 		ED82C5692F90180300FA103D /* MWMSideButtonsView.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C38F2F90180300FA103D /* MWMSideButtonsView.mm */; };
 		ED82C56A2F90180300FA103D /* MWMTrafficButtonViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3932F90180300FA103D /* MWMTrafficButtonViewController.mm */; };
 		ED82C56B2F90180300FA103D /* MWMMapViewControlsManager.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3982F90180300FA103D /* MWMMapViewControlsManager.mm */; };
-		ED82C56C2F90180300FA103D /* TrackRecordingButtonViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C39A2F90180300FA103D /* TrackRecordingButtonViewController.swift */; };
+		ED82C56C2F90180300FA103D /* TrackRecordingButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C39A2F90180300FA103D /* TrackRecordingButton.swift */; };
 		ED82C56D2F90180300FA103D /* MWMMapDownloadDialog.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C39D2F90180300FA103D /* MWMMapDownloadDialog.mm */; };
 		ED82C56E2F90180300FA103D /* MWMMapWidgets.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3A02F90180300FA103D /* MWMMapWidgets.mm */; };
 		ED82C56F2F90180300FA103D /* MWMMapWidgetsHelper.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3A22F90180300FA103D /* MWMMapWidgetsHelper.mm */; };
@@ -1014,7 +1013,6 @@
 		ED82C29E2F90180300FA103D /* PlacePageArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacePageArea.swift; sourceTree = "<group>"; };
 		ED82C29F2F90180300FA103D /* SideButtonsArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SideButtonsArea.swift; sourceTree = "<group>"; };
 		ED82C2A02F90180300FA103D /* TabBarArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabBarArea.swift; sourceTree = "<group>"; };
-		ED82C2A12F90180300FA103D /* TrackRecordingButtonArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackRecordingButtonArea.swift; sourceTree = "<group>"; };
 		ED82C2A22F90180300FA103D /* TrafficButtonArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrafficButtonArea.swift; sourceTree = "<group>"; };
 		ED82C2A32F90180300FA103D /* VisibleArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisibleArea.swift; sourceTree = "<group>"; };
 		ED82C2A42F90180300FA103D /* WidgetsArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetsArea.swift; sourceTree = "<group>"; };
@@ -1209,7 +1207,7 @@
 		ED82C3972F90180300FA103D /* MWMMapViewControlsManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMMapViewControlsManager.h; sourceTree = "<group>"; };
 		ED82C3982F90180300FA103D /* MWMMapViewControlsManager.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMMapViewControlsManager.mm; sourceTree = "<group>"; };
 		ED82C3992F90180300FA103D /* MWMMapViewControlsManager+AddPlace.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MWMMapViewControlsManager+AddPlace.h"; sourceTree = "<group>"; };
-		ED82C39A2F90180300FA103D /* TrackRecordingButtonViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackRecordingButtonViewController.swift; sourceTree = "<group>"; };
+		ED82C39A2F90180300FA103D /* TrackRecordingButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackRecordingButton.swift; sourceTree = "<group>"; };
 		ED82C39C2F90180300FA103D /* MWMMapDownloadDialog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMMapDownloadDialog.h; sourceTree = "<group>"; };
 		ED82C39D2F90180300FA103D /* MWMMapDownloadDialog.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMMapDownloadDialog.mm; sourceTree = "<group>"; };
 		ED82C39E2F90180300FA103D /* MWMMapDownloadDialog.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MWMMapDownloadDialog.xib; sourceTree = "<group>"; };
@@ -2332,7 +2330,6 @@
 				ED82C29E2F90180300FA103D /* PlacePageArea.swift */,
 				ED82C29F2F90180300FA103D /* SideButtonsArea.swift */,
 				ED82C2A02F90180300FA103D /* TabBarArea.swift */,
-				ED82C2A12F90180300FA103D /* TrackRecordingButtonArea.swift */,
 				ED82C2A22F90180300FA103D /* TrafficButtonArea.swift */,
 				ED82C2A32F90180300FA103D /* VisibleArea.swift */,
 				ED82C2A42F90180300FA103D /* WidgetsArea.swift */,
@@ -2802,6 +2799,7 @@
 				ED82C38E2F90180300FA103D /* MWMSideButtonsView.h */,
 				ED82C38F2F90180300FA103D /* MWMSideButtonsView.mm */,
 				ED82C3902F90180300FA103D /* MWMSideButtonsView.xib */,
+				ED82C39A2F90180300FA103D /* TrackRecordingButton.swift */,
 			);
 			path = SideButtons;
 			sourceTree = "<group>";
@@ -2825,7 +2823,6 @@
 				ED82C3972F90180300FA103D /* MWMMapViewControlsManager.h */,
 				ED82C3982F90180300FA103D /* MWMMapViewControlsManager.mm */,
 				ED82C3992F90180300FA103D /* MWMMapViewControlsManager+AddPlace.h */,
-				ED82C39A2F90180300FA103D /* TrackRecordingButtonViewController.swift */,
 			);
 			path = MapViewControls;
 			sourceTree = "<group>";
@@ -4627,7 +4624,6 @@
 				ED82C4F52F90180300FA103D /* PlacePageArea.swift in Sources */,
 				ED82C4F62F90180300FA103D /* SideButtonsArea.swift in Sources */,
 				ED82C4F72F90180300FA103D /* TabBarArea.swift in Sources */,
-				ED82C4F82F90180300FA103D /* TrackRecordingButtonArea.swift in Sources */,
 				ED82C4F92F90180300FA103D /* TrafficButtonArea.swift in Sources */,
 				ED82C4FA2F90180300FA103D /* VisibleArea.swift in Sources */,
 				ED82C4FB2F90180300FA103D /* WidgetsArea.swift in Sources */,
@@ -4740,7 +4736,7 @@
 				ED82C5692F90180300FA103D /* MWMSideButtonsView.mm in Sources */,
 				ED82C56A2F90180300FA103D /* MWMTrafficButtonViewController.mm in Sources */,
 				ED82C56B2F90180300FA103D /* MWMMapViewControlsManager.mm in Sources */,
-				ED82C56C2F90180300FA103D /* TrackRecordingButtonViewController.swift in Sources */,
+				ED82C56C2F90180300FA103D /* TrackRecordingButton.swift in Sources */,
 				ED82C56D2F90180300FA103D /* MWMMapDownloadDialog.mm in Sources */,
 				ED82C56E2F90180300FA103D /* MWMMapWidgets.mm in Sources */,
 				ED82C56F2F90180300FA103D /* MWMMapWidgetsHelper.mm in Sources */,

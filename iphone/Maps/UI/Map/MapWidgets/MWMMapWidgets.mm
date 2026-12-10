@@ -1,5 +1,6 @@
 #import "MWMMapWidgets.h"
 #import "EAGLView.h"
+#import "MWMSideButtons.h"
 #import "MapViewController.h"
 #import "SwiftBridge.h"
 
@@ -42,14 +43,7 @@
 {
   if (m_skin != nullptr)
     m_skin->Resize(size.width, size.height);
-  dispatch_async(dispatch_get_main_queue(), ^{
-    if ([MWMCarPlayService shared].isCarplayActivated)
-    {
-      [self updateLayout:[self carPlayLayout]];
-      return;
-    }
-    [self updateLayoutForAvailableArea];
-  });
+  dispatch_async(dispatch_get_main_queue(), ^{ [self updateLayoutForAvailableArea]; });
 }
 
 - (void)updateAvailableArea:(CGRect)frame
@@ -68,7 +62,8 @@
 
 - (void)updateLayoutForAvailableArea
 {
-  [self updateLayout:self.availableArea];
+  CGRect const frame = [MWMCarPlayService shared].isCarplayActivated ? [self carPlayLayout] : self.availableArea;
+  [self updateLayout:frame];
 }
 
 - (void)updateLayout:(CGRect)frame
@@ -82,9 +77,13 @@
   auto const kRulerAdditionalYOffset = 4.0;
   auto const rulerOffset =
       m2::PointF(frame.origin.x * vs, (frame.origin.y + frame.size.height - viewHeight - kRulerAdditionalYOffset) * vs);
-  auto const kCompassAdditionalYOffset = [TrackRecordingManager.shared isActive] ? 50 : 0;
+  BOOL const isCarPlay = [MWMCarPlayService shared].isCarplayActivated;
+  auto const recordingButtonHeight = isCarPlay ? 0 : [MWMSideButtons buttons].visibleTrackRecordingButtonHeight;
+  auto const kCompassRecordingButtonSpacing = 2.0;
+  auto const compassAdditionalYOffset =
+      recordingButtonHeight > 0 ? recordingButtonHeight + kCompassRecordingButtonSpacing : 0;
   auto const compassOffset = m2::PointF((frame.origin.x + frame.size.width - viewWidth) * vs,
-                                        (frame.origin.y + kCompassAdditionalYOffset) * vs);
+                                        (frame.origin.y + compassAdditionalYOffset) * vs);
   m_skin->ForEach([&](gui::EWidget w, gui::Position const & pos)
   {
     m2::PointF pivot = pos.m_pixelPivot;
@@ -94,9 +93,8 @@
     case gui::WIDGET_COPYRIGHT: pivot += rulerOffset; break;
     case gui::WIDGET_COMPASS:
       pivot += compassOffset;
-      if (![MWMCarPlayService shared].isCarplayActivated &&
-          [MapViewController sharedController].mapView.effectiveUserInterfaceLayoutDirection ==
-              UIUserInterfaceLayoutDirectionRightToLeft)
+      if (!isCarPlay && [MapViewController sharedController].mapView.effectiveUserInterfaceLayoutDirection ==
+                            UIUserInterfaceLayoutDirectionRightToLeft)
         pivot.x = m_skin->GetWidth() - pos.m_pixelPivot.x + frame.origin.x * vs;
       break;
     case gui::WIDGET_SCALE_FPS_LABEL:

@@ -4,9 +4,10 @@ import XCTest
 
 final class MapViewControllerTests: XCTestCase {
   @MainActor
-  func test_SynchronousSavedTrackSelectionClosesRecordingButton() throws {
+  func test_SynchronousSavedTrackSelectionHidesRecordingButton() throws {
     let map = try XCTUnwrap(MapViewController.shared())
     map.loadViewIfNeeded()
+    let sideButtons = try XCTUnwrap(MWMSideButtons.buttons())
     let trackId = try importTrack()
 
     MockTrackRecorder.reset()
@@ -17,24 +18,25 @@ final class MapViewControllerTests: XCTestCase {
     map.setValue(recordingManager, forKey: "trackRecordingManager")
     defer {
       map.dismissPlacePage()
-      map.controlsManager.setTrackRecordingButtonState(.closed)
+      map.controlsManager.setTrackRecordingButtonVisible(false)
       map.setValue(originalManager, forKey: "trackRecordingManager")
       MockTrackRecorder.reset()
     }
 
     MockTrackRecorder.trackRecordingIsEnabled = true
     MockTrackRecorder.saveResult = true
-    map.controlsManager.setTrackRecordingButtonState(.visible)
+    map.controlsManager.setTrackRecordingButtonVisible(true)
+    XCTAssertGreaterThan(sideButtons.visibleTrackRecordingButtonHeight, 0)
     map.showTrackRecordingPlacePage()
     XCTAssertTrue(recordingManager.contains(map))
-    XCTAssertNotNil(map.controlsManager.trackRecordingButton)
+    XCTAssertEqual(sideButtons.visibleTrackRecordingButtonHeight, 0)
 
     MockTrackRecorder.onSave = { FrameworkHelper.showTrack(trackId) }
     recordingManager.stopAndSave()
 
     XCTAssertEqual(PlacePageData(localizationProvider: OpeinigHoursLocalization()).trackData?.trackId, trackId)
     XCTAssertFalse(recordingManager.contains(map))
-    XCTAssertNil(map.controlsManager.trackRecordingButton)
+    XCTAssertEqual(sideButtons.visibleTrackRecordingButtonHeight, 0)
   }
 
   func testTrackReverseAfterClosingSearch() throws {
