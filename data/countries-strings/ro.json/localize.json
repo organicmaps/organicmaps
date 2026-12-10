@@ -1218,7 +1218,7 @@
 "Brazil_North Region_East":"Regiunea de Nord — partea estică",
 "Brazil_North Region_West":"Regiunea de Nord — partea vestică",
 "Brazil_Northeast Region_East":"Regiunea de Nord-Est - partea estică",
-"Brazil_Northeast Region_West":"Regiunea de Nord-Vest — partea vestică",
+"Brazil_Northeast Region_West":"Regiunea de Nord-Est — partea vestică",
 "Brazil_Parana_East":"Paraná — Est",
 "Brazil_Parana_West":"Paraná — Vest",
 "Brazil_South Region_East":"Regiunea de Sud — partea estică",
@@ -2553,7 +2553,7 @@
 "Brazil_North Region_East Short":"Regiunea de Nord",
 "Brazil_North Region_West Short":"Regiunea de Nord",
 "Brazil_Northeast Region_East Short":"Regiunea de Nord-Est",
-"Brazil_Northeast Region_West Short":"Regiunea de Nord-Vest",
+"Brazil_Northeast Region_West Short":"Regiunea de Nord-Est",
 "Brazil_Parana_East Short":"Paraná",
 "Brazil_Parana_West Short":"Paraná",
 "Brazil_South Region_East Short":"Regiunea de Sud",
@@ -2636,5 +2636,6 @@
 "UK_England_South East_Brighton Short":"South East England",
 "UK_England_South East_Oxford Short":"South East England",
 "UK_England_South West England_Bristol Short":"South West England",
-"UK_England_South West England_Cornwall Short":"South West England"
+"UK_England_South West England_Cornwall Short":"South West England",
+"Switzerland_Espace Mittelland_Bern Short":"Spațiul Mittelland"
 }
