@@ -10,14 +10,6 @@ namespace search::v2
 
 size_t constexpr kMinBufferSize = 1024;
 
-// Before Init() nothing is cut.
-PreResultAggregator::PreResultAggregator()
-{
-  m_maxCount = 0;
-  m_bufferSize = kMinBufferSize;
-  Clear();
-}
-
 void PreResultAggregator::Init(size_t maxCount, FullNameFn fullNameFn)
 {
   m_maxCount = maxCount;
@@ -36,8 +28,9 @@ void PreResultAggregator::Init(size_t maxCount, FullNameFn fullNameFn)
 
 void PreResultAggregator::Push(Type idx, ValueT const & v)
 {
+  ASSERT_GREATER(m_maxCount, 0, ("Init() goes first"));
   ContT & cont = m_buffers[idx];
-  if (IsFinite() && cont.size() >= m_bufferSize)
+  if (cont.size() >= m_bufferSize)
     Flush(idx);
 
   cont.push_back(v);
@@ -45,12 +38,9 @@ void PreResultAggregator::Push(Type idx, ValueT const & v)
 
 uint32_t PreResultAggregator::Finish(Type idx)
 {
-  ContT & cont = m_buffers[idx];
-  if (IsFinite())
-    Flush(idx);
-  else
-    cont.erase(Unique(cont), cont.end());
-  return cont.size();
+  ASSERT_GREATER(m_maxCount, 0, ("Init() goes first"));
+  Flush(idx);
+  return m_buffers[idx].size();
 }
 
 void PreResultAggregator::Clear()

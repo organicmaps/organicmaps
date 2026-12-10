@@ -15,8 +15,6 @@ class PreResultAggregator
   using ValueT = SearchResult::PreResult;
 
 public:
-  PreResultAggregator();
-
   /// Tells how the query names a candidate in full, @see SearchResult::PreResult::m_fullName: nothing for a
   /// candidate whose reading has no name, which reads no name and is not counted, @see kMaxNamesRead.
   using FullNameFn = std::function<std::optional<SearchResult::FullName>(Type, ValueT const &)>;
@@ -24,7 +22,7 @@ public:
   /// The names which the cut reads for the candidates of a type, @see Flush.
   static constexpr size_t kMaxNamesRead = 1024;
 
-  /// Keep the best maxCount candidates of a type.
+  /// Keep the best maxCount candidates of a type. Called before the candidates are pushed.
   /// @param[in] fullNameFn  Asked for the candidates which the cut is going to drop while a full name could keep them,
   /// once for a candidate and up to kMaxNamesRead times.
   void Init(size_t maxCount, FullNameFn fullNameFn);
@@ -43,7 +41,6 @@ public:
   }
 
 private:
-  bool IsFinite() const { return m_maxCount > 0; }
   void Clear();
 
   using ContT = std::vector<ValueT>;
@@ -57,8 +54,8 @@ private:
   std::array<size_t, 3> m_namesRead;
   std::array<double, 3> m_namesTop;
 
-  size_t m_maxCount;
-  size_t m_bufferSize;
+  size_t m_maxCount = 0;
+  size_t m_bufferSize = 0;
   FullNameFn m_fullNameFn;
 };
 
