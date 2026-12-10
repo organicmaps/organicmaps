@@ -49,7 +49,8 @@ struct TokensMap
   TokensMap(v2::Tokenizer const & tokenizer, QueryParams const & params);
 
   std::vector<std::optional<size_t>> m_processor;
-  // The processor tokens which v2 dropped as stop words.
+  // The processor tokens which v2 dropped as stop words: not the words after its last token, which a long query
+  // has, @see v2::Tokenizer::GetCutTokens.
   std::vector<bool> m_dropped;
 };
 
@@ -99,7 +100,8 @@ public:
 
   /// @return false when the last Go() has left nothing to the geocoder of the maps with the v1 index: there is no
   /// such map, or none of them takes part in the query, @see m_hasV1Maps, and the maps with the v2 index have
-  /// enough exact results. They are far maps then, and they are searched like the far maps with the v2 index.
+  /// enough exact results. They are far maps then, and they are searched like the far maps with the v2 index. The
+  /// search of the visible map has no far maps: only a map with the v1 index in the viewport takes part.
   bool NeedV1Geocoder() const { return m_needV1Geocoder; }
 
 private:

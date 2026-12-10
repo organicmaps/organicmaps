@@ -22,6 +22,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <utility>
 
 namespace search::v2
 {
@@ -92,6 +93,9 @@ struct SearchContextFull
   uint32_t GetFeatureCount(Type type) const;
   uint32_t GetNativeFeatureId(Type type, CommonID id) const;
   CommonID GetLocalFeatureId(Type type, uint32_t nativeId) const;
+  /// The type of a feature of the map with its id of the type: nothing for a feature which the index has not,
+  /// like a created one.
+  std::optional<std::pair<Type, CommonID>> FindLocalFeature(uint32_t nativeId) const;
   template <class Fn>
   void ForEachFeatureId(Type type, Fn && fn) const
   {
@@ -138,14 +142,15 @@ struct SearchContextFull
                                          CategoryContext const & categoryCtx) const override;
   std::string GetPoiHN(PoiID id) const override;
   bool IsAddressInterpolation(PoiID id) const override;
-  /// The [lon, lat] points of a POI, like the ones of an interpolation line.
-  std::vector<m2::PointD> GetPoiGeometry(PoiID id) const;
-  /// The distance in meters from a [lon, lat] point to a POI, 0 inside its area.
-  double GetPoiDistance(PoiID id, m2::PointD const & point) const;
+  /// The [lon, lat] point of a POI nearest to a [lon, lat] point, the point itself inside its area, and the
+  /// distance to it in meters.
+  std::pair<m2::PointD, double> GetPoiDistanceEx(PoiID id, m2::PointD const & point) const;
   StreetID GetPoiStreet(PoiID id) const override;
   uint8_t MatchHouseNumber(PoiID id, hn::QueryParse const & query) const override;
   void GetStreetGeometry(StreetID id, StreetPointsT & points) const override;
   double GetStreetDistance(StreetID id, m2::PointD const & point) const override;
+  /// The same with the [lon, lat] point of the street nearest to the point: a square is an area or a point.
+  std::pair<m2::PointD, double> GetStreetDistanceEx(StreetID id, m2::PointD const & point) const;
   RegionID GetPlaceRegion(PlaceID id) const override;
   void ForEachQueryPlace(Type type, CommonID id, PlaceNamesFn const & fn) const override;
   /// The places of the address of a feature from the nearest one: the chain of its address links, else the
@@ -204,8 +209,7 @@ private:
   /// @return The place, or its first ancestor which the edits did not remove.
   PlaceID GetAvailablePlace(PlaceID place) const;
   FeatureType & GetFeature(Type type, CommonID id) const;
-  std::vector<m2::PointD> GetGeometry(Type type, CommonID id) const;
-  double GetDistance(Type type, CommonID id, m2::PointD const & point) const;
+  std::pair<m2::PointD, double> GetDistanceEx(Type type, CommonID id, m2::PointD const & point) const;
 
   /// @return true for a feature which the editor has changed: it may be anywhere, the index tells it as it was.
   bool IsEdited(Type type, CommonID id) const;
