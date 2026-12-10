@@ -97,6 +97,29 @@ UNIT_CLASS_TEST(VisualParamsFixture, Framework_TrackRefreshKeepsReturnLegSelecti
   CheckSelection(framework, id, {11, 10}, distance);
 }
 
+UNIT_CLASS_TEST(VisualParamsFixture, Framework_ExplicitTrackSelectionRefreshKeepsMovedPoint)
+{
+  Framework framework({}, false /* loadMaps */);
+  auto const id = CreateTrack(framework, {{{10, 10}, {12, 10}, {10, 10}}});
+  auto & bm = framework.GetBookmarkManager();
+  auto const legLength = mercator::DistanceOnEarth({10, 10}, {12, 10});
+  bm.SetTrackSelectionInfo({id, {11, 10}, legLength * 0.5}, false /* notifyListeners */);
+
+  place_page::BuildInfo info;
+  info.m_source = place_page::BuildInfo::Source::User;
+  info.m_trackId = id;
+  info.m_mercator = {11, 10};
+  info.m_match = place_page::BuildInfo::Match::TrackOnly;
+  framework.BuildAndSetPlacePageInfo(info);
+  CheckSelection(framework, id, {11, 10}, legLength * 0.5);
+
+  // The same point lies on both legs; a rebuild must use the moved selection mark.
+  auto const movedDistance = legLength * 1.5;
+  bm.SetElevationActivePoint(id, movedDistance);
+  framework.UpdatePlacePageInfoForCurrentSelection();
+  CheckSelection(framework, id, {11, 10}, movedDistance);
+}
+
 UNIT_CLASS_TEST(VisualParamsFixture, Framework_TrackRefreshDoesNotSelectPoiForDeletedTrack)
 {
   Framework framework({}, false /* loadMaps */);

@@ -24,7 +24,9 @@
 #include "drape_frontend/color_constants.hpp"
 #include "drape_frontend/gps_track_point.hpp"
 #include "drape_frontend/relations_draw_info.hpp"
+#include "drape_frontend/screen_operations.hpp"
 #include "drape_frontend/tile_key.hpp"
+#include "drape_frontend/user_mark_shapes.hpp"
 #include "drape_frontend/visual_params.hpp"
 
 #include "drape/drape_global.hpp"
@@ -356,11 +358,15 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   // Init strings bundle.
   // @TODO. There are hardcoded strings below which are defined in strings.txt as well.
   // It's better to use strings from strings.txt instead of hardcoding them here.
+  m_stringsBundle.SetDefaultString("bookmark", "Bookmark");
   m_stringsBundle.SetDefaultString("core_entrance", "Entrance");
   m_stringsBundle.SetDefaultString("core_exit", "Exit");
   m_stringsBundle.SetDefaultString("core_placepage_unknown_place", "Map Point");
   m_stringsBundle.SetDefaultString("core_my_places", "My Places");
   m_stringsBundle.SetDefaultString("core_my_position", "My Position");
+  m_stringsBundle.SetDefaultString("map_accessibility_active_route", "Current route");
+  m_stringsBundle.SetDefaultString("map_accessibility_alternative_route", "Alternative route");
+  m_stringsBundle.SetDefaultString("map_accessibility_track", "Track");
   m_stringsBundle.SetDefaultString("open_in_app", "Open in Another App");
   m_stringsBundle.SetDefaultString("postal_code", "Postal Code");
   // Placeholder-free labels used by GetShareData; platforms override with localized values.
@@ -2353,6 +2359,187 @@ FeatureID Framework::GetFeatureAtPoint(m2::PointD const & mercator) const
   return GetSelectionProcessor().GetFeatureAtPoint(mercator);
 }
 
+std::pair<std::string, std::string> Framework::GetAccessibleFeatureText(FeatureID const & featureId) const
+{
+  if (!IsAccessibleMapObjectCurrent(featureId, kml::kInvalidMarkId, kml::kInvalidTrackId, 0))
+    return {};
+  place_page::Info info;
+  m_selectionProcessor.FillFeatureInfo(featureId, info);
+  return {info.GetTitle(), info.GetSubtitle()};
+}
+
+std::pair<std::string, std::string> Framework::GetAccessibleUserMarkText(kml::MarkId markId) const
+{
+  auto const & manager = GetBookmarkManager();
+  if (BookmarkManager::IsBookmark(markId))
+  {
+    auto const * bookmark = manager.GetBookmark(markId);
+    if (bookmark == nullptr)
+      return {};
+    auto title = bookmark->GetPreferredName();
+    if (title.empty())
+      title = m_stringsBundle.GetString("bookmark");
+    return {std::move(title), manager.GetCategoryName(bookmark->GetGroupId())};
+  }
+
+  auto const * mark = manager.GetUserMark(markId);
+  if (mark == nullptr)
+    return {};
+  place_page::Info info;
+  switch (mark->GetMarkType())
+  {
+  case UserMark::Type::API: FillApiMarkInfo(*static_cast<ApiMarkPoint const *>(mark), info); break;
+  case UserMark::Type::SEARCH: FillSearchResultInfo(*static_cast<SearchMarkPoint const *>(mark), info); break;
+  case UserMark::Type::ROUTING:
+  {
+    auto const & route = *static_cast<RouteMarkPoint const *>(mark);
+    auto const & data = route.GetMarkData();
+    if (!data.m_title.empty())
+      return {data.m_title, data.m_subTitle};
+    if (route.IsMyPosition())
+      return {m_stringsBundle.GetString("core_my_position"), {}};
+    FillRouteMarkInfo(route, info);
+    break;
+  }
+  case UserMark::Type::ROAD_WARNING: FillRoadTypeMarkInfo(*static_cast<RoadWarningMark const *>(mark), info); break;
+  case UserMark::Type::TRANSIT: FillTransitMarkInfo(*static_cast<TransitMark const *>(mark), info); break;
+  case UserMark::Type::SPEED_CAM: FillSpeedCameraMarkInfo(*static_cast<SpeedCameraMark const *>(mark), info); break;
+  case UserMark::Type::ROUTE_ALT:
+  {
+    auto const & alternative = *static_cast<RouteAltMark const *>(mark);
+    return {m_stringsBundle.GetString(alternative.IsActive() ? "map_accessibility_active_route"
+                                                             : "map_accessibility_alternative_route"),
+            alternative.GetEta()};
+  }
+  default: return {};
+  }
+  auto title = info.GetTitle();
+  auto subtitle = info.GetSubtitle();
+  if (title.empty())
+  {
+    title = std::move(subtitle);
+    subtitle.clear();
+  }
+  if (title.empty())
+    title = m_stringsBundle.GetString("core_placepage_unknown_place");
+  return {std::move(title), std::move(subtitle)};
+}
+
+std::pair<std::string, std::string> Framework::GetAccessibleTrackText(kml::TrackId trackId) const
+{
+  auto const & manager = GetBookmarkManager();
+  auto const * track = manager.GetTrack(trackId);
+  if (track == nullptr)
+    return {};
+  auto title = track->GetName();
+  if (title.empty())
+    title = m_stringsBundle.GetString("map_accessibility_track");
+  return {std::move(title), manager.GetCategoryName(track->GetGroupId())};
+}
+
+bool Framework::IsAccessibleMapObjectCurrent(FeatureID const & featureId, kml::MarkId markId, kml::TrackId trackId,
+                                             int zoom) const
+{
+  auto const & manager = GetBookmarkManager();
+  if (markId != kml::kInvalidMarkId)
+  {
+    if (BookmarkManager::IsBookmark(markId))
+    {
+      auto const * bookmark = manager.GetBookmark(markId);
+      return bookmark != nullptr && bookmark->IsVisible() && bookmark->GetMinZoom() <= zoom &&
+             manager.IsVisible(bookmark->GetGroupId());
+    }
+    auto const * mark = manager.GetUserMark(markId);
+    if (mark == nullptr || !mark->IsVisible() || mark->GetMinZoom() > zoom || !manager.IsVisible(mark->GetGroupId()))
+      return false;
+    switch (mark->GetMarkType())
+    {
+    case UserMark::Type::API:
+    case UserMark::Type::SEARCH:
+    case UserMark::Type::ROUTING:
+    case UserMark::Type::ROAD_WARNING:
+    case UserMark::Type::TRANSIT:
+    case UserMark::Type::SPEED_CAM:
+    case UserMark::Type::ROUTE_ALT: return true;
+    default: return false;
+    }
+  }
+  if (trackId != kml::kInvalidTrackId)
+  {
+    auto const * track = manager.GetTrack(trackId);
+    return track != nullptr && track->IsVisible() && manager.IsVisible(track->GetGroupId());
+  }
+  if (featureId == FeatureID{})
+    return GetCurrentPosition().has_value();
+  if (!featureId.IsValid())
+    return false;
+  auto const status = osm::Editor::Instance().GetFeatureStatus(featureId);
+  return status != FeatureStatus::Deleted;
+}
+
+std::vector<df::AccessibleMapObject> Framework::GetAccessibleTrackObjects(
+    df::AccessibleMapSnapshot const & snapshot) const
+{
+  std::vector<df::AccessibleMapObject> objects;
+  if (!snapshot.m_pixelViewport.IsValid() || snapshot.m_pixelViewport.IsEmptyInterior())
+    return objects;
+
+  auto const & manager = GetBookmarkManager();
+  auto const & screen = snapshot.m_screen;
+  auto const & viewport = snapshot.m_pixelViewport;
+  for (auto const groupId : manager.GetUnsortedBmGroupsIdList())
+  {
+    if (!manager.IsVisible(groupId))
+      continue;
+
+    for (auto const trackId : manager.GetTrackIds(groupId))
+    {
+      auto const * track = manager.GetTrack(trackId);
+      if (track == nullptr || !track->IsVisible())
+        continue;
+
+      auto const bounds = track->GetLimitRect();
+      if (!df::IsPolylineInViewport(screen, bounds))
+        continue;
+
+      df::AccessibleMapObject object;
+      object.m_trackId = trackId;
+      double bestSquaredDistance = std::numeric_limits<double>::max();
+      track->ForEachGeometry([&](std::vector<m2::PointD> && line)
+      {
+        for (auto & path : df::ProjectVisiblePolyline(screen, viewport, bounds, line))
+        {
+          for (size_t i = 1; i < path.m_pixels.size(); ++i)
+          {
+            // Pick an interior point on a visible segment so the selection is usable near screen edges.
+            auto const midpoint = (path.m_pixels[i - 1] + path.m_pixels[i]) / 2.0;
+            double const squaredDistance = midpoint.SquaredLength(viewport.Center());
+            if (squaredDistance < bestSquaredDistance)
+            {
+              bestSquaredDistance = squaredDistance;
+              object.m_mercator = screen.PtoG(screen.P3dtoP(midpoint));
+              object.m_mercator.x -= path.m_worldOffsetX;
+            }
+          }
+          for (auto const & pixel : path.m_pixels)
+            object.m_pixelRect.Add(pixel);
+          object.m_pixelPaths.push_back(std::move(path));
+        }
+      });
+
+      if (object.m_pixelPaths.empty())
+        continue;
+      for (size_t layer = 0; layer < track->GetLayerCount(); ++layer)
+      {
+        object.m_lineWidth = std::max(
+            object.m_lineWidth, static_cast<double>(df::GetUserLineWidth(track->GetWidth(layer), snapshot.m_zoom)));
+      }
+      objects.push_back(std::move(object));
+    }
+  }
+  return objects;
+}
+
 osm::MapObject Framework::GetMapObjectByID(FeatureID const & fid) const
 {
   osm::MapObject res;
@@ -2568,7 +2755,7 @@ void Framework::OnTapEvent(place_page::BuildInfo buildInfo)
   // A map tap moves a track preview's entry to the tapped track point, like its chart. Marks, POIs and the position
   // keep their place pages, as do points opened from map links.
   if (buildInfo.m_source == place_page::BuildInfo::Source::User && umID == kml::kInvalidMarkId &&
-      !buildInfo.m_featureId.IsValid() && !buildInfo.m_isMyPosition)
+      buildInfo.m_trackId == kml::kInvalidTrackId && !buildInfo.m_featureId.IsValid() && !buildInfo.m_isMyPosition)
   {
     auto const touchRect = df::TapInfo::GetDefaultTapRect(buildInfo.m_mercator, m_currentModelView).GetGlobalRect();
     if (m_routingManager.TryTapOnFollowedTrack(touchRect))
@@ -2797,7 +2984,7 @@ place_page::Info Framework::BuildPlacePageInfoImpl(place_page::BuildInfo const &
     return outInfo;
   }
 
-  // 4. User Tracks. Spatial matching needs VisualParams; an explicit ID only reads its selection mark.
+  // 4. User Tracks. Explicit IDs use the stored selection mark, including after elevation edits.
   if (buildInfo.IsTrackMatchingEnabled() && (buildInfo.m_trackId != kml::kInvalidTrackId || m_drapeEngine != nullptr))
   {
     auto trackSelectionCandidates = FindTracksInTapPosition(buildInfo);

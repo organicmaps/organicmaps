@@ -25,6 +25,7 @@ std::string_view DebugPrint(Message::Type msgType)
   case Message::Type::ChangeUserMarkGroupVisibility: return "ChangeUserMarkGroupVisibility";
   case Message::Type::UpdateUserMarks: return "UpdateUserMarks";
   case Message::Type::InvalidateUserMarks: return "InvalidateUserMarks";
+  case Message::Type::SetUserMarkAccessibilityEnabled: return "SetUserMarkAccessibilityEnabled";
   case Message::Type::FlushUserMarks: return "FlushUserMarks";
   case Message::Type::GuiLayerRecached: return "GuiLayerRecached";
   case Message::Type::GuiRecache: return "GuiRecache";

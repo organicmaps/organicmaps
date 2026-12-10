@@ -9,6 +9,7 @@
 
 #include "drape_frontend/drape_engine.hpp"
 #include "drape_frontend/drape_frontend_tests/visual_params_fixture.hpp"
+#include "drape_frontend/user_mark_shapes.hpp"
 
 #include "search/bookmarks/processor.hpp"
 #include "search/emitter.hpp"
@@ -1556,6 +1557,46 @@ UNIT_CLASS_TEST(Runner, Bookmarks_CreationAnimationOnIncrementalUpdates)
     TEST(update.m_marks->contains(markId), ());
     TEST_EQUAL(update.m_marks->at(markId)->m_animateCreation, mode == Mode::Changes, ());
   }
+}
+
+UNIT_CLASS_TEST(Runner, Bookmarks_RetainAccessibilityBoundsBeforeVoiceOverStarts)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const group = manager.CreateBookmarkCategory("Accessible bookmarks", false /* autoSave */);
+  manager.GetEditSession().NotifyChanges();
+  manager.ResetDrapeChangesForTests();
+  auto const markId = AddBookmark(manager, group, 1.0);
+
+  using Engine = df::DrapeEngine;
+  auto const update = Engine::CollectUserMarksUpdate(&manager.GetDrapeChangesForTests(),
+                                                     Engine::UserMarksUpdateMode::Changes, settings::Placement::None);
+  auto const & mark = *update.m_marks->at(markId);
+  df::TileKey const tile(1, 0, 2);
+  m2::RectD const bounds(-12, -6, 12, 18);
+  TEST(!df::CreateUserMarkOverlayHandle(mark, tile, bounds, false /* accessibilityEnabled */), ());
+  auto const handle = df::CreateUserMarkOverlayHandle(mark, tile, bounds, true /* accessibilityEnabled */);
+  TEST(handle, ());
+  TEST_EQUAL(handle->GetOverlayID().m_markId, markId, ());
+  TEST(!handle->IndexesRequired(), ());
+}
+
+UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_AccessibleNamesForUnnamedBookmarkAndTrack)
+{
+  ScopedBookmarksDir scopedDir;
+  Framework framework(kFrameworkParams);
+  auto & manager = framework.GetBookmarkManager();
+  manager.EnableTestMode(true);
+  auto const group = manager.CreateBookmarkCategory("My routes", false /* autoSave */);
+  auto const markId = AddBookmark(manager, group, 1.0);
+  auto const trackId = AddTrack(manager, group);
+
+  auto const [bookmarkName, bookmarkCategory] = framework.GetAccessibleUserMarkText(markId);
+  TEST_EQUAL(bookmarkName, "Bookmark", ());
+  TEST_EQUAL(bookmarkCategory, "My routes", ());
+  auto const [trackName, trackCategory] = framework.GetAccessibleTrackText(trackId);
+  TEST_EQUAL(trackName, "Track", ());
+  TEST_EQUAL(trackCategory, "My routes", ());
 }
 
 UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_BatchDelete)
