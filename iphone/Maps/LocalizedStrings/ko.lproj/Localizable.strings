@@ -1265,3 +1265,6 @@
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
 "track_no_remaining_geometry" = "이 방향으로는 남은 트랙이 없습니다. 다른 지점을 선택하세요.";
+"bookmark_icon" = "Bookmark icon";
+"bookmark_icon_person" = "Person";
+"bookmark_icon_standard" = "Bookmark";
