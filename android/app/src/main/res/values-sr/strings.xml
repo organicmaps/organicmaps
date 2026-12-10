@@ -887,6 +887,10 @@
     <string name="move">Премести</string>
     <!-- Text for the editing the Track's color button. -->
     <string name="change_color">Промени боју</string>
+    <!-- Text for the hiding track. -->
+    <string name="hide_track">Сакриј путању</string>
+    <!-- Text for the showing track. -->
+    <string name="show_track">Прикажи путању</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
