@@ -30,7 +30,6 @@ public:
   using const_iterator = typename TContainer::const_iterator;
   using iterator = typename TContainer::iterator;
 
-  void Normalize() { m_normalized = true; }
   bool IsNormalized() const { return m_normalized; }
 
   const_iterator begin() const { return m_cont.begin(); }
@@ -92,25 +91,6 @@ public:
       c.erase(std::unique(c.begin(), c.end()), c.end());
 
       this->m_normalized = true;
-    }
-  }
-
-  template <class CompareT>
-  void Sort(CompareT && cmp)
-  {
-    auto & c = this->m_cont;
-    std::sort(c.begin(), c.end(), cmp);
-    this->m_normalized = false;
-  }
-
-  template <class CompareT>
-  void CutTail(size_t maxSize, CompareT && sortFn)
-  {
-    auto & c = this->m_cont;
-    if (maxSize < c.size())
-    {
-      Sort(sortFn);
-      c.erase(c.begin() + maxSize, c.end());
     }
   }
 };
@@ -364,6 +344,15 @@ public:
     BaseT::AddRange(impl::MakeIdErrorIterator(range.begin(), errors), impl::MakeIdErrorIterator(range.end(), errors));
   }
 };
+
+/// @return The value of an id in normalized ids, null when they have no such id.
+template <class T>
+IdValue<T> const * Find(VectorWithErrors<T> const & ids, T id)
+{
+  ASSERT(ids.IsNormalized(), ());
+  auto const it = std::lower_bound(ids.begin(), ids.end(), id, LessIdValue());
+  return it != ids.end() && it->Get() == id ? &*it : nullptr;
+}
 
 template <class T1, class T2, class LessC, class EqualC, class CombineC, class FnT>
 void ForEachIntersectionEx(T1 const & t1, T2 const & t2, LessC lessC, EqualC equalC, CombineC combineC, FnT && fn)

@@ -6,7 +6,6 @@
 #include "search-v2/postcode_set.hpp"
 #include "search-v2/state_set.hpp"
 #include "search-v2/street_set.hpp"
-#include "search-v2/utils.hpp"
 
 #include "indexer/ftypes_matcher.hpp"
 
@@ -22,7 +21,7 @@ namespace
 {
 
 // The tokens of a postcode go in a row: b has the token after the ones of a.
-SearchSetPtr Intersect(PostcodeSet * a, PostcodeSet * b, SearchContext const &)
+SearchSetPtr Intersect(PostcodeSet * a, PostcodeSet * b)
 {
   return b->Continue(*a);
 }
@@ -118,7 +117,7 @@ void IntersectWorld(BasePlaceSet const * a, BasePlaceSet const * b, FinalSet::Da
 
 // Includes the starting place; returning false stops the traversal.
 template <class FnT>
-void ForEachPlaceAncestor(PlaceID place, SearchContext const & ctx, FnT && fn)
+void ForEachPlaceAncestor(PlaceID place, SearchContextFull const & ctx, FnT && fn)
 {
   for (; place != kInvalidPlaceID; place = ctx.GetPlace(Type::PLACE, place))
     if (!fn(place))
@@ -126,46 +125,34 @@ void ForEachPlaceAncestor(PlaceID place, SearchContext const & ctx, FnT && fn)
 }
 
 template <class ASetT, class BSetT, class ParentGetterT>
-void IntersectLikeParentsImpl(typename BSetT::Data & intersection, ASetT * a, BSetT * b, SearchContext const & ctx,
+void IntersectLikeParentsImpl(typename BSetT::Data & intersection, ASetT * a, BSetT * b, SearchContextFull const & ctx,
                               ParentGetterT && parentGet)
 {
+  auto const & parents = a->Get();
+  ASSERT(parents.IsNormalized(), ());
   for (auto const & item : b->Get())
   {
-    // get all parents
-    buffer_vector<PlaceID, 8> parents;
+    // The ancestor of the fewest errors holds the item, like the area of the fewest errors in IntersectLikeRectImpl.
+    std::optional<idset::Errors> errors;
     ForEachPlaceAncestor(parentGet(item.Get()), ctx, [&](PlaceID id)
     {
-      parents.push_back(id);
+      auto const * parent = idset::Find(parents, id);
+      if (parent && (!errors || parent->GetErrorKinds() < *errors))
+        errors = parent->GetErrorKinds();
       return true;
     });
-
-    // compare with input parent set
-    for (auto const & parent : a->Get())
+    if (errors)
     {
-      if (base::IsExist(parents, parent.Get()))
-      {
-        auto val(item);
-        val.AddErrors(parent.GetErrorKinds());
-        intersection(val);
-        break;
-      }
+      auto val(item);
+      val.AddErrors(*errors);
+      intersection(val);
     }
   }
 }
 
-template <class ASetT, class BSetT, class ParentGetterT>
-SearchSetPtr IntersectLikeParents(ASetT * a, BSetT * b, SearchContext const & ctx, ParentGetterT && parentGet)
-{
-  typename BSetT::Data intersection;
-  IntersectLikeParentsImpl(intersection, a, b, ctx, parentGet);
-
-  intersection.Normalize();
-  return SearchSetPtr(b->MakeCopy(intersection));
-}
-
 /// A direction or a street type goes without only when the streets have no such word: "rue bar" is
 /// "avenue la bar", while "bahnhof platz" stays "Bahnhofplatz" and not "Bahnhofstraße".
-SearchSetPtr Intersect(StreetSet * a, StreetSet * b, SearchContext const &)
+SearchSetPtr Intersect(StreetSet * a, StreetSet * b)
 {
   // The copy keeps the token of a word which is not skippable: the streets of "way street" are a street.
   if (a->CanSkip())
@@ -185,9 +172,8 @@ SearchSetPtr Intersect(StreetSet * a, StreetSet * b, SearchContext const &)
 /// Two place tokens may qualify EACH OTHER ("Макаўе Вілейка" - a suburb + its
 /// town): besides the natural ID intersection, keep a place when the other set
 /// holds one of its chain parents (both directions).
-SearchSetPtr Intersect(PlaceSet * a, PlaceSet * b, SearchContext const & ctx)
+SearchSetPtr Intersect(PlaceSet * a, PlaceSet * b, SearchContextFull const & ctx)
 {
-  auto const & full = static_cast<SearchContextFull const &>(ctx);
   typename PlaceSet::Data intersection, world;
   a->IntersectNamed(*b, intersection, world);
 
@@ -197,9 +183,9 @@ SearchSetPtr Intersect(PlaceSet * a, PlaceSet * b, SearchContext const & ctx)
 
   // A suburb of this map in a borrowed city ("Mannheim F2"): the links tell the places of the map. The circle of the
   // population of the city holds it, a nearby match like the other holds of such a circle.
-  IntersectLikeRectImpl(intersection, a, b, full, Type::PLACE, 1 /* nearby */, IdentityRect(),
+  IntersectLikeRectImpl(intersection, a, b, ctx, Type::PLACE, 1 /* nearby */, IdentityRect(),
                         BasePlaceSet::Areas::Borrowed);
-  IntersectLikeRectImpl(intersection, b, a, full, Type::PLACE, 1 /* nearby */, IdentityRect(),
+  IntersectLikeRectImpl(intersection, b, a, ctx, Type::PLACE, 1 /* nearby */, IdentityRect(),
                         BasePlaceSet::Areas::Borrowed);
 
   intersection.Normalize();
@@ -208,7 +194,7 @@ SearchSetPtr Intersect(PlaceSet * a, PlaceSet * b, SearchContext const & ctx)
 
 /// The states and the countries which both tokens name. A state and the country which holds it name the
 /// state, @see StateSet::AddStatesOf.
-SearchSetPtr Intersect(StateSet * a, StateSet * b, SearchContext const &)
+SearchSetPtr Intersect(StateSet * a, StateSet * b)
 {
   typename StateSet::Data intersection, world;
   a->IntersectNamed(*b, intersection, world);
@@ -314,7 +300,7 @@ SearchSetPtr Intersect(BasePlaceSet * a, PoiNameSet * b, SearchContextFull const
   return SearchSetPtr(copy);
 }
 
-bool IsPlaceAncestor(PlaceID ancestor, PlaceID place, SearchContext const & ctx)
+bool IsPlaceAncestor(PlaceID ancestor, PlaceID place, SearchContextFull const & ctx)
 {
   bool found = false;
   ForEachPlaceAncestor(place, ctx, [&](PlaceID id)
@@ -400,40 +386,30 @@ SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx
     pois.AddRange(linkedPois.empty() ? nearPois : linkedPois);
   pois.Normalize();
 
-  /// @todo Looks like hack to create new PoiNameSet loaded instance.
-  std::unique_ptr<PoiNameSet> res(new PoiNameSet(b->GetTokenIdx(), ctx));
-  return SearchSetPtr(res->MakeCopy(pois));
+  return PoiNameSet::Make(b->GetTokenIdx(), ctx, pois);
 }
 
-SearchSetPtr Intersect(StreetSet * a, PoiNameSet * b, SearchContext const & ctx)
+SearchSetPtr Intersect(StreetSet * a, PoiNameSet * b, SearchContextFull const & ctx)
 {
   // "б дмитровка" is a street, not the cafe "больная дмитровка" on it; "avenida santa fe street" is not the
   // shop "Bond Street" there.
   if (a->CanSkip() || a->IsWeak() || b->IsNumeric() ||
-      (typeid(*b) == typeid(PoiNameSet) && b->IsToken() && ctx.m_settings.IsStreetType(b->GetToken())))
+      (b->GetPredicateId() == PredicateT::POI && b->IsToken() && ctx.m_settings.IsStreetType(b->GetToken())))
     return nullptr;
-
-  PoiNameSet::Data aUnion;
-  a->ForEachNeighbourPoi([&](PoiID id, uint8_t errors) { aUnion(idset::IdValue<PoiID>(id, errors)); });
-  aUnion.Normalize();
 
   // The lookup takes the POIs in the rects around the segments of the streets, and the rect of a long segment
   // across the grid has the POIs which are far from it. A POI of b stays with the street of its address, else
   // with a street within the radius of the lookup, and takes the errors of that street.
-  auto const & full = static_cast<SearchContextFull const &>(ctx);
   auto const & streets = a->Get();
-  StreetsAround around(full, streets, full.m_streetLookupRadiusM);
+  StreetsAround around(ctx, streets, ctx.m_streetLookupRadiusM);
 
   PoiNameSet::Data intersection;
-  idset::ForEachIntersectionEx(b->Get(), aUnion, idset::LessIdValue(), idset::EqualIdValue(),
-                               [](idset::IdValue<PoiID> poi, idset::IdValue<PoiID>) { return poi; },
-                               [&](idset::IdValue<PoiID> poi)
+  idset::ForEachIntersectionEx(b->Get(), a->GetNeighbourPois(), idset::LessIdValue(), idset::EqualIdValue(),
+                               idset::CombineIdValue(), [&](idset::IdValue<PoiID> poi)
   {
     std::optional<idset::Errors> errors;
-    auto const linked = full.GetPoiStreet(poi.Get());
-    auto const it = std::lower_bound(streets.begin(), streets.end(), linked, idset::LessIdValue());
-    if (linked != kInvalidStreetID && it != streets.end() && it->Get() == linked)
-      errors = it->GetErrorKinds();
+    if (auto const * linked = idset::Find(streets, ctx.GetPoiStreet(poi.Get())))
+      errors = linked->GetErrorKinds();
     else if (auto const street = around.Get(poi.Get()))
       errors = street->GetErrorKinds();
     if (errors)
@@ -449,7 +425,7 @@ SearchSetPtr Intersect(StreetSet * a, PoiNameSet * b, SearchContext const & ctx)
   return SearchSetPtr(copy);
 }
 
-SearchSetPtr Intersect(StreetSet * a, HouseSet * b, SearchContext const & ctx)
+SearchSetPtr Intersect(StreetSet * a, HouseSet * b, SearchContextFull const & ctx)
 {
   if (a->CanSkip() || a->IsWeak())
     return nullptr;
@@ -469,7 +445,7 @@ SearchSetPtr Intersect(StreetSet * a, HouseSet * b, SearchContext const & ctx)
   };
   // A house whose address tells no street of the map is the house of a street of the set near it, like a POI of
   // Intersect(StreetSet, PoiNameSet) with the radius of a house: a nearby match.
-  StreetsAround around(static_cast<SearchContextFull const &>(ctx), a->Get(), StreetsAround::kHouseRadiusM);
+  StreetsAround around(ctx, a->Get(), StreetsAround::kHouseRadiusM);
   auto const unlinked = [&](PoiID id)
   {
     // The link to the place tells a house among the POIs without an address, whose features are not read for a
@@ -492,10 +468,11 @@ SearchSetPtr Intersect(StreetSet * a, HouseSet * b, SearchContext const & ctx)
 
   pois.Normalize();
 
-  /// @todo Looks like hack to create new PoiNameSet loaded instance.
-  std::unique_ptr<PoiNameSet> res(new PoiNameSet(b->GetTokenIdx(), ctx));
-  return SearchSetPtr(res->MakeCopy(pois));
+  return PoiNameSet::Make(b->GetTokenIdx(), ctx, pois);
 }
+
+// Points are POIs of one building when they are this close.
+double constexpr kSamePlaceMeters = 10.0;
 
 bool IsBuilding(SearchContextFull const & ctx, PoiID id)
 {
@@ -513,8 +490,6 @@ SearchSetPtr Intersect(PoiNameSet * a, PoiNameSet * b, SearchContextFull const &
   auto * inner = b;
   if (inner->GetTokenIdx() < outer->GetTokenIdx())
     std::swap(outer, inner);
-  // Points are POIs of one building when they are this close.
-  double constexpr kSamePlaceMeters = 10.0;
   size_t constexpr kMaxPairs = 100000;
   if (outer->Get().size() * inner->Get().size() <= kMaxPairs)
   {
@@ -604,8 +579,6 @@ SearchSetPtr Intersect(PoiNameSet * a, HouseSet * b, SearchContextFull const & c
 {
   PoiNameSet::Data intersection;
 
-  // Points are POIs of one building when they are this close, @see Intersect(PoiNameSet, PoiNameSet).
-  double constexpr kSamePlaceMeters = 10.0;
   size_t constexpr kMaxLookups = 100;
   bool const lookups = a->IsLocated() && a->Get().size() <= kMaxLookups;
   for (auto const & id : a->Get())
@@ -735,30 +708,40 @@ SearchSetPtr IntersectPostcodePoi(PoiNameSet const & a, StreetSet const & b, Sea
   auto const & streets = b.Get();
   for (auto const id : a.Get())
   {
-    StreetID const street = ctx.GetPoiStreet(id.Get());
-    auto const it = std::lower_bound(streets.begin(), streets.end(), street, idset::LessIdValue());
-    if (street != kInvalidStreetID && it != streets.end() && it->Get() == street)
+    if (auto const * street = idset::Find(streets, ctx.GetPoiStreet(id.Get())))
     {
       auto value = id;
-      value.AddErrors(it->GetErrorKinds());
+      value.AddErrors(street->GetErrorKinds());
       intersection(value);
     }
   }
   return SearchSetPtr(a.MakeCopy(intersection));
 }
 
-SearchSetPtr Intersect(SearchSetPtr const & a, SearchSetPtr const & b, SearchContext const & ctx)
+SearchSetPtr Intersect(SearchSetPtr const & a, SearchSetPtr const & b, SearchContextFull const & ctx)
 {
-  auto * aPostcode = CastTo<PostcodeSet>(a);
-  auto * bPostcode = CastTo<PostcodeSet>(b);
-  if (aPostcode && bPostcode)
-    return Intersect(aPostcode, bPostcode, ctx);
-  if (aPostcode || bPostcode)
+  using enum PredicateT;
+  // A set is of the class of its predicate. The names and the categories of the POIs are joined alike.
+  auto const pa = a->GetPredicateId();
+  auto const pb = b->GetPredicateId();
+  auto const isPoi = [](PredicateT p) { return p == POI || p == CATEGORY; };
+  auto const states = [](SearchSetPtr const & p) { return static_cast<StateSet *>(p.get()); };
+  auto const places = [](SearchSetPtr const & p) { return static_cast<PlaceSet *>(p.get()); };
+  auto const postcodes = [](SearchSetPtr const & p) { return static_cast<PostcodeSet *>(p.get()); };
+  auto const streets = [](SearchSetPtr const & p) { return static_cast<StreetSet *>(p.get()); };
+  auto const pois = [](SearchSetPtr const & p) { return static_cast<PoiNameSet *>(p.get()); };
+  auto const houses = [](SearchSetPtr const & p) { return static_cast<HouseSet *>(p.get()); };
+
+  if (pa == POSTCODE && pb == POSTCODE)
+    return Intersect(postcodes(a), postcodes(b));
+  if (pa == POSTCODE || pb == POSTCODE)
   {
-    auto const * postcode = aPostcode ? aPostcode : bPostcode;
-    auto const * street = CastTo<StreetSet>(aPostcode ? b : a);
-    if (!street)
+    // A postcode with the streets which the other token names.
+    auto const & other = pa == POSTCODE ? b : a;
+    if (other->GetPredicateId() != STREET)
       return nullptr;
+    auto const * postcode = postcodes(pa == POSTCODE ? a : b);
+    auto const * street = streets(other);
     FinalSet::Data common;
     if (street->CanSkip())
     {
@@ -770,71 +753,62 @@ SearchSetPtr Intersect(SearchSetPtr const & a, SearchSetPtr const & b, SearchCon
     return SearchSetPtr(street->MakeCopy(common));
   }
 
-  StateSet * aStateSet = CastTo<StateSet>(a);
-  StateSet * bStateSet = CastTo<StateSet>(b);
-  PlaceSet * aPlaceSet = CastTo<PlaceSet>(a);
-  PlaceSet * bPlaceSet = CastTo<PlaceSet>(b);
-  StreetSet * aStreetSet = CastTo<StreetSet>(a);
-  StreetSet * bStreetSet = CastTo<StreetSet>(b);
-  PoiNameSet * aPoiSet = CastTo<PoiNameSet>(a);
-  PoiNameSet * bPoiSet = CastTo<PoiNameSet>(b);
-  HouseSet * bHouseSet = CastTo<HouseSet>(b);
-
   // @note Multi-token house numbers never reach this dispatcher: adjacent HOUSE
   // entries are merged by SamplesGenerator::MergeHouseTokens.
-
-  if (aStateSet && bStateSet)
-    return Intersect(aStateSet, bStateSet, ctx);
-  if (aStateSet && bPlaceSet)
-    return Intersect(aStateSet, bPlaceSet, dynamic_cast<SearchContextFull const &>(ctx));
-  if (aStateSet && bStreetSet)
-    return Intersect(aStateSet, bStreetSet, dynamic_cast<SearchContextFull const &>(ctx));
-  // Same rect + parent-chains arm for poi-name/category sets ("georgia starbucks").
-  if (aStateSet && bPoiSet)
-    return Intersect(static_cast<BasePlaceSet *>(aStateSet), bPoiSet, dynamic_cast<SearchContextFull const &>(ctx));
-  if (aStateSet)
+  switch (pa)
   {
-    // No State x House arm yet: StateSet holds PLACE ids and must never
-    // reach the POI-id fallthroughs below (arbitrary POIs' house numbers would
-    // match at a place's index). Discard the interpretation.
+  case STATE:
+    if (pb == STATE)
+      return Intersect(states(a), states(b));
+    if (pb == PLACE)
+      return Intersect(states(a), places(b), ctx);
+    if (pb == STREET)
+      return Intersect(states(a), streets(b), ctx);
+    // Same rect + parent-chains arm for poi-name/category sets ("georgia starbucks").
+    if (isPoi(pb))
+      return Intersect(static_cast<BasePlaceSet *>(states(a)), pois(b), ctx);
+    // No State x House arm yet: a state holds PLACE ids, the house numbers of arbitrary POIs would match at the
+    // index of a place. Discard the interpretation.
+    return nullptr;
+  case PLACE:
+    if (pb == PLACE)
+      return Intersect(places(a), places(b), ctx);
+    if (pb == STREET)
+      return Intersect(places(a), streets(b), ctx);
+    if (isPoi(pb))
+      return Intersect(static_cast<BasePlaceSet *>(places(a)), pois(b), ctx);
+    if (pb == HOUSE)
+      return Intersect(places(a), houses(b), ctx);
+    return nullptr;
+  case STREET:
+    if (pb == STREET)
+      return Intersect(streets(a), streets(b));
+    if (isPoi(pb))
+      return Intersect(streets(a), pois(b), ctx);
+    if (pb == HOUSE)
+      return Intersect(streets(a), houses(b), ctx);
+    return nullptr;
+  case POI:
+  case CATEGORY:
+    if (isPoi(pb))
+      return Intersect(pois(a), pois(b), ctx);
+    if (pb == HOUSE)
+      return Intersect(pois(a), houses(b), ctx);
+    return nullptr;
+  default:
+    // Unhandled pairs cannot produce an interpretation.
     return nullptr;
   }
-
-  if (aPlaceSet && bPlaceSet)
-    return Intersect(aPlaceSet, bPlaceSet, ctx);
-  if (aPlaceSet && bStreetSet)
-    return Intersect(aPlaceSet, bStreetSet, dynamic_cast<SearchContextFull const &>(ctx));
-  if (aPlaceSet && bPoiSet)
-    return Intersect(aPlaceSet, bPoiSet, dynamic_cast<SearchContextFull const &>(ctx));
-  // Before the (PoiNameSet, HouseSet) fallthrough: PlaceSet is a PoiNameSet, and
-  // Intersect(PoiNameSet, HouseSet) would treat PLACE-space ids as POI ids.
-  if (aPlaceSet && bHouseSet)
-    return Intersect(aPlaceSet, bHouseSet, dynamic_cast<SearchContextFull const &>(ctx));
-
-  if (aStreetSet && bStreetSet)
-    return Intersect(aStreetSet, bStreetSet, ctx);
-  if (aStreetSet && bPoiSet)
-    return Intersect(aStreetSet, bPoiSet, ctx);
-  if (aStreetSet && bHouseSet)
-    return Intersect(aStreetSet, bHouseSet, ctx);
-
-  if (aPoiSet && bPoiSet)
-    return Intersect(aPoiSet, bPoiSet, dynamic_cast<SearchContextFull const &>(ctx));
-  if (aPoiSet && bHouseSet)
-    return Intersect(aPoiSet, bHouseSet, dynamic_cast<SearchContextFull const &>(ctx));
-
-  // Unhandled pairs cannot produce an interpretation.
-  return nullptr;
 }
 
-SearchSetPtr CutByViewport(SearchSetPtr const & a, m2::PointD const & center, SearchContext const & ctx)
+SearchSetPtr CutByViewport(SearchSetPtr const & a, m2::PointD const & center, SearchContextFull const & ctx)
 {
-  if (auto * streets = CastTo<StreetSet>(a))
-    return CutByViewport(streets, center, dynamic_cast<SearchContextFull const &>(ctx));
-  if (auto * places = CastTo<PlaceSet>(a))
-    return places->CutByViewport(center);
-
-  return nullptr;
+  switch (a->GetPredicateId())
+  {
+  case PredicateT::STREET: return CutByViewport(static_cast<StreetSet *>(a.get()), center, ctx);
+  case PredicateT::PLACE: return static_cast<PlaceSet *>(a.get())->CutByViewport(center);
+  default: return nullptr;
+  }
 }
 
 }  // namespace search::v2

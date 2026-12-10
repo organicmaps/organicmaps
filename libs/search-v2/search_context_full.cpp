@@ -379,7 +379,7 @@ CategoryNameMatch SearchContextFull::GetCategoryNameMatch(PoiID id, Tokenizer::T
   return categoryCtx.GetNameMatch(GetFeatureTypes(Type::POI, id), m_tokenizer, tokens, m_settings);
 }
 
-std::string SearchContextFull::GetPoiHN(PoiID id, std::string const * /* hint */) const
+std::string SearchContextFull::GetPoiHN(PoiID id) const
 {
   auto & feature = GetFeature(Type::POI, id);
   auto const & houseNumber = feature.GetHouseNumber();

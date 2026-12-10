@@ -6,6 +6,7 @@
 #include "base/logging.hpp"
 #include "base/timer.hpp"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -31,7 +32,11 @@ public:
   void AddResultNoChecks(Result && res) { m_results.AddResultNoChecks(std::move(res)); }
   void AddBookmarkResult(bookmarks::Result const & result) { m_results.AddBookmarkResult(result); }
   /// The results which the emitter had before: the next ones go in place of the ones added after them.
-  void ResetResults(Results const & results) { m_results = results; }
+  void ResetResults(Results const & results)
+  {
+    m_results = results;
+    m_prevEmitSize = std::min(m_prevEmitSize, m_results.GetCount());
+  }
 
   void Emit(bool force = false)
   {

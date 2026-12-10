@@ -13,6 +13,16 @@ class PoiNameSet : public FinalSet
 public:
   PoiNameSet(size_t tokenIdx, SearchContext const & ctx) : FinalSet(tokenIdx, ctx) { m_predicateId = PredicateT::POI; }
 
+  /// @return A loaded set of the POIs of a token.
+  static SearchSetPtr Make(size_t tokenIdx, SearchContext const & ctx, Data & poiIDs)
+  {
+    auto set = std::make_shared<PoiNameSet>(tokenIdx, ctx);
+    poiIDs.CheckNormalized();
+    set->m_IDs.swap(poiIDs);
+    set->m_loaded = true;
+    return set;
+  }
+
   PoiNameSet * MakeCopy(Data & poiIDs) const override
   {
     PoiNameSet * copy = new PoiNameSet(m_tokenIdx, m_ctx);
