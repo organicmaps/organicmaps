@@ -291,6 +291,10 @@ UNIT_TEST(SearchV2_NamingTokens)
   // The last token of a query in process is a start of a word.
   TEST_EQUAL(naming("airport istanb", "Istanbul"), 0b10, ());
   TEST_EQUAL(naming("airport istanb ", "Istanbul"), 0, ());
+  // Every word of the name has a token of its own.
+  TEST_EQUAL(naming("hotel baden ", "Baden-Baden"), 0, ());
+  TEST_EQUAL(naming("hotel baden baden ", "Baden-Baden"), 0b110, ());
+  TEST_EQUAL(naming("hotel baden ba", "Baden-Baden"), 0b110, ());
 }
 
 UNIT_TEST(SearchV2_IsHouseNumber)
@@ -345,13 +349,13 @@ UNIT_TEST(SearchV2_LevenshteinDFACache)
 
   LevenshteinDFACache cache;
   auto const token = strings::MakeUniString("bahnhofstrasse");
-  auto const dfa = cache.Get(token, 3);
+  auto const dfa = cache.Get(token, 2);
   TEST_EQUAL(errorsOf(*dfa, "bahnhofstrasse"), 0, ());
   TEST_EQUAL(errorsOf(*dfa, "banhofstrase"), 2, ());
   TEST_EQUAL(errorsOf(*dfa, "landstrasse"), -1, ());
 
   // The tries of all indexes and the ranking get one automaton of a token.
-  TEST_EQUAL(cache.Get(token, 3).get(), dfa.get(), ());
+  TEST_EQUAL(cache.Get(token, 2).get(), dfa.get(), ());
   // Another number of errors is another automaton.
   auto const strict = cache.Get(token, 1);
   TEST_NOT_EQUAL(strict.get(), dfa.get(), ());
@@ -360,7 +364,7 @@ UNIT_TEST(SearchV2_LevenshteinDFACache)
   // A held automaton outlives its place in the cache.
   for (int i = 0; i < 100; ++i)
     cache.Get(strings::MakeUniString("token" + std::to_string(i)), 1);
-  TEST_NOT_EQUAL(cache.Get(token, 3).get(), dfa.get(), ());
+  TEST_NOT_EQUAL(cache.Get(token, 2).get(), dfa.get(), ());
   TEST_EQUAL(errorsOf(*dfa, "banhofstrase"), 2, ());
 }
 
@@ -380,6 +384,10 @@ UNIT_TEST(SearchV2_MatchedCountWithMask)
   // A token of the name matches one query token only.
   TEST_EQUAL(matched("tower tower ", "Tower", kAll), 1, ());
   TEST_EQUAL(matched("tower tower ", "Tower Tower", kAll), 2, ());
+  // The most pairs in any order of the name: "bader" is "Baker" with a typo, so "baker" is "Bakes" with one.
+  TEST_EQUAL(matched("baker bader ", "Baker Bakes", kAll), 2, ());
+  TEST_EQUAL(matched("baker bader ", "Bakes Baker", kAll), 2, ());
+  TEST_EQUAL(matched("baker bader ", "Baker Baker", 0b01), 1, ());
   // The prefix matches the start of a token, including an insertion the truncation to the query length would miss.
   TEST_EQUAL(matched("mai", "Main", kAll), 1, ());
   TEST_EQUAL(matched("mai", "Maintenance", kAll), 1, ());

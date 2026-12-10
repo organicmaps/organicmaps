@@ -246,6 +246,10 @@ double SearchResult::PreResult::GetCutScore() const
 void SearchResult::PreResult::Merge(PreResult const & rhs)
 {
   ASSERT_EQUAL(m_id, rhs.m_id, ());
+  // A total order: the kept readings and the best of them do not depend on the order of the merges, which an
+  // unstable sort of the candidates of one id gives, @see PreResultAggregator::Unique.
+  auto const better = [](Match const & a, Match const & b)
+  { return a.m_preScore != b.m_preScore ? a.m_preScore > b.m_preScore : a.m_parse < b.m_parse; };
   auto const best = GetBest().m_parse;
   // A reading which the candidate had not.
   bool added = false;
@@ -259,14 +263,13 @@ void SearchResult::PreResult::Merge(PreResult const & rhs)
       ++m_matchesCount;
     else if (isNew)
       it = end - 1;
-    // The same reading of another sample keeps its best errors.
-    if (it == end || match.m_preScore > it->m_preScore)
+    // The same reading of another sample keeps its best errors, and a new one takes the place of a worse one.
+    if (it == end || better(match, *it))
     {
       *it = match;
       added = added || isNew;
     }
-    std::sort(m_matches.begin(), m_matches.begin() + m_matchesCount,
-              [](Match const & a, Match const & b) { return a.m_preScore > b.m_preScore; });
+    std::sort(m_matches.begin(), m_matches.begin() + m_matchesCount, better);
   }
   if (GetBest().m_parse != best)
     m_cellDistance = rhs.m_cellDistance;

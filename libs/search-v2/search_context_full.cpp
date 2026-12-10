@@ -188,6 +188,15 @@ SearchContextFull::CommonID SearchContextFull::GetLocalFeatureId(Type type, uint
   return search::v2::GetLocalFeatureId(m_features.GetHandle().GetValue()->GetHeader(), type, nativeId);
 }
 
+std::optional<std::pair<Type, SearchContextFull::CommonID>> SearchContextFull::FindLocalFeature(uint32_t nativeId) const
+{
+  auto const & header = m_features.GetHandle().GetValue()->GetHeader();
+  for (auto const type : {Type::POI, Type::STREET, Type::PLACE})
+    if (auto const [begin, end] = GetFeatureRange(header, type); nativeId >= begin && nativeId < end)
+      return std::pair{type, nativeId - begin};
+  return {};
+}
+
 bool SearchContextFull::IsValidID(Type type, CommonID id) const
 {
   return id < GetFeatureCount(type) && IsFeatureAvailable(type, id);
@@ -401,19 +410,10 @@ StreetID SearchContextFull::GetPoiStreet(PoiID id) const
 
 std::vector<m2::PointD> SearchContextFull::GetStreetGeometry(StreetID id) const
 {
-  return GetGeometry(Type::STREET, id);
-}
-
-std::vector<m2::PointD> SearchContextFull::GetPoiGeometry(PoiID id) const
-{
-  return GetGeometry(Type::POI, id);
-}
-
-std::vector<m2::PointD> SearchContextFull::GetGeometry(Type type, CommonID id) const
-{
   std::vector<m2::PointD> points;
-  GetFeature(type, id).ForEachPoint([&](m2::PointD const & point) { points.push_back(ToLonLat(point)); },
-                                    FeatureType::BEST_GEOMETRY);
+  GetFeature(Type::STREET, id).ForEachPoint([&](m2::PointD const & point) {
+    points.push_back(ToLonLat(point));
+  }, FeatureType::BEST_GEOMETRY);
   return points;
 }
 
@@ -442,17 +442,24 @@ m2::RectD SearchContextFull::GetStreetBounds(StreetID id) const
 
 double SearchContextFull::GetStreetDistance(StreetID id, m2::PointD const & point) const
 {
-  return GetDistance(Type::STREET, id, point);
+  return GetDistanceEx(Type::STREET, id, point).second;
 }
 
-double SearchContextFull::GetPoiDistance(PoiID id, m2::PointD const & point) const
+std::pair<m2::PointD, double> SearchContextFull::GetStreetDistanceEx(StreetID id, m2::PointD const & point) const
 {
-  return GetDistance(Type::POI, id, point);
+  return GetDistanceEx(Type::STREET, id, point);
 }
 
-double SearchContextFull::GetDistance(Type type, CommonID id, m2::PointD const & point) const
+std::pair<m2::PointD, double> SearchContextFull::GetPoiDistanceEx(PoiID id, m2::PointD const & point) const
 {
-  return feature::GetMinDistanceMeters(GetFeature(type, id), mercator::FromLatLon(point.y, point.x));
+  return GetDistanceEx(Type::POI, id, point);
+}
+
+std::pair<m2::PointD, double> SearchContextFull::GetDistanceEx(Type type, CommonID id, m2::PointD const & point) const
+{
+  auto const [nearest, distance] =
+      feature::GetMinDistanceMetersEx(GetFeature(type, id), mercator::FromLatLon(point.y, point.x));
+  return {{nearest.m_lon, nearest.m_lat}, distance};
 }
 
 PlaceID SearchContextFull::GetPlace(Type type, CommonID id) const

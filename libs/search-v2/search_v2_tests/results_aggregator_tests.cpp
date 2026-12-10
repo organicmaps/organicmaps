@@ -252,6 +252,19 @@ UNIT_TEST(SearchV2_CandidateKeepsReadings)
     TEST_EQUAL(pre.m_matches[3].m_parse, 3, ());
   });
 
+  // More readings of one pre-score than a candidate keeps: the kept ones and the best of them are the same in any
+  // order of the merges, the ones of the first parses. An unstable sort of the candidates of one id gives the order.
+  for (bool const reversed : {false, true})
+  {
+    uint32_t constexpr kCount = PreResult::kMaxMatches + 1;
+    auto tied = Make(3, -1.0, 100, reversed ? kCount - 1 : 0);
+    for (uint32_t i = 1; i < kCount; ++i)
+      tied.Merge(Make(3, -1.0, 100, reversed ? kCount - 1 - i : i));
+    TEST_EQUAL(tied.m_matchesCount, PreResult::kMaxMatches, (reversed));
+    for (uint32_t i = 0; i < PreResult::kMaxMatches; ++i)
+      TEST_EQUAL(tied.m_matches[i].m_parse, i, (reversed));
+  }
+
   // The full name is of the readings of a candidate: one more reading asks for it again, the same ones keep it.
   auto pre = Make(2, -1.0, 100, 0 /* parse */);
   pre.m_fullName = FullName::No;

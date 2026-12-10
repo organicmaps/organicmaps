@@ -9,7 +9,6 @@
 #include "search/reverse_geocoder_v2.hpp"
 #include "search/token_slice.hpp"
 
-#include "search-v2/feature_id.hpp"
 #include "search-v2/search_context_full.hpp"
 
 #include "indexer/brands_holder.hpp"
@@ -730,28 +729,23 @@ bool Ranker::GetPlaceHierarchy(FeatureID const & id, std::vector<FeatureID> & pl
   if (!id.m_mwmId.IsAlive() || !id.m_mwmId.GetInfo()->m_searchV2Index)
     return false;
 
-  auto const handle = m_dataSource.GetMwmHandleById(id.m_mwmId);
-  if (!handle.IsAlive())
-    return false;
-
+  // The context keeps its map open for the query: only the first result of a map takes a handle.
   auto it = m_placeContexts.find(id.m_mwmId);
   if (it == m_placeContexts.end())
+  {
+    if (!m_dataSource.GetMwmHandleById(id.m_mwmId).IsAlive())
+      return false;
     it = m_placeContexts.emplace(id.m_mwmId, std::make_unique<v2::SearchContextFull>(m_dataSource, id.m_mwmId)).first;
+  }
 
   auto const & context = *it->second;
-  auto const & header = handle.GetValue()->GetHeader();
-  for (auto const type : {v2::Type::POI, v2::Type::STREET, v2::Type::PLACE})
-  {
-    auto const [begin, end] = v2::GetFeatureRange(header, type);
-    if (id.m_index < begin || id.m_index >= end)
-      continue;
-
-    for (auto const place : context.GetParentPlaces(type, id.m_index - begin))
-      places.emplace_back(id.m_mwmId, context.GetNativeFeatureId(v2::Type::PLACE, place));
-    return true;
-  }
   // Not a feature of the index, like a created one.
-  return false;
+  auto const local = context.FindLocalFeature(id.m_index);
+  if (!local)
+    return false;
+  for (auto const place : context.GetParentPlaces(local->first, local->second))
+    places.emplace_back(id.m_mwmId, context.GetNativeFeatureId(v2::Type::PLACE, place));
+  return true;
 }
 
 std::string Ranker::ResolveAddress(RankerResult const & res) const

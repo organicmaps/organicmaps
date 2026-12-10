@@ -500,12 +500,17 @@ void Search::MakeResults(size_t maxCount)
         item.m_relevance = item.m_signals.GetScore();
       };
       score(pre.GetBest(), data);
-      data.m_readings[0] = {data.m_parse, data.m_signals.m_unconsumed};
+      auto const makeReading = [](auto const & item)
+      {
+        return SearchResult::Item::Reading{item.m_parse, item.m_signals.m_unconsumed,
+                                           item.m_signals.m_errors.GetTypos() != 0};
+      };
+      data.m_readings[0] = makeReading(data);
       for (uint8_t k = 1; k < pre.m_matchesCount; ++k)
       {
         auto other = data;
         score(pre.m_matches[k], other);
-        data.m_readings[k] = {other.m_parse, other.m_signals.m_unconsumed};
+        data.m_readings[k] = makeReading(other);
         if (other.m_relevance > data.m_relevance)
         {
           other.m_readings = data.m_readings;

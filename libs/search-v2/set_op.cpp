@@ -611,7 +611,9 @@ SearchSetPtr Intersect(PoiNameSet * a, HouseSet * b, SearchContextFull const & c
 }
 
 /// The streets nearest to a mercator point, by the bounds which the prediction index keeps of a street and its
-/// neighbours: neither the index of the map nor a feature is read for them.
+/// neighbours: neither the index of the map nor a feature is read for them. The cut is approximate: the distance to
+/// the bounds is a lower one, the same for the streets of a block and zero for an edited street, for a point in the
+/// bounds and for a map without the index. The streets of one distance go by their ids.
 StreetSet::Data GetNearestStreets(StreetSet::Data const & streets, size_t count, SearchContextFull const & ctx,
                                   m2::PointD const & point)
 {

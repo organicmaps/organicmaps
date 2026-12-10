@@ -54,6 +54,10 @@
 #include <unordered_map>
 #include <utility>
 
+// Uncomment, or define for the compiler, to log the candidates which the geocoder emits, with their parses, signals
+// and infos, in any build: a candidate keeps the parse for it.
+// #define SEARCH_DBG_PRINT
+
 namespace search
 {
 // A map with its v2 search: open for the search of one query, not between the queries.
@@ -69,8 +73,9 @@ struct GeocoderV2::Context
     m_search.SetCancellable(&cancellable);
   }
 
-  // The places of a map are collected for its first context. The maps of a query are searched in parallel:
-  // each of them has its own entry, and the entries are added one at a time.
+  // The places of a map are collected for its first context and kept until ClearCaches, with the edits of that
+  // query, like the localities of the v1 geocoder. The maps of a query are searched in parallel: each of them has
+  // its own entry, and the entries are added one at a time.
   v2::MapPlaces const & GetPlaces(PlacesByMap & places, std::mutex & mutex) const
   {
     std::unique_lock lock(mutex);
@@ -118,6 +123,9 @@ struct GeocoderV2::Candidate
   double m_score;
   // A partial interpretation which may stand in when there is no complete one.
   bool m_fallback = false;
+  // One reading of the result takes every query char without typos: not a complete reading of a typo next to a
+  // partial one without typos.
+  bool m_exact = false;
   // How the readings of the result read the query: 4 bits a token, its predicate + 1, 0 for a left out one, with the
   // chars which they leave out. The first one is of the rank.
   buffer_vector<std::pair<uint64_t, uint16_t>, v2::SearchResult::PreResult::kMaxMatches> m_readings;
@@ -127,8 +135,10 @@ struct GeocoderV2::Candidate
   std::string m_name;
   // The default name of a street, or of the street of a complete result: the segments of a street share it.
   std::string m_streetName;
+#ifdef SEARCH_DBG_PRINT
   // For the log: a letter of the predicate for every token, '-' for a left out one.
   std::string m_parse;
+#endif
 };
 
 // A place of World which a part of the query names, with what it holds.
@@ -236,6 +246,7 @@ m2::RectD GetNearRect(m2::RectD const & rect)
   return result;
 }
 
+#ifdef SEARCH_DBG_PRINT
 std::string ToString(v2::SearchResult::Parse const & parse)
 {
   std::string result;
@@ -243,6 +254,7 @@ std::string ToString(v2::SearchResult::Parse const & parse)
     result += predicate == v2::PredicateT::COUNT ? '-' : "APZSNCH?"[static_cast<size_t>(predicate)];
   return result;
 }
+#endif
 
 bool IsLocality(Model::Type type)
 {
@@ -501,6 +513,10 @@ TokensMap::TokensMap(v2::Tokenizer const & tokenizer, QueryParams const & params
       }
     }
   }
+  // The words after the last token of a long query are not dropped stop words, @see v2::Tokenizer::GetCutTokens:
+  // no range takes them, a result has them in its address.
+  if (!tokenizer.GetCutTokens().empty())
+    std::fill(m_dropped.begin() + next, m_dropped.end(), false);
 }
 
 TokenRange GetRange(v2::SearchResult::Parse const & parse, TokensMap const & tokens,
@@ -545,13 +561,6 @@ void GeocoderV2::PrepareMaps(Mode mode)
 {
   std::vector<std::shared_ptr<MwmInfo>> infos;
   m_dataSource.GetMwmsInfo(infos);
-  // A deterministic map order keeps ties reproducible. World goes first: the other maps borrow its places.
-  std::sort(infos.begin(), infos.end(), [](auto const & a, auto const & b)
-  {
-    bool const aWorld = a->GetType() == MwmInfo::WORLD;
-    bool const bWorld = b->GetType() == MwmInfo::WORLD;
-    return aWorld != bWorld ? aWorld : a->GetCountryName() < b->GetCountryName();
-  });
   for (auto const & info : infos)
   {
     if (!info->IsRegistered() || info->GetType() == MwmInfo::COASTS)
@@ -561,27 +570,33 @@ void GeocoderV2::PrepareMaps(Mode mode)
       continue;
 
     MwmSet::MwmId const id(info);
-    if (!info->m_searchV2Index)
-    {
-      if (info->GetType() == MwmInfo::COUNTRY)
-        m_v1Maps.push_back(id);
-      else
-        m_v1World = true;
-      continue;
-    }
+    if (info->m_searchV2Index)
+      m_maps.push_back(id);
+    else if (info->GetType() == MwmInfo::COUNTRY)
+      m_v1Maps.push_back(id);
+    else
+      m_v1World = true;
+  }
 
-    if (info->GetType() == MwmInfo::WORLD)
-    {
-      m_world = std::make_unique<Context>(m_dataSource, id, nullptr /* world */, m_places, m_placesMutex, m_dfaCache,
-                                          m_cancellable);
-      // The places which any part of the query names tell where to search, "via Roma Torino" is in one of the
-      // two cities, and the v1 geocoder takes them as the localities of its maps.
-      m_world->m_context.m_skipAnyToken = true;
-      // Like the geocoder, a state or a country of World holds the maps and the points of its affiliation.
-      m_stateRegions->SetWorld(&m_world->m_context);
-      m_world->m_context.m_stateAreas = m_stateRegions.get();
-    }
-    m_maps.push_back(id);
+  // A deterministic map order keeps ties reproducible. World goes first: the other maps borrow its places. The maps
+  // with the v1 index need no order here: a query of such maps only does not sort them twice.
+  auto const isWorld = [](MwmSet::MwmId const & id) { return id.GetInfo()->GetType() == MwmInfo::WORLD; };
+  std::sort(m_maps.begin(), m_maps.end(), [&isWorld](MwmSet::MwmId const & a, MwmSet::MwmId const & b)
+  {
+    bool const aWorld = isWorld(a);
+    bool const bWorld = isWorld(b);
+    return aWorld != bWorld ? aWorld : a.GetInfo()->GetCountryName() < b.GetInfo()->GetCountryName();
+  });
+  if (!m_maps.empty() && isWorld(m_maps.front()))
+  {
+    m_world = std::make_unique<Context>(m_dataSource, m_maps.front(), nullptr /* world */, m_places, m_placesMutex,
+                                        m_dfaCache, m_cancellable);
+    // The places which any part of the query names tell where to search, "via Roma Torino" is in one of the
+    // two cities, and the v1 geocoder takes them as the localities of its maps.
+    m_world->m_context.m_skipAnyToken = true;
+    // Like the geocoder, a state or a country of World holds the maps and the points of its affiliation.
+    m_stateRegions->SetWorld(&m_world->m_context);
+    m_world->m_context.m_stateAreas = m_stateRegions.get();
   }
 }
 
@@ -953,6 +968,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
       auto const & reading = item.m_readings[k];
       if (reading.m_parse != item.m_parse)
         candidate.m_readings.emplace_back(GetReading(found.m_parses[reading.m_parse]), reading.m_unconsumed);
+      candidate.m_exact = candidate.m_exact || (reading.m_unconsumed == 0 && !reading.m_typos);
     }
     // The names which the choice of the results needs when the map is not open any more.
     if (type == v2::Type::STREET)
@@ -969,9 +985,9 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
         if ((parse[i] == Predicate::POI || parse[i] == Predicate::CATEGORY) && tokens.m_processor[i])
           candidate.m_ownTokens |= uint32_t{1} << *tokens.m_processor[i];
     }
-    // The parse is for the log of the emitted results only.
-    if (LDEBUG >= base::g_LogLevel)
-      candidate.m_parse = ToString(parse);
+#ifdef SEARCH_DBG_PRINT
+    candidate.m_parse = ToString(parse);
+#endif
     candidates.push_back(std::move(candidate));
   }
   return candidates;
@@ -1037,18 +1053,11 @@ void GeocoderV2::FilterStreets(std::vector<Candidate> & candidates, m2::PointD c
     std::vector<Street> m_streets;
   };
   std::map<FeatureID, City> cities;
-  // The candidates are of one map: its features are read by one loader, a feature once.
-  std::optional<FeaturesLoaderGuard> loader;
   for (size_t i = 0; i < candidates.size(); ++i)
   {
     auto const & candidate = candidates[i];
     if (candidate.m_info.m_type != Model::TYPE_STREET)
       continue;
-
-    if (!loader || loader->GetId() != candidate.m_id.m_mwmId)
-      loader.emplace(m_dataSource, candidate.m_id.m_mwmId);
-    auto street = loader->GetFeatureByIndex(candidate.m_id.m_index);
-    CHECK(street, (candidate.m_id));
 
     auto const & cityId = candidate.m_info.m_cityId;
     auto const [it, added] = cities.try_emplace(cityId);
@@ -1064,7 +1073,8 @@ void GeocoderV2::FilterStreets(std::vector<Candidate> & candidates, m2::PointD c
         city.m_center = feature::GetCenter(*ft);
       }
     }
-    auto const center = feature::GetCenter(*street);
+    // The center of a candidate is the one of its street.
+    auto const & center = candidate.m_info.m_center;
     city.m_streets.push_back({center.Length(city.m_center), i, center});
   }
 
@@ -1074,12 +1084,12 @@ void GeocoderV2::FilterStreets(std::vector<Candidate> & candidates, m2::PointD c
     auto & streets = city.m_streets;
     std::sort(streets.begin(), streets.end(), [](Street const & l, Street const & r)
     { return std::tie(l.m_distance, l.m_index) < std::tie(r.m_distance, r.m_index); });
+    // The nearest streets and every other one in the rect: the order is by the distance, and a street in a corner
+    // of the rect is farther than a street out of its side.
     auto const rect = mercator::RectByCenterXYAndSizeInMeters(city.m_center, filtering.m_streetSearchRadiusM);
-    size_t count = std::min(streets.size(), filtering.m_maxStreetsCount);
-    while (count < streets.size() && rect.IsPointInside(streets[count].m_center))
-      ++count;
-    for (size_t i = count; i < streets.size(); ++i)
-      keep[streets[i].m_index] = false;
+    for (size_t i = filtering.m_maxStreetsCount; i < streets.size(); ++i)
+      if (!rect.IsPointInside(streets[i].m_center))
+        keep[streets[i].m_index] = false;
   }
 
   std::vector<Candidate> kept;
@@ -1264,7 +1274,10 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
       candidate.m_name = emo->GetDefaultName();
       candidate.m_ownTokens = own;
       candidate.m_readings.emplace_back(GetReading(parse), signals.m_unconsumed);
+      candidate.m_exact = signals.m_unconsumed == 0 && exact;
+#ifdef SEARCH_DBG_PRINT
       candidate.m_parse = "edited";
+#endif
     }
   }
 }
@@ -1300,8 +1313,10 @@ void GeocoderV2::Emit(MapCandidates const & candidates, std::vector<size_t> cons
     {
       if (!filter(candidate))
         continue;
-      LOG(LDEBUG, ("GeocoderV2 emit:", candidate.m_id, candidate.m_name, "complete:", candidate.IsComplete(),
-                   "parse:", candidate.m_parse, candidate.m_signals, candidate.m_info));
+#ifdef SEARCH_DBG_PRINT
+      LOG(LINFO, ("GeocoderV2 emit:", candidate.m_id, candidate.m_name, "complete:", candidate.IsComplete(),
+                  "parse:", candidate.m_parse, candidate.m_signals, candidate.m_info));
+#endif
       emitted.push_back(&candidate);
     }
   }
@@ -1528,8 +1543,7 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   // ones without typos: the town "Marseillan" of a downloaded map far away, which World has not, before "Marseille" of
   // World with a typo. Only the complete results of a far map are taken: its partial ones would stand in for the
   // whole query. The segments of a street are one result.
-  auto const isExact = [](Candidate const & candidate)
-  { return candidate.IsComplete() && candidate.m_signals.m_errors.GetTypos() == 0; };
+  auto const isExact = [](Candidate const & candidate) { return candidate.m_exact; };
   // An exact result of any map, World too.
   bool exact = false;
   size_t exactCount = 0;
@@ -1659,10 +1673,14 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   }
   // World with the v1 index is searched for any query. The other maps with the v1 index which take no part in the
   // query are far maps: the v1 geocoder searches them like the far maps with the v2 index, before the deadline of a
-  // query which has found something.
-  m_needV1Geocoder = m_v1World || (!m_v1Maps.empty() &&
-                                   (m_hasV1Maps || (exactCount < kEnoughExactResults && !(found && pastDeadline()))));
+  // query which has found something. The search of the visible map has no far maps.
+  m_needV1Geocoder =
+      m_v1World || m_hasV1Maps ||
+      (!viewportSearch && !m_v1Maps.empty() && exactCount < kEnoughExactResults && !(found && pastDeadline()));
 
+  // The results above are shown already when the far maps add nothing to them.
+  if (searchFar && coreOrder && base::AllOf(farMaps, [&candidates](size_t map) { return candidates[map].empty(); }))
+    return;
   emitResults();
 }
 }  // namespace search

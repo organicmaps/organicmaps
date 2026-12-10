@@ -17,7 +17,9 @@ namespace search::v2::geom
 {
 // Coarse bounds for consecutive local IDs within one MWM feature group. Each group retains
 // native order by minimum drawing scale, then Morton code of the input vertices' mean.
-// Bounds include entire features; they only reject impossible spatial matches, never rank results.
+// Bounds include entire features; they reject impossible spatial matches and never rank results. The distance to
+// them is a lower bound which the features of a block share: the cut of a big set of streets takes the nearest ones
+// by it, @see GetNearestStreets.
 // The bounds are quantized in a domain, the mercator bounds of the map from its header, which hold
 // all its features: 2^16 steps of them are from a part of a meter to tens of meters, while the ones
 // of the whole world are 600 m at the equator.

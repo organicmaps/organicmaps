@@ -63,13 +63,16 @@ void PostcodeSet::LoadHolders(SearchContextFull const & ctx, std::string const &
       continue;
     for (; first < last && count <= kMaxPrefixCandidates; ++first)
     {
+      // The holders over the limit are dropped with all the completions: they are not kept and not sorted.
       searcher.ForEachData({first, first + 1}, [&](auto const & range)
       {
-        completions[type].AddRangeWithErrors(range, 0);
         count += range.size();
+        if (count <= kMaxPrefixCandidates)
+          completions[type].AddRangeWithErrors(range, 0);
       });
     }
-    completions[type].Normalize();
+    if (count <= kMaxPrefixCandidates)
+      completions[type].Normalize();
   }
   bool const withCompletions = count <= kMaxPrefixCandidates;
   for (auto const type : {Type::POI, Type::STREET, Type::PLACE})

@@ -607,12 +607,17 @@ void Processor::Search(SearchParams params)
         // The maps with the search v2 index go first: World is one of them, and its search tells the
         // localities of the query to the geocoder of the maps with the v1 index.
         m_geocoderV2.Go(params, geocoderParams, m_preferredLocale);
-        m_geocoder.SetWorldLocalities(m_geocoderV2.GetWorldLocalities());
-        if (viewportSearch)
-          m_geocoder.GoInViewport();
-        // The far maps with the v1 index wait for a query without enough exact results of the maps with the v2 one.
-        else if (m_geocoderV2.NeedV1Geocoder())
-          m_geocoder.GoEverywhere();
+        // The geocoder of the maps with the v1 index goes when one of them takes part in the query: it looks over
+        // all the maps and opens World. The far ones wait for a query without enough exact results of the maps
+        // with the v2 index.
+        if (m_geocoderV2.NeedV1Geocoder())
+        {
+          m_geocoder.SetWorldLocalities(m_geocoderV2.GetWorldLocalities());
+          if (viewportSearch)
+            m_geocoder.GoInViewport();
+          else
+            m_geocoder.GoEverywhere();
+        }
       }
     }
     catch (CancelException const &)
