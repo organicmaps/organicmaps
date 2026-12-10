@@ -356,9 +356,9 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
       self.trackRecordingManager.discard()
       self.presenter?.close()
     }
-    let continueAction = UIAlertAction(title: L("continue_button"), style: .default)
+    let cancelAction = UIAlertAction(title: L("cancel"), style: .cancel)
     alert.addAction(discardAction)
-    alert.addAction(continueAction)
+    alert.addAction(cancelAction)
     presenter?.showAlert(alert)
   }
 
