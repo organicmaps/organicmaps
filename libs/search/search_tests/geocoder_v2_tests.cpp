@@ -55,4 +55,24 @@ UNIT_TEST(GeocoderV2_TokensOverDroppedStopWords)
   // A left out token is not in the range.
   TEST_EQUAL(GetRange({P::STREET, P::COUNT, P::HOUSE}, tokens, {P::STREET}), TokenRange(0, 1), ());
 }
+
+// The words of a long query after the last token of search v2 are not its stop words: the place of the last token
+// does not take them, and the v1 geocoder does not get them for a part of its locality.
+UNIT_TEST(GeocoderV2_TokensBeforeCutWords)
+{
+  v2::SettingsHandle const settings(v2::GetBuiltinSettings());
+  v2::Tokenizer tokenizer(settings);
+  std::string const query = "alpha bravo charlie delta echo foxtrot golf kilo india boston unknown tail ";
+  TEST(tokenizer.Set(query), ());
+  TEST_EQUAL(tokenizer.GetCount(), v2::Tokenizer::kMaxTokens, ());
+  TEST_EQUAL(tokenizer.GetCutTokens().size(), 2, ());
+  auto const params = MakeParams(query);
+  TEST_EQUAL(params.GetNumTokens(), 12, ());
+
+  TokensMap const tokens(tokenizer, params);
+  TEST_EQUAL(tokens.m_dropped, std::vector<bool>(12, false), ());
+  v2::SearchResult::Parse parse(v2::Tokenizer::kMaxTokens, P::COUNT);
+  parse.back() = P::PLACE;
+  TEST_EQUAL(GetRange(parse, tokens, {P::PLACE}), TokenRange(9, 10), ());
+}
 }  // namespace geocoder_v2_tests

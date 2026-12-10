@@ -90,7 +90,7 @@ public:
   /// @param[in] dfaCache  Gives the automata of the tokens, built for the search in the tries before.
   /// @param[in] mask      The tokens to match.
   /// @param[in] exact     The tokens which match without errors only.
-  /// @return The number of the tokens which match a token of src, each one its own.
+  /// @return The number of the tokens which match a token of src, each one its own: the most of such pairs.
   size_t GetMatchedCount(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask = kAllTokens,
                          TokensMask exact = 0) const;
   /// @return true if the tokens of the mask, in their order, match the tokens of src one by one: "tower london" are
@@ -104,8 +104,9 @@ public:
   /// @return The number of the tokens of src which are tokens of the mask, without typos: "ice cream shop" has both
   /// tokens of "Ice Cream". The last token of a query in process may be the start of one.
   size_t GetTokensOf(Tokens const & src, TokensMask mask = kAllTokens) const;
-  /// @return The tokens of the mask which name src in full, 0 when a token of src is none of them. A token names
-  /// a word like the search finds it: with its typos, by its abbreviation, the last token in process by its start.
+  /// @return The tokens of the mask which name src in full, 0 when a token of src is none of them or has no token
+  /// of its own: one "baden" does not name "Baden-Baden". A token names a word like the search finds it: with its
+  /// typos, by its abbreviation, the last token in process by its start.
   TokensMask GetNamingTokens(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask) const;
   /// @return true if the tokens of the house number are the house tokens of the query, one by one: "21.1" is
   /// "21 1", while the house "21" leaves out the "1". A typed number is its own house, not its completions.
