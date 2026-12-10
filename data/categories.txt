@@ -8175,7 +8175,7 @@ ro:Adăpost
 ru:4Укрытие|навес|4убежище
 sk:Prístrešok|úkryt
 sl:4Zavetišče|Nastrešek|Uporišče
-sr:Склониште|Sklonište
+sr:Склониште|надстрешница|Sklonište|nadstrešnica
 sv:Vindskydd
 sw:Malazi
 th:ที่อยู่อาศัย
@@ -8221,7 +8221,7 @@ ro:Baracă de Bivuac
 ru:Хижина для ночлега
 sk:Bivaková Chata
 sl:3Bivak|Zavetišče|Koča
-sr:Надстрешница|nadstrešnica
+sr:Колиба за ноћење|Koliba za noćenje
 sv:Bivack Hydda|bivack
 sw:Kibanda cha Bivouac
 th:กระท่อมพักแรม
@@ -8267,7 +8267,7 @@ ro:Adăpost
 ru:Бивачный навес
 sk:Prístrešok|úkryt
 sl:4Nastrešek|zavetišče|uporišče|zavetje
-sr:Отворено склониште|Otvoreno sklonište
+sr:Отворено склониште|Склониште типа шупе|Otvoreno sklonište|Sklonište tipa šupe
 sv:Vindskydd
 sw:Malazi
 th:ที่อยู่อาศัย
@@ -9792,7 +9792,7 @@ ro:Cabană de munte|hotel
 ru:4Горный приют|туристический домик|3хижина|4турприют|4приют|горный отель|горный хостел
 sk:4Horská chata|horský hotel|hotel
 sl:5Planinska koča|Planinski dom|Zavetišče|Koča|Dom
-sr:Планинарски дом|Planinarski dom
+sr:Планинарски дом|дома|домови|Планинарска колиба|Planinarski dom|doma|domovi|Planinarska koliba
 sv:Bergsboende|hotell|vandrarhem|fjällstuga
 th:บ้านพักบนภูเขา
 tr:3Dağda konaklama|otel|dağ köşkü
