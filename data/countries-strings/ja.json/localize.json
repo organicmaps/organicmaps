@@ -1218,7 +1218,7 @@
 "Brazil_North Region_East":"北部 — 東",
 "Brazil_North Region_West":"北部 — 西",
 "Brazil_Northeast Region_East":"北東部 — 東",
-"Brazil_Northeast Region_West":"北東 — 西",
+"Brazil_Northeast Region_West":"北東部 — 西",
 "Brazil_Parana_East":"パラナ州・東部",
 "Brazil_Parana_West":"パラナ州・西部",
 "Brazil_South Region_East":"南部 — 東",
@@ -2553,11 +2553,11 @@
 "Brazil_North Region_East Short":"北部",
 "Brazil_North Region_West Short":"北部",
 "Brazil_Northeast Region_East Short":"北東部",
-"Brazil_Northeast Region_West Short":"北東",
+"Brazil_Northeast Region_West Short":"北東部",
 "Brazil_Parana_East Short":"パラナ州",
 "Brazil_Parana_West Short":"パラナ州",
 "Brazil_South Region_East Short":"南部",
-"Brazil_South Region_West Short":"南部 —西",
+"Brazil_South Region_West Short":"南部",
 "Congo-Kinshasa Short":"コンゴ民主共和国",
 "Finland_Eastern Finland_North Short":"東スオミ州",
 "Finland_Eastern Finland_South Short":"東スオミ州",
@@ -2578,5 +2578,6 @@
 "Spain_Castile and Leon_West Short":"カスティーリャ",
 "Spain_Galicia_North Short":"ガリシア州",
 "Spain_Galicia_South Short":"ガリシア州",
-"Switzerland_Espace Mittelland_East Short":"中部— 東"
+"Switzerland_Espace Mittelland_East Short":"中部",
+"Switzerland_Espace Mittelland_Bern Short":"中部"
 }

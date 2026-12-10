@@ -619,9 +619,9 @@
 "Brazil_Northeast Region_East": "Região Nordeste",
 "Brazil_Northeast Region_West": "Região Nordeste",
 "Germany_Schleswig-Holstein_Kiel": "Schleswig-Holstein",
-"Czech_Stredni Cechy_East Short": "Região da Boêmia Central - Leste",
-"Czech_Stredni Cechy_West Short": "Região da Boêmia Central - Leste",
-"Germany_Rhineland-Palatinate_South Short": "Renânia-Palatinado — Mainz",
+"Czech_Stredni Cechy_East Short": "Região da Boêmia Central",
+"Czech_Stredni Cechy_West Short": "Região da Boêmia Central",
+"Germany_Rhineland-Palatinate_South Short": "Renânia-Palatinado",
 "Brazil_North Region_East Short": "Região Nordeste",
 "Brazil_North Region_West Short": "Região Nordeste",
 "Spain_Galicia_North Short": "Galian",
@@ -870,5 +870,7 @@
 "Italy_Tuscany_Grosseto Short": "Toscana",
 "Italy_Tuscany_Massa e Carrara Short": "Toscana",
 "Netherlands_North Brabant_Eindhoven Short": "Brabante Norte",
-"Netherlands_North Brabant_Roosendaal Short": "Brabante Norte"
+"Netherlands_North Brabant_Roosendaal Short": "Brabante Norte",
+"Germany_Rhineland-Palatinate_Koblenz Short": "Renânia-Palatinado",
+"Finland_Southern Finland_Lappeenranta Short": "Finlândia Meridional"
 }

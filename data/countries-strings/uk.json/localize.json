@@ -88,7 +88,7 @@
 "Brazil_Santa Catarina": "Санта-Катаріна",
 "Brazil_South Region": "Південний регіон Бразилії",
 "Brazil_Southeast Region_Espirito Santo": "Еспіріту-Санту",
-"Brazil_Southeast Region_Minas Gerais_Contagem": "Мінас Жерайс — Контажен",
+"Brazil_Southeast Region_Minas Gerais_Contagem": "Мінас-Жерайс — Контажен",
 "Brazil_Southeast Region_Minas Gerais_North": "Мінас-Жерайс — Північ",
 "Brazil_Southeast Region_Rio de Janeiro": "Ріо-де-Жанейро",
 "Brazil_Southeast Region_Sao Paulo_Campinas": "Сан-Паулу — Кампінас",
@@ -2584,7 +2584,7 @@
 "Austria_Upper Austria_Linz Short": "Верхня Австрія",
 "Austria_Upper Austria_Wels Short": "Верхня Австрія",
 "Brazil_Goias_Brasilia Short": "Гояс",
-"Brazil_Southeast Region_Minas Gerais_Contagem Short": "Мінас Жерайс",
+"Brazil_Southeast Region_Minas Gerais_Contagem Short": "Мінас-Жерайс",
 "Brazil_Southeast Region_Sao Paulo_Campinas Short": "Сан-Паулу",
 "Brazil_Southeast Region_Sao Paulo_City Short": "Сан-Паулу",
 "Finland_Southern Finland_Helsinki Short": "Південна Фінляндія",
@@ -2636,5 +2636,6 @@
 "UK_England_South East_Brighton Short": "Південно-Східна Англія",
 "UK_England_South East_Oxford Short": "Південно-Східна Англія",
 "UK_England_South West England_Bristol Short": "Південно-Західна Англія",
-"UK_England_South West England_Cornwall Short": "Південно-Західна Англія"
+"UK_England_South West England_Cornwall Short": "Південно-Західна Англія",
+"Switzerland_Espace Mittelland_Bern Short": "Центральна частина Мітеленда"
 }
