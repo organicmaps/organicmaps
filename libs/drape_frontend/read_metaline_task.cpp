@@ -23,11 +23,17 @@ struct MetalineData
   std::set<FeatureID> m_reversed;
 };
 
-std::vector<MetalineData> ReadMetalinesFromFile(MwmSet::MwmId const & mwmId)
+std::vector<MetalineData> ReadMetalinesFromMap(MapDataProvider const & model, MwmSet::MwmId const & mwmId)
 {
+  auto const handle = model.GetMwmHandle(mwmId);
+  if (!handle.IsAlive())
+    return {};
+  auto const & cont = handle.GetValue()->m_cont;
+  if (!cont.IsExist(METALINES_FILE_TAG))
+    return {};
+
   try
   {
-    FilesContainerR cont(mwmId.GetInfo()->GetLocalFile().GetPath(MapFileType::Map));
     ReaderSource src(cont.GetReader(METALINES_FILE_TAG));
 
     std::vector<MetalineData> model;
@@ -67,6 +73,8 @@ std::map<FeatureID, std::vector<m2::PointD>> ReadPoints(df::MapDataProvider & mo
   {
     ft.ParseGeometry(FeatureType::BEST_GEOMETRY);
     size_t const count = ft.GetPointsCount();
+    if (count == 0)
+      return;
 
     std::vector<m2::PointD> featurePoints;
     featurePoints.reserve(count);
@@ -91,7 +99,7 @@ std::map<FeatureID, std::vector<m2::PointD>> ReadPoints(df::MapDataProvider & mo
 std::vector<m2::PointD> MergePoints(std::map<FeatureID, std::vector<m2::PointD>> && points,
                                     std::vector<FeatureID> const & featuresOrder)
 {
-  if (points.size() == 1)
+  if (points.size() == 1 && featuresOrder.size() == 1)
     return std::move(points.begin()->second);
 
   size_t sz = 0;
@@ -103,7 +111,8 @@ std::vector<m2::PointD> MergePoints(std::map<FeatureID, std::vector<m2::PointD>>
   for (auto const & f : featuresOrder)
   {
     auto const it = points.find(f);
-    ASSERT(it != points.cend(), ());
+    if (it == points.cend())
+      return {};
 
     if (!result.empty())
     {
@@ -128,11 +137,7 @@ ReadMetalineTask::ReadMetalineTask(MapDataProvider & model, MwmSet::MwmId const 
 
 void ReadMetalineTask::Run()
 {
-  /// @todo Naive check for now. Should refactor with MwmHandle lock here.
-  if (!m_mwmId.IsAlive() || !m_mwmId.GetInfo()->IsRegistered())
-    return;
-
-  auto metalines = ReadMetalinesFromFile(m_mwmId);
+  auto metalines = ReadMetalinesFromMap(m_model, m_mwmId);
   for (auto & metaline : metalines)
   {
     if (m_isCancelled)
