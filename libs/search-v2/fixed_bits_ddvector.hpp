@@ -33,8 +33,6 @@ class FixedBitsDDVector
   static_assert(std::is_unsigned<TSize>::value, "");
   static_assert(std::is_unsigned<TValue>::value, "");
 
-  using TSelf = FixedBitsDDVector<TReader, TSize, TValue>;
-
   SubReaderWrapper<TReader const> m_bitsReader;
   TSize m_size;
   uint8_t m_bitsPerItem;  /// number of fixed bits

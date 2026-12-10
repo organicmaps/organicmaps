@@ -340,10 +340,10 @@ private:
   // Context of the currently processed mwm.
   std::unique_ptr<MwmContext> m_context;
 
-  // m_cities stores both big cities that are visible at World.mwm
-  // and small villages and hamlets that are not.
   // The localities of World found by search v2, @see SetWorldLocalities.
   std::vector<WorldLocality> m_worldLocalities;
+  // m_cities stores both big cities that are visible at World.mwm
+  // and small villages and hamlets that are not.
   TokenToLocalities<City> m_cities;
   TokenToLocalities<Region> m_regions[Region::TYPE_COUNT];
   CitiesBoundariesTable const & m_citiesBoundaries;

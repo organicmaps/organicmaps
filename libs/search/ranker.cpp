@@ -726,20 +726,17 @@ void Ranker::Finish(bool cancelled)
 
 bool Ranker::GetPlaceHierarchy(FeatureID const & id, std::vector<FeatureID> & places) const
 {
+  // A map with the v1 index has no places of its features: its results take no handle here.
+  if (!id.m_mwmId.IsAlive() || !id.m_mwmId.GetInfo()->m_searchV2Index)
+    return false;
+
   auto const handle = m_dataSource.GetMwmHandleById(id.m_mwmId);
   if (!handle.IsAlive())
     return false;
 
   auto it = m_placeContexts.find(id.m_mwmId);
   if (it == m_placeContexts.end())
-  {
-    std::unique_ptr<v2::SearchContextFull> context;
-    if (handle.GetValue()->HasSearchV2Index())
-      context = std::make_unique<v2::SearchContextFull>(m_dataSource, id.m_mwmId);
-    it = m_placeContexts.emplace(id.m_mwmId, std::move(context)).first;
-  }
-  if (!it->second)
-    return false;
+    it = m_placeContexts.emplace(id.m_mwmId, std::make_unique<v2::SearchContextFull>(m_dataSource, id.m_mwmId)).first;
 
   auto const & context = *it->second;
   auto const & header = handle.GetValue()->GetHeader();

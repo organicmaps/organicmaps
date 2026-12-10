@@ -45,10 +45,11 @@ keeps the last read data, so it serves one thread.
 
 A token finds the names of an index with the typos of OM (`GetMaxErrorsForToken`: none
 in a short token or a number, two at most) by a walk of the trie with its Levenshtein
-automaton. A typo is a char of a writing system of the token (`ds::trie::Scripts`): the
+automaton. Any char of a token may be a typo, the first one too: the automaton of the v1
+search (`BuildLevenshteinDFA`) takes only the misprints of `kAllowedMisprints` there. A typo is a char of a writing system of the token (`ds::trie::Scripts`): the
 automaton with an error left takes any char, so the walk skips the subtrees of the
 other writing systems, by the first octet of their chars, before it reads them. The
-names of World are in every writing system, and a token walked them all. Latin, Greek
+names of World are in every writing system: a token would walk them all. Latin, Greek
 and Cyrillic, whose letters look alike and stand for each other in names, are one
 writing system: "Kрасное" with a Latin letter is still a typo of "красное". The ASCII
 chars are of every one: a name of any writing system has digits and Latin letters.
@@ -320,8 +321,12 @@ native locality within each block and still needs query measurements on full map
 
 ## Ranking
 
-Every ranking decision is a signal of a result times a weight which a fit gives: no rule orders
-the results before or after the model, and no weight is set by hand. The model is linear
+The final rank of a result is the model only: a signal of the result times a weight which a fit
+gives, no rule orders the results of a batch before or after it, and no weight is set by hand.
+The transforms of the signals have fixed constants (the share of the viewport in the nearness
+and its smallest scale, the scale of the admin level of a capital, the 15 words of a name part),
+and which maps are searched and when their results are shown is not a matter of the rank, see
+above. The model is linear
 (`RankingSignals`, `ranking_signals.hpp`): the signals give its features (`kFeatures` of
 `ranking_signals.cpp`, the weights in `kWeights`), and the final rank of a result
 (`SearchResult::Item::m_relevance`) is their weighted sum, one for the results of a map and for
@@ -396,8 +401,7 @@ nor a name of the languages of the device and of the input with their similar on
 names (more matched tokens, a full name, a name start or the query in a name), the result has
 `foreign_name`: "ut" of an English user finds "Korea Utara", the Indonesian name of North Korea,
 and "Utvrda Wayne", the Croatian one of Fort Wayne. A result which its own names name as well has
-none: "Sucre" has longer names in other languages. The v1 search asked the names of the
-languages of the user only.
+none: "Sucre" has longer names in other languages.
 
 Every name which a reading matches tells the part of it which the query has
 (`SearchResult::GetNamePart`): its words which the tokens of its role match, with typos, of all its words (the stop
@@ -473,8 +477,9 @@ a query in their longer names do not push it out. The name is asked for every ke
 the candidate, not for the one of the best pre-score only: the volcano "Эльбрус" of "гора
 эльбрус" is a mountain of "Эльбрусский район" too, a reading without a name of the same
 pre-score, and the nearer mountains of that district do not push it out. Up to 1024 names are
-read for a type of a query, the names of the feature itself and not its operator or brand; a
-candidate whose readings have no name reads none and is not counted.
+read for a type of a query since its best candidate last rose by more than the weight of a full
+name (the count starts again then), the names of the feature itself and not its operator or
+brand; a candidate whose readings have no name reads none and is not counted.
 The kept candidates get their signals, and the best of them by the final rank are
 the results of the map.
 
@@ -502,7 +507,7 @@ merged: "Multnomah County" of "Old Town, Portland, Multnomah County" is the coun
 which holds the neighbourhood, not a neighbourhood which is a county. The category is taken in a name of the query locales only, since a
 category word of another language is a word of names ("ville" of "Hôtel de Ville").
 A category of the streets is a street type of their names instead ("Santa Fe st",
-`Settings::IsStreetType`): as a qualifier of any street, "Street 4 Lane 1 31" took
+`Settings::IsStreetType`): as a qualifier of any street it gives "Street 4 Lane 1 31"
 the house of "Street 1 Lane 4".
 
 `Settings` defines language-specific street aliases and priorities, stopwords,
@@ -634,7 +639,7 @@ address of a result of the search (`Ranker::ResolveAddress`, the same `GetPlaceN
 street and the number (the number first in a map of the US-like addresses), the postcode, the
 places from the nearest one and the region of the map by `CountryInfoGetter`. A house without
 a street has its place for the street. The number of a line is its range "1701-1799", and a
-list of numbers in a row is one range too, "854-866" of "854;856;...;866", like in the address
+list of three or more numbers in a row is one range too, "854-866" of "854;856;...;866", like in the address
 of a result (`house_numbers::FormatHouseNumber`).
 
 ## Possible shared encoding improvements

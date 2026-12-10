@@ -50,6 +50,7 @@
 #include <optional>
 #include <set>
 #include <thread>
+#include <tuple>
 #include <unordered_map>
 #include <utility>
 
@@ -530,8 +531,6 @@ GeocoderV2::GeocoderV2(DataSource const & dataSource, storage::CountryInfoGetter
   , m_ranker(ranker)
   , m_cancellable(cancellable)
   , m_stateRegions(std::make_unique<StateRegions>(dataSource, infoGetter))
-  , m_workers(std::clamp<size_t>(std::thread::hardware_concurrency(), 2, kMaxWorkers),
-              base::DelayedThreadPool::Exit::ExecPending)
 {}
 
 GeocoderV2::~GeocoderV2() = default;
@@ -566,6 +565,8 @@ void GeocoderV2::PrepareMaps(Mode mode)
     {
       if (info->GetType() == MwmInfo::COUNTRY)
         m_v1Maps.push_back(id);
+      else
+        m_v1World = true;
       continue;
     }
 
@@ -869,7 +870,9 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
     auto feature = loader.GetFeatureByIndex(nativeId);
     CHECK(feature, (context.m_id, nativeId));
 
-    // A categorial request takes the features of the categories which the whole query names.
+    // A categorial request takes the features of the categories which the whole query names. It is the request of a
+    // category of the UI only: a typed cuisine, a categorial request of the v1 geocoder too (@see
+    // QueryParams::IsCategorialRequest), is matched by its categories and by the names here, like any query.
     if (params.m_categorialRequest && !HasPreferredType(*feature, geocoderParams.m_preferredTypes))
       continue;
 
@@ -1021,50 +1024,62 @@ void GeocoderV2::SetPlace(Context & context, v2::SearchResult::Item const & item
 void GeocoderV2::FilterStreets(std::vector<Candidate> & candidates, m2::PointD const & pivot,
                                RecommendedFilteringParams const & filtering)
 {
-  std::map<FeatureID, std::vector<std::pair<double, size_t>>> byCenter;
+  // A street of a city with its distance to the center of the city, or to the pivot without a city.
+  struct Street
+  {
+    double m_distance;
+    size_t m_index;
+    m2::PointD m_center;
+  };
+  struct City
+  {
+    m2::PointD m_center;
+    std::vector<Street> m_streets;
+  };
+  std::map<FeatureID, City> cities;
+  // The candidates are of one map: its features are read by one loader, a feature once.
+  std::optional<FeaturesLoaderGuard> loader;
   for (size_t i = 0; i < candidates.size(); ++i)
   {
     auto const & candidate = candidates[i];
     if (candidate.m_info.m_type != Model::TYPE_STREET)
       continue;
 
-    FeaturesLoaderGuard loader(m_dataSource, candidate.m_id.m_mwmId);
-    auto street = loader.GetFeatureByIndex(candidate.m_id.m_index);
+    if (!loader || loader->GetId() != candidate.m_id.m_mwmId)
+      loader.emplace(m_dataSource, candidate.m_id.m_mwmId);
+    auto street = loader->GetFeatureByIndex(candidate.m_id.m_index);
     CHECK(street, (candidate.m_id));
-    auto center = pivot;
-    if (auto const & cityId = candidate.m_info.m_cityId; cityId.IsValid())
+
+    auto const & cityId = candidate.m_info.m_cityId;
+    auto const [it, added] = cities.try_emplace(cityId);
+    auto & city = it->second;
+    if (added)
     {
-      FeaturesLoaderGuard cityLoader(m_dataSource, cityId.m_mwmId);
-      auto city = cityLoader.GetFeatureByIndex(cityId.m_index);
-      CHECK(city, (cityId));
-      center = feature::GetCenter(*city);
+      city.m_center = pivot;
+      if (cityId.IsValid())
+      {
+        FeaturesLoaderGuard cityLoader(m_dataSource, cityId.m_mwmId);
+        auto ft = cityLoader.GetFeatureByIndex(cityId.m_index);
+        CHECK(ft, (cityId));
+        city.m_center = feature::GetCenter(*ft);
+      }
     }
-    byCenter[candidate.m_info.m_cityId].emplace_back(feature::GetCenter(*street).Length(center), i);
+    auto const center = feature::GetCenter(*street);
+    city.m_streets.push_back({center.Length(city.m_center), i, center});
   }
 
   std::vector<bool> keep(candidates.size(), true);
-  for (auto & [cityId, streets] : byCenter)
+  for (auto & [cityId, city] : cities)
   {
-    std::sort(streets.begin(), streets.end());
-    auto center = pivot;
-    if (cityId.IsValid())
-    {
-      FeaturesLoaderGuard cityLoader(m_dataSource, cityId.m_mwmId);
-      auto city = cityLoader.GetFeatureByIndex(cityId.m_index);
-      CHECK(city, (cityId));
-      center = feature::GetCenter(*city);
-    }
-    auto const rect = mercator::RectByCenterXYAndSizeInMeters(center, filtering.m_streetSearchRadiusM);
+    auto & streets = city.m_streets;
+    std::sort(streets.begin(), streets.end(), [](Street const & l, Street const & r)
+    { return std::tie(l.m_distance, l.m_index) < std::tie(r.m_distance, r.m_index); });
+    auto const rect = mercator::RectByCenterXYAndSizeInMeters(city.m_center, filtering.m_streetSearchRadiusM);
     size_t count = std::min(streets.size(), filtering.m_maxStreetsCount);
-    for (; count < streets.size(); ++count)
-    {
-      FeaturesLoaderGuard loader(m_dataSource, candidates[streets[count].second].m_id.m_mwmId);
-      auto street = loader.GetFeatureByIndex(candidates[streets[count].second].m_id.m_index);
-      if (!rect.IsPointInside(feature::GetCenter(*street)))
-        break;
-    }
+    while (count < streets.size() && rect.IsPointInside(streets[count].m_center))
+      ++count;
     for (size_t i = count; i < streets.size(); ++i)
-      keep[streets[i].second] = false;
+      keep[streets[i].m_index] = false;
   }
 
   std::vector<Candidate> kept;
@@ -1317,6 +1332,12 @@ void GeocoderV2::Emit(MapCandidates const & candidates, std::vector<size_t> cons
   // The v1 geocoder publishes the candidates of the maps of both indexes together, with the batches of its maps.
   else if (!m_hasV1Maps)
     m_preRanker.UpdateResults(false /* lastUpdate */);
+  UpdateHasResults();
+}
+
+void GeocoderV2::UpdateHasResults()
+{
+  m_cancellable.SetHasResults(m_preRanker.Size() != 0 || m_preRanker.NumSentResults() != 0);
 }
 
 // The v2 search of every map gives the candidates; the processor ranks them and makes the results.
@@ -1330,10 +1351,12 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     m_world.reset();
     m_maps.clear();
     m_v1Maps.clear();
+    m_v1World = false;
     m_hasV1Maps = false;
   });
   m_worldLocalities.clear();
   m_needV1Geocoder = true;
+  UpdateHasResults();
   // A query without words, like "-" or "#", finds no feature, like in the v1 geocoder: no map is opened for it.
   if (geocoderParams.IsEmpty())
     return;
@@ -1437,6 +1460,13 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     size_t m_map;
     std::future<std::vector<Candidate>> m_candidates;
   };
+  // Like the soft deadline of the processor, a query which has found something goes no further after its deadline,
+  // @see Processor::IsCancelled. The processor tells it by the pre-ranker, which the order of search v2 does not fill:
+  // the far maps ask the deadline themselves. Before the searches, which read them: the guard below waits for the
+  // started ones when the query is cancelled.
+  std::atomic<bool> found = false;
+  auto const pastDeadline = [this]
+  { return m_cancellable.CancellationStatus() == base::Cancellable::Status::DeadlineExceeded; };
   std::vector<MapSearch> searches;
   // The searches read the parameters of the query: no one of them outlives it.
   SCOPE_GUARD(waitSearches, [&searches]
@@ -1447,12 +1477,6 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   });
   size_t const searchesCount = firstBatch.size() - firstSearch + otherMaps.size();
   searches.reserve(searchesCount);
-  // Like the soft deadline of the processor, a query which has found something goes no further after its deadline,
-  // @see Processor::IsCancelled. The processor tells it by the pre-ranker, which the order of search v2 does not fill:
-  // the far maps ask the deadline themselves.
-  std::atomic<bool> found = false;
-  auto const pastDeadline = [this]
-  { return m_cancellable.CancellationStatus() == base::Cancellable::Status::DeadlineExceeded; };
   // @param[in] alone  The only map of the pass, which is searched on the thread of the query.
   // @param[in] far  A far map: it is not opened after the deadline, and its complete results are found results.
   auto const start = [&](size_t map, bool alone, bool far = false)
@@ -1468,7 +1492,14 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
       return candidates;
     });
     searches.push_back({map, task->get_future()});
-    if (alone || !m_workers.Push([task] { (*task)(); }).m_isSuccess)
+    // The threads are made for the first query which searches several maps at once.
+    if (!alone && !m_workers)
+    {
+      m_workers = std::make_unique<base::DelayedThreadPool>(
+          std::clamp<size_t>(std::thread::hardware_concurrency(), 2, kMaxWorkers),
+          base::DelayedThreadPool::Exit::ExecPending);
+    }
+    if (alone || !m_workers->Push([task] { (*task)(); }).m_isSuccess)
       (*task)();
   };
   for (size_t i = firstSearch; i < firstBatch.size(); ++i)
@@ -1549,7 +1580,9 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     // How the fallbacks read the query, with the chars which they leave out.
     std::set<std::pair<uint64_t, uint16_t>> fallbacks;
     std::set<FeatureID> used;
-    // Like the street clusters of the geocoder, the other segments of a used street are used too.
+    // Like the street clusters of the geocoder, the other segments of a used street are used too. They are told by
+    // the name only, the map and the place are not asked: a street of this name anywhere does not stay with the
+    // complete results either.
     std::set<std::string> usedStreets;
     for (auto const & map : candidates)
     {
@@ -1624,10 +1657,11 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
       Emit(candidates, farMaps, isComplete, false /* coreOrder */);
     otherMaps.insert(otherMaps.end(), farMaps.begin(), farMaps.end());
   }
-  // The other maps with the v1 index which take no part in the query are far maps: the v1 geocoder searches them
-  // like the far maps with the v2 index, before the deadline of a query which has found something.
-  m_needV1Geocoder =
-      m_v1Maps.empty() || m_hasV1Maps || (exactCount < kEnoughExactResults && !(found && pastDeadline()));
+  // World with the v1 index is searched for any query. The other maps with the v1 index which take no part in the
+  // query are far maps: the v1 geocoder searches them like the far maps with the v2 index, before the deadline of a
+  // query which has found something.
+  m_needV1Geocoder = m_v1World || (!m_v1Maps.empty() &&
+                                   (m_hasV1Maps || (exactCount < kEnoughExactResults && !(found && pastDeadline()))));
 
   emitResults();
 }

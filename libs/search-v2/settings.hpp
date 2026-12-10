@@ -36,7 +36,7 @@ struct Settings
   // One-to-many query expansions also apply to POI and locality names.
   std::map<StringT, std::vector<StringT>> m_querySynonyms;
   /// The ordinal suffixes of the numbers which end with 1, 2 and 3 and of the other ones: "st", "nd", "rd", "th".
-  /// @see SettingsHandle::GetQuerySynonyms.
+  /// @see SettingsHandle::GetOrdinal.
   std::vector<StringT> m_ordinalSuffixes;
   std::map<StringT, StringT> m_directionAliases;
   /// The words of the direction aliases: "north", "west".

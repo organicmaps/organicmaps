@@ -14,6 +14,7 @@
 #include <stack>
 #include <string>
 #include <tuple>
+#include <vector>
 
 #include <utf8.h>
 
@@ -219,7 +220,7 @@ public:
   {
     typename ErrorCorrectionRes::Params params{dfa, errorsNum, scripts};
 
-    std::stack<ErrorCorrectionRes> theStack;
+    CorrectionsStack theStack;
     theStack.push({startNode, params});
 
     while (!theStack.empty())
@@ -246,7 +247,7 @@ public:
 
     util::RangesHolder<TokenID, LengthT> ranges;
 
-    std::stack<ErrorCorrectionRes> theStack;
+    CorrectionsStack theStack;
     theStack.push({startNode, params});
 
     while (!theStack.empty())
@@ -391,6 +392,9 @@ private:
     Params const & m_params;
     strings::LevenshteinDFA::Iterator m_state;
   };
+
+  // A vector: a walk pushes a few states, no blocks of a deque are allocated for them.
+  using CorrectionsStack = std::stack<ErrorCorrectionRes, std::vector<ErrorCorrectionRes>>;
 
   template <class ContT>
   void PushCorrectionsForChilds(ErrorCorrectionRes const & curr, ContT & cont) const

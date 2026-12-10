@@ -171,7 +171,7 @@ public:
     return {};
   }
 
-  virtual std::string GetPoiHN(PoiID id, std::string const * hint = nullptr) const = 0;
+  virtual std::string GetPoiHN(PoiID id) const = 0;
   /// @return true for an address interpolation line: its GetPoiHN is a range of house numbers.
   virtual bool IsAddressInterpolation(PoiID /* id */) const { return false; }
   virtual StreetID GetPoiStreet(PoiID id) const = 0;

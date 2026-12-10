@@ -46,22 +46,30 @@ void PostcodeSet::LoadHolders(SearchContextFull const & ctx, std::string const &
   // up to 114 thousand holders (85032 in Phoenix), and "7501" gives the 122 thousand ones of 20 postcodes of Paris.
   size_t constexpr kMaxPrefixCandidates = 10000;
   TypedData own, completions;
+  // The holders of the completions: no more of them are read when they are too many.
   size_t count = 0;
   for (auto const type : {Type::POI, Type::STREET, Type::PLACE})
   {
     auto const & searcher = ctx.GetPostcodeIndex(type);
     auto [first, last] = searcher.PrefixSearch(key).m_range;
     // The first token of the range of a prefix is the prefix itself, when it is a token.
-    if (first < last && searcher.GetToken(first) == key)
+    if (first < last && searcher.TokenSearch(key).m_range.first == first)
     {
       searcher.ForEachData({first, first + 1}, [&](auto const & range) { own[type].AddRangeWithErrors(range, 0); });
       ++first;
     }
-    if (!exact)
-      searcher.ForEachData({first, last}, [&](auto const & range) { completions[type].AddRangeWithErrors(range, 0); });
     own[type].Normalize();
+    if (exact)
+      continue;
+    for (; first < last && count <= kMaxPrefixCandidates; ++first)
+    {
+      searcher.ForEachData({first, first + 1}, [&](auto const & range)
+      {
+        completions[type].AddRangeWithErrors(range, 0);
+        count += range.size();
+      });
+    }
     completions[type].Normalize();
-    count += own[type].size() + completions[type].size();
   }
   bool const withCompletions = count <= kMaxPrefixCandidates;
   for (auto const type : {Type::POI, Type::STREET, Type::PLACE})

@@ -41,7 +41,9 @@
 		85941D29BFF9A6EA42FAA7B0 /* ranking_signals.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E42B68A3DC461369BEC538B1 /* ranking_signals.cpp */; };
 		7C5C0B0D89188EF5BDE9D9BB /* ranking_signals.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 20D261CCAB653125E71D7573 /* ranking_signals.hpp */; };
 		CF06776C7350DD03A866E6C6 /* results_aggregator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CC18BDE61D26DD408628808B /* results_aggregator.cpp */; };
+		8CFEE3B62E91EE942FE39B9D /* reverse_geocoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5449855EB84D832781D79C86 /* reverse_geocoder.cpp */; };
 		2CC1EA78845F8C9D9A2A8239 /* results_aggregator.hpp in Headers */ = {isa = PBXBuildFile; fileRef = EED828D4DD6315515F2683B3 /* results_aggregator.hpp */; };
+		7656A63728F0359F0FA02C21 /* reverse_geocoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7901E51AA67D9B288F2D3906 /* reverse_geocoder.hpp */; };
 		36E48B96C397120B98ED67DD /* samples_generator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5732B7FB6EC16AEB3A3B774A /* samples_generator.cpp */; };
 		5B6762CDEA45DE7778D276DE /* samples_generator.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2789E0F8B4E01AA8B174B88D /* samples_generator.hpp */; };
 		AB5378A547C21488E0568A1D /* search.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A9A9BE5ECD9D3C4A25E1AE05 /* search.cpp */; };
@@ -112,7 +114,9 @@
 		E42B68A3DC461369BEC538B1 /* ranking_signals.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ranking_signals.cpp; sourceTree = "<group>"; };
 		20D261CCAB653125E71D7573 /* ranking_signals.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ranking_signals.hpp; sourceTree = "<group>"; };
 		CC18BDE61D26DD408628808B /* results_aggregator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = results_aggregator.cpp; sourceTree = "<group>"; };
+		5449855EB84D832781D79C86 /* reverse_geocoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = reverse_geocoder.cpp; sourceTree = "<group>"; };
 		EED828D4DD6315515F2683B3 /* results_aggregator.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = results_aggregator.hpp; sourceTree = "<group>"; };
+		7901E51AA67D9B288F2D3906 /* reverse_geocoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = reverse_geocoder.hpp; sourceTree = "<group>"; };
 		5732B7FB6EC16AEB3A3B774A /* samples_generator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = samples_generator.cpp; sourceTree = "<group>"; };
 		2789E0F8B4E01AA8B174B88D /* samples_generator.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = samples_generator.hpp; sourceTree = "<group>"; };
 		A9A9BE5ECD9D3C4A25E1AE05 /* search.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = search.cpp; sourceTree = "<group>"; };
@@ -211,7 +215,9 @@
 				E42B68A3DC461369BEC538B1 /* ranking_signals.cpp */,
 				20D261CCAB653125E71D7573 /* ranking_signals.hpp */,
 				CC18BDE61D26DD408628808B /* results_aggregator.cpp */,
+				5449855EB84D832781D79C86 /* reverse_geocoder.cpp */,
 				EED828D4DD6315515F2683B3 /* results_aggregator.hpp */,
+				7901E51AA67D9B288F2D3906 /* reverse_geocoder.hpp */,
 				5732B7FB6EC16AEB3A3B774A /* samples_generator.cpp */,
 				2789E0F8B4E01AA8B174B88D /* samples_generator.hpp */,
 				A9A9BE5ECD9D3C4A25E1AE05 /* search.cpp */,
@@ -278,6 +284,7 @@
 				71CBE7396A7032BC03D6A284 /* ranges.hpp in Headers */,
 				7C5C0B0D89188EF5BDE9D9BB /* ranking_signals.hpp in Headers */,
 				2CC1EA78845F8C9D9A2A8239 /* results_aggregator.hpp in Headers */,
+				7656A63728F0359F0FA02C21 /* reverse_geocoder.hpp in Headers */,
 				5B6762CDEA45DE7778D276DE /* samples_generator.hpp in Headers */,
 				264BC6D381635480F281AF5C /* search.hpp in Headers */,
 				148A4ECEE7A0456E40F9B0AD /* search_context.hpp in Headers */,
@@ -365,6 +372,7 @@
 				5CAAD8E7E02AF8E85A23B13B /* prediction_index.cpp in Sources */,
 				85941D29BFF9A6EA42FAA7B0 /* ranking_signals.cpp in Sources */,
 				CF06776C7350DD03A866E6C6 /* results_aggregator.cpp in Sources */,
+				8CFEE3B62E91EE942FE39B9D /* reverse_geocoder.cpp in Sources */,
 				36E48B96C397120B98ED67DD /* samples_generator.cpp in Sources */,
 				AB5378A547C21488E0568A1D /* search.cpp in Sources */,
 				2F9F80473F3E438C5E7B0BAE /* search_context_full.cpp in Sources */,

@@ -174,10 +174,6 @@ bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && 
       if (IsCancelled())
         return false;
 
-      /// @todo SetBeforeIsect and SetAfterIsect depends on places intersect priority.
-      /// For the full search Place set comes first (use SetAfterIsect),
-      /// for the address search - comes last (use SetBeforeIsect).
-      m_distanceCalc->SetBeforeIsect(ptr);
       finalIntersection = GetJoin(m_steps, finalIntersection, ptr, [&]
       {
         SearchSetPtr result = finalIntersection ? Intersect(finalIntersection, ptr) : ptr;
@@ -187,6 +183,8 @@ bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && 
       });
       if (!finalIntersection)
         return true;
+      // The places go before the other sets by the intersect priority: they anchor the distances of the sets after
+      // them.
       m_distanceCalc->SetAfterIsect(finalIntersection);
     }
 
@@ -330,11 +328,11 @@ SearchResult const & Search::operator()(Parameters const & params)
   });
 
   std::vector<SearchSetPtr> sample;
-  std::pair<uint32_t, int> sampleRank;
+  int hnIndex;
   SearchResult::Parse parse;
-  while (m_samplesGenerator.GetSample(sample, sampleRank, parse))
+  while (m_samplesGenerator.GetSample(sample, hnIndex, parse))
   {
-    bool const isOK = ProcessSample(sample, [this](SearchSetPtr & p) { FilterImpl(p); }, sampleRank.second, parse);
+    bool const isOK = ProcessSample(sample, [this](SearchSetPtr & p) { FilterImpl(p); }, hnIndex, parse);
 
     if (!isOK)
     {
@@ -398,17 +396,15 @@ void Search::SetReadingSignals(Type type, SearchResult::Parse const & parse, Ran
   signals.m_type = type;
 }
 
-// The signals which a match and the feature tell: Calc() has taken the ones of the names.
 Tokenizer::TokensMask Search::GetCategoryTokens() const
 {
   return m_ctx.m_categoryTokens;
 }
 
+// The signals which a match and the feature tell: Calc() has taken the ones of the names.
 void Search::SetSignals(Type type, SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
                         size_t cutSize, SearchResult::Item & item) const
 {
-  auto const count = [&parse](PredicateT predicate) { return std::count(parse.begin(), parse.end(), predicate); };
-
   auto & signals = item.m_signals;
   SetReadingSignals(type, parse, signals);
   // The words after the tokens which the address of the result has are words of the result.
@@ -416,9 +412,10 @@ void Search::SetSignals(Type type, SearchResult::PreResult::Match const & match,
   signals.m_errors = match.m_errors;
   // A category of the query asks for such a POI: the ATM of "sberbank atm" is not after the bank offices. An address
   // asks for the house.
-  signals.m_auxiliary = type == POI && count(PredicateT::CATEGORY) == 0 && count(PredicateT::HOUSE) == 0 &&
-                        m_ctx.IsAuxiliary(type, item.m_id);
-  if (type == POI && count(PredicateT::CATEGORY) > 0)
+  bool const hasCategory = base::IsExist(parse, PredicateT::CATEGORY);
+  signals.m_auxiliary =
+      type == POI && !hasCategory && !base::IsExist(parse, PredicateT::HOUSE) && m_ctx.IsAuxiliary(type, item.m_id);
+  if (type == POI && hasCategory)
   {
     Tokenizer::TokensMask tokens = 0;
     for (size_t i = 0; i < parse.size(); ++i)

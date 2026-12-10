@@ -63,8 +63,8 @@ NearestAddress GetNearestAddress(SearchContextFull const & ctx, m2::PointD const
       res.m_distanceM = distance;
       isLine = line;
     });
-    // Any house before the found one is in the lookup rect.
-    if (minRank <= lookupM)
+    // Any house before the found one is in the lookup rect. A small radius is one lookup.
+    if (minRank <= lookupM || lookupM == radiusM)
       break;
   }
 

@@ -94,6 +94,9 @@ void CompressMetaInfo::Load(TReader const & reader)
   FunctorRead<TReader> fn(reader);
 
   ForEachMember(fn);
+  // The bits of a coordinate, @see GetCodingParams.
+  CHECK(m_precisionX > 0 && m_precisionX < 32, (m_precisionX));
+  CHECK(m_precisionY > 0 && m_precisionY < 32, (m_precisionY));
 }
 
 void CompressMetaInfo::GeneratePrecision(double compressPrecision)

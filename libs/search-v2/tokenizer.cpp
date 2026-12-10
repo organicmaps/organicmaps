@@ -10,6 +10,7 @@
 #include "base/stl_helpers.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <limits>
 #include <string_view>
 
@@ -68,9 +69,7 @@ strings::UniChar Tokenizer::Tokenize(std::string const & str)
 {
   strings::UniString uniQuery = NormalizeAndSimplifyString(str);
   // The abbreviations of two parts, like the v1 search takes them: "м-н" is "микрорайон", "пр-т" is "проспект".
-  // Their words are normalized like the query: "микрораион".
-  if (auto const normalized = uniQuery; PreprocessBeforeTokenization(uniQuery), uniQuery != normalized)
-    uniQuery = NormalizeAndSimplifyString(strings::ToUtf8(uniQuery));
+  PreprocessBeforeTokenization(uniQuery);
 
   SplitUniString(uniQuery, [this](strings::UniString && s) { m_tokens.push_back(std::move(s)); }, Delimiters());
   m_streetOrdinals.resize(m_tokens.size(), 0);
@@ -404,18 +403,12 @@ size_t Tokenizer::GetMatchedCount(Tokens const & src, LevenshteinDFACache & dfaC
                                   TokensMask exact) const
 {
   size_t const count = m_tokens.size();
+  ASSERT_LESS_OR_EQUAL(count, kMaxTokens, ());
   PrepareDFAs(dfaCache);
   // A token out of the mask is like a matched one.
-  std::vector<bool> used(count, false);
-  size_t toMatch = count;
-  for (size_t i = 0; i < std::min<size_t>(count, sizeof(TokensMask) * 8); ++i)
-  {
-    if ((mask >> i & 1) == 0)
-    {
-      used[i] = true;
-      --toMatch;
-    }
-  }
+  TokensMask const all = (TokensMask{1} << count) - 1;
+  TokensMask used = ~mask & all;
+  size_t const toMatch = std::popcount(mask & all);
   if (toMatch == 0)
     return 0;
   size_t res = 0;
@@ -427,7 +420,7 @@ size_t Tokenizer::GetMatchedCount(Tokens const & src, LevenshteinDFACache & dfaC
     size_t score = std::numeric_limits<size_t>::max();
     for (size_t i = 0; i < count; ++i)
     {
-      if (used[i])
+      if ((used >> i & 1) != 0)
         continue;
       auto const errors = MatchToken(i, vec[j]);
       if (errors && *errors < score && (*errors == 0 || (exact >> i & 1) == 0))
@@ -439,7 +432,7 @@ size_t Tokenizer::GetMatchedCount(Tokens const & src, LevenshteinDFACache & dfaC
 
     if (best < count)
     {
-      used[best] = true;
+      used |= TokensMask{1} << best;
       if (++res == toMatch)
         return res;
     }

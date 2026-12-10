@@ -17,6 +17,7 @@
 #include "base/cancellable.hpp"
 #include "base/thread_pool_delayed.hpp"
 
+#include <atomic>
 #include <cstddef>
 #include <functional>
 #include <initializer_list>
@@ -96,12 +97,35 @@ public:
   /// the v1 geocoder takes them for the maps with the v1 search index, @see Geocoder::SetWorldLocalities.
   std::vector<WorldLocality> const & GetWorldLocalities() const { return m_worldLocalities; }
 
-  /// @return false when the last Go() has left nothing to the geocoder of the maps with the v1 index: none of them
-  /// takes part in the query, @see m_hasV1Maps, and the maps with the v2 index have enough exact results. They are
-  /// far maps then, and they are searched like the far maps with the v2 index.
+  /// @return false when the last Go() has left nothing to the geocoder of the maps with the v1 index: there is no
+  /// such map, or none of them takes part in the query, @see m_hasV1Maps, and the maps with the v2 index have
+  /// enough exact results. They are far maps then, and they are searched like the far maps with the v2 index.
   bool NeedV1Geocoder() const { return m_needV1Geocoder; }
 
 private:
+  // The cancellation of the query for its thread and for the worker threads which search its maps.
+  // Processor::IsCancelled is for the query thread only: for its soft deadline it reads the pre-ranker, which that
+  // thread fills while the workers search. Here is the locked status of the query, and the query thread tells if the
+  // pre-ranker has results, @see UpdateHasResults: the same answer on any thread.
+  class SearchCancellable : public base::Cancellable
+  {
+  public:
+    explicit SearchCancellable(base::Cancellable const & query) : m_query(query) {}
+
+    void SetHasResults(bool hasResults) { m_hasResults = hasResults; }
+
+    bool IsCancelled() const override
+    {
+      auto const status = m_query.CancellationStatus();
+      return status == Status::CancelCalled || (status == Status::DeadlineExceeded && m_hasResults);
+    }
+    Status CancellationStatus() const override { return m_query.CancellationStatus(); }
+
+  private:
+    base::Cancellable const & m_query;
+    std::atomic<bool> m_hasResults = false;
+  };
+
   struct Context;
   struct Candidate;
   struct WorldPlace;
@@ -113,14 +137,14 @@ private:
 
   void PrepareMaps(Mode mode);
   void OrderMaps(m2::PointD const & pivot);
-  /// The maps which the World places among the candidates point at: the maps around a city or a town,
-  /// the maps of a state or a country.
   /// The candidates of World, which goes before the other maps: it tells where to search, and from here the
   /// other maps borrow its places, @see v2::WorldPlaces.
   /// @param[out] named  The places of World which a part of the query names.
   std::vector<Candidate> SearchWorld(v2::Search::Parameters const & query, SearchParams const & params,
                                      Geocoder::Params const & geocoderParams, Maps & cityMaps, Maps & regionMaps,
                                      std::vector<WorldPlace> & named);
+  /// The maps which the World places among the candidates point at: the maps around a city or a town,
+  /// the maps of a state or a country.
   /// @param[out] named  The places of World which a part of the query names.
   /// @return The best places of World, sorted: they point at the maps, and the other maps borrow them only.
   std::vector<v2::PlaceID> FindPlaceMaps(std::vector<Candidate> const & places, Maps & cityMaps, Maps & regionMaps,
@@ -156,12 +180,15 @@ private:
   /// @param[in] maps  The indexes of the maps in m_maps and in the candidates.
   void Emit(MapCandidates const & candidates, std::vector<size_t> const & maps,
             std::function<bool(Candidate const &)> const & filter, bool coreOrder);
+  /// Tells the searches if the query has found something, like the soft deadline of Processor::IsCancelled: on the
+  /// query thread, which fills the pre-ranker.
+  void UpdateHasResults();
 
   DataSource const & m_dataSource;
   storage::CountryInfoGetter const & m_infoGetter;
   PreRanker & m_preRanker;
   Ranker & m_ranker;
-  base::Cancellable const & m_cancellable;
+  SearchCancellable m_cancellable;
 
   // The places of the maps, kept between the queries: a context is made for a query. The searches of the maps
   // add their entries under the mutex. The other maps borrow the ones of World.
@@ -181,14 +208,17 @@ private:
   // orders the results of both indexes together then. The results keep the order of search v2 while all the maps
   // of the query have its index: an old map far away does not change the results around the user.
   std::vector<MwmSet::MwmId> m_v1Maps;
+  // World with the v1 index: the v1 geocoder searches it for any query.
+  bool m_v1World = false;
   bool m_hasV1Maps = false;
   bool m_needV1Geocoder = true;
   std::unique_ptr<Context> m_world;
   std::unique_ptr<v2::WorldPlaces> m_worldPlaces;
   std::vector<WorldLocality> m_worldLocalities;
 
-  // The threads which search the maps of a query in parallel. The last member: no search outlives the others.
+  // The threads which search the maps of a query in parallel, made when a query needs them. The last member: no
+  // search outlives the others.
   static constexpr size_t kMaxWorkers = 4;
-  base::DelayedThreadPool m_workers;
+  std::unique_ptr<base::DelayedThreadPool> m_workers;
 };
 }  // namespace search

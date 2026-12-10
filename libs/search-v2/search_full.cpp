@@ -40,8 +40,6 @@ public:
       anchors.assign(1, m_pivot);
   }
 
-  void SetBeforeIsect(SearchSetPtr const &) override {}
-
   void SetAfterIsect(SearchSetPtr const & ptr) override
   {
     auto const place = CastTo<PlaceSet>(ptr);
@@ -174,27 +172,6 @@ uint8_t SearchFull::GetIntersectPriority(PredicateT predicateId) const
   case PredicateT::HOUSE: return 6;
 
   default: ASSERT(false, ()); return 7;
-  }
-}
-
-uint8_t SearchFull::GetRankPriority(PredicateT predicateId) const
-{
-  // Higher index means higher priority in ranking.
-  // A NAME match must outrank a CATEGORY match - the aggregator cut is per result
-  // type, so category interpretations ("tower" -> man_made-tower) compete with
-  // name interpretations inside the POI bucket and must not push out the POI
-  // literally named "Tower". Streets stay above plain name matches.
-  switch (predicateId)
-  {
-  case PredicateT::CATEGORY: return 0;
-  case PredicateT::POI: return 1;
-  case PredicateT::STREET: return 2;
-  case PredicateT::PLACE: return 3;
-  case PredicateT::STATE: return 4;
-  case PredicateT::HOUSE: return 5;
-  case PredicateT::POSTCODE: return 6;
-
-  default: ASSERT(false, ()); return 0;
   }
 }
 

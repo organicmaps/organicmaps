@@ -149,7 +149,7 @@ void DataHeader::Load(ModelReaderPtr const & r, bool hasFeatureRanges)
   {
     for (auto & offset : m_featureOffsets)
       offset = ReadVarUint<uint32_t>(src);
-    ASSERT(std::is_sorted(m_featureOffsets.begin(), m_featureOffsets.end()), (m_featureOffsets));
+    CHECK(std::is_sorted(m_featureOffsets.begin(), m_featureOffsets.end()), (m_featureOffsets));
   }
   else
   {
@@ -164,6 +164,20 @@ std::string DebugPrint(DataHeader::MapType type)
   case DataHeader::MapType::World: return "World";
   case DataHeader::MapType::WorldCoasts: return "WorldCoasts";
   case DataHeader::MapType::Country: return "Country";
+  }
+
+  UNREACHABLE();
+}
+
+std::string DebugPrint(DataHeader::FeatureGroup group)
+{
+  switch (group)
+  {
+  case DataHeader::FeatureGroup::Streets: return "Streets";
+  case DataHeader::FeatureGroup::Pois: return "Pois";
+  case DataHeader::FeatureGroup::Places: return "Places";
+  case DataHeader::FeatureGroup::Other: return "Other";
+  case DataHeader::FeatureGroup::Count: return "Count";
   }
 
   UNREACHABLE();

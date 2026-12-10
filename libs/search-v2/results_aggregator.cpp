@@ -10,9 +10,12 @@ namespace search::v2
 
 size_t constexpr kMinBufferSize = 1024;
 
+// Before Init() nothing is cut.
 PreResultAggregator::PreResultAggregator()
 {
-  InitInfinite();
+  m_maxCount = 0;
+  m_bufferSize = kMinBufferSize;
+  Clear();
 }
 
 void PreResultAggregator::Init(size_t maxCount, FullNameFn fullNameFn)
@@ -28,13 +31,6 @@ void PreResultAggregator::Init(size_t maxCount, FullNameFn fullNameFn)
   for (auto & e : m_buffers)
     e.reserve(m_bufferSize);
 
-  Clear();
-}
-
-void PreResultAggregator::InitInfinite()
-{
-  m_maxCount = 0;
-  m_bufferSize = kMinBufferSize;
   Clear();
 }
 

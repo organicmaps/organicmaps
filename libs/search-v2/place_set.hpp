@@ -10,8 +10,11 @@
 
 #include "base/assert.hpp"
 
+#include <algorithm>
 #include <optional>
-#include <unordered_map>
+#include <tuple>
+#include <utility>
+#include <vector>
 
 namespace search::v2
 {
@@ -357,34 +360,26 @@ private:
     if (ids.size() <= kSuitableCount)
       return;
 
-    // Read each feature once before sorting by rank and proximity.
-    std::unordered_map<PlaceID, std::pair<uint32_t, double>> scores;
-    scores.reserve(ids.size());
+    // Read each feature once: the errors first, then a bigger rank, the proximity and the id.
+    using Score = std::tuple<uint8_t, int64_t, double, PlaceID>;
+    std::vector<std::pair<Score, Data::value_type>> scored;
+    scored.reserve(ids.size());
     for (auto const id : ids)
     {
       m2::PointD const point = getCenter(id.Get());
-      scores.emplace(id.Get(), std::make_pair(static_cast<uint32_t>(getRank(id.Get())),
-                                              ms::DistanceOnEarth(center.y, center.x, point.y, point.x)));
+      scored.push_back({{id.GetErrors(), -static_cast<int64_t>(getRank(id.Get())),
+                         ms::DistanceOnEarth(center.y, center.x, point.y, point.x), id.Get()},
+                        id});
     }
+    // The kept ones are sorted by their ids below: only the cut is needed.
+    std::nth_element(scored.begin(), scored.begin() + kSuitableCount, scored.end(),
+                     [](auto const & l, auto const & r) { return l.first < r.first; });
 
-    ids.CutTail(kSuitableCount, [&](auto const v1, auto const v2)
-    {
-      // check errors first
-      uint8_t const err1 = v1.GetErrors();
-      uint8_t const err2 = v2.GetErrors();
-      if (err1 != err2)
-        return (err1 < err2);
-
-      auto const & score1 = scores.at(v1.Get());
-      auto const & score2 = scores.at(v2.Get());
-      if (score1.first != score2.first)
-        return score1.first > score2.first;
-      if (score1.second != score2.second)
-        return score1.second < score2.second;
-      return v1.Get() < v2.Get();
-    });
-
-    ids.Normalize();
+    Data cut;
+    for (size_t i = 0; i < kSuitableCount; ++i)
+      cut(scored[i].second);
+    cut.Normalize();
+    ids.swap(cut);
   }
 };
 

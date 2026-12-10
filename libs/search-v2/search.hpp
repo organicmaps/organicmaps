@@ -102,10 +102,9 @@ public:
     }
     /// Restore the viewport distance anchors. Called before every sample:
     /// place-bearing samples re-anchor distances to their matched places
-    /// (@see SetBeforeIsect/SetAfterIsect), and the anchors must never leak
+    /// (@see SetAfterIsect), and the anchors must never leak
     /// into the following samples' rankings.
     virtual void StartSample() {}
-    virtual void SetBeforeIsect(SearchSetPtr const & place) = 0;
     virtual void SetAfterIsect(SearchSetPtr const & place) = 0;
 
     virtual uint32_t GetFastDistance(Type type, idset::IdValue<uint32_t> id) const = 0;

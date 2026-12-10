@@ -254,14 +254,17 @@ void SearchResult::PreResult::Merge(PreResult const & rhs)
     auto const & match = rhs.m_matches[i];
     auto const end = m_matches.begin() + m_matchesCount;
     auto it = std::find_if(m_matches.begin(), end, [&match](Match const & m) { return m.m_parse == match.m_parse; });
-    added = added || it == end;
-    if (it == end && m_matchesCount < kMaxMatches)
+    bool const isNew = it == end;
+    if (isNew && m_matchesCount < kMaxMatches)
       ++m_matchesCount;
-    else if (it == end)
+    else if (isNew)
       it = end - 1;
     // The same reading of another sample keeps its best errors.
     if (it == end || match.m_preScore > it->m_preScore)
+    {
       *it = match;
+      added = added || isNew;
+    }
     std::sort(m_matches.begin(), m_matches.begin() + m_matchesCount,
               [](Match const & a, Match const & b) { return a.m_preScore > b.m_preScore; });
   }
@@ -280,14 +283,22 @@ bool SearchResult::PreResult::Compare(PreResult const & rhs) const
   auto const rhsScore = rhs.GetCutScore();
   if (score != rhsScore)
     return score > rhsScore;
-  return m_cellDistance < rhs.m_cellDistance;
+  if (m_cellDistance != rhs.m_cellDistance)
+    return m_cellDistance < rhs.m_cellDistance;
+  // A total order: an unstable sort of equal candidates decides which of them the cut keeps, and it differs between
+  // the standard libraries.
+  return m_id < rhs.m_id;
 }
 
 int SearchResult::Item::Compare(Item const & rhs) const
 {
   if (m_relevance != rhs.m_relevance)
     return (m_relevance > rhs.m_relevance) ? -1 : 1;
-
+  // The results of an equal rank keep one order on every platform.
+  if (m_distance != rhs.m_distance)
+    return (m_distance < rhs.m_distance) ? -1 : 1;
+  if (m_id != rhs.m_id)
+    return (m_id < rhs.m_id) ? -1 : 1;
   return 0;
 }
 
@@ -766,13 +777,13 @@ void SearchResult::Poi::Calc(PreResult::Match const & match, Parse const & nameP
   if (match.m_hnIndex >= 0)
     hnHint = &ctx.m_tokenizer.GetTokenUtf8(match.m_hnIndex);
 
-  m_houseNum = ctx.GetPoiHN(m_id, hnHint);
+  m_houseNum = ctx.GetPoiHN(m_id);
   // The caller has set the street of a house which is matched as the house of a street nearby, @see
   // Search::GetNearbyStreet.
   if (m_streetID == kInvalidStreetID)
     m_streetID = ctx.GetPoiStreet(m_id);
-  if (m_streetID != kInvalidStreetID)
-    m_streetName = ctx.GetName(Type::STREET, m_streetID);
+  // The item may be a copy of another reading of the result, with its street.
+  m_streetName = m_streetID != kInvalidStreetID ? ctx.GetName(Type::STREET, m_streetID) : std::string();
 
   // An interpolation which the core takes for the house number of the query has it: the range "1102:1200" is the
   // house "1176". The core counts its weaker evidence as a structural error.

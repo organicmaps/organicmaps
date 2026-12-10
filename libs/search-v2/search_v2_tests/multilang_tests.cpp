@@ -105,7 +105,17 @@ UNIT_TEST(SearchV2_LanguageSubtags)
     TEST_NOT_EQUAL(util::GetLangCode(subtag), kUnsupported, (subtag));
   // A variant without a slot is unknown: it must not select alternative names.
   TEST_EQUAL(util::GetLangCode("sr-Latn"), kUnsupported, ());
+  TEST_EQUAL(util::GetLangCode("sr-Latn-RS"), kUnsupported, ());
   TEST(MakeLangs("sr-Latn").empty(), ());
+  // The locale of a device has a region: the language is its first subtag, with the script.
+  for (auto const * locale : {"en-US", "en_US", "en-150"})
+    TEST_EQUAL(util::GetLangCode(locale), StringUtf8Multilang::GetLangIndex("en"), (locale));
+  TEST_EQUAL(util::GetLangCode("pt-BR"), StringUtf8Multilang::GetLangIndex("pt"), ());
+  TEST_EQUAL(util::GetLangCode("sr-RS"), StringUtf8Multilang::GetLangIndex("sr"), ());
+  for (auto const * locale : {"zh-Hans-CN", "zh_Hant_TW", "zh-TW"})
+    TEST_EQUAL(util::GetLangCode(locale), StringUtf8Multilang::GetLangIndex("zh"), (locale));
+  TEST_EQUAL(util::GetLangCode("xx-YY"), kUnsupported, ());
+  TEST_EQUAL(MakeLangs("ru-RU", "en-US").size(), 2, ());
 }
 
 UNIT_TEST(SearchV2_DisplayNamesExcludeAliases)

@@ -33,7 +33,7 @@ public:
   std::string GetName(search::v2::Type, CommonID) const override { return {}; }
   search::v2::PlaceID GetPlace(search::v2::Type, CommonID) const override { return search::v2::kInvalidPlaceID; }
   uint32_t GetRank(search::v2::Type, CommonID) const override { return 0; }
-  std::string GetPoiHN(search::v2::PoiID, std::string const *) const override { return {}; }
+  std::string GetPoiHN(search::v2::PoiID) const override { return {}; }
   search::v2::StreetID GetPoiStreet(search::v2::PoiID) const override { return search::v2::kInvalidStreetID; }
   std::vector<PointT> GetStreetGeometry(search::v2::StreetID) const override { return {}; }
   RectT GetStreetBounds(search::v2::StreetID) const override { return {}; }
@@ -94,7 +94,7 @@ public:
   PredicateSet * MakeCopy(Data &) const override { return new PredicateSet(m_tokenIdx, m_ctx, m_predicateId); }
 };
 
-// Gives every query token its fixed predicates, with the rank priorities of SearchFull.
+// Gives every query token its fixed predicates.
 class FixedPredicates : public search::v2::PredicateGen
 {
 public:
@@ -126,20 +126,6 @@ public:
 
   uint8_t GetIntersectPriority(PredicateT predicate) const override { return static_cast<uint8_t>(predicate); }
 
-  uint8_t GetRankPriority(PredicateT predicate) const override
-  {
-    switch (predicate)
-    {
-    case PredicateT::POSTCODE: return 6;
-    case PredicateT::HOUSE: return 5;
-    case PredicateT::STATE: return 4;
-    case PredicateT::PLACE: return 3;
-    case PredicateT::STREET: return 2;
-    case PredicateT::POI: return 1;
-    default: return 0;
-    }
-  }
-
   uint64_t GetIntersectionComplexity(PredicateT, uint64_t a, PredicateT, uint64_t b) const override { return a + b; }
 
 private:
@@ -157,9 +143,9 @@ std::vector<std::string> GetSamples(search::v2::SearchContext & context,
 
   std::vector<std::string> result;
   search::v2::SamplesGenerator::SampleT sample;
-  std::pair<uint32_t, int> rank;
+  int hnIndex;
   search::v2::SearchResult::Parse parse;
-  while (samples.GetSample(sample, rank, parse))
+  while (samples.GetSample(sample, hnIndex, parse))
   {
     std::string names;
     for (auto const & set : sample)
@@ -303,6 +289,7 @@ UNIT_TEST(SearchV2_HouseNumberPartsAfterPrefixGate)
        ());
   check({"к334"}, false, "330-340", 1);
   check({"16", "к2", "литв"}, false, "16 корпус 2 литера в", 0);
+  check({"16", "литер", "в"}, false, "16 литера в", 0);
   check({"16", "к2", "литв"}, false, "16 корпус 3 литера в", hn::kNoMatch);
   check({"16", "к2"}, true, "16 корпус 23", 0);
   check({"84", "07"}, false, "84-07", 0);
@@ -368,7 +355,7 @@ UNIT_TEST(SearchV2_HouseNumberBlocks)
   class HousesContext : public SpatialContext
   {
   public:
-    std::string GetPoiHN(PoiID id, std::string const *) const override { return m_houses[id]; }
+    std::string GetPoiHN(PoiID id) const override { return m_houses[id]; }
     PointT GetCenter(Type, CommonID id) const override
     {
       ++m_centers;
@@ -426,59 +413,11 @@ UNIT_TEST(SearchV2_HouseNumberLists)
   check("15", "12;14-18", hn::kNoMatch);
 }
 
-// The ranks of the samples of a query by their parse, a letter of the predicate for every token, '-' for a left
-// out one.
-std::map<std::string, uint32_t> GetSampleRanks(search::v2::SearchContext & context, std::string const & query,
-                                               std::vector<std::vector<search::v2::PredicateT>> predicates)
-{
-  using namespace search::v2;
-  TEST(context.m_tokenizer.Set(query), (query));
-  FixedPredicates generator(context, std::move(predicates));
-  SamplesGenerator samples(generator, context);
-  TEST(samples.PrepareSamples(), (query));
-
-  std::map<std::string, uint32_t> ranks;
-  SamplesGenerator::SampleT sample;
-  std::pair<uint32_t, int> rank;
-  SearchResult::Parse parse;
-  while (samples.GetSample(sample, rank, parse))
-  {
-    std::string key;
-    for (auto const predicate : parse)
-      key += predicate == PredicateT::COUNT ? '-' : "SPZTNCH?"[static_cast<size_t>(predicate)];
-    ranks[key] = rank.first;
-  }
-  return ranks;
-}
-
-UNIT_TEST(SearchV2_HouseNumberNextToStreet)
-{
-  using namespace search::v2;
-  using P = PredicateT;
-  SpatialContext context;
-
-  // "2" of the allotment "СНТ «Дружный-2»" is not the house 2 of the street before "снт дружный".
-  auto ranks = GetSampleRanks(context, "северная аллея снт дружный 2 ",
-                              {{P::STREET}, {P::STREET}, {P::POI, P::PLACE}, {P::PLACE}, {P::PLACE, P::HOUSE}});
-  TEST_LESS(ranks.at("TTNPH"), ranks.at("TTPPP"), ());
-
-  // A house number next to the street is an address, with a left out word between them too.
-  auto const next =
-      GetSampleRanks(context, "северная аллея 2 дружный ", {{P::STREET}, {P::STREET}, {P::HOUSE}, {P::PLACE}});
-  auto const apart =
-      GetSampleRanks(context, "северная аллея дружный 2 ", {{P::STREET}, {P::STREET}, {P::PLACE}, {P::HOUSE}});
-  TEST_GREATER(next.at("TTHP"), apart.at("TTPH"), ());
-  // A street type may be left out.
-  auto const word = GetSampleRanks(context, "северная аллея улица 2 дружный ",
-                                   {{P::STREET}, {P::STREET}, {P::STREET}, {P::HOUSE}, {P::PLACE}});
-  TEST_EQUAL(word.at("TT-HP"), next.at("TTHP"), ());
-}
-
-UNIT_TEST(SearchV2_LongAddressSampleRank)
+UNIT_TEST(SearchV2_LongAddressSamples)
 {
   using namespace search::v2;
   SpatialContext context;
-  // The longest query: the house number boost of 9 address tokens exceeds the rank range.
+  // The longest query.
   TEST(context.m_tokenizer.Set("8001 8002 8003 8004 8005 8006 8007 8008 8009 5 "), ());
   TEST_EQUAL(context.m_tokenizer.GetCount(), Tokenizer::kMaxTokens, ());
 
@@ -489,30 +428,17 @@ UNIT_TEST(SearchV2_LongAddressSampleRank)
   TEST(samples.PrepareSamples(), ());
 
   SamplesGenerator::SampleT sample;
-  std::pair<uint32_t, int> rank;
+  int hnIndex;
   SearchResult::Parse parse;
   size_t count = 0;
-  // The ranks of the samples with the house number by the count of their tokens.
-  std::map<size_t, std::set<uint32_t>> ranks;
-  while (samples.GetSample(sample, rank, parse))
+  while (samples.GetSample(sample, hnIndex, parse))
   {
     ++count;
-    if (rank.second < 0)
-      continue;
-    TEST_EQUAL(rank.second, 9, ());
-    ranks[sample.size()].insert(rank.first);
+    // The house number is the last token, when the sample takes it.
+    TEST_EQUAL(hnIndex, parse.back() == PredicateT::HOUSE ? 9 : -1, ());
   }
   // Every token is either matched or skipped; all skipped is not a sample.
   TEST_EQUAL(count, 1023, ());
-  // The complete sample saturates. Any postcode may be left out for the same rank, which is below the
-  // saturation, and fewer tokens rank lower.
-  TEST_EQUAL(ranks[10], std::set<uint32_t>{std::numeric_limits<uint32_t>::max()}, ());
-  TEST_EQUAL(ranks[9].size(), 1, ());
-  for (size_t size = 9; size > 1; --size)
-  {
-    TEST(!ranks[size].empty() && !ranks[size - 1].empty(), (size));
-    TEST_LESS(*ranks[size - 1].rbegin(), *ranks[size].begin(), (size));
-  }
 
   // A longer query is cut by the tokenizer.
   TEST(context.m_tokenizer.Set("8001 8002 8003 8004 8005 8006 8007 8008 8009 5 8011 8012 "), ());
@@ -566,9 +492,9 @@ UNIT_TEST(SearchV2_SamplesOfMixedPredicates)
 
   std::vector<SearchResult::Parse> generated;
   SamplesGenerator::SampleT sample;
-  std::pair<uint32_t, int> rank;
+  int hnIndex;
   SearchResult::Parse parse;
-  while (samples.GetSample(sample, rank, parse))
+  while (samples.GetSample(sample, hnIndex, parse))
     generated.push_back(parse);
   auto const has = [&](SearchResult::Parse const & expected)
   { return std::find(generated.begin(), generated.end(), expected) != generated.end(); };
@@ -607,9 +533,9 @@ UNIT_TEST(SearchV2_SamplesOfEqualTokens)
 
   std::vector<SearchResult::Parse> generated;
   SamplesGenerator::SampleT sample;
-  std::pair<uint32_t, int> rank;
+  int hnIndex;
   SearchResult::Parse parse;
-  while (samples.GetSample(sample, rank, parse))
+  while (samples.GetSample(sample, hnIndex, parse))
   {
     TEST_EQUAL(sample.size(), 3, ());
     // Every token has its own set, which knows the token: the cache keeps one set of a token text.
@@ -1120,10 +1046,10 @@ UNIT_TEST(SearchV2_SkipTokensOfWorldPlaces)
     TEST(samples.PrepareSamples(), ());
     Parses parses;
     SamplesGenerator::SampleT sample;
-    std::pair<uint32_t, int> rank;
+    int hnIndex;
     SearchResult::Parse parse;
     size_t count = 0;
-    while (samples.GetSample(sample, rank, parse))
+    while (samples.GetSample(sample, hnIndex, parse))
     {
       std::string key;
       for (auto const predicate : parse)
@@ -1219,6 +1145,35 @@ UNIT_TEST(SearchV2_SkipTokensOfWorldPlaces)
   TEST_EQUAL(getParses(three, poiCategory), (Parses{"PPC", "PP-", "P--", "-P-"}), ());
 }
 
+// A reading of a result is scored on a copy of the item of another one: the street of a house which a reading takes
+// by a street nearby is not the street of a reading without one.
+UNIT_TEST(SearchV2_ReadingHasNoStreetOfAnother)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+
+  class NamedContext : public SpatialContext
+  {
+  public:
+    std::string GetName(Type type, CommonID) const override { return type == Type::STREET ? "Main Street" : "Cafe"; }
+  };
+  NamedContext context;
+  TEST(context.m_tokenizer.Set("cafe main "), ());
+
+  SearchResult::Poi poi;
+  poi.m_id = 0;
+  // The street nearby, @see Search::GetNearbyStreet.
+  poi.m_streetID = 5;
+  poi.Calc(SearchResult::PreResult::Match{}, {P::POI, P::STREET}, context);
+  TEST_EQUAL(poi.m_streetName, "Main Street", ());
+
+  auto other = poi;
+  other.m_streetID = kInvalidStreetID;
+  other.Calc(SearchResult::PreResult::Match{}, {P::POI, P::COUNT}, context);
+  TEST_EQUAL(other.m_streetID, kInvalidStreetID, ());
+  TEST(other.m_streetName.empty(), (other.m_streetName));
+}
+
 // A reading of the category has no name tokens: no name signals; the words of the query in a name are matched.
 UNIT_TEST(SearchV2_CategoryReadingNames)
 {
@@ -1272,9 +1227,9 @@ UNIT_TEST(SearchV2_MergedHouseSharedPerQuery)
     TEST(samples.PrepareSamples(), (query));
     std::map<std::string, std::vector<SearchSetPtr>> houses;
     SamplesGenerator::SampleT sample;
-    std::pair<uint32_t, int> rank;
+    int hnIndex;
     SearchResult::Parse parse;
-    while (samples.GetSample(sample, rank, parse))
+    while (samples.GetSample(sample, hnIndex, parse))
     {
       std::string key;
       for (auto const predicate : parse)
@@ -1320,9 +1275,9 @@ UNIT_TEST(SearchV2_LeadingBuildingPartWord)
     TEST(samples.PrepareSamples(), (query));
     std::map<std::string, SearchSetPtr> houses;
     SamplesGenerator::SampleT sample;
-    std::pair<uint32_t, int> rank;
+    int hnIndex;
     SearchResult::Parse parse;
-    while (samples.GetSample(sample, rank, parse))
+    while (samples.GetSample(sample, hnIndex, parse))
     {
       std::string key;
       for (auto const predicate : parse)
@@ -1360,9 +1315,9 @@ UNIT_TEST(SearchV2_BuildingPartWordsOfLongHouse)
   TEST(samples.PrepareSamples(), ());
   bool found = false;
   SamplesGenerator::SampleT sample;
-  std::pair<uint32_t, int> rank;
+  int hnIndex;
   SearchResult::Parse parse;
-  while (samples.GetSample(sample, rank, parse))
+  while (samples.GetSample(sample, hnIndex, parse))
   {
     if (std::count(parse.begin(), parse.end(), P::HOUSE) != 5)
       continue;
@@ -1470,7 +1425,7 @@ UNIT_TEST(SearchV2_PlaceAddress)
         return id == 2 ? kTown : kVillage;
       return type == Type::PLACE && id != kDistrict ? kDistrict : kInvalidPlaceID;
     }
-    std::string GetPoiHN(PoiID, std::string const *) const override { return "14"; }
+    std::string GetPoiHN(PoiID) const override { return "14"; }
     StreetID GetPoiStreet(PoiID id) const override { return id == 1 ? 0 : kInvalidStreetID; }
   };
   PlacesContext context;
@@ -1690,7 +1645,7 @@ UNIT_TEST(SearchV2_AddressFullName)
     {
       return type == Type::STREET ? m_streets[id] : (id == 7 ? "Subway" : std::string());
     }
-    std::string GetPoiHN(PoiID id, std::string const *) const override { return m_houses[id]; }
+    std::string GetPoiHN(PoiID id) const override { return m_houses[id]; }
     bool IsAddressInterpolation(PoiID id) const override { return id == 5; }
     StreetID GetPoiStreet(PoiID id) const override { return id; }
 

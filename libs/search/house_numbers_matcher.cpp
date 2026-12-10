@@ -581,7 +581,8 @@ std::string FormatHouseNumber(std::string_view hn, bool interpolation)
     strings::Trim(part);
     parts.push_back(part);
   });
-  if (parts.size() < 2)
+  // Two numbers stay a list: "12-14" of "12;14" is not shorter and reads like the range with 13.
+  if (parts.size() < 3)
     return std::string(hn);
 
   // The numbers go up by one or by two, a difference of a smaller number wraps around.

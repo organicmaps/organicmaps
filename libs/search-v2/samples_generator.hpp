@@ -21,7 +21,6 @@ public:
 
   virtual std::vector<SearchSetPtr> ProcessToken(size_t tokenIdx) = 0;
   virtual uint8_t GetIntersectPriority(PredicateT predicateId) const = 0;
-  virtual uint8_t GetRankPriority(PredicateT predicateId) const = 0;
   virtual uint64_t GetIntersectionComplexity(PredicateT predA, uint64_t cmplA, PredicateT predB,
                                              uint64_t cmplB) const = 0;
 };
@@ -42,8 +41,9 @@ public:
   Tokenizer::TokensMask GetTokens(PredicateT predicate) const;
 
   using SampleT = std::vector<SearchSetPtr>;
+  /// @param[out] hnIndex  The index of the first house number token of the sample, or -1.
   /// @param[out] parse  The predicate of every query token in the sample.
-  bool GetSample(SampleT & sample, std::pair<uint32_t, int> & rank, SearchResult::Parse & parse);
+  bool GetSample(SampleT & sample, int & hnIndex, SearchResult::Parse & parse);
 
 private:
   bool IsCancelled() const { return m_predicateGen.IsCancelled(); }
@@ -89,8 +89,8 @@ private:
                   uint32_t numHouseTokens, size_t begin, size_t end);
   uint64_t EstimateSampleComplexity(SampleT const & sample) const;
 
-  /// @return (rank score, matched HN token's index or -1)
-  std::pair<uint32_t, int> GetSampleRank(SampleT const & sample) const;
+  /// @return The index of the first house number token of the sample, or -1.
+  static int GetHouseTokenIndex(SampleT const & sample);
   /// Replace adjacent HOUSE entries with one multi-token HouseSet, @see HouseSet.
   void MergeHouseTokens(SampleT & sample);
 

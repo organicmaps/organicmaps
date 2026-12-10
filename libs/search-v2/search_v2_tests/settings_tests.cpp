@@ -268,7 +268,7 @@ UNIT_TEST(SearchV2_Settings_StreetSynonymLanguages)
   check("uk", "пл", {"площа"});
   check("ru", "туп", {"тупик"});
   check("be", "туп", {"тупік"});
-  check("uk", "туп", {"тупік"});
+  check("uk", "туп", {"тупик"});
   check("ru", "ш", {"шоссе"});
   check("be", "ш", {"шаша"});
   check("uk", "ш", {"шосе"});

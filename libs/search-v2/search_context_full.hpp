@@ -134,7 +134,7 @@ struct SearchContextFull
   bool IsAuxiliary(Type type, CommonID id) const override;
   CategoryNameMatch GetCategoryNameMatch(PoiID id, Tokenizer::TokensMask tokens,
                                          CategoryLocales const & locales) const override;
-  std::string GetPoiHN(PoiID id, std::string const * hint = nullptr) const override;
+  std::string GetPoiHN(PoiID id) const override;
   bool IsAddressInterpolation(PoiID id) const override;
   /// The [lon, lat] points of a POI, like the ones of an interpolation line.
   std::vector<m2::PointD> GetPoiGeometry(PoiID id) const;

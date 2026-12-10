@@ -84,7 +84,7 @@ public:
   /// For a builder made without the count.
   void PushBack(bool value) { m_bits.push_back(value); }
 
-  template <class TWriter>
+  template <ByteWriter TWriter>
   void Flush(TWriter & writer)
   {
     succinct::bit_vector cont(m_bits);
@@ -259,7 +259,7 @@ public:
 
   size_t Size() const { return m_values.size(); }
 
-  template <class TWriter>
+  template <ByteWriter TWriter>
   void Flush(TWriter & writer)
   {
     succinct::elias_fano_compressed_list cont(m_values);

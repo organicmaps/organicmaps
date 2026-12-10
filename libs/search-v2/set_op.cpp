@@ -123,26 +123,24 @@ template <class ASetT, class BSetT, class ParentGetterT>
 void IntersectLikeParentsImpl(typename BSetT::Data & intersection, ASetT * a, BSetT * b, SearchContext const & ctx,
                               ParentGetterT && parentGet)
 {
+  auto const & parents = a->Get();
+  ASSERT(parents.IsNormalized(), ());
   for (auto const & item : b->Get())
   {
-    // get all parents
-    buffer_vector<PlaceID, 8> parents;
+    // The ancestor of the fewest errors holds the item, like the area of the fewest errors in IntersectLikeRectImpl.
+    std::optional<idset::Errors> errors;
     ForEachPlaceAncestor(parentGet(item.Get()), ctx, [&](PlaceID id)
     {
-      parents.push_back(id);
+      auto const it = std::lower_bound(parents.begin(), parents.end(), id, idset::LessIdValue());
+      if (it != parents.end() && it->Get() == id && (!errors || it->GetErrorKinds() < *errors))
+        errors = it->GetErrorKinds();
       return true;
     });
-
-    // compare with input parent set
-    for (auto const & parent : a->Get())
+    if (errors)
     {
-      if (base::IsExist(parents, parent.Get()))
-      {
-        auto val(item);
-        val.AddErrors(parent.GetErrorKinds());
-        intersection(val);
-        break;
-      }
+      auto val(item);
+      val.AddErrors(*errors);
+      intersection(val);
     }
   }
 }
@@ -491,6 +489,9 @@ SearchSetPtr Intersect(StreetSet * a, HouseSet * b, SearchContext const & ctx)
   return SearchSetPtr(res->MakeCopy(pois));
 }
 
+// Points are POIs of one building when they are this close.
+double constexpr kSamePlaceMeters = 10.0;
+
 bool IsBuilding(SearchContextFull const & ctx, PoiID id)
 {
   return ftypes::IsBuildingChecker::Instance()(ctx.GetPoiBestType(id));
@@ -507,8 +508,6 @@ SearchSetPtr Intersect(PoiNameSet * a, PoiNameSet * b, SearchContextFull const &
   auto * inner = b;
   if (inner->GetTokenIdx() < outer->GetTokenIdx())
     std::swap(outer, inner);
-  // Points are POIs of one building when they are this close.
-  double constexpr kSamePlaceMeters = 10.0;
   size_t constexpr kMaxPairs = 100000;
   if (outer->Get().size() * inner->Get().size() <= kMaxPairs)
   {
@@ -578,8 +577,6 @@ SearchSetPtr Intersect(PoiNameSet * a, HouseSet * b, SearchContextFull const & c
 {
   PoiNameSet::Data intersection;
 
-  // Points are POIs of one building when they are this close, @see Intersect(PoiNameSet, PoiNameSet).
-  double constexpr kSamePlaceMeters = 10.0;
   size_t constexpr kMaxLookups = 100;
   bool const lookups = a->IsLocated() && a->Get().size() <= kMaxLookups;
   for (auto const & id : a->Get())

@@ -133,7 +133,7 @@ constexpr char kBuiltInConfig[] = R"({
       "пр": ["проспект", "проезд"]
     },
     "building_parts": [
-      "корпус", "литера", "строение", "блок"
+      "корпус", "литер", "литера", "строение", "блок"
     ],
     "building_part_prefixes": [
       "корп", "кор", "лит", "стр", "бл", "к", "с"
@@ -270,17 +270,18 @@ constexpr char kBuiltInConfig[] = R"({
       "наб": "набережна",
       "пл": "площа",
       "пр": ["проспект", "провулок", "проїзд"],
-      "туп": "тупік",
+      "туп": "тупик",
       "ш": "шосе"
     },
     "street_synonyms": {
+      "вулиця": ["вул"],
       "алея": [],
       "набережна": [],
       "площа": [],
       "проспект": [],
       "провулок": [],
       "проїзд": [],
-      "тупік": [],
+      "тупик": [],
       "шосе": []
     }
   },
@@ -519,12 +520,12 @@ std::optional<strings::UniString> SettingsHandle::GetOrdinal(strings::UniString 
 
 bool SettingsHandle::IsOrdinal(strings::UniString const & number, strings::UniString const & ordinal) const
 {
-  if (ordinal.size() != number.size() + 2 || !std::equal(number.begin(), number.end(), ordinal.begin()))
+  if (ordinal.size() <= number.size() || !std::equal(number.begin(), number.end(), ordinal.begin()))
     return false;
   for (auto const & settings : *this)
   {
     auto const * suffix = GetOrdinalSuffix(settings, number);
-    if (suffix && std::equal(suffix->begin(), suffix->end(), ordinal.begin() + number.size()))
+    if (suffix && std::equal(suffix->begin(), suffix->end(), ordinal.begin() + number.size(), ordinal.end()))
       return true;
   }
   return false;

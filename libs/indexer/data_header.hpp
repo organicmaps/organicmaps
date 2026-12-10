@@ -29,11 +29,17 @@ public:
     Country
   };
 
+  /// The groups of the features of a map, in the order of their ids. A map before the format v12 has no groups:
+  /// its ranges are empty, @see GetFeatureRange.
   enum class FeatureGroup : uint8_t
   {
+    /// Every highway line or area and every square, named or not.
     Streets,
+    /// The features which a search index takes by a name or a category, and the ones with a house number.
     Pois,
+    /// The searchable places and suburbs.
     Places,
+    /// The features which no search index has.
     Other,
     Count
   };
@@ -96,4 +102,5 @@ private:
 };
 
 std::string DebugPrint(DataHeader::MapType type);
+std::string DebugPrint(DataHeader::FeatureGroup group);
 }  // namespace feature

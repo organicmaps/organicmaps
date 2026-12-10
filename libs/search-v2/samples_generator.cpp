@@ -9,8 +9,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
-#include <limits>
 
 namespace search::v2
 {
@@ -20,37 +18,6 @@ namespace
 // "корпус 339б строение 1".
 uint32_t constexpr kMaxHouseTokens = 3;
 
-/// @param[in] tokens  The predicate of every query token in a sample, COUNT for a token which the sample leaves out.
-/// @return false if a token of another predicate stands between the street and the house number: "северная аллея
-/// снт дружный 2" is not the house 2 of the street. A left out word does not split them: "ленина дом 5".
-bool IsHouseNextToStreet(std::array<PredicateT, Tokenizer::kMaxTokens> const & tokens)
-{
-  int stFirst = -1, stLast = -1, hnFirst = -1, hnLast = -1;
-  for (int i = 0; i < static_cast<int>(tokens.size()); ++i)
-  {
-    if (tokens[i] == PredicateT::STREET)
-    {
-      stLast = i;
-      if (stFirst < 0)
-        stFirst = i;
-    }
-    else if (tokens[i] == PredicateT::HOUSE)
-    {
-      hnLast = i;
-      if (hnFirst < 0)
-        hnFirst = i;
-    }
-  }
-  if (stFirst < 0 || hnFirst < 0)
-    return true;
-
-  int const from = hnFirst > stLast ? stLast : hnLast;
-  int const to = hnFirst > stLast ? hnFirst : stFirst;
-  for (int i = from + 1; i < to; ++i)
-    if (tokens[i] != PredicateT::COUNT)
-      return false;
-  return true;
-}
 }  // namespace
 
 // The predicates of a sample token by token, to tell if each of them goes without a gap:
@@ -278,7 +245,7 @@ bool SamplesGenerator::PrepareSamples()
   return true;
 }
 
-bool SamplesGenerator::GetSample(SampleT & sample, std::pair<uint32_t, int> & rank, SearchResult::Parse & parse)
+bool SamplesGenerator::GetSample(SampleT & sample, int & hnIndex, SearchResult::Parse & parse)
 {
   while (m_samplePos < m_samples.size())
   {
@@ -289,8 +256,8 @@ bool SamplesGenerator::GetSample(SampleT & sample, std::pair<uint32_t, int> & ra
     reorderBuffer.reserve(sample.size());
     ReorderSampleForIntersect(sample, reorderBuffer);
 
-    // Rank counts per-token predicates, so it runs BEFORE the HN merge below.
-    rank = GetSampleRank(sample);
+    // The index of a token of the query: it is taken BEFORE the HN merge below.
+    hnIndex = GetHouseTokenIndex(sample);
 
     MergeHouseTokens(sample);
 
@@ -477,59 +444,15 @@ uint64_t SamplesGenerator::EstimateSampleComplexity(SampleT const & sample) cons
   return overallCmpl;
 }
 
-std::pair<uint32_t, int> SamplesGenerator::GetSampleRank(SampleT const & sample) const
+int SamplesGenerator::GetHouseTokenIndex(SampleT const & sample)
 {
-  // Count predicates occurrences. More tokens define some predicate - better score.
-  std::array<uint32_t, static_cast<size_t>(PredicateT::COUNT)> cnt;
-  cnt.fill(0);
-
   // -1 = no house number. Token indices can exceed sample.size() when earlier
   // tokens are skipped, so sample.size() is NOT a valid sentinel here.
   int hnIdx = -1;
-  int stCount = 0;
-  std::array<PredicateT, Tokenizer::kMaxTokens> tokens;
-  tokens.fill(PredicateT::COUNT);
-  for (auto & ptr : sample)
-  {
-    PredicateT const predicate = ptr->GetPredicateId();
-    tokens[ptr->GetTokenIdx()] = predicate;
-    switch (predicate)
-    {
-    case PredicateT::HOUSE:
-      if (hnIdx < 0 || ptr->GetTokenIdx() < static_cast<size_t>(hnIdx))
-        hnIdx = static_cast<int>(ptr->GetTokenIdx());
-      break;
-    case PredicateT::STREET:
-    case PredicateT::POSTCODE: ++stCount; break;
-    default: break;
-    }
-
-    cnt[m_predicateGen.GetRankPriority(predicate)]++;
-  }
-
-  // Bigger predicate index (see PredicateGen::GetRankPriority) - better score.
-  for (size_t i = 0; i < cnt.size(); ++i)
-    if (cnt[i])
-      cnt[i] += i;
-
-  uint32_t res = 0;
-  for (uint32_t c : cnt)
-    res += c * c;
-
-  if (hnIdx >= 0)
-  {
-    // A house number apart from its street ranks like a house number with a place.
-    if (!IsHouseNextToStreet(tokens))
-      stCount = 0;
-
-    /// @todo Hack for better hn + st and less hn + place.
-    double const score = stCount > 0 ? std::pow(res, std::min(4, stCount + 1)) : std::sqrt(res);
-    // The boost of a long address (a house number with 9 postcode tokens) exceeds the range: saturate.
-    res = static_cast<uint32_t>(std::min(std::round(score), double{std::numeric_limits<uint32_t>::max()}));
-    return {res, hnIdx};
-  }
-
-  return {res, -1};
+  for (auto const & ptr : sample)
+    if (ptr->GetPredicateId() == PredicateT::HOUSE && (hnIdx < 0 || ptr->GetTokenIdx() < static_cast<size_t>(hnIdx)))
+      hnIdx = static_cast<int>(ptr->GetTokenIdx());
+  return hnIdx;
 }
 
 }  // namespace search::v2
