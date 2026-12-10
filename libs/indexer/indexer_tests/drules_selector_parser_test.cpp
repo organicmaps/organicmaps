@@ -94,10 +94,8 @@ UNIT_TEST(TestDruleSelectorGreaterOrEqual)
 UNIT_TEST(TestDruleSelectorInvalid)
 {
   char const * const badFormats[] = {
-      "population>=", "bbox_area<=", "population!= ", "bbox_area<= \t",
-      "",             "=badformat",  "!=badformat",   ">badformat",
-      "<badformat",   ">=badformat", "<=badformat",    "bad$name",
-      "!bad$name",    "bad$name=1000",
+      "population>=", "bbox_area<=", "population!= ", "bbox_area<= \t", "",         "=badformat", "!=badformat",
+      ">badformat",   "<badformat",  ">=badformat",   "<=badformat",    "bad$name", "!bad$name",  "bad$name=1000",
   };
 
   for (auto e : badFormats)
