@@ -282,10 +282,11 @@ UNIT_TEST(HouseNumber_Format)
   // A list of numbers in a row: all of them or of one parity.
   TEST_EQUAL(format("854;856;858;860;862;864;866"), "854-866", ());
   TEST_EQUAL(format("1; 2; 3"), "1-3", ());
-  TEST_EQUAL(format("12;14"), "12-14", ());
+  TEST_EQUAL(format("12;14;16"), "12-16", ());
 
-  // The other numbers stay as they are.
-  for (auto const * hn : {"12", "2:40", "12;16", "12;14;18", "14;12", "12;12", "12a;12b", "12;14a", "1/3", ""})
+  // The other numbers stay as they are: two numbers are a list.
+  for (auto const * hn : {"12", "2:40", "12;14", "1;2", "12;16", "12;14;18", "14;12", "12;12", "16;14;12", "12a;12b",
+                          "12;14a", "1/3", ""})
     TEST_EQUAL(format(hn), hn, ());
 }
 }  // namespace house_number_matcher_test

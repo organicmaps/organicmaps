@@ -195,6 +195,27 @@ UNIT_TEST(SearchV2_CutByScoreWithFullName)
   TEST(!ids.contains(kMaxCount - 1), ());
 }
 
+// The candidates and the results of an equal score have one order on every platform: an unstable sort does not
+// choose which of them the cut keeps.
+UNIT_TEST(SearchV2_EqualScoresOrder)
+{
+  TEST(Make(1, 0.5).Compare(Make(2, 0.5)), ());
+  TEST(!Make(2, 0.5).Compare(Make(1, 0.5)), ());
+  TEST(Make(2, 0.5, 10 /* distance */).Compare(Make(1, 0.5, 20)), ("The distance goes before the id"));
+
+  SearchResult::Item near, far;
+  near.m_id = 2;
+  far.m_id = 1;
+  near.m_relevance = far.m_relevance = 1.0;
+  near.m_distance = 10;
+  far.m_distance = 20;
+  TEST_LESS(near.Compare(far), 0, ());
+  TEST_GREATER(far.Compare(near), 0, ());
+  far.m_distance = near.m_distance;
+  TEST_LESS(far.Compare(near), 0, ("The id is the last"));
+  TEST_EQUAL(near.Compare(near), 0, ());
+}
+
 // A result keeps its distinct readings, the best pre-score first: the final rank scores each of them. A reading of
 // another sample with the same parse keeps the better one; the errors and the distance follow the best reading.
 UNIT_TEST(SearchV2_CandidateKeepsReadings)

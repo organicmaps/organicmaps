@@ -12,7 +12,8 @@ class RegionData;
 
 namespace search::v2::util
 {
-// Resolve OSM language variants against the shared language table.
+// Resolve a language tag against the shared language table: an OSM language variant ("zh-Hans") or a locale of a
+// device with its region ("en-US", "zh-Hans-CN").
 int8_t GetLangCode(std::string_view subtag);
 
 // Explicit requested languages, then OM's region-aware default/similar/international fallback.

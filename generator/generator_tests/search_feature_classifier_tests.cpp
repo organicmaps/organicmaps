@@ -51,7 +51,7 @@ UNIT_CLASS_TEST(TestWithClassificator, SearchFeatureClassifier_AddressesAndNames
 {
   indexer::SearchFeatureClassifier const classifier({0, scales::GetUpperScale()});
   auto const check = [&classifier](feature::FeatureBuilder const & fb, Group expected)
-  { TEST_EQUAL(static_cast<int>(classifier.GetFeatureGroup(fb)), static_cast<int>(expected), (fb)); };
+  { TEST_EQUAL(classifier.GetFeatureGroup(fb), expected, (fb)); };
 
   check(MakeFeature({{"building"}}, GeomType::Area), Group::Other);
   check(MakeFeature({{"building"}}, GeomType::Area, {}, "12"), Group::Pois);
@@ -75,7 +75,7 @@ UNIT_CLASS_TEST(TestWithClassificator, SearchFeatureClassifier_NaturalFeaturesAn
 {
   indexer::SearchFeatureClassifier const classifier({0, scales::GetUpperScale()});
   auto const check = [&classifier](feature::FeatureBuilder const & fb, Group expected)
-  { TEST_EQUAL(static_cast<int>(classifier.GetFeatureGroup(fb)), static_cast<int>(expected), (fb)); };
+  { TEST_EQUAL(classifier.GetFeatureGroup(fb), expected, (fb)); };
 
   check(MakeFeature({{"landuse", "forest"}}, GeomType::Area), Group::Other);
   check(MakeFeature({{"landuse", "forest"}}, GeomType::Area, "Silver Woods"), Group::Pois);
@@ -112,29 +112,29 @@ UNIT_CLASS_TEST(TestWithClassificator, SearchFeatureClassifier_MetadataNames)
   indexer::SearchFeatureClassifier const classifier({0, scales::GetUpperScale()});
   auto fb = MakeFeature({{"landuse", "forest"}}, GeomType::Area);
   fb.GetMetadata().Set(feature::Metadata::FMD_POSTCODE, "12345");
-  TEST_EQUAL(static_cast<int>(classifier.GetFeatureGroup(fb)), static_cast<int>(Group::Other), ());
+  TEST_EQUAL(classifier.GetFeatureGroup(fb), Group::Other, ());
   fb.GetParams().AddHouseNumber("12");
-  TEST_EQUAL(static_cast<int>(classifier.GetFeatureGroup(fb)), static_cast<int>(Group::Pois), ());
+  TEST_EQUAL(classifier.GetFeatureGroup(fb), Group::Pois, ());
 
   for (auto const metadata : {feature::Metadata::FMD_OPERATOR, feature::Metadata::FMD_BRAND})
   {
     auto named = MakeFeature({{"landuse", "forest"}}, GeomType::Area);
-    TEST_EQUAL(static_cast<int>(classifier.GetFeatureGroup(named)), static_cast<int>(Group::Other), ());
+    TEST_EQUAL(classifier.GetFeatureGroup(named), Group::Other, ());
     named.GetMetadata().Set(metadata, "Woodland Trust");
-    TEST_EQUAL(static_cast<int>(classifier.GetFeatureGroup(named)), static_cast<int>(Group::Pois), (metadata));
+    TEST_EQUAL(classifier.GetFeatureGroup(named), Group::Pois, (metadata));
     named.GetMetadata().Drop(metadata);
-    TEST_EQUAL(static_cast<int>(classifier.GetFeatureGroup(named)), static_cast<int>(Group::Other), (metadata));
+    TEST_EQUAL(classifier.GetFeatureGroup(named), Group::Other, (metadata));
   }
 
   indexer::SearchFeatureClassifier const lowZoomClassifier({0, 0});
   auto airport = MakeFeature({{"aeroway", "aerodrome"}}, GeomType::Area);
-  TEST_EQUAL(static_cast<int>(lowZoomClassifier.GetFeatureGroup(airport)), static_cast<int>(Group::Other), ());
+  TEST_EQUAL(lowZoomClassifier.GetFeatureGroup(airport), Group::Other, ());
   airport.GetMetadata().Set(feature::Metadata::FMD_AIRPORT_IATA, "SFO");
-  TEST_EQUAL(static_cast<int>(lowZoomClassifier.GetFeatureGroup(airport)), static_cast<int>(Group::Pois), ());
+  TEST_EQUAL(lowZoomClassifier.GetFeatureGroup(airport), Group::Pois, ());
 
   auto isoline = MakeFeature({{"isoline"}, {"amenity", "cafe"}}, GeomType::Line, "Contour");
   isoline.GetMetadata().Set(feature::Metadata::FMD_OPERATOR, "Operator");
-  TEST_EQUAL(static_cast<int>(classifier.GetFeatureGroup(isoline)), static_cast<int>(Group::Other), ());
+  TEST_EQUAL(classifier.GetFeatureGroup(isoline), Group::Other, ());
 }
 
 UNIT_CLASS_TEST(TestWithClassificator, SearchFeatureClassifier_CategoryMatching)
