@@ -43,9 +43,11 @@ typedef NS_ENUM(NSUInteger, MWMFileType) {
 
 typedef uint64_t MWMMarkID;
 typedef uint64_t MWMTrackID;
+typedef uint64_t MWMAreaID;
 typedef uint64_t MWMMarkGroupID;
 typedef NSArray<NSNumber *> * MWMMarkIDCollection;
 typedef NSArray<NSNumber *> * MWMTrackIDCollection;
+typedef NSArray<NSNumber *> * MWMAreaIDCollection;
 
 typedef NS_CLOSED_ENUM(NSUInteger, MWMBookmarksShareStatus) {
   MWMBookmarksShareStatusSuccess,

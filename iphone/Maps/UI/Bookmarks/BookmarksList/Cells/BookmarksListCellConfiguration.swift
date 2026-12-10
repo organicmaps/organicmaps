@@ -2,7 +2,7 @@ extension BookmarksListCell {
   struct Configuration {
     enum LeadingItem {
       case none
-      case image(UIImage, tintColor: UIColor?, action: ((UIView) -> Void)?)
+      case image(UIImage, tintColor: UIColor?, accessibilityLabel: String? = nil, action: ((UIView) -> Void)?)
     }
 
     struct TrailingButton {
@@ -33,10 +33,12 @@ extension BookmarksListCell.Configuration.TrailingButton {
     .init(image: .icInfo, tintColor: .linkBlue, accessibilityLabel: L("edit"), action: action)
   }
 
-  static func visibility(isVisible: Bool, action: @escaping (UIView) -> Void) -> Self {
+  static func visibility(isVisible: Bool,
+                         accessibilityLabel: String,
+                         action: @escaping (UIView) -> Void) -> Self {
     .init(image: isVisible ? .icEyeOn : .icEyeOff,
           tintColor: isVisible ? .linkBlue : .blackHintText,
-          accessibilityLabel: L(isVisible ? "hide_track" : "show_track"),
+          accessibilityLabel: accessibilityLabel,
           action: action)
   }
 
@@ -62,17 +64,21 @@ extension BookmarksListCell.Configuration {
                                     trailingButtons: .one(.info(action: infoAction)))
   }
 
-  static func track(_ item: ITrackViewModel, infoAction: @escaping (UIView) -> Void) -> Self {
-    BookmarksListCell.Configuration(title: item.name,
-                                    subtitle: item.subtitle,
-                                    leadingItem: .image(item.image,
-                                                        tintColor: nil,
-                                                        action: item.colorDidTapAction),
-                                    trailingButtons: .two(
-                                      inner: .visibility(isVisible: item.isVisible,
-                                                         action: { _ in item.visibilityDidTapAction() }),
-                                      edge: .info(action: infoAction)
-                                    ))
+  static func hideable(_ item: IHideableBookmarksListItemViewModel,
+                       visibilityLabel: String,
+                       infoAction: @escaping (UIView) -> Void) -> Self {
+    .init(title: item.name,
+          subtitle: item.subtitle,
+          leadingItem: .image(item.image,
+                              tintColor: nil,
+                              accessibilityLabel: L("change_color"),
+                              action: item.colorDidTapAction),
+          trailingButtons: .two(
+            inner: .visibility(isVisible: item.isVisible,
+                               accessibilityLabel: visibilityLabel,
+                               action: { _ in item.visibilityDidTapAction() }),
+            edge: .info(action: infoAction)
+          ))
   }
 
   static func category(_ category: BookmarkGroup,

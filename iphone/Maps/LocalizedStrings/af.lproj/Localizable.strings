@@ -60,6 +60,9 @@
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Boekmerke en paaie";
 
+/* Add bookmark dialog - bookmark name */
+"name" = "Naam";
+
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Adres";
 
@@ -203,6 +206,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Paaie";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Gebiede";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Geen naam";
 
 /* Length of track in cell that describes route */
 "length" = "Lengte";
@@ -1055,6 +1064,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Roete is leeg - niks om te red nie";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Wysig gebied";
 "downloader_updating_ios" = "Werk tans by";
 
 /* Autoupdate dialog on start */
@@ -1092,6 +1104,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Wys roete";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Versteek gebied";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Wys gebied";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Kaart";

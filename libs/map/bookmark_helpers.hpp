@@ -167,3 +167,8 @@ inline BookmarkMatchInfo GetBookmarkMatchInfo(std::vector<uint32_t> const & type
 }
 
 void ExpandRectForPreview(m2::RectD & rect);
+
+/// The single color of an area in the UI: the fill one, or the outline one for an unfilled area.
+dp::Color GetAreaColor(kml::AreaStyle const & style);
+/// Sets the color of the fill and of the outline, keeping their opacities.
+void SetAreaColor(kml::AreaStyle & style, dp::Color color);

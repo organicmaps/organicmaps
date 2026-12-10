@@ -60,6 +60,9 @@
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Закладкі і трэкі";
 
+/* Add bookmark dialog - bookmark name */
+"name" = "Назва";
+
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Адрас";
 
@@ -203,6 +206,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Маршруты";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Зоны";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Без назвы";
 
 /* Length of track in cell that describes route */
 "length" = "Даўжыня";
@@ -1055,6 +1064,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Маршрут пусты - няма чаго захоўваць";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Рэдагаваць зону";
 "downloader_updating_ios" = "Абнаўленне";
 
 /* Autoupdate dialog on start */
@@ -1092,6 +1104,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Паказаць трэк";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Схаваць зону";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Паказаць зону";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Карта";

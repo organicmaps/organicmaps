@@ -60,6 +60,9 @@
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Marcadores y trayectos";
 
+/* Add bookmark dialog - bookmark name */
+"name" = "Nombre";
+
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Dirección";
 
@@ -203,6 +206,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Trayectos";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Áreas";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Sin nombre";
 
 /* Length of track in cell that describes route */
 "length" = "Longitud";
@@ -1055,6 +1064,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "El trayecto está vacío; no hay nada que guardar";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Editar área";
 "downloader_updating_ios" = "Actualizando";
 
 /* Autoupdate dialog on start */
@@ -1092,6 +1104,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Mostrar trayecto";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Ocultar área";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Mostrar área";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Mapa";

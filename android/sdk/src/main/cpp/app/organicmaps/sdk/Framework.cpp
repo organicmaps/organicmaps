@@ -1180,6 +1180,11 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeShowTrackRect(JNIEnv * e
   frm()->ShowTrack(static_cast<kml::TrackId>(track));
 }
 
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeShowAreaRect(JNIEnv *, jclass, jlong areaId)
+{
+  frm()->ShowArea(static_cast<kml::AreaId>(areaId));
+}
+
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSelectTrackCandidate(JNIEnv *, jclass, jint index)
 {
   if (!frm()->HasPlacePageInfo())

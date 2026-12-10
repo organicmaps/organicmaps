@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">本当にOpenStreetMapアカウントからログアウトしますか？</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">トラック</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">エリア</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">名前なし</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">距離</string>
     <string name="share_my_location">現在地を共有する</string>
@@ -858,18 +862,20 @@
     <string name="error_no_file_manager_app">デバイスに適切なアプリがインストールされていないため、フォルダ選択ダイアログを表示できません。ファイルマネージャーアプリをインストールして再度お試しください。</string>
     <string name="choose_color">色を選択</string>
     <string name="edit_track">ルートを編集</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">エリアを編集</string>
     <string name="uri_open_location_failed">場所を開けるアプリがインストールされていません</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">システムに従う</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">シェアトラック</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">を削除しますか %s？</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">を削除しますか %s？</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="other">%d件選択中</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="other">%d件を削除しますか？</item>
     </plurals>
@@ -881,6 +887,10 @@
     <string name="hide_track">ルートを非表示</string>
     <!-- Text for the showing track. -->
     <string name="show_track">ルートを表示</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">エリアを非表示</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">エリアを表示</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
