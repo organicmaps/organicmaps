@@ -610,7 +610,7 @@ void Processor::Search(SearchParams params)
         m_geocoder.SetWorldLocalities(m_geocoderV2.GetWorldLocalities());
         if (viewportSearch)
           m_geocoder.GoInViewport();
-        // The far maps with the v1 index wait for a query without an exact result of the maps with the v2 one.
+        // The far maps with the v1 index wait for a query without enough exact results of the maps with the v2 one.
         else if (m_geocoderV2.NeedV1Geocoder())
           m_geocoder.GoEverywhere();
       }

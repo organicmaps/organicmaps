@@ -39,11 +39,12 @@ std::vector<UniString> const kAllowedMisprints = {
     MakeUniString("fh"),  // "Hernández" <-> "Fernández"
 };
 
+// The words are normalized like the query which takes them, @see NormalizeAndSimplifyString: "й" is "и".
 std::pair<UniString, UniString> const kPreprocessReplacements[] = {
     {MakeUniString("пр-т"), MakeUniString("проспект")},
     {MakeUniString("пр-д"), MakeUniString("проезд")},
     {MakeUniString("наб-я"), MakeUniString("набережная")},
-    {MakeUniString("м-н"), MakeUniString("микрорайон")},
+    {MakeUniString("м-н"), MakeUniString("микрораион")},
 };
 
 void TransliterateHiraganaToKatakana(UniString & s)

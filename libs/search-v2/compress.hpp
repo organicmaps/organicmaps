@@ -33,15 +33,15 @@ class CompressMetaInfo
   void Load(TReader const & reader);
 
 public:
-  double m_minLat, m_minLon;
-  double m_maxLat, m_maxLon;
+  double m_minLat = 0, m_minLon = 0;
+  double m_maxLat = 0, m_maxLon = 0;
 
-  uint32_t m_precisionX;
-  uint32_t m_precisionY;
+  uint32_t m_precisionX = 0;
+  uint32_t m_precisionY = 0;
 
   uint32_t m_mwmFeatureCount = 0;
 
-  uint32_t m_wayFeatureNumWithName;
+  uint32_t m_wayFeatureNumWithName = 0;
 
   void Save();
 

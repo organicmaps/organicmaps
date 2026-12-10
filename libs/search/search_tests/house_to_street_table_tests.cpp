@@ -58,8 +58,6 @@ void TestEntries(std::string const & path, Entries const & entries, std::vector<
     {
       auto const result = table->Get(key);
       TEST(result, (key));
-      if (!result)
-        continue;
       TEST_EQUAL(result->m_streetId, expected, (key));
       TEST(result->m_type == HouseToStreetTable::StreetIdType::FeatureId, (key));
     }

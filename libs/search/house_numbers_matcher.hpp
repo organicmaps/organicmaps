@@ -81,8 +81,8 @@ bool LooksLikeHouseNumberStrict(strings::UniString const & s);
 bool LooksLikeHouseNumberStrict(std::string const & s);
 
 /// @return The house number to show: the range "1701-1799" of an interpolation line, which has "1701:1799" (@see
-/// feature::HouseNumberMatchesInterpolation), and of a list of numbers in a row, all of them or of one parity:
-/// "854;856;858" is "854-858". Other house numbers stay as they are.
+/// feature::HouseNumberMatchesInterpolation), and of a list of three or more numbers in a row, all of them or of one
+/// parity: "854;856;858" is "854-858". Other house numbers stay as they are, a list of two numbers too.
 std::string FormatHouseNumber(std::string_view hn, bool interpolation);
 
 std::string DebugPrint(Token::Type type);

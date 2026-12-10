@@ -27,7 +27,6 @@ public:
 protected:
   virtual std::vector<SearchSetPtr> ProcessToken(size_t tokenIdx) override;
   virtual uint8_t GetIntersectPriority(PredicateT predicateId) const override;
-  virtual uint8_t GetRankPriority(PredicateT predicateId) const override;
   virtual uint64_t GetIntersectionComplexity(PredicateT predA, uint64_t cmplA, PredicateT predB,
                                              uint64_t cmplB) const override;
 
@@ -37,6 +36,8 @@ protected:
                            PoiID id) override;
 
 private:
+  SearchContextFull const & GetContext() const { return static_cast<SearchContextFull const &>(m_ctx); }
+
   /// @param[in] getIds  Takes the ids of the set of all the tokens of the predicate.
   template <class GetIds>
   ParseIds const & GetParseIds(SearchResult::Parse const & parse, PredicateT predicate, GetIds && getIds);
