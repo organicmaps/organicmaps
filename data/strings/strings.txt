@@ -3173,7 +3173,7 @@ zh-Hant = 選擇公里或英哩
 
 [cancel_download]
 comment = Button which interrupts country download
-tags = apple-maps
+tags = android-app,apple-maps
 en = Cancel Download
 af = Kanselleer aflaai
 ar = إلغاء التنزيل
@@ -3196,7 +3196,7 @@ fr = Annuler le téléchargement
 gl = Cancelar descarga
 he = בטל הורדה
 hi = डाउनलोड रद्द करें
-hr = Otkaži instaliranje
+hr = Otkaži preuzimanje
 hu = Letöltés megszakítása
 hy = Չեղարկել ներբեռնումը
 id = Batalkan Pengunduhan
@@ -3224,7 +3224,7 @@ sv = Avbryt nedladdning
 sw = Futa Upakuaji
 th = ยกเลิกการดาวน์โหลด
 tr = İndirmeyi İptal Et
-uk = Відмінити завантаження
+uk = Скасувати завантаження
 vi = Huỷ bỏ Tải xuống
 zh-Hans = 取消下载
 zh-Hant = 取消下載

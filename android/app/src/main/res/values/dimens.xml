@@ -48,6 +48,7 @@
   <dimen name="search_input_height">48dp</dimen>
   <dimen name="place_page_width">320dp</dimen>
   <dimen name="place_page_buttons_height">56dp</dimen>
+  <dimen name="place_page_download_button_icon">28dp</dimen>
   <dimen name="place_page_top_button">40dp</dimen>
 
   <dimen name="notes_html_compact_height">70dp</dimen>
