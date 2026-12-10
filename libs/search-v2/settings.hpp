@@ -121,6 +121,8 @@ public:
   std::vector<strings::UniString> GetQuerySynonyms(strings::UniString const & token) const;
   /// @return The ordinal of a number, "23rd" of "23", nothing for another token.
   std::optional<strings::UniString> GetOrdinal(strings::UniString const & number) const;
+  /// @return The number of an ordinal, "23" of "23rd", nothing for another token.
+  std::optional<strings::UniString> GetOrdinalNumber(strings::UniString const & ordinal) const;
   /// @return true if the ordinal is the one of the number, "23rd" of "23": a number and its ordinal are one word
   /// both ways, "23 road" names "23rd Road" and "129th street" names "East 129 Street".
   bool IsOrdinal(strings::UniString const & number, strings::UniString const & ordinal) const;
