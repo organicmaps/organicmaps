@@ -17,16 +17,6 @@
     android:layoutDirection="ltr"
     android:orientation="horizontal">
 
-    <include
-      android:id="@+id/downloader_status_frame"
-      layout="@layout/downloader_status"
-      android:layout_width="@dimen/downloader_status_size"
-      android:layout_height="@dimen/downloader_status_size"
-      android:layout_marginStart="@dimen/margin_base"
-      android:layout_marginTop="@dimen/margin_half"
-      android:visibility="gone"
-      tools:visibility="visible" />
-
     <LinearLayout
       android:id="@+id/title_container"
       android:layout_width="0dp"

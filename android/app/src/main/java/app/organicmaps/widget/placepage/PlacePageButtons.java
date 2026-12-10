@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.AttrRes;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -17,6 +18,8 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import app.organicmaps.R;
+import app.organicmaps.downloader.DownloaderStatusIcon;
+import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.util.Graphics;
 import app.organicmaps.util.ThemeUtils;
@@ -33,6 +36,9 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
   private PlacePageButtonClickListener mItemListener;
   private ViewGroup mButtonsContainer;
   private PlacePageViewModel mViewModel;
+
+  @Nullable
+  private DownloaderStatusIcon mDownloadIcon;
 
   @Nullable
   @Override
@@ -57,6 +63,7 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
     Fragment parentFragment = getParentFragment();
     mItemListener = (PlacePageButtonClickListener) parentFragment;
 
+    mViewModel.getDownloadCountry().observe(getViewLifecycleOwner(), this::onDownloadCountryChanged);
     createButtons(mViewModel.getCurrentButtons().getValue());
   }
 
@@ -103,8 +110,15 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
     final boolean needsStart = needsStart(RoutingController.get());
     List<PlacePageButton> shownButtons = collectButtons(buttons);
     mButtonsContainer.removeAllViews();
+    mDownloadIcon = null;
     for (PlacePageButton button : shownButtons)
       mButtonsContainer.addView(createButton(button, isPrimary(button.getType(), buttons, needsStart)));
+  }
+
+  private void onDownloadCountryChanged(@Nullable CountryItem country)
+  {
+    if (country != null && mDownloadIcon != null)
+      mDownloadIcon.update(country);
   }
 
   // A followed track has no route marks: its missing start point is not a step left to plan.
@@ -114,10 +128,11 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
     return routing.isPlanning() && !routing.isFollowingTrack() && routing.getStartPoint() == null;
   }
 
-  // A track page fits five actions like the iOS bar: Navigate joins the routing and track actions.
+  // A track page or a page with Download fits five actions like the iOS bar.
   static int getMaxButtons(@NonNull List<ButtonType> buttons, int defaultMax)
   {
-    return buttons.contains(ButtonType.TRACK_NAVIGATE) ? defaultMax + 1 : defaultMax;
+    return buttons.contains(ButtonType.TRACK_NAVIGATE) || buttons.contains(ButtonType.DOWNLOAD) ? defaultMax + 1
+                                                                                                : defaultMax;
   }
 
   // The track actions in the iOS bar order. Navigate never falls into More: with it the bar fits
@@ -138,6 +153,8 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
   @VisibleForTesting
   static boolean isPrimary(@NonNull ButtonType type, @NonNull List<ButtonType> buttons, boolean needsStart)
   {
+    if (buttons.contains(ButtonType.DOWNLOAD))
+      return type == ButtonType.DOWNLOAD;
     if (buttons.contains(ButtonType.TRACK_NAVIGATE))
       return type == ButtonType.TRACK_NAVIGATE;
     return switch (type)
@@ -152,10 +169,11 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
   private View createButton(@NonNull final PlacePageButton current, boolean isPrimary)
   {
     final Context context = requireContext();
+    final boolean isDownload = current.getType() == ButtonType.DOWNLOAD;
     LayoutInflater inflater = LayoutInflater.from(context);
-    View parent = inflater.inflate(R.layout.place_page_button, mButtonsContainer, false);
+    View parent = inflater.inflate(isDownload ? R.layout.place_page_button_download : R.layout.place_page_button,
+                                   mButtonsContainer, false);
 
-    ImageView icon = parent.findViewById(R.id.icon);
     TextView title = parent.findViewById(R.id.title);
 
     title.setText(current.getTitle());
@@ -167,7 +185,16 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
       tint = R.attr.iconTintActive;
     else
       tint = R.attr.iconTint;
-    icon.setImageDrawable(Graphics.tint(context, current.getIcon(), tint));
+    if (isDownload)
+    {
+      mDownloadIcon = createDownloadIcon(parent.findViewById(R.id.downloader_status_frame), current.getIcon(), tint);
+      onDownloadCountryChanged(mViewModel.getDownloadCountry().getValue());
+    }
+    else
+    {
+      ImageView icon = parent.findViewById(R.id.icon);
+      icon.setImageDrawable(Graphics.tint(context, current.getIcon(), tint));
+    }
     if (isPrimary)
       title.setTextColor(ThemeUtils.getColor(context, tint));
     parent.setOnClickListener((view) -> {
@@ -177,6 +204,21 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
         mItemListener.onPlacePageButtonClick(current.getType());
     });
     return parent;
+  }
+
+  @NonNull
+  private static DownloaderStatusIcon createDownloadIcon(@NonNull View frame, @DrawableRes int icon, @AttrRes int tint)
+  {
+    return new DownloaderStatusIcon(frame) {
+      @Override
+      protected void updateIcon(CountryItem country)
+      {
+        if (country.status == CountryItem.STATUS_FAILED)
+          mIcon.setImageResource(R.drawable.downloader_failed);
+        else
+          mIcon.setImageDrawable(Graphics.tint(mIcon.getContext(), icon, tint));
+      }
+    };
   }
 
   @Override
@@ -205,6 +247,7 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
     ROUTE_AVOID_DIFFICULT_TRAILS,
     TRACK_RECORDING_SAVE,
     TRACK_RECORDING_DELETE,
+    DOWNLOAD,
     MORE
   }
 
