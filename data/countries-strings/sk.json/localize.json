@@ -1353,7 +1353,7 @@
 "Germany_Schleswig-Holstein_Kiel":"Šlezvicko-Holštajnsko — Kiel",
 "Portugal_Porto":"Porto",
 "UK_England_North West England_Lancaster":"Severozápadné Anglicko - Lancaster",
-"UK_England_North West England_Manchester":"North West England — Manchester",
+"UK_England_North West England_Manchester":"Severozápadné Anglicko — Manchester",
 "US_Florida_Gainesville":"Gainesville",
 "US_Texas_Victoria":"Victoria",
 "US_Virginia_Norfolk":"Norfolk",
@@ -2625,9 +2625,17 @@
 "Spain_Andalusia_Sevilla Short":"Andalúzia",
 "UK_England_East of England_Essex Short":"East of England",
 "UK_England_East of England_Norfolk Short":"East of England",
-"UK_England_North West England_Manchester Short":"North West England",
+"UK_England_North West England_Manchester Short":"Severozápadné Anglicko",
 "UK_England_South East_Brighton Short":"South East England",
 "UK_England_South East_Oxford Short":"South East England",
 "UK_England_South West England_Bristol Short":"South West England",
-"UK_England_South West England_Cornwall Short":"South West England"
+"UK_England_South West England_Cornwall Short":"South West England",
+"Germany_Schleswig-Holstein_Flensburg Short":"Šlezvicko-Holštajnsko",
+"Switzerland_Espace Mittelland_Bern Short":"Espace Mittelland",
+"Turkey_Central Anatolia Region_Ankara Short":"Stredná Anatólia",
+"Turkey_Central Anatolia Region_Kayseri Short":"Stredná Anatólia",
+"Turkey_Marmara Region_Bursa Short":"Marmarský región",
+"Turkey_Marmara Region_Istanbul Short":"Marmarský región",
+"UK_England_North West England_Lancaster Short":"Severozápadné Anglicko",
+"Russia_Yugra_Surgut Short":"Chantyjsko-Mansijsko"
 }

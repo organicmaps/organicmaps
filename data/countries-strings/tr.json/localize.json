@@ -1289,8 +1289,8 @@
 "Sudan_East": "Sudan — Doğu",
 "Sudan_West": "Sudan — Batı",
 "Sweden_Stockholm": "Stockholm",
-"Switzerland_Espace Mittelland_Bern": "Espace Mittelland",
-"Switzerland_Espace Mittelland_East": "Espace Mittelland",
+"Switzerland_Espace Mittelland_Bern": "Espace Mittelland — Bern",
+"Switzerland_Espace Mittelland_East": "Espace Mittelland — Doğu",
 "Taiwan_North": "Çin Cumhuriyeti — Kuzey",
 "Taiwan_South": "Çin Cumhuriyeti — Güney",
 "Thailand_Central": "Tayland — Merkez",
@@ -2636,5 +2636,6 @@
 "UK_England_South East_Brighton Short": "Güney Doğu İngiltere",
 "UK_England_South East_Oxford Short": "Güney Doğu İngiltere",
 "UK_England_South West England_Bristol Short": "Güneybatı İngiltere",
-"UK_England_South West England_Cornwall Short": "Güneybatı İngiltere"
+"UK_England_South West England_Cornwall Short": "Güneybatı İngiltere",
+"Switzerland_Espace Mittelland_Bern Short": "Espace Mittelland"
 }
