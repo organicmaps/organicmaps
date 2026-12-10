@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:wheel="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  style="@style/PlacePageButton"
+  android:orientation="vertical"
+  tools:layout_width="100dp"
+  tools:layout_height="@dimen/place_page_buttons_height"
+  tools:background="#40202020">
+  <FrameLayout
+    android:id="@+id/downloader_status_frame"
+    android:layout_width="@dimen/place_page_download_button_icon"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:layout_marginBottom="@dimen/margin_eighth">
+    <app.organicmaps.widget.WheelProgressView
+      android:id="@+id/downloader_progress_wheel"
+      android:layout_width="@dimen/place_page_download_button_icon"
+      android:layout_height="@dimen/place_page_download_button_icon"
+      android:layout_gravity="center"
+      wheel:wheelProgressColor="?colorAccent"
+      wheel:wheelSecondaryColor="?dividerHorizontal"
+      wheel:wheelThickness="@dimen/margin_eighth"/>
+
+    <ImageView
+      android:id="@+id/downloader_status"
+      android:layout_width="@dimen/place_page_download_button_icon"
+      android:layout_height="@dimen/place_page_download_button_icon"
+      android:layout_gravity="center"
+      android:scaleType="centerInside"
+      android:importantForAccessibility="no"
+      tools:src="@drawable/ic_download"/>
+  </FrameLayout>
+
+  <TextView
+    android:id="@+id/title"
+    style="@style/PlacePageButtonText"
+    tools:text="@string/download"/>
+</LinearLayout>

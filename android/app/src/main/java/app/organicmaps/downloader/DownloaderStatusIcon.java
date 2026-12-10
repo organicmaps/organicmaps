@@ -13,7 +13,6 @@ import app.organicmaps.widget.WheelProgressView;
 
 public class DownloaderStatusIcon
 {
-  private final View mFrame;
   protected final ImageView mIcon;
   private final WheelProgressView mProgress;
 
@@ -21,9 +20,8 @@ public class DownloaderStatusIcon
 
   public DownloaderStatusIcon(View frame)
   {
-    mFrame = frame;
-    mIcon = mFrame.findViewById(R.id.downloader_status);
-    mProgress = mFrame.findViewById(R.id.downloader_progress_wheel);
+    mIcon = frame.findViewById(R.id.downloader_status);
+    mProgress = frame.findViewById(R.id.downloader_progress_wheel);
   }
 
   public DownloaderStatusIcon setOnIconClickListener(View.OnClickListener listener)
@@ -55,7 +53,7 @@ public class DownloaderStatusIcon
     int res = sIconsCache.get(iconAttr);
     if (res == 0)
     {
-      res = ThemeUtils.getResource(mFrame.getContext(), R.attr.downloaderTheme, iconAttr);
+      res = ThemeUtils.getResource(mIcon.getContext(), R.attr.downloaderTheme, iconAttr);
       sIconsCache.put(iconAttr, res);
     }
 
@@ -90,11 +88,6 @@ public class DownloaderStatusIcon
     }
 
     updateIcon(country);
-  }
-
-  public void show(boolean show)
-  {
-    UiUtils.showIf(show, mFrame);
   }
 
   public static void clearCache()
