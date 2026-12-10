@@ -10,6 +10,7 @@
 #include "base/stl_helpers.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <limits>
 #include <string_view>
@@ -379,6 +380,62 @@ bool Tokenizer::MatchesInOrder(Tokens const & src, LevenshteinDFACache & dfaCach
   return j > 0 && j == src.m_tokens.size();
 }
 
+namespace
+{
+// The pairs of a word of a name with a token of its own, the most of them: a word takes a free token of the ones
+// which match it, or the token of a word which takes another one (the augmenting paths of a bipartite matching).
+// The count does not depend on the order of the words: "baker bader" are both words of "Baker Bakes" and of
+// "Bakes Baker".
+class WordsMatching
+{
+public:
+  using TokensMask = Tokenizer::TokensMask;
+
+  /// @param[in] tokens  The tokens which match the next word.
+  /// @return false when the word gets no token.
+  bool Add(TokensMask tokens)
+  {
+    m_words.push_back(tokens);
+    TokensMask visited = 0;
+    if (!Take(m_words.size() - 1, visited))
+      return false;
+    ++m_count;
+    return true;
+  }
+
+  size_t GetCount() const { return m_count; }
+
+private:
+  bool Take(size_t word, TokensMask & visited)
+  {
+    for (TokensMask free = m_words[word] & ~visited; free != 0; free = m_words[word] & ~visited)
+    {
+      size_t const token = std::countr_zero(free);
+      visited |= TokensMask{1} << token;
+      if (m_owners[token] == kNoWord || Take(m_owners[token], visited))
+      {
+        m_owners[token] = word;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static size_t constexpr kNoWord = std::numeric_limits<size_t>::max();
+  static std::array<size_t, Tokenizer::kMaxTokens> MakeOwners()
+  {
+    std::array<size_t, Tokenizer::kMaxTokens> owners;
+    owners.fill(kNoWord);
+    return owners;
+  }
+
+  // The tokens which match a word, and the word of a token.
+  buffer_vector<TokensMask, 16> m_words;
+  std::array<size_t, Tokenizer::kMaxTokens> m_owners = MakeOwners();
+  size_t m_count = 0;
+};
+}  // namespace
+
 bool Tokenizer::MatchesRun(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask) const
 {
   PrepareDFAs(dfaCache);
@@ -405,40 +462,26 @@ size_t Tokenizer::GetMatchedCount(Tokens const & src, LevenshteinDFACache & dfaC
   size_t const count = m_tokens.size();
   ASSERT_LESS_OR_EQUAL(count, kMaxTokens, ());
   PrepareDFAs(dfaCache);
-  // A token out of the mask is like a matched one.
-  TokensMask const all = (TokensMask{1} << count) - 1;
-  TokensMask used = ~mask & all;
-  size_t const toMatch = std::popcount(mask & all);
+  size_t const toMatch = std::popcount(mask & ((TokensMask{1} << count) - 1));
   if (toMatch == 0)
     return 0;
-  size_t res = 0;
 
-  auto const & vec = src.m_tokens;
-  for (size_t j = 0; j < vec.size(); ++j)
+  WordsMatching matching;
+  for (auto const & word : src.m_tokens)
   {
-    size_t best = count;
-    size_t score = std::numeric_limits<size_t>::max();
+    TokensMask matched = 0;
     for (size_t i = 0; i < count; ++i)
     {
-      if ((used >> i & 1) != 0)
+      if ((mask >> i & 1) == 0)
         continue;
-      auto const errors = MatchToken(i, vec[j]);
-      if (errors && *errors < score && (*errors == 0 || (exact >> i & 1) == 0))
-      {
-        score = *errors;
-        best = i;
-      }
+      auto const errors = MatchToken(i, word);
+      if (errors && (*errors == 0 || (exact >> i & 1) == 0))
+        matched |= TokensMask{1} << i;
     }
-
-    if (best < count)
-    {
-      used |= TokensMask{1} << best;
-      if (++res == toMatch)
-        return res;
-    }
+    if (matching.Add(matched) && matching.GetCount() == toMatch)
+      break;
   }
-
-  return res;
+  return matching.GetCount();
 }
 
 Tokenizer::TokensMask Tokenizer::GetNamingTokens(Tokens const & src, LevenshteinDFACache & dfaCache,
@@ -446,13 +489,15 @@ Tokenizer::TokensMask Tokenizer::GetNamingTokens(Tokens const & src, Levenshtein
 {
   PrepareDFAs(dfaCache);
   TokensMask res = 0;
+  WordsMatching matching;
   for (auto const & token : src.m_tokens)
   {
     TokensMask matched = 0;
     for (size_t i = 0; i < m_tokens.size(); ++i)
       if ((mask >> i & 1) != 0 && MatchToken(i, token))
         matched |= TokensMask{1} << i;
-    if (matched == 0)
+    // Every word has a token of its own: one "baden" does not name "Baden-Baden" in full.
+    if (!matching.Add(matched))
       return 0;
     res |= matched;
   }
