@@ -182,7 +182,12 @@ void QtLocationService::OnSupportedPositioningMethodsChanged()
 
 void QtLocationService::Start()
 {
-  if (!m_positionSource || m_started)
+  if (!m_positionSource)
+  {
+    m_observer.OnLocationError(location::ENotSupported);
+    return;
+  }
+  if (m_started)
     return;
 
   m_started = true;
