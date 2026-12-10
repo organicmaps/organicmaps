@@ -123,6 +123,12 @@ final class NavigationDashboardViewController: UIViewController {
     bottomActionsMenu.setShadowVisible(routePointsBottomPoint.y > bottomActionsMenu.origin.y)
   }
 
+  override func viewSafeAreaInsetsDidChange() {
+    super.viewSafeAreaInsetsDidChange()
+    guard availableAreaView.superview != nil else { return }
+    updateFrameOfPresentedViewInContainerView()
+  }
+
   override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
     super.traitCollectionDidChange(previousTraitCollection)
     updateFrameOfPresentedViewInContainerView()
@@ -130,7 +136,6 @@ final class NavigationDashboardViewController: UIViewController {
 
   override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
     super.viewWillTransition(to: size, with: coordinator)
-    routePointsView.viewWillTransition(to: size, with: coordinator)
     coordinator.animate(alongsideTransition: { _ in
       self.updateFrameOfPresentedViewInContainerView()
     })
@@ -191,7 +196,7 @@ final class NavigationDashboardViewController: UIViewController {
 
   private func visibleAreaInsets(for frame: CGRect) -> UIEdgeInsets {
     let isCompact = traitCollection.verticalSizeClass == .compact
-    let bottom = (isCompact || isiPad) ? 0 : frame.height - frame.origin.y
+    let bottom = (isCompact || view.usesTabletLayout) ? 0 : frame.height - frame.origin.y
     return UIEdgeInsets(top: 0, left: 0, bottom: bottom, right: 0)
   }
 

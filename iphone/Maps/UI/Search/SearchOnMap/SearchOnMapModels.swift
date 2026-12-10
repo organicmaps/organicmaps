@@ -76,7 +76,7 @@ enum SearchOnMap {
     case refreshRoutePointActions
     case didSelectPlaceOnMap
     case didDeselectPlaceOnMap
-    case didUpdatePresentationStep(SearchOnMapModalPresentationStep)
+    case didUpdatePresentationStep(SearchOnMapModalPresentationStep, usesSidePanel: Bool)
     case updateVisibleAreaInsets(UIEdgeInsets)
   }
 

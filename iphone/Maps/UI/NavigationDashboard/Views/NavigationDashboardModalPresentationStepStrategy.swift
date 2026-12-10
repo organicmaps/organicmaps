@@ -14,6 +14,7 @@ final class NavigationDashboardModalPresentationStepStrategy: ModalPresentationS
     static let halfScreenHeightFactorPortrait: CGFloat = 0.55
     static let halfScreenOriginFactorPortrait: CGFloat = 0.5
     static let topInset: CGFloat = 8
+    static let tabletTopInset: CGFloat = 20
   }
 
   static let halfScreenActivationHeightFactor: CGFloat = 2.0 / 3.0
@@ -103,22 +104,25 @@ final class NavigationDashboardModalPresentationStepStrategy: ModalPresentationS
     let safeAreaInsets = containerViewController.view.safeAreaInsets
     let traitCollection = containerViewController.traitCollection
     var frame = CGRect(origin: .zero, size: containerSize)
+    let usesTabletLayout = containerViewController.view.usesTabletLayout
+    // Show the full side panel on unfolded Duo while keeping the compact step for the outer display.
+    let expandsCompactStep = !isIPad && usesTabletLayout
 
-    func iPadFrame() -> CGRect {
+    func tabletFrame() -> CGRect {
       frame.size.width = Constants.iPadWidth
       frame.origin.x = Constants.iPadLeadingOffset
-      switch step {
+      switch expandsCompactStep && step == .compact ? .regular : step {
       case .regular:
         if regularHeight != 0 {
-          frame.origin.y = max(containerSize.height - regularHeight, safeAreaInsets.top + Constants.topInset)
+          frame.origin.y = max(containerSize.height - regularHeight, Constants.tabletTopInset)
         } else {
           frame.origin.y = containerSize.height * Constants.halfScreenHeightFactorPortrait
         }
       case .halfScreen:
-        frame.origin.y = max(containerSize.height * Constants.halfScreenOriginFactorPortrait, safeAreaInsets.top + Constants.topInset)
+        frame.origin.y = max(containerSize.height * Constants.halfScreenOriginFactorPortrait, Constants.tabletTopInset)
       case .compact:
         if compactHeight != 0 {
-          frame.origin.y = max(containerSize.height - compactHeight, safeAreaInsets.top + Constants.topInset)
+          frame.origin.y = max(containerSize.height - compactHeight, Constants.tabletTopInset)
         } else {
           frame.origin.y = containerSize.height * Constants.halfScreenHeightFactorPortrait
         }
@@ -185,6 +189,9 @@ final class NavigationDashboardModalPresentationStepStrategy: ModalPresentationS
       return frame
     }
 
-    return isIPad ? iPadFrame() : iPhoneFrame()
+    if usesTabletLayout {
+      return tabletFrame()
+    }
+    return iPhoneFrame()
   }
 }

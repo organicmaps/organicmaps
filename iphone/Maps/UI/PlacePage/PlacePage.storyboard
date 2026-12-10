@@ -71,6 +71,7 @@
                         <outlet property="actionBarContainerView" destination="inM-UW-vpv" id="Jph-SJ-GHF"/>
                         <outlet property="panGesture" destination="ma4-y4-Clu" id="Tjl-gC-I8Q"/>
                         <outlet property="scrollView" destination="dJ0-97-CDh" id="8Wc-yy-2yF"/>
+                        <outlet property="scrollViewTopConstraint" destination="6c7-Ms-Eds" id="g5C-Db-Hg9"/>
                         <outlet property="stackView" destination="bsv-S8-EiF" id="zK0-FZ-JXe"/>
                     </connections>
                 </viewController>
@@ -733,6 +734,7 @@
                         <outlet property="closeButton" destination="yZT-ea-Kac" id="9QV-2E-Gg4"/>
                         <outlet property="expandView" destination="Gdy-g5-gbM" id="rzi-mb-hUi"/>
                         <outlet property="grabberView" destination="3HJ-WD-nF5" id="zG2-Fu-BAH"/>
+                        <outlet property="headerTopConstraint" destination="oeY-ni-33F" id="K9t-an-3Wp"/>
                         <outlet property="headerView" destination="fqh-H3-eji" id="Z2K-Wd-hRO"/>
                         <outlet property="shadowView" destination="spW-XI-KSY" id="kLc-R7-Rij"/>
                         <outlet property="shareButton" destination="apG-SB-14M" id="pCj-pl-Oxa"/>
