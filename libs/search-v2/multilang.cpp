@@ -2,6 +2,11 @@
 
 #include "indexer/feature_utils.hpp"
 
+#include "base/stl_helpers.hpp"
+#include "base/string_utils.hpp"
+
+#include <string>
+
 namespace search::v2::util
 {
 int8_t GetLangCode(std::string_view subtag)
@@ -17,7 +22,19 @@ int8_t GetLangCode(std::string_view subtag)
   for (auto const & [source, target] : folds)
     if (subtag == source)
       return StringUtf8Multilang::GetLangIndex(target);
-  return StringUtf8Multilang::kUnsupportedLanguageCode;
+
+  // A locale of a device has more subtags, "en-US", "pt_BR", "zh_Hant_TW": the language is the first one, with its
+  // script when the locale tells it. A script has 4 letters, and one without a slot is unknown: "sr-Latn".
+  auto constexpr kDelimiters = "-_";
+  size_t const langEnd = subtag.find_first_of(kDelimiters);
+  if (langEnd == std::string_view::npos)
+    return StringUtf8Multilang::kUnsupportedLanguageCode;
+  auto const lang = subtag.substr(0, langEnd);
+  auto const script = subtag.substr(langEnd + 1, subtag.find_first_of(kDelimiters, langEnd + 1) - langEnd - 1);
+  if (script.size() != 4 || !base::AllOf(script, [](char c) { return strings::IsASCIILatin(c); }))
+    return StringUtf8Multilang::GetLangIndex(lang);
+  auto const variant = std::string(lang) + '-' + std::string(script);
+  return variant == subtag ? StringUtf8Multilang::kUnsupportedLanguageCode : GetLangCode(variant);
 }
 
 std::string_view GetBestName(StringUtf8Multilang const & names, feature::RegionData const & regionData,

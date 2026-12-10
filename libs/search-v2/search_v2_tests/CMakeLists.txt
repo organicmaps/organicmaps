@@ -15,6 +15,7 @@ set(SRC
   settings_tests.cpp
   tokenizer_tests.cpp
   trie_tests.cpp
+  world_places_tests.cpp
 )
 
 omim_add_test(${PROJECT_NAME} ${SRC})

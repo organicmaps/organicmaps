@@ -24,6 +24,7 @@ set(SRC
   multilang.hpp
   name_search_index.cpp
   name_search_index.hpp
+  place_set.cpp
   place_set.hpp
   feature_mapping.hpp
   poi_name_set.hpp
@@ -58,6 +59,7 @@ set(SRC
   sparse_bits_ddvector.hpp
   state_set.hpp
   street_poi_search.hpp
+  street_set.cpp
   street_set.hpp
   street_utils.cpp
   street_utils.hpp

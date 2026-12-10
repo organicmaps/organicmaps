@@ -28,8 +28,6 @@ public:
   /// @param[in] fullNameFn  Asked for the candidates which the cut is going to drop while a full name could keep them,
   /// once for a candidate and up to kMaxNamesRead times.
   void Init(size_t maxCount, FullNameFn fullNameFn);
-  /// Do not filter.
-  void InitInfinite();
 
   void Push(Type idx, ValueT const & v);
 
