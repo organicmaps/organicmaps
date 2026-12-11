@@ -508,6 +508,25 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     {
       code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
 
+      // The roads closest to a checkpoint may be cut off from the road network, e.g. when the point
+      // is inside an airport or a gated area. Lead to the closest road a route can reach instead.
+      bool reachableOnly = false;
+      if (m_vehicleType != VehicleType::Transit && !delegate.IsCancelled() &&
+          (code == RouterResultCode::RouteNotFound || code == RouterResultCode::StartPointNotFound ||
+           code == RouterResultCode::EndPointNotFound || code == RouterResultCode::IntermediatePointNotFound))
+      {
+        Route reachableRoute;
+        auto const reachableCode =
+            DoCalculateRoute(checkpoints, startDirection, delegate, reachableRoute, true /* reachableOnly */);
+        if (reachableCode == RouterResultCode::NoError || reachableCode == RouterResultCode::HasWarnings)
+        {
+          LOG(LINFO, ("The route is built to the closest reachable roads after", code));
+          code = reachableCode;
+          route = std::move(reachableRoute);
+          reachableOnly = true;
+        }
+      }
+
       // Compute an alternative alongside the active route. Only on a full (non-adjust) build and only
       // within a reasonable distance budget — the alternative search costs about 0.5-1x of the
       // normal one (measured; the tight DistanceBiased heuristic keeps it cheap, see
@@ -544,7 +563,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
           // DistanceBiased cap, so the tighter heuristic is only valid without attached guides.
           m_estimator->SetStrategy(OtherStrategy(m_activeStrategy), !m_guides.IsAttached() /* tightHeuristicAllowed */);
         }
-        altCode = DoCalculateRoute(checkpoints, startDirection, delegate, altRoute);
+        altCode = DoCalculateRoute(checkpoints, startDirection, delegate, altRoute, reachableOnly);
       }
     }
   }
@@ -730,7 +749,7 @@ void IndexRouter::AddGuidesOsmConnectionsToGraphStarter(size_t checkpointIdxFrom
 }
 
 RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                               RouterDelegate const & delegate, Route & route)
+                                               RouterDelegate const & delegate, Route & route, bool reachableOnly)
 {
   m_lastRoute.reset();
 
@@ -762,7 +781,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   auto progress = std::make_shared<AStarProgress>();
   double const checkpointsLength = checkpoints.GetSummaryLengthBetweenPointsMeters();
 
-  PointsOnEdgesSnapping snapping(*this, *graph);
+  PointsOnEdgesSnapping snapping(*this, *graph, reachableOnly);
   size_t const subroutesCount = checkpoints.GetNumSubroutes();
   for (size_t i = checkpoints.GetPassedIdx(); i < subroutesCount; ++i)
   {
@@ -784,6 +803,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
       {
       case 1: return RouterResultCode::StartPointNotFound;
       case 2: return isLastSubroute ? RouterResultCode::EndPointNotFound : RouterResultCode::IntermediatePointNotFound;
+      case 3: return RouterResultCode::RouteNotFound;
       }
 
       if (isFirstSubroute)
@@ -1392,6 +1412,43 @@ int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::Point
                                              m2::PointD const & direction, FakeEnding & startEnding,
                                              FakeEnding & finishEnding, bool & startIsCodirectional)
 {
+  if (m_reachableOnly)
+  {
+    // The regular candidates: when the reachable ones are the same, the route is already known to be missing.
+    std::vector<Segment> regularStart, regularFinish;
+    bool dummy;
+    bool const startIsSnapped = !m_startSegments.empty();
+    if (!startIsSnapped)
+    {
+      FillDeadEndsCache(finish);
+      FindBestSegments(start, direction, true /* isOutgoing */, regularStart, dummy);
+    }
+    FillDeadEndsCache(finish);
+    FindBestSegments(finish, {} /* direction */, false /* isOutgoing */, regularFinish, dummy);
+
+    if (!startIsSnapped && !FindReachableSegments(start, true /* isOutgoing */, m_startSegments))
+      return 1;
+    std::vector<Segment> finishSegments;
+    if (!FindReachableSegments(finish, false /* isOutgoing */, finishSegments))
+      return 2;
+
+    auto const isSame = [](std::vector<Segment> lhs, std::vector<Segment> rhs)
+    {
+      std::sort(lhs.begin(), lhs.end());
+      std::sort(rhs.begin(), rhs.end());
+      return lhs == rhs;
+    };
+    if ((startIsSnapped || isSame(m_startSegments, regularStart)) && isSame(finishSegments, regularFinish))
+      return 3;
+
+    startIsCodirectional = false;
+    if (startEnding.m_projections.empty())
+      startEnding = MakeFakeEnding(m_startSegments, start, m_graph);
+    if (finishEnding.m_projections.empty())
+      finishEnding = MakeFakeEnding(finishSegments, finish, m_graph);
+    return 0;
+  }
+
   if (m_startSegments.empty())  // A first call for the first starting point
   {
     FillDeadEndsCache(finish);
@@ -1577,6 +1634,51 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestSegments(m2::PointD const & che
     bestSegments.emplace_back(GetSegmentByEdge(edge));
 
   return true;
+}
+
+bool IndexRouter::PointsOnEdgesSnapping::FindReachableSegments(m2::PointD const & checkpoint, bool isOutgoing,
+                                                               std::vector<Segment> & segments)
+{
+  // Maximum size (in Segment) of an island in the road graph. It covers the roads of a big airport
+  // or of an industrial area, and is far below the size of the road network of a region.
+  size_t constexpr kIslandLimit = 20000;
+
+  std::set<Segment> islands;
+  auto const isReachable = [&](EdgeProjectionT const & edgeProj)
+  {
+    auto const segment = GetSegmentByEdge(edgeProj.first);
+    if (islands.count(segment) != 0)
+      return false;
+
+    std::set<Segment> visited;
+    if (CheckGraphConnectivity(segment, isOutgoing, true /* useRoutingOptions */, kIslandLimit, m_graph, visited))
+      return true;
+
+    islands.insert(visited.begin(), visited.end());
+    return false;
+  };
+
+  for (double const radiusM : {500.0, 2000.0, 10000.0})
+  {
+    auto const rect = mercator::RectByCenterXYAndSizeInMeters(checkpoint, radiusM);
+    auto const roads = m_router.m_roadGraph.FindRoads(rect, [this](FeatureID const & fid)
+    {
+      auto const & info = fid.m_mwmId.GetInfo();
+      return m_router.m_numMwmIds->ContainsFile(info->GetLocalFile().GetCountryFile());
+    });
+
+    // The closest roads are taken even across other roads: those are the island the checkpoint is in.
+    std::vector<EdgeProjectionT> candidates;
+    RoadsToNearestEdges(checkpoint, roads, isReachable, candidates);
+    if (candidates.empty())
+      continue;
+
+    segments.clear();
+    for (auto const & c : candidates)
+      segments.emplace_back(GetSegmentByEdge(c.first));
+    return true;
+  }
+  return false;
 }
 
 bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkpoint, m2::PointD const & direction,

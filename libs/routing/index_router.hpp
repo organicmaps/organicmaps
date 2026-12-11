@@ -119,8 +119,10 @@ private:
                                                   std::shared_ptr<AStarProgress> const & progress,
                                                   std::vector<Segment> & subroute);
 
+  /// \param reachableOnly snaps the checkpoints to the closest roads that belong to the road network, skipping
+  /// the islands of the road graph around them. Returns RouteNotFound if that changes nothing.
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                    RouterDelegate const & delegate, Route & route);
+                                    RouterDelegate const & delegate, Route & route, bool reachableOnly = false);
   RouterResultCode CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
                                      RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
                                      IndexGraphStarter & graph, std::vector<Segment> & subroute,
@@ -146,13 +148,19 @@ private:
     // dead-end candidates if they belong to one graph's cluster (island).
     std::set<Segment> m_deadEnds[2];
     std::vector<Segment> m_startSegments;
+    bool const m_reachableOnly;
 
     static uint32_t constexpr kFirstSearchDistanceM = 40;
 
   public:
-    PointsOnEdgesSnapping(IndexRouter & router, WorldGraph & graph) : m_router(router), m_graph(graph) {}
+    PointsOnEdgesSnapping(IndexRouter & router, WorldGraph & graph, bool reachableOnly = false)
+      : m_router(router)
+      , m_graph(graph)
+      , m_reachableOnly(reachableOnly)
+    {}
 
-    /// @return 0 - ok, 1 - start not found, 2 - finish not found.
+    /// @return 0 - ok, 1 - start not found, 2 - finish not found,
+    /// 3 - the reachable roads are the ones the regular snapping takes (|reachableOnly| mode only).
     int Snap(m2::PointD const & start, m2::PointD const & finish, m2::PointD const & direction,
              FakeEnding & startEnding, FakeEnding & finishEnding, bool & startIsCodirectional);
 
@@ -202,6 +210,11 @@ private:
     bool FindBestEdges(m2::PointD const & checkpoint, m2::PointD const & direction, bool isOutgoing,
                        double closestEdgesRadiusM, std::vector<Edge> & bestEdges,
                        bool & bestSegmentIsAlmostCodirectional);
+
+    /// \brief Finds the closest to |checkpoint| segments that are not in an island of the road graph,
+    /// e.g. airside roads of an airport or roads behind a barrier. Unlike FindBestSegments() it tests much
+    /// bigger islands and takes roads on the other side of them, so it is for a checkpoint no route reaches.
+    bool FindReachableSegments(m2::PointD const & checkpoint, bool isOutgoing, std::vector<Segment> & segments);
   };
 
   using RoutingResultT = RoutingResult<Segment, RouteWeight>;
