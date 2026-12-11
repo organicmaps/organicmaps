@@ -50,6 +50,7 @@ public:
   bool Has(Road type) const;
 
   RoadType GetOptions() const { return m_options; }
+  bool operator==(RoutingOptions const &) const = default;
 
 private:
   RoadType m_options = 0;
@@ -85,6 +86,33 @@ struct RoadRoutingPreferences
   std::map<std::string, std::string> ToTrackProperties() const;
 };
 
+enum class BicycleSurfaceBias : uint8_t
+{
+  Any = 0,
+  PreferPaved = 1,
+  PreferUnpaved = 2
+};
+
+// Match signed platform inputs without narrowing before validation.
+enum class BicycleSurfacePreference : int64_t
+{
+  Any = static_cast<int64_t>(BicycleSurfaceBias::Any),
+  PreferPaved = static_cast<int64_t>(BicycleSurfaceBias::PreferPaved),
+  PreferUnpaved = static_cast<int64_t>(BicycleSurfaceBias::PreferUnpaved),
+  AvoidUnpaved = 3
+};
+
+struct RoutePlanningOptions
+{
+  RoutingOptions m_avoid;
+  BicycleSurfaceBias m_bicycleSurfaceBias = BicycleSurfaceBias::Any;
+
+  static RoutePlanningOptions LoadFromSettings(VehicleType vehicle);
+  static BicycleSurfacePreference LoadBicycleSurfacePreference();
+  static void SaveBicycleSurfacePreference(BicycleSurfacePreference preference);
+  bool operator==(RoutePlanningOptions const &) const = default;
+};
+
 class RoutingOptionsClassifier
 {
 public:
@@ -99,6 +127,8 @@ private:
 
 std::string DebugPrint(RoutingOptions const & routingOptions);
 std::string DebugPrint(RoutingOptions::Road type);
+std::string DebugPrint(BicycleSurfaceBias bias);
+std::string DebugPrint(BicycleSurfacePreference preference);
 
 /// Options guard for debugging/tests.
 class RoutingOptionSetter
@@ -110,5 +140,6 @@ public:
 private:
   VehicleType m_vehicleType;
   std::optional<std::string> m_saved;
+  std::optional<std::string> m_savedBicycleSurface;
 };
 }  // namespace routing
