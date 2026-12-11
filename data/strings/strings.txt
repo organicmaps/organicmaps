@@ -11877,6 +11877,11 @@ vi = Lỗi gửi thư
 zh-Hans = 电子邮件发送失败
 zh-Hant = 電子郵件發送失敗
 
+[email_copy_address]
+comment = Button in the alert shown when no email client is configured; copies our support email address
+tags = apple-maps
+en = Copy email address
+
 [downloader_available_maps]
 comment = Downloaded maps category
 tags = apple-maps

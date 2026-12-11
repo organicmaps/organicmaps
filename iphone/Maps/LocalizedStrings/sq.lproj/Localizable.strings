@@ -422,6 +422,9 @@
 /* Alert title */
 "email_error_title" = "Gabim gjatë dërgimit të emailit";
 
+/* Button in the alert shown when no email client is configured; copies our support email address */
+"email_copy_address" = "Copy email address";
+
 /* Downloaded maps category */
 "downloader_available_maps" = "Në dispozicion";
 "downloader_search_results" = "U gjet";
