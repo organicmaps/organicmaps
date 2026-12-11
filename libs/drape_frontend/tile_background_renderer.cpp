@@ -87,7 +87,7 @@ void TileBackgroundRenderer::OnUpdateViewport(ref_ptr<dp::GraphicsContext> conte
       m_fallbackZoomLevel = TileKey::kNoZoom;  // zoomed back onto it: it is the current level again
   }
 
-  // Forget requests outside the current coverage, releasing any pending upload references.
+  // Forget requests outside the current coverage.
   for (auto it = m_tileRequests.begin(); it != m_tileRequests.end();)
   {
     if (IsInCoverage(it->first, coverage, currentZoomLevel))
@@ -96,9 +96,7 @@ void TileBackgroundRenderer::OnUpdateViewport(ref_ptr<dp::GraphicsContext> conte
       continue;
     }
 
-    TileKey const tileKey(it->first, it->second.m_generation, 0 /* userMarksGeneration */);
-    if (!it->second.m_imageUid.empty())
-      ReleaseImageRef(context, it->second.m_imageUid);
+    TileKey const tileKey(it->first, it->second, 0 /* userMarksGeneration */);
     it = m_tileRequests.erase(it);
     m_cancelTileBackgroundReadingFn(tileKey, m_currentMode);
   }
@@ -132,7 +130,7 @@ void TileBackgroundRenderer::OnUpdateViewport(ref_ptr<dp::GraphicsContext> conte
 
       TileKey const requestKey(key, ++m_nextRequestGeneration, 0 /* userMarksGeneration */);
       if (m_tileBackgroundReadFn(requestKey, m_currentMode))
-        m_tileRequests.emplace(key, TileRequest{requestKey.m_generation, {}});
+        m_tileRequests.emplace(key, requestKey.m_generation);
     }
   }
 
@@ -231,7 +229,8 @@ void TileBackgroundRenderer::RetireFallbackIfReady(ref_ptr<dp::GraphicsContext> 
 
 void TileBackgroundRenderer::AssignTileBackgroundImage(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKey,
                                                        std::string const & uid, ref_ptr<dp::TexturePool> texturePool,
-                                                       dp::TexturePool::TextureId textureId, dp::BackgroundMode mode)
+                                                       dp::TexturePool::TextureId textureId, dp::BackgroundMode mode,
+                                                       m2::RectF const & rect)
 {
   ASSERT(!uid.empty(), ());
   if (context == nullptr)
@@ -244,58 +243,30 @@ void TileBackgroundRenderer::AssignTileBackgroundImage(ref_ptr<dp::GraphicsConte
     return;
   }
 
-  // Dedupe: if the image is already registered (live or in the LRU), discard the redundant upload.
-  if (m_images.find(uid) != m_images.end())
-  {
-    texturePool->ReleaseTexture(context, textureId);
-  }
-  else
-  {
-    m_images.emplace(uid, ImageInfo{texturePool, textureId, 0});
+  // Over-zoomed tiles can share an image. Keep the registered texture and discard duplicate uploads.
+  if (m_images.try_emplace(uid, ImageInfo{texturePool, textureId}).second)
     m_unreferencedLRU.push_back(uid);
-  }
+  else
+    texturePool->ReleaseTexture(context, textureId);
 
-  TileKey const coordKey(tileKey.m_x, tileKey.m_y, tileKey.m_zoomLevel);
-  auto const requestIt = m_tileRequests.find(coordKey);
-  if (requestIt != m_tileRequests.end() && requestIt->second.m_generation == tileKey.m_generation)
+  auto const requestIt = m_tileRequests.find(tileKey);
+  if (requestIt != m_tileRequests.end() && requestIt->second == tileKey.m_generation)
   {
-    ASSERT(requestIt->second.m_imageUid.empty(), (tileKey));
-    requestIt->second.m_imageUid = uid;
+    m_tileRequests.erase(requestIt);
+    ASSERT(IsInCoverage(tileKey, m_lastCoverage, m_lastCurrentZoomLevel), (tileKey));
+    // Bind before retiring the fallback or trimming the cache so this image cannot be evicted.
     AcquireImageRef(uid);
+    TileKey const coordKey(tileKey.m_x, tileKey.m_y, tileKey.m_zoomLevel);
+    VERIFY(m_tiles.emplace(coordKey, TileBinding{uid, rect}).second, (tileKey));
+    RetireFallbackIfReady(context);
   }
-
   TrimUnreferencedImages(context);
-}
-
-void TileBackgroundRenderer::SetTileBackgroundData(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKey,
-                                                   std::string const & imageUid, m2::RectF const & rect)
-{
-  if (context == nullptr)
-    return;
-
-  // TileKey hashing includes generations, so use a coordinate-only key and check generation separately.
-  TileKey const coordKey(tileKey.m_x, tileKey.m_y, tileKey.m_zoomLevel);
-  auto const requestIt = m_tileRequests.find(coordKey);
-  if (requestIt == m_tileRequests.end() || requestIt->second.m_generation != tileKey.m_generation)
-    return;  // Completion of a cancelled/replaced request.
-  ASSERT_EQUAL(requestIt->second.m_imageUid, imageUid, (tileKey));
-  if (imageUid.empty())
-    return;
-  m_tileRequests.erase(requestIt);
-
-  ASSERT(IsInCoverage(tileKey, m_lastCoverage, m_lastCurrentZoomLevel), (tileKey));
-  ASSERT(m_images.contains(imageUid), (imageUid));
-  // The binding takes over the reference acquired on upload.
-  VERIFY(m_tiles.emplace(coordKey, TileBinding{imageUid, rect}).second, (tileKey));
-
-  RetireFallbackIfReady(context);
 }
 
 void TileBackgroundRenderer::AcquireImageRef(std::string const & uid)
 {
-  auto it = m_images.find(uid);
-  if (it == m_images.end())
-    return;
+  auto const it = m_images.find(uid);
+  ASSERT(it != m_images.end(), (uid));
 
   if (it->second.m_refCount == 0)
     m_unreferencedLRU.remove(uid);
@@ -305,9 +276,8 @@ void TileBackgroundRenderer::AcquireImageRef(std::string const & uid)
 
 void TileBackgroundRenderer::ReleaseImageRef(ref_ptr<dp::GraphicsContext> context, std::string const & uid)
 {
-  auto it = m_images.find(uid);
-  if (it == m_images.end())
-    return;
+  auto const it = m_images.find(uid);
+  ASSERT(it != m_images.end(), (uid));
 
   CHECK_GREATER(it->second.m_refCount, 0, ());
   if (--it->second.m_refCount == 0)
@@ -322,12 +292,11 @@ void TileBackgroundRenderer::TrimUnreferencedImages(ref_ptr<dp::GraphicsContext>
   while (m_unreferencedLRU.size() > kMaxUnreferencedImages)
   {
     auto const & oldest = m_unreferencedLRU.front();
-    auto it = m_images.find(oldest);
-    if (it != m_images.end())
-    {
-      it->second.m_texturePool->ReleaseTexture(context, it->second.m_textureId);
-      m_images.erase(it);
-    }
+    auto const it = m_images.find(oldest);
+    ASSERT(it != m_images.end(), (oldest));
+    ASSERT_EQUAL(it->second.m_refCount, 0, (oldest));
+    it->second.m_texturePool->ReleaseTexture(context, it->second.m_textureId);
+    m_images.erase(it);
     m_unreferencedLRU.pop_front();
   }
 }
@@ -351,9 +320,8 @@ void TileBackgroundRenderer::Render(ref_ptr<dp::GraphicsContext> context, ref_pt
   {
     if (!screen.ClipRect().IsIntersect(tileKey.GetGlobalRect(kClipByDataMaxZoom)))
       continue;
-    auto imgIt = m_images.find(binding.m_imageUid);
-    if (imgIt == m_images.end())
-      continue;
+    auto const imgIt = m_images.find(binding.m_imageUid);
+    ASSERT(imgIt != m_images.end(), (tileKey, binding.m_imageUid));
 
     m_tileRects.clear();
     GetTileRects(tileKey, binding.m_rect, m_tileRects);
@@ -431,12 +399,12 @@ void TileBackgroundRenderer::ClearContextDependentResources(ref_ptr<dp::Graphics
 {
   CHECK(context != nullptr, ());
 
-  // Clear request history and cancel unresolved reads.
-  for (auto const & [tileKey, request] : m_tileRequests)
-    m_cancelTileBackgroundReadingFn(TileKey(tileKey, request.m_generation, 0 /* userMarksGeneration */), m_currentMode);
+  // Cancel unresolved reads before releasing image resources.
+  for (auto const & [tileKey, generation] : m_tileRequests)
+    m_cancelTileBackgroundReadingFn(TileKey(tileKey, generation, 0 /* userMarksGeneration */), m_currentMode);
   m_tileRequests.clear();
 
-  // Release all images (referenced or not) for the previous mode.
+  // Release both images bound to tiles and unused images retained in the cache.
   for (auto const & [uid, info] : m_images)
     info.m_texturePool->ReleaseTexture(context, info.m_textureId);
   m_images.clear();
@@ -445,19 +413,17 @@ void TileBackgroundRenderer::ClearContextDependentResources(ref_ptr<dp::Graphics
   m_fallbackZoomLevel = TileKey::kNoZoom;
 }
 
-void TileBackgroundRenderer::SetBackgroundMode(ref_ptr<dp::GraphicsContext> context, dp::BackgroundMode mode)
+void TileBackgroundRenderer::SetBackgroundMode(ref_ptr<dp::GraphicsContext> context, dp::BackgroundMode mode,
+                                               bool resetImages /* = false */)
 {
-  if (m_currentMode == mode)
+  if (m_currentMode == mode && !resetImages)
     return;
+
+  if (context != nullptr)
+    ClearContextDependentResources(context);
 
   m_currentMode = mode;
-
-  if (context == nullptr)
-    return;
-
-  ClearContextDependentResources(context);
-
-  if (m_currentMode != dp::BackgroundMode::Default)
+  if (context != nullptr && m_currentMode != dp::BackgroundMode::Default)
     OnUpdateViewport(context, m_lastCoverage, m_lastCurrentZoomLevel);
 }
 
