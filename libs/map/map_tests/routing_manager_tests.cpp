@@ -10,6 +10,7 @@
 #include "generator/generator_tests_support/test_feature.hpp"
 #include "generator/generator_tests_support/test_mwm_builder.hpp"
 
+#include "drape_frontend/user_mark_shapes.hpp"
 #include "drape_frontend/visual_params.hpp"
 
 #include "routing/router.hpp"
@@ -3179,6 +3180,73 @@ UNIT_TEST(RoutingManager_SaveRoutePreservesSingleSegmentGeometry)
     TEST_EQUAL(track->GetData().m_routerType, "ruler", ());
     TEST(track->GetData().m_properties.empty(), ());
   });
+}
+
+UNIT_TEST(RoutingManager_SaveRulerRouteAcrossAntimeridian)
+{
+  for (double const direction : {-1.0, 1.0})
+  {
+    WithSavedRoute([direction](RoutingManager & manager, BookmarkManager & bookmarks, TestGuiThread & gui)
+    {
+      bookmarks.EnableTestMode(true);
+      SCOPE_GUARD(restoreTestMode, [&] { bookmarks.EnableTestMode(false); });
+      manager.SetRouter(routing::RouterType::Ruler);
+      manager.Init(std::make_shared<routing::NumMwmIds>());
+      double const startX = direction * 170.0;
+      double const finishX = -startX;
+      manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Start, 0, startX), false);
+      manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, finishX), false);
+
+      bool built = false;
+      manager.SetRouteBuildingListener([&](routing::RouterResultCode code, storage::CountriesSet const &)
+      {
+        TEST_EQUAL(code, routing::RouterResultCode::NoError, (direction));
+        built = true;
+      });
+      manager.BuildRoute();
+      gui.RunUntil([&] { return built; });
+      auto const * route = manager.RoutingSession().GetRoute();
+      TEST(route, (direction));
+      auto const routeGeometry = route->GetPoly().GetPoints();
+      TEST_EQUAL(routeGeometry.back().x, direction * 190.0, (direction));
+
+      auto const id = manager.SaveRoute();
+      TEST_NOT_EQUAL(id, kml::kInvalidTrackId, (direction));
+      auto const * track = bookmarks.GetTrack(id);
+      TEST(track, (direction));
+      kml::TrackGeometry const expected = {{{startX, 0.0}, geometry::kInvalidAltitude},
+                                           {{finishX, 0.0}, geometry::kInvalidAltitude}};
+      TEST_EQUAL(track->GetGeometry(), expected, (direction));
+      TEST_EQUAL(route->GetPoly().GetPoints(), routeGeometry, (direction));
+
+      auto const checkRenderedTrack = [direction, startX, finishX](Track const & savedTrack)
+      {
+        df::UserLineRenderParams params;
+        savedTrack.ForEachGeometry([&](std::vector<m2::PointD> && points) { params.AddSpline(points); });
+        TEST_EQUAL(params.m_splines.size(), 2, (direction));
+        TEST_EQUAL(params.m_splines.front().m_spline->GetPath(),
+                   (std::vector<m2::PointD>{{startX, 0.0}, {direction * 180.0, 0.0}}), (direction));
+        TEST_EQUAL(params.m_splines.back().m_spline->GetPath(),
+                   (std::vector<m2::PointD>{{-direction * 180.0, 0.0}, {finishX, 0.0}}), (direction));
+      };
+      checkRenderedTrack(*track);
+
+      kml::FileData data;
+      data.m_tracksData.push_back(track->GetData());
+      for (auto const fileType : {FileType::Kml, FileType::Gpx})
+      {
+        auto const path =
+            base::JoinPath(GetPlatform().SettingsDir(), fileType == FileType::Kml ? "ruler.kml" : "ruler.gpx");
+        TEST(SaveKmlFileSafe(data, path, fileType), (direction, fileType));
+        auto const reloaded = LoadKmlFile(path, fileType);
+        TEST(reloaded, (direction, fileType));
+        TEST_EQUAL(reloaded->m_tracksData.size(), 1, (direction, fileType));
+        TEST_EQUAL(reloaded->m_tracksData.front().m_geometry.m_lines.size(), 1, (direction, fileType));
+        TEST_EQUAL(reloaded->m_tracksData.front().m_geometry.m_lines.front(), expected, (direction, fileType));
+        checkRenderedTrack(Track(std::move(reloaded->m_tracksData.front())));
+      }
+    });
+  }
 }
 
 UNIT_TEST(RoutingManager_SaveRouteWithMissingStartHidesElevation)
