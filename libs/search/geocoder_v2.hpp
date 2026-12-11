@@ -149,8 +149,8 @@ private:
   /// the maps of a state or a country.
   /// @param[out] named  The places of World which a part of the query names.
   /// @return The best places of World, sorted: they point at the maps, and the other maps borrow them only.
-  std::vector<v2::PlaceID> FindPlaceMaps(std::vector<Candidate> const & places, Maps & cityMaps, Maps & regionMaps,
-                                         std::vector<WorldPlace> & named) const;
+  std::vector<v2::PlaceID> FindPlaceMaps(QueryParams const & params, std::vector<Candidate> const & places,
+                                         Maps & cityMaps, Maps & regionMaps, std::vector<WorldPlace> & named) const;
   /// Tells the localities among the candidates of World to the v1 geocoder, @see GetWorldLocalities.
   void FindWorldLocalities(std::vector<Candidate> & world);
   /// Adds the maps of the postcode points which a part of the query names, @see FindPlaceMaps.
