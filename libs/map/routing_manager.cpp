@@ -727,6 +727,7 @@ void RoutingManager::CreateRouteAltMarks(routing::RoutesResult const & result)
   {
     m2::PointD m_pt;
     std::string m_eta;
+    std::string m_distance;
     size_t m_idx;
     bool m_isActive;
   };
@@ -744,7 +745,10 @@ void RoutingManager::CreateRouteAltMarks(routing::RoutesResult const & result)
     // to the geometric midpoint of the whole route.
     auto const & diffMid = r.GetDiffMidpoint();
     m2::PointD const pivot = diffMid ? *diffMid : r.GetMidpoint();
-    infos.push_back({pivot, platform::Duration(r.GetTotalTimeSec()).GetRoutingString(), i, i == result.m_activeIdx});
+    infos.push_back(
+        {pivot, platform::Duration(r.GetTotalTimeSec()).GetRoutingString(),
+         platform::Distance::CreateFormatted(r.GetRouteSegments().back().GetDistFromBeginningMeters()).ToString(), i,
+         i == result.m_activeIdx});
   }
 
   GetPlatform().RunTask(Platform::Thread::Gui, [this, routesId = result.m_routesId, infos = std::move(infos)]()
@@ -770,6 +774,7 @@ void RoutingManager::CreateRouteAltMarks(routing::RoutesResult const & result)
     {
       auto mark = es.CreateUserMark<RouteAltMark>(info.m_pt);
       mark->SetEta(info.m_eta);
+      mark->SetAccessibilityDistance(info.m_distance);
       mark->SetRouteIdx(info.m_idx);
       mark->SetIsActive(info.m_isActive);
       float const sign = (info.m_pt.y >= avgY) ? -1.0f : 1.0f;

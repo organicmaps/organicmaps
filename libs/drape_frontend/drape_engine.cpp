@@ -793,6 +793,19 @@ void DrapeEngine::RequestSymbolsSize(std::vector<std::string> const & symbols,
                                   MessagePriority::Normal);
 }
 
+void DrapeEngine::RequestAccessibility(AccessibilityCallback callback)
+{
+  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread,
+                                  make_unique_dp<RequestAccessibilityMessage>(std::move(callback)),
+                                  MessagePriority::Normal);
+}
+
+void DrapeEngine::ResetCompass()
+{
+  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread, make_unique_dp<ResetCompassMessage>(),
+                                  MessagePriority::Normal);
+}
+
 void DrapeEngine::EnableTraffic(bool trafficEnabled)
 {
   m_threadCommutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
