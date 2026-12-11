@@ -147,6 +147,18 @@ class AvailableArea: UIView {
   @objc func notifyObserver() {}
 }
 
+extension UIView {
+  @objc var usesTabletLayout: Bool {
+    if isiPad {
+      return true
+    }
+    guard #available(iOS 27.1, *) else { return false }
+    let traits = window?.traitCollection ?? traitCollection
+    // The preferred bar edge identifies the wide landscape layout even with horizontal bars.
+    return traits.horizontalSizeClass == .regular && traits.verticalBarEdge != .unspecified
+  }
+}
+
 extension MWMAvailableAreaAffectDirections: Hashable {
   public var hashValue: Int {
     rawValue

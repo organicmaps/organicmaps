@@ -58,6 +58,8 @@
 - (void)disableCarPlayRepresentation;
 
 - (void)dismissPlacePage;
+/// Whether the Place Page can be shown beside the open Search panel.
+@property(nonatomic, readonly) BOOL placePageFitsBesideSearch;
 - (BOOL)isMapFullyVisible;
 
 @property(nonatomic, readonly) MWMMapViewControlsManager * _Nonnull controlsManager;
