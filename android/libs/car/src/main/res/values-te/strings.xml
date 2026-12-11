@@ -18,4 +18,5 @@
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">వర్గాలు</string>
+    <string name="search_history_text">మీ ఇటీవలి శోధనలను చూడండి.</string>
 </resources>

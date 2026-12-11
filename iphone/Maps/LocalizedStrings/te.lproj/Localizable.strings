@@ -202,7 +202,7 @@
 "done" = "పూర్తయింది";
 
 /* Title for tracks category in bookmarks manager */
-"tracks_title" = "Tracks";
+"tracks_title" = "ట్రాక్‌లు";
 
 /* Length of track in cell that describes route */
 "length" = "Length";
@@ -482,8 +482,8 @@
 
 /* The message when user did not find anything in the search. */
 "search_not_found_query" = "Download the region where you are searching or try adding a nearby town/village name.";
-"search_history_title" = "Search History";
-"search_history_text" = "View your recent searches.";
+"search_history_title" = "శోధన చరిత్ర";
+"search_history_text" = "మీ ఇటీవలి శోధనలను చూడండి.";
 "clear_search" = "Clear Search History";
 
 /* Place Page link to Wikipedia article (if map object has it). */

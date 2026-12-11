@@ -23,9 +23,11 @@
     <!-- resource for context menu -->
     <string name="edit">సవరించు</string>
     <!-- Share button text which opens menu with more buttons, like Message, EMail, Facebook etc. -->
-    <string name="share">భాగస్వామ్యం చేయి</string>
+    <string name="share">షేర్ చేయండి</string>
     <!-- Used for bookmark editing -->
     <string name="done">పూర్తయింది</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">ట్రాక్‌లు</string>
     <string name="share_my_location">నా స్థానాన్ని షేర్ చేయండి</string>
     <!-- Settings: title of the satellite imagery (custom raster tiles) screen -->
     <string name="pref_bg_tiles_title">ఉపగ్రహ చిత్రాలు</string>
@@ -44,9 +46,14 @@
     <!-- Settings "Appearance" category: "Scheduled" title, should be consistent with the pref_appearance_title translation. -->
     <string name="pref_appearance_scheduled">తెల్లవారుజాము నుంచి సంధ్య వరకు లేత</string>
 
+    <!-- SECTION: Routing dialogs strings -->
+    <string name="not_now">ఇప్పుడు కాదు</string>
+
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">వర్గాలు</string>
     <string name="history">చరిత్ర</string>
+    <string name="search_history_title">శోధన చరిత్ర</string>
+    <string name="search_history_text">మీ ఇటీవలి శోధనలను చూడండి.</string>
     <!-- Source attribution for Wikipedia articles displayed in the place description screen. -->
     <string name="article_from_wikipedia">wikipedia.org నుండి వ్యాసం</string>
     <string name="placepage_add_place_button">OpenStreetMapకి స్థలాన్ని జోడించండి</string>
@@ -57,10 +64,18 @@
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">స్టాప్ జోడించు</string>
     <string name="drag_to_reorder">పునఃక్రమించు</string>
+    <plurals name="bookmarks_places">
+        <item quantity="one">%d బుక్‌మార్క్</item>
+        <item quantity="other">%d బుక్‌మార్క్‌లు</item>
+    </plurals>
     <!-- Number of imported polygon areas (zones or regions) saved in a bookmark list, not their surface size. -->
     <plurals name="areas">
         <item quantity="one">%d ప్రాంతం</item>
         <item quantity="other">%d ప్రాంతాలు</item>
+    </plurals>
+    <plurals name="tracks">
+        <item quantity="one">%d ట్రాక్</item>
+        <item quantity="other">%d ట్రాక్‌లు</item>
     </plurals>
     <string name="button_layer_traffic">ట్రాఫిక్</string>
     <!-- Hiking routes layer name in the Styles and Layers dialog -->
@@ -85,8 +100,8 @@
     <string name="translated_om_site_url">https://organicmaps.app/te/</string>
     <!-- Outdoors/hiking map style (activity) name in the Styles and Layers dialog -->
     <string name="button_layer_outdoor">అవుట్‌డోర్స్</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">నేపథ్య రికార్డింగ్ హెచ్చరిక</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">ట్రాక్ రికార్డింగ్ ఆగిపోవచ్చు</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">స్క్రీన్ ఆఫ్‌లో ఉన్నప్పుడు ట్రాక్ రికార్డింగ్ ఆగకుండా ఉండేందుకు, Organic Maps‌ను బ్యాటరీ ఆప్టిమైజేషన్ నుండి మినహాయించండి. Samsung పరికరాలలో, దాన్ని “ఎప్పుడూ స్లీప్ మోడ్‌లోకి వెళ్లని యాప్‌లు” జాబితాలో చేర్చండి.</string>
     <!-- Prompt to start recording a track. -->

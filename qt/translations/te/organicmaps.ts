@@ -196,7 +196,7 @@
 <message id="share">
 <extracomment>Share button text which opens menu with more buttons, like Message, EMail, Facebook etc.</extracomment>
 <source>Share</source>
-<translation>భాగస్వామ్యం చేయి</translation>
+<translation>షేర్ చేయండి</translation>
 </message>
 <message id="share_my_position">
 <extracomment>Text shown before a shared &quot;my position&quot; link, and the email subject when sharing the current location.</extracomment>
@@ -236,7 +236,7 @@
 <message id="tracks_title">
 <extracomment>Title for tracks category in bookmarks manager</extracomment>
 <source>Tracks</source>
-<translation>Tracks</translation>
+<translation>ట్రాక్‌లు</translation>
 </message>
 <message id="prefs_group_route">
 <source>Navigation</source>

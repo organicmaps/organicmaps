@@ -16,9 +16,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d bookmark</string>
+			<string>%d బుక్‌మార్క్</string>
 			<key>other</key>
-			<string>%d bookmarks</string>
+			<string>%d బుక్‌మార్క్‌లు</string>
 		</dict>
 	</dict>
 
@@ -68,9 +68,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d track</string>
+			<string>%d ట్రాక్</string>
 			<key>other</key>
-			<string>%d tracks</string>
+			<string>%d ట్రాక్‌లు</string>
 		</dict>
 	</dict>
 
