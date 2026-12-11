@@ -46839,7 +46839,7 @@ zh-Hant = 所選位置
 
 [navigate_track_section_start]
 comment = Destination when following a track backwards to the start of a section after a gap.
-tags = android-app,apple-maps
+tags = android-app,android-libs-car,apple-maps
 en = Section Start
 af = Begin van die roetesegment
 ar = بداية المقطع
@@ -46903,7 +46903,7 @@ zh-Hant = 路段起點
 
 [navigate_track_section_finish]
 comment = Destination when following a track forwards to the end of a section before a gap.
-tags = android-app,apple-maps
+tags = android-app,android-libs-car,apple-maps
 en = Section Finish
 af = Einde van die roetesegment
 ar = نهاية المقطع
@@ -46967,7 +46967,7 @@ zh-Hant = 路段終點
 
 [navigate_track_start]
 comment = Track start point label.
-tags = android-app,apple-maps
+tags = android-app,android-libs-car,apple-maps
 en = Track Start
 af = Spoorbegin
 ar = بداية المسار
@@ -47032,7 +47032,7 @@ zh-Hant = 軌跡起點
 
 [navigate_track_finish]
 comment = Track finish point label.
-tags = android-app,apple-maps
+tags = android-app,android-libs-car,apple-maps
 en = Track Finish
 af = Spooreinde
 ar = نهاية المسار

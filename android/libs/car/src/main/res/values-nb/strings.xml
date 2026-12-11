@@ -109,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Organic Maps i Android Auto trenger en posisjonstillatelse for å fungere effektivt</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Gi tillatelser</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Start på delstrekningen</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Slutt på delstrekningen</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Start på sporet</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Slutt på sporet</string>
 </resources>
