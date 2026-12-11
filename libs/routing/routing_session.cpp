@@ -68,7 +68,7 @@ void RoutingSession::BuildRoute(Checkpoints const & checkpoints, uint32_t timeou
   m_checkpoints = checkpoints;
   m_router->ClearState();
 
-  m_isFollowing = false;
+  SetFollowing(false);
   m_routingRebuildCount = -1;  // -1 for the first rebuild.
   m_routingRebuildAnnounceCount = 0;
   ResetTrackGuidance();
@@ -238,7 +238,7 @@ void RoutingSession::Reset()
   m_routePlanningOptions.reset();
 
   m_passedDistanceOnRouteMeters = 0.0;
-  m_isFollowing = false;
+  SetFollowing(false);
   m_lastCompletionPercent = 0;
 
   // reset announcement counters
@@ -261,6 +261,21 @@ void RoutingSession::ResetTrackGuidance()
 {
   m_reachedFollowedTrack = false;
   m_pendingTrackNotification = TrackNotification::None;
+}
+
+void RoutingSession::SetFollowModeChangedCallback(std::function<void()> callback)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  m_followModeChangedCallback = std::move(callback);
+}
+
+void RoutingSession::SetFollowing(bool following)
+{
+  if (m_isFollowing == following)
+    return;
+  m_isFollowing = following;
+  if (m_followModeChangedCallback)
+    m_followModeChangedCallback();
 }
 
 void RoutingSession::SetState(SessionState state)
@@ -769,7 +784,7 @@ bool RoutingSession::DisableFollowMode()
   if (m_state == SessionState::RouteNotStarted || m_state == SessionState::OnRoute)
   {
     SetState(SessionState::RouteNoFollowing);
-    m_isFollowing = false;
+    SetFollowing(false);
     ResetTrackGuidance();
     return true;
   }
@@ -793,7 +808,7 @@ bool RoutingSession::EnableFollowMode()
         m_pendingTrackNotification = TrackNotification::Approach;
     }
     SetState(SessionState::OnRoute);
-    m_isFollowing = true;
+    SetFollowing(true);
   }
   return m_isFollowing;
 }

@@ -72,6 +72,7 @@
 #include "std/target_os.hpp"
 
 #include <algorithm>
+#include <optional>
 
 using namespace location;
 using namespace routing;
@@ -350,7 +351,18 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   std::string mapStyleStr;
   if (settings::Get(kMapStyleKey, mapStyleStr))
     mapStyle = MapStyleFromSettings(mapStyleStr);
+  // Normalize the persisted style against the outdoors flag: with no active route at launch a
+  // transient Vehicle style collapses to the base family. Presence-aware, so a legacy Outdoors-only
+  // persistence (flag absent) seeds the flag without clobbering an explicitly stored value.
+  std::optional<bool> persistedOutdoors;
+  if (bool enabled; settings::Get(kOutdoorsEnabledKey, enabled))
+    persistedOutdoors = enabled;
+  auto const startup = NormalizeStartupMapStyle(mapStyle, persistedOutdoors);
+  if (startup.persistOutdoorsFlag)
+    SaveOutdoorsEnabled(startup.outdoorsEnabled);
+  mapStyle = startup.style;
   GetStyleReader().SetCurrentStyle(mapStyle);
+  m_nightMode = MapStyleIsDark(mapStyle);
   df::LoadTransitColors();
 
   // Init strings bundle.
@@ -2268,6 +2280,9 @@ void Framework::MarkMapStyle(MapStyle mapStyle)
     mapStyleStr = MapStyleToString(mapStyle);
   }
   settings::Set(kMapStyleKey, mapStyleStr);
+  // Keep the night mode in sync with the active style's darkness so ResolveMapStyleForMode() stays
+  // correct after any direct style change (debug commands, SDK MapStyle.set/mark).
+  m_nightMode = MapStyleIsDark(mapStyle);
   // Make sure the new style's family is resident before switching (a no-op once it is loaded, so
   // light<->dark stays zero-IO); drape worker threads observe the switch only via UpdateMapStyle.
   classificator::EnsureStyleLoaded(mapStyle);
@@ -2284,6 +2299,31 @@ void Framework::SetMapStyle(MapStyle mapStyle)
   UpdateMinBuildingsTapZoom();
   // The isolines hint is skipped in the vehicle styles, re-evaluate it after.
   UpdateIsolinesAvailability();
+}
+
+void Framework::SetNightMode(bool nightMode)
+{
+  m_nightMode = nightMode;
+}
+
+MapStyle Framework::ResolveMapStyleForMode() const
+{
+  auto const & rm = GetRoutingManager();
+  bool const vehicleFollowing = rm.IsRoutingFollowing() && rm.GetRenderRouterType() == routing::RouterType::Vehicle;
+  return GetMapStyleForFamily(SelectMapStyleFamily(vehicleFollowing, LoadOutdoorsEnabled()), m_nightMode);
+}
+
+void Framework::ApplyMapStyleForMode()
+{
+  auto const style = ResolveMapStyleForMode();
+  if (style != GetMapStyle())
+    SetMapStyle(style);
+}
+
+void Framework::ApplyMapStyleForMode(bool nightMode)
+{
+  SetNightMode(nightMode);
+  ApplyMapStyleForMode();
 }
 
 MapStyle Framework::GetMapStyle() const
@@ -4113,6 +4153,14 @@ void Framework::OnRouteFollow(routing::RouterType type)
   // |isArrowGlued| parameter fully corresponds to |m_matchRoute| in RoutingSettings.
   // For pedestrian and bicycle modes, use compass heading when stopped (isArrowGlued = false).
   m_drapeEngine->FollowRoute(scale, scale3d, enableAutoZoom, !(isPedestrianRoute || isBicycleRoute) /* isArrowGlued */);
+}
+
+// RoutingManager::Delegate
+void Framework::OnRoutingFollowModeChanged()
+{
+  // Entered or left active navigation; re-resolve the map style family at the night mode the
+  // platform last supplied.
+  ApplyMapStyleForMode();
 }
 
 // RoutingManager::Delegate
