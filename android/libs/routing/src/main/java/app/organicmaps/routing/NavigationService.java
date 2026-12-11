@@ -354,7 +354,7 @@ public class NavigationService extends Service implements LocationListener
     // This check should be done after playTurnNotifications() to play the last turn notification.
     if (Framework.nativeIsRouteFinished())
     {
-      routingController.cancel();
+      routingController.finishNavigation();
       stopSelf();
       return;
     }
