@@ -2392,7 +2392,11 @@ bool FrontendRenderer::OnNewVisibleViewport(m2::RectD const & oldViewport, m2::R
     rect.Inflate(kOffset, kOffset);
   }
 
-  auto const pOffset = m_selectionTrackInfo->CalcOffset(oldViewport, newViewport, rect, *pos);
+  // A new selection can be on the map surface but already covered by an unchanged dock.
+  // A selection beyond the surface still waits for its queued camera move.
+  auto const selectionViewport =
+      oldViewport == newViewport && !m_selectionTrackInfo->m_keepInView ? screen.PixelRectIn3d() : oldViewport;
+  auto const pOffset = m_selectionTrackInfo->CalcOffset(selectionViewport, newViewport, rect, *pos);
   if (pOffset == m2::PointD::Zero())
     return false;
 
