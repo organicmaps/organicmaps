@@ -705,6 +705,8 @@
 		5E4F00000000000000000002 /* libsperr.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5E4F00000000000000000001 /* libsperr.a */; };
 		7E4A00000000000000000002 /* libterrain.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7E4A00000000000000000001 /* libterrain.a */; };
 		E77A4B9FBB5DAFA82825C6A4 = {isa = PBXBuildFile; fileRef = BE8A233017BA499AC6C26F5F; };
+		A13814000000000000000002 /* RoutePointIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13814000000000000000001 /* RoutePointIconTests.swift */; };
+		A13814000000000000000004 /* RoutePointIconRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13814000000000000000003 /* RoutePointIconRenderer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1894,6 +1896,8 @@
 		5E4F00000000000000000001 /* libsperr.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libsperr.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		7E4A00000000000000000001 /* libterrain.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libterrain.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		BE8A233017BA499AC6C26F5F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackNavigationFlowTests.swift; sourceTree = "<group>"; };
+		A13814000000000000000001 /* RoutePointIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePointIconTests.swift; sourceTree = "<group>"; };
+		A13814000000000000000003 /* RoutePointIconRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePointIconRenderer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -2881,6 +2885,7 @@
 		ED82C3B52F90180300FA103D /* RoutePoints */ = {
 			isa = PBXGroup;
 			children = (
+				A13814000000000000000003 /* RoutePointIconRenderer.swift */,
 				ED82C3B22F90180300FA103D /* RoutePointCollectionViewCell.swift */,
 				ED82C3B32F90180300FA103D /* RoutePoints.swift */,
 				ED82C3B42F90180300FA103D /* RoutePointsView.swift */,
@@ -4138,6 +4143,7 @@
 				A13811000000000000000001 /* TransportTransitWrappingTests.swift */,
 				A13812000000000000000001 /* TransportTransitRTLTests.swift */,
 				A13813000000000000000001 /* TransportRulerAppearanceTests.swift */,
+				A13814000000000000000001 /* RoutePointIconTests.swift */,
 				AA01B2C3D4E5F60718293A01 /* MWMRoutePointTests.swift */,
 				A8D43EE031D5000000000003 /* MWMNavigationDashboardEntityTests.mm */,
 				A13532000000000000000001 /* MWMFrameworkListenerTests.mm */,
@@ -4618,6 +4624,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A13814000000000000000004 /* RoutePointIconRenderer.swift in Sources */,
 				ED82BCB22F900F8200FA103D /* main.mm in Sources */,
 				ED2D74662D1435A600660FBF /* LiveActivityManager.swift in Sources */,
 				ED2D74652D14357F00660FBF /* TrackRecordingLiveActivityAttributes.swift in Sources */,
@@ -5120,6 +5127,7 @@
 				A13813000000000000000002 /* TransportRulerAppearanceTests.swift in Sources */,
 				D7C0B01F9B14471CA8813CD5 /* MapViewControllerTests.swift in Sources */,
 				5A07CF7460A24F6BBCA9F174 /* RoutePointCollectionViewCellTests.swift in Sources */,
+				A13814000000000000000002 /* RoutePointIconTests.swift in Sources */,
 				A13418010000000000000004 /* CarPlayManeuverMapperTests.swift in Sources */,
 				B26883EF0814407A8B1D73AF /* PlacePageUserDescriptionWebViewTests.swift in Sources */,
 				554CA6533AAE428FB75EEB04 /* DownloadMapsViewControllerTests.swift in Sources */,
