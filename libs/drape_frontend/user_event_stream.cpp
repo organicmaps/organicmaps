@@ -389,6 +389,8 @@ void UserEventStream::OnSetCenter(ref_ptr<SetCenterEvent> centerEvent)
     SetScreen(screen, centerEvent->IsAnim(), centerEvent->GetArrowTarget());
     return;
   }
+  // Near the poles, centering the point can move the view beyond the world, which the navigator doesn't accept.
+  ShrinkAndScaleInto(screen, GetWorldRect());
 
   ScreenBase screen = GetTargetScreen();
   screen.MatchGandP3d(center, m_visibleViewport.Center());
