@@ -216,12 +216,13 @@ public class RoutingController
   private final DataChangedListener mBookmarksListener = () -> UiThread.runLater(this::cancelIfFollowedTrackDeleted);
 
   // Deleting the source track ends its route: the preview, a pending Start and navigation alike.
+  // Closing a relation place page clears its temporary track; routing owns the selected geometry.
   private void cancelIfFollowedTrackDeleted()
   {
     if (mState == State.NONE)
       return;
     final FollowedTrackInfo track = getFollowedTrackInfo();
-    if (track != null && !BookmarkManager.INSTANCE.hasTrack(track.getTrackId()))
+    if (track != null && !track.isRelationTrack() && !BookmarkManager.INSTANCE.hasTrack(track.getTrackId()))
       cancel();
   }
 
