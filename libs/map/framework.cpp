@@ -1196,6 +1196,12 @@ void Framework::SelectTrackCandidate(kml::TrackId trackId, RelationID const & re
   if (!BuildTrackPlacePage(*candidate, m_currentPlacePageInfo.value()))
     return;
 
+  // Rebuilding the page from this tap (e.g. after a track edit) must not fall back to the nearest candidate.
+  auto buildInfo = m_currentPlacePageInfo->GetBuildInfo();
+  buildInfo.m_preferredTrackId = trackId;
+  buildInfo.m_preferredRelationId = relationId;
+  m_currentPlacePageInfo->SetBuildInfo(buildInfo);
+
   GetBookmarkManager().UpdateElevationMyPosition(trackId, true /* ignoreLocationCache */);
   ActivateMapSelection();
 }
@@ -2815,7 +2821,7 @@ place_page::Info Framework::BuildPlacePageInfoImpl(place_page::BuildInfo const &
 
     Track::TrackSelectionInfo trackToSelect;
     if (!trackSelectionCandidates.empty())
-      trackToSelect = trackSelectionCandidates.front();
+      trackToSelect = trackSelectionCandidates[buildInfo.GetPreferredTrackIndex(trackSelectionCandidates)];
 
     if (trackToSelect.IsValid() && BuildTrackPlacePage(trackToSelect, outInfo))
     {
@@ -2858,7 +2864,7 @@ place_page::Info Framework::BuildPlacePageInfoImpl(place_page::BuildInfo const &
       std::sort(trackSelectionCandidates.begin(), trackSelectionCandidates.end(), HasHigherTrackSelectionPriority);
 
       if (!trackSelectionCandidates.empty())
-        trackToSelect = trackSelectionCandidates.front();
+        trackToSelect = trackSelectionCandidates[buildInfo.GetPreferredTrackIndex(trackSelectionCandidates)];
 
       // Set first track as selected to display.
       if (trackToSelect.IsValid() && BuildTrackPlacePage(trackToSelect, outInfo))
