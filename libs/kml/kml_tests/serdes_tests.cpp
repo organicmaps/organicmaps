@@ -1173,6 +1173,88 @@ UNIT_TEST(Kml_InvalidTrackBeforeValidTrack)
   TEST_EQUAL(geometry.m_timestamps[0].size(), 2, ());
 }
 
+// An exported track rewritten by an XML tool: KML elements with the "kml:" prefix, unknown mwm namespace.
+UNIT_TEST(Kml_PrefixedKmlNamespace)
+{
+  std::string_view constexpr text = R"(<?xml version="1.0" encoding="utf-8"?>
+<kml:kml xmlns:mwm="urn:undeclared-prefix:mwm" xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom">
+  <kml:Document>
+    <kml:name>Aurice</kml:name>
+    <kml:ExtendedData>
+      <mwm:name>
+        <mwm:lang code="default">Aurice</mwm:lang>
+      </mwm:name>
+      <mwm:annotation></mwm:annotation>
+      <mwm:description></mwm:description>
+      <mwm:accessRules>Local</mwm:accessRules>
+    </kml:ExtendedData>
+    <atom:link rel="app" href="https://www.google.com/earth/about/versions/#earth-pro" title="Google Earth Pro 7.3.7.1327"></atom:link>
+    <kml:Placemark>
+      <kml:name>Aurice (1)</kml:name>
+      <kml:TimeStamp>
+        <kml:when>2026-11-28T10:27:39Z</kml:when>
+      </kml:TimeStamp>
+      <kml:Style>
+        <kml:LineStyle>
+          <kml:color>ffb2249b</kml:color>
+          <kml:width>5</kml:width>
+        </kml:LineStyle>
+      </kml:Style>
+      <kml:ExtendedData>
+        <mwm:name>
+          <mwm:lang code="default">Aurice</mwm:lang>
+        </mwm:name>
+        <mwm:description></mwm:description>
+        <mwm:localId>0</mwm:localId>
+        <mwm:additionalStyle></mwm:additionalStyle>
+      </kml:ExtendedData>
+      <gx:Track>
+        <kml:when>2026-11-28T08:00:40Z</kml:when>
+        <kml:when>2026-11-28T08:02:47Z</kml:when>
+        <kml:when>2026-11-28T08:02:55Z</kml:when>
+        <gx:coord>-0.603538 43.815213 74</gx:coord>
+        <gx:coord>-0.6036629999999999 43.815239 72</gx:coord>
+        <gx:coord>-0.603731 43.815315 72</gx:coord>
+      </gx:Track>
+    </kml:Placemark>
+  </kml:Document>
+</kml:kml>)";
+
+  // Keep the UTF-8 BOM and CRLF line endings of the original file.
+  std::string input = "\xEF\xBB\xBF";
+  for (char const c : text)
+  {
+    if (c == '\n')
+      input += '\r';
+    input += c;
+  }
+
+  kml::FileData data;
+  TEST_NO_THROW({ kml::DeserializerKml(data).Deserialize(MemReader(input)); }, ());
+  TEST_EQUAL(kml::GetDefaultStr(data.m_categoryData.m_name), "Aurice", ());
+  TEST(data.m_bookmarksData.empty(), ());
+  TEST_EQUAL(data.m_tracksData.size(), 1, ());
+
+  auto const & track = data.m_tracksData[0];
+  TEST_EQUAL(kml::GetDefaultStr(track.m_name), "Aurice", ());
+  TEST_EQUAL(track.m_timestamp, kml::FromSecondsSinceEpoch(base::StringToTimestamp("2026-11-28T10:27:39Z")), ());
+  TEST_EQUAL(track.m_layers.size(), 1, ());
+  TEST_EQUAL(track.m_layers[0].m_color.m_rgba, 0x9B24B2FF, ());
+  TEST_EQUAL(track.m_layers[0].m_lineWidth, 5, ());
+
+  auto const & geometry = track.m_geometry;
+  TEST_EQUAL(geometry.m_lines.size(), 1, ());
+  auto const & line = geometry.m_lines[0];
+  TEST_EQUAL(line.size(), 3, ());
+  TEST_EQUAL(line[0].GetPoint(), mercator::FromLatLon(43.815213, -0.603538), ());
+  TEST_EQUAL(line[0].GetAltitude(), 74, ());
+  TEST_EQUAL(line[2].GetPoint(), mercator::FromLatLon(43.815315, -0.603731), ());
+  TEST_EQUAL(line[2].GetAltitude(), 72, ());
+  TEST_EQUAL(geometry.m_timestamps[0].size(), 3, ());
+  TEST_EQUAL(geometry.m_timestamps[0][0], base::StringToTimestamp("2026-11-28T08:00:40Z"), ());
+  TEST_EQUAL(geometry.m_timestamps[0][2], base::StringToTimestamp("2026-11-28T08:02:55Z"), ());
+}
+
 UNIT_TEST(Kml_OriginPointWithInvalidLine)
 {
   std::string_view constexpr input = R"(<?xml version="1.0" encoding="UTF-8"?>
