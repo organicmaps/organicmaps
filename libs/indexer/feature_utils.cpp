@@ -12,7 +12,9 @@
 #include "coding/string_utf8_multilang.hpp"
 #include "coding/transliteration.hpp"
 
+#include "base/assert.hpp"
 #include "base/control_flow.hpp"
+#include "base/string_utils.hpp"
 
 namespace feature
 {
@@ -585,6 +587,34 @@ YesNoUnknown YesNoUnknownFromString(std::string_view str)
     return No;
   else
     return YesNoUnknown::Unknown;
+}
+
+bool HouseNumberMatchesInterpolation(std::string_view range, uint64_t value, InterpolType interpol)
+{
+  ASSERT(interpol != InterpolType::None, ());
+
+  bool const isEven = (value % 2 == 0);
+  if (interpol == InterpolType::Odd && isEven)
+    return false;
+  if (interpol == InterpolType::Even && !isEven)
+    return false;
+
+  // Generator makes valid normalized values.
+  size_t const i = range.find(':');
+  if (i == std::string_view::npos)
+  {
+    ASSERT(false, (range));
+    return false;
+  }
+
+  uint64_t left, right;
+  if (!strings::to_uint(range.substr(0, i), left) || !strings::to_uint(range.substr(i + 1), right))
+  {
+    ASSERT(false, (range));
+    return false;
+  }
+
+  return left < value && value < right;
 }
 
 }  // namespace feature

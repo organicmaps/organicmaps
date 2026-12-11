@@ -2,6 +2,7 @@
 #include "indexer/feature.hpp"
 
 #include "geometry/algorithm.hpp"
+#include "geometry/distance_on_sphere.hpp"
 #include "geometry/mercator.hpp"
 #include "geometry/parametrized_segment.hpp"
 #include "geometry/triangle2d.hpp"
@@ -45,14 +46,18 @@ m2::PointD GetCenter(FeatureType & f)
   return GetCenter(f, FeatureType::BEST_GEOMETRY);
 }
 
-double GetMinDistanceMeters(FeatureType & ft, m2::PointD const & pt, int scale)
+std::pair<ms::LatLon, double> GetMinDistanceMetersEx(FeatureType & ft, m2::PointD const & pt)
 {
-  double res = std::numeric_limits<double>::max();
+  // The points go to the sphere once: pt for all the distances, and a point of the feature for its distance and
+  // for the result.
+  auto const ptLL = mercator::ToLatLon(pt);
+  std::pair<ms::LatLon, double> res(ptLL, std::numeric_limits<double>::max());
   auto updateDistanceFn = [&](m2::PointD const & p)
   {
-    double const d = mercator::DistanceOnEarth(p, pt);
-    if (d < res)
-      res = d;
+    auto const ll = mercator::ToLatLon(p);
+    double const d = ms::DistanceOnEarth(ll, ptLL);
+    if (d < res.second)
+      res = {ll, d};
   };
 
   GeomType const type = ft.GetGeomType();
@@ -62,7 +67,7 @@ double GetMinDistanceMeters(FeatureType & ft, m2::PointD const & pt, int scale)
 
   case GeomType::Line:
   {
-    ft.ParseGeometry(scale);
+    ft.ParseGeometry(FeatureType::BEST_GEOMETRY);
     size_t const count = ft.GetPointsCount();
     for (size_t i = 1; i < count; ++i)
     {
@@ -76,12 +81,12 @@ double GetMinDistanceMeters(FeatureType & ft, m2::PointD const & pt, int scale)
     ASSERT_EQUAL(type, GeomType::Area, ());
     ft.ForEachTriangle([&](m2::PointD const & p1, m2::PointD const & p2, m2::PointD const & p3)
     {
-      if (res == 0.0)
+      if (res.second == 0.0)
         return;
 
       if (m2::IsPointInsideTriangle(pt, p1, p2, p3))
       {
-        res = 0.0;
+        res = {ptLL, 0.0};
         return;
       }
 
@@ -94,7 +99,7 @@ double GetMinDistanceMeters(FeatureType & ft, m2::PointD const & pt, int scale)
       fn(p1, p2);
       fn(p2, p3);
       fn(p3, p1);
-    }, scale);
+    }, FeatureType::BEST_GEOMETRY);
     break;
   }
 
@@ -103,7 +108,7 @@ double GetMinDistanceMeters(FeatureType & ft, m2::PointD const & pt, int scale)
 
 double GetMinDistanceMeters(FeatureType & ft, m2::PointD const & pt)
 {
-  return GetMinDistanceMeters(ft, pt, FeatureType::BEST_GEOMETRY);
+  return GetMinDistanceMetersEx(ft, pt).second;
 }
 
 double CalcArea(FeatureType & ft)

@@ -177,6 +177,10 @@ public:
   Trie const & GetNameToTypesTrie() const { return m_name2type; }
   bool IsTypeExist(uint32_t type) const;
 
+  // Returns the most specific indexed category for a feature type, or Classificator::INVALID_TYPE.
+  // Subtypes fall back to ancestors down to level 2; standalone level-1 types are checked as-is.
+  uint32_t GetCategoryType(uint32_t type) const;
+
   void Swap(CategoriesHolder & r)
   {
     m_type2cat.swap(r.m_type2cat);

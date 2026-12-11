@@ -13,6 +13,7 @@ set(SRC
   classificator_tests.cpp
   counting_reader.hpp
   custom_keyvalue_tests.cpp
+  data_header_tests.cpp
   data_source_test.cpp
   drules_format_tests.cpp
   drules_selector_parser_test.cpp
@@ -35,6 +36,7 @@ set(SRC
   road_shields_parser_tests.cpp
   scale_index_reading_tests.cpp
   scale_index_tests.cpp
+  search_feature_names_tests.cpp
   search_string_utils_test.cpp
   sort_and_merge_intervals_test.cpp
   string_slice_tests.cpp

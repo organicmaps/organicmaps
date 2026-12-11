@@ -3313,7 +3313,7 @@ zh-Hant:纜車
 # Do not add subway_entrance here (pollute a map especially in NY).
 # TODO: make enhanced subway station highlight with entrances.
 railway-station-subway|@category_transport
-en:3Subway Station|3tube|3metro|3underground|U+1F687
+en:3Subway Station|3subway|3tube|3metro|3underground|U+1F687
 ar:محطة مترو|القطار الكهربائي النفقي|قطار الأنفاق|مترو|تحت الأرض
 bg:3Метро|подземие
 cs:3Metro|3podzemka
@@ -3828,7 +3828,7 @@ zh-Hans:清真寺|礼拜场所|庙|景点
 zh-Hant:清真寺|寺廟|禱告|寺|禪寺|旅遊景點
 
 amenity-place_of_worship-buddhist
-en:3Temple|place of worship|U+1F64F|U+26EA|u+2638|buddhist temple
+en:3Temple|place of worship|U+1F64F|U+26EA|U+2638|buddhist temple
 ar:معبد بوذي|مكان عبادة|بوذا|معبد
 bg:Храм|будисти|будистки храм
 cs:Chrám|posvátné místo|buddhistický chrám
@@ -7453,7 +7453,7 @@ zh-Hans:1邮箱|邮政
 zh-Hant:1郵筒|郵件
 
 amenity-post_office|post_office-post_partner|@category_post
-en:3Post Office|u+2709|U+1F3E3|U+1F4E8|U+1F4E9|U+1F3E4|U+1F4EF|post partner
+en:3Post Office|U+2709|U+1F3E3|U+1F4E8|U+1F4E9|U+1F3E4|U+1F4EF|post partner
 ar:مكتب بريد|شريك البريد
 be:3Паштовае аддзяленне|паштовы партнёр
 bg:Поща
@@ -9521,7 +9521,7 @@ cy:Parc
 da:Park
 de:Park
 el:Πάρκο
-es:Parque|Plaza
+es:Parque
 et:Park
 eu:Parkea
 fa:پارک
@@ -9848,7 +9848,7 @@ zh-Hans:男士理发店|理发店
 zh-Hant:男士理髮店|理髮店
 
 shop-hairdresser|shop-hairdresser-barber
-en:3Hairdresser|hair salon|hairdressing saloon|barbershop|hair cuttery|haircut|coloring|U+2702|U+1F488
+en:3Hairdresser|hairdressers|hair salon|hairdressing saloon|barbershop|hair cuttery|haircut|coloring|U+2702|U+1F488
 ar:مصفف شعر|حلاق|كوافير
 be:4Цырулья|цырульнік|цырульня
 bg:подстрижка|фризьор|стилист|фризьорски салон|подстригване

@@ -93,6 +93,35 @@ UNIT_TEST(Covering_AggregatedIsTighterThanBoundingRect)
   TEST_LESS(TotalLength(cov.Get(scale)), TotalLength(GetterIntervals(bbox, scale)), ());
 }
 
+// Overlapping and nested rects share cells and parents: the covering is the union of the coverings of the rects
+// whenever it is taken.
+UNIT_TEST(Covering_OverlappingRectsEqualUnion)
+{
+  auto const center = FromLatLon(55.75, 37.62);
+  for (int const scale : {scales::GetUpperScale(), scales::GetUpperScale() - 3})
+  {
+    int const cellDepth = GetCodingDepth<RectId::DEPTH_LEVELS>(scale);
+    AggCovering cov(scale);
+    Intervals all;
+    m2::RectD previous;
+    for (int i = 0; i < 30; ++i)
+    {
+      // 100 m rects up to 150 m away from the center, every third one inside the previous one.
+      auto const rect = i % 3 == 2 ? RectByCenterXYAndSizeInMeters(previous.Center(), 30.0)
+                                   : RectByCenterXYAndSizeInMeters(
+                                         GetSmPoint(center, (i * 37) % 300 - 150.0, (i * 53) % 300 - 150.0), 100.0);
+      previous = rect;
+      cov.Add(rect);
+      auto const intervals = CoverViewportAndAppendLowerLevels<RectId::DEPTH_LEVELS>(rect, cellDepth);
+      all.insert(all.end(), intervals.begin(), intervals.end());
+      if (i % 4 == 0)
+        TEST_EQUAL(cov.Get(scale), SortAndMergeIntervals(all), (scale, i));
+    }
+    TEST_EQUAL(cov.Get(scale), SortAndMergeIntervals(all), (scale));
+    TestSortedAndDisjoint(cov.Get(scale));
+  }
+}
+
 UNIT_TEST(Covering_Empty)
 {
   int const scale = scales::GetUpperScale();

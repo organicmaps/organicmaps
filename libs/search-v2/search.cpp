@@ -1,0 +1,538 @@
+#include "search-v2/search.hpp"
+
+#include "search-v2/category_set.hpp"
+#include "search-v2/multilang.hpp"
+#include "search-v2/place_set.hpp"
+#include "search-v2/poi_name_set.hpp"
+#include "search-v2/postcode_set.hpp"
+#include "search-v2/search_context.hpp"
+#include "search-v2/set_op.hpp"
+#include "search-v2/street_set.hpp"
+#include "search-v2/utils.hpp"
+
+#include "indexer/feature_utils.hpp"
+
+#include "geometry/distance_on_sphere.hpp"
+
+#include "base/assert.hpp"
+#include "base/buffer_vector.hpp"
+#include "base/stl_helpers.hpp"
+
+#include <algorithm>
+#include <limits>
+#include <optional>
+
+namespace search::v2
+{
+namespace
+{
+// The sets of a sample: a token takes one at most.
+using SetsT = buffer_vector<SearchSetPtr, Tokenizer::kMaxTokens>;
+}  // namespace
+
+Search::Search(SearchContextFile & ctx) : m_ctx(ctx), m_samplesGenerator(*this, ctx) {}
+
+void Search::Clear()
+{
+  m_result.Clear();
+  m_merges.clear();
+  m_refines.clear();
+  m_steps.clear();
+}
+
+template <class FnT>
+SearchSetPtr const & Search::GetJoin(Joins & joins, SearchSetPtr const & a, SearchSetPtr const & b, FnT && join)
+{
+  auto const [it, added] = joins.try_emplace({a.get(), b.get()});
+  if (added)
+    it->second = {a, b, join()};
+  return it->second.m_result;
+}
+
+SearchSetPtr Search::Intersect(SearchSetPtr const & a, SearchSetPtr const & b) const
+{
+  if (!a || !b)
+    return nullptr;
+
+  return IntersectImpl(a, b);
+}
+
+template <class TFilter>
+bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && filter, int8_t hnIndex,
+                           SearchResult::Parse const & parse)
+{
+  // A category of the places qualifies the places of the nearest token which names a place of it, the token before
+  // it first, and before the tokens of the places are merged: "Multnomah County" of "Old Town Portland Multnomah
+  // County" is the county and not the neighbourhood, "av santa fe" of "san martin city av santa fe" is in the city.
+  // A category which qualifies none of them stays one of the POIs.
+  SetsT sets(sample.begin(), sample.end());
+  auto const findPlaces = [&sets](size_t tokenIdx) -> SearchSetPtr *
+  {
+    for (auto & ptr : sets)
+    {
+      auto const predicate = ptr->GetPredicateId();
+      if (ptr->GetTokenIdx() == tokenIdx && (predicate == PredicateT::PLACE || predicate == PredicateT::STATE))
+        return &ptr;
+    }
+    return nullptr;
+  };
+  for (size_t i = 0; i < sets.size();)
+  {
+    SearchSetPtr const category = sets[i];
+    auto const * qualifier =
+        category->GetPredicateId() == PredicateT::CATEGORY ? CastTo<CategorySet>(category) : nullptr;
+    if (qualifier)
+      category->Load();
+    bool qualified = false;
+    if (qualifier && !qualifier->GetPlaceCategories().empty())
+    {
+      size_t const idx = category->GetTokenIdx();
+      for (size_t distance = 1; distance < Tokenizer::kMaxTokens && !qualified; ++distance)
+      {
+        for (size_t const tokenIdx : {idx - distance, idx + distance})
+        {
+          // An index before the first token is of no set.
+          auto * places = findPlaces(tokenIdx);
+          if (!places)
+            continue;
+          (*places)->Load();
+          auto const & copy = GetJoin(m_merges, *places, category, [&]
+          { return CastTo<BasePlaceSet>(*places)->CopyOfCategories(qualifier->GetPlaceCategories()); });
+          if (copy)
+          {
+            *places = copy;
+            qualified = true;
+            break;
+          }
+        }
+      }
+    }
+    if (qualified)
+      sets.erase(sets.begin() + i);
+    else
+      ++i;
+  }
+
+  SetsT merged;
+  for (size_t i = 0; i < sets.size();)
+  {
+    if (IsCancelled())
+      return false;
+
+    size_t j = i + 1;
+    auto curPtr = sets[i];
+    auto currPredicate = curPtr->GetPredicateId();
+    curPtr->Load();
+
+    while (j < sets.size() && sets[j]->GetPredicateId() == currPredicate)
+    {
+      if (IsCancelled())
+        return false;
+
+      auto newPtr = sets[j];
+      newPtr->Load();
+      curPtr = GetJoin(m_merges, curPtr, newPtr, [&] { return Intersect(curPtr, newPtr); });
+      // Every same-predicate pair has a dispatch arm, @see v2::Intersect.
+      ASSERT(curPtr, ());
+
+      ++j;
+    }
+
+    i = j;
+    merged.push_back(curPtr);
+  }
+
+  bool doProcess = true;
+  for (auto & ptr : merged)
+  {
+    if (!ptr->NeedToProcess())
+    {
+      // Let an oversized set shrink itself to the most relevant candidates (each
+      // set kind knows its own policy, @see SearchSet::Refine); if it stays
+      // non-discriminative, the whole interpretation is dropped.
+      if (auto const & refined = GetJoin(m_refines, ptr, nullptr, [&] { return ptr->Refine(m_distanceCalc->m_pivot); }))
+        ptr = refined;
+      if (!ptr->NeedToProcess())
+      {
+        doProcess = false;
+        break;
+      }
+    }
+  }
+  if (!doProcess)
+    return true;
+
+  // The parse is kept when the sample gives a result.
+  std::optional<uint32_t> parseIdx;
+
+  auto const process = [&](SetsT const & predicates)
+  {
+    m_distanceCalc->StartSample();
+    SearchSetPtr finalIntersection;
+    for (auto const & ptr : predicates)
+    {
+      if (IsCancelled())
+        return false;
+
+      finalIntersection = GetJoin(m_steps, finalIntersection, ptr, [&]
+      {
+        SearchSetPtr result = finalIntersection ? Intersect(finalIntersection, ptr) : ptr;
+        if (result)
+          filter(result);
+        return result;
+      });
+      if (!finalIntersection)
+        return true;
+      // The places go before the other sets by the intersect priority: they anchor the distances of the sets after
+      // them.
+      m_distanceCalc->SetAfterIsect(finalIntersection);
+    }
+
+    auto const ptr = CastTo<FinalSet>(finalIntersection);
+    if (!ptr)
+      return true;
+
+    Type const type = ptr->GetResultType();
+    // The signals of the reading which the cut knows: the parse, the errors and the distance of a candidate.
+    RankingSignals reading;
+    SetReadingSignals(type, parse, reading);
+    reading.m_hasPosition = m_distanceCalc->m_position.has_value();
+    reading.m_viewportRadius = m_distanceCalc->m_viewportRadius;
+    // A token which the query repeats for the name of a place is in a name of the place as many times: "new york
+    // new york" is the city in its state, not the city "New York" of four words, while "baden baden" is
+    // "Baden-Baden".
+    bool const repeated = type == Type::PLACE && SearchResult::HasRepeatedNameTokens(m_ctx, parse, type);
+    ptr->ForEachID([&](idset::IdValue<uint32_t> id)
+    {
+      if (m_inRectOnly && !m_distanceCalc->m_viewport.IsPointInside(m_ctx.GetCenter(type, id.Get())))
+        return;
+      if (repeated && !SearchResult::HasNameTokens(m_ctx, type, id.Get(), parse))
+        return;
+      auto const dist = m_distanceCalc->GetFastDistance(type, id);
+      // Unconsumed query chars are errors too; a long junk tail must not wrap around.
+      auto const errors = static_cast<uint8_t>(
+          std::min<size_t>(id.GetErrors() + reading.m_unconsumed, std::numeric_limits<uint8_t>::max()));
+      if (!parseIdx)
+      {
+        parseIdx = static_cast<uint32_t>(m_result.m_parses.size());
+        m_result.m_parses.push_back(parse);
+      }
+      auto signals = reading;
+      signals.m_errors = id.GetErrorKinds();
+      // The distance to the nearest anchor of the sample stands for both distances of the final rank.
+      signals.m_viewportDistance = signals.m_positionDistance = static_cast<float>(dist);
+      SearchResult::PreResult pre{.m_id = id.Get(), .m_cellDistance = dist};
+      pre.m_matches[0] = {.m_parse = *parseIdx,
+                          .m_errors = signals.m_errors,
+                          .m_errorsCount = errors,
+                          .m_hnIndex = hnIndex,
+                          .m_preScore = static_cast<float>(signals.GetPreScore())};
+      pre.m_matchesCount = 1;
+      m_resultsAgg.Push(type, pre);
+    });
+    return true;
+  };
+
+  auto const postal = std::find_if(merged.begin(), merged.end(),
+                                   [](auto const & ptr) { return ptr->GetPredicateId() == PredicateT::POSTCODE; });
+  if (postal == merged.end())
+    return process(merged);
+
+  auto const postcode = std::static_pointer_cast<PostcodeSet>(*postal);
+  merged.erase(postal);
+  // Consume the postcode into its typed holder, then use the ordinary address joins.
+  for (auto const type : {Type::POI, Type::STREET, Type::PLACE})
+  {
+    if (IsCancelled())
+      return false;
+    SearchSetPtr holder = postcode->GetResultSet(type);
+    if (!holder)
+      continue;
+    auto predicates = merged;
+    auto const named = std::find_if(predicates.begin(), predicates.end(), [&](auto const & ptr)
+    { return ptr->GetPredicateId() == holder->GetPredicateId(); });
+    if (named != predicates.end())
+    {
+      // A postal token such as WEST must not act as a skippable street direction.
+      holder = Intersect(type == Type::STREET ? postcode : holder, *named);
+      predicates.erase(named);
+    }
+
+    if (type == Type::POI && holder)
+    {
+      auto const street = std::find_if(predicates.begin(), predicates.end(),
+                                       [](auto const & ptr) { return ptr->GetPredicateId() == PredicateT::STREET; });
+      if (street != predicates.end())
+      {
+        holder = IntersectPostcodePoi(*CastTo<PoiNameSet>(holder), *CastTo<StreetSet>(*street), m_ctx);
+        predicates.erase(street);
+      }
+    }
+    if (!holder || CastTo<FinalSet>(holder)->Get().empty())
+      continue;
+    predicates.push_back(std::move(holder));
+    std::sort(predicates.begin(), predicates.end(), [&](auto const & a, auto const & b)
+    { return GetIntersectPriority(a->GetPredicateId()) < GetIntersectPriority(b->GetPredicateId()); });
+    if (!process(predicates))
+      return false;
+  }
+
+  return !IsCancelled();
+}
+
+SearchResult const & Search::operator()(Parameters const & params)
+{
+  Clear();
+  SetLanguage(params.m_language, params.m_deviceLanguage);
+
+  // Updating ctx.
+  if (!m_ctx.m_tokenizer.Set(params.m_query))
+    return m_result;
+
+  m_distanceCalc->SetViewport(params.m_rect, params.m_pivot.value_or(params.m_rect.Center()), params.m_position);
+  m_inRectOnly = params.m_inRectOnly;
+
+  if (!m_samplesGenerator.PrepareSamples())
+  {
+    m_result.m_isTerminated = true;
+    return m_result;
+  }
+  // By the names of the categories, not by the category sets of this map: a map without a hotel has the cafe "Hotel",
+  // which a category word names all the same.
+  m_ctx.m_categoryTokens =
+      GetWholeCategoryTokens(m_categoryLocales, m_ctx.m_tokenizer, Tokenizer::kAllTokens, m_ctx.m_settings);
+  m_ctx.m_streetTypeTokens = 0;
+  for (size_t i = 0; i < m_ctx.m_tokenizer.GetCount(); ++i)
+    if (m_ctx.m_settings.IsStreetType(m_ctx.m_tokenizer.GetToken(i)))
+      m_ctx.m_streetTypeTokens |= Tokenizer::TokensMask{1} << i;
+
+  // Keep a wider pre-result pool: the aggregator cuts by the pre-score of the readings, with the full name of the
+  // candidates which it would drop, while the signals of the names and of the features come later in Item::Calc -
+  // MakeResults cuts to m_maxResultsNum after that re-rank.
+  m_resultsAgg.Init(std::max(params.m_maxResultsNum, std::min(16 * params.m_maxResultsNum, kMaxCandidates)),
+                    [this](Type type, SearchResult::PreResult const & pre)
+  {
+    // Any kept reading may name the candidate in full, not the one of the best pre-score only.
+    std::optional<SearchResult::FullName> res;
+    for (uint8_t i = 0; i < pre.m_matchesCount; ++i)
+    {
+      auto const & parse = m_result.m_parses[pre.m_matches[i].m_parse];
+      if (SearchResult::GetNameTokens(parse, type) != 0)
+      {
+        // Like the name match of the result, @see GetBestNameMatch.
+        res = std::max(res.value_or(FullName::No),
+                       SearchResult::GetFullName(m_ctx, type, pre.m_id, parse, true /* withoutTypes */));
+      }
+    }
+    return res;
+  });
+
+  std::vector<SearchSetPtr> sample;
+  int hnIndex;
+  SearchResult::Parse parse;
+  while (m_samplesGenerator.GetSample(sample, hnIndex, parse))
+  {
+    bool const isOK = ProcessSample(sample, [this](SearchSetPtr & p) { FilterImpl(p); }, hnIndex, parse);
+
+    if (!isOK)
+    {
+      m_result.m_isTerminated = true;
+      return m_result;
+    }
+  }
+
+  MakeResults(params.m_maxResultsNum);
+  return m_result;
+}
+
+LangsBufferT MakeLangs(std::string const & language, std::string const & deviceLanguage)
+{
+  LangsBufferT langs;
+  for (auto const * subtag : {&deviceLanguage, &language})
+  {
+    int8_t const code = util::GetLangCode(*subtag);
+    if (code >= 0 && (langs.empty() || langs.back() != code))
+      langs.push_back(code);
+  }
+  return langs;
+}
+
+void Search::SetLanguage(std::string const & language, std::string const & deviceLanguage)
+{
+  m_langs = MakeLangs(language, deviceLanguage);
+  m_ctx.m_userLangs.clear();
+  for (auto const lang : m_langs)
+    for (auto const similar : feature::GetSimilar(lang))
+      if (!base::IsExist(m_ctx.m_userLangs, similar))
+        m_ctx.m_userLangs.push_back(similar);
+  // The kept sets of the tokens have the categories of the locales of the last query.
+  if (auto locales = MakeCategoryLocales(language, deviceLanguage); locales != m_categoryLocales)
+  {
+    m_categoryLocales = std::move(locales);
+    ClearPredicatesCache();
+  }
+}
+
+namespace
+{
+template <class T>
+T Saturate(size_t value)
+{
+  return static_cast<T>(std::min<size_t>(value, std::numeric_limits<T>::max()));
+}
+}  // namespace
+
+void Search::SetReadingSignals(Type type, SearchResult::Parse const & parse, RankingSignals & signals) const
+{
+  signals.m_unconsumed = Saturate<uint16_t>(SearchResult::GetUnconsumedSize(m_ctx, parse));
+  signals.m_tokens = static_cast<uint8_t>(m_ctx.m_tokenizer.GetCount());
+  auto const roles = SearchResult::GetRoles(parse, type);
+  signals.m_nameTokens = roles.m_name;
+  signals.m_categoryTokens = roles.m_category;
+  signals.m_streetTokens = roles.m_street;
+  signals.m_sampleRank = roles.m_runs;
+  signals.m_houseByStreet = roles.m_houseByStreet;
+  signals.m_nameCategoryTokens = SearchResult::GetNameCategoryTokens(parse, type, m_ctx.GetCategoryTokens(type));
+  signals.m_type = type;
+}
+
+Tokenizer::TokensMask Search::GetCategoryTokens() const
+{
+  return m_ctx.m_categoryTokens;
+}
+
+// The signals which a match and the feature tell: Calc() has taken the ones of the names.
+void Search::SetSignals(Type type, SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
+                        size_t cutSize, SearchResult::Item & item) const
+{
+  auto & signals = item.m_signals;
+  SetReadingSignals(type, parse, signals);
+  // The words after the tokens which the address of the result has are words of the result.
+  signals.m_unconsumed -= static_cast<uint16_t>(std::min<size_t>(cutSize, signals.m_unconsumed));
+  signals.m_errors = match.m_errors;
+  // A category of the query asks for such a POI: the ATM of "sberbank atm" is not after the bank offices. An address
+  // asks for the house.
+  bool const hasCategory = base::IsExist(parse, PredicateT::CATEGORY);
+  signals.m_auxiliary =
+      type == POI && !hasCategory && !base::IsExist(parse, PredicateT::HOUSE) && m_ctx.IsAuxiliary(type, item.m_id);
+  if (type == POI && hasCategory)
+  {
+    Tokenizer::TokensMask tokens = 0;
+    for (size_t i = 0; i < parse.size(); ++i)
+      if (parse[i] == PredicateT::CATEGORY)
+        tokens |= Tokenizer::TokensMask{1} << i;
+    auto const match = m_ctx.GetCategoryNameMatch(item.m_id, tokens, m_categoryLocales);
+    signals.m_categoryPart.Add(match.m_matched, match.m_words);
+  }
+  // A minor way goes like a POI: the steps of a park take its name, while the street of an address may be a
+  // service road or a footway.
+  signals.m_type = type == STREET && m_ctx.IsAuxiliary(type, item.m_id) ? POI : type;
+  auto const distance = [&item](m2::PointD const & pt)
+  { return static_cast<float>(ms::DistanceOnEarth(item.m_center.y, item.m_center.x, pt.y, pt.x)); };
+  signals.m_viewportDistance = distance(m_distanceCalc->m_viewport.Center());
+  signals.m_viewportRadius = m_distanceCalc->m_viewportRadius;
+  if (auto const & position = m_distanceCalc->m_position)
+  {
+    signals.m_hasPosition = true;
+    signals.m_positionDistance = distance(*position);
+  }
+  signals.m_population = Saturate<uint8_t>(m_ctx.GetRank(type, item.m_id));
+  signals.m_popularity = m_ctx.GetPopularity(type, item.m_id);
+  signals.m_capital = type == PLACE ? m_ctx.GetCapitalLevel(item.m_id) : 0;
+}
+
+void Search::MakeResults(size_t maxCount)
+{
+  m_result.m_pivot = m_distanceCalc->m_pivot;
+
+  base::for_each_in_tuple(m_result.m_results, [&](size_t i, auto & res)
+  {
+    Type const type = static_cast<Type>(i);
+
+    res.resize(m_resultsAgg.Finish(type));
+    size_t j = 0;
+
+    m_resultsAgg.ForEach(type, [&](SearchResult::PreResult const & pre)
+    {
+      auto & data = res[j++];
+
+      data.m_id = pre.m_id;
+
+      data.m_center = m_ctx.GetCenter(type, data.m_id);
+      data.SetDistanceTo(m_result.m_pivot);
+      data.m_name = m_ctx.GetName(type, data.m_id, m_langs);
+
+      // No sample takes the words after the tokens: the tail of a long address, which the address of the result
+      // may have.
+      size_t cutSize = 0;
+      if (auto const & cut = m_ctx.m_tokenizer.GetCutTokens(); !cut.empty())
+      {
+        auto const taken = m_ctx.GetAddressCutTokens(type, data.m_id);
+        for (size_t k = 0; k < cut.size(); ++k)
+          if ((taken >> k & 1) != 0)
+            cutSize += cut[k].size();
+      }
+
+      // A kept sample is one reading with its own signals: the errors of a parse with the names of another one
+      // describe no reading. The reading which scores more is the result.
+      auto const score = [&](SearchResult::PreResult::Match const & match, auto & item)
+      {
+        item.m_parse = match.m_parse;
+        item.m_matchErrors = match.m_errors;
+        item.m_errorsCount = match.m_errorsCount;
+        // Not "= {}": GCC has no conversion from {} to an aggregate with default initialized enum bit-fields.
+        item.m_signals = RankingSignals();
+        auto const & parse = m_result.m_parses[match.m_parse];
+        if constexpr (std::is_same_v<std::decay_t<decltype(item)>, SearchResult::Poi>)
+          item.m_streetID = GetNearbyStreet(match, parse, item.m_id);
+        // The signals of a place take the tokens which its names have not for the ones of its holder.
+        if (type == PLACE)
+        {
+          auto const reading = SearchResult::GetPlaceReading(m_ctx, item.m_id, parse);
+          item.Calc(match, reading, m_ctx);
+          SetSignals(type, match, reading, cutSize, item);
+        }
+        else
+        {
+          item.Calc(match, parse, m_ctx);
+          SetSignals(type, match, parse, cutSize, item);
+        }
+        item.m_relevance = item.m_signals.GetScore();
+      };
+      score(pre.GetBest(), data);
+      auto const makeReading = [](auto const & item)
+      {
+        return SearchResult::Item::Reading{item.m_parse, item.m_signals.m_unconsumed,
+                                           item.m_signals.m_errors.GetTypos() != 0};
+      };
+      data.m_readings[0] = makeReading(data);
+      for (uint8_t k = 1; k < pre.m_matchesCount; ++k)
+      {
+        auto other = data;
+        score(pre.m_matches[k], other);
+        data.m_readings[k] = makeReading(other);
+        if (other.m_relevance > data.m_relevance)
+        {
+          other.m_readings = data.m_readings;
+          data = std::move(other);
+        }
+      }
+      data.m_readingsCount = pre.m_matchesCount;
+
+      // The address parts are display strings too: localize the street name
+      // (the parent chain is localized by the caller via GetParents(langs)).
+      if constexpr (std::is_same_v<std::decay_t<decltype(data)>, SearchResult::Poi>)
+      {
+        if (!m_langs.empty() && data.m_streetID != kInvalidStreetID)
+          data.m_streetName = m_ctx.GetName(Type::STREET, data.m_streetID, m_langs);
+      }
+    });
+
+    // The candidates come in the order of their cut: the results go by their final rank.
+    std::sort(res.begin(), res.end(), [](auto const & a, auto const & b) { return (a.Compare(b) < 0); });
+    if (res.size() > maxCount)
+      res.resize(maxCount);
+  });
+}
+
+}  // namespace search::v2

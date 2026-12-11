@@ -54,6 +54,8 @@ set(SRC
   filtering_params.hpp
   geocoder.cpp
   geocoder.hpp
+  geocoder_v2.cpp
+  geocoder_v2.hpp
   geocoder_context.cpp
   geocoder_context.hpp
   geocoder_locality.cpp
@@ -132,6 +134,8 @@ set(SRC
   retrieval.hpp
   reverse_geocoder.cpp
   reverse_geocoder.hpp
+  reverse_geocoder_v2.cpp
+  reverse_geocoder_v2.hpp
   search_index_values.hpp
   search_params.cpp
   search_params.hpp
@@ -165,6 +169,7 @@ omim_add_library(${PROJECT_NAME} ${SRC})
 target_link_libraries(${PROJECT_NAME}
   PUBLIC
     editor
+    search_v2
     storage
     ge0
     openlocationcode
