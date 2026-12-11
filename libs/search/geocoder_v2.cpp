@@ -636,7 +636,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::SearchWorld(v2::Search::Parameter
 
   // What the other maps borrow of World does not change from here: the name matches of the tokens, the kept
   // places of World, the best places of the query, and the regions of its states and countries.
-  auto best = FindPlaceMaps(candidates, cityMaps, regionMaps, named);
+  auto best = FindPlaceMaps(geocoderParams, candidates, cityMaps, regionMaps, named);
   auto const & places = m_places.at(m_world->m_id);
   auto const & matches = m_world->m_search.GetPlaceNameMatches();
   auto const & tokenizer = m_world->m_context.m_tokenizer;
@@ -807,8 +807,9 @@ void GeocoderV2::AddPostcodeMaps(QueryParams const & params, Maps & maps) const
   }
 }
 
-std::vector<v2::PlaceID> GeocoderV2::FindPlaceMaps(std::vector<Candidate> const & places, Maps & cityMaps,
-                                                   Maps & regionMaps, std::vector<WorldPlace> & named) const
+std::vector<v2::PlaceID> GeocoderV2::FindPlaceMaps(QueryParams const & params, std::vector<Candidate> const & places,
+                                                   Maps & cityMaps, Maps & regionMaps,
+                                                   std::vector<WorldPlace> & named) const
 {
   // The first places of World in the order which tells where to search, @see GetSearchPlaces: the other places of
   // a name of hundreds, like "San", point at the maps of junk. Its other results, like the islands and the
@@ -826,6 +827,16 @@ std::vector<v2::PlaceID> GeocoderV2::FindPlaceMaps(std::vector<Candidate> const 
       continue;
     auto const id = m_world->m_context.GetLocalFeatureId(v2::Type::PLACE, candidate.m_id.m_index);
     WorldPlace place{candidate.m_id, type, candidate.m_info.InnermostTokenRange(), {}, {}};
+    // A place which a part of an address names by chance points at no map, the other maps borrow it only: the one of
+    // numbers only, like a locality of the v1 geocoder (@see LocalityScorer), and the one of a token which names it
+    // neither by a whole name nor by the start of one without typos. "7" is a word of "Tomsk-7", the old name of
+    // Seversk, "Block" is Płock with a typo, and "State" is a word of "United States", whose hundreds of maps take
+    // minutes.
+    auto const & range = place.m_range;
+    auto const & signals = candidate.m_signals;
+    bool const byName = signals.m_errors.GetTypos() == 0 &&
+                        (signals.m_fullName != v2::FullName::No || signals.m_nameStart != v2::NameStart::No);
+    bool const points = range.Empty() || (!params.IsNumberTokens(range) && (range.Size() > 1 || byName));
     if (city)
     {
       // World has the node of a place only: the circle of its population.
@@ -835,7 +846,8 @@ std::vector<v2::PlaceID> GeocoderV2::FindPlaceMaps(std::vector<Candidate> const 
           feature::GetCenter(*feature), ftypes::GetRadiusByPopulation(ftypes::GetPopulation(*feature)));
       for (auto const * maps : {&m_maps, &m_v1Maps})
         for (auto const & map : *maps)
-          if (map.GetInfo()->GetType() == MwmInfo::COUNTRY && map.GetInfo()->m_bordersRect.IsIntersect(place.m_rect))
+          if (points && map.GetInfo()->GetType() == MwmInfo::COUNTRY &&
+              map.GetInfo()->m_bordersRect.IsIntersect(place.m_rect))
             cityMaps.insert(map);
     }
     else
@@ -843,7 +855,7 @@ std::vector<v2::PlaceID> GeocoderV2::FindPlaceMaps(std::vector<Candidate> const 
       place.m_regions = m_stateRegions->Get(id);
       for (auto const * maps : {&m_maps, &m_v1Maps})
         for (auto const & map : *maps)
-          if (map.GetInfo()->GetType() == MwmInfo::COUNTRY && m_stateRegions->Covers(id, map))
+          if (points && map.GetInfo()->GetType() == MwmInfo::COUNTRY && m_stateRegions->Covers(id, map))
             regionMaps.insert(map);
     }
     best.push_back(id);
