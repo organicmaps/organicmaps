@@ -3,16 +3,21 @@ final class SearchOnMapInteractor: NSObject {
   private let searchManager: SearchManager.Type
   private let routePointSelector: RoutePointSelecting?
   private weak var mapViewController: MapViewController?
+  private let placePageFitsBesideSearch: () -> Bool
   private var isUpdatesDisabled = false
+  private var isPlaceSelected = false
+  private var isHiddenForPlacePage = false
 
   init(presenter: SearchOnMapPresenter,
        searchManager: SearchManager.Type = Search.self,
        routePointSelector: RoutePointSelecting? = nil,
-       mapViewController: MapViewController? = nil) {
+       mapViewController: MapViewController? = nil,
+       placePageFitsBesideSearch: @escaping () -> Bool = { isiPad }) {
     self.presenter = presenter
     self.searchManager = searchManager
     self.routePointSelector = routePointSelector
     self.mapViewController = mapViewController
+    self.placePageFitsBesideSearch = placePageFitsBesideSearch
     super.init()
     searchManager.add(self)
     if routePointSelector != nil {
@@ -85,16 +90,20 @@ final class SearchOnMapInteractor: NSObject {
       return processSelectedResult(result, query: query)
 
     case .didSelectPlaceOnMap:
-      return isiPad ? .none : .setSearchScreenHidden(true)
+      isPlaceSelected = true
+      return hideForPlacePageIfNeeded()
 
     case .didDeselectPlaceOnMap:
       return deselectPlaceOnMap()
 
+    case .didChangePlacePageFit:
+      return updateForPlacePageFit()
+
     case .didStartDraggingMap:
       return .setSearchScreenCompact
 
-    case .didUpdatePresentationStep(let step):
-      searchManager.setSearchMode(searchModeForPresentationStep(step))
+    case .didUpdatePresentationStep(let step, let usesSidePanel):
+      searchManager.setSearchMode(searchModeForPresentationStep(step, usesSidePanel: usesSidePanel))
       return .updatePresentationStep(step)
 
     case .updateVisibleAreaInsets(let insets):
@@ -145,7 +154,7 @@ final class SearchOnMapInteractor: NSObject {
         return closeSearch()
       }
       searchManager.showResult(at: result.index)
-      return isiPad ? .none : .setSearchScreenHidden(true)
+      return hideForPlacePageIfNeeded()
     case .suggestion:
       let suggestionQuery = SearchQuery(result.suggestion,
                                         locale: query.locale,
@@ -166,7 +175,24 @@ final class SearchOnMapInteractor: NSObject {
   }
 
   private func deselectPlaceOnMap() -> SearchOnMap.Response {
-    .setSearchScreenHidden(false)
+    isPlaceSelected = false
+    isHiddenForPlacePage = false
+    return .setSearchScreenHidden(false)
+  }
+
+  private func hideForPlacePageIfNeeded() -> SearchOnMap.Response {
+    guard !placePageFitsBesideSearch() else { return .none }
+    isHiddenForPlacePage = true
+    return .setSearchScreenHidden(true)
+  }
+
+  /// Hides Search when the window becomes too narrow for both panels, and restores it once they fit again.
+  private func updateForPlacePageFit() -> SearchOnMap.Response {
+    guard isPlaceSelected else { return .none }
+    guard placePageFitsBesideSearch() else { return hideForPlacePageIfNeeded() }
+    guard isHiddenForPlacePage else { return .none }
+    isHiddenForPlacePage = false
+    return .setSearchScreenHidden(false)
   }
 
   private func closeSearch() -> SearchOnMap.Response {
@@ -186,10 +212,11 @@ final class SearchOnMapInteractor: NSObject {
                  canSelectCurrentLocation: routePointSelector.canSelectCurrentLocation)
   }
 
-  private func searchModeForPresentationStep(_ step: SearchOnMapModalPresentationStep) -> SearchMode {
+  private func searchModeForPresentationStep(_ step: SearchOnMapModalPresentationStep, usesSidePanel: Bool) -> SearchMode {
     switch step {
     case .expanded:
-      return isiPad ? .everywhereAndViewport : .everywhere
+      // The expanded tablet-style side panel also shows results in the visible map viewport.
+      return usesSidePanel ? .everywhereAndViewport : .everywhere
     case .halfScreen, .compact:
       return .everywhereAndViewport
     case .hidden:

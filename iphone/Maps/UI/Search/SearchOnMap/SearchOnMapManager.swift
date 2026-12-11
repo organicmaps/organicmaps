@@ -60,6 +60,10 @@ final class SearchOnMapManager: NSObject {
     interactor?.handle(isSelected ? .didSelectPlaceOnMap : .didDeselectPlaceOnMap)
   }
 
+  func placePageFitDidChange() {
+    interactor?.handle(.didChangePlacePageFit)
+  }
+
   func setMapIsDragging() {
     interactor?.handle(.didStartDraggingMap)
   }
@@ -96,9 +100,13 @@ private enum SearchOnMapViewControllerBuilder {
     let presenter = SearchOnMapPresenter(shouldHideForRouting: mode == .routing,
                                          routePointActions: routePointActions,
                                          didChangeState: didChangeState)
+    let mapViewController = MapViewController.shared()
     let interactor = SearchOnMapInteractor(presenter: presenter,
                                            routePointSelector: routePointSelector,
-                                           mapViewController: MapViewController.shared())
+                                           mapViewController: mapViewController,
+                                           placePageFitsBesideSearch: { [weak mapViewController] in
+                                             mapViewController?.placePageFitsBesideSearch ?? false
+                                           })
     presenter.view = viewController
     viewController.interactor = interactor
     viewController.show()

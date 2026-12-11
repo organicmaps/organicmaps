@@ -67,6 +67,8 @@ final class SearchOnMapHeaderViewTests: XCTestCase {
 final class SearchOnMapManagerTests: XCTestCase {
   @available(iOS 16.0, *)
   func test_GivenInitialLandscapeSearch_WhenAttached_ThenTabContentHasNoExtraLeadingInset() throws {
+    // The test covers the phone landscape sheet. iPad always uses the side panel and may reject rotation.
+    try XCTSkipIf(isiPad, "The phone landscape sheet is not used on iPad")
     let mapViewController = try XCTUnwrap(MapViewController.shared())
     mapViewController.loadViewIfNeeded()
     let scene = try XCTUnwrap(mapViewController.view.window?.windowScene)
@@ -97,6 +99,9 @@ final class SearchOnMapManagerTests: XCTestCase {
       waitUntilDetached(searchController)
     }
     searchController.view.layoutIfNeeded()
+    guard !searchController.view.usesTabletLayout else {
+      throw XCTSkip("Search uses the side panel instead of the phone landscape sheet")
+    }
     let tabs = try XCTUnwrap(searchController.children.compactMap { $0 as? SearchTabViewController }.first)
     let contentCollection = try XCTUnwrap(tabs.view.subviews.compactMap { $0 as? UICollectionView }.first)
     XCTAssertEqual(searchController.view.safeAreaInsets.left, expectedLeadingInset, accuracy: 1)

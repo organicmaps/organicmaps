@@ -14,6 +14,7 @@ final class NavigationDashboardModalPresentationStepStrategy: ModalPresentationS
     static let halfScreenHeightFactorPortrait: CGFloat = 0.55
     static let halfScreenOriginFactorPortrait: CGFloat = 0.5
     static let topInset: CGFloat = 8
+    static let tabletTopInset: CGFloat = 20
   }
 
   static let halfScreenActivationHeightFactor: CGFloat = 2.0 / 3.0
@@ -103,68 +104,47 @@ final class NavigationDashboardModalPresentationStepStrategy: ModalPresentationS
     let safeAreaInsets = containerViewController.view.safeAreaInsets
     let traitCollection = containerViewController.traitCollection
     var frame = CGRect(origin: .zero, size: containerSize)
+    let usesTabletLayout = containerViewController.view.usesTabletLayout
+    // Show the full side panel on unfolded Duo while keeping the compact step for the outer display.
+    let expandsCompactStep = !isIPad && usesTabletLayout
 
-    func iPadFrame() -> CGRect {
-      frame.size.width = Constants.iPadWidth
-      frame.origin.x = Constants.iPadLeadingOffset
-      switch step {
+    // Tablet and portrait phone share the vertical stops below their own top limit.
+    func verticalOrigin(for verticalStep: Step, topLimit: CGFloat) -> CGFloat {
+      switch verticalStep {
       case .regular:
-        if regularHeight != 0 {
-          frame.origin.y = max(containerSize.height - regularHeight, safeAreaInsets.top + Constants.topInset)
-        } else {
-          frame.origin.y = containerSize.height * Constants.halfScreenHeightFactorPortrait
-        }
+        return regularHeight != 0
+          ? max(containerSize.height - regularHeight, topLimit)
+          : containerSize.height * Constants.halfScreenHeightFactorPortrait
       case .halfScreen:
-        frame.origin.y = max(containerSize.height * Constants.halfScreenOriginFactorPortrait, safeAreaInsets.top + Constants.topInset)
+        return max(containerSize.height * Constants.halfScreenOriginFactorPortrait, topLimit)
       case .compact:
-        if compactHeight != 0 {
-          frame.origin.y = max(containerSize.height - compactHeight, safeAreaInsets.top + Constants.topInset)
-        } else {
-          frame.origin.y = containerSize.height * Constants.halfScreenHeightFactorPortrait
-        }
+        return compactHeight != 0
+          ? max(containerSize.height - compactHeight, topLimit)
+          : containerSize.height * Constants.halfScreenHeightFactorPortrait
       case .estimates:
         if estimatesHeight != 0 {
-          frame.origin.y = containerSize.height - estimatesHeight
-        } else {
-          frame.origin.y = compactHeight != 0
-            ? containerSize.height - compactHeight
-            : containerSize.height * Constants.halfScreenHeightFactorPortrait
+          return containerSize.height - estimatesHeight
         }
+        return compactHeight != 0
+          ? containerSize.height - compactHeight
+          : containerSize.height * Constants.halfScreenHeightFactorPortrait
       case .hidden:
-        frame.origin.y = containerSize.height
+        return containerSize.height
       }
+    }
+
+    func tabletFrame() -> CGRect {
+      frame.size.width = Constants.iPadWidth
+      frame.origin.x = Constants.iPadLeadingOffset
+      frame.origin.y = verticalOrigin(for: expandsCompactStep && step == .compact ? .regular : step,
+                                      topLimit: Constants.tabletTopInset)
       return frame
     }
 
     func iPhoneFrame() -> CGRect {
       let isPortraitOrientation = traitCollection.verticalSizeClass == .regular
       if isPortraitOrientation {
-        switch step {
-        case .regular:
-          if regularHeight != 0 {
-            frame.origin.y = max(containerSize.height - regularHeight, safeAreaInsets.top + Constants.topInset)
-          } else {
-            frame.origin.y = containerSize.height * Constants.halfScreenHeightFactorPortrait
-          }
-        case .halfScreen:
-          frame.origin.y = max(containerSize.height * Constants.halfScreenOriginFactorPortrait, safeAreaInsets.top + Constants.topInset)
-        case .compact:
-          if compactHeight != 0 {
-            frame.origin.y = max(containerSize.height - compactHeight, safeAreaInsets.top + Constants.topInset)
-          } else {
-            frame.origin.y = containerSize.height * Constants.halfScreenHeightFactorPortrait
-          }
-        case .estimates:
-          if estimatesHeight != 0 {
-            frame.origin.y = containerSize.height - estimatesHeight
-          } else {
-            frame.origin.y = compactHeight != 0
-              ? containerSize.height - compactHeight
-              : containerSize.height * Constants.halfScreenHeightFactorPortrait
-          }
-        case .hidden:
-          frame.origin.y = containerSize.height
-        }
+        frame.origin.y = verticalOrigin(for: step, topLimit: safeAreaInsets.top + Constants.topInset)
       } else {
         frame.size.width = Constants.iPadWidth
         frame.origin.x = safeAreaInsets.left
@@ -185,6 +165,9 @@ final class NavigationDashboardModalPresentationStepStrategy: ModalPresentationS
       return frame
     }
 
-    return isIPad ? iPadFrame() : iPhoneFrame()
+    if usesTabletLayout {
+      return tabletFrame()
+    }
+    return iPhoneFrame()
   }
 }
