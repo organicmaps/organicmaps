@@ -1058,7 +1058,14 @@ public class MwmActivity extends BaseMwmFragmentActivity
     super.onResumeFragments();
     final RoutingController routing = RoutingController.get();
     routing.restore();
-    if (routing.isPlanning() || routing.isNavigating())
+    if (routing.isPlanning())
+    {
+      // Navigation can return to planning while this activity is detached.
+      if (mMapButtonsViewModel.getLayoutMode().getValue() == MapButtonsController.LayoutMode.navigation)
+        onResetToPlanningState();
+      return;
+    }
+    if (routing.isNavigating())
       return;
 
     // Routing can end while this activity is detached, e.g. when its track is deleted from Bookmarks or Stop is tapped
@@ -1440,6 +1447,12 @@ public class MwmActivity extends BaseMwmFragmentActivity
   }
 
   @Override
+  public void onNavigationStartFailed()
+  {
+    Toast.makeText(this, R.string.navigation_start_error, Toast.LENGTH_LONG).show();
+  }
+
+  @Override
   public void onPlanningStarted()
   {
     closeFloatingToolbarsAndPanels();
@@ -1460,6 +1473,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
       mMapButtonsViewModel.setSearchOption(null);
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.planning);
     refreshLightStatusBar();
+    Utils.keepScreenOn(Config.isKeepScreenOnEnabled(), getWindow());
   }
 
   @Override

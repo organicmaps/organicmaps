@@ -175,6 +175,34 @@ public class RoutingControllerTrackPreviewTest
   }
 
   @Test
+  public void refusedNavigationServiceKeepsAPendingTrackStartInPlanning() throws ReflectiveOperationException
+  {
+    try (MockedStatic<Router> router = mockStatic(Router.class))
+    {
+      router.when(Router::getRender).thenReturn(Router.Pedestrian);
+      final StartController controller = new StartController();
+      final RoutingController.Container host = mock(RoutingController.Container.class);
+      final List<Boolean> events = new ArrayList<>();
+      controller.addNavigationStateListener(events::add);
+      controller.attach(host);
+      controller.start();
+      verify(host).onNavigationStartPending();
+
+      controller.onNavigationStartFailed();
+      controller.restore();
+      verify(host, never()).onNavigationStartFailed();
+
+      controller.nativeFollowing = true;
+      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.NO_ERROR, null);
+      assertTrue(controller.isPlanning());
+      assertTrue(controller.isBuilding());
+      assertEquals(List.of(false), events);
+      verify(host, never()).onNavigationStarted();
+      verify(host).onNavigationStartFailed();
+    }
+  }
+
+  @Test
   public void droppedTrackStartReportsNavigationInactive() throws ReflectiveOperationException
   {
     try (MockedStatic<Router> router = mockStatic(Router.class))

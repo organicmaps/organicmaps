@@ -9,6 +9,7 @@ import android.text.SpannableString;
 import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
 import androidx.car.app.model.Action;
@@ -59,6 +60,8 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
 
   private final boolean mIsDebug;
 
+  private boolean mAutoStart;
+
   private PlaceScreen(@NonNull Builder builder)
   {
     super(builder.mCarContext, builder.mOrganicMapsContext, builder.mSurfaceRenderer);
@@ -66,6 +69,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     mRoutingController = RoutingController.get();
     mOnBackPressedCallback = new OnBackPressedCallback(getCarContext(), this);
     mIsDebug = builder.mIsDebug;
+    mAutoStart = builder.mAutoStart;
   }
 
   @NonNull
@@ -240,7 +244,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
 
     final Action.Builder startRouteBuilder = new Action.Builder();
     startRouteBuilder.setBackgroundColor(Colors.START_NAVIGATION);
-    startRouteBuilder.setFlags(Action.FLAG_DEFAULT);
+    startRouteBuilder.setFlags(mAutoStart ? Action.FLAG_DEFAULT : Action.FLAG_PRIMARY);
     startRouteBuilder.setTitle(getCarContext().getString(R.string.p2p_start));
     startRouteBuilder.setIcon(
         new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_follow_and_rotate)).build());
@@ -301,6 +305,20 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
               .setDebugMode(mIsDebug)
               .build());
     }
+  }
+
+  @Override
+  public void onNavigationStartFailed()
+  {
+    CarToast.makeText(getCarContext(), R.string.navigation_start_error, CarToast.LENGTH_LONG).show();
+    mAutoStart = false;
+    invalidate();
+  }
+
+  @VisibleForTesting
+  boolean isAutoStart()
+  {
+    return mAutoStart;
   }
 
   @Override
@@ -368,6 +386,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     @Nullable
     private MapObject mMapObject;
     private boolean mIsDebug;
+    private boolean mAutoStart = true;
 
     public Builder(@NonNull final CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                    @NonNull final Renderer surfaceRenderer)
@@ -381,6 +400,13 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     public Builder setMapObject(@Nullable MapObject mapObject)
     {
       mMapObject = mapObject;
+      return this;
+    }
+
+    @NonNull
+    public Builder setAutoStart(boolean autoStart)
+    {
+      mAutoStart = autoStart;
       return this;
     }
 

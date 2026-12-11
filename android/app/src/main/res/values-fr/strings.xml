@@ -710,6 +710,8 @@
     <string name="moreyear_ago_sorttype">Il y a plus d\'un an</string>
     <string name="near_me_sorttype">Près de moi</string>
     <string name="others_sorttype">Autres</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">Impossible de lancer la navigation. Veuillez réessayer.</string>
     <!-- Failed planning route message in navigation view -->
     <string name="routing_planning_error">La planification de l\'itinéraire a échoué</string>
     <!-- Place Page opening hours text -->
