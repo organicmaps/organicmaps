@@ -181,7 +181,7 @@ jobs:
             :wear:testGoogleDebugUnitTest :libs:wear-protocol-gms:testDebugUnitTest
             :sdk:wear:core:testDebugUnitTest :sdk:wear:gms:testDebugUnitTest :libs:car:testDebugUnitTest
             :sdk:location:gms:google:testDebugUnitTest :sdk:location:gms:foss:testDebugUnitTest
-            sdk:connectedDebugAndroidTest
+            sdk:connectedDebugAndroidTest app:connected${{ matrix.flavor }}AndroidTest
 
       - name: Save Robolectric SDK JARs
         if: matrix.run-tests == true && github.ref == 'refs/heads/master'
