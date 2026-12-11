@@ -48,7 +48,7 @@
     <string name="about_developed_by_enthusiasts">Праграма з адкрытым зыходным кодам, створаная энтузіястамі і валанцёрамі.</string>
     <!-- The button that opens system location settings -->
     <string name="location_settings">Налады месцазнаходжання</string>
-    <string name="close">Закрыць</string>
+    <string name="close">Зачыніць</string>
     <string name="unsupported_phone">Для працы праграмы патрабуецца апаратнае паскарэнне OpenGL. На жаль, ваша прылада не падтрымліваецца.</string>
     <string name="download">Спампаваць</string>
     <!-- Used in DownloadResources startup screen -->
@@ -156,7 +156,7 @@
     <!-- message title of loading file -->
     <string name="load_kmz_title">Загрузка закладак</string>
     <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Закладкі паспяхова загружаны! Вы можаце іх убачыць на карце або ў захаваных закладках.</string>
+    <string name="load_kmz_successful">Закладкі паспяхова загружаны! Вы можаце іх убачыць на мапе або ў захаваных закладках.</string>
     <!-- Kml file loading failed -->
     <string name="load_kmz_failed">Не ўдалося загрузіць закладкі. Файл можа быць пашкоджаны або няспраўны.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
@@ -272,7 +272,7 @@
     <!-- Toast text when compass calibration may improve the correctness of the current position arrow -->
     <string name="compass_calibration_recommended">Палепшыце кірунак стрэлкі, перамяшчаючы тэлефон у выглядзе васьмёркі, каб адкалібраваць компас.</string>
     <!-- Toast text when compass calibration may improve the correctness of the current position arrow -->
-    <string name="compass_calibration_required">Перамяшчайце тэлефон у выглядзе васьмёркі, каб адкалібраваць компас і зафіксаваць кірунак стрэлкі на карце.</string>
+    <string name="compass_calibration_required">Перамяшчайце тэлефон у выглядзе васьмёркі, каб адкалібраваць компас і зафіксаваць кірунак стрэлкі на мапе.</string>
     <!-- Toast text when user hides UI with a long tap anywhere on the map -->
     <string name="long_tap_toast">Паўторнае працяглае націсканне верне бачнасць інтэрфейсу</string>
     <!-- Update all button text -->
