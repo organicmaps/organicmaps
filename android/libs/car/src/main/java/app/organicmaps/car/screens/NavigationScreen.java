@@ -62,11 +62,6 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   @NonNull
   private Trip mTrip = new Trip.Builder().setLoading(true).build();
 
-  // This value is used to decide whether to display the "trip finished" toast or not
-  // False: trip is finished -> show toast
-  // True: navigation is cancelled by the user or host -> don't show toast
-  private boolean mNavigationCancelled = false;
-
   private boolean mRouteSimulationEnabled = false;
   private boolean mNavigationLifecycleStarted;
 
@@ -103,12 +98,10 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     // The car host can deliver Stop after the phone has taken over routing.
     if (mRoutingController.isFollowingTrack())
     {
-      mNavigationCancelled = true;
       finish();
       return;
     }
     getLocationHelper().removeListener(mLocationListener);
-    mNavigationCancelled = true;
     mRoutingController.cancel(false);
     updateSpeedLimit(null);
   }
@@ -154,10 +147,13 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   @Override
   public void onNavigationCancelled()
   {
-    if (!mNavigationCancelled)
-      CarToast.makeText(getCarContext(), getCarContext().getString(R.string.trip_finished), CarToast.LENGTH_LONG)
-          .show();
     finish();
+  }
+
+  @Override
+  public void onNavigationFinished()
+  {
+    CarToast.makeText(getCarContext(), getCarContext().getString(R.string.trip_finished), CarToast.LENGTH_LONG).show();
   }
 
   @Override
@@ -226,11 +222,9 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       // A cached action can outlive the road journey that created it.
       if (mRoutingController.isFollowingTrack())
       {
-        mNavigationCancelled = true;
         finish();
         return;
       }
-      mNavigationCancelled = true;
       mRoutingController.cancel();
     });
 

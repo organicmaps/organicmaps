@@ -83,6 +83,8 @@ public class RoutingController
     default void showNavigation(boolean show) {}
     default void updateMenu() {}
     default void onNavigationCancelled() {}
+    /** The destination was reached. {@link #onNavigationCancelled} follows once routing is closed. */
+    default void onNavigationFinished() {}
     default void onNavigationStarted() {}
     /**
      * A track Start was accepted, but navigation begins only after the core refreshes the approach to the track,
@@ -1072,6 +1074,19 @@ public class RoutingController
 
     Logger.d(TAG, "cancel: none");
     return false;
+  }
+
+  /**
+   * Reports arrival at the destination, then cancels navigation. Use {@link #cancel()} for every other way out.
+   * @return whether a navigation session was finished
+   */
+  public boolean finishNavigation()
+  {
+    if (!isNavigating())
+      return false;
+    if (mContainer != null)
+      mContainer.onNavigationFinished();
+    return cancel();
   }
 
   private void startPlanning(final @Nullable MapObject startPoint, final @Nullable MapObject endPoint)
