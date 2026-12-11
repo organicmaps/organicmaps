@@ -1,0 +1,7 @@
+[[Accessibility]]
+
+[elevation_profile_selected_point]
+  comment = Selected point on the elevation profile: distance from the start, total length, and altitude, all including units.
+  tags = android-app
+  en = %1$s of %2$s. Altitude: %3$s
+  ru = %1$s из %2$s. Высота: %3$s
