@@ -9,7 +9,7 @@
     <!-- Shared email link text; leads to the Organic Maps download page. -->
     <string name="share_get_om">Спампаваць Organic Maps</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
-    <string name="open_in_app">Адкрыць у іншай праграме</string>
+    <string name="open_in_app">Адчыніць у іншай праграме</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

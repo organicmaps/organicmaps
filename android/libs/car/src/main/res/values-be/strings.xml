@@ -10,7 +10,7 @@
     <string name="location_is_disabled_long_text">Служба геалакацыі адключана для гэтай прылады або праграмы. Калі ласка, уключыце яе ў Наладах.</string>
     <!-- Message to display at the center of the screen when the country download has failed -->
     <string name="country_status_download_failed">Збой спампоўвання</string>
-    <string name="close">Закрыць</string>
+    <string name="close">Зачыніць</string>
     <string name="download">Спампаваць</string>
     <string name="download_resources">Перш чым пачаць карыстацца праграмай, спампуйце на сваю прыладу аглядную мапу свету. \nДля яе спатрэбіцца %s у сховішчы.</string>
     <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
