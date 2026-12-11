@@ -137,6 +137,15 @@ public class SharingUtils
     return context.getString(R.string.share_place_subject_default);
   }
 
+  // Shares a plain piece of text (e.g. a phone number) via the system chooser.
+  public static void shareText(@NonNull Context context, @NonNull String text)
+  {
+    Intent intent = new Intent(Intent.ACTION_SEND);
+    intent.setType(TEXT_MIME_TYPE);
+    intent.putExtra(Intent.EXTRA_TEXT, text);
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.share)));
+  }
+
   // Fires a text-share chooser. EXTRA_TEXT is used by messengers, EXTRA_HTML_TEXT and EXTRA_SUBJECT
   // by email apps (which is why the subject/HTML are safe to always attach).
   private static void shareText(@NonNull Context context, @NonNull Framework.ShareData data)
