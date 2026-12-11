@@ -1,0 +1,19 @@
+[[Accessibility]]
+
+[map_route_start]
+  comment = Accessibility role of the route start marker on the map.
+  tags = android-app
+  en = Start of route
+  ru = Начало маршрута
+
+[map_route_finish]
+  comment = Accessibility role of the route destination marker on the map.
+  tags = android-app
+  en = End of route
+  ru = Конец маршрута
+
+[map_route_stop]
+  comment = Accessibility role of an intermediate route marker. %d is its one-based route order.
+  tags = android-app
+  en = Intermediate point %d
+  ru = Промежуточная точка %d
