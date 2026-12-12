@@ -300,7 +300,10 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
       trackRecordingManager.stopAndSave { [weak self] result in
         switch result {
         case .success:
-          break
+          // During guidance the core doesn't show the saved track, so nothing replaces this place page.
+          if MWMRouter.isOnRoute() {
+            self?.presenter?.close()
+          }
         case .trackIsEmpty:
           self?.presenter?.close()
         }

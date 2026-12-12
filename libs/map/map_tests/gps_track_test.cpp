@@ -328,6 +328,31 @@ UNIT_CLASS_TEST(VisualParamsFixture, Framework_SaveRecordingFinalizesBeforeCheck
   TEST(!seaLevel->GetElevationInfo(), ());
 }
 
+UNIT_CLASS_TEST(VisualParamsFixture, Framework_SaveRecordingKeepsFollowingTheRoute)
+{
+  Framework framework({}, false /* loadMaps */);
+  auto & bookmarks = framework.GetBookmarkManager();
+  bookmarks.EnableTestMode(true);
+  auto & tracker = GpsTracker::Instance();
+  tracker.Clear();
+  SCOPE_GUARD(cleanup, [&]
+  {
+    framework.DiscardTrackRecording();
+    tracker.Stop();
+  });
+
+  auto & session = framework.GetRoutingManager().RoutingSession();
+  session.SetState(routing::SessionState::RouteNotStarted);
+  TEST(session.EnableFollowMode(), ());
+
+  framework.StartTrackRecording();
+  for (auto const & point : MakePoints(3))
+    tracker.OnLocationUpdated(point);
+  TEST(framework.SaveTrackRecordingWithName("Guidance"), ());
+  TEST_EQUAL(bookmarks.GetTrackIds(bookmarks.LastEditedBMCategory()).size(), 1, ());
+  TEST(!framework.HasPlacePageInfo(), ("The track preview must not interrupt guidance"));
+}
+
 UNIT_TEST(GpsTrack_StartRestoresBackupOnce)
 {
   TrackFile file("restore");

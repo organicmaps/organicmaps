@@ -2208,7 +2208,9 @@ bool Framework::SaveTrackRecordingWithName(std::string const & name)
   }
   auto const trackId = GetBookmarkManager().SaveTrackRecording(name, pointCount);
   tracker.Clear();
-  ShowTrack(trackId);
+  // The track preview would stop following the position and cover the navigation controls.
+  if (!m_routingManager.IsRoutingFollowing())
+    ShowTrack(trackId);
   return true;
 }
 
