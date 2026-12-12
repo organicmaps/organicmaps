@@ -90,6 +90,13 @@ public:
   void SetUTurnRestrictions(std::vector<RestrictionUTurn> && noUTurnRestrictions);
   void SetRoadAccess(RoadAccess && roadAccess);
 
+  template <typename Position>
+  bool HasPublicAccess(Position const & position, RouteWeight const & arrival) const
+  {
+    auto const [type, confidence] = m_roadAccess.GetAccess(position, arrival);
+    return type == RoadAccess::Type::Yes && confidence == RoadAccess::Confidence::Sure;
+  }
+
   void PushFromSerializer(Joint::Id jointId, RoadPoint const & rp) { m_roadIndex.PushFromSerializer(jointId, rp); }
 
   template <typename F>

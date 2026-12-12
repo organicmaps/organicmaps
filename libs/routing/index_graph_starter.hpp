@@ -64,6 +64,8 @@ public:
   IndexGraphStarter(FakeEnding const & startEnding, FakeEnding const & finishEnding, uint32_t fakeNumerationStart,
                     bool strictForward, WorldGraph & graph);
 
+  // Keeps the finish projections and starts immediately after traversing the given road segment.
+  IndexGraphStarter WithStartAtFront(Segment const & segment) const;
   void Append(FakeEdgesContainer const & container);
 
   void SetGuides(GuidesGraph const & guides);
@@ -112,12 +114,14 @@ public:
   // @{
   void GetOutgoingEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, EdgeListT & edges) override
   {
-    GetEdgesList(vertexData, true /* isOutgoing */, true /* useAccessConditional */, edges);
+    GetEdgesList(vertexData, true /* isOutgoing */, true /* useAccessConditional */, true /* useRoutingOptions */,
+                 edges);
   }
 
   void GetIngoingEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, EdgeListT & edges) override
   {
-    GetEdgesList(vertexData, false /* isOutgoing */, true /* useAccessConditional */, edges);
+    GetEdgesList(vertexData, false /* isOutgoing */, true /* useAccessConditional */, true /* useRoutingOptions */,
+                 edges);
   }
 
   RouteWeight HeuristicCostEstimate(Vertex const & from, Vertex const & to) override
@@ -140,8 +144,12 @@ public:
 
   void GetEdgesList(Vertex const & vertex, bool isOutgoing, EdgeListT & edges) const
   {
-    GetEdgesList({vertex, Weight(0.0)}, isOutgoing, false /* useAccessConditional */, edges);
+    GetEdgesList({vertex, Weight(0.0)}, isOutgoing, false /* useAccessConditional */, true /* useRoutingOptions */,
+                 edges);
   }
+
+  void GetEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing, bool useAccessConditional,
+                    bool useRoutingOptions, EdgeListT & edges) const;
 
   RouteWeight HeuristicCostEstimate(Vertex const & from, ms::LatLon const & to) const
   {
@@ -220,9 +228,6 @@ private:
   }
 
   Segment GetFakeSegmentAndIncr();
-
-  void GetEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing, bool useAccessConditional,
-                    EdgeListT & edges) const;
 
   void AddStart(FakeEnding const & startEnding, FakeEnding const & finishEnding, bool strictForward);
   void AddFinish(FakeEnding const & finishEnding, FakeEnding const & startEnding);

@@ -50,6 +50,23 @@ IndexGraphStarter::IndexGraphStarter(FakeEnding const & startEnding, FakeEnding 
   m_startToFinishDistanceM = ms::DistanceOnEarth(startPoint, finishPoint);
 }
 
+IndexGraphStarter IndexGraphStarter::WithStartAtFront(Segment const & segment) const
+{
+  ASSERT(segment.IsRealSegment(), ());
+  auto result = *this;
+  result.m_start = {};
+  result.m_start.m_real.insert(segment);
+  result.m_start.FillMwmIds();
+  result.m_start.m_id = result.m_fakeNumerationStart;
+  auto const start = result.GetFakeSegmentAndIncr();
+  auto const & front = GetJunction(segment, true);
+  // An origin has outgoing edges of the real segment, but no edges that lead back to the origin.
+  result.m_fake.AddStandaloneVertex(start, FakeVertex(segment.GetMwmId(), front, front, FakeVertex::Type::PartOfReal),
+                                    &segment);
+  result.m_startToFinishDistanceM = ms::DistanceOnEarth(front.GetLatLon(), GetFinishJunction().GetLatLon());
+  return result;
+}
+
 void IndexGraphStarter::Append(FakeEdgesContainer const & container)
 {
   m_finish = container.m_finish;
@@ -153,7 +170,7 @@ bool IndexGraphStarter::CheckLength(RouteWeight const & weight)
 }
 
 void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing,
-                                     bool useAccessConditional, EdgeListT & edges) const
+                                     bool useAccessConditional, bool useRoutingOptions, EdgeListT & edges) const
 {
   edges.clear();
   CHECK_NOT_EQUAL(m_graph.GetMode(), WorldGraphMode::LeapsOnly, ());
@@ -184,8 +201,7 @@ void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & v
         else
         {
           astar::VertexData const replacedFakeSegment(real, vertexData.m_realDistance);
-          m_graph.GetEdgeList(replacedFakeSegment, isOutgoing, true /* useRoutingOptions */, useAccessConditional,
-                              edges);
+          m_graph.GetEdgeList(replacedFakeSegment, isOutgoing, useRoutingOptions, useAccessConditional, edges);
           if (!isOutgoing)
           {
             // Each edge has priced the whole segment or its border twin.
@@ -210,7 +226,7 @@ void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & v
   }
   else
   {
-    m_graph.GetEdgeList(vertexData, isOutgoing, true /* useRoutingOptions */, useAccessConditional, edges);
+    m_graph.GetEdgeList(vertexData, isOutgoing, useRoutingOptions, useAccessConditional, edges);
   }
 
   AddFakeEdges(segment, isOutgoing, edges);

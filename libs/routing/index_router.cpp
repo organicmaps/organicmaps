@@ -67,7 +67,6 @@ size_t constexpr kMaxRoadCandidates = 10;
 // to snap onto a better segment than the single nearest road.
 size_t constexpr kMinRoadCandidates = 2;
 uint32_t constexpr kVisitPeriodForLeaps = 10;
-uint32_t constexpr kVisitPeriod = 40;
 
 double constexpr kLeapsStageContribution = 0.15;
 double constexpr kCandidatesStageContribution = 0.55;
@@ -99,8 +98,6 @@ RoadRoutingStrategy OtherStrategy(RoadRoutingStrategy strategy)
   return strategy == RoadRoutingStrategy::Normal ? RoadRoutingStrategy::DistanceBiased : RoadRoutingStrategy::Normal;
 }
 
-// If user left the route within this range(meters), adjust the route. Else full rebuild.
-double constexpr kAdjustRangeM = 5000.0;
 // Full rebuild if distance(meters) is less.
 double constexpr kMinDistanceToFinishM = 10000;
 // Near MWMs criteria when choosing routing mode.
@@ -443,6 +440,71 @@ bool IndexRouter::FindClosestProjectionToRoad(m2::PointD const & point, m2::Poin
   return true;
 }
 
+std::optional<Segment> IndexRouter::FindAvoidedStart(Checkpoints const & checkpoints, m2::PointD const & direction)
+{
+  if ((m_vehicleType != VehicleType::Car && m_vehicleType != VehicleType::Bicycle) ||
+      !m_requestRoutingOptions->GetOptions() || m_guides.IsActive())
+    return {};
+
+  // Use the road under the GPS fix before avoidance removes it from the snap candidates.
+  // A faraway or contrary-heading projection is insufficient evidence for an exception.
+  auto const & point = checkpoints.GetPointFrom();
+  double const accuracyM = checkpoints.GetPointFromAccuracyM();
+  double const thresholdM = GetRoutingSettings(m_vehicleType).m_matchingThresholdM;
+  if (accuracyM > thresholdM)
+    return {};
+  // Leave room for map geometry and GPS drift even when the receiver reports a very precise fix.
+  double constexpr kMinMatchRadiusM = 15.0;
+  double const radius = accuracyM > 0 ? std::max(kMinMatchRadiusM, accuracyM) : thresholdM;
+  std::vector<EdgeProjectionT> nearby;
+  m_roadGraph.FindClosestEdges(mercator::RectByCenterXYAndSizeInMeters(point, 2 * radius), kMaxRoadCandidates, nearby);
+  if (nearby.empty())
+    return {};
+  double const nearestM = mercator::DistanceOnEarth(point, nearby.front().second.GetPoint());
+  if (nearestM > radius)
+    return {};
+
+  // A similarly close allowed carriageway makes the occupied road ambiguous. A smoothed
+  // heading can lag on bends, but the opposite direction of a divided road is not a match.
+  auto const & classifier = RoutingOptionsClassifier::Instance(m_vehicleType);
+  bool const haveHeading = !direction.IsAlmostZero();
+  double allowedM = std::numeric_limits<double>::max();
+  double matchedM = allowedM;
+  Edge const * match = nullptr;
+  for (auto const & [edge, projection] : nearby)
+  {
+    double const distanceM = mercator::DistanceOnEarth(point, projection.GetPoint());
+    if (haveHeading && m2::DotProduct(direction, edge.GetDirection()) <= 0)
+      continue;
+    auto const & fid = edge.GetFeatureId();
+    if (!m_numMwmIds->ContainsFile(fid.m_mwmId.GetInfo()->GetLocalFile().GetCountryFile()))
+      continue;
+    feature::TypesHolder types;
+    m_roadGraph.GetFeatureTypes(fid, types);
+    if (!(classifier.Get(types).GetOptions() & m_requestRoutingOptions->GetOptions()))
+      allowedM = std::min(allowedM, distanceM);
+    else if (distanceM <= radius && distanceM < matchedM)
+    {
+      match = &edge;
+      matchedM = distanceM;
+    }
+  }
+  if (!match || allowedM <= matchedM + radius ||
+      (nearby.size() == kMaxRoadCandidates &&
+       mercator::DistanceOnEarth(point, nearby.back().second.GetPoint()) <= matchedM + radius))
+    return {};
+  // Without a heading a car cannot distinguish two nearby carriageways. Both directions of
+  // one feature are still a single road; an isolated two-way road remains a usable start.
+  if (!haveHeading && m_vehicleType == VehicleType::Car &&
+      std::ranges::any_of(nearby, [&](auto const & candidate)
+  {
+    return candidate.first.GetFeatureId() != match->GetFeatureId() &&
+           mercator::DistanceOnEarth(point, candidate.second.GetPoint()) <= matchedM + radius;
+  }))
+    return {};
+  return ConvertEdgeToSegment(*m_numMwmIds, *match);
+}
+
 void IndexRouter::SetGuides(GuidesTracks && guides)
 {
   m_guides = GuidesConnections(std::move(guides));
@@ -457,7 +519,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
   Route route;
   Route altRoute;
-  RouterResultCode code;
+  RouterResultCode code = RouterResultCode::RouteNotFound;
   RouterResultCode altCode = RouterResultCode::RouteNotFound;
 
   try
@@ -485,8 +547,8 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     // hence IsActive() and not IsAttached().
     m_estimator->SetStrategy(m_activeStrategy, !m_guides.IsActive() /* tightHeuristicAllowed */);
 
-    bool doCalculate = true;
-    if (adjustToPrevRoute && m_lastRoute && m_lastFakeEdges && finalPoint == m_lastRoute->GetFinish())
+    auto const avoidedStart = adjustToPrevRoute ? FindAvoidedStart(checkpoints, startDirection) : std::nullopt;
+    if (adjustToPrevRoute && !avoidedStart && m_lastRoute && m_lastFakeEdges && finalPoint == m_lastRoute->GetFinish())
     {
       double const distanceToRoute = m_lastRoute->CalcDistance(startPoint);
       double const distanceToFinish = mercator::DistanceOnEarth(startPoint, finalPoint);
@@ -495,18 +557,21 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
         // AdjustLengthChecker limits routing weight, not ETA. DistanceBiased weights cover less
         // distance on fast roads within that budget, so adjustments can need a full rebuild sooner.
         code = AdjustRoute(checkpoints, startDirection, delegate, route);
-        if (code != RouterResultCode::RouteNotFound)
-          doCalculate = false;
-        else
+        if (code == RouterResultCode::RouteNotFound)
           LOG(LWARNING,
               ("Can't adjust route, do full rebuild, prev start:", mercator::ToLatLon(m_lastRoute->GetStart()),
                "start:", mercator::ToLatLon(startPoint), "finish:", mercator::ToLatLon(finalPoint)));
       }
     }
 
-    if (doCalculate)
+    if (code == RouterResultCode::RouteNotFound || code == RouterResultCode::StartPointNotFound)
     {
-      code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
+      auto const build = [&](Route & variant)
+      {
+        return DoCalculateRoute(checkpoints, startDirection, delegate, variant,
+                                avoidedStart ? &*avoidedStart : nullptr);
+      };
+      code = build(route);
 
       // Compute an alternative alongside the active route. Only on a full (non-adjust) build and only
       // within a reasonable distance budget — the alternative search costs about 0.5-1x of the
@@ -544,7 +609,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
           // DistanceBiased cap, so the tighter heuristic is only valid without attached guides.
           m_estimator->SetStrategy(OtherStrategy(m_activeStrategy), !m_guides.IsAttached() /* tightHeuristicAllowed */);
         }
-        altCode = DoCalculateRoute(checkpoints, startDirection, delegate, altRoute);
+        altCode = build(altRoute);
       }
     }
   }
@@ -730,7 +795,8 @@ void IndexRouter::AddGuidesOsmConnectionsToGraphStarter(size_t checkpointIdxFrom
 }
 
 RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                               RouterDelegate const & delegate, Route & route)
+                                               RouterDelegate const & delegate, Route & route,
+                                               Segment const * avoidedStart)
 {
   m_lastRoute.reset();
 
@@ -763,6 +829,8 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   double const checkpointsLength = checkpoints.GetSummaryLengthBetweenPointsMeters();
 
   PointsOnEdgesSnapping snapping(*this, *graph);
+  if (avoidedStart)
+    snapping.SetNextStartSegment(*avoidedStart);
   size_t const subroutesCount = checkpoints.GetNumSubroutes();
   for (size_t i = checkpoints.GetPassedIdx(); i < subroutesCount; ++i)
   {
@@ -772,13 +840,14 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
     FakeEnding startFakeEnding = m_guides.GetFakeEnding(i);
     FakeEnding finishFakeEnding = m_guides.GetFakeEnding(i + 1);
 
+    bool const escaping = avoidedStart && i == checkpoints.GetPassedIdx();
     bool isStartSegmentStrictForward = (m_vehicleType == VehicleType::Car);
     if (startFakeEnding.m_projections.empty() || finishFakeEnding.m_projections.empty())
     {
       bool const isFirstSubroute = (i == checkpoints.GetPassedIdx());
       bool const isLastSubroute = (i == subroutesCount - 1);
 
-      bool startIsCodirectional = false;
+      bool startIsCodirectional = escaping && m_vehicleType == VehicleType::Car && !startDirection.IsAlmostZero();
       switch (snapping.Snap(startCheckpoint, finishCheckpoint, startDirection, startFakeEnding, finishFakeEnding,
                             startIsCodirectional))
       {
@@ -843,8 +912,9 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
     progress->AppendSubProgress(subProgress);
     SCOPE_GUARD(eraseProgress, [&progress]() { progress->PushAndDropLastSubProgress(); });
 
-    auto const result =
-        CalculateSubroute(checkpoints, i, delegate, progress, subrouteStarter, subroute, m_guides.IsAttached());
+    auto const result = escaping
+                          ? FindRouteFromAvoidedRoad(subrouteStarter, delegate, progress, subroute)
+                          : CalculateSubroute(delegate, progress, subrouteStarter, subroute, m_guides.IsAttached());
 
     if (result != RouterResultCode::NoError)
       return result;
@@ -881,11 +951,23 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
   // TODO (@gmoryes) https://jira.mail.ru/browse/MAPSME-10694
   //  We should do RedressRoute for each subroute separately.
-  auto redressResult = RedressRoute(segments, delegate.GetCancellable(), *starter, route);
+  size_t firstFilteredJunction = 0;
+  if (avoidedStart)
+  {
+    // Include the junction where the route turns from the last avoided segment onto an allowed road.
+    auto const exit = std::ranges::find_if(
+        segments, [&](Segment s) { return starter->ConvertToReal(s) && starter->IsRoutingOptionsGood(s); });
+    firstFilteredJunction = std::distance(segments.begin(), exit) + 1;
+  }
+  auto redressResult = RedressRoute(segments, delegate.GetCancellable(), *starter, route, firstFilteredJunction);
   if (redressResult != RouterResultCode::NoError)
     return redressResult;
 
   LOG(LINFO, ("Route length:", route.GetTotalDistanceMeters(), "meters. ETA:", route.GetTotalTimeSec(), "seconds."));
+
+  // An adjustment must never splice an exempt prefix back onto a route after the driver has exited.
+  if (avoidedStart)
+    return RouterResultCode::NoError;
 
   m_lastRoute = std::make_unique<SegmentedRoute>(checkpoints.GetStart(), checkpoints.GetFinish(), route.GetSubroutes());
   for (Segment const & segment : segments)
@@ -923,8 +1005,7 @@ std::vector<Segment> ProcessJoints(std::vector<JointSegment> const & jointsPath,
   return path;
 }
 
-RouterResultCode IndexRouter::CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
-                                                RouterDelegate const & delegate,
+RouterResultCode IndexRouter::CalculateSubroute(RouterDelegate const & delegate,
                                                 std::shared_ptr<AStarProgress> const & progress,
                                                 IndexGraphStarter & starter, std::vector<Segment> & subroute,
                                                 bool guidesActive /* = false */)
@@ -941,8 +1022,7 @@ RouterResultCode IndexRouter::CalculateSubroute(Checkpoints const & checkpoints,
   {
   case WorldGraphMode::Joints: return CalculateSubrouteJointsMode(starter, delegate, progress, subroute);
   case WorldGraphMode::NoLeaps: return CalculateSubrouteNoLeapsMode(starter, delegate, progress, subroute);
-  case WorldGraphMode::LeapsOnly:
-    return CalculateSubrouteLeapsOnlyMode(checkpoints, subrouteIdx, starter, delegate, progress, subroute);
+  case WorldGraphMode::LeapsOnly: return CalculateSubrouteLeapsOnlyMode(starter, delegate, progress, subroute);
   default: CHECK(false, ("Wrong WorldGraphMode here:", mode));
   }
   UNREACHABLE();
@@ -1022,8 +1102,7 @@ void CollapseForward_ReverseLoops(std::vector<Segment> & path)
 }
 }  // namespace
 
-RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const & checkpoints, size_t subrouteIdx,
-                                                             IndexGraphStarter & starter,
+RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(IndexGraphStarter & starter,
                                                              RouterDelegate const & delegate,
                                                              std::shared_ptr<AStarProgress> const & progress,
                                                              std::vector<Segment> & subroute)
@@ -1039,8 +1118,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   {
     LeapsGraph leapsGraph(starter, MwmHierarchyHandler(m_numMwmIds, m_countryParentNameGetterFn));
 
-    AStarSubProgress leapsProgress(mercator::ToLatLon(checkpoints.GetPoint(subrouteIdx)),
-                                   mercator::ToLatLon(checkpoints.GetPoint(subrouteIdx + 1)), kLeapsStageContribution);
+    AStarSubProgress leapsProgress(starter.GetStartJunction().GetLatLon(), starter.GetFinishJunction().GetLatLon(),
+                                   kLeapsStageContribution);
     SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
     progress->AppendSubProgress(leapsProgress);
 
@@ -1344,7 +1423,8 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
 
   route.SetSubroutes(std::move(subroutes), checkpoints.GetPassedIdx());
 
-  auto const redressResult = RedressRoute(result.m_path, delegate.GetCancellable(), starter, route);
+  auto const redressResult =
+      RedressRoute(result.m_path, delegate.GetCancellable(), starter, route, 0 /* firstFilteredJunction */);
   if (redressResult != RouterResultCode::NoError)
     return redressResult;
 
@@ -1911,7 +1991,7 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
 }
 
 RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments, base::Cancellable const & cancellable,
-                                           IndexGraphStarter & starter, Route & route)
+                                           IndexGraphStarter & starter, Route & route, size_t firstFilteredJunction)
 {
   CHECK(!segments.empty(), ());
   IndexGraphStarter::CheckValidRoute(segments);
@@ -1944,7 +2024,7 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
   }
   routeAltitudes.back() = route.GetSubroutes().back().GetFinish().GetAltitude();
 
-  IndexRoadGraph roadGraph(starter, segments, junctions, m_dataSource);
+  IndexRoadGraph roadGraph(starter, segments, junctions, m_dataSource, firstFilteredJunction);
   starter.GetGraph().SetMode(WorldGraphMode::NoLeaps);
 
   std::vector<double> times;

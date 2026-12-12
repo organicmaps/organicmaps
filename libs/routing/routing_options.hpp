@@ -10,6 +10,11 @@
 #include <string_view>
 #include <type_traits>
 
+namespace feature
+{
+class TypesHolder;
+}
+
 namespace routing
 {
 enum class RouterType;
@@ -89,6 +94,7 @@ class RoutingOptionsClassifier
 {
 public:
   std::optional<RoutingOptions::Road> Get(uint32_t type) const;
+  RoutingOptions Get(feature::TypesHolder const & types) const;
   static RoutingOptionsClassifier const & Instance(VehicleType vehicleType);
 
 private:
