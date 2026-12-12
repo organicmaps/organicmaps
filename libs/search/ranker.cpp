@@ -734,9 +734,11 @@ bool Ranker::GetPlaceHierarchy(FeatureID const & id, std::vector<FeatureID> & pl
   auto it = m_placeContexts.find(id.m_mwmId);
   if (it == m_placeContexts.end())
   {
-    if (!m_dataSource.GetMwmHandleById(id.m_mwmId).IsAlive())
+    auto handle = m_dataSource.GetMwmHandleById(id.m_mwmId);
+    if (!handle.IsAlive())
       return false;
-    it = m_placeContexts.emplace(id.m_mwmId, std::make_unique<v2::SearchContextFull>(m_dataSource, id.m_mwmId)).first;
+    it = m_placeContexts.emplace(id.m_mwmId, std::make_unique<v2::SearchContextFull>(m_dataSource, std::move(handle)))
+             .first;
   }
 
   auto const & context = *it->second;

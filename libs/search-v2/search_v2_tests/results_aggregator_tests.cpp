@@ -32,7 +32,8 @@ std::set<uint32_t> GetIds(PreResultAggregator & aggregator)
 {
   std::set<uint32_t> ids;
   aggregator.Finish(Type::POI);
-  aggregator.ForEach(Type::POI, [&](PreResult const & pre) { ids.insert(pre.m_id); });
+  for (auto const & pre : aggregator.Get(Type::POI))
+    ids.insert(pre.m_id);
   return ids;
 }
 
@@ -238,7 +239,7 @@ UNIT_TEST(SearchV2_CandidateKeepsReadings)
     aggregator.Push(Type::POI, Make(1, -2.0 - parse, 10, parse));
 
   TEST_EQUAL(aggregator.Finish(Type::POI), 1, ());
-  aggregator.ForEach(Type::POI, [](PreResult const & pre)
+  for (auto const & pre : aggregator.Get(Type::POI))
   {
     TEST_EQUAL(pre.m_matchesCount, PreResult::kMaxMatches, ());
     TEST_EQUAL(pre.GetBest().m_parse, 1, ());
@@ -250,7 +251,7 @@ UNIT_TEST(SearchV2_CandidateKeepsReadings)
     TEST_ALMOST_EQUAL_ABS(pre.m_matches[1].m_preScore, -0.7f, 1e-6f, ());
     TEST_EQUAL(pre.m_matches[2].m_parse, 2, ());
     TEST_EQUAL(pre.m_matches[3].m_parse, 3, ());
-  });
+  }
 
   // More readings of one pre-score than a candidate keeps: the kept ones and the best of them are the same in any
   // order of the merges, the ones of the first parses. An unstable sort of the candidates of one id gives the order.

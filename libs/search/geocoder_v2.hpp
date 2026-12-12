@@ -70,7 +70,9 @@ TokenRange GetRange(v2::SearchResult::Parse const & parse, TokensMap const & tok
 // cities) are emitted when its maps are searched, then the ones of the other maps, and the partial ones
 // after the last map: they stand in for nothing complete. The order of search v2 emits the results of all the
 // maps at once, and the ones of the near maps before the far maps are searched: the results of all the maps go in
-// place of them, in their order.
+// place of them, in their order. The workers which the maps of a pass leave free search them by more lanes, up to
+// kMapLanes, @see v2::Search: the only map of a pass goes by the thread of the query and a worker, each of two maps by
+// two of four workers.
 //
 // World has only the nodes of the places, so it finds the places which a query names
 // and tells where to search: the maps around a named city or town and the maps of a named state or
@@ -158,20 +160,31 @@ private:
   /// The results of a search of a map with their types.
   using Items = std::vector<std::pair<v2::Type, v2::SearchResult::Item const *>>;
   /// The candidates of the results of the search of a map, by their final rank.
-  std::vector<Candidate> Collect(Context & context, v2::Search::Parameters const & query, SearchParams const & params,
+  /// @param[in] helpers  The other lanes of the search, @see SearchMap.
+  std::vector<Candidate> Collect(Context & context, std::vector<v2::Search *> const & helpers,
+                                 v2::Search::Parameters const & query, SearchParams const & params,
                                  Geocoder::Params const & geocoderParams);
   /// The candidates of the given results of a search of a map, in their order.
   std::vector<Candidate> Collect(Context & context, v2::SearchResult const & found, Items const & items,
                                  SearchParams const & params, Geocoder::Params const & geocoderParams);
-  void SetPlace(Context & context, v2::SearchResult::Item const & item, v2::SearchResult::Parse const & parse,
-                TokenRange const & range, PreRankingInfo & info);
+  /// @return The center of the city which the info takes, if it takes one, @see Candidate::m_cityCenter.
+  std::optional<m2::PointD> SetPlace(Context & context, v2::SearchResult::Item const & item,
+                                     v2::SearchResult::Parse const & parse, TokenRange const & range,
+                                     PreRankingInfo & info);
   void FilterStreets(std::vector<Candidate> & candidates, m2::PointD const & pivot,
                      RecommendedFilteringParams const & filtering);
   /// The candidates of a map which is not World: the map is searched with its own handle, context and sets, so
   /// the maps of a query are searched in parallel.
+  /// @param[in] lanes  The searches of the map which process the query together on the worker threads, @see
+  /// v2::Search: while the workers are free, @see Go.
   std::vector<Candidate> SearchMap(MwmSet::MwmId const & id, v2::Search::Parameters const & query,
                                    SearchParams const & params, Geocoder::Params const & geocoderParams,
-                                   EditedQuery const & edited);
+                                   EditedQuery const & edited, size_t lanes);
+  /// Runs fn(lane) for the lanes at once, the first one on this thread and the others on the workers, @see
+  /// v2::Search::RunLanesFn.
+  void RunLanes(size_t count, std::function<void(size_t)> const & fn);
+  void MakeWorkers();
+  static size_t GetWorkersCount();
   /// Adds the features of the editor which the query finds to the candidates of their map, and drops the
   /// candidates which the index gives by the names and the types of a feature before its edit.
   void AddEdited(Context const & context, EditedQuery const & edited, SearchParams const & params,
@@ -216,11 +229,22 @@ private:
   bool m_needV1Geocoder = true;
   std::unique_ptr<Context> m_world;
   std::unique_ptr<v2::WorldPlaces> m_worldPlaces;
+  // The types and the centers of the places of World which the other maps borrow, by their ids, sorted: the searches
+  // of the other maps read no feature of World, so they lock no handle of it.
+  struct BorrowedPlace
+  {
+    v2::PlaceID m_id;
+    Model::Type m_type;
+    m2::PointD m_center;
+  };
+  std::vector<BorrowedPlace> m_borrowed;
   std::vector<WorldLocality> m_worldLocalities;
 
   // The threads which search the maps of a query in parallel, made when a query needs them. The last member: no
   // search outlives the others.
   static constexpr size_t kMaxWorkers = 4;
+  // The lanes of the search of a map while the workers are free, @see Go.
+  static constexpr size_t kMapLanes = 2;
   std::unique_ptr<base::DelayedThreadPool> m_workers;
 };
 }  // namespace search
