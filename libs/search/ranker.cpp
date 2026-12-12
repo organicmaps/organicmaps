@@ -732,34 +732,37 @@ void Ranker::Finish(bool cancelled)
   m_placeContexts.clear();
 }
 
-bool Ranker::GetPlaceHierarchy(FeatureID const & id, std::vector<FeatureID> & places) const
+FeaturesLoaderGuard const * Ranker::GetPlaceHierarchy(FeatureID const & id, std::vector<FeatureID> & places) const
 {
   // A map with the v1 index has no places of its features: its results take no handle here.
   if (!id.m_mwmId.IsAlive() || !id.m_mwmId.GetInfo()->m_searchV2Index)
-    return false;
+    return nullptr;
 
   // The context keeps its map open for the query: only the first result of a map takes a handle.
   auto it = m_placeContexts.find(id.m_mwmId);
   if (it == m_placeContexts.end())
   {
-    if (!m_dataSource.GetMwmHandleById(id.m_mwmId).IsAlive())
-      return false;
-    it = m_placeContexts.emplace(id.m_mwmId, std::make_unique<v2::SearchContextFull>(m_dataSource, id.m_mwmId)).first;
+    auto handle = m_dataSource.GetMwmHandleById(id.m_mwmId);
+    if (!handle.IsAlive())
+      return nullptr;
+    it = m_placeContexts.emplace(id.m_mwmId, std::make_unique<v2::SearchContextFull>(m_dataSource, std::move(handle)))
+             .first;
   }
 
   auto const & context = *it->second;
   // Not a feature of the index, like a created one.
   auto const local = context.FindLocalFeature(id.m_index);
   if (!local)
-    return false;
+    return nullptr;
   for (auto const place : context.GetParentPlaces(local->first, local->second))
     places.emplace_back(id.m_mwmId, context.GetNativeFeatureId(v2::Type::PLACE, place));
-  return true;
+  return &context.GetFeatures();
 }
 
 std::string Ranker::ResolveAddress(RankerResult const & res) const
 {
   std::string region, st_hn_post;
+  FeatureID streetId;
 
   storage::CountryId countryID;
   if (!m_typeResolver.IsSkipRegionInfo(res.GetBestType()) && res.GetCountryId(m_infoGetter, countryID))
@@ -788,14 +791,19 @@ std::string Ranker::ResolveAddress(RankerResult const & res) const
     /// @todo Print "near" for not exact addresses.
     /// Add some threshold for addr:interpolation or refactor ReverseGeocoder?
     if (addr.GetDistance() == 0)
+    {
       st_hn_post = addr.FormatAddress();
+      streetId = addr.m_street.m_id;
+    }
   }
 
   std::vector<FeatureID> places;
-  if (res.GetID().IsValid() && GetPlaceHierarchy(res.GetID(), places))
+  if (auto const * loader = GetPlaceHierarchy(res.GetID(), places))
   {
-    // The map tells the places of its feature: all of them go before the region, from the nearest one.
-    auto names = GetPlaceNames(m_dataSource, places, countryID, m_regionInfoGetter, region);
+    // A house with only addr:place already uses the first parent as its street.
+    if (!places.empty() && places.front() == streetId)
+      places.erase(places.begin());
+    auto names = GetPlaceNames(*loader, places, countryID, m_regionInfoGetter, region);
     if (!region.empty())
       names.push_back(std::move(region));
     region = strings::JoinStrings(names, ", ");

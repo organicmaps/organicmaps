@@ -43,9 +43,10 @@ namespace impl
 // which is not thread safe, so the value must stay locked while the reader is in use.
 struct MapFeaturesHolder
 {
-  MapFeaturesHolder(DataSource const & dataSource, MwmSet::MwmId const & mwmId) : m_features(dataSource, mwmId)
+  MapFeaturesHolder(DataSource const & dataSource, MwmSet::MwmHandle && handle)
+    : m_features(dataSource, std::move(handle))
   {
-    CHECK(m_features.GetHandle().IsAlive(), (mwmId));
+    CHECK(m_features.GetHandle().IsAlive(), ());
   }
 
   FeaturesLoaderGuard m_features;
@@ -74,8 +75,13 @@ struct SearchContextFull
   SearchContextFull(DataSource const & dataSource, MwmSet::MwmId const & mwmId);
   // The same with the index of another reader: a container which is built apart from the map.
   SearchContextFull(ModelReaderPtr const & index, DataSource const & dataSource, MwmSet::MwmId const & mwmId);
+  // The same with a handle of the map which the caller has locked: the context locks no other one.
+  SearchContextFull(DataSource const & dataSource, MwmSet::MwmHandle && handle);
 
   MwmSet::MwmId const & GetMwmId() const { return m_features.GetId(); }
+  /// The features of the map by the handle of the context: who reads them with the context needs no handle of its
+  /// own, which is one more value of the map with its readers. For the thread of the context, like the context.
+  FeaturesLoaderGuard const & GetFeatures() const { return m_features; }
 
   /// Tells the areas of the states and the countries of this map, for a map which has no boundaries of them:
   /// the World map. Without it a state without a boundary is a circle, @see StateSet. Outlives the context.
@@ -202,7 +208,7 @@ protected:
 
 private:
   /// @param[in] index  The index reader, or null for the one of the map.
-  SearchContextFull(ModelReaderPtr const * index, DataSource const & dataSource, MwmSet::MwmId const & mwmId);
+  SearchContextFull(ModelReaderPtr const * index, DataSource const & dataSource, MwmSet::MwmHandle && handle);
 
   /// @param[in] seatUnits  Keep a unit right after its seat, @see GetHolderPlaces.
   PlacesT GetParentPlaces(Type type, CommonID id, bool seatUnits) const;

@@ -87,17 +87,21 @@ m2::PointD ToLonLat(m2::PointD const & point)
 }  // namespace
 
 SearchContextFull::SearchContextFull(DataSource const & dataSource, MwmSet::MwmId const & mwmId)
-  : SearchContextFull(nullptr, dataSource, mwmId)
+  : SearchContextFull(nullptr, dataSource, dataSource.GetMwmHandleById(mwmId))
 {}
 
 SearchContextFull::SearchContextFull(ModelReaderPtr const & index, DataSource const & dataSource,
                                      MwmSet::MwmId const & mwmId)
-  : SearchContextFull(&index, dataSource, mwmId)
+  : SearchContextFull(&index, dataSource, dataSource.GetMwmHandleById(mwmId))
+{}
+
+SearchContextFull::SearchContextFull(DataSource const & dataSource, MwmSet::MwmHandle && handle)
+  : SearchContextFull(nullptr, dataSource, std::move(handle))
 {}
 
 SearchContextFull::SearchContextFull(ModelReaderPtr const * index, DataSource const & dataSource,
-                                     MwmSet::MwmId const & mwmId)
-  : MapFeaturesHolder(dataSource, mwmId)
+                                     MwmSet::MwmHandle && handle)
+  : MapFeaturesHolder(dataSource, std::move(handle))
   , SearchContextFile(index ? *index : m_features.GetContainer().GetReader(SEARCH_V2_FILE_TAG))
   , m_poiNameIndex(m_cont, std::string(SEARCH_V2_POI_FILE_TAG) + SEARCH_V2_NAMES_SUFFIX)
   , m_placeNameIndex(m_cont, std::string(SEARCH_V2_PLACE_FILE_TAG) + SEARCH_V2_NAMES_SUFFIX)
@@ -254,8 +258,9 @@ void SearchContextFull::ForEachInRectsImpl(Type type, std::vector<m2::RectD> con
 
   // The index has the features of all kinds: the other ones are dropped while it is read.
   auto const range = GetFeatureRange(m_features.GetHandle().GetValue()->GetHeader(), type);
+  // By the handle of the context: a lookup with a handle of its own would lock one more value of the map.
   m_dataSource.ForEachFeatureIndexInCoveringForMWM([&](uint32_t index) { fn(index - range.first); }, covering, scale,
-                                                   m_features.GetId(), range, &m_checkUnique);
+                                                   m_features.GetHandle(), range, &m_checkUnique);
 }
 
 m2::PointD SearchContextFull::GetCenter(Type type, CommonID id) const

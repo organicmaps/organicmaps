@@ -27,6 +27,7 @@
 
 class CategoriesHolder;
 class DataSource;
+class FeaturesLoaderGuard;
 
 namespace storage
 {
@@ -123,8 +124,8 @@ private:
   std::string ResolveAddress(RankerResult const & res) const;
   /// The places of a feature from the nearest one, when its map has the search v2 index: the map tells
   /// them by the address links of the feature, else by the boundaries which enclose it.
-  /// @return false for a feature of a map with the v1 index.
-  bool GetPlaceHierarchy(FeatureID const & id, std::vector<FeatureID> & places) const;
+  /// Returns the loader of the cached map, or nullptr for an unindexed feature.
+  FeaturesLoaderGuard const * GetPlaceHierarchy(FeatureID const & id, std::vector<FeatureID> & places) const;
 
   void GetBestMatchName(FeatureType & f, std::string & name) const;
   void MatchForSuggestions(strings::UniString const & token, int8_t locale, std::string const & prolog);
@@ -137,8 +138,7 @@ private:
   KeywordLangMatcher & m_keywordsScorer;
 
   mutable LocalityFinder m_localities;
-  // The maps with the search v2 index of the results of the query in process, open to tell the places of
-  // their features; null for a map with the v1 index.
+  // Each v2 map stays open for this query while its result addresses are formatted.
   mutable std::map<MwmSet::MwmId, std::unique_ptr<v2::SearchContextFull>> m_placeContexts;
   RegionInfoGetter m_regionInfoGetter;
 

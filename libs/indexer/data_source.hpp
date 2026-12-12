@@ -54,6 +54,11 @@ public:
   void ForEachFeatureIndexInCoveringForMWM(FeatureIndexCallback const & f, covering::AggCovering & covering, int scale,
                                            MwmId const & id, std::pair<uint32_t, uint32_t> const & range,
                                            CheckUniqueIndexes * checkUnique = nullptr) const;
+  // The same by a handle which the caller keeps locked: the request locks no other one, which is one more value
+  // of the map.
+  void ForEachFeatureIndexInCoveringForMWM(FeatureIndexCallback const & f, covering::AggCovering & covering, int scale,
+                                           MwmHandle const & handle, std::pair<uint32_t, uint32_t> const & range,
+                                           CheckUniqueIndexes * checkUnique = nullptr) const;
   void ForEachInRectForMWM(FeatureCallback const & f, m2::RectD const & rect, int scale, MwmId const & id) const;
 
   // "features" must be sorted using FeatureID::operator< as predicate.
@@ -106,6 +111,14 @@ public:
   {
     // FeaturesLoaderGuard is always created in-place, so MWM should always be alive.
     ASSERT(id.IsAlive(), ());
+  }
+
+  /// Takes a handle which the caller has locked and checked: the guard locks no other one.
+  FeaturesLoaderGuard(DataSource const & dataSource, MwmSet::MwmHandle && handle)
+    : m_handle(std::move(handle))
+    , m_source(dataSource.CreateFeatureSource(m_handle))
+  {
+    ASSERT(m_handle.IsAlive(), ());
   }
 
   MwmSet::MwmId const & GetId() const { return m_handle.GetId(); }

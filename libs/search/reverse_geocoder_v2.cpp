@@ -28,7 +28,7 @@
 
 namespace search
 {
-std::vector<std::string> GetPlaceNames(DataSource const & dataSource, std::vector<FeatureID> const & places,
+std::vector<std::string> GetPlaceNames(FeaturesLoaderGuard const & loader, std::vector<FeatureID> const & places,
                                        storage::CountryId const & countryId, RegionInfoGetter const & regionInfo,
                                        std::string & region)
 {
@@ -36,7 +36,6 @@ std::vector<std::string> GetPlaceNames(DataSource const & dataSource, std::vecto
   if (places.empty())
     return names;
 
-  FeaturesLoaderGuard loader(dataSource, places.front().m_mwmId);
   bool hasState = false;
   for (auto const & place : places)
   {
@@ -99,11 +98,11 @@ ReverseGeocoderV2::Address ReverseGeocoderV2::Find(m2::PointD const & point, dou
   for (auto const & countryId : m_infoGetter.GetRegionsCountryIdByRect(rect, false /* rough */))
   {
     auto const mwmId = m_dataSource.GetMwmIdByCountryFile(platform::CountryFile(countryId));
-    auto const handle = m_dataSource.GetMwmHandleById(mwmId);
+    auto handle = m_dataSource.GetMwmHandleById(mwmId);
     if (!handle.IsAlive() || !handle.GetValue()->HasSearchV2Index())
       continue;
 
-    auto ctx = std::make_unique<v2::SearchContextFull>(m_dataSource, mwmId);
+    auto ctx = std::make_unique<v2::SearchContextFull>(m_dataSource, std::move(handle));
     auto address = v2::GetNearestAddress(*ctx, lonLat, radiusM);
     auto const kind = getKind(address);
     if ((kind == 2 && countryId != pointCountry) ||
@@ -124,7 +123,7 @@ ReverseGeocoderV2::Address ReverseGeocoderV2::Find(m2::PointD const & point, dou
     auto const & ctx = *context;
     auto const & mwmId = ctx.GetMwmId();
     countryId = mwmId.GetInfo()->GetCountryName();
-    FeaturesLoaderGuard loader(m_dataSource, mwmId);
+    auto const & loader = ctx.GetFeatures();
     auto const getName = [&](v2::Type type, uint32_t id)
     {
       auto ft = loader.GetFeatureByIndex(ctx.GetNativeFeatureId(type, id));
@@ -165,7 +164,8 @@ ReverseGeocoderV2::Address ReverseGeocoderV2::Find(m2::PointD const & point, dou
 
   if (storage::IsCountryIdValid(countryId))
     res.m_region = m_regionInfo.GetLocalizedFullName(countryId);
-  res.m_places = GetPlaceNames(m_dataSource, places, countryId, m_regionInfo, res.m_region);
+  if (context)
+    res.m_places = GetPlaceNames(context->GetFeatures(), places, countryId, m_regionInfo, res.m_region);
 
   // The street and the number like the ones of a result, @see Ranker::ResolveAddress.
   ReverseGeocoder::Address streetAddress;

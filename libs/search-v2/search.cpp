@@ -40,6 +40,20 @@ void Search::Clear()
   m_steps.clear();
   m_postcodeJoins.clear();
   m_parseIds.clear();
+  m_laneSamples.clear();
+  m_laneCandidates.clear();
+}
+
+SearchResult::PreResult Search::MakePreResult(SampleCandidate const & candidate, uint32_t parseIdx, int8_t hnIndex)
+{
+  SearchResult::PreResult pre{.m_id = candidate.m_id, .m_cellDistance = candidate.m_cellDistance};
+  pre.m_matches[0] = {.m_parse = parseIdx,
+                      .m_errors = candidate.m_errors,
+                      .m_errorsCount = candidate.m_errorsCount,
+                      .m_hnIndex = hnIndex,
+                      .m_preScore = candidate.m_preScore};
+  pre.m_matchesCount = 1;
+  return pre;
 }
 
 template <class FnT>
@@ -60,7 +74,7 @@ SearchSetPtr Search::Intersect(SearchSetPtr const & a, SearchSetPtr const & b) c
 }
 
 template <class TFilter>
-bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && filter, int8_t hnIndex,
+bool Search::ProcessSample(size_t index, std::vector<SearchSetPtr> const & sample, TFilter && filter, int8_t hnIndex,
                            SearchResult::Parse const & parse)
 {
   // A category of the places qualifies the places of the nearest token which names a place of it, the token before
@@ -214,23 +228,33 @@ bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && 
       // Unconsumed query chars are errors too; a long junk tail must not wrap around.
       auto const errors = static_cast<uint8_t>(
           std::min<size_t>(id.GetErrors() + reading.m_unconsumed, std::numeric_limits<uint8_t>::max()));
+      auto signals = reading;
+      signals.m_errors = id.GetErrorKinds();
+      // The distance to the nearest anchor of the sample stands for both distances of the final rank.
+      signals.m_viewportDistance = signals.m_positionDistance = static_cast<float>(dist);
+      SampleCandidate const candidate{.m_id = id.Get(),
+                                      .m_cellDistance = dist,
+                                      .m_preScore = static_cast<float>(signals.GetPreScore()),
+                                      .m_errors = signals.m_errors,
+                                      .m_errorsCount = errors,
+                                      .m_type = type};
+      // A lane keeps the candidates for the search which it helps: the cut takes them in the order of the samples.
+      if (m_isLane)
+      {
+        if (!parseIdx)
+        {
+          parseIdx = 0;
+          m_laneSamples.push_back({index, m_laneCandidates.size(), hnIndex, parse});
+        }
+        m_laneCandidates.push_back(candidate);
+        return;
+      }
       if (!parseIdx)
       {
         parseIdx = static_cast<uint32_t>(m_result.m_parses.size());
         m_result.m_parses.push_back(parse);
       }
-      auto signals = reading;
-      signals.m_errors = id.GetErrorKinds();
-      // The distance to the nearest anchor of the sample stands for both distances of the final rank.
-      signals.m_viewportDistance = signals.m_positionDistance = static_cast<float>(dist);
-      SearchResult::PreResult pre{.m_id = id.Get(), .m_cellDistance = dist};
-      pre.m_matches[0] = {.m_parse = *parseIdx,
-                          .m_errors = signals.m_errors,
-                          .m_errorsCount = errors,
-                          .m_hnIndex = hnIndex,
-                          .m_preScore = static_cast<float>(signals.GetPreScore())};
-      pre.m_matchesCount = 1;
-      m_resultsAgg.Push(type, pre);
+      m_resultsAgg.Push(type, MakePreResult(candidate, *parseIdx, hnIndex));
     });
     return true;
   };
@@ -287,38 +311,39 @@ bool Search::ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && 
 
 SearchResult const & Search::operator()(Parameters const & params)
 {
-  Clear();
-  SetLanguage(params.m_language, params.m_deviceLanguage);
+  return (*this)(params, {} /* helpers */, {} /* runLanes */);
+}
 
-  // Updating ctx.
-  if (!m_ctx.m_tokenizer.Set(params.m_query))
+SearchResult const & Search::operator()(Parameters const & params, std::vector<Search *> const & helpers,
+                                        RunLanesFn const & runLanes)
+{
+  std::vector<Search *> lanes{this};
+  lanes.insert(lanes.end(), helpers.begin(), helpers.end());
+  auto const run = [&lanes, &runLanes](std::function<void(size_t)> const & fn)
+  {
+    if (lanes.size() == 1)
+      fn(0);
+    else
+      runLanes(lanes.size(), fn);
+  };
+
+  // A lane tells its outcome to its own element.
+  std::vector<uint8_t> done(lanes.size());
+  run([&](size_t lane) { done[lane] = lanes[lane]->Prepare(params); });
+  if (!done[0])
     return m_result;
-
-  m_distanceCalc->SetViewport(params.m_rect, params.m_pivot.value_or(params.m_rect.Center()), params.m_position);
-  m_inRectOnly = params.m_inRectOnly;
-
-  if (!m_samplesGenerator.PrepareSamples())
+  for (size_t i = 1; i < lanes.size(); ++i)
   {
-    m_result.m_isTerminated = true;
-    return m_result;
+    if (lanes[i]->m_result.m_isTerminated)
+    {
+      m_result.m_isTerminated = true;
+      return m_result;
+    }
   }
-  // By the names of the categories, not by the category sets of this map: a map without a hotel has the cafe "Hotel",
-  // which a category word names all the same.
-  if (params.m_categoryTokens)
-  {
-    m_ctx.m_categoryTokens = params.m_categoryTokens->m_all;
-    m_ctx.m_streetCategoryTokens = params.m_categoryTokens->m_streets;
-  }
-  else
-  {
-    m_ctx.m_categoryTokens = m_categoryCtx.GetWholeTokens(m_ctx.m_tokenizer, Tokenizer::kAllTokens, m_ctx.m_settings);
-    m_ctx.m_streetCategoryTokens =
-        m_categoryCtx.GetWholeTokens(m_ctx.m_tokenizer, m_ctx.m_categoryTokens, m_ctx.m_settings, true /* streets */);
-  }
-  m_ctx.m_streetTypeTokens = 0;
-  for (size_t i = 0; i < m_ctx.m_tokenizer.GetCount(); ++i)
-    if (m_ctx.m_settings.IsStreetType(m_ctx.m_tokenizer.GetToken(i)))
-      m_ctx.m_streetTypeTokens |= Tokenizer::TokensMask{1} << i;
+  // The lanes read the map one after another: a helper which has other samples, of a map which was edited between
+  // them, takes no part.
+  std::erase_if(lanes, [this](Search const * lane)
+  { return lane != this && lane->m_samplesGenerator.GetSamples() != m_samplesGenerator.GetSamples(); });
 
   // Keep a wider pre-result pool: the aggregator cuts by the pre-score of the readings, with the full name of the
   // candidates which it would drop, while the signals of the names and of the features come later in Item::Calc -
@@ -341,22 +366,151 @@ SearchResult const & Search::operator()(Parameters const & params)
     return res;
   });
 
-  std::vector<SearchSetPtr> sample;
-  int hnIndex;
-  SearchResult::Parse parse;
-  while (m_samplesGenerator.GetSample(sample, hnIndex, parse))
+  for (auto * lane : lanes)
+    lane->m_isLane = lanes.size() > 1;
+  if (lanes.size() == 1)
   {
-    bool const isOK = ProcessSample(sample, [this](SearchSetPtr & p) { FilterImpl(p); }, hnIndex, parse);
-
-    if (!isOK)
+    std::vector<SearchSetPtr> sample;
+    int hnIndex;
+    SearchResult::Parse parse;
+    for (size_t i = 0; i < m_samplesGenerator.GetSamples().size(); ++i)
+    {
+      if (m_samplesGenerator.GetSample(i, sample, hnIndex, parse) &&
+          !ProcessSample(i, sample, [this](SearchSetPtr & p) { FilterImpl(p); }, hnIndex, parse))
+      {
+        m_result.m_isTerminated = true;
+        return m_result;
+      }
+    }
+  }
+  else
+  {
+    auto const families = GetSampleFamilies();
+    std::atomic<size_t> next = 0;
+    run([&](size_t lane) { done[lane] = lanes[lane]->ProcessSamples(families, next); });
+    if (std::find(done.begin(), done.begin() + lanes.size(), 0) != done.begin() + lanes.size())
     {
       m_result.m_isTerminated = true;
       return m_result;
     }
+    AddLaneCandidates(lanes);
   }
 
-  MakeResults(params.m_maxResultsNum);
+  MakeResults(params.m_maxResultsNum, lanes, runLanes);
   return m_result;
+}
+
+bool Search::Prepare(Parameters const & params)
+{
+  Clear();
+  SetLanguage(params.m_language, params.m_deviceLanguage);
+
+  // Updating ctx.
+  if (!m_ctx.m_tokenizer.Set(params.m_query))
+    return false;
+
+  m_distanceCalc->SetViewport(params.m_rect, params.m_pivot.value_or(params.m_rect.Center()), params.m_position);
+  m_inRectOnly = params.m_inRectOnly;
+
+  if (!m_samplesGenerator.PrepareSamples())
+  {
+    m_result.m_isTerminated = true;
+    return false;
+  }
+  // By the names of the categories, not by the category sets of this map: a map without a hotel has the cafe "Hotel",
+  // which a category word names all the same.
+  if (params.m_categoryTokens)
+  {
+    m_ctx.m_categoryTokens = params.m_categoryTokens->m_all;
+    m_ctx.m_streetCategoryTokens = params.m_categoryTokens->m_streets;
+  }
+  else
+  {
+    m_ctx.m_categoryTokens = m_categoryCtx.GetWholeTokens(m_ctx.m_tokenizer, Tokenizer::kAllTokens, m_ctx.m_settings);
+    m_ctx.m_streetCategoryTokens =
+        m_categoryCtx.GetWholeTokens(m_ctx.m_tokenizer, m_ctx.m_categoryTokens, m_ctx.m_settings, true /* streets */);
+  }
+  m_ctx.m_streetTypeTokens = 0;
+  for (size_t i = 0; i < m_ctx.m_tokenizer.GetCount(); ++i)
+    if (m_ctx.m_settings.IsStreetType(m_ctx.m_tokenizer.GetToken(i)))
+      m_ctx.m_streetTypeTokens |= Tokenizer::TokensMask{1} << i;
+  return true;
+}
+
+Search::SampleFamilies Search::GetSampleFamilies() const
+{
+  struct Family
+  {
+    uint64_t m_complexity = 0;
+    std::vector<size_t> m_samples;
+  };
+  std::vector<Family> families;
+  std::map<std::pair<PredicateT, Tokenizer::TokensMask>, size_t> indexes;
+  auto const & samples = m_samplesGenerator.GetSamples();
+  for (size_t i = 0; i < samples.size(); ++i)
+  {
+    auto const [it, added] = indexes.try_emplace(m_samplesGenerator.GetFamily(i), families.size());
+    if (added)
+      families.emplace_back();
+    auto & family = families[it->second];
+    // A sample of one set has no joins to estimate.
+    family.m_complexity += samples[i].first + 1;
+    family.m_samples.push_back(i);
+  }
+  // The heaviest first: the light ones even the loads of the lanes in the end.
+  std::stable_sort(families.begin(), families.end(),
+                   [](Family const & a, Family const & b) { return a.m_complexity > b.m_complexity; });
+
+  SampleFamilies result;
+  for (auto & family : families)
+    result.push_back(std::move(family.m_samples));
+  return result;
+}
+
+bool Search::ProcessSamples(SampleFamilies const & families, std::atomic<size_t> & next)
+{
+  std::vector<SearchSetPtr> sample;
+  int hnIndex;
+  SearchResult::Parse parse;
+  for (size_t i = next.fetch_add(1); i < families.size(); i = next.fetch_add(1))
+  {
+    for (auto const index : families[i])
+      if (m_samplesGenerator.GetSample(index, sample, hnIndex, parse) &&
+          !ProcessSample(index, sample, [this](SearchSetPtr & p) { FilterImpl(p); }, hnIndex, parse))
+        return false;
+  }
+  return true;
+}
+
+void Search::AddLaneCandidates(std::vector<Search *> const & lanes)
+{
+  // {the lane, the index of the sample in the lane} by the index of the sample: a sample goes by one lane.
+  std::vector<std::pair<Search const *, size_t>> samples(m_samplesGenerator.GetSamples().size());
+  for (auto const * lane : lanes)
+  {
+    for (size_t i = 0; i < lane->m_laneSamples.size(); ++i)
+    {
+      auto & sample = samples[lane->m_laneSamples[i].m_index];
+      ASSERT(!sample.first, (lane->m_laneSamples[i].m_index));
+      sample = {lane, i};
+    }
+  }
+
+  for (auto const & [lane, i] : samples)
+  {
+    if (!lane)
+      continue;
+    auto const & sample = lane->m_laneSamples[i];
+    size_t const end =
+        i + 1 < lane->m_laneSamples.size() ? lane->m_laneSamples[i + 1].m_begin : lane->m_laneCandidates.size();
+    auto const parseIdx = static_cast<uint32_t>(m_result.m_parses.size());
+    m_result.m_parses.push_back(sample.m_parse);
+    for (size_t j = sample.m_begin; j < end; ++j)
+    {
+      auto const & candidate = lane->m_laneCandidates[j];
+      m_resultsAgg.Push(candidate.m_type, MakePreResult(candidate, parseIdx, sample.m_hnIndex));
+    }
+  }
 }
 
 LangsBufferT MakeLangs(std::string const & language, std::string const & deviceLanguage)
@@ -450,98 +604,127 @@ void Search::SetSignals(Type type, SearchResult::PreResult::Match const & match,
   signals.m_capital = type == PLACE ? m_ctx.GetCapitalLevel(item.m_id) : 0;
 }
 
-void Search::MakeResults(size_t maxCount)
+void Search::MakeResults(size_t maxCount, std::vector<Search *> const & lanes, RunLanesFn const & runLanes)
 {
   m_result.m_pivot = m_distanceCalc->m_pivot;
+  base::for_each_in_tuple(m_result.m_results,
+                          [this](size_t i, auto & res) { res.resize(m_resultsAgg.Finish(static_cast<Type>(i))); });
 
-  base::for_each_in_tuple(m_result.m_results, [&](size_t i, auto & res)
+  // Every candidate has its result already: the lanes fill different ones.
+  std::atomic<size_t> next = 0;
+  auto const makeItems = [&](size_t lane) { lanes[lane]->MakeItems(m_resultsAgg, next, m_result); };
+  if (lanes.size() == 1)
+    makeItems(0);
+  else
+    runLanes(lanes.size(), makeItems);
+
+  base::for_each_in_tuple(m_result.m_results, [maxCount](size_t, auto & res)
   {
-    Type const type = static_cast<Type>(i);
-
-    res.resize(m_resultsAgg.Finish(type));
-    size_t j = 0;
-
-    m_resultsAgg.ForEach(type, [&](SearchResult::PreResult const & pre)
-    {
-      auto & data = res[j++];
-
-      data.m_id = pre.m_id;
-
-      data.m_center = m_ctx.GetCenter(type, data.m_id);
-      data.SetDistanceTo(m_result.m_pivot);
-      data.m_name = m_ctx.GetName(type, data.m_id, m_langs);
-
-      // No sample takes the words after the tokens: the tail of a long address, which the address of the result
-      // may have.
-      size_t cutSize = 0;
-      if (auto const & cut = m_ctx.m_tokenizer.GetCutTokens(); !cut.empty())
-      {
-        auto const taken = m_ctx.GetAddressCutTokens(type, data.m_id);
-        for (size_t k = 0; k < cut.size(); ++k)
-          if ((taken >> k & 1) != 0)
-            cutSize += cut[k].size();
-      }
-
-      // A kept sample is one reading with its own signals: the errors of a parse with the names of another one
-      // describe no reading. The reading which scores more is the result.
-      auto const score = [&](SearchResult::PreResult::Match const & match, auto & item)
-      {
-        item.m_parse = match.m_parse;
-        item.m_matchErrors = match.m_errors;
-        item.m_errorsCount = match.m_errorsCount;
-        // Not "= {}": GCC has no conversion from {} to an aggregate with default initialized enum bit-fields.
-        item.m_signals = RankingSignals();
-        auto const & parse = m_result.m_parses[match.m_parse];
-        if constexpr (std::is_same_v<std::decay_t<decltype(item)>, SearchResult::Poi>)
-          item.m_streetID = GetNearbyStreet(match, parse, item.m_id);
-        // The signals of a place take the tokens which its names have not for the ones of its holder.
-        if (type == PLACE)
-        {
-          auto const reading = SearchResult::GetPlaceReading(m_ctx, item.m_id, parse);
-          item.Calc(match, reading, m_ctx);
-          SetSignals(type, match, reading, cutSize, item);
-        }
-        else
-        {
-          item.Calc(match, parse, m_ctx);
-          SetSignals(type, match, parse, cutSize, item);
-        }
-        item.m_relevance = item.m_signals.GetScore();
-      };
-      score(pre.GetBest(), data);
-      auto const makeReading = [](auto const & item)
-      {
-        return SearchResult::Item::Reading{item.m_parse, item.m_signals.m_unconsumed,
-                                           item.m_signals.m_errors.GetTypos() != 0};
-      };
-      data.m_readings[0] = makeReading(data);
-      for (uint8_t k = 1; k < pre.m_matchesCount; ++k)
-      {
-        auto other = data;
-        score(pre.m_matches[k], other);
-        data.m_readings[k] = makeReading(other);
-        if (other.m_relevance > data.m_relevance)
-        {
-          other.m_readings = data.m_readings;
-          data = std::move(other);
-        }
-      }
-      data.m_readingsCount = pre.m_matchesCount;
-
-      // The address parts are display strings too: localize the street name
-      // (the parent chain is localized by the caller via GetParents(langs)).
-      if constexpr (std::is_same_v<std::decay_t<decltype(data)>, SearchResult::Poi>)
-      {
-        if (!m_langs.empty() && data.m_streetID != kInvalidStreetID)
-          data.m_streetName = m_ctx.GetName(Type::STREET, data.m_streetID, m_langs);
-      }
-    });
-
     // The candidates come in the order of their cut: the results go by their final rank.
     std::sort(res.begin(), res.end(), [](auto const & a, auto const & b) { return (a.Compare(b) < 0); });
     if (res.size() > maxCount)
       res.resize(maxCount);
   });
+}
+
+void Search::MakeItems(PreResultAggregator const & candidates, std::atomic<size_t> & next, SearchResult & result)
+{
+  for (;;)
+  {
+    // The index of a candidate among the ones of all the types.
+    size_t index = next.fetch_add(1);
+    bool made = false;
+    base::for_each_in_tuple(result.m_results, [&](size_t i, auto & res)
+    {
+      if (made)
+        return;
+      if (index < res.size())
+      {
+        Type const type = static_cast<Type>(i);
+        MakeItem(type, candidates.Get(type)[index], result, res[index]);
+        made = true;
+      }
+      else
+        index -= res.size();
+    });
+    if (!made)
+      break;
+  }
+}
+
+template <class Item>
+void Search::MakeItem(Type type, SearchResult::PreResult const & pre, SearchResult const & result, Item & data)
+{
+  data.m_id = pre.m_id;
+
+  data.m_center = m_ctx.GetCenter(type, data.m_id);
+  data.SetDistanceTo(result.m_pivot);
+  data.m_name = m_ctx.GetName(type, data.m_id, m_langs);
+
+  // No sample takes the words after the tokens: the tail of a long address, which the address of the result
+  // may have.
+  size_t cutSize = 0;
+  if (auto const & cut = m_ctx.m_tokenizer.GetCutTokens(); !cut.empty())
+  {
+    auto const taken = m_ctx.GetAddressCutTokens(type, data.m_id);
+    for (size_t k = 0; k < cut.size(); ++k)
+      if ((taken >> k & 1) != 0)
+        cutSize += cut[k].size();
+  }
+
+  // A kept sample is one reading with its own signals: the errors of a parse with the names of another one
+  // describe no reading. The reading which scores more is the result.
+  auto const score = [&](SearchResult::PreResult::Match const & match, Item & item)
+  {
+    item.m_parse = match.m_parse;
+    item.m_matchErrors = match.m_errors;
+    item.m_errorsCount = match.m_errorsCount;
+    // Not "= {}": GCC has no conversion from {} to an aggregate with default initialized enum bit-fields.
+    item.m_signals = RankingSignals();
+    auto const & parse = result.m_parses[match.m_parse];
+    if constexpr (std::is_same_v<Item, SearchResult::Poi>)
+      item.m_streetID = GetNearbyStreet(match, parse, item.m_id);
+    // The signals of a place take the tokens which its names have not for the ones of its holder.
+    if (type == PLACE)
+    {
+      auto const reading = SearchResult::GetPlaceReading(m_ctx, item.m_id, parse);
+      item.Calc(match, reading, m_ctx);
+      SetSignals(type, match, reading, cutSize, item);
+    }
+    else
+    {
+      item.Calc(match, parse, m_ctx);
+      SetSignals(type, match, parse, cutSize, item);
+    }
+    item.m_relevance = item.m_signals.GetScore();
+  };
+  score(pre.GetBest(), data);
+  auto const makeReading = [](Item const & item)
+  {
+    return SearchResult::Item::Reading{item.m_parse, item.m_signals.m_unconsumed,
+                                       item.m_signals.m_errors.GetTypos() != 0};
+  };
+  data.m_readings[0] = makeReading(data);
+  for (uint8_t k = 1; k < pre.m_matchesCount; ++k)
+  {
+    auto other = data;
+    score(pre.m_matches[k], other);
+    data.m_readings[k] = makeReading(other);
+    if (other.m_relevance > data.m_relevance)
+    {
+      other.m_readings = data.m_readings;
+      data = std::move(other);
+    }
+  }
+  data.m_readingsCount = pre.m_matchesCount;
+
+  // The address parts are display strings too: localize the street name
+  // (the parent chain is localized by the caller via GetParents(langs)).
+  if constexpr (std::is_same_v<Item, SearchResult::Poi>)
+  {
+    if (!m_langs.empty() && data.m_streetID != kInvalidStreetID)
+      data.m_streetName = m_ctx.GetName(Type::STREET, data.m_streetID, m_langs);
+  }
 }
 
 }  // namespace search::v2

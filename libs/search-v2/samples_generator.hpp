@@ -41,9 +41,19 @@ public:
   Tokenizer::TokensMask GetTokens(PredicateT predicate) const;
 
   using SampleT = std::vector<SearchSetPtr>;
+  /// The samples of the query in their order, the cheapest first: {the estimated complexity, the id}.
+  using Samples = std::vector<std::pair<uint64_t, uint32_t>>;
+  Samples const & GetSamples() const { return m_samples; }
+  /// The sample by its index in GetSamples().
   /// @param[out] hnIndex  The index of the first house number token of the sample, or -1.
   /// @param[out] parse  The predicate of every query token in the sample.
-  bool GetSample(SampleT & sample, int & hnIndex, SearchResult::Parse & parse);
+  /// @return false for a sample which matches nothing: its house number does not parse.
+  bool GetSample(size_t index, SampleT & sample, int & hnIndex, SearchResult::Parse & parse);
+  /// The family of a sample: the samples of one family share most of their work. It is the street tokens of the
+  /// sample by their bits, since the lookups around the streets cost the most and the context keeps them; for a
+  /// sample without streets, the predicate of the first intersect priority with its tokens, which its joins start
+  /// with.
+  std::pair<PredicateT, Tokenizer::TokensMask> GetFamily(size_t index) const;
 
 private:
   bool IsCancelled() const { return m_predicateGen.IsCancelled(); }
@@ -97,8 +107,7 @@ private:
   std::vector<std::vector<SearchSetPtr>> m_branches;
   /// The tokens which a sample may leave out anywhere, @see SearchContext::m_skipAnyToken.
   std::vector<bool> m_rangeGaps;
-  std::vector<std::pair<uint64_t, uint32_t>> m_samples;
-  size_t m_samplePos = 0;
+  Samples m_samples;
   /// The house numbers of several tokens of the query in process, by the bits of their tokens.
   std::unordered_map<uint32_t, SearchSetPtr> m_mergedHouses;
 

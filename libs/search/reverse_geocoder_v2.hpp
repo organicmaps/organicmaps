@@ -12,6 +12,7 @@
 #include <vector>
 
 class DataSource;
+class FeaturesLoaderGuard;
 
 namespace storage
 {
@@ -24,7 +25,7 @@ namespace search
 /// of a result names them before its region, @see Ranker::ResolveAddress: the region gives the country only when a
 /// state is among the places, and the places leave out the names which the region has.
 /// @param[in, out] region  The localized full name of the country of the feature, or empty.
-std::vector<std::string> GetPlaceNames(DataSource const & dataSource, std::vector<FeatureID> const & places,
+std::vector<std::string> GetPlaceNames(FeaturesLoaderGuard const & loader, std::vector<FeatureID> const & places,
                                        storage::CountryId const & countryId, RegionInfoGetter const & regionInfo,
                                        std::string & region);
 
