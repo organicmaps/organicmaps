@@ -55,6 +55,9 @@ public:
   Status GetStatus() const { return m_status; }
   bool IsUpToDate() const { return IsRegistered(); }
   bool IsRegistered() const { return m_status == STATUS_REGISTERED; }
+  /// The handles which lock the file now. Not synchronized: for a thread which knows that no other one locks or
+  /// unlocks the file meanwhile, like a test.
+  uint32_t GetNumRefs() const { return m_numRefs; }
 
 protected:
   Status SetStatus(Status status)
