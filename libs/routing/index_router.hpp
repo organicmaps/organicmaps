@@ -124,7 +124,7 @@ private:
   RouterResultCode FindRouteFromAvoidedRoad(IndexGraphStarter & starter, RouterDelegate const & delegate,
                                             std::shared_ptr<AStarProgress> const & progress,
                                             std::vector<Segment> & path);
-  std::optional<Segment> FindAvoidedStart(m2::PointD const & point, m2::PointD const & direction);
+  std::optional<Segment> FindAvoidedStart(Checkpoints const & checkpoints, m2::PointD const & direction);
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                     RouterDelegate const & delegate, Route & route, Segment const * avoidedStart);
   RouterResultCode CalculateSubroute(RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
@@ -237,7 +237,7 @@ private:
                                       RoutingResultT & result);
 
   RouterResultCode RedressRoute(std::vector<Segment> const & segments, base::Cancellable const & cancellable,
-                                IndexGraphStarter & starter, Route & route, bool useRoutingOptions);
+                                IndexGraphStarter & starter, Route & route, size_t firstFilteredJunction);
 
   bool AreSpeedCamerasProhibited(NumMwmId mwmID) const;
   bool AreMwmsNear(IndexGraphStarter const & starter) const;

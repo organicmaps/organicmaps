@@ -9,6 +9,7 @@
 #include "base/scope_guard.hpp"
 
 #include <algorithm>
+#include <limits>
 #include <queue>
 #include <utility>
 
@@ -81,6 +82,10 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
   // Bound full route calculations for one GPS fix, even when every candidate has a blocked continuation.
   size_t constexpr kMaxSuffixBuilds = 3;
   size_t suffixBuilds = 0;
+  // Bound graph work per GPS fix even on a connected avoided network with no usable exit.
+  size_t constexpr kMaxLocalExpansions = 4096;
+  size_t expansionsLeft = kMaxLocalExpansions;
+  double maxAvoidedMeters = std::numeric_limits<double>::max();
 
   // Restrictions refer to real ways, including the first partially traversed segment of
   // a via-way restriction. Keep its directed road identity in the search tree and restore
@@ -123,6 +128,9 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
       path = pathTo(finish);
       return RouterResultCode::NoError;
     }
+    if (expansionsLeft == 0 || estimate.first > maxAvoidedMeters)
+      break;
+    --expansionsLeft;
     visitor(segment, finish);
 
     // Pure fake start/projection edges precede the first partial road segment. After that,
@@ -141,7 +149,12 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
       double const toFinish = ms::DistanceOnEarth(starter.GetPoint(segment, true), starter.GetPoint(finish, true));
       if ((pastExit || retrySuffix) && toFinish > kAdjustRangeM && suffixBuilds < kMaxSuffixBuilds)
       {
-        ++suffixBuilds;
+        if (++suffixBuilds == kMaxSuffixBuilds)
+        {
+          // A nearby exit may still reach the finish locally. Give it the usual local search
+          // range, without following the whole avoided network after the final full build.
+          maxAvoidedMeters = estimate.first + kAdjustRangeM;
+        }
         auto suffixStarter = starter.WithStartAtFront(segment);
         std::vector<Segment> suffix;
         progress->AppendSubProgress(AStarSubProgress(1.0 / kMaxSuffixBuilds));

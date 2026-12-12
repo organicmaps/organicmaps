@@ -21,7 +21,8 @@ public:
   CheckpointsGeometry const & GetPoints() const { return m_points; }
   size_t GetPassedIdx() const { return m_passedIdx; }
 
-  void SetPointFrom(m2::PointD const & point);
+  void SetPointFrom(m2::PointD const & point, double accuracyM = 0.0);
+  double GetPointFromAccuracyM() const { return m_pointFromAccuracyM; }
   m2::PointD const & GetPoint(size_t pointIdx) const;
   m2::PointD const & GetPointFrom() const;
   m2::PointD const & GetPointTo() const;
@@ -39,6 +40,7 @@ private:
   // m_passedIdx is the index of the checkpoint by which the user passed by.
   // By default, user has passed 0, it is start point.
   size_t m_passedIdx = 0;
+  double m_pointFromAccuracyM = 0.0;  // Zero for a checkpoint without a GPS accuracy estimate.
 };
 
 std::string DebugPrint(Checkpoints const & checkpoints);

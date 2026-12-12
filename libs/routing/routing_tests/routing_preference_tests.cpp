@@ -290,30 +290,53 @@ UNIT_CLASS_TEST(SurfaceRoutingFixture, CarAndBicycleUnpavedAvoidanceAreIndepende
   }
 }
 
-UNIT_TEST(RerouteFromAvoidedRoadTakesFirstUsableExit)
+class AvoidedExitFixture : public RoutingPreferenceFixture
 {
-  RoutingPreferenceFixture fixture("routing_avoided_exit.osm");
+public:
+  AvoidedExitFixture() : RoutingPreferenceFixture("routing_avoided_exit.osm")
+  {
+    RoutingOptions::SaveToSettings(VehicleType::Car, RoutingOptions(RoutingOptions::Toll));
+    RoutingOptions::SaveToSettings(VehicleType::Bicycle, RoutingOptions(RoutingOptions::Dirty));
+  }
+
+  static RoutesResult Rebuild(IndexRouter & router, ms::LatLon from, m2::PointD direction, ms::LatLon to = {1, 1.39},
+                              double accuracyM = 0)
+  {
+    auto const gps = mercator::FromLatLon(from);
+    Checkpoints points(gps, mercator::FromLatLon(to));
+    points.SetPointFrom(gps, accuracyM);
+    RoutesResult result;
+    TEST_EQUAL(router.CalculateRoute(points, direction, true, false, {}, result), RouterResultCode::NoError,
+               (from, to));
+    return result;
+  }
+
+  static bool UsesRoad(RoutesResult const & result, std::string_view name)
+  {
+    return std::ranges::any_of(result.GetActive().GetRouteSegments(),
+                               [name](auto const & s) { return s.GetRoadNameInfo().m_name == name; });
+  }
+};
+
+UNIT_CLASS_TEST(AvoidedExitFixture, FirstUsableExit)
+{
   auto const finish = mercator::FromLatLon(1, 1.39);
   for (auto vehicle : {VehicleType::Car, VehicleType::Bicycle})
   {
     auto const avoid = vehicle == VehicleType::Car ? RoutingOptions::Toll : RoutingOptions::Dirty;
-    RoutingOptionSetter setting(avoid, vehicle);
-    auto router = fixture.Router(vehicle);
+    auto router = Router(vehicle);
     RoutesResult original;
     TEST_EQUAL(
         router->CalculateRoute(Checkpoints(mercator::FromLatLon(1, 1.01), finish), {}, false, false, {}, original),
         RouterResultCode::NoError, (vehicle));
-    TEST(!fixture.UsesRoadType(original.GetActive(), avoid), (vehicle));
+    TEST(!UsesRoadType(original.GetActive(), avoid), (vehicle));
 
     // The fix is 3 m off the road, towards an unconnected parallel street. The first side roads
     // are a parking spur, a ramp with a via-way turn prohibition, and a private entrance.
     for (auto const & [lon, exit] : {std::pair{1.065, "First public exit"}, {1.11, "Later exit"}})
     {
-      auto const start = mercator::FromLatLon(0.99997, lon);
       auto const direction = vehicle == VehicleType::Car ? m2::PointD(1, 0) : m2::PointD::Zero();
-      RoutesResult rebuilt;
-      TEST_EQUAL(router->CalculateRoute(Checkpoints(start, finish), direction, true, false, {}, rebuilt),
-                 RouterResultCode::NoError, (vehicle, lon));
+      auto const rebuilt = Rebuild(*router, {0.99997, lon}, direction);
       auto const & segments = rebuilt.GetActive().GetRouteSegments();
       auto const first = std::ranges::find_if(segments, [&](auto const & s) { return s.GetRoadTypes().Has(avoid); });
       TEST(first != segments.end(), (vehicle, lon));
@@ -324,9 +347,7 @@ UNIT_TEST(RerouteFromAvoidedRoadTakesFirstUsableExit)
       TEST(allowed != segments.end(), ());
       TEST_EQUAL(allowed->GetRoadNameInfo().m_name, exit, (vehicle, lon));
       if (lon < 1.1)
-        TEST(std::ranges::any_of(segments,
-                                 [](auto const & s) { return s.GetRoadNameInfo().m_name == "Legal continuation"; }),
-             (vehicle));
+        TEST(UsesRoad(rebuilt, "Legal continuation"), (vehicle));
       TEST(std::none_of(allowed, segments.end(), [&](auto const & s) { return s.GetRoadTypes().Has(avoid); }), ());
       if (vehicle == VehicleType::Car)
       {
@@ -335,56 +356,108 @@ UNIT_TEST(RerouteFromAvoidedRoadTakesFirstUsableExit)
         TEST(std::ranges::any_of(segments, [&](auto const & s) { return s.GetTurn().m_turn == maneuver; }), (lon));
       }
     }
-
-    for (auto const & [lat, lon, east] : {std::tuple{0.9993, 1.065, true}, {0.99996, 1.054, true}, {1., 1.065, false}})
-    {
-      RoutesResult ordinary;
-      auto const direction = m2::PointD(east ? 1. : -1., 0);
-      auto const code = router->CalculateRoute(Checkpoints(mercator::FromLatLon(lat, lon), finish), direction, true,
-                                               false, {}, ordinary);
-      TEST_EQUAL(code, RouterResultCode::NoError, (vehicle, lat, lon));
-      TEST(!fixture.UsesRoadType(ordinary.GetActive(), avoid), (vehicle, lat, lon));
-    }
-    if (vehicle == VehicleType::Bicycle)
-    {
-      RoutesResult gravel;
-      TEST_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1.1, 1.069), finish), {1, 0}, true, false, {},
-                                        gravel),
-                 RouterResultCode::NoError, ());
-      auto const & segments = gravel.GetActive().GetRouteSegments();
-      TEST(std::ranges::any_of(segments, [](auto const & s) { return s.GetRoadNameInfo().m_name == "West exit"; }), ());
-      TEST(std::ranges::none_of(segments, [](auto const & s) { return s.GetRoadNameInfo().m_name == "East exit"; }),
-           ());
-    }
-
-    RoutesResult divided;
-    // The fix is closer to the westbound carriageway, while the vehicle is moving east.
-    TEST_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1.00009, 1.09), finish), {1, 0.35}, true, false,
-                                      {}, divided),
-               RouterResultCode::NoError, (vehicle));
-    auto const & eastbound = divided.GetActive().GetRouteSegments();
-    TEST(std::ranges::any_of(eastbound, [](auto const & s) { return s.GetRoadNameInfo().m_name == "Avoided"; }),
-         (vehicle));
-    TEST(std::ranges::none_of(eastbound,
-                              [](auto const & s) { return s.GetRoadNameInfo().m_name == "Westbound carriageway"; }),
-         (vehicle));
-
-    RoutesResult access;
-    TEST_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1, 1.065), mercator::FromLatLon(1, 1.44)),
-                                      {1, 0}, true, false, {}, access),
-               RouterResultCode::NoError, (vehicle));
-    auto const & onward = access.GetActive().GetRouteSegments();
-    for (auto name : {"First public exit", "Destination access"})
-      TEST(std::ranges::any_of(onward, [&](auto const & s) { return s.GetRoadNameInfo().m_name == name; }),
-           (vehicle, name));
-
-    // The destination is beyond a separate avoided road. Escaping the first cannot authorize re-entry.
-    RoutesResult unreachable;
-    TEST_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1, 1.065), mercator::FromLatLon(0.91, 1.20)), {},
-                                      true, false, {}, unreachable),
-               RouterResultCode::RouteNotFound, (vehicle));
-    TEST(!unreachable.IsValid(), (vehicle));
   }
+}
+
+UNIT_CLASS_TEST(AvoidedExitFixture, ParallelRoadsAndFixAccuracy)
+{
+  for (auto vehicle : {VehicleType::Car, VehicleType::Bicycle})
+  {
+    auto router = Router(vehicle);
+    auto const avoid = vehicle == VehicleType::Car ? RoutingOptions::Toll : RoutingOptions::Dirty;
+    for (auto const & [lat, lon, east] : {std::tuple{0.9993, 1.065, true}, {0.99996, 1.054, true}, {1., 1.065, false}})
+      TEST(!UsesRoadType(Rebuild(*router, {lat, lon}, {east ? 1. : -1., 0}).GetActive(), avoid), (vehicle, lat, lon));
+    // The same fix is 4 m from the avoided mainline and 29 m from an allowed frontage road.
+    TEST(UsesRoadType(Rebuild(*router, {0.99996, 1.054}, {1, 0}, {1, 1.39}, 5).GetActive(), avoid), (vehicle));
+    TEST(!UsesRoadType(Rebuild(*router, {0.99996, 1.054}, {1, 0}, {1, 1.39}, 30).GetActive(), avoid), (vehicle));
+  }
+}
+
+UNIT_CLASS_TEST(AvoidedExitFixture, DividedCarriageway)
+{
+  auto router = Router(VehicleType::Car);
+  auto const east = Rebuild(*router, {1.00009, 1.09}, {1, 0.35});
+  TEST(UsesRoad(east, "Avoided"), ());
+  TEST(!UsesRoad(east, "Westbound carriageway"), ());
+  // Losing the heading must leave this ambiguous fix to ordinary snapping.
+  Checkpoints points(mercator::FromLatLon(1.00009, 1.09), mercator::FromLatLon(1, 1.39));
+  RoutesResult ordinary, unknown;
+  TEST_EQUAL(router->CalculateRoute(points, {}, false, false, {}, ordinary), RouterResultCode::NoError, ());
+  TEST_EQUAL(router->CalculateRoute(points, {}, true, false, {}, unknown), RouterResultCode::NoError, ());
+  Route const actual(unknown.GetActive()), expected(ordinary.GetActive());
+  TEST_EQUAL(actual.GetPoly().GetPoints(), expected.GetPoly().GetPoints(), ());
+  TEST(!UsesRoad(unknown, "Westbound carriageway"), ());
+  TEST(UsesRoad(Rebuild(*router, {1, 1.065}, {}), "First public exit"), ());
+}
+
+UNIT_CLASS_TEST(AvoidedExitFixture, BicycleCanTurnBack)
+{
+  auto router = Router(VehicleType::Bicycle);
+  auto route = Rebuild(*router, {1.1, 1.069}, {1, 0});
+  TEST(UsesRoad(route, "West exit"), ());
+  TEST(!UsesRoad(route, "East exit"), ());
+}
+
+UNIT_CLASS_TEST(AvoidedExitFixture, DestinationAccess)
+{
+  for (auto vehicle : {VehicleType::Car, VehicleType::Bicycle})
+  {
+    auto router = Router(vehicle);
+    auto route = Rebuild(*router, {1, 1.065}, {1, 0}, {0.96, 1.4});
+    TEST(UsesRoad(route, "First public exit") && UsesRoad(route, "Destination access"), (vehicle));
+  }
+}
+
+UNIT_CLASS_TEST(AvoidedExitFixture, CannotReenterAvoidedRoad)
+{
+  for (auto vehicle : {VehicleType::Car, VehicleType::Bicycle})
+  {
+    auto router = Router(vehicle);
+    RoutesResult unreachable;
+    TEST_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1, 1.065), mercator::FromLatLon(0.91, 1.20)),
+                                      {1, 0}, true, false, {}, unreachable),
+               RouterResultCode::RouteNotFound, (vehicle));
+  }
+}
+
+UNIT_CLASS_TEST(AvoidedExitFixture, NearbyFinish)
+{
+  auto router = Router(VehicleType::Car);
+  auto const route = Rebuild(*router, {1, 1.141}, {1, 0}, {1, 1.171});
+  TEST(UsesRoad(route, "Avoided") && UsesRoad(route, "Destination"), ());
+}
+
+UNIT_CLASS_TEST(AvoidedExitFixture, LocalCompletionAfterLastSuffixAttempt)
+{
+  auto router = Router(VehicleType::Car);
+  // Three earlier exits lead away from these finishes. Only the near one is within the local search budget.
+  TEST(UsesRoad(Rebuild(*router, {1, 1.065}, {1, 0}, {0.96, 1.16}), "Near finish"), ());
+  Checkpoints far(mercator::FromLatLon(1, 1.065), mercator::FromLatLon(1.15, 1.621));
+  RoutesResult result;
+  TEST_EQUAL(router->CalculateRoute(far, {1, 0}, true, false, {}, result), RouterResultCode::RouteNotFound, ());
+  TEST(UsesRoad(Rebuild(*router, {1.1484, 1.596}, {1, 0.4}, {1.15, 1.621}), "Far finish"), ());
+}
+
+UNIT_CLASS_TEST(AvoidedExitFixture, OnwardForkKeepsOrdinaryDirections)
+{
+  auto router = Router(VehicleType::Car);
+  ms::LatLon const finish(0.98225, 1.54);
+  auto escape = Rebuild(*router, {1, 1.065}, {1, 0}, finish);
+  RoutesResult ordinary;
+  TEST_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1, 1.429), mercator::FromLatLon(finish)), {1, 0},
+                                    false, false, {}, ordinary),
+             RouterResultCode::NoError, ());
+  auto const forkTurn = [](RoutesResult const & result)
+  {
+    auto const & segments = result.GetActive().GetRouteSegments();
+    auto s = std::ranges::find_if(segments, [](auto const & seg)
+    { return mercator::DistanceOnEarth(seg.GetJunction().GetPoint(), mercator::FromLatLon(1, 1.47)) < 2; });
+    TEST(s != segments.end(), ());
+    return s->GetTurn().m_turn;
+  };
+  TEST(UsesRoad(escape, "First public exit") && UsesRoad(escape, "Onward ramp") && UsesRoad(ordinary, "Onward ramp"),
+       ());
+  TEST_EQUAL(forkTurn(escape), forkTurn(ordinary), ());
 }
 
 UNIT_CLASS_TEST(SurfaceRoutingFixture, RequiredUnpavedRoadFailsBicycleRouting)

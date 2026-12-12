@@ -13,10 +13,11 @@ Checkpoints::Checkpoints(CheckpointsGeometry && points) : m_points(std::move(poi
   CHECK_GREATER(m_points.size(), 1, ("At least start and finish"));
 }
 
-void Checkpoints::SetPointFrom(m2::PointD const & point)
+void Checkpoints::SetPointFrom(m2::PointD const & point, double accuracyM)
 {
   ASSERT_LESS(m_passedIdx, m_points.size(), ());
   m_points[m_passedIdx] = point;
+  m_pointFromAccuracyM = accuracyM;
 }
 
 m2::PointD const & Checkpoints::GetPoint(size_t pointIdx) const
@@ -41,6 +42,7 @@ void Checkpoints::PassNextPoint()
 {
   CHECK(!IsFinished(), ());
   ++m_passedIdx;
+  m_pointFromAccuracyM = 0.0;
 }
 double Checkpoints::GetSummaryLengthBetweenPointsMeters() const
 {

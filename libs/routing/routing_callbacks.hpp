@@ -67,7 +67,7 @@ enum class SessionState
  * RouteNotStarted -> RouteNeedRebuild   // user doesn't like the route.
  * OnRoute -> RouteNeedRebuild           // user moves away from route - need to rebuild
  * RouteNeedRebuild -> RouteRebuilding   // a recalculation is running
- * RouteRebuilding -> RouteRebuildFailed // off-route recalculation failed
+ * RouteRebuilding -> RouteRebuildFailed // a recalculation during navigation failed
  * RouteRebuildFailed -> RouteNeedRebuild // a new GPS position warrants a retry
  * RouteRebuildFailed -> OnRoute         // user rejoined the retained route
  * RouteRebuilding -> OnRoute            // following along route after rebuilding

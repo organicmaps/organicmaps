@@ -54,10 +54,11 @@ public:
   /// @param[in] checkpoints in mercator
   /// @param[in] timeoutSec timeout in seconds, if zero then there is no timeout
   void BuildRoute(Checkpoints const & checkpoints, uint32_t timeoutSec);
-  void RebuildRouteFromLocation(m2::PointD const & startPoint);
+  void RebuildRouteFromLocation(m2::PointD const & startPoint, double accuracyM = 0.0);
   void RebuildRoute(m2::PointD const & startPoint, ReadyCallback const & readyCallback,
                     NeedMoreMapsCallback const & needMoreMapsCallback, RemoveRouteCallback const & removeRouteCallback,
-                    uint32_t timeoutSec, SessionState routeRebuildingState, bool adjustToPrevRoute);
+                    uint32_t timeoutSec, SessionState routeRebuildingState, bool adjustToPrevRoute,
+                    double accuracyM = 0.0);
 
   m2::PointD GetEndPoint() const;
 
@@ -203,6 +204,7 @@ private:
   int m_moveAwayCounter = 0;
   m2::PointD m_lastGoodPosition;
   m2::PointD m_rebuildStart;
+  double m_rebuildStartAccuracyM = 0.0;
   double m_retryDistanceM = 0;
 
   m2::PointD m_userCurrentPosition;

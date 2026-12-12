@@ -440,7 +440,7 @@ bool IndexRouter::FindClosestProjectionToRoad(m2::PointD const & point, m2::Poin
   return true;
 }
 
-std::optional<Segment> IndexRouter::FindAvoidedStart(m2::PointD const & point, m2::PointD const & direction)
+std::optional<Segment> IndexRouter::FindAvoidedStart(Checkpoints const & checkpoints, m2::PointD const & direction)
 {
   if ((m_vehicleType != VehicleType::Car && m_vehicleType != VehicleType::Bicycle) ||
       !m_requestRoutingOptions->GetOptions() || m_guides.IsActive())
@@ -448,7 +448,14 @@ std::optional<Segment> IndexRouter::FindAvoidedStart(m2::PointD const & point, m
 
   // Use the road under the GPS fix before avoidance removes it from the snap candidates.
   // A faraway or contrary-heading projection is insufficient evidence for an exception.
-  double const radius = GetRoutingSettings(m_vehicleType).m_matchingThresholdM;
+  auto const & point = checkpoints.GetPointFrom();
+  double const accuracyM = checkpoints.GetPointFromAccuracyM();
+  double const thresholdM = GetRoutingSettings(m_vehicleType).m_matchingThresholdM;
+  if (accuracyM > thresholdM)
+    return {};
+  // Leave room for map geometry and GPS drift even when the receiver reports a very precise fix.
+  double constexpr kMinMatchRadiusM = 15.0;
+  double const radius = accuracyM > 0 ? std::max(kMinMatchRadiusM, accuracyM) : thresholdM;
   std::vector<EdgeProjectionT> nearby;
   m_roadGraph.FindClosestEdges(mercator::RectByCenterXYAndSizeInMeters(point, 2 * radius), kMaxRoadCandidates, nearby);
   if (nearby.empty())
@@ -463,7 +470,7 @@ std::optional<Segment> IndexRouter::FindAvoidedStart(m2::PointD const & point, m
   bool const haveHeading = !direction.IsAlmostZero();
   double allowedM = std::numeric_limits<double>::max();
   double matchedM = allowedM;
-  std::optional<Segment> match;
+  Edge const * match = nullptr;
   for (auto const & [edge, projection] : nearby)
   {
     double const distanceM = mercator::DistanceOnEarth(point, projection.GetPoint());
@@ -478,7 +485,7 @@ std::optional<Segment> IndexRouter::FindAvoidedStart(m2::PointD const & point, m
       allowedM = std::min(allowedM, distanceM);
     else if (distanceM <= radius && distanceM < matchedM)
     {
-      match = ConvertEdgeToSegment(*m_numMwmIds, edge);
+      match = &edge;
       matchedM = distanceM;
     }
   }
@@ -486,7 +493,16 @@ std::optional<Segment> IndexRouter::FindAvoidedStart(m2::PointD const & point, m
       (nearby.size() == kMaxRoadCandidates &&
        mercator::DistanceOnEarth(point, nearby.back().second.GetPoint()) <= matchedM + radius))
     return {};
-  return match;
+  // Without a heading a car cannot distinguish two nearby carriageways. Both directions of
+  // one feature are still a single road; an isolated two-way road remains a usable start.
+  if (!haveHeading && m_vehicleType == VehicleType::Car &&
+      std::ranges::any_of(nearby, [&](auto const & candidate)
+  {
+    return candidate.first.GetFeatureId() != match->GetFeatureId() &&
+           mercator::DistanceOnEarth(point, candidate.second.GetPoint()) <= matchedM + radius;
+  }))
+    return {};
+  return ConvertEdgeToSegment(*m_numMwmIds, *match);
 }
 
 void IndexRouter::SetGuides(GuidesTracks && guides)
@@ -531,8 +547,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     // hence IsActive() and not IsAttached().
     m_estimator->SetStrategy(m_activeStrategy, !m_guides.IsActive() /* tightHeuristicAllowed */);
 
-    auto const avoidedStart =
-        adjustToPrevRoute ? FindAvoidedStart(checkpoints.GetPointFrom(), startDirection) : std::nullopt;
+    auto const avoidedStart = adjustToPrevRoute ? FindAvoidedStart(checkpoints, startDirection) : std::nullopt;
     if (adjustToPrevRoute && !avoidedStart && m_lastRoute && m_lastFakeEdges && finalPoint == m_lastRoute->GetFinish())
     {
       double const distanceToRoute = m_lastRoute->CalcDistance(startPoint);
@@ -936,7 +951,15 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
   // TODO (@gmoryes) https://jira.mail.ru/browse/MAPSME-10694
   //  We should do RedressRoute for each subroute separately.
-  auto redressResult = RedressRoute(segments, delegate.GetCancellable(), *starter, route, avoidedStart == nullptr);
+  size_t firstFilteredJunction = 0;
+  if (avoidedStart)
+  {
+    // Include the junction where the route turns from the last avoided segment onto an allowed road.
+    auto const exit = std::ranges::find_if(
+        segments, [&](Segment s) { return starter->ConvertToReal(s) && starter->IsRoutingOptionsGood(s); });
+    firstFilteredJunction = std::distance(segments.begin(), exit) + 1;
+  }
+  auto redressResult = RedressRoute(segments, delegate.GetCancellable(), *starter, route, firstFilteredJunction);
   if (redressResult != RouterResultCode::NoError)
     return redressResult;
 
@@ -1401,7 +1424,7 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
   route.SetSubroutes(std::move(subroutes), checkpoints.GetPassedIdx());
 
   auto const redressResult =
-      RedressRoute(result.m_path, delegate.GetCancellable(), starter, route, true /* useRoutingOptions */);
+      RedressRoute(result.m_path, delegate.GetCancellable(), starter, route, 0 /* firstFilteredJunction */);
   if (redressResult != RouterResultCode::NoError)
     return redressResult;
 
@@ -1968,7 +1991,7 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
 }
 
 RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments, base::Cancellable const & cancellable,
-                                           IndexGraphStarter & starter, Route & route, bool useRoutingOptions)
+                                           IndexGraphStarter & starter, Route & route, size_t firstFilteredJunction)
 {
   CHECK(!segments.empty(), ());
   IndexGraphStarter::CheckValidRoute(segments);
@@ -2001,7 +2024,7 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
   }
   routeAltitudes.back() = route.GetSubroutes().back().GetFinish().GetAltitude();
 
-  IndexRoadGraph roadGraph(starter, segments, junctions, m_dataSource, useRoutingOptions);
+  IndexRoadGraph roadGraph(starter, segments, junctions, m_dataSource, firstFilteredJunction);
   starter.GetGraph().SetMode(WorldGraphMode::NoLeaps);
 
   std::vector<double> times;

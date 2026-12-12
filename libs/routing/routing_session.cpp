@@ -90,17 +90,17 @@ void RoutingSession::OnRebuildFailed()
   SetState(SessionState::RouteRebuildFailed);
 }
 
-void RoutingSession::RebuildRouteFromLocation(m2::PointD const & startPoint)
+void RoutingSession::RebuildRouteFromLocation(m2::PointD const & startPoint, double accuracyM)
 {
   RebuildRoute(startPoint, m_rebuildReadyCallback, [this](uint64_t, auto const &) { OnRebuildFailed(); },
                [this](RouterResultCode) { OnRebuildFailed(); }, RouterDelegate::kNoTimeout,
-               SessionState::RouteRebuilding, true /* adjustToPrevRoute */);
+               SessionState::RouteRebuilding, true /* adjustToPrevRoute */, accuracyM);
 }
 
 void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback const & readyCallback,
                                   NeedMoreMapsCallback const & needMoreMapsCallback,
                                   RemoveRouteCallback const & removeRouteCallback, uint32_t timeoutSec,
-                                  SessionState routeRebuildingState, bool adjustToPrevRoute)
+                                  SessionState routeRebuildingState, bool adjustToPrevRoute, double accuracyM)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   CHECK(m_router, ());
@@ -114,15 +114,15 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
     m_lastResult->m_activeIdx = 0;
   }
   m_rebuildStart = startPoint;
-  SetState(routeRebuildingState);
-
-  if (routeRebuildingState == SessionState::RouteRebuilding && m_retryDistanceM == 0)
+  m_rebuildStartAccuracyM = accuracyM;
+  if (m_isFollowing && m_state == SessionState::RouteNeedRebuild && m_retryDistanceM == 0 && !IsTrackRoute())
     m_recalculationAnnouncementPending = true;
+  SetState(routeRebuildingState);
   auto const & direction =
       m_routingSettings.m_useDirectionForRouteBuilding ? m_positionAccumulator.GetDirection() : m2::PointD::Zero();
 
   Checkpoints checkpoints(m_checkpoints);
-  checkpoints.SetPointFrom(startPoint);
+  checkpoints.SetPointFrom(startPoint, accuracyM);
   // Traffic updates reuse the preview options. Rerouting during navigation uses current settings.
   auto const options = m_isFollowing ? std::nullopt : m_routePlanningOptions;
   // RoutingManager::InsertRoute draws alternatives only outside navigation, don't pay for them.
@@ -188,7 +188,7 @@ void RoutingSession::RebuildRouteOnTrafficUpdate()
   if (m_isFollowing && !IsTrackRoute())
   {
     // ClearState discarded the old suffix. Use the navigation start match and retry policy for this fresh build.
-    RebuildRouteFromLocation(startPoint);
+    RebuildRouteFromLocation(startPoint, m_state == SessionState::RouteRebuilding ? m_rebuildStartAccuracyM : 0.0);
     return;
   }
   RebuildRoute(startPoint, m_rebuildReadyCallback, nullptr /* needMoreMapsCallback */,

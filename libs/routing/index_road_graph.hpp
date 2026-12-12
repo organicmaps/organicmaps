@@ -13,31 +13,28 @@ namespace routing
 class MwmDataSource;
 class IndexGraphStarter;
 
-class IndexRoadGraph : public RoadGraphBase
+class IndexRoadGraph
 {
   using RouteJunctions = std::vector<geometry::PointWithAltitude>;
 
 public:
   IndexRoadGraph(IndexGraphStarter & starter, std::vector<Segment> const & segments, RouteJunctions const & junctions,
-                 MwmDataSource & dataSource, bool useRoutingOptions);
+                 MwmDataSource & dataSource, size_t firstFilteredJunction);
 
-  // IRoadGraphBase overrides:
-  virtual void GetOutgoingEdges(geometry::PointWithAltitude const & junction, EdgeListT & edges) const override;
-  virtual void GetIngoingEdges(geometry::PointWithAltitude const & junction, EdgeListT & edges) const override;
-  virtual void GetEdgeTypes(Edge const & edge, feature::TypesHolder & types) const override;
-  virtual void GetJunctionTypes(geometry::PointWithAltitude const & junction,
-                                feature::TypesHolder & types) const override;
-  virtual void GetRouteEdges(EdgeVector & edges) const override;
+  using EdgeVector = RoadGraphBase::EdgeVector;
+  using EdgeListT = RoadGraphBase::EdgeListT;
+
+  void GetEdges(geometry::PointWithAltitude const & junction, size_t routeIndex, bool isOutgoing,
+                EdgeListT & edges) const;
+  void GetRouteEdges(EdgeVector & edges) const;
 
   std::vector<Segment> const & GetRouteSegments() const { return m_segments; }
 
 private:
-  void GetEdges(geometry::PointWithAltitude const & junction, bool isOutgoing, EdgeListT & edges) const;
-
   using SegmentListT = SmallList<Segment>;
   SegmentListT const & GetSegments(geometry::PointWithAltitude const & junction, bool isOutgoing) const;
 
-  bool const m_useRoutingOptions;
+  size_t const m_firstFilteredJunction;
   MwmDataSource & m_dataSource;
   IndexGraphStarter & m_starter;
   std::vector<Segment> m_segments;

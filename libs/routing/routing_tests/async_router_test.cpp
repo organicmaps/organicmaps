@@ -76,6 +76,7 @@ public:
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const &, bool, bool,
                                   RouterDelegate const & delegate, RoutesResult & result) override
   {
+    m_lastAccuracyM = checkpoints.GetPointFromAccuracyM();
     CHECK_LESS(m_calculations, m_outcomes.size(), ());
     auto const outcome = m_outcomes[m_calculations++];
     if (outcome == Outcome::BlockedProgress)
@@ -134,6 +135,7 @@ public:
     return false;
   }
 
+  double m_lastAccuracyM = 0;
   size_t m_swaps = 0;
   size_t m_projections = 0;
 
@@ -304,18 +306,37 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, QueuedProgressIsDiscardedAfterCancellation)
   }
 }
 
+// Follow the route from (1, 1) to (1, 2), then drive north until the session requests a rebuild.
+location::GpsInfo Depart(RoutingSession & session)
+{
+  location::GpsInfo fix;
+  fix.m_horizontalAccuracy = 5;
+  fix.m_speed = 8;
+  fix.m_latitude = 1;
+  fix.m_longitude = 1.01;
+  TEST_EQUAL(session.OnLocationPositionChanged(fix), SessionState::OnRoute, ());
+  SessionState state = SessionState::OnRoute;
+  for (size_t i = 1; i <= 20 && state != SessionState::RouteNeedRebuild; ++i)
+  {
+    fix.m_latitude = 1 + 0.001 * i;
+    state = session.OnLocationPositionChanged(fix);
+  }
+  TEST_EQUAL(state, SessionState::RouteNeedRebuild, ());
+  return fix;
+}
+
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, FailedOffRouteRebuildRetriesAfterMovement)
 {
   auto built = make_shared<promise<void>>();
-  auto failures = make_shared<array<promise<void>, 2>>();
+  auto failures = make_shared<array<promise<void>, 3>>();
   auto rebuilt = make_shared<promise<void>>();
   auto const start = mercator::FromLatLon(1, 1);
   RunOnGui([&]
   {
     InitRoutingSession();
-    m_session->SetRouter(
-        make_unique<TestRouter>(vector{Outcome::Success, Outcome::Failure, Outcome::Failure, Outcome::Success}),
-        nullptr);
+    m_session->SetRouter(make_unique<TestRouter>(vector{Outcome::Success, Outcome::Failure, Outcome::Failure,
+                                                        Outcome::Failure, Outcome::Success}),
+                         nullptr);
     m_session->SetRoutingCallbacks([built](auto const &, auto) { built->set_value(); },
                                    [rebuilt](auto const &, auto) { rebuilt->set_value(); }, nullptr, nullptr);
     m_session->EnableTurnNotifications(true);
@@ -328,40 +349,55 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, FailedOffRouteRebuildRetri
     m_session->BuildRoute(Checkpoints(start, mercator::FromLatLon(1, 2)), RouterDelegate::kNoTimeout);
   });
   TEST(built->get_future().wait_for(30s) == future_status::ready, ());
-  auto const offRoute = mercator::FromLatLon(1.1, 1.1);
-  RunOnGui([&]
+  auto const departure = RunOnGui([&]
   {
     TEST(m_session->EnableFollowMode(), ());
-    m_session->RebuildRouteFromLocation(offRoute);
+    auto const fix = Depart(*m_session);
+    m_session->RebuildRouteFromLocation(mercator::FromLatLon(fix.GetLatLon()), fix.m_horizontalAccuracy);
+    return fix;
   });
-  TEST(failures->front().get_future().wait_for(30s) == future_status::ready, ());
+  TEST(failures->at(0).get_future().wait_for(30s) == future_status::ready, ());
+  auto retry = [&](auto fix)
+  {
+    TEST_EQUAL(m_session->OnLocationPositionChanged(fix), SessionState::RouteNeedRebuild, ());
+    m_session->RebuildRouteFromLocation(mercator::FromLatLon(fix.GetLatLon()), fix.m_horizontalAccuracy);
+    vector<string> voice;
+    m_session->GenerateNotifications(voice, false);
+    TEST(voice.empty(), ());
+  };
   RunOnGui([&]
   {
     TEST(!m_session->IsNavigable() && !m_session->IsBuilding(), ());
     vector<string> voice;
     m_session->GenerateNotifications(voice, false);
     TEST_EQUAL(voice, vector<string>{"Recalculating."}, ());
+    auto fix = departure;
+    fix.m_longitude += 0.00001;
+    TEST_EQUAL(m_session->OnLocationPositionChanged(fix), SessionState::RouteRebuildFailed, ());
+    fix.m_longitude = departure.m_longitude + 0.00065;
+    retry(fix);
   });
-  for (size_t i = 0; i < 2; ++i)
+  TEST(failures->at(1).get_future().wait_for(30s) == future_status::ready, ());
+  auto const nextDeparture = RunOnGui([&]
   {
-    RunOnGui([&]
-    {
-      location::GpsInfo fix;
-      fix.m_horizontalAccuracy = 5;
-      fix.m_latitude = 1.1;
-      // After two failures a 72 m displacement is still inside the retry distance.
-      fix.m_longitude = i == 0 ? 1.10001 : 1.1013;
-      TEST_EQUAL(m_session->OnLocationPositionChanged(fix), SessionState::RouteRebuildFailed, ());
-      fix.m_longitude = i == 0 ? 1.10065 : 1.10185;
-      TEST_EQUAL(m_session->OnLocationPositionChanged(fix), SessionState::RouteNeedRebuild, ());
-      m_session->RebuildRouteFromLocation(mercator::FromLatLon(fix.GetLatLon()));
-      vector<string> voice;
-      m_session->GenerateNotifications(voice, false);
-      TEST(voice.empty(), ());
-    });
-    if (i == 0)
-      TEST(failures->back().get_future().wait_for(30s) == future_status::ready, ());
-  }
+    auto fix = departure;
+    fix.m_longitude += 0.00130;  // 72 m since the last attempt, inside the doubled retry distance.
+    TEST_EQUAL(m_session->OnLocationPositionChanged(fix), SessionState::RouteRebuildFailed, ());
+    // Matching the retained route clears the backoff. Depart again and expect a fresh announcement.
+    fix = Depart(*m_session);
+    m_session->RebuildRouteFromLocation(mercator::FromLatLon(fix.GetLatLon()), fix.m_horizontalAccuracy);
+    vector<string> voice;
+    m_session->GenerateNotifications(voice, false);
+    TEST_EQUAL(voice, vector<string>{"Recalculating."}, ());
+    return fix;
+  });
+  TEST(failures->at(2).get_future().wait_for(30s) == future_status::ready, ());
+  RunOnGui([&]
+  {
+    auto fix = nextDeparture;
+    fix.m_longitude += 0.00065;  // 72 m is enough after the rejoin.
+    retry(fix);
+  });
   TEST(rebuilt->get_future().wait_for(30s) == future_status::ready, ());
   RunOnGui([&] { TEST(m_session->IsFollowing() && m_session->IsNavigable(), ()); });
 }
@@ -373,31 +409,62 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TrafficDuringOffRouteRebui
   auto * router = RunOnGui([&]
   {
     InitRoutingSession();
-    auto testRouter = make_unique<TestRouter>(vector{Outcome::Success, Outcome::BlockedSuccess, Outcome::Success});
+    auto testRouter =
+        make_unique<TestRouter>(vector{Outcome::Success, Outcome::BlockedSuccess, Outcome::Success, Outcome::Success});
     auto * ptr = testRouter.get();
     m_session->SetRouter(std::move(testRouter), nullptr);
     m_session->SetRoutingCallbacks([built](auto const &, auto) { built->set_value(); },
                                    [rebuilt](auto const &, auto) { rebuilt->set_value(); }, nullptr, nullptr);
-    m_session->BuildRoute(Checkpoints({1, 2}, {5, 6}), RouterDelegate::kNoTimeout);
+    m_session->EnableTurnNotifications(true);
+    m_session->SetLocaleWithJsonForTesting(R"({"route_recalculating":"Recalculating."})", "en");
+    m_session->BuildRoute(Checkpoints(mercator::FromLatLon(1, 1), mercator::FromLatLon(1, 2)),
+                          RouterDelegate::kNoTimeout);
     return ptr;
   });
   TEST(built->get_future().wait_for(30s) == future_status::ready, ());
-  m2::PointD const gps(2, 3);
-  RunOnGui([&]
+  auto const gps = RunOnGui([&]
   {
     TEST(m_session->EnableFollowMode(), ());
-    m_session->RebuildRouteFromLocation(gps);
+    auto fix = Depart(*m_session);
+    auto const point = mercator::FromLatLon(fix.GetLatLon());
+    m_session->RebuildRouteFromLocation(point, fix.m_horizontalAccuracy);
+    vector<string> voice;
+    m_session->GenerateNotifications(voice, false);
+    TEST_EQUAL(voice, vector<string>{"Recalculating."}, ());
+    return point;
   });
   SCOPE_GUARD(release, [&] { router->Release(); });
   TEST(router->WaitStarted(), ());
-  RunOnGui([&] { m_session->OnTrafficInfoClear(); });
+  RunOnGui([&]
+  {
+    m_session->OnTrafficInfoClear();
+    vector<string> voice;
+    m_session->GenerateNotifications(voice, false);
+    TEST(voice.empty(), ());
+  });
   router->Release();
   TEST(rebuilt->get_future().wait_for(30s) == future_status::ready, ());
+  auto refreshed = make_shared<promise<void>>();
   RunOnGui([&]
   {
     TEST(m_session->IsFollowing(), ());
     TEST_EQUAL(m_session->GetRoute()->GetPoly().Front(), gps, ());
+    TEST_EQUAL(router->m_lastAccuracyM, 5, ());
+    location::GpsInfo fix;
+    auto const ll = mercator::ToLatLon(gps);
+    fix.m_latitude = ll.m_lat;
+    fix.m_longitude = ll.m_lon;
+    fix.m_horizontalAccuracy = 5;
+    m_session->SetUserCurrentPosition(gps);
+    TEST_EQUAL(m_session->OnLocationPositionChanged(fix), SessionState::OnRoute, ());
+    m_session->SetRoutingCallbacks(nullptr, [refreshed](auto const &, auto) { refreshed->set_value(); }, nullptr,
+                                   nullptr);
+    m_session->OnTrafficInfoClear();
+    vector<string> voice;
+    m_session->GenerateNotifications(voice, false);
+    TEST(voice.empty(), ());
   });
+  TEST(refreshed->get_future().wait_for(30s) == future_status::ready, ());
 }
 
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, AlternativesDiscardedDuringRebuild)
