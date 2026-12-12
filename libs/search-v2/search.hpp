@@ -12,11 +12,14 @@
 
 #include "coding/string_utf8_multilang.hpp"
 
+#include <atomic>
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 namespace search::v2
 {
@@ -80,6 +83,17 @@ public:
 
   /// Perform search with input parameters.
   SearchResult const & operator()(Parameters const & params);
+
+  /// Runs fn(lane) for the lanes [0, count) at once, the lane 0 on the thread of the caller, and returns when all of
+  /// them are done.
+  using RunLanesFn = std::function<void(size_t count, std::function<void(size_t)> const & fn)>;
+  /// The same search by several lanes at once: this search and its helpers, the searches of the same map with their
+  /// own contexts, a thread each. Every lane reads the query for itself, since the sets of the tokens belong to a
+  /// context and a context serves one thread. Then the lanes share the samples of the query, by the families of the
+  /// samples with common work, and the scoring of the results. The result is the one of this search alone: it takes
+  /// the candidates of the lanes in the order of the samples.
+  SearchResult const & operator()(Parameters const & params, std::vector<Search *> const & helpers,
+                                  RunLanesFn const & runLanes);
 
   /// @return Display languages set by the last SetLanguage/operator() call.
   LangsBufferT const & GetLanguages() const { return m_langs; }
@@ -188,7 +202,41 @@ private:
   template <class FnT>
   static SearchSetPtr const & GetJoin(Joins & joins, SearchSetPtr const & a, SearchSetPtr const & b, FnT && join);
 
+  /// A candidate which a sample gives to the cut of the results, @see SearchResult::PreResult.
+  struct SampleCandidate
+  {
+    SearchResult::CommonID m_id;
+    uint32_t m_cellDistance;
+    float m_preScore;
+    idset::Errors m_errors;
+    uint8_t m_errorsCount;
+    Type m_type;
+  };
+  /// A sample which gave candidates in a lane: the ones of m_laneCandidates from m_begin to the next sample.
+  struct LaneSample
+  {
+    /// The index of the sample in the order of the query.
+    size_t m_index;
+    size_t m_begin;
+    int8_t m_hnIndex;
+    SearchResult::Parse m_parse;
+  };
+  /// The candidate of the cut with the reading of its sample.
+  static SearchResult::PreResult MakePreResult(SampleCandidate const & candidate, uint32_t parseIdx, int8_t hnIndex);
+  /// The samples of a query by their families, the heaviest family first, @see SamplesGenerator::GetFamily: a lane
+  /// takes a family whole, so its context and its joins keep what the samples of the family share.
+  using SampleFamilies = std::vector<std::vector<size_t>>;
+
   void Clear();
+  /// Reads the query: its tokens, their sets and its samples.
+  /// @return false when there is nothing to process: the query has no tokens, or the search is cancelled.
+  bool Prepare(Parameters const & params);
+  SampleFamilies GetSampleFamilies() const;
+  /// Processes the families which the lane takes of the next ones, one at a time.
+  /// @return false If search was cancelled.
+  bool ProcessSamples(SampleFamilies const & families, std::atomic<size_t> & next);
+  /// Gives the candidates of the lanes to the cut in the order of the samples, like one search does.
+  void AddLaneCandidates(std::vector<Search *> const & lanes);
   /// Fills the signals of a reading which its parse tells: the tokens, the unconsumed chars, the roles of the tokens,
   /// the kind of the result.
   void SetReadingSignals(Type type, SearchResult::Parse const & parse, RankingSignals & signals) const;
@@ -198,13 +246,20 @@ private:
   void SetSignals(Type type, SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
                   size_t cutSize, SearchResult::Item & item) const;
 
+  /// @param[in] index  The index of the sample in the order of the query.
   /// @return false If search was cancelled.
   template <class TFilter>
-  bool ProcessSample(std::vector<SearchSetPtr> const & sample, TFilter && filter, int8_t hnIndex,
+  bool ProcessSample(size_t index, std::vector<SearchSetPtr> const & sample, TFilter && filter, int8_t hnIndex,
                      SearchResult::Parse const & parse);
 
-  /// Finalizes and ranks the aggregated candidates, keeping the best \a maxCount of each type.
-  void MakeResults(size_t maxCount);
+  /// Finalizes and ranks the aggregated candidates, keeping the best \a maxCount of each type. The lanes make the
+  /// results of the candidates together.
+  void MakeResults(size_t maxCount, std::vector<Search *> const & lanes, RunLanesFn const & runLanes);
+  /// Makes the results of the candidates of a search which the lane takes of the next ones, one at a time: by the
+  /// context of the lane, into the result of that search.
+  void MakeItems(PreResultAggregator const & candidates, std::atomic<size_t> & next, SearchResult & result);
+  template <class Item>
+  void MakeItem(Type type, SearchResult::PreResult const & pre, SearchResult const & result, Item & data);
 
   void SetLanguage(std::string const & language, std::string const & deviceLanguage);
 
@@ -216,6 +271,12 @@ private:
   SearchResult m_result;
   SamplesGenerator m_samplesGenerator;
   PreResultAggregator m_resultsAgg;
+
+  /// The candidates of the samples which the search has processed as a lane, @see AddLaneCandidates. A search
+  /// without lanes gives its candidates to the cut right away.
+  bool m_isLane = false;
+  std::vector<LaneSample> m_laneSamples;
+  std::vector<SampleCandidate> m_laneCandidates;
 
   /// Display languages priority, resolved from the device and input languages.
   LangsBufferT m_langs;

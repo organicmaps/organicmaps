@@ -292,7 +292,14 @@ void DataSource::ForEachFeatureIndexInCoveringForMWM(FeatureIndexCallback const 
                                                      std::pair<uint32_t, uint32_t> const & range,
                                                      CheckUniqueIndexes * checkUnique) const
 {
-  auto const handle = GetMwmHandleById(id);
+  ForEachFeatureIndexInCoveringForMWM(f, covering, scale, GetMwmHandleById(id), range, checkUnique);
+}
+
+void DataSource::ForEachFeatureIndexInCoveringForMWM(FeatureIndexCallback const & f, covering::AggCovering & covering,
+                                                     int scale, MwmHandle const & handle,
+                                                     std::pair<uint32_t, uint32_t> const & range,
+                                                     CheckUniqueIndexes * checkUnique) const
+{
   if (!handle.IsAlive() || covering.IsEmpty())
     return;
 

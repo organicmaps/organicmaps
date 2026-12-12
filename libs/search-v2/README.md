@@ -185,6 +185,43 @@ between the complete and the partial interpretations is made over all searched m
 so the partial ones go after the last map. The final rank of search v2 takes the results
 of all the maps at once, so its first results wait for the last map.
 
+The threads of a query: the thread of the processor searches World, then the other
+maps by passes, the near maps and, when they have too few exact results, the far ones.
+The maps of a pass are searched on the workers of `GeocoderV2`, a map a worker, while
+the thread of the query waits; the only map of a pass is searched on the thread of the
+query. There are as many workers as the cores, from two to four (`kMaxWorkers`), made
+by the first query which needs them.
+
+The workers which the maps of a pass leave free search them by lanes
+(`GeocoderV2::kMapLanes`, two; `Search::operator()` with helpers). A lane is one more
+search of the same map, with its own handle, context and sets, on its own thread. The
+only map of a pass goes by the thread of the query and a worker, each of two maps by
+two of four workers, three and more maps by one lane each. A map gets no more lanes
+than the free workers, so a map which waits for its lanes on a worker always has them.
+The workers go to the maps first: two lanes make a map about 1.4 times faster, as
+every lane reads the query again and has its own caches, while two maps at once are
+about 1.8 times faster than one after another.
+
+The lanes of a map share its work, and its results stay the ones of one search:
+
+- Every lane reads the query: its tokens, their sets and its samples. The sets of the
+  tokens belong to a context, and a context serves one thread.
+- The lanes take the samples by families, the heaviest family first and the next free
+  one each (`SamplesGenerator::GetFamily`): a family is the samples of the same street
+  tokens, else of the same first sets, so its lane reuses the lookups and the joins
+  which they share.
+- The first search gives the candidates of the lanes to the cut in the order of the
+  samples: the cut and the results are the ones of one search.
+- The lanes make the results of the kept candidates, the next free one each.
+
+A searched map is locked once a lane and World once a query: every handle of a map
+which is locked together with another one is one more `MwmValue` with its files and
+readers. So the lookups of a context go by its own handle
+(`SearchContextFull::GetFeatures`), the geocoder reads the features of the results by
+the context too, and the other maps read the types and the centers of the borrowed
+places of World from a table of the query (`GeocoderV2::m_borrowed`), not from World.
+The v1 ranker, which makes the results after the searches, opens the maps by itself.
+
 A query is cancelled through the `base::Cancellable` of the processor
 (`Search::SetCancellable`): the generation of the samples checks it.
 

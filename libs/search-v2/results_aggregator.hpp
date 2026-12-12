@@ -29,21 +29,16 @@ public:
 
   void Push(Type idx, ValueT const & v);
 
-  /// @brief Call this function before ForEach to finalize buffer.
+  /// @brief Call this function before Get to finalize buffer.
   /// @return Number of final elements.
   uint32_t Finish(Type idx);
 
-  template <class FnT>
-  void ForEach(Type idx, FnT && fn)
-  {
-    for (auto const & e : m_buffers[idx])
-      fn(e);
-  }
+  using ContT = std::vector<ValueT>;
+  ContT const & Get(Type idx) const { return m_buffers[idx]; }
 
 private:
   void Clear();
 
-  using ContT = std::vector<ValueT>;
   /// @return The end of the results with different ids.
   ContT::iterator Unique(ContT & cont);
   void Flush(Type idx);
