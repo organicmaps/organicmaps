@@ -132,6 +132,16 @@ private:
   std::vector<std::vector<PredicateT>> m_predicates;
 };
 
+// Takes the next sample from index which matches something, like the search does, @see Search::operator().
+bool NextSample(search::v2::SamplesGenerator & samples, size_t & index, search::v2::SamplesGenerator::SampleT & sample,
+                int & hnIndex, search::v2::SearchResult::Parse & parse)
+{
+  while (index < samples.GetSamples().size())
+    if (samples.GetSample(index++, sample, hnIndex, parse))
+      return true;
+  return false;
+}
+
 // Predicates of every generated sample in the intersection order, like "pl post st".
 std::vector<std::string> GetSamples(search::v2::SearchContext & context,
                                     std::vector<search::v2::PredicateT> const & predicates)
@@ -144,7 +154,8 @@ std::vector<std::string> GetSamples(search::v2::SearchContext & context,
   search::v2::SamplesGenerator::SampleT sample;
   int hnIndex;
   search::v2::SearchResult::Parse parse;
-  while (samples.GetSample(sample, hnIndex, parse))
+  size_t index = 0;
+  while (NextSample(samples, index, sample, hnIndex, parse))
   {
     std::string names;
     for (auto const & set : sample)
@@ -431,7 +442,8 @@ UNIT_TEST(SearchV2_LongAddressSamples)
   int hnIndex;
   SearchResult::Parse parse;
   size_t count = 0;
-  while (samples.GetSample(sample, hnIndex, parse))
+  size_t index = 0;
+  while (NextSample(samples, index, sample, hnIndex, parse))
   {
     ++count;
     // The house number is the last token, when the sample takes it.
@@ -500,7 +512,8 @@ UNIT_TEST(SearchV2_SamplesOfMixedPredicates)
   SamplesGenerator::SampleT sample;
   int hnIndex;
   SearchResult::Parse parse;
-  while (samples.GetSample(sample, hnIndex, parse))
+  size_t index = 0;
+  while (NextSample(samples, index, sample, hnIndex, parse))
     generated.push_back(parse);
   auto const has = [&](SearchResult::Parse const & expected)
   { return std::find(generated.begin(), generated.end(), expected) != generated.end(); };
@@ -541,7 +554,8 @@ UNIT_TEST(SearchV2_SamplesOfEqualTokens)
   SamplesGenerator::SampleT sample;
   int hnIndex;
   SearchResult::Parse parse;
-  while (samples.GetSample(sample, hnIndex, parse))
+  size_t index = 0;
+  while (NextSample(samples, index, sample, hnIndex, parse))
   {
     TEST_EQUAL(sample.size(), 3, ());
     // Every token has its own set, which knows the token: the cache keeps one set of a token text.
@@ -1055,7 +1069,8 @@ UNIT_TEST(SearchV2_SkipTokensOfWorldPlaces)
     int hnIndex;
     SearchResult::Parse parse;
     size_t count = 0;
-    while (samples.GetSample(sample, hnIndex, parse))
+    size_t index = 0;
+    while (NextSample(samples, index, sample, hnIndex, parse))
     {
       std::string key;
       for (auto const predicate : parse)
@@ -1235,7 +1250,8 @@ UNIT_TEST(SearchV2_MergedHouseSharedPerQuery)
     SamplesGenerator::SampleT sample;
     int hnIndex;
     SearchResult::Parse parse;
-    while (samples.GetSample(sample, hnIndex, parse))
+    size_t index = 0;
+    while (NextSample(samples, index, sample, hnIndex, parse))
     {
       std::string key;
       for (auto const predicate : parse)
@@ -1283,7 +1299,8 @@ UNIT_TEST(SearchV2_LeadingBuildingPartWord)
     SamplesGenerator::SampleT sample;
     int hnIndex;
     SearchResult::Parse parse;
-    while (samples.GetSample(sample, hnIndex, parse))
+    size_t index = 0;
+    while (NextSample(samples, index, sample, hnIndex, parse))
     {
       std::string key;
       for (auto const predicate : parse)
@@ -1323,7 +1340,8 @@ UNIT_TEST(SearchV2_BuildingPartWordsOfLongHouse)
   SamplesGenerator::SampleT sample;
   int hnIndex;
   SearchResult::Parse parse;
-  while (samples.GetSample(sample, hnIndex, parse))
+  size_t index = 0;
+  while (NextSample(samples, index, sample, hnIndex, parse))
   {
     if (std::count(parse.begin(), parse.end(), P::HOUSE) != 5)
       continue;

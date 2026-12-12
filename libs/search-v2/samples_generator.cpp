@@ -100,7 +100,6 @@ bool SamplesGenerator::PrepareSamples()
   // reset internal state
   m_branches.clear();
   m_samples.clear();
-  m_samplePos = 0;
   m_mergedHouses.clear();
   m_rangeGaps.clear();
 
@@ -231,31 +230,52 @@ bool SamplesGenerator::PrepareSamples()
   return true;
 }
 
-bool SamplesGenerator::GetSample(SampleT & sample, int & hnIndex, SearchResult::Parse & parse)
+bool SamplesGenerator::GetSample(size_t index, SampleT & sample, int & hnIndex, SearchResult::Parse & parse)
 {
-  while (m_samplePos < m_samples.size())
+  GenerateSample(m_samples[index].second, sample, &parse);
+
+  ReorderBufferT reorderBuffer;
+  reorderBuffer.reserve(sample.size());
+  ReorderSampleForIntersect(sample, reorderBuffer);
+
+  // The index of a token of the query: it is taken BEFORE the HN merge below.
+  hnIndex = GetHouseTokenIndex(sample);
+
+  MergeHouseTokens(sample);
+
+  // A house number which does not parse matches nothing: a building part word or a continuation without the number
+  // before it, "корпус" of "корпус 339б".
+  return std::none_of(sample.begin(), sample.end(), [](SearchSetPtr const & set)
+  { return set->GetPredicateId() == PredicateT::HOUSE && set->EstimateComplexity() == 0; });
+}
+
+std::pair<PredicateT, Tokenizer::TokensMask> SamplesGenerator::GetFamily(size_t index) const
+{
+  auto first = PredicateT::COUNT;
+  Tokenizer::TokensMask firstTokens = 0, streetTokens = 0;
+  uint32_t sampleId = m_samples[index].second;
+  for (size_t tokenIdx = 0; tokenIdx < m_branches.size(); ++tokenIdx)
   {
-    uint32_t const sampleId = m_samples[m_samplePos].second;
-    GenerateSample(sampleId, sample, &parse);
+    auto const & branches = m_branches[tokenIdx];
+    auto const & set = branches[sampleId % branches.size()];
+    sampleId /= branches.size();
+    if (!set)
+      continue;
 
-    ReorderBufferT reorderBuffer;
-    reorderBuffer.reserve(sample.size());
-    ReorderSampleForIntersect(sample, reorderBuffer);
-
-    // The index of a token of the query: it is taken BEFORE the HN merge below.
-    hnIndex = GetHouseTokenIndex(sample);
-
-    MergeHouseTokens(sample);
-
-    m_samplePos += 1;
-
-    // A house number which does not parse matches nothing: a building part word or a continuation without the number
-    // before it, "корпус" of "корпус 339б".
-    if (std::none_of(sample.begin(), sample.end(), [](SearchSetPtr const & set)
-    { return set->GetPredicateId() == PredicateT::HOUSE && set->EstimateComplexity() == 0; }))
-      return true;
+    auto const predicate = set->GetPredicateId();
+    auto const token = Tokenizer::TokensMask{1} << tokenIdx;
+    if (predicate == PredicateT::STREET)
+      streetTokens |= token;
+    if (first == PredicateT::COUNT ||
+        m_predicateGen.GetIntersectPriority(predicate) < m_predicateGen.GetIntersectPriority(first))
+    {
+      first = predicate;
+      firstTokens = 0;
+    }
+    if (predicate == first)
+      firstTokens |= token;
   }
-  return false;
+  return streetTokens != 0 ? std::make_pair(PredicateT::STREET, streetTokens) : std::make_pair(first, firstTokens);
 }
 
 void SamplesGenerator::MergeHouseTokens(SampleT & sample)

@@ -43,6 +43,7 @@
 #include <algorithm>
 #include <atomic>
 #include <bit>
+#include <exception>
 #include <future>
 #include <limits>
 #include <memory>
@@ -63,10 +64,13 @@ namespace search
 // A map with its v2 search: open for the search of one query, not between the queries.
 struct GeocoderV2::Context
 {
-  Context(DataSource const & dataSource, MwmSet::MwmId const & id, v2::WorldPlaces const * world, PlacesByMap & places,
-          std::mutex & placesMutex, v2::LevenshteinDFACache & dfaCache, base::Cancellable const & cancellable)
-    : m_id(id)
-    , m_context(dataSource, id)
+  /// @param[in] handle  The locked handle of the map: the context keeps it, and what a query reads of the map goes by
+  /// the context, so the map is locked once for it.
+  Context(DataSource const & dataSource, MwmSet::MwmHandle && handle, v2::WorldPlaces const * world,
+          PlacesByMap & places, std::mutex & placesMutex, v2::LevenshteinDFACache & dfaCache,
+          base::Cancellable const & cancellable)
+    : m_id(handle.GetId())
+    , m_context(dataSource, std::move(handle))
     , m_search(m_context, world, &GetPlaces(places, placesMutex))
   {
     m_context.SetDFACache(&dfaCache);
@@ -135,6 +139,9 @@ struct GeocoderV2::Candidate
   std::string m_name;
   // The default name of a street, or of the street of a complete result: the segments of a street share it.
   std::string m_streetName;
+  // The center of the city of the info, @see PreRankingInfo::m_cityId, when it has one: the streets are filtered
+  // by it without reading the map of the city.
+  m2::PointD m_cityCenter;
 #ifdef SEARCH_DBG_PRINT
   // For the log: a letter of the predicate for every token, '-' for a left out one.
   std::string m_parse;
@@ -152,7 +159,8 @@ struct GeocoderV2::WorldPlace
   FeatureID m_id;
   Model::Type m_type;
   TokenRange m_range;
-  // The circle of the population of a city or a town.
+  // The center of a city or a town, and the circle of its population.
+  m2::PointD m_center;
   m2::RectD m_rect;
   // The regions of a state or a country.
   storage::CountryInfoGetter::RegionIdVec m_regions;
@@ -385,13 +393,11 @@ std::string GetAffiliationKey(std::string_view name)
 // The regions of the affiliation of a state or a country of World. The affiliations of the maps are the names of their
 // borders, which the default name of the place may not be: "United States" are the "United States of America" of
 // their international name, @see data/synonyms.txt, and "New Zealand / Aotearoa" is "New Zealand/Aotearoa".
-storage::CountryInfoGetter::RegionIdVec GetAffiliation(DataSource const & dataSource,
-                                                       storage::CountryInfoGetter const & infoGetter,
-                                                       FeatureID const & place)
+storage::CountryInfoGetter::RegionIdVec GetAffiliation(FeaturesLoaderGuard const & world,
+                                                       storage::CountryInfoGetter const & infoGetter, uint32_t place)
 {
   storage::CountryInfoGetter::RegionIdVec result;
-  FeaturesLoaderGuard loader(dataSource, place.m_mwmId);
-  auto feature = loader.GetFeatureByIndex(place.m_index);
+  auto feature = world.GetFeatureByIndex(place);
   CHECK(feature, (place));
   std::vector<std::string> keys;
   for (int8_t const lang :
@@ -429,10 +435,7 @@ class GeocoderV2::StateRegions : public v2::StateAreas
 public:
   using RegionIds = storage::CountryInfoGetter::RegionIdVec;
 
-  StateRegions(DataSource const & dataSource, storage::CountryInfoGetter const & infoGetter)
-    : m_dataSource(dataSource)
-    , m_infoGetter(infoGetter)
-  {}
+  explicit StateRegions(storage::CountryInfoGetter const & infoGetter) : m_infoGetter(infoGetter) {}
 
   /// The World of a query, null after it. The kept regions are of the places of one World.
   void SetWorld(v2::SearchContextFull const * world)
@@ -479,8 +482,8 @@ private:
     if (it == m_states.end())
     {
       CHECK(!m_frozen && m_world, (state));
-      FeatureID const id(m_worldId, m_world->GetNativeFeatureId(v2::Type::PLACE, state));
-      it = m_states.emplace(state, State{GetAffiliation(m_dataSource, m_infoGetter, id), {}}).first;
+      auto const id = m_world->GetNativeFeatureId(v2::Type::PLACE, state);
+      it = m_states.emplace(state, State{GetAffiliation(m_world->GetFeatures(), m_infoGetter, id), {}}).first;
       m2::RectD rect;
       for (auto const region : it->second.m_regions)
         rect.Add(m_infoGetter.GetCountries()[region].m_rect);
@@ -490,7 +493,6 @@ private:
     return it->second;
   }
 
-  DataSource const & m_dataSource;
   storage::CountryInfoGetter const & m_infoGetter;
   v2::SearchContextFull const * m_world = nullptr;
   /// @name Cache of the regions of the states and the countries by their place ids in the World of m_worldId,
@@ -553,7 +555,7 @@ GeocoderV2::GeocoderV2(DataSource const & dataSource, storage::CountryInfoGetter
   , m_preRanker(preRanker)
   , m_ranker(ranker)
   , m_cancellable(cancellable)
-  , m_stateRegions(std::make_unique<StateRegions>(dataSource, infoGetter))
+  , m_stateRegions(std::make_unique<StateRegions>(infoGetter))
 {}
 
 GeocoderV2::~GeocoderV2() = default;
@@ -596,8 +598,8 @@ void GeocoderV2::PrepareMaps(Mode mode)
   });
   if (!m_maps.empty() && isWorld(m_maps.front()))
   {
-    m_world = std::make_unique<Context>(m_dataSource, m_maps.front(), nullptr /* world */, m_places, m_placesMutex,
-                                        m_dfaCache, m_cancellable);
+    m_world = std::make_unique<Context>(m_dataSource, m_dataSource.GetMwmHandleById(m_maps.front()),
+                                        nullptr /* world */, m_places, m_placesMutex, m_dfaCache, m_cancellable);
     // The places which any part of the query names tell where to search, "via Roma Torino" is in one of the
     // two cities, and the v1 geocoder takes them as the localities of its maps.
     m_world->m_context.m_skipAnyToken = true;
@@ -660,11 +662,15 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::SearchWorld(v2::Search::Parameter
   }
   best.insert(best.end(), cityStates.begin(), cityStates.end());
   base::SortUnique(best);
-  // The other maps read the names of the borrowed places for the signals of the places which hold their results.
+  // The other maps read the names of the borrowed places for the signals of the places which hold their results,
+  // and their types and centers, @see SetPlace: World is read here, by its context, and is locked by nothing else.
   std::vector<v2::WorldPlaces::Borrowed> borrowed(best.size());
   auto const & world = m_world->m_context;
   for (size_t i = 0; i < best.size(); ++i)
   {
+    auto feature = world.GetFeatures().GetFeatureByIndex(world.GetNativeFeatureId(v2::Type::PLACE, best[i]));
+    CHECK(feature, (best[i]));
+    m_borrowed.push_back({best[i], Model().GetType(*feature), feature::GetCenter(*feature)});
     borrowed[i].m_popularity = world.GetPopularity(v2::Type::PLACE, best[i]);
     world.ForEachName(v2::Type::PLACE, best[i],
                       [&names = borrowed[i].m_names](std::string const & name, v2::SearchContext::NameKind kind)
@@ -786,7 +792,10 @@ void GeocoderV2::AddPostcodeMaps(QueryParams const & params, Maps & maps) const
   std::vector<m2::PointD> points;
   for (auto const & id : m_maps)
   {
-    auto const handle = m_dataSource.GetMwmHandleById(id);
+    // World is open by its context: no other handle of it is locked.
+    bool const world = m_world && id == m_world->m_id;
+    auto const own = world ? MwmSet::MwmHandle() : m_dataSource.GetMwmHandleById(id);
+    auto const & handle = world ? m_world->m_context.GetFeatures().GetHandle() : own;
     if (!handle.IsAlive() || !handle.GetValue()->m_cont.IsExist(POSTCODE_POINTS_FILE_TAG))
       continue;
     PostcodePoints const postcodePoints(*handle.GetValue());
@@ -816,7 +825,7 @@ std::vector<v2::PlaceID> GeocoderV2::FindPlaceMaps(QueryParams const & params, s
   // airports, point at nothing.
   size_t constexpr kMaxPlaces = 10;
   std::vector<v2::PlaceID> best;
-  FeaturesLoaderGuard loader(m_dataSource, m_world->m_id);
+  auto const & loader = m_world->m_context.GetFeatures();
   for (auto const & candidate : places)
   {
     if (best.size() == kMaxPlaces)
@@ -826,7 +835,7 @@ std::vector<v2::PlaceID> GeocoderV2::FindPlaceMaps(QueryParams const & params, s
     if (!city && type != Model::TYPE_STATE && type != Model::TYPE_COUNTRY)
       continue;
     auto const id = m_world->m_context.GetLocalFeatureId(v2::Type::PLACE, candidate.m_id.m_index);
-    WorldPlace place{candidate.m_id, type, candidate.m_info.InnermostTokenRange(), {}, {}};
+    WorldPlace place{candidate.m_id, type, candidate.m_info.InnermostTokenRange(), {}, {}, {}};
     // A place which a part of an address names by chance points at no map, the other maps borrow it only: the one of
     // numbers only, like a locality of the v1 geocoder (@see LocalityScorer), and the one of a token which names it
     // neither by a whole name nor by the start of one without typos. "7" is a word of "Tomsk-7", the old name of
@@ -842,8 +851,9 @@ std::vector<v2::PlaceID> GeocoderV2::FindPlaceMaps(QueryParams const & params, s
       // World has the node of a place only: the circle of its population.
       auto feature = loader.GetFeatureByIndex(candidate.m_id.m_index);
       CHECK(feature, (candidate.m_id));
+      place.m_center = feature::GetCenter(*feature);
       place.m_rect = mercator::RectByCenterXYAndSizeInMeters(
-          feature::GetCenter(*feature), ftypes::GetRadiusByPopulation(ftypes::GetPopulation(*feature)));
+          place.m_center, ftypes::GetRadiusByPopulation(ftypes::GetPopulation(*feature)));
       for (auto const * maps : {&m_maps, &m_v1Maps})
         for (auto const & map : *maps)
           if (points && map.GetInfo()->GetType() == MwmInfo::COUNTRY &&
@@ -866,11 +876,13 @@ std::vector<v2::PlaceID> GeocoderV2::FindPlaceMaps(QueryParams const & params, s
   return best;
 }
 
-std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Search::Parameters const & query,
+std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, std::vector<v2::Search *> const & helpers,
+                                                       v2::Search::Parameters const & query,
                                                        SearchParams const & params,
                                                        Geocoder::Params const & geocoderParams)
 {
-  auto const & found = context.m_search(query);
+  auto const & found = context.m_search(
+      query, helpers, [this](size_t count, std::function<void(size_t)> const & fn) { RunLanes(count, fn); });
   if (found.m_isTerminated)
     BailIfCancelled(m_cancellable);
 
@@ -892,7 +904,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
   auto const & ctx = context.m_context;
   TokensMap const tokens(ctx.m_tokenizer, geocoderParams);
 
-  FeaturesLoaderGuard loader(m_dataSource, context.m_id);
+  auto const & loader = ctx.GetFeatures();
   std::vector<Candidate> candidates;
   for (auto const & [type, ptr] : items)
   {
@@ -959,8 +971,9 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
     }
 
     auto const placeRange = GetRange(parse, tokens, {Predicate::PLACE});
+    std::optional<m2::PointD> cityCenter;
     if (type != v2::Type::PLACE && !placeRange.Empty())
-      SetPlace(context, item, parse, placeRange, info);
+      cityCenter = SetPlace(context, item, parse, placeRange, info);
 
     // Like the geocoder, a match without typos. The errors of a match also count its place which holds it by
     // the geometry only and an interpretation of its house number: these are no typos, @see v2::idset::Errors.
@@ -968,6 +981,8 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
 
     Candidate candidate(FeatureID(context.m_id, nativeId), info, signals, item.m_relevance);
     candidate.m_name = item.m_name;
+    if (cityCenter)
+      candidate.m_cityCenter = *cityCenter;
     // Like the relaxed results of the geocoder, a street or a place stands in for an address which is not
     // found; a POI is not found by a part of the query, and nothing by stop words, articles and street types alone.
     bool stopWords = true;
@@ -1012,34 +1027,57 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
 }
 
 // The nearest of the places which the query names, of this map or borrowed from World.
-void GeocoderV2::SetPlace(Context & context, v2::SearchResult::Item const & item, v2::SearchResult::Parse const & parse,
-                          TokenRange const & range, PreRankingInfo & info)
+std::optional<m2::PointD> GeocoderV2::SetPlace(Context & context, v2::SearchResult::Item const & item,
+                                               v2::SearchResult::Parse const & parse, TokenRange const & range,
+                                               PreRankingInfo & info)
 {
   auto const & [own, borrowed] = context.m_search.GetParsePlaces(parse);
   std::optional<FeatureID> place;
+  BorrowedPlace const * borrowedPlace = nullptr;
   double distance = std::numeric_limits<double>::max();
   auto const nearest = [&](Context const & owner, v2::PlaceID id, m2::PointD const & center)
   {
     auto const d = item.m_center.SquaredLength(center);
-    if (d < distance)
-    {
-      distance = d;
-      place = FeatureID(owner.m_id, owner.m_context.GetNativeFeatureId(v2::Type::PLACE, id));
-    }
+    if (d >= distance)
+      return false;
+    distance = d;
+    place = FeatureID(owner.m_id, owner.m_context.GetNativeFeatureId(v2::Type::PLACE, id));
+    return true;
   };
   for (auto const id : own)
     nearest(context, id.Get(), context.m_context.GetCenter(v2::Type::PLACE, id.Get()));
   // The maps are searched in parallel: World tells its places without its context.
   if (m_world && &context != m_world.get())
+  {
     for (auto const id : borrowed)
-      nearest(*m_world, id.Get(), m_worldPlaces->GetCenter(id.Get()));
+    {
+      if (!nearest(*m_world, id.Get(), m_worldPlaces->GetCenter(id.Get())))
+        continue;
+      auto const it = std::lower_bound(m_borrowed.begin(), m_borrowed.end(), id.Get(),
+                                       [](BorrowedPlace const & p, v2::PlaceID i) { return p.m_id < i; });
+      CHECK(it != m_borrowed.end() && it->m_id == id.Get(), (id.Get()));
+      borrowedPlace = &*it;
+    }
+  }
   if (!place)
-    return;
+    return {};
 
-  FeaturesLoaderGuard loader(m_dataSource, place->m_mwmId);
-  auto feature = loader.GetFeatureByIndex(place->m_index);
-  CHECK(feature, (*place));
-  auto const type = Model().GetType(*feature);
+  // A place of this map is read by the handle of the context, and a borrowed one is not read: the map of a place
+  // is not locked again.
+  auto type = Model::TYPE_COUNT;
+  m2::PointD center;
+  if (borrowedPlace)
+  {
+    type = borrowedPlace->m_type;
+    center = borrowedPlace->m_center;
+  }
+  else
+  {
+    auto feature = context.m_context.GetFeatures().GetFeatureByIndex(place->m_index);
+    CHECK(feature, (*place));
+    type = Model().GetType(*feature);
+    center = feature::GetCenter(*feature);
+  }
   if (type == Model::TYPE_SUBURB && place->m_mwmId == context.m_id)
   {
     info.m_tokenRanges[type] = range;
@@ -1049,7 +1087,9 @@ void GeocoderV2::SetPlace(Context & context, v2::SearchResult::Item const & item
   {
     info.m_tokenRanges[type] = range;
     info.m_cityId = *place;
+    return center;
   }
+  return {};
 }
 
 // Like the street predictions of the geocoder: the nearest streets to the pivot or to the matched city,
@@ -1080,16 +1120,7 @@ void GeocoderV2::FilterStreets(std::vector<Candidate> & candidates, m2::PointD c
     auto const [it, added] = cities.try_emplace(cityId);
     auto & city = it->second;
     if (added)
-    {
-      city.m_center = pivot;
-      if (cityId.IsValid())
-      {
-        FeaturesLoaderGuard cityLoader(m_dataSource, cityId.m_mwmId);
-        auto ft = cityLoader.GetFeatureByIndex(cityId.m_index);
-        CHECK(ft, (cityId));
-        city.m_center = feature::GetCenter(*ft);
-      }
-    }
+      city.m_center = cityId.IsValid() ? candidate.m_cityCenter : pivot;
     // The center of a candidate is the one of its street.
     auto const & center = candidate.m_info.m_center;
     city.m_streets.push_back({center.Length(city.m_center), i, center});
@@ -1129,7 +1160,7 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
   if (modified.empty() && created.empty())
     return;
 
-  FeaturesLoaderGuard loader(m_dataSource, id);
+  auto const & loader = context.m_context.GetFeatures();
   TokensMap const tokens(context.m_context.m_tokenizer, geocoderParams);
   size_t const count = geocoderParams.GetNumTokens();
   uint32_t const all = static_cast<uint32_t>((uint64_t{1} << count) - 1);
@@ -1293,6 +1324,8 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
 
       auto & candidate = candidates.emplace_back(featureId, info, signals, signals.GetScore());
       candidate.m_name = emo->GetDefaultName();
+      if (info.m_cityId.IsValid())
+        candidate.m_cityCenter = place->m_center;
       candidate.m_ownTokens = own;
       candidate.m_readings.emplace_back(GetReading(parse), signals.m_unconsumed);
       candidate.m_exact = signals.m_unconsumed == 0 && exact;
@@ -1306,21 +1339,86 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
 std::vector<GeocoderV2::Candidate> GeocoderV2::SearchMap(MwmSet::MwmId const & id, v2::Search::Parameters const & query,
                                                          SearchParams const & params,
                                                          Geocoder::Params const & geocoderParams,
-                                                         EditedQuery const & edited)
+                                                         EditedQuery const & edited, size_t lanes)
 {
   // The query waits for the searches which it has started, also when it is cancelled, @see Go: a cancelled one does
   // not open the rest of its maps, like the far ones of a typed query which a new one has replaced.
   BailIfCancelled(m_cancellable);
-  // The map is open while it is searched; it may be deregistered since the query started.
-  auto const handle = m_dataSource.GetMwmHandleById(id);
+  // The map is open while it is searched; it may be deregistered since the query started. Its contexts keep the
+  // only handles of it, one a lane: every handle is one more value of the map with its files and readers, so what
+  // the search reads of the map goes by the contexts, @see v2::SearchContextFull::GetFeatures.
+  auto handle = m_dataSource.GetMwmHandleById(id);
   if (!handle.IsAlive())
     return {};
 
-  Context context(m_dataSource, id, m_worldPlaces.get(), m_places, m_placesMutex, m_dfaCache, m_cancellable);
-  auto candidates = Collect(context, query, params, geocoderParams);
+  Context context(m_dataSource, std::move(handle), m_worldPlaces.get(), m_places, m_placesMutex, m_dfaCache,
+                  m_cancellable);
+  // The other lanes of the search have their own contexts of the map. They are made after the first one, which
+  // keeps the places of the map for them.
+  std::vector<std::unique_ptr<Context>> helpers;
+  std::vector<v2::Search *> searches;
+  for (size_t i = 1; i < lanes; ++i)
+  {
+    auto helper = m_dataSource.GetMwmHandleById(id);
+    // No value for one more lane, like without a free file.
+    if (!helper.IsAlive())
+      break;
+    helpers.push_back(std::make_unique<Context>(m_dataSource, std::move(helper), m_worldPlaces.get(), m_places,
+                                                m_placesMutex, m_dfaCache, m_cancellable));
+    searches.push_back(&helpers.back()->m_search);
+  }
+  auto candidates = Collect(context, searches, query, params, geocoderParams);
   AddEdited(context, edited, params, geocoderParams, candidates);
   FilterStreets(candidates, geocoderParams.m_pivot.Center(), params.m_filteringParams);
   return candidates;
+}
+
+void GeocoderV2::MakeWorkers()
+{
+  if (m_workers)
+    return;
+  m_workers = std::make_unique<base::DelayedThreadPool>(GetWorkersCount(), base::DelayedThreadPool::Exit::ExecPending);
+}
+
+size_t GeocoderV2::GetWorkersCount()
+{
+  return std::clamp<size_t>(std::thread::hardware_concurrency(), 2, kMaxWorkers);
+}
+
+void GeocoderV2::RunLanes(size_t count, std::function<void(size_t)> const & fn)
+{
+  std::vector<std::future<void>> lanes;
+  for (size_t i = 1; i < count; ++i)
+  {
+    auto task = std::make_shared<std::packaged_task<void()>>([&fn, i] { fn(i); });
+    lanes.push_back(task->get_future());
+    if (!m_workers->Push([task] { (*task)(); }).m_isSuccess)
+      (*task)();
+  }
+  // The lanes read the data of the caller: all of them end before an error of one of them goes on.
+  std::exception_ptr error;
+  try
+  {
+    fn(0);
+  }
+  catch (...)
+  {
+    error = std::current_exception();
+  }
+  for (auto & lane : lanes)
+  {
+    try
+    {
+      lane.get();
+    }
+    catch (...)
+    {
+      if (!error)
+        error = std::current_exception();
+    }
+  }
+  if (error)
+    std::rethrow_exception(error);
 }
 
 void GeocoderV2::Emit(MapCandidates const & candidates, std::vector<size_t> const & maps,
@@ -1383,6 +1481,7 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   SCOPE_GUARD(releaseMaps, [this]
   {
     m_worldPlaces.reset();
+    m_borrowed.clear();
     m_stateRegions->SetWorld(nullptr);
     m_world.reset();
     m_maps.clear();
@@ -1515,35 +1614,39 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   });
   size_t const searchesCount = firstBatch.size() - firstSearch + otherMaps.size();
   searches.reserve(searchesCount);
-  // @param[in] alone  The only map of the pass, which is searched on the thread of the query.
+  // @param[in] maps  The maps of the pass: the only one is searched on the thread of the query.
   // @param[in] far  A far map: it is not opened after the deadline, and its complete results are found results.
-  auto const start = [&](size_t map, bool alone, bool far = false)
+  auto const start = [&](size_t map, size_t maps, bool far = false)
   {
+    // The workers go to the maps first, a map a worker, and the free ones to their lanes, up to kMapLanes: the only
+    // map of a pass goes by the thread of the query and a worker, each of two maps by two of four workers, more maps
+    // by one lane. More maps at once are faster than fewer maps by more lanes, which read the query again and have
+    // their own caches. No more lanes than the free workers: a map which waits for its lanes always has them.
+    bool const alone = maps == 1;
+    size_t const lanes =
+        std::clamp<size_t>(alone ? std::thread::hardware_concurrency() : GetWorkersCount() / maps, 1, kMapLanes);
+    ASSERT(lanes == 1 || maps * lanes <= GetWorkersCount(), (maps, lanes, GetWorkersCount()));
     auto task = std::make_shared<std::packaged_task<std::vector<Candidate>()>>(
-        [this, map, far, &found, &pastDeadline, &query, &params, &geocoderParams, &edited]
+        [this, map, far, lanes, &found, &pastDeadline, &query, &params, &geocoderParams, &edited]
     {
       if (far && found && pastDeadline())
         return std::vector<Candidate>();
-      auto candidates = SearchMap(m_maps[map], query, params, geocoderParams, edited);
+      auto candidates = SearchMap(m_maps[map], query, params, geocoderParams, edited, lanes);
       if (far && base::AnyOf(candidates, [](Candidate const & c) { return c.IsComplete(); }))
         found = true;
       return candidates;
     });
     searches.push_back({map, task->get_future()});
-    // The threads are made for the first query which searches several maps at once.
-    if (!alone && !m_workers)
-    {
-      m_workers = std::make_unique<base::DelayedThreadPool>(
-          std::clamp<size_t>(std::thread::hardware_concurrency(), 2, kMaxWorkers),
-          base::DelayedThreadPool::Exit::ExecPending);
-    }
+    // The threads are made for the first query which needs them.
+    if (!alone || lanes > 1)
+      MakeWorkers();
     if (alone || !m_workers->Push([task] { (*task)(); }).m_isSuccess)
       (*task)();
   };
   for (size_t i = firstSearch; i < firstBatch.size(); ++i)
-    start(firstBatch[i], searchesCount == 1);
+    start(firstBatch[i], searchesCount);
   for (auto const map : otherMaps)
-    start(map, searchesCount == 1);
+    start(map, searchesCount);
 
   // For the v1 ranker the complete interpretations of a batch are emitted when its maps are searched, the first
   // batch before the other maps: the results of the viewport, of the position and of the named cities do not wait
@@ -1686,7 +1789,7 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     BailIfCancelled(m_cancellable);
     size_t const farSearch = searches.size();
     for (auto const map : farMaps)
-      start(map, farMaps.size() == 1, true /* far */);
+      start(map, farMaps.size(), true /* far */);
     take(farSearch, searches.size());
     for (auto const map : farMaps)
       std::erase_if(candidates[map], [](Candidate const & candidate) { return !candidate.IsComplete(); });
