@@ -30,5 +30,9 @@ UNIT_TEST(ChangesetWrapper_GetTypeForFeature_EmptyAndShortValues)
   TEST_EQUAL(TypeFor(R"(<tag k="amenity" v=""/><tag k="shop" v="bakery"/>)"), "bakery shop", ());
   TEST_EQUAL(TypeFor(R"(<tag k="shop" v=""/>)"), "unknown object", ());
   TEST_EQUAL(TypeFor(R"(<tag k="amenity" v="s"/>)"), "s", ());
+  TEST_EQUAL(TypeFor(R"(<tag k="amenity" v=" "/><tag k="shop" v="bakery"/>)"), "bakery shop", ());
+  TEST_EQUAL(TypeFor(R"(<tag k="shop" v="no"/><tag k="building" v="yes"/>)"), "building", ());
+  TEST_EQUAL(TypeFor(R"(<tag k="historic" v="wayside_cross"/>)"), "wayside_cross", ());
+  TEST_EQUAL(TypeFor(R"(<tag k="shop" v="chemist"/><tag k="amenity" v="pharmacy"/>)"), "pharmacy", ());
 }
 }  // namespace changeset_wrapper_test
