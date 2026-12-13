@@ -81,6 +81,7 @@ StreetsContext::Data const & StreetsContext::GetOne(StreetID id)
   {
     data.clear();
     m_ctx.m_streetPoiSearch.ForEachPoi(std::array{id}, m_ctx.m_streetLookupRadiusM, data);
+    m_ctx.ForEachFarPoi(Type::STREET, id, data);
     data.Normalize();
   }
   return data;
@@ -96,6 +97,8 @@ StreetsContext::Data const & StreetsContext::GetMany(Streets const & streets)
     m_lookupCache.pop_front();
   auto & [key, data] = m_lookupCache.emplace_back(streets, Data());
   m_ctx.m_streetPoiSearch.ForEachPoi(key, m_ctx.m_streetLookupRadiusM, data);
+  for (auto const street : key)
+    m_ctx.ForEachFarPoi(Type::STREET, street, data);
   data.Normalize();
   return data;
 }

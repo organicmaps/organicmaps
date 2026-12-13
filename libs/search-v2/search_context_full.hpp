@@ -23,12 +23,17 @@
 #include <memory>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace search::v2
 {
 /// @return true for a POI which serves another feature by its best type, like the one of the result: a parking,
 /// an ATM, a post box, while a bank with an ATM is a bank, @see RankingSignals::m_auxiliary.
 bool IsAuxiliaryPoi(feature::TypesHolder types);
+
+/// The population of a place feature, a default one by its kind without the tag: the circle of a place without a
+/// boundary is of its population, @see BasePlaceSet::ForEachArea.
+uint64_t GetPlacePopulation(FeatureType & place);
 
 // One MWM and its v2 search indexes. Like FeaturesLoaderGuard, use one context per search thread.
 // POI, street and place IDs are local to their feature ranges in this MWM.
@@ -157,6 +162,20 @@ struct SearchContextFull
   double GetStreetDistance(StreetID id, m2::PointD const & point) const override;
   /// The same with the [lon, lat] point of the street nearest to the point: a square is an area or a point.
   std::pair<m2::PointD, double> GetStreetDistanceEx(StreetID id, m2::PointD const & point) const;
+  /// Calls fn for the POIs which state the street or the place in their address and which a lookup around it does
+  /// not find: around a street within m_streetLookupRadiusM (@see StreetPoiSearch::ForEachPoi), in the area of a
+  /// place (@see BasePlaceSet::ForEachArea). A POI which the editor has deleted is not, like in a lookup.
+  template <class FnT>
+  void ForEachFarPoi(Type type, CommonID id, FnT && fn) const
+  {
+    ASSERT(type == Type::STREET || type == Type::PLACE, (type));
+    auto const & links = type == Type::STREET ? m_street2farPois : m_place2farPois;
+    links.ForEach(id, [&](PoiID poi)
+    {
+      if (IsFeatureAvailable(Type::POI, poi))
+        fn(poi);
+    });
+  }
   RegionID GetPlaceRegion(PlaceID id) const override;
   void ForEachQueryPlace(Type type, CommonID id, PlaceNamesFn const & fn) const override;
   /// The places of the address of a feature from the nearest one: the chain of its address links, else the
@@ -260,5 +279,7 @@ private:
   index::FeatureMapping m_street2place;
   index::FeatureMapping m_place2place;
   index::FeatureMapping m_poi2place;
+  index::FeatureLinks m_street2farPois;
+  index::FeatureLinks m_place2farPois;
 };
 }  // namespace search::v2
