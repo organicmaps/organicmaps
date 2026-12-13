@@ -478,7 +478,13 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, FailedDownloadSizeMatchesRetry)
       TEST_EQUAL(info.m_totalSpaceInBytes, withDiff ? 150 : 140, (id));
       TEST_EQUAL(info.m_maxFileSpaceInBytes, withDiff ? 110 : 100, (id));
     }
+    // East queues the shared block before the rest of the folder is retried.
+    storage.DownloadTerrain("East");
+    auto const remaining = storage.GetRetryInfo("Group");
+    TEST_EQUAL(remaining.m_numberOfMwmFilesToUpdate, 1, ());
+    TEST_EQUAL(remaining.m_totalDownloadSizeInBytes, expectedSize - 30, ());
     storage.RetryDownloadNode(storage.GetRootId());
+    TEST_EQUAL(storage.GetRetryInfo("Group").m_numberOfMwmFilesToUpdate, 0, ());
     uint64_t requestedSize = 0;
     pending.GetQueue().ForEachCountry([&](QueuedCountry const & country)
     {
