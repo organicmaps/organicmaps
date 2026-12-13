@@ -388,6 +388,12 @@ UNIT_CLASS_TEST(AvoidedExitFixture, FirstUsableExit)
       if (lon < 1.1)
         TEST(UsesRoad(rebuilt, "Legal continuation"), (vehicle));
       TEST(std::none_of(allowed, segments.end(), [&](auto const & s) { return s.GetRoadTypes().Has(avoid); }), ());
+      if (vehicle == VehicleType::Car)
+      {
+        auto const maneuver =
+            lon < 1.1 ? turns::CarDirection::ExitHighwayToLeft : turns::CarDirection::ExitHighwayToRight;
+        TEST(std::ranges::any_of(segments, [&](auto const & s) { return s.GetTurn().m_turn == maneuver; }), (lon));
+      }
     }
   }
 }
@@ -469,6 +475,28 @@ UNIT_CLASS_TEST(AvoidedExitFixture, LocalCompletionAfterLastSuffixAttempt)
   RoutesResult result;
   TEST_EQUAL(router->CalculateRoute(far, {1, 0}, true, false, {}, result), RouterResultCode::RouteNotFound, ());
   TEST(UsesRoad(Rebuild(*router, {1.1484, 1.596}, {1, 0.4}, {1.15, 1.621}), "Far finish"), ());
+}
+
+UNIT_CLASS_TEST(AvoidedExitFixture, OnwardForkKeepsOrdinaryDirections)
+{
+  auto router = Router(VehicleType::Car);
+  ms::LatLon const finish(0.98225, 1.54);
+  auto escape = Rebuild(*router, {1, 1.065}, {1, 0}, finish);
+  RoutesResult ordinary;
+  TEST_EQUAL(router->CalculateRoute(Checkpoints(mercator::FromLatLon(1, 1.429), mercator::FromLatLon(finish)), {1, 0},
+                                    false, false, {}, ordinary),
+             RouterResultCode::NoError, ());
+  auto const forkTurn = [](RoutesResult const & result)
+  {
+    auto const & segments = result.GetActive().GetRouteSegments();
+    auto s = std::ranges::find_if(segments, [](auto const & seg)
+    { return mercator::DistanceOnEarth(seg.GetJunction().GetPoint(), mercator::FromLatLon(1, 1.47)) < 2; });
+    TEST(s != segments.end(), ());
+    return s->GetTurn().m_turn;
+  };
+  TEST(UsesRoad(escape, "First public exit") && UsesRoad(escape, "Onward ramp") && UsesRoad(ordinary, "Onward ramp"),
+       ());
+  TEST_EQUAL(forkTurn(escape), forkTurn(ordinary), ());
 }
 
 UNIT_TEST(ForkedExitLeavesOtherExitsAvailable)

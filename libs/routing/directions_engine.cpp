@@ -171,8 +171,8 @@ void DirectionsEngine::FillPathSegmentsAndAdjacentEdgesMap(IndexRoadGraph const 
 
     IRoadGraph::EdgeListT outgoingEdges, ingoingEdges;
     if (!isCurrJunctionFinish)
-      graph.GetOutgoingEdges(currJunction, outgoingEdges);
-    graph.GetIngoingEdges(currJunction, ingoingEdges);
+      graph.GetEdges(currJunction, i, true /* isOutgoing */, outgoingEdges);
+    graph.GetEdges(currJunction, i, false /* isOutgoing */, ingoingEdges);
 
     Edge const & inEdge = routeEdges[i - 1];
     uint32_t const inSegId = inEdge.GetSegId();
