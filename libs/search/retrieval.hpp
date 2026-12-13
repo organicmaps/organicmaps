@@ -13,6 +13,7 @@
 #include "base/levenshtein_dfa.hpp"
 
 #include <memory>
+#include <string_view>
 #include <utility>
 
 class MwmValue;
@@ -36,6 +37,12 @@ std::pair<bool, bool> MatchEditedFeature(osm::EditableMapObject const & emo,
 std::pair<bool, bool> MatchEditedFeature(
     osm::EditableMapObject const & emo,
     SearchTrieRequest<strings::PrefixDFAModifier<strings::LevenshteinDFA>> const & request);
+/// @return {the request takes a word of the name, without typos}, like a name of a feature above: the street of an
+/// edited feature.
+std::pair<bool, bool> MatchEditedName(std::string_view name,
+                                      SearchTrieRequest<strings::LevenshteinDFA> const & request);
+std::pair<bool, bool> MatchEditedName(
+    std::string_view name, SearchTrieRequest<strings::PrefixDFAModifier<strings::LevenshteinDFA>> const & request);
 /// @}
 
 class Retrieval
