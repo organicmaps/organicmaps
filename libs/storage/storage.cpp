@@ -1529,7 +1529,6 @@ void Storage::DeleteCountry(CountryId const & countryId, MapFileType type)
   // localFile may be nullptr
 
   bool const deferredDelete = m_willDelete(countryId, localFile);
-  m_failedCountries.erase(countryId);
   DeleteCountryFiles(countryId, type, deferredDelete);
   DeleteCountryFilesFromDownloader(countryId);
   m_diffsDataSource->RemoveDiffForCountry(countryId);
@@ -2442,15 +2441,16 @@ void Storage::DeleteNode(CountryId const & countryId)
       return;
 
     auto const & countryId = descendantNode.Value().Name();
-    if (m_localFiles.contains(countryId))  // file exists
+    // A failed new download or renamed map has no local file under this ID.
+    bool const failed = m_failedCountries.erase(countryId) != 0;
+    if (m_localFiles.contains(countryId))
       DeleteCountry(countryId, MapFileType::Map);
     else
     {
-      // when delete "OutOfDate" region based on "old" file
       auto const it = m_countriesInfo.m_mwmToOld.find(countryId);
-      if (it != m_countriesInfo.m_mwmToOld.end())
-        if (DeleteFakeCountry(it->second))
-          NotifyStatusChangedForHierarchy(countryId);
+      bool const deleted = it != m_countriesInfo.m_mwmToOld.end() && DeleteFakeCountry(it->second);
+      if (deleted || failed)
+        NotifyStatusChangedForHierarchy(countryId);
     }
   };
   node->ForEachInSubtree(deleteAction);

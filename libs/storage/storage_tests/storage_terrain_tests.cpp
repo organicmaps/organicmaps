@@ -1755,6 +1755,59 @@ char const kFolderTerrainGrid[] = R"({"v":1,"blocks":[
   {"id":"N45E017","sx":3,"sy":2,"s":5,"h":"aA"}],
   "mwms":{"West":["N45E008","N45E011"],"East":["N45E008","N45E014"],"Missing":["N45E017"]}})";
 
+UNIT_CLASS_TEST(StorageTerrainDownloadTest, UpdateAllSkipsFailedMaps)
+{
+  tests_support::ScopedDir old("260100");
+  tests_support::ScopedFile west("260100/West.mwm", "old");
+  tests_support::ScopedFile east("260100/East.mwm", "old");
+  tests_support::ScopedDirCleanup const maps(base::JoinPath(GetPlatform().WritableDir(), "260101"));
+  auto downloader = std::make_unique<PendingTerrainDownloader>();
+  auto & pending = *downloader;
+  Storage storage(kFolderCountries, std::move(downloader));
+  storage.Init([](auto const &, auto const &) {}, [](auto const &, auto const &) { return false; });
+  storage.RegisterAllLocalMaps();
+  storage.UpdateNode("West");
+  pending.Start();
+  pending.Fail(downloader::DownloadStatus::Failed);
+  TEST_EQUAL(storage.CountryStatusEx("West"), Status::DownloadFailed, ());
+  Storage::UpdateInfo info;
+  TEST(storage.GetUpdateInfo(storage.GetRootId(), info), ());
+  TEST_EQUAL(info.m_totalDownloadSizeInBytes, 200, ());
+  storage.UpdateNode(storage.GetRootId());
+  TEST_EQUAL(pending.GetQueue().Count(), 1, ());
+  TEST(pending.GetQueue().Contains("East"), ());
+  storage.CancelDownloadNode(storage.GetRootId());
+}
+
+UNIT_CLASS_TEST(StorageTerrainDownloadTest, DeleteFolderRevokesAllFailedDownloads)
+{
+  tests_support::ScopedDir old("260100");
+  tests_support::ScopedFile west("260100/OldWest.mwm", "old");
+  tests_support::ScopedFile east("260100/East.mwm", "old");
+  tests_support::ScopedDirCleanup const maps(base::JoinPath(GetPlatform().WritableDir(), "260101"));
+  auto downloader = std::make_unique<PendingTerrainDownloader>();
+  auto & pending = *downloader;
+  Storage storage(kFolderCountries, std::move(downloader));
+  storage.Init([](auto const &, auto const &) {}, [](auto const &, auto const &) { return false; });
+  storage.RegisterAllLocalMaps();
+  storage.UpdateNode("Group");
+  storage.DownloadNode("Missing");
+  TEST_EQUAL(pending.GetQueue().Count(), 3, ());
+  while (!pending.GetQueue().IsEmpty())
+  {
+    pending.Start();
+    pending.Fail(downloader::DownloadStatus::Failed);
+  }
+  storage.DeleteNode("Group");
+  TEST(!west.Exists() && !east.Exists(), ());
+  west.Reset();
+  east.Reset();
+  storage.RetryDownloadNode(storage.GetRootId());
+  TEST(pending.GetQueue().IsEmpty(), ());
+  for (auto const * id : {"West", "East", "Missing"})
+    TEST_EQUAL(storage.CountryStatusEx(id), Status::NotDownloaded, (id));
+}
+
 UNIT_TEST(Storage_TerrainFolderWithMissingTilesIsPartly)
 {
   WritableDirChanger const writableDirChanger(kTerrainTestDir, WritableDirChanger::SettingsDirPolicy::UseWritableDir);
