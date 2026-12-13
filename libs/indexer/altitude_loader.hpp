@@ -1,12 +1,12 @@
 #pragma once
 #include "indexer/feature_altitude.hpp"
 
+#include "coding/elias_fano_select.hpp"
 #include "coding/files_container.hpp"
 #include "coding/memory_region.hpp"
 
 #include "geometry/point_with_altitude.hpp"
 
-#include "3party/succinct/elias_fano.hpp"
 #include "3party/succinct/rs_bit_vector.hpp"
 
 #include <memory>
@@ -37,7 +37,7 @@ private:
   std::unique_ptr<CopiedMemoryRegion> m_featureTableRegion;
 
   succinct::rs_bit_vector m_altitudeAvailability;
-  succinct::elias_fano m_featureTable;
+  coding::EliasFanoSelect m_featureTable;
 
   std::unique_ptr<FilesContainerR::TReader> m_reader;
   AltitudeHeader m_header;
