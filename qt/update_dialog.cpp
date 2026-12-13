@@ -194,8 +194,8 @@ void UpdateDialog::OnItemClick(QTreeWidgetItem * item, int column)
   case NodeStatus::Error: st.RetryDownloadNode(countryId); break;
 
   case NodeStatus::InQueue:
-  case NodeStatus::Applying:
   case NodeStatus::Downloading: st.CancelDownloadNode(countryId); break;
+  case NodeStatus::Applying: break;
 
   default: ASSERT(false, ("We shouldn't be here")); break;
   }
@@ -398,8 +398,6 @@ void UpdateDialog::UpdateRowWithCountryInfo(QTreeWidgetItem * item, CountryId co
                   Tr("downloader_of")
                       .arg(m_dataSizeLocale.formattedDataSize(downloaded, 0, QLocale::DataSizeTraditionalFormat),
                            m_dataSizeLocale.formattedDataSize(total, 0, QLocale::DataSizeTraditionalFormat)));
-
-    item->setData(KColumnIndexSize, Qt::UserRole, QVariant(static_cast<qint64>(total)));
   }
 }
 

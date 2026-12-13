@@ -5,6 +5,8 @@
 
 #include "map/framework.hpp"
 
+#include "storage/queued_country.hpp"
+
 #include "platform/gui_thread.hpp"
 #include "platform/platform.hpp"
 #include "platform/platform_tests_support/scoped_dir.hpp"
@@ -162,26 +164,45 @@ UNIT_TEST(UpdateDialog_LocalizedSizesFitColumn)
   }
 }
 
-UNIT_TEST(UpdateDialog_IdleRootShowsInstalledBytes)
+UNIT_TEST(UpdateDialog_RootSizesDuringUpdate)
 {
   EnsureApp();
-  WritableDirChanger const dir("idle-root", WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  WritableDirChanger const dir("root-sizes", WritableDirChanger::SettingsDirPolicy::UseWritableDir);
   platform::tests_support::ScopedDir const old("250101");
   platform::tests_support::ScopedFile const map("250101/Uruguay.mwm", std::string(1024, 'a'));
+  std::string const language = "en";
+  auto translator = qt::InstallTranslator(*static_cast<QApplication *>(QApplication::instance()), {&language, 1});
+  QLocale const locale = qt::GetDataSizeLocale(*translator);
   Framework framework(FrameworkParams{}, false);
   auto & storage = framework.GetStorage();
   storage.RegisterAllLocalMaps();
-  storage::NodeAttrs attrs;
-  storage.GetNodeAttrs(storage.GetRootId(), attrs);
-  TEST_GREATER_OR_EQUAL(attrs.m_localMwmSize, 1024, ());
-
-  QLocale const locale;
   qt::UpdateDialog dialog(nullptr, framework, locale);
   dialog.FillTreeForTesting();
-  auto const expected = qt::Tr("downloader_of")
-                            .arg(locale.formattedDataSize(attrs.m_localMwmSize, 0, QLocale::DataSizeTraditionalFormat),
-                                 locale.formattedDataSize(attrs.m_mwmSize, 0, QLocale::DataSizeTraditionalFormat));
-  TEST_EQUAL(dialog.GetTreeForTesting().topLevelItem(0)->text(2).toStdString(), expected.toStdString(), ());
+  auto const * root = dialog.GetTreeForTesting().topLevelItem(0);
+  int constexpr kSizeColumn = 2;
+  auto const sizeText = [&](qint64 downloaded, qint64 total)
+  {
+    return qt::Tr("downloader_of")
+        .arg(locale.formattedDataSize(downloaded, 0, QLocale::DataSizeTraditionalFormat),
+             locale.formattedDataSize(total, 0, QLocale::DataSizeTraditionalFormat));
+  };
+
+  storage::NodeAttrs attrs;
+  storage.GetNodeAttrs(storage.GetRootId(), attrs);
+  auto const installed = sizeText(attrs.m_localMwmSize, attrs.m_mwmSize);
+  TEST_GREATER_OR_EQUAL(attrs.m_localMwmSize, 1024, ());
+  TEST_EQUAL(root->text(kSizeColumn).toStdString(), installed.toStdString(), ());
+
+  storage::CountryId const id = "Uruguay";
+  storage::QueuedCountry country(storage.GetCountryFile(id), id, MapFileType::Map, storage.GetCurrentDataVersion(), {},
+                                 std::make_shared<storage::diffs::DiffsDataSource>());
+  country.Subscribe(storage);
+  country.OnStartDownloading();
+  auto const active = sizeText(0, country.GetDownloadSize());
+  TEST_NOT_EQUAL(active.toStdString(), installed.toStdString(), ());
+  TEST_EQUAL(root->text(kSizeColumn).toStdString(), active.toStdString(), ());
+  storage.CancelDownloadNode(id);
+  TEST_EQUAL(root->text(kSizeColumn).toStdString(), installed.toStdString(), ());
 }
 
 UNIT_TEST(UpdateDialog_MapAndTerrainUseTheSameProgressRow)
