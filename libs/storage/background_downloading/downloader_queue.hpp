@@ -5,10 +5,10 @@
 #include "storage/storage_defines.hpp"
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <unordered_map>
-#include <utility>
 
 namespace storage
 {
@@ -37,11 +37,14 @@ public:
         fn(*item.second.m_taskInfo);
   }
 
-  void Append(QueuedCountry && country)
+  std::weak_ptr<int> Append(QueuedCountry const & country)
   {
-    auto const countryId = country.GetCountryId();
-    auto const result = m_queue.emplace(countryId, std::move(country));
-    result.first->second.m_queuedCountry.OnCountryInQueue();
+    auto const [it, inserted] = m_queue.try_emplace(country.GetCountryId(), country);
+    ASSERT(inserted, (country.GetCountryId()));
+    std::weak_ptr<int> const lifetime = it->second.m_lifetime;
+    // Notify with the caller's country so removing the queue entry cannot invalidate the notification.
+    country.OnCountryInQueue();
+    return lifetime;
   }
 
   void SetTaskInfoForCountryId(CountryId const & countryId, TaskInfo const & taskInfo)
@@ -70,10 +73,12 @@ public:
 private:
   struct TaskData
   {
-    explicit TaskData(QueuedCountry && country) : m_queuedCountry(std::move(country)) {}
+    explicit TaskData(QueuedCountry const & country) : m_queuedCountry(country) {}
 
     QueuedCountry m_queuedCountry;
     std::optional<TaskInfo> m_taskInfo;
+    // Notification copies must not extend the lifetime of a removed queue entry.
+    std::shared_ptr<int> const m_lifetime = std::make_shared<int>(0);
   };
 
   std::unordered_map<CountryId, TaskData> m_queue;
