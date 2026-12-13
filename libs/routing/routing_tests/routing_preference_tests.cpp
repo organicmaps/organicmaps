@@ -470,6 +470,40 @@ UNIT_TEST(ForkedExitLeavesOtherExitsAvailable)
   TEST(!AvoidedExitFixture::UsesRoad(route, "East exit"), ());
 }
 
+UNIT_CLASS_TEST(RoutingPreferenceFixture, AdjustAfterLeavingAvoidedRoadKeepsWaypoints)
+{
+  RoutingOptionSetter avoid(RoutingOptions::Ferry, VehicleType::Car);
+  auto router = Router(VehicleType::Car);
+  auto const stop = mercator::FromLatLon(1.0001, 1.0105);
+  Checkpoints points({mercator::FromLatLon(1, 1.25), stop, mercator::FromLatLon(1, 1.49)});
+  RoutesResult escape;
+  TEST_EQUAL(router->CalculateRoute(points, {-1, 0}, true, false, {}, escape), RouterResultCode::NoError, ());
+  TEST(UsesRoadType(escape.GetActive(), RoutingOptions::Ferry), ());
+
+  // A local adjustment needs no new country lookup for a full build. It may only join the
+  // cached road suffix, and the original subroute indices must still identify the stop.
+  bool fullBuild = false;
+  m_onCountryLookup = [&] { fullBuild = true; };
+  for (auto start : {mercator::FromLatLon(0.9999, 1.0103), mercator::FromLatLon(1.0001, 1.0101)})
+  {
+    points.SetPointFrom(start);
+    RoutesResult adjusted;
+    TEST_EQUAL(router->CalculateRoute(points, {}, true, false, {}, adjusted), RouterResultCode::NoError, ());
+    TEST(!fullBuild, (points.GetPassedIdx()));
+    auto const & route = adjusted.GetActive();
+    TEST(!UsesRoadType(route, RoutingOptions::Ferry), ());
+    TEST_EQUAL(route.GetSubrouteCount(), 2, ());
+    auto const & first = route.GetSubrouteAttrs(0);
+    auto const & second = route.GetSubrouteAttrs(1);
+    TEST_EQUAL(first.GetEndSegmentIdx(), second.GetBeginSegmentIdx(), ());
+    TEST_EQUAL(second.GetEndSegmentIdx(), route.GetRouteSegments().size(), ());
+    TEST_EQUAL(first.GetSize() == 0, points.GetPassedIdx() != 0, ());
+    if (points.GetPassedIdx() == 0)
+      TEST_LESS(mercator::DistanceOnEarth(first.GetFinish().GetPoint(), stop), 1.0, ());
+    points.PassNextPoint();
+  }
+}
+
 UNIT_CLASS_TEST(SurfaceRoutingFixture, RequiredUnpavedRoadFailsBicycleRouting)
 {
   auto router = Router(VehicleType::Bicycle);

@@ -5,6 +5,7 @@
 
 #include "geometry/point2d.hpp"
 
+#include <span>
 #include <vector>
 
 namespace routing
@@ -28,7 +29,7 @@ public:
   };
 
   SegmentedRoute(m2::PointD const & start, m2::PointD const & finish,
-                 std::vector<Route::SubrouteAttrs> const & subroutes);
+                 std::vector<Route::SubrouteAttrs> const & subroutes, size_t firstStep);
 
   void AddStep(Segment const & segment, m2::PointD const & point) { m_steps.emplace_back(segment, point); }
 
@@ -36,7 +37,7 @@ public:
 
   m2::PointD const & GetStart() const { return m_start; }
   m2::PointD const & GetFinish() const { return m_finish; }
-  std::vector<Step> const & GetSteps() const { return m_steps; }
+  std::span<Step const> GetSteps(size_t subrouteIdx) const;
   bool IsEmpty() const { return m_steps.empty(); }
   std::vector<Route::SubrouteAttrs> const & GetSubroutes() const { return m_subroutes; }
   Route::SubrouteAttrs const & GetSubroute(size_t i) const;
@@ -44,6 +45,8 @@ public:
 private:
   m2::PointD const m_start;
   m2::PointD const m_finish;
+  // Subroute indices refer to the full route. Only steps from the first reusable segment are cached.
+  size_t const m_firstStep;
   std::vector<Step> m_steps;
   std::vector<Route::SubrouteAttrs> m_subroutes;
 };
