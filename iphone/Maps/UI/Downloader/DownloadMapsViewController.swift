@@ -436,6 +436,13 @@ extension DownloadMapsViewController: StorageObserver {
     if dataStructureChanged {
       reloadTableView()
     } else {
+      if mode == .downloaded, !dataSource.isSearching,
+         let header = tableView.headerView(forSection: 0), let label = header.textLabel, let current = label.text {
+        // UIKit uppercases grouped headers on some iOS versions. Preserve the displayed style.
+        let title = dataSource.title(for: 0)
+        label.text = current == current.localizedUppercase ? title.localizedUppercase : title
+        header.setNeedsLayout()
+      }
       for cell in tableView.visibleCells {
         guard let downloaderCell = cell as? MWMMapDownloaderTableViewCell,
               countryIds.contains(downloaderCell.nodeAttrs.countryId),

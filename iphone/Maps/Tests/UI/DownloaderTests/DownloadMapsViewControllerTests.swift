@@ -35,7 +35,7 @@ final class DownloadMapsViewControllerTests: XCTestCase {
     }
   }
 
-  func test_ProgressSnapshotCombinesMapAndTerrainInTheSameCircle() throws {
+  func test_DownloadProgressAndInstalledSizeRefreshWithoutChangingRows() throws {
     let attrs = Storage.shared().attributes(forCountry: "Slovenia_East")
     let source = DownloaderDataSourceMock(attrs: attrs, isRoot: true)
     let (controller, window) = try makeController(source)
@@ -71,6 +71,15 @@ final class DownloadMapsViewControllerTests: XCTestCase {
                               progress: StorageProgress(mwmDownloaded: 0, mwmTotal: 0,
                                                         twmDownloaded: 18, twmTotal: 20))
     checkProgress(map: CGFloat(AppConstants.maxProgress) * 0.9)
+
+    let header = try XCTUnwrap(controller.tableView.headerView(forSection: 0))
+    let initialTitle = try XCTUnwrap(header.textLabel?.text)
+    XCTAssertTrue(initialTitle.contains("139 MB"))
+    let expected = initialTitle.replacingOccurrences(of: "139 MB", with: "150 MB")
+    source.headerTitle = "Downloaded (150 MB)"
+    controller.processCountryEvent(attrs.countryId)
+    waitForStatusRefresh(controller)
+    XCTAssertEqual(header.textLabel?.text, expected)
   }
 
   func test_StatusBurstRefreshesOnceAndEachChangedVisibleRowOnce() throws {
