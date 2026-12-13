@@ -10,6 +10,7 @@
 #include "base/assert.hpp"
 
 #include <string>
+#include <string_view>
 
 class FilesContainerR;
 
@@ -71,6 +72,8 @@ public:
   /// @name Dependent from m_region.
   /// @{
   uint32_t GetStreetLookupRadiusM() const;
+  /// The radius of the lookup of the POIs around a street in the map of a region, @see StreetPoiSearch::ForEachPoi.
+  static uint32_t GetStreetLookupRadiusM(std::string_view region);
   /// @}
 };
 

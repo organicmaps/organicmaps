@@ -88,6 +88,44 @@ UNIT_TEST(SearchV2_FeatureMappingDense)
     TEST_EQUAL(mapping.Get(key), hasLink(key) ? key % 127 : kInvalidFeatureID, (key));
 }
 
+// The links of few features to several ones each: a link takes the bits of the biggest key and of the count of
+// the features which the values are of.
+UNIT_TEST(SearchV2_FeatureLinks)
+{
+  using MemoryLinks = index::FeatureLinksT<MemReader>;
+  using ValueT = search::v2::FeatureID;
+  uint32_t constexpr kValuesCount = 100000;
+  std::map<uint32_t, std::vector<ValueT>> const links = {
+      {0, {5}}, {7, {0, 1, kValuesCount - 1}}, {4097, {77, 78}}, {1U << 24, {42}}};
+
+  index::FeatureLinks::BuilderT builder(kValuesCount);
+  for (auto const & [key, values] : links)
+    for (auto const value : values)
+      builder.Add(key, value);
+  std::vector<uint8_t> bytes;
+  MemWriter writer(bytes);
+  builder.Flush(writer);
+  // The header of the vector and 25 + 17 bits of a link.
+  TEST_EQUAL(bytes.size(), 5 + (7 * (25 + 17) + 7) / 8, ());
+
+  MemoryLinks const reader(MemReader(bytes.data(), bytes.size()), kValuesCount);
+  for (uint32_t const key : {0U, 1U, 6U, 7U, 8U, 4097U, 1U << 24, (1U << 24) + 1})
+  {
+    std::vector<ValueT> values;
+    reader.ForEach(key, [&values](ValueT value) { values.push_back(value); });
+    auto const it = links.find(key);
+    TEST_EQUAL(values, it == links.end() ? std::vector<ValueT>() : it->second, (key));
+  }
+
+  // A map without such links.
+  index::FeatureLinks::BuilderT noLinks(kValuesCount);
+  bytes.clear();
+  MemWriter emptyWriter(bytes);
+  noLinks.Flush(emptyWriter);
+  MemoryLinks const empty(MemReader(bytes.data(), bytes.size()), kValuesCount);
+  empty.ForEach(7, [](ValueT value) { TEST(false, (value)); });
+}
+
 // Both layouts of the vector under the mapping, read from memory and from a file as an index does.
 UNIT_TEST(SearchV2_SparseBitsDDVector)
 {
