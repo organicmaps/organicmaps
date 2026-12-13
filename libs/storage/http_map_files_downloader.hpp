@@ -27,16 +27,16 @@ public:
   QueueInterface const & GetQueue() const override;
 
 private:
-  // MapFilesDownloaderWithServerList overrides:
   void Download(QueuedCountry && queuedCountry) override;
 
-  void Download();
+  void ProcessQueue();
 
   void OnMapFileDownloaded(QueuedCountry const & queuedCountry, downloader::HttpRequest & request);
   void OnMapFileDownloadingProgress(QueuedCountry const & queuedCountry, downloader::HttpRequest & request);
 
   std::unique_ptr<downloader::HttpRequest> m_request;
   Queue m_queue;
+  bool m_processingQueue = false;
   uint64_t m_downloadGeneration = 0;
 
   DECLARE_THREAD_CHECKER(m_checker);
