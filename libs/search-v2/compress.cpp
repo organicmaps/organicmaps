@@ -153,7 +153,12 @@ SettingsHandle CompressMetaInfo::GetRegionSettings()
 
 uint32_t CompressMetaInfo::GetStreetLookupRadiusM() const
 {
-  if (m_region.starts_with("US_"))
+  return GetStreetLookupRadiusM(m_region);
+}
+
+uint32_t CompressMetaInfo::GetStreetLookupRadiusM(std::string_view region)
+{
+  if (region.starts_with("US_"))
     return 100;
   else
     return 200;

@@ -306,7 +306,6 @@ void DataSource::ForEachFeatureIndexInCoveringForMWM(FeatureIndexCallback const 
   auto const src = (*m_factory)(handle);
   // The status of a feature is not asked in a map without edits: a lookup gives thousands of features.
   bool const hasEdits = src->HasEdits();
-  auto const inRange = [&range](uint32_t index) { return range.first <= index && index < range.second; };
   auto const call = [&](uint32_t index)
   {
     if (hasEdits)
@@ -321,25 +320,32 @@ void DataSource::ForEachFeatureIndexInCoveringForMWM(FeatureIndexCallback const 
   if (MwmValue * value = handle.GetValue())
   {
     CheckUniqueIndexes ownUnique;
-    auto & unique = checkUnique ? *checkUnique : ownUnique;
-    unique.Clear();
-
-    // The same scales as ReadMWMFunctor takes.
-    int const lastScale = value->GetHeader().GetLastScale();
-    scale = std::min(scale, lastScale);
-    auto const & index = value->GetScaleIndex();
-    for (auto const & interval : covering.Get(lastScale))
-    {
-      // Only the set of the features is filled here: it gives them once and in order. The set keeps them
-      // from the start of the range, so it does not span the features before it.
-      index.ForEachInIntervalAndScale(interval.first, interval.second, scale, [&](uint32_t featureIndex)
-      {
-        if (inRange(featureIndex))
-          unique.Add(featureIndex - range.first);
-      });
-    }
-    unique.ForEach([&](uint32_t offset) { call(range.first + offset); });
+    ForEachFeatureIndexInCovering(*value, covering, scale, range, checkUnique ? *checkUnique : ownUnique, call);
   }
+}
+
+void ForEachFeatureIndexInCovering(MwmValue & value, covering::AggCovering & covering, int scale,
+                                   std::pair<uint32_t, uint32_t> const & range, CheckUniqueIndexes & unique,
+                                   DataSource::FeatureIndexCallback const & f)
+{
+  unique.Clear();
+  auto const inRange = [&range](uint32_t index) { return range.first <= index && index < range.second; };
+
+  // The same scales as ReadMWMFunctor takes.
+  int const lastScale = value.GetHeader().GetLastScale();
+  scale = std::min(scale, lastScale);
+  auto const & index = value.GetScaleIndex();
+  for (auto const & interval : covering.Get(lastScale))
+  {
+    // Only the set of the features is filled here: it gives them once and in order. The set keeps them
+    // from the start of the range, so it does not span the features before it.
+    index.ForEachInIntervalAndScale(interval.first, interval.second, scale, [&](uint32_t featureIndex)
+    {
+      if (inRange(featureIndex))
+        unique.Add(featureIndex - range.first);
+    });
+  }
+  unique.ForEach([&](uint32_t offset) { f(range.first + offset); });
 }
 
 void DataSource::ReadFeatures(FeatureCallback const & fn, std::vector<FeatureID> const & features) const
