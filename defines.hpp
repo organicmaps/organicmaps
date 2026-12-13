@@ -146,4 +146,6 @@ auto constexpr TMP_OFFSETS_EXT = OFFSET_EXT EXTENSION_TMP;
 #define SEARCH_V2_STREET_PLACE_MAP_FILE_TAG ".c_street_place_map"
 #define SEARCH_V2_PLACE_PLACE_MAP_FILE_TAG ".c_place_place_map"
 #define SEARCH_V2_POI_PLACE_MAP_FILE_TAG ".c_poi_place_map"
+#define SEARCH_V2_STREET_FAR_POI_FILE_TAG ".c_street_far_poi"
+#define SEARCH_V2_PLACE_FAR_POI_FILE_TAG ".c_place_far_poi"
 // clang-format on

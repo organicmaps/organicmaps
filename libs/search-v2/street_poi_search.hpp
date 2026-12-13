@@ -7,6 +7,10 @@
 
 #include "base/string_utils.hpp"
 
+#include <vector>
+
+class FeatureType;
+
 namespace search::v2
 {
 
@@ -40,6 +44,10 @@ public:
                                         [&cont](auto const & ids, uint8_t errors)
     { cont.AddRangeWithErrors(ids, errors); });
   }
+
+  /// The rects of ForEachPoi around a street feature, [lon, lat]: the generator tells by them which POIs which state
+  /// the street the lookup misses.
+  static std::vector<m2::RectD> GetRects(FeatureType & street, double lookupRadius);
 
 private:
   /// The rects around the segments of a street, around its point for a square mapped as a node, [lon, lat], @see

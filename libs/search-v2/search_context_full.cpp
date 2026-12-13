@@ -84,7 +84,44 @@ m2::PointD ToLonLat(m2::PointD const & point)
   auto const ll = mercator::ToLatLon(point);
   return {ll.m_lon, ll.m_lat};
 }
+
+// The points of a street feature, @see SearchContext::GetStreetGeometry.
+void GetStreetGeometry(FeatureType & street, SearchContext::StreetPointsT & points)
+{
+  points.clear();
+  street.ForEachPoint([&](m2::PointD const & point) { points.push_back(ToLonLat(point)); }, FeatureType::BEST_GEOMETRY);
+  // An area has its triangles only: the diagonal of its rect.
+  if (points.empty())
+  {
+    auto const rect = street.GetLimitRect(FeatureType::BEST_GEOMETRY);
+    points.push_back(ToLonLat(rect.LeftBottom()));
+    points.push_back(ToLonLat(rect.RightTop()));
+  }
+}
 }  // namespace
+
+std::vector<m2::RectD> StreetPoiSearch::GetRects(FeatureType & street, double lookupRadius)
+{
+  SearchContext::StreetPointsT points;
+  GetStreetGeometry(street, points);
+  std::vector<m2::RectD> rects;
+  AddRects(points, lookupRadius, rects);
+  return rects;
+}
+
+uint64_t GetPlacePopulation(FeatureType & place)
+{
+  if (auto const population = ftypes::GetPopulation(place); population != 0)
+    return population;
+  // A subdivision without a population tag has no default one: the radius of a place needs it.
+  switch (ftypes::IsSuburbChecker::Instance().GetType(place))
+  {
+  case ftypes::SuburbType::Suburb: return 2000;
+  case ftypes::SuburbType::Neighbourhood:
+  case ftypes::SuburbType::Quarter: return 500;
+  default: return 100;
+  }
+}
 
 SearchContextFull::SearchContextFull(DataSource const & dataSource, MwmSet::MwmId const & mwmId)
   : SearchContextFull(nullptr, dataSource, dataSource.GetMwmHandleById(mwmId))
@@ -123,6 +160,8 @@ SearchContextFull::SearchContextFull(ModelReaderPtr const * index, DataSource co
   , m_street2place(m_cont.GetReader(SEARCH_V2_STREET_PLACE_MAP_FILE_TAG))
   , m_place2place(m_cont.GetReader(SEARCH_V2_PLACE_PLACE_MAP_FILE_TAG))
   , m_poi2place(m_cont.GetReader(SEARCH_V2_POI_PLACE_MAP_FILE_TAG))
+  , m_street2farPois(m_cont.GetReader(SEARCH_V2_STREET_FAR_POI_FILE_TAG), GetFeatureCount(Type::POI))
+  , m_place2farPois(m_cont.GetReader(SEARCH_V2_PLACE_FAR_POI_FILE_TAG), GetFeatureCount(Type::POI))
 {
   CHECK_EQUAL(m_meta.m_mwmFeatureCount, m_features.GetNumFeatures(), ());
   auto const & header = m_features.GetHandle().GetValue()->GetHeader();
@@ -328,17 +367,7 @@ bool SearchContextFull::HasName(Type type, CommonID id) const
 
 uint64_t SearchContextFull::GetPopulation(PlaceID id) const
 {
-  auto & feature = GetFeature(Type::PLACE, id);
-  if (auto const population = ftypes::GetPopulation(feature); population != 0)
-    return population;
-  // A subdivision without a population tag has no default one: the radius of a place needs it.
-  switch (ftypes::IsSuburbChecker::Instance().GetType(feature))
-  {
-  case ftypes::SuburbType::Suburb: return 2000;
-  case ftypes::SuburbType::Neighbourhood:
-  case ftypes::SuburbType::Quarter: return 500;
-  default: return 100;
-  }
+  return GetPlacePopulation(GetFeature(Type::PLACE, id));
 }
 
 uint32_t SearchContextFull::GetRank(Type type, CommonID id) const
@@ -431,16 +460,7 @@ StreetID SearchContextFull::GetPoiStreet(PoiID id) const
 
 void SearchContextFull::GetStreetGeometry(StreetID id, StreetPointsT & points) const
 {
-  points.clear();
-  auto & street = GetFeature(Type::STREET, id);
-  street.ForEachPoint([&](m2::PointD const & point) { points.push_back(ToLonLat(point)); }, FeatureType::BEST_GEOMETRY);
-  // An area has its triangles only: the diagonal of its rect.
-  if (points.empty())
-  {
-    auto const rect = street.GetLimitRect(FeatureType::BEST_GEOMETRY);
-    points.push_back(ToLonLat(rect.LeftBottom()));
-    points.push_back(ToLonLat(rect.RightTop()));
-  }
+  v2::GetStreetGeometry(GetFeature(Type::STREET, id), points);
 }
 
 RegionID SearchContextFull::GetPlaceRegion(PlaceID id) const
