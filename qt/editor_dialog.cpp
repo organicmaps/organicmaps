@@ -205,6 +205,8 @@ void EditorDialog::OnSave()
          ++langCode)
     {
       std::string_view const lang = StringUtf8Multilang::GetLangByCode(langCode);
+      if (lang.empty())
+        continue;  // Reserved langCode
       QLineEdit const * le = findChild<QLineEdit const *>(QString::fromUtf8(lang.data(), lang.size()));
       if (le)
         names.Add(langCode, le->text().toStdString());
