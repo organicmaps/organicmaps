@@ -951,7 +951,15 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
   // TODO (@gmoryes) https://jira.mail.ru/browse/MAPSME-10694
   //  We should do RedressRoute for each subroute separately.
-  auto redressResult = RedressRoute(segments, delegate.GetCancellable(), *starter, route);
+  size_t firstFilteredJunction = 0;
+  if (avoidedStart)
+  {
+    // Include the junction where the route turns from the last avoided segment onto an allowed road.
+    auto const exit = std::ranges::find_if(
+        segments, [&](Segment s) { return starter->ConvertToReal(s) && starter->IsRoutingOptionsGood(s); });
+    firstFilteredJunction = std::distance(segments.begin(), exit) + 1;
+  }
+  auto redressResult = RedressRoute(segments, delegate.GetCancellable(), *starter, route, firstFilteredJunction);
   if (redressResult != RouterResultCode::NoError)
     return redressResult;
 
@@ -1415,7 +1423,8 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
 
   route.SetSubroutes(std::move(subroutes), checkpoints.GetPassedIdx());
 
-  auto const redressResult = RedressRoute(result.m_path, delegate.GetCancellable(), starter, route);
+  auto const redressResult =
+      RedressRoute(result.m_path, delegate.GetCancellable(), starter, route, 0 /* firstFilteredJunction */);
   if (redressResult != RouterResultCode::NoError)
     return redressResult;
 
@@ -1982,7 +1991,7 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
 }
 
 RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments, base::Cancellable const & cancellable,
-                                           IndexGraphStarter & starter, Route & route)
+                                           IndexGraphStarter & starter, Route & route, size_t firstFilteredJunction)
 {
   CHECK(!segments.empty(), ());
   IndexGraphStarter::CheckValidRoute(segments);
@@ -2015,7 +2024,7 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
   }
   routeAltitudes.back() = route.GetSubroutes().back().GetFinish().GetAltitude();
 
-  IndexRoadGraph roadGraph(starter, segments, junctions, m_dataSource);
+  IndexRoadGraph roadGraph(starter, segments, junctions, m_dataSource, firstFilteredJunction);
   starter.GetGraph().SetMode(WorldGraphMode::NoLeaps);
 
   std::vector<double> times;
