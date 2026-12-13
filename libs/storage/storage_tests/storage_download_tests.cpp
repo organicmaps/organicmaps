@@ -487,6 +487,66 @@ UNIT_CLASS_TEST(StorageDownloadTest, CancelRestoredFileFromStartCallback)
   TEST_EQUAL(storage.CountryStatusEx(kWest), Status::NotDownloaded, ());
 }
 
+UNIT_CLASS_TEST(StorageDownloadTest, RetryRestoredFileFromStartCallback)
+{
+  for (bool const integrityValidation : {false, true})
+  {
+    size_t started = 0;
+    size_t downloaded = 0;
+    Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+    InitStorage(storage, [&](CountryId const &, LocalFilePtr const)
+    {
+      ++downloaded;
+      testing::StopEventLoop();
+    });
+    storage.SetEnabledIntegrityValidationForTesting(integrityValidation);
+    SeedReadyFile(storage);
+    storage.SetStartDownloadingCallback([&]()
+    {
+      if (++started == 1)
+      {
+        storage.CancelDownloadNode(kWest);
+        storage.DownloadNode(kWest);
+      }
+    });
+    storage.DownloadNode(kWest);
+    TEST_EQUAL(started, 2, (integrityValidation));
+    TEST_EQUAL(storage.CountryStatusEx(kWest), Status::Downloading, (integrityValidation));
+    testing::RunEventLoop();
+    TEST_EQUAL(downloaded, 1, (integrityValidation));
+    TestDownloadedMap(storage, kWest);
+    storage.DeleteNode(kWest);
+  }
+}
+
+UNIT_CLASS_TEST(StorageDownloadTest, RetryRestoredFileFromInitialProgress)
+{
+  Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+  bool retried = false;
+  size_t downloadingEvents = 0;
+  InitStorage(storage, [](CountryId const &, LocalFilePtr const) {},
+              [&](CountryId const & id)
+  {
+    if (id == kWest && storage.CountryStatusEx(id) == Status::Downloading)
+      ++downloadingEvents;
+  }, [&](CountryId const & id, Progress const &)
+  {
+    if (id != kWest || retried)
+      return;
+    retried = true;
+    storage.CancelDownloadNode(id);
+    storage.DownloadNode(id);
+  });
+  // Complete restored files synchronously so a stale completion would fail the replacement immediately.
+  storage.SetEnabledIntegrityValidationForTesting(false);
+  SeedReadyFile(storage);
+  storage.DownloadNode(kWest);
+  TEST(retried, ());
+  TEST_EQUAL(downloadingEvents, 1, ("Only the retry should announce its start"));
+  TEST_EQUAL(storage.CountryStatusEx(kWest), Status::Downloading, ());
+  storage.Clear();
+}
+
 UNIT_CLASS_TEST(StorageDownloadTest, DownloadWithoutHash)
 {
   auto const json = R"({"id": "Countries", "v": )" + strings::to_string(version::FOR_TESTING_MWM1) + R"(, "g": [)" +
