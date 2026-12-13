@@ -171,24 +171,20 @@ DiffApplicationResult ApplyDiff(std::string const & oldMwmPath, std::string cons
     FileReader diffFileReader(diffPath);
 
     ReaderSource<FileReader> diffFileSource(diffFileReader);
-    if (diffFileSource.Size() < sizeof(uint32_t))
-      return DiffApplicationResult::Failed;
     auto const version = ReadPrimitiveFromSource<uint32_t>(diffFileSource);
 
     if (version != VERSION_V0)
+    {
+      LOG(LWARNING, ("Unknown map patch version", version));
       return DiffApplicationResult::Failed;
+    }
 
-    // Flush explicitly so a failed write cannot throw again during unwinding.
+    // FileData closes without throwing, so only the explicit flush can report a buffered write failure.
     base::FileData output(newMwmPath, base::FileData::Op::WRITE_TRUNCATE);
     auto const result = ApplyDiffVersion0(oldReader, output, diffFileSource, cancellable, maxInflatedSize);
     if (result == DiffApplicationResult::Ok)
       output.Flush();
     return result;
-  }
-  catch (Reader::SizeException const & e)
-  {
-    LOG(LWARNING, ("Invalid patch size:", e.Msg()));
-    return DiffApplicationResult::Failed;
   }
   catch (Reader::Exception const & e)
   {

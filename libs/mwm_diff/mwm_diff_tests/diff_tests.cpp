@@ -10,6 +10,8 @@
 #include "base/file_name_utils.hpp"
 #include "base/scope_guard.hpp"
 
+#include "std/target_os.hpp"
+
 #include <vector>
 
 namespace generator::diff_tests
@@ -55,6 +57,10 @@ UNIT_TEST(IncrementalUpdates_Smoke)
   TEST_EQUAL(ApplyDiff(oldMwmPath, newMwmPath2, diffPath, cancellable), DiffApplicationResult::Ok, ());
 
   TEST(base::IsEqualFiles(newMwmPath1, newMwmPath2), ());
+  TEST_EQUAL(ApplyDiff(newMwmPath1, newMwmPath2, diffPath, cancellable), DiffApplicationResult::Failed, ());
+#if defined(OMIM_OS_LINUX)
+  TEST_EQUAL(ApplyDiff(oldMwmPath, "/dev/full", diffPath, cancellable), DiffApplicationResult::Failed, ());
+#endif
   TEST_EQUAL(ApplyDiff(oldMwmPath, newMwmPath2, diffPath, cancellable, 1), DiffApplicationResult::Failed, ());
 
   cancellable.Cancel();
