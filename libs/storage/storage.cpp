@@ -30,6 +30,7 @@
 #include "base/timer.hpp"
 
 #include "defines.hpp"
+#include "std/target_os.hpp"
 
 #include <glaze/json.hpp>
 
@@ -2788,23 +2789,7 @@ void Storage::GetNodeAttrs(CountryId const & countryId, NodeAttrs & nodeAttrs) c
   }
   case NodeStatus::NotDownloaded:
   case NodeStatus::Partly: nodeAttrs.m_downloadSize = GetDownloadSize({countryId}); break;
-  case NodeStatus::Error:
-  {
-    auto const failedTerrain = GetFailedTerrainRegions();
-    CountriesSet terrainRegions;
-    CountriesSet visited;
-    ForEachInSubtree(countryId, [&](CountryId const & id, bool groupNode)
-    {
-      if (groupNode || !visited.insert(id).second)
-        return;
-      if (m_failedCountries.contains(id))
-        nodeAttrs.m_downloadSize += GetRemoteSize(GetCountryFile(id));
-      if (failedTerrain.contains(id))
-        terrainRegions.insert(id);
-    });
-    nodeAttrs.m_downloadSize += GetTerrainDownloadSize(CountriesVec(terrainRegions.begin(), terrainRegions.end()));
-    break;
-  }
+  case NodeStatus::Error: nodeAttrs.m_downloadSize = GetRetryInfo(countryId).m_totalDownloadSizeInBytes; break;
   case NodeStatus::OnDisk:
   case NodeStatus::Undefined: break;
   }
@@ -3075,12 +3060,60 @@ void Storage::RetryDownloadNode(CountryId const & countryId)
   DownloadTerrain(regions);
 }
 
+void Storage::UpdateInfo::AddFile(MwmSize transfer, MwmSize stagedOutput)
+{
+  m_totalDownloadSizeInBytes += transfer;
+  auto const bytes = transfer + stagedOutput;
+#if defined(OMIM_OS_IPHONE)
+  // Background transfers can all land before the application registers their maps.
+  m_requiredSpaceInBytes += bytes;
+#else
+  // Serial queues can start with any file that fits. Each file is checked again at admission.
+  m_requiredSpaceInBytes = m_requiredSpaceInBytes == 0 ? bytes : std::min(m_requiredSpaceInBytes, bytes);
+#endif
+}
+
+Storage::UpdateInfo Storage::GetRetryInfo(CountryId const & countryId) const
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  UpdateInfo info;
+  auto const failedTerrain = GetFailedTerrainRegions();
+  CountriesSet visited;
+  std::set<uint32_t> blocks;
+  ForEachInSubtree(countryId, [&](CountryId const & id, bool groupNode)
+  {
+    if (groupNode || !visited.insert(id).second)
+      return;
+    bool const retryMap = m_failedCountries.contains(id);
+    bool const retryTerrain = failedTerrain.contains(id);
+    if (retryMap || retryTerrain)
+      ++info.m_numberOfMwmFilesToUpdate;
+    if (retryMap)
+    {
+      auto const size = GetCountryFile(id).GetRemoteSize();
+      uint64_t patchSize;
+      if (m_diffsDataSource->SizeToDownloadFor(id, patchSize))
+      {
+        bool const ready = Platform::IsFileExistsByFullPath(GetFileDownloadPath(id, MapFileType::Diff));
+        info.AddFile(ready ? 0 : patchSize, size);
+      }
+      else
+        info.AddFile(size);
+    }
+    if (retryTerrain)
+      for (auto const index : *m_terrainGrid.FindCoverage(id))
+        if (!IsTerrainOnDisk(index) && !IsTerrainQueued(index) && blocks.insert(index).second)
+          info.AddFile(m_terrainGrid.GetBlock(index).m_size);
+  });
+  return info;
+}
+
 bool Storage::GetUpdateInfo(CountryId const & countryId, UpdateInfo & updateInfo) const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
   CountriesSet mapOutdated;
-  auto const updateInfoAccumulator = [&updateInfo, &mapOutdated, this](CountryTree::Node const & node)
+  auto const updateInfoAccumulator = [&](CountryTree::Node const & node)
   {
     CountryId const & countryId = node.Value().Name();
     if (!node.IsLeaf() || CountryStatusEx(countryId) != Status::OnDiskOutOfDate)
@@ -3091,19 +3124,12 @@ bool Storage::GetUpdateInfo(CountryId const & countryId, UpdateInfo & updateInfo
       return;
     updateInfo.m_numberOfMwmFilesToUpdate += 1;
 
-    LocalAndRemoteSize const sizes = CountrySizeInBytes(countryId);
-    updateInfo.m_maxFileSizeInBytes = std::max(updateInfo.m_maxFileSizeInBytes, sizes.second);
-
-    if (m_diffsDataSource->HasDiffFor(countryId))
-    {
-      uint64_t size;
-      m_diffsDataSource->SizeToDownloadFor(countryId, size);
-      updateInfo.m_totalDownloadSizeInBytes += size;
-    }
+    auto const outputSize = node.Value().GetFile().GetRemoteSize();
+    uint64_t patchSize;
+    if (m_diffsDataSource->SizeToDownloadFor(countryId, patchSize))
+      updateInfo.AddFile(patchSize, outputSize);
     else
-      updateInfo.m_totalDownloadSizeInBytes += sizes.second;
-
-    updateInfo.m_sizeDifference += static_cast<int64_t>(sizes.second) - static_cast<int64_t>(sizes.first);
+      updateInfo.AddFile(outputSize);
   };
 
   CountryTree::Node const * const node = m_countries.FindFirst(countryId);
@@ -3128,21 +3154,8 @@ bool Storage::GetUpdateInfo(CountryId const & countryId, UpdateInfo & updateInfo
   for (auto const index : blocks)
   {
     auto const & block = m_terrainGrid.GetBlock(index);
-    updateInfo.m_totalDownloadSizeInBytes += block.m_size;
-    updateInfo.m_maxFileSizeInBytes = std::max(updateInfo.m_maxFileSizeInBytes, block.m_size);
-    updateInfo.m_sizeDifference += static_cast<int64_t>(block.m_size);
+    updateInfo.AddFile(block.m_size);
   }
-  // Match RegisterTerrainFile: publishing a new block removes older files with
-  // the same ID or overlapping bounds, including files from a previous grid layout.
-  // Count each old file once when several new blocks replace it.
-  for (auto const & [id, local] : m_localTerrainFiles)
-    if (base::AnyOf(blocks, [&](uint32_t index)
-    {
-      auto const & block = m_terrainGrid.GetBlock(index);
-      return local.m_file.m_version < block.m_version &&
-             (id == block.m_id || terrain::IsInteriorOverlap(local.m_file.m_rect, block.m_rect));
-    }))
-      updateInfo.m_sizeDifference -= static_cast<int64_t>(local.m_size);
 
   return true;
 }
