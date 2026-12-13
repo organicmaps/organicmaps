@@ -54,9 +54,11 @@ public:
   /// @param[in] checkpoints in mercator
   /// @param[in] timeoutSec timeout in seconds, if zero then there is no timeout
   void BuildRoute(Checkpoints const & checkpoints, uint32_t timeoutSec);
+  void RebuildRouteFromLocation(m2::PointD const & startPoint, double accuracyM = 0.0);
   void RebuildRoute(m2::PointD const & startPoint, ReadyCallback const & readyCallback,
                     NeedMoreMapsCallback const & needMoreMapsCallback, RemoveRouteCallback const & removeRouteCallback,
-                    uint32_t timeoutSec, SessionState routeRebuildingState, bool adjustToPrevRoute);
+                    uint32_t timeoutSec, SessionState routeRebuildingState, bool adjustToPrevRoute,
+                    double accuracyM = 0.0);
 
   m2::PointD GetEndPoint() const;
 
@@ -94,8 +96,6 @@ public:
   // Get traffic speed for the current route position.
   // Returns SpeedGroup::Unknown if any trouble happens: position doesn't match with route or something else.
   traffic::SpeedGroup MatchTraffic(location::RouteMatchingInfo const & routeMatchingInfo) const;
-
-  void SetUserCurrentPosition(m2::PointD const & position);
 
   void PushPositionAccumulator(m2::PointD const & position);
   void ClearPositionAccumulator();
@@ -176,6 +176,7 @@ private:
   /// Retains track reach observations and pending speech across rebuilds.
   void RemoveRoute();
   void RebuildRouteOnTrafficUpdate();
+  void OnRebuildFailed();
   bool IsTrackRoute() const;
   bool IsOffTrack() const;
   void ResetTrackGuidance();
@@ -199,10 +200,10 @@ private:
   /// Current position metrics to check for RouteNeedRebuild state.
   double m_lastDistance = 0.0;
   int m_moveAwayCounter = 0;
-  m2::PointD m_lastGoodPosition;
-
-  m2::PointD m_userCurrentPosition;
-  bool m_userCurrentPositionValid = false;
+  // A submitted start or the most recent fix matched since then. Its accuracy belongs to the same position.
+  m2::PointD m_reroutePosition;
+  double m_rerouteAccuracyM = 0.0;
+  double m_retryDistanceM = 0;
 
   // Sound turn notification parameters.
   turns::sound::NotificationManager m_turnNotificationsMgr;
@@ -236,9 +237,7 @@ private:
   // Statistics parameters
   // Passed distance on route including reroutes
   double m_passedDistanceOnRouteMeters = 0.0;
-  // Rerouting count
-  int m_routingRebuildCount = -1;         // -1 for the first rebuild called in BuildRoute().
-  int m_routingRebuildAnnounceCount = 0;  // track TTS announcement state (ignore the first build)
+  bool m_recalculationAnnouncementPending = false;
   mutable double m_lastCompletionPercent = 0.0;
 
   DECLARE_THREAD_CHECKER(m_threadChecker);
