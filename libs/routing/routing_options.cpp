@@ -5,6 +5,7 @@
 #include "platform/settings.hpp"
 
 #include "indexer/classificator.hpp"
+#include "indexer/feature_data.hpp"
 
 #include "base/assert.hpp"
 
@@ -193,6 +194,15 @@ std::optional<RoutingOptions::Road> RoutingOptionsClassifier::Get(uint32_t type)
     if (auto const * road = m_data.Find(baseType))
       return *road;
   return {};
+}
+
+RoutingOptions RoutingOptionsClassifier::Get(feature::TypesHolder const & types) const
+{
+  RoutingOptions options;
+  for (auto type : types)
+    if (auto road = Get(type))
+      options.Add(*road);
+  return options;
 }
 
 RoutingOptionsClassifier const & RoutingOptionsClassifier::Instance(VehicleType vehicleType)
