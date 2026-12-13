@@ -1529,6 +1529,7 @@ void Storage::DeleteCountry(CountryId const & countryId, MapFileType type)
   // localFile may be nullptr
 
   bool const deferredDelete = m_willDelete(countryId, localFile);
+  m_failedCountries.erase(countryId);
   DeleteCountryFiles(countryId, type, deferredDelete);
   DeleteCountryFilesFromDownloader(countryId);
   m_diffsDataSource->RemoveDiffForCountry(countryId);
@@ -2943,23 +2944,7 @@ void Storage::UpdateNode(CountryId const & countryId)
 {
   ForEachInSubtree(countryId, [this](CountryId const & descendantId, bool groupNode)
   {
-    if (groupNode)
-      return;
-
-    bool isDownload = m_localFiles.count(descendantId) > 0;
-
-    if (!isDownload)
-    {
-      auto it = m_countriesInfo.m_mwmToOld.find(descendantId);
-      if (it != m_countriesInfo.m_mwmToOld.end())
-      {
-        // Check that "old" file is present and OutOfDate. UpdateNode is called unconditionally.
-        auto const lf = GetLatestLocalFile(it->second);
-        isDownload = lf && lf->OnDisk(MapFileType::Map) && IsRealObsolete(lf);
-      }
-    }
-
-    if (isDownload)
+    if (!groupNode && CountryStatusEx(descendantId) == Status::OnDiskOutOfDate)
       DownloadNode(descendantId, true /* isUpdate */);
   });
   CountriesSet regions;
