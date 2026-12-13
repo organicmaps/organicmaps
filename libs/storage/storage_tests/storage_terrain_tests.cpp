@@ -473,6 +473,10 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, FailedDownloadSizeMatchesRetry)
       storage.GetNodeAttrs(id, attrs);
       TEST_EQUAL(attrs.m_status, NodeStatus::Error, (id, withDiff));
       TEST_EQUAL(attrs.m_downloadSize, expectedSize, (id, withDiff));
+      auto const info = storage.GetRetryInfo(id);
+      TEST_EQUAL(info.m_numberOfMwmFilesToUpdate, id == "West" ? 1 : 2, (id));
+      TEST_EQUAL(info.m_totalSpaceInBytes, withDiff ? 150 : 140, (id));
+      TEST_EQUAL(info.m_maxFileSpaceInBytes, withDiff ? 110 : 100, (id));
     }
     storage.RetryDownloadNode(storage.GetRootId());
     uint64_t requestedSize = 0;
@@ -1649,13 +1653,10 @@ UNIT_TEST(Storage_TerrainUpdateInfoExcludesQueuedBlocks)
     TEST(storage.GetUpdateInfo(storage.GetRootId(), info), ());
     TEST_EQUAL(info.m_numberOfMwmFilesToUpdate, count, ());
     TEST_EQUAL(info.m_totalDownloadSizeInBytes, transfer, ());
-    TEST_EQUAL(info.m_requiredSpaceInBytes, requiredSpace, ());
+    TEST_EQUAL(info.m_totalSpaceInBytes, transfer, ());
+    TEST_EQUAL(info.m_maxFileSpaceInBytes, requiredSpace, ());
   };
-#if defined(OMIM_OS_IPHONE)
-  check(2, 80, 80);
-#else
-  check(2, 80, 30);
-#endif
+  check(2, 80, 50);
   storage.DownloadTerrain("West");
   check(1, 50, 50);
   storage.DownloadTerrain("East");
@@ -1696,7 +1697,7 @@ UNIT_TEST(Storage_TerrainUpdatesUseCombinedStatusAndActions)
       TEST(storage.GetUpdateInfo(id, info), (id));
       TEST_EQUAL(info.m_numberOfMwmFilesToUpdate, storage.IsLeaf(id) ? 1 : 2, (id));
       TEST_EQUAL(info.m_totalDownloadSizeInBytes, 30, (id));
-      TEST_EQUAL(info.m_requiredSpaceInBytes, 30, (id));
+      TEST_EQUAL(info.m_maxFileSpaceInBytes, 30, (id));
       NodeStatuses statuses;
       storage.GetNodeStatuses(id, statuses);
       TEST_EQUAL(statuses.m_status, NodeStatus::OnDiskOutOfDate, (id));

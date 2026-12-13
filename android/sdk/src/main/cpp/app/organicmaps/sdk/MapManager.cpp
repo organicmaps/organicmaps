@@ -153,10 +153,10 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeHasSpace
 }
 
 JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeHasSpaceToRetry(JNIEnv * env, jclass,
-                                                                                        jstring root)
+                                                                                        jstring countryId)
 {
-  auto const info = GetStorage().GetRetryInfo(jni::ToNativeString(env, root));
-  return storage::IsEnoughSpaceForDownload(info.m_requiredSpaceInBytes);
+  auto const info = GetStorage().GetRetryInfo(jni::ToNativeString(env, countryId));
+  return info.m_numberOfMwmFilesToUpdate == 0 || storage::IsEnoughSpaceForDownload(info.m_maxFileSpaceInBytes);
 }
 
 // static int nativeGetDownloadedCount();

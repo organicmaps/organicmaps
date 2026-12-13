@@ -108,14 +108,14 @@ using namespace storage;
   if (retry.m_numberOfMwmFilesToUpdate == 0)
     return YES;
 
-  if (!IsEnoughSpaceForDownload(retry.m_requiredSpaceInBytes))
+  if (!IsEnoughSpaceForDownload(retry.m_totalSpaceInBytes))
   {
     if (error)
       *error = [NSError errorWithDomain:kStorageErrorDomain code:kStorageNotEnoughSpace userInfo:nil];
     return NO;
   }
 
-  if (retry.m_totalDownloadSizeInBytes > 0 && ![self checkConnection:error])
+  if (![self checkConnection:error])
     return NO;
 
   storage.RetryDownloadNode(id);

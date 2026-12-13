@@ -988,7 +988,6 @@ UNIT_TEST(StorageTest_GetNodeAttrsSingleMwm)
   TEST(!nodeAttrs.m_present, ());
 }
 
-#if defined(OMIM_OS_DESKTOP)
 UNIT_TEST(StorageTest_GetUpdateInfoSingleMwm)
 {
   WritableDirChanger const writableDirChanger(kMapTestDir);
@@ -1002,12 +1001,12 @@ UNIT_TEST(StorageTest_GetUpdateInfoSingleMwm)
   storage.GetUpdateInfo("OutdatedCountry1", updateInfo);
   TEST_EQUAL(updateInfo.m_numberOfMwmFilesToUpdate, 1, ());
   TEST_EQUAL(updateInfo.m_totalDownloadSizeInBytes, 50, ());
-  TEST_EQUAL(updateInfo.m_requiredSpaceInBytes, 50, ());
+  TEST_EQUAL(updateInfo.m_maxFileSpaceInBytes, 50, ());
 
   storage.GetUpdateInfo("OutdatedCountry2", updateInfo);
   TEST_EQUAL(updateInfo.m_numberOfMwmFilesToUpdate, 1, ());
   TEST_EQUAL(updateInfo.m_totalDownloadSizeInBytes, 1000, ());
-  TEST_EQUAL(updateInfo.m_requiredSpaceInBytes, 1000, ());
+  TEST_EQUAL(updateInfo.m_maxFileSpaceInBytes, 1000, ());
 
   storage.GetUpdateInfo("Abkhazia", updateInfo);
   TEST_EQUAL(updateInfo.m_numberOfMwmFilesToUpdate, 0, ());
@@ -1025,7 +1024,6 @@ UNIT_TEST(StorageTest_GetUpdateInfoSingleMwm)
   TEST_EQUAL(updateInfo.m_numberOfMwmFilesToUpdate, 2, ());
   TEST_EQUAL(updateInfo.m_totalDownloadSizeInBytes, 1050, ());
 }
-#endif  // defined(OMIM_OS_DESKTOP)
 
 UNIT_TEST(StorageTest_GetUpdateInfoDisputedMwm)
 {
@@ -1041,17 +1039,14 @@ UNIT_TEST(StorageTest_GetUpdateInfoDisputedMwm)
     TEST(storage.GetUpdateInfo(id, info), (id));
     TEST_EQUAL(info.m_numberOfMwmFilesToUpdate, 1, (id));
     TEST_EQUAL(info.m_totalDownloadSizeInBytes, 1234, (id));
-    TEST_EQUAL(info.m_requiredSpaceInBytes, 1234, (id));
+    TEST_EQUAL(info.m_maxFileSpaceInBytes, 1234, (id));
   }
 
   TEST(storage.GetUpdateInfo(storage.GetRootId(), info), ());
   TEST_EQUAL(info.m_numberOfMwmFilesToUpdate, 2, ());
   TEST_EQUAL(info.m_totalDownloadSizeInBytes, 1284, ());
-#if defined(OMIM_OS_IPHONE)
-  TEST_EQUAL(info.m_requiredSpaceInBytes, 1284, ());
-#else
-  TEST_EQUAL(info.m_requiredSpaceInBytes, 50, ());
-#endif
+  TEST_EQUAL(info.m_totalSpaceInBytes, 1284, ());
+  TEST_EQUAL(info.m_maxFileSpaceInBytes, 1234, ());
 }
 
 UNIT_TEST(StorageTest_ParseStatus)

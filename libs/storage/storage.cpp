@@ -29,10 +29,8 @@
 #include "base/string_utils.hpp"
 #include "base/timer.hpp"
 
-#include "defines.hpp"
-#include "std/target_os.hpp"
-
 #include <glaze/json.hpp>
+#include "defines.hpp"
 
 #include <algorithm>
 #include <sstream>
@@ -3064,13 +3062,8 @@ void Storage::UpdateInfo::AddFile(MwmSize transfer, MwmSize stagedOutput)
 {
   m_totalDownloadSizeInBytes += transfer;
   auto const bytes = transfer + stagedOutput;
-#if defined(OMIM_OS_IPHONE)
-  // Background transfers can all land before the application registers their maps.
-  m_requiredSpaceInBytes += bytes;
-#else
-  // Serial queues can start with any file that fits. Each file is checked again at admission.
-  m_requiredSpaceInBytes = m_requiredSpaceInBytes == 0 ? bytes : std::min(m_requiredSpaceInBytes, bytes);
-#endif
+  m_maxFileSpaceInBytes = std::max(m_maxFileSpaceInBytes, bytes);
+  m_totalSpaceInBytes += bytes;
 }
 
 Storage::UpdateInfo Storage::GetRetryInfo(CountryId const & countryId) const
@@ -3093,10 +3086,7 @@ Storage::UpdateInfo Storage::GetRetryInfo(CountryId const & countryId) const
       auto const size = GetCountryFile(id).GetRemoteSize();
       uint64_t patchSize;
       if (m_diffsDataSource->SizeToDownloadFor(id, patchSize))
-      {
-        bool const ready = Platform::IsFileExistsByFullPath(GetFileDownloadPath(id, MapFileType::Diff));
-        info.AddFile(ready ? 0 : patchSize, size);
-      }
+        info.AddFile(patchSize, size);
       else
         info.AddFile(size);
     }

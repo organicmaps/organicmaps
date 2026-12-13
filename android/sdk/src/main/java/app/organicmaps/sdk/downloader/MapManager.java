@@ -177,7 +177,7 @@ public final class MapManager
   public static native boolean nativeHasSpaceToUpdate(String root);
 
   /** Space for failed transfers only, including any map that must be reconstructed. */
-  public static native boolean nativeHasSpaceToRetry(@NonNull String root);
+  public static native boolean nativeHasSpaceToRetry(@NonNull String countryId);
 
   /**
    * Return count of fully downloaded maps (excluding fake MWMs).

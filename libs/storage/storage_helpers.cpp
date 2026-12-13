@@ -5,6 +5,8 @@
 
 #include "platform/platform.hpp"
 
+#include "std/target_os.hpp"
+
 namespace storage
 {
 bool IsPointCoveredByDownloadedMaps(m2::PointD const & position, Storage const & storage,
@@ -20,6 +22,7 @@ bool IsDownloadFailed(Status status)
 
 bool IsEnoughSpaceForDownload(MwmSize mwmSize)
 {
+  MwmSize constexpr kDownloadSpaceReserve = 10 * 1024 * 1024;
   return GetPlatform().GetWritableStorageStatus(mwmSize + kDownloadSpaceReserve) ==
          Platform::TStorageStatus::STORAGE_OK;
 }
@@ -37,7 +40,13 @@ bool IsEnoughSpaceForUpdate(CountryId const & countryId, Storage const & storage
   if (!storage.GetUpdateInfo(countryId, updateInfo))
     return false;
 
-  return IsEnoughSpaceForDownload(updateInfo.m_requiredSpaceInBytes);
+#if defined(OMIM_OS_IPHONE)
+  // Background downloads can all land before Storage registers any of them.
+  return IsEnoughSpaceForDownload(updateInfo.m_totalSpaceInBytes);
+#else
+  // Every individual file must fit before starting a serial batch.
+  return IsEnoughSpaceForDownload(updateInfo.m_maxFileSpaceInBytes);
+#endif
 }
 
 m2::RectD CalcLimitRect(CountryId const & countryId, Storage const & storage,
