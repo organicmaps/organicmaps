@@ -87,8 +87,9 @@ public:
   Type GetResultType() const override { return Type::STREET; }
 
   /// @return The POIs around the streets of the set, sorted: the lookup of the index takes the POIs of the cells
-  /// around the streets, so a join checks the address or the distance of a POI itself. Valid till the next lookup
-  /// of the streets.
+  /// around the streets, so a join checks the address or the distance of a POI itself. With them, the POIs which
+  /// state a street of the set and which the lookup misses, @see SearchContextFull::ForEachFarPoi. Valid till the
+  /// next lookup of the streets.
   StreetsContext::Data const & GetNeighbourPois() const;
 
   // Calls fn(poi, street) for the POIs around the streets which have one of them in the address:

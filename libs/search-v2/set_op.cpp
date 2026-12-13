@@ -312,11 +312,11 @@ bool IsPlaceAncestor(PlaceID ancestor, PlaceID place, SearchContextFull const & 
 }
 
 /// "place housenumber" query (addr:place model, no street token): the houses which state a place themselves, by
-/// their addr:place or as houses without a street (SearchContextFull::GetPoiPlace), inside the place's rect, filtered
-/// by the house number match. A house of a street is the house of its street, @see Intersect(StreetSet, HouseSet):
-/// "20 new york" is no house 20 of every street of the city, while "Brno Štýřice 54" is the house of the
-/// conscription number 54 of the city part. The link of a POI is read before its center and its house number. The
-/// result is a POI set.
+/// their addr:place or as houses without a street (SearchContextFull::GetPoiPlace), inside the place's rect or listed
+/// out of it (SearchContextFull::ForEachFarPoi), filtered by the house number match. A house of a street is the house
+/// of its street, @see Intersect(StreetSet, HouseSet): "20 new york" is no house 20 of every street of the city, while
+/// "Brno Štýřice 54" is the house of the conscription number 54 of the city part. The link of a POI is read before its
+/// center and its house number. The result is a POI set.
 SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx)
 {
   // The areas of the places overlap ("new york" is the city, its boroughs and the state): one walk of the index over
@@ -335,8 +335,7 @@ SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx
     areas.push_back({std::move(area), {}, {}});
   });
 
-  /// @todo Include POIs linked to this place or its descendants beyond the spatial lookup.
-  ctx.ForEachInRects(Type::POI, rects, [&](PoiID id)
+  auto const process = [&](PoiID id)
   {
     auto const parent = ctx.GetPoiPlace(id);
     if (parent == kInvalidPlaceID)
@@ -378,7 +377,16 @@ SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx
         val.AddNearby(1);
       (linked ? linkedPois : nearPois)(val);
     }
-  });
+  };
+  ctx.ForEachInRects(Type::POI, rects, process);
+  // The houses which state a place of the set out of its area, which the generator lists: "Midside 84" of a house
+  // 3 km from its hamlet. A house of a place inside of it comes by the area of that place only.
+  std::vector<PlaceID> places;
+  for (auto const & area : areas)
+    if (area.m_area.m_place)
+      places.push_back(*area.m_area.m_place);
+  for (auto const place : places)
+    ctx.ForEachFarPoi(Type::PLACE, place, process);
 
   PoiNameSet::Data pois;
   // The houses which state the place: "Баравая 36" is the house of the village, not another "36" near it.

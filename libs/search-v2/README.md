@@ -608,6 +608,11 @@ nearby: "9 rue du 8 mai 1945 l'haÿ-les-roses" is the house of "Rue du Huit Mai 
 without a street are a house which states the place itself (`SearchContextFull::GetPoiPlace`): a house without a
 street, or a house of a street by its `addr:place`, "Brno Štýřice 54" of the conscription number of the city part. A
 house of a street is the house of its street only: "20 new york" is no house 20 of every street of the city.
+The houses of a street are the ones of the cells of the index around it within the lookup radius of the map
+(`m_streetLookupRadiusM`: 200 m, 100 m in the US) and the ones which state it farther away, which the index lists
+(`.c_street_far_poi`, `SearchContextFull::ForEachFarPoi`): "Selja tee 20" of a farm 1 km from its road. So are the
+houses of a place: the ones in its area, the rect of its boundary or the circle of its population, and the ones which
+state it out of the area (`.c_place_far_poi`): "Midside 84" of a house 3 km from its hamlet.
 A POI which a street or a place of the query locates takes the house number of the building at it: a building
 within 10 m (`kSamePlaceMeters`), by the bounds of the prediction index first. "Gewerbepark A 1" gives the POIs
 of the house 1 of the park, not the ones of its houses 5, 7a and 13.
