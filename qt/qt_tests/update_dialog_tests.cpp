@@ -7,6 +7,9 @@
 
 #include "platform/gui_thread.hpp"
 #include "platform/platform.hpp"
+#include "platform/platform_tests_support/scoped_dir.hpp"
+#include "platform/platform_tests_support/scoped_file.hpp"
+#include "platform/platform_tests_support/writable_dir_changer.hpp"
 
 #include "base/scope_guard.hpp"
 
@@ -157,6 +160,28 @@ UNIT_TEST(UpdateDialog_LocalizedSizesFitColumn)
     }
     TEST(QLocale() == regionalLocale, (language));
   }
+}
+
+UNIT_TEST(UpdateDialog_IdleRootShowsInstalledBytes)
+{
+  EnsureApp();
+  WritableDirChanger const dir("idle-root", WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  platform::tests_support::ScopedDir const old("250101");
+  platform::tests_support::ScopedFile const map("250101/Uruguay.mwm", std::string(1024, 'a'));
+  Framework framework(FrameworkParams{}, false);
+  auto & storage = framework.GetStorage();
+  storage.RegisterAllLocalMaps();
+  storage::NodeAttrs attrs;
+  storage.GetNodeAttrs(storage.GetRootId(), attrs);
+  TEST_GREATER_OR_EQUAL(attrs.m_localMwmSize, 1024, ());
+
+  QLocale const locale;
+  qt::UpdateDialog dialog(nullptr, framework, locale);
+  dialog.FillTreeForTesting();
+  auto const expected = qt::Tr("downloader_of")
+                            .arg(locale.formattedDataSize(attrs.m_localMwmSize, 0, QLocale::DataSizeTraditionalFormat),
+                                 locale.formattedDataSize(attrs.m_mwmSize, 0, QLocale::DataSizeTraditionalFormat));
+  TEST_EQUAL(dialog.GetTreeForTesting().topLevelItem(0)->text(2).toStdString(), expected.toStdString(), ());
 }
 
 UNIT_TEST(UpdateDialog_MapAndTerrainUseTheSameProgressRow)
