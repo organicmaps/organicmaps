@@ -659,11 +659,21 @@ a name or by a type of a category of the token. Its match is a parse of the toke
 search v2 (the ones of its names and of its categories), which gives the signals of the
 final rank by the rules of an indexed POI: the full name, the name start, the category of
 the whole query, the part of a category name, the auxiliary type. The feature is a result when every
-token takes it or is of a place of World which holds it ("wifi bar quahog"), in the
-viewport for the search of the visible map. A candidate which the index gives by the
-names or the types of a feature before its edit is dropped, and one which the tokens
-still name stays with its streets and places. A feature of the editor is not joined
-with a street, a house number, a postcode or a place of its map by the new data.
+token takes it, is of its address or is of a place of World which holds it ("wifi bar quahog",
+"compass harbour road", "compass 12345"), in the viewport for the search of the visible map. Its
+address is its postcode and a street (`EditedQuery::MatchAddress`): the street which the editor keeps
+for it or a street of the map around it, within the radius of the street of an indexed POI without an
+address (`m_streetLookupRadiusM`); a street of the map wins a tie, the results know it by its id. A
+candidate which the index gives by the names or the types of a feature before its edit is dropped, and
+one which the tokens still name stays with its streets and places.
+
+The edits are searched in a relaxed way, until a map generated after them has them. A token of a name
+or of a category has to take an edited feature, so the new address alone does not find it. The house
+number of a house is read from the feature, so an edited one is found; its street and its place are the
+links of the index: a house which the editor has moved to another street comes by the street which it
+had, and its result shows the address of the editor. A feature of the editor is joined with no place of
+its map by the new data, and the kept places of a map have the edits of their first query, see "Search
+of a map by its index".
 
 ```cpp
 #include "search-v2/search_context_full.hpp"
