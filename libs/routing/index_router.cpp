@@ -1022,27 +1022,28 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
   // TODO (@gmoryes) https://jira.mail.ru/browse/MAPSME-10694
   //  We should do RedressRoute for each subroute separately.
-  size_t firstFilteredJunction = 0;
+  auto firstReusable = segments.cbegin();
   if (avoidedStart)
   {
     // Include the junction where the route turns from the last avoided segment onto an allowed road.
-    auto const exit = std::ranges::find_if(
+    firstReusable = std::ranges::find_if(
         segments, [&](Segment s) { return starter->ConvertToReal(s) && starter->IsRoutingOptionsGood(s); });
-    firstFilteredJunction = std::distance(segments.begin(), exit) + 1;
   }
-  auto redressResult = RedressRoute(segments, delegate.GetCancellable(), *starter, route, firstFilteredJunction);
+  auto const firstStep = static_cast<size_t>(std::distance(segments.cbegin(), firstReusable));
+  auto redressResult =
+      RedressRoute(segments, delegate.GetCancellable(), *starter, route, avoidedStart ? firstStep + 1 : 0);
   if (redressResult != RouterResultCode::NoError)
     return redressResult;
 
   LOG(LINFO, ("Route length:", route.GetTotalDistanceMeters(), "meters. ETA:", route.GetTotalTimeSec(), "seconds."));
 
-  // An adjustment must never splice an exempt prefix back onto a route after the driver has exited.
-  if (avoidedStart)
+  if (firstReusable == segments.cend())
     return RouterResultCode::NoError;
 
-  m_lastRoute = std::make_unique<SegmentedRoute>(checkpoints.GetStart(), checkpoints.GetFinish(), route.GetSubroutes());
-  for (Segment const & segment : segments)
-    m_lastRoute->AddStep(segment, mercator::FromLatLon(starter->GetPoint(segment, true /* front */)));
+  auto const cacheStart = mercator::FromLatLon(starter->GetPoint(*firstReusable, false /* front */));
+  m_lastRoute = std::make_unique<SegmentedRoute>(cacheStart, checkpoints.GetFinish(), route.GetSubroutes(), firstStep);
+  for (auto it = firstReusable; it != segments.cend(); ++it)
+    m_lastRoute->AddStep(*it, mercator::FromLatLon(starter->GetPoint(*it, true /* front */)));
 
   m_lastFakeEdges = std::make_unique<FakeEdgesContainer>(std::move(*starter));
 
@@ -1423,8 +1424,9 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
   CHECK(!lastSubroutes.empty(), ());
   auto const & rebuiltSubroute = m_lastRoute->GetSubroute(checkpoints.GetPassedIdx());
 
-  auto const & steps = m_lastRoute->GetSteps();
-  CHECK(!steps.empty(), ());
+  auto const steps = m_lastRoute->GetSteps(checkpoints.GetPassedIdx());
+  if (steps.empty())
+    return RouterResultCode::RouteNotFound;
 
   FakeEnding dummy{};
   auto const startEnding = MakeFakeEnding(startSegments, pointFrom, *graph);
@@ -1439,11 +1441,10 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
   // go far, and the edges of the other mwms would load their graphs.
   NumMwmId const startMwmId = startSegments.front().GetMwmId();
   std::vector<SegmentEdge> prevEdges;
-  CHECK_LESS_OR_EQUAL(rebuiltSubroute.GetEndSegmentIdx(), steps.size(), ());
-  for (size_t i = rebuiltSubroute.GetBeginSegmentIdx(); i < rebuiltSubroute.GetEndSegmentIdx(); ++i)
+  for (size_t i = 0; i < steps.size(); ++i)
   {
     auto const & segment = steps[i].GetSegment();
-    bool const withPenalties = i > rebuiltSubroute.GetBeginSegmentIdx() && segment.GetMwmId() == startMwmId;
+    bool const withPenalties = i > 0 && segment.GetMwmId() == startMwmId;
     prevEdges.emplace_back(segment, withPenalties ? starter.CalcRouteEdgeWeight(steps[i - 1].GetSegment(), segment)
                                                   : starter.CalcSegmentWeight(segment, EdgeEstimator::Purpose::Weight));
   }
@@ -1483,8 +1484,8 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
   {
     auto const & subroute = lastSubroutes[i];
 
-    for (size_t j = subroute.GetBeginSegmentIdx(); j < subroute.GetEndSegmentIdx(); ++j)
-      result.m_path.push_back(steps[j].GetSegment());
+    for (auto const & step : m_lastRoute->GetSteps(i))
+      result.m_path.push_back(step.GetSegment());
 
     subroutes.emplace_back(subroute, subrouteOffset);
     subrouteOffset = subroutes.back().GetEndSegmentIdx();
