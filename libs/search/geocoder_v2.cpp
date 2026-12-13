@@ -186,6 +186,92 @@ struct GeocoderV2::EditedQuery
     return MatchEditedFeature(emo, m_types[token]);
   }
 
+  /// The address of an edited feature which takes a part of the tokens, @see MatchAddress.
+  struct Address
+  {
+    uint32_t m_street = 0;
+    uint32_t m_postcode = 0;
+    bool m_exact = true;
+    std::string m_streetName;
+    /// The street of the map, unknown for a street which the editor keeps far away.
+    uint32_t m_streetId = IntersectionResult::kInvalidId;
+  };
+
+  /// The tokens of the mask which the address of an edited feature takes: the street which the editor keeps for it or
+  /// a street around it, like the street of an indexed POI without an address (@see v2::StreetSet::ForEachAddressPoi),
+  /// and its postcode. The street takes the most tokens of its words, not the words of a street type only.
+  /// @param[in] center  [lon, lat].
+  Address MatchAddress(v2::SearchContextFull const & ctx, std::string const & editorStreet, std::string_view postcode,
+                       m2::PointD const & center, uint32_t mask) const
+  {
+    Init();
+    Address address;
+    // A street type goes with any street which the other tokens name, like a word of a street of the index which
+    // the streets of a sample may go without, @see v2::StreetSet::CanSkip.
+    uint32_t types = 0;
+    for (size_t i = 0; i < m_params.GetNumTokens(); ++i)
+    {
+      auto const & token = m_params.GetToken(i).GetOriginal();
+      if ((mask >> i & 1) != 0 && (m_params.IsPrefixToken(i) ? IsStreetSynonymPrefix(token) : IsStreetSynonym(token)))
+        types |= uint32_t{1} << i;
+    }
+    auto const matchStreet = [&](std::string_view name, uint32_t streetId)
+    {
+      uint32_t named = 0;
+      bool exact = true;
+      for (size_t i = 0; i < m_params.GetNumTokens(); ++i)
+      {
+        if (((mask & ~types) >> i & 1) == 0)
+          continue;
+        auto const [byName, noTypos] =
+            i < m_names.size() ? MatchEditedName(name, m_names[i]) : MatchEditedName(name, *m_prefixName);
+        if (!byName)
+          continue;
+        named |= uint32_t{1} << i;
+        exact = exact && noTypos;
+      }
+      uint32_t const matched = named | types;
+      if (named != 0 && std::popcount(matched) > std::popcount(address.m_street))
+      {
+        address.m_street = matched;
+        address.m_exact = exact;
+        address.m_streetName = name;
+        address.m_streetId = streetId;
+      }
+    };
+    double const radius = ctx.m_streetLookupRadiusM;
+    auto const & loader = ctx.GetFeatures();
+    ctx.ForEach(v2::Type::STREET, mercator::MetersToLatLon(center.x, center.y, radius, radius), [&](v2::StreetID id)
+    {
+      if (ctx.GetStreetDistance(id, center) > radius)
+        return;
+      auto const nativeId = ctx.GetNativeFeatureId(v2::Type::STREET, id);
+      auto street = loader.GetFeatureByIndex(nativeId);
+      CHECK(street, (nativeId));
+      street->ForEachName([&](int8_t, std::string_view name) { matchStreet(name, nativeId); });
+    });
+    // The editor keeps the name of the street, usually of the one around: the street of the map with its id goes
+    // first, the one of the editor takes more tokens only.
+    if (!editorStreet.empty())
+      matchStreet(editorStreet, IntersectionResult::kInvalidId);
+    // The default name of the street tells the street among the results, @see Candidate::m_streetName.
+    if (address.m_streetId != IntersectionResult::kInvalidId)
+      address.m_streetName = loader.GetFeatureByIndex(address.m_streetId)->GetDefaultName();
+
+    auto const words = NormalizeAndTokenizeString(postcode);
+    for (size_t i = 0; i < m_params.GetNumTokens(); ++i)
+    {
+      if ((mask & ~address.m_street) >> i & 1)
+      {
+        auto const & token = m_params.GetToken(i).GetOriginal();
+        bool const prefix = m_params.IsPrefixToken(i);
+        if (base::AnyOf(words, [&](auto const & word) { return prefix ? StartsWith(word, token) : word == token; }))
+          address.m_postcode |= uint32_t{1} << i;
+      }
+    }
+    return address;
+  }
+
   QueryParams const & m_params;
   // The places of World which a part of the query names.
   std::vector<WorldPlace> m_places;
@@ -526,6 +612,12 @@ TokensMap::TokensMap(v2::Tokenizer const & tokenizer, QueryParams const & params
   // no range takes them, a result has them in its address.
   if (!tokenizer.GetCutTokens().empty())
     std::fill(m_dropped.begin() + next, m_dropped.end(), false);
+}
+
+// The range from the first token of the mask of processor tokens to its last one.
+TokenRange GetRange(uint32_t tokens)
+{
+  return TokenRange(std::countr_zero(tokens), 32 - std::countl_zero(tokens));
 }
 
 TokenRange GetRange(v2::SearchResult::Parse const & parse, TokensMap const & tokens,
@@ -1148,8 +1240,9 @@ void GeocoderV2::FilterStreets(std::vector<Candidate> & candidates, m2::PointD c
 }
 
 // The index of a map does not know the features of the editor. A created feature, and a modified one which
-// the index does not find, is a result when every token of the query takes it or is of a place of World which
-// holds it: "wifi bar quahog". A candidate of a modified feature stays when the tokens which name it still do.
+// the index does not find, is a result when every token of the query takes it, is of its address or is of a place
+// of World which holds it: "wifi bar quahog", "compass harbour road", "compass 12345". A candidate of a modified
+// feature stays when the tokens which name it still do.
 void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, SearchParams const & params,
                            Geocoder::Params const & geocoderParams, std::vector<Candidate> & candidates)
 {
@@ -1218,14 +1311,26 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
       if (complete || own == 0 || (params.m_mode == Mode::Viewport && !params.m_viewport.IsPointInside(center)))
         continue;
 
-      WorldPlace const * place = nullptr;
+      // The other tokens are the address of the feature, and a place of World which holds it takes the rest.
+      auto const & ctx = context.m_context;
+      EditedQuery::Address address;
       if (own != all)
+      {
+        std::string editorStreet;
+        UNUSED_VALUE(editor.GetEditedFeatureStreet(featureId, editorStreet));
+        auto const ll = mercator::ToLatLon(center);
+        address = edited.MatchAddress(ctx, editorStreet, emo->GetPostcode(), {ll.m_lon, ll.m_lat}, all & ~own);
+        exact = exact && address.m_exact;
+      }
+      uint32_t const rest = all & ~own & ~address.m_street & ~address.m_postcode;
+      WorldPlace const * place = nullptr;
+      if (rest != 0)
       {
         for (auto const & named : edited.m_places)
         {
           uint32_t const range = static_cast<uint32_t>((uint64_t{1} << named.m_range.End()) - 1) &
                                  ~static_cast<uint32_t>((uint64_t{1} << named.m_range.Begin()) - 1);
-          if ((all & ~own & ~range) == 0 && named.Holds(m_infoGetter, center))
+          if ((rest & ~range) == 0 && named.Holds(m_infoGetter, center))
           {
             place = &named;
             break;
@@ -1237,7 +1342,7 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
       // The feature is a complete result now, not a partial one of the index.
       base::EraseIf(candidates, [&featureId](Candidate const & candidate) { return candidate.m_id == featureId; });
 
-      PreRankingInfo info(Model().GetType(*feature), TokenRange(std::countr_zero(own), 32 - std::countl_zero(own)));
+      PreRankingInfo info(Model().GetType(*feature), GetRange(own));
       info.m_center = center;
       info.m_centerLoaded = true;
       info.m_allTokensUsed = true;
@@ -1247,9 +1352,15 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
         info.m_tokenRanges[place->m_type] = place->m_range;
         info.m_cityId = place->m_id;
       }
+      if (address.m_street != 0)
+      {
+        info.m_tokenRanges[Model::TYPE_STREET] = GetRange(address.m_street);
+        info.m_geoParts.m_street = address.m_streetId;
+      }
+      if (address.m_postcode != 0)
+        info.m_postcodeRange = GetRange(address.m_postcode);
       // The tokens of such a feature are matched by the processor, not by search v2: its match as a parse of the
       // tokens of search v2, with the signals which an indexed POI gets of such a parse.
-      auto const & ctx = context.m_context;
       v2::SearchResult::Parse parse(ctx.m_tokenizer.GetCount(), v2::PredicateT::COUNT);
       v2::Tokenizer::TokensMask categories = 0;
       v2::Tokenizer::TokensMask named = 0;
@@ -1268,6 +1379,14 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
           parse[i] = v2::PredicateT::CATEGORY;
           categories |= v2::Tokenizer::TokensMask{1} << i;
         }
+        else if ((address.m_street >> *token & 1) != 0)
+        {
+          parse[i] = v2::PredicateT::STREET;
+        }
+        else if ((address.m_postcode >> *token & 1) != 0)
+        {
+          parse[i] = v2::PredicateT::POSTCODE;
+        }
         else if (place && place->m_range.Begin() <= *token && *token < place->m_range.End())
         {
           parse[i] = v2::PredicateT::PLACE;
@@ -1277,16 +1396,8 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
       auto const nameTokens = std::popcount(named);
 
       v2::RankingSignals signals;
+      context.m_search.SetReadingSignals(v2::Type::POI, parse, signals);
       signals.m_errors = v2::idset::Errors(exact ? 0 : 1);
-      signals.m_unconsumed = static_cast<uint16_t>(
-          std::min<size_t>(v2::SearchResult::GetUnconsumedSize(ctx, parse), std::numeric_limits<uint16_t>::max()));
-      signals.m_tokens = static_cast<uint8_t>(parse.size());
-      auto const roles = v2::SearchResult::GetRoles(parse, v2::Type::POI);
-      signals.m_nameTokens = roles.m_name;
-      signals.m_categoryTokens = roles.m_category;
-      signals.m_sampleRank = roles.m_runs;
-      signals.m_nameCategoryTokens =
-          v2::SearchResult::GetNameCategoryTokens(parse, v2::Type::POI, context.m_search.GetCategoryTokens().m_all);
       signals.m_population = feature->GetRank();
       signals.m_viewportDistance = static_cast<float>(mercator::DistanceOnEarth(center, params.m_viewport.Center()));
       signals.m_viewportRadius =
@@ -1327,6 +1438,8 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
       if (info.m_cityId.IsValid())
         candidate.m_cityCenter = place->m_center;
       candidate.m_ownTokens = own;
+      if (address.m_street != 0)
+        candidate.m_streetName = address.m_streetName;
       candidate.m_readings.emplace_back(GetReading(parse), signals.m_unconsumed);
       candidate.m_exact = signals.m_unconsumed == 0 && exact;
 #ifdef SEARCH_DBG_PRINT
@@ -1736,10 +1849,10 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
         used.insert(candidate.m_id);
         auto const & info = candidate.m_info;
         if (info.m_geoParts.m_street != IntersectionResult::kInvalidId)
-        {
           used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_street);
+        // An edited POI tells the street which the editor keeps for it by the name only.
+        if (info.m_type != Model::TYPE_STREET && !candidate.m_streetName.empty())
           usedStreets.insert(candidate.m_streetName);
-        }
         if (info.m_geoParts.m_suburb != IntersectionResult::kInvalidId)
           used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_suburb);
         if (info.m_cityId.IsValid())
