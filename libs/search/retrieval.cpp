@@ -353,6 +353,17 @@ std::pair<bool, bool> MatchEditedFeature(
   return MatchFeatureByNameAndType(emo, request);
 }
 
+std::pair<bool, bool> MatchEditedName(std::string_view name, SearchTrieRequest<strings::LevenshteinDFA> const & request)
+{
+  return MatchesByName(NormalizeAndTokenizeString(name), request.m_names);
+}
+
+std::pair<bool, bool> MatchEditedName(
+    std::string_view name, SearchTrieRequest<strings::PrefixDFAModifier<strings::LevenshteinDFA>> const & request)
+{
+  return MatchesByName(NormalizeAndTokenizeString(name), request.m_names);
+}
+
 Retrieval::Retrieval(MwmContext const & context, base::Cancellable const & cancellable)
   : m_context(context)
   , m_cancellable(cancellable)

@@ -102,6 +102,9 @@ public:
   /// The tokens of the last query which make whole category names, by their bits, @see
   /// CategoryContext::GetWholeTokens.
   CategoryTokens GetCategoryTokens() const;
+  /// Fills the signals of a reading which its parse tells: the tokens, the unconsumed chars, the roles of the tokens,
+  /// the kind of the result. A feature which no index has gets them like an indexed one, @see GeocoderV2::AddEdited.
+  void SetReadingSignals(Type type, SearchResult::Parse const & parse, RankingSignals & signals) const;
 
   /** \brief Lets the caller cancel the processing of a query.
    *
@@ -237,9 +240,6 @@ private:
   bool ProcessSamples(SampleFamilies const & families, std::atomic<size_t> & next);
   /// Gives the candidates of the lanes to the cut in the order of the samples, like one search does.
   void AddLaneCandidates(std::vector<Search *> const & lanes);
-  /// Fills the signals of a reading which its parse tells: the tokens, the unconsumed chars, the roles of the tokens,
-  /// the kind of the result.
-  void SetReadingSignals(Type type, SearchResult::Parse const & parse, RankingSignals & signals) const;
   /// Fills the signals of the final rank of a result by one match of it, @see RankingSignals.
   /// @param[in] parse  The reading of the match, @see SearchResult::GetPlaceReading.
   /// @param[in] cutSize  The size of the words after the tokens which the address of the result has.
