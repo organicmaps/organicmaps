@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6">
+  <node id="1" lat="1" lon="1" />
+  <node id="2" lat="1" lon="1.05" />
+  <node id="3" lat="1" lon="1.051" />
+  <node id="4" lat="1" lon="1.052" />
+  <node id="5" lat="1.001" lon="1.052" />
+  <node id="6" lat="0.999" lon="1.052" />
+  <node id="7" lat="1.06" lon="1.16" />
+  <node id="8" lat="1.08" lon="1.05" />
+  <node id="9" lat="1.08" lon="1.17" />
+  <node id="10" lat="1.06" lon="1.25" />
+  <node id="11" lat="1" lon="1.4" />
+  <node id="12" lat="1" lon="1.5" />
+  <way id="101"><nd ref="1"/><nd ref="2"/><tag k="highway" v="primary"/><tag k="oneway" v="yes"/><tag k="toll" v="yes"/></way>
+  <!-- Two public exits at the same junction. The east exit forks into three slow continuations. -->
+  <way id="102"><nd ref="2"/><nd ref="3"/><tag k="highway" v="primary_link"/><tag k="oneway" v="yes"/><tag k="name" v="East exit"/></way>
+  <way id="103"><nd ref="3"/><nd ref="4"/><tag k="highway" v="secondary"/><tag k="oneway" v="yes"/></way>
+  <way id="104"><nd ref="3"/><nd ref="5"/><tag k="highway" v="secondary"/><tag k="oneway" v="yes"/></way>
+  <way id="105"><nd ref="3"/><nd ref="6"/><tag k="highway" v="secondary"/><tag k="oneway" v="yes"/></way>
+  <way id="106"><nd ref="4"/><nd ref="7"/><tag k="highway" v="secondary"/><tag k="oneway" v="yes"/></way>
+  <way id="107"><nd ref="5"/><nd ref="7"/><tag k="highway" v="secondary"/><tag k="oneway" v="yes"/></way>
+  <way id="108"><nd ref="6"/><nd ref="7"/><tag k="highway" v="secondary"/><tag k="oneway" v="yes"/></way>
+  <way id="109"><nd ref="7"/><nd ref="11"/><tag k="highway" v="residential"/><tag k="maxspeed" v="10"/></way>
+  <way id="110"><nd ref="2"/><nd ref="8"/><tag k="highway" v="primary_link"/><tag k="oneway" v="yes"/><tag k="name" v="North exit"/></way>
+  <way id="111"><nd ref="8"/><nd ref="9"/><tag k="highway" v="primary"/></way>
+  <way id="112"><nd ref="9"/><nd ref="10"/><tag k="highway" v="primary"/></way>
+  <way id="113"><nd ref="10"/><nd ref="11"/><tag k="highway" v="primary"/></way>
+  <way id="114"><nd ref="11"/><nd ref="12"/><tag k="highway" v="primary"/></way>
+</osm>
