@@ -4,6 +4,7 @@
 
 #include "map/bookmark_helpers.hpp"
 #include "map/framework.hpp"
+#include "map/map_tests/test_gui_thread.hpp"
 #include "map/routing_mark.hpp"
 #include "map/track.hpp"
 
@@ -17,7 +18,6 @@
 
 #include "storage/routing_helpers.hpp"
 
-#include "platform/gui_thread.hpp"
 #include "platform/platform.hpp"
 #include "platform/platform_tests_support/scoped_dir.hpp"
 #include "platform/settings.hpp"
@@ -33,7 +33,6 @@
 #include "base/file_name_utils.hpp"
 #include "base/math.hpp"
 #include "base/scope_guard.hpp"
-#include "base/thread_safe_queue.hpp"
 #include "base/waiter.hpp"
 
 #include <algorithm>
@@ -111,54 +110,8 @@ private:
   Framework m_framework{FrameworkParams(false /* m_enableDiffs */)};
 };
 
-// Pump only this fixture's tasks, not callbacks left by earlier Framework instances.
-class TestGuiThread final : public base::TaskLoop
-{
-public:
-  PushResult Push(Task && task) override
-  {
-    m_tasks.Push(std::move(task));
-    m_tasksReady.Notify();
-    return {true, kNoId};
-  }
-  PushResult Push(Task const & task) override { return Push(Task(task)); }
-
-  // Drain queued callbacks before checking pred; wait up to timeout for more.
-  template <class Pred>
-  bool PumpUntil(Pred const & pred, std::chrono::steady_clock::duration timeout)
-  {
-    auto const deadline = std::chrono::steady_clock::now() + timeout;
-    while (true)
-    {
-      Task task;
-      while (!m_tasks.TryPop(task))
-      {
-        if (pred())
-          return true;
-        if (m_tasksReady.Wait(deadline - std::chrono::steady_clock::now()) == base::Waiter::Result::Timeout)
-          return false;
-        m_tasksReady.Reset();
-      }
-      task();
-    }
-  }
-
-  template <typename Predicate>
-  void RunUntil(Predicate && done)
-  {
-    TEST(PumpUntil(done, std::chrono::seconds(30)), ("GUI callback timed out"));
-  }
-
-  // Executes everything queued so far (e.g. before the owning framework is destroyed).
-  void Drain()
-  {
-    PumpUntil([]() { return true; }, {});
-  }
-
-private:
-  threads::ThreadSafeQueue<Task> m_tasks;
-  base::Waiter m_tasksReady;
-};
+using platform::tests_support::ScopedTestGuiThread;
+using platform::tests_support::TestGuiThread;
 
 template <typename Fn>
 void WithSavedRoute(Fn && fn)
@@ -167,10 +120,7 @@ void WithSavedRoute(Fn && fn)
   auto const testSettingsDir = base::JoinPath(platform.WritableDir(), "routing_manager_save_load_test");
   platform::tests_support::ScopedDirCleanup settingsDir(testSettingsDir);
 
-  auto testGuiThread = std::make_unique<TestGuiThread>();
-  auto * guiThread = testGuiThread.get();
-  platform.SetGuiThread(std::move(testGuiThread));
-  SCOPE_GUARD(restoreGuiThread, [&platform] { platform.SetGuiThread(std::make_unique<platform::GuiThread>()); });
+  ScopedTestGuiThread gui;
 
   // Initialize global settings before redirecting the saved route to its test directory.
   TestFramework framework;
@@ -178,7 +128,7 @@ void WithSavedRoute(Fn && fn)
   platform.SetSettingsDir(testSettingsDir);
   SCOPE_GUARD(restoreSettingsDir, [&] { platform.SetSettingsDir(originalSettingsDir); });
 
-  std::forward<Fn>(fn)(framework.GetRoutingManager(), framework.GetBookmarkManager(), *guiThread);
+  std::forward<Fn>(fn)(framework.GetRoutingManager(), framework.GetBookmarkManager(), *gui.m_loop);
 }
 
 RouteMarkData MakeRoutePoint(RouteMarkType type, size_t intermediateIndex, double coord)
@@ -402,20 +352,6 @@ struct AsyncBuildFixture
 
   private:
     void OnRouteFollow(routing::RouterType type) override { m_followProfiles.push_back(type); }
-  };
-
-  // Installs the manually pumped GUI loop, restoring the default GUI thread on destruction.
-  struct ScopedTestGuiThread
-  {
-    ScopedTestGuiThread()
-    {
-      auto ownedGuiLoop = std::make_unique<TestGuiThread>();
-      m_loop = ownedGuiLoop.get();
-      GetPlatform().SetGuiThread(std::move(ownedGuiLoop));
-    }
-    ~ScopedTestGuiThread() { GetPlatform().SetGuiThread(std::make_unique<platform::GuiThread>()); }
-
-    TestGuiThread * m_loop;
   };
 
   AsyncBuildFixture()
@@ -1264,11 +1200,7 @@ UNIT_TEST(RoutingManager_RebuildClearsUnavailableAlternatives)
     size_t m_calls = 0;
   };
 
-  auto & platform = GetPlatform();
-  auto gui = std::make_unique<TestGuiThread>();
-  auto * guiThread = gui.get();
-  platform.SetGuiThread(std::move(gui));
-  SCOPE_GUARD(restoreGui, [&platform] { platform.SetGuiThread(std::make_unique<platform::GuiThread>()); });
+  ScopedTestGuiThread gui;
   BookmarkManager bookmarks(BookmarkManager::Callbacks([]() -> StringsBundle const &
   {
     static StringsBundle const bundle;
@@ -1282,7 +1214,7 @@ UNIT_TEST(RoutingManager_RebuildClearsUnavailableAlternatives)
   session.SetRoutingCallbacks([&built](routing::RoutesResult const &, routing::RouterResultCode) { built = true; },
                               nullptr, nullptr, nullptr);
   session.BuildRoute(routing::Checkpoints({1, 2}, {5, 6}), routing::RouterDelegate::kNoTimeout);
-  guiThread->RunUntil([&] { return built; });
+  gui.m_loop->RunUntil([&] { return built; });
   TEST(session.SwapActiveAlternative(1), ());
   {
     auto edit = bookmarks.GetEditSession();
@@ -1304,14 +1236,14 @@ UNIT_TEST(RoutingManager_RebuildClearsUnavailableAlternatives)
     TEST_EQUAL(result.GetActive().GetDiffMidpoint(), std::optional<m2::PointD>({2, 5}),
                ("The selected route must be retained."));
   });
-  guiThread->RunUntil([&] { return failed; });
+  gui.m_loop->RunUntil([&] { return failed; });
   TEST(bookmarks.GetUserMarkIds(UserMark::Type::ROUTE_ALT).empty(), ());
 
   bool recovered = false;
   session.RebuildRoute({1, 2}, [&recovered](routing::RoutesResult const &, routing::RouterResultCode) {
     recovered = true;
   }, nullptr, nullptr, routing::RouterDelegate::kNoTimeout, routing::SessionState::RouteRebuilding, false);
-  guiThread->RunUntil([&] { return recovered; });
+  gui.m_loop->RunUntil([&] { return recovered; });
   TEST(session.SwapActiveAlternative(1), ("Fresh alternatives must become selectable."));
 }
 
