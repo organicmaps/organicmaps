@@ -21,7 +21,7 @@ struct ConnectorTarget
 // Pixel extrusion only: map geometry and phase remain unchanged.
 std::vector<m2::PointF> ConnectorEndpointOffsets(std::vector<m2::PointD> const & path,
                                                  std::vector<ConnectorTarget> const & targets, double scaleGtoP,
-                                                 double tolerance);
+                                                 double tolerance, double visualScale = 1.0);
 
 // Distances along the road axis corresponding to contacts on its offset lane.
 std::vector<double> LaneContactDistances(std::vector<m2::PointD> const & road,

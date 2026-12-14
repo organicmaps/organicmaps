@@ -754,16 +754,20 @@ void ApplyLineFeatureGeometry::ProcessLineRules(Stylist::LineRulesT const & line
   // Keep the road axis in map coordinates; side displacement is pixel-sized
   // extrusion, just like the road's own width, throughout smooth zooming.
   m2::SharedSpline const sideSource = sideRules.empty() ? m2::SharedSpline() : m2::SharedSpline(m_builder.GetPath());
-  auto const connectorPath = connectorTargets.empty() ? std::vector<m2::PointD>{} : m_builder.GetPath();
-  auto targets = connectorTargets;
-  for (auto & target : targets)
-    target.m_offsetPixels *= m_params.m_vparams.GetVisualScale();
-  auto const tolerance =
-      connectorPath.empty() ? 0.0 : mercator::RectByCenterXYAndSizeInMeters(connectorPath.front(), 1.0).SizeX() / 2;
-  auto const connectorOffsets =
-      ConnectorEndpointOffsets(connectorPath, targets, m_params.m_currentScaleGtoP, tolerance);
+  std::vector<m2::PointD> connectorPath;
+  std::vector<m2::PointF> connectorOffsets;
+  if (!connectorTargets.empty() && !isIsoline)
+  {
+    auto const & path = m_builder.GetPath();
+    double const tolerance = mercator::RectByCenterXYAndSizeInMeters(path.front(), 1.0).SizeX() / 2;
+    connectorOffsets = ConnectorEndpointOffsets(path, connectorTargets, m_params.m_currentScaleGtoP, tolerance,
+                                               m_params.m_vparams.GetVisualScale());
+    // Release can move the source path. Only adjusted endpoints need it for interpolation.
+    if (!connectorOffsets.empty())
+      connectorPath = path;
+  }
   m_clippedSplines = m_builder.Release(isIsoline, needSplineOffsets || !connectorOffsets.empty());
-  if (!connectorOffsets.empty() && !isIsoline)
+  if (!connectorOffsets.empty())
   {
     auto const & ranges = m_builder.GetSourceRanges();
     for (size_t i = 0; i < ranges.size(); ++i)
@@ -792,16 +796,14 @@ void ApplyLineFeatureGeometry::ProcessSideRules(m2::SharedSpline const & source,
                                                 std::vector<Stylist::SideRules> const & sideRules)
 {
   double const visualScale = m_params.m_vparams.GetVisualScale();
-  double const strokeScale = visualScale;
+  double const geographicSpan = mercator::RectByCenterXYAndSizeInMeters(source->GetPath().front(), 8.0).SizeX() / 2;
   for (auto const & side : sideRules)
   {
     double sideWidth = 0.0;
     for (auto const rule : side.m_rules)
-      sideWidth = std::max(sideWidth, rule->width * strokeScale);
+      sideWidth = std::max(sideWidth, rule->width * visualScale);
     float const lateralOffset =
         SideOffsetPixels(side.m_roadWidth * visualScale, sideWidth, 2.0 * visualScale, side.m_side);
-    auto const rect = mercator::RectByCenterXYAndSizeInMeters(source->GetPath().front(), 8.0);
-    double const geographicSpan = rect.SizeX() / 2;
     // Where connector contacts exist the solid connector moves instead. Keep the
     // old taper only for legacy maps without approach geometry.
     double const span = std::max(geographicSpan, 4.0 * std::abs(lateralOffset) / m_params.m_currentScaleGtoP);
@@ -840,7 +842,7 @@ void ApplyLineFeatureGeometry::ProcessSideRules(m2::SharedSpline const & source,
       {
         LineViewParams params;
         params.m_tileCenter = m_params.m_tileRect.Center();
-        ExtractLineParams(*rule, strokeScale, params);
+        ExtractLineParams(*rule, visualScale, params);
         params.m_lateralOffsetPixels = lateralOffset;
         params.m_startOffsetPixels = m2::PointF(startOffset.x, startOffset.y);
         params.m_endOffsetPixels = m2::PointF(endOffset.x, endOffset.y);

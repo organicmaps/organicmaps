@@ -63,7 +63,7 @@ std::optional<double> IntersectionFraction(m2::PointD const & start, m2::PointD 
 
 std::vector<m2::PointF> ConnectorEndpointOffsets(std::vector<m2::PointD> const & path,
                                                  std::vector<ConnectorTarget> const & targets, double scaleGtoP,
-                                                 double tolerance)
+                                                 double tolerance, double visualScale)
 {
   if (path.size() < 2 || targets.empty() || !math::is_finite(scaleGtoP) || scaleGtoP <= 0 || !math::is_finite(tolerance) ||
       tolerance < 0)
@@ -85,7 +85,7 @@ std::vector<m2::PointF> ConnectorEndpointOffsets(std::vector<m2::PointD> const &
     for (auto const & target : targets)
     {
       auto const & road = target.m_roadPath;
-      double const offset = target.m_offsetPixels;
+      double const offset = static_cast<float>(target.m_offsetPixels * visualScale);
       // Contacts at the other end of a long connector must not suppress this end.
       if ((endpoint - target.m_junction).Length() > tolerance || road.size() < 2 || !math::is_finite(offset) || offset == 0 ||
           !math::is_finite(4 * offset / scaleGtoP))
