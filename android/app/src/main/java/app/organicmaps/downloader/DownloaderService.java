@@ -267,7 +267,7 @@ public class DownloaderService extends Service implements MapManager.StorageCall
         if (item.countryId.equals(mFailedCountryId))
           cancelError();
       }
-      else if (MapManager.isAutoRetryFailed())
+      else if (item.isTerminalFailure())
       {
         mNotifier.notifyDownloadFailed(item.countryId);
         mFailedCountryId = item.countryId;

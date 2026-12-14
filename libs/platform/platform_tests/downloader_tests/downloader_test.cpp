@@ -15,6 +15,7 @@
 #include <QtCore/QCoreApplication>
 
 #include <functional>
+#include <limits>
 #include <memory>
 #include <string_view>
 #include <vector>
@@ -92,11 +93,11 @@ public:
       TEST_EQUAL(status, DownloadStatus::Completed, ());
   }
 
-  void TestFailed()
+  void TestFailed(DownloadStatus expected = DownloadStatus::Failed)
   {
     TEST_NOT_EQUAL(0, m_statuses.size(), ("Observer was not called."));
     for (auto const & status : m_statuses)
-      TEST_EQUAL(status, DownloadStatus::Failed, ());
+      TEST_EQUAL(status, expected, ());
   }
 
   void TestFileNotFound()
@@ -356,6 +357,28 @@ UNIT_TEST(DownloadChunks)
     observer.TestFailed();
     FinishDownloadFail(files.m_path);
   }
+}
+
+UNIT_TEST(HttpRequest_ChecksFreeSpaceBeforeStartingTransfer)
+{
+  ScopedDownloadArtifacts files{"http_no_space_"};
+  DownloadObserver observer;
+  auto constexpr size = std::numeric_limits<int64_t>::max();
+  auto const request = MakeRequest({kTestUrl1}, files.m_path, size, observer, true, size);
+  QCoreApplication::exec();
+  observer.TestFailed(DownloadStatus::NotEnoughSpace);
+  TEST(!Platform::IsFileExistsByFullPath(files.Downloading()), ());
+}
+
+UNIT_TEST(HttpRequest_TransientMirrorFailurePreventsMissingFileResult)
+{
+  ScopedDownloadArtifacts files{"http_transient_mirror_"};
+  DownloadObserver observer;
+  // A single chunk tries the failing server first, followed by a mirror without the file.
+  auto const request =
+      MakeRequest({"http://localhost:24568/unit_tests/500", kTestUrl404}, files.m_path, 5, observer, true, 5);
+  QCoreApplication::exec();
+  observer.TestFailed();
 }
 
 UNIT_TEST(HttpRequest_EmptyUrls_Fails)
@@ -747,7 +770,7 @@ UNIT_TEST(HttpRequest_Failure_PreservesResume_RegardlessOfFlag)
     ScopedDownloadArtifacts files{"http_fail_"};
     DownloadObserver obs;
     {
-      // fileSize mismatch with the real server file triggers Failed status.
+      // A size mismatch still preserves the resume record for the caller.
       auto req = MakeRequest({kTestUrlBigFile, kTestUrlBigFile}, files.m_path, /*fileSize=*/12345, obs, doCleanOnCancel,
                              /*chunkSize=*/2048);
       QCoreApplication::exec();

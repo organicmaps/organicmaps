@@ -179,8 +179,7 @@ private:
   // Completed map request sizes retained for batch progress, including after a diff is applied.
   std::map<CountryId, int64_t> m_justDownloaded;
 
-  /// stores countries whose download has failed recently
-  CountriesSet m_failedCountries;
+  std::map<CountryId, Status> m_failedCountries;
 
   /// Usually the list value has only 1 entry.
   /// 2 entries are possible in a moment of updating a map (old and new are present).
@@ -244,10 +243,13 @@ private:
   {
     enum class State : uint8_t
     {
-      Queued,  // Downloading or validating.
-      Failed,  // Retried with the failed maps (see OnFinishDownloading).
-      Landed,  // Counted in the batch progress until the batch finishes, like m_justDownloaded.
+      Queued,      // Downloading or validating.
+      Failed,      // Retried with the failed maps.
+      OutOfSpace,  // Manual retry only.
+      Landed,      // Counted in the batch progress until the batch finishes, like m_justDownloaded.
     };
+
+    bool HasFailed() const { return m_state == State::Failed || m_state == State::OutOfSpace; }
 
     State m_state = State::Queued;
     CountriesSet m_owners;
@@ -273,11 +275,11 @@ private:
     Storage & m_storage;
   };
 
-  void DownloadTerrain(CountriesSet const & countryIds);
+  void DownloadTerrain(CountriesSet const & countryIds, bool autoRetry = false);
   /// Queues the missing blocks of the leaf, false if it has no terrain coverage. Adds the regions
   /// whose status changes to changedRegions. A block that can't be queued fails like a download
   /// and sets |failed|.
-  bool EnqueueTerrain(CountryId const & countryId, CountriesSet & changedRegions, bool & failed);
+  bool EnqueueTerrain(CountryId const & countryId, bool autoRetry, CountriesSet & changedRegions, bool & failed);
   /// Removes the subtree regions from the terrain request owners; the ownerless requests are cancelled.
   void CancelTerrainOwners(CountriesSet const & subtree);
   void FinishCancelledDownloads(bool wasInProgress);
@@ -318,9 +320,8 @@ private:
   bool IsMapInstalledOrInFlight(CountryId const & region, CountriesSet const & queued) const;
   // Coverage retained by installed/in-flight MWMs or terrain requests outside |excluded|.
   std::set<uint32_t> GetWantedTerrainBlocks(CountriesSet const & excluded) const;
-  // The owners of the failed blocks: derived from the live state at both the retry arming and
-  // the retry firing, so a cancel or a delete in between (both release the owners) mutes the retry.
-  CountriesSet GetFailedTerrainRegions() const;
+  // Manual retries include blocks that require the user to free space.
+  CountriesSet GetFailedTerrainRegions(bool autoRetry = false) const;
 
   // All GUI-thread-only, except the inventory filled by RegisterAllLocalTerrain like m_localFiles.
   TerrainGrid m_terrainGrid;
@@ -447,6 +448,7 @@ public:
   struct TerrainAttrs
   {
     TerrainStatus m_status = TerrainStatus::NotAvailable;
+    NodeErrorCode m_error = NodeErrorCode::NoError;
     uint64_t m_downloadedSize = 0;  // Current target bytes on disk or received by active requests.
     uint64_t m_localSize = 0;       // Installed files, including older versions, counted once.
     uint64_t m_remainingSize = 0;   // Missing current blocks not queued for any owner (failed or not requested).
@@ -834,7 +836,7 @@ private:
   static bool IsCountryLeaf(CountryTree::Node const & node);
   static bool IsWorldCountryID(CountryId const & country);
 
-  void OnMapDownloadFailed(CountryId const & countryId);
+  void OnMapDownloadFailed(CountryId const & countryId, Status status = Status::DownloadFailed);
 
   // void LoadDiffScheme();
   void ApplyDiff(CountryId const & countryId, std::function<void(bool isSuccess)> const & fn);

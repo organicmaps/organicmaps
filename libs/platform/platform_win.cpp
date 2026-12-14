@@ -185,10 +185,7 @@ Platform::TStorageStatus Platform::GetWritableStorageStatus(uint64_t neededSize)
     return STORAGE_DISCONNECTED;
   }
 
-  if (freeSpace.u.LowPart + (static_cast<uint64_t>(freeSpace.u.HighPart) << 32) < neededSize)
-    return NOT_ENOUGH_SPACE;
-
-  return STORAGE_OK;
+  return freeSpace.QuadPart < neededSize ? NOT_ENOUGH_SPACE : STORAGE_OK;
 }
 
 bool Platform::IsDirectoryEmpty(std::string const & directory)

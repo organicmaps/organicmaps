@@ -72,6 +72,7 @@ class FileHttpRequest final : public HttpRequest
   std::shared_ptr<Callbacks> const m_callbacks;
   string m_filePath;
   string m_downloadingPath;  // m_filePath + DOWNLOADING_FILE_EXTENSION, cached.
+  bool m_hadNon404Failure = false;
   size_t m_goodChunksCount = 0;
   bool m_doCleanOnCancel;
 
@@ -143,13 +144,15 @@ class FileHttpRequest final : public HttpRequest
     {
       auto const message = non_http_error_code::DebugPrint(errorCode);
       LOG(LWARNING, (m_filePath, "HttpRequest error:", message));
+      // Short reads can be network failures. Only unanimous 404s establish absence.
+      m_hadNon404Failure |= errorCode != 404;
     }
 
     auto const result = StartChunks();
     if (result == ChunksDownloadStrategy::EDownloadSucceeded)
       FinishDownloading(DownloadStatus::Completed);
     else if (result == ChunksDownloadStrategy::EDownloadFailed)
-      FinishDownloading(errorCode == 404 ? DownloadStatus::FileNotFound : DownloadStatus::Failed);
+      FinishDownloading(m_hadNon404Failure ? DownloadStatus::Failed : DownloadStatus::FileNotFound);
     else if (isChunkOk && ++m_goodChunksCount % kPeriodicResumeSaveInterval == 0)
       SaveResumeChunks();
   }
@@ -216,6 +219,14 @@ public:
         m_progress.m_bytesDownloaded = 0;
         m_strategy.InitChunks(fileSize, chunkSize);
       }
+    }
+
+    // Completed chunks are already on disk. Check actual free space before starting the next transfer.
+    auto const space = GetPlatform().GetWritableStorageStatus(fileSize - m_progress.m_bytesDownloaded);
+    if (space != Platform::STORAGE_OK)
+    {
+      CompleteLater(space == Platform::NOT_ENOUGH_SPACE ? DownloadStatus::NotEnoughSpace : DownloadStatus::Failed);
+      return;
     }
 
     // Create/validate the .downloading file, then close it immediately. Each chunk's

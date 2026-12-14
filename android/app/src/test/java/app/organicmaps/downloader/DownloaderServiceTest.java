@@ -148,6 +148,21 @@ public class DownloaderServiceTest
   }
 
   @Test
+  public void outOfSpaceNotifiesWhileNetworkFailuresAreStillRetryable() throws Exception
+  {
+    DownloaderNotifier notifier = mock(DownloaderNotifier.class);
+    DownloaderService service = service(notifier);
+    mMaps.when(MapManager::isAutoRetryFailed).thenReturn(false);
+
+    service.onStatusChanged(List.of(
+        new MapManager.StorageCallbackData("France_Nice", CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN, true),
+        new MapManager.StorageCallbackData("Monaco", CountryItem.STATUS_FAILED, CountryItem.ERROR_OOM, true)));
+
+    verify(notifier).notifyDownloadFailed("Monaco");
+    verifyNoMoreInteractions(notifier);
+  }
+
+  @Test
   public void exhaustedRetryNotifiesTheFirstFailedLeaf() throws Exception
   {
     DownloaderNotifier notifier = mock(DownloaderNotifier.class);
