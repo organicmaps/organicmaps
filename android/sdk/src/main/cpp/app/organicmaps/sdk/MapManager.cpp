@@ -351,7 +351,7 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeIsRetryP
 {
   // A cancellation or deletion can remove the last failed request before the timer fires.
   return g_framework->NativeFramework()->GetDownloadingPolicy().IsRetryScheduled() &&
-         GetStorage().HasRetryableDownloads();
+         !GetStorage().GetAutoRetryRegions().empty();
 }
 
 static void StartBatchingCallbacks()

@@ -1078,7 +1078,7 @@ UNIT_TEST(StorageTest_GetUpdateInfoDisputedMwm)
   TEST_EQUAL(info.m_sizeDifference, 1254, ());
 }
 
-UNIT_TEST(Storage_DropPendingRetry)
+UNIT_TEST(StorageTest_DropPendingRetry)
 {
   StorageDownloadingPolicy policy;
   policy.EnableCellularDownload(true);

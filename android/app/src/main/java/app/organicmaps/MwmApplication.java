@@ -243,7 +243,7 @@ public class MwmApplication extends Application implements Application.ActivityL
       mDownloadsRestored = true;
       Framework.nativeRestoreDownloadQueue();
     }
-    DownloaderService.trackRestoredDownloads(this);
+    DownloaderService.adoptRunningDownloads(this);
     getLocationHelper().resumeLocationInForeground();
   }
 

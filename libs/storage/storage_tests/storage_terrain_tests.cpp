@@ -727,10 +727,11 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, OutOfSpaceWaitsForManualRetry)
   pending.Start();
   pending.Fail(downloader::DownloadStatus::Failed);
   TEST(policy.IsRetryScheduled(), ());
-  TEST(storage.HasRetryableDownloads(), ());
-  // Cancelling the only network failure must release the service while the timer is pending.
+  TEST_EQUAL(storage.GetAutoRetryRegions(), CountriesSet{"East"}, ());
+  // Cancelling the only network failure leaves nothing for the pending retry.
   storage.CancelDownloadNode("East");
-  TEST(!storage.HasRetryableDownloads(), ());
+  TEST(policy.IsRetryScheduled(), ());
+  TEST(storage.GetAutoRetryRegions().empty(), ());
   storage.RetryDownloadNode("West");
   pending.Start();
   TEST_EQUAL(storage.CountryStatusEx("West"), Status::Downloading, ());

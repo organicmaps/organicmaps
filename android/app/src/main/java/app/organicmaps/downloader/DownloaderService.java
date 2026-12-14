@@ -49,7 +49,8 @@ public class DownloaderService extends Service implements MapManager.StorageCall
     return sForeground;
   }
 
-  public static void trackRestoredDownloads(Context context)
+  /** Attach the service to work already in progress when the app enters the foreground. */
+  public static void adoptRunningDownloads(Context context)
   {
     if (!sForeground && (MapManager.isDownloading() || MapManager.isRetryPending()))
       ContextCompat.startForegroundService(

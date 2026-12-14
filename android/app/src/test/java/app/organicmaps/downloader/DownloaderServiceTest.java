@@ -51,10 +51,13 @@ public class DownloaderServiceTest
   }
 
   @After
-  public void tearDown()
+  public void tearDown() throws ReflectiveOperationException
   {
     mItems.close();
     mMaps.close();
+    Field foreground = DownloaderService.class.getDeclaredField("sForeground");
+    foreground.setAccessible(true);
+    foreground.setBoolean(null, false);
   }
 
   @Test
@@ -263,26 +266,23 @@ public class DownloaderServiceTest
   public void restoredDownloadsKeepForegroundOwnershipUntilIdle() throws Exception
   {
     DownloaderService service = service(mock(DownloaderNotifier.class));
-    Field handler = DownloaderService.class.getDeclaredField("mHandler");
-    handler.setAccessible(true);
-    Handler main = mock(Handler.class);
-    handler.set(service, main);
+    Handler main = mockHandler(service);
     doCallRealMethod().when(service).onStartCommand(any(Intent.class), anyInt(), anyInt());
     try (var foreground = mockStatic(ServiceCompat.class); var logger = mockStatic(Logger.class);
          var launcher = mockStatic(ContextCompat.class);
          var intents = mockConstruction(Intent.class, withSettings().defaultAnswer(RETURNS_SELF)))
     {
-      DownloaderService.trackRestoredDownloads(service);
+      DownloaderService.adoptRunningDownloads(service);
       launcher.verifyNoInteractions();
       mMaps.when(MapManager::isRetryPending).thenReturn(true);
-      DownloaderService.trackRestoredDownloads(service);
+      DownloaderService.adoptRunningDownloads(service);
       Intent intent = intents.constructed().get(0);
       launcher.verify(() -> ContextCompat.startForegroundService(service, intent));
       verify(intent).setAction("ACTION_TRACK_DOWNLOADS");
       when(intent.getAction()).thenReturn("ACTION_TRACK_DOWNLOADS");
       service.onStartCommand(intent, 0, 1);
       assertTrue(DownloaderService.isForeground());
-      DownloaderService.trackRestoredDownloads(service);
+      DownloaderService.adoptRunningDownloads(service);
       launcher.verifyNoMoreInteractions();
       verify(service, never()).stopSelf(anyInt());
       mMaps.when(MapManager::isRetryPending).thenReturn(false);
@@ -311,10 +311,7 @@ public class DownloaderServiceTest
     verify(service, never()).stopSelf(anyInt());
 
     mMaps.when(MapManager::isDownloading).thenReturn(false);
-    Handler handler = mock(Handler.class);
-    Field handlerField = DownloaderService.class.getDeclaredField("mHandler");
-    handlerField.setAccessible(true);
-    handlerField.set(service, handler);
+    Handler handler = mockHandler(service);
     service.onStatusChanged(List.of());
     ArgumentCaptor<Runnable> check = ArgumentCaptor.forClass(Runnable.class);
     verify(handler).post(check.capture());
@@ -328,6 +325,15 @@ public class DownloaderServiceTest
     check.getValue().run();
     verify(service).stopSelf(-1);
     verify(notifier).cancelProgress();
+  }
+
+  private static Handler mockHandler(DownloaderService service) throws ReflectiveOperationException
+  {
+    Field field = DownloaderService.class.getDeclaredField("mHandler");
+    field.setAccessible(true);
+    Handler handler = mock(Handler.class);
+    field.set(service, handler);
+    return handler;
   }
 
   private static DownloaderService service(DownloaderNotifier notifier) throws Exception

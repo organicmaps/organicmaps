@@ -717,7 +717,8 @@ public:
 
   // Includes queued transfers, integrity validation and diff application.
   bool IsDownloadInProgress() const;
-  bool HasRetryableDownloads() const;
+  // A pending retry can lose its last eligible region through cancellation or deletion.
+  CountriesSet GetAutoRetryRegions() const;
 
   /// @param[out] res Populated with oudated countries.
   // void GetOutdatedCountries(std::vector<Country const *> & countries) const;
