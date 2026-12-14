@@ -518,6 +518,14 @@ Minsk and the plaque "Зернов" of Grodno from Buenos Aires. The distance to
 position of the user share it, 0.7 and 0.3 (`kViewportShare`). From a viewport of a whole city the streets of a
 name in the towns around are about as near as the ones in its center.
 
+What a result is apart from the query (`nearness`, `far_fame`, `population`, `popularity`, `capital`) counts by the
+share of the query chars which its reading takes (`GetReadShare`: 1 - the left out chars / the chars of the words of
+the query), like Pelias boosts by the distance and by the popularity the records of the whole phrase only. A number
+of a query is the ref of some road around: such a road leaves "маркса" of "маркса 36" out, so it is near for a
+quarter of the query and goes after the house 36 of a street of Marx of a far map, which the whole query names. A
+reading of the whole query is not changed, and a street which stands in for an address without its house keeps
+the most of its nearness: "тверская 100" leaves 3 chars of 11 out.
+
 ### The cut
 
 Before the final rank the candidates of every type are cut to 16 times the asked count, to 256
