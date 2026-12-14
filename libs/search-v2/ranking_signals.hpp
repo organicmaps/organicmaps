@@ -82,9 +82,11 @@ struct RankingSignals
   NameStart m_nameStart : 2 = NameStart::No;
   /// The whole query of two tokens or more is a run of the words of a longer name, word for word, at its start or
   /// inside it: "bad neustadt" of the town "Bad Neustadt an der Saale", "notre dame de paris" of "Cathédrale Notre-Dame
-  /// de Paris", while the reading of "Bad" in its place Neustadt splits it. One token is no run: "ut" begins a word of
-  /// every "Korea Utara". A whole name is FullName::OfQuery, and the feature takes the
-  /// results without it.
+  /// de Paris", while the reading of "Bad" in its place Neustadt splits it. The words of the run are the name tokens
+  /// of the reading and its place tokens which name places of the result in full: "bodyhit paris" begins "Bodyhit Paris
+  /// 5 Jussieu" in the reading of a "Bodyhit" of the city Paris too, which a branch named "Bodyhit" there has. One
+  /// token is no run: "ut" begins a word of every "Korea Utara". A whole name is FullName::OfQuery, and the feature
+  /// takes the results without it.
   bool m_queryInName : 1 = false;
   /// The full name or the start of a name is an alt name of the result, a name of today too: "Notre-Dame de Paris" of
   /// the cathedral "Cathédrale Notre-Dame de Paris".
