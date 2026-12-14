@@ -184,7 +184,7 @@ std::unique_ptr<ISelector> ParseSelector(std::string const & str)
   if (e.m_tag == "population")
   {
     uint64_t value = 0;
-    if (!e.m_value.empty() && !strings::to_uint64(e.m_value, value))
+    if (!e.m_value.empty() && !strings::to_uint(e.m_value, value))
     {
       // bad string format
       LOG(LDEBUG, ("Invalid selector:", str));
