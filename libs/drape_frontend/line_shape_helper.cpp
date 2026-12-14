@@ -30,6 +30,25 @@ bool IntersectsRoad(std::vector<m2::PointD> const & road, m2::PointD const & sta
   return false;
 }
 
+// Only the terminal segments can change. Compare them with non-adjacent
+// segments, including each other when both ends of a connector move.
+bool TerminalCrossesPath(std::vector<m2::PointD> const & path, m2::PointD const & first, m2::PointD const & last)
+{
+  size_t const n = path.size();
+  if (n < 4)
+    return false;
+  if (m2::SegmentsIntersect(first, path[1], path[n - 2], last))
+    return true;
+  for (size_t i = 2; i < n - 1; ++i)
+  {
+    if (i > 2 && m2::SegmentsIntersect(first, path[1], path[i - 1], path[i]))
+      return true;
+    if (i < n - 2 && m2::SegmentsIntersect(path[n - 2], last, path[i - 1], path[i]))
+      return true;
+  }
+  return false;
+}
+
 // Only a short, forward endpoint adjustment on the same side of the road is allowed.
 bool CanJoinEndpoint(std::vector<m2::PointD> const & road, size_t segment, m2::PointD const & point,
                      m2::PointD const & endpoint, m2::PointD const & neighbor, double bound)
@@ -164,16 +183,18 @@ std::vector<m2::PointF> ConnectorEndpointOffsets(std::vector<m2::PointD> const &
   }
   if (result.empty())
     return {};
-  // Only check for an ambiguous self-intersection when an endpoint would actually move.
-  for (size_t i = 1; i < path.size(); ++i)
-    for (size_t j = i + 2; j < path.size(); ++j)
-      if (m2::SegmentsIntersect(path[i - 1], path[i], path[j - 1], path[j]))
-        return {};
   if (path.size() == 2)
   {
     auto const axis = path.back() - path.front();
     auto const delta = result.back() - result.front();
     if (DotProduct(axis, axis + m2::PointD(delta.x, delta.y) / scaleGtoP) <= 0)
+      return {};
+  }
+  else if (path.size() >= 4)
+  {
+    auto const adjusted = [&](size_t i) { return path[i] + m2::PointD(result[i].x, result[i].y) / scaleGtoP; };
+    if (TerminalCrossesPath(path, path.front(), path.back()) ||
+        TerminalCrossesPath(path, adjusted(0), adjusted(path.size() - 1)))
       return {};
   }
   return result;
