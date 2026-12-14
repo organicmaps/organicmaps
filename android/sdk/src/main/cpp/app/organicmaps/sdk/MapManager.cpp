@@ -9,6 +9,7 @@
 #include "storage/storage.hpp"
 #include "storage/storage_helpers.hpp"
 
+#include "base/scope_guard.hpp"
 #include "base/stl_helpers.hpp"
 #include "base/thread_checker.hpp"
 
@@ -96,10 +97,130 @@ static storage::CountryId const GetRootId(JNIEnv * env, jstring root)
 {
   return (root ? jni::ToNativeString(env, root) : GetStorage().GetRootId());
 }
+
+bool CopyMapStream(jobject source, storage::MapImportSink const & sink)
+{
+  auto * env = jni::GetEnv();
+  auto const open = jni::GetMethodID(env, source, "open", "()Ljava/io/InputStream;");
+  jni::TScopedLocalRef stream(env, env->CallObjectMethod(source, open));
+  if (jni::HandleJavaException(env) || !stream.get())
+    return false;
+
+  auto const close = jni::GetMethodID(env, stream, "close", "()V");
+  auto closeStream = [&]
+  {
+    env->CallVoidMethod(stream.get(), close);
+    return !jni::HandleJavaException(env);
+  };
+  SCOPE_GUARD(onFailure, closeStream);
+  auto const read = jni::GetMethodID(env, stream, "read", "([B)I");
+  std::array<jbyte, 64 * 1024> buffer;
+  jni::TScopedLocalByteArrayRef bytes(env, env->NewByteArray(buffer.size()));
+  while (true)
+  {
+    jint const count = env->CallIntMethod(stream.get(), read, bytes.get());
+    if (jni::HandleJavaException(env))
+      return false;
+    if (count == -1)
+    {
+      onFailure.release();
+      return closeStream();
+    }
+    if (count <= 0 || static_cast<size_t>(count) > buffer.size())
+      return false;
+    env->GetByteArrayRegion(bytes, 0, count, buffer.data());
+    if (!sink(buffer.data(), count))
+      return false;
+  }
+}
 }  // namespace
+
+jlong android::Framework::ImportMaps(
+    std::vector<storage::MapImportSource> files,
+    std::function<void(jlong, std::vector<storage::MapImportResult> const &)> completion)
+{
+  auto const id = ++m_nextImportId;
+  auto cancel = m_work.ImportMaps(std::move(files), [this, id, completion = std::move(completion)](auto const & results)
+  {
+    m_mapImports.erase(id);
+    completion(id, results);
+  });
+  m_mapImports.emplace(id, std::move(cancel));
+  return id;
+}
+
+void android::Framework::CancelMapImport(jlong id)
+{
+  // A cancel tap can arrive after completion or another cancellation.
+  if (auto request = m_mapImports.extract(id); !request.empty())
+    request.mapped()();
+}
 
 extern "C"
 {
+JNIEXPORT jlong Java_app_organicmaps_sdk_downloader_MapManager_nativeImportMaps(JNIEnv * env, jclass,
+                                                                                jobjectArray sources, jobject callback)
+{
+  auto const count = env->GetArrayLength(sources);
+  std::vector<storage::MapImportSource> files;
+  files.reserve(count);
+  for (jsize i = 0; i < count; ++i)
+  {
+    jni::TScopedLocalRef source(env, env->GetObjectArrayElement(sources, i));
+    auto ref = jni::make_global_ref(source);
+    auto interrupt = [ref]
+    {
+      auto * env = jni::GetEnv();
+      auto const cancel = jni::GetMethodID(env, *ref, "cancel", "()V");
+      env->CallVoidMethod(*ref, cancel);
+      jni::HandleJavaException(env);
+    };
+    files.push_back({{}, [ref](auto const & sink) { return CopyMapStream(*ref, sink); }, std::move(interrupt)});
+  }
+  static auto const resultClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/downloader/MapManager$ImportResult");
+  static auto const ctor = jni::GetConstructorID(env, resultClass, "(Ljava/lang/String;Ljava/lang/String;J)V");
+  auto const finish =
+      jni::GetMethodID(env, callback, "onFinished", "(J[Lapp/organicmaps/sdk/downloader/MapManager$ImportResult;)V");
+  auto complete = [cb = jni::make_global_ref(callback), finish](jlong id, auto const & results)
+  {
+    auto * env = jni::GetEnv();
+    jni::TScopedLocalObjectArrayRef items(
+        env, jni::ToJavaArray(env, resultClass, results, [](JNIEnv * env, storage::MapImportResult const & item)
+    {
+      jni::TScopedLocalRef key(env, jni::ToJavaString(env, item.GetMessageKey()));
+      jni::TScopedLocalRef id(env, jni::ToJavaString(env, item.m_id));
+      return env->NewObject(resultClass, ctor, key.get(), id.get(), static_cast<jlong>(item.m_version));
+    }));
+    env->CallVoidMethod(*cb, finish, id, items.get());
+  };
+  return g_framework.thread_check()->ImportMaps(std::move(files), std::move(complete));
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeCancelMapImport(JNIEnv *, jclass, jlong id)
+{
+  g_framework.thread_check()->CancelMapImport(id);
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeCancelMapImports(JNIEnv *, jclass)
+{
+  GetStorage().CancelMapImports();
+}
+
+JNIEXPORT jobject Java_app_organicmaps_sdk_downloader_MapManager_nativeGetUnusedTerrain(JNIEnv * env, jclass)
+{
+  static auto const clazz = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/downloader/MapManager$UnusedTerrain");
+  static auto const ctor = jni::GetConstructorID(env, clazz, "(J[Ljava/lang/String;)V");
+  auto const terrain = GetStorage().GetUnusedTerrain();
+  jni::TScopedLocalObjectArrayRef paths(env, jni::ToJavaStringArray(env, terrain.m_paths));
+  return env->NewObject(clazz, ctor, static_cast<jlong>(terrain.m_size), paths.get());
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeDeleteUnusedTerrain(JNIEnv * env, jclass,
+                                                                                        jobjectArray paths)
+{
+  GetStorage().DeleteUnusedTerrain(ToCountriesVec(env, paths));
+}
+
 // static String nativeGetRoot();
 JNIEXPORT jstring Java_app_organicmaps_sdk_downloader_MapManager_nativeGetRoot(JNIEnv * env, jclass clazz)
 {
