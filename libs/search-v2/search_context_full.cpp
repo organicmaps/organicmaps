@@ -739,10 +739,11 @@ SearchContextFull::PlacesT SearchContextFull::GetHolderPlaces(Type type, CommonI
 
 SearchContextFull::PlacesT SearchContextFull::GetParentPlaces(Type type, CommonID id, bool seatUnits) const
 {
-  // The links go on to the places which the map does not hold whole, for the joins of a query. The holders leave
-  // them out. The region of the map names an outer state, but maybe not the city of a city map: an address names an
-  // outer locality after the places of the map, "Chiyoda, Tokyo, Kantō Region, Japan" of the Japan_Kanto_Tokyo map,
-  // and the caller drops the one which the region names. A unit right after its seat names the seat again: an
+  // The links go on to the places which the map does not hold whole, for the joins of a query. The region of the map
+  // names an outer state, but maybe not the city of a city map: an address names an outer locality after the places
+  // of the map, "Chiyoda, Tokyo, Kantō Region, Japan" of the Japan_Kanto_Tokyo map, and the caller drops the one which
+  // the region names. The holders take an outer locality too: World has it as a place of the map and does not hold
+  // the features of the map by it, @see WorldPlaces::GetOwn. A unit right after its seat names the seat again: an
   // address leaves it out.
   PlacesT result;
   PlacesT outer;
@@ -752,14 +753,13 @@ SearchContextFull::PlacesT SearchContextFull::GetParentPlaces(Type type, CommonI
     return !seatUnits && previous != kInvalidPlaceID && IsSeatOfParent(previous) &&
            GetPlace(Type::PLACE, previous) == place;
   };
-  auto const isNamedOuter = [&](PlaceID place) { return !seatUnits && IsOuterLocality(place); };
   auto const add = [&](PlaceID place)
   {
     if (isAfterSeat(place))
       return;
     if (!IsOuterPlace(place))
       result.push_back(place);
-    else if (isNamedOuter(place) && !base::IsExist(outer, place))
+    else if (IsOuterLocality(place) && !base::IsExist(outer, place))
       outer.push_back(place);
   };
   for (auto parent = GetAddressPlace(type, id); parent != kInvalidPlaceID; parent = GetPlace(Type::PLACE, parent))
@@ -786,7 +786,7 @@ SearchContextFull::PlacesT SearchContextFull::GetParentPlaces(Type type, CommonI
     {
       auto const area = m_adminBounds.GetAdminBound(GetPlaceRegion(place)).m_area;
       if ((type != Type::PLACE || (place != id && area >= ownArea)) && IsFeatureAvailable(Type::PLACE, place) &&
-          (!IsOuterPlace(place) || isNamedOuter(place)))
+          (!IsOuterPlace(place) || IsOuterLocality(place)))
       {
         enclosing.emplace_back(area, place);
       }
