@@ -67,17 +67,20 @@ QueueInterface const & BackgroundDownloaderAdapter::GetQueue() const
 
 void BackgroundDownloaderAdapter::Download(QueuedCountry && queuedCountry)
 {
-  if (!IsDownloadingAllowed())
+  auto const path = queuedCountry.GetFileDownloadPath();
+  auto const isTerrain = queuedCountry.GetFileType() == MapFileType::Terrain;
+  auto const downloadingAllowed = IsDownloadingAllowed();
+  // A task of the previous session can land while the request waits for the servers list.
+  if ((!isTerrain || downloadingAllowed) && Platform::IsFileExistsByFullPath(path))
   {
-    queuedCountry.OnDownloadFinished(downloader::DownloadStatus::Failed);
+    if (!isTerrain)
+      queuedCountry.OnStartDownloading();
+    queuedCountry.OnDownloadFinished(downloader::DownloadStatus::Completed);
     return;
   }
-
-  auto const path = queuedCountry.GetFileDownloadPath();
-  // A task of the previous session can land while the request waits for the servers list.
-  if (queuedCountry.GetFileType() == MapFileType::Terrain && Platform::IsFileExistsByFullPath(path))
+  if (!downloadingAllowed)
   {
-    queuedCountry.OnDownloadFinished(downloader::DownloadStatus::Completed);
+    queuedCountry.OnDownloadFinished(downloader::DownloadStatus::Failed);
     return;
   }
 

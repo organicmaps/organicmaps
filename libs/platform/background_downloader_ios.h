@@ -15,6 +15,9 @@ typedef void (^DownloadProgressBlock)(int64_t bytesWritten, int64_t bytesExpecte
 
 + (BackgroundDownloader *)sharedBackgroundMapDownloader;
 
+/// Runs after the session's initial task snapshot has been reconciled.
+- (void)whenRestoredTasksKnown:(dispatch_block_t)action;
+
 - (NSUInteger)downloadWithUrl:(NSURL *)url
                      filePath:(NSString *)filePath
                    completion:(DownloadCompleteBlock)completion
