@@ -100,8 +100,8 @@ Feature constexpr kFeatures[] = {
     // names the neighbourhood "Bad" of its place Neustadt by a half of the query, while the whole query begins the name
     // of the town "Bad Neustadt an der Saale" (query_in_name).
     {"full_name", [](Signals const & s) { return s.m_fullName != FullName::No ? GetShare(s.m_nameTokens, s) : 0.0; }},
-    // The whole query in a longer name, when no name is the whole query: the alias "Carrefour" of the fuel station
-    // "Estación de Servicio Carrefour" is its full name. Category words in a name tell its kind, @see name_category:
+    // The whole query of two tokens or more in a longer name, when no name is the whole query: "bad neustadt" of the
+    // town "Bad Neustadt an der Saale". Category words in a name tell its kind, @see name_category:
     // "hotel" is in the name of every "Hotel ...".
     {"query_in_name", [](Signals const & s) -> double
 { return s.m_queryInName && s.m_fullName != FullName::OfQuery && s.m_nameCategoryTokens == 0; }},
@@ -159,7 +159,7 @@ Weight constexpr kWeights[] = {
   {"name_category", -1.402045},
   {"kind", 0.221733},
   {"full_name", 1.085182},
-  {"query_in_name", 0.414410},
+  {"query_in_name", 0.694853},
   {"name_start", 0.422582},
   {"alt_name", -0.143643},
   {"foreign_name", -0.178767},
