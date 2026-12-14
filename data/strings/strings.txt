@@ -41201,6 +41201,48 @@ vi = Bạn có chắc chắn muốn xóa bản nhạc này không?
 zh-Hans = 您确定要删除这条轨迹吗？
 zh-Hant = 您確定要刪除該軌跡嗎？
 
+[placepage_delete_track_recording_confirmation_alert_title]
+comment = Confirmation alert title when deleting an ongoing track recording.
+tags = apple-maps
+en = Delete this track recording?
+be = Выдаліць гэты запіс маршруту?
+cs = Smazat tento záznam trasy?
+de = Diese Track-Aufzeichnung löschen?
+es = ¿Eliminar esta grabación de pista?
+fr = Supprimer cet enregistrement de la trace ?
+it = Eliminare questa registrazione della traccia?
+ja = このトラック記録を削除しますか？
+nl = Deze track-opname verwijderen?
+pl = Usunąć to nagranie trasy?
+pt = Eliminar esta gravação de percurso?
+pt-BR = Excluir esta gravação de trilha?
+ru = Удалить эту запись трека?
+tr = Bu rota kaydı silinsin mi?
+uk = Видалити цей запис треку?
+zh-Hans = 要删除此轨迹记录吗？
+zh-Hant = 要刪除此軌跡記錄嗎？
+
+[continue_track_recording]
+comment = Button that dismisses the deletion alert and keeps the track recording running.
+tags = apple-maps
+en = Continue Recording
+be = Працягнуць запіс
+cs = Pokračovat v záznamu
+de = Aufzeichnung fortsetzen
+es = Continuar grabando
+fr = Continuer l'enregistrement
+it = Continua a registrare
+ja = 記録を続ける
+nl = Opname voortzetten
+pl = Kontynuuj nagrywanie
+pt = Continuar a gravar
+pt-BR = Continuar gravando
+ru = Продолжить запись
+tr = Kayda devam et
+uk = Продовжити запис
+zh-Hans = 继续记录
+zh-Hant = 繼續記錄
+
 [placepage_track_name_hint]
 comment = Placeholder for track name input on track edit screen
 tags = apple-maps
