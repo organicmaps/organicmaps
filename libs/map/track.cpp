@@ -170,6 +170,9 @@ dp::Color Track::GetColor(size_t layerIndex) const
 
 void Track::SetColor(dp::Color color)
 {
+  if (GetColor(0) == color)
+    return;
+
   SetDirty();
   m_data.m_layers[0].m_color.m_rgba = color.GetRGBA();
 }
@@ -199,12 +202,6 @@ float Track::GetDepth(size_t layerIndex) const
 kml::Timestamp Track::GetModifiedTimestamp() const
 {
   return m_data.m_modifiedTimestamp;
-}
-
-void Track::SetModifiedTimestamp(kml::Timestamp ts)
-{
-  SetDirty(false /* updateModificationTime */);
-  m_data.m_modifiedTimestamp = ts;
 }
 
 // See kml::BookmarkData::m_modifiedTimestamp for the m_modifiedTimestamp update policy.

@@ -102,7 +102,6 @@ public:
   bool HasDirection() const override { return GetId() != kml::kTempRelationTrackId; }
   void SetVisibility(bool visible);
   kml::Timestamp GetModifiedTimestamp() const;
-  void SetModifiedTimestamp(kml::Timestamp);
 
   // Runtime-only; BookmarkManager sends the rendering notification without saving the track.
   bool IsSelected() const { return m_isSelected; }

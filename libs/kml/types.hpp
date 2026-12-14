@@ -390,7 +390,7 @@ struct BookmarkData
   // NOT refreshed for:
   //   - derived or non-content state: visibility, viewport scale, reverse-geocoded address;
   //   - moving a bookmark/track to another list (only the involved lists' timestamps change);
-  //   - load/import, which must preserve the source value (the explicit Set*Timestamp setters).
+  //   - load/import: constructors retain the timestamps from the parsed data.
   // In the map layer this policy is enforced in one place: Bookmark/Track::SetDirty(updateModificationTime).
   // TODO: This field is not serialized to/from KMB for backward compatibility.
   //       Add it to `DECLARE_VISITOR_AND_DEBUG_PRINT` block to save/load in KMB format.

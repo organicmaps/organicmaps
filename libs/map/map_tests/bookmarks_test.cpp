@@ -1614,7 +1614,7 @@ UNIT_TEST(Bookmarks_ModifiedTimestamp_FirstEditAfterImport)
                ("First edit after import must refresh m_modifiedTimestamp"));
 }
 
-UNIT_TEST(Bookmarks_ModifiedTimestamp_BulkCategoryRecolor)
+UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_ModifiedTimestamp_BulkCategoryRecolor)
 {
   ScopedBookmarksDir scopedDir;
   Framework fm(kFrameworkParams);
