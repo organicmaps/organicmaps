@@ -4,6 +4,7 @@
 #include "platform/gui_thread.hpp"
 #include "platform/http_request.hpp"
 #include "platform/platform.hpp"
+#include "platform/platform_tests_support/scoped_dir.hpp"
 
 #include "coding/file_reader.hpp"
 #include "coding/file_writer.hpp"
@@ -368,6 +369,19 @@ UNIT_TEST(HttpRequest_EmptyUrls_Fails)
   QCoreApplication::exec();
   observer.TestFailed();
   FinishDownloadFail(files.m_path);
+}
+
+UNIT_TEST(HttpRequest_OpenFailureCompletesAsynchronously)
+{
+  ScopedDownloadArtifacts files{"http_open_failure_"};
+  platform::tests_support::ScopedDirCleanup const blocked(files.Downloading());
+  TEST(Platform::IsDirectory(files.Downloading()), ());
+  DownloadObserver observer;
+  auto const request = MakeRequest({kTestUrl1}, files.m_path, 5, observer);
+  TEST_EQUAL(request->GetStatus(), DownloadStatus::InProgress, ("Completion must be deferred"));
+  QCoreApplication::exec();
+  observer.TestFailed();
+  TEST(Platform::IsDirectory(files.Downloading()), ());
 }
 
 UNIT_TEST(HttpRequest_EmptyUrls_ResetsStaleResume)

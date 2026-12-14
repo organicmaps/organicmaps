@@ -55,8 +55,7 @@ void HttpMapFilesDownloader::ProcessQueue()
           std::bind(&HttpMapFilesDownloader::OnMapFileDownloaded, this, queuedCountry, _1),
           std::bind(&HttpMapFilesDownloader::OnMapFileDownloadingProgress, this, queuedCountry, _1),
           false /* doCleanOnCancel */));
-      if (m_request)
-        return;
+      return;
     }
 
     m_queue.PopFront();

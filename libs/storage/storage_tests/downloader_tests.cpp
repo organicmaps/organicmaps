@@ -1,6 +1,7 @@
 #include "testing/testing.hpp"
 
 #include "storage/map_files_downloader_with_ping.hpp"
+#include "storage/storage_tests/helpers.hpp"
 #include "storage/storage_tests/test_map_files_downloader.hpp"
 
 #include "platform/local_country_file_utils.hpp"
@@ -383,13 +384,18 @@ UNIT_CLASS_TEST(HttpDownloaderTest, ClearWhileReceivingServerList)
   TEST(m_downloader.GetQueue().IsEmpty(), ());
 }
 
-UNIT_CLASS_TEST(HttpDownloaderTest, AdvanceAfterRequestCreationFailures)
+UNIT_CLASS_TEST(HttpDownloaderTest, AdvanceAfterFileOpenFailures)
 {
   storage::CountriesVec started;
   storage::CountriesVec finished;
   m_onStart = [&](storage::QueuedCountry const & country)
   {
     started.push_back(country.GetCountryId());
+    if (country.GetCountryId() == "Wonderland_East")
+    {
+      testing::StopEventLoop();
+      return;
+    }
     if (country.GetCountryId() != "Wonderland_West")
       return;
     // Lose the download directory for two queued maps. The next version is still writable.
@@ -403,6 +409,7 @@ UNIT_CLASS_TEST(HttpDownloaderTest, AdvanceAfterRequestCreationFailures)
     finished.push_back(country.GetCountryId());
   };
   Enqueue("Wonderland_West");
+  storage::RunEventLoopOrFail();
   TEST_EQUAL(started, (storage::CountriesVec{"Wonderland_West", "Uruguay", "Wonderland_East"}), ());
   TEST_EQUAL(finished, (storage::CountriesVec{"Wonderland_West", "Uruguay"}), ());
   TEST_EQUAL(m_downloader.GetQueue().Count(), 1, ());
@@ -410,7 +417,7 @@ UNIT_CLASS_TEST(HttpDownloaderTest, AdvanceAfterRequestCreationFailures)
   TEST(Platform::IsFileExistsByFullPath(DownloadingPath("Wonderland_East", version::FOR_TESTING_MWM1 + 1)), ());
 }
 
-UNIT_CLASS_TEST(HttpDownloaderTest, RetryFromRequestCreationFailure)
+UNIT_CLASS_TEST(HttpDownloaderTest, RetryFromFileOpenFailure)
 {
   size_t failures = 0;
   m_onStart = [](storage::QueuedCountry const & country)
@@ -423,8 +430,11 @@ UNIT_CLASS_TEST(HttpDownloaderTest, RetryFromRequestCreationFailure)
       Enqueue(country.GetCountryId());
       TEST_EQUAL(failures, 1, ("Retry must wait for this failure callback to return"));
     }
+    else
+      testing::StopEventLoop();
   };
   Enqueue("Wonderland_West");
+  storage::RunEventLoopOrFail();
   TEST_EQUAL(failures, 2, ());
   TEST(m_downloader.GetQueue().IsEmpty(), ());
 }

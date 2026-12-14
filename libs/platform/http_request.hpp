@@ -46,6 +46,8 @@ public:
 
   /// Download file to filePath.
   /// @param[in]  fileSize  Correct file size (needed for resuming and reserving).
+  /// @return A non-null request. Unless destroyed first, it calls onFinish asynchronously
+  /// on the GUI thread for every outcome, including a failure to open the destination.
   static HttpRequest * GetFile(std::vector<std::string> const & urls, std::string const & filePath, int64_t fileSize,
                                Callback && onFinish, Callback && onProgress = Callback(), bool doCleanOnCancel = true,
                                int64_t chunkSize = 512 * 1024);

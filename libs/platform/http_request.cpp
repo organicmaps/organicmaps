@@ -246,8 +246,15 @@ public:
 
     // Create/validate the .downloading file, then close it immediately. Each chunk's
     // transport opens its own random-access handle at the chunk's begin offset.
+    try
     {
       FileWriter writer(m_downloadingPath, openMode);
+    }
+    catch (FileWriter::Exception const & e)
+    {
+      LOG(LWARNING, ("Cannot create download file", m_downloadingPath, e.Msg()));
+      CompleteLater(DownloadStatus::Failed);
+      return;
     }
     Platform::DisableBackupForFile(m_downloadingPath);
     auto const result = StartChunks();
@@ -305,15 +312,7 @@ HttpRequest * HttpRequest::GetFile(std::vector<string> const & urls, string cons
                                    Callback && onFinish, Callback && onProgress, bool doCleanOnCancel,
                                    int64_t chunkSize)
 {
-  try
-  {
-    return new FileHttpRequest(urls, filePath, fileSize, std::move(onFinish), std::move(onProgress), chunkSize,
-                               doCleanOnCancel);
-  }
-  catch (FileWriter::Exception const & e)
-  {
-    LOG(LWARNING, ("Can't create file", filePath, "with size", fileSize, e.Msg()));
-  }
-  return nullptr;
+  return new FileHttpRequest(urls, filePath, fileSize, std::move(onFinish), std::move(onProgress), chunkSize,
+                             doCleanOnCancel);
 }
 }  // namespace downloader
