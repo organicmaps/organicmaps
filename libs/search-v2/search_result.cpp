@@ -517,6 +517,26 @@ std::string MoveStreetTypes(SettingsHandle const & settings, Tokens const & toke
   return res;
 }
 
+/// @return The category tokens of the query which the reading takes for the name with another word of it, not an
+/// article or a stop word: "hotel" of "hotel malher" is a word of "Grand Hôtel Malher", while "hotel" alone is in the
+/// name of every "Hotel ..." and "crémerie" of "la crémerie" is no matched word of the restaurant "La Crèmerie", so
+/// the dairies go first. Such a reading is a name all the same, not one of category words, @see
+/// SearchResult::GetNameCategoryTokens.
+Tokenizer::TokensMask GetCategoryWordsOfName(SearchContext const & ctx, Type type, Tokenizer::TokensMask name)
+{
+  auto const category = ctx.GetCategoryTokens(type);
+  for (size_t i = 0; i < ctx.m_tokenizer.GetCount(); ++i)
+  {
+    auto const & token = ctx.m_tokenizer.GetToken(i);
+    if ((name >> i & 1) != 0 && (category >> i & 1) == 0 && !ctx.m_settings.IsStopWord(token) &&
+        !ctx.m_settings.IsArticle(token))
+    {
+      return category & name;
+    }
+  }
+  return 0;
+}
+
 struct NameMatch
 {
   size_t m_matched = 0;
@@ -569,6 +589,12 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
 {
   NameTokens const nameTokens(ctx, type, nameParse);
   auto const places = GetOwnPlaceTokens(ctx, type, id, nameParse);
+  // The whole category words of the query in a name tell its kind and match no token, @see
+  // SearchContext::GetCategoryTokens. The ones which the reading takes for the name with another word are words of
+  // the name, which has them without errors: "poste" of "poste reuilly" is no typo of "Porte de Reuilly".
+  auto const categoryWords = GetCategoryWordsOfName(ctx, type, nameTokens.m_mask);
+  auto const categoryTokens = ctx.GetCategoryTokens(type) & ~categoryWords;
+  exact |= categoryWords;
   // A street goes without its street type when the query has none: "santa fe" names "Avenida Santa Fe".
   bool const typeless =
       type == Type::STREET && nameTokens.m_count > 0 && !HasStreetType(ctx, nameTokens.m_mask, nameParse);
@@ -642,10 +668,8 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
 
     for (auto const * part : address)
       tokens.Append(ctx.m_settings, *part);
-    // The whole category words of the query in a name tell its kind, @see SearchContext::GetCategoryTokens.
     auto & matched = foreignName ? foreignName->m_match.m_matched : res.m_matched;
-    matched = std::max(matched,
-                       ctx.m_tokenizer.GetMatchedCount(tokens, ctx.GetDFACache(), ~ctx.GetCategoryTokens(type), exact));
+    matched = std::max(matched, ctx.m_tokenizer.GetMatchedCount(tokens, ctx.GetDFACache(), ~categoryTokens, exact));
   });
   // The default name of a place of several languages joins its local names, "Piran / Pirano", "Bolzano - Bozen": a
   // name whose words are all words of the names and the alt names of the feature is one of them, not a foreign one.

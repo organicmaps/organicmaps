@@ -103,7 +103,7 @@ Feature constexpr kFeatures[] = {
     // The whole query of two tokens or more in a longer name, when no name is the whole query: "bad neustadt" of the
     // town "Bad Neustadt an der Saale", and "bodyhit paris" of "Bodyhit Paris 5 Jussieu" also when the reading takes
     // "paris" for the city of the result. Category words in a name tell its kind, @see name_category:
-    // "hotel" is in the name of every "Hotel ...".
+    // "car wash" is in the name of every "Car Wash ...".
     {"query_in_name", [](Signals const & s) -> double
 { return s.m_queryInName && s.m_fullName != FullName::OfQuery && s.m_nameCategoryTokens == 0; }},
     // The words of the name tokens begin a name, or are it word for word.
