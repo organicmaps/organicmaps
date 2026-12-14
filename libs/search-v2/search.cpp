@@ -548,6 +548,7 @@ T Saturate(size_t value)
 void Search::SetReadingSignals(Type type, SearchResult::Parse const & parse, RankingSignals & signals) const
 {
   signals.m_unconsumed = Saturate<uint16_t>(SearchResult::GetUnconsumedSize(m_ctx, parse));
+  signals.m_querySize = Saturate<uint16_t>(m_ctx.m_tokenizer.GetSize());
   signals.m_tokens = static_cast<uint8_t>(m_ctx.m_tokenizer.GetCount());
   auto const roles = SearchResult::GetRoles(parse, type);
   signals.m_nameTokens = roles.m_name;
