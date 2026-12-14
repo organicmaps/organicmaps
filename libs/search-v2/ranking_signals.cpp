@@ -63,6 +63,16 @@ double GetNearness(Signals const & s)
   return kViewportShare * get(s.m_viewportDistance) + (1 - kViewportShare) * get(s.m_positionDistance);
 }
 
+// The share of the query chars which the reading takes. What a result is apart from the query, its nearness and its
+// fame, counts by it, like Pelias boosts by the distance and by the popularity the records of the whole phrase only:
+// a road around with the ref "36" is near for a quarter of "маркса 36", and does not go before the house 36 of a
+// street of Marx far away, which the whole query names.
+double GetReadShare(Signals const & s)
+{
+  ASSERT_LESS_OR_EQUAL(s.m_unconsumed, s.m_querySize, ());
+  return s.m_unconsumed == 0 ? 1.0 : 1.0 - s.m_unconsumed / static_cast<double>(s.m_querySize);
+}
+
 // Every feature which the signals give: a new one is a line here, and a weight below to take it into the model.
 Feature constexpr kFeatures[] = {
     {"typos", [](Signals const & s) -> double { return s.m_errors.GetTypos(); }, true},
@@ -82,10 +92,10 @@ Feature constexpr kFeatures[] = {
     // A place, a street, a POI.
     {"kind", [](Signals const & s) -> double { return s.m_type / 2.0; }, true},
     // Close is better, exponentially: the bookstore "Santa Fe" in the viewport before the city Santa Fe 400 km away.
-    {"nearness", GetNearness, true},
+    {"nearness", [](Signals const & s) { return GetReadShare(s) * GetNearness(s); }, true},
     // A far result is wanted for its fame: Los Angeles from Zurich, not the city Carrefour of Haiti from Madrid, where
     // the query names the supermarkets.
-    {"far_fame", [](Signals const & s) { return GetDistance(s, GetLog) * s.m_popularity / 255.0; }},
+    {"far_fame", [](Signals const & s) { return GetReadShare(s) * GetDistance(s, GetLog) * s.m_popularity / 255.0; }},
     // The name tokens are a whole name. It counts by the share of the query which it takes: "bad" of "bad neustadt"
     // names the neighbourhood "Bad" of its place Neustadt by a half of the query, while the whole query begins the name
     // of the town "Bad Neustadt an der Saale" (query_in_name).
@@ -114,15 +124,15 @@ Feature constexpr kFeatures[] = {
     // A kind of reading: the category in its places named in full.
     {"category_place", [](Signals const & s) -> double { return s.m_categoryPlace; }},
     // The size of a place tells about it everywhere: the biggest Springfield of "springfield" from far away.
-    {"population", [](Signals const & s) -> double { return s.m_population / 255.0; }},
-    {"popularity", [](Signals const & s) -> double { return s.m_popularity / 255.0; }},
+    {"population", [](Signals const & s) { return GetReadShare(s) * s.m_population / 255.0; }},
+    {"popularity", [](Signals const & s) { return GetReadShare(s) * s.m_popularity / 255.0; }},
     {"place_population", [](Signals const & s) -> double { return s.m_placePopulation / 255.0; }},
     {"place_popularity", [](Signals const & s) -> double { return s.m_placePopularity / 255.0; }},
     // The national capital (admin level 2) is the most important. The capital of a unit tells about it near: from far
     // only its fame does (far_fame), the city Carrefour (capital=3) of Haiti is no answer to "carrefour" in Madrid,
     // while Los Angeles from Zurich is.
     {"capital", [](Signals const & s)
-{ return s.m_capital == 0 ? 0.0 : std::max(0, 10 - s.m_capital) / 8.0 * GetLogNearness(s); }},
+{ return s.m_capital == 0 ? 0.0 : GetReadShare(s) * std::max(0, 10 - s.m_capital) / 8.0 * GetLogNearness(s); }},
     {"auxiliary", [](Signals const & s) -> double { return s.m_auxiliary; }},
     // The parts of the names of the reading which the query has not: "park" is a third of "Heide Park Resort".
     {"name_part", [](Signals const & s) { return s.m_namePart.GetMissing(); }},

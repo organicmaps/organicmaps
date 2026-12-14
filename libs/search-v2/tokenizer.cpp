@@ -61,6 +61,7 @@ void Tokenizer::Clear()
   m_lastWordPrefix = false;
 
   m_lastHNSeparator = false;
+  m_size = 0;
   m_cutSize = 0;
   m_cutTokens.clear();
   m_cutPrefix = false;
@@ -237,8 +238,12 @@ bool Tokenizer::Set(std::string const & query)
 
   // Fill UTF-8 tokens container.
   m_tokensUtf8.reserve(m_tokens.size());
+  m_size = m_cutSize;
   for (auto const & e : m_tokens)
+  {
     m_tokensUtf8.push_back(strings::ToUtf8(e));
+    m_size += e.size();
+  }
 
   return !m_tokens.empty();
 }
