@@ -18,6 +18,7 @@ import app.organicmaps.sdk.routing.FollowedTrackInfo;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.util.Assert;
+import app.organicmaps.util.MultiTouchDelegate;
 import app.organicmaps.util.ThemeUtils;
 import app.organicmaps.util.UiUtils;
 import java.util.ArrayList;
@@ -71,7 +72,15 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
     if (viewType == TYPE_ADD_BUTTON)
       return new AddStopViewHolder(inflater.inflate(R.layout.manage_route_add_stop_item, parent, false));
-    return new ManageRouteViewHolder(inflater.inflate(R.layout.manage_route_list_item, parent, false));
+    final ViewGroup row = (ViewGroup) inflater.inflate(R.layout.manage_route_list_item, parent, false);
+    final MultiTouchDelegate touchDelegate = new MultiTouchDelegate(row);
+    touchDelegate.addTarget(row.findViewById(R.id.delete_icon),
+                            row.getResources().getDimensionPixelSize(R.dimen.margin_half_plus),
+                            row.getResources().getDimensionPixelSize(R.dimen.margin_base),
+                            row.getResources().getDimensionPixelSize(R.dimen.margin_half_plus),
+                            row.getResources().getDimensionPixelSize(R.dimen.margin_half));
+    row.setTouchDelegate(touchDelegate);
+    return new ManageRouteViewHolder(row);
   }
 
   @Override
@@ -291,5 +300,26 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     {
       super(itemView);
     }
+  }
+  static String pointDescription(Context context, RouteMarkType type, int intermediateIndex, CharSequence title)
+  {
+    String role = switch (type)
+    {
+      case Start -> context.getString(R.string.map_route_start);
+      case Finish -> context.getString(R.string.map_route_finish);
+      case Intermediate -> context.getString(R.string.map_route_stop, intermediateIndex + 1);
+    };
+    return android.text.TextUtils.isEmpty(title) ? role : role + ": " + title;
+  }
+
+  private CharSequence pointDescription(ManageRouteViewHolder holder)
+  {
+    int position = holder.getBindingAdapterPosition();
+    if (position == RecyclerView.NO_POSITION || position >= (isPartial() ? 2 : mRoutePoints.size()))
+      return holder.mTextViewTitle.getText();
+    RouteMarkType type = isPartial() ? (position == 0 ? RouteMarkType.Start : RouteMarkType.Finish)
+                                     : mRoutePoints.get(position).mPointType;
+    int intermediateIndex = isPartial() ? 0 : mRoutePoints.get(position).mIntermediateIndex;
+    return pointDescription(mContext, type, intermediateIndex, holder.mTextViewTitle.getText());
   }
 }

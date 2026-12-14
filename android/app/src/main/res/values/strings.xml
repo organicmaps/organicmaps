@@ -972,4 +972,12 @@
     <string name="navigate_track_finish">Track Finish</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">No track remains in this direction. Select another point.</string>
+
+    <!-- SECTION: Accessibility -->
+    <!-- Accessibility role of the route start marker on the map. -->
+    <string name="map_route_start">Start of route</string>
+    <!-- Accessibility role of the route destination marker on the map. -->
+    <string name="map_route_finish">End of route</string>
+    <!-- Accessibility role of an intermediate route marker. %d is its one-based route order. -->
+    <string name="map_route_stop">Intermediate point %d</string>
 </resources>
