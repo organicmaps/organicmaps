@@ -240,8 +240,11 @@ outer state, and an address leaves out an outer division, like the Regierungsbez
 map. The region may not name an outer city, town or village, the city of a city map
 (`IsOuterLocality`): the address keeps it unless the region names it, Tokyo of the
 `Japan_Kanto_Tokyo` map, whose region is "Kantō Region, Japan", but not "Berlin" of
-"Berlin, Germany". The holders of the ranking take no outer place. Neither is a unit right
-after its seat (`IsSeatOfParent`): the town Grocka is "Grocka, City of Belgrade", a
+"Berlin, Germany". The holders of the ranking take an outer locality and no other outer
+place: World has the city of a city map as a place of the map and does not hold its features
+by it (`WorldPlaces::GetOwn`): "new york broadway" in the map of New York takes the
+popularity of the city, not of the state. An address has no unit right after its seat either
+(`IsSeatOfParent`): the town Grocka is "Grocka, City of Belgrade", a
 village of "Grocka Urban Municipality" names the unit. A place with a link takes its
 chain only: when the map names no place of it, like the unit of a seat inside a state
 which the map cuts, the region names the rest, and the boundaries around the point of
