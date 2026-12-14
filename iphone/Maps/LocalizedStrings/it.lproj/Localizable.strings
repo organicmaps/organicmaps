@@ -1075,6 +1075,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Sei sicuro di voler eliminare questa traccia?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Eliminare questa registrazione della traccia?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Continua a registrare";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Nome traccia";
 
