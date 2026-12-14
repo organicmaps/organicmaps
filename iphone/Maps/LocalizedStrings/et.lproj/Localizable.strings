@@ -1075,6 +1075,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Kas oled kindel, et soovite selle raja kustutada?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Delete this track recording?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Continue Recording";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Raja nimi";
 

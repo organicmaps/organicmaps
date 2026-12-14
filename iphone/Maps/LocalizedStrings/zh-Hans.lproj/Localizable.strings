@@ -1075,6 +1075,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "您确定要删除这条轨迹吗？";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "要删除此轨迹记录吗？";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "继续记录";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "轨迹名称";
 
