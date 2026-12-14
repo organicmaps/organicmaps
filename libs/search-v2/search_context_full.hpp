@@ -206,8 +206,8 @@ struct SearchContextFull
   /// lead to it for the joins of a query, and an address names it after the places of the map, @see GetParentPlaces.
   bool IsOuterPlace(PlaceID id) const { return m_outerPlaces[id]; }
   /// An outer city, town or village, like the city of a city map: an address names it, since the region of the
-  /// map may not. The region names an outer state, and an address leaves out an outer division, like the
-  /// Regierungsbezirk of a map.
+  /// map may not, and it holds the features of the map in the ranking. The region names an outer state, and an
+  /// address leaves out an outer division, like the Regierungsbezirk of a map.
   bool IsOuterLocality(PlaceID id) const;
   /// A place whose parent is a unit of which it is the seat: the town Grocka of "Grocka Urban Municipality".
   /// The address of the town names it once, the one of a village of the unit names the unit.
