@@ -547,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "电子邮件或用户名";
-"level" = "楼层";
 "downloader_delete_map_dialog" = "所有对地图的修改都将与地图一起被删除。";
 "downloader_update_maps" = "更新地图";
 "downloader_search_field_hint" = "搜索地图";
@@ -1239,3 +1238,30 @@
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "反转路线";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "请输入有效的楼层号";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "楼层（一楼为0）";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "导航";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "所选位置";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "路段起点";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "路段终点";
+
+/* Track start point label. */
+"navigate_track_start" = "轨迹起点";
+
+/* Track finish point label. */
+"navigate_track_finish" = "轨迹终点";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "此方向上已没有剩余轨迹。请选择其他点。";

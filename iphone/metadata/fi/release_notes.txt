@@ -1,55 +1,39 @@
-## Kartta ja maasto
-• UUTTA: 3D-maasto, meren syvyydet, tarkat korkeuskäyrät metreinä ja jalkoina sekä korkeus missä tahansa kartan pisteessä
-• OpenStreetMap-tiedot 10. marraskuuta, Wikipedia-artikkelit 1. marraskuuta
-• Ajoittaiset vesiuomat näkyvät katkoviivoina, vesistöjen nimet ovat selkeämpiä ja rautatiesilloilla on uudet ääriviivat
-• Lisätty parturit, pilatesstudiot, ikkuna-asentajat, vesilaitokset ja katetut vesisäiliöt
-• Korjattu heprean- ja arabiankielisten karttatekstien translitterointi ja näyttäminen
-• Vähennetty muistin käyttöä ja korjattu kaatumisia karttatyylien vaihtamisen yhteydessä
+## Reitit ja kirjanmerkit
+• UUTTA! Seuraa tallennettua reittiä. Napauta ”Navigoi” ja valitse lähtöpiste kartalta tai korkeusprofiilista
+• Käännä suunnan suunnittelutyökalussa ja katso edessä olevan osuuden korkeusnousu ja -lasku
+• Napauta kartalla näkyvää vaellus- tai pyöräilyreittiä seurataaksesi sitä tallentamatta sitä ensin
+• Suuntanuolet näkyvät vain valitulla reitillä tai polulla
+• Vedä korkeuskaaviota pitkin pitääksesi valitun pisteen näkyvissä kartalla, myös pitkien reittien ja reittisuunnitelmien kohdalla
+• Korjattuja ongelmia tallennettujen reittien kanssa
+• Tuodut reitit säilyttävät käyttökelpoiset osuudet, vaikka aikaleimat olisivat puutteellisia
+• Kun lisäät kirjanmerkin paikalle, joka on avattu geolinkistä, kirjanmerkki säilyttää linkin mukaisen mukautetun nimen
 
 ## Reititys ja navigointi
-• Päivitetty reittisuunnittelu ja lisätty painike, jolla reitin voi kääntää välipisteineen
-• Erilliset vältettävien osuuksien asetukset autoilulle, pyöräilylle ja kävelylle
-• Lähtöpisteen tai määränpään voi poistaa reittisuunnittelijassa
-• Lisää uusi määränpää, vaikka edellistä reittiä ei voitu laskea
-• Parannettu reitin palautusta, uudelleenlaskentaa, vaihtoehtoreittejä ja kestoarvioita
-• Tarkemmat joukkoliikenteen saapumisarviot, paremmat kävely-yhteydet ja asemien sisäänkäyntimerkinnät
-• Tallennettu reitti ei enää menetä alkuosuuttaan eikä käytä vanhentunutta sijaintipistettä
-• Korjattu vanhentuneet nopeuskameravaroitukset
-• Korjattu reittipisteen vaihto välipisteiden enimmäismäärässä ja reittiasetusten ilmaisimen leikkautuminen
+• UUTTA! Kävelyreitit merkitsevät vaikeita polkuja ja reittejä, joita on vaikea havaita. Napauta varoitusta nähdäksesi, kuinka pitkä kyseinen osuus on, tai ota käyttöön ”Vältä vaikeita polkuja”
+• Ota ”Vältä portaita” käyttöön kävellessäsi tai pyöräillessäsi. Pyöräilijät voivat myös välttää päällystämättömiä teitä
+• Korkeuskaavio pysyy näkyvissä, kun sovellus laskee kävely- tai pyöräilyreitin uudelleen
+• KML-muodossa tallennetut tai KMZ-muodossa jaetut reitit säilyttävät niiden laskemisessa käytetyt reitityasetukset
+• Korjattu kaatuminen, joka ilmeni vaihdettaessa CarPlay-tilaan, kun kartta oli zoomattu täyteen
+• Ohjaus päättyy, jos poistat seuraamasi reitin tai sen sisältävän kirjanmerkkiluettelon
+• Korjattu reitin laskenta, kun reitti alkaa tai päättyy keskellä tietä, jolla on ehdollinen nopeusrajoitus
+• Poistettu tarpeeton kehotus päivittää korkeuskäyrät ajon aikana
 
-## Kirjanmerkit, reittitallenteet ja alueet
-• UUTTA: Alueiden tuonti ja näyttö KML-, KMZ- ja GeoJSON-tiedostoista, mukaan lukien täytöt, ääriviivat ja aukot
-• Reittitallenteissa on suuntanuolet, ja valittu tallenne erottuu ääriviivalla
-• Reittitallenteen avaaminen luettelosta valitsee sen alkupisteen
-• Reittitallenteesta tehdään varmuuskopio kerran minuutissa kaatumisen varalta
-• KML-tiedostot säilyttävät tallennetun reitin välipisteet ja kulkutavan
-• Kirjanmerkit ja reittitallenteet lajitellaan nimen mukaan kielesi mukaisesti
-• Kirjanmerkkiluetteloiden nimet, kuvaukset ja kuvat päivittyvät oikein uudelleenlatauksessa
-• Korjattu korkeusprofiilit palattaessa kartalle sekä tasaisia tai zoomattuja osia katseltaessa
-• Korjattu kaatumiset muokattuja reittitallenteita poistettaessa ja virheet kirjanmerkkien ensimmäisessä tuonnissa
-• KML-, GPX- ja GeoJSON-tuonnin parannukset
+## Kartta, haku ja lataukset
+• OpenStreetMap-tiedot joulukuun 2. päivän tilanteen mukaan
+• Parannettu osoitehaku Yhdysvalloissa ja Kanadassa. Haku on nopeampaa kaikkialla
+• Nopeammat kartta-animaatiot
+• Korjattu kartan vieritys napojen lähellä ja pyyhkäisyn yhteydessä heti puristeleikkauksen jälkeen
+• Kun valitset reitin alueelta, jota et ole ladannut, voit ladata kartan painikkeen avulla
+• Jos latausta ei voi käynnistää uudelleen, sovellus selittää syyn ja ehdottaa mobiilidatan käyttöönottoa tarvittaessa
+• Korjattu kaatuminen, joka saattoi ilmetä karttaa päivitettäessä tai poistettaessa
+• Jos palvelin lakkaa vastaamasta kartan latauksen aikana, sovellus yrittää seuraavaa palvelinta aikaisemmin
+• Parannetut nimet gondoleille, tuolihisseille ja muille hisseille persiaksi, arabiaksi, venäjäksi ja ukrainaksi
 
-## CarPlay
-• Kirjanmerkkiluettelot päivittyvät muokkausten, uudelleenlatausten ja poistojen jälkeen
-• Korjattu kirjanmerkkien puuttuminen luettelon enimmäiskoossa ja kaatumiset poistettuja merkintöjä valittaessa
-
-## Haku ja lataukset
-• Hakuehdotukset säilyttävät tarkkeet sekä isot ja pienet kirjaimet
-• Kartta-alueet tunnistetaan paremmin myös 180° pituuspiirin yli
-• Parannettu karttalatausten perumista, uudelleenyrityksiä, jatkamista ja taustalatauksia
-• Korjattu karttojen laskeminen kahteen kertaan ja liian suuret arviot päivitysten koosta
-• Parannettu karttamuokkaimen luokkahakua, keittiötyyppien lajittelua ja norjan bokmålinkielisten nimien muokkausta
-
-## Käyttöliittymä ja käännökset
-• Lisätty kymri
-• Parannettu navigointiäänien järjestystä ja korjattu ääninäytteiden lauseita
-• Joukkoliikenteen esikatselussa on lisää liikennevälineiden symboleita, linjanumerot rivittyvät ja asettelu tukee kirjoitusta oikealta vasemmalle
-• Korjattu kompassin sijainti oikealta vasemmalle luettavissa asetteluissa ja reittitekstin kontrasti tummassa tilassa
-• Navigoinnin vahvistuspainikkeet ovat käytettävissä myös suurella tekstillä
-• Korjattu paikan tietonäkymän vetäminen ja sulkeminen sekä peräkkäisten karttalinkkien avaaminen
-• Korjattu kaatuminen, kun karttalataus päivitti paikan tietoja ennen niiden latautumista
-• Korjattu valikko- ja Asetukset-linkkien toiminta sekä niiden korostus
-• Parannettu käännöksiä, ääniohjeita ja kielivalintoja
-• Korjattu yhteisölinkit ”Tietoja”-osiossa
+## Paikat ja muokkaus
+• Viikoittaiset aukioloajat alkavat nyt tänään ja näyttävät erilliset aikavälit paikoille, jotka sulkeutuvat lounastauon ajaksi
+• Kartalla näkyy nyt autotallikompleksien nimet
+• Paikan nimi pysyy näkyvissä paikan tiedoissa kirjanmerkin muokkaamisen jälkeen
+• ”Kerros”-kentässä selitetään nyt, että pohjakerros on 0
+• Korjattu kaatumiset, kun lisätään paikka, joka vaatii kartan lataamista, ja kun avataan valikko kerrosten sulkemisen jälkeen
 
 Katso yksityiskohtaiset julkaisutiedot osoitteessa organicmaps.app/news

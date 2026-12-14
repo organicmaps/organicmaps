@@ -1,55 +1,39 @@
-## Carte et relief
-• NOUVEAU : relief 3D, profondeurs océaniques, courbes de niveau détaillées en mètres et pieds, altitude en tout point de la carte
-• Données OpenStreetMap du 10 novembre et articles Wikipédia du 1er novembre
-• Cours d’eau intermittents en pointillés, libellés d’eau plus lisibles et nouveaux contours des ponts ferroviaires
-• Ajout de barbiers, studios de Pilates, poseurs de fenêtres, installations d’eau et réservoirs couverts
-• Translittération et affichage corrigés pour les libellés hébreux et arabes
-• Consommation de mémoire réduite et plantages corrigés au changement de style de carte
+## Parcours et signets
+• NOUVEAU ! Suivez un parcours enregistré. Appuyez sur « Naviguer » et choisissez votre point de départ sur la carte ou le profil d’altitude
+• Inversez le sens du parcours dans le planificateur et consultez le dénivelé positif et négatif de la section à venir
+• Appuyez sur un itinéraire de randonnée ou de vélo affiché sur la carte pour le suivre sans avoir à l'enregistrer au préalable
+• Les flèches de direction n’apparaissent que sur le parcours ou le sentier sélectionné
+• Faites glisser votre doigt le long du graphique d'altitude pour garder le point sélectionné visible sur la carte, même sur les longs parcours et itinéraires
+• Correction de problèmes liés aux parcours enregistrés
+• Les parcours importés conservent les sections utilisables même lorsque les horodatages sont incomplets
+• Lorsque vous ajoutez à vos signets un lieu ouvert à partir d’un lien géolocalisé, le signet conserve le nom personnalisé du lien
 
 ## Itinéraires et navigation
-• Planification revue et bouton pour inverser un itinéraire avec toutes ses étapes
-• Options d’évitement distinctes en voiture, à vélo et à pied
-• Retirez le départ ou la destination dans le planificateur
-• Ajoutez une destination après un échec du calcul d’itinéraire
-• Restauration, recalcul, alternatives et estimations de durée améliorés
-• Meilleures estimations d’arrivée des transports en commun, liaisons à pied et repères d’entrée des stations
-• Les itinéraires enregistrés conservent leur segment de départ et utilisent une position à jour
-• Correction des alertes de radars périmées
-• Correction du remplacement de points à la limite d’étapes et de l’indicateur d’options d’itinéraire tronqué
+• NOUVEAU ! Les itinéraires de marche signalent les sentiers difficiles et les chemins peu visibles. Appuyez sur un avertissement pour connaître la longueur du tronçon, ou activez « Éviter les sentiers difficiles »
+• Activez « Éviter les escaliers » lorsque vous marchez ou faites du vélo. Les cyclistes peuvent également éviter les routes non goudronnées
+• Le profil d'altitude reste visible pendant que l'application recalcule un itinéraire de marche ou de vélo
+• Les itinéraires enregistrés au format KML ou partagés au format KMZ conservent les préférences de calcul d’itinéraire utilisées pour les générer
+• Correction d’un plantage lors du passage à CarPlay alors que la carte était entièrement agrandie
+• Le guidage prend fin si vous supprimez le parcours que vous suivez ou la liste de signets qui le contient
+• Correction des calculs d’itinéraire lorsqu’un itinéraire commence ou se termine à mi-chemin sur une route soumise à une limitation de vitesse conditionnelle
+• Suppression d’une invite inutile proposant de mettre à jour les courbes de niveau pendant la conduite
 
-## Signets, parcours et zones
-• NOUVEAU : import et affichage de zones KML, KMZ et GeoJSON avec remplissage, contours et trous
-• Flèches de direction et contour contrasté pour les parcours sélectionnés
-• Ouvrir un parcours depuis une liste sélectionne son début
-• Copie automatique de l’enregistrement chaque minute pour récupérer le parcours après un plantage
-• Les fichiers KML conservent les étapes et modes de déplacement des itinéraires enregistrés
-• Tri des signets et parcours par nom selon la langue
-• Les noms, descriptions et images des listes de signets se mettent à jour au rechargement
-• Profils d’altitude corrigés au retour à la carte et dans les portions plates ou agrandies
-• Correction des plantages à la suppression de parcours modifiés et des échecs au premier import de signets
-• Imports KML, GPX et GeoJSON améliorés
+## Carte, recherche et téléchargements
+• Données OpenStreetMap au 2 décembre
+• Amélioration de la recherche d’adresses aux États-Unis et au Canada. La recherche est plus rapide partout
+• Animations cartographiques plus rapides
+• Correction du défilement de la carte près des pôles et lors d’un balayage effectué immédiatement après un geste de pincement
+• Lorsque vous sélectionnez un parcours dans une région que vous n’avez pas téléchargée, un bouton vous permet de télécharger la carte
+• Si un téléchargement ne peut pas redémarrer, l’application en explique la raison et propose d’activer les données mobiles si nécessaire
+• Correction d'un plantage pouvant survenir lors de la mise à jour ou de la suppression d'une carte
+• Si un serveur cesse de répondre pendant le téléchargement d’une carte, l’application tente de se connecter au serveur suivant plus rapidement
+• Amélioration des noms des télécabines, télésièges et autres remontées mécaniques en persan, arabe, russe et ukrainien
 
-## CarPlay
-• Actualisation des listes de signets après modification, rechargement et suppression
-• Correction des signets manquants à la limite de la liste et des plantages à la sélection d’entrées supprimées
-
-## Recherche et téléchargements
-• Les suggestions de recherche conservent les accents et la casse
-• Meilleure détection des régions de carte, y compris au-delà du méridien de 180°
-• Meilleure gestion de l’annulation, des reprises, des réessais et des téléchargements de cartes en arrière-plan
-• Correction des doubles décomptes et des tailles de mise à jour surestimées
-• Meilleure recherche de catégories dans l’éditeur, tri par cuisine et édition des noms en norvégien bokmål
-
-## Interface et traductions
-• Ajout du gallois
-• Meilleur tri des voix de navigation et correction des phrases d’aperçu
-• Aperçus des transports en commun améliorés avec plus de symboles, numéros de ligne sur plusieurs rangées et affichage de droite à gauche
-• Position de la boussole corrigée en affichage de droite à gauche et texte d’itinéraire plus lisible en mode sombre
-• Boutons de confirmation de navigation accessibles avec du texte agrandi
-• Glissement et fermeture des fiches de lieu et ouverture successive de liens cartographiques corrigés
-• Correction d’un plantage quand une carte téléchargée actualise une fiche de lieu en cours de chargement
-• Liens et surbrillance corrigés dans le menu et les paramètres
-• Traductions, guidage vocal et choix de langues améliorés
-• Liens de la communauté corrigés dans « À propos »
+## Lieux et modification
+• Les horaires d’ouverture hebdomadaires commencent désormais par la journée d’aujourd’hui et indiquent des plages horaires distinctes pour les établissements fermés à l’heure du déjeuner
+• La carte affiche désormais les noms des complexes de garages
+• Détails du lieu : le titre reste affiché après la modification d’un signet
+• Le champ « Étage » précise désormais que le rez-de-chaussée correspond au niveau 0
+• Correction des plantages lors de l’ajout d’un lieu nécessitant le téléchargement d’une carte et lors de l’ouverture du menu après la fermeture des couches
 
 Notes de mise à jour complètes sur organicmaps.app/fr/news

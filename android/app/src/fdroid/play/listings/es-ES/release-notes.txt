@@ -1,12 +1,9 @@
-• Relieve 3D, fondos marinos, curvas de nivel (m/ft), altitud en cada punto
-• Datos OSM del 10 de noviembre
-• Importa y muestra áreas KML/KMZ/GeoJSON
-• Detalles del transporte público
-• Nuevo indicador de velocidad
-• Widget para grabar trayectos
-• Altitud GPS sobre el nivel del mar
-• Flechas y resaltado de trayectos
-• Ajustes propios para coche, bici y a pie
-• Invierte rutas con sus paradas
-• Corregidos controles de grabación, horas de llegada y fallos de Android Auto
-…omaps.org/es/news
+• Sigue un trayecto guardado en ambos sentidos desde un punto del mapa o del perfil de altitud
+• Mejor búsqueda de direcciones en EE. UU. y Canadá. Más rapidez en todo el mundo
+• Datos de OSM del 2 de diciembre
+• Evita escaleras a pie o en bici y vías sin pavimentar en bici
+• Las rutas a pie señalan los senderos difíciles para que puedas evitarlos
+• Mejor grabación de trayectos y recuperación del GPS
+• Correcciones en Android Auto
+• Animaciones más rápidas y fluidas
+Más en omaps.org/es/news

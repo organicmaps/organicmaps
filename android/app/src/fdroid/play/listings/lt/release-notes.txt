@@ -1,12 +1,9 @@
-• 3D reljefas, vandenynų gylis, horizontalės (m/ft), aukštis bet kur
-• Lapkričio 10 d. OSM duomenys
-• KML/KMZ/GeoJSON sričių importas ir rodymas
-• Viešojo transporto linijų detalės
-• Naujas greičio indikatorius
-• Trasos įrašymo valdiklis
-• GPS aukštis virš jūros lygio
-• Trasų krypties rodyklės ir paryškinimas
-• Atskiros parinktys automobiliui, dviračiui ir ėjimui
-• Maršruto apgręžimas su sustojimais
-• Įrašymo valdiklių, atvykimo laikų ir Android Auto strigčių pataisos
-…omaps.org/lt/news
+• Žemėlapyje ar aukščio profilyje rinkitės pradžią ir sekite įrašytą pėdsaką bet kuria kryptimi
+• Geresnė adresų paieška JAV ir Kanadoje. Spartesnė paieška visur
+• OSM duomenys: gruodžio 2 d.
+• Pėsčiomis ir dviračiu venkite laiptų, o dviračiu – ir negrįstų kelių
+• Sudėtingi takai pažymėti pėsčiųjų maršrutuose, tad jų galima išvengti
+• Geresnis takų įrašymas ir GPS atkūrimas
+• „Android Auto“ pataisymai
+• Greitesnės, sklandesnės žemėlapio animacijos
+Daugiau: omaps.org/lt/news

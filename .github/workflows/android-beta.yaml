@@ -85,6 +85,13 @@ jobs:
           echo "ANDROID_CODE=$(../tools/unix/version.sh android_code)" >> "$GITHUB_ENV"
           ./gradlew -Pfirebase assembleGoogleBeta uploadCrashlyticsSymbolFileGoogleBeta uploadCrashlyticsMappingFileGoogleBeta
 
+      - name: Upload beta R8 mapping to GitHub artifacts # Needed to retrace stack traces in user logs.
+        uses: actions/upload-artifact@v7
+        with:
+          name: OrganicMaps-${{ env.ANDROID_CODE }}-google-beta-mapping.txt
+          path: android/app/build/outputs/mapping/googleBeta/mapping.txt
+          if-no-files-found: error
+
       - name: Upload beta apk to App Distribution
         shell: bash
         working-directory: android

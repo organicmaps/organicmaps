@@ -1,12 +1,9 @@
-• Terren 3D, thellësi oqeanike, vija lartësie (m/ft), lartësi kudo
-• OSM: 10 nëntor
-• Import dhe shfaqje e zonave KML/KMZ/GeoJSON
-• Hollësi për linjat e transportit publik
-• Tregues i ri i shpejtësisë
-• Widget për regjistrimin e gjurmës
-• Lartësi GPS mbi nivelin e detit
-• Shigjeta drejtimi dhe theksim i gjurmëve
-• Opsione më vete për makinë, biçikletë e ecje
-• Kthim i rrugës bashkë me ndalesat
-• Rregulluar kontrollet e regjistrimit, orët e mbërritjes dhe mbylljet e Android Auto
-…omaps.org/news
+• Gjurma e ruajtur ndiqet në të dy drejtimet nga një pikë në hartë ose në profilin e lartësisë
+• Kërkim më i mirë i adresave në SHBA dhe Kanada. Kërkim më i shpejtë kudo
+• OSM: 2 dhjetor
+• Shmangni shkallët në këmbë e me biçikletë, si dhe rrugët e pashtruara me biçikletë
+• Shtigjet e vështira në rrugët për këmbësorë shënohen dhe mund të shmangen
+• Regjistrim gjurmësh dhe rikthim GPS më i mirë
+• Korrigjimet e Android Auto
+• Animacione më të shpejta e më të rrjedhshme
+Më shumë në omaps.org/news

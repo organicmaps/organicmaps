@@ -9,7 +9,10 @@
 "type.aerialway.cable_car" = "Cable Car";
 "type.aerialway.chair_lift" = "Chair Lift";
 "type.aerialway.drag_lift" = "Drag Lift";
-"type.aerialway.gondola" = "Gondola";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Kereta gantung barang";
+"type.aerialway.gondola" = "Kereta gantung gondola";
 "type.aerialway.mixed_lift" = "Mixed Lift";
 "type.aerialway.station" = "Stasiun kereta gantung";
 "type.aeroway" = "Airspace Infrastructure";

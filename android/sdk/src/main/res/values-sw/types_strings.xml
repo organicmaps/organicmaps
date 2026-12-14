@@ -5,6 +5,8 @@
     <string name="type.addr_interpolation">Anwani/Zuia</string>
     <string name="type.addr_interpolation.even">Anwani/Zuia</string>
     <string name="type.addr_interpolation.odd">Anwani/Zuia</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Gari la kamba la mizigo</string>
     <string name="type.amenity">Kistawishi</string>
     <string name="type.amenity.arts_centre">Kituo cha sanaa</string>
     <string name="type.amenity.bbq">Grill ya barbeque</string>

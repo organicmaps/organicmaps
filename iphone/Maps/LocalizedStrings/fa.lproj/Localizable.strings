@@ -547,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "ایمیل یا نام کاربری";
-"level" = "طبقه";
 "downloader_delete_map_dialog" = "تمام ویرایش‌های که بر روی نقشه انجام داده اید به همراه نقشه حذف شد.";
 "downloader_update_maps" = "به‌روزرسانی نقشه‌ها";
 "downloader_search_field_hint" = "یافتن نقشه";
@@ -819,7 +818,7 @@
 "others_sorttype" = "دیگران";
 
 /* Failed planning route message in navigation view */
-"routing_planning_error" = "برنامه ریزی مسیر ناموفق";
+"routing_planning_error" = "برنامه‌ریزی مسیر ناموفق";
 
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "برای محاسبه مسیر، همه نقشه‌های مسیر پیش‌بینی‌شده را دانلود و به‌روزرسانی کنید.";
@@ -1239,3 +1238,30 @@
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "معکوس کردن مسیر";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "یک شماره طبقه معتبر وارد کنید";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "طبقه (همکف 0 است)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "مسیریابی";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "نقطهٔ انتخاب‌شده";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "آغاز بخش";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "پایان بخش";
+
+/* Track start point label. */
+"navigate_track_start" = "آغاز مسیر";
+
+/* Track finish point label. */
+"navigate_track_finish" = "پایان مسیر";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "در این جهت مسیری باقی نمانده است. نقطهٔ دیگری را انتخاب کنید.";

@@ -1,55 +1,39 @@
-## Kort og terræn
-• NYT: 3D-terræn og havdybder, detaljerede højdekurver i meter og fod samt højdeangivelser for ethvert punkt på kortet
-• OpenStreetMap-data pr. 10. november, Wikipedia-artikler pr. 1. november
-• Vandløb med periodisk vandføring vises stiplet. Tydeligere vandnavne og nye omrids af jernbanebroer
-• Tilføjet barbersaloner, pilatesstudier, vinduesmontører, vandværker og overdækkede reservoirer
-• Rettet fejl i translitteration og gengivelse af hebraiske og arabiske kortetiketter
-• Reduceret hukommelsesforbrug og rettet nedbrud ved skift mellem kortstilarter
+## Spor og bogmærker
+• NYT! Følg en gemt spor. Tryk på »Naviger« og vælg dit startpunkt på kortet eller højdeprofilen
+• Vend retningen i planlæggeren og se stigningen og faldet for det kommende afsnit
+• Tryk på en vandre- eller cykelrute på kortet for at følge den uden først at gemme den
+• Retningspile vises kun på det valgte spor eller den valgte sti
+• Træk langs højdeprofilen for at holde det valgte punkt synligt på kortet, selv på lange spor og ruter
+• Løste problemer med optagede spor
+• Importerede spor bevarer brugbare afsnit, selv når tidsstemplerne er ufuldstændige
+• Når du bogmærker et sted, der er åbnet via et geolink, bevarer bogmærket det brugerdefinerede navn fra linket
 
 ## Ruteplanlægning og navigation
-• Opdateret ruteplanlægger med knap til at vende en planlagt rute med alle mellemstop
-• Separate valg af veje, der skal undgås ved bilkørsel, cykling og gang
-• Fjern start- eller destinationsstedet direkte fra ruteplanlæggeren
-• Tilføj en ny destination, selvom den forrige rute ikke kunne beregnes
-• Forbedret genoprettelse af ruter, genberegning, alternative ruter og estimater for rejsetid
-• Forbedrede forventede ankomsttider for offentlig transport, gangforbindelser og markeringer af stationsindgange
-• Rettet, at gemte ruter mistede deres startsegment eller anvendte et forældet punkt for den aktuelle position
-• Rettelse af forældede advarsler om hastighedskameraer
-• Rettet udskiftning af rutepunkter ved det maksimale antal stop og afskæring af indikatoren for ruteindstillinger
+• NYT! Vandruter markerer vanskelige stier og veje, der er svære at se. Tryk på en advarsel for at se, hvor lang strækningen er, eller aktiver »Undgå krævende stier«
+• Aktivér »Undgå trapper«, når du går eller cykler. Cyklister kan også undgå uasfalterede veje
+• Højdekurven forbliver synlig, mens appen genberegner en vandre- eller cykelrute
+• Ruter, der er gemt som KML eller delt som KMZ, bevarer de ruteindstillinger, der blev brugt til at beregne dem
+• Rettet et nedbrud, når der skiftes til CarPlay, mens kortet er zoomet helt ind
+• Navigationen slutter, hvis du sletter det spor, du følger, eller den bogmærkeliste, det ligger i
+• Ruteberegninger er rettet, når en rute starter eller slutter midt på en vej med en betinget hastighedsbegrænsning
+• Fjernet en unødvendig opfordring til at opdatere højdekurver under kørsel
 
-## Bogmærker, spor og områder
-• NYT: Import og visning af områder fra KML-, KMZ- og GeoJSON-filer, herunder udfyldninger, konturer og huller
-• Retningspile til spor og kontrastomrids på valgte spor
-• Når et spor åbnes fra en liste, vælges dets startpunkt
-• Sporoptagelser sikkerhedskopieres hvert minut, så de kan gendannes efter et nedbrud
-• KML-filer bevarer en gemt rutes mellemliggende stop og transportform
-• Bogmærker og spor sorteres efter navn efter sprogets sorteringsregler
-• Navne, beskrivelser og billeder på bogmærkelisten opdateres korrekt efter genindlæsning
-• Højdeprofiler er nu rettet efter tilbagevenden til kortet og ved visning af flade eller zoomede sektioner
-• Rettet nedbrud ved sletning af redigerede spor og fejl ved første import af bogmærker
-• Forbedret import af KML-, GPX- og GeoJSON-filer
+## Kort, søgning og downloads
+• OpenStreetMap-data pr. 2. december
+• Forbedret adressesøgning i USA og Canada. Søgningen er hurtigere overalt
+• Hurtigere kortanimationer
+• Rettelse af kortrulning nær polerne og ved at stryge umiddelbart efter en knibebevægelse
+• Når du vælger en spor i et område, du ikke har downloadet, kan du via en knap downloade kortet
+• Hvis en download ikke kan genstartes, forklarer appen hvorfor og tilbyder at aktivere mobildata, når det er nødvendigt
+• Rettet et nedbrud, der kunne opstå ved opdatering eller sletning af et kort
+• Hvis en server holder op med at svare under en kortdownload, prøver appen den næste server hurtigere
+• Forbedrede navne på gondoler, stolelifte og andre lifte på persisk, arabisk, russisk og ukrainsk
 
-## CarPlay
-• Bogmærkelister opdateres efter redigeringer, genindlæsninger og sletninger
-• Rettet manglende bogmærker ved listegrænsen og nedbrud ved valg af slettede poster
-
-## Søgning og downloads
-• Søgeforslag bevarer accenter og store bogstaver
-• Forbedret registrering af kortregioner, herunder på tværs af 180°-meridianen
-• Forbedret afbrydelse, gentagelse, genoptagelse og baggrundsdownload af kort
-• Rettet dobbelttælling af kort og for store opdateringsstørrelser
-• Forbedret kategorisøgning i korteditoren, sortering efter køkkentype og redigering af navne på norsk bokmål
-
-## Brugergrænseflade og oversættelser
-• Walisisk er tilføjet
-• Forbedret sortering af navigationsstemmer og rettet sætninger i stemmeforhåndsvisning
-• Forbedrede visninger af offentlig transport med flere symboler, linjenumre fordelt på flere linjer og højre til venstre-layout
-• Kompassets placering i højre-til-venstre-layouts og kontrasten i ruteteksten i mørk tilstand er blevet rettet
-• Navigationsbekræftelsesknapperne er fortsat tilgængelige ved store tekststørrelser
-• Rettet fejl ved at trække og lukke stedoplysninger og ved at åbne flere kortlinks efter hinanden
-• Rettet nedbrud, når et kortdownload opdaterede stedoplysninger, der stadig blev indlæst
-• Rettelser af links og fremhævning i menuer og indstillinger
-• Forbedrede oversættelser, talte rutevejledninger og sprogvalg
-• Rettelse af links til brugerfællesskabet i "Om"
+## Steder og redigering
+• De ugentlige åbningstider starter nu med i dag og viser separate tidsintervaller for steder, der lukker til frokost
+• Kortet viser nu navne på garageanlæg
+• Stedsdetaljer: Titlen forbliver synlig, efter du har redigeret et bogmærke
+• Feltet »Etage« forklarer nu, at stueetagen er 0
+• Nedbrud ved tilføjelse af et sted, der kræver kortdownload, og ved åbning af menuen efter lukning af Lag er nu rettet
 
 Se de detaljerede udgivelsesnoter på organicmaps.app/news

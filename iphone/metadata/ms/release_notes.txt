@@ -1,55 +1,39 @@
-## Peta & medan
-• BARU: medan 3D dan kedalaman lautan, garisan kontur terperinci dalam meter dan kaki, serta ketinggian di mana-mana titik pada peta
-• Data OpenStreetMap setakat 10 November, artikel Wikipedia setakat 1 November
-• Aliran air berkala ditanda dengan garis putus-putus, label air lebih jelas dan garis luar baharu bagi jambatan kereta api
-• Kedai gunting rambut, studio Pilates, pemasang tingkap, loji air dan takungan bertutup ditambah
-• Transliterasi dan paparan label peta dalam bahasa Ibrani dan Arab dibetulkan
-• Penggunaan memori dikurangkan dan ranap semasa menukar gaya peta dibetulkan
+## Jejak dan penanda buku
+• BAHARU! Ikuti jejak yang disimpan. Ketik “Navigasi (Navigate)” dan pilih titik mula pada peta atau profil ketinggian
+• Tukar arah dalam perancang dan lihat kenaikan serta penurunan ketinggian bagi bahagian yang akan datang
+• Ketuk laluan mendaki atau berbasikal yang telah dipetakan untuk mengikutinya tanpa menyimpannya terlebih dahulu
+• Anak panah arah hanya dipaparkan pada jejak atau denai yang dipilih
+• Seret di sepanjang carta ketinggian untuk mengekalkan titik terpilih dalam pandangan pada peta, walaupun pada jejak dan laluan panjang
+• Masalah dengan jejak yang direkod telah diselesaikan
+• Bahagian jejak yang masih boleh digunakan dikekalkan semasa import walaupun cap masanya tidak lengkap
+• Apabila anda menyimpan tempat yang dibuka melalui pautan geo sebagai penanda buku, nama yang diberikan dalam pautan itu dikekalkan
 
-## Laluan & navigasi
-• Perancang dikemas kini dengan butang untuk membalikkan laluan termasuk semua hentian pertengahan
-• Tetapan elakan berasingan untuk pemanduan, berbasikal dan berjalan kaki
-• Hapuskan permulaan atau destinasi terus dari perancang laluan
-• Tambah destinasi baharu walaupun laluan sebelumnya tidak dapat dikira
-• Peningkatan pemulihan laluan, pengiraan semula, laluan alternatif dan anggaran tempoh
-• Penambahbaikan anggaran ketibaan pengangkutan awam, sambungan berjalan kaki dan penanda pintu stesen
-• Laluan yang disimpan mengekalkan segmen awal dan menggunakan kedudukan terkini
-• Betulkan amaran kamera laju yang lapuk
-• Penggantian titik laluan pada had hentian dan penunjuk tetapan laluan yang terpotong dibetulkan
+## Perancangan laluan dan navigasi
+• BARU! Laluan berjalan menandakan laluan sukar dan jejak yang sukar dilihat. Ketik amaran untuk melihat panjang bahagian itu, atau hidupkan "Elakkan denai sukar (Avoid difficult trails)"
+• Hidupkan "Elakkan tangga (Avoid stairs)" apabila berjalan kaki atau berbasikal. Penunggang basikal juga boleh mengelakkan jalan yang tidak berturap
+• Graf ketinggian kekal kelihatan semasa aplikasi mengira semula laluan berjalan kaki atau berbasikal
+• Laluan yang disimpan sebagai KML atau dikongsi sebagai KMZ mengekalkan tetapan yang digunakan semasa mengira laluan
+• Masalah aplikasi terhenti ketika beralih ke CarPlay pada zum maksimum telah dibaiki
+• Panduan akan berakhir jika anda memadam trek yang anda ikuti atau senarai penanda buku yang mengandungkannya
+• Memperbaiki pengiraan laluan apabila laluan bermula atau berakhir di bahagian tengah jalan dengan had laju bersyarat
+• Menghilangkan permintaan yang tidak perlu untuk mengemas kini garis kontur semasa memandu
 
-## Penanda buku, trek & kawasan
-• BARU: Mengimport dan memaparkan kawasan daripada fail KML, KMZ dan GeoJSON, termasuk pengisian, garisan dan lubang
-• Anak panah arah dan garis luar berkontras untuk trek terpilih
-• Membuka trek daripada senarai kini memilih titik permulaannya
-• Sandaran rakaman trek dikemas kini automatik setiap minit untuk pemulihan selepas aplikasi ranap
-• Fail KML mengekalkan hentian pertengahan dan mod perjalanan laluan yang disimpan
-• Penanda buku dan trek disusun mengikut nama mengikut tertib bahasa
-• Nama, perihalan dan imej senarai penanda buku dikemas kini apabila dimuat semula
-• Profil ketinggian dibetulkan selepas kembali ke peta dan pada bahagian rata atau dizum
-• Ranap semasa memadam trek yang disunting dan kegagalan import penanda buku pertama dibetulkan
-• Peningkatan import KML, GPX dan GeoJSON
+## Peta, carian & muat turun
+• Data OpenStreetMap setakat 2 Disember
+• Pencarian alamat dipertingkatkan di AS dan Kanada. Carian kini lebih pantas di mana-mana
+• Animasi peta lebih pantas
+• Masalah tatal peta berhampiran kutub dan semasa menyapu skrin sejurus selepas isyarat mencubit telah diperbaiki
+• Apabila anda memilih jejak di kawasan yang belum anda muat turun, butang membolehkan anda memuat turun peta
+• Jika muat turun tidak dapat disambung semula, aplikasi akan menerangkan sebabnya dan menawarkan untuk mengaktifkan data mudah alih apabila diperlukan
+• Masalah aplikasi terhenti ketika mengemas kini atau memadam peta telah dibaiki
+• Jika pelayan berhenti bertindak balas semasa memuat turun peta, aplikasi akan mencuba pelayan seterusnya lebih awal
+• Istilah untuk gondola, lif kerusi dan lif lain telah diperbaik dalam bahasa Parsi, Arab, Rusia dan Ukraine
 
-## CarPlay
-• Senarai penanda buku dikemas kini selepas suntingan, muat semula dan pemadaman
-• Penanda buku hilang pada had senarai dan ranap ketika memilih entri yang dipadam dibetulkan
-
-## Carian & muat turun
-• Cadangan carian mengekalkan aksen dan huruf besar
-• Peningkatan pengesanan rantau peta, termasuk merentasi meridian 180°
-• Peningkatan pembatalan muat turun peta, percubaan semula, sambungan semula dan muat turun latar belakang
-• Betulkan kiraan peta berganda dan saiz kemas kini yang membengkak
-• Carian kategori penyunting peta, isihan mengikut jenis masakan dan suntingan nama dalam bahasa Norway Bokmål ditambah baik
-
-## UI & terjemahan
-• Bahasa Wales ditambah
-• Penambahbaikan susunan suara navigasi dan pembetulan frasa pratonton suara
-• Pratonton pengangkutan awam ditambah baik dengan lebih banyak simbol, nombor laluan yang boleh dibalut ke baris baharu dan susun atur kanan ke kiri
-• Diperbaiki kedudukan kompas dalam susun atur kanan-ke-kiri dan kontras teks laluan dalam mod gelap
-• Menjaga butang pengesahan navigasi kekal boleh diakses dengan saiz teks besar
-• Isu semasa menyeret dan menutup butiran tempat serta membuka pautan peta berturut-turut dibetulkan
-• Ranap apabila muat turun peta mengemas kini butiran tempat yang masih dimuatkan dibetulkan
-• Pautan dan serlahan dalam menu dan Tetapan dibetulkan
-• Peningkatan terjemahan, arahan bertutur dan pilihan bahasa
-• Pautan komuniti dalam Mengenai telah diperbaiki
+## Tempat & penyuntingan
+• Waktu operasi mingguan kini bermula dengan hari ini. Dua tempoh berasingan ditunjukkan bagi tempat yang ditutup sewaktu makan tengah hari
+• Peta kini memaparkan nama kompleks garaj
+• Nama tempat kekal kelihatan dalam butiran tempat selepas anda menyunting penanda buku
+• Medan "Tingkat (Floor)" kini menerangkan bahawa tingkat bawah adalah 0
+• Diperbaiki kegagalan aplikasi semasa menambah tempat yang memerlukan muat turun peta dan semasa membuka menu selepas menutup Lapisan
 
 Nota keluaran terperinci di organicmaps.app/news

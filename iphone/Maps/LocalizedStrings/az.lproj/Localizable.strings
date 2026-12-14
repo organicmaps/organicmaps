@@ -547,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "E-poçt və ya istifadəçi adı";
-"level" = "Mərtəbə";
 "downloader_delete_map_dialog" = "Bütün xəritə dəyişiklikləri xəritə ilə birlikdə silinəcək.";
 "downloader_update_maps" = "Xəritələri yeniləyin";
 "downloader_search_field_hint" = "Xəritəni tapın";
@@ -819,7 +818,7 @@
 "others_sorttype" = "Digərləri";
 
 /* Failed planning route message in navigation view */
-"routing_planning_error" = "Marşrutun Planlaşdırılması uğursuz oldu";
+"routing_planning_error" = "Marşrutun planlaşdırılması uğursuz oldu";
 
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Marşrut hesablamaq üçün proqnozlaşdırılan yol boyunca bütün xəritəni endirin və yeniləyin.";
@@ -1239,3 +1238,30 @@
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Marşrutu tərsinə çevir";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Etibarlı mərtəbə nömrəsi daxil edin";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Mərtəbə (birinci mərtəbə 0-dır)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Naviqasiya";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Seçilmiş nöqtə";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Hissənin başlanğıcı";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Hissənin sonu";
+
+/* Track start point label. */
+"navigate_track_start" = "İzin başlanğıcı";
+
+/* Track finish point label. */
+"navigate_track_finish" = "İzin sonu";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Bu istiqamətdə iz qalmayıb. Başqa nöqtə seçin.";

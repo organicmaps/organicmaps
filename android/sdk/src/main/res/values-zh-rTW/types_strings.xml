@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">纜車</string>
     <string name="type.aerialway.chair_lift">吊椅式纜車</string>
     <string name="type.aerialway.drag_lift">拖牽式纜車</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">貨物索道</string>
     <string name="type.aerialway.gondola">吊艙式纜車</string>
     <string name="type.aerialway.mixed_lift">混合式纜車</string>
     <string name="type.aerialway.station">纜車站</string>

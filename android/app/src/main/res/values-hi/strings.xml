@@ -421,8 +421,6 @@
     <string name="select_cuisine">व्यंजन चुनें</string>
     <!-- login text field -->
     <string name="email_or_username">ईमेल या उपयोगकर्ता नाम</string>
-    <string name="editor_add_phone">फोन नंबर डालें</string>
-    <string name="level">मंजिल</string>
     <!-- Building level -->
     <string name="level_value_generic">स्तर: %s</string>
     <string name="downloader_delete_map_dialog">आपके सभी नक्शा संपादन नक्शे के साथ हटा दिए जाएंगे।</string>
@@ -571,6 +569,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">यह नाम पहले ही ले लिया गया है</string>
     <string name="bookmarks_error_message_list_name_already_taken">कृपया कोई अन्य नाम चुनें</string>
     <string name="please_wait">कृपया प्रतीक्षा करें…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">फ़ोन नंबर</string>
     <string name="profile">OpenStreetMap प्रोफ़ाइल</string>
     <plurals name="bookmarks_detect_message">
@@ -697,6 +696,8 @@
     <string name="moreyear_ago_sorttype">एक साल से भी अधिक पहले</string>
     <string name="near_me_sorttype">मेरे पास</string>
     <string name="others_sorttype">अन्य</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">रूट योजना विफल</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">अब बंद</string>
     <string name="opens_tomorrow_at">कल सुबह %s बजे खुलेगा</string>
@@ -828,8 +829,8 @@
     <string name="outdoor_seating">घर के बाहर बैठने</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">सबसे सटीक नेविगेशन के लिए, हम फ़ोन की बैटरी सेटिंग्स में पावर सेविंग मोड को अक्षम करने की सलाह देते हैं।</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">बैकग्राउंड में ट्रैक रिकॉर्डिंग की चेतावनी</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">ट्रैक रिकॉर्डिंग रुक सकती है</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">स्क्रीन बंद होने पर भी ट्रैक रिकॉर्डिंग जारी रखने के लिए, Organic Maps को बैटरी ऑप्टिमाइज़ेशन से बाहर रखें। Samsung डिवाइस पर इसे “कभी स्लीप मोड में न जाने वाले ऐप्स” की सूची में जोड़ें।</string>
     <!-- Prompt to start recording a track. -->
@@ -934,4 +935,22 @@
     <string name="transit_type_train">ट्रेन</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">ट्राम</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">एक मान्य मंजिल संख्या दर्ज करें</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">मंजिल (भूतल 0 है)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">नेविगेट करें</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">चुना हुआ बिंदु</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">खंड की शुरुआत</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">खंड का अंत</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">ट्रैक की शुरुआत</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">ट्रैक का अंत</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">इस दिशा में कोई ट्रैक शेष नहीं है। कोई दूसरा बिंदु चुनें।</string>
 </resources>

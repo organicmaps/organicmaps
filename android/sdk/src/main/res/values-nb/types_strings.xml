@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Pendeltaubane</string>
     <string name="type.aerialway.chair_lift">Stolheis</string>
     <string name="type.aerialway.drag_lift">Skitrekk</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Materialtaubane</string>
     <string name="type.aerialway.gondola">Gondolbane</string>
     <string name="type.aerialway.mixed_lift">Kombibane</string>
     <string name="type.aerialway.station">Taubanestasjon</string>

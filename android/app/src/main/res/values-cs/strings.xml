@@ -421,8 +421,6 @@
     <string name="select_cuisine">Vybrat kuchyni</string>
     <!-- login text field -->
     <string name="email_or_username">E-mail nebo uživatelské jméno</string>
-    <string name="editor_add_phone">Přidat telefon</string>
-    <string name="level">Podlaží</string>
     <!-- Building level -->
     <string name="level_value_generic">Podlaží: %s</string>
     <string name="downloader_delete_map_dialog">Zároveň s touto mapou budou odstraněny také všechny změny na této mapě.</string>
@@ -574,6 +572,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Toto jméno již bylo provedeno</string>
     <string name="bookmarks_error_message_list_name_already_taken">Zvolte jiný název</string>
     <string name="please_wait">Prosím, čekejte…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefonní číslo</string>
     <string name="profile">Profil OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -714,6 +713,8 @@
     <string name="moreyear_ago_sorttype">Více než před rokem</string>
     <string name="near_me_sorttype">Blízko mě</string>
     <string name="others_sorttype">Ostatní</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Naplánování trasy se nezdařilo</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Nyní je zavřeno</string>
     <string name="opens_tomorrow_at">Otevírá zítra v %s</string>
@@ -853,8 +854,8 @@
     <string name="outdoor_seating">Venkovní posezení</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Pro co nejpřesnější navigaci doporučujeme vypnout úsporný režim v nastavení baterie telefonu.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Upozornění na záznam na pozadí</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Záznam trasy se může přerušit</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Aby se záznam trasy nepřerušil při vypnutém displeji, vyřaďte aplikaci Organic Maps z optimalizace baterie. Na zařízeních Samsung ji přidejte do seznamu „Aplikace, které nikdy neusínají“.</string>
     <!-- Prompt to start recording a track. -->
@@ -966,4 +967,22 @@
     <string name="transit_type_train">Vlak</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">Tramvaj</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Zadejte platné číslo podlaží</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Podlaží (přízemí je 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Navigovat</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Vybraný bod</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Začátek úseku</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Konec úseku</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Začátek stopy</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Konec stopy</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">V tomto směru už žádná stopa nezbývá. Vyberte jiný bod.</string>
 </resources>

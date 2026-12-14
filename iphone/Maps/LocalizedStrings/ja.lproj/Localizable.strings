@@ -547,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "メールアドレスまたはユーザー名";
-"level" = "階";
 "downloader_delete_map_dialog" = "すべてのマップの変更はマップとともに削除されます。";
 "downloader_update_maps" = "地図を更新";
 "downloader_search_field_hint" = "地図を検索";
@@ -1239,3 +1238,30 @@
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "ルートを逆にする";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "有効な階を入力してください";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "階（1階は0）";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "ナビゲーション";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "選択した地点";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "区間の始点";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "区間の終点";
+
+/* Track start point label. */
+"navigate_track_start" = "トラックの始点";
+
+/* Track finish point label. */
+"navigate_track_finish" = "トラックの終点";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "この方向にはトラックが残っていません。別の地点を選択してください。";

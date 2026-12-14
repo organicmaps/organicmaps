@@ -547,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "Email lub nazwa użytkownika";
-"level" = "Kondygnacja";
 "downloader_delete_map_dialog" = "Wszystkie zmiany dotyczące mapy zostaną usunięte wraz z nią.";
 "downloader_update_maps" = "Aktualizuj mapy";
 "downloader_search_field_hint" = "Znajdź mapę";
@@ -1239,3 +1238,30 @@
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Odwróć trasę";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Wprowadź poprawny numer kondygnacji";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Kondygnacja (parter to 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Nawiguj";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Wybrany punkt";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Początek odcinka";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Koniec odcinka";
+
+/* Track start point label. */
+"navigate_track_start" = "Początek śladu";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Koniec śladu";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "W tym kierunku nie ma już śladu. Wybierz inny punkt.";

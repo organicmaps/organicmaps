@@ -547,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "이메일 또는 사용자 이름";
-"level" = "층";
 "downloader_delete_map_dialog" = "모든 지도의 변경 사항은 지도와 함께 삭제됩니다.";
 "downloader_update_maps" = "지도 업데이트";
 "downloader_search_field_hint" = "지도 찾기";
@@ -1239,3 +1238,30 @@
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "경로를 반대로 설정";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "유효한 층 번호를 입력하십시오";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "층 (1층은 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "길 안내";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "선택한 지점";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "구간 시작 지점";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "구간 종료 지점";
+
+/* Track start point label. */
+"navigate_track_start" = "트랙 시작점";
+
+/* Track finish point label. */
+"navigate_track_finish" = "트랙 도착점";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "이 방향으로는 남은 트랙이 없습니다. 다른 지점을 선택하세요.";

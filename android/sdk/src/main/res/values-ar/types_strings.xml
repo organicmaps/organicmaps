@@ -9,7 +9,9 @@
     <string name="type.aerialway.cable_car">تلفريك</string>
     <string name="type.aerialway.chair_lift">مصعد مقعدي</string>
     <string name="type.aerialway.drag_lift">مصعد الجر</string>
-    <string name="type.aerialway.gondola">تلفريك</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">تلفريك البضائع</string>
+    <string name="type.aerialway.gondola">مصعد غندولي</string>
     <string name="type.aerialway.mixed_lift">مصعد مشترك</string>
     <string name="type.aerialway.station">محطة تلفريك</string>
     <string name="type.aeroway">بنية الطيران</string>

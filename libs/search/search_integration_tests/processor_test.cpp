@@ -3316,6 +3316,29 @@ UNIT_CLASS_TEST(ProcessorTest, BurgerStreet)
 }
 */
 
+UNIT_CLASS_TEST(ProcessorTest, SerbianShelters)
+{
+  TestPOI shelter({0, 0}, "", "");
+  shelter.SetTypes({{"amenity", "shelter"}});
+  TestPOI bivouac({0, 0.01}, "", "");
+  bivouac.SetTypes({{"amenity", "shelter", "basic_hut"}});
+  TestPOI leanTo({0, 0.02}, "", "");
+  leanTo.SetTypes({{"amenity", "shelter", "lean_to"}});
+  TestPOI lodge({0, 0.03}, "", "");
+  lodge.SetTypes({{"tourism", "alpine_hut"}});
+
+  auto const id = BuildCountry("Wonderland", [&](TestMwmBuilder & builder)
+  {
+    for (auto const * poi : {&shelter, &bivouac, &leanTo, &lodge})
+      builder.Add(*poi);
+  });
+
+  TEST(ResultsMatch("nadstrešnica", {ExactMatch(id, shelter)}, "sr"), ());
+  TEST(ResultsMatch("Колиба за ноћење", {ExactMatch(id, bivouac)}, "sr"), ());
+  TEST(ResultsMatch("Склониште типа шупе", {ExactMatch(id, leanTo)}, "sr"), ());
+  TEST(ResultsMatch("planinarski domovi", {ExactMatch(id, lodge)}, "sr"), ());
+}
+
 UNIT_CLASS_TEST(ProcessorTest, PostCategoryTest)
 {
   TestPOI office({0, 0}, "PO", "default");

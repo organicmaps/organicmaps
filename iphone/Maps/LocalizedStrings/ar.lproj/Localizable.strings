@@ -547,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "البريد الإلكتروني أو اسم المستخدم";
-"level" = "طابق";
 "downloader_delete_map_dialog" = "سيتم حذف جميع التغييرات بالخريطة بالإضافة إلى حذف الخريطة نفسها.";
 "downloader_update_maps" = "تحديث الخرائط";
 "downloader_search_field_hint" = "ابحث عن خريطة";
@@ -1239,3 +1238,30 @@
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "عكس اتجاه المسار";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "أدخل رقم طابق صحيح";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "طابق (الطابق الأرضي هو 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "الملاحة";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "النقطة المحددة";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "بداية المقطع";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "نهاية المقطع";
+
+/* Track start point label. */
+"navigate_track_start" = "بداية المسار";
+
+/* Track finish point label. */
+"navigate_track_finish" = "نهاية المسار";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "لم يتبقَّ أي جزء من المسار في هذا الاتجاه. اختر نقطة أخرى.";

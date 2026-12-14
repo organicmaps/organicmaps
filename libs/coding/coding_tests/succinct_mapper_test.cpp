@@ -1,5 +1,6 @@
 #include "testing/testing.hpp"
 
+#include "coding/elias_fano_select.hpp"
 #include "coding/reader.hpp"
 #include "coding/reader_wrapper.hpp"
 #include "coding/succinct_mapper.hpp"
@@ -165,5 +166,49 @@ UNIT_TEST(ReaderMap_SameAsMap)
 
     CheckEliasFano(data, MemReader(data.data(), data.size()), values);
     CheckEliasFano(data, ReaderPtr<Reader>(std::make_unique<MemReader>(data.data(), data.size())), values);
+  }
+}
+
+// The older maps have the rank index in these tables, the newer ones leave it empty: the select-only
+// reader gives the same numbers for both.
+UNIT_TEST(EliasFanoSelect_WithAndWithoutRankIndex)
+{
+  std::mt19937 rng(9);
+  std::vector<uint64_t> values;
+  for (uint64_t value = 0; values.size() < 20000; value += rng() % 1000)
+    values.push_back(value);
+
+  auto const freeze = [&values](bool withRankIndex)
+  {
+    EliasFanoSelect::Builder builder(values.back(), values.size());
+    for (auto const v : values)
+      builder.push_back(v);
+
+    std::vector<uint8_t> data;
+    MemWriter<decltype(data)> writer(data);
+    if (withRankIndex)
+    {
+      succinct::elias_fano built(&builder, true /* with_rank_index */);
+      Freeze(built, writer, "elias_fano");
+    }
+    else
+    {
+      EliasFanoSelect built(builder);
+      Freeze(built, writer, "elias_fano");
+    }
+    return data;
+  };
+
+  auto const withIndex = freeze(true);
+  auto const selectOnly = freeze(false);
+  TEST_LESS(selectOnly.size(), withIndex.size(), ());
+
+  for (auto const * data : {&withIndex, &selectOnly})
+  {
+    EliasFanoSelect mapped;
+    TEST_EQUAL(Map(mapped, data->data(), "elias_fano"), data->size(), ());
+    TEST_EQUAL(mapped.num_ones(), values.size(), ());
+    for (uint64_t i = 0; i < values.size(); ++i)
+      TEST_EQUAL(mapped.select(i), values[i], (i));
   }
 }

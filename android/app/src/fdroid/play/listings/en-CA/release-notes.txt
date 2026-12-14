@@ -1,12 +1,9 @@
-• 3D terrain and ocean depths, contour lines in metres/feet, elevation at any map point
-• OSM data as of November 10
-• Import and display KML/KMZ/GeoJSON areas
-• Public transport route details
-• Redesigned speed display
-• Track recording widget
-• GPS elevation above mean sea level
-• Track direction arrows and highlighting
-• Separate driving, cycling, and walking options
-• Reverse routes with stops
-• Fixed recording controls, arrival times, and Android Auto crashes
-…more at omaps.org/news
+• Pick a starting point on the map or elevation chart and follow a saved track in either direction
+• Improved address search in the US and Canada. Search is faster everywhere
+• OpenStreetMap data as of December 2
+• Avoid stairs when walking or cycling. Cyclists can also avoid unpaved roads
+• Walking routes mark difficult trails so you can choose to avoid them
+• Improved track recording and GPS recovery
+• Android Auto fixes
+• Faster, smoother map animations
+More at omaps.org/news

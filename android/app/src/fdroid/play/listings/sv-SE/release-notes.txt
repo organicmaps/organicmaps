@@ -1,12 +1,9 @@
-• 3D-terräng och havsdjup, höjdkurvor (m/ft), höjd på varje kartpunkt
-• OSM-data per den 10 november
-• Importera och visa KML/KMZ/GeoJSON-områden
-• Detaljer om kollektivtrafikrutter
-• Ny hastighetsvisning
-• Widget för spårinspelning
-• GPS-höjd över medelhavsnivån
-• Riktningspilar och markering av spår
-• Separata alternativ för bilkörning, cykling och promenader
-• Vänd rutter med mellanstopp
-• Inspelningsreglage, ankomsttider och krascher i Android Auto åtgärdade
-…mer på omaps.org/sv/news
+• Välj startpunkt på kartan eller höjdprofilen och följ ett sparat spår åt valfritt håll
+• Bättre adressökning i USA och Kanada. Snabbare sökning överallt
+• OpenStreetMap-data från 2 december
+• Undvik trappor till fots och på cykel samt grus- och jordvägar på cykel
+• Svåra stigar markeras på gångrutter så att du kan undvika dem
+• Bättre spårinspelning och återhämtning när GPS-signalen försvinner
+• Rättelser för Android Auto
+• Snabbare, mjukare kartanimationer
+Mer på omaps.org/sv/news

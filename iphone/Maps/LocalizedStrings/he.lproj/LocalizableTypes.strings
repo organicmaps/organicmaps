@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "רכבל";
 "type.aerialway.chair_lift" = "רכבל סקי";
 "type.aerialway.drag_lift" = "מעלית גרר לסקי";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "רכבל משא";
 "type.aerialway.gondola" = "מעלית גונדולה";
 "type.aerialway.mixed_lift" = "רכבל מעורב";
 "type.aerialway.station" = "תחנת רכבל";

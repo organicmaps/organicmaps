@@ -1,55 +1,39 @@
-## Karte & Gelände
-• NEU: 3D-Gelände und Meerestiefen, detaillierte Höhenlinien in Metern und Fuß und Höhe an jedem Kartenpunkt
-• OpenStreetMap-Daten vom 10. November, Wikipedia-Artikel vom 1. November
-• Gestrichelte zeitweise wasserführende Gewässer, klarere Gewässernamen und neue Umrisse von Eisenbahnbrücken
-• Barbiere, Pilatesstudios, Fenstermonteure, Wasserwerke und überdachte Wasserspeicher hinzugefügt
-• Die Transliteration und Anzeige von Kartenbeschriftungen in Hebräisch und Arabisch wurden korrigiert
-• Weniger Speicherverbrauch und behobene Abstürze beim Wechsel des Kartenstils
+## Tracks & Lesezeichen
+• NEU! Folge einem gespeicherten Track. Tippe auf „Navigieren“ und wähle deinen Einstiegspunkt auf der Karte oder im Höhenprofil
+• Im Routenplaner kannst du die Richtung umkehren und sehen, wie viele Höhenmeter es auf dem Abschnitt vor dir bergauf und bergab geht
+• Tippe auf eine Wander- oder Radroute auf der Karte, um ihr zu folgen, ohne sie vorher zu speichern
+• Richtungspfeile erscheinen nur auf dem ausgewählten Track oder Wanderweg
+• Fahre mit dem Finger über das Höhenprofil. Der ausgewählte Punkt bleibt auch bei langen Tracks und Routen auf der Karte sichtbar
+• Probleme mit aufgezeichneten Tracks behoben
+• Importierte Tracks behalten nutzbare Abschnitte auch dann bei, wenn Zeitstempel unvollständig sind
+• Wenn du einen Ort über einen Geo-Link öffnest und als Lesezeichen speicherst, bleibt der Name aus dem Link erhalten
 
 ## Routenplanung & Navigation
-• Überarbeitete Routenplanung mit einer Schaltfläche zum Umkehren von Routen samt allen Zwischenstopps
-• Separate Vermeidungsoptionen für Autofahrten, Radfahrten und Fußwege
-• Start oder Ziel direkt im Routenplaner entfernen
-• Neues Ziel festlegen, auch wenn eine Routenberechnung fehlschlägt
-• Verbesserte Routenwiederherstellung, Neuberechnung, alternative Routen und Dauerabschätzungen
-• Genauere Ankunftsprognosen für öffentliche Verkehrsmittel, bessere Fußwegverbindungen und Markierungen für Stationseingänge
-• Gespeicherte Routen behalten ihren Startabschnitt und nutzen eine aktuelle Position
-• Veraltete Warnungen vor Radarkontrollen wurden korrigiert
-• Ersetzen von Routenpunkten am Limit für Zwischenstopps und abgeschnittene Anzeige der Routeneinstellungen korrigiert
+• NEU! Auf Wanderrouten sind schwierige und schwer erkennbare Pfade markiert. Tippe auf eine Warnung, um die Länge des Abschnitts zu sehen, oder aktiviere „Schwierige Pfade vermeiden“
+• Zu Fuß und mit dem Rad kannst du „Treppen vermeiden“ aktivieren. Mit dem Rad kannst du auch unbefestigte Wege meiden
+• Das Höhenprofil bleibt sichtbar, während die App eine Wander- oder Fahrradroute neu berechnet
+• Routen, die als KML gespeichert oder als KMZ geteilt werden, behalten die bei ihrer Berechnung verwendeten Routeneinstellungen bei
+• Absturz beim Wechsel zu CarPlay bei maximalem Kartenzoom behoben
+• Die Navigation endet, wenn du den Track löschst, dem du folgst, oder die Liste, in der er gespeichert ist
+• Routenberechnungen wurden korrigiert, wenn eine Route auf einer Straße mit bedingter Geschwindigkeitsbegrenzung beginnt oder endet
+• Eine unnötige Aufforderung zur Aktualisierung der Höhenlinien während der Fahrt wurde entfernt
 
-## Lesezeichen, Tracks und Gebiete
-• NEU: Importieren und Anzeigen von KML-, KMZ- und GeoJSON-Bereichen mit Füllungen, Umrissen und Aussparungen
-• Richtungspfeile für Tracks und kontrastreiche Umrisse für ausgewählte Tracks
-• Beim Öffnen eines Tracks aus einer Liste wird dessen Anfang ausgewählt
-• Trackaufzeichnungen werden jede Minute automatisch gesichert und lassen sich nach einem Absturz wiederherstellen
-• KML-Dateien behalten Zwischenstopps und Fortbewegungsart gespeicherter Routen bei
-• Lesezeichen und Tracks werden nach Namen entsprechend der Sprache sortiert
-• Die Namen, Beschreibungen und Bilder der Lesezeichenliste werden nach dem Neuladen korrekt aktualisiert
-• Höhenprofile nach der Rückkehr zur Karte sowie auf ebenen oder vergrößerten Abschnitten wurden korrigiert
-• Abstürze beim Löschen bearbeiteter Tracks und Fehler beim ersten Import von Lesezeichen wurden behoben
-• Verbesserte KML-, GPX- und GeoJSON-Importe
+## Karte, Suche & Downloads
+• OpenStreetMap-Daten vom 2. Dezember
+• Verbesserte Adresssuche in den USA und Kanada. Die Suche ist überall schneller
+• Schnellere Kartenanimationen
+• Die Karte lässt sich in Polnähe und unmittelbar nach dem Zoomen mit zwei Fingern wieder richtig verschieben
+• Wählst du einen Track in einem Gebiet ohne heruntergeladene Karte aus, kannst du die fehlende Karte direkt herunterladen
+• Wenn ein Download nicht neu gestartet werden kann, erklärt die App den Grund dafür und bietet bei Bedarf an, mobile Daten zu aktivieren
+• Ein Absturz wurde behoben, der beim Aktualisieren oder Löschen einer Karte auftreten konnte
+• Wenn ein Server während eines Kartendownloads nicht mehr reagiert, versucht die App früher, den nächsten Server zu nutzen
+• Verbesserte Bezeichnungen für Gondeln, Sessellifte und andere Liftanlagen auf Persisch, Arabisch, Russisch und Ukrainisch
 
-## CarPlay
-• Lesezeichenlisten werden nach Bearbeitungen, Neuladungen und Löschvorgängen aktualisiert
-• Fehlende Lesezeichen am Listenlimit und Abstürze beim Auswählen gelöschter Einträge behoben
-
-## Suche & Downloads
-• Suchvorschläge behalten Akzente und Großschreibung bei
-• Verbesserte Erkennung von Kartenregionen, auch über den 180°-Meridian hinweg
-• Verbesserungen beim Abbrechen, Wiederholen, Fortsetzen und Herunterladen von Karten im Hintergrund
-• Doppelte Kartenzahlen und überhöhte Update-Größen wurden behoben
-• Verbesserte Kategoriesuche im Karteneditor, Sortierung nach Küchenart und Bearbeitung von Namen auf Norwegisch (Bokmål)
-
-## Benutzeroberfläche & Übersetzungen
-• Walisisch hinzugefügt
-• Bessere Sortierung der Navigationsstimmen und Korrektur der Vorschausätze
-• Verbesserte ÖPNV-Vorschau mit mehr Verkehrssymbolen, Zeilenumbrüchen bei Liniennummern und Layouts von rechts nach links
-• Die Position des Kompasses in Layouts mit Schreibrichtung von rechts nach links und der Kontrast des Routentextes im Dunkelmodus wurden korrigiert
-• Bestätigungsschaltflächen für die Navigation bleiben bei großer Schriftgröße zugänglich
-• Fehler beim Ziehen und Schließen von Ortsdetails und beim Öffnen mehrerer Kartenlinks nacheinander behoben
-• Absturz behoben, wenn Kartendownloads noch nicht vollständig geladene Ortsdetails aktualisieren
-• Links und Hervorhebungen in Menüs und Einstellungen wurden korrigiert
-• Verbesserte Übersetzungen, gesprochene Wegbeschreibungen und Sprachauswahl
-• Community-Links im Bereich „Über“ wurden korrigiert
+## Orte & Bearbeitung
+• Die Wochenübersicht der Öffnungszeiten beginnt mit dem heutigen Tag. Bei einer Mittagspause sind die Öffnungszeiten davor und danach getrennt aufgeführt
+• Die Karte zeigt jetzt die Namen von Garagenanlagen an
+• Der Ortsname bleibt in der Detailansicht sichtbar, nachdem du ein Lesezeichen bearbeitet hast
+• Das Feld „Stockwerk“ erklärt nun, dass das Erdgeschoss 0 ist
+• Abstürze beim Hinzufügen eines Ortes, für den ein Kartendownload erforderlich ist, sowie beim Öffnen des Menüs nach dem Schließen von „Ebenen“ wurden behoben
 
 Vollständige Versionshinweise unter organicmaps.app/de/news

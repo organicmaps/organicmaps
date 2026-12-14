@@ -21,7 +21,6 @@ final class NavigationDashboardViewController: UIViewController {
 
     static let routeStatusInsets = UIEdgeInsets(top: 8, left: 16, bottom: 0, right: -16)
     static let routeStatusStackSpacing: CGFloat = 4
-    static let startButtonSpacing: CGFloat = 4
     static let actionButtonWidthMultiplier: CGFloat = 1.5
 
     static let routePointsDiscoverabilityPadding: CGFloat = 20
@@ -64,6 +63,7 @@ final class NavigationDashboardViewController: UIViewController {
   private var searchButton: UIButton!
   private var bookmarksButton: UIButton!
   private var saveRouteAsTrackButton: UIButton!
+  private var actionButtonWidthConstraints: [NSLayoutConstraint] = []
   private let startRouteButton = StartRouteButton()
   private var navigationInfoView: NavigationInfoView!
   private var navigationControlView: NavigationControlView!
@@ -120,7 +120,7 @@ final class NavigationDashboardViewController: UIViewController {
 
   private func updateBottomActionsMenuShadow() {
     let routePointsBottomPoint = routePointsView.convert(CGPoint(x: 0, y: routePointsView.contentHeight), to: view)
-    bottomActionsMenu.setShadowVisible(routePointsBottomPoint.y + Constants.startButtonSpacing > bottomActionsMenu.origin.y)
+    bottomActionsMenu.setShadowVisible(routePointsBottomPoint.y > bottomActionsMenu.origin.y)
   }
 
   override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -284,7 +284,9 @@ final class NavigationDashboardViewController: UIViewController {
       button.setImage(image, for: .normal)
       button.addTarget(self, action: action, for: .touchUpInside)
       button.translatesAutoresizingMaskIntoConstraints = false
-      button.widthAnchor.constraint(equalTo: button.heightAnchor, multiplier: Constants.actionButtonWidthMultiplier).isActive = true
+      let width = button.widthAnchor.constraint(equalTo: button.heightAnchor, multiplier: Constants.actionButtonWidthMultiplier)
+      actionButtonWidthConstraints.append(width)
+      width.isActive = true
       return button
     }
 
@@ -306,8 +308,10 @@ final class NavigationDashboardViewController: UIViewController {
 
   private func updateElevationProfile(with routeElevationPreviewData: RouteElevationPreviewData?,
                                       activePointDistance: Double?) {
-    guard routeElevationPreviewData !== currentRouteElevationPreviewData ||
-      activePointDistance != currentRouteElevationActivePointDistance else {
+    if routeElevationPreviewData === currentRouteElevationPreviewData {
+      if activePointDistance != currentRouteElevationActivePointDistance {
+        updateElevationActivePoint(activePointDistance)
+      }
       elevationProfileContainerView.isHidden = routeElevationPreviewData == nil
       return
     }
@@ -456,7 +460,7 @@ final class NavigationDashboardViewController: UIViewController {
       contentScrollView.leadingAnchor.constraint(equalTo: availableAreaView.leadingAnchor, constant: Constants.routeStatusInsets.left),
       contentScrollView.trailingAnchor.constraint(equalTo: availableAreaView.trailingAnchor, constant: Constants.routeStatusInsets.right),
       contentScrollView.topAnchor.constraint(equalTo: transportOptionsView.bottomAnchor, constant: Constants.routeStatusInsets.top),
-      contentScrollView.bottomAnchor.constraint(equalTo: bottomActionsMenu.topAnchor, constant: -Constants.startButtonSpacing)
+      contentScrollView.bottomAnchor.constraint(equalTo: bottomActionsMenu.topAnchor)
         .withPriority(UILayoutPriority(999)),
       contentScrollView.heightAnchor.constraint(greaterThanOrEqualToConstant: 0),
 
@@ -493,16 +497,13 @@ final class NavigationDashboardViewController: UIViewController {
     let contentTop = contentScrollView.frame.minY
     let regularHeight = contentTop + contentStackView.bounds.height
       + bottomActionsMenu.frame.height
-      + Constants.startButtonSpacing
 
     let compactBaseHeight = contentTop + routePointsView.origin.y
       + bottomActionsMenu.frame.height
 
     let estimatesBottom = contentTop + estimatesStackView.convert(CGPoint(x: .zero, y: estimatesStackView.bounds.maxY),
                                                                   to: contentStackView).y
-    let estimatesHeight = estimatesBottom
-      + bottomActionsMenu.frame.height
-      + Constants.startButtonSpacing
+    let estimatesHeight = estimatesBottom + bottomActionsMenu.frame.height
 
     let containerHeight = view.bounds.height
     let shouldShowEstimatesStep = !elevationProfileContainerView.isHidden && estimatesHeight < compactBaseHeight
@@ -581,8 +582,24 @@ extension NavigationDashboardViewController: UIScrollViewDelegate {
 
 // MARK: - Public Methods
 
-extension NavigationDashboardViewController {
+extension NavigationDashboardViewController: NavigationDashboard.Rendering {
+  func updateElevationActivePoint(_ distance: Double?) {
+    currentRouteElevationActivePointDistance = distance
+    elevationProfileViewController?.presenter?.updateActivePointDistance(distance ?? 0)
+  }
+
   func render(_ viewModel: NavigationDashboard.ViewModel) {
+    let isFollowTrackPlanning = viewModel.planningMode == .navigateTrack
+    settingsButton.isHidden = isFollowTrackPlanning
+    searchButton.isHidden = isFollowTrackPlanning
+    bookmarksButton.isHidden = isFollowTrackPlanning
+    saveRouteAsTrackButton.isHidden = isFollowTrackPlanning
+    let actionWidthPriority: UILayoutPriority = isFollowTrackPlanning ? .defaultHigh : .required
+    for constraint in actionButtonWidthConstraints where constraint.priority != actionWidthPriority {
+      constraint.isActive = false
+      constraint.priority = actionWidthPriority
+      constraint.isActive = true
+    }
     switch viewModel.dashboardState {
     case .closed:
       close()
@@ -605,13 +622,15 @@ extension NavigationDashboardViewController {
       navigationControlView.isVisible = false
 
     case .prepare, .ready, .planning:
+      routePointsView.setRoutePoints(viewModel.routePoints)
       transportOptionsView.set(transportOptions: viewModel.transportOptions,
-                               selectedRouterType: viewModel.routerType)
+                               selectedRouterType: viewModel.routerType,
+                               isFollowTrackPlanning: isFollowTrackPlanning)
       estimatesView.setState(viewModel.estimatesState)
-      transportTransitStepsView.setNavigationInfo(viewModel.entity)
+      transportTransitStepsView.setNavigationInfo(isFollowTrackPlanning ? nil : viewModel.entity)
       updateElevationProfile(with: viewModel.routeElevationPreviewData,
                              activePointDistance: viewModel.routeElevationActivePointDistance)
-      routePointsView.setRoutePoints(viewModel.routePoints)
+      elevationProfileViewController?.isChartZoomEnabled = !isFollowTrackPlanning
       settingsButton.isEnabled = viewModel.routerType.hasRoutingSettings
       settingsBadge.isHidden = !viewModel.routingOptions.hasOptions
       settingsBadge.number = viewModel.routingOptions.enabledOptionsCount
@@ -631,6 +650,7 @@ extension NavigationDashboardViewController {
     bottomActionsMenu.setHidden(viewModel.isBottomActionsMenuHidden)
     startRouteButton.setState(viewModel.startButtonState)
     reverseRoutePointsButton.isEnabled = viewModel.canReverseRoutePoints
+    reverseRoutePointsButton.accessibilityValue = viewModel.routePoints.track?.destination
 
     presentationStep = viewModel.presentationStep
     updatePresentationStep(viewModel.presentationStep)

@@ -1,6 +1,7 @@
 enum NavigationDashboard {
   struct ViewModel: Equatable {
-    var transportOptions: [MWMRouterType]
+    var planningMode: PlanningMode { routePoints.planningMode }
+    var transportOptions: [MWMRouterType] { planningMode.transportOptions }
     var routePoints: RoutePoints
     var routerType: MWMRouterType
     var entity: MWMNavigationDashboardEntity
@@ -35,12 +36,11 @@ enum NavigationDashboard {
 extension NavigationDashboard.ViewModel {
   static var initial: Self {
     NavigationDashboard.ViewModel(
-      transportOptions: MWMRouterType.allCases,
-      routePoints: .empty,
-      routerType: MWMRouter.type(),
+      routePoints: MWMRouter.followedTrackInfo().map(NavigationDashboard.RoutePoints.init(track:)) ?? .empty,
+      routerType: MWMRouter.renderType(),
       entity: MWMNavigationDashboardEntity(),
       trackRecordingState: TrackRecordingManager.shared.recordingState,
-      routingOptions: RoutingOptions(routerType: MWMRouter.type()),
+      routingOptions: RoutingOptions(routerType: MWMRouter.renderType()),
       routeElevationPreviewData: nil,
       routeElevationActivePointDistance: nil,
       navigationInfo: .hidden,
@@ -57,22 +57,29 @@ extension NavigationDashboard.ViewModel {
 
   var isBottomActionsMenuHidden: Bool { presentationStep == .hidden }
 
+  var supportsElevationProfile: Bool {
+    planningMode == .navigateTrack || routerType == .pedestrian || routerType == .bicycle
+  }
+
   var canReverseRoutePoints: Bool {
+    guard progress == 1 else { return false }
+    if let track = routePoints.track {
+      return track.canReverse && (dashboardState == .ready || (dashboardState == .prepare && MWMRouter.isRouteBuilt()))
+    }
     // A fixed start leaves a valid preview in RouteNoFollowing, where isRouteBuilt() is false.
-    routePoints.hasStartAndFinish &&
+    return routePoints.hasStartAndFinish &&
       (dashboardState == .ready || dashboardState == .prepare) &&
-      progress == 1 &&
       MWMRouter.isRouteValid()
   }
 
+  private var showsLoadingState: Bool { planningMode != .navigateTrack && progress < 1 }
+
   var startButtonState: StartRouteButton.State {
-    if routePoints.count < 2 ||
-      routePoints.start == nil ||
-      routePoints.finish == nil ||
+    if !routePoints.hasStartAndFinish ||
       dashboardState == .error {
       return .disabled
     }
-    if progress < 1 {
+    if showsLoadingState {
       return .loading(progress: progress)
     }
     let isStartEnabled = routerType != .ruler && routerType != .publicTransport
@@ -83,7 +90,7 @@ extension NavigationDashboard.ViewModel {
     if dashboardState == .error, let errorMessage {
       return .error(errorMessage)
     }
-    if progress < 1 {
+    if showsLoadingState {
       return .loading
     }
     return .estimates(estimates)

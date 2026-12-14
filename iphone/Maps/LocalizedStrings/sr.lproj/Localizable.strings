@@ -547,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "Email или корисничко име";
-"level" = "Спрат";
 "downloader_delete_map_dialog" = "Све ваше промене на мапи ће бити обрисане заједно са мапом.";
 "downloader_update_maps" = "Ажурирај мапе";
 "downloader_search_field_hint" = "Пронађи мапу";
@@ -1089,10 +1088,10 @@
 "change_color" = "Промени боју";
 
 /* Text for the hiding track. */
-"hide_track" = "Hide track";
+"hide_track" = "Сакриј путању";
 
 /* Text for the showing track. */
-"show_track" = "Show track";
+"show_track" = "Прикажи путању";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Мапа";
@@ -1239,3 +1238,30 @@
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Обрни руту";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Унесите важећи број спрата";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Спрат (приземље је 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Навигација";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Изабрана тачка";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Почетак деонице";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Крај деонице";
+
+/* Track start point label. */
+"navigate_track_start" = "Почетак путање";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Крај путање";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "У овом смеру више нема путање. Изаберите другу тачку.";

@@ -421,8 +421,6 @@
     <string name="select_cuisine">Kies kookkuns</string>
     <!-- login text field -->
     <string name="email_or_username">E-posadres of gebruikersnaam</string>
-    <string name="editor_add_phone">Voeg telefoonnomer toe</string>
-    <string name="level">Verdieping</string>
     <!-- Building level -->
     <string name="level_value_generic">Vlak: %s</string>
     <string name="downloader_delete_map_dialog">Alle wysigings aan kaarte word saam met die kaart geskrap.</string>
@@ -571,6 +569,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Die naam is reeds in gebruik</string>
     <string name="bookmarks_error_message_list_name_already_taken">Kies asb. ’n ander naam</string>
     <string name="please_wait">Wag asb.…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefoonnommer</string>
     <string name="profile">OpenStreetMap-profiel</string>
     <plurals name="bookmarks_detect_message">
@@ -703,6 +702,8 @@
     <string name="moreyear_ago_sorttype">Meer as ’n jaar gelede</string>
     <string name="near_me_sorttype">Naby my</string>
     <string name="others_sorttype">Ander</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Roeteberekening het misluk</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Nou gesluit</string>
     <string name="opens_tomorrow_at">Open môre om %s</string>
@@ -834,8 +835,8 @@
     <string name="outdoor_seating">Buitelug sitplek</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Vir die mees akkurate navigasie, beveel ons aan dat u kragbesparingsmodus in die foon se batteryinstellings deaktiveer.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Waarskuwing oor agtergrondopname</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Spooropname kan stop</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Om te verhoed dat die spooropname stop wanneer die skerm af is, sluit Organic Maps asseblief van batteryoptimalisering uit. Voeg die toepassing op Samsung-toestelle by die lys “Toepassings wat nooit slaap nie”.</string>
     <!-- Prompt to start recording a track. -->
@@ -941,4 +942,22 @@
     <string name="transit_type_train">Trein</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">Trem</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Voer ’n geldige verdiepingnommer in</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Verdieping (grondvloer is 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Navigeer</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Gekose punt</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Begin van die roetesegment</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Einde van die roetesegment</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Spoorbegin</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Spooreinde</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">Daar is geen spoor meer in hierdie rigting nie. Kies \'n ander punt.</string>
 </resources>

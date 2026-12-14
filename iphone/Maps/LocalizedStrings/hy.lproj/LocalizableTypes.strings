@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Տրամվայ ճոպանուղի";
 "type.aerialway.chair_lift" = "Բազկաթոռային ճոպանուղի";
 "type.aerialway.drag_lift" = "Քարշիչ ճոպանուղի";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Բեռնատար ճոպանուղի";
 "type.aerialway.gondola" = "Գոնդոլային ճոպանուղի";
 "type.aerialway.mixed_lift" = "Խառը տիպի ճոպանուղի";
 "type.aerialway.station" = "Ճոպանուղու կայարան";

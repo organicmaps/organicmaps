@@ -9,6 +9,7 @@ protocol ElevationProfileViewProtocol: AnyObject {
   var canReceiveUpdates: Bool { get }
 
   func setChartData(_ data: ChartPresentationData)
+  func setHighlightedSection(entry: Double, finish: Int)
   func setActivePointDistance(_ distance: Double)
   func setMyPositionDistance(_ distance: Double)
   func reloadDescription()
@@ -72,6 +73,11 @@ final class ElevationProfileViewController: UIViewController {
 
   var presenter: ElevationProfilePresenterProtocol?
 
+  var isChartZoomEnabled: Bool {
+    get { chartView.isZoomEnabled }
+    set { chartView.isZoomEnabled = newValue }
+  }
+
   init(presentationStyle: PresentationStyle) {
     super.init(nibName: nil, bundle: nil)
     setPresentationStyle(presentationStyle)
@@ -125,8 +131,14 @@ final class ElevationProfileViewController: UIViewController {
   private func setupChartView() {
     graphViewContainer.translatesAutoresizingMaskIntoConstraints = false
     chartView.translatesAutoresizingMaskIntoConstraints = false
-    chartView.onSelectedPointChanged = { [weak self] in
-      self?.presenter?.onSelectedPointChanged($0)
+    chartView.onSelectedPointChanged = { [weak self] distance in
+      self?.presenter?.onSelectedPointChanged(distance)
+    }
+    chartView.onSelectionFinished = { [weak self] distance in
+      self?.presenter?.onSelectionFinished(distance)
+    }
+    chartView.onSelectionCancelled = { [weak self] in
+      self?.presenter?.onSelectionCancelled()
     }
   }
 
@@ -264,6 +276,10 @@ extension ElevationProfileViewController: ElevationProfileViewProtocol {
 
   func setChartData(_ data: ChartPresentationData) {
     chartView.chartData = data
+  }
+
+  func setHighlightedSection(entry: Double, finish: Int) {
+    chartView.setHighlightedSection(entry: entry, finish: finish)
   }
 
   func setActivePointDistance(_ distance: Double) {

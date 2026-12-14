@@ -111,6 +111,7 @@ public:
   /// Track previews start matching GPS positions only after the user presses Start.
   /// Returns true when following is active.
   bool EnableFollowMode();
+  bool HasReachedFollowedTrack() const { return m_reachedFollowedTrack; }
 
   void SetRoutingSettings(RoutingSettings const & routingSettings);
   void SetRoutingCallbacks(ReadyCallback const & buildReadyCallback, ReadyCallback const & rebuildReadyCallback,
@@ -124,6 +125,9 @@ public:
 
   void SetSpeedCamShowCallback(SpeedCameraShowCallback && callback);
   void SetSpeedCamClearCallback(SpeedCameraClearCallback && callback);
+
+  /// Consume only the queued initial approach, without advancing maneuver or departure notifications.
+  std::string GenerateTrackApproachNotification();
 
   // Sound notifications for turn instructions.
   void GenerateNotifications(std::vector<std::string> & notifications, bool announceStreets);

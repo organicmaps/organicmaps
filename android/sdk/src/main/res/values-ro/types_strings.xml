@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Telecabină</string>
     <string name="type.aerialway.chair_lift">Telescaun</string>
     <string name="type.aerialway.drag_lift">Teleschi</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Teleferic de materiale</string>
     <string name="type.aerialway.gondola">Gondolă</string>
     <string name="type.aerialway.station">Stație de teleferic</string>
     <string name="type.aeroway.aerodrome">Aeroport</string>

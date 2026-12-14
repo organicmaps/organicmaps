@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Kláflyfta</string>
     <string name="type.aerialway.chair_lift">Stólalyfta</string>
     <string name="type.aerialway.drag_lift">Toglyfta</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Vöruflutningakláfur</string>
     <string name="type.aerialway.gondola">Eggjalyfta</string>
     <string name="type.aerialway.mixed_lift">Blönduð gerð víralyftu</string>
     <string name="type.aerialway.station">Lyftustöð</string>

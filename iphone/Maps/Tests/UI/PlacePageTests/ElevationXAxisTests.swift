@@ -255,13 +255,49 @@ final class ElevationXAxisTests: XCTestCase {
     let chart = ChartView(frame: CGRect(x: 0, y: 0, width: 343, height: 200))
     chart.chartData = makeData(distances: stride(from: 0.0, through: 50000, by: 10).map { $0 })
     chart.layoutIfNeeded()
-    chart.chartPreviewView.setX(min: 2050, max: 2551)
+    chart.setViewport(lower: 2050, upper: 2551)
     chart.xAxisView.layoutIfNeeded()
     let tickX = try XCTUnwrap(tickPositions(in: chart.xAxisView).first)
     var selectedDistance: Double?
     chart.onSelectedPointChanged = { selectedDistance = $0 }
     chart.chartInfoView(chart.chartInfoView, didMoveToPoint: tickX)
     XCTAssertEqual(try XCTUnwrap(selectedDistance), 21000, accuracy: 0.001)
+  }
+
+  func testSelectionAndPanIgnoreZeroWidth() {
+    final class Pan: UIPanGestureRecognizer {
+      var phase = UIGestureRecognizer.State.began
+      override var state: UIGestureRecognizer.State {
+        get { phase }
+        set {}
+      }
+    }
+
+    let chart = ChartView(frame: CGRect(x: 0, y: 0, width: 320, height: 200))
+    chart.chartData = makeData(distances: [0, 50, 100, 150, 200])
+    chart.setViewport(lower: 1, upper: 3)
+    chart.layoutIfNeeded()
+    chart.onSelectedPointChanged = { _ in XCTFail("A zero-width chart cannot select a distance") }
+
+    chart.bounds.size.width = 0
+    chart.layoutIfNeeded()
+    XCTAssertEqual(chart.chartsContainerView.bounds.width, 0)
+    chart.chartInfoView(chart.chartInfoView, didMoveToPoint: 0)
+    let pan = Pan()
+    chart.onPan(pan)
+    pan.phase = .changed
+    pan.setTranslation(CGPoint(x: 10, y: 0), in: chart)
+    chart.onPan(pan)
+    XCTAssertEqual(chart.xAxisView.lowerBound, 1)
+    XCTAssertEqual(chart.xAxisView.upperBound, 3)
+
+    chart.onSelectedPointChanged = nil
+    chart.bounds.size.width = 320
+    chart.layoutIfNeeded()
+    pan.setTranslation(.zero, in: chart)
+    chart.onPan(pan)
+    XCTAssertEqual(chart.xAxisView.lowerBound, 1)
+    XCTAssertEqual(chart.xAxisView.upperBound, 3)
   }
 
   func testUnitsAreReadOnEachUpdate() {

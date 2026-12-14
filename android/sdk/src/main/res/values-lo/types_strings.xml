@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">ກະເຊົ້າໄຟຟ້າ</string>
     <string name="type.aerialway.chair_lift">ກະເຊົ້າບ່ອນນັ່ງ</string>
     <string name="type.aerialway.drag_lift">ກະເຊົ້າລາກ</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">ກະເຊົ້າຂົນສົ່ງສິນຄ້າ</string>
     <string name="type.aerialway.gondola">ກະເຊົ້າກົງໂດລາ</string>
     <string name="type.aerialway.mixed_lift">ກະເຊົ້າແບບປະສົມ</string>
     <string name="type.aerialway.station">ສະຖານີກະເຊົ້າ</string>

@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Car Cebl";
 "type.aerialway.chair_lift" = "Lifft Cadair";
 "type.aerialway.drag_lift" = "Lifft Llusgo";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Car Cebl Nwyddau";
 "type.aerialway.gondola" = "Gondola";
 "type.aerialway.mixed_lift" = "Lifft Cymysg";
 "type.aerialway.station" = "Gorsaf Ffordd Gebl";

@@ -189,6 +189,12 @@ std::vector<RouteMarkData> DeserializeRoutePoints(std::string const & data)
   return result;
 }
 
+class TrackRouteMark : public RouteMarkPoint
+{
+public:
+  explicit TrackRouteMark(m2::PointD const & point) : RouteMarkPoint(point, TRACK_ROUTE) {}
+};
+
 // The router type a track is followed (and its route rendered) as.
 RouterType GetFollowTrackRouterType(RouterType routerType)
 {
@@ -376,9 +382,11 @@ RoutingManager::RoutingManager(Callbacks && callbacks, Delegate & delegate)
   m_routingSession.SetCheckpointCallback([this](size_t passedCheckpointIdx)
   {
     CHECK_GREATER(passedCheckpointIdx, 0, ());
-    // Geometric checkpoints belong to the captured track and have no editable marks.
     if (IsFollowingTrack())
+    {
+      HideTrackRouteMark(passedCheckpointIdx);
       return;
+    }
     size_t const pointsCount = GetRoutePointsCount();
     // Raw point edits leave the followed session active until the caller rebuilds.
     // A removed checkpoint must not mark or save the edited itinerary.
@@ -968,7 +976,7 @@ void RoutingManager::FollowRoute()
       {
         m_followSession->m_keepViewport = true;
         m_followSession->m_startWhenReady = true;
-        BuildFollowedTrackPreview(position);
+        BuildFollowedTrackPreview(m_followSession->GetCheckpoints(), position);
         return;
       }
     }
@@ -984,7 +992,10 @@ void RoutingManager::FollowRoute()
   m_delegate.OnRouteFollow(renderRouterType);
 
   m_bmManager->GetEditSession().ClearGroup(UserMark::Type::ROAD_WARNING);
-  HideRoutePoint(RouteMarkType::Start);
+  if (!IsFollowingTrack())
+    HideRoutePoint(RouteMarkType::Start);
+  else if (m_routingSession.HasReachedFollowedTrack())
+    HideTrackRouteMark(0);
   SetPointsFollowingMode(true /* enabled */);
 
   ClearAlternativeRoutes();
@@ -1072,6 +1083,13 @@ void RoutingManager::CloseRouting(bool removeRoutePoints)
   m_routingSession.Reset();
   RemoveRoute(true /* deactivateFollowing */);
 
+  if (!m_trackRouteMarks.empty())
+  {
+    auto edit = m_bmManager->GetEditSession();
+    edit.ClearGroup(UserMark::TRACK_ROUTE);
+    m_trackRouteMarks.clear();
+  }
+
   if (removeRoutePoints)
     RemoveRoutePoints();
 
@@ -1083,33 +1101,12 @@ void RoutingManager::CloseRouting(bool removeRoutePoints)
   }
 }
 
-std::expected<RoutingManager::SelectedTrack, FollowTrackResult> RoutingManager::CheckTrackFollowable(
-    kml::TrackId trackId) const
-{
-  auto const * track = m_bmManager->GetTrack(trackId);
-  if (!track)
-    return std::unexpected(FollowTrackResult::NoTrack);
-  auto const selection = m_bmManager->GetTrackSelectionInfo(trackId);
-  if (!selection.IsValid())
-    return std::unexpected(FollowTrackResult::InvalidSelection);
-  auto const entry = ResolveTrackEntry(*track, selection.m_trackPoint, selection.m_distFromBegM);
-  if (!entry)
-    return std::unexpected(FollowTrackResult::InvalidSelection);
-  return SelectedTrack{track, *entry, selection.m_distFromBegM};
-}
-
-bool RoutingManager::HasNavigableTrackSelection(kml::TrackId trackId) const
-{
-  if (!m_numMwmIDs)
-    return false;
-  auto const selected = CheckTrackFollowable(trackId);
-  return selected && HasRemainingTrackGeometry(selected->m_track->GetData().m_geometry, selected->m_entry);
-}
-
 FollowTrackResult RoutingManager::BuildFollowedTrack(std::shared_ptr<Track const> source, TrackSourcePosition entry,
-                                                     double entryDistanceM, RouterType profile, bool keepViewport)
+                                                     double entryDistanceM, bool reverse, RouterType profile,
+                                                     bool keepViewport)
 {
-  auto prepared = BuildTrackFollowingData(source->GetData(), entry);
+  TrackSourcePosition destination;
+  auto prepared = BuildTrackFollowingData(source->GetData(), entry, reverse, &destination);
   if (!prepared)
     return FollowTrackResult::NoRemainingGeometry;
 
@@ -1117,9 +1114,14 @@ FollowTrackResult RoutingManager::BuildFollowedTrack(std::shared_ptr<Track const
   info.m_id = source->GetId();
   info.m_name = source->GetName();
   info.m_entryDistanceM = entryDistanceM;
+  info.m_reversed = reverse;
+  info.m_endsAtGap =
+      reverse ? destination.m_line != 0 : destination.m_line + 1 < source->GetData().m_geometry.m_lines.size();
+  auto const reverseEntry = GetReverseTrackEntry(*source, entry, destination);
+  info.m_canReverse = reverseEntry.has_value();
   info.m_profile = profile;
 
-  InstallFollowedTrack({std::move(info), std::move(source), entry,
+  InstallFollowedTrack({std::move(info), std::move(source), entry, destination.m_line, reverseEntry,
                         std::make_shared<routing::TrackFollowingData const>(std::move(*prepared))},
                        keepViewport);
   return FollowTrackResult::Ok;
@@ -1127,9 +1129,17 @@ FollowTrackResult RoutingManager::BuildFollowedTrack(std::shared_ptr<Track const
 
 void RoutingManager::InstallFollowedTrack(FollowSession session, bool keepViewport)
 {
+#ifdef DEBUG
+  // Map selection allows 1 cm of rounding before the source position is normalized to a vertex.
+  double const sourceDistanceM = session.m_entry.GetDistanceMeters(*session.m_source);
+  ASSERT(AlmostEqualAbs(sourceDistanceM, session.m_info.m_entryDistanceM, 0.011),
+         (sourceDistanceM, session.m_info.m_entryDistanceM));
+#endif
   auto const vehicleType = RoutingOptions::GetVehicleType(session.m_info.m_profile).value();
   auto router = std::make_unique<TrackRouter>(vehicleType, session.m_data);
 
+  // Publish removal of the old marks and creation of the new ones in one renderer update.
+  auto edit = m_bmManager->GetEditSession();
   m_followSession.reset();
   m_routePointsTransactions.clear();
   CloseRouting(true /* removeRoutePoints */);
@@ -1139,21 +1149,47 @@ void RoutingManager::InstallFollowedTrack(FollowSession session, bool keepViewpo
   session.m_keepViewport = keepViewport;
   session.m_startWhenReady = false;
   m_followSession = std::move(session);
-  BuildFollowedTrackPreview(GetLatestGpsPosition());
+  auto checkpoints = m_followSession->GetCheckpoints();
+  m_trackRouteMarks.reserve(checkpoints.size());
+  for (size_t i = 0; i < checkpoints.size(); ++i)
+  {
+    auto * mark = edit.CreateUserMark<TrackRouteMark>(checkpoints[i]);
+    if (i + 1 == checkpoints.size())
+      mark->SetRoutePointType(RouteMarkType::Finish);
+    else if (i > 0)
+      mark->SetRoutePointFullType(RouteMarkType::Intermediate, i - 1);
+    m_trackRouteMarks.push_back(mark->GetId());
+  }
+  BuildFollowedTrackPreview(std::move(checkpoints), GetLatestGpsPosition());
 }
 
-void RoutingManager::BuildFollowedTrackPreview(std::optional<m2::PointD> const & position)
+void RoutingManager::HideTrackRouteMark(size_t checkpointIndex)
 {
-  ASSERT(m_followSession, ());
+  ASSERT_LESS(checkpointIndex, m_trackRouteMarks.size(), ());
+  auto edit = m_bmManager->GetEditSession();
+  edit.GetMarkForEdit<TrackRouteMark>(m_trackRouteMarks[checkpointIndex])->SetIsVisible(false);
+}
+
+std::vector<m2::PointD> RoutingManager::FollowSession::GetCheckpoints() const
+{
   std::vector<m2::PointD> checkpoints;
-  checkpoints.reserve(m_followSession->m_data->m_stopPointIndexes.size() + 2);
-  checkpoints.push_back(position.value_or(m_followSession->m_data->m_points.front().GetPoint()));
-  for (auto const index : m_followSession->m_data->m_stopPointIndexes)
-    checkpoints.push_back(m_followSession->m_data->m_points[index].GetPoint());
-  checkpoints.push_back(m_followSession->m_data->m_points.back().GetPoint());
+  checkpoints.reserve(m_data->m_stopPointIndexes.size() + 2);
+  checkpoints.push_back(m_data->m_points.front().GetPoint());
+  for (auto const index : m_data->m_stopPointIndexes)
+    checkpoints.push_back(m_data->m_points[index].GetPoint());
+  checkpoints.push_back(m_data->m_points.back().GetPoint());
+  return checkpoints;
+}
+
+void RoutingManager::BuildFollowedTrackPreview(std::vector<m2::PointD> checkpoints,
+                                               std::optional<m2::PointD> const & position)
+{
   m_routingSession.ClearPositionAccumulator();
   if (position)
+  {
+    checkpoints.front() = *position;
     m_routingSession.SetUserCurrentPosition(*position);
+  }
   m_routingSession.BuildRoute(Checkpoints(std::move(checkpoints)), RouterDelegate::kNoTimeout);
 }
 
@@ -1185,14 +1221,71 @@ FollowTrackResult RoutingManager::UpdateFollowedTrackEntryAt(double distanceM)
   distanceM = std::clamp(distanceM, 0.0, session.m_source->GetLengthMeters());
   auto const entry = distanceM == session.m_info.m_entryDistanceM ? session.m_entry
                                                                   : ResolveTrackEntryAt(*session.m_source, distanceM);
+  return UpdateFollowedTrackEntry(entry, distanceM);
+}
+
+bool RoutingManager::TryTapOnFollowedTrack(m2::RectD const & touchRect)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  // Navigation and a pending Start keep their entry, so the tap opens the place page as usual.
+  if (!m_followSession || CheckFollowedTrackEditable() != FollowTrackResult::Ok)
+    return false;
+
+  auto const & session = *m_followSession;
+  auto const & source = *session.m_source;
+  Track::TrackSelectionInfo selection;
+  selection.SetDistanceFilter(touchRect);
+  source.UpdateSelectionInfo(touchRect.Center(), selection);
+  if (!selection.IsValid())
+    return false;
+
+  // Unlike a chart distance, the tapped point identifies its side of a gap.
+  auto const entry = ResolveTrackEntry(source, selection.m_trackPoint, selection.m_distFromBegM);
+  // The selection comes from the same source, so only a bug can leave it unresolved.
+  CHECK(entry, (selection.m_trackPoint, selection.m_distFromBegM));
+  // A repeat tap keeps the current preview. Both sides of a gap share the distance, so the position is compared too.
+  if (*entry == session.m_entry && selection.m_distFromBegM == session.m_info.m_entryDistanceM)
+    return true;
+  if (UpdateFollowedTrackEntry(*entry, selection.m_distFromBegM) != FollowTrackResult::Ok)
+    return false;
+  if (m_trackEntryTapCallback)
+    m_trackEntryTapCallback();
+  return true;
+}
+
+FollowTrackResult RoutingManager::UpdateFollowedTrackEntry(TrackSourcePosition const & entry, double entryDistanceM)
+{
+  auto const & session = *m_followSession;
   if (entry == session.m_entry)
   {
     auto updated = session;
-    updated.m_info.m_entryDistanceM = distanceM;
+    updated.m_info.m_entryDistanceM = entryDistanceM;
     InstallFollowedTrack(std::move(updated), true /* keepViewport */);
     return FollowTrackResult::Ok;
   }
-  return BuildFollowedTrack(session.m_source, entry, distanceM, session.m_info.m_profile, true /* keepViewport */);
+  bool reverse = session.m_info.m_reversed;
+  if (!HasRemainingTrackGeometry(session.m_source->GetData().m_geometry, entry, reverse))
+    reverse = !reverse;
+  return BuildFollowedTrack(session.m_source, entry, entryDistanceM, reverse, session.m_info.m_profile,
+                            true /* keepViewport */);
+}
+
+FollowTrackResult RoutingManager::ReverseFollowedTrack()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (auto const result = CheckFollowedTrackEditable(); result != FollowTrackResult::Ok)
+    return result;
+  if (!IsRouteBuilt())
+    return FollowTrackResult::Busy;
+
+  auto const & session = *m_followSession;
+  if (!session.m_reverseEntry)
+    return FollowTrackResult::NoRemainingGeometry;
+
+  auto const & entry = *session.m_reverseEntry;
+  double const distance =
+      entry == session.m_entry ? session.m_info.m_entryDistanceM : entry.GetDistanceMeters(*session.m_source);
+  return BuildFollowedTrack(session.m_source, entry, distance, !session.m_info.m_reversed, session.m_info.m_profile);
 }
 
 FollowTrackResult RoutingManager::SetFollowTrackProfile(RouterType type)
@@ -1214,14 +1307,23 @@ FollowTrackResult RoutingManager::NavigateTrack(kml::TrackId trackId)
   CHECK(m_numMwmIDs, ("Initialize routing before navigating a track", trackId));
   if (IsRoutingFollowing() || IsStartingFollowedTrack())
     return FollowTrackResult::Busy;
-  auto const selected = CheckTrackFollowable(trackId);
-  if (!selected)
-    return selected.error();
-  auto const & source = selected->m_track->GetData();
+  auto const * track = m_bmManager->GetTrack(trackId);
+  if (!track)
+    return FollowTrackResult::NoTrack;
+  auto const selection = m_bmManager->GetTrackSelectionInfo(trackId);
+  if (!selection.IsValid())
+    return FollowTrackResult::InvalidSelection;
+  auto const entry = ResolveTrackEntry(*track, selection.m_trackPoint, selection.m_distFromBegM);
+  if (!entry)
+    return FollowTrackResult::InvalidSelection;
+
+  auto const & source = track->GetData();
+  bool const reverse = !HasRemainingTrackGeometry(source.m_geometry, *entry);
+
   auto const fallback = m_lastTrackProfile.value_or(m_currentRouterType);
   auto const profile = GetFollowTrackRouterType(FromString(source.m_routerType, fallback));
-  return BuildFollowedTrack(std::make_shared<Track const>(kml::TrackData(source)), selected->m_entry,
-                            selected->m_distanceM, profile);
+  return BuildFollowedTrack(std::make_shared<Track const>(kml::TrackData(source)), *entry, selection.m_distFromBegM,
+                            reverse, profile);
 }
 
 void RoutingManager::SetLastUsedRouter(RouterType type)
@@ -1568,6 +1670,11 @@ bool RoutingManager::ReorderIntermediatePoints(RoutePointsLayout & layout, Route
   return changed;
 }
 
+std::string RoutingManager::GenerateTrackApproachNotification()
+{
+  return m_routingSession.GenerateTrackApproachNotification();
+}
+
 void RoutingManager::GenerateNotifications(std::vector<std::string> & turnNotifications, bool announceStreets)
 {
   m_routingSession.GenerateNotifications(turnNotifications, announceStreets);
@@ -1721,7 +1828,9 @@ kml::TrackId RoutingManager::SaveRoute()
     if (point.m_pointType == RouteMarkType::Intermediate)
       stops.push_back({point.m_position, point.m_title});
 
-  return m_bmManager->SaveRoute(std::move(junctions), from, to, std::move(stops), ToString(m_currentRouterType));
+  auto const & preferences = m_routingSession.GetRoute()->GetRoadRoutingPreferences();
+  return m_bmManager->SaveRoute(std::move(junctions), from, to, std::move(stops), ToString(m_currentRouterType),
+                                preferences ? preferences->ToTrackProperties() : kml::Properties{});
 }
 
 bool RoutingManager::DisableFollowMode()
@@ -1740,7 +1849,10 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
   if (!IsRoutingActive())
     return;
 
+  bool const hadReachedTrack = m_routingSession.HasReachedFollowedTrack();
   SessionState const state = m_routingSession.OnLocationPositionChanged(info);
+  if (IsFollowingTrack() && !hadReachedTrack && m_routingSession.HasReachedFollowedTrack())
+    HideTrackRouteMark(0);
   if (state == SessionState::RouteNeedRebuild && !IsFollowingTrack())
   {
     m_routingSession.RebuildRoute(mercator::FromLatLon(info.m_latitude, info.m_longitude),
@@ -1824,10 +1936,16 @@ std::optional<RouteElevationData> RoutingManager::GetRouteElevationData() const
   RouteElevationData data;
   if (IsPreviewingTrack())
   {
-    auto const & source = *m_followSession->m_source;
-    auto const [statistics, elevationInfo] = source.GetStatisticsAndElevationInfo();
+    auto const & session = *m_followSession;
+    auto const & source = *session.m_source;
+    auto const entryLine = session.m_entry.m_line;
+    bool const reverse = session.m_info.m_reversed;
+    double const distanceOnLine = session.m_info.m_entryDistanceM - source.GetCumulativeLengths()[entryLine].front();
+    ElevationInfo::Section const section{entryLine, distanceOnLine, session.m_destinationLine, reverse};
+    auto const [statistics, elevationInfo] = source.GetStatisticsAndElevationInfo(&section);
     if (!elevationInfo)
       return std::nullopt;
+    data.m_followedSection = elevationInfo->GetChartSection(section);
     data.m_elevationInfo = *elevationInfo;
     data.m_statistics = statistics;
     return data;
@@ -1853,6 +1971,32 @@ std::optional<RouteElevationData> RoutingManager::GetRouteElevationData() const
   data.m_statistics.m_minElevation = info.m_minAltitude;
   data.m_statistics.m_maxElevation = info.m_maxAltitude;
   return data;
+}
+
+std::optional<ElevationInfo::ChartSection> RoutingManager::GetTrackPreviewSectionAt(double distanceMeters) const
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (!IsPreviewingTrack())
+    return std::nullopt;
+  auto const & session = *m_followSession;
+  auto const & source = *session.m_source;
+  auto const * elevation = source.GetElevationInfo();
+  if (!elevation)
+    return std::nullopt;
+  distanceMeters = std::clamp(distanceMeters, 0.0, source.GetLengthMeters());
+  // Keep the accepted side when two lines share a chart distance at a gap.
+  auto const entry =
+      distanceMeters == session.m_info.m_entryDistanceM ? session.m_entry : ResolveTrackEntryAt(source, distanceMeters);
+  bool reverse = session.m_info.m_reversed;
+  size_t destinationLine = session.m_destinationLine;
+  if (entry != session.m_entry)
+  {
+    if (!HasRemainingTrackGeometry(source.GetData().m_geometry, entry, reverse))
+      reverse = !reverse;
+    destinationLine = GetTrackSectionEnd(source.GetData().m_geometry, entry.m_line, reverse).m_line;
+  }
+  double const distanceOnLine = distanceMeters - source.GetCumulativeLengths()[entry.m_line].front();
+  return elevation->GetChartSection({entry.m_line, distanceOnLine, destinationLine, reverse});
 }
 
 std::optional<m2::PointD> RoutingManager::GetRoutePointAtDistance(double distanceMeters) const

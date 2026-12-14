@@ -547,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "Email ose emri i përdoruesit";
-"level" = "Kati";
 "downloader_delete_map_dialog" = "Të gjitha ndryshimet e hartës suaj do të fshihen së bashku me hartën.";
 "downloader_update_maps" = "Përditëso Hartat";
 "downloader_search_field_hint" = "Gjej hartën";
@@ -819,7 +818,7 @@
 "others_sorttype" = "Të tjera";
 
 /* Failed planning route message in navigation view */
-"routing_planning_error" = "Planifikimi i Rrugës Dështoi";
+"routing_planning_error" = "Planifikimi i rrugës dështoi";
 
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Shkarkoni dhe përditësoni të gjitha hartat përgjatë rrugës së planifikuar për të llogaritur rrugën.";
@@ -1239,3 +1238,30 @@
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Përmbys rrugën";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Vendosni një numër të vlefshëm të katit";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Kati (kati përdhes është 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navigo";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Pika e zgjedhur";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Fillimi i segmentit";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Fundi i segmentit";
+
+/* Track start point label. */
+"navigate_track_start" = "Fillimi i gjurmës";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Fundi i gjurmës";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Nuk ka mbetur gjurmë në këtë drejtim. Zgjidhni një pikë tjetër.";

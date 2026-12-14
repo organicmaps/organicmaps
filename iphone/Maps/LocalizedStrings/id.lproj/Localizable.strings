@@ -547,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "Surel atau nama pengguna";
-"level" = "Tingkat";
 "downloader_delete_map_dialog" = "Semua perubahan peta akan dihapus bersama dengan peta.";
 "downloader_update_maps" = "Perbarui peta";
 "downloader_search_field_hint" = "Temukan peta";
@@ -819,7 +818,7 @@
 "others_sorttype" = "Lainnya";
 
 /* Failed planning route message in navigation view */
-"routing_planning_error" = "Sudah sampai di tujuan";
+"routing_planning_error" = "Gagal merencanakan rute";
 
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Untuk membuat rute, silakan unduh dan perbarui semua peta sepanjang rute.";
@@ -1239,3 +1238,30 @@
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Balikkan rute";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Masukkan nomor lantai yang valid";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Lantai (lantai dasar adalah 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navigasi";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Titik yang dipilih";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Awal segmen";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Akhir segmen";
+
+/* Track start point label. */
+"navigate_track_start" = "Awal trek";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Akhir trek";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Tidak ada trek tersisa ke arah ini. Pilih titik lain.";

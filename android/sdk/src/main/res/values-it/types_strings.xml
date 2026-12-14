@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Teleferica</string>
     <string name="type.aerialway.chair_lift">Seggiovia</string>
     <string name="type.aerialway.drag_lift">Sciovia</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Teleferica per materiali</string>
     <string name="type.aerialway.gondola">Cabinovia</string>
     <string name="type.aerialway.mixed_lift">Impianto misto</string>
     <string name="type.aerialway.station">Stazione</string>
