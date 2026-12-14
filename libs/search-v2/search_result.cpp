@@ -343,7 +343,8 @@ struct NameTokens
   /// @param[in] name  The tokens of a name of the result, @see RankingSignals::m_queryInName.
   bool IsQueryInName(Tokens const & name) const
   {
-    return IsQuery() && name.GetCount() > m_count && m_ctx.m_tokenizer.MatchesRun(name, m_ctx.GetDFACache(), m_mask);
+    return IsQuery() && m_count > 1 && name.GetCount() > m_count &&
+           m_ctx.m_tokenizer.MatchesRun(name, m_ctx.GetDFACache(), m_mask);
   }
 
   SearchContext const & m_ctx;
