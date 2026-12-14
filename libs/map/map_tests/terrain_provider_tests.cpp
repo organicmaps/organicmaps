@@ -4,10 +4,13 @@
 #include "generator/generator_tests_support/test_mwm_builder.hpp"
 
 #include "map/framework.hpp"
+#include "map/map_tests/test_gui_thread.hpp"
 
 #include "drape_frontend/clip_splines_builder.hpp"
 #include "drape_frontend/drape_frontend_tests/visual_params_fixture.hpp"
 #include "drape_frontend/tile_key.hpp"
+
+#include "routing/ruler_router.hpp"
 
 #include "storage/storage.hpp"
 
@@ -26,6 +29,7 @@
 #include "platform/platform_tests_support/scoped_file.hpp"
 #include "platform/platform_tests_support/writable_dir_changer.hpp"
 
+#include "coding/blake3.hpp"
 #include "coding/file_writer.hpp"
 #include "coding/files_container.hpp"
 #include "coding/point_coding.hpp"
@@ -39,6 +43,7 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <utility>
@@ -393,6 +398,91 @@ UNIT_TEST(TerrainProvider_RealHybridElevation)
 }
 
 using df::test_support::VisualParamsFixture;
+
+UNIT_CLASS_TEST(VisualParamsFixture, Framework_ImportMaps)
+{
+  WritableDirChanger writable("map-import", WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  auto const terrainPath = GetElevationTestFile().m_path;
+  auto const mapPath = base::JoinPath(GetPlatform().ResourcesDir(), "minsk-pass.mwm");
+  auto const metadata = [](std::string const & path)
+  {
+    uint64_t size;
+    TEST(Platform::GetFileSizeByFullPath(path, size), (path));
+    return R"("s":)" + std::to_string(size) + R"(,"h":")" + coding::Blake3::CalculateMwmBase64(path) + "\"";
+  };
+  // The test catalog must outrank the bundled one. Its digest identifies the fixture
+  // even though the embedded date is older.
+  tests_support::ScopedFile countries(
+      COUNTRIES_FILE, R"({"id":"Countries","v":991215,"g":[{"id":"World","s":1},{"id":"WorldCoasts","s":1},{"id":")" +
+                          kFranceRegions[2] + R"(","s":1},{"id":"Belarus_Minsk Region",)" + metadata(mapPath) + "}]}");
+  tests_support::ScopedFile grid(TERRAIN_GRID_FILE, R"({"v":1,"blocks":[{"id":"N43E007","sx":3,"sy":2,)" +
+                                                        metadata(terrainPath) + R"(}],"mwms":{")" + kFranceRegions[2] +
+                                                        R"(":["N43E007"]}})");
+
+  platform::CountryFile const region("Belarus_Minsk Region");
+  auto const verify = [&](Framework & framework)
+  {
+    TEST(framework.GetDataSource().IsLoaded(region), ());
+    TEST(framework.GetFeatureAtPoint(mercator::FromLatLon(53.89395, 27.567365)).IsValid(), ());
+    place_page::BuildInfo build;
+    build.m_match = place_page::BuildInfo::Match::Nothing;
+    build.m_mercator = GetSamplePoint(kElevationSamples[1]);
+    framework.BuildAndSetPlacePageInfo(build);
+    auto const height = framework.GetCurrentPlacePageInfo().GetTerrainElevation();
+    TEST(height, ());
+    TEST_ALMOST_EQUAL_ABS(*height, kElevationSamples[1].m_altitude, kElevationSamples[1].m_maxError, ());
+  };
+
+  {
+    tests_support::ScopedTestGuiThread gui;
+    bool routeBuilt = false;
+    Framework framework;
+    TEST(!framework.GetDataSource().IsLoaded(region), ());
+    auto const import = [&](std::vector<storage::MapImportSource> sources)
+    {
+      std::vector<storage::MapImportResult> results;
+      framework.ImportMaps(std::move(sources), [&](auto items) { results = std::move(items); });
+      gui.m_loop->RunUntil([&] { return !results.empty(); });
+      return results;
+    };
+
+    auto & manager = framework.GetRoutingManager();
+    manager.SetRouter(routing::RouterType::Vehicle);
+    // Supply route geometry without requiring a road graph in the writable directory.
+    manager.RoutingSession().SetRouter(std::make_unique<routing::RulerRouter>(), nullptr);
+    manager.SetRouteBuildingListener([&](routing::RouterResultCode code, storage::CountriesSet const &)
+    {
+      TEST_EQUAL(code, routing::RouterResultCode::NoError, ());
+      routeBuilt = true;
+    });
+    manager.AddRoutePoint({.m_pointType = RouteMarkType::Start, .m_position = {0, 0}}, false /* optimize */);
+    manager.AddRoutePoint({.m_pointType = RouteMarkType::Finish, .m_position = {0.01, 0}}, false /* optimize */);
+    manager.BuildRoute();
+    gui.m_loop->RunUntil([&] { return routeBuilt; });
+    auto const * vehicleRoute = manager.RoutingSession().GetRoute();
+    auto const blocked = import({{mapPath, {}}});
+    TEST_EQUAL(blocked.size(), 1, ());
+    TEST(blocked.front().m_status == storage::MapImportStatus::RoutingActive, (blocked.front().GetMessageKey()));
+    TEST(!framework.GetStorage().GetLatestLocalFile(region.GetName()), ());
+    TEST_EQUAL(manager.RoutingSession().GetRoute(), vehicleRoute, ());
+
+    routeBuilt = false;
+    manager.SetRouter(routing::RouterType::Ruler);
+    manager.BuildRoute();
+    gui.m_loop->RunUntil([&] { return routeBuilt; });
+    auto const * ruler = manager.RoutingSession().GetRoute();
+    auto const results = import({{terrainPath, {}}, {mapPath, {}}, {mapPath, {}}});
+    TEST_EQUAL(results.size(), 3, ());
+    TEST(results[0].m_status == storage::MapImportStatus::Imported, (results[0].GetMessageKey()));
+    TEST(results[1].m_status == storage::MapImportStatus::Imported, (results[1].GetMessageKey()));
+    TEST(results[2].m_status == storage::MapImportStatus::AlreadyInstalled, (results[2].GetMessageKey()));
+    TEST_EQUAL(manager.RoutingSession().GetRoute(), ruler, ());
+    manager.CloseRouting(true /* removeRoutePoints */);
+    verify(framework);
+  }
+  Framework restarted;
+  verify(restarted);
+}
 
 UNIT_CLASS_TEST(VisualParamsFixture, Framework_RealTerrainPlacePage)
 {

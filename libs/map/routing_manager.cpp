@@ -1065,10 +1065,14 @@ bool RoutingManager::TryTapOnAlternativeRoute(m2::PointD const & mercator, doubl
   return targetIdx >= 0 ? SwapActiveAlternative(targetIdx) : false;
 }
 
+bool RoutingManager::ShouldResetOnMapChange() const
+{
+  return !IsFollowingTrack() && m_currentRouterType != RouterType::Ruler;
+}
+
 void RoutingManager::ResetRoutingSession()
 {
-  // Track following and Ruler are geometric and independent of downloaded map data.
-  if (IsFollowingTrack() || m_currentRouterType == RouterType::Ruler)
+  if (!ShouldResetOnMapChange())
     return;
 
   // The reset cancels a pending build with its callbacks: clear the preview, even a failed one, and tell the planner.
