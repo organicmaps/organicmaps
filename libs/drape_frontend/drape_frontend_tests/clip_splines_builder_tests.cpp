@@ -16,6 +16,8 @@
 
 #include "geometry/clipping.hpp"
 
+#include "base/math.hpp"
+
 #include <cmath>
 #include <set>
 #include <vector>
@@ -616,7 +618,7 @@ UNIT_TEST(ClipSplinesBuilder_ScreenSpaceMiter)
   TEST_ALMOST_EQUAL_ABS(glsl::length(left + right), 0.0f, 1e-5f, ());
   std::vector<P> const reverse{P(0, 0), P(10, 0), P(0, 0.01)};
   auto const bounded = df::LinePixelOffset(reverse, 1, 5);
-  TEST(std::isfinite(bounded.x) && std::isfinite(bounded.y), ());
+  TEST(math::is_finite(bounded.x) && math::is_finite(bounded.y), ());
   TEST_LESS_OR_EQUAL(glsl::length(bounded), 20.0f, ());
   TEST_ALMOST_EQUAL_ABS(glsl::length(df::LinePixelOffset(corner, 1, 0)), 0.0f, 1e-5f, ());
 }

@@ -195,15 +195,16 @@ std::map<uint64_t, cycling::Sides> FindCyclingJunctions(std::vector<CyclingWay> 
         if (side.m_kind != cycling::Kind::Track && side.m_kind != cycling::Kind::Lane)
           continue;
         auto const key = std::make_pair(sign, node.m_id);
-        if (!seen.contains(key))
+        auto entry = seen.find(key);
+        if (entry == seen.end())
         {
           if (side.m_junctions.size() == cycling::kMaxJunctionsPerSide)
             continue;
-          seen.emplace(key, side.m_junctions.size());
+          entry = seen.emplace(key, side.m_junctions.size()).first;
           side.m_junctions.push_back(node.m_point);
           side.m_approaches.emplace_back();
         }
-        auto & approaches = side.m_approaches[seen.at(key)];
+        auto & approaches = side.m_approaches[entry->second];
         // One excess entry marks unknown geometry on encoding, without unbounded growth.
         if (approaches.size() <= cycling::kMaxApproachesPerJunction &&
             std::find(approaches.begin(), approaches.end(), incident.m_point) == approaches.end())
@@ -217,7 +218,7 @@ std::map<uint64_t, cycling::Sides> FindCyclingJunctions(std::vector<CyclingWay> 
                   [](auto const & a, auto const & b) { return a.x == b.x ? a.y < b.y : a.x < b.x; });
         approaches.erase(std::unique(approaches.begin(), approaches.end()), approaches.end());
       }
-    auto [entry, inserted] = result.emplace(road.m_id, *sides);
+    auto [entry, inserted] = result.try_emplace(road.m_id, std::move(*sides));
     if (!inserted && cycling::Encode(entry->second) != cycling::Encode(*sides))
       conflictingRoads.insert(road.m_id);
   }
@@ -486,17 +487,24 @@ void ApplyCountryCyclingJunctions(std::string const & filename, std::string cons
       connectors.push_back(std::move(record.m_way));
   }
   auto const junctions = FindCyclingJunctions(roads, connectors, isBlocked);
+  // Only roads collected for cycling can be referenced by a connector.
   std::map<uint64_t, uint32_t> roadTypes;
+  for (auto const & road : roads)
+    roadTypes.try_emplace(road.m_id, Classificator::INVALID_TYPE);
   auto const highway = classif().GetTypeByPath({"highway"});
   feature::ForEachFeatureRawFormat<feature::serialization_policy::MaxAccuracy>(
       rawFeaturesPath, [&](feature::FeatureBuilder && fb, uint64_t)
   {
     if (!fb.IsLine() || !fb.HasOsmIds())
       return;
+    auto const road = roadTypes.find(fb.GetMostGenericOsmId().GetSerialId());
+    if (road == roadTypes.end())
+      return;
     for (auto type : fb.GetParams().m_types)
       if (ftype::Trunc(type, 1) == highway)
-        roadTypes[fb.GetMostGenericOsmId().GetSerialId()] = ftype::Trunc(type, 2);
+        road->second = ftype::Trunc(type, 2);
   });
+  std::erase_if(roadTypes, [](auto const & road) { return road.second == Classificator::INVALID_TYPE; });
   auto const contacts = FindCyclingConnectorContacts(roads, connectors, roadTypes, isBlocked);
   feature::FeatureBuilderWriter<feature::serialization_policy::MaxAccuracy> writer(rawFeaturesPath, true);
   feature::ForEachFeatureRawFormat<feature::serialization_policy::MaxAccuracy>(
