@@ -45,7 +45,7 @@ public:
   bool m_skipAnyToken = false;
   /// The tokens of the query which make whole category names, by their bits, @see CategoryContext::GetWholeTokens: the
   /// search of the query sets them. Their words in a name tell its kind: the tap "Water tap" of "water tap" is a tap
-  /// like the others.
+  /// like the others. The ones which a reading takes for the name with another word are words of the name.
   Tokenizer::TokensMask m_categoryTokens = 0;
   /// The tokens of the query which are street types, @see SettingsHandle::IsStreetType, and the ones of
   /// m_categoryTokens which make the names of the categories of the streets.

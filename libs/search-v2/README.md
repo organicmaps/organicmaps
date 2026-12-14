@@ -438,8 +438,8 @@ A street type matches its synonyms in any word ("st" is "Street"). The words and
 the numbers of a full name go in the order of the query: "tower london" names "Tower London" in
 full, not "London Tower". The whole query of two tokens or more is a run of the words of a longer
 name, while no name is the whole query and no category word tells the kind (`query_in_name`): "bad
-neustadt" is in the name of the town "Bad Neustadt an der Saale", while "hotel" is in the name of every
-"Hotel ...". One token is no run: "ut" begins a word of every "Korea Utara". A reading may take words of
+neustadt" is in the name of the town "Bad Neustadt an der Saale", while "car wash" is in the name of every
+"Car Wash ...". One token is no run: "ut" begins a word of every "Korea Utara". A reading may take words of
 the run for the places of the result, which they name in full: "bodyhit paris" begins the name "Bodyhit
 Paris 5 Jussieu Electrostimulation" also when "paris" is the city of the branch, like it is for a branch
 "Bodyhit" there, and the words of the run are the part of the name which the query has (`name_part`). So the
@@ -448,7 +448,14 @@ matches the query, it names the feature neither in full nor by its start: "$1 Pi
 "Subway" is no Subway. An alt name is a name of today: it names the feature in full or by its start like
 its names, and a result which only an alt name names so has `alt_name`: "notre dame de paris" of the
 cathedral "Cathédrale Notre-Dame de Paris". `matched_tokens` is the share of the query tokens which
-match a name or the address of the result.
+match a name or the address of the result. A whole category word of the query tells the kind of a result
+and matches no word of a name: the tap "Water tap" of "water tap" is a tap like the others. The category
+words which a reading takes for the name with another word are words of the name, which has them without
+typos: "hotel malher" has both words of "Grand Hôtel Malher", and "istanbul airport" both of "Istanbul
+Airport Terminal Building". An article is no other word ("crémerie" of "la crémerie" is no word of the
+restaurant "La Crèmerie"), though such a reading is a name, not one of category words (`name_category`): "la
+boucherie" names the butcher "La Boucherie du Jour". And "poste" of "poste reuilly" is the post office, not a
+typo of "Porte de Reuilly".
 
 The names are matched in every language, and a name of a language which the user does not ask in
 names a result like its other names: not the default name, the international or the English one,

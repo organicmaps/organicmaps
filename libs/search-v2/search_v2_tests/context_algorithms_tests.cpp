@@ -753,7 +753,8 @@ UNIT_TEST(SearchV2_FullNameOfParse)
 }
 
 // The whole category words of the query in a name tell its kind, @see SearchContext::m_categoryTokens: the tap "Water
-// tap" of "water tap" matches no token, like the taps without a name.
+// tap" of "water tap" matches no token, like the taps without a name. The ones which the reading takes for the name
+// with another word are words of the name.
 UNIT_TEST(SearchV2_CategoryWordsOfName)
 {
   using namespace search::v2;
@@ -764,15 +765,15 @@ UNIT_TEST(SearchV2_CategoryWordsOfName)
   {
   public:
     std::string GetName(Type, CommonID id) const override { return m_names[id]; }
-    std::vector<std::string> m_names = {"Water tap", "Water tap of the wood"};
+    std::vector<std::string> m_names = {"Water tap", "Water tap of the forest", "Waler tap of the forest"};
   };
   NamedContext context;
-  TEST(context.m_tokenizer.Set("water tap wood "), ());
-  auto const matched = [&](uint32_t id)
+  TEST(context.m_tokenizer.Set("water tap forest "), ());
+  auto const matched = [&](uint32_t id, SearchResult::Parse const & parse = {P::CATEGORY, P::CATEGORY, P::POI})
   {
     SearchResult::Poi result;
     result.m_id = id;
-    result.Calc(SearchResult::PreResult::Match{}, {P::CATEGORY, P::CATEGORY, P::POI}, context);
+    result.Calc(SearchResult::PreResult::Match{}, parse, context);
     return static_cast<size_t>(result.m_signals.m_matchedTokens);
   };
 
@@ -781,6 +782,18 @@ UNIT_TEST(SearchV2_CategoryWordsOfName)
   context.m_categoryTokens = 0b011;
   TEST_EQUAL(matched(0), 0, ());
   TEST_EQUAL(matched(1), 1, ());
+
+  // The reading takes the category words for the name with "forest": the name has its three words.
+  TEST_EQUAL(matched(1, {P::POI, P::POI, P::POI}), 3, ());
+  // A category word is no typo of a word of the name: "water" is not "Waler", while "forest" may have a typo.
+  TEST_EQUAL(matched(2, {P::POI, P::POI, P::POI}), 2, ());
+  TEST(context.m_tokenizer.Set("water tap forrest "), ());
+  TEST_EQUAL(matched(1, {P::POI, P::POI, P::POI}), 3, ());
+  // The name tokens of category words alone tell the kind, with an article too: it is no other word of the name.
+  TEST_EQUAL(matched(0, {P::POI, P::POI, P::COUNT}), 0, ());
+  TEST(context.m_tokenizer.Set("la water tap "), ());
+  context.m_categoryTokens = 0b110;
+  TEST_EQUAL(matched(0, {P::POI, P::POI, P::POI}), 0, ());
 }
 
 // The whole query in a longer name, @see RankingSignals::m_queryInName: "bad neustadt" begins the name of the town,
