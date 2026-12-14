@@ -419,16 +419,14 @@ public final class Logger
       else if (file.exists() && file.length() > MAX_SIZE)
         rotateLocked(logsFolder);
 
-      final boolean writeSystemInfo = !file.exists() || file.length() == 0;
       mWriter = new BufferedWriter(new FileWriter(file, true));
       mCurrentSize = file.length();
 
-      if (writeSystemInfo)
-      {
-        final String systemInformation = LogsManager.INSTANCE.getSystemInformation();
-        mWriter.write(systemInformation);
-        mCurrentSize += systemInformation.length();
-      }
+      // An existing file can be continued by an updated app, and logs of optimized builds are decoded
+      // with the mapping of the exact version, see docs/RELEASE_MANAGEMENT.md.
+      final String systemInformation = LogsManager.INSTANCE.getSystemInformation();
+      mWriter.write(systemInformation);
+      mCurrentSize += systemInformation.length();
     }
 
     private void rotateLocked(@NonNull String logsFolder)
