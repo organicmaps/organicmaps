@@ -158,6 +158,18 @@ UNIT_TEST(CyclingOffset_ConnectorOnlyGapAndPixelExtrusion)
   TEST_EQUAL(reversed, offsets, ());
 }
 
+UNIT_TEST(CyclingOffset_ConnectorAdjustmentCannotCreateACrossing)
+{
+  df::ConnectorTarget const target{{0, 0}, {{-100, 0}, {0, 0}}, -8};
+  // Moving the endpoint to (0, 8) would cross the return leg at (4, 8.8).
+  std::vector<m2::PointD> path{{0, 0}, {10, 10}, {4, 11}, {4, 7}};
+  TEST(df::ConnectorEndpointOffsets(path, {target}, 1, 0.001).empty(), ());
+  std::reverse(path.begin(), path.end());
+  TEST(df::ConnectorEndpointOffsets(path, {target}, 1, 0.001).empty(), ());
+  path.front() = {4, 9};
+  TEST(!df::ConnectorEndpointOffsets(path, {target}, 1, 0.001).empty(), ("Return leg clears the adjusted endpoint"));
+}
+
 UNIT_TEST(CyclingOffset_ConnectorCausewaySouth)
 {
   auto const node = mercator::FromLatLon(49.2944968, -123.1367221);
