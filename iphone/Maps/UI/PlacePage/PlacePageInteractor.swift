@@ -348,17 +348,17 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
   }
 
   private func showTrackRecordingDiscardingConfirmationDialog() {
-    let alert = UIAlertController(title: nil,
-                                  message: L("placepage_delete_track_confirmation_alert_message"),
-                                  preferredStyle: .actionSheet)
+    let alert = UIAlertController(title: L("placepage_delete_track_recording_confirmation_alert_title"),
+                                  message: nil,
+                                  preferredStyle: .alert)
     let discardAction = UIAlertAction(title: L("delete"), style: .destructive) { [weak self] _ in
       guard let self = self else { return }
       self.trackRecordingManager.discard()
       self.presenter?.close()
     }
-    let continueAction = UIAlertAction(title: L("continue_button"), style: .default)
+    let continueRecordingAction = UIAlertAction(title: L("continue_track_recording"), style: .cancel)
     alert.addAction(discardAction)
-    alert.addAction(continueAction)
+    alert.addAction(continueRecordingAction)
     presenter?.showAlert(alert)
   }
 
