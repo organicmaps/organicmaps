@@ -64,6 +64,8 @@ public:
   void Clear();
   bool Set(std::string const & query);
 
+  /// The length of the words of the query: the tokens and the ones after them.
+  size_t GetSize() const { return m_size; }
   /// The length of the words of the query after the first kMaxTokens: no sample takes them.
   size_t GetCutTokensSize() const { return m_cutSize; }
   /// The words of the query after the first kMaxTokens, without the ones after its first 32 words. A result takes
@@ -145,6 +147,7 @@ private:
 
   TString m_prefix;
   bool m_lastHNSeparator = false;
+  size_t m_size = 0;
   size_t m_cutSize = 0;
   std::vector<TString> m_cutTokens;
   bool m_cutPrefix = false;
