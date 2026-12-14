@@ -49,6 +49,10 @@ public:
   // Parent method must be called into override method.
   virtual QueueInterface const & GetQueue() const;
 
+  /// Includes requests that are still waiting for the server list.
+  void ForEachQueuedCountry(QueueInterface::ForEachCountryFunction const & fn) const;
+  bool IsCountryInQueue(CountryId const & countryId) const;
+
   /**
    * @brief Async file download as string buffer (for small files only).
    * Request can be skipped if current servers list is empty.

@@ -98,18 +98,17 @@ bool HasDownloadedFile(std::string const & readyFilePath, MapFileType type)
   // Existing files skip the transfer but still follow the validation and registration path.
   return isDownloadedDiff || GetPlatform().IsFileExistsByFullPath(readyFilePath);
 }
-}  // namespace
-
-CountriesSet GetQueuedCountries(QueueInterface const & queue)
+CountriesSet GetQueuedMapCountries(MapFilesDownloader const & downloader)
 {
   CountriesSet result;
-  queue.ForEachCountry([&result](QueuedCountry const & country) { result.insert(country.GetCountryId()); });
-
+  downloader.ForEachQueuedCountry([&result](QueuedCountry const & country)
+  {
+    if (country.GetFileType() != MapFileType::Terrain)
+      result.insert(country.GetCountryId());
+  });
   return result;
 }
 
-namespace
-{
 Storage::QueuedMapSizes GetQueuedMapSizes(QueueInterface const & queue)
 {
   Storage::QueuedMapSizes result;
@@ -974,7 +973,7 @@ bool Storage::IsMapInstalledOrInFlight(CountryId const & region, CountriesSet co
 std::set<uint32_t> Storage::GetWantedTerrainBlocks(CountriesSet const & excluded) const
 {
   std::set<uint32_t> wanted;
-  auto const queued = GetQueuedCountries(m_downloader->GetQueue());
+  auto const queued = GetQueuedMapCountries(*m_downloader);
   for (auto const & [region, indices] : m_terrainGrid.GetCoverage())
   {
     if (excluded.contains(region))
@@ -1432,18 +1431,24 @@ CountriesSet & Storage::GetPendingTerrainQueue()
 void Storage::SaveDownloadQueue()
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (m_restoringDownloadQueue)
+    return;
 
   std::ostringstream maps;
-  auto const append = [&maps](CountryId const & countryId) { maps << (maps.tellp() == 0 ? "" : ";") << countryId; };
-  m_downloader->GetQueue().ForEachCountry([&append](QueuedCountry const & country)
+  CountriesSet savedMaps;
+  auto const append = [&maps, &savedMaps](CountryId const & countryId)
+  {
+    if (savedMaps.insert(countryId).second)
+      maps << (maps.tellp() == 0 ? "" : ";") << countryId;
+  };
+  m_downloader->ForEachQueuedCountry([&append](QueuedCountry const & country)
   {
     if (country.GetFileType() != MapFileType::Terrain)
       append(country.GetCountryId());
   });
   // A transfer can leave the queue before validation registers its map.
   for (auto const & [countryId, _] : m_downloadingCountries)
-    if (!IsCountryInQueue(countryId))
-      append(countryId);
+    append(countryId);
   SaveQueueIfChanged(kDownloadQueueKey, maps.str());
 
   // Terrain requests outlive their maps' queue entries while shared blocks download
@@ -1464,7 +1469,10 @@ void Storage::RestoreDownloadQueue()
   std::string download;
   settings::TryGet(kDownloadQueueKey, download);
   auto updatedTerrain = std::exchange(GetPendingTerrainQueue(), {});
+  bool const hasSavedQueue = !download.empty() || !updatedTerrain.empty();
 
+  // Keep the saved requests until every map and terrain owner has been reconciled.
+  m_restoringDownloadQueue = true;
   strings::Tokenize(download, ";", [this](std::string_view v)
   {
     if (!base::IsExistIf(m_notAppliedDiffs,
@@ -1477,12 +1485,12 @@ void Storage::RestoreDownloadQueue()
     }
   });
   // The terrain follows the maps: a failed new map is not restored, neither is its terrain.
-  auto const queued = GetQueuedCountries(m_downloader->GetQueue());
-  bool const dropped =
-      std::erase_if(updatedTerrain, [&](CountryId const & id) { return !IsMapInstalledOrInFlight(id, queued); }) > 0;
+  auto const queued = GetQueuedMapCountries(*m_downloader);
+  std::erase_if(updatedTerrain, [&](CountryId const & id) { return !IsMapInstalledOrInFlight(id, queued); });
   // After the maps: the restored map queue keeps its FIFO priority over the terrain.
   DownloadTerrain(updatedTerrain);
-  if (dropped)
+  m_restoringDownloadQueue = false;
+  if (hasSavedQueue)
     SaveDownloadQueue();
   SweepTerrainArtifacts();
 }
@@ -1962,7 +1970,7 @@ bool Storage::IsCountryInQueue(CountryId const & countryId) const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
-  return m_downloader->GetQueue().Contains(countryId);
+  return m_downloader->IsCountryInQueue(countryId);
 }
 
 bool Storage::IsDiffApplyingInProgressToCountry(CountryId const & countryId) const
@@ -2974,7 +2982,7 @@ void Storage::CancelDownloadNode(CountryId const & countryId, bool withTerrain /
   LOG(LINFO, ("Cancelling the downloading of", countryId));
 
   bool const wasInProgress = IsDownloadInProgress();
-  auto const setQueue = GetQueuedCountries(m_downloader->GetQueue());
+  auto const setQueue = GetQueuedMapCountries(*m_downloader);
 
   ForEachInSubtree(countryId, [&](CountryId const & descendantId, bool /* groupNode */)
   {

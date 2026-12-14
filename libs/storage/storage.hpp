@@ -314,7 +314,7 @@ private:
   void OnTerrainBlockProgress(QueuedCountry const & queuedCountry, downloader::Progress const & progress);
   void OnTerrainBlockDownloaded(QueuedCountry const & queuedCountry, downloader::DownloadStatus status);
   void NotifyTerrainRegions(uint32_t index, bool allCoverage = false);
-  // |queued| is GetQueuedCountries() of the downloader queue.
+  // |queued| contains map requests from both downloader queues.
   bool IsMapInstalledOrInFlight(CountryId const & region, CountriesSet const & queued) const;
   // Coverage retained by installed/in-flight MWMs or terrain requests outside |excluded|.
   std::set<uint32_t> GetWantedTerrainBlocks(CountriesSet const & excluded) const;
@@ -329,6 +329,7 @@ private:
   std::map<uint32_t, TerrainRequest> m_terrainRequests;
   uint64_t m_nextTerrainDownloadId = 0;
   std::optional<CountriesSet> m_pendingTerrainQueue;
+  bool m_restoringDownloadQueue = false;
   TerrainQueueSubscriber m_terrainSubscriber{*this};
   // See SetTerrainCallbacks.
   TerrainRegisterFn m_terrainRegisterFn = [](terrain::TwmFile const &) {};
@@ -844,8 +845,6 @@ private:
   // was not called. Do not call this method manually.
   void OnDiffStatusReceived(diffs::NameDiffInfoMap && diffs);
 };
-
-CountriesSet GetQueuedCountries(QueueInterface const & queue);
 
 template <class ToDo>
 void Storage::ForEachInSubtree(CountryId const & root, ToDo && toDo) const
