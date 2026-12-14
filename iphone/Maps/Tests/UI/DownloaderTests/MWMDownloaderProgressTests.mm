@@ -10,6 +10,14 @@
 
 #include "map/place_page_info.hpp"
 
+#import "platform/background_downloader_ios.h"
+#include "platform/downloader_utils.hpp"
+
+@interface BackgroundDownloader (RestorationTesting)
+@property(nonatomic, readonly) NSURLSession * session;
+- (void)restoreTasks:(NSArray<NSURLSessionTask *> *)tasks;
+@end
+
 @interface PlacePageOSMContributionData (ContributionTesting)
 - (instancetype)initWithRawData:(place_page::Info const &)rawData mapStatus:(storage::Status)mapStatus;
 @end
@@ -87,6 +95,31 @@
     XCTAssertTrue(data.canEditPlace);
     XCTAssertTrue(data.showAddPlace);
   }
+}
+
+- (void)testSystemCancellationOfRestoredMap
+{
+  auto * downloader = [BackgroundDownloader sharedBackgroundMapDownloader];
+  NSString * path = [NSString stringWithFormat:@"/maps/991215/%@.mwm", NSUUID.UUID.UUIDString];
+  NSURL * url = [NSURL URLWithString:[@"https://mirror.invalid" stringByAppendingString:path]];
+  NSString * destination = @(downloader::GetFilePathByUrl(path.UTF8String).c_str());
+  NSURLSessionDownloadTask * task = [downloader.session downloadTaskWithURL:url];
+  task.taskDescription = @"/old-container/map.mwm.ready";
+  [downloader restoreTasks:@[task]];
+  XCTAssertEqualObjects([downloader restoredURLForFilePath:destination], url);
+
+  XCTestExpectation * finished = [self expectationWithDescription:@"Restored transfer finished"];
+  NSUInteger const identifier = [downloader downloadWithUrl:url
+                                                   filePath:destination
+                                                 completion:^(NSError * error) {
+                                                   XCTAssertEqual(error.code, NSURLErrorCancelled);
+                                                   [finished fulfill];
+                                                 }
+                                                   progress:^(int64_t, int64_t){}];
+  XCTAssertEqual(identifier, task.taskIdentifier);
+  // Bypass the downloader's explicit cancel path, as happens when the system cancels a task.
+  [task cancel];
+  [self waitForExpectationsWithTimeout:5 handler:nil];
 }
 
 - (void)testOnMapDialogShowsOnlyMapProgress

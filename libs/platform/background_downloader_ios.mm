@@ -39,46 +39,23 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
 
 @end
 
-@interface MapFileSaveStrategy : NSObject
-
-- (nullable NSURL *)getLocationForTask:(NSURLSessionTask *)task;
-
-@end
-
-@implementation MapFileSaveStrategy
-
-- (nullable NSURL *)getLocationForTask:(NSURLSessionTask *)task
+// The app container can move between launches. Resolve restored tasks under the current writable directory.
+static NSURL * RestoredFileURL(NSURLSessionTask * task)
 {
-  NSString * path = task.taskDescription;
-  if (path.length == 0)
-  {
-    // A background task restored after an app relaunch can reach here before it is re-attached
-    // (which sets taskDescription), so derive the save path from the URL. That only works for the
-    // official maps/diffs/terrain layout. Custom base paths cannot be resolved here.
-    NSString * taskUrlPath = task.currentRequest.URL.path;
-    if (taskUrlPath == nil)
-      return nil;
-    std::string const urlPath = taskUrlPath.UTF8String;
-    if (!downloader::IsUrlSupported(urlPath))
-      return nil;
-    path = @(downloader::GetFilePathByUrl(urlPath).c_str());
-  }
-  return [NSURL fileURLWithPath:path];
+  NSString * path = task.originalRequest.URL.path;
+  if (!path || !downloader::IsUrlSupported(path.UTF8String))
+    return nil;
+  return [NSURL fileURLWithPath:@(downloader::GetFilePathByUrl(path.UTF8String).c_str())];
 }
-
-@end
 
 @interface BackgroundDownloader () <NSURLSessionDownloadDelegate>
 
 @property(nonatomic, strong) NSURLSession * session;
-@property(nonatomic, strong) NSMutableDictionary * tasks;
-@property(nonatomic, strong) NSMutableDictionary * restoredTasks;
-/// Maps a full download URL string => resume NSData. Keyed by the full URL, not just the path,
-/// because resume data is bound to the server that produced it: -downloadTaskWithResumeData:
-/// rebuilds the request from the blob and re-issues it to that server, so reusing it for a
-/// different mirror (CDN fallback or ?map-download-server) would ignore the newly selected server.
-@property(nonatomic, strong) NSMutableDictionary * resumeData;
-@property(nonatomic, strong) MapFileSaveStrategy * saveStrategy;
+@property(nonatomic, strong) NSMutableDictionary<NSNumber *, TaskInfo *> * tasks;
+/// Only one restored task can own a destination, even if several mirrors serve it.
+@property(nonatomic, strong) NSMutableDictionary<NSString *, NSURLSessionTask *> * restoredTasks;
+/// Resuming reissues the original request, so a blob belongs to its exact mirror URL.
+@property(nonatomic, strong) NSMutableDictionary<NSString *, NSData *> * resumeData;
 /// Identifiers of the tasks cancelled in this session, until their final callback: such a task may still
 /// deliver its file after a newer attempt has taken over (and maybe already finished) the destination.
 @property(nonatomic, strong) NSMutableSet<NSNumber *> * cancelledTasks;
@@ -96,22 +73,18 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
 {
   static dispatch_once_t dispatchOnce;
   static BackgroundDownloader * backgroundDownloader;
-  dispatch_once(&dispatchOnce, ^{
-    MapFileSaveStrategy * mapFileSaveStrategy = [[MapFileSaveStrategy alloc] init];
-    backgroundDownloader = [[BackgroundDownloader alloc] initWithSessionName:@"background_map_downloader"
-                                                                saveStrategy:mapFileSaveStrategy];
-  });
+  dispatch_once(&dispatchOnce, ^{ backgroundDownloader = [[BackgroundDownloader alloc] init]; });
 
   return backgroundDownloader;
 }
 
-- (instancetype)initWithSessionName:(NSString *)name saveStrategy:(MapFileSaveStrategy *)saveStrategy
+- (instancetype)init
 {
   self = [super init];
   if (self)
   {
     NSURLSessionConfiguration * configuration =
-        [NSURLSessionConfiguration backgroundSessionConfigurationWithIdentifier:name];
+        [NSURLSessionConfiguration backgroundSessionConfigurationWithIdentifier:@"background_map_downloader"];
     configuration.sessionSendsLaunchEvents = YES;
     configuration.timeoutIntervalForRequest = kTimeoutIntervalInSeconds;
     // The main delegate queue serializes the session callbacks with the requests and cancellations.
@@ -119,40 +92,42 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
                                              delegate:self
                                         delegateQueue:NSOperationQueue.mainQueue];
     _tasks = [NSMutableDictionary dictionary];
-    _saveStrategy = saveStrategy;
     _restoredTasks = [NSMutableDictionary dictionary];
     _resumeData = [NSMutableDictionary dictionary];
     _cancelledTasks = [NSMutableSet set];
     _claimedPaths = [NSMutableSet set];
 
     [_session getAllTasksWithCompletionHandler:^(NSArray<__kindof NSURLSessionTask *> * _Nonnull downloadTasks) {
-      dispatch_async(dispatch_get_main_queue(), ^{
-        // The snapshot can be older than the requests and cancellations made since it was taken.
-        for (NSURLSessionTask * downloadTask in downloadTasks)
-        {
-          if (self.tasks[@(downloadTask.taskIdentifier)] ||
-              [self.cancelledTasks containsObject:@(downloadTask.taskIdentifier)] ||
-              downloadTask.state == NSURLSessionTaskStateCanceling ||
-              downloadTask.state == NSURLSessionTaskStateCompleted)
-            continue;
-
-          // A task of the previous app session duplicating a request of this one is cancelled: the caller holds
-          // the identifier of the issued task, and the restored partial progress is lost.
-          // So is a task without a request URL (currentRequest is nullable): no request can re-attach it.
-          NSString * urlPath = downloadTask.currentRequest.URL.path;
-          if (urlPath == nil || [self isSupersededTask:downloadTask] || [self hasTaskWithUrlPath:urlPath])
-          {
-            [downloadTask cancel];
-            [self.cancelledTasks addObject:@(downloadTask.taskIdentifier)];
-            continue;
-          }
-          [self.restoredTasks setObject:downloadTask forKey:urlPath];
-        }
-      });
+      dispatch_async(dispatch_get_main_queue(), ^{ [self restoreTasks:downloadTasks]; });
     }];
   }
 
   return self;
+}
+
+- (void)restoreTasks:(NSArray<NSURLSessionTask *> *)tasks
+{
+  // The snapshot can be older than the requests and cancellations made since it was taken.
+  for (NSURLSessionTask * downloadTask in tasks)
+  {
+    if (self.tasks[@(downloadTask.taskIdentifier)] ||
+        [self.cancelledTasks containsObject:@(downloadTask.taskIdentifier)] ||
+        downloadTask.state == NSURLSessionTaskStateCanceling || downloadTask.state == NSURLSessionTaskStateCompleted)
+      continue;
+
+    NSString * path = RestoredFileURL(downloadTask).path;
+    if (!path || self.restoredTasks[path] || [self isClaimedPath:path])
+    {
+      [self cancelTask:downloadTask];
+      continue;
+    }
+    self.restoredTasks[path] = downloadTask;
+  }
+}
+
+- (NSURL *)restoredURLForFilePath:(NSString *)filePath
+{
+  return self.restoredTasks[[NSURL fileURLWithPath:filePath].path].originalRequest.URL;
 }
 
 - (NSUInteger)downloadWithUrl:(NSURL *)url
@@ -160,33 +135,38 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
                    completion:(DownloadCompleteBlock)completion
                      progress:(DownloadProgressBlock)progress
 {
-  [self.claimedPaths addObject:[NSURL fileURLWithPath:filePath].path];
-  NSUInteger taskIdentifier;
-  NSURLSessionTask * restoredTask = [self.restoredTasks objectForKey:url.path];
-  if (restoredTask)
+  NSString * path = [NSURL fileURLWithPath:filePath].path;
+  [self.claimedPaths addObject:path];
+  NSURLSessionTask * task = self.restoredTasks[path];
+  if (task)
   {
-    restoredTask.taskDescription = filePath;
-    TaskInfo * info = [[TaskInfo alloc] initWithTask:restoredTask completion:completion progress:progress];
-    [self.tasks setObject:info forKey:@(restoredTask.taskIdentifier)];
-    [self.restoredTasks removeObjectForKey:url.path];
-    taskIdentifier = restoredTask.taskIdentifier;
-  }
-  else
-  {
-    // Resume data serves one attempt: a failed one brings its own.
-    NSData * resumeData = self.resumeData[url.absoluteString];
-    if (resumeData)
-      [self.resumeData removeObjectForKey:url.absoluteString];
-    NSURLSessionTask * task =
-        resumeData ? [self.session downloadTaskWithResumeData:resumeData] : [self.session downloadTaskWithURL:url];
-    task.taskDescription = filePath;
-    TaskInfo * info = [[TaskInfo alloc] initWithTask:task completion:completion progress:progress];
-    [self.tasks setObject:info forKey:@(task.taskIdentifier)];
-    [task resume];
-    taskIdentifier = task.taskIdentifier;
+    [self.restoredTasks removeObjectForKey:path];
+    // A redirect can change currentRequest without changing the selected mirror.
+    if (![task.originalRequest.URL.absoluteString isEqualToString:url.absoluteString])
+    {
+      [self cancelTask:task];
+      task = nil;
+    }
   }
 
-  return taskIdentifier;
+  BOOL const restored = task != nil;
+  if (!restored)
+  {
+    NSData * resumeData = self.resumeData[url.absoluteString];
+    [self.resumeData removeObjectForKey:url.absoluteString];
+    task = resumeData ? [self.session downloadTaskWithResumeData:resumeData] : [self.session downloadTaskWithURL:url];
+  }
+  task.taskDescription = filePath;
+  self.tasks[@(task.taskIdentifier)] = [[TaskInfo alloc] initWithTask:task completion:completion progress:progress];
+  if (!restored)
+    [task resume];
+  return task.taskIdentifier;
+}
+
+- (void)cancelTask:(NSURLSessionTask *)task
+{
+  [self.cancelledTasks addObject:@(task.taskIdentifier)];
+  [task cancel];
 }
 
 - (void)cancelTaskWithIdentifier:(NSUInteger)taskIdentifier
@@ -194,74 +174,44 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
   TaskInfo * info = self.tasks[@(taskIdentifier)];
   if (info)
   {
-    [info.task cancel];
-    [self.cancelledTasks addObject:@(taskIdentifier)];
+    [self cancelTask:info.task];
     [self.tasks removeObjectForKey:@(taskIdentifier)];
-  }
-  else
-  {
-    for (NSString * key in self.restoredTasks)
-    {
-      NSURLSessionTask * restoredTask = self.restoredTasks[key];
-      if (restoredTask.taskIdentifier == taskIdentifier)
-      {
-        [restoredTask cancel];
-        [self.cancelledTasks addObject:@(taskIdentifier)];
-        [self.restoredTasks removeObjectForKey:key];
-        break;
-      }
-    }
   }
 }
 
 - (void)clear
 {
-  // Fast enumeration over an NSDictionary yields its keys, not its values: self.tasks is keyed by
-  // task identifier and restoredTasks by URL path. Iterate allValues to cancel the task objects.
   for (TaskInfo * info in self.tasks.allValues)
-  {
-    [info.task cancel];
-    [self.cancelledTasks addObject:@(info.task.taskIdentifier)];
-  }
-
-  for (NSURLSessionTask * restoredTask in self.restoredTasks.allValues)
-  {
-    [restoredTask cancel];
-    [self.cancelledTasks addObject:@(restoredTask.taskIdentifier)];
-  }
+    [self cancelTask:info.task];
+  for (NSURLSessionTask * task in self.restoredTasks.allValues)
+    [self cancelTask:task];
 
   [self.tasks removeAllObjects];
   [self.restoredTasks removeAllObjects];
   [self.resumeData removeAllObjects];
 }
 
-- (BOOL)hasTaskWithUrlPath:(NSString *)urlPath
+- (BOOL)isClaimedPath:(NSString *)path
 {
-  for (TaskInfo * info in self.tasks.allValues)
-    if ([info.task.currentRequest.URL.path isEqualToString:urlPath])
-      return YES;
-  return NO;
+  // Storage may already be validating a completed file without having issued a request.
+  return [self.claimedPaths containsObject:path] || [[NSFileManager defaultManager] fileExistsAtPath:path];
 }
 
-/// A cancelled task, or a task of the previous app session whose destination this session requested or already
-/// exists: its result must not touch the destination, the resume data or the callbacks of its owner.
 - (BOOL)isSupersededTask:(NSURLSessionTask *)task
 {
   if ([self.cancelledTasks containsObject:@(task.taskIdentifier)])
     return YES;
   if (self.tasks[@(task.taskIdentifier)])
     return NO;
-  NSURL * destinationUrl = [self.saveStrategy getLocationForTask:task];
-  // An existing destination is a complete download that Storage may reuse and validate without a request.
-  return destinationUrl && ([self.claimedPaths containsObject:destinationUrl.path] ||
-                            [[NSFileManager defaultManager] fileExistsAtPath:destinationUrl.path]);
+  NSString * path = RestoredFileURL(task).path;
+  return path && [self isClaimedPath:path];
 }
 
 - (void)forgetRestoredTask:(NSURLSessionTask *)task
 {
-  NSString * urlPath = task.currentRequest.URL.path;
-  if (self.restoredTasks[urlPath] == task)
-    [self.restoredTasks removeObjectForKey:urlPath];
+  NSString * path = RestoredFileURL(task).path;
+  if (path && self.restoredTasks[path] == task)
+    [self.restoredTasks removeObjectForKey:path];
 }
 
 #pragma mark - NSURLSessionDownloadDelegate implementation
@@ -270,16 +220,14 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
 {
   [self forgetRestoredTask:downloadTask];
 
-  // Resume data is keyed by the full URL (see resumeData declaration), unlike restoredTasks above.
-  // currentRequest is nullable, and a nil key throws. A nil object removes the entry.
-  NSString * urlString = downloadTask.currentRequest.URL.absoluteString;
-  if (urlString)
-    self.resumeData[urlString] = error.userInfo[NSURLSessionDownloadTaskResumeData];
+  // The network can fail before Storage has attached the restored task.
+  NSString * url = downloadTask.originalRequest.URL.absoluteString;
+  if (url)
+    self.resumeData[url] = error.userInfo[NSURLSessionDownloadTaskResumeData];
 
-  TaskInfo * info = [self.tasks objectForKey:@(downloadTask.taskIdentifier)];
+  TaskInfo * info = self.tasks[@(downloadTask.taskIdentifier)];
   if (!info)
     return;
-
   info.completion(error);
 
   [self.tasks removeObjectForKey:@(downloadTask.taskIdentifier)];
@@ -304,8 +252,8 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
   NSError * error = nil;
   if (statusCode != 200 && statusCode != 206)
   {
-    LOG(LWARNING,
-        ("Failed to download", downloadTask.originalRequest.URL.absoluteString, "HTTP statusCode:", statusCode));
+    LOG(LWARNING, ("Failed to download", downloadTask.originalRequest.URL.absoluteString.UTF8String,
+                   "HTTP statusCode:", statusCode));
     error = [[NSError alloc] initWithDomain:BackgroundDownloaderHttpErrorDomain code:statusCode userInfo:nil];
     [[NSFileManager defaultManager] removeItemAtURL:location.filePathURL error:nil];
   }
@@ -318,11 +266,14 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
 
 - (nullable NSError *)saveDownloadedFile:(NSURL *)location forTask:(NSURLSessionTask *)downloadTask
 {
-  NSURL * destinationUrl = [self.saveStrategy getLocationForTask:downloadTask];
+  // Only an attached task has a destination supplied by this session, including custom server paths.
+  NSURL * destinationUrl = self.tasks[@(downloadTask.taskIdentifier)]
+                             ? [NSURL fileURLWithPath:downloadTask.taskDescription]
+                             : RestoredFileURL(downloadTask);
   if (destinationUrl == nil)
   {
-    LOG(LWARNING,
-        ("Can't resolve a save path for a restored download:", downloadTask.currentRequest.URL.absoluteString));
+    LOG(LWARNING, ("Can't resolve a save path for a restored download:",
+                   downloadTask.originalRequest.URL.absoluteString.UTF8String));
     [[NSFileManager defaultManager] removeItemAtURL:location.filePathURL error:nil];
     return [[NSError alloc] initWithDomain:BackgroundDownloaderHttpErrorDomain code:500 userInfo:nil];
   }
@@ -353,7 +304,8 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
   [self.cancelledTasks removeObject:@(downloadTask.taskIdentifier)];
   if (superseded)
     [self forgetRestoredTask:downloadTask];
-  else if (error && error.code != NSURLErrorCancelled)
+  // Only our own cancellations suppress completion. iOS can cancel a task and return resume data.
+  else if (error)
     [self finishDownloading:downloadTask error:error];
 }
 

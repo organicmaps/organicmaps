@@ -15,6 +15,7 @@ typedef void (^DownloadProgressBlock)(int64_t bytesWritten, int64_t bytesExpecte
 
 + (BackgroundDownloader *)sharedBackgroundMapDownloader;
 
+- (nullable NSURL *)restoredURLForFilePath:(NSString *)filePath;
 - (NSUInteger)downloadWithUrl:(NSURL *)url
                      filePath:(NSString *)filePath
                    completion:(DownloadCompleteBlock)completion
