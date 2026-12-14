@@ -99,7 +99,7 @@ public:
 
 protected:
   // updateModificationTime is honored by subclasses that store a modification timestamp (e.g. Bookmark).
-  virtual void SetDirty(bool updateModificationTime = true) { m_isDirty = true; }
+  void SetDirty() { m_isDirty = true; }
 
   m2::PointD m_ptOrg;
 

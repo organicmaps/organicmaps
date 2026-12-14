@@ -34,7 +34,7 @@ void UserMarkLayer::SetIsVisible(bool isVisible)
 {
   if (m_isVisible != isVisible)
   {
-    SetDirty(false /* updateModificationDate */);
+    SetDirty();
     m_isVisible = isVisible;
   }
 }

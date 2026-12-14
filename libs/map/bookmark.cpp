@@ -82,7 +82,7 @@ Bookmark::Bookmark(kml::BookmarkData && data)
 // (which edits stamp it and when callers pass false).
 void Bookmark::SetDirty(bool updateModificationTime)
 {
-  Base::SetDirty(updateModificationTime);
+  Base::SetDirty();
   if (updateModificationTime)
     m_data.m_modifiedTimestamp = kml::TimestampClock::now();
 }
@@ -290,21 +290,9 @@ kml::Timestamp Bookmark::GetCreatedTimestamp() const
   return m_data.m_createdTimestamp;
 }
 
-void Bookmark::SetCreatedTimestamp(kml::Timestamp timeStamp)
-{
-  SetDirty(false /* updateModificationTime */);
-  m_data.m_createdTimestamp = timeStamp;
-}
-
 kml::Timestamp Bookmark::GetModifiedTimestamp() const
 {
   return m_data.m_modifiedTimestamp;
-}
-
-void Bookmark::SetModifiedTimestamp(kml::Timestamp timeStamp)
-{
-  SetDirty(false /* updateModificationTime */);
-  m_data.m_modifiedTimestamp = timeStamp;
 }
 
 uint8_t Bookmark::GetScale() const
@@ -412,9 +400,9 @@ void BookmarkCategory::SetAccessRules(kml::AccessRules accessRules)
   m_data.m_accessRules = accessRules;
 }
 
-void BookmarkCategory::SetDirty(bool updateModificationDate)
+void BookmarkCategory::SetDirty(bool updateModificationTime)
 {
-  Base::SetDirty(updateModificationDate);
-  if (updateModificationDate)
+  Base::SetDirty();
+  if (updateModificationTime)
     m_data.m_lastModified = kml::TimestampClock::now();
 }
