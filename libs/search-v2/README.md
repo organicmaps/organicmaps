@@ -436,10 +436,10 @@ them) begin a name or are it word for word (`name_start`): "Gässle" of "gässle
 not "Im Gässle"; "Heide Park Resort" of "heide park" and of "heide pa" while the query is typed.
 A street type matches its synonyms in any word ("st" is "Street"). The words and
 the numbers of a full name go in the order of the query: "tower london" names "Tower London" in
-full, not "London Tower". The whole query is a run of the words of a longer name, while no name
-is the whole query and no category word tells the kind (`query_in_name`): "bad neustadt" is in the
-name of the town "Bad Neustadt an der Saale", "carrefour" in the one of the fuel station "Estación de
-Servicio Carrefour", while "hotel" is in the name of every "Hotel ...". An old name of a feature
+full, not "London Tower". The whole query of two tokens or more is a run of the words of a longer
+name, while no name is the whole query and no category word tells the kind (`query_in_name`): "bad
+neustadt" is in the name of the town "Bad Neustadt an der Saale", while "hotel" is in the name of every
+"Hotel ...". One token is no run: "ut" begins a word of every "Korea Utara". An old name of a feature
 matches the query, it names the feature neither in full nor by its start: "$1 Pizza" with the old name
 "Subway" is no Subway. An alt name is a name of today: it names the feature in full or by its start like
 its names, and a result which only an alt name names so has `alt_name`: "notre dame de paris" of the
