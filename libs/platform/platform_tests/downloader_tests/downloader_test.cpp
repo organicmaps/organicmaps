@@ -568,21 +568,22 @@ UNIT_TEST(DownloadResumeChunks)
 UNIT_TEST(HttpRequest_CancelFromProgressCallback)
 {
   ScopedDownloadArtifacts files{"http_cancel_callback_"};
+  DownloadObserver replacement;
   std::unique_ptr<HttpRequest> request;
-  bool cancelled = false;
   request.reset(HttpRequest::GetFile({kTestUrlBigFile}, files.m_path, kBigFileSize, [](HttpRequest &)
   { TEST(false, ("Cancelled download completed")); }, [&](HttpRequest &)
   {
     request.reset();
-    cancelled = true;
-    testing::StopEventLoop();
+    // A retry can reuse the same path before this callback returns.
+    TEST(!Platform::IsFileExistsByFullPath(files.Downloading()), ());
+    request = MakeRequest({kTestUrl1}, files.m_path, 5, replacement);
+    TEST(request, ());
   }));
   TEST(request, ());
   testing::RunEventLoop();
-  TEST(cancelled, ());
-  TEST(!Platform::IsFileExistsByFullPath(files.m_path), ());
-  TEST(!Platform::IsFileExistsByFullPath(files.Downloading()), ());
-  TEST(!Platform::IsFileExistsByFullPath(files.Resume()), ());
+  replacement.TestOk();
+  TEST_EQUAL(ReadFileAsString(files.m_path), "Test1", ());
+  FinishDownloadSuccess(files.m_path);
 }
 
 UNIT_TEST(HttpRequest_ResumeAllCompletedChunks)
