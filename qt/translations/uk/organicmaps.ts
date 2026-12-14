@@ -1258,5 +1258,89 @@
 <source>Qt 6 (C) The Qt Company Ltd. and other contributors. License texts: %1 and %2.</source>
 <translation>Qt 6 (C) The Qt Company Ltd. and other contributors. License texts: %1 and %2.</translation>
 </message>
+<message id="map_import_title">
+<extracomment>Result of opening one or more offline map or terrain files</extracomment>
+<source>Map import</source>
+<translation>Map import</translation>
+</message>
+<message id="map_import_imported">
+<source>Imported</source>
+<translation>Imported</translation>
+</message>
+<message id="map_import_already_installed">
+<source>Already installed</source>
+<translation>Already installed</translation>
+</message>
+<message id="map_import_newer_installed">
+<source>A newer version is already installed.</source>
+<translation>A newer version is already installed.</translation>
+</message>
+<message id="map_import_file_too_old">
+<extracomment>%@ is the required map data date, formatted for the user&#x27;s locale</extracomment>
+<source>This file is out of date. Get the map for %1.</source>
+<translation>This file is out of date. Get the map for %1.</translation>
+</message>
+<message id="map_import_app_too_old">
+<source>This file requires a newer version of Organic Maps. Check for an app update.</source>
+<translation>This file requires a newer version of Organic Maps. Check for an app update.</translation>
+</message>
+<message id="map_import_terrain_mismatch">
+<source>This terrain file doesn’t match this version of Organic Maps. It may be incomplete or from a different release.</source>
+<translation>This terrain file doesn’t match this version of Organic Maps. It may be incomplete or from a different release.</translation>
+</message>
+<message id="map_import_invalid_file">
+<source>Organic Maps couldn’t verify this file. Get a fresh copy for this version of the app.</source>
+<translation>Organic Maps couldn’t verify this file. Get a fresh copy for this version of the app.</translation>
+</message>
+<message id="map_import_read_error">
+<source>Couldn’t read the file. Check that it’s available and try again.</source>
+<translation>Couldn’t read the file. Check that it’s available and try again.</translation>
+</message>
+<message id="map_import_write_error">
+<source>Couldn’t save the file. Check your map storage and try again.</source>
+<translation>Couldn’t save the file. Check your map storage and try again.</translation>
+</message>
+<message id="map_import_no_space">
+<source>Not enough space to import this file. Free up some space and try again.</source>
+<translation>Not enough space to import this file. Free up some space and try again.</translation>
+</message>
+<message id="map_import_busy">
+<source>The file is in use. Try opening it again when the current operation finishes.</source>
+<translation>The file is in use. Try opening it again when the current operation finishes.</translation>
+</message>
+<message id="map_import_routing_active">
+<source>Finish the current route before importing this map.</source>
+<translation>Finish the current route before importing this map.</translation>
+</message>
+<message id="map_import_cancelled">
+<source>Import canceled</source>
+<translation>Import canceled</translation>
+</message>
+<message id="map_import_update_app">
+<source>Update Organic Maps</source>
+<translation>Update Organic Maps</translation>
+</message>
+<message id="map_import_delivery_failed">
+<source>Couldn’t open the files in Organic Maps. Try opening them again.</source>
+<translation>Couldn’t open the files in Organic Maps. Try opening them again.</translation>
+</message>
+<message id="map_import_summary">
+<extracomment>Counts of imported, skipped and failed files</extracomment>
+<source>%1 imported, %2 skipped, %3 failed</source>
+<translation>%1 imported, %2 skipped, %3 failed</translation>
+</message>
+<message id="remove_unused_terrain">
+<source>Remove terrain without maps</source>
+<translation>Remove terrain without maps</translation>
+</message>
+<message id="remove_unused_terrain_confirm">
+<extracomment>The placeholder includes the storage size and unit</extracomment>
+<source>Remove %1 of terrain data for areas with no installed maps?</source>
+<translation>Remove %1 of terrain data for areas with no installed maps?</translation>
+</message>
+<message id="map_import_build_instructions">
+<source>Build instructions</source>
+<translation>Build instructions</translation>
+</message>
 </context>
 </TS>
