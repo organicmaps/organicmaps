@@ -833,6 +833,10 @@ UNIT_TEST(SearchV2_QueryInName)
   TEST(!inName(2, {P::POI, P::POI}), ());
   // A part of the query is not the whole query.
   TEST(!inName(0, {P::POI, P::PLACE}), ());
+
+  // One token of a query is no run of a name: "ut" of "Korea Utara".
+  TEST(context.m_tokenizer.Set("bad "), ());
+  TEST(!inName(0, {P::POI}), ());
 }
 
 // A token which the query repeats for the name of a place is in a name of the place as many times.
