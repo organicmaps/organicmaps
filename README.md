@@ -29,6 +29,7 @@ Organic Maps is the ultimate companion app for travellers, tourists, hikers, and
 - Turn-by-turn walking, cycling, and car navigation with voice guidance
 - Subway maps and public transport routes
 - Fast offline search on the map
+- [Open offline map and terrain files](docs/MAPS.md) from a file manager or messenger
 - Bookmarks and tracks import and export in KML, KMZ, GPX, GeoJSON formats
 - Dark Mode to protect your eyes
 - Countries and regions don't take a lot of space
