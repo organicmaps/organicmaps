@@ -1,24 +1,37 @@
 package app.organicmaps.downloader;
 
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
+import android.content.Intent;
+import android.os.Handler;
+import androidx.core.app.ServiceCompat;
+import androidx.core.content.ContextCompat;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
+import app.organicmaps.sdk.util.log.Logger;
 import java.lang.reflect.Field;
 import java.util.List;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 public class DownloaderServiceTest
@@ -247,6 +260,42 @@ public class DownloaderServiceTest
   }
 
   @Test
+  public void restoredDownloadsKeepForegroundOwnershipUntilIdle() throws Exception
+  {
+    DownloaderService service = service(mock(DownloaderNotifier.class));
+    Field handler = DownloaderService.class.getDeclaredField("mHandler");
+    handler.setAccessible(true);
+    Handler main = mock(Handler.class);
+    handler.set(service, main);
+    doCallRealMethod().when(service).onStartCommand(any(Intent.class), anyInt(), anyInt());
+    try (var foreground = mockStatic(ServiceCompat.class); var logger = mockStatic(Logger.class);
+         var launcher = mockStatic(ContextCompat.class);
+         var intents = mockConstruction(Intent.class, withSettings().defaultAnswer(RETURNS_SELF)))
+    {
+      DownloaderService.trackRestoredDownloads(service);
+      launcher.verifyNoInteractions();
+      mMaps.when(MapManager::isRetryPending).thenReturn(true);
+      DownloaderService.trackRestoredDownloads(service);
+      Intent intent = intents.constructed().get(0);
+      launcher.verify(() -> ContextCompat.startForegroundService(service, intent));
+      verify(intent).setAction("ACTION_TRACK_DOWNLOADS");
+      when(intent.getAction()).thenReturn("ACTION_TRACK_DOWNLOADS");
+      service.onStartCommand(intent, 0, 1);
+      assertTrue(DownloaderService.isForeground());
+      DownloaderService.trackRestoredDownloads(service);
+      launcher.verifyNoMoreInteractions();
+      verify(service, never()).stopSelf(anyInt());
+      mMaps.when(MapManager::isRetryPending).thenReturn(false);
+      service.onStatusChanged(List.of());
+      ArgumentCaptor<Runnable> check = ArgumentCaptor.forClass(Runnable.class);
+      verify(main).post(check.capture());
+      check.getValue().run();
+      assertFalse(DownloaderService.isForeground());
+      verify(service).stopSelf(-1);
+    }
+  }
+
+  @Test
   public void idleStatusStopsTheServiceUnlessEnqueuingOrDownloading() throws Exception
   {
     DownloaderNotifier notifier = mock(DownloaderNotifier.class);
@@ -262,7 +311,21 @@ public class DownloaderServiceTest
     verify(service, never()).stopSelf(anyInt());
 
     mMaps.when(MapManager::isDownloading).thenReturn(false);
+    Handler handler = mock(Handler.class);
+    Field handlerField = DownloaderService.class.getDeclaredField("mHandler");
+    handlerField.setAccessible(true);
+    handlerField.set(service, handler);
     service.onStatusChanged(List.of());
+    ArgumentCaptor<Runnable> check = ArgumentCaptor.forClass(Runnable.class);
+    verify(handler).post(check.capture());
+    Runnable action = check.getValue();
+    mMaps.when(MapManager::isRetryPending).thenReturn(true);
+    action.run();
+    verify(service, never()).stopSelf(anyInt());
+    mMaps.when(MapManager::isRetryPending).thenReturn(false);
+    service.onStatusChanged(List.of());
+    verify(handler, times(2)).post(check.capture());
+    check.getValue().run();
     verify(service).stopSelf(-1);
     verify(notifier).cancelProgress();
   }

@@ -1,6 +1,7 @@
 #include "testing/testing.hpp"
 
 #include "storage/country_info_getter.hpp"
+#include "storage/downloading_policy.hpp"
 #include "storage/storage.hpp"
 #include "storage/storage_defines.hpp"
 #include "storage/storage_helpers.hpp"
@@ -1075,6 +1076,16 @@ UNIT_TEST(StorageTest_GetUpdateInfoDisputedMwm)
   TEST_EQUAL(info.m_totalDownloadSizeInBytes, 1284, ());
   TEST_EQUAL(info.m_maxFileSizeInBytes, 1234, ());
   TEST_EQUAL(info.m_sizeDifference, 1254, ());
+}
+
+UNIT_TEST(Storage_DropPendingRetry)
+{
+  StorageDownloadingPolicy policy;
+  policy.EnableCellularDownload(true);
+  policy.ScheduleRetry({"Uruguay"}, [](auto const &) {});
+  TEST(policy.IsRetryScheduled(), ());
+  policy.ScheduleRetry({}, [](auto const &) {});
+  TEST(!policy.IsRetryScheduled(), ());
 }
 
 UNIT_TEST(StorageTest_ParseStatus)

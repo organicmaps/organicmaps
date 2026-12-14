@@ -1622,6 +1622,14 @@ bool Storage::IsDownloadInProgress() const
          !m_diffsBeingApplied.empty();
 }
 
+bool Storage::HasRetryableDownloads() const
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  return base::AnyOf(m_failedCountries, [](auto const & entry) { return entry.second == Status::DownloadFailed; }) ||
+         base::AnyOf(m_terrainRequests,
+                     [](auto const & entry) { return entry.second.m_state == TerrainRequest::State::Failed; });
+}
+
 void Storage::LoadCountriesFile(std::string const & pathToCountriesFile)
 {
   if (m_countries.IsEmpty())
