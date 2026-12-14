@@ -45,8 +45,12 @@ struct RankingSignals
   /// The half of the diagonal of the viewport, in meters: the scale of the nearness by the zoom, @see GetNearness.
   float m_viewportRadius = 0;
   bool m_hasPosition : 1 = false;
-  /// The query chars which the parse leaves out, @see SearchResult::GetUnconsumedSize.
+  /// The query chars which the parse leaves out, @see SearchResult::GetUnconsumedSize: not of an article, a house word
+  /// or a street type, which the parse may go without.
   uint16_t m_unconsumed = 0;
+  /// The chars of the tokens of the query and of the words after them, @see Tokenizer::GetSize: of the articles, the
+  /// house words and the street types too, @see GetReadShare. Set with m_unconsumed, @see Search::SetReadingSignals.
+  uint16_t m_querySize = 0;
   /// The errors of the match by their kinds: the typos, the places nearby and the structural ones.
   idset::Errors m_errors;
   /// The query tokens and the ones which match a name or the address of the result.

@@ -138,6 +138,34 @@ UNIT_TEST(SearchV2_RankingSignals_Nearness)
   TEST_ALMOST_EQUAL_ABS(nearness(2000, 12808000, 0), 0.3, 1e-9, ());
 }
 
+// What a result is apart from the query, its nearness and its fame, counts by the share of the query chars which its
+// reading takes: the road with the ref "36" takes a quarter of "маркса 36".
+UNIT_TEST(SearchV2_RankingSignals_ReadShare)
+{
+  RankingSignals s = MakeStreet();
+  s.m_viewportRadius = 2000;
+  s.m_viewportDistance = 8000;
+  s.m_population = 255;
+  s.m_popularity = 255;
+  s.m_capital = 2;
+  s.m_querySize = 8;
+  auto const whole = GetFeatures(s);
+  TEST_ALMOST_EQUAL_ABS(whole.at("nearness"), 0.5, 1e-9, ());
+  TEST_EQUAL(whole.at("population"), 1, ());
+  TEST_EQUAL(whole.at("popularity"), 1, ());
+  TEST_GREATER(whole.at("far_fame"), 0, ());
+  TEST_GREATER(whole.at("capital"), 0, ());
+
+  s.m_unconsumed = 6;
+  auto const part = GetFeatures(s);
+  for (auto const * name : {"nearness", "far_fame", "population", "popularity", "capital"})
+    TEST_ALMOST_EQUAL_ABS(part.at(name), 0.25 * whole.at(name), 1e-9, (name));
+  // What the reading tells does not.
+  for (auto const * name : {"kind", "full_name", "matched_tokens", "sample_rank"})
+    TEST_EQUAL(part.at(name), whole.at(name), (name));
+  TEST_LESS(s.GetScore(), MakeStreet().GetScore(), ());
+}
+
 // The parts of the names of a kind which the query has not, each a feature: "b y" of the POI "A B" of the category "X
 // Y" has a half of both names.
 UNIT_TEST(SearchV2_RankingSignals_NameParts)
