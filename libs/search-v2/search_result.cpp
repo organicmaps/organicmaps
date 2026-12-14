@@ -340,11 +340,15 @@ struct NameTokens
     return IsQuery() ? FullName::OfQuery : FullName::OfParse;
   }
 
-  /// @param[in] name  The tokens of a name of the result, @see RankingSignals::m_queryInName.
-  bool IsQueryInName(Tokens const & name) const
+  /// @param[in] name    The tokens of a name of the result, @see RankingSignals::m_queryInName.
+  /// @param[in] places  The place tokens of the parse which name places of the result in full, @see OwnPlaces: the
+  /// words of the run with the name tokens.
+  bool IsQueryInName(Tokens const & name, Tokenizer::TokensMask places = 0) const
   {
-    return IsQuery() && m_count > 1 && name.GetCount() > m_count &&
-           m_ctx.m_tokenizer.MatchesRun(name, m_ctx.GetDFACache(), m_mask);
+    ASSERT_EQUAL(m_mask & places, 0, ());
+    size_t const count = m_count + std::popcount(places);
+    return m_count > 0 && count > 1 && count + m_leftOut == m_ctx.m_tokenizer.GetCount() && name.GetCount() > count &&
+           m_ctx.m_tokenizer.MatchesRun(name, m_ctx.GetDFACache(), m_mask | places);
   }
 
   SearchContext const & m_ctx;
@@ -594,9 +598,13 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
     ForeignName * foreignName = kind == SearchContext::NameKind::Foreign ? &foreignNames.emplace_back() : nullptr;
     if (kind != SearchContext::NameKind::Old)
     {
+      // The run of the query in the name, also with the tokens which the parse takes for the places of the result:
+      // the query has these words of the name too.
+      bool const queryInName = nameTokens.IsQueryInName(tokens, places.m_tokens);
       if (nameTokens.m_count > 0)
       {
-        auto const part = SearchResult::GetNamePart(ctx, type, name, tokens, nameTokens.m_mask);
+        auto const mask = queryInName ? nameTokens.m_mask | places.m_tokens : nameTokens.m_mask;
+        auto const part = SearchResult::GetNamePart(ctx, type, name, tokens, mask);
         if (namePart.m_words == 0 || part.IsBetter(namePart))
           namePart = part;
       }
@@ -608,7 +616,7 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
       auto & m = kind == SearchContext::NameKind::Alt ? alt : foreignName ? foreignName->m_match : res;
       m.m_fullName = std::max(m.m_fullName, nameTokens.GetFullName(tokens));
       m.m_nameStart = std::max(m.m_nameStart, ctx.m_tokenizer.GetNameStart(name, nameTokens.m_mask));
-      m.m_queryInName = m.m_queryInName || nameTokens.IsQueryInName(tokens);
+      m.m_queryInName = m.m_queryInName || queryInName;
       if (type == Type::STREET)
       {
         if (auto const moved = MoveStreetTypes(ctx.m_settings, tokens); !moved.empty())
