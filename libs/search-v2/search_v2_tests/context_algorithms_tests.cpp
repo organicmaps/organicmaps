@@ -810,29 +810,49 @@ UNIT_TEST(SearchV2_QueryInName)
   using namespace search::v2;
   using P = PredicateT;
 
-  // Names the features by their ids.
+  // Names the features by their ids: the last two are in the place Neustadt.
   class NamedContext : public SpatialContext
   {
   public:
-    std::string GetName(Type, CommonID id) const override { return m_names[id]; }
-    std::vector<std::string> m_names = {"Bad Neustadt an der Saale", "Bad", "Bad Neustadt"};
+    std::string GetName(Type type, CommonID id) const override
+    {
+      return type == Type::PLACE ? std::string("Neustadt") : m_names[id];
+    }
+    PlaceID GetPlace(Type type, CommonID id) const override
+    {
+      return type == Type::POI && id >= 3 ? PlaceID(0) : kInvalidPlaceID;
+    }
+    std::vector<std::string> m_names = {"Bad Neustadt an der Saale", "Bad", "Bad Neustadt", "Bad Neustadt an der Saale",
+                                        "Bad Neustadt"};
   };
   NamedContext context;
   TEST(context.m_tokenizer.Set("bad neustadt "), ());
-  auto const inName = [&](uint32_t id, SearchResult::Parse const & parse)
+  auto const signals = [&](uint32_t id, SearchResult::Parse const & parse)
   {
     SearchResult::Poi result;
     result.m_id = id;
     result.Calc(SearchResult::PreResult::Match{}, parse, context);
-    return static_cast<bool>(result.m_signals.m_queryInName);
+    return result.m_signals;
   };
+  auto const inName = [&](uint32_t id, SearchResult::Parse const & parse)
+  { return static_cast<bool>(signals(id, parse).m_queryInName); };
 
   TEST(inName(0, {P::POI, P::POI}), ());
   TEST(!inName(1, {P::POI, P::PLACE}), ());
   // A whole name is the full name of the query.
   TEST(!inName(2, {P::POI, P::POI}), ());
-  // A part of the query is not the whole query.
+  // A part of the query is not the whole query,
   TEST(!inName(0, {P::POI, P::PLACE}), ());
+  // unless the rest of it names a place of the result: the run is of the name whatever the reading takes its words
+  // for, and the query has as many words of the name as the reading of the name alone.
+  TEST(inName(3, {P::POI, P::PLACE}), ());
+  TEST_EQUAL(static_cast<int>(signals(3, {P::POI, P::PLACE}).m_placeFull), 1, ());
+  auto const missing = [&](uint32_t id, SearchResult::Parse const & parse)
+  { return signals(id, parse).m_namePart.GetMissing(); };
+  TEST_EQUAL(missing(3, {P::POI, P::PLACE}), missing(0, {P::POI, P::POI}), ());
+  TEST_LESS(missing(3, {P::POI, P::PLACE}), missing(0, {P::POI, P::PLACE}), ());
+  // A name of the words of the query alone is no longer name.
+  TEST(!inName(4, {P::POI, P::PLACE}), ());
 
   // One token of a query is no run of a name: "ut" of "Korea Utara".
   TEST(context.m_tokenizer.Set("bad "), ());
