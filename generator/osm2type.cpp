@@ -35,6 +35,31 @@ using std::string;
 
 namespace
 {
+// Returns the value of a maxaxleload=* tag in tonnes, or 0 if it can't be parsed. A plain number is in tonnes.
+double ParseMaxAxleLoadTonnes(std::string value)
+{
+  std::replace(value.begin(), value.end(), ',', '.');
+  std::string_view number = value;
+  std::string_view unit;
+  if (auto const pos = value.find_first_not_of("0123456789."); pos != std::string::npos)
+  {
+    number = number.substr(0, pos);
+    unit = std::string_view(value).substr(pos);
+    strings::Trim(unit);
+  }
+
+  double load;
+  if (!strings::to_double(number, load))
+    return 0;
+  if (unit.empty() || unit == "t")
+    return load;
+  if (unit == "kg")
+    return load / 1000;
+  if (unit == "lbs")
+    return load * 0.00045359237;
+  return 0;
+}
+
 template <typename ToDo>
 void ForEachTag(OsmElement * p, ToDo && toDo)
 {
@@ -1180,6 +1205,10 @@ void PostprocessElement(OsmElement * p, FeatureBuilderParams & params)
           {"motorcar", "yes", [&flags] { flags[Flags::MotorCar] = 1; }},
           {"motorcar", "designated", [&flags] { flags[Flags::MotorCar] = 1; }},
       });
+
+      // A car weighs up to 3.5 t, i.e. 1.75 t per axle, so a lower axle load limit blocks cars.
+      if (double const axleLoad = ParseMaxAxleLoadTonnes(p->GetTag("maxaxleload")); axleLoad > 0 && axleLoad < 1.75)
+        flags[Flags::MotorCar] = -1;
 
       if (addOneway && !noOneway)
         params.AddType(types.Get(CachedTypes::OneWay));
