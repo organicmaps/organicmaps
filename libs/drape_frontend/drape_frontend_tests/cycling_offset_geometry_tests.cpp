@@ -49,7 +49,7 @@ UNIT_TEST(CyclingOffset_ZeroAndBoundedMiter)
   TEST_EQUAL(zero.x, 0, ());
   TEST_EQUAL(zero.y, 0, ());
   auto const corner = df::LinePixelOffset(path, 1, 8);
-  TEST(std::isfinite(corner.x) && std::isfinite(corner.y), ());
+  TEST(math::is_finite(corner.x) && math::is_finite(corner.y), ());
   TEST_LESS_OR_EQUAL(std::hypot(corner.x, corner.y), 32.001f, ());
 }
 
@@ -127,6 +127,10 @@ UNIT_TEST(CyclingOffset_ConnectorOnlyGapAndPixelExtrusion)
   TEST_EQUAL(offsets[2], m2::PointF::Zero(), ());
   TEST_EQUAL(targets[0].m_roadPath, road, ("Road is immutable"));
   auto const atFractionalZoom = df::ConnectorEndpointOffsets(path, targets, 1.3, 0.001);
+  auto scaledTargets = targets;
+  scaledTargets.front().m_offsetPixels *= 1.25;
+  TEST_EQUAL(df::ConnectorEndpointOffsets(path, targets, 1.3, 0.001, 1.25),
+             df::ConnectorEndpointOffsets(path, scaledTargets, 1.3, 0.001), ());
   TEST_ALMOST_EQUAL_ABS(atFractionalZoom[0].y, 8.0f, 1e-6f, ("Constant pixels, not map-coordinate displacement"));
   auto const halfway = df::InterpolateLinePixelOffset(path, offsets, 0, {5, 5});
   TEST_ALMOST_EQUAL_ABS(halfway.y, 4.0f, 1e-6f, ("Clipping and arrows use the same interpolated extrusion"));
