@@ -48,14 +48,22 @@ static NSURL * RestoredFileURL(NSURLSessionTask * task)
   return [NSURL fileURLWithPath:@(downloader::GetFilePathByUrl(path.UTF8String).c_str())];
 }
 
+@interface MapDownloadResumeInfo : NSObject
+@property(nonatomic, strong) NSURL * url;
+@property(nonatomic, strong) NSData * data;
+@end
+
+@implementation MapDownloadResumeInfo
+@end
+
 @interface BackgroundDownloader () <NSURLSessionDownloadDelegate>
 
 @property(nonatomic, strong) NSURLSession * session;
 @property(nonatomic, strong) NSMutableDictionary<NSNumber *, TaskInfo *> * tasks;
 /// Only one restored task can own a destination, even if several mirrors serve it.
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSURLSessionTask *> * restoredTasks;
-/// Resuming reissues the original request, so a blob belongs to its exact mirror URL.
-@property(nonatomic, strong) NSMutableDictionary<NSString *, NSData *> * resumeData;
+/// A system cancellation can leave only resume data for a destination. Resuming reissues the original URL.
+@property(nonatomic, strong) NSMutableDictionary<NSString *, MapDownloadResumeInfo *> * resumeInfo;
 /// Identifiers of the tasks cancelled in this session, until their final callback: such a task may still
 /// deliver its file after a newer attempt has taken over (and maybe already finished) the destination.
 @property(nonatomic, strong) NSMutableSet<NSNumber *> * cancelledTasks;
@@ -93,7 +101,7 @@ static NSURL * RestoredFileURL(NSURLSessionTask * task)
                                         delegateQueue:NSOperationQueue.mainQueue];
     _tasks = [NSMutableDictionary dictionary];
     _restoredTasks = [NSMutableDictionary dictionary];
-    _resumeData = [NSMutableDictionary dictionary];
+    _resumeInfo = [NSMutableDictionary dictionary];
     _cancelledTasks = [NSMutableSet set];
     _claimedPaths = [NSMutableSet set];
 
@@ -127,7 +135,8 @@ static NSURL * RestoredFileURL(NSURLSessionTask * task)
 
 - (NSURL *)restoredURLForFilePath:(NSString *)filePath
 {
-  return self.restoredTasks[[NSURL fileURLWithPath:filePath].path].originalRequest.URL;
+  NSString * path = [NSURL fileURLWithPath:filePath].path;
+  return self.restoredTasks[path].originalRequest.URL ?: self.resumeInfo[path].url;
 }
 
 - (NSUInteger)downloadWithUrl:(NSURL *)url
@@ -149,12 +158,15 @@ static NSURL * RestoredFileURL(NSURLSessionTask * task)
     }
   }
 
+  MapDownloadResumeInfo * resume = self.resumeInfo[path];
+  [self.resumeInfo removeObjectForKey:path];
   BOOL const restored = task != nil;
   if (!restored)
   {
-    NSData * resumeData = self.resumeData[url.absoluteString];
-    [self.resumeData removeObjectForKey:url.absoluteString];
-    task = resumeData ? [self.session downloadTaskWithResumeData:resumeData] : [self.session downloadTaskWithURL:url];
+    if ([resume.url.absoluteString isEqualToString:url.absoluteString])
+      task = [self.session downloadTaskWithResumeData:resume.data];
+    else
+      task = [self.session downloadTaskWithURL:url];
   }
   task.taskDescription = filePath;
   self.tasks[@(task.taskIdentifier)] = [[TaskInfo alloc] initWithTask:task completion:completion progress:progress];
@@ -188,7 +200,7 @@ static NSURL * RestoredFileURL(NSURLSessionTask * task)
 
   [self.tasks removeAllObjects];
   [self.restoredTasks removeAllObjects];
-  [self.resumeData removeAllObjects];
+  [self.resumeInfo removeAllObjects];
 }
 
 - (BOOL)isClaimedPath:(NSString *)path
@@ -220,10 +232,19 @@ static NSURL * RestoredFileURL(NSURLSessionTask * task)
 {
   [self forgetRestoredTask:downloadTask];
 
-  // The network can fail before Storage has attached the restored task.
-  NSString * url = downloadTask.originalRequest.URL.absoluteString;
-  if (url)
-    self.resumeData[url] = error.userInfo[NSURLSessionDownloadTaskResumeData];
+  NSData * data = error.userInfo[NSURLSessionDownloadTaskResumeData];
+  NSURL * url = downloadTask.originalRequest.URL;
+  if (data && url)
+  {
+    NSString * path = [self destinationForTask:downloadTask].path;
+    if (path)
+    {
+      auto * resume = [[MapDownloadResumeInfo alloc] init];
+      resume.url = url;
+      resume.data = data;
+      self.resumeInfo[path] = resume;
+    }
+  }
 
   TaskInfo * info = self.tasks[@(downloadTask.taskIdentifier)];
   if (!info)
@@ -264,12 +285,15 @@ static NSURL * RestoredFileURL(NSURLSessionTask * task)
   [self finishDownloading:downloadTask error:error];
 }
 
-- (nullable NSError *)saveDownloadedFile:(NSURL *)location forTask:(NSURLSessionTask *)downloadTask
+- (nullable NSURL *)destinationForTask:(NSURLSessionTask *)task
 {
   // Only an attached task has a destination supplied by this session, including custom server paths.
-  NSURL * destinationUrl = self.tasks[@(downloadTask.taskIdentifier)]
-                             ? [NSURL fileURLWithPath:downloadTask.taskDescription]
-                             : RestoredFileURL(downloadTask);
+  return self.tasks[@(task.taskIdentifier)] ? [NSURL fileURLWithPath:task.taskDescription] : RestoredFileURL(task);
+}
+
+- (nullable NSError *)saveDownloadedFile:(NSURL *)location forTask:(NSURLSessionTask *)downloadTask
+{
+  NSURL * destinationUrl = [self destinationForTask:downloadTask];
   if (destinationUrl == nil)
   {
     LOG(LWARNING, ("Can't resolve a save path for a restored download:",

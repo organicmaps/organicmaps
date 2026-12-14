@@ -68,9 +68,9 @@ QueueInterface const & BackgroundDownloaderAdapter::GetQueue() const
 
 void BackgroundDownloaderAdapter::Download(QueuedCountry && queuedCountry)
 {
-  // A restored background task can land while this request waits for the mirrors.
   auto const path = queuedCountry.GetFileDownloadPath();
   auto const countryId = queuedCountry.GetCountryId();
+  // A restored task can land while we wait for mirrors. Reusing its file needs no network permission.
   bool const ready = Platform::IsFileExistsByFullPath(path);
   std::vector<std::string> urls;
   if (!ready)
