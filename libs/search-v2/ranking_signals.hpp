@@ -53,7 +53,9 @@ struct RankingSignals
   uint16_t m_querySize = 0;
   /// The errors of the match by their kinds: the typos, the places nearby and the structural ones.
   idset::Errors m_errors;
-  /// The query tokens and the ones which match a name or the address of the result.
+  /// The query tokens and the ones which match a name or the address of the result. A whole category word of the
+  /// query matches a name only when the reading takes it for the name with another word: "hotel" of "hotel malher" in
+  /// "Grand Hôtel Malher", @see m_nameCategoryTokens.
   uint8_t m_tokens = 0;
   uint8_t m_matchedTokens = 0;
   /// The query tokens by their roles in the reading of the result, @see SearchResult::GetRoles: its name, its

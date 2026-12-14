@@ -236,7 +236,9 @@ struct SearchResult
   /// category, its house number or the state of a place.
   static uint32_t GetNameTokens(Parse const & parse, Type type);
   /// @return The name tokens of the reading when all of them make whole category names, else 0: the cafe "Hotel" of
-  /// "hotel" is named by a category, "Western Province" and "Al Rawda School" by names with category words.
+  /// "hotel" is named by a category, "Western Province" and "Al Rawda School" by names with category words. An article
+  /// is a word of a name here: "la boucherie" names the butcher "La Boucherie du Jour", "hotel le" the "Hotel Le
+  /// Jolie", while it matches no word of the name with the category words (@see GetCategoryWordsOfName).
   /// @param[in] categoryTokens  The tokens which make whole category names, @see CategoryContext::GetWholeTokens.
   static uint8_t GetNameCategoryTokens(Parse const & parse, Type type, uint32_t categoryTokens);
   /// @return The reading of a place by its names: the tokens of a run of places which no name of the place has name
