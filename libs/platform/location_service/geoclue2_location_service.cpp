@@ -1,4 +1,4 @@
-#include "platform/location_service/geoclue_location_service.hpp"
+#include "platform/location_service/geoclue2_location_service.hpp"
 
 #include "base/assert.hpp"
 #include "base/logging.hpp"
@@ -23,18 +23,18 @@ void SetClientProperty(GClueClient * client, char const * name, GVariant * value
 }
 }  // namespace
 
-struct GeoClueLocationService::Request
+struct GeoClue2LocationService::Request
 {
-  GeoClueLocationService * m_self;
+  GeoClue2LocationService * m_self;
   GCancellable * m_cancellable;
 };
 
-gpointer GeoClueLocationService::NewRequest(GCancellable * cancellable)
+gpointer GeoClue2LocationService::NewRequest(GCancellable * cancellable)
 {
   return new Request{this, G_CANCELLABLE(g_object_ref(cancellable ? cancellable : m_cancellable))};
 }
 
-GeoClueLocationService * GeoClueLocationService::TakeRequest(gpointer data)
+GeoClue2LocationService * GeoClue2LocationService::TakeRequest(gpointer data)
 {
   std::unique_ptr<Request> const request(static_cast<Request *>(data));
   bool const cancelled = g_cancellable_is_cancelled(request->m_cancellable);
@@ -42,25 +42,25 @@ GeoClueLocationService * GeoClueLocationService::TakeRequest(gpointer data)
   return cancelled ? nullptr : request->m_self;
 }
 
-GeoClueLocationService::GeoClueLocationService(LocationObserver & observer, std::string desktopId,
-                                               std::chrono::milliseconds firstFixTimeout)
+GeoClue2LocationService::GeoClue2LocationService(LocationObserver & observer, std::string desktopId,
+                                                 std::chrono::milliseconds firstFixTimeout)
   : LocationService(observer)
   , m_desktopId(std::move(desktopId))
   , m_firstFixTimeout(firstFixTimeout)
 {}
 
-GeoClueLocationService::~GeoClueLocationService()
+GeoClue2LocationService::~GeoClue2LocationService()
 {
   Stop();
 }
 
-void GeoClueLocationService::Start()
+void GeoClue2LocationService::Start()
 {
   if (m_started)
     return;
   m_started = true;
   m_firstFixTimer =
-      g_timeout_add(static_cast<guint>(m_firstFixTimeout.count()), &GeoClueLocationService::OnFirstFixTimeout, this);
+      g_timeout_add(static_cast<guint>(m_firstFixTimeout.count()), &GeoClue2LocationService::OnFirstFixTimeout, this);
   m_cancellable = g_cancellable_new();
 #ifdef GEOCLUE_PORTAL
   // Match GClueSimple's portal selection; the native client must be observed before its first fix.
@@ -68,7 +68,7 @@ void GeoClueLocationService::Start()
   if (g_file_test("/.flatpak-info", G_FILE_TEST_EXISTS) || (portal && portal[0] == '1'))
   {
     gclue_simple_new(m_desktopId.c_str(), GCLUE_ACCURACY_LEVEL_EXACT, m_cancellable,
-                     &GeoClueLocationService::OnSimpleReady, NewRequest());
+                     &GeoClue2LocationService::OnSimpleReady, NewRequest());
     return;
   }
 #endif
@@ -80,10 +80,10 @@ void GeoClueLocationService::Start()
   g_dbus_connection_new_for_address(address,
                                     GDBusConnectionFlags(G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT |
                                                          G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION),
-                                    nullptr, m_cancellable, &GeoClueLocationService::OnConnectionReady, NewRequest());
+                                    nullptr, m_cancellable, &GeoClue2LocationService::OnConnectionReady, NewRequest());
 }
 
-void GeoClueLocationService::Stop()
+void GeoClue2LocationService::Stop()
 {
   if (!m_started)
     return;
@@ -115,14 +115,14 @@ void GeoClueLocationService::Stop()
   }
 }
 
-void GeoClueLocationService::Fail(TLocationError error)
+void GeoClue2LocationService::Fail(TLocationError error)
 {
   // Stop first: the observer may restart the service.
   Stop();
   m_observer.OnLocationError(error);
 }
 
-void GeoClueLocationService::LocationError(GError * error)
+void GeoClue2LocationService::LocationError(GError * error)
 {
   LOG(LWARNING, ("GeoClue failed:", error->message));
   TLocationError code = EUnknown;
@@ -136,9 +136,9 @@ void GeoClueLocationService::LocationError(GError * error)
   Fail(code);
 }
 
-gboolean GeoClueLocationService::OnFirstFixTimeout(gpointer data)
+gboolean GeoClue2LocationService::OnFirstFixTimeout(gpointer data)
 {
-  auto * self = static_cast<GeoClueLocationService *>(data);
+  auto * self = static_cast<GeoClue2LocationService *>(data);
   ASSERT(self->m_started, ());
   // The source is removed on return.
   self->m_firstFixTimer = 0;
@@ -147,7 +147,7 @@ gboolean GeoClueLocationService::OnFirstFixTimeout(gpointer data)
   return G_SOURCE_REMOVE;
 }
 
-void GeoClueLocationService::OnConnectionReady(GObject *, GAsyncResult * res, gpointer data)
+void GeoClue2LocationService::OnConnectionReady(GObject *, GAsyncResult * res, gpointer data)
 {
   GError * error = nullptr;
   GDBusConnection * connection = g_dbus_connection_new_for_address_finish(res, &error);
@@ -170,11 +170,11 @@ void GeoClueLocationService::OnConnectionReady(GObject *, GAsyncResult * res, gp
   self->m_connection = connection;
   g_dbus_connection_call(connection, kGeoClueName, "/org/freedesktop/GeoClue2/Manager",
                          "org.freedesktop.GeoClue2.Manager", "GetClient", nullptr, G_VARIANT_TYPE("(o)"),
-                         G_DBUS_CALL_FLAGS_NONE, -1, self->m_cancellable, &GeoClueLocationService::OnClientPathReady,
+                         G_DBUS_CALL_FLAGS_NONE, -1, self->m_cancellable, &GeoClue2LocationService::OnClientPathReady,
                          self->NewRequest());
 }
 
-void GeoClueLocationService::OnClientPathReady(GObject * source, GAsyncResult * res, gpointer data)
+void GeoClue2LocationService::OnClientPathReady(GObject * source, GAsyncResult * res, gpointer data)
 {
   GError * error = nullptr;
   GVariant * result = g_dbus_connection_call_finish(G_DBUS_CONNECTION(source), res, &error);
@@ -193,11 +193,11 @@ void GeoClueLocationService::OnClientPathReady(GObject * source, GAsyncResult * 
   char const * path = nullptr;
   g_variant_get(result, "(&o)", &path);
   gclue_client_proxy_new(self->m_connection, G_DBUS_PROXY_FLAGS_NONE, kGeoClueName, path, self->m_cancellable,
-                         &GeoClueLocationService::OnClientReady, self->NewRequest());
+                         &GeoClue2LocationService::OnClientReady, self->NewRequest());
   g_variant_unref(result);
 }
 
-void GeoClueLocationService::OnClientReady(GObject *, GAsyncResult * res, gpointer data)
+void GeoClue2LocationService::OnClientReady(GObject *, GAsyncResult * res, gpointer data)
 {
   GError * error = nullptr;
   GClueClient * client = gclue_client_proxy_new_finish(res, &error);
@@ -214,16 +214,16 @@ void GeoClueLocationService::OnClientReady(GObject *, GAsyncResult * res, gpoint
     return;
   }
   self->m_client = client;
-  g_signal_connect(client, "notify::active", G_CALLBACK(&GeoClueLocationService::OnClientActiveNotify), self);
-  g_signal_connect(client, "location-updated", G_CALLBACK(&GeoClueLocationService::OnLocationUpdated), self);
+  g_signal_connect(client, "notify::active", G_CALLBACK(&GeoClue2LocationService::OnClientActiveNotify), self);
+  g_signal_connect(client, "location-updated", G_CALLBACK(&GeoClue2LocationService::OnLocationUpdated), self);
   SetClientProperty(client, "DesktopId", g_variant_new_string(self->m_desktopId.c_str()));
   SetClientProperty(client, "RequestedAccuracyLevel", g_variant_new_uint32(GCLUE_ACCURACY_LEVEL_EXACT));
   // Request a one-second interval on the native client. GClueSimple 2.7.2–2.8.0 requests zero on the portal path.
   SetClientProperty(client, "TimeThreshold", g_variant_new_uint32(1));
-  gclue_client_call_start(client, self->m_cancellable, &GeoClueLocationService::OnClientStarted, self->NewRequest());
+  gclue_client_call_start(client, self->m_cancellable, &GeoClue2LocationService::OnClientStarted, self->NewRequest());
 }
 
-void GeoClueLocationService::OnClientStarted(GObject * source, GAsyncResult * res, gpointer data)
+void GeoClue2LocationService::OnClientStarted(GObject * source, GAsyncResult * res, gpointer data)
 {
   GError * error = nullptr;
   bool const started = gclue_client_call_start_finish(GCLUE_CLIENT(source), res, &error);
@@ -242,10 +242,10 @@ void GeoClueLocationService::OnClientStarted(GObject * source, GAsyncResult * re
   // GeoClue may return Start before its queued PropertiesChanged reaches the proxy cache.
   g_dbus_proxy_call(G_DBUS_PROXY(source), "org.freedesktop.DBus.Properties.GetAll",
                     g_variant_new("(s)", "org.freedesktop.GeoClue2.Client"), G_DBUS_CALL_FLAGS_NONE, -1,
-                    self->m_cancellable, &GeoClueLocationService::OnClientPropertiesReady, self->NewRequest());
+                    self->m_cancellable, &GeoClue2LocationService::OnClientPropertiesReady, self->NewRequest());
 }
 
-void GeoClueLocationService::OnClientPropertiesReady(GObject * source, GAsyncResult * res, gpointer data)
+void GeoClue2LocationService::OnClientPropertiesReady(GObject * source, GAsyncResult * res, gpointer data)
 {
   GError * error = nullptr;
   GVariant * result = g_dbus_proxy_call_finish(G_DBUS_PROXY(source), res, &error);
@@ -274,14 +274,14 @@ void GeoClueLocationService::OnClientPropertiesReady(GObject * source, GAsyncRes
   g_variant_unref(result);
 }
 
-void GeoClueLocationService::OnLocationUpdated(GClueClient *, char const *, char const * newPath, gpointer data)
+void GeoClue2LocationService::OnLocationUpdated(GClueClient *, char const *, char const * newPath, gpointer data)
 {
-  auto * self = static_cast<GeoClueLocationService *>(data);
+  auto * self = static_cast<GeoClue2LocationService *>(data);
   if (self->m_clientStarted)
     self->LoadLocation(newPath);
 }
 
-void GeoClueLocationService::LoadLocation(char const * path)
+void GeoClue2LocationService::LoadLocation(char const * path)
 {
   if (!path || g_str_equal(path, "/"))
     return;
@@ -293,10 +293,10 @@ void GeoClueLocationService::LoadLocation(char const * path)
   }
   m_locationRequest = g_cancellable_new();
   gclue_location_proxy_new(m_connection, G_DBUS_PROXY_FLAGS_DO_NOT_CONNECT_SIGNALS, kGeoClueName, path,
-                           m_locationRequest, &GeoClueLocationService::OnLocationReady, NewRequest(m_locationRequest));
+                           m_locationRequest, &GeoClue2LocationService::OnLocationReady, NewRequest(m_locationRequest));
 }
 
-void GeoClueLocationService::OnLocationReady(GObject *, GAsyncResult * res, gpointer data)
+void GeoClue2LocationService::OnLocationReady(GObject *, GAsyncResult * res, gpointer data)
 {
   GError * error = nullptr;
   auto * loc = gclue_location_proxy_new_finish(res, &error);
@@ -310,7 +310,7 @@ void GeoClueLocationService::OnLocationReady(GObject *, GAsyncResult * res, gpoi
   g_clear_object(&loc);
 }
 
-void GeoClueLocationService::OnSimpleReady(GObject *, GAsyncResult * res, gpointer data)
+void GeoClue2LocationService::OnSimpleReady(GObject *, GAsyncResult * res, gpointer data)
 {
   GError * error = nullptr;
   GClueSimple * simple = gclue_simple_new_finish(res, &error);
@@ -329,16 +329,16 @@ void GeoClueLocationService::OnSimpleReady(GObject *, GAsyncResult * res, gpoint
     return;
   }
   self->m_simple = simple;
-  g_signal_connect(simple, "notify::location", G_CALLBACK(&GeoClueLocationService::OnLocationNotify), self);
+  g_signal_connect(simple, "notify::location", G_CALLBACK(&GeoClue2LocationService::OnLocationNotify), self);
   self->ReadLocation(gclue_simple_get_location(simple));
 }
 
-void GeoClueLocationService::OnClientActiveNotify(GObject * obj, GParamSpec *, gpointer data)
+void GeoClue2LocationService::OnClientActiveNotify(GObject * obj, GParamSpec *, gpointer data)
 {
-  static_cast<GeoClueLocationService *>(data)->CheckClientActive(gclue_client_get_active(GCLUE_CLIENT(obj)));
+  static_cast<GeoClue2LocationService *>(data)->CheckClientActive(gclue_client_get_active(GCLUE_CLIENT(obj)));
 }
 
-bool GeoClueLocationService::CheckClientActive(bool active)
+bool GeoClue2LocationService::CheckClientActive(bool active)
 {
   // Active=false is normal until Client.Start has completed.
   if (!m_clientStarted || active)
@@ -349,13 +349,13 @@ bool GeoClueLocationService::CheckClientActive(bool active)
   return false;
 }
 
-void GeoClueLocationService::OnLocationNotify(GObject *, GParamSpec *, gpointer data)
+void GeoClue2LocationService::OnLocationNotify(GObject *, GParamSpec *, gpointer data)
 {
-  auto * self = static_cast<GeoClueLocationService *>(data);
+  auto * self = static_cast<GeoClue2LocationService *>(data);
   self->ReadLocation(gclue_simple_get_location(self->m_simple));
 }
 
-void GeoClueLocationService::ReadLocation(GClueLocation * loc)
+void GeoClue2LocationService::ReadLocation(GClueLocation * loc)
 {
   ASSERT(m_started, ());
   if (!loc)

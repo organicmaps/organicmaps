@@ -18,19 +18,19 @@ namespace location
 // service otherwise. Callbacks come from the GLib main context: a GTK app runs it, and so does Qt on Linux
 // (QEventDispatcherGlib by default).
 // Start(), Stop() and destruction must happen on the thread of that context. Nothing is reported after Stop().
-class GeoClueLocationService final : public LocationService
+class GeoClue2LocationService final : public LocationService
 {
 public:
   // Allow receivers without assisted GPS up to 30 minutes to acquire a usable fix.
   static constexpr std::chrono::milliseconds kFirstFixTimeout = std::chrono::minutes(30);
 
   // GeoClue authorizes the app by its desktop filename with the final .desktop suffix removed.
-  GeoClueLocationService(LocationObserver & observer, std::string desktopId,
-                         std::chrono::milliseconds firstFixTimeout = kFirstFixTimeout);
-  ~GeoClueLocationService() override;
+  GeoClue2LocationService(LocationObserver & observer, std::string desktopId,
+                          std::chrono::milliseconds firstFixTimeout = kFirstFixTimeout);
+  ~GeoClue2LocationService() override;
   // Async callbacks keep the address of the service.
-  GeoClueLocationService(GeoClueLocationService const &) = delete;
-  GeoClueLocationService & operator=(GeoClueLocationService const &) = delete;
+  GeoClue2LocationService(GeoClue2LocationService const &) = delete;
+  GeoClue2LocationService & operator=(GeoClue2LocationService const &) = delete;
 
   void Start() override;
   void Stop() override;
@@ -41,7 +41,7 @@ private:
   struct Request;
   gpointer NewRequest(GCancellable * cancellable = nullptr);
   // Frees the request; returns nullptr if it was cancelled.
-  static GeoClueLocationService * TakeRequest(gpointer data);
+  static GeoClue2LocationService * TakeRequest(gpointer data);
 
   void Fail(TLocationError error);
   void LocationError(GError * error);

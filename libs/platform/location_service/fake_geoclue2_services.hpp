@@ -92,10 +92,10 @@ inline void RunFor(int ms)
 // Clients follow the GeoClue 2.7.2 manager: a new client has no location, GetClient reuses the caller's client,
 // DeleteClient removes only a client of the caller, and a disconnected caller loses its clients and its
 // pending client requests.
-class FakeGeoClueServices
+class FakeGeoClue2Services
 {
 public:
-  FakeGeoClueServices()
+  FakeGeoClue2Services()
   {
     m_bus = g_test_dbus_new(G_TEST_DBUS_NONE);
     g_test_dbus_up(m_bus);
@@ -125,12 +125,12 @@ public:
     m_registrations.push_back(Register("/org/freedesktop/portal/desktop", "org.freedesktop.portal.Location"));
     m_nameOwnerChanged = g_dbus_connection_signal_subscribe(
         m_conn, "org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged", "/org/freedesktop/DBus", nullptr,
-        G_DBUS_SIGNAL_FLAGS_NONE, &FakeGeoClueServices::OnNameOwnerChanged, this, nullptr);
+        G_DBUS_SIGNAL_FLAGS_NONE, &FakeGeoClue2Services::OnNameOwnerChanged, this, nullptr);
     SetGeoClueAvailable(true);
     CallBus("RequestName", g_variant_new("(su)", "org.freedesktop.portal.Desktop", 4u /* DO_NOT_QUEUE */));
   }
 
-  ~FakeGeoClueServices()
+  ~FakeGeoClue2Services()
   {
     Answer();
     g_dbus_connection_signal_unsubscribe(m_conn, m_nameOwnerChanged);
@@ -264,9 +264,9 @@ private:
 
   guint Register(char const * path, char const * iface)
   {
-    static GDBusInterfaceVTable const vtable = {&FakeGeoClueServices::OnMethodCall,
-                                                &FakeGeoClueServices::OnGetProperty,
-                                                &FakeGeoClueServices::OnSetProperty,
+    static GDBusInterfaceVTable const vtable = {&FakeGeoClue2Services::OnMethodCall,
+                                                &FakeGeoClue2Services::OnGetProperty,
+                                                &FakeGeoClue2Services::OnSetProperty,
                                                 {}};
     return g_dbus_connection_register_object(m_conn, path, g_dbus_node_info_lookup_interface(m_node, iface), &vtable,
                                              this, nullptr, nullptr);
@@ -337,7 +337,7 @@ private:
   static void OnNameOwnerChanged(GDBusConnection *, char const *, char const *, char const *, char const *,
                                  GVariant * args, gpointer data)
   {
-    auto * self = static_cast<FakeGeoClueServices *>(data);
+    auto * self = static_cast<FakeGeoClue2Services *>(data);
     char const * name = nullptr;
     char const * newOwner = nullptr;
     g_variant_get(args, "(&s&s&s)", &name, nullptr, &newOwner);
@@ -458,7 +458,7 @@ private:
   static void OnMethodCall(GDBusConnection *, char const *, char const * path, char const * iface, char const * method,
                            GVariant * args, GDBusMethodInvocation * invocation, gpointer data)
   {
-    auto * self = static_cast<FakeGeoClueServices *>(data);
+    auto * self = static_cast<FakeGeoClue2Services *>(data);
     std::string const name = method;
     self->m_calls.push_back(name);
     if (g_str_equal(iface, "org.freedesktop.portal.Location"))
@@ -501,7 +501,7 @@ private:
   static GVariant * OnGetProperty(GDBusConnection *, char const *, char const * path, char const *, char const * prop,
                                   GError **, gpointer data)
   {
-    auto const * self = static_cast<FakeGeoClueServices *>(data);
+    auto const * self = static_cast<FakeGeoClue2Services *>(data);
     std::string const name = prop;
     if (name == "Active")
       return g_variant_new_boolean(self->m_clients.at(path).m_active);

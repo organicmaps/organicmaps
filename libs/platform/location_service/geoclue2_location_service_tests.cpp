@@ -1,12 +1,12 @@
 #include "testing/testing.hpp"
 
-#include "platform/location_service/fake_geoclue_services.hpp"
-#include "platform/location_service/geoclue_location_service.hpp"
+#include "platform/location_service/fake_geoclue2_services.hpp"
+#include "platform/location_service/geoclue2_location_service.hpp"
 
 #include <functional>
 #include <utility>
 
-namespace geoclue_location_service_tests
+namespace geoclue2_location_service_tests
 {
 using namespace location;
 using namespace location::test;
@@ -41,11 +41,11 @@ struct Observer final : LocationObserver
   std::function<void()> m_onError;
 };
 
-void TestFix(FakeGeoClueServices & services)
+void TestFix(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
   TEST_EQUAL(services.DesktopId(), kDesktopId, ());
@@ -69,14 +69,14 @@ void TestFix(FakeGeoClueServices & services)
 }
 
 template <typename Publish>
-void TestAltitudeWithUnknownAccuracy(FakeGeoClueServices & services, Publish && publish)
+void TestAltitudeWithUnknownAccuracy(FakeGeoClue2Services & services, Publish && publish)
 {
   double constexpr kAltitude = 34.5;
   services.Reset();
   services.SetFixAccuracy(-1);
   services.SetFixAltitude(kAltitude);
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
   publish();
@@ -91,7 +91,7 @@ void TestAltitudeWithUnknownAccuracy(FakeGeoClueServices & services, Publish && 
 }
 
 template <typename Publish>
-void TestMotion(FakeGeoClueServices & services, Publish && publish)
+void TestMotion(FakeGeoClue2Services & services, Publish && publish)
 {
   struct Case
   {
@@ -107,7 +107,7 @@ void TestMotion(FakeGeoClueServices & services, Publish && publish)
   };
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
   int expected = 0;
@@ -130,11 +130,11 @@ void TestMotion(FakeGeoClueServices & services, Publish && publish)
   RunFor(100);
 }
 
-void TestRestartIgnoresOldRequests(FakeGeoClueServices & services)
+void TestRestartIgnoresOldRequests(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   services.HoldClientCreation(true);
   service.Start();
   TEST(RunUntil([&]() { return services.HeldCount() == 1; }), (services.Calls()));
@@ -163,7 +163,7 @@ enum class PendingStage
   Location
 };
 
-void TestDestroyWithPendingRequest(FakeGeoClueServices & services, PendingStage stage)
+void TestDestroyWithPendingRequest(FakeGeoClue2Services & services, PendingStage stage)
 {
   services.Reset();
   services.HoldClientCreation(stage == PendingStage::ClientCreation);
@@ -171,7 +171,7 @@ void TestDestroyWithPendingRequest(FakeGeoClueServices & services, PendingStage 
   services.HoldClientProperties(stage == PendingStage::ClientProperties);
   Observer observer;
   {
-    GeoClueLocationService service(observer, kDesktopId);
+    GeoClue2LocationService service(observer, kDesktopId);
     service.Start();
     if (stage == PendingStage::Location)
     {
@@ -189,12 +189,12 @@ void TestDestroyWithPendingRequest(FakeGeoClueServices & services, PendingStage 
 }
 
 // GeoClue 2.7.2 holds GetClient until the authorization agent registers, and creates the client then.
-void TestStopWithPendingClientCreation(FakeGeoClueServices & services)
+void TestStopWithPendingClientCreation(FakeGeoClue2Services & services)
 {
   services.Reset();
   services.HoldClientCreation(true);
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.HeldCount() == 1; }), (services.Calls()));
   service.Stop();
@@ -211,11 +211,11 @@ void TestStopWithPendingClientCreation(FakeGeoClueServices & services)
   TEST(RunUntil([&]() { return services.ClientCount() == 0; }), (services.Calls()));
 }
 
-void TestStopBeforeFirstFix(FakeGeoClueServices & services)
+void TestStopBeforeFirstFix(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
@@ -229,11 +229,11 @@ void TestStopBeforeFirstFix(FakeGeoClueServices & services)
   TEST_EQUAL(observer.m_locations + observer.m_errors, 0, ());
 }
 
-void TestClientDeactivationAndRetry(FakeGeoClueServices & services)
+void TestClientDeactivationAndRetry(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   observer.m_onError = [&]() { TEST(!service.IsStarted(), ("Stop the client before notifying the observer")); };
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
@@ -259,11 +259,11 @@ void TestClientDeactivationAndRetry(FakeGeoClueServices & services)
   TEST_EQUAL(observer.m_errors, 1, ());
 }
 
-void TestDeactivationBeforeFirstFix(FakeGeoClueServices & services)
+void TestDeactivationBeforeFirstFix(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
   services.SetActive(false);
@@ -283,12 +283,12 @@ void TestDeactivationBeforeFirstFix(FakeGeoClueServices & services)
   RunFor(100);
 }
 
-void TestInactiveDuringStart(FakeGeoClueServices & services)
+void TestInactiveDuringStart(FakeGeoClue2Services & services)
 {
   services.Reset();
   services.HoldStart(true);
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.HeldCount() == 1; }), (services.Calls()));
   services.SetActive(false);
@@ -304,13 +304,13 @@ void TestInactiveDuringStart(FakeGeoClueServices & services)
   RunFor(100);
 }
 
-void TestStartBeforePropertyNotifications(FakeGeoClueServices & services)
+void TestStartBeforePropertyNotifications(FakeGeoClue2Services & services)
 {
   services.Reset();
   services.DelayStartNotifications(true);
   services.PublishLocationDuringStart(true);
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   // Active and Location are current on the server, but the proxy still caches false and "/".
   TEST(RunUntil([&]() { return observer.m_locations == 1; }), (services.Calls()));
@@ -323,12 +323,12 @@ void TestStartBeforePropertyNotifications(FakeGeoClueServices & services)
   RunFor(100);
 }
 
-void TestDeactivationWithPendingClientProperties(FakeGeoClueServices & services)
+void TestDeactivationWithPendingClientProperties(FakeGeoClue2Services & services)
 {
   services.Reset();
   services.HoldClientProperties(true);
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.HeldCount() == 1; }), (services.Calls()));
   services.SetActive(false);
@@ -342,12 +342,12 @@ void TestDeactivationWithPendingClientProperties(FakeGeoClueServices & services)
   TEST_EQUAL(observer.m_errors, 1, ());
 }
 
-void TestLocationDuringClientProperties(FakeGeoClueServices & services)
+void TestLocationDuringClientProperties(FakeGeoClue2Services & services)
 {
   services.Reset();
   services.HoldClientProperties(true);
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.HeldCount() == 1; }), (services.Calls()));
   services.PublishFix();
@@ -360,7 +360,7 @@ void TestLocationDuringClientProperties(FakeGeoClueServices & services)
   RunFor(100);
 }
 
-void TestStartFailureAndRetry(FakeGeoClueServices & services)
+void TestStartFailureAndRetry(FakeGeoClue2Services & services)
 {
   for (auto const & [dbusError, expected] :
        {std::pair{kAccessDenied, EDenied}, std::pair{"org.freedesktop.DBus.Error.Failed", EUnknown}})
@@ -368,7 +368,7 @@ void TestStartFailureAndRetry(FakeGeoClueServices & services)
     services.Reset();
     services.FailStart(dbusError);
     Observer observer;
-    GeoClueLocationService service(observer, kDesktopId);
+    GeoClue2LocationService service(observer, kDesktopId);
     service.Start();
     TEST(RunUntil([&]() { return observer.m_errors == 1; }), (services.Calls()));
     TEST_EQUAL(observer.m_lastError, expected, (dbusError));
@@ -383,12 +383,12 @@ void TestStartFailureAndRetry(FakeGeoClueServices & services)
   }
 }
 
-void TestObserverRestartsOnError(FakeGeoClueServices & services)
+void TestObserverRestartsOnError(FakeGeoClue2Services & services)
 {
   services.Reset();
   services.FailStart(kAccessDenied);
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   observer.m_onError = [&]()
   {
     services.FailStart({});
@@ -404,11 +404,11 @@ void TestObserverRestartsOnError(FakeGeoClueServices & services)
   RunFor(100);
 }
 
-void TestObserverStopsOnFix(FakeGeoClueServices & services)
+void TestObserverStopsOnFix(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   observer.m_onLocation = [&]() { service.Stop(); };
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
@@ -425,12 +425,12 @@ void TestObserverStopsOnFix(FakeGeoClueServices & services)
   RunFor(100);
 }
 
-void TestNoService(FakeGeoClueServices & services)
+void TestNoService(FakeGeoClue2Services & services)
 {
   services.Reset();
   services.SetGeoClueAvailable(false);
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return observer.m_errors == 1; }), (services.Calls()));
   TEST_EQUAL(observer.m_lastError, ENotSupported, ());
@@ -445,11 +445,11 @@ void TestNoService(FakeGeoClueServices & services)
 }
 
 // Losing the service, e.g. on its restart, is not the user turning location off.
-void TestServiceLoss(FakeGeoClueServices & services)
+void TestServiceLoss(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   observer.m_onError = [&]() { TEST(!service.IsStarted(), ("Stop the client before notifying the observer")); };
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
@@ -468,11 +468,11 @@ void TestServiceLoss(FakeGeoClueServices & services)
   TEST(RunUntil([&]() { return services.ClientCount() == 0; }), (services.Calls()));
 }
 
-void TestSupersededLocationRequest(FakeGeoClueServices & services)
+void TestSupersededLocationRequest(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
   services.HoldLocation(true);
@@ -490,11 +490,11 @@ void TestSupersededLocationRequest(FakeGeoClueServices & services)
   RunFor(100);
 }
 
-void TestUnavailableLocationObject(FakeGeoClueServices & services)
+void TestUnavailableLocationObject(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
   // A proxy for an object that is not exported has default properties and no timestamp.
@@ -510,11 +510,11 @@ void TestUnavailableLocationObject(FakeGeoClueServices & services)
   RunFor(100);
 }
 
-void TestOrderKeptAcrossRestart(FakeGeoClueServices & services)
+void TestOrderKeptAcrossRestart(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
   services.PublishFix();
@@ -535,11 +535,11 @@ void TestOrderKeptAcrossRestart(FakeGeoClueServices & services)
   service.Stop();
 }
 
-void TestFirstFixTimeout(FakeGeoClueServices & services)
+void TestFirstFixTimeout(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId, 300ms);
+  GeoClue2LocationService service(observer, kDesktopId, 300ms);
   observer.m_onError = [&]() { TEST(!service.IsStarted(), ("Stop the client before notifying the observer")); };
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
@@ -573,11 +573,11 @@ void TestFirstFixTimeout(FakeGeoClueServices & services)
   TEST_EQUAL(observer.m_errors, 1, ());
 }
 
-void TestPortalLifecycle(FakeGeoClueServices & services)
+void TestPortalLifecycle(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
   services.PublishPortalFix();
@@ -606,11 +606,11 @@ void TestPortalLifecycle(FakeGeoClueServices & services)
   TEST_EQUAL(observer.m_errors, 0, ());
 }
 
-void TestPortalStopOnFirstFix(FakeGeoClueServices & services)
+void TestPortalStopOnFirstFix(FakeGeoClue2Services & services)
 {
   services.Reset();
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   observer.m_onLocation = [&]() { service.Stop(); };
   service.Start();
   TEST(RunUntil([&]() { return services.Count("Start") == 1; }), (services.Calls()));
@@ -623,12 +623,12 @@ void TestPortalStopOnFirstFix(FakeGeoClueServices & services)
   TEST_EQUAL(observer.m_errors, 0, ());
 }
 
-void TestPortalDenialAndRetry(FakeGeoClueServices & services)
+void TestPortalDenialAndRetry(FakeGeoClue2Services & services)
 {
   services.Reset();
   services.SetPortalResponse(1);
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return observer.m_errors == 1; }), (services.Calls()));
   // GClueSimple doesn't tell a denial from other portal failures.
@@ -645,13 +645,13 @@ void TestPortalDenialAndRetry(FakeGeoClueServices & services)
   TEST(RunUntil([&]() { return services.Count("Close") == 2; }), (services.Calls()));
 }
 
-void TestPortalStopWithPendingRequest(FakeGeoClueServices & services, PendingStage stage)
+void TestPortalStopWithPendingRequest(FakeGeoClue2Services & services, PendingStage stage)
 {
   services.Reset();
   services.HoldClientCreation(stage == PendingStage::ClientCreation);
   services.HoldStart(stage == PendingStage::ClientStart);
   Observer observer;
-  GeoClueLocationService service(observer, kDesktopId);
+  GeoClue2LocationService service(observer, kDesktopId);
   service.Start();
   TEST(RunUntil([&]() { return services.HeldCount() == 1; }), (services.Calls()));
   service.Stop();
@@ -664,7 +664,7 @@ void TestPortalStopWithPendingRequest(FakeGeoClueServices & services, PendingSta
 
 // Every async request may complete after Stop(), the next Start() or the destruction of the service.
 // One bus for all cases: the fake keeps the session and system bus singletons.
-UNIT_TEST(GeoClueLocationService_AsyncLifecycle)
+UNIT_TEST(GeoClue2LocationService_AsyncLifecycle)
 {
   bool const portal = g_strcmp0(g_getenv("GTK_USE_PORTAL"), "1") == 0;
 #ifdef GEOCLUE_PORTAL
@@ -672,7 +672,7 @@ UNIT_TEST(GeoClueLocationService_AsyncLifecycle)
   if (!portal && g_file_test("/.flatpak-info", G_FILE_TEST_EXISTS))
     return;
 #endif
-  FakeGeoClueServices services;
+  FakeGeoClue2Services services;
   if (portal)
   {
     TestPortalLifecycle(services);
@@ -713,4 +713,4 @@ UNIT_TEST(GeoClueLocationService_AsyncLifecycle)
   // Cancelled calls complete from the main loop.
   RunFor(100);
 }
-}  // namespace geoclue_location_service_tests
+}  // namespace geoclue2_location_service_tests

@@ -3,7 +3,7 @@ project(location_service)
 if (NOT SKIP_QT_GUI AND PLATFORM_DESKTOP AND PLATFORM_LINUX)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(GEOCLUE REQUIRED IMPORTED_TARGET libgeoclue-2.0>=2.5.3)
-  set(GEOCLUE_LOCATION_SERVICE true)
+  set(GEOCLUE2_LOCATION_SERVICE true)
 elseif(NOT SKIP_QT_GUI AND PLATFORM_SAILFISH)
   # Sailfish OS has only GeoClue 1, which Qt Positioning supports.
   message("Building with Qt Positioning")
@@ -18,16 +18,16 @@ set(SRC
   location_service.hpp
   position_filter.hpp
   $<$<BOOL:${APPLE_LOCATION_SERVICE}>:apple_location_service.mm>
-  $<$<BOOL:${GEOCLUE_LOCATION_SERVICE}>:geoclue_location_service.cpp>
-  $<$<BOOL:${GEOCLUE_LOCATION_SERVICE}>:geoclue_location_service.hpp>
+  $<$<BOOL:${GEOCLUE2_LOCATION_SERVICE}>:geoclue2_location_service.cpp>
+  $<$<BOOL:${GEOCLUE2_LOCATION_SERVICE}>:geoclue2_location_service.hpp>
   $<$<BOOL:${QT_LOCATION_SERVICE}>:qt_location_service.hpp>
   $<$<BOOL:${QT_LOCATION_SERVICE}>:qt_location_service.cpp>
 )
 
 omim_add_library(${PROJECT_NAME} ${SRC})
 
-if (GEOCLUE_LOCATION_SERVICE)
-  target_compile_definitions(${PROJECT_NAME} PRIVATE "GEOCLUE_LOCATION_SERVICE")
+if (GEOCLUE2_LOCATION_SERVICE)
+  target_compile_definitions(${PROJECT_NAME} PRIVATE "GEOCLUE2_LOCATION_SERVICE")
   # Older GClueSimple keeps the portal session open when it is stopped before the first fix.
   if (GEOCLUE_VERSION VERSION_GREATER_EQUAL 2.7.2)
     target_compile_definitions(${PROJECT_NAME} PRIVATE "GEOCLUE_PORTAL")
@@ -56,17 +56,17 @@ if (BUILD_TESTING AND PLATFORM_DESKTOP)
   set(TEST_OPTIONS NO_PLATFORM_INIT)
   # The Qt adapter is used on Sailfish OS, which builds no tests. Keep it out of the GeoClue test binary,
   # which runs the GLib main context itself.
-  if (NOT GEOCLUE_LOCATION_SERVICE)
+  if (NOT GEOCLUE2_LOCATION_SERVICE)
     # Optional: test the adapter where Qt 6 Positioning is installed next to the Qt found above.
     find_package(Qt6 QUIET OPTIONAL_COMPONENTS Positioning)
   endif()
-  if (TARGET Qt6::Positioning AND NOT GEOCLUE_LOCATION_SERVICE)
+  if (TARGET Qt6::Positioning AND NOT GEOCLUE2_LOCATION_SERVICE)
     set(QT_LOCATION_SERVICE_TESTS true)
     list(APPEND TEST_OPTIONS REQUIRE_QT)
     list(APPEND TEST_SRC qt_location_service.cpp qt_location_service.hpp qt_location_service_tests.cpp)
   endif()
-  if (GEOCLUE_LOCATION_SERVICE)
-    list(APPEND TEST_SRC fake_geoclue_services.hpp geoclue_location_service_tests.cpp)
+  if (GEOCLUE2_LOCATION_SERVICE)
+    list(APPEND TEST_SRC fake_geoclue2_services.hpp geoclue2_location_service_tests.cpp)
   endif()
   omim_add_test(location_service_tests ${TEST_SRC} ${TEST_OPTIONS})
   target_link_libraries(location_service_tests PRIVATE location_service)
@@ -74,14 +74,14 @@ if (BUILD_TESTING AND PLATFORM_DESKTOP)
     target_link_libraries(location_service_tests PRIVATE Qt6::Positioning)
     set_target_properties(location_service_tests PROPERTIES AUTOMOC ON)
   endif()
-  if (GEOCLUE_LOCATION_SERVICE)
+  if (GEOCLUE2_LOCATION_SERVICE)
     target_link_libraries(location_service_tests PRIVATE PkgConfig::GEOCLUE)
     set_tests_properties(location_service_tests PROPERTIES ENVIRONMENT "GTK_USE_PORTAL=0;G_DEBUG=fatal-criticals")
     if (GEOCLUE_VERSION VERSION_GREATER_EQUAL 2.7.2)
       target_compile_definitions(location_service_tests PRIVATE "GEOCLUE_PORTAL")
       # GClueSimple caches its backend selection: test the portal in a separate process.
       add_test(NAME location_service_portal_tests
-        COMMAND location_service_tests --filter=GeoClueLocationService_AsyncLifecycle)
+        COMMAND location_service_tests --filter=GeoClue2LocationService_AsyncLifecycle)
       set_tests_properties(location_service_portal_tests PROPERTIES
         LABELS omim-test ENVIRONMENT "GTK_USE_PORTAL=1;G_DEBUG=fatal-criticals")
     endif()
