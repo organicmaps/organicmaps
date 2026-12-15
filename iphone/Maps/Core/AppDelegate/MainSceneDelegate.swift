@@ -27,17 +27,9 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
     window = sceneWindow
     sceneWindow.rootViewController = app.mainNavigationController
 
-    // File URLs must be imported synchronously while their security-scoped resources are available.
-    // Keep the last non-file URL before showing the window because makeKeyAndVisible() can trigger the
-    // map's appearance callbacks, and MapViewController.viewDidAppear handles the pending cold-launch link.
-    // In practice the set always holds a single URL: iOS delivers one link per call.
-    for context in connectionOptions.urlContexts {
-      if context.url.isFileURL {
-        _ = DeepLinkHandler.shared.applicationDidOpenUrl(context.url, openInPlace: context.options.openInPlace)
-      } else if !CarPlayService.shared.handleOpenCarPlayURL(context.url) {
-        DeepLinkHandler.shared.prepareForColdLaunch(url: context.url)
-      }
-    }
+    // Acquire file access now and queue the last non-file link before makeKeyAndVisible()
+    // triggers MapViewController.viewDidAppear.
+    handleURLContexts(connectionOptions.urlContexts, coldLaunch: true)
     for userActivity in connectionOptions.userActivities
       where userActivity.activityType == NSUserActivityTypeBrowsingWeb {
       if let url = userActivity.webpageURL {
@@ -74,10 +66,29 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   // MARK: - URL / user activity / shortcut forwarding
 
+  func sceneDidBecomeActive(_: UIScene) {
+    MapFileImport.shared.presentPendingAlerts()
+  }
+
   func scene(_: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-    for context in URLContexts where !CarPlayService.shared.handleOpenCarPlayURL(context.url) {
-      _ = DeepLinkHandler.shared.applicationDidOpenUrl(context.url, openInPlace: context.options.openInPlace)
+    handleURLContexts(URLContexts, coldLaunch: false)
+  }
+
+  private func handleURLContexts(_ contexts: Set<UIOpenURLContext>, coldLaunch: Bool) {
+    var files: [(url: URL, openInPlace: Bool)] = []
+    for context in contexts {
+      let url = context.url
+      if url.isFileURL {
+        files.append((url, context.options.openInPlace))
+      } else if !CarPlayService.shared.handleOpenCarPlayURL(url) {
+        if coldLaunch {
+          DeepLinkHandler.shared.prepareForColdLaunch(url: url)
+        } else {
+          _ = DeepLinkHandler.shared.applicationDidOpenUrl(url)
+        }
+      }
     }
+    DeepLinkHandler.shared.openFiles(files)
   }
 
   func scene(_: UIScene, continue userActivity: NSUserActivity) {

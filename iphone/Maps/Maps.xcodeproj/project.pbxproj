@@ -491,6 +491,7 @@
 		ED82C7552F90186300FA103D /* MWMCarPlaySearchService.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C68F2F90186300FA103D /* MWMCarPlaySearchService.mm */; };
 		ED82C7562F90186300FA103D /* DeepLinkRouteStrategyAdapter.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C6922F90186300FA103D /* DeepLinkRouteStrategyAdapter.mm */; };
 		ED82C7572F90186300FA103D /* DeepLinkHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C6942F90186300FA103D /* DeepLinkHandler.swift */; };
+		09122AFDB00140E49C30C1AB /* MapFileImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09122AFDB00140E49C30C1AC /* MapFileImport.swift */; };
 		ED82C7582F90186300FA103D /* GeoNavigationToOMURLConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C6952F90186300FA103D /* GeoNavigationToOMURLConverter.swift */; };
 		ED82C7592F90186300FA103D /* MWMEditorHelper.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C6982F90186300FA103D /* MWMEditorHelper.mm */; };
 		ED82C75A2F90186300FA103D /* ListenerContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C69A2F90186300FA103D /* ListenerContainer.swift */; };
@@ -1486,6 +1487,7 @@
 		ED82C6912F90186300FA103D /* DeepLinkRouteStrategyAdapter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DeepLinkRouteStrategyAdapter.h; sourceTree = "<group>"; };
 		ED82C6922F90186300FA103D /* DeepLinkRouteStrategyAdapter.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = DeepLinkRouteStrategyAdapter.mm; sourceTree = "<group>"; };
 		ED82C6942F90186300FA103D /* DeepLinkHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLinkHandler.swift; sourceTree = "<group>"; };
+		09122AFDB00140E49C30C1AC /* MapFileImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapFileImport.swift; sourceTree = "<group>"; };
 		ED82C6952F90186300FA103D /* GeoNavigationToOMURLConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoNavigationToOMURLConverter.swift; sourceTree = "<group>"; };
 		ED82C6972F90186300FA103D /* MWMEditorHelper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMEditorHelper.h; sourceTree = "<group>"; };
 		ED82C6982F90186300FA103D /* MWMEditorHelper.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMEditorHelper.mm; sourceTree = "<group>"; };
@@ -3678,6 +3680,7 @@
 			children = (
 				ED82C6932F90186300FA103D /* Strategies */,
 				ED82C6942F90186300FA103D /* DeepLinkHandler.swift */,
+				09122AFDB00140E49C30C1AC /* MapFileImport.swift */,
 				ED82C6952F90186300FA103D /* GeoNavigationToOMURLConverter.swift */,
 			);
 			path = DeepLink;
@@ -4802,6 +4805,7 @@
 				ED82C7552F90186300FA103D /* MWMCarPlaySearchService.mm in Sources */,
 				ED82C7562F90186300FA103D /* DeepLinkRouteStrategyAdapter.mm in Sources */,
 				ED82C7572F90186300FA103D /* DeepLinkHandler.swift in Sources */,
+				09122AFDB00140E49C30C1AB /* MapFileImport.swift in Sources */,
 				ED82C7582F90186300FA103D /* GeoNavigationToOMURLConverter.swift in Sources */,
 				ED82C7592F90186300FA103D /* MWMEditorHelper.mm in Sources */,
 				ED82C75A2F90186300FA103D /* ListenerContainer.swift in Sources */,
