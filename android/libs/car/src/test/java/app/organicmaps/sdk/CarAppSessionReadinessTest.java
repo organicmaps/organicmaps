@@ -85,8 +85,9 @@ public class CarAppSessionReadinessTest
     mLogger = mockStatic(Logger.class);
     mTheme = mockStatic(ThemeUtils.class);
     mIntents = mockStatic(IntentUtils.class);
-    mIntents.when(() -> IntentUtils.processIntent(any(), any(), any(), any(), any())).thenAnswer(call -> {
-      final String data = ((Intent) call.getArgument(4)).getDataString();
+    mIntents.when(() -> IntentUtils.requiresCarDisplay(any())).thenCallRealMethod();
+    mIntents.when(() -> IntentUtils.processIntent(any(), any(), any(), any())).thenAnswer(call -> {
+      final String data = ((Intent) call.getArgument(3)).getDataString();
       if (data != null)
         mDelivered.add(data);
       return null;
@@ -98,6 +99,7 @@ public class CarAppSessionReadinessTest
     when(sdk.getMapsReadiness()).thenReturn(mReadiness);
     when(mDisplay.isCarDisplayUsed()).thenReturn(true);
     final Renderer renderer = mock(Renderer.class);
+    when(renderer.isRenderingActive()).thenReturn(true);
     mRenderers = mockStatic(RendererFactory.class);
     mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(renderer);
     mSensors = mockConstruction(CarSensorsManager.class);
@@ -148,14 +150,18 @@ public class CarAppSessionReadinessTest
   }
 
   @Test
-  public void displayHandoffWhileMapsLoadStillDeliversQueuedIntents()
+  public void queuedDestinationsWaitForTheCarDisplayToReturn()
   {
     mLifecycle.moveToState(Lifecycle.State.STARTED);
     mSession.onNewIntent(intent("first"));
     // The phone takes the display while the car host keeps the Session started.
     when(mDisplay.isCarDisplayUsed()).thenReturn(false);
-    mSession.onStop(mSession);
+    mSession.displayDeactivated();
     mReadiness.complete();
+    assertEquals(List.of(), mDelivered);
+
+    when(mDisplay.isCarDisplayUsed()).thenReturn(true);
+    mSession.displayAvailable();
     assertEquals(List.of("geo:1,2?q=first"), mDelivered);
   }
 
@@ -165,8 +171,7 @@ public class CarAppSessionReadinessTest
     when(mRouting.hasSavedRoute()).thenReturn(true);
     mLifecycle.moveToState(Lifecycle.State.STARTED);
     mLifecycle.moveToState(Lifecycle.State.CREATED);
-    // A display handoff can call onStart without starting the AndroidX Session.
-    mSession.onStart(mSession);
+    mSession.displayAvailable();
     mReadiness.complete();
     verify(mManager, never()).push(any());
 
@@ -242,7 +247,7 @@ public class CarAppSessionReadinessTest
 
     // The display returns to the car.
     when(mDisplay.isCarDisplayUsed()).thenReturn(true);
-    mSession.onStart(mSession);
+    mSession.displayAvailable();
     verify(mManager).push(any(NavigationScreen.class));
   }
 
@@ -517,6 +522,16 @@ public class CarAppSessionReadinessTest
     Session(OrganicMaps sdk, DisplayManager display)
     {
       super(sdk, display, mock(SessionInfo.class), true);
+    }
+
+    void displayAvailable()
+    {
+      onCarDisplayAvailable();
+    }
+
+    void displayDeactivated()
+    {
+      deactivateCarDisplay();
     }
 
     void finishRequiredSetup()
