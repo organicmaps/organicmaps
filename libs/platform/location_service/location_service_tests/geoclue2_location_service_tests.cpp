@@ -1,7 +1,7 @@
 #include "testing/testing.hpp"
 
-#include "platform/location_service/fake_geoclue2_services.hpp"
 #include "platform/location_service/geoclue2_location_service.hpp"
+#include "platform/location_service/location_service_tests/fake_geoclue2_services.hpp"
 
 #include <functional>
 #include <utility>
