@@ -2,6 +2,8 @@ package app.organicmaps.sdk.settings;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 
@@ -55,16 +57,19 @@ public class StorageMoveTest
     Files.write(existing.toPath(), new byte[] {3});
     try (var log = mockStatic(Logger.class))
     {
-      assertFalse(StoragePathManager.moveStorage(target.getPath(), source.getPath()));
+      assertNull(StoragePathManager.copyMapsForMove(target.getPath(), source.getPath()));
       assertTrue(region.exists() && terrain.exists());
       assertEquals(3, Files.readAllBytes(existing.toPath())[0]);
       assertFalse(new File(target, region.getName()).exists());
 
       assertTrue(existing.delete());
-      assertTrue(StoragePathManager.moveStorage(target.getPath(), source.getPath()));
-      assertFalse(region.exists() || terrain.exists());
+      final Runnable cleanup = StoragePathManager.copyMapsForMove(target.getPath(), source.getPath());
+      assertNotNull(cleanup);
+      assertTrue(region.exists() && terrain.exists());
       assertEquals(1, Files.readAllBytes(new File(target, region.getName()).toPath())[0]);
       assertEquals(2, Files.readAllBytes(existing.toPath())[0]);
+      cleanup.run();
+      assertFalse(region.exists() || terrain.exists());
     }
   }
 
@@ -90,13 +95,20 @@ public class StorageMoveTest
     final File blocked = mDir.newFile("target/terrain");
     try (var log = mockStatic(Logger.class))
     {
-      assertFalse(StoragePathManager.moveStorage(target.getPath(), source.getPath()));
+      assertNull(StoragePathManager.copyMapsForMove(target.getPath(), source.getPath()));
       assertFalse(temp.exists());
       assertTrue(StoragePathManager.canMoveTo(storage, 3));
       assertTrue(complete.exists());
       assertFalse(region.exists());
       assertTrue(blocked.delete());
-      assertTrue(StoragePathManager.moveStorage(target.getPath(), source.getPath()));
+      assertNotNull(StoragePathManager.copyMapsForMove(target.getPath(), source.getPath()));
+      assertTrue(staged.exists());
+
+      // Restart after publishing the last copy but before committing the storage change.
+      final Runnable cleanup = StoragePathManager.copyMapsForMove(target.getPath(), source.getPath());
+      assertNotNull(cleanup);
+      assertTrue(terrain.exists());
+      cleanup.run();
       assertFalse(staged.exists());
       assertFalse(new File(source, "East.mwm").exists());
       assertEquals(1, Files.readAllBytes(complete.toPath())[0]);
@@ -112,8 +124,8 @@ public class StorageMoveTest
     {
       final String missing = new File(mDir.getRoot(), "missing").getPath();
       final String empty = mDir.newFolder().getPath();
-      assertFalse(StoragePathManager.moveStorage(empty, missing));
-      assertFalse(StoragePathManager.moveStorage(missing, empty));
+      assertNull(StoragePathManager.copyMapsForMove(empty, missing));
+      assertNull(StoragePathManager.copyMapsForMove(missing, empty));
     }
   }
 }

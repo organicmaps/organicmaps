@@ -18,6 +18,7 @@ import androidx.annotation.WorkerThread;
 import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModel;
@@ -58,7 +59,8 @@ public final class MapFileImport extends ViewModel
   private final MutableLiveData<Long> mCurrent = new MutableLiveData<>();
   private int mOutstanding;
   private boolean mCleared;
-  private static boolean sMovingStorage;
+  // A move outlives the settings screen that started it.
+  private static final MutableLiveData<Boolean> sMovingStorage = new MutableLiveData<>();
   private static int sStorageGeneration;
   // Setup may finish in another task. Keep app-owned copies until the map can report bookmark results.
   private static final List<File> sPendingBookmarks = new ArrayList<>();
@@ -75,16 +77,23 @@ public final class MapFileImport extends ViewModel
     return mOutstanding > 0;
   }
 
+  public static LiveData<Boolean> storageMoveInProgress()
+  {
+    return sMovingStorage;
+  }
+
   public static void beginStorageMove()
   {
-    sMovingStorage = true;
     ++sStorageGeneration;
+    sMovingStorage.setValue(true);
     MapManager.nativeCancelMapImports();
   }
 
   public static void endStorageMove()
   {
-    sMovingStorage = false;
+    // Provider metadata reads queued during the move must not publish into the new volume.
+    ++sStorageGeneration;
+    sMovingStorage.setValue(false);
   }
 
   private record Delivery(List<Source> maps, List<Uri> bookmarks, MapManager.ImportResult[] results)
@@ -114,7 +123,7 @@ public final class MapFileImport extends ViewModel
   {
     if (mCleared)
       return;
-    if (maps.isEmpty() || sMovingStorage || generation != sStorageGeneration)
+    if (maps.isEmpty() || Boolean.TRUE.equals(sMovingStorage.getValue()) || generation != sStorageGeneration)
       finish(new Delivery(maps, bookmarks, new MapManager.ImportResult[0]));
     else
     {
