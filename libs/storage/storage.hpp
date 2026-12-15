@@ -305,7 +305,9 @@ private:
   bool HasQueuedTerrain() const;
   bool HasOlderTerrain(TerrainGrid::Block const & block) const;
   void AddLocalTerrainFile(terrain::TwmFile const & file);
+  bool PublishTerrain(std::string const & source, std::string const & destination, TerrainGrid::Block const & block);
   void RegisterTerrainFile(terrain::TwmFile const & file);
+  void AdoptTerrain(CountryId const & countryId);
   void DeleteTerrainFiles(std::vector<terrain::TerrainId> const & ids);
   // Deletes the terrain covering the region except for GetWantedTerrainBlocks(excluded).
   void DeleteUnwantedTerrain(CountryId const & countryId, CountriesSet const & excluded);
@@ -476,6 +478,8 @@ public:
     MapImportCallback m_complete;
   };
   MapImportCancel ImportMaps(std::vector<MapImportSource> sources, ImportCallbacks callbacks);
+  UnusedTerrain GetUnusedTerrain();
+  void DeleteUnusedTerrain(std::vector<std::string> const & paths);
   // True during synchronous notifications from a local change. Suppress automatic downloads.
   bool IsImporting() const { return m_isImporting; }
   void CancelMapImports();
