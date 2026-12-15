@@ -456,11 +456,24 @@ public class MwmActivity extends BaseMwmFragmentActivity
     startActivity(new Intent(this, DownloaderActivity.class).putExtras(args));
   }
 
+  private void returnToStartupForDisplayChoice()
+  {
+    mRemoveDisplayListener = false;
+    final Intent request = mIntentConsumed ? new Intent() : new Intent(getIntent());
+    request.setClass(this, SplashActivity.class);
+    request.setFlags(request.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    // The waiting DownloadResourcesLegacyActivity receives the new splash's pick result.
+    // Finishing this map cancels a consumed pick.
+    if (Factory.isStartedForApiResult(request) && getCallingActivity() != null)
+      request.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+    request.putExtra(EXTRA_CONSUMED, mIntentConsumed);
+    startActivity(request);
+  }
+
   @Override
   public void onDisplayChangedToCar(@NonNull Runnable onTaskFinishedCallback)
   {
-    mRemoveDisplayListener = false;
-    startActivity(new Intent(this, MapPlaceholderActivity.class));
+    returnToStartupForDisplayChoice();
     mMapController.setOnDestroyListener(onTaskFinishedCallback);
     finish();
   }
@@ -573,8 +586,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mDisplayManager = MwmApplication.from(this).getDisplayManager();
     if (mDisplayManager.isCarDisplayUsed())
     {
-      mRemoveDisplayListener = false;
-      startActivity(new Intent(this, MapPlaceholderActivity.class));
+      returnToStartupForDisplayChoice();
       finish();
       return;
     }
@@ -1007,9 +1019,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
   protected void onNewIntent(Intent intent)
   {
     setIntent(intent);
-    mIntentConsumed = false;
+    mIntentConsumed = isIntentConsumed(null, intent);
     super.onNewIntent(intent);
-    if (mMapController.isRenderingActive())
+    if (!mIntentConsumed && mMapController.isRenderingActive())
       processIntent();
   }
 
