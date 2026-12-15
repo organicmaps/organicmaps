@@ -705,6 +705,31 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, ManualRetryPreservesMapAndTerrainReq
   }
 }
 
+UNIT_CLASS_TEST(StorageTerrainDownloadTest, OutOfSpaceWaitsForManualRetry)
+{
+  class RetryPolicy : public DownloadingPolicy
+  {
+  public:
+    void ScheduleRetry(CountriesSet const & failed, TProcessFunc const &) override { TEST(failed.empty(), (failed)); }
+  } policy;
+  tests_support::ScopedDirCleanup const maps(base::JoinPath(GetPlatform().WritableDir(), "260101"));
+  auto downloader = std::make_unique<PendingTerrainDownloader>();
+  auto & pending = *downloader;
+  Storage storage(R"({"id":"Countries","v":260101,"g":[{"id":"West","s":100}]})", std::move(downloader));
+  storage.Init([](auto const &, auto const &) {}, [](auto const &, auto const &) { return false; });
+  storage.SetDownloadingPolicy(&policy);
+  storage.DownloadNode("West");
+  pending.Start();
+  pending.Fail(downloader::DownloadStatus::NotEnoughSpace);
+  NodeAttrs attrs;
+  storage.GetNodeAttrs("West", attrs);
+  TEST_EQUAL(attrs.m_error, NodeErrorCode::OutOfMemFailed, ());
+  storage.RetryDownloadNode("West");
+  pending.Start();
+  TEST_EQUAL(storage.CountryStatusEx("West"), Status::Downloading, ());
+  storage.CancelDownloadNode("West");
+}
+
 UNIT_CLASS_TEST(StorageTerrainDownloadTest, RoutingMapRetryDoesNotDownloadTerrain)
 {
   class RetryPolicy : public DownloadingPolicy
@@ -752,7 +777,8 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, MapAndTerrainFailuresShareTheRetry)
   tests_support::ScopedFile countries("concurrent_retry.json", R"({"id":"Countries","v":260101,
     "g":[{"id":"West","s":100}]})");
   tests_support::ScopedFile grid(TERRAIN_GRID_FILE, R"({"v":1,"blocks":[
-    {"id":"N45E008","sx":3,"sy":2,"s":30,"h":"aA"}],"mwms":{"West":["N45E008"]}})");
+    {"id":"N45E008","sx":3,"sy":2,"s":30,"h":"aA"},
+    {"id":"N45E011","sx":3,"sy":2,"s":10,"h":"aA"}],"mwms":{"West":["N45E008","N45E011"]}})");
   tests_support::ScopedDirCleanup const mapsDir(base::JoinPath(GetPlatform().WritableDir(), "260101"));
   tests_support::ScopedDirCleanup const terrainDir(base::JoinPath(GetPlatform().WritableDir(), TERRAIN_DIR));
   Storage storage("concurrent_retry.json");
@@ -766,6 +792,8 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, MapAndTerrainFailuresShareTheRetry)
   // The drained queue arms the retry once for both failures.
   TEST(!policy.m_retry, ());
   pending.Fail(downloader::DownloadStatus::Failed);
+  // The same region also owns a block that cannot be retried until space is freed.
+  pending.Fail(downloader::DownloadStatus::NotEnoughSpace);
   TEST_EQUAL(policy.m_failed, CountriesSet{"West"}, ());
   NodeStatuses status;
   storage.GetNodeStatuses("West", status);
@@ -2688,8 +2716,7 @@ UNIT_TEST(Storage_TerrainRetry)
   tests_support::ScopedFile map(mapsDir, platform::CountryFile(owner->first), MapFileType::Map);
   ResizeToRemote(map, mapInfo, owner->first);
 
-  // Every failure arms the auto-retry like the failed maps. The terrain status reports
-  // the failure; the MWM remains current and usable, the region reads updatable.
+  // A terrain failure keeps the installed map usable. Disk failures wait for a manual retry.
   auto const run = [&](CountryId const & retryId, downloader::DownloadStatus status)
   {
     TaskRunner runner;
@@ -2705,14 +2732,14 @@ UNIT_TEST(Storage_TerrainRetry)
     NodeAttrs attrs;
     storage.GetNodeAttrs(owner->first, attrs);
     TEST_EQUAL(attrs.m_status, NodeStatus::OnDiskOutOfDate, (status));
-    TEST_EQUAL(attrs.m_error, NodeErrorCode::NoError, (status));
+    bool const noSpace = status == downloader::DownloadStatus::NotEnoughSpace;
+    TEST_EQUAL(attrs.m_error, noSpace ? NodeErrorCode::OutOfMemFailed : NodeErrorCode::NoError, (status));
     TEST(storage.HasLatestVersion(owner->first), (status));
     TEST_EQUAL(storage.GetTerrainAttrs(owner->first).m_status, Storage::TerrainStatus::Failed, (status));
     TEST(!storage.CheckFailedCountries({owner->first}), (status));
-    TEST_EQUAL(policy.m_calls, 1, (status));
-    TEST(policy.m_regions.contains(owner->first), (status));
+    TEST_EQUAL(policy.m_calls, noSpace ? 0 : 1, (status));
+    TEST_EQUAL(policy.m_regions.contains(owner->first), !noSpace, (status));
 
-    // Explicit retry requeues terrain before the auto-retry fires.
     storage.RetryDownloadNode(retryId);
     storage.GetNodeAttrs(owner->first, attrs);
     TEST_EQUAL(attrs.m_status, NodeStatus::Downloading, (retryId, status));
@@ -2726,6 +2753,7 @@ UNIT_TEST(Storage_TerrainRetry)
   {
     run(retryId, downloader::DownloadStatus::FileNotFound);
     run(retryId, downloader::DownloadStatus::Failed);
+    run(retryId, downloader::DownloadStatus::NotEnoughSpace);
   }
 }
 

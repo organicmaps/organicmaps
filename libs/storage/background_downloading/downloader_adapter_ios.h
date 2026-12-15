@@ -19,9 +19,9 @@ private:
   // MapFilesDownloader overrides:
   void Download(QueuedCountry && queuedCountry) override;
 
-  // Retries mirrors only while this queue entry is still active.
   void DownloadFromLastUrl(CountryId const & countryId, std::string const & downloadPath,
-                           std::vector<std::string> && urls, std::weak_ptr<int> lifetime);
+                           std::vector<std::string> && urls, std::weak_ptr<int> lifetime,
+                           bool hadTransientFailure = false);
 
   BackgroundDownloaderQueue<uint64_t> m_queue;
 };

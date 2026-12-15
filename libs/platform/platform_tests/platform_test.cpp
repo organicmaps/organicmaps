@@ -58,6 +58,15 @@ UNIT_TEST(WritableDir)
   base::DeleteFileX(path);
 }
 
+UNIT_TEST(DisconnectedStorage)
+{
+  auto & platform = GetPlatform();
+  auto const writable = platform.WritableDir();
+  SCOPE_GUARD(restore, [&] { platform.SetWritableDirForTests(writable); });
+  platform.SetWritableDirForTests(platform.TmpPathForFile("disconnected", ""));
+  TEST_EQUAL(platform.GetWritableStorageStatus(1), Platform::STORAGE_DISCONNECTED, ());
+}
+
 UNIT_TEST(WritablePathForFile)
 {
   Platform & pl = GetPlatform();

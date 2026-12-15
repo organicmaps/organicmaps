@@ -77,8 +77,9 @@ using namespace storage;
   NodeAttrs nodeAttrs;
   s.GetNodeAttrs(m_countryId, nodeAttrs);
 
-  // The next failure alerts again.
-  if (nodeAttrs.m_status != NodeStatus::Error || !p.IsAutoRetryDownloadFailed())
+  // A full disk needs user action even while other maps still have network retries.
+  bool const terminal = nodeAttrs.m_error == NodeErrorCode::OutOfMemFailed || p.IsAutoRetryDownloadFailed();
+  if (nodeAttrs.m_status != NodeStatus::Error || !terminal)
     m_errorAlertCountryId = kInvalidCountryId;
 
   if (!nodeAttrs.m_present && ![MWMRouter isRoutingActive])
@@ -131,7 +132,7 @@ using namespace storage;
     case NodeStatus::InQueue: [self showInQueue]; break;
     case NodeStatus::Undefined:
     case NodeStatus::Error:
-      if (p.IsAutoRetryDownloadFailed())
+      if (terminal)
         [self showError:nodeAttrs.m_error];
       else
         [self showInQueue];
