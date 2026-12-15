@@ -50,7 +50,8 @@ static std::shared_ptr<jobject> g_pendingRequest;
 extern "C"
 {
 JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGetBytesToDownload(JNIEnv * env,
-                                                                                                 jclass clazz)
+                                                                                                 jclass clazz,
+                                                                                                 jboolean checkSpace)
 {
   if (g_currentRequest || g_pendingRequest)
     return ERR_FILE_IN_PROGRESS;
@@ -71,6 +72,8 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGe
   using enum storage::Storage::WorldStatus;
   if (status == ERROR_CREATE_FOLDER || status == ERROR_MOVE_FILE)
     res = ERR_DISK_ERROR;
+  else if (!checkSpace || g_totalBytesToDownload == 0)
+    res = static_cast<jint>(g_totalBytesToDownload);
   else
   {
     auto const & pl = GetPlatform();
@@ -97,6 +100,14 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGe
   }
 
   return res;
+}
+
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGetMissingWorldFiles(JNIEnv * env,
+                                                                                                           jclass)
+{
+  return jni::ToJavaArray(env, jni::GetStringClass(env), g_filesToDownload,
+                          [](JNIEnv * env, platform::CountryFile const & file)
+  { return jni::ToJavaString(env, file.GetFileName(MapFileType::Map)); });
 }
 
 static void DownloadFileFinished(std::shared_ptr<jobject> obj, downloader::HttpRequest const & req)
