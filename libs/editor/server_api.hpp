@@ -81,6 +81,9 @@ public:
   OsmOAuth::Response GetXmlFeaturesAtLatLon(double lat, double lon, double radiusInMeters = 1.0) const;
   OsmOAuth::Response GetXmlFeaturesAtLatLon(ms::LatLon const & ll, double radiusInMeters = 1.0) const;
 
+  /// @returns <osm><changeset> body with escaped tag keys and values.
+  static std::string ChangesetTagsToXML(KeyValueTags const & kvTags);
+
 private:
   OsmOAuth m_auth;
 };

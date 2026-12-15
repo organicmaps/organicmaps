@@ -83,7 +83,7 @@ class DownloadMapsViewController: MWMViewController {
                                           action: #selector(onAddMaps))
       navigationItem.rightBarButtonItem = addMapsButton
     }
-    noMapsContainer.isHidden = !dataSource.isEmpty || Storage.shared().downloadInProgress()
+    updateNoMapsVisibility()
     extendedLayoutIncludesOpaqueBars = true
     searchController.searchBar.placeholder = L("downloader_search_field_hint")
     searchController.searchBar.delegate = self
@@ -199,7 +199,7 @@ class DownloadMapsViewController: MWMViewController {
   }
 
   private func updateNoMapsVisibility() {
-    noMapsContainer.isHidden = !dataSource.isEmpty || Storage.shared().downloadInProgress()
+    noMapsContainer.isHidden = dataSource.isSearching || !dataSource.isEmpty || Storage.shared().downloadInProgress()
   }
 
   private func updateTableViewContentInset() {
@@ -483,17 +483,20 @@ extension DownloadMapsViewController: UISearchBarDelegate {
     searchBar.text = nil
     searchBar.resignFirstResponder()
     dataSource.cancelSearch()
-    reloadTableView()
-    noSerchResultViewController.view.isHidden = true
+    reloadSearchResults()
   }
 
   func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
     let locale = searchBar.textInputMode?.primaryLanguage
-    dataSource.search(searchText, locale: locale ?? "") { [weak self] _ in
-      guard let self = self else { return }
-      self.reloadTableView()
-      self.noSerchResultViewController.view.isHidden = !self.dataSource.isEmpty
+    dataSource.search(searchText, locale: locale ?? "") { [weak self] in
+      self?.reloadSearchResults()
     }
+  }
+
+  private func reloadSearchResults() {
+    reloadTableView()
+    updateNoMapsVisibility()
+    noSerchResultViewController.view.isHidden = !dataSource.isSearching || !dataSource.isEmpty
   }
 }
 

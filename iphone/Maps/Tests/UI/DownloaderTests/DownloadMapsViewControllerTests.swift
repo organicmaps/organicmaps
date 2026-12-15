@@ -232,6 +232,6 @@ private final class DownloaderDataSourceMock: IDownloaderDataSource {
     itemCounts = [:]
   }
 
-  func search(_: String, locale _: String, update: @escaping (Bool) -> Void) { update(true) }
+  func search(_: String, locale _: String, update: @escaping () -> Void) { update() }
   func cancelSearch() {}
 }

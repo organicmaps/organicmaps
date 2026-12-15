@@ -21,6 +21,7 @@ set(SRC
   dd_vector.hpp
   diff.hpp
   elias_coder.hpp
+  elias_fano_select.hpp
   endianness.hpp
   file_reader.cpp
   file_reader.hpp
