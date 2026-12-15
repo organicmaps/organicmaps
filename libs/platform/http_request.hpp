@@ -22,22 +22,20 @@ auto constexpr kCancelled = -6;
 /// .resume is flushed every Nth completed chunk; a hard crash can lose at most N-1.
 inline constexpr size_t kPeriodicResumeSaveInterval = 10;
 
-/// Request in progress will be canceled on delete
+/// Create and destroy requests on the GUI thread. Deleting an active request cancels it.
 class HttpRequest
 {
 public:
   using Callback = std::function<void(HttpRequest & request)>;
 
 protected:
-  DownloadStatus m_status;
-  Progress m_progress;
-  Callback m_onFinish;
-  Callback m_onProgress;
+  DownloadStatus m_status = DownloadStatus::InProgress;
+  Progress m_progress = Progress::Unknown();
 
-  HttpRequest(Callback && onFinish, Callback && onProgress);
+  HttpRequest() = default;
 
 public:
-  virtual ~HttpRequest() = 0;
+  virtual ~HttpRequest() = default;
 
   DownloadStatus GetStatus() const { return m_status; }
   Progress const & GetProgress() const { return m_progress; }
@@ -45,6 +43,7 @@ public:
   virtual std::string const & GetFilePath() const = 0;
 
   /// Download file to filePath.
+  /// Both callbacks run on the GUI thread and may destroy the request.
   /// @param[in]  fileSize  Correct file size (needed for resuming and reserving).
   static HttpRequest * GetFile(std::vector<std::string> const & urls, std::string const & filePath, int64_t fileSize,
                                Callback && onFinish, Callback && onProgress = Callback(), bool doCleanOnCancel = true,

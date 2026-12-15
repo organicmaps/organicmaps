@@ -9,11 +9,12 @@
 #include "coding/internal/file_data.hpp"
 
 #include "base/logging.hpp"
-#include "base/thread.hpp"
+#include "base/thread_checker.hpp"
 
-#include <atomic>
+#include <algorithm>
 #include <list>
 #include <memory>
+#include <utility>
 
 #include "defines.hpp"
 
@@ -38,14 +39,12 @@ string DebugPrint(long errorCode)
 }
 }  // namespace non_http_error_code
 
-using AliveFlag = std::shared_ptr<std::atomic<bool>>;
-
 ////////////////////////////////////////////////////////////////////////////////////////////////
 /// Downloads file using chunked strategy, backed by HttpClient async API.
 /// Each chunk is streamed directly to disk via SetReceivedFileSegment — the chunk body
 /// is never materialized in RAM on the transport side, so Android's Large Object Space
 /// is not churned by per-chunk 512 KB byte[] allocations.
-class FileHttpRequest : public HttpRequest
+class FileHttpRequest final : public HttpRequest
 {
   ChunksDownloadStrategy m_strategy;
 
@@ -56,52 +55,63 @@ class FileHttpRequest : public HttpRequest
   };
   std::list<ChunkInfo> m_chunks;
 
-  AliveFlag m_alive;
+  // A running GUI task keeps the callbacks alive. Destroying the request detaches it immediately.
+  struct Callbacks
+  {
+    FileHttpRequest * m_request;
+    Callback m_onFinish;
+    Callback m_onProgress;
+
+    [[nodiscard]] bool NotifyProgress() const
+    {
+      if (m_onProgress)
+        m_onProgress(*m_request);
+      return m_request != nullptr;
+    }
+  };
+  std::shared_ptr<Callbacks> const m_callbacks;
   string m_filePath;
   string m_downloadingPath;  // m_filePath + DOWNLOADING_FILE_EXTENSION, cached.
-  size_t m_goodChunksCount;
+  size_t m_goodChunksCount = 0;
   bool m_doCleanOnCancel;
 
 #ifdef DEBUG
-  std::optional<threads::ThreadID> m_callbackThreadId;
-  bool IsCalledOnOriginalThread()
-  {
-    if (!m_callbackThreadId)
-      m_callbackThreadId = threads::GetCurrentThreadID();
-    return m_callbackThreadId == threads::GetCurrentThreadID();
-  }
+  ThreadChecker m_threadChecker;
 #endif
+
+  static auto PostToGui(std::weak_ptr<Callbacks> const & weak, auto task)
+  {
+    return platform::GuiThread().Push([weak, task]
+    {
+      auto const callbacks = weak.lock();
+      if (!callbacks || !callbacks->m_request)
+        return;
+      ASSERT(callbacks->m_request->m_threadChecker.CalledOnOriginalThread(), ());
+      task(*callbacks->m_request);
+    });
+  }
 
   ChunksDownloadStrategy::ResultT StartChunks()
   {
     string url;
     std::pair<int64_t, int64_t> range;
-    ChunksDownloadStrategy::ResultT result = ChunksDownloadStrategy::ENoFreeServers;
+    ChunksDownloadStrategy::ResultT result;
     while ((result = m_strategy.NextChunk(url, range)) == ChunksDownloadStrategy::ENextChunk)
     {
-      int64_t const begRange = range.first;
-      int64_t const endRange = range.second;
+      auto const [begRange, endRange] = range;
 
       platform::HttpClient client(url);
       client.SetRange(begRange, endRange);
-      // Stream the chunk body directly into the .downloading file at begRange. The
-      // transport validates 206 + Content-Range against the requested segment before
-      // writing any byte, so no corruption if a mirror returns 200 + full body instead
-      // of a partial response.
+      // The transport validates HTTP 206 and Content-Range before writing the segment.
       client.SetReceivedFileSegment({m_downloadingPath, begRange, endRange - begRange + 1, m_progress.m_bytesTotal});
-      client.LoadHeaders(true);
 
-      auto alive = m_alive;
-      auto handle = client.RunHttpRequestAsync([this, alive, begRange, endRange](platform::HttpClient::Result result)
+      auto handle = client.RunHttpRequestAsync(
+          [weak = std::weak_ptr(m_callbacks), range](platform::HttpClient::Result const & result)
       {
-        if (!alive->load(std::memory_order_acquire))
+        if (weak.expired())
           return;
-        platform::GuiThread().Push([this, alive, begRange, endRange, result = std::move(result)]() mutable
-        {
-          if (!alive->load(std::memory_order_acquire))
-            return;
-          OnChunkFinished(std::move(result), begRange, endRange);
-        });
+        PostToGui(weak, [range, success = result.m_success, code = result.m_errorCode](FileHttpRequest & request)
+        { request.OnChunkFinished(range, success, code); });
       });
 
       m_chunks.push_back({std::move(handle), begRange});
@@ -117,87 +127,55 @@ class FileHttpRequest : public HttpRequest
       m_chunks.erase(it);
   }
 
-  void OnChunkFinished(platform::HttpClient::Result && result, int64_t begRange, int64_t endRange)
+  void OnChunkFinished(std::pair<int64_t, int64_t> const & range, bool success, int errorCode)
   {
-    ASSERT(IsCalledOnOriginalThread(), ());
-
-    // The transport (SetReceivedFileSegment) has already validated 206 + Content-Range
-    // and streamed the body to disk. Protocol violations surface as kInconsistentFileSize.
-    bool const isRangeRequest = !(begRange == 0 && endRange < 0);
-    bool const isChunkOk = result.m_success && (isRangeRequest ? result.m_errorCode == 206 : result.m_errorCode == 200);
-
-    string const urlError = m_strategy.ChunkFinished(isChunkOk, {begRange, endRange});
-    RemoveChunkByKey(begRange);
+    ASSERT_GREATER(m_callbacks.use_count(), 1, ("The GUI task must retain the callbacks"));
+    bool const isChunkOk = success && errorCode == 206;
+    m_strategy.ChunkFinished(isChunkOk, range);
+    RemoveChunkByKey(range.first);
 
     if (isChunkOk)
     {
-      m_progress.m_bytesDownloaded += (endRange - begRange) + 1;
-      if (m_onProgress)
-      {
-        // The callback can destroy the request, so keep its captures and alive flag locally.
-        auto const alive = m_alive;
-        auto onProgress = std::move(m_onProgress);
-        onProgress(*this);
-        if (!alive->load(std::memory_order_acquire))
-          return;
-        m_onProgress = std::move(onProgress);
-      }
+      m_progress.m_bytesDownloaded += range.second - range.first + 1;
+      if (!m_callbacks->NotifyProgress())
+        return;
     }
     else
     {
-      auto const message = non_http_error_code::DebugPrint(result.m_errorCode);
+      auto const message = non_http_error_code::DebugPrint(errorCode);
       LOG(LWARNING, (m_filePath, "HttpRequest error:", message));
     }
 
-    ChunksDownloadStrategy::ResultT const nextResult = StartChunks();
-    if (nextResult == ChunksDownloadStrategy::EDownloadFailed)
-      m_status = result.m_errorCode == 404 ? DownloadStatus::FileNotFound : DownloadStatus::Failed;
-    else if (nextResult == ChunksDownloadStrategy::EDownloadSucceeded)
-      m_status = DownloadStatus::Completed;
-
-    if (isChunkOk)
-    {
-      ++m_goodChunksCount;
-      if (m_status != DownloadStatus::Completed && m_goodChunksCount % kPeriodicResumeSaveInterval == 0)
-        SaveResumeChunks();
-    }
-
-    if (m_status == DownloadStatus::InProgress)
-      return;
-
-    FinishDownloading();
+    auto const result = StartChunks();
+    if (result == ChunksDownloadStrategy::EDownloadSucceeded)
+      FinishDownloading(DownloadStatus::Completed);
+    else if (result == ChunksDownloadStrategy::EDownloadFailed)
+      FinishDownloading(errorCode == 404 ? DownloadStatus::FileNotFound : DownloadStatus::Failed);
+    else if (isChunkOk && ++m_goodChunksCount % kPeriodicResumeSaveInterval == 0)
+      SaveResumeChunks();
   }
 
-  void FinishDownloading()
+  void FinishDownloading(DownloadStatus status)
   {
-    // 1. Save downloaded chunks if some error occurred.
-    if (m_status == DownloadStatus::Failed || m_status == DownloadStatus::FileNotFound)
-      SaveResumeChunks();
-
-    // 2. Clean up resume file with chunks range on success.
-    if (m_status == DownloadStatus::Completed)
+    ASSERT_GREATER(m_callbacks.use_count(), 1, ("The GUI task must retain the callbacks"));
+    m_status = status;
+    if (status == DownloadStatus::Completed)
     {
       Platform::RemoveFileIfExists(m_filePath + RESUME_FILE_EXTENSION);
       Platform::RemoveFileIfExists(m_filePath);
       base::RenameFileX(m_downloadingPath, m_filePath);
     }
+    else
+      SaveResumeChunks();
 
-    // Keep callback captures alive if completion destroys the request.
-    auto const onFinish = std::move(m_onFinish);
-    onFinish(*this);
+    m_callbacks->m_onFinish(*this);
   }
 
   void CompleteLater(DownloadStatus status)
   {
     // Complete after the caller has taken ownership, like the transport callbacks.
-    auto const posted = platform::GuiThread().Push([this, alive = m_alive, status]
-    {
-      if (!alive->load(std::memory_order_acquire))
-        return;
-      ASSERT(IsCalledOnOriginalThread(), ());
-      m_status = status;
-      FinishDownloading();
-    });
+    auto const posted =
+        PostToGui(m_callbacks, [status](FileHttpRequest & request) { request.FinishDownloading(status); });
     CHECK(posted.m_isSuccess, (m_filePath));
   }
 
@@ -212,12 +190,10 @@ class FileHttpRequest : public HttpRequest
 public:
   FileHttpRequest(std::vector<string> const & urls, string const & filePath, int64_t fileSize, Callback && onFinish,
                   Callback && onProgress, int64_t chunkSize, bool doCleanOnCancel)
-    : HttpRequest(std::move(onFinish), std::move(onProgress))
-    , m_strategy(urls)
-    , m_alive(std::make_shared<std::atomic<bool>>(true))
+    : m_strategy(urls)
+    , m_callbacks(std::make_shared<Callbacks>(this, std::move(onFinish), std::move(onProgress)))
     , m_filePath(filePath)
     , m_downloadingPath(filePath + DOWNLOADING_FILE_EXTENSION)
-    , m_goodChunksCount(0)
     , m_doCleanOnCancel(doCleanOnCancel)
   {
     // Load resume downloading information.
@@ -259,7 +235,8 @@ public:
 
   ~FileHttpRequest() override
   {
-    m_alive->store(false, std::memory_order_release);
+    ASSERT(m_threadChecker.CalledOnOriginalThread(), ());
+    m_callbacks->m_request = nullptr;
 
     for (auto & chunk : m_chunks)
       chunk.m_handle.Cancel();
@@ -292,15 +269,6 @@ public:
 };
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////
-HttpRequest::HttpRequest(Callback && onFinish, Callback && onProgress)
-  : m_status(DownloadStatus::InProgress)
-  , m_progress(Progress::Unknown())
-  , m_onFinish(std::move(onFinish))
-  , m_onProgress(std::move(onProgress))
-{}
-
-HttpRequest::~HttpRequest() {}
-
 HttpRequest * HttpRequest::GetFile(std::vector<string> const & urls, string const & filePath, int64_t fileSize,
                                    Callback && onFinish, Callback && onProgress, bool doCleanOnCancel,
                                    int64_t chunkSize)
