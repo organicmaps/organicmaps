@@ -10,13 +10,12 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
 import android.app.Application;
-import android.content.Intent;
 import android.os.Looper;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import app.organicmaps.MapPlaceholderActivity;
-import app.organicmaps.MwmActivity;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.sdk.display.DisplayChangedListener;
@@ -35,11 +34,9 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
-import org.robolectric.annotation.Implementation;
-import org.robolectric.annotation.Implements;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, application = Application.class, shadows = MapPlaceholderActivityReadinessTest.Sdk.class)
+@Config(sdk = 34, application = Application.class)
 public class MapPlaceholderActivityReadinessTest
 {
   private final MapsReadiness mReadiness = new MapsReadiness();
@@ -52,10 +49,7 @@ public class MapPlaceholderActivityReadinessTest
   public void connectCarWhileMapsLoad()
   {
     mLogger = mockStatic(Logger.class);
-    final OrganicMaps sdk = mock(OrganicMaps.class);
-    when(sdk.arePlatformAndCoreInitialized()).thenReturn(true);
     final MwmApplication host = mock(MwmApplication.class);
-    when(host.getOrganicMaps()).thenReturn(sdk);
     when(host.getMapsReadiness()).thenReturn(mReadiness);
     when(host.getDisplayManager()).thenReturn(mDisplay);
     mApplication = mockStatic(MwmApplication.class);
@@ -85,7 +79,20 @@ public class MapPlaceholderActivityReadinessTest
   }
 
   @Test
-  public void phoneHandoffOpensTheMapOnlyAfterMapsLoad()
+  public void restoredPlaceholderWithoutCarReturnsToSplash()
+  {
+    mDisplay.removeListener(DisplayType.Car);
+    try (var placeholder = Robolectric.buildActivity(MapPlaceholderActivity.class))
+    {
+      placeholder.get().setTheme(R.style.MwmTheme);
+      placeholder.create();
+      assertPhoneChosen(placeholder.get());
+      assertFalse(mDisplay.isDeviceConnected());
+    }
+  }
+
+  @Test
+  public void phoneHandoffReturnsToSplashOnlyAfterMapsLoad()
   {
     try (ActivityController<MapPlaceholderActivity> placeholder = createPlaceholder())
     {
@@ -97,7 +104,7 @@ public class MapPlaceholderActivityReadinessTest
 
       mReadiness.complete();
 
-      assertMapOpened(placeholder.get());
+      assertPhoneChosen(placeholder.get());
     }
   }
 
@@ -131,12 +138,12 @@ public class MapPlaceholderActivityReadinessTest
 
       mReadiness.complete();
 
-      assertMapOpened(placeholder.get());
+      assertPhoneChosen(placeholder.get());
     }
   }
 
   @Test
-  public void pausedPlaceholderOpensTheMapOnlyAfterResume()
+  public void pausedPlaceholderReturnsToSplashOnlyAfterResume()
   {
     try (ActivityController<MapPlaceholderActivity> placeholder = createPlaceholder())
     {
@@ -148,7 +155,7 @@ public class MapPlaceholderActivityReadinessTest
       assertNull(shadowOf(placeholder.get()).getNextStartedActivity());
 
       placeholder.resume();
-      assertMapOpened(placeholder.get());
+      assertPhoneChosen(placeholder.get());
     }
   }
 
@@ -167,7 +174,7 @@ public class MapPlaceholderActivityReadinessTest
       assertNull(shadowOf(placeholder.get()).getNextStartedActivity());
 
       placeholder.resume();
-      assertMapOpened(placeholder.get());
+      assertPhoneChosen(placeholder.get());
     }
   }
 
@@ -180,10 +187,10 @@ public class MapPlaceholderActivityReadinessTest
     return placeholder;
   }
 
-  private static void assertMapOpened(MapPlaceholderActivity placeholder)
+  private static void assertPhoneChosen(MapPlaceholderActivity placeholder)
   {
-    final Intent map = shadowOf(placeholder).getNextStartedActivity();
-    assertEquals(MwmActivity.class.getName(), map.getComponent().getClassName());
+    assertEquals(Activity.RESULT_OK, shadowOf(placeholder).getResultCode());
+    assertNull(shadowOf(placeholder).getNextStartedActivity());
     assertTrue(placeholder.isFinishing());
   }
 
@@ -200,13 +207,5 @@ public class MapPlaceholderActivityReadinessTest
     placeholder.findViewById(R.id.btn_continue).performClick();
     shadowOf(Looper.getMainLooper()).idle();
     assertEquals(List.of("device"), mCarHandoffs);
-  }
-
-  @Implements(OrganicMaps.class)
-  public static class Sdk
-  {
-    @Implementation
-    protected static void __staticInitializer__()
-    {}
   }
 }

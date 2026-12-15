@@ -20,7 +20,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import app.organicmaps.downloader.DownloaderActivity;
 import app.organicmaps.intent.Factory;
-import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationUtils;
 import app.organicmaps.sdk.util.Config;
@@ -44,6 +43,9 @@ public class SplashActivity extends AppCompatActivity
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
   private ActivityResultLauncher<Intent> mApiRequest;
+  @SuppressWarnings("NotNullFieldNotInitialized")
+  @NonNull
+  private ActivityResultLauncher<Intent> mDisplayChoice;
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
   private ActivityResultLauncher<String[]> mPermissionRequest;
@@ -73,22 +75,27 @@ public class SplashActivity extends AppCompatActivity
       finish();
     });
     mShareLauncher = SharingUtils.RegisterLauncher(this);
-
-    final DisplayManager displayManager = MwmApplication.from(this).getDisplayManager();
-
-    if (displayManager.isCarDisplayUsed() && MwmApplication.from(this).getOrganicMaps().arePlatformAndCoreInitialized())
-    {
-      startActivity(new Intent(this, MapPlaceholderActivity.class));
-      finish();
-    }
+    mDisplayChoice = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+      if (result.getResultCode() == RESULT_OK)
+        getIntent().putExtra(MwmActivity.EXTRA_UPDATE_THEME, true);
+      else
+        finish();
+    });
   }
 
   @Override
   protected void onResume()
   {
     super.onResume();
-    if (mCanceled)
+    if (mCanceled || isFinishing())
       return;
+    final MwmApplication app = MwmApplication.from(this);
+    if (app.getDisplayManager().isCarDisplayUsed() && app.getOrganicMaps().arePlatformAndCoreInitialized())
+    {
+      // Keep the original request, its URI grants and its result recipient in this activity.
+      mDisplayChoice.launch(new Intent(this, MapPlaceholderActivity.class));
+      return;
+    }
     if (!Config.isLocationRequested() && !LocationUtils.checkLocationPermission(this))
     {
       Logger.d(TAG, "Requesting location permissions");
