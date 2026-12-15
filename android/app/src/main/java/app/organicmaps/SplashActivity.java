@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import app.organicmaps.downloader.DownloaderActivity;
 import app.organicmaps.intent.Factory;
+import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationUtils;
 import app.organicmaps.sdk.util.Config;
@@ -83,27 +84,32 @@ public class SplashActivity extends AppCompatActivity
     });
   }
 
+  private void resumeStartup()
+  {
+    final DisplayManager displayManager = MwmApplication.from(this).getDisplayManager();
+
+    if (displayManager.isCarDisplayUsed() && MwmApplication.from(this).getOrganicMaps().arePlatformAndCoreInitialized())
+    {
+      // Keep the original request, its URI grants and its result recipient in this activity.
+      mDisplayChoice.launch(new Intent(this, MapPlaceholderActivity.class));
+    }
+    else if (!Config.isLocationRequested() && !LocationUtils.checkLocationPermission(this))
+    {
+      Logger.d(TAG, "Requesting location permissions");
+      mPermissionRequest.launch(new String[] {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION});
+    }
+    else
+    {
+      UiThread.runLater(mInitCoreDelayedTask, DELAY);
+    }
+  }
+
   @Override
   protected void onResume()
   {
     super.onResume();
-    if (mCanceled || isFinishing())
-      return;
-    final MwmApplication app = MwmApplication.from(this);
-    if (app.getDisplayManager().isCarDisplayUsed() && app.getOrganicMaps().arePlatformAndCoreInitialized())
-    {
-      // Keep the original request, its URI grants and its result recipient in this activity.
-      mDisplayChoice.launch(new Intent(this, MapPlaceholderActivity.class));
-      return;
-    }
-    if (!Config.isLocationRequested() && !LocationUtils.checkLocationPermission(this))
-    {
-      Logger.d(TAG, "Requesting location permissions");
-      mPermissionRequest.launch(new String[] {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION});
-      return;
-    }
-
-    UiThread.runLater(mInitCoreDelayedTask, DELAY);
+    if (!mCanceled && !isFinishing())
+      resumeStartup();
   }
 
   @Override
@@ -112,16 +118,6 @@ public class SplashActivity extends AppCompatActivity
     super.onPause();
     UiThread.cancelDelayedTasks(mInitCoreDelayedTask);
     MwmApplication.from(this).getMapsReadiness().cancel(mMapsReadyTask);
-  }
-
-  @Override
-  protected void onDestroy()
-  {
-    super.onDestroy();
-    mPermissionRequest.unregister();
-    mPermissionRequest = null;
-    mApiRequest.unregister();
-    mApiRequest = null;
   }
 
   private void showFatalErrorDialog(@StringRes int titleId, @StringRes int messageId, Exception error)

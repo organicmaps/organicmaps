@@ -179,6 +179,7 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeSt
         downloader->MakeUrlListLegacy(fileName), storage.GetFilePath(curFile.GetName(), MapFileType::Map),
         curFile.GetRemoteSize(), std::bind(&DownloadFileFinished, ptr, _1), std::bind(&DownloadFileProgress, ptr, _1),
         false));
+    // Until #14553 guarantees completion, an open failure can return null without a callback.
     if (!g_currentRequest)
     {
       auto * env = jni::GetEnv();

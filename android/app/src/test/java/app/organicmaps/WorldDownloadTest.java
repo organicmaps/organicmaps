@@ -8,6 +8,8 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Application;
@@ -64,6 +66,7 @@ public class WorldDownloadTest
     }
   }
 
+  private final LocationHelper mLocation = mock(LocationHelper.class);
   private MockedStatic<MwmApplication> mApplication;
   private MockedStatic<app.organicmaps.sdk.util.Config> mConfig;
   private MockedStatic<Logger> mLogger;
@@ -79,7 +82,7 @@ public class WorldDownloadTest
     final var ready = mock(MapsReadiness.class);
     when(ready.isReady()).thenReturn(true);
     when(host.getMapsReadiness()).thenReturn(ready);
-    when(host.getLocationHelper()).thenReturn(mock(LocationHelper.class));
+    when(host.getLocationHelper()).thenReturn(mLocation);
     mApplication = mockStatic(MwmApplication.class);
     mApplication.when(() -> MwmApplication.from(any())).thenReturn(host);
   }
@@ -132,6 +135,19 @@ public class WorldDownloadTest
       second.get().findViewById(R.id.btn_download_resources).performClick();
       assertTrue(second.get().isFinishing());
       assertNotNull(Downloads.sOwner);
+    }
+  }
+
+  @Test
+  public void storageErrorOnResumeKeepsLocationUpdatesForRetry()
+  {
+    try (var setup = openSetup())
+    {
+      setup.pause();
+      Downloads.sBytes = app.organicmaps.sdk.DownloadResourcesLegacyActivity.ERR_DISK_ERROR;
+      setup.resume();
+      assertFalse(setup.get().isFinishing());
+      verify(mLocation, times(2)).addListener(any());
     }
   }
 

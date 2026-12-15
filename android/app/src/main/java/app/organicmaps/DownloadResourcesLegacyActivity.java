@@ -77,7 +77,6 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
   @Nullable
   private static MapFileImport sOwner;
   private MapFileImport mImports;
-  private boolean mRefreshOnResume;
 
   private static final int DOWNLOAD = 0;
   private static final int PAUSE = 1;
@@ -131,7 +130,7 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
         @Override
         public void onProgress(final int percent)
         {
-          if (sOwner == mImports && !isFinishing())
+          if (!isFinishing())
             mProgress.setProgressCompat(percent, true);
         }
 
@@ -197,27 +196,25 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
       finish();
     });
 
+    Utils.keepScreenOn(true, getWindow());
+    setAction(DOWNLOAD);
     mImports = new ViewModelProvider(this).get(MapFileImport.class);
     final Intent intent = getIntent();
     final List<Uri> files = MwmActivity.isIntentConsumed(null, intent) ? null : Factory.getLocalFiles(intent);
-    if (!mImports.hasDelivery() && !prepareFilesDownload(files == null))
+    // A normal launch checks the requirements on resume. A local file can satisfy them offline.
+    if (!mImports.hasDelivery() && (files == null || !prepareFilesDownload(false)))
       return;
 
-    Utils.keepScreenOn(true, getWindow());
-    setAction(DOWNLOAD);
-    if (mImports.hasDelivery() || files != null)
-    {
-      sOwner = mImports;
-      mBtnDownload.setEnabled(false);
-      mImports.observe(this, remaining -> {
-        sOwner = null;
-        keepRemainingFiles(intent, remaining);
-        mBtnDownload.setEnabled(true);
-        prepareFilesDownload(false);
-      });
-      if (!mImports.hasDelivery())
-        mImports.schedule(MwmApplication.from(this), files, intent.getType());
-    }
+    sOwner = mImports;
+    mBtnDownload.setEnabled(false);
+    mImports.observe(this, remaining -> {
+      sOwner = null;
+      keepRemainingFiles(intent, remaining);
+      mBtnDownload.setEnabled(true);
+      prepareFilesDownload(false);
+    });
+    if (!mImports.hasDelivery())
+      mImports.schedule(MwmApplication.from(this), files, intent.getType());
   }
 
   static void keepRemainingFiles(@NonNull Intent intent, @NonNull List<Uri> remaining)
@@ -264,15 +261,11 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
     super.onResume();
     if (isFinishing())
       return;
-    // A file opened from another task may have satisfied some or all of the requirements.
-    if (mRefreshOnResume && !mAreResourcesDownloaded && mCountryDownloadListenerSlot == 0 && sOwner != mImports)
-    {
-      if (!prepareFilesDownload(false))
-        return;
-      setAction(DOWNLOAD);
-    }
-    mRefreshOnResume = true;
-    MwmApplication.from(this).getLocationHelper().addListener(mLocationListener);
+    // Another task may have supplied some or all of the missing files.
+    if (!mAreResourcesDownloaded && mCountryDownloadListenerSlot == 0 && sOwner != mImports)
+      prepareFilesDownload(true);
+    if (!isFinishing())
+      MwmApplication.from(this).getLocationHelper().addListener(mLocationListener);
   }
 
   @Override
@@ -499,8 +492,8 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
                        .setCancelable(true)
                        .setPositiveButton(R.string.try_again,
                                           (dialog, which) -> {
+                                            // A retry can immediately show another error.
                                             dialog.dismiss();
-                                            mAlertDialog = null;
                                             onDownloadClicked();
                                           })
                        .show();
