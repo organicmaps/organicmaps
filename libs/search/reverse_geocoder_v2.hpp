@@ -31,7 +31,8 @@ std::vector<std::string> GetPlaceNames(FeaturesLoaderGuard const & loader, std::
 
 /// The address of a point by the search v2 index of the maps around it, like the address of a result of the search:
 /// the nearest house or street with the places of its address (@see v2::GetNearestAddress), then the region of its
-/// point by the CountryInfoGetter. Thread-safe, a context of a map is made for every call.
+/// point by the CountryInfoGetter and the point of the address, @see RegionInfoGetter::GetRegionId.
+/// Thread-safe, a context of a map is made for every call.
 class ReverseGeocoderV2
 {
 public:
@@ -54,6 +55,21 @@ public:
     /// The places from the nearest one and the region after them, @see GetPlaceNames.
     std::vector<std::string> m_places;
     std::string m_region;
+    /// The region of the map of the address, or of the map of the point without an address, @see
+    /// RegionInfoGetter::GetRegionId.
+    std::string m_regionId;
+
+    /// A place of the address with its type.
+    struct Place
+    {
+      FeatureID m_id;
+      /// The best type of the feature: place-city-capital-2, place-county, place-state.
+      uint32_t m_type = 0;
+      std::string m_name;
+    };
+    /// All the places of the address from the nearest one, also the ones which m_places leaves out by their names,
+    /// like the city of New York in the state of New York, and the place of a house without a street.
+    std::vector<Place> m_placeFeatures;
     /// The mercator point of the house, of the line or of the street nearest to the point, and the distance to it.
     m2::PointD m_point;
     double m_distanceM = -1;

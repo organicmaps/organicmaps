@@ -733,7 +733,8 @@ the MWM. The index is generated with `generator/search-v2`.
 
 `GetNearestAddress()` (`reverse_geocoder.hpp`) gives the address of a point in a map: the
 nearest house within the radius, a POI with a house number or an interpolation line, else
-the nearest street with a name, with the places of the address like the ones of a result
+the nearest street with a name (a way which only an old or an alternative name has is not
+named in an address), with the places of the address like the ones of a result
 (`GetParentPlaces`), and without both the places of the boundaries around the point. The
 houses are looked up within 50 m first. A house goes before a line which is not 1 m nearer:
 the line passes by the houses which it stands for. A line gives its range "low:high" and the
@@ -746,7 +747,12 @@ street and the number (the number first in a map of the US-like addresses), the 
 places from the nearest one and the region of the map by `CountryInfoGetter`. A house without
 a street has its place for the street. The number of a line is its range "1701-1799", and a
 list of three or more numbers in a row is one range too, "854-866" of "854;856;...;866", like in the address
-of a result (`house_numbers::FormatHouseNumber`).
+of a result (`house_numbers::FormatHouseNumber`). The address keeps every place with its type
+(`m_placeFeatures`), also the ones which the text leaves out by their names: the city of New York in the
+state of New York. `m_regionId` is the key of the region in countries-strings and `countries_meta.txt`: the
+map, or `US_District of Columbia`, which no map has. The map `US_Maryland_and_DC` holds the district and the
+west of Maryland: an address within the corners of the district, whose sides with Maryland are straight, has
+the district for the region instead of Maryland, like a result of the search (`RegionInfoGetter::GetRegionId`).
 
 ## Possible shared encoding improvements
 
