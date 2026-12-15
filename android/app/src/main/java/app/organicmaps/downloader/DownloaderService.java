@@ -6,7 +6,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.ServiceCompat;
@@ -22,11 +24,15 @@ public class DownloaderService extends Service implements MapManager.StorageCall
   private static final String ACTION_CANCEL_DOWNLOAD = "ACTION_CANCEL_DOWNLOAD";
   private static final String ACTION_START_DOWNLOAD = "ACTION_START_DOWNLOAD";
   private static final String ACTION_RETRY_DOWNLOAD = "ACTION_RETRY_DOWNLOAD";
+  private static final String ACTION_TRACK_DOWNLOADS = "ACTION_TRACK_DOWNLOADS";
   private static final String ACTION_START_UPDATE = "ACTION_START_UPDATE";
   private static final String EXTRA_COUNTRY_IDS = "EXTRA_COUNTRY_IDS";
   private static final String EXTRA_WITH_TERRAIN = "EXTRA_WITH_TERRAIN";
 
+  private static boolean sForeground;
+
   private final DownloaderNotifier mNotifier = new DownloaderNotifier(this);
+  private final Handler mHandler = new Handler(Looper.getMainLooper());
   private int mSubscriptionSlot;
   private boolean mEnqueuingDownloads;
   private boolean mProgressNotified;
@@ -37,6 +43,19 @@ public class DownloaderService extends Service implements MapManager.StorageCall
   // service runs for another country.
   @Nullable
   private String mFailedCountryId;
+
+  static boolean isForeground()
+  {
+    return sForeground;
+  }
+
+  /** Attach the service to work already in progress when the app enters the foreground. */
+  public static void adoptRunningDownloads(Context context)
+  {
+    if (!sForeground && (MapManager.isDownloading() || MapManager.isRetryPending()))
+      ContextCompat.startForegroundService(
+          context, new Intent(context, DownloaderService.class).setAction(ACTION_TRACK_DOWNLOADS));
+  }
 
   @Override
   public void onCreate()
@@ -73,7 +92,7 @@ public class DownloaderService extends Service implements MapManager.StorageCall
     // The download is deferred to here (instead of being started by MapManagerHelper) to
     // eliminate the race where a fast download completes before onStartCommand() runs.
     if (ACTION_START_DOWNLOAD.equals(action) || ACTION_RETRY_DOWNLOAD.equals(action)
-        || ACTION_START_UPDATE.equals(action))
+        || ACTION_START_UPDATE.equals(action) || ACTION_TRACK_DOWNLOADS.equals(action))
     {
       cancelError();
       var notification = mNotifier.buildProgressNotification();
@@ -83,6 +102,8 @@ public class DownloaderService extends Service implements MapManager.StorageCall
                                       ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
       else
         ServiceCompat.startForeground(this, DownloaderNotifier.NOTIFICATION_ID, notification, 0);
+
+      sForeground = true;
 
       // A no-op country can synchronously report an idle queue before the next country is enqueued.
       mEnqueuingDownloads = true;
@@ -127,13 +148,17 @@ public class DownloaderService extends Service implements MapManager.StorageCall
   public void onStatusChanged(List<MapManager.StorageCallbackData> data)
   {
     notifyDownloadFailures(data);
-    if (!mEnqueuingDownloads)
-      stopIfIdle(-1);
+    // Core schedules the retry after delivering the terminal country notification.
+    if (!mEnqueuingDownloads && !MapManager.isDownloading())
+    {
+      mHandler.removeCallbacksAndMessages(null);
+      mHandler.post(() -> stopIfIdle(-1));
+    }
   }
 
   private void stopIfIdle(int startId)
   {
-    if (MapManager.isDownloading())
+    if (MapManager.isDownloading() || MapManager.isRetryPending())
       return;
 
     finishForeground();
@@ -142,6 +167,8 @@ public class DownloaderService extends Service implements MapManager.StorageCall
 
   private void finishForeground()
   {
+    mHandler.removeCallbacksAndMessages(null);
+    sForeground = false;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
       stopForeground(Service.STOP_FOREGROUND_REMOVE);
     else

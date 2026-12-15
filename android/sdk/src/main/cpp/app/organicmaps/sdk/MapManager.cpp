@@ -347,6 +347,13 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeIsDownlo
   return static_cast<jboolean>(GetStorage().IsDownloadInProgress());
 }
 
+JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeIsRetryPending(JNIEnv *, jclass)
+{
+  // A cancellation or deletion can remove the last failed request before the timer fires.
+  return g_framework->NativeFramework()->GetDownloadingPolicy().IsRetryScheduled() &&
+         !GetStorage().GetAutoRetryRegions().empty();
+}
+
 static void StartBatchingCallbacks()
 {
   CHECK_THREAD_CHECKER(g_batchingThreadChecker, ("StartBatchingCallbacks"));

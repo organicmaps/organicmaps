@@ -255,6 +255,14 @@ public final class MapManager
 
   private static native boolean nativeIsDownloading();
 
+  /** Whether there is still work for the download service between automatic attempts. */
+  public static boolean isRetryPending()
+  {
+    return nativeIsRetryPending();
+  }
+
+  private static native boolean nativeIsRetryPending();
+
   /**
    * Enqueues given {@code root} node and its children in downloader.
    */

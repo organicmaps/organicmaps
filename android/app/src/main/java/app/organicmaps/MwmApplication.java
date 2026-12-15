@@ -21,8 +21,10 @@ import androidx.lifecycle.ProcessLifecycleOwner;
 import androidx.preference.PreferenceManager;
 import app.organicmaps.background.OsmUploadWork;
 import app.organicmaps.downloader.DownloaderNotifier;
+import app.organicmaps.downloader.DownloaderService;
 import app.organicmaps.location.TrackRecordingService;
 import app.organicmaps.routing.NavigationService;
+import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.MapsReadiness;
 import app.organicmaps.sdk.OrganicMaps;
@@ -52,6 +54,7 @@ public class MwmApplication extends Application implements Application.ActivityL
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
   private OrganicMaps mOrganicMaps;
+  private boolean mDownloadsRestored;
 
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
@@ -234,6 +237,13 @@ public class MwmApplication extends Application implements Application.ActivityL
   {
     Logger.d(TAG);
 
+    // This observer starts after map registration, when foreground service starts are allowed.
+    if (!mDownloadsRestored)
+    {
+      mDownloadsRestored = true;
+      Framework.nativeRestoreDownloadQueue();
+    }
+    DownloaderService.adoptRunningDownloads(this);
     getLocationHelper().resumeLocationInForeground();
   }
 

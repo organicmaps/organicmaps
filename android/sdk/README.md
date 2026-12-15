@@ -138,6 +138,10 @@ downloads can continue independently. Progress byte counts may have a zero total
 Check available storage, expose errors/retry/cancellation, and obtain the user's
 agreement before starting a network download.
 
+Once map registration finishes and the app can start a foreground service,
+call `Framework.nativeRestoreDownloadQueue()` once. Keep the download service
+running while `MapManager.isDownloading() || MapManager.isRetryPending()`.
+
 For POI search, add a `SearchListener`, then call `SearchEngine.INSTANCE.search()`.
 Supply a new monotonically increasing request timestamp and ignore callbacks for
 superseded requests. Each result update replaces the previous snapshot. If UI
