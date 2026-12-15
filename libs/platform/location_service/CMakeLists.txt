@@ -1,5 +1,6 @@
 project(location_service)
 
+# Providers are built only for the apps: tool builds (SKIP_QT_GUI=ON, e.g. the generator) don't need their libraries.
 if (NOT SKIP_QT_GUI AND PLATFORM_DESKTOP AND PLATFORM_LINUX)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(GEOCLUE REQUIRED IMPORTED_TARGET libgeoclue-2.0>=2.5.3)
@@ -32,7 +33,8 @@ if (GEOCLUE2_LOCATION_SERVICE)
   if (GEOCLUE_VERSION VERSION_GREATER_EQUAL 2.7.2)
     target_compile_definitions(${PROJECT_NAME} PRIVATE "GEOCLUE_PORTAL")
   else()
-    message(WARNING "libgeoclue ${GEOCLUE_VERSION} is older than 2.7.2: location will not use xdg-desktop-portal")
+    message(WARNING "libgeoclue ${GEOCLUE_VERSION} is older than 2.7.2: location will not use xdg-desktop-portal, "
+                    "so a Flatpak build needs direct access to GeoClue on the system bus")
   endif()
   target_link_libraries(${PROJECT_NAME} PRIVATE PkgConfig::GEOCLUE)
 elseif(QT_LOCATION_SERVICE)

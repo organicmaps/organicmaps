@@ -22,6 +22,7 @@ public:
 std::unique_ptr<location::LocationService> CreateDesktopLocationService(location::LocationObserver & observer)
 {
 #if defined(GEOCLUE2_LOCATION_SERVICE)
+  // The desktop ID of the Qt app, as in qt/main.cpp and the name of its .desktop file.
   return std::make_unique<location::GeoClue2LocationService>(observer, "app.organicmaps.desktop");
 #elif defined(QT_LOCATION_SERVICE)
   return CreateQtLocationService(observer);
