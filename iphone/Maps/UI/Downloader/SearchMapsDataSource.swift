@@ -3,7 +3,6 @@ class SearchMapsDataSource {
 
   private var searchResults: [MapSearchResult] = []
   private var searchId = 0
-  private var onUpdate: SearchCallback?
 }
 
 extension SearchMapsDataSource: IDownloaderDataSource {
@@ -65,20 +64,16 @@ extension SearchMapsDataSource: IDownloaderDataSource {
 
   func search(_ query: String, locale: String, update: @escaping SearchCallback) {
     searchId += 1
-    onUpdate = update
     FrameworkHelper.search(inDownloader: query, inputLocale: locale) { [weak self, searchId] results, finished in
-      if searchId != self?.searchId {
-        return
-      }
-      self?.searchResults = results
-      if results.count > 0 || finished {
-        self?.onUpdate?(finished)
-      }
+      // The table still displays the previous rows until the finished update.
+      guard finished, let self, self.searchId == searchId else { return }
+      self.searchResults = results
+      update(true)
     }
   }
 
   func cancelSearch() {
+    searchId += 1
     searchResults = []
-    onUpdate = nil
   }
 }
