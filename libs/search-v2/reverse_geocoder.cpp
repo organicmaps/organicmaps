@@ -15,6 +15,16 @@ namespace
 double constexpr kNearRadiusM = 50.0;
 // The precision of the points of a map: a house on an interpolation line is as near as the line.
 double constexpr kSamePointM = 1.0;
+
+// An address names a street by its name: a way which only an old or an alternative name has is not named.
+bool HasAddressName(SearchContextFull const & ctx, StreetID id)
+{
+  bool res = false;
+  ctx.ForEachName(Type::STREET, id, [&res](std::string const & name, SearchContext::NameKind kind) {
+    res = res || (!name.empty() && kind != SearchContext::NameKind::Alt && kind != SearchContext::NameKind::Old);
+  }, false /* aliases */);
+  return res;
+}
 }  // namespace
 
 NearestAddress GetNearestAddress(SearchContextFull const & ctx, m2::PointD const & point, double radiusM)
@@ -60,7 +70,7 @@ NearestAddress GetNearestAddress(SearchContextFull const & ctx, m2::PointD const
   // The ways without a name are in the streets too. A square is an area or a point, not a line.
   ctx.ForEach(Type::STREET, mercator::MetersToLatLon(point.x, point.y, radiusM, radiusM), [&](StreetID id)
   {
-    if (!ctx.IsFeatureAvailable(Type::STREET, id) || !ctx.HasName(Type::STREET, id))
+    if (!ctx.IsFeatureAvailable(Type::STREET, id) || !HasAddressName(ctx, id))
       return;
     auto const [nearest, distance] = ctx.GetStreetDistanceEx(id, point);
     if (distance <= radiusM && (res.m_street == kInvalidStreetID || distance < res.m_distanceM))
