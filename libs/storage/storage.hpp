@@ -296,8 +296,6 @@ private:
   // a folder selects only its installed MWM leafs. The selected leafs are added to |leafs| if given.
   std::vector<uint32_t> GetCoveringBlocks(CountryId const & countryId, bool installedOnly,
                                           CountriesSet * leafs = nullptr) const;
-  // The partial downloader artifacts of the block, deleted by the cancel so it stays cancelled.
-  void DeleteTerrainArtifacts(TerrainGrid::Block const & block) const;
   // The restored queue serves its downloads; removes the leftovers of cancelled or failed ones.
   void SweepTerrainArtifacts();
   bool IsTerrainOnDisk(uint32_t index) const;

@@ -559,16 +559,6 @@ std::string Storage::GetTerrainReadyPath(TerrainGrid::Block const & block) const
   return platform::GetFileDownloadPath(block.m_version, m_dataDir, block.m_id, MapFileType::Terrain);
 }
 
-void Storage::DeleteTerrainArtifacts(TerrainGrid::Block const & block) const
-{
-  // The chunked downloader writes exactly these three names, cf. the maps'
-  // DeleteDownloaderFilesForCountry; RemoveFileIfExists no-ops on the missing ones.
-  std::string const ready = GetTerrainReadyPath(block);
-  Platform::RemoveFileIfExists(ready);
-  Platform::RemoveFileIfExists(ready + RESUME_FILE_EXTENSION);
-  Platform::RemoveFileIfExists(ready + DOWNLOADING_FILE_EXTENSION);
-}
-
 void Storage::DownloadTerrain(CountryId const & countryId)
 {
   DownloadTerrain(CountriesSet{countryId});
@@ -3043,7 +3033,7 @@ void Storage::CancelTerrainOwners(CountriesSet const & subtree)
     if (request.m_state == TerrainRequest::State::Queued)
       m_downloader->Remove(block.m_id);
     if (request.m_state != TerrainRequest::State::Landed)
-      DeleteTerrainArtifacts(block);
+      DeleteDownloadArtifacts(GetTerrainReadyPath(block));
     it = m_terrainRequests.erase(it);
   }
 
