@@ -123,6 +123,13 @@ UNIT_CLASS_TEST(DataSourceTest, StatusNotifications)
     TEST(CheckExpectations(), ());
   }
 
+  // If the new volume becomes unavailable, keep serving the old map until a retry succeeds.
+  LocalCountryFile const missing(base::JoinPath(GetPlatform().WritableDir(), "missing"), country, 2);
+  TEST_ANY_THROW(m_dataSource.RegisterMap(missing), ());
+  TEST(m_dataSource.IsLoaded(country), ());
+  TEST_EQUAL(m_dataSource.GetMwmIdByCountryFile(country), id1, ());
+  TEST(CheckExpectations(), ());
+
   // Checks that observers are notified when map is updated.
   MwmSet::MwmId id2;
   {

@@ -168,10 +168,6 @@ public:
     virtual void OnMapDeregistered(platform::LocalCountryFile const & /* localFile */) {}
   };
 
-protected:
-  std::pair<MwmId, RegResult> RegisterImpl(platform::LocalCountryFile const & localFile, EventList & events);
-
-public:
   /// Registers a new map or reactivates an existing registration of the same version.
   /// Returns its ID on success, or a null ID when registration fails.
   std::pair<MwmId, RegResult> Register(platform::LocalCountryFile const & localFile);
