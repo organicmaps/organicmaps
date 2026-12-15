@@ -143,17 +143,15 @@ extension AvailableMapsDataSource: IDownloaderDataSource {
     return false
   }
 
-  func search(_ query: String, locale: String, update: @escaping (Bool) -> Void) {
+  func search(_ query: String, locale: String, update: @escaping () -> Void) {
     if query.isEmpty {
       cancelSearch()
-      update(true)
+      update()
       return
     }
-    searchDataSource.search(query, locale: locale) { [weak self] finished in
-      if finished {
-        self?.searching = true
-        update(finished)
-      }
+    searchDataSource.search(query, locale: locale) { [weak self] in
+      self?.searching = true
+      update()
     }
   }
 
