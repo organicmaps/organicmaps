@@ -2,7 +2,9 @@ package app.organicmaps.car;
 
 import android.annotation.SuppressLint;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import androidx.annotation.CallSuper;
 import androidx.annotation.NonNull;
@@ -74,6 +76,13 @@ public abstract class CarAppServiceBase extends CarAppService
   {
     super.onDestroy();
     NavigationService.setCarNotificationExtender(null);
+  }
+
+  @RestrictTo(RestrictTo.Scope.LIBRARY)
+  @NonNull
+  public static SharedPreferences getCarPreferences(@NonNull Context context)
+  {
+    return context.getSharedPreferences("ANDROID_AUTO_PREFERENCES_FILE_KEY", Context.MODE_PRIVATE);
   }
 
   @RestrictTo(RestrictTo.Scope.LIBRARY)
