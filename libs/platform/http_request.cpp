@@ -129,6 +129,7 @@ class FileHttpRequest final : public HttpRequest
 
   void OnChunkFinished(std::pair<int64_t, int64_t> const & range, bool success, int errorCode)
   {
+    ASSERT_GREATER(m_callbacks.use_count(), 1, ("The GUI task must retain the callbacks"));
     bool const isChunkOk = success && errorCode == 206;
     m_strategy.ChunkFinished(isChunkOk, range);
     RemoveChunkByKey(range.first);
@@ -156,6 +157,7 @@ class FileHttpRequest final : public HttpRequest
 
   void FinishDownloading(DownloadStatus status)
   {
+    ASSERT_GREATER(m_callbacks.use_count(), 1, ("The GUI task must retain the callbacks"));
     m_status = status;
     if (status == DownloadStatus::Completed)
     {
