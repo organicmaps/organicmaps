@@ -4,6 +4,8 @@
 #include "storage/storage.hpp"
 #include "storage/storage_tests/helpers.hpp"
 
+#include "terrain/terrain_serdes.hpp"
+
 #include "platform/local_country_file_utils.hpp"
 #include "platform/mwm_version.hpp"
 #include "platform/platform.hpp"
@@ -14,6 +16,7 @@
 #include "coding/blake3.hpp"
 #include "coding/file_reader.hpp"
 #include "coding/files_container.hpp"
+#include "coding/point_coding.hpp"
 
 #include "base/file_name_utils.hpp"
 #include "base/timer.hpp"
@@ -46,6 +49,27 @@ std::string MapBytes(uint32_t date, std::string const & payload = {})
   return data;
 }
 
+std::string TerrainBytes(int lon)
+{
+  ScopedFile file("generated.twm", ScopedFile::Mode::Create);
+  {
+    terrain::TwmHeader header;
+    header.m_geometries = {{17, 0}};
+    auto const rect = terrain::GridBlock{lon, 45, 3, 2}.GetRectMercator();
+    header.m_limitLB = PointDToPointU(rect.LeftBottom(), header.m_coordBits);
+    header.m_limitRT = PointDToPointU(rect.RightTop(), header.m_coordBits);
+    FilesContainerW container(file.GetFullPath());
+    {
+      auto writer = container.GetWriter(terrain::kHeaderTag);
+      header.Serialize(*writer);
+    }
+    container.Write("x", 1, terrain::kGridTag);
+  }
+  std::string data;
+  FileReader(file.GetFullPath()).ReadAsString(data);
+  return data;
+}
+
 std::string Metadata(std::string const & data)
 {
   coding::Blake3 hash;
@@ -70,6 +94,8 @@ protected:
   WritableDirChanger m_writable{"import-tests", WritableDirChanger::SettingsDirPolicy::UseWritableDir};
   Platform::ThreadRunner m_threads;
   std::string const m_map = MapBytes(261104);
+  std::string const m_block = TerrainBytes(8);
+  std::string const m_orphan = TerrainBytes(11);
   std::string const m_split = MapBytes(261104, "Macau");
   std::string const m_ambiguous = MapBytes(261104, "ambiguous");
   std::string const m_unsigned = MapBytes(261104, "unsigned");
@@ -81,7 +107,10 @@ protected:
           Metadata(m_split) + R"(},{"id":"A","g":[)" + m_west + R"(]},{"id":"B","g":[)" + m_west +
           R"(]},{"id":"East","s":)" + std::to_string(m_unsigned.size()) + R"(},{"id":"North",)" +
           Metadata(m_ambiguous) + R"(},{"id":"South",)" + Metadata(m_ambiguous) + "}]}"};
-  ScopedFile m_grid{TERRAIN_GRID_FILE, R"({"v":261104,"blocks":[],"mwms":{}})"};
+  ScopedFile m_grid{TERRAIN_GRID_FILE, R"({"v":261104,"blocks":[{"id":"N45E008","sx":3,"sy":2,"v":260729,)" +
+                                           Metadata(m_block) + R"(},{"id":"N45E011","sx":3,"sy":2,)" +
+                                           Metadata(m_orphan) +
+                                           R"(}],"mwms":{"West":["N45E008"],"East":["N45E008"]}})"};
   Storage m_storage{"test.json"};
   bool m_routing = false;
   bool m_register = true;
@@ -92,6 +121,11 @@ protected:
   {
     m_storage.Init([](auto const &, auto const &) { TEST(false, ("Import triggered download callback")); },
                    [](auto const &, auto const &) { return false; });
+    m_storage.SetTerrainCallbacks([](auto const &) {}, [this](auto const & files)
+    {
+      for (auto const & file : files)
+        m_storage.OnTerrainFileDeregistered(file);
+    });
   }
 
   MapImportCancel Start(std::vector<MapImportSource> sources)
@@ -136,18 +170,29 @@ UNIT_CLASS_TEST(ImportTest, MixedBatch)
   auto damaged = m_map;
   damaged.back() ^= 1;
   m_storage.SetEnabledIntegrityValidationForTesting(false);
-  Start({{renamed.GetFullPath(), {}}, Stream(damaged), Stream(m_map), {"missing", {}}});
-  Expect({Imported, InvalidFile, AlreadyInstalled, ReadError});
+  Start({{renamed.GetFullPath(), {}}, Stream(damaged), Stream(m_map), {"missing", {}}, Stream(m_block)});
+  Expect({Imported, InvalidFile, AlreadyInstalled, ReadError, Imported});
   TEST(renamed.Exists(), ());
   TEST_EQUAL(m_registrations, 1, ());
   TEST_EQUAL(m_results[0].m_id, "West", ());
+  TEST_EQUAL(m_results[4].m_id, "N45E008", ());
+  TEST_EQUAL(m_results[4].m_version, 260729, ());
+  TEST_EQUAL(m_results[4].m_type, MapFileType::Terrain, ());
   TEST(Platform::IsFileExistsByFullPath(m_storage.GetFilePath("West", MapFileType::Map)), ());
+  TEST(Platform::IsFileExistsByFullPath(platform::GetFilePath(260729, {}, "N45E008", MapFileType::Terrain)), ());
+  TEST(m_storage.GetUnusedTerrain().m_paths.empty(), ());
 }
 
 UNIT_CLASS_TEST(ImportTest, RejectOtherRevisions)
 {
+  auto newer = m_block;
+  newer[8] = terrain::kTinVersion + 1;
+  auto changed = m_block;
+  changed[10] ^= 1;
   Start({Stream(MapBytes(261103)),
          Stream(MapBytes(261105)),
+         Stream(changed),
+         Stream(newer),
          Stream("truncated"),
          Stream(std::string(100, '\xff')),
          Stream(""),
@@ -157,9 +202,10 @@ UNIT_CLASS_TEST(ImportTest, RejectOtherRevisions)
     sink("x", 1);
     return false;
   }}});
-  Expect({FileTooOld, AppTooOld, InvalidFile, InvalidFile, InvalidFile, ReadError});
+  Expect({FileTooOld, AppTooOld, TerrainMismatch, AppTooOld, InvalidFile, InvalidFile, InvalidFile, ReadError});
   TEST_EQUAL(m_results.front().m_version, 261104, ());
   TEST_EQUAL(m_registrations, 0, ());
+  TEST(m_storage.GetLocalTerrainFiles().empty(), ());
 }
 
 UNIT_CLASS_TEST(ImportTest, RejectAmbiguousOrMissingHash)
@@ -215,12 +261,12 @@ UNIT_CLASS_TEST(ImportTest, FailedReplacementAndRetry)
 
 UNIT_CLASS_TEST(ImportTest, CancelAndRecheckBeforePublication)
 {
-  auto token = Start({Stream(m_map), Stream(m_split)});
+  auto token = Start({Stream(m_map), Stream(m_block)});
   token();
   Expect({Cancelled, Cancelled});
-  Start({Stream(m_map)});
+  Start({Stream(m_map), Stream(m_block), Stream(m_orphan)});
   m_storage.DeleteNode("West");
-  Expect({Cancelled});
+  Expect({Cancelled, Cancelled, Imported});
   Start({Stream(m_map)});
   m_routing = true;
   Expect({RoutingActive});
@@ -231,6 +277,25 @@ UNIT_CLASS_TEST(ImportTest, CancelAndRecheckBeforePublication)
   TEST_EQUAL(m_registrations, 0, ());
   Start({Stream(m_map)});
   Expect({Imported});
+}
+
+UNIT_CLASS_TEST(ImportTest, StandaloneTerrainSurvivesCancelAndRestart)
+{
+  Start({Stream(m_block), Stream(m_orphan), Stream(m_block)});
+  Expect({Imported, Imported, AlreadyInstalled});
+  m_storage.RegisterAllLocalTerrain();
+  m_storage.CancelDownloadNode(m_storage.GetRootId());
+  auto const before = m_storage.GetUnusedTerrain();
+  TEST_EQUAL(before.m_size, m_block.size() + m_orphan.size(), ());
+  TEST_EQUAL(before.m_paths.size(), 2, ());
+  Start({Stream(m_map)});
+  Expect({Imported});
+  m_storage.DeleteUnusedTerrain(before.m_paths);
+  TEST(m_storage.GetUnusedTerrain().m_paths.empty(), ());
+  TEST_EQUAL(m_storage.GetLocalTerrainFiles().size(), 1, ());
+  TEST_EQUAL(m_storage.GetTerrainAttrs("West").m_status, Storage::TerrainStatus::OnDisk, ());
+  m_storage.DeleteNode("West");
+  TEST(m_storage.GetLocalTerrainFiles().empty(), ());
 }
 
 UNIT_CLASS_TEST(ImportTest, SplitRegionCannotCancelPredecessorUpdate)
@@ -254,6 +319,37 @@ UNIT_CLASS_TEST(ImportTest, SplitRegionCannotCancelPredecessorUpdate)
   Start({Stream(m_split)});
   Expect({Imported});
   TEST(!predecessor.Exists(), ());
+}
+
+UNIT_CLASS_TEST(ImportTest, StandaloneTerrainSurvivesStorageSwitch)
+{
+  Start({Stream(m_block)});
+  Expect({Imported});
+  ScopedDir other("alternative");
+  auto & platform = GetPlatform();
+  auto const initial = platform.WritableDir();
+  m_storage.Clear();
+  platform.SetWritableDirForTests(other.GetFullPath());
+  m_storage.RegisterAllLocalTerrain();
+  platform.SetWritableDirForTests(initial);
+  m_storage.RegisterAllLocalTerrain();
+  m_storage.CancelDownloadNode(m_storage.GetRootId());
+  TEST_EQUAL(m_storage.GetLocalTerrainFiles().size(), 1, ());
+}
+
+UNIT_CLASS_TEST(ImportTest, ReopeningUnownedBlockRetainsIt)
+{
+  ScopedDir root("terrain");
+  ScopedDir sub(root, "260729");
+  ScopedFile block("terrain/260729/N45E008.twm", m_block);
+  block.Reset();
+  sub.Reset();
+  root.Reset();
+  m_storage.RegisterAllLocalTerrain();
+  Start({Stream(m_block)});
+  Expect({AlreadyInstalled});
+  m_storage.CancelDownloadNode(m_storage.GetRootId());
+  TEST(block.Exists(), ());
 }
 
 UNIT_CLASS_TEST(ImportTest, RemoveOnlyInactiveMapTransferAfterPublication)
