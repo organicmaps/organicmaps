@@ -32,6 +32,8 @@ set(SRC
   downloading_policy.hpp
   map_files_downloader.cpp
   map_files_downloader.hpp
+  map_import.cpp
+  map_import.hpp
   map_files_downloader_with_ping.cpp
   map_files_downloader_with_ping.hpp
   queued_country.cpp

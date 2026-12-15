@@ -12,6 +12,9 @@ namespace platform
 {
 bool IsDownloaderFile(std::string const & name);
 
+// Removes the completed download and the chunked downloader's resume files.
+void DeleteDownloadArtifacts(std::string const & readyPath);
+
 // Removes all files downloader creates during downloading of a country.
 // Note. The the maps are deleted from writable dir/|dataDir|/|version| directory.
 // If |dataDir| is empty (or is not set) the function deletes maps from writable dir.

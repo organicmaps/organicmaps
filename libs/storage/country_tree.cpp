@@ -53,7 +53,17 @@ public:
   {
     Country country(id, parent);
     if (mapSize)
+    {
+#ifdef DEBUG
+      // Each parent of a disputed territory must reference the same map.
+      if (auto const * other = m_countries.FindFirst(id); other && !other->Value().GetFile().IsEmpty())
+      {
+        ASSERT_EQUAL(other->Value().GetFile().GetRemoteSize(), mapSize, (id));
+        ASSERT_EQUAL(other->Value().GetFile().GetHash(), mapHash, (id));
+      }
+#endif
       country.SetFile(platform::CountryFile{id, mapSize, mapHash});
+    }
     return &m_countries.AddAtDepth(depth, std::move(country));
   }
 
@@ -202,7 +212,7 @@ Country & CountryTree::AddAtDepth(size_t level, Country && value)
   }
 
   ASSERT(added, ());
-  m_countryTreeMap.insert(std::make_pair(added->Value().Name(), added));
+  m_countryTreeMap.emplace(added->Value().Name(), added);
   return added->Value();
 }
 
