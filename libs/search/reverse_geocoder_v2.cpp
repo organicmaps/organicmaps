@@ -8,6 +8,7 @@
 
 #include "indexer/data_source.hpp"
 #include "indexer/feature.hpp"
+#include "indexer/feature_data.hpp"
 #include "indexer/ftypes_matcher.hpp"
 
 #include "storage/country_info_getter.hpp"
@@ -161,10 +162,18 @@ ReverseGeocoderV2::Address ReverseGeocoderV2::Find(m2::PointD const & point, dou
     }
     for (auto const place : placeIds)
       places.emplace_back(mwmId, ctx.GetNativeFeatureId(v2::Type::PLACE, place));
+    for (auto const place : nearest.m_places)
+    {
+      FeatureID const id(mwmId, ctx.GetNativeFeatureId(v2::Type::PLACE, place));
+      if (auto ft = loader.GetFeatureByIndex(id.m_index))
+        res.m_placeFeatures.push_back(
+            {id, feature::TypesHolder(*ft).GetBestType(), std::string(ft->GetReadableName())});
+    }
   }
 
+  res.m_regionId = RegionInfoGetter::GetRegionId(countryId, res.m_point);
   if (storage::IsCountryIdValid(countryId))
-    res.m_region = m_regionInfo.GetLocalizedFullName(countryId);
+    res.m_region = m_regionInfo.GetLocalizedFullName(countryId, res.m_point);
   res.m_places = GetPlaceNames(m_dataSource, places, countryId, m_regionInfo, res.m_region);
 
   // The street and the number like the ones of a result, @see Ranker::ResolveAddress.
