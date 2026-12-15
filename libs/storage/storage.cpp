@@ -226,6 +226,7 @@ void Storage::SetTerrainCallbacks(TerrainRegisterFn registerFn, TerrainDeleteFn 
 void Storage::DeleteTerrain(CountryId const & countryId)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
+  InvalidateImports(countryId);
   CancelTerrain(countryId);
 
   CountriesSet subtree;
@@ -373,6 +374,15 @@ std::vector<uint32_t> Storage::GetCoveringBlocks(CountryId const & countryId, bo
   });
   base::SortUnique(blocks);
   return blocks;
+}
+
+std::string Storage::GetImportDir() const
+{
+#ifdef OMIM_OS_IPHONE
+  return base::JoinPath(GetPlatform().TmpDir(), "map-imports");
+#else
+  return base::JoinPath(base::GetDirectory(GetTerrainDir()), "map-imports");
+#endif
 }
 
 std::string Storage::GetTerrainDir() const
@@ -1047,6 +1057,7 @@ bool Storage::GetDebugMapDownloadServer(std::string & serverUrl) const
 void Storage::DeleteAllLocalMaps(CountriesVec * existedCountries /* = nullptr */)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
+  CancelMapImports();
 
   for (auto const & localFiles : m_localFiles)
   {
@@ -1073,6 +1084,7 @@ void Storage::Clear()
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
+  CancelMapImports();
   // The terrain blocks are not countries: their leftovers are swept on the queue restore.
   CountriesSet countries;
   m_downloader->GetQueue().ForEachCountry([&countries](QueuedCountry const & country)
@@ -2205,6 +2217,7 @@ void Storage::ApplyCountries(std::string const & countriesBuffer, Storage & stor
     writer.Write(countriesBuffer.data(), countriesBuffer.size());
   }
 
+  CancelMapImports();
   m_currentVersion = storage.m_currentVersion;
   m_downloader->SetDataVersion(m_currentVersion);
 

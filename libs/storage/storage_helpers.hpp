@@ -22,6 +22,8 @@ bool IsPointCoveredByDownloadedMaps(m2::PointD const & position, Storage const &
 
 bool IsDownloadFailed(Status status);
 
+inline constexpr MwmSize kMapStorageReserve = 10 * 1024 * 1024;
+
 bool IsEnoughSpaceForDownload(MwmSize mwmSize);
 bool IsEnoughSpaceForDownload(CountryId const & countryId, Storage const & storage);
 bool IsEnoughSpaceForUpdate(CountryId const & countryId, Storage const & storage);
