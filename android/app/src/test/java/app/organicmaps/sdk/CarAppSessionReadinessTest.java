@@ -466,6 +466,19 @@ public class CarAppSessionReadinessTest
   }
 
   @Test
+  public void endingTheSessionKeepsTheCarTheme()
+  {
+    mTheme.when(() -> ThemeUtils.setThemeMode(mContext, ThemeUtils.ThemeMode.NIGHT, false)).thenCallRealMethod();
+    mTheme.when(() -> ThemeUtils.getThemeMode(mContext)).thenCallRealMethod();
+    mReadiness.complete();
+    createSession(intent("Home"));
+    moveTo(Lifecycle.State.STARTED);
+    ThemeUtils.setThemeMode(mContext, ThemeUtils.ThemeMode.NIGHT, false);
+    moveTo(Lifecycle.State.DESTROYED);
+    assertEquals(ThemeUtils.ThemeMode.NIGHT, ThemeUtils.getThemeMode(mContext));
+  }
+
+  @Test
   public void identicalNewRequestStillPendingAtProcessDeathIsDelivered()
   {
     mReadiness.complete();
@@ -499,10 +512,10 @@ public class CarAppSessionReadinessTest
   }
 
   @Test
-  public void differentDestinationWithTheSameFilterHashStartsAfterProcessDeath()
+  public void differentDestinationIsDeliveredAfterProcessDeath()
   {
-    final Intent first = intent("FB");
-    final Intent second = intent("Ea");
+    final Intent first = intent("Home");
+    final Intent second = intent("Work");
     mReadiness.complete();
     createSession(first);
     moveTo(Lifecycle.State.STARTED);

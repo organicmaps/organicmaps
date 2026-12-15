@@ -1,7 +1,8 @@
 package app.organicmaps.car;
 
+import static app.organicmaps.car.CarAppServiceBase.getCarPreferences;
+
 import android.annotation.SuppressLint;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
@@ -166,7 +167,7 @@ public abstract class CarAppSessionBase
   public final void onNewIntent(@NonNull Intent intent)
   {
     Logger.d(TAG, intent.toString());
-    // A genuine new receipt may repeat a destination while waiting for setup.
+    // A new request for the same destination must survive a restart while it waits for setup.
     if (isRepeatedRequest(intent))
       writeLastRequest(null);
     enqueueIntent(intent);
@@ -195,7 +196,7 @@ public abstract class CarAppSessionBase
   {
     setViewportObservationEnabled(false);
     // The same destination can start a different trip after a clean session end.
-    requestHistory().edit().remove(LAST_REQUEST).apply();
+    getCarPreferences(getCarContext()).edit().remove(LAST_REQUEST).apply();
   }
 
   protected final void setViewportObservationEnabled(boolean enabled)
@@ -485,14 +486,9 @@ public abstract class CarAppSessionBase
     }
   }
 
-  private SharedPreferences requestHistory()
-  {
-    return getCarContext().getSharedPreferences("CarRequests", Context.MODE_PRIVATE);
-  }
-
   private boolean isRepeatedRequest(@NonNull Intent intent)
   {
-    final String recorded = requestHistory().getString(LAST_REQUEST, null);
+    final String recorded = getCarPreferences(getCarContext()).getString(LAST_REQUEST, null);
     // The host can repeat a request long after dispatch. An unclean disconnect can also leave the same
     // destination in the next trip indistinguishable from a replay.
     return recorded != null && recorded.equals(requestDigest(intent));
@@ -501,7 +497,7 @@ public abstract class CarAppSessionBase
   @SuppressLint("ApplySharedPref")
   private void writeLastRequest(@Nullable String digest)
   {
-    final SharedPreferences prefs = requestHistory();
+    final SharedPreferences prefs = getCarPreferences(getCarContext());
     if (Objects.equals(digest, prefs.getString(LAST_REQUEST, null)))
       return;
     // Finish the write before dispatch so a crashing request cannot keep restarting the process.
@@ -516,7 +512,7 @@ public abstract class CarAppSessionBase
       return null;
     try
     {
-      // Only the action and URI drive dispatch. Keep destination text out of preferences.
+      // Dispatch can crash before the route or search is saved. Do not persist the destination itself.
       final MessageDigest hash = MessageDigest.getInstance("SHA-256");
       hash.update(intent.getAction().getBytes(StandardCharsets.UTF_8));
       hash.update((byte) 0);
