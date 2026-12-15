@@ -327,6 +327,11 @@ LocalFilePtr Storage::GetInstalledLocalFile(CountryId const & countryId) const
   auto const local = GetLatestLocalFile(countryId);
   if (local && local->OnDisk(MapFileType::Map))
     return local;
+  return GetObsoleteMap(countryId);
+}
+
+LocalFilePtr Storage::GetObsoleteMap(CountryId const & countryId) const
+{
   if (auto const it = m_countriesInfo.m_mwmToOld.find(countryId); it != m_countriesInfo.m_mwmToOld.end())
   {
     auto const old = GetLatestLocalFile(it->second);
@@ -506,8 +511,7 @@ MwmSize Storage::GetDownloadSize(CountriesVec const & countries, bool withTerrai
       continue;
     // An out-of-date map is re-downloaded in full (see DownloadNode), so no local-size
     // discount; queued, validating and applying maps are already in the running batch.
-    if (GetNodeStatus(*node).status != NodeStatus::OnDisk && !IsCountryInQueue(country) &&
-        m_downloadingCountries.count(country) == 0 && !IsDiffApplyingInProgressToCountry(country))
+    if (GetNodeStatus(*node).status != NodeStatus::OnDisk && !IsMapBusy(country))
       size += GetCountryFile(country).GetRemoteSize();
   }
   if (withTerrain)
@@ -1380,13 +1384,8 @@ Status Storage::CountryStatusEx(CountryId const & countryId) const
   auto const localFile = GetLatestLocalFile(countryId);
   if (!localFile || !(localFile->OnDisk(MapFileType::Map) || localFile->IsInBundle()))
   {
-    auto it = m_countriesInfo.m_mwmToOld.find(countryId);
-    if (it != m_countriesInfo.m_mwmToOld.end())
-    {
-      auto const lf = GetLatestLocalFile(it->second);
-      if (lf && lf->OnDisk(MapFileType::Map) && IsRealObsolete(lf))
-        return Status::OnDiskOutOfDate;
-    }
+    if (GetObsoleteMap(countryId))
+      return Status::OnDiskOutOfDate;
     return Status::NotDownloaded;
   }
   else
@@ -1486,12 +1485,17 @@ void Storage::RestoreDownloadQueue()
   SweepTerrainArtifacts();
 }
 
+bool Storage::IsMapBusy(CountryId const & countryId) const
+{
+  return IsCountryInQueue(countryId) || m_downloadingCountries.contains(countryId) ||
+         IsDiffApplyingInProgressToCountry(countryId);
+}
+
 void Storage::DownloadCountry(CountryId const & countryId, MapFileType type)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
-  if (IsCountryInQueue(countryId) || m_downloadingCountries.contains(countryId) ||
-      IsDiffApplyingInProgressToCountry(countryId))
+  if (IsMapBusy(countryId))
     return;
 
   m_failedCountries.erase(countryId);
@@ -1899,27 +1903,20 @@ void Storage::RegisterDownloadedFiles(CountryId const & countryId, MapFileType t
     return;
   }
 
-  // Delete "old" (outdated) country, if any.
-  auto const it = m_countriesInfo.m_mwmToOld.find(countryId);
-  if (it != m_countriesInfo.m_mwmToOld.end())
-  {
-    if (!DeleteFakeCountry(it->second))
-    {
-      // "old" region wasn't renamed
-      auto const iFile = m_localFiles.find(it->second);
-      if (iFile != m_localFiles.end())
-      {
-        auto const & lst = iFile->second;
-        ASSERT(!lst.empty(), ());
-        if (!lst.empty() && IsRealObsolete(lst.front()))
-          DeleteCountry(it->second, MapFileType::Map);
-      }
-    }
-  }
-
-  // Register new file.
+  RemoveObsoleteMap(countryId);
   RegisterCountryFiles(localFile);
   fn(true);
+}
+
+void Storage::RemoveObsoleteMap(CountryId const & countryId)
+{
+  auto const old = GetObsoleteMap(countryId);
+  if (!old)
+    return;
+  auto const & id = old->GetCountryName();
+  // A split can retain the old ID as a current, independently downloadable region.
+  if (!IsMapBusy(id) && !DeleteFakeCountry(id))
+    DeleteCountry(id, MapFileType::Map);
 }
 
 void Storage::OnMapDownloadFinished(CountryId const & countryId, DownloadStatus status, MapFileType type,
@@ -2929,20 +2926,7 @@ void Storage::UpdateNode(CountryId const & countryId)
     if (groupNode)
       return;
 
-    bool isDownload = m_localFiles.count(descendantId) > 0;
-
-    if (!isDownload)
-    {
-      auto it = m_countriesInfo.m_mwmToOld.find(descendantId);
-      if (it != m_countriesInfo.m_mwmToOld.end())
-      {
-        // Check that "old" file is present and OutOfDate. UpdateNode is called unconditionally.
-        auto const lf = GetLatestLocalFile(it->second);
-        isDownload = lf && lf->OnDisk(MapFileType::Map) && IsRealObsolete(lf);
-      }
-    }
-
-    if (isDownload)
+    if (m_localFiles.contains(descendantId) || GetObsoleteMap(descendantId))
       DownloadNode(descendantId, true /* isUpdate */);
   });
   CountriesSet regions;
