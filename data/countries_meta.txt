@@ -3091,11 +3091,36 @@
     ],
     "timezone": "America/Denver"
   },
+  "US_Connecticut": {
+    "iso3166-2": [
+      "US-CT"
+    ]
+  },
+  "US_Delaware": {
+    "iso3166-2": [
+      "US-DE"
+    ]
+  },
+  "US_District of Columbia": {
+    "iso3166-2": [
+      "US-DC"
+    ]
+  },
+  "US_Florida": {
+    "iso3166-2": [
+      "US-FL"
+    ]
+  },
   "US_Florida_Gainesville": {
     "iso3166-2": [
       "US-FL"
     ],
     "timezone": "America/New_York"
+  },
+  "US_Georgia": {
+    "iso3166-2": [
+      "US-GA"
+    ]
   },
   "US_Guam": {
     "iso3166-2": [
@@ -3149,6 +3174,11 @@
     ],
     "timezone": "America/Chicago"
   },
+  "US_Kentucky": {
+    "iso3166-2": [
+      "US-KY"
+    ]
+  },
   "US_Kentucky_West": {
     "iso3166-2": [
       "US-KY"
@@ -3160,6 +3190,21 @@
       "US-LA"
     ],
     "timezone": "America/Chicago"
+  },
+  "US_Maine": {
+    "iso3166-2": [
+      "US-ME"
+    ]
+  },
+  "US_Maryland": {
+    "iso3166-2": [
+      "US-MD"
+    ]
+  },
+  "US_Massachusetts": {
+    "iso3166-2": [
+      "US-MA"
+    ]
   },
   "US_Michigan": {
     "iso3166-2": [
@@ -3209,17 +3254,42 @@
     ],
     "timezone": "America/Los_Angeles"
   },
+  "US_New Hampshire": {
+    "iso3166-2": [
+      "US-NH"
+    ]
+  },
+  "US_New Jersey": {
+    "iso3166-2": [
+      "US-NJ"
+    ]
+  },
   "US_New Mexico": {
     "iso3166-2": [
       "US-NM"
     ],
     "timezone": "America/Denver"
   },
+  "US_New York": {
+    "iso3166-2": [
+      "US-NY"
+    ]
+  },
+  "US_North Carolina": {
+    "iso3166-2": [
+      "US-NC"
+    ]
+  },
   "US_North Dakota": {
     "iso3166-2": [
       "US-ND"
     ],
     "timezone": "America/Chicago"
+  },
+  "US_Ohio": {
+    "iso3166-2": [
+      "US-OH"
+    ]
   },
   "US_Oklahoma": {
     "iso3166-2": [
@@ -3233,6 +3303,11 @@
     ],
     "timezone": "America/Los_Angeles"
   },
+  "US_Pennsylvania": {
+    "iso3166-2": [
+      "US-PA"
+    ]
+  },
   "US_Puerto Rico": {
     "iso3166-2": [
       "US-PR"
@@ -3242,6 +3317,16 @@
       "en"
     ],
     "timezone": "America/Puerto_Rico"
+  },
+  "US_Rhode Island": {
+    "iso3166-2": [
+      "US-RI"
+    ]
+  },
+  "US_South Carolina": {
+    "iso3166-2": [
+      "US-SC"
+    ]
   },
   "US_South Dakota": {
     "iso3166-2": [
@@ -3273,17 +3358,37 @@
     ],
     "timezone": "America/Denver"
   },
+  "US_United States Minor Outlying Islands": {
+    "iso3166-2": [
+      "US-UM"
+    ]
+  },
   "US_Utah": {
     "iso3166-2": [
       "US-UT"
     ],
     "timezone": "America/Denver"
   },
+  "US_Vermont": {
+    "iso3166-2": [
+      "US-VT"
+    ]
+  },
+  "US_Virginia": {
+    "iso3166-2": [
+      "US-VA"
+    ]
+  },
   "US_Washington": {
     "iso3166-2": [
       "US-WA"
     ],
     "timezone": "America/Los_Angeles"
+  },
+  "US_West Virginia": {
+    "iso3166-2": [
+      "US-WV"
+    ]
   },
   "US_Wisconsin": {
     "iso3166-2": [
