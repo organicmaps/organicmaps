@@ -128,6 +128,13 @@ public class StoragePathFragment extends BaseSettingsFragment
       final boolean result = StoragePathManager.moveStorage(newPath, oldPath);
 
       UiThread.run(() -> {
+        if (result)
+        {
+          Framework.nativeChangeWritableDir(newPath);
+          Config.setStoragePath(newPath);
+        }
+        if (!isAdded() || getView() == null)
+          return;
         if (dialog.isShowing())
           dialog.dismiss();
 
@@ -140,8 +147,6 @@ public class StoragePathFragment extends BaseSettingsFragment
                   (dlg, which) -> Utils.sendBugReport(shareLauncher, requireActivity(), "Error moving map files", ""))
               .show();
         }
-        Framework.nativeChangeWritableDir(newPath);
-        Config.setStoragePath(newPath);
         mPathManager.scanAvailableStorages();
         updateList();
       });

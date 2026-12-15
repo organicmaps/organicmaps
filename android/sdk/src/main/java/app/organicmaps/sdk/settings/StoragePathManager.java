@@ -13,11 +13,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.R;
-import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.StorageUtils;
 import app.organicmaps.sdk.util.log.Logger;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.FilenameFilter;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -346,46 +347,90 @@ public class StoragePathManager
     return path;
   }
 
-  /**
-   * Moves map files.
-   */
-  @SuppressWarnings("ResultOfMethodCallIgnored")
-  public static boolean moveStorage(@NonNull final String newPath, @NonNull final String oldPath)
+  /** Keep all originals until every copy succeeds. Only complete files are visible to the map scanner. */
+  public static boolean moveStorage(@NonNull String newPath, @NonNull String oldPath)
   {
-    Logger.i(TAG, "Begin moving maps from " + oldPath + " to " + newPath);
-
-    final File oldDir = new File(oldPath);
-    final File newDir = new File(newPath);
-
-    ArrayList<String> relPaths = new ArrayList<>();
-    StorageUtils.listFilesRecursively(oldDir, "", MOVABLE_FILES_FILTER, relPaths);
-
-    File[] oldFiles = new File[relPaths.size()];
-    File[] newFiles = new File[relPaths.size()];
-    for (int i = 0; i < relPaths.size(); ++i)
+    final File source = new File(oldPath);
+    final File target = new File(newPath);
+    final List<String> copied = new ArrayList<>();
+    boolean success = false;
+    try
     {
-      oldFiles[i] = new File(oldDir.getAbsolutePath() + File.separator + relPaths.get(i));
-      newFiles[i] = new File(newDir.getAbsolutePath() + File.separator + relPaths.get(i));
+      if (!target.isDirectory())
+        throw new IOException("Storage unavailable at " + target);
+      copyMaps(source, target, "", copied);
+      success = true;
+    }
+    catch (IOException | SecurityException e)
+    {
+      Logger.e(TAG, "Cannot move maps from " + source + " to " + target, e);
     }
 
-    for (int i = 0; i < oldFiles.length; ++i)
+    for (String path : copied)
+      deleteFile(new File(success ? source : target, path));
+    return success;
+  }
+
+  private static void copyMaps(File source, File target, String prefix, List<String> copied) throws IOException
+  {
+    final File[] files = source.listFiles();
+    if (files == null)
+      throw new IOException("Cannot list " + source);
+
+    for (File file : files)
     {
-      Logger.i(TAG, "Moving " + oldFiles[i].getPath() + " to " + newFiles[i].getPath());
-      File parent = newFiles[i].getParentFile();
-      if (parent != null)
-        parent.mkdirs();
-      if (!MapManager.nativeMoveFile(oldFiles[i].getPath(), newFiles[i].getPath()))
+      final String name = file.getName();
+      final File destination = new File(target, name);
+      if (file.isDirectory())
       {
-        Logger.e(TAG, "Failed to move " + oldFiles[i].getPath() + " to " + newFiles[i].getPath());
-        // In the case of failure delete all new files.  Old files will
-        // be lost if new files were just moved from old locations.
-        // TODO: Delete old files only after all of them were copied to the new location.
-        StorageUtils.removeFilesInDirectory(newDir, newFiles);
-        return false;
+        copyMaps(file, destination, prefix + name + File.separator, copied);
+        continue;
       }
-    }
-    Logger.i(TAG, "End moving maps");
+      if (!MOVABLE_FILES_FILTER.accept(source, name))
+        continue;
 
-    return true;
+      StorageUtils.requireDirectory(target.getPath());
+      if (destination.exists())
+        throw new IOException("Map already exists at " + destination);
+
+      final File temp = File.createTempFile("map-move-", ".tmp", target);
+      try
+      {
+        try (var in = new FileInputStream(file); var out = new FileOutputStream(temp))
+        {
+          final long size = in.getChannel().size();
+          long copiedBytes = 0;
+          while (copiedBytes < size)
+          {
+            final long n = in.getChannel().transferTo(copiedBytes, size - copiedBytes, out.getChannel());
+            if (n == 0)
+              throw new IOException("Incomplete copy of " + file);
+            copiedBytes += n;
+          }
+          out.getFD().sync();
+        }
+        if (temp.length() != file.length() || !temp.renameTo(destination))
+          throw new IOException("Cannot publish " + destination);
+      }
+      catch (IOException | SecurityException e)
+      {
+        deleteFile(temp);
+        throw e;
+      }
+      copied.add(prefix + name);
+    }
+  }
+
+  private static void deleteFile(File file)
+  {
+    try
+    {
+      if (!file.delete())
+        Logger.w(TAG, "Cannot remove " + file);
+    }
+    catch (SecurityException e)
+    {
+      Logger.w(TAG, "Cannot remove " + file, e);
+    }
   }
 }

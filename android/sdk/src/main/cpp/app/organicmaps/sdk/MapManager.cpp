@@ -3,8 +3,6 @@
 #include "app/organicmaps/sdk/core/jni_helper.hpp"
 #include "app/organicmaps/sdk/core/jni_java_methods.hpp"
 
-#include "coding/internal/file_data.hpp"
-
 #include "storage/country_info_getter.hpp"
 #include "storage/storage.hpp"
 #include "storage/storage_helpers.hpp"
@@ -104,13 +102,6 @@ extern "C"
 JNIEXPORT jstring Java_app_organicmaps_sdk_downloader_MapManager_nativeGetRoot(JNIEnv * env, jclass clazz)
 {
   return jni::ToJavaString(env, GetStorage().GetRootId());
-}
-
-// static boolean nativeMoveFile(String oldFile, String newFile);
-JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeMoveFile(JNIEnv * env, jclass clazz,
-                                                                                 jstring oldFile, jstring newFile)
-{
-  return base::MoveFileX(jni::ToNativeString(env, oldFile), jni::ToNativeString(env, newFile));
 }
 
 // static boolean nativeHasSpaceToDownloadAmount(long bytes);
