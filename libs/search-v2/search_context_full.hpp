@@ -164,17 +164,21 @@ struct SearchContextFull
   std::pair<m2::PointD, double> GetStreetDistanceEx(StreetID id, m2::PointD const & point) const;
   /// Calls fn for the POIs which state the street or the place in their address and which a lookup around it does
   /// not find: around a street within m_streetLookupRadiusM (@see StreetPoiSearch::ForEachPoi), in the area of a
-  /// place (@see BasePlaceSet::ForEachArea). A POI which the editor has deleted is not, like in a lookup.
+  /// place (@see BasePlaceSet::ForEachArea). None in the maps of 261206, which have no such links. A POI which the
+  /// editor has deleted is not, like in a lookup.
+  /// @todo Require the links when the beta has no maps of 261206.
   template <class FnT>
   void ForEachFarPoi(Type type, CommonID id, FnT && fn) const
   {
     ASSERT(type == Type::STREET || type == Type::PLACE, (type));
-    auto const & links = type == Type::STREET ? m_street2farPois : m_place2farPois;
-    links.ForEach(id, [&](PoiID poi)
+    if (auto const & links = type == Type::STREET ? m_street2farPois : m_place2farPois)
     {
-      if (IsFeatureAvailable(Type::POI, poi))
-        fn(poi);
-    });
+      links->ForEach(id, [&](PoiID poi)
+      {
+        if (IsFeatureAvailable(Type::POI, poi))
+          fn(poi);
+      });
+    }
   }
   RegionID GetPlaceRegion(PlaceID id) const override;
   void ForEachQueryPlace(Type type, CommonID id, PlaceNamesFn const & fn) const override;
@@ -279,7 +283,8 @@ private:
   index::FeatureMapping m_street2place;
   index::FeatureMapping m_place2place;
   index::FeatureMapping m_poi2place;
-  index::FeatureLinks m_street2farPois;
-  index::FeatureLinks m_place2farPois;
+  /// None in a map without them, @see ForEachFarPoi.
+  std::optional<index::FeatureLinks> m_street2farPois;
+  std::optional<index::FeatureLinks> m_place2farPois;
 };
 }  // namespace search::v2
