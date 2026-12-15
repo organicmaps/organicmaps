@@ -68,7 +68,6 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
 
   private boolean mAreResourcesDownloaded;
   private boolean mDownloading;
-  private boolean mRefreshOnResume;
 
   private static final int DOWNLOAD = 0;
   private static final int PAUSE = 1;
@@ -122,7 +121,7 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
         @Override
         public void onProgress(final int percent)
         {
-          if (mDownloading && !isFinishing())
+          if (!isFinishing())
             mProgress.setProgressCompat(percent, true);
         }
 
@@ -191,11 +190,8 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
       finish();
     });
 
-    if (prepareFilesDownload())
-    {
-      Utils.keepScreenOn(true, getWindow());
-      setAction(DOWNLOAD);
-    }
+    Utils.keepScreenOn(true, getWindow());
+    setAction(DOWNLOAD);
   }
 
   @CallSuper
@@ -223,11 +219,10 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
     if (isFinishing())
       return;
     // Another task may have downloaded the World files while this screen was paused.
-    if (mRefreshOnResume && !mAreResourcesDownloaded && mCountryDownloadListenerSlot == 0 && !mDownloading
-        && !prepareFilesDownload())
-      return;
-    mRefreshOnResume = true;
-    MwmApplication.from(this).getLocationHelper().addListener(mLocationListener);
+    if (!mAreResourcesDownloaded && mCountryDownloadListenerSlot == 0 && !mDownloading)
+      prepareFilesDownload();
+    if (!isFinishing())
+      MwmApplication.from(this).getLocationHelper().addListener(mLocationListener);
   }
 
   @Override
@@ -443,8 +438,8 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
                        .setCancelable(true)
                        .setPositiveButton(R.string.try_again,
                                           (dialog, which) -> {
+                                            // A retry can immediately show another error.
                                             dialog.dismiss();
-                                            mAlertDialog = null;
                                             onDownloadClicked();
                                           })
                        .show();

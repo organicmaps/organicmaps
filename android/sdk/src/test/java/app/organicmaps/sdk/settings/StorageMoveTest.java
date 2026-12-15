@@ -20,14 +20,14 @@ import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, application = Application.class, shadows = StorageMoveTest.Core.class)
+@Config(sdk = 34, application = Application.class, shadows = StorageMoveTest.FrameworkShadow.class)
 public class StorageMoveTest
 {
   @Rule
   public TemporaryFolder mDir = new TemporaryFolder();
 
-  @Implements(Framework.class)
-  public static class Core
+  @Implements(value = Framework.class, isInAndroidSdk = false)
+  public static class FrameworkShadow
   {
     @Implementation
     public static String nativeGetDataFileExt()
@@ -65,6 +65,43 @@ public class StorageMoveTest
       assertFalse(region.exists() || terrain.exists());
       assertEquals(1, Files.readAllBytes(new File(target, region.getName()).toPath())[0]);
       assertEquals(2, Files.readAllBytes(existing.toPath())[0]);
+    }
+  }
+
+  @Test
+  public void retryPreservesCompleteCopiesAndRollsBackOnlyNewOnes() throws Exception
+  {
+    final File source = mDir.newFolder("source");
+    final File target = mDir.newFolder("target");
+    final var storage = new StorageItem(target.getPath(), 2, 10, "SD", false);
+    assertFalse(StoragePathManager.canMoveTo(storage, 3));
+    final File staged = mDir.newFolder("target", ".map-move");
+    final File temp = new File(staged, "current.tmp");
+    Files.write(temp.toPath(), new byte[] {1, 2, 3});
+    final File complete = new File(target, "East.mwm");
+    Files.write(complete.toPath(), new byte[] {1});
+    Files.copy(complete.toPath(), new File(source, "East.mwm").toPath());
+    final File region = new File(target, "West.mwm");
+    Files.write(new File(source, "West.mwm").toPath(), new byte[] {2});
+    final File terrain = new File(mDir.newFolder("source", "terrain", "261104"), "N60W085.twm");
+    Files.write(terrain.toPath(), new byte[] {3});
+
+    // The parent of the last destination is a file, so publishing terrain fails after West.
+    final File blocked = mDir.newFile("target/terrain");
+    try (var log = mockStatic(Logger.class))
+    {
+      assertFalse(StoragePathManager.moveStorage(target.getPath(), source.getPath()));
+      assertFalse(temp.exists());
+      assertTrue(StoragePathManager.canMoveTo(storage, 3));
+      assertTrue(complete.exists());
+      assertFalse(region.exists());
+      assertTrue(blocked.delete());
+      assertTrue(StoragePathManager.moveStorage(target.getPath(), source.getPath()));
+      assertFalse(staged.exists());
+      assertFalse(new File(source, "East.mwm").exists());
+      assertEquals(1, Files.readAllBytes(complete.toPath())[0]);
+      assertEquals(2, Files.readAllBytes(region.toPath())[0]);
+      assertEquals(3, Files.readAllBytes(new File(target, "terrain/261104/N60W085.twm").toPath())[0]);
     }
   }
 

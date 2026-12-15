@@ -1,6 +1,7 @@
 package app.organicmaps.sdk.bookmarks.data;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -19,17 +20,26 @@ import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, application = Application.class, shadows = BookmarkManagerTest.Core.class)
+@Config(sdk = 34, application = Application.class, shadows = BookmarkManagerTest.FrameworkShadow.class)
 public class BookmarkManagerTest
 {
-  @Implements(Framework.class)
-  public static class Core
+  @Implements(value = Framework.class, isInAndroidSdk = false)
+  public static class FrameworkShadow
   {
     @Implementation
     public static String[] nativeGetBookmarksFilesExts()
     {
       return new String[] {".gpx", ".kml", ".kmz", ".geojson"};
     }
+  }
+
+  @Test
+  public void returnsNullWhenProviderHasNoStream()
+  {
+    final var resolver = mock(ContentResolver.class);
+    final Uri uri = Uri.parse("content://provider/route");
+    when(resolver.getType(uri)).thenReturn("application/octet-stream");
+    assertNull(BookmarkManager.getBookmarksFilenameFromUri(resolver, uri));
   }
 
   @Test
