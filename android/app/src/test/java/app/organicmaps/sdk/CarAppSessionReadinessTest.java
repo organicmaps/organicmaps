@@ -112,7 +112,6 @@ public class CarAppSessionReadinessTest
     mContext.overrideCarService(AppManager.class, mock(AppManager.class));
     when(mSdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
     when(mSdk.getMapsReadiness()).thenReturn(mReadiness);
-    when(mSdk.arePlatformAndCoreInitialized()).thenReturn(true);
     when(mSdk.getFlavor()).thenReturn("google");
     mRenderers = mockStatic(RendererFactory.class);
     mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(mRenderer);
@@ -373,6 +372,9 @@ public class CarAppSessionReadinessTest
     MapStorage.reportCountry("Second region");
     idle();
     assertSame(route, mScreens.getTop());
+    route.finish();
+    idle();
+    assertTrue(mScreens.getTop() instanceof DownloadMapsScreen);
   }
 
   @Test
