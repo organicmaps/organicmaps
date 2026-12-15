@@ -13,6 +13,7 @@
 #include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
+#include <filesystem>
 #include <memory>
 
 #include "defines.hpp"
@@ -342,7 +343,14 @@ std::string PrepareDirToDownloadCountry(int64_t version, std::string const & dat
   if (version == 0)
     return dir;
   dir = base::JoinPath(dir, strings::to_string(version));
-  return (Platform::MkDirChecked(dir) ? dir : std::string());
+  std::error_code ec;
+  std::filesystem::create_directory(dir, ec);
+  if (ec)
+  {
+    LOG(LWARNING, ("Cannot prepare map directory", dir, ec.message()));
+    return {};
+  }
+  return dir;
 }
 
 string GetFileDownloadPath(int64_t version, string const & dataDir, string const & countryName, MapFileType type)
