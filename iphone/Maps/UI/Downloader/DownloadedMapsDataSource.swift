@@ -131,7 +131,10 @@ extension DownloadedMapsDataSource: IDownloaderDataSource {
   }
 
   func cancelSearch() {
-    searching = false
     searchDataSource.cancelSearch()
+    if searching {
+      searching = false
+      reloadData()
+    }
   }
 }
