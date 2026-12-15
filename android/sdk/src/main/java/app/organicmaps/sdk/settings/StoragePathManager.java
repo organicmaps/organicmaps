@@ -270,14 +270,23 @@ public class StoragePathManager
     }
   }
 
-  /**
-   * Determine whether the storage contains map files.
-   */
-  private static boolean containsMapData(String storagePath)
+  private static boolean containsMapData(File directory, boolean includeTerrain)
   {
-    return StorageUtils.getDirSizeRecursively(new File(storagePath),
-                                              (dir, filename) -> filename.endsWith(DATA_FILE_EXT))
-  > 0;
+    final File[] files = directory.listFiles();
+    if (files == null)
+      return false;
+    for (File file : files)
+    {
+      if (file.isDirectory())
+      {
+        if (containsMapData(file, includeTerrain))
+          return true;
+      }
+      else if ((file.getName().endsWith(DATA_FILE_EXT) || (includeTerrain && file.getName().endsWith(".twm")))
+               && file.length() > 0)
+        return true;
+    }
+    return false;
   }
 
   /**
@@ -298,9 +307,8 @@ public class StoragePathManager
   }
 
   /**
-   * Returns an available storage with existing maps files.
-   * Checks the currently configured storage first, then scans other storages.
-   * If no map files found uses getDefaultStorage().
+   * An installation with bundled World maps can have only terrain on its chosen storage.
+   * When looking for another storage, only map files indicate an existing installation.
    */
   public static String findMapsStorage(@NonNull Context context)
   {
@@ -313,14 +321,14 @@ public class StoragePathManager
     if (currentIdx != -1)
     {
       path = storages.get(currentIdx).mPath;
-      if (containsMapData(path))
+      if (containsMapData(new File(path), true /* includeTerrain */))
       {
         Logger.i(TAG, "Found map files at the currently configured " + path);
         return path;
       }
       else
       {
-        Logger.w(TAG, "No map files found at the currenly configured " + path);
+        Logger.w(TAG, "No map files found at the currently configured " + path);
       }
     }
 
@@ -330,7 +338,7 @@ public class StoragePathManager
       if (idx == currentIdx)
         continue;
       path = storages.get(idx).mPath;
-      if (containsMapData(path))
+      if (containsMapData(new File(path), false /* includeTerrain */))
       {
         Logger.i(TAG, "Found map files at " + path);
         return path;
