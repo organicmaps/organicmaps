@@ -1,5 +1,7 @@
 #pragma once
 
+#include "platform/country_defines.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -42,10 +44,17 @@ struct MapImportResult
   MapImportStatus m_status;
   std::string m_id;
   int64_t m_version = 0;
+  MapFileType m_type = MapFileType::Map;
 
   char const * GetMessageKey() const;
 };
 
 using MapImportCancel = std::function<void()>;
 using MapImportCallback = std::function<void(std::vector<MapImportResult>)>;
+
+struct UnusedTerrain
+{
+  std::vector<std::string> m_paths;
+  uint64_t m_size = 0;
+};
 }  // namespace storage

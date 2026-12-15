@@ -3,6 +3,8 @@
 #include "storage/storage.hpp"
 #include "storage/storage_helpers.hpp"
 
+#include "terrain/twm_set.hpp"
+
 #include "platform/local_country_file_utils.hpp"
 #include "platform/mwm_version.hpp"
 #include "platform/platform.hpp"
@@ -249,6 +251,7 @@ struct Storage::ImportBatch
 
   std::vector<MapImportResult> m_results;
   CountriesSet m_deletedMaps;
+  std::set<terrain::TerrainId> m_deletedBlocks;
   std::shared_ptr<std::vector<uint64_t> const> m_sizes;
 
   ImportBatch(Storage & storage, std::vector<MapImportSource> sources, ImportCallbacks callbacks)
@@ -263,6 +266,9 @@ struct Storage::ImportBatch
       if (node.IsLeaf())
         sizes->push_back(node.Value().GetFile().GetRemoteSize());
     });
+    auto const & grid = m_storage.m_terrainGrid;
+    for (uint32_t i = 0; i < grid.GetBlocksCount(); ++i)
+      sizes->push_back(grid.GetBlock(i).m_size);
     std::sort(sizes->begin(), sizes->end());
     m_sizes = std::move(sizes);
   }
@@ -336,7 +342,65 @@ struct Storage::ImportBatch
 #endif
     storage.m_failedCountries.erase(id);
     storage.RemoveObsoleteMap(id);
+    storage.AdoptTerrain(id);
     storage.NotifyStatusChangedForHierarchy(id);
+    return Imported;
+  }
+
+  MapImportStatus InstallTerrain(std::string const & path, uint32_t index)
+  {
+    using enum MapImportStatus;
+    auto & storage = m_storage;
+    auto const & block = storage.m_terrainGrid.GetBlock(index);
+    if (m_deletedBlocks.contains(block.m_id))
+      return Cancelled;
+    bool const installed = storage.IsTerrainOnDisk(index);
+    auto const destination =
+        platform::GetFilePath(block.m_version, storage.m_dataDir, block.m_id, MapFileType::Terrain);
+    if (!installed)
+    {
+      if (storage.IsTerrainQueued(index))
+        return Busy;
+      for (auto const & [id, local] : storage.m_localTerrainFiles)
+      {
+        auto const & file = local.m_file;
+        if (id != block.m_id && !terrain::IsInteriorOverlap(file.m_rect, block.m_rect))
+          continue;
+        if (file.m_version >= block.m_version)
+          return file.m_version > block.m_version ? NewerInstalled : Busy;
+      }
+      if (Platform::IsFileExistsByFullPath(destination))
+        return Busy;
+      if (!Platform::MkDirRecursively(base::GetDirectory(destination)))
+        return WriteError;
+    }
+
+    auto const regions = storage.m_terrainGrid.GetRegions(index);
+    bool const standalone = std::none_of(regions.begin(), regions.end(),
+                                         [&](auto const & id) { return storage.GetInstalledLocalFile(id); });
+    // Reopening a block left by a cancelled download explicitly retains it too.
+    auto const marker = destination + TERRAIN_KEEP_EXT;
+    if (standalone && !Platform::IsFileExistsByFullPath(marker))
+    {
+      auto * file = std::fopen(marker.c_str(), "wbx");
+      if (!file || std::fclose(file) != 0)
+        return WriteFailure();
+      Platform::DisableBackupForFile(marker);
+    }
+    if (installed)
+      return AlreadyInstalled;
+    if (!storage.PublishTerrain(path, destination, block))
+    {
+      if (standalone)
+        Platform::RemoveFileIfExists(marker);
+      return WriteError;
+    }
+    platform::DeleteDownloadArtifacts(storage.GetTerrainReadyPath(block));
+    storage.m_terrainRequests.erase(index);
+    if (regions.empty())
+      storage.NotifyStatusChanged(storage.GetRootId());
+    else
+      storage.NotifyStatusChangedForHierarchy(regions);
     return Imported;
   }
 
@@ -348,7 +412,7 @@ struct Storage::ImportBatch
     if (stage.m_hash.empty())
       return {stage.m_failure, {}, version};
 
-    // The same country can have multiple parents. Include both World leaves.
+    // The same country can have multiple parents. Include the two World leaves, exclude custom files.
     platform::CountryFile const * map = nullptr;
     storage.m_countries.GetRoot().ForEachInSubtree([&](CountryTree::Node const & node)
     {
@@ -360,11 +424,27 @@ struct Storage::ImportBatch
         map = &file;
       }
     });
+    auto const & grid = storage.m_terrainGrid;
+    std::optional<uint32_t> index;
+    for (uint32_t i = 0; i < grid.GetBlocksCount(); ++i)
+    {
+      auto const & block = grid.GetBlock(i);
+      if (block.m_size == stage.m_size && block.m_hash == stage.m_hash)
+      {
+        CHECK(!map && !index, ("Conflicting catalog entries", block.m_id, stage.m_hash));
+        index = i;
+      }
+    }
 
     storage.m_isImporting = true;
     SCOPE_GUARD(reset, [&] { storage.m_isImporting = false; });
     if (map)
       return {InstallMap(stage.m_path, *map), map->GetName(), version};
+    if (index)
+    {
+      auto const & block = grid.GetBlock(*index);
+      return {InstallTerrain(stage.m_path, *index), block.m_id, block.m_version, MapFileType::Terrain};
+    }
     return {stage.m_failure, {}, version};
   }
 
@@ -464,16 +544,69 @@ void Storage::CancelMapImports()
     batch->Cancel();
 }
 
-void Storage::InvalidateImports(CountryId const & countryId)
+void Storage::InvalidateImports(CountriesSet const & deleted, std::vector<uint32_t> const & covering,
+                                std::set<uint32_t> const & wanted)
 {
-  if (m_imports.empty())
-    return;
-  ForEachInSubtree(countryId, [&](CountryId const & id, bool group)
+  for (auto const & batch : m_imports)
   {
-    if (group)
-      return;
+    batch->m_deletedMaps.insert(deleted.begin(), deleted.end());
+    for (auto const index : covering)
+      if (!wanted.contains(index))
+        batch->m_deletedBlocks.insert(m_terrainGrid.GetBlock(index).m_id);
+  }
+}
+
+UnusedTerrain Storage::GetUnusedTerrain()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  UnusedTerrain unused;
+  if (m_localTerrainFiles.empty() || m_terrainGrid.IsEmpty())
+    return unused;
+
+  auto wanted = GetWantedTerrainBlocks({});
+  for (auto const & id : GetPendingTerrainQueue())
+    if (auto const * indices = m_terrainGrid.FindCoverage(id))
+      wanted.insert(indices->begin(), indices->end());
+
+  for (auto const & [id, local] : m_localTerrainFiles)
+  {
+    auto const index = m_terrainGrid.FindIndex(id);
+    if (index && m_terrainGrid.GetBlock(*index).m_version == local.m_file.m_version)
+    {
+      if (wanted.contains(*index))
+        continue;
+    }
+    else if (std::any_of(wanted.begin(), wanted.end(), [&](uint32_t i)
+    { return terrain::IsInteriorOverlap(local.m_file.m_rect, m_terrainGrid.GetBlock(i).m_rect); }))
+      continue;
+    unused.m_paths.push_back(local.m_file.m_path);
+    unused.m_size += local.m_size;
+  }
+  return unused;
+}
+
+void Storage::DeleteUnusedTerrain(std::vector<std::string> const & paths)
+{
+  // Both the installed regions and the chosen block versions can change during confirmation.
+  std::set<std::string> const confirmed(paths.begin(), paths.end());
+  std::vector<terrain::TerrainId> ids;
+  CountriesSet affected{GetRootId()};
+  for (auto const & path : GetUnusedTerrain().m_paths)
+  {
+    if (!confirmed.contains(path))
+      continue;
+    auto const id = base::GetNameFromFullPathWithoutExt(path);
+    ids.push_back(id);
     for (auto const & batch : m_imports)
-      batch->m_deletedMaps.insert(id);
-  });
+      batch->m_deletedBlocks.insert(id);
+    if (auto const index = m_terrainGrid.FindIndex(id))
+      affected.merge(m_terrainGrid.GetRegions(*index));
+  }
+  if (ids.empty())
+    return;
+  m_isImporting = true;
+  SCOPE_GUARD(reset, [&] { m_isImporting = false; });
+  DeleteTerrainFiles(ids);
+  NotifyStatusChangedForHierarchy(affected);
 }
 }  // namespace storage

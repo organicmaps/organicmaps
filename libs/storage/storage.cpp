@@ -65,6 +65,12 @@ uint64_t const kMaxSecondsTillLastVersionUpdate = 3600 * 24 * 31 * 3;
 // may have been offline for a long time.
 uint64_t const kMaxSecondsTillNoEdits = 3600 * 24 * 31 * 6;
 
+void RemoveTerrainFile(std::string const & path)
+{
+  Platform::RemoveFileIfExists(path);
+  Platform::RemoveFileIfExists(path + TERRAIN_KEEP_EXT);
+}
+
 void DeleteCountryIndexes(LocalCountryFile const & localFile)
 {
   platform::CountryIndexes::DeleteFromDisk(localFile);
@@ -225,7 +231,6 @@ void Storage::SetTerrainCallbacks(TerrainRegisterFn registerFn, TerrainDeleteFn 
 void Storage::DeleteTerrain(CountryId const & countryId)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
-  InvalidateImports(countryId);
   CancelTerrain(countryId);
 
   CountriesSet subtree;
@@ -237,6 +242,8 @@ void Storage::DeleteUnwantedTerrain(CountryId const & countryId, CountriesSet co
 {
   auto const covering = GetCoveringBlocks(countryId, false /* installedOnly */);
   auto const wanted = GetWantedTerrainBlocks(excluded);
+  if (!excluded.empty())
+    InvalidateImports(excluded, covering, wanted);
 
   std::vector<terrain::TerrainId> ids;
   CountriesSet affected{countryId};
@@ -254,7 +261,8 @@ void Storage::DeleteUnwantedTerrain(CountryId const & countryId, CountriesSet co
       { return terrain::IsInteriorOverlap(file.m_rect, m_terrainGrid.GetBlock(i).m_rect); };
       remove = base::AnyOf(covering, covers) && !base::AnyOf(wanted, covers);
     }
-    if (!remove)
+    // The marker belongs to this file and volume until a covering map adopts the block.
+    if (!remove || Platform::IsFileExistsByFullPath(file.m_path + TERRAIN_KEEP_EXT))
       continue;
     ids.push_back(id);
     if (index)
@@ -295,7 +303,7 @@ void Storage::OnTerrainFileDeregistered(terrain::TwmFile const & file)
   if (lost)
     m_localTerrainFiles.erase(it);
   // Keep directories prepared for queued downloads. Startup scanning removes empty ones.
-  Platform::RemoveFileIfExists(file.m_path);
+  RemoveTerrainFile(file.m_path);
   // The other deletions go through DeleteTerrainFiles, and their callers notify.
   if (auto const index = m_terrainGrid.FindIndex(file.m_id); lost && index)
     NotifyTerrainRegions(*index, true /* allCoverage */);
@@ -408,7 +416,7 @@ std::vector<terrain::TwmFile> Storage::ScanTerrainFiles() const
       if (result == terrain::TwmSet::RegResult::Success)
         scanned.push_back(std::move(file));
       else if (result == terrain::TwmSet::RegResult::ObsoleteVersion)
-        Platform::RemoveFileIfExists(path);
+        RemoveTerrainFile(path);
     }
     Platform::RmDir(dir);  // Removes only empty directories, before downloads are restored.
   }
@@ -434,7 +442,7 @@ void Storage::RegisterLocalTerrainFiles(std::vector<terrain::TwmFile> && files)
     else
     {
       LOG(LINFO, ("Removing obsolete terrain", file.m_path));
-      Platform::RemoveFileIfExists(file.m_path);
+      RemoveTerrainFile(file.m_path);
     }
   }
 }
@@ -944,17 +952,8 @@ void Storage::OnTerrainBlockDownloaded(QueuedCountry const & queuedCountry, down
         LOG(LWARNING, ("Terrain block integrity check failed:", block.m_id));
         base::DeleteFileX(readyPath);
       }
-      else if (base::RenameFileX(readyPath, finalPath))
-      {
-        Platform::DisableBackupForFile(finalPath);
-        // The file has just passed the hash check: only an I/O error is left, retried like the hash one.
-        terrain::TwmFile file;
-        published = terrain::TwmSet::ReadFile(finalPath, block.m_version, file) == terrain::TwmSet::RegResult::Success;
-        if (published)
-          RegisterTerrainFile(file);
-        else
-          Platform::RemoveFileIfExists(finalPath);
-      }
+      else
+        published = PublishTerrain(readyPath, finalPath, block);
       it->second.m_state = published ? TerrainRequest::State::Landed : TerrainRequest::State::Failed;
       // Publish first, notify after: the observers re-read the attrs synchronously,
       // the landed block must already count as on disk.
@@ -965,6 +964,22 @@ void Storage::OnTerrainBlockDownloaded(QueuedCountry const & queuedCountry, down
       OnFinishDownloading();
     });
   });
+}
+
+bool Storage::PublishTerrain(std::string const & source, std::string const & destination,
+                             TerrainGrid::Block const & block)
+{
+  if (!base::RenameFileX(source, destination))
+    return false;
+  Platform::DisableBackupForFile(destination);
+  terrain::TwmFile file;
+  if (terrain::TwmSet::ReadFile(destination, block.m_version, file) != terrain::TwmSet::RegResult::Success)
+  {
+    Platform::RemoveFileIfExists(destination);
+    return false;
+  }
+  RegisterTerrainFile(file);
+  return true;
 }
 
 bool Storage::IsMapInstalledOrInFlight(CountryId const & region, CountriesSet const & queued) const
@@ -1233,6 +1248,22 @@ void Storage::RegisterAllLocalTerrain()
 {
   m_localTerrainFiles.clear();
   RegisterLocalTerrainFiles(ScanTerrainFiles());
+
+  if (!m_localTerrainFiles.empty())
+    for (auto const & [id, indices] : m_terrainGrid.GetCoverage())
+      if (GetInstalledLocalFile(id))
+        AdoptTerrain(id);
+}
+
+void Storage::AdoptTerrain(CountryId const & countryId)
+{
+  if (auto const * indices = m_terrainGrid.FindCoverage(countryId))
+    for (auto const index : *indices)
+    {
+      auto const it = m_localTerrainFiles.find(m_terrainGrid.GetBlock(index).m_id);
+      if (it != m_localTerrainFiles.end())
+        Platform::RemoveFileIfExists(it->second.m_file.m_path + TERRAIN_KEEP_EXT);
+    }
 }
 
 void Storage::GetLocalMaps(std::vector<LocalFilePtr> & maps) const
@@ -1865,6 +1896,7 @@ void Storage::RegisterDownloadedFiles(CountryId const & countryId, MapFileType t
 
     DeleteCountryIndexes(*localFile);
     m_didDownload(countryId, localFile);
+    AdoptTerrain(countryId);
 
     SaveDownloadQueue();
 
