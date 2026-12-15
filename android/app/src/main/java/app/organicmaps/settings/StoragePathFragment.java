@@ -11,6 +11,7 @@ import android.widget.ListView;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
+import androidx.lifecycle.MutableLiveData;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.settings.StorageItem;
@@ -27,6 +28,8 @@ import java.util.List;
 
 public class StoragePathFragment extends BaseSettingsFragment
 {
+  // A move outlives the settings screen that started it.
+  private static final MutableLiveData<Boolean> sMoving = new MutableLiveData<>();
   private TextView mHeader;
 
   private StoragePathAdapter mAdapter;
@@ -50,6 +53,11 @@ public class StoragePathFragment extends BaseSettingsFragment
     final ListView list = root.findViewById(R.id.list);
     list.setOnItemClickListener((parent, view, position, id) -> changeStorage(position));
     list.setAdapter(mAdapter);
+    sMoving.observe(getViewLifecycleOwner(), moving -> {
+      list.setEnabled(!moving);
+      if (!moving && isResumed())
+        refreshStorages();
+    });
 
     shareLauncher = SharingUtils.RegisterLauncher(this);
 
@@ -61,6 +69,11 @@ public class StoragePathFragment extends BaseSettingsFragment
   {
     super.onResume();
     mPathManager.startExternalStorageWatching((items, idx) -> updateList());
+    refreshStorages();
+  }
+
+  private void refreshStorages()
+  {
     mPathManager.scanAvailableStorages();
     updateList();
   }
@@ -123,22 +136,27 @@ public class StoragePathFragment extends BaseSettingsFragment
    */
   private void moveStorage(@NonNull final String newPath, @NonNull final String oldPath)
   {
+    if (Boolean.TRUE.equals(sMoving.getValue()) || !oldPath.equals(Config.getStoragePath()))
+      return;
     final Dialog dialog = showProgressDialog();
+    sMoving.setValue(true);
     ThreadPool.getStorage().execute(() -> {
-      final boolean result = StoragePathManager.moveStorage(newPath, oldPath);
+      final Runnable cleanup = StoragePathManager.copyMapsForMove(newPath, oldPath);
 
       UiThread.run(() -> {
-        if (result)
+        if (cleanup != null)
         {
           Framework.nativeChangeWritableDir(newPath);
           Config.setStoragePath(newPath);
+          ThreadPool.getStorage().execute(cleanup);
         }
+        sMoving.setValue(false);
         if (!isAdded() || getView() == null)
           return;
         if (dialog.isShowing())
           dialog.dismiss();
 
-        if (!result)
+        if (cleanup == null)
         {
           new MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
               .setTitle(R.string.move_maps_error)
@@ -147,8 +165,6 @@ public class StoragePathFragment extends BaseSettingsFragment
                   (dlg, which) -> Utils.sendBugReport(shareLauncher, requireActivity(), "Error moving map files", ""))
               .show();
         }
-        mPathManager.scanAvailableStorages();
-        updateList();
       });
     });
   }
