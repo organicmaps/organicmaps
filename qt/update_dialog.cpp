@@ -86,6 +86,35 @@ UpdateDialog::UpdateDialog(QWidget * parent, Framework & framework, QLocale cons
   connect(m_tree, &QTreeWidget::itemClicked, this, &UpdateDialog::OnItemClick);
 
   QHBoxLayout * horizontalLayout = new QHBoxLayout();
+  auto * removeTerrain = new QPushButton(Tr("remove_unused_terrain"), this);
+  removeTerrain->hide();
+  horizontalLayout->addWidget(removeTerrain);
+  m_refreshRoot.setSingleShot(true);
+  connect(&m_refreshRoot, &QTimer::timeout, this, [this, removeTerrain]
+  {
+    auto & storage = GetStorage();
+    auto const root = storage.GetRootId();
+    UpdateRowWithCountryInfo(root);
+    // A progress notification may already have followed the status change.
+    if (storage.IsDownloadInProgress())
+    {
+      auto const snapshot = storage.GetDownloadingProgress(root);
+      if (snapshot.GetCombined().m_bytesDownloaded > 0)
+        OnCountryDownloadProgress(root, snapshot);
+    }
+    removeTerrain->setVisible(storage.GetUnusedTerrain().m_size > 0);
+  });
+  m_refreshRoot.start();
+  connect(removeTerrain, &QPushButton::clicked, this, [this]
+  {
+    auto const terrain = GetStorage().GetUnusedTerrain();
+    if (terrain.m_paths.empty())
+      return;
+    auto const size = m_dataSizeLocale.formattedDataSize(terrain.m_size, 1, QLocale::DataSizeTraditionalFormat);
+    if (QMessageBox::question(this, Tr("remove_unused_terrain"), Tr("remove_unused_terrain_confirm").arg(size),
+                              QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) == QMessageBox::Yes)
+      GetStorage().DeleteUnusedTerrain(terrain.m_paths);
+  });
   horizontalLayout->addStretch();
   horizontalLayout->addWidget(closeButton);
 
@@ -443,11 +472,11 @@ CountryId UpdateDialog::GetCountryIdByTreeItem(QTreeWidgetItem * item)
 
 void UpdateDialog::OnCountryChanged(CountryId const & countryId)
 {
-  UpdateRowWithCountryInfo(countryId);
-
-  // Storage reports intermediate ancestors but omits the root.
-  if (GetStorage().IsLeaf(countryId))
-    UpdateRowWithCountryInfo(GetStorage().GetRootId());
+  // Shared blocks notify many regions and ancestors. Recompute the full tree totals once.
+  if (!m_refreshRoot.isActive())
+    m_refreshRoot.start();
+  if (countryId != GetStorage().GetRootId())
+    UpdateRowWithCountryInfo(countryId);
 }
 
 void UpdateDialog::OnCountryDownloadProgress(CountryId const & countryId, storage::Progress const & snapshot)

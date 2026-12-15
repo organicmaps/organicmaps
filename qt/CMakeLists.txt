@@ -36,6 +36,10 @@ set(SRC
   main.cpp
   mainwindow.cpp
   mainwindow.hpp
+  map_file_open.cpp
+  map_file_open.hpp
+  map_import.cpp
+  map_import.hpp
   mwms_borders_selection.cpp
   mwms_borders_selection.hpp
   osm_auth_dialog.cpp
@@ -69,6 +73,11 @@ omim_add_executable(${PROJECT_NAME} MACOSX_BUNDLE ${RES_SOURCES} ${SRC})
 
 set_target_properties(${PROJECT_NAME} PROPERTIES AUTOMOC ON)
 
+set(OMIM_DESKTOP_UPDATE_URL "" CACHE STRING "Official app update page for the desktop package")
+if (OMIM_DESKTOP_UPDATE_URL)
+  target_compile_definitions(${PROJECT_NAME} PRIVATE OMIM_DESKTOP_UPDATE_URL="${OMIM_DESKTOP_UPDATE_URL}")
+endif()
+
 include(OmimQtTranslations)
 
 target_link_libraries(${PROJECT_NAME}
@@ -76,6 +85,7 @@ target_link_libraries(${PROJECT_NAME}
     generator  # For borders::LoadBorders
     qt_common
     map
+    Qt6::Network
     gflags::gflags
     location_service
     qt_translations
@@ -143,9 +153,12 @@ else()
 endif()
 
 if (PLATFORM_LINUX)
-  install(FILES ${OMIM_ROOT}/packaging/app.organicmaps.desktop.metainfo.xml DESTINATION share/metainfo/)
-  install(FILES ${OMIM_ROOT}/qt/res/linux/app.organicmaps.desktop.desktop DESTINATION share/applications/)
-  install(FILES ${OMIM_ROOT}/qt/res/logo.png DESTINATION share/icons/hicolor/512x512/apps/ RENAME organicmaps.png)
+  if (NOT BUILD_DESIGNER)
+    install(FILES ${OMIM_ROOT}/packaging/app.organicmaps.desktop.metainfo.xml DESTINATION share/metainfo/)
+    install(FILES ${OMIM_ROOT}/qt/res/linux/app.organicmaps.desktop.desktop DESTINATION share/applications/)
+    install(FILES ${OMIM_ROOT}/qt/res/linux/app.organicmaps.desktop.xml DESTINATION share/mime/packages/)
+    install(FILES ${OMIM_ROOT}/qt/res/logo.png DESTINATION share/icons/hicolor/512x512/apps/ RENAME organicmaps.png)
+  endif()
   # LICENSE is a source-tree symlink whose target directory is not installed.
   install(FILES ${OMIM_ROOT}/LICENSES/Apache-2.0.txt
           DESTINATION share/licenses/app.organicmaps.desktop/ RENAME LICENSE)
@@ -160,12 +173,19 @@ if (PLATFORM_MAC)
     set(BUNDLE_VERSION ${APP_VERSION})
   endif()
 
-  configure_file(${CMAKE_CURRENT_SOURCE_DIR}/res/mac/Info.plist.in ${CMAKE_CURRENT_BINARY_DIR}/generated/Info.plist)
+  set(bundle_plist "${CMAKE_CURRENT_BINARY_DIR}/generated/Info.plist")
+  configure_file(res/mac/Info.plist.in "${bundle_plist}")
+  if (BUILD_DESIGNER)
+    # Only the regular app handles maps and terrain.
+    foreach(key CFBundleDocumentTypes UTExportedTypeDeclarations)
+      execute_process(COMMAND plutil -remove ${key} "${bundle_plist}" COMMAND_ERROR_IS_FATAL ANY)
+    endforeach()
+  endif()
 
   set_target_properties(${PROJECT_NAME}
     PROPERTIES
       OUTPUT_NAME ${BUNDLE_NAME}
-      MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_BINARY_DIR}/generated/Info.plist
+      MACOSX_BUNDLE_INFO_PLIST "${bundle_plist}"
   )
 endif()
 

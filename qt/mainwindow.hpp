@@ -101,6 +101,9 @@ public:
 #ifdef BUILD_DESIGNER
              ,
              QString const & mapcssFilePath = QString()
+#else
+             ,
+             bool openingMaps
 #endif
   );
 
