@@ -92,7 +92,6 @@ class DownloadMapsViewController: MWMViewController {
     searchController.searchBar.applyTheme()
     navigationItem.searchController = searchController
     navigationItem.hidesSearchBarWhenScrolling = false
-    configButtons()
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -215,7 +214,23 @@ class DownloadMapsViewController: MWMViewController {
     tableView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: bottomInset, right: 0)
   }
 
-  fileprivate func configButtons() {
+  private func updateDownloadedHeader(_ parent: MapNodeAttributes) {
+    guard !dataSource.isSearching, let header = tableView.headerView(forSection: 0),
+          let label = header.textLabel, let current = label.text else { return }
+    // UIKit uppercases grouped headers on some iOS versions.
+    let title = DownloadedMapsDataSource.sectionTitle(for: parent, isRoot: dataSource.isRoot)
+    let displayedTitle = current == current.localizedUppercase ? title.localizedUppercase : title
+    guard displayedTitle != current else { return }
+    label.text = displayedTitle
+    header.setNeedsLayout()
+  }
+
+  private func configButtons() {
+    if mode == .available, dataSource.isRoot {
+      downloadAllView.state = .none
+      return
+    }
+
     var state: DownloadAllView.State = .none
     var isSizeHidden = false
     let parentAttributes = dataSource.parentAttributes()
@@ -225,9 +240,6 @@ class DownloadMapsViewController: MWMViewController {
       || parentAttributes.nodeStatus == .inQueue || parentAttributes.nodeStatus == .applying
     switch mode {
     case .available:
-      if dataSource.isRoot {
-        break
-      }
       if error {
         state = .error
       } else if downloading {
@@ -238,6 +250,7 @@ class DownloadMapsViewController: MWMViewController {
         downloadAllView.downloadSize = Storage.shared().downloadSize(forCountry: parentAttributes.countryId)
       }
     case .downloaded:
+      updateDownloadedHeader(parentAttributes)
       let isUpdate = parentAttributes.nodeStatus == .onDiskOutOfDate && parentAttributes.downloadingSize > 0
       if downloading, dataSource is DownloadedMapsDataSource {
         state = .dowloading
@@ -436,13 +449,6 @@ extension DownloadMapsViewController: StorageObserver {
     if dataStructureChanged {
       reloadTableView()
     } else {
-      if mode == .downloaded, !dataSource.isSearching,
-         let header = tableView.headerView(forSection: 0), let label = header.textLabel, let current = label.text {
-        // UIKit uppercases grouped headers on some iOS versions. Preserve the displayed style.
-        let title = dataSource.title(for: 0)
-        label.text = current == current.localizedUppercase ? title.localizedUppercase : title
-        header.setNeedsLayout()
-      }
       for cell in tableView.visibleCells {
         guard let downloaderCell = cell as? MWMMapDownloaderTableViewCell,
               countryIds.contains(downloaderCell.nodeAttrs.countryId),
