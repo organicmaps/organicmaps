@@ -78,13 +78,8 @@ std::pair<MwmId, MwmSet::RegResult> MwmSet::Register(LocalCountryFile const & lo
       }
     }
 
-    // Opening the replacement can fail or throw. Keep the previous map registered until it succeeds.
+    // Opening the replacement can throw. Keep the previous map registered until it succeeds.
     std::shared_ptr<MwmInfo> info(CreateInfo(localFile));
-    if (!info)
-    {
-      result = {MwmId(), RegResult::UnsupportedFileFormat};
-      return;
-    }
     info->m_file = localFile;
     if (id.IsAlive())
       DeregisterImpl(id, events);
@@ -235,7 +230,6 @@ std::string DebugPrint(MwmSet::RegResult result)
   case MwmSet::RegResult::VersionAlreadyExists: return "VersionAlreadyExists";
   case MwmSet::RegResult::VersionTooOld: return "VersionTooOld";
   case MwmSet::RegResult::BadFile: return "BadFile";
-  case MwmSet::RegResult::UnsupportedFileFormat: return "UnsupportedFileFormat";
   }
   UNREACHABLE();
 }

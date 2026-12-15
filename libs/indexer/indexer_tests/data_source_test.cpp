@@ -123,7 +123,7 @@ UNIT_CLASS_TEST(DataSourceTest, StatusNotifications)
     TEST(CheckExpectations(), ());
   }
 
-  // If the new volume becomes unavailable, keep serving the old map until a retry succeeds.
+  // An unreadable replacement keeps the current ID and sends no events.
   LocalCountryFile const missing(base::JoinPath(GetPlatform().WritableDir(), "missing"), country, 2);
   TEST_ANY_THROW(m_dataSource.RegisterMap(missing), ());
   TEST(m_dataSource.IsLoaded(country), ());
