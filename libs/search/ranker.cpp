@@ -757,7 +757,7 @@ std::string Ranker::ResolveAddress(RankerResult const & res) const
 
   storage::CountryId countryID;
   if (!m_typeResolver.IsSkipRegionInfo(res.GetBestType()) && res.GetCountryId(m_infoGetter, countryID))
-    region = m_regionInfoGetter.GetLocalizedFullName(countryID);
+    region = m_regionInfoGetter.GetLocalizedFullName(countryID, res.GetCenter());
 
   // The region of a map of several states names one of them, which is not the state of every place of the map:
   // the last part, the country, is right for all.
