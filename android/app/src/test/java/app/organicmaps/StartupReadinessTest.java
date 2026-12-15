@@ -88,6 +88,7 @@ public class StartupReadinessTest
     assertEquals(SplashActivity.class.getName(), pending.getComponent().getClassName());
     assertEquals(file, pending.getData());
     assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, pending.getFlags());
+    assertFalse(MwmActivity.isIntentConsumed(null, pending.addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)));
 
     final Intent spent = handOffToCar(command.putExtra(MwmActivity.EXTRA_CONSUMED, true));
     assertNull(spent.getData());

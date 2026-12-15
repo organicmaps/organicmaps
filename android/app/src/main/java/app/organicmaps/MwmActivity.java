@@ -143,7 +143,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public static final String EXTRA_UPDATE_THEME = "update_theme";
   public static final String EXTRA_START_TRACK_RECORDING = "start_track_recording";
   public static final String EXTRA_FINISH_TRACK_RECORDING = "finish_track_recording";
-  // Stored both in the saved instance state and, when the core restarts, in the intent itself.
+  // Saved in instance state and carried in the intent across core restarts and car display handoffs.
+  // An explicit false keeps Recents from discarding a pending request.
   static final String EXTRA_CONSUMED = "mwm.extra.intent.processed";
   private boolean mIntentConsumed = false;
   private boolean mPreciseLocationDialogShown = false;
@@ -498,12 +499,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   }
 
   /**
-   * The activity created once the core is up does not inherit this instance's saved state, so the
-   * mark has to travel in the intent, which outlives the flag reset in {@link SplashActivity}.
-   * <p>
-   * The mark is written even when it is {@code false}. Its mere presence tells the splash that the
-   * state of this intent is known, so a file that has not been imported yet is not written off as
-   * handled by {@link SplashActivity#markIntentConsumedIfRelaunchedFromHistory}.
+   * The new map activity starts without this instance's saved state after the core restarts.
    */
   @Override
   protected void prepareIntentForCoreRestart(@NonNull Intent intent, @Nullable Bundle savedInstanceState)
@@ -513,10 +509,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   }
 
   /**
-   * Tells whether the intent this activity starts with has already been processed. A configuration
-   * change restores the mark from the instance's own state, while a core restart through
-   * {@link SplashActivity} re-creates the activity from scratch and only the intent survives.
-   * A relaunch from Recents re-delivers the original intent, so it counts as consumed.
+   * Instance state is newer than the incoming intent. A relaunch from Recents re-delivers the
+   * original request, so assume it was consumed only if neither source records its state.
    */
   @VisibleForTesting
   static boolean isIntentConsumed(@Nullable Bundle savedInstanceState, @Nullable Intent intent)

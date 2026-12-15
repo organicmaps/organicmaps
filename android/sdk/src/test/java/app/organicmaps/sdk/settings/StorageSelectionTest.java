@@ -23,14 +23,14 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowEnvironment;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, application = Application.class, shadows = StorageSelectionTest.Core.class)
+@Config(sdk = 34, application = Application.class, shadows = StorageSelectionTest.FrameworkShadow.class)
 public class StorageSelectionTest
 {
   @Rule
   public TemporaryFolder mDir = new TemporaryFolder();
 
-  @Implements(Framework.class)
-  public static class Core
+  @Implements(value = Framework.class, isInAndroidSdk = false)
+  public static class FrameworkShadow
   {
     @Implementation
     public static String nativeGetDataFileExt()
@@ -59,12 +59,17 @@ public class StorageSelectionTest
     {
       settings.when(app.organicmaps.sdk.util.Config::getStoragePath).thenReturn(path);
       ShadowEnvironment.setExternalStorageState(shared, Environment.MEDIA_MOUNTED);
+      final var terrain = Files.createFile(new File(folder, "N60W085.twm").toPath());
       assertEquals(shared.getCanonicalPath() + "/", StoragePathManager.findMapsStorage(context));
-      Files.write(new File(folder, "N60W085.twm").toPath(), new byte[] {1});
+      Files.write(terrain, new byte[] {1});
       assertEquals(path, StoragePathManager.findMapsStorage(context));
 
       settings.when(app.organicmaps.sdk.util.Config::getStoragePath).thenReturn("");
       assertEquals(shared.getCanonicalPath() + "/", StoragePathManager.findMapsStorage(context));
+
+      settings.when(app.organicmaps.sdk.util.Config::getStoragePath).thenReturn(path);
+      Files.write(new File(shared, "Region.mwm").toPath(), new byte[] {1});
+      assertEquals(path, StoragePathManager.findMapsStorage(context));
     }
   }
 }
