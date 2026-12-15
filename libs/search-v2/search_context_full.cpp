@@ -160,9 +160,13 @@ SearchContextFull::SearchContextFull(ModelReaderPtr const * index, DataSource co
   , m_street2place(m_cont.GetReader(SEARCH_V2_STREET_PLACE_MAP_FILE_TAG))
   , m_place2place(m_cont.GetReader(SEARCH_V2_PLACE_PLACE_MAP_FILE_TAG))
   , m_poi2place(m_cont.GetReader(SEARCH_V2_POI_PLACE_MAP_FILE_TAG))
-  , m_street2farPois(m_cont.GetReader(SEARCH_V2_STREET_FAR_POI_FILE_TAG), GetFeatureCount(Type::POI))
-  , m_place2farPois(m_cont.GetReader(SEARCH_V2_PLACE_FAR_POI_FILE_TAG), GetFeatureCount(Type::POI))
 {
+  // The maps of 261206 have no far links, @see ForEachFarPoi.
+  if (m_cont.IsExist(SEARCH_V2_STREET_FAR_POI_FILE_TAG))
+    m_street2farPois.emplace(m_cont.GetReader(SEARCH_V2_STREET_FAR_POI_FILE_TAG), GetFeatureCount(Type::POI));
+  if (m_cont.IsExist(SEARCH_V2_PLACE_FAR_POI_FILE_TAG))
+    m_place2farPois.emplace(m_cont.GetReader(SEARCH_V2_PLACE_FAR_POI_FILE_TAG), GetFeatureCount(Type::POI));
+
   CHECK_EQUAL(m_meta.m_mwmFeatureCount, m_features.GetNumFeatures(), ());
   auto const & header = m_features.GetHandle().GetValue()->GetHeader();
   CHECK_EQUAL(header.GetFeatureCount(), m_features.GetNumFeatures(), ());
