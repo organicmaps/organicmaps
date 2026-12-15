@@ -273,7 +273,8 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 // iPad keeps Search open beside the Place Page only while both panels fit, otherwise Search hides as on iPhone.
 - (BOOL)placePageFitsBesideSearch
 {
-  if (!IPAD)
+  // The phone layout shows Search as a sheet that the Place Page always replaces.
+  if (!IPAD || !self.view.usesTabletLayout)
     return NO;
   // Search is on the physical left. In RTL the Place Page also keeps its leading offset from the right edge.
   BOOL const isRTL = self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
