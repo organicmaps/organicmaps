@@ -462,7 +462,7 @@ extension DownloadMapsViewController: UISearchBarDelegate {
 
   func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
     let locale = searchBar.textInputMode?.primaryLanguage
-    dataSource.search(searchText, locale: locale ?? "") { [weak self] _ in
+    dataSource.search(searchText, locale: locale ?? "") { [weak self] in
       self?.reloadSearchResults()
     }
   }
