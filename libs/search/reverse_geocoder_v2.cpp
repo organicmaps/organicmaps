@@ -8,6 +8,7 @@
 
 #include "indexer/data_source.hpp"
 #include "indexer/feature.hpp"
+#include "indexer/feature_data.hpp"
 #include "indexer/ftypes_matcher.hpp"
 
 #include "storage/country_info_getter.hpp"
@@ -57,11 +58,7 @@ std::vector<std::string> GetPlaceNames(FeaturesLoaderGuard const & loader, std::
   // A map of several states keeps the states which it holds whole: then the region of the map gives the
   // country only, not the state of the map's name ("Guadalajara, Jalisco, Mexico", not "..., Nayarit").
   if (hasState && !region.empty())
-  {
-    RegionInfoGetter::NameBufferT parts;
-    regionInfo.GetLocalizedFullName(countryId, parts);
-    region = parts.back();
-  }
+    region = regionInfo.GetCountryForRegion(countryId);
 
   // The region of the map may name the last places again, like the city of a city map: "Berlin" of "Berlin, Germany".
   std::vector<std::string> regions;
@@ -160,10 +157,18 @@ ReverseGeocoderV2::Address ReverseGeocoderV2::Find(m2::PointD const & point, dou
     }
     for (auto const place : placeIds)
       places.emplace_back(mwmId, ctx.GetNativeFeatureId(v2::Type::PLACE, place));
+    for (auto const place : nearest.m_places)
+    {
+      FeatureID const id(mwmId, ctx.GetNativeFeatureId(v2::Type::PLACE, place));
+      if (auto ft = loader.GetFeatureByIndex(id.m_index))
+        res.m_placeFeatures.push_back(
+            {id, feature::TypesHolder(*ft).GetBestType(), std::string(ft->GetReadableName())});
+    }
   }
 
+  res.m_regionId = RegionInfoGetter::GetRegionId(countryId, res.m_point);
   if (storage::IsCountryIdValid(countryId))
-    res.m_region = m_regionInfo.GetLocalizedFullName(countryId);
+    res.m_region = m_regionInfo.GetLocalizedFullName(countryId, res.m_point);
   if (context)
     res.m_places = GetPlaceNames(context->GetFeatures(), places, countryId, m_regionInfo, res.m_region);
 
