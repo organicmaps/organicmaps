@@ -33,7 +33,7 @@ final class SearchOnMapViewController: UIViewController {
   private var searchingActivityView = PlaceholderView(hasActivityIndicator: true)
   private var searchNoResultsView = PlaceholderView(title: L("search_not_found"),
                                                     subtitle: L("search_not_found_query"))
-  private var dimView: UIView?
+  private let dimView = UIView()
 
   private var internalScrollViewContentOffset: CGFloat = .zero
   private var presentationStepsController: StepsController!
@@ -98,7 +98,6 @@ final class SearchOnMapViewController: UIViewController {
   override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
     super.traitCollectionDidChange(previousTraitCollection)
     updateFrameOfPresentedViewInContainerView()
-    updateDimView(for: availableAreaView.frame)
   }
 
   override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
@@ -135,11 +134,8 @@ final class SearchOnMapViewController: UIViewController {
   }
 
   private func setupDimView() {
-    iPhoneSpecific {
-      dimView = UIView()
-      dimView?.backgroundColor = .black
-      dimView?.frame = view.bounds
-    }
+    dimView.backgroundColor = .black
+    dimView.frame = view.bounds
   }
 
   private func setupGestureRecognizers() {
@@ -147,11 +143,10 @@ final class SearchOnMapViewController: UIViewController {
     tapGesture.cancelsTouchesInView = false
     contentView.addGestureRecognizer(tapGesture)
 
-    iPhoneSpecific {
-      let panGestureRecognizer = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
-      panGestureRecognizer.delegate = self
-      contentView.addGestureRecognizer(panGestureRecognizer)
-    }
+    // iPad also uses the draggable sheet in a compact-width window.
+    let panGestureRecognizer = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
+    panGestureRecognizer.delegate = self
+    contentView.addGestureRecognizer(panGestureRecognizer)
   }
 
   private func setupHeaderView() {
@@ -178,10 +173,8 @@ final class SearchOnMapViewController: UIViewController {
   }
 
   private func layoutViews() {
-    if let dimView {
-      view.addSubview(dimView)
-      dimView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    }
+    view.addSubview(dimView)
+    dimView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     view.addSubview(availableAreaView)
     availableAreaView.addSubview(contentView)
     contentView.addSubview(searchResultsView)
@@ -309,16 +302,16 @@ final class SearchOnMapViewController: UIViewController {
   }
 
   private func updateDimView(for frame: CGRect) {
-    guard let dimView else { return }
     let currentTop = frame.origin.y
     let maxTop = presentationStepsController.maxAvailableFrame.origin.y
     let alpha = (1 - (currentTop - maxTop) / Constants.dimViewThreshold) * Constants.dimAlpha
     let isCloseToTop = currentTop - maxTop < Constants.dimViewThreshold
-    let isPortrait = view.window?.windowScene?.interfaceOrientation.isPortrait ?? true
-    let shouldDim = isCloseToTop && isPortrait && !view.usesTabletLayout
+    // A narrow iPad window in a landscape scene has a regular height and shows the full-height sheet.
+    let isRegularHeight = traitCollection.verticalSizeClass != .compact
+    let shouldDim = isCloseToTop && isRegularHeight && !view.usesTabletLayout
     UIView.animate(withDuration: AppConstants.fastAnimationDuration) {
-      dimView.alpha = shouldDim ? alpha : 0
-      dimView.isHidden = !shouldDim
+      self.dimView.alpha = shouldDim ? alpha : 0
+      self.dimView.isHidden = !shouldDim
     }
   }
 
@@ -403,7 +396,6 @@ extension SearchOnMapViewController: SearchOnMapView {
     mapPointPickerViewController?.close()
     mapPointPickerViewController = nil
     headerView.setIsSearching(false)
-    updateDimView(for: presentationStepsController.hiddenFrame)
     willMove(toParent: nil)
     presentationStepsController.close { [weak self] in
       self?.view.removeFromSuperview()
