@@ -240,6 +240,31 @@ protected:
   Platform::ThreadRunner m_threadRunner;
 };
 
+UNIT_CLASS_TEST(StorageTerrainDownloadTest, SplitMapPreservesQueuedPredecessor)
+{
+  tests_support::ScopedDirCleanup const oldMaps(base::JoinPath(GetPlatform().WritableDir(), "260401"));
+  tests_support::ScopedFile old("260401/China_Guangdong.mwm", "pre-split");
+  old.Reset();  // Storage can delete the pre-split file when the update finishes.
+  auto downloader = std::make_unique<PendingTerrainDownloader>();
+  auto & pending = *downloader;
+  Storage storage(
+      R"({"id":"Countries","v":261104,"g":[{"id":"China_Guangdong","s":2},{"id":"Macau","old":["China_Guangdong"],"s":2}]})",
+      std::move(downloader));
+  storage.Init([](auto const &, auto const &) {}, [](auto const &, auto const &) { return false; });
+  storage.RegisterAllLocalMaps();
+  storage.DownloadNode("Macau");
+  pending.Start();
+  storage.DownloadNode("China_Guangdong");
+  TEST_EQUAL(pending.GetQueue().Count(), 2, ());
+  pending.Complete("ok");
+  TEST_EQUAL(storage.GetVersion("Macau"), 261104, ());
+  TEST(pending.GetQueue().Contains("China_Guangdong"), ());
+  TEST(old.Exists(), ());
+  pending.Start();
+  pending.Complete("gd");
+  TEST_EQUAL(storage.GetVersion("China_Guangdong"), 261104, ());
+}
+
 UNIT_CLASS_TEST(StorageTerrainDownloadTest, DownloadImmutableBlockRevisions)
 {
   std::map<TerrainId, std::pair<int64_t, std::string>> const revisions = {
