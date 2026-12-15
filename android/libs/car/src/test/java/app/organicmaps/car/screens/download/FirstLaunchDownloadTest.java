@@ -1,8 +1,6 @@
 package app.organicmaps.car.screens.download;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -49,18 +47,6 @@ public class FirstLaunchDownloadTest
       screen.onResume(screen);
       assertEquals(List.of(new CountryItem("World"), new CountryItem("WorldCoasts"), new CountryItem("Second")),
                    screen.getMissingMaps());
-    }
-  }
-  @Test
-  public void onlyUnbundledBuildsOfferMissingWorldMaps()
-  {
-    try (MockedStatic<CountryItem> countries = mockStatic(CountryItem.class))
-    {
-      countries.when(() -> CountryItem.fill(any())).thenAnswer(call -> new CountryItem(call.getArgument(0)));
-      assertTrue(DownloaderHelpers.isWorldMapsDownloadNeeded("web"));
-      assertTrue(DownloaderHelpers.isWorldMapsDownloadNeeded("fdroid"));
-      assertFalse(DownloaderHelpers.isWorldMapsDownloadNeeded("google"));
-      assertFalse(DownloaderHelpers.isWorldMapsDownloadNeeded("huawei"));
     }
   }
 

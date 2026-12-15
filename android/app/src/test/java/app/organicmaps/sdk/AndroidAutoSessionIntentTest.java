@@ -145,14 +145,13 @@ public class AndroidAutoSessionIntentTest
     mLocation = mockStatic(LocationUtils.class);
     mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(true);
     mCountries = mockStatic(CountryItem.class);
-    mCountries.when(() -> CountryItem.fill(any())).thenReturn(mock(CountryItem.class));
+    setWorldMapsInstalled(true);
     mPermissions = mockStatic(RequestPermissionsScreenBuilder.class);
     mContext = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
     mContext.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.getLatest()));
     mContext.overrideCarService(AppManager.class, mock(AppManager.class));
     mScreens = mContext.getCarService(TestScreenManager.class);
     when(mSdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
-    when(mSdk.getFlavor()).thenReturn("google");
     mPermissions.when(() -> RequestPermissionsScreenBuilder.build(any(), any(), any())).thenAnswer(call -> {
       mPermissionsGranted = call.getArgument(2);
       return new PermissionScreen(mContext);
@@ -187,9 +186,132 @@ public class AndroidAutoSessionIntentTest
   }
 
   @Test
+  public void navigationWaitsForThePhoneToCarHandoff()
+  {
+    mReadiness.complete();
+    createSession(true);
+    moveTo(Lifecycle.State.STARTED);
+    mSession.onNewIntent(coordinates());
+    assertTrue(mScreens.getTop() instanceof MapPlaceholderScreen);
+    assertTrue(mDelivered.isEmpty());
+    assertFalse(mRenderingActive);
+    assertEquals(0, NativeFramework.registrations);
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mDisplay.isCarDisplayUsed());
+    assertTrue(mRenderingActive);
+    assertEquals(1, NativeFramework.registrations);
+    assertTrue(mScreens.getTop() instanceof PlaceScreen);
+    assertEquals(List.of("geo:1,2"), mDelivered);
+  }
+
+  @Test
+  public void showNavigationRequestCanActivateTheCarDisplay()
+  {
+    mReadiness.complete();
+    final Uri uri = new Uri.Builder()
+                        .scheme(Const.API_SCHEME)
+                        .opaquePart(CarAppServiceBase.API_CAR_HOST)
+                        .fragment(CarAppServiceBase.ACTION_SHOW_NAVIGATION_SCREEN)
+                        .build();
+    createSession(true);
+    moveTo(Lifecycle.State.STARTED);
+    mSession.onNewIntent(new Intent(Intent.ACTION_VIEW, uri));
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mDisplay.isCarDisplayUsed());
+    assertTrue(mRenderingActive);
+    assertTrue(mScreens.getTop() instanceof MapScreen);
+  }
+
+  @Test
+  public void navigationRequestWithoutADestinationLeavesThePhoneInControl()
+  {
+    mReadiness.complete();
+    createSession(true);
+    moveTo(Lifecycle.State.STARTED);
+    mSession.onNewIntent(new Intent(CarContext.ACTION_NAVIGATE));
+    shadowOf(Looper.getMainLooper()).idle();
+
+    assertTrue(mDisplay.isDeviceDisplayUsed());
+    assertTrue(mScreens.getTop() instanceof MapPlaceholderScreen);
+  }
+
+  @Test
+  public void queuedCarHandoffDoesNotReenableTheDestroyedSession()
+  {
+    mReadiness.complete();
+    createSession(true);
+    moveTo(Lifecycle.State.STARTED);
+    mDisplay.removeListener(DisplayType.Device);
+    moveTo(Lifecycle.State.DESTROYED);
+    shadowOf(Looper.getMainLooper()).idle();
+
+    verify(mRenderer, never()).enable();
+  }
+
+  @Test
+  public void switchingToThePhonePreservesRequiredScreensAndQueuedRequests()
+  {
+    mReadiness.complete();
+    mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(false);
+    createSession(false);
+    moveTo(Lifecycle.State.STARTED);
+    mSession.onNewIntent(coordinates());
+    mDisplay.changeDisplay(DisplayType.Device);
+    assertTrue(mDisplay.isDeviceDisplayUsed());
+    mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(true);
+    // The permission result can arrive before the posted display callback releases the car's listeners.
+    mPermissionsGranted.run();
+    shadowOf(Looper.getMainLooper()).idle();
+    verify(mSensors.constructed().get(0), never()).onStart();
+    assertTrue(mScreens.getTop() instanceof MapPlaceholderScreen);
+    assertTrue(mScreens.getScreenStack().stream().anyMatch(screen -> screen instanceof PermissionScreen));
+    assertTrue(mDelivered.isEmpty());
+  }
+
+  @Test
+  public void returningToTheCarRemovesThePlaceholderUnderAnError()
+  {
+    mReadiness.complete();
+    createSession(true);
+    moveTo(Lifecycle.State.STARTED);
+    final Screen error =
+        new ErrorScreen.Builder(mContext, mSdk).setErrorMessage(app.organicmaps.R.string.close).build();
+    mScreens.push(error);
+
+    mDisplay.changeDisplay(DisplayType.Car);
+    shadowOf(Looper.getMainLooper()).idle();
+    assertSame(error, mScreens.getTop());
+    error.finish();
+    shadowOf(Looper.getMainLooper()).idle();
+
+    assertTrue(mScreens.getTop() instanceof MapScreen);
+  }
+
+  @Test
+  public void explicitSearchDuringGuidanceKeepsTheTripUnderTheResults()
+  {
+    mReadiness.complete();
+    createSession(false);
+    moveTo(Lifecycle.State.STARTED);
+    final Screen navigation = new PlainScreen(mContext);
+    navigation.setMarker(app.organicmaps.car.screens.NavigationScreen.MARKER);
+    mScreens.push(navigation);
+    when(mController.isNavigating()).thenReturn(true);
+    doCallRealMethod().when(mController).onExplicitMapRequest(false);
+    NativeFramework.requestType = RequestType.SEARCH;
+    mSession.onNewIntent(new Intent(CarContext.ACTION_NAVIGATE, Uri.parse("geo:0,0?q=coffee")));
+    assertTrue(mScreens.getTop() instanceof SearchScreen);
+    mScreens.getTop().finish();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertSame(navigation, mScreens.getTop());
+    verify(mController, never()).deleteSavedRoute();
+    verify(mController, never()).cancel();
+  }
+
+  @Test
   public void firstLaunchAndSavedRouteKeepTheRequiredDownloadBehindProgress()
   {
-    when(mSdk.getFlavor()).thenReturn("fdroid");
+    setWorldMapsInstalled(false);
     mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(false);
     when(mController.hasSavedRoute()).thenReturn(true);
     createSession(coordinates(), false);
@@ -214,7 +336,7 @@ public class AndroidAutoSessionIntentTest
     shadowOf(Looper.getMainLooper()).idle();
     assertTrue(mDelivered.isEmpty());
     verify(mController, never()).restoreRoute();
-    installWorldMaps();
+    setWorldMapsInstalled(true);
     mScreens.getTop().finish();
     assertTrue(mDelivered.isEmpty());
     shadowOf(Looper.getMainLooper()).idle();
@@ -227,32 +349,14 @@ public class AndroidAutoSessionIntentTest
   @Test
   public void installedWorldMapsDoNotBlockTheLaunchDestination()
   {
-    when(mSdk.getFlavor()).thenReturn("fdroid");
+    setWorldMapsInstalled(false);
     createSession(coordinates(), false);
     moveTo(Lifecycle.State.STARTED);
     assertTrue(mScreens.getTop() instanceof MapScreen);
 
-    installWorldMaps();
+    setWorldMapsInstalled(true);
     mReadiness.complete();
 
-    assertTrue(mScreens.getTop() instanceof PlaceScreen);
-    assertEquals(List.of("geo:1,2"), mDelivered);
-  }
-
-  @Test
-  public void navigationWaitsForThePhoneToCarHandoff()
-  {
-    mReadiness.complete();
-    createSession(coordinates(), true);
-    assertTrue(mScreens.getTop() instanceof MapPlaceholderScreen);
-    moveTo(Lifecycle.State.STARTED);
-    assertTrue(mDelivered.isEmpty());
-    assertFalse(mRenderingActive);
-    assertEquals(0, NativeFramework.registrations);
-    shadowOf(Looper.getMainLooper()).idle();
-    assertTrue(mDisplay.isCarDisplayUsed());
-    assertTrue(mRenderingActive);
-    assertEquals(1, NativeFramework.registrations);
     assertTrue(mScreens.getTop() instanceof PlaceScreen);
     assertEquals(List.of("geo:1,2"), mDelivered);
   }
@@ -291,35 +395,6 @@ public class AndroidAutoSessionIntentTest
     assertTrue(mDisplay.isCarDisplayUsed());
     assertTrue(mRenderingActive);
     assertTrue(mScreens.getTop() instanceof SearchScreen);
-  }
-
-  @Test
-  public void showNavigationRequestCanActivateTheCarDisplay()
-  {
-    mReadiness.complete();
-    final Uri uri = new Uri.Builder()
-                        .scheme(Const.API_SCHEME)
-                        .opaquePart(CarAppServiceBase.API_CAR_HOST)
-                        .fragment(CarAppServiceBase.ACTION_SHOW_NAVIGATION_SCREEN)
-                        .build();
-    createSession(new Intent(Intent.ACTION_VIEW, uri), true);
-    moveTo(Lifecycle.State.STARTED);
-    shadowOf(Looper.getMainLooper()).idle();
-    assertTrue(mDisplay.isCarDisplayUsed());
-    assertTrue(mRenderingActive);
-    assertTrue(mScreens.getTop() instanceof MapScreen);
-  }
-
-  @Test
-  public void navigationRequestWithoutADestinationLeavesThePhoneInControl()
-  {
-    mReadiness.complete();
-    createSession(new Intent(CarContext.ACTION_NAVIGATE), true);
-    moveTo(Lifecycle.State.STARTED);
-    shadowOf(Looper.getMainLooper()).idle();
-
-    assertTrue(mDisplay.isDeviceDisplayUsed());
-    assertTrue(mScreens.getTop() instanceof MapPlaceholderScreen);
   }
 
   @Test
@@ -371,10 +446,10 @@ public class AndroidAutoSessionIntentTest
   @Test
   public void placeArrivingAsPermissionClosesStillWaitsForWorldMaps()
   {
-    when(mSdk.getFlavor()).thenReturn("fdroid");
+    setWorldMapsInstalled(false);
     mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(false);
     mReadiness.complete();
-    createSession(new Intent(Intent.ACTION_MAIN), false);
+    createSession(false);
     moveTo(Lifecycle.State.STARTED);
     assertTrue(mScreens.getTop() instanceof PermissionScreen);
     mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(true);
@@ -383,7 +458,7 @@ public class AndroidAutoSessionIntentTest
     shadowOf(Looper.getMainLooper()).idle();
     assertTrue(mScreens.getTop() instanceof DownloadMapsScreen);
     verify(mController, never()).prepare(any(), any());
-    installWorldMaps();
+    setWorldMapsInstalled(true);
     mScreens.getTop().finish();
     shadowOf(Looper.getMainLooper()).idle();
     assertTrue(mScreens.getTop() instanceof PlaceScreen);
@@ -408,7 +483,7 @@ public class AndroidAutoSessionIntentTest
     mReadiness.complete();
     mPlanning = true;
     mEndPoint = NativeFramework.destination;
-    createSession(new Intent(Intent.ACTION_MAIN), false);
+    createSession(false);
     moveTo(Lifecycle.State.STARTED);
     final Screen place = mScreens.getTop();
     assertTrue(place instanceof PlaceScreen);
@@ -429,63 +504,12 @@ public class AndroidAutoSessionIntentTest
   }
 
   @Test
-  public void queuedCarHandoffDoesNotReenableTheDestroyedSession()
-  {
-    mReadiness.complete();
-    createSession(new Intent(Intent.ACTION_MAIN), true);
-    moveTo(Lifecycle.State.STARTED);
-    mDisplay.removeListener(DisplayType.Device);
-    moveTo(Lifecycle.State.DESTROYED);
-    shadowOf(Looper.getMainLooper()).idle();
-
-    verify(mRenderer, never()).enable();
-  }
-
-  @Test
-  public void switchingToThePhonePreservesRequiredScreensAndQueuedRequests()
-  {
-    mReadiness.complete();
-    mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(false);
-    createSession(coordinates(), false);
-    moveTo(Lifecycle.State.STARTED);
-    mDisplay.changeDisplay(DisplayType.Device);
-    assertTrue(mDisplay.isDeviceDisplayUsed());
-    mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(true);
-    // The permission result can arrive before the posted display callback releases the car's listeners.
-    mPermissionsGranted.run();
-    shadowOf(Looper.getMainLooper()).idle();
-    verify(mSensors.constructed().get(0), never()).onStart();
-    assertTrue(mScreens.getTop() instanceof MapPlaceholderScreen);
-    assertTrue(mScreens.getScreenStack().stream().anyMatch(screen -> screen instanceof PermissionScreen));
-    assertTrue(mDelivered.isEmpty());
-  }
-
-  @Test
-  public void returningToTheCarRemovesThePlaceholderUnderAnError()
-  {
-    mReadiness.complete();
-    createSession(new Intent(Intent.ACTION_MAIN), true);
-    moveTo(Lifecycle.State.STARTED);
-    final Screen error =
-        new ErrorScreen.Builder(mContext, mSdk).setErrorMessage(app.organicmaps.R.string.close).build();
-    mScreens.push(error);
-
-    mDisplay.changeDisplay(DisplayType.Car);
-    shadowOf(Looper.getMainLooper()).idle();
-    assertSame(error, mScreens.getTop());
-    error.finish();
-    shadowOf(Looper.getMainLooper()).idle();
-
-    assertTrue(mScreens.getTop() instanceof MapScreen);
-  }
-
-  @Test
   public void phonePlanWithoutADestinationStaysOnTheMap()
   {
     mReadiness.complete();
     mPlanning = true;
     when(mController.hasSavedRoute()).thenReturn(true);
-    createSession(new Intent(Intent.ACTION_MAIN), false);
+    createSession(false);
     moveTo(Lifecycle.State.STARTED);
     assertTrue(mScreens.getTop() instanceof MapScreen);
     verify(mController, never()).restoreRoute();
@@ -511,7 +535,7 @@ public class AndroidAutoSessionIntentTest
   public void settingsOverTheCurrentNavigationSurviveSessionRestart()
   {
     mReadiness.complete();
-    createSession(new Intent(Intent.ACTION_MAIN), false);
+    createSession(false);
     moveTo(Lifecycle.State.STARTED);
     final Screen navigation = new PlainScreen(mContext);
     navigation.setMarker(app.organicmaps.car.screens.NavigationScreen.MARKER);
@@ -525,30 +549,9 @@ public class AndroidAutoSessionIntentTest
   }
 
   @Test
-  public void explicitSearchDuringGuidanceKeepsTheTripUnderTheResults()
+  public void worldSetupSurvivesAPhoneHandoffDuringPermission()
   {
-    mReadiness.complete();
-    createSession(new Intent(Intent.ACTION_MAIN), false);
-    moveTo(Lifecycle.State.STARTED);
-    final Screen navigation = new PlainScreen(mContext);
-    navigation.setMarker(app.organicmaps.car.screens.NavigationScreen.MARKER);
-    mScreens.push(navigation);
-    when(mController.isNavigating()).thenReturn(true);
-    doCallRealMethod().when(mController).onExplicitMapRequest(false);
-    NativeFramework.requestType = RequestType.SEARCH;
-    mSession.onNewIntent(new Intent(CarContext.ACTION_NAVIGATE, Uri.parse("geo:0,0?q=coffee")));
-    assertTrue(mScreens.getTop() instanceof SearchScreen);
-    mScreens.getTop().finish();
-    shadowOf(Looper.getMainLooper()).idle();
-    assertSame(navigation, mScreens.getTop());
-    verify(mController, never()).deleteSavedRoute();
-    verify(mController, never()).cancel();
-  }
-
-  @Test
-  public void webSetupSurvivesAPhoneHandoffBeforeTheWorldDownload()
-  {
-    when(mSdk.getFlavor()).thenReturn("web");
+    setWorldMapsInstalled(false);
     mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(false);
     mReadiness.complete();
     createSession(coordinates(), false);
@@ -565,16 +568,16 @@ public class AndroidAutoSessionIntentTest
     shadowOf(Looper.getMainLooper()).idle();
     assertTrue(mScreens.getTop() instanceof DownloadMapsScreen);
     assertTrue(mDelivered.isEmpty());
-    installWorldMaps();
+    setWorldMapsInstalled(true);
     mScreens.getTop().finish();
     shadowOf(Looper.getMainLooper()).idle();
     assertTrue(mScreens.getTop() instanceof PlaceScreen);
   }
 
-  private void installWorldMaps()
+  private void setWorldMapsInstalled(boolean present)
   {
     final CountryItem installed = mock(CountryItem.class);
-    installed.present = true;
+    installed.present = present;
     mCountries.when(() -> CountryItem.fill(any())).thenReturn(installed);
   }
 
@@ -596,6 +599,11 @@ public class AndroidAutoSessionIntentTest
     // The restored plan must not replace the search left open in the car.
     assertSame(search, mScreens.getTop());
     return search;
+  }
+
+  private void createSession(boolean phoneOwnsDisplay)
+  {
+    createSession(new Intent(Intent.ACTION_MAIN), phoneOwnsDisplay);
   }
 
   private void createSession(Intent intent, boolean phoneOwnsDisplay)

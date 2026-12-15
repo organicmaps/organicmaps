@@ -9,26 +9,23 @@ import app.organicmaps.car.R;
 import app.organicmaps.car.util.UserActionRequired;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
-import java.util.List;
 
 class DownloadMapsForFirstLaunchScreen extends DownloadMapsScreen implements UserActionRequired
 {
-  private final List<CountryItem> mWorldMaps =
-      List.of(CountryItem.fill(DownloaderHelpers.WORLD_MAPS[0]), CountryItem.fill(DownloaderHelpers.WORLD_MAPS[1]));
-
   DownloadMapsForFirstLaunchScreen(@NonNull final DownloadMapsScreenBuilder builder)
   {
     super(builder);
     disableCancelAction();
-    getMissingMaps().addAll(mWorldMaps);
+    getMissingMaps().add(CountryItem.fill(DownloaderHelpers.WORLD_MAPS[0]));
+    getMissingMaps().add(CountryItem.fill(DownloaderHelpers.WORLD_MAPS[1]));
   }
 
   @Override
   public void onResume(@NonNull LifecycleOwner owner)
   {
     super.onResume(owner);
-    getMissingMaps().clear();
-    getMissingMaps().addAll(mWorldMaps);
+    // Only the optional region after the World maps follows the latest location.
+    getMissingMaps().subList(DownloaderHelpers.WORLD_MAPS.length, getMissingMaps().size()).clear();
     final Location location = getLocationHelper().getSavedLocation();
     if (location == null)
       return;

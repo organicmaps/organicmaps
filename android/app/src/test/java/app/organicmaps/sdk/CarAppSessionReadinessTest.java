@@ -91,7 +91,7 @@ public class CarAppSessionReadinessTest
   @Before
   public void setUp()
   {
-    MapStorage.sWorldInstalled = false;
+    MapStorage.sWorldInstalled = true;
     mController = mockStatic(RoutingController.class);
     mController.when(RoutingController::get).thenReturn(mRouting);
     mLogger = mockStatic(Logger.class);
@@ -112,8 +112,6 @@ public class CarAppSessionReadinessTest
     mContext.overrideCarService(AppManager.class, mock(AppManager.class));
     when(mSdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
     when(mSdk.getMapsReadiness()).thenReturn(mReadiness);
-    when(mSdk.arePlatformAndCoreInitialized()).thenReturn(true);
-    when(mSdk.getFlavor()).thenReturn("google");
     mRenderers = mockStatic(RendererFactory.class);
     mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(mRenderer);
     when(mRenderer.isRenderingActive()).thenReturn(true);
@@ -179,8 +177,7 @@ public class CarAppSessionReadinessTest
     when(mRouting.hasSavedRoute()).thenReturn(true);
     startSession();
     moveTo(Lifecycle.State.CREATED);
-    // A display handoff can call onStart without starting the AndroidX Session.
-    mSession.onStart(mSession);
+    mSession.onDisplayChangedToCar(() -> {});
     mReadiness.complete();
     assertSame(mRoot, mScreens.getTop());
 
@@ -382,7 +379,7 @@ public class CarAppSessionReadinessTest
   @Test
   public void worldSetupSurvivesDisplayHandoffBeforeOfferingTheCarRegion()
   {
-    when(mSdk.getFlavor()).thenReturn("fdroid");
+    MapStorage.sWorldInstalled = false;
     startSession();
     assertSame(mRoot, mScreens.getTop());
     mReadiness.complete();
@@ -451,13 +448,8 @@ public class CarAppSessionReadinessTest
 
   private void createSession()
   {
-    createSession(new Intent(Intent.ACTION_MAIN));
-  }
-
-  private void createSession(Intent launch)
-  {
     mSession = new AndroidAutoSession(mSdk, mDisplay, mock(SessionInfo.class), true);
-    final SessionController host = new SessionController(mSession, mContext, launch);
+    final SessionController host = new SessionController(mSession, mContext, new Intent(Intent.ACTION_MAIN));
     moveTo(Lifecycle.State.CREATED);
     host.moveToState(Lifecycle.State.CREATED);
     mScreens = mContext.getCarService(TestScreenManager.class);
