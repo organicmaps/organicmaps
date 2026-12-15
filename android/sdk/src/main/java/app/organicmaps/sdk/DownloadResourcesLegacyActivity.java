@@ -24,6 +24,7 @@ public class DownloadResourcesLegacyActivity
     void onFinish(int errorCode);
   }
 
+  /** Returns {@link #ERR_FILE_IN_PROGRESS} while a request is pending or downloading. */
   public static native int nativeGetBytesToDownload();
   public static native int nativeStartNextFileDownload(Listener listener);
   public static native void nativeCancelCurrentFile();
