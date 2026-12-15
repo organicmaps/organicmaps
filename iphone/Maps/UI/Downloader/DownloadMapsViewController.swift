@@ -24,7 +24,7 @@ class DownloadMapsViewController: MWMViewController {
   private var searchController = UISearchController(searchResultsController: nil)
   var dataSource: IDownloaderDataSource!
   @objc var mode: MWMMapDownloaderMode = .downloaded
-  private var skipCountryEvent = false
+  private var pendingCountryIds = Set<String>()
   private var footerShowsProgress = false
   private var hasAddMapSection: Bool { dataSource.isRoot && mode == .downloaded }
 
@@ -72,6 +72,8 @@ class DownloadMapsViewController: MWMViewController {
     tableView.registerNib(cell: MWMMapDownloaderLargeCountryTableViewCell.self)
     tableView.registerNib(cell: MWMMapDownloaderSubplaceTableViewCell.self)
     tableView.registerNib(cell: MWMMapDownloaderButtonTableViewCell.self)
+    // Storage events refresh only the visible cells, so a cell prepared offscreen would keep its old status.
+    tableView.isPrefetchingEnabled = false
     title = dataSource.title
     if mode == .downloaded {
       let image = UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(weight: .medium))!
@@ -90,7 +92,6 @@ class DownloadMapsViewController: MWMViewController {
     searchController.searchBar.applyTheme()
     navigationItem.searchController = searchController
     navigationItem.hidesSearchBarWhenScrolling = false
-    configButtons()
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -104,6 +105,7 @@ class DownloadMapsViewController: MWMViewController {
   override func viewDidDisappear(_ animated: Bool) {
     super.viewDidDisappear(animated)
     Storage.shared().remove(self)
+    pendingCountryIds.removeAll()
   }
 
   override func viewDidLayoutSubviews() {
@@ -212,7 +214,23 @@ class DownloadMapsViewController: MWMViewController {
     tableView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: bottomInset, right: 0)
   }
 
-  fileprivate func configButtons() {
+  private func updateDownloadedHeader(_ parent: MapNodeAttributes) {
+    guard !dataSource.isSearching, let header = tableView.headerView(forSection: 0),
+          let label = header.textLabel, let current = label.text else { return }
+    // UIKit uppercases grouped headers on some iOS versions.
+    let title = DownloadedMapsDataSource.sectionTitle(for: parent, isRoot: dataSource.isRoot)
+    let displayedTitle = current == current.localizedUppercase ? title.localizedUppercase : title
+    guard displayedTitle != current else { return }
+    label.text = displayedTitle
+    header.setNeedsLayout()
+  }
+
+  private func configButtons() {
+    if mode == .available, dataSource.isRoot {
+      downloadAllView.state = .none
+      return
+    }
+
     var state: DownloadAllView.State = .none
     var isSizeHidden = false
     let parentAttributes = dataSource.parentAttributes()
@@ -222,9 +240,6 @@ class DownloadMapsViewController: MWMViewController {
       || parentAttributes.nodeStatus == .inQueue || parentAttributes.nodeStatus == .applying
     switch mode {
     case .available:
-      if dataSource.isRoot {
-        break
-      }
       if error {
         state = .error
       } else if downloading {
@@ -235,6 +250,7 @@ class DownloadMapsViewController: MWMViewController {
         downloadAllView.downloadSize = Storage.shared().downloadSize(forCountry: parentAttributes.countryId)
       }
     case .downloaded:
+      updateDownloadedHeader(parentAttributes)
       let isUpdate = parentAttributes.nodeStatus == .onDiskOutOfDate && parentAttributes.downloadingSize > 0
       if downloading, dataSource is DownloadedMapsDataSource {
         state = .dowloading
@@ -415,9 +431,19 @@ extension DownloadMapsViewController: MWMMapDownloaderTableViewCellDelegate {
 
 extension DownloadMapsViewController: StorageObserver {
   func processCountryEvent(_ countryId: String) {
-    if skipCountryEvent, countryId == dataSource.getParentCountryId() {
-      return
+    let needsRefresh = pendingCountryIds.isEmpty
+    pendingCountryIds.insert(countryId)
+    guard needsRefresh else { return }
+    // Enqueueing a folder emits an event for every map and ancestor in the same main-queue turn.
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self, !self.pendingCountryIds.isEmpty else { return }
+      let countryIds = self.pendingCountryIds
+      self.pendingCountryIds.removeAll()
+      self.refreshCountries(countryIds)
     }
+  }
+
+  private func refreshCountries(_ countryIds: Set<String>) {
     let dataStructureChanged = dataSource.reload()
     updateNoMapsVisibility()
     if dataStructureChanged {
@@ -425,7 +451,7 @@ extension DownloadMapsViewController: StorageObserver {
     } else {
       for cell in tableView.visibleCells {
         guard let downloaderCell = cell as? MWMMapDownloaderTableViewCell,
-              downloaderCell.nodeAttrs.countryId == countryId,
+              countryIds.contains(downloaderCell.nodeAttrs.countryId),
               let indexPath = tableView.indexPath(for: downloaderCell) else { continue }
         downloaderCell.config(dataSource.item(at: indexPath), searchQuery: searchController.searchBar.text)
       }
@@ -485,31 +511,21 @@ extension DownloadMapsViewController: DownloadAllViewDelegate {
   }
 
   func onDownloadButtonPressed() {
-    skipCountryEvent = true
     let id = dataSource.getParentCountryId()
     if mode == .downloaded {
       Storage.shared().updateNode(id)
     } else {
       Storage.shared().downloadNode(id)
     }
-    skipCountryEvent = false
-    processCountryEvent(id)
   }
 
   func onRetryButtonPressed() {
-    skipCountryEvent = true
     let id = dataSource.getParentCountryId()
     Storage.shared().retryDownloadNode(withAlerts: id)
-    skipCountryEvent = false
-    processCountryEvent(id)
   }
 
   func onCancelButtonPressed() {
-    skipCountryEvent = true
     let id = dataSource.getParentCountryId()
     Storage.shared().cancelDownloadNode(id)
-    skipCountryEvent = false
-    processCountryEvent(id)
-    reloadTableView()
   }
 }

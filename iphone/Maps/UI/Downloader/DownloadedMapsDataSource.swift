@@ -93,12 +93,12 @@ extension DownloadedMapsDataSource: IDownloaderDataSource {
     if searching {
       return searchDataSource.title(for: section)
     }
-    if let parentCountryId = parentCountryId {
-      let attributes = Storage.shared().attributes(forCountry: parentCountryId)
-      return Storage.shared().name(forCountry: parentCountryId) + " (\(formattedSize(attributes.downloadedSize)))"
-    }
-    let attributes = Storage.shared().attributesForRoot()
-    return L("downloader_downloaded_subtitle") + " (\(formattedSize(attributes.downloadedSize)))"
+    return Self.sectionTitle(for: parentAttributes(), isRoot: isRoot)
+  }
+
+  static func sectionTitle(for parent: MapNodeAttributes, isRoot: Bool) -> String {
+    let name = isRoot ? L("downloader_downloaded_subtitle") : parent.nodeName
+    return "\(name) (\(formattedSize(parent.downloadedSize)))"
   }
 
   func indexTitles() -> [String]? {
