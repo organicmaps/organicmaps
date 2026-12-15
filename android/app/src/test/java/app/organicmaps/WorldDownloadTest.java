@@ -38,7 +38,13 @@ public class WorldDownloadTest
     private static int sBytes;
 
     @Implementation
-    public static int nativeGetBytesToDownload()
+    public static String[] nativeGetMissingWorldFiles()
+    {
+      return new String[] {"World.mwm"};
+    }
+
+    @Implementation
+    public static int nativeGetBytesToDownload(boolean checkSpace)
     {
       return sOwner == null ? sBytes : ERR_FILE_IN_PROGRESS;
     }

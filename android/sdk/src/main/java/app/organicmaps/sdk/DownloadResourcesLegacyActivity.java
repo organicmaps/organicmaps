@@ -24,8 +24,10 @@ public class DownloadResourcesLegacyActivity
     void onFinish(int errorCode);
   }
 
-  /** Returns {@link #ERR_FILE_IN_PROGRESS} while a request is pending or downloading. */
-  public static native int nativeGetBytesToDownload();
+  /** Skip the network download space check when importing one overview file at a time. */
+  public static native int nativeGetBytesToDownload(boolean checkSpace);
+  /** File names still needed after the most recent resource check. */
+  public static native String[] nativeGetMissingWorldFiles();
   public static native int nativeStartNextFileDownload(Listener listener);
   public static native void nativeCancelCurrentFile();
 }
