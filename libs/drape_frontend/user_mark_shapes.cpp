@@ -80,9 +80,7 @@ std::array<double, 20> constexpr kLineWidthZoomFactor = {
     // 1   2    3    4    5    6    7    8    9    10   11   12   13   14   15   16   17   18   19   20
     0.3, 0.3, 0.3, 0.4, 0.5, 0.6, 0.7, 0.7, 0.7, 0.7, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0};
 
-int constexpr kTrackDirectionMinZoom = 11;
 int constexpr kTrackEndpointMinZoom = 8;
-float constexpr kTrackArrowOffset = 48.0f;
 float constexpr kTrackArrowStep = 96.0f;
 // Chevron size in dp, as in track-direction-arrow-*.svg; atlas regions add 2 px of padding per side.
 float constexpr kTrackArrowLength = 7.0f;
@@ -91,21 +89,11 @@ float constexpr kTrackArrowMaxHeight = 8.0f;
 float constexpr kTrackArrowInset = 0.25f;
 float constexpr kTrackArrowMinScale = 0.75f;
 float constexpr kTrackArrowSearchRadius = 24.0f;
-float constexpr kTrackEndpointRadius = 5.0f;
-float constexpr kTrackEndpointOutlineWidth = 1.5f;
-float constexpr kTrackCombinedEndpointDistance = 12.0f;
 float constexpr kTrackShapeDepthOffset = 1.0f;
 float constexpr kSelectedTrackInnerBorderWidth = 2.0f;  // dp on each side.
 float constexpr kSelectedTrackOuterBorderWidth = 1.0f;
 char const kTrackDirectionBlackSymbol[] = "track-direction-arrow-black";
 char const kTrackDirectionWhiteSymbol[] = "track-direction-arrow-white";
-
-enum class TrackEndpoint
-{
-  Start,
-  Finish,
-  StartAndFinish
-};
 
 float LinearizeColorComponent(float component)
 {
@@ -127,6 +115,68 @@ dp::Color MakeOpaque(dp::Color const & color)
   return {color.GetRed(), color.GetGreen(), color.GetBlue(), 255};
 }
 
+void DrawSelectedTrackEndpoints(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKey,
+                                ref_ptr<dp::TextureManager> textures, UserLineRenderParams const & track,
+                                LineLayer const & topLayer, float visualScale, dp::Batcher & batcher)
+{
+  auto const & start = track.m_splines.front()->GetPath().front();
+  auto const & finish = track.m_splines.back()->GetPath().back();
+  auto const tileRect = tileKey.GetWrappedDataRect();
+  double constexpr kCombinedDistanceDp = 12.0;
+  bool const combined = start.SquaredLength(finish) <=
+                        math::Pow2(kCombinedDistanceDp * visualScale * GetScreenScale(tileKey.m_zoomLevel));
+  auto const & squarePoint = combined ? start : finish;
+  bool const drawStart = !combined && tileRect.IsPointInside(start);
+  bool const drawSquare = tileRect.IsPointInside(squarePoint);
+  if (!drawStart && !drawSquare)
+    return;
+
+  ColoredSymbolViewParams params;
+  params.m_tileCenter = tileRect.Center();
+  params.m_depth = topLayer.m_depth + 2.0f * kTrackShapeDepthOffset;
+  params.m_depthLayer = track.m_depthLayer;
+  params.m_color = MakeOpaque(topLayer.m_color);
+  params.m_outlineColor = GetContrastingColor(topLayer.m_color);
+  params.m_outlineWidth = 1.5f * visualScale;
+  float const radius = 5.0f * visualScale;
+  auto const draw = [&](m2::PointD const & point)
+  {
+    ColoredSymbolShape(point, params, tileKey, 0 /* textIndex */, false /* needOverlay */)
+        .Draw(context, make_ref(&batcher), textures);
+  };
+  if (drawStart)
+  {
+    params.m_shape = ColoredSymbolViewParams::Shape::Circle;
+    params.m_radiusInPixels = radius;
+    draw(start);
+  }
+
+  if (!drawSquare)
+    return;
+
+  params.m_shape = ColoredSymbolViewParams::Shape::Rectangle;
+  params.m_sizeInPixels = {2.0f * radius, 2.0f * radius};
+  draw(squarePoint);
+  if (combined)
+  {
+    params.m_shape = ColoredSymbolViewParams::Shape::Circle;
+    params.m_radiusInPixels = 1.75f * visualScale;
+    params.m_color = params.m_outlineColor;
+    params.m_outlineWidth = 0.0f;
+    params.m_depth += kTrackShapeDepthOffset;
+    draw(squarePoint);
+  }
+}
+
+// Anchor the spacing to the full section across tiles. A short section gets one centered arrow.
+float GetFirstArrowOffset(m2::Spline const & spline, double globalToPixelScale, float step)
+{
+  double length = 0.0;
+  for (size_t i = 0; i + 1 < spline.GetSize() && length < step; ++i)
+    length += spline.GetTangentAndLength(i).second * globalToPixelScale;
+  return 0.5f * std::min(step, static_cast<float>(length));
+}
+
 float GetNextArrowOffset(double sourceOffset, double pixelToGlobalScale, float firstOffset, float step)
 {
   ASSERT_GREATER(pixelToGlobalScale, 0.0, ());
@@ -139,47 +189,6 @@ float GetNextArrowOffset(double sourceOffset, double pixelToGlobalScale, float f
   double const phase = std::fmod(sourceOffsetInPixels - firstOffset, step);
   double constexpr kEps = 1e-6;
   return phase < kEps || step - phase < kEps ? 0.0f : static_cast<float>(step - phase);
-}
-
-void DrawTrackEndpoint(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKey,
-                       ref_ptr<dp::TextureManager> textures, m2::PointD const & point, TrackEndpoint endpoint,
-                       dp::Color const & trackColor, float depth, DepthLayer depthLayer, float visualScale,
-                       dp::Batcher & batcher)
-{
-  ColoredSymbolViewParams params;
-  params.m_tileCenter = tileKey.GetWrappedDataRect().Center();
-  params.m_depth = depth;
-  params.m_depthLayer = depthLayer;
-  params.m_color = MakeOpaque(trackColor);
-  params.m_outlineColor = GetContrastingColor(trackColor);
-  params.m_outlineWidth = kTrackEndpointOutlineWidth * visualScale;
-
-  if (endpoint == TrackEndpoint::Start)
-  {
-    params.m_shape = ColoredSymbolViewParams::Shape::Circle;
-    params.m_radiusInPixels = kTrackEndpointRadius * visualScale;
-  }
-  else
-  {
-    params.m_shape = ColoredSymbolViewParams::Shape::Rectangle;
-    float const size = 2.0f * kTrackEndpointRadius * visualScale;
-    params.m_sizeInPixels = {size, size};
-  }
-
-  ColoredSymbolShape(point, params, tileKey, 0 /* textIndex */, false /* needOverlay */)
-      .Draw(context, make_ref(&batcher), textures);
-
-  if (endpoint != TrackEndpoint::StartAndFinish)
-    return;
-
-  // A dot inside the finish square keeps co-located loop endpoints distinguishable without stacking two full marks.
-  params.m_shape = ColoredSymbolViewParams::Shape::Circle;
-  params.m_radiusInPixels = 1.75f * visualScale;
-  params.m_color = params.m_outlineColor;
-  params.m_outlineWidth = 0.0f;
-  params.m_depth += kTrackShapeDepthOffset;
-  ColoredSymbolShape(point, params, tileKey, 1 /* textIndex */, false /* needOverlay */)
-      .Draw(context, make_ref(&batcher), textures);
 }
 
 template <typename TCreateVector>
@@ -212,16 +221,15 @@ void AlignVertical(float halfHeight, dp::Anchor anchor, glsl::vec2 & up, glsl::v
 
 struct UserPointVertex : public gpu::BaseVertex
 {
-  using TNormalAndAnimateOrZ = glsl::vec3;
+  using TNormalAndDefaultDepth = glsl::vec3;
   using TTexCoord = glsl::vec4;
   using TColor = glsl::vec4;
-  using TAnimateOrZ = float;
 
   UserPointVertex() = default;
-  UserPointVertex(TPosition const & pos, TNormalAndAnimateOrZ const & normalAndAnimateOrZ, TTexCoord const & texCoord,
-                  TColor const & color)
+  UserPointVertex(TPosition const & pos, TNormalAndDefaultDepth const & normalAndDefaultDepth,
+                  TTexCoord const & texCoord, TColor const & color)
     : m_position(pos)
-    , m_normalAndAnimateOrZ(normalAndAnimateOrZ)
+    , m_normalAndDefaultDepth(normalAndDefaultDepth)
     , m_texCoord(texCoord)
     , m_color(color)
   {}
@@ -231,7 +239,7 @@ struct UserPointVertex : public gpu::BaseVertex
     dp::BindingInfo info(4);
     uint8_t offset = 0;
     offset += dp::FillDecl<TPosition, UserPointVertex>(0, "a_position", info, offset);
-    offset += dp::FillDecl<TNormalAndAnimateOrZ, UserPointVertex>(1, "a_normalAndAnimateOrZ", info, offset);
+    offset += dp::FillDecl<TNormalAndDefaultDepth, UserPointVertex>(1, "a_normalAndDefaultDepth", info, offset);
     offset += dp::FillDecl<TTexCoord, UserPointVertex>(2, "a_texCoords", info, offset);
     /*offset += */ dp::FillDecl<TColor, UserPointVertex>(3, "a_color", info, offset);
 
@@ -239,7 +247,7 @@ struct UserPointVertex : public gpu::BaseVertex
   }
 
   TPosition m_position;
-  TNormalAndAnimateOrZ m_normalAndAnimateOrZ;
+  TNormalAndDefaultDepth m_normalAndDefaultDepth;
   TTexCoord m_texCoord;
   TColor m_color;
 };
@@ -487,12 +495,6 @@ m2::SharedSpline SimplifyRing(m2::SharedSpline const & ring, double minSqrLength
   return m2::SharedSpline(std::move(spline));
 }
 
-LineLayer const & GetTopLayer(UserLineRenderParams const & renderInfo)
-{
-  ASSERT(!renderInfo.m_layers.empty(), ());
-  return *std::ranges::max_element(renderInfo.m_layers, {}, &LineLayer::m_depth);
-}
-
 std::string GetBackgroundSymbolName(std::string const & symbolName)
 {
   char const * kDelimiter = "-";
@@ -734,7 +736,6 @@ void CacheUserMarks(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
         dp::Anchor const anchor = renderInfo.m_anchor;
         m2::PointD const pt = MapShape::ConvertToLocal(renderInfo.m_pivot, tileCenter, kShapeCoordScalar);
         glsl::vec3 const pos = glsl::vec3(glsl::ToVec2(pt), renderInfo.m_depth);
-        bool const runAnim = renderInfo.m_hasCreationAnimation && renderInfo.m_justCreated;
 
         glsl::vec2 left, right, up, down;
         AlignHorizontal(pxSize.x * 0.5f, anchor, left, right);
@@ -750,40 +751,30 @@ void CacheUserMarks(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
           color = df::GetColorConstant(renderInfo.m_color);
 
         glsl::vec4 maskColor(color.GetRedF(), color.GetGreenF(), color.GetBlueF(), renderInfo.m_symbolOpacity);
-        float animateOrZ = 0.0f;
-        if (!renderInfo.m_customDepth)
-          animateOrZ = runAnim ? 1.0f : -1.0f;
+        float const useDefaultDepth = renderInfo.m_customDepth ? 0.0f : 1.0f;
 
-        buffer.emplace_back(pos, glsl::vec3(left + down + offset, animateOrZ),
+        buffer.emplace_back(pos, glsl::vec3(left + down + offset, useDefaultDepth),
                             glsl::ToVec4(m2::PointD(texRect.LeftTop()), m2::PointD(bgTexRect.LeftTop())), maskColor);
-        buffer.emplace_back(pos, glsl::vec3(left + up + offset, animateOrZ),
+        buffer.emplace_back(pos, glsl::vec3(left + up + offset, useDefaultDepth),
                             glsl::ToVec4(m2::PointD(texRect.LeftBottom()), m2::PointD(bgTexRect.LeftBottom())),
                             maskColor);
-        buffer.emplace_back(pos, glsl::vec3(right + down + offset, animateOrZ),
+        buffer.emplace_back(pos, glsl::vec3(right + down + offset, useDefaultDepth),
                             glsl::ToVec4(m2::PointD(texRect.RightTop()), m2::PointD(bgTexRect.RightTop())), maskColor);
-        buffer.emplace_back(pos, glsl::vec3(right + up + offset, animateOrZ),
+        buffer.emplace_back(pos, glsl::vec3(right + up + offset, useDefaultDepth),
                             glsl::ToVec4(m2::PointD(texRect.RightBottom()), m2::PointD(bgTexRect.RightBottom())),
                             maskColor);
 
         m2::RectD rect;
         for (auto const & vertex : buffer)
-          rect.Add(glsl::FromVec2(glsl::vec2(vertex.m_normalAndAnimateOrZ)));
+          rect.Add(glsl::FromVec2(glsl::vec2(vertex.m_normalAndDefaultDepth)));
 
         drape_ptr<dp::OverlayHandle> overlayHandle = CreateUserMarkOverlayHandle(renderInfo, tileKey, rect);
 
-        gpu::Program program;
-        gpu::Program program3d;
-        if (renderInfo.m_isMarkAboveText)
-        {
-          program = runAnim ? gpu::Program::BookmarkAnimAboveText : gpu::Program::BookmarkAboveText;
-          program3d = runAnim ? gpu::Program::BookmarkAnimAboveTextBillboard : gpu::Program::BookmarkAboveTextBillboard;
-        }
-        else
-        {
-          program = runAnim ? gpu::Program::BookmarkAnim : gpu::Program::Bookmark;
-          program3d = runAnim ? gpu::Program::BookmarkAnimBillboard : gpu::Program::BookmarkBillboard;
-        }
-        auto state = CreateRenderState(program, renderInfo.m_depthLayer);
+        auto const program = renderInfo.m_isMarkAboveText ? gpu::Program::BookmarkAboveText : gpu::Program::Bookmark;
+        auto const program3d =
+            renderInfo.m_isMarkAboveText ? gpu::Program::BookmarkAboveTextBillboard : gpu::Program::BookmarkBillboard;
+        auto state =
+            CreateRenderState(program, renderInfo.m_depthLayer, std::exchange(renderInfo.m_animateCreation, false));
         state.SetProgram3d(program3d);
         state.SetColorTexture(symbolRegion.GetTexture());
         state.SetTextureFilter(dp::TextureFilter::Nearest);
@@ -800,8 +791,6 @@ void CacheUserMarks(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
 
     if (renderInfo.m_titleDecl != nullptr)
       GenerateTextShapes(context, textures, renderInfo, tileKey, tileCenter, symbolOffset, symbolSize, batcher);
-
-    renderInfo.m_justCreated = false;
   });
 }
 
@@ -811,7 +800,8 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
   CHECK_GREATER(tileKey.m_zoomLevel, 0, ());
   CHECK_LESS(tileKey.m_zoomLevel - 1, static_cast<int>(kLineWidthZoomFactor.size()), ());
 
-  double const vs = df::VisualParams::Instance().GetVisualScale();
+  float const vs = static_cast<float>(VisualParams::Instance().GetVisualScale());
+  auto const zoomFactor = static_cast<float>(kLineWidthZoomFactor[tileKey.m_zoomLevel - 1]);
   bool const simplify = tileKey.m_zoomLevel <= 15;
 
   // This var is used only if simplify == true.
@@ -820,67 +810,27 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
     minSegmentSqrLength = math::Pow2(4.0 * vs * GetScreenScale(tileKey.m_zoomLevel));
 
   m2::RectD const tileRect = tileKey.GetWrappedDataRect();
-  bool const showDirection = tileKey.m_zoomLevel >= kTrackDirectionMinZoom;
   double const pixelToGlobalScale = GetScreenScale(tileKey.m_zoomLevel);
-  float const arrowOffset = kTrackArrowOffset * static_cast<float>(vs);
-  float const arrowStep = kTrackArrowStep * static_cast<float>(vs);
-
-  auto endpointSearchRect = tileRect;
-  if (showDirection)
-  {
-    dp::TextureManager::SymbolRegion region;
-    textures->GetSymbolRegion(kTrackDirectionBlackSymbol, region);
-    // Include neighboring markers that can overlap even the largest padded, rotated arrow quad.
-    double const maxArrowExtent =
-        0.5 * region.GetPixelSize().Length() * (kTrackArrowMaxHeight / kTrackArrowHeight) * pixelToGlobalScale;
-    endpointSearchRect.Inflate(maxArrowExtent, maxArrowExtent);
-  }
-
-  // Arrows render after all endpoint markers, so every track must keep clear of every marker.
-  std::vector<m2::RectD> endpointRects;
-  if (tileKey.m_zoomLevel >= kTrackEndpointMinZoom)
-  {
-    double const radius = (kTrackEndpointRadius + kTrackEndpointOutlineWidth) * vs * pixelToGlobalScale;
-    source.ForEachUniqueTrack(tileKey.m_zoomLevel, renderParams, [&](UserLineRenderParams const & renderInfo)
-    {
-      if (!renderInfo.m_hasDirection || renderInfo.m_layers.empty() || renderInfo.m_splines.empty())
-        return;
-
-      auto const & topLayer = GetTopLayer(renderInfo);
-      float const depth = topLayer.m_depth + 2.0f * kTrackShapeDepthOffset;
-      auto const & start = renderInfo.m_splines.front()->GetPath().front();
-      auto const & finish = renderInfo.m_splines.back()->GetPath().back();
-      bool const combined =
-          start.SquaredLength(finish) <= math::Pow2(kTrackCombinedEndpointDistance * vs * pixelToGlobalScale);
-      auto const cacheEndpoint = [&](m2::PointD const & point, TrackEndpoint endpoint)
-      {
-        m2::RectD const rect(point, radius, radius);
-        if (showDirection && endpointSearchRect.IsIntersect(rect))
-          endpointRects.push_back(rect);
-        if (tileRect.IsPointInside(point))
-          DrawTrackEndpoint(context, tileKey, textures, point, endpoint, topLayer.m_color, depth,
-                            renderInfo.m_depthLayer, static_cast<float>(vs), batcher);
-      };
-      cacheEndpoint(start, combined ? TrackEndpoint::StartAndFinish : TrackEndpoint::Start);
-      if (!combined)
-        cacheEndpoint(finish, TrackEndpoint::Finish);
-    });
-  }
 
   source.ForEachUniqueTrack(tileKey.m_zoomLevel, renderParams, [&](UserLineRenderParams const & renderInfo)
   {
     if (renderInfo.m_layers.empty() || renderInfo.m_splines.empty())
       return;
 
-    auto const & topLayer = GetTopLayer(renderInfo);
-    // All stroke layers share the spline; selection borders surround the widest layer, below every stroke.
+    bool const selected = renderInfo.m_depthLayer == DepthLayer::SelectedUserLineLayer;
+    PathSymbolViewParams arrows;
     std::vector<LineLayer> selectedLayers;
-    if (renderInfo.m_depthLayer == DepthLayer::SelectedUserLineLayer)
+    if (selected)
     {
-      // Borders stay the same width in dp, while stroke widths scale with zoom.
-      auto const zoomFactor = static_cast<float>(kLineWidthZoomFactor[tileKey.m_zoomLevel - 1]);
-      float const width = std::ranges::max(renderInfo.m_layers, {}, &LineLayer::m_width).m_width;
+      auto const & topLayer = *std::ranges::max_element(renderInfo.m_layers, {}, &LineLayer::m_depth);
+      if (tileKey.m_zoomLevel >= kTrackEndpointMinZoom)
+        DrawSelectedTrackEndpoints(context, tileKey, textures, renderInfo, topLayer, vs, batcher);
+
       float const depth = std::ranges::min(renderInfo.m_layers, {}, &LineLayer::m_depth).m_depth;
+      // Widen thin selections just enough to fit the chevron. Preserve the width differences between layers.
+      float constexpr minArrowStroke = kTrackArrowHeight * kTrackArrowMinScale + 2.0f * kTrackArrowInset;
+      float const extraWidth = std::max(0.0f, minArrowStroke / zoomFactor - topLayer.m_width);
+      float const width = std::ranges::max(renderInfo.m_layers, {}, &LineLayer::m_width).m_width + extraWidth;
       auto const innerColor = GetContrastingColor(topLayer.m_color);
       selectedLayers.reserve(renderInfo.m_layers.size() + 2);
       selectedLayers.emplace_back(
@@ -891,23 +841,23 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
                                   depth - kTrackShapeDepthOffset);
       // Opaque strokes keep the borders underneath from tinting translucent tracks.
       for (auto const & layer : renderInfo.m_layers)
-        selectedLayers.emplace_back(MakeOpaque(layer.m_color), layer.m_width, layer.m_depth);
+        selectedLayers.emplace_back(MakeOpaque(layer.m_color), layer.m_width + extraWidth, layer.m_depth);
+
+      float const trackWidth = (topLayer.m_width + extraWidth) * vs * zoomFactor;
+      float const arrowHeight = std::min(trackWidth - 2.0f * kTrackArrowInset * vs, kTrackArrowMaxHeight * vs);
+      float const arrowScale = arrowHeight / (kTrackArrowHeight * vs);
+      arrows.m_tileCenter = tileRect.Center();
+      arrows.m_depth = topLayer.m_depth + kTrackShapeDepthOffset;
+      arrows.m_depthLayer = renderInfo.m_depthLayer;
+      arrows.m_symbolName = innerColor == dp::Color::Black() ? kTrackDirectionBlackSymbol : kTrackDirectionWhiteSymbol;
+      arrows.m_step = kTrackArrowStep * vs;
+      arrows.m_symbolScale = arrowScale;
+      arrows.m_placementLength = kTrackArrowLength * vs * arrowScale;
+      arrows.m_maxPathDeviation = 0.5f * (trackWidth - arrowHeight);
+      arrows.m_searchRadius = kTrackArrowSearchRadius * vs;
+      arrows.m_baseGtoPScale = 1.0 / pixelToGlobalScale;
     }
-    auto const & lineLayers = selectedLayers.empty() ? renderInfo.m_layers : selectedLayers;
-    float const shapesDepth = topLayer.m_depth + kTrackShapeDepthOffset;
-    float const trackWidth =
-        topLayer.m_width * static_cast<float>(vs) * static_cast<float>(kLineWidthZoomFactor[tileKey.m_zoomLevel - 1]);
-    float const maxArrowHeight = std::min(trackWidth - 2.0f * kTrackArrowInset * static_cast<float>(vs),
-                                          kTrackArrowMaxHeight * static_cast<float>(vs));
-    float const arrowScale = std::max(0.0f, maxArrowHeight / (kTrackArrowHeight * static_cast<float>(vs)));
-    bool const drawDirection = showDirection && renderInfo.m_hasDirection && arrowScale >= kTrackArrowMinScale;
-    float const arrowHeight = kTrackArrowHeight * static_cast<float>(vs) * arrowScale;
-    // The size calculation already reserves the inset on both sides. That reserved space is the curvature budget.
-    float const maxPathDeviation = std::max(0.0f, 0.5f * (trackWidth - arrowHeight));
-    char const * directionSymbol = nullptr;
-    if (drawDirection)
-      directionSymbol = GetContrastingColor(topLayer.m_color) == dp::Color::Black() ? kTrackDirectionBlackSymbol
-                                                                                    : kTrackDirectionWhiteSymbol;
+    auto const & lineLayers = selected ? selectedLayers : renderInfo.m_layers;
 
     // Spline is a shared_ptr here, can reassign later.
     for (auto spline : renderInfo.m_splines)
@@ -919,8 +869,10 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
         continue;
 
       std::vector<double> sourceOffsets;
-      auto const clippedSplines = drawDirection ? m2::ClipSplineByRect(tileRect, spline, sourceOffsets)
-                                                : m2::ClipSplineByRect(tileRect, spline);
+      auto const clippedSplines =
+          selected ? m2::ClipSplineByRect(tileRect, spline, sourceOffsets) : m2::ClipSplineByRect(tileRect, spline);
+      float const firstOffset =
+          sourceOffsets.empty() ? 0.0f : GetFirstArrowOffset(*spline, arrows.m_baseGtoPScale, arrows.m_step);
       for (size_t clippedIndex = 0; clippedIndex < clippedSplines.size(); ++clippedIndex)
       {
         auto const & clippedSpline = clippedSplines[clippedIndex];
@@ -935,30 +887,18 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
           params.m_depthTestEnabled = true;
           params.m_depth = layer.m_depth;
           params.m_depthLayer = renderInfo.m_depthLayer;
-          params.m_width = static_cast<float>(layer.m_width * vs * kLineWidthZoomFactor[tileKey.m_zoomLevel - 1]);
+          params.m_width = layer.m_width * vs * zoomFactor;
           params.m_minVisibleScale = 1;
           params.m_rank = 0;
 
           LineShape(clippedSpline, params).Draw(context, make_ref(&batcher), textures);
         }
 
-        if (drawDirection)
+        if (selected)
         {
-          PathSymbolViewParams params;
-          params.m_tileCenter = tileRect.Center();
-          params.m_depthTestEnabled = false;
-          params.m_depth = shapesDepth;
-          params.m_depthLayer = renderInfo.m_depthLayer;
-          params.m_symbolName = directionSymbol;
-          params.m_offset = GetNextArrowOffset(sourceOffsets[clippedIndex], pixelToGlobalScale, arrowOffset, arrowStep);
-          params.m_step = arrowStep;
-          params.m_symbolScale = arrowScale;
-          params.m_placementLength = kTrackArrowLength * static_cast<float>(vs) * arrowScale;
-          params.m_maxPathDeviation = maxPathDeviation;
-          params.m_searchRadius = kTrackArrowSearchRadius * static_cast<float>(vs);
-          params.m_exclusionRects = endpointRects;
-          params.m_baseGtoPScale = 1.0 / pixelToGlobalScale;
-          PathSymbolShape(clippedSpline, params).Draw(context, make_ref(&batcher), textures);
+          arrows.m_offset =
+              GetNextArrowOffset(sourceOffsets[clippedIndex], pixelToGlobalScale, firstOffset, arrows.m_step);
+          PathSymbolShape(clippedSpline, arrows).Draw(context, make_ref(&batcher), textures);
         }
       }
     }

@@ -162,8 +162,6 @@ public:
     void AttachTrack(kml::TrackId trackId, kml::MarkGroupId groupId);
     void DetachTrack(kml::TrackId trackId, kml::MarkGroupId groupId);
     void ChangeTrackColor(kml::TrackId trackId, dp::Color color);
-    /// @todo Get data by value and make moves by call-chain.
-    void UpdateTrack(kml::TrackId trackId, kml::TrackData const & trackData);
 
     void SetCategoryName(kml::MarkGroupId categoryId, std::string const & name);
     void SetCategoryDescription(kml::MarkGroupId categoryId, std::string const & desc);
@@ -381,6 +379,7 @@ public:
 
   void EnableTestMode(bool enable);
   df::UserMarksProvider const & GetDrapeChangesForTests() const { return m_drapeChangesTracker; }
+  void ResetDrapeChangesForTests() { m_drapeChangesTracker.ResetChanges(); }
   bool SaveBookmarkCategory(kml::MarkGroupId groupId);
   bool SaveBookmarkCategory(kml::MarkGroupId groupId, Writer & writer, FileType fileType) const;
 
@@ -412,6 +411,7 @@ public:
   static std::string GetSortedByTimeBlockName(SortedByTimeBlockType blockType);
   std::string GetLocalizedRegionAddress(m2::PointD const & pt);
 
+  /// For user chart gestures only: the map follows the point even when it jumps out of view.
   void SetElevationActivePoint(kml::TrackId const & trackId, double distanceInMeters);
   // Returns distance from the start of the track to active point in meters.
   double GetElevationActivePoint(kml::TrackId const & trackId) const;
@@ -433,12 +433,13 @@ public:
   void OnTrackSelected(kml::TrackId trackId);
   void OnTrackDeselected();
 
-  kml::TrackId SaveTrackRecording(std::string trackName);
+  kml::TrackId SaveTrackRecording(std::string trackName, size_t pointCount);
   std::string GenerateTrackRecordingName() const;
   dp::Color GenerateTrackRecordingColor() const;
 
   kml::TrackId SaveRoute(kml::TrackGeometry points, std::string const & from, std::string const & to,
-                         std::vector<kml::TrackStopData> stops, std::string routerType);
+                         std::vector<kml::TrackStopData> stops, std::string routerType,
+                         kml::Properties properties = {});
 
   /// Creates a temporary track from relation data. Replaces any previous temp track.
   kml::TrackId SetTempRelationTrack(kml::TrackData && trackData);
@@ -599,7 +600,6 @@ private:
   void DeleteTrack(kml::TrackId trackId);
   void MoveTrack(kml::TrackId trackID, kml::MarkGroupId curGroupID, kml::MarkGroupId newGroupID);
   void ChangeTrackColor(kml::TrackId trackId, dp::Color color);
-  void UpdateTrack(kml::TrackId trackId, kml::TrackData const & trackData);
 
   void ClearGroup(kml::MarkGroupId groupId);
   void UpdateBookmarkCategory(kml::MarkGroupId groupId, kml::CategoryData && data);

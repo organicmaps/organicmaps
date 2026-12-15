@@ -153,7 +153,7 @@ private final class ElevationRouter: MWMRouter {
   static var selectedDistances: [Double] = []
   static var resetCount = 0
 
-  override class func setRouteElevationActivePointDistance(_ distance: Double) {
+  override class func setRouteElevationActivePointDistance(_ distance: Double, keepInView _: Bool) {
     selectedDistances.append(distance)
   }
 

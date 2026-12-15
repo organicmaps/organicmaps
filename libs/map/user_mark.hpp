@@ -34,6 +34,8 @@ public:
     RoadWarningFirstSteps,
     RoadWarningFirstGate,
     RoadWarningFirstLiftGate,
+    RoadWarningFirstDifficultTrail,
+    RoadWarningFirstExpertTrail,
   };
 
   enum Type : uint32_t
@@ -50,7 +52,8 @@ public:
     TRACK_SELECTION,
     DEBUG_MARK,  // Plain "DEBUG" results in a name collision.
     COLORED,
-    ROUTE_ALT,  // ETA balloon attached to a route variant (active or alternative).
+    ROUTE_ALT,    // ETA balloon attached to a route variant (active or alternative).
+    TRACK_ROUTE,  // Display-only checkpoints of the followed track.
     USER_MARK_TYPES_COUNT,
     USER_MARK_TYPES_COUNT_MAX = 1000,
   };
@@ -86,7 +89,6 @@ public:
   int GetMinZoom() const override { return 1; }
   int GetMinTitleZoom() const override { return GetMinZoom(); }
   FeatureID GetFeatureID() const override { return FeatureID(); }
-  bool HasCreationAnimation() const override { return false; }
   df::ColorConstant GetColorConstant() const override { return {}; }
   bool IsMarkAboveText() const override { return false; }
   float GetSymbolOpacity() const override { return 1.0f; }

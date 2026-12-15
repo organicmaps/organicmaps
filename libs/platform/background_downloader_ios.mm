@@ -55,7 +55,10 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
     // A background task restored after an app relaunch can reach here before it is re-attached
     // (which sets taskDescription), so derive the save path from the URL. That only works for the
     // official maps/diffs/terrain layout. Custom base paths cannot be resolved here.
-    std::string const urlPath = task.currentRequest.URL.path.UTF8String;
+    NSString * taskUrlPath = task.currentRequest.URL.path;
+    if (taskUrlPath == nil)
+      return nil;
+    std::string const urlPath = taskUrlPath.UTF8String;
     if (!downloader::IsUrlSupported(urlPath))
       return nil;
     path = @(downloader::GetFilePathByUrl(urlPath).c_str());
@@ -135,8 +138,9 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
 
           // A task of the previous app session duplicating a request of this one is cancelled: the caller holds
           // the identifier of the issued task, and the restored partial progress is lost.
+          // So is a task without a request URL (currentRequest is nullable): no request can re-attach it.
           NSString * urlPath = downloadTask.currentRequest.URL.path;
-          if ([self isSupersededTask:downloadTask] || [self hasTaskWithUrlPath:urlPath])
+          if (urlPath == nil || [self isSupersededTask:downloadTask] || [self hasTaskWithUrlPath:urlPath])
           {
             [downloadTask cancel];
             [self.cancelledTasks addObject:@(downloadTask.taskIdentifier)];
@@ -169,7 +173,10 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
   }
   else
   {
+    // Resume data serves one attempt: a failed one brings its own.
     NSData * resumeData = self.resumeData[url.absoluteString];
+    if (resumeData)
+      [self.resumeData removeObjectForKey:url.absoluteString];
     NSURLSessionTask * task =
         resumeData ? [self.session downloadTaskWithResumeData:resumeData] : [self.session downloadTaskWithURL:url];
     task.taskDescription = filePath;
@@ -189,7 +196,6 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
   {
     [info.task cancel];
     [self.cancelledTasks addObject:@(taskIdentifier)];
-    [self.resumeData removeObjectForKey:info.task.currentRequest.URL.absoluteString];
     [self.tasks removeObjectForKey:@(taskIdentifier)];
   }
   else
@@ -201,7 +207,6 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
       {
         [restoredTask cancel];
         [self.cancelledTasks addObject:@(taskIdentifier)];
-        [self.resumeData removeObjectForKey:restoredTask.currentRequest.URL.absoluteString];
         [self.restoredTasks removeObjectForKey:key];
         break;
       }
@@ -266,11 +271,10 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
   [self forgetRestoredTask:downloadTask];
 
   // Resume data is keyed by the full URL (see resumeData declaration), unlike restoredTasks above.
+  // currentRequest is nullable, and a nil key throws. A nil object removes the entry.
   NSString * urlString = downloadTask.currentRequest.URL.absoluteString;
-  if (error && error.userInfo && error.userInfo[NSURLSessionDownloadTaskResumeData])
+  if (urlString)
     self.resumeData[urlString] = error.userInfo[NSURLSessionDownloadTaskResumeData];
-  else
-    [self.resumeData removeObjectForKey:urlString];
 
   TaskInfo * info = [self.tasks objectForKey:@(downloadTask.taskIdentifier)];
   if (!info)

@@ -195,7 +195,6 @@
     <string name="cuisine">Cocina</string>
     <!-- login text field -->
     <string name="email_or_username">Señes o nome d’usuariu</string>
-    <string name="editor_add_phone">Amestar teléfonu</string>
     <!-- Building level -->
     <string name="level_value_generic">Nivel: %s</string>
     <string name="downloader_update_maps">Anovar mapes</string>
@@ -259,6 +258,7 @@
     <string name="bookmarks_new_list_hint">Llista nueva</string>
     <string name="bookmarks_error_message_list_name_already_taken">Escueyi otru nome</string>
     <string name="please_wait">Aguarda…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Númberu telefónicu</string>
     <string name="profile">Perfil d’OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -313,6 +313,8 @@
     <string name="route_optimization">Optimización de la ruta</string>
     <!-- Explains that route optimization automatically reorders intermediate stops -->
     <string name="route_optimization_description">Reordena automáticamente les paraes intermedies pa crear una ruta más eficiente.</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">Evitar les siendes difíciles</string>
     <string name="unable_to_calc_alert_subtitle">Nun pudo alcontrase una ruta. Quiciabes se deba a les opciones d’encaminamientu o a datos faltantes n’OpenStreetMap. Revisa les tos opciones d’encaminamientu y vuelvi intentalo.</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Sí</string>
@@ -329,6 +331,8 @@
     <string name="trip_finished">Aportesti.</string>
     <!-- max. 10 symbols, both iOS and Android -->
     <string name="sort">Ordenar…</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Nun pudo planificase la ruta</string>
     <string name="editor_add_select_category_all_subtitle">Toles categoríes</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
@@ -385,8 +389,8 @@
     <!-- To indicate if the place proposed self service… -->
     <string name="self_service">Autoserviciu</string>
     <string name="select_option">Esbilla una opción</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Avisu de grabación en segundu planu</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">La grabación del trayeutu pue parase</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Pa evitar que la grabación del trayeutu se pare cuando la pantalla tea apagada, desactiva la optimización de la batería pa Organic Maps. Nos preseos Samsung, amiesta Organic Maps a la llista «Aplicaciones que nunca entren en suspensión».</string>
     <!-- Prompt to start recording a track. -->
@@ -415,6 +419,8 @@
     <string name="you">Tu</string>
 
     <!-- SECTION: gps strings -->
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">Nun se pudo guardar la ruta como trayeutu</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
     <string name="track_recording_stop_and_save">Parar y guardar</string>
     <!-- Track recording home screen widget button: opens the app to save or delete the recorded track. -->
@@ -436,4 +442,22 @@
     <string name="transit_type_train">Tren</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">Tranvía</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Introduz un númberu de planta válidu</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Planta (la planta baxa ye 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Navegar</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Puntu esbilláu</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Entamu del tramu</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Final del tramu</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Entamu del trayeutu</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Final del trayeutu</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">Nun queda trayeutu nesta direición. Esbilla otru puntu.</string>
 </resources>

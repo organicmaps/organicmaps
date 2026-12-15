@@ -5,6 +5,8 @@
     <string name="type.aerialway.cable_car">Teleféricu</string>
     <string name="type.aerialway.chair_lift">Telesiella</string>
     <string name="type.aerialway.drag_lift">Telesquí</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Teleféricu de mercancíes</string>
     <string name="type.aeroway.aerodrome">Aeropuertu</string>
     <string name="type.aeroway.aerodrome.international">Aeropuertu internacional</string>
     <string name="type.aeroway.helipad">Helipuertu</string>

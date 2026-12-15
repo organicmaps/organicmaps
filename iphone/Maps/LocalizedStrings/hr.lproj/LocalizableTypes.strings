@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Žičara";
 "type.aerialway.chair_lift" = "Žičara sa sjedalima";
 "type.aerialway.drag_lift" = "Vučno dizalo";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Teretna žičara";
 "type.aerialway.gondola" = "Gondola";
 "type.aerialway.mixed_lift" = "Mixed Lift";
 "type.aerialway.station" = "Stanica žičare";

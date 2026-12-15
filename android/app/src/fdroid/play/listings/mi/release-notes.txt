@@ -1,12 +1,9 @@
-• Whenua 3D, hōhonu moana, rārangi teitei (m/ft), teitei ki ia pūwāhi
-• Raraunga OSM, 10 o Whiringa-ā-rangi
-• Kawe mai, whakaatu i ngā rohe KML/KMZ/GeoJSON
-• Taipitopito ara waka tūmatanui
-• Whakaaturanga tere hou
-• Widget hopu ara
-• Teitei GPS mai i te taumata moana toharite
-• Pere ahunga me te miramira i ngā ara kua hopukina
-• Kōwhiringa motokā, paihikara, hīkoi motuhake
-• Whakamuri i te ara me ōna tūnga
-• Kua ea ngā hapa pātene hopu, wā taenga me ngā tukinga Android Auto
-…omaps.org/news
+• Kōwhiria te tīmatanga ki te mahere, ki te kauwhata teitei rānei. Whāia te ara tiaki ki ngā ahunga e rua
+• He rapu tere ake puta noa, he rapu wāhitau pai ake i te US me Kānata
+• Raraunga OSM nō te 2 o Tīhema
+• Karohia ngā arawhata mā raro, mā runga paihikara hoki, me ngā rori kirikiri mā runga paihikara
+• Ka tohua ngā ara hīkoi uaua hei karo
+• He pai ake te hopu huarahi me te whakaora GPS
+• Ngā whakatika Android Auto
+• He tere, he maeneene ake ngā hākoritanga mahere
+Kōrero anō: omaps.org/news

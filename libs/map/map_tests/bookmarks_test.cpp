@@ -17,6 +17,8 @@
 #include "indexer/feature_utils.hpp"
 #include "indexer/mwm_set.hpp"
 
+#include "kml/serdes_common.hpp"
+
 #include "platform/gui_thread.hpp"
 #include "platform/localization.hpp"
 #include "platform/platform.hpp"
@@ -718,13 +720,18 @@ namespace
 double constexpr kTrackDistance = 10.0;
 m2::PointD constexpr kTrackPoint(0.5, 0.0);
 
-kml::TrackData MakeLineTrackData()
+kml::TrackData MakeTrackData(m2::PointD const & from, m2::PointD const & to)
 {
   kml::TrackData trackData;
   trackData.m_layers.push_back(kml::TrackLayer());
-  trackData.m_geometry.AddLine({{{0.0, 0.0}, 1}, {{1.0, 0.0}, 2}});
+  trackData.m_geometry.AddLine({{from, 1}, {to, 2}});
   trackData.m_geometry.AddTimestamps({});
   return trackData;
+}
+
+kml::TrackData MakeLineTrackData()
+{
+  return MakeTrackData({0.0, 0.0}, {1.0, 0.0});
 }
 
 kml::TrackId CreateLineTrack(BookmarkManager & manager, kml::MarkGroupId category)
@@ -843,6 +850,10 @@ void TapUserMark(Framework & fm, kml::MarkId markId)
   buildInfo.m_userMarkId = markId;
   fm.BuildAndSetPlacePageInfo(buildInfo);
 }
+
+// Sochaczew and Łowicz, on both sides of the border of two regions.
+m2::PointD const kMasovianPoint = mercator::FromLatLon(52.229, 20.238);
+m2::PointD const kLodzPoint = mercator::FromLatLon(52.106, 19.94);
 }  // namespace
 
 UNIT_CLASS_TEST(Runner, Bookmarks_ClearTempRelationTrackDeletesSelectionMark)
@@ -988,11 +999,9 @@ UNIT_CLASS_TEST(Runner, Bookmarks_SelectedTrackSwitchAndEdit)
   TEST_EQUAL(manager.GetTrack(ids[0])->GetDepthLayer(), df::DepthLayer::UserLineLayer, ());
   TEST_EQUAL(manager.GetTrack(ids[0])->GetData(), original, ());
 
-  auto edited = manager.GetTrack(ids[1])->GetData();
-  kml::SetDefaultStr(edited.m_name, "edited selection");
-  edited.m_geometry.m_lines.front().back().SetPoint({2.0, 0.0});
-  manager.GetEditSession().UpdateTrack(ids[1], edited);
-  TEST(manager.GetTrack(ids[1])->IsSelected(), ("Editing keeps the current selection on the updated geometry"));
+  manager.GetEditSession().GetTrackForEdit(ids[1])->SetName("edited selection");
+  TEST_EQUAL(manager.GetTrack(ids[1])->GetName(), "edited selection", ());
+  TEST(manager.GetTrack(ids[1])->IsSelected(), ());
 }
 
 UNIT_CLASS_TEST(Runner, Bookmarks_SelectedTrackRemovalClearsSelection)
@@ -1145,7 +1154,6 @@ UNIT_CLASS_TEST(Runner, Bookmarks_SelectedTempTrackReplacement)
   manager.SetTempRelationTrack(MakeLineTrackData());
   SelectTrack(manager, kml::kTempRelationTrackId);
   TEST(manager.GetTrack(kml::kTempRelationTrackId)->IsSelected(), ());
-  TEST(!manager.GetTrack(kml::kTempRelationTrackId)->HasDirection(), ());
   auto replacement = MakeLineTrackData();
   kml::SetDefaultStr(replacement.m_name, "replacement relation");
   manager.SetTempRelationTrack(std::move(replacement));
@@ -1213,6 +1221,164 @@ UNIT_CLASS_TEST(Runner, Bookmarks_DeleteEditedTrack)
   }
   TEST(bmManager.GetTrack(trackId) == nullptr, ());
   TEST(bmManager.GetTrackIds(catId).empty(), ());
+}
+
+// The track place page offers to download the map of the selected track point, like a map point does.
+UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_TrackPlacePageHasCountryOfSelectedPoint)
+{
+  ScopedBookmarksDir scopedDir;
+  Framework fm(kFrameworkParams);
+
+  auto & bmManager = fm.GetBookmarkManager();
+  bmManager.EnableTestMode(true);
+
+  // The country the platforms get when the place page is published, not just the core snapshot.
+  vector<storage::CountryId> published;
+  fm.SetPlacePageListeners([&]() { published.push_back(fm.GetCurrentPlacePageInfo().GetCountryId()); },
+                           {} /* onClose */, {} /* onUpdate */, {} /* onSwitchFullScreen */);
+
+  auto const trackLength = mercator::DistanceOnEarth(kMasovianPoint, kLodzPoint);
+  auto const trackData = MakeTrackData(kMasovianPoint, kLodzPoint);
+
+  auto const selectTrackPoint = [&](kml::TrackId trackId, double fraction)
+  {
+    place_page::BuildInfo buildInfo;
+    buildInfo.m_source = place_page::BuildInfo::Source::User;
+    buildInfo.m_mercator = kMasovianPoint + (kLodzPoint - kMasovianPoint) * fraction;
+    buildInfo.m_trackId = trackId;
+    buildInfo.m_match = place_page::BuildInfo::Match::TrackOnly;
+    bmManager.SetTrackSelectionInfo({trackId, buildInfo.m_mercator, trackLength * fraction},
+                                    false /* notifyListeners */);
+    fm.BuildAndSetPlacePageInfo(buildInfo);
+    TEST(fm.HasPlacePageInfo(), ());
+  };
+
+  auto const catId = bmManager.CreateBookmarkCategory("cat", false /* autoSave */);
+  kml::TrackId trackId;
+  {
+    auto es = bmManager.GetEditSession();
+    trackId = es.CreateTrack(kml::TrackData(trackData))->GetId();
+    es.AttachTrack(trackId, catId);
+  }
+  fm.ShowTrack(trackId);
+  TEST_EQUAL(published, vector<storage::CountryId>({"Poland_Masovian Voivodeship"}), ());
+
+  selectTrackPoint(trackId, 1.0);
+  TEST_EQUAL(published, vector<storage::CountryId>({"Poland_Masovian Voivodeship", "Poland_Lodz Voivodeship"}), ());
+
+  // Another point of the same region only moves the selection.
+  selectTrackPoint(trackId, 0.95);
+  TEST_EQUAL(fm.GetCurrentPlacePageInfo().GetCountryId(), "Poland_Lodz Voivodeship", ());
+  TEST_EQUAL(published.size(), 2, ());
+
+  TEST_EQUAL(bmManager.SetTempRelationTrack(kml::TrackData(trackData)), kml::kTempRelationTrackId, ());
+  bmManager.SetTrackSelectionInfo({kml::kTempRelationTrackId, kLodzPoint, trackLength}, false /* notifyListeners */);
+  TapUserMark(fm, FindTrackSelectionMark(bmManager, kml::kTempRelationTrackId));
+  TEST_EQUAL(published.size(), 3, ());
+  TEST_EQUAL(published.back(), "Poland_Lodz Voivodeship", ());
+}
+
+// The place page of the other track candidate offers the map of its own selected point.
+UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_TrackCandidateSwitchUpdatesCountry)
+{
+  ScopedBookmarksDir scopedDir;
+  Framework fm(kFrameworkParams);
+
+  auto & bmManager = fm.GetBookmarkManager();
+  bmManager.EnableTestMode(true);
+
+  auto const masovianStart = mercator::FromLatLon(52.166881852, 20.087399414);
+  auto const lodzStart = mercator::FromLatLon(52.166866838, 20.087363037);
+  auto const north = m2::PointD(0.0, 0.0002);
+  auto const catId = bmManager.CreateBookmarkCategory("cat", false /* autoSave */);
+  kml::TrackId masovianTrackId;
+  kml::TrackId lodzTrackId;
+  {
+    auto es = bmManager.GetEditSession();
+    masovianTrackId = es.CreateTrack(MakeTrackData(masovianStart, masovianStart + north))->GetId();
+    es.AttachTrack(masovianTrackId, catId);
+    lodzTrackId = es.CreateTrack(MakeTrackData(lodzStart, lodzStart + north))->GetId();
+    es.AttachTrack(lodzTrackId, catId);
+  }
+
+  fm.ShowTrack(masovianTrackId);
+  TEST(fm.HasPlacePageInfo(), ());
+  TEST_EQUAL(fm.GetCurrentPlacePageInfo().GetCountryId(), "Poland_Masovian Voivodeship", ());
+
+  auto candidates = bmManager.FindTracksInRect(mercator::RectByCenterXYAndSizeInMeters(masovianStart, 20.0));
+  TEST_EQUAL(candidates.size(), 2, ());
+  fm.GetCurrentPlacePageInfo().SetTrackCandidates(std::move(candidates));
+  fm.SelectTrackCandidate(lodzTrackId, {} /* relationId */);
+
+  auto const & info = fm.GetCurrentPlacePageInfo();
+  TEST_EQUAL(info.GetTrackId(), lodzTrackId, ());
+  TEST_EQUAL(info.GetCountryId(), "Poland_Lodz Voivodeship", ());
+}
+
+UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_TrackRetapWithOtherCandidatesUpdatesPlacePage)
+{
+  ScopedBookmarksDir scopedDir;
+  Framework fm(kFrameworkParams);
+
+  auto & bmManager = fm.GetBookmarkManager();
+  bmManager.EnableTestMode(true);
+
+  size_t openCount = 0;
+  fm.SetPlacePageListeners([&]() { ++openCount; }, {} /* onClose */, {} /* onUpdate */, {} /* onSwitchFullScreen */);
+
+  auto const catId = bmManager.CreateBookmarkCategory("cat", false /* autoSave */);
+  auto const trackId = CreateLineTrack(bmManager, catId);
+  {
+    auto es = bmManager.GetEditSession();
+    es.AttachTrack(es.CreateTrack(MakeTrackData({0.0, 0.0}, {0.0, 1.0}))->GetId(), catId);
+  }
+
+  fm.ShowTrack(trackId);
+  TEST_EQUAL(openCount, 1, ());
+  auto const countryId = fm.GetCurrentPlacePageInfo().GetCountryId();
+
+  auto candidates = bmManager.FindTracksInRect(mercator::RectByCenterXYAndSizeInMeters({0.0, 0.0}, 20.0));
+  TEST_EQUAL(candidates.size(), 2, ());
+  fm.GetCurrentPlacePageInfo().SetTrackCandidates(std::move(candidates));
+
+  m2::PointD const retapPoint(0.5, 0.0);
+  bmManager.SetTrackSelectionInfo({trackId, retapPoint, mercator::DistanceOnEarth({0.0, 0.0}, retapPoint)},
+                                  false /* notifyListeners */);
+  place_page::BuildInfo buildInfo;
+  buildInfo.m_source = place_page::BuildInfo::Source::User;
+  buildInfo.m_mercator = retapPoint;
+  buildInfo.m_trackId = trackId;
+  buildInfo.m_match = place_page::BuildInfo::Match::TrackOnly;
+  fm.BuildAndSetPlacePageInfo(buildInfo);
+
+  auto const & info = fm.GetCurrentPlacePageInfo();
+  TEST_EQUAL(info.GetTrackId(), trackId, ());
+  TEST_EQUAL(info.GetCountryId(), countryId, ());
+  TEST(info.GetTrackCandidates().empty(), ());
+  TEST_EQUAL(openCount, 2, ("The track chooser must not keep the candidates of the previous tap"));
+}
+
+// A cycling route tapped on the map is built from its relation and offers the map of the tapped point.
+UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_RouteRelationPlacePageHasCountryOfTappedPoint)
+{
+  Framework fm({} /* params */, false /* loadMaps */);
+  auto const cyclingEnabled = fm.IsCyclingEnabled();
+  fm.SetCyclingEnabled(true);
+  SCOPE_GUARD(restoreCycling, [&]() { fm.SetCyclingEnabled(cyclingEnabled); });
+
+  TEST_EQUAL(fm.RegisterMap(platform::LocalCountryFile::MakeForTesting("minsk-pass")).second,
+             MwmSet::RegResult::Success, ());
+
+  // A point of the "Мінская роварная дарожка" cycling route.
+  place_page::BuildInfo buildInfo;
+  buildInfo.m_source = place_page::BuildInfo::Source::User;
+  buildInfo.m_mercator = mercator::FromLatLon(53.8761724, 27.574977);
+  fm.BuildAndSetPlacePageInfo(buildInfo);
+
+  TEST(fm.HasPlacePageInfo(), ());
+  auto const & info = fm.GetCurrentPlacePageInfo();
+  TEST(info.IsRelationTrack(), ());
+  TEST_EQUAL(info.GetCountryId(), "Belarus_Minsk Region", ());
 }
 
 namespace
@@ -1371,6 +1537,25 @@ kml::TrackId AddTrack(BookmarkManager & bmManager, kml::MarkGroupId groupId)
   auto const trackId = es.CreateTrack(MakeLineTrackData())->GetId();
   es.AttachTrack(trackId, groupId);
   return trackId;
+}
+
+UNIT_CLASS_TEST(Runner, Bookmarks_CreationAnimationOnIncrementalUpdates)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const group = manager.CreateBookmarkCategory("Animated bookmarks", false /* autoSave */);
+  manager.GetEditSession().NotifyChanges();
+  manager.ResetDrapeChangesForTests();  // The renderer has already received the visible category.
+  auto const markId = AddBookmark(manager, group, 1.0);
+  auto const & changes = manager.GetDrapeChangesForTests();
+
+  using Mode = df::DrapeEngine::UserMarksUpdateMode;
+  for (auto const mode : {Mode::Changes, Mode::All, Mode::Titles})
+  {
+    auto const update = df::DrapeEngine::CollectUserMarksUpdate(&changes, mode, settings::Placement::None);
+    TEST(update.m_marks->contains(markId), ());
+    TEST_EQUAL(update.m_marks->at(markId)->m_animateCreation, mode == Mode::Changes, ());
+  }
 }
 
 UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_BatchDelete)
@@ -3386,22 +3571,84 @@ UNIT_CLASS_TEST(Runner, Bookmarks_RecentlyDeleted)
   TEST(!Platform::IsFileExistsByFullPath(deletedFilePath), ());
 }
 
+UNIT_CLASS_TEST(Runner, Bookmarks_EditReloadedTrackWithMissingAltitude)
+{
+  kml::FileData source;
+  auto & data = source.m_tracksData.emplace_back();
+  kml::SetDefaultStr(data.m_name, "Recording");
+  data.m_layers.emplace_back().m_color.m_rgba = kml::kDefaultTrackColor;
+  data.m_geometry.AddLine({{{19, 0}, 100}, {{19.001, 0}, geometry::kInvalidAltitude}, {{19.002, 0}, 110}});
+  data.m_geometry.AddTimestamps({100, 160, 220});
+
+  auto const path = base::JoinPath(GetBookmarksDirectory(), "Recording.kml");
+  TEST(SaveKmlFileSafe(source, path, FileType::Kml), ());
+  auto checkFile = [&](std::string const & file)
+  {
+    std::string text;
+    FileReader(file).ReadAsString(text);
+    TEST(text.contains("<gx:coord>19.001 0</gx:coord>"), (text));
+    auto reloaded = LoadKmlData(MemReader(text), FileType::Kml);
+    TEST(reloaded, (file));
+    TEST_EQUAL(reloaded->m_tracksData.size(), 1, (file));
+    TEST_EQUAL(reloaded->m_tracksData.front().m_geometry, data.m_geometry, (file));
+    return reloaded;
+  };
+
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  BookmarkManager::KMLDataCollection collection;
+  collection.emplace_back(path, checkFile(path));
+  manager.CreateCategories(std::move(collection), true /* autoSave */);
+  auto const group = manager.GetUnsortedBmGroupsIdList().front();
+  auto const trackId = *manager.GetTrackIds(group).begin();
+  dp::Color const color(10, 20, 30, 255);
+  {
+    auto edit = manager.GetEditSession();
+    auto * track = edit.GetTrackForEdit(trackId);
+    track->SetName("Edited recording");
+    track->SetDescription("With a gap in altitude");
+    edit.ChangeTrackColor(trackId, color);
+  }
+  auto const checkMetadata = [&](kml::FileData const & file)
+  {
+    Track const track(kml::TrackData{file.m_tracksData.front()});
+    TEST_EQUAL(track.GetName(), "Edited recording", ());
+    TEST_EQUAL(track.GetDescription(), "With a gap in altitude", ());
+    TEST_EQUAL(track.GetColor(0), color, ());
+    TEST(!track.GetElevationInfo(), ());
+  };
+  checkMetadata(*checkFile(path));
+
+  manager.PrepareTrackFileForSharing(trackId, [&](BookmarkManager::SharingResult const & result)
+  {
+    TEST(result.m_code == BookmarkManager::SharingResult::Code::Success, (result.m_errorString));
+    SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(result.m_sharingPath); });
+    auto const files = GetKMLOrGPXFilesPathsToLoad(result.m_sharingPath);
+    TEST_EQUAL(files.size(), 1, ());
+    checkMetadata(*checkFile(files.front()));
+  }, FileType::Kml);
+}
+
 UNIT_CLASS_TEST(Runner, Bookmarks_TestSaveRoute)
 {
   BookmarkManager bmManager(BM_CALLBACKS);
   bmManager.EnableTestMode(true);
-  auto const points = {geometry::PointWithAltitude({0.0, 0.0}, 0.0), geometry::PointWithAltitude({0.001, 0.001}, 0)};
-  auto const trackId =
-      bmManager.SaveRoute(points, "London", "Paris", {{m2::PointD(0.0005, 0.0005), "Calais"}}, "bicycle");
+  kml::TrackGeometry const points = {{{19, 0}, 0}, {{19.001, 0}, geometry::kInvalidAltitude}, {{19.002, 0}, 110}};
+  std::vector<kml::TrackStopData> const stops = {{{19.001, 0}, "Calais"}};
+  auto const trackId = bmManager.SaveRoute(points, "London", "Paris", stops, "bicycle");
   auto const * track = bmManager.GetTrack(trackId);
+  TEST(track, ());
   TEST_EQUAL(track->GetName(), "London - Paris", ());
-  auto const & trackData = track->GetData();
-  auto const line = trackData.m_geometry.m_lines[0];
-  std::vector const expectedLine = {{geometry::PointWithAltitude(m2::PointD(0.0, 0.0), 0.0),
-                                     geometry::PointWithAltitude(m2::PointD(0.001, 0.001), 0)}};
-  TEST_EQUAL(line, expectedLine, ());
-  TEST_EQUAL(trackData.m_stops, (std::vector<kml::TrackStopData>{{m2::PointD(0.0005, 0.0005), "Calais"}}), ());
-  TEST_EQUAL(trackData.m_routerType, "bicycle", ());
+  TEST_EQUAL(track->GetGeometry(), points, ());
+  TEST(!track->GetElevationInfo(), ());
+
+  auto const reloaded = LoadKmlFile(bmManager.GetCategoryFileName(track->GetGroupId()), FileType::Kml);
+  TEST(reloaded, ());
+  TEST_EQUAL(reloaded->m_tracksData.size(), 1, ());
+  auto const & saved = reloaded->m_tracksData.front();
+  TEST_EQUAL(saved.m_geometry, track->GetData().m_geometry, ());
+  TEST_EQUAL(saved.m_stops, stops, ());
+  TEST_EQUAL(saved.m_routerType, "bicycle", ());
 }
 
 // Regression test for the iOS crash in MWMPlacePageManager addBookmark: when adding a bookmark on
@@ -3451,9 +3698,7 @@ UNIT_CLASS_TEST(Runner, Bookmarks_TrackVisibilityPersistence)
   TEST_EQUAL(true, bmManager.GetTrack(trackId1)->IsVisible(), ());
 
   // Change visibility and save
-  kml::TrackData trackData = bmManager.GetTrack(trackId1)->GetData();
-  trackData.m_visible = false;
-  bmManager.GetEditSession().UpdateTrack(trackId1, trackData);
+  bmManager.GetEditSession().SetTrackVisibility(trackId1, false);
 
   {
     FileWriter writer(fileName);

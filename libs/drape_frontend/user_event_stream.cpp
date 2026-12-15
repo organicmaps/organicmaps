@@ -1,12 +1,5 @@
 #include "drape_frontend/user_event_stream.hpp"
-#include "drape_frontend/animation/follow_animation.hpp"
-#include "drape_frontend/animation/linear_animation.hpp"
-#include "drape_frontend/animation/parallel_animation.hpp"
-#include "drape_frontend/animation/scale_animation.hpp"
-#include "drape_frontend/animation/sequence_animation.hpp"
-#include "drape_frontend/animation_constants.hpp"
 #include "drape_frontend/animation_system.hpp"
-#include "drape_frontend/animation_utils.hpp"
 #include "drape_frontend/screen_animations.hpp"
 #include "drape_frontend/screen_operations.hpp"
 #include "drape_frontend/visual_params.hpp"
@@ -33,7 +26,6 @@ namespace
 {
 uint64_t constexpr kDoubleTapPauseMs = 250;
 uint64_t constexpr kLongTouchMs = 500;
-uint64_t constexpr kKineticDelayMs = 500;
 
 float constexpr kForceTapThreshold = 0.75;
 
@@ -140,9 +132,9 @@ std::string DebugPrint(TouchEvent const & e)
   return std::to_string(e.m_type) + "; { " + DebugPrint(e.m_touches[0]) + " }";
 }
 
-UserEventStream::UserEventStream()
+UserEventStream::UserEventStream(AnimationSystem & animationSystem)
   : m_state(STATE_EMPTY)
-  , m_animationSystem(AnimationSystem::Instance())
+  , m_animationSystem(animationSystem)
   , m_startDragOrg(m2::PointD::Zero())
   , m_startDoubleTapAndHold(m2::PointD::Zero())
 {}
@@ -153,7 +145,8 @@ void UserEventStream::AddEvent(drape_ptr<UserEvent> && event)
   m_events.emplace_back(std::move(event));
 }
 
-ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool & viewportChanged, bool & activeFrame)
+ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool & viewportChanged, bool & activeFrame,
+                                                  AnimationClock::time_point now)
 {
   TEventsList events;
   {
@@ -165,25 +158,24 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
 
   activeFrame = false;
   viewportChanged = false;
-  m_modelViewChanged = !events.empty() || m_state == STATE_SCALE || m_state == STATE_DRAG;
+  modelViewChanged = !events.empty() || IsInUserAction();
 
   for (auto const & e : events)
   {
-    bool breakAnim = false;
-
+    m_eventTime = e->GetRequestTime();
     switch (e->GetType())
     {
     case UserEvent::EventType::Scale:
     {
       ref_ptr<ScaleEvent> scaleEvent = make_ref(e);
-      breakAnim = OnSetScale(scaleEvent);
+      OnSetScale(scaleEvent);
       TouchCancel(m_touches);
     }
     break;
     case UserEvent::EventType::Move:
     {
       ref_ptr<MoveEvent> moveEvent = make_ref(e);
-      breakAnim = OnMove(moveEvent);
+      OnMove(moveEvent);
       TouchCancel(m_touches);
     }
     break;
@@ -194,7 +186,6 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
       if (!m_visibleViewport.IsValid())
         m_visibleViewport = m2::RectD(0, 0, resizeEvent->GetWidth(), resizeEvent->GetHeight());
       viewportChanged = true;
-      breakAnim = true;
       TouchCancel(m_touches);
       if (m_state == STATE_DOUBLE_TAP_HOLD)
         EndDoubleTapAndHold(m_touches[0]);
@@ -204,7 +195,7 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
     {
       m_needTrackCenter = false;
       ref_ptr<SetAnyRectEvent> anyRectEvent = make_ref(e);
-      breakAnim = OnSetAnyRect(anyRectEvent);
+      OnSetAnyRect(anyRectEvent);
       TouchCancel(m_touches);
     }
     break;
@@ -212,7 +203,7 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
     {
       m_needTrackCenter = false;
       ref_ptr<SetRectEvent> rectEvent = make_ref(e);
-      breakAnim = OnSetRect(rectEvent);
+      OnSetRect(rectEvent);
       TouchCancel(m_touches);
     }
     break;
@@ -220,7 +211,7 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
     {
       m_needTrackCenter = false;
       ref_ptr<SetCenterEvent> centerEvent = make_ref(e);
-      breakAnim = OnSetCenter(centerEvent);
+      OnSetCenter(centerEvent);
       TouchCancel(m_touches);
     }
     break;
@@ -228,24 +219,23 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
     {
       m_needTrackCenter = false;
       ref_ptr<TouchEvent> touchEvent = make_ref(e);
-      breakAnim = ProcessTouch(*touchEvent);
+      ProcessTouch(*touchEvent);
     }
     break;
     case UserEvent::EventType::Rotate:
     {
       m_needTrackCenter = false;
       ref_ptr<RotateEvent> rotateEvent = make_ref(e);
-      breakAnim = OnRotate(rotateEvent);
+      OnRotate(rotateEvent);
     }
     break;
     case UserEvent::EventType::FollowAndRotate:
     {
       m_needTrackCenter = false;
       ref_ptr<FollowAndRotateEvent> followEvent = make_ref(e);
-      breakAnim = SetFollowAndRotate(followEvent->GetUserPos(), followEvent->GetPixelZero(), followEvent->GetAzimuth(),
-                                     followEvent->GetPreferredZoomLelel(), followEvent->GetAutoScale(),
-                                     followEvent->IsAnim(), followEvent->IsAutoScale(),
-                                     followEvent->GetOnFinishAction(), followEvent->GetParallelAnimCreator());
+      SetFollowAndRotate(followEvent->GetUserPos(), followEvent->GetPixelZero(), followEvent->GetAzimuth(),
+                         followEvent->GetPreferredZoomLevel(), followEvent->GetAutoScale(), true /* isAnim */,
+                         followEvent->GetArrowTarget());
     }
     break;
     case UserEvent::EventType::AutoPerspective:
@@ -258,13 +248,13 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
     case UserEvent::EventType::VisibleViewport:
     {
       ref_ptr<SetVisibleViewportEvent> viewportEvent = make_ref(e);
-      breakAnim = OnNewVisibleViewport(viewportEvent);
+      OnNewVisibleViewport(viewportEvent);
     }
     break;
     case UserEvent::EventType::Scroll:
     {
       ref_ptr<ScrollEvent> scrollEvent = make_ref(e);
-      breakAnim = OnScroll(scrollEvent);
+      OnScroll(scrollEvent);
       TouchCancel(m_touches);
     }
     break;
@@ -275,12 +265,16 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
     break;
     default: ASSERT(false, ()); break;
     }
-
-    if (breakAnim)
-      m_modelViewChanged = true;
   }
 
-  ApplyAnimations();
+  m_animationSystem.Advance(now);
+  auto const & current = GetCurrentScreen();
+  if (auto screen = m_animationSystem.GetScreen(current); screen && *screen != current)
+  {
+    // Keep the unwrapped origin. Normalizing it would invalidate all visible tile X keys.
+    m_navigator.SetFromScreen(*screen);
+    modelViewChanged = true;
+  }
 
   if (GetValidTouchesCount(m_touches) == 1)
   {
@@ -290,12 +284,6 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
       DetectLongTap(m_touches[0]);
   }
 
-  if (m_modelViewChanged)
-    m_animationSystem.UpdateLastScreen(GetCurrentScreen());
-
-  modelViewChanged = m_modelViewChanged;
-  m_modelViewChanged = false;
-
   if (!viewportChanged)
   {
     double constexpr kEps = 1e-5;
@@ -303,31 +291,6 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
   }
 
   return m_navigator.Screen();
-}
-
-void UserEventStream::ApplyAnimations()
-{
-  if (m_animationSystem.AnimationExists(Animation::Object::MapPlane))
-  {
-    ScreenBase const & current = GetCurrentScreen();
-    ScreenBase screen;
-    if (m_animationSystem.GetScreen(current, screen) && screen != current)
-    {
-      m_navigator.SetFromScreen(screen);
-      m_modelViewChanged = true;
-    }
-  }
-
-  /// @todo (By VNG): NormalizeScreenOriginX is disabled — it causes full tile invalidation because
-  /// the origin jump changes all tile X keys at once. Double precision is sufficient for
-  /// any practical amount of horizontal scrolling. Revisit if precision issues arise.
-  // ScreenBase screen = m_navigator.Screen();
-  // NormalizeScreenOriginX(screen);
-  // if (screen != m_navigator.Screen())
-  //{
-  //   m_navigator.SetFromScreen(screen);
-  //   m_modelViewChanged = true;
-  // }
 }
 
 ScreenBase const & UserEventStream::GetCurrentScreen() const
@@ -340,91 +303,75 @@ m2::RectD const & UserEventStream::GetVisibleViewport() const
   return m_visibleViewport;
 }
 
-bool UserEventStream::OnSetScale(ref_ptr<ScaleEvent> scaleEvent)
+void UserEventStream::OnSetScale(ref_ptr<ScaleEvent> scaleEvent)
 {
-  double factor = scaleEvent->GetFactor();
-
-  m2::PointD scaleCenter = scaleEvent->GetPxPoint();
+  double const factor = scaleEvent->GetFactor();
+  auto scaleCenter = scaleEvent->GetPxPoint();
   if (m_listener)
-    m_listener->CorrectScalePoint(scaleCenter);
-
-  if (scaleEvent->IsAnim())
   {
-    auto followAnim = m_animationSystem.FindAnimation<MapFollowAnimation>(Animation::Type::MapFollow);
-    if (followAnim == nullptr)
-    {
-      auto const parallelAnim =
-          m_animationSystem.FindAnimation<ParallelAnimation>(Animation::Type::Parallel, kParallelFollowAnim.c_str());
-      if (parallelAnim != nullptr)
-        followAnim = parallelAnim->FindAnimation<MapFollowAnimation>(Animation::Type::MapFollow);
-    }
-    if (followAnim != nullptr && followAnim->HasScale())
-    {
-      // Scaling is not possible if current follow animation does pixel offset.
-      if (followAnim->HasPixelOffset() && !followAnim->IsAutoZoom())
-        return false;
-
-      // Reset follow animation with scaling if we apply scale explicitly.
-      ResetAnimations(Animation::Type::MapFollow);
-      ResetAnimations(Animation::Type::Parallel, kParallelFollowAnim);
-    }
-
-    m2::PointD glbScaleCenter = m_navigator.PtoG(m_navigator.P3dtoP(scaleCenter));
-    if (m_listener)
-      m_listener->CorrectGlobalScalePoint(glbScaleCenter);
-
-    ScreenBase const & startScreen = GetCurrentScreen();
-
-    auto anim = GetScaleAnimation(startScreen, scaleCenter, glbScaleCenter, factor);
-    anim->SetOnFinishAction([this](ref_ptr<Animation> animation)
-    {
-      if (m_listener)
-        m_listener->OnAnimatedScaleEnded();
-    });
-
-    m_animationSystem.CombineAnimation(std::move(anim));
-    return false;
+    m_listener->CorrectScalePoint(scaleCenter);
+    m_listener->OnScaleRequested();
   }
 
-  ResetMapPlaneAnimations();
+  if (!scaleEvent->IsAnim())
+  {
+    m_animationSystem.CancelMapAnimation();
+    m_navigator.Scale(scaleCenter, factor);
+    return;
+  }
 
-  m_navigator.Scale(scaleCenter, factor);
+  auto const & current = GetCurrentScreen();
+  auto anchor = current.PtoG(current.P3dtoP(scaleCenter));
   if (m_listener)
-    m_listener->OnAnimatedScaleEnded();
+    m_listener->CorrectGlobalScalePoint(anchor);
+  anchor = AdjustPointForViewport(anchor, current);
 
-  return true;
+  ScreenBase target = current;
+  if (m_animationSystem.HasMapAnimation(MapAnimation::Type::Zoom))
+    target = GetTargetScreen();
+  target.MatchGandP3d(anchor, scaleCenter);
+  if (!ApplyScale(scaleCenter, factor, target))
+    return;
+
+  if (target.GetScale() == current.GetScale())
+  {
+    m_animationSystem.CancelMapAnimation();
+    return;
+  }
+
+  m_animationSystem.StartMapAnimation(GetScaleAnimation(current, target, scaleCenter, m_eventTime));
 }
 
-bool UserEventStream::OnMove(ref_ptr<MoveEvent> moveEvent)
+void UserEventStream::OnMove(ref_ptr<MoveEvent> moveEvent)
 {
   double const factorX = moveEvent->GetFactorX();
   double const factorY = moveEvent->GetFactorY();
 
-  ScreenBase screen;
-  GetTargetScreen(screen);
+  ScreenBase screen = GetCurrentScreen();
+  if (m_animationSystem.HasMapAnimation(MapAnimation::Type::Pan))
+    screen = GetTargetScreen();
   auto const & rect = screen.PixelRectIn3d();
   screen.Move(factorX * rect.SizeX(), -factorY * rect.SizeY());
 
-  return SetScreen(screen, moveEvent->IsAnim());
+  SetScreen(screen, moveEvent->IsAnim(), std::nullopt, MapAnimation::Type::Pan);
 }
 
-bool UserEventStream::OnSetAnyRect(ref_ptr<SetAnyRectEvent> anyRectEvent)
+void UserEventStream::OnSetAnyRect(ref_ptr<SetAnyRectEvent> anyRectEvent)
 {
-  return SetRect(anyRectEvent->GetRect(), anyRectEvent->IsAnim(), anyRectEvent->FitInViewport(),
-                 anyRectEvent->UseVisibleViewport());
+  SetRect(anyRectEvent->GetRect(), anyRectEvent->IsAnim(), anyRectEvent->FitInViewport(),
+          anyRectEvent->UseVisibleViewport());
 }
 
-bool UserEventStream::OnSetRect(ref_ptr<SetRectEvent> rectEvent)
+void UserEventStream::OnSetRect(ref_ptr<SetRectEvent> rectEvent)
 {
-  return SetRect(rectEvent->GetRect(), rectEvent->GetZoom(), rectEvent->GetApplyRotation(), rectEvent->IsAnim(),
-                 rectEvent->UseVisibleViewport(), rectEvent->GetParallelAnimCreator());
+  SetRect(rectEvent->GetRect(), rectEvent->GetZoom(), rectEvent->GetApplyRotation(), rectEvent->IsAnim(),
+          rectEvent->UseVisibleViewport(), rectEvent->GetArrowTarget());
 }
 
-bool UserEventStream::OnSetCenter(ref_ptr<SetCenterEvent> centerEvent)
+void UserEventStream::OnSetCenter(ref_ptr<SetCenterEvent> centerEvent)
 {
   m2::PointD center = centerEvent->GetCenter();
   auto const zoom = centerEvent->GetZoom();
-  auto const scaleFactor = centerEvent->GetScaleFactor();
 
   center.x = mercator::NearestWrapX(center.x, GetCurrentScreen().GetOrg().x);
 
@@ -434,92 +381,73 @@ bool UserEventStream::OnSetCenter(ref_ptr<SetCenterEvent> centerEvent)
     m_trackedCenter = center;
   }
 
-  ScreenBase screen = GetCurrentScreen();
-
   if (zoom != kDoNotChangeZoom)
   {
+    ScreenBase screen = GetCurrentScreen();
     screen.SetFromParams(center, screen.GetAngle(), GetScreenScale(zoom));
     screen.MatchGandP3d(center, m_visibleViewport.Center());
-  }
-  else if (scaleFactor > 0.0)
-  {
-    screen.SetOrg(center);
-    ApplyScale(m_visibleViewport.Center(), scaleFactor, screen);
-  }
-  else
-  {
-    GetTargetScreen(screen);
-    screen.MatchGandP3d(center, m_visibleViewport.Center());
+    SetScreen(screen, centerEvent->IsAnim(), centerEvent->GetArrowTarget());
+    return;
   }
 
-  return SetScreen(screen, centerEvent->IsAnim(), centerEvent->GetParallelAnimCreator());
+  ScreenBase screen = GetTargetScreen();
+  screen.MatchGandP3d(center, m_visibleViewport.Center());
+  SetScreen(screen, centerEvent->IsAnim(), centerEvent->GetArrowTarget(), MapAnimation::Type::Camera,
+            GetInheritedScaleTime(screen.GetScale()));
 }
 
-bool UserEventStream::OnRotate(ref_ptr<RotateEvent> rotateEvent)
+void UserEventStream::OnRotate(ref_ptr<RotateEvent> rotateEvent)
 {
-  return SetAngle(rotateEvent->GetTargetAzimuth(), rotateEvent->IsAnim(), rotateEvent->GetParallelAnimCreator());
+  SetAngle(rotateEvent->GetTargetAzimuth(), rotateEvent->IsAnim(), rotateEvent->GetArrowTarget());
 }
 
-bool UserEventStream::OnNewVisibleViewport(ref_ptr<SetVisibleViewportEvent> viewportEvent)
+void UserEventStream::OnNewVisibleViewport(ref_ptr<SetVisibleViewportEvent> viewportEvent)
 {
-  m2::RectD const prevVisibleViewport = m_visibleViewport;
+  // A new selection sends the same viewport again to move the selection into it.
+  auto const previousViewport = m_visibleViewport;
   m_visibleViewport = viewportEvent->GetRect();
-  m2::PointD gOffset;
-  ScreenBase screen;
 
-  auto const hasOffset = m_listener && m_listener->OnNewVisibleViewport(prevVisibleViewport, m_visibleViewport,
-                                                                        !m_needTrackCenter, gOffset);
+  m2::PointD offset;
+  bool const hasOffset =
+      m_listener && m_listener->OnNewVisibleViewport(previousViewport, m_visibleViewport, !m_needTrackCenter, offset);
+  if (m_needTrackCenter ? previousViewport.Center() == m_visibleViewport.Center() : !hasOffset)
+    return;
 
+  ScreenBase target = GetTargetScreen();
   if (m_needTrackCenter)
-  {
-    GetTargetScreen(screen);
-    screen.MatchGandP3d(m_trackedCenter, m_visibleViewport.Center());
-    return SetScreen(screen, true /* isAnim */);
-  }
-  else if (hasOffset)
-  {
-    screen = GetCurrentScreen();
-    screen.MoveG(gOffset);
-    return SetScreen(screen, true /* isAnim */);
-  }
-  return false;
+    target.MatchGandP3d(m_trackedCenter, m_visibleViewport.Center());
+  else
+    target.MoveG(offset);
+
+  SetScreen(target, true /* isAnim */);
 }
 
-bool UserEventStream::OnScroll(ref_ptr<ScrollEvent> scrollEvent)
+void UserEventStream::OnScroll(ref_ptr<ScrollEvent> scrollEvent)
 {
   double const distanceX = scrollEvent->GetDistanceX();
   double const distanceY = scrollEvent->GetDistanceY();
 
-  ScreenBase screen;
-  GetTargetScreen(screen);
+  ScreenBase screen = GetCurrentScreen();
   screen.Move(-distanceX, -distanceY);
 
   if (m_listener)
     m_listener->OnScrolled({-distanceX, -distanceY});
 
-  return SetScreen(screen, false);
+  SetScreen(screen);
 }
 
-bool UserEventStream::SetAngle(double azimuth, bool isAnim, TAnimationCreator const & parallelAnimCreator)
+void UserEventStream::SetAngle(double azimuth, bool isAnim, std::optional<ArrowPose> const & arrowTarget)
 {
-  ScreenBase screen;
-  GetTargetScreen(screen);
-  m2::PointD pt = m_visibleViewport.Center();
-  m2::PointD gPt = screen.PtoG(screen.P3dtoP(pt));
-
-  if (screen.isPerspective())
-  {
-    return SetFollowAndRotate(gPt, pt, azimuth, kDoNotChangeZoom, kDoNotAutoZoom, isAnim, false /* isAutoScale */,
-                              nullptr /* onFinishAction */, parallelAnimCreator);
-  }
-
-  screen.SetAngle(azimuth);
-  screen.MatchGandP3d(gPt, pt);
-  return SetScreen(screen, isAnim, parallelAnimCreator);
+  // The map rotates around the visible viewport center in both projections.
+  ScreenBase const screen = GetTargetScreen();
+  auto const anchor = m_visibleViewport.Center();
+  auto const point = screen.PtoG(screen.P3dtoP(anchor));
+  // Follow-and-rotate takes a heading, which has the opposite sign to a screen angle.
+  SetFollowAndRotate(point, anchor, -azimuth, kDoNotChangeZoom, std::nullopt, isAnim, arrowTarget);
 }
 
-bool UserEventStream::SetRect(m2::RectD rect, int zoom, bool applyRotation, bool isAnim, bool useVisibleViewport,
-                              TAnimationCreator const & parallelAnimCreator)
+void UserEventStream::SetRect(m2::RectD rect, int zoom, bool applyRotation, bool isAnim, bool useVisibleViewport,
+                              std::optional<ArrowPose> const & arrowTarget)
 {
   // For animated transitions, choose the shortest horizontal path across the antimeridian.
   if (isAnim)
@@ -532,11 +460,11 @@ bool UserEventStream::SetRect(m2::RectD rect, int zoom, bool applyRotation, bool
   CheckMinGlobalRect(rect, kDefault3dScale);
   CheckMinMaxVisibleScale(rect, zoom, kDefault3dScale);
   m2::AnyRectD targetRect = applyRotation ? ToRotated(m_navigator, rect) : m2::AnyRectD(rect);
-  return SetRect(targetRect, isAnim, true /* fitInViewport */, useVisibleViewport, parallelAnimCreator);
+  SetRect(targetRect, isAnim, true /* fitInViewport */, useVisibleViewport, arrowTarget);
 }
 
-bool UserEventStream::SetRect(m2::AnyRectD const & rect, bool isAnim, bool fitInViewport, bool useVisibleViewport,
-                              TAnimationCreator const & parallelAnimCreator)
+void UserEventStream::SetRect(m2::AnyRectD const & rect, bool isAnim, bool fitInViewport, bool useVisibleViewport,
+                              std::optional<ArrowPose> const & arrowTarget)
 {
   ScreenBase tmp = GetCurrentScreen();
   if (fitInViewport)
@@ -551,147 +479,98 @@ bool UserEventStream::SetRect(m2::AnyRectD const & rect, bool isAnim, bool fitIn
   {
     tmp.SetFromRects(rect, tmp.PixelRect());
   }
-  return SetScreen(tmp, isAnim, parallelAnimCreator);
+  SetScreen(tmp, isAnim, arrowTarget);
 }
 
-bool UserEventStream::SetScreen(ScreenBase const & endScreen, bool isAnim,
-                                TAnimationCreator const & parallelAnimCreator)
+void UserEventStream::SetScreen(ScreenBase const & target, bool isAnim, std::optional<ArrowPose> const & arrowTarget,
+                                MapAnimation::Type type, std::optional<double> inheritedScaleTime)
 {
-  if (isAnim)
+  if (isAnim && RetargetMove(target, arrowTarget, type))
+    return;
+  // The camera keeps up with the arrow it carries, as in the follow-and-rotate mode. A request that inherits a running
+  // zoom follows its target center the same way, so the zoom ends on its deadline.
+  auto const & current = GetCurrentScreen();
+  bool const follow = arrowTarget || inheritedScaleTime;
+  m2::PointD const position = arrowTarget ? arrowTarget->m_position : target.GetOrg();
+  auto animation = !isAnim ? std::optional<MapAnimation>()
+                 : follow  ? GetFollowAnimation(current, target, position, target.PtoP3d(target.GtoP(position)),
+                                                false /* isAutoZoom */, m_eventTime,
+                                                inheritedScaleTime.value_or(kMaxAnimationTimeSec))
+                           : GetScreenAnimation(type, current, target, m_eventTime);
+  SetScreen(target, std::move(animation), arrowTarget);
+}
+
+void UserEventStream::SetScreen(ScreenBase const & target, std::optional<MapAnimation> && animation,
+                                std::optional<ArrowPose> const & arrowTarget)
+{
+  if (arrowTarget)
+    AnimateArrow(*arrowTarget, animation ? &*animation : nullptr);
+  if (animation)
   {
-    ScreenBase const & screen = GetCurrentScreen();
-
-    drape_ptr<Animation> anim = GetRectAnimation(screen, endScreen);
-    if (!df::IsAnimationAllowed(anim->GetDuration(), screen))
-    {
-      anim.reset();
-      double const moveDuration = PositionInterpolator::GetMoveDuration(screen.GetOrg(), endScreen.GetOrg(), screen);
-      if (moveDuration > kMaxAnimationTimeSec)
-        anim = GetPrettyMoveAnimation(screen, endScreen);
-    }
-    else
-    {
-      anim->SetMaxDuration(kMaxAnimationTimeSec);
-    }
-
-    if (anim != nullptr)
-    {
-      if (parallelAnimCreator != nullptr)
-      {
-        drape_ptr<ParallelAnimation> parallelAnim = make_unique_dp<ParallelAnimation>();
-        parallelAnim->SetCustomType(kParallelLinearAnim);
-        parallelAnim->AddAnimation(parallelAnimCreator(nullptr /* syncAnim */));
-        parallelAnim->AddAnimation(std::move(anim));
-        m_animationSystem.CombineAnimation(std::move(parallelAnim));
-      }
-      else
-      {
-        m_animationSystem.CombineAnimation(std::move(anim));
-      }
-      return false;
-    }
+    m_animationSystem.StartMapAnimation(std::move(*animation));
+    return;
   }
 
-  ResetMapPlaneAnimations();
-  m_navigator.SetFromScreen(endScreen);
-  return true;
+  m_animationSystem.CancelMapAnimation();
+  m_navigator.SetFromScreen(target);
 }
 
-bool UserEventStream::InterruptFollowAnimations(bool force)
+bool UserEventStream::RetargetMove(ScreenBase const & target, std::optional<ArrowPose> const & arrowTarget,
+                                   MapAnimation::Type type)
 {
-  Animation const * followAnim = m_animationSystem.FindAnimation<MapFollowAnimation>(Animation::Type::MapFollow);
-
-  if (followAnim == nullptr)
-    followAnim =
-        m_animationSystem.FindAnimation<SequenceAnimation>(Animation::Type::Sequence, kPrettyFollowAnim.c_str());
-
-  if (followAnim == nullptr)
-    followAnim =
-        m_animationSystem.FindAnimation<ParallelAnimation>(Animation::Type::Parallel, kParallelFollowAnim.c_str());
-
-  if (followAnim == nullptr)
-    followAnim =
-        m_animationSystem.FindAnimation<ParallelAnimation>(Animation::Type::Parallel, kParallelLinearAnim.c_str());
-
-  if (followAnim != nullptr)
-  {
-    if (force || followAnim->CouldBeInterrupted())
-      ResetAnimations(followAnim->GetType(), followAnim->GetCustomType(), !followAnim->CouldBeInterrupted());
-    else
-      return false;
-  }
-  return true;
-}
-
-bool UserEventStream::SetFollowAndRotate(m2::PointD const & userPos, m2::PointD const & pixelPos, double azimuth,
-                                         int preferredZoomLevel, double autoScale, bool isAnim, bool isAutoScale,
-                                         Animation::TAction const & onFinishAction,
-                                         TAnimationCreator const & parallelAnimCreator)
-{
-  // Reset current follow-and-rotate animation if possible.
-  if (isAnim && !InterruptFollowAnimations(false /* force */))
+  // Place page layouts, selection outlines and position updates bend a move or a flight instead of starting anew.
+  if (!m_animationSystem.HasMapAnimation(type) || !m_animationSystem.RetargetMove(target, m_eventTime))
     return false;
-
-  m2::PointD const adjustedUserPos = AdjustPointForViewport(userPos, GetCurrentScreen());
-
-  ScreenBase const & currentScreen = GetCurrentScreen();
-  ScreenBase screen = currentScreen;
-
-  if (preferredZoomLevel == kDoNotChangeZoom && !isAutoScale)
-  {
-    GetTargetScreen(screen);
-    screen.SetAngle(-azimuth);
-  }
-  else
-  {
-    screen.SetFromParams(adjustedUserPos, -azimuth, isAutoScale ? autoScale : GetScreenScale(preferredZoomLevel));
-  }
-  screen.MatchGandP3d(adjustedUserPos, pixelPos);
-
-  if (isAnim)
-  {
-    drape_ptr<Animation> anim;
-    double const moveDuration =
-        PositionInterpolator::GetMoveDuration(currentScreen.GetOrg(), screen.GetOrg(), currentScreen.PixelRectIn3d(),
-                                              (currentScreen.GetScale() + screen.GetScale()) / 2.0);
-    if (moveDuration > kMaxAnimationTimeSec)
-    {
-      // Run pretty move animation if we are far from adjustedUserPos.
-      anim = GetPrettyFollowAnimation(currentScreen, adjustedUserPos, screen.GetScale(), -azimuth, pixelPos);
-    }
-    else
-    {
-      // Run follow-and-rotate animation.
-      anim = GetFollowAnimation(currentScreen, adjustedUserPos, screen.GetScale(), -azimuth, pixelPos, isAutoScale);
-    }
-
-    if (preferredZoomLevel != kDoNotChangeZoom)
-    {
-      anim->SetCouldBeInterrupted(false);
-      anim->SetCouldBeBlended(false);
-    }
-
-    anim->SetOnFinishAction(onFinishAction);
-
-    if (parallelAnimCreator != nullptr)
-    {
-      drape_ptr<ParallelAnimation> parallelAnim = make_unique_dp<ParallelAnimation>();
-      parallelAnim->SetCustomType(kParallelFollowAnim);
-      parallelAnim->AddAnimation(
-          parallelAnimCreator(anim->GetType() == Animation::Type::MapFollow ? make_ref(anim) : nullptr));
-      parallelAnim->AddAnimation(std::move(anim));
-      m_animationSystem.CombineAnimation(std::move(parallelAnim));
-    }
-    else
-    {
-      m_animationSystem.CombineAnimation(std::move(anim));
-    }
-    return false;
-  }
-
-  ResetMapPlaneAnimations();
-  m_navigator.SetFromScreen(screen);
+  if (arrowTarget)
+    AnimateArrow(*arrowTarget, m_animationSystem.GetMapAnimation());
   return true;
+}
+
+void UserEventStream::AnimateArrow(ArrowPose const & target, MapAnimation const * animation)
+{
+  double moveDuration = 0.0;
+  double rotateDuration = 0.0;
+  auto const start = m_animationSystem.GetArrowPose();
+  if (animation && start)
+  {
+    m2::PointD const position(mercator::NearestWrapX(start->m_position.x, target.m_position.x), start->m_position.y);
+    moveDuration = GetMoveDuration(position, target.m_position, GetCurrentScreen());
+    rotateDuration = GetRotateDuration(start->m_azimuth, target.m_azimuth);
+    animation->SyncArrow(moveDuration, rotateDuration);
+  }
+  m_animationSystem.AnimateArrowTo(target, m_eventTime, moveDuration, rotateDuration);
+}
+
+void UserEventStream::SetFollowAndRotate(m2::PointD const & userPos, m2::PointD const & pixelPos, double azimuth,
+                                         int preferredZoomLevel, std::optional<double> autoScale, bool isAnim,
+                                         std::optional<ArrowPose> const & arrowTarget)
+{
+  auto const & current = GetCurrentScreen();
+  auto const position = AdjustPointForViewport(userPos, current);
+  ScreenBase target = current;
+  bool const keepZoom = !autoScale && preferredZoomLevel == kDoNotChangeZoom;
+  double const scale = autoScale ? *autoScale
+                     : keepZoom  ? GetTargetScreen().GetScale()
+                                 : GetScreenScale(preferredZoomLevel);
+  target.SetFromParams(position, -azimuth, scale);
+  target.MatchGandP3d(position, pixelPos);
+
+  if (isAnim && RetargetMove(target, arrowTarget, MapAnimation::Type::Camera))
+    return;
+  auto const inheritedScaleTime = keepZoom ? GetInheritedScaleTime(scale) : std::nullopt;
+  SetScreen(target,
+            isAnim ? GetFollowAnimation(current, target, position, pixelPos, autoScale.has_value(), m_eventTime,
+                                        inheritedScaleTime.value_or(kMaxAnimationTimeSec))
+                   : std::nullopt,
+            arrowTarget);
+}
+
+std::optional<double> UserEventStream::GetInheritedScaleTime(double targetScale) const
+{
+  // A recenter or a heading update that inherits the scale of a running zoom ends the zoom on its deadline.
+  if (targetScale == GetCurrentScreen().GetScale())
+    return {};
+  return std::min(kMaxAnimationTimeSec, m_animationSystem.GetRemainingScaleTime(m_eventTime));
 }
 
 void UserEventStream::SetAutoPerspective(bool isAutoPerspective)
@@ -703,52 +582,12 @@ void UserEventStream::SetAutoPerspective(bool isAutoPerspective)
   m_navigator.SetAutoPerspective(isAutoPerspective);
 }
 
-void UserEventStream::ResetAnimations(Animation::Type animType, bool rewind, bool finishAll)
+ScreenBase UserEventStream::GetTargetScreen() const
 {
-  bool const hasAnimations = m_animationSystem.HasAnimations();
-  m_animationSystem.FinishAnimations(animType, rewind, finishAll);
-  if (hasAnimations)
-    ApplyAnimations();
+  return m_animationSystem.GetTargetScreen(GetCurrentScreen());
 }
 
-void UserEventStream::ResetAnimations(Animation::Type animType, std::string const & customType, bool rewind,
-                                      bool finishAll)
-{
-  bool const hasAnimations = m_animationSystem.HasAnimations();
-  m_animationSystem.FinishAnimations(animType, customType, rewind, finishAll);
-  if (hasAnimations)
-    ApplyAnimations();
-}
-
-void UserEventStream::ResetMapPlaneAnimations()
-{
-  bool const hasAnimations = m_animationSystem.HasAnimations();
-  m_animationSystem.FinishObjectAnimations(Animation::Object::MapPlane, false /* rewind */, false /* finishAll */);
-  if (hasAnimations)
-    ApplyAnimations();
-}
-
-m2::AnyRectD UserEventStream::GetCurrentRect() const
-{
-  return m_navigator.Screen().GlobalRect();
-}
-
-void UserEventStream::GetTargetScreen(ScreenBase & screen)
-{
-  m_animationSystem.FinishAnimations(Animation::Type::KineticScroll, false /* rewind */, false /* finishAll */);
-  ApplyAnimations();
-
-  m_animationSystem.GetTargetScreen(m_navigator.Screen(), screen);
-}
-
-m2::AnyRectD UserEventStream::GetTargetRect()
-{
-  ScreenBase targetScreen;
-  GetTargetScreen(targetScreen);
-  return targetScreen.GlobalRect();
-}
-
-bool UserEventStream::ProcessTouch(TouchEvent const & touch)
+void UserEventStream::ProcessTouch(TouchEvent const & touch)
 {
   ASSERT(touch.GetFirstTouch().m_id != -1, ());
 
@@ -767,8 +606,6 @@ bool UserEventStream::ProcessTouch(TouchEvent const & touch)
 
   if (m_listener)
     m_listener->OnTouchMapAction(touchEvent.GetTouchType(), isMapTouch);
-
-  return isMapTouch;
 }
 
 bool UserEventStream::TouchDown(std::array<Touch, 2> const & touches)
@@ -776,11 +613,13 @@ bool UserEventStream::TouchDown(std::array<Touch, 2> const & touches)
   size_t touchCount = GetValidTouchesCount(touches);
   bool isMapTouch = true;
 
-  // Interrupt kinetic scroll on touch down.
-  m_animationSystem.FinishAnimations(Animation::Type::KineticScroll, false /* rewind */, true /* finishAll */);
+  if (m_animationSystem.HasMapAnimation(MapAnimation::Type::Fling))
+    m_animationSystem.CancelMapAnimation();
 
   if (touchCount == 1)
   {
+    // A new finger starts a new gesture: the delay after a pinch is for the finger left from the pinch.
+    m_flingBlockedUntil = {};
     if (!DetectDoubleTap(touches[0]))
     {
       if (m_state == STATE_EMPTY)
@@ -1031,11 +870,9 @@ void UserEventStream::BeginDrag(Touch const & t)
     m_listener->OnDragStarted();
   m_navigator.StartDrag(m2::PointD(t.m_location));
 
+  m_animationSystem.CancelMapAnimation();
   if (m_kineticScrollEnabled && !m_scroller.IsActive())
-  {
-    ResetMapPlaneAnimations();
-    m_scroller.Init(m_navigator.Screen());
-  }
+    m_scroller.Init(m_navigator.Screen(), m_eventTime);
 }
 
 void UserEventStream::Drag(Touch const & t)
@@ -1045,7 +882,7 @@ void UserEventStream::Drag(Touch const & t)
   m_navigator.DoDrag(m2::PointD(t.m_location));
 
   if (m_kineticScrollEnabled && m_scroller.IsActive())
-    m_scroller.Update(m_navigator.Screen());
+    m_scroller.Update(m_navigator.Screen(), m_eventTime);
 }
 
 bool UserEventStream::EndDrag(Touch const & t, bool cancelled)
@@ -1059,13 +896,13 @@ bool UserEventStream::EndDrag(Touch const & t, bool cancelled)
   m_startDragOrg = m2::PointD::Zero();
   m_navigator.StopDrag(m2::PointD(t.m_location));
 
-  if (!cancelled && m_kineticScrollEnabled && m_scroller.IsActive() &&
-      m_kineticTimer.ElapsedMilliseconds() >= kKineticDelayMs)
+  if (!cancelled && m_kineticScrollEnabled && m_scroller.IsActive() && m_eventTime >= m_flingBlockedUntil)
   {
-    drape_ptr<Animation> anim = m_scroller.CreateKineticAnimation(m_navigator.Screen());
-    if (anim != nullptr)
-      m_animationSystem.CombineAnimation(std::move(anim));
-    return false;
+    if (auto animation = m_scroller.CreateKineticAnimation(m_navigator.Screen(), m_eventTime))
+    {
+      m_animationSystem.StartMapAnimation(std::move(*animation));
+      return false;
+    }
   }
 
   m_scroller.Cancel();
@@ -1093,6 +930,7 @@ void UserEventStream::BeginScale(Touch const & t1, Touch const & t2)
     m_listener->CorrectScalePoint(touch1, touch2);
   }
 
+  m_animationSystem.CancelMapAnimation();
   m_navigator.StartScale(touch1, touch2);
 }
 
@@ -1132,7 +970,7 @@ void UserEventStream::EndScale(Touch const & t1, Touch const & t2)
 
   m_navigator.StopScale(touch1, touch2);
 
-  m_kineticTimer.Reset();
+  m_flingBlockedUntil = m_eventTime + kKineticDelay;
 }
 
 void UserEventStream::BeginTapDetector()
@@ -1253,6 +1091,7 @@ void UserEventStream::StartDoubleTapAndHold(Touch const & touch)
   TEST_CALL(BEGIN_DOUBLE_TAP_AND_HOLD);
   ASSERT_EQUAL(m_state, STATE_WAIT_DOUBLE_TAP_HOLD, ());
   m_state = STATE_DOUBLE_TAP_HOLD;
+  m_animationSystem.CancelMapAnimation();
   m_startDoubleTapAndHold = m_startDragOrg;
   if (m_listener)
     m_listener->OnScaleStarted();
@@ -1284,7 +1123,7 @@ void UserEventStream::EndDoubleTapAndHold(Touch const & touch)
 
 bool UserEventStream::IsInUserAction() const
 {
-  return m_state == STATE_DRAG || m_state == STATE_SCALE;
+  return m_state == STATE_DRAG || m_state == STATE_SCALE || m_state == STATE_DOUBLE_TAP_HOLD;
 }
 
 bool UserEventStream::IsWaitingForActionCompletion() const
@@ -1295,8 +1134,11 @@ bool UserEventStream::IsWaitingForActionCompletion() const
 void UserEventStream::SetKineticScrollEnabled(bool enabled)
 {
   m_kineticScrollEnabled = enabled;
-  m_kineticTimer.Reset();
   if (!m_kineticScrollEnabled)
+  {
     m_scroller.Cancel();
+    if (m_animationSystem.HasMapAnimation(MapAnimation::Type::Fling))
+      m_animationSystem.CancelMapAnimation();
+  }
 }
 }  // namespace df

@@ -2,25 +2,23 @@ import UIKit
 
 public class ChartPresentationData {
   private let chartData: ChartData
-  private var presentationLines: [ChartPresentationLine]
-  private let pathBuilder = DefaultChartPathBuilder()
+  private let presentationLines: [ChartPresentationLine]
 
   let formatter: ChartFormatter
   var linesCount: Int { chartData.lines.count }
   var pointsCount: Int { chartData.xAxisValues.count }
-  var xAxisValues: [Double] { chartData.xAxisValues }
   var segmentDistances: [Double] { chartData.segmentDistances }
-  var type: ChartType { chartData.type }
-  var labels: [String]
-  var lower = CGFloat(Int.max)
-  var upper = CGFloat(Int.min)
 
   public init(_ chartData: ChartData, formatter: ChartFormatter) {
     self.chartData = chartData
     self.formatter = formatter
-    presentationLines = chartData.lines.map { ChartPresentationLine($0) }
-    labels = chartData.xAxisValues.map { formatter.xAxisString(from: $0) }
-    recalculateBounds()
+    presentationLines = chartData.lines.map { ChartPresentationLine($0, section: chartData.highlightedSection) }
+  }
+
+  func setHighlightedSection(entry: Double, finish: Int) {
+    for line in presentationLines {
+      line.setHighlightedSection(entry: entry, finish: finish)
+    }
   }
 
   func labelAt(_ point: CGFloat) -> String {
@@ -45,19 +43,5 @@ public class ChartPresentationData {
 
   func lineAt(_ index: Int) -> ChartPresentationLine {
     presentationLines[index]
-  }
-
-  private func recalculateBounds() {
-    presentationLines.forEach { $0.aggregatedValues = [] }
-    pathBuilder.build(presentationLines, type: type)
-
-    var l = CGFloat(Int.max)
-    var u = CGFloat(Int.min)
-    for presentationLine in presentationLines {
-      l = min(presentationLine.minY, l)
-      u = max(presentationLine.maxY, u)
-    }
-    lower = l
-    upper = u
   }
 }

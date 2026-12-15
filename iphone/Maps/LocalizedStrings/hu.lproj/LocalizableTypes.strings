@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Nagykabinos felvonó";
 "type.aerialway.chair_lift" = "Ülőlift";
 "type.aerialway.drag_lift" = "Húzólift";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Anyagszállító kötélpálya";
 "type.aerialway.gondola" = "Gondolakabinos felvonó";
 "type.aerialway.mixed_lift" = "Vegyes sífelvonó";
 "type.aerialway.station" = "Felvonóállomás";

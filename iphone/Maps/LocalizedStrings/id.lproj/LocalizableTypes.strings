@@ -9,7 +9,10 @@
 "type.aerialway.cable_car" = "Cable Car";
 "type.aerialway.chair_lift" = "Chair Lift";
 "type.aerialway.drag_lift" = "Drag Lift";
-"type.aerialway.gondola" = "Gondola";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Kereta gantung barang";
+"type.aerialway.gondola" = "Kereta gantung gondola";
 "type.aerialway.mixed_lift" = "Mixed Lift";
 "type.aerialway.station" = "Stasiun kereta gantung";
 "type.aeroway" = "Airspace Infrastructure";
@@ -468,10 +471,10 @@
 "type.highway.path" = "Jalur";
 
 /* Hiking trail tagged as sac_scale=demanding_mountain_hiking (3 of 6) or trail_visibility=bad. */
-"type.highway.path.difficult" = "Jejak yang sulit atau kurang terlihר)";
+"type.highway.path.difficult" = "Jejak yang sulit atau kurang terlihat";
 
 /* Hiking trail tagged as sac_scale=alpine_hiking (4+ of 6) or trail_visibility=horrible or more extreme. */
-"type.highway.path.expert" = "Jejak yang sangat sulit atau tidak dapat dibedakם)";
+"type.highway.path.expert" = "Jejak yang sangat sulit atau tidak dapat dibedakan";
 "type.highway.path.bicycle" = "Jalur";
 "type.highway.footway.bicycle" = "Jalur";
 

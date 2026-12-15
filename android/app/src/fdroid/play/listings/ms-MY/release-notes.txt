@@ -1,12 +1,9 @@
-• Rupa bumi 3D, kedalaman laut, garisan kontur (m/ft), ketinggian di mana-mana
-• Data OSM: 10 November
-• Import dan paparkan kawasan KML/KMZ/GeoJSON
-• Butiran laluan pengangkutan awam
-• Paparan kelajuan baharu
-• Widget rakaman trek
-• Ketinggian GPS atas paras laut purata
-• Anak panah dan serlahan trek
-• Pilihan berasingan untuk memandu, berbasikal, dan berjalan kaki
-• Terbalikkan laluan bersama hentian
-• Baiki kawalan rakaman, waktu tiba dan ranap Android Auto
-…omaps.org/news
+• Pilih titik mula pada peta atau profil ketinggian dan ikuti jejak yang disimpan dalam mana-mana arah
+• Carian lebih pantas, hasil alamat lebih baik di AS dan Kanada
+• Data OSM: 2 Disember
+• Elak tangga jika berjalan atau berbasikal, dan jalan tidak berturap jika berbasikal
+• Laluan sukar semasa berjalan: amaran dan pilihan untuk mengelakkannya
+• Perekodan jejak yang lebih baik dan pemulihan GPS
+• Pembetulan Android Auto
+• Animasi peta yang lebih pantas dan lancar
+Selanjutnya di omaps.org/news

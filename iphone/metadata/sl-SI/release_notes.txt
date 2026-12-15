@@ -1,55 +1,39 @@
-## Zemljevid in teren
-• NOVO: 3D teren, globine oceanov, podrobne plastnice v metrih in čevljih ter nadmorska višina v kateri koli točki zemljevida
-• Podatki OpenStreetMapa z dne 10. novembra, članki Wikipedije z dne 1. novembra
-• Občasni vodotoki so prikazani črtkano, oznake voda so čitljivejše, železniški mostovi pa imajo nove obrise
-• Dodani brivci, studii za pilates, monterji oken, vodovodni objekti in pokriti rezervoarji
-• Popravljeno prečrkovanje in prikaz hebrejskih in arabskih oznak na zemljevidu
-• Manjša poraba pomnilnika in odpravljena sesutja pri preklopu sloga zemljevida
+## Sledi in zaznamki
+• NOVO! Sledite shranjeni poti. Tapnite »Navigiraj« in izberite izhodišče na zemljevidu ali višinskem profilu
+• V načrtovalniku obrnite smer in si oglejte višinski vzpon in spust za prihajajoči odsek
+• Tapnite pohodniško ali kolesarsko pot na zemljevidu, da ji sledite, ne da bi jo najprej shranili
+• Smerne puščice se prikažejo le na izbrani poti ali pohodniški poti
+• Povlecite po grafu nadmorske višine, da izbrana točka ostane vidna na zemljevidu, tudi na dolgih poteh in trasah
+• Odpravljene težave z zabeleženimi sledmi
+• Uvožene sledi ohranijo uporabne odseke, tudi če so časovni žigi nepopolni
+• Ko dodate v zaznamke mesto, ki ste ga odprli prek geografske povezave, zaznamek ohrani ime po meri iz povezave
 
 ## Načrtovanje poti in navigacija
-• Posodobljeno načrtovanje poti in gumb za obračanje poti z vsemi vmesnimi postanki
-• Ločene nastavitve izogibanja za vožnjo z avtom, kolesarjenje in hojo
-• Izhodišče ali cilj lahko odstranite neposredno iz načrtovalnika poti
-• Dodajte nov cilj, tudi če prejšnje poti ni bilo mogoče izračunati
-• Izboljšani obnovitev in ponovni izračun poti, nadomestne poti in ocene trajanja
-• Boljše ocene prihodov javnega prevoza, peš povezave in oznake vhodov v postaje
-• Shranjene poti ne izgubijo več začetnega odseka in ne uporabljajo zastarele trenutne lokacije
-• Popravljena so bila zastarela opozorila o radarjih
-• Popravljena zamenjava točk pri največjem številu postankov in odrezani prikaz nastavitev poti
+• NOVO! Pohodniške poti označujejo zahtevne poti in steze, ki jih je težko opaziti. Tapnite opozorilo, da vidite, kako dolg je odsek, ali vklopite »Izogibaj se zahtevnim potem«
+• Vklopite »Izogibaj se stopnicam«, ko hodite ali kolesarite. Kolesarji se lahko izognejo tudi neasfaltiranim cestam
+• Graf višine ostane viden, medtem ko aplikacija ponovno izračuna peš ali kolesarsko pot
+• Poti, shranjene v formatu KML ali deljene v formatu KMZ, ohranijo nastavitve načrtovanja poti, ki so bile uporabljene za njihov izračun
+• Popravljena je bila napaka, ki je povzročala sesutje aplikacije ob preklopu na CarPlay, ko je bil zemljevid popolnoma povečan
+• Navigacija se konča, če izbrišete pot, ki ji sledite, ali seznam zaznamkov, ki jo vsebuje
+• Popravljeni izračuni poti, kadar se pot začne ali konča na delu ceste s pogojno omejitvijo hitrosti
+• Odstranjeno je bilo nepotrebno pozivno sporočilo za posodobitev višinskih krivulj med vožnjo
 
-## Zaznamki, sledi in območja
-• NOVO: Uvoz in prikaz območij iz datotek KML, KMZ in GeoJSON s polnili, obrisi in luknjami
-• Smerne puščice na sledeh in kontrastna obroba izbranih sledi
-• Ko odprete sled s seznama, se izbere njen začetek
-• Varnostna kopija posnetka sledi se posodobi vsako minuto za obnovo po sesutju
-• Datoteke KML ohranijo vmesne postanke in način potovanja shranjene poti
-• Zaznamki in sledi se razvrstijo po imenu v skladu s pravili vašega jezika
-• Imena, opisi in slike seznamov zaznamkov se po ponovnem nalaganju pravilno osvežijo
-• Popravljeni so profili nadmorske višine po vrnitvi na zemljevid ter pri ogledu ravnih ali povečanih odsekov
-• Odpravljena sesutja pri brisanju urejenih sledi in napake pri prvem uvozu zaznamkov
-• Izboljšano uvažanje datotek KML, GPX in GeoJSON
+## Zemljevid, iskanje in prenosi
+• Podatki OpenStreetMap stanja decembra 2
+• Izboljšano iskanje naslovov v ZDA in Kanadi. Iskanje je povsod hitrejše
+• Hitrejše animacije zemljevida
+• Popravljeno pomikanje po zemljevidu v bližini polov in ob drsenju takoj po gesti stiskanja
+• Ko izberete pot v regiji, ki je niste prenesli, lahko s pomočjo gumba prenesete zemljevid
+• Če prenosa ni mogoče ponovno zagnati, aplikacija pojasni razlog in po potrebi ponudi možnost vklopa mobilnih podatkov
+• Odpravljena je bila napaka, ki je lahko povzročila sesutje aplikacije med posodabljanjem ali brisanjem zemljevida
+• Če strežnik med prenosom zemljevida preneha odgovarjati, aplikacija hitreje poskusi z naslednjim strežnikom
+• Izboljšana imena za gondole, sedežnice in druge žičnice v perzijščini, arabščini, ruščini in ukrajinščini
 
-## CarPlay
-• Seznami zaznamkov se osvežijo po urejanju, ponovnem nalaganju in brisanju
-• Odpravljeni manjkajoči zaznamki pri omejitvi seznama in sesutja pri izbiri izbrisanih vnosov
-
-## Iskanje in prenosi
-• Predlogi za iskanje ohranjajo diakritične znake ter velike in male črke
-• Boljše zaznavanje območij zemljevida tudi čez 180° poldnevnik
-• Izboljšani preklic, ponovitev in nadaljevanje prenosov zemljevidov ter prenosi v ozadju
-• Popravljeno dvojno štetje zemljevidov in precenjene velikosti posodobitev
-• Izboljšano iskanje po kategorijah v urejevalniku zemljevidov, razvrščanje po kuhinjah in urejanje imen v norveškem bokmålu
-
-## Uporabniški vmesnik in prevodi
-• Dodana valižanščina
-• Boljše razvrščanje glasov za navigacijo in popravljene fraze v glasovnih vzorcih
-• Boljši predogled javnega prevoza z več simboli, prelomom številk linij in postavitvijo od desne proti levi
-• Popravljen položaj kompasa v postavitvi od desne proti levi in kontrast besedila poti v temnem načinu
-• Gumbi za potrditev navigacije so dostopni tudi pri večjem besedilu
-• Popravljeno vlečenje in zapiranje podatkov o kraju ter zaporedno odpiranje povezav na zemljevid
-• Odpravljeno sesutje, ko je prenos zemljevida osvežil podatke o kraju, ki se še niso naložili
-• Popravljene so povezave v meniju in nastavitvah ter njihovo označevanje
-• Izboljšani prevodi, glasovna navodila in izbira jezikov
-• Popravljene so povezave do skupnosti v razdelku »O aplikaciji«
+## Kraji in urejanje
+• Tedenski delovni čas se zdaj začne z današnjim dnem in prikazuje ločena časovna obdobja za lokacije, ki so zaprte med kosilom
+• Zemljevid zdaj prikazuje imena garažnih kompleksov
+• Ime kraja ostane vidno v podrobnostih tudi po urejanju zaznamka
+• Polje »Nadstropje« zdaj pojasnjuje, da je pritličje 0
+• Odpravljene so bile napake pri dodajanju kraja, za katerega je potrebno prenesti zemljevid, ter pri odpiranju menija po zaprtju plasti
 
 Podrobne opombe k izdaji si oglejte na organicmaps.app/news

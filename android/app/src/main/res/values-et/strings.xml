@@ -421,8 +421,6 @@
     <string name="select_cuisine">Vali köök</string>
     <!-- login text field -->
     <string name="email_or_username">E-post või kasutajanimi</string>
-    <string name="editor_add_phone">Lisa telefon</string>
-    <string name="level">Korrus</string>
     <!-- Building level -->
     <string name="level_value_generic">Korrus: %s</string>
     <string name="downloader_delete_map_dialog">Kõik sinu kaardimuudatused kustutatakse koos kaardiga.</string>
@@ -573,6 +571,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">See nimi on juba kasutusel</string>
     <string name="bookmarks_error_message_list_name_already_taken">Palun vali teine nimi</string>
     <string name="please_wait">Palun oota…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefoni number</string>
     <string name="profile">OpenStreetMapi profiil</string>
     <plurals name="bookmarks_detect_message">
@@ -659,6 +658,10 @@
     <string name="avoid_unpaved">Väldi sillutamata teid</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">Väldi praamiületusi</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">Väldi raskeid radu</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">Väldi treppe</string>
     <string name="avoid_motorways">Väldi kiirteed</string>
     <string name="unable_to_calc_alert_title">Teekonna koostamine ei õnnestu</string>
     <string name="unable_to_calc_alert_subtitle">Teekonda ei õnnestunud koostada. See võib olla põhjustatud sinu seatud tingimustest või OpenStreetMapi andmete puudumisest. Muuda algtingimusi ja proovi uuesti.</string>
@@ -705,6 +708,8 @@
     <string name="moreyear_ago_sorttype">Üle aasta tagasi</string>
     <string name="near_me_sorttype">Minu lähedal</string>
     <string name="others_sorttype">Muud</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Teekonna planeerimine ei õnnestunud</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Praegu suletud</string>
     <string name="opens_tomorrow_at">Avatakse homme kell %s</string>
@@ -844,8 +849,8 @@
     <string name="outdoor_seating">Istekohad õues</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Kõige täpsema tee juhatamise tagamiseks soovitame, et lülitad telefoni akuhalduse seadistused energiasäästurežiimi välja.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Taustsalvestuse hoiatus</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Raja salvestamine võib katkeda</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Et raja salvestamine ei katkeks, kui ekraan on välja lülitatud, jäta Organic Maps aku optimeerimisest välja. Samsungi seadmetes lisa see loendisse „Rakendused, mida ei panda kunagi unerežiimi“.</string>
     <!-- Prompt to start recording a track. -->
@@ -929,6 +934,8 @@
     <string name="change_stop_along_route">Muuda peatust</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">Peatuste maksimaalne arv on saavutatud</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">Marsruuti ei õnnestunud rajana salvestada</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">Liiguta ja suumi kaarti, et paigutada rist õigesse kohta</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
@@ -952,4 +959,22 @@
     <string name="transit_type_train">Rong</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">Tramm</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Sisesta kehtiv korruse number</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Korrus (esimene korrus on 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Navigeeri</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Valitud punkt</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Lõigu algus</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Lõigu lõpp</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Raja algus</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Raja lõpp</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">Selles suunas rada enam ei jätku. Vali teine punkt.</string>
 </resources>

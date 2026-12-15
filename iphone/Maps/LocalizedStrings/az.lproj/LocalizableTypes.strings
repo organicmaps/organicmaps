@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Teleferik";
 "type.aerialway.chair_lift" = "Kreslo lifti";
 "type.aerialway.drag_lift" = "Bügel lifti";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Yük teleferiki";
 "type.aerialway.gondola" = "Qondol";
 "type.aerialway.mixed_lift" = "Teleferik";
 "type.aerialway.station" = "Hava yolu stansiyası";

@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Pendelbahn";
 "type.aerialway.chair_lift" = "Sessellift";
 "type.aerialway.drag_lift" = "Schlepplift";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Materialseilbahn";
 "type.aerialway.gondola" = "Gondelbahn";
 "type.aerialway.mixed_lift" = "Kombibahn";
 "type.aerialway.station" = "Seilbahnstation";

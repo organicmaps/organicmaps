@@ -1,12 +1,9 @@
-• 3D teren, globine oceanov, plastnice (m/ft), nadmorska višina kjerkoli
-• Podatki OSM z 10. novembra
-• Uvoz in prikaz območij KML/KMZ/GeoJSON
-• Podrobnosti linij javnega prevoza
-• Nov prikaz hitrosti
-• Pripomoček za snemanje sledi
-• Nadmorska višina po GPS
-• Smerne puščice in poudarjanje sledi
-• Ločene možnosti za avto, kolo in hojo
-• Obračanje poti z vmesnimi postanki
-• Popravki gumbov za snemanje, časov prihoda in sesutij v Android Auto
-…omaps.org/news
+• Shranjena pot: izberite začetek na zemljevidu ali višinskem profilu. Sledite v katero koli smer.
+• Hitrejše iskanje, boljši rezultati iskanja naslovov v ZDA in Kanadi
+• Podatki OSM: 2. december
+• Izogibajte se stopnicam peš ali s kolesom ter neasfaltiranim cestam s kolesom
+• Pohodniške poti označujejo zahtevne poti, da se jim lahko izognete
+• Boljše snemanje poti in obnovitev GPS-signala
+• Popravki za Android Auto
+• Hitrejše in bolj tekoče animacije zemljevida
+Več na omaps.org/news

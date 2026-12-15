@@ -22,21 +22,8 @@ namespace track_direction_gpu_test
 {
 using df::test_support::ImagesEqual;
 
-// Shift both screen axes by a quarter pixel so neither integer nor half-integer marker edges land on
-// pixel centers. This avoids fill/outline rasterization ties when comparing renders with different line widths.
+// Keep stroke edges off pixel centers to avoid rasterization ties.
 m2::PointD constexpr kPixelOffset(0.25, -0.25);
-
-uint32_t CountPixels(QImage const & image, int centerY, std::function<bool(QColor const &)> const & predicate)
-{
-  uint32_t count = 0;
-  for (int y = centerY - 4; y <= centerY + 4; ++y)
-  {
-    for (int x = 70; x < image.width() - 70; ++x)
-      if (predicate(image.pixelColor(x, y)))
-        ++count;
-  }
-  return count;
-}
 
 int GetPixelSpanY(QImage const & image, int centerY, std::function<bool(QColor const &)> const & predicate)
 {
@@ -55,19 +42,6 @@ int GetPixelSpanY(QImage const & image, int centerY, std::function<bool(QColor c
   return maxY < minY ? 0 : maxY - minY + 1;
 }
 
-uint32_t CountEndpointPixels(QImage const & image, int centerX, int centerY,
-                             std::function<bool(QColor const &)> const & predicate)
-{
-  uint32_t count = 0;
-  for (int y = centerY - 6; y <= centerY + 6; ++y)
-  {
-    for (int x = centerX - 6; x <= centerX + 6; ++x)
-      if (predicate(image.pixelColor(x, y)))
-        ++count;
-  }
-  return count;
-}
-
 double DistanceToPolyline(m2::PointD const & point, std::vector<m2::PointD> const & polyline)
 {
   double squareDistance = std::numeric_limits<double>::max();
@@ -83,7 +57,6 @@ struct TestTrack
 {
   std::vector<m2::PointD> m_pathInPixels;
   std::vector<df::LineLayer> m_layers;
-  bool m_hasDirection = true;
   bool m_selected = false;
   std::vector<std::vector<m2::PointD>> m_otherPathsInPixels = {};
   bool m_visible = true;
@@ -127,7 +100,6 @@ QImage RenderTracks(char const * title, uint32_t width, uint32_t height, std::ve
       auto const & track = tracks[i];
       auto params = make_unique_dp<df::UserLineRenderParams>();
       params->m_layers = track.m_layers;
-      params->m_hasDirection = track.m_hasDirection;
       params->m_depthLayer = track.m_selected ? df::DepthLayer::SelectedUserLineLayer : df::DepthLayer::UserLineLayer;
       params->m_visible = track.m_visible;
       auto const addPath = [&](std::vector<m2::PointD> const & points)
@@ -153,64 +125,74 @@ QImage RenderTracks(char const * title, uint32_t width, uint32_t height, std::ve
 }
 }  // namespace track_direction_gpu_test
 
-UNIT_TEST(TrackDirectionArrowsAvoidEndpointsGpuTest)
+UNIT_TEST(TrackDecorationsFollowSelectionGpuTest)
 {
   using namespace track_direction_gpu_test;
-
-  uint32_t constexpr kWidth = 600;
-  uint32_t constexpr kHeight = 480;
-  std::vector<std::vector<m2::PointD>> const paths = {{{-160, 200}, {84, 200}},
-                                                      {{-160, 150}, {86, 150}},
-                                                      {{-160, 100}, {130, 100}},
-                                                      {{-160, 10}, {-75, 10}, {-75, 47}, {-160, 47}, {-160, 10}},
-                                                      {{-160, -80}, {-75, -80}, {-75, -43}, {-160, -43}, {-160, -91}},
-                                                      {{-400, -160}, {-156, -160}}};
-
-  auto const render = [&](float lineWidth)
+  uint32_t constexpr kWidth = 360;
+  uint32_t constexpr kHeight = 160;
+  TestTrack track{.m_pathInPixels = {{-120, 20}, {120, 20}},
+                  .m_layers = {{dp::Color::Blue(), 5.0f, 0.0f}},
+                  .m_otherPathsInPixels = {{{-120, -20}, {120, -20}}}};
+  for (bool const selected : {false, true})
   {
-    std::vector<TestTrack> tracks;
-    for (auto const & path : paths)
-      tracks.push_back({path, {{dp::Color::Blue(), lineWidth, 0.0f}}});
-    return RenderTracks("Track arrows keep endpoint markers clear", kWidth, kHeight, tracks);
-  };
-
-  auto const image = render(5.0f);
-  // This width suppresses arrows while leaving endpoint marker geometry unchanged.
-  auto const reference = render(2.0f);
-
-  for (size_t i = 0; i < paths.size(); ++i)
-  {
-    bool const combined = i == 3 || i == 4;
-    auto const endpoint = (combined ? paths[i].front() : paths[i].back()) + kPixelOffset;
-    int const centerX = static_cast<int>(kWidth / 2 + endpoint.x);
-    int const centerY = static_cast<int>(kHeight / 2 - endpoint.y);
-    for (int dy = -4; dy < 4; ++dy)
-      for (int dx = -4; dx < 4; ++dx)
-        TEST_EQUAL(image.pixel(centerX + dx, centerY + dy), reference.pixel(centerX + dx, centerY + dy),
-                   ("Arrow covers endpoint marker", i, dx, dy));
+    track.m_selected = selected;
+    auto const image = RenderTracks("Track decorations follow selection", kWidth, kHeight, {track});
+    int constexpr y1 = kHeight / 2 - 20;
+    int constexpr y2 = kHeight / 2 + 20;
+    // Swapping the two sections changes which endpoints belong to the whole track.
+    // Every stroke and its direction on screen stay the same.
+    auto swappedTrack = track;
+    std::swap(swappedTrack.m_pathInPixels, swappedTrack.m_otherPathsInPixels.front());
+    auto const swapped = RenderTracks("Same track with swapped sections", kWidth, kHeight, {swappedTrack});
+    int constexpr startX = kWidth / 2 - 120;
+    int constexpr finishX = kWidth / 2 + 120;
+    auto const cap = [](QImage const & img, int x, int y) { return img.copy(x - 7, y - 7, 15, 15); };
+    TEST_EQUAL(cap(image, startX, y1) != cap(swapped, startX, y1), selected, ("First point", selected));
+    TEST_EQUAL(cap(image, finishX, y2) != cap(swapped, finishX, y2), selected, ("Last point", selected));
+    for (int const y : {y1, y2})
+    {
+      bool hasArrow = false;
+      for (int x = 75; x < 285; ++x)
+        if (image.pixelColor(x, y).red() > 100)
+          hasArrow = true;
+      TEST_EQUAL(hasArrow, selected, (selected, y));
+    }
   }
-
-  uint32_t arrowPixels = 0;
-  for (int x = static_cast<int>(kWidth) / 2 - 140; x < static_cast<int>(kWidth) / 2 + 60; ++x)
-  {
-    auto const color = image.pixelColor(x, kHeight / 2 - 200);
-    if (color.red() > 100 && color.green() > 100)
-      ++arrowPixels;
-  }
-  TEST_GREATER(arrowPixels, 0u, ("Direction arrows disappeared away from endpoint markers"));
 }
 
-UNIT_TEST(TrackEndpointUsesTopLayerColorGpuTest)
+UNIT_TEST(SelectedLoopHasCombinedEndpointGpuTest)
 {
-  uint32_t constexpr kWidth = 240;
-  uint32_t constexpr kHeight = 160;
-  auto const image = track_direction_gpu_test::RenderTracks(
-      "Track endpoints use the top layer color", kWidth, kHeight,
-      {{{{-80, 0}, {80, 0}}, {{dp::Color::Blue(), 5.0f, 1.0f}, {dp::Color::Red(), 9.0f, 0.0f}}}});
+  using namespace track_direction_gpu_test;
+  TestTrack loop{{{-60, 0}, {60, 0}, {60, 40}, {-55, 0}}, {{dp::Color::Blue(), 5.0f, 0.0f}}, true};
+  auto const image = RenderTracks("Selected loop with nearby ends", 240, 160, {loop}, {.m_zoom = 8});
+  TEST_GREATER(image.pixelColor(60, 80).red(), 225, ("Contrasting dot at the combined start and finish"));
+  // Below the endpoint zoom the track can still show direction.
+  auto const overview = RenderTracks("Loop overview", 240, 160, {loop}, {.m_zoom = 7});
+  TEST_EQUAL(overview.pixel(60, 80), QColor(Qt::blue).rgba(), ());
+}
 
-  auto const expected = QColor(Qt::blue).rgba();
-  TEST_EQUAL(image.pixel(kWidth / 2 - 80, kHeight / 2), expected, ("Start marker uses the wrong layer"));
-  TEST_EQUAL(image.pixel(kWidth / 2 + 80, kHeight / 2), expected, ("Finish marker uses the wrong layer"));
+UNIT_TEST(SelectedTrackArrowPassesBehindEndpointGpuTest)
+{
+  using namespace track_direction_gpu_test;
+  // The second section's arrow crosses the start of the first.
+  TestTrack track{.m_pathInPixels = {{0, 0}, {100, 0}},
+                  .m_layers = {{dp::Color::Blue(), 5.0f, 0.0f}},
+                  .m_selected = true,
+                  .m_otherPathsInPixels = {{{0, -144}, {0, 200}}}};
+  auto const crossing = RenderTracks("Arrow at the track start", 240, 240, {track});
+  track.m_otherPathsInPixels.front().front().y -= 32;
+  auto const clear = RenderTracks("Arrow away from the track start", 240, 240, {track});
+  TEST(crossing.copy(118, 118, 4, 4) == clear.copy(118, 118, 4, 4), ("Arrow covers the start symbol"));
+}
+
+UNIT_TEST(ShortThinSelectedTrackShowsDirectionGpuTest)
+{
+  using namespace track_direction_gpu_test;
+  TestTrack track{{{-18, 0}, {18, 0}}, {{dp::Color::Blue(), 1.0f, 0.0f}}, true};
+  auto const forward = RenderTracks("Short selected track", 100, 80, {track}, {.m_zoom = 8});
+  std::reverse(track.m_pathInPixels.begin(), track.m_pathInPixels.end());
+  auto const reverse = RenderTracks("Reversed short selected track", 100, 80, {track}, {.m_zoom = 8});
+  TEST(forward.copy(43, 37, 14, 6) != reverse.copy(43, 37, 14, 6), ("Reversing must change the central chevron"));
 }
 
 UNIT_TEST(TrackDirectionArrowContrastGpuTest)
@@ -219,161 +201,72 @@ UNIT_TEST(TrackDirectionArrowContrastGpuTest)
 
   uint32_t constexpr kWidth = 400;
   uint32_t constexpr kHeight = 240;
-  auto const image = RenderTracks("Track direction arrow contrast", kWidth, kHeight,
-                                  {{{{-160, 90}, {160, 90}}, {{dp::Color::Black(), 5.0f, 0.0f}}},
-                                   {{{-160, 30}, {160, 30}}, {{dp::Color::White(), 5.0f, 0.0f}}},
-                                   {{{-160, -30}, {160, -30}}, {{dp::Color::Red(), 5.0f, 0.0f}}},
-                                   {{{-160, -90}, {160, -90}}, {{dp::Color::Yellow(), 5.0f, 0.0f}}}});
+  // A wider casing of the same color keeps the selection outline outside the sampled rows.
+  auto const image = RenderTracks(
+      "Selected track direction arrow contrast", kWidth, kHeight,
+      {{{{-160, 90}, {160, 90}}, {{dp::Color::Black(), 15.0f, -1.0f}, {dp::Color::Black(), 5.0f, 0.0f}}, true},
+       {{{-160, 30}, {160, 30}}, {{dp::Color::White(), 15.0f, -1.0f}, {dp::Color::White(), 5.0f, 0.0f}}, true},
+       {{{-160, -30}, {160, -30}}, {{dp::Color::Red(), 15.0f, -1.0f}, {dp::Color::Red(), 5.0f, 0.0f}}, true},
+       {{{-160, -90}, {160, -90}}, {{dp::Color::Yellow(), 15.0f, -1.0f}, {dp::Color::Yellow(), 5.0f, 0.0f}}, true}});
 
   auto const isLight = [](QColor const & color)
   { return color.red() > 225 && color.green() > 225 && color.blue() > 225; };
   auto const isDark = [](QColor const & color)
   { return color.red() < 180 && color.green() < 180 && color.blue() < 180; };
 
-  TEST_GREATER(CountPixels(image, kHeight / 2 - 90, isLight), 0u, ("White chevron is invisible on black"));
-  TEST_GREATER(CountPixels(image, kHeight / 2 - 30, isDark), 0u, ("Dark chevron is invisible on white"));
-  TEST_GREATER(CountPixels(image, kHeight / 2 + 30, isLight), 0u, ("White chevron is invisible on red"));
-  TEST_GREATER(CountPixels(image, kHeight / 2 + 90, isDark), 0u, ("Dark chevron is invisible on yellow"));
-  TEST_GREATER_OR_EQUAL(GetPixelSpanY(image, kHeight / 2 - 90, isLight), 4, ("Chevron does not use the track width"));
-
-  int constexpr kStartX = kWidth / 2 - 160;
-  int constexpr kFinishX = kWidth / 2 + 160;
-  TEST_GREATER(CountEndpointPixels(image, kStartX, kHeight / 2 - 90, isLight), 0u,
-               ("Start marker is invisible on black"));
-  TEST_GREATER(CountEndpointPixels(image, kFinishX, kHeight / 2 - 90, isLight), 0u,
-               ("Finish marker is invisible on black"));
-  TEST_GREATER(CountEndpointPixels(image, kStartX, kHeight / 2 - 30, isDark), 0u,
-               ("Start marker is invisible on white"));
-  TEST_GREATER(CountEndpointPixels(image, kFinishX, kHeight / 2 - 30, isDark), 0u,
-               ("Finish marker is invisible on white"));
+  TEST_GREATER(GetPixelSpanY(image, kHeight / 2 - 90, isLight), 0, ("White chevron is invisible on black"));
+  TEST_GREATER(GetPixelSpanY(image, kHeight / 2 - 30, isDark), 0, ("Dark chevron is invisible on white"));
+  TEST_GREATER(GetPixelSpanY(image, kHeight / 2 + 30, isLight), 0, ("White chevron is invisible on red"));
+  TEST_GREATER(GetPixelSpanY(image, kHeight / 2 + 90, isDark), 0, ("Dark chevron is invisible on yellow"));
+  TEST_GREATER_OR_EQUAL(
+      GetPixelSpanY(image, kHeight / 2 - 90, [](QColor const & color) { return color.lightness() > 60; }), 3,
+      ("Chevron does not use the track width"));
 }
 
-UNIT_TEST(TrackCombinedEndpointGpuTest)
+namespace track_direction_gpu_test
 {
-  uint32_t constexpr kWidth = 240;
-  uint32_t constexpr kHeight = 160;
-  auto const image = track_direction_gpu_test::RenderTracks(
-      "Combined track endpoint", kWidth, kHeight,
-      {{{{-60, 0}, {60, 0}, {60, 40}, {-55, 0}}, {{dp::Color::Blue(), 10.0f, 0.0f}}}});
+void TestArrowsOnCurve(char const * title, std::vector<m2::PointD> const & path)
+{
+  int constexpr kWidth = 400;
+  int constexpr kHeight = 300;
+  float constexpr kTrackWidth = 5.0f;
+  TestTrack track{path, {{dp::Color::White(), kTrackWidth, 0.0f}}, true};
+  auto const image = RenderTracks(title, kWidth, kHeight, {track}, {.m_zoom = 16});
+  // Extend the offscreen start to shift the arrows along exactly the same visible stroke and outline.
+  auto const extension = (path[1] - path[0]).Normalize() * 32.0;
+  track.m_pathInPixels.insert(track.m_pathInPixels.begin(), path.front() - extension);
+  auto const reference = RenderTracks("Shifted arrow positions", kWidth, kHeight, {track}, {.m_zoom = 16});
+  std::vector<m2::PointD> screenPath;
+  for (auto const & point : path)
+    screenPath.emplace_back(kWidth / 2 + point.x + kPixelOffset.x, kHeight / 2 - point.y - kPixelOffset.y);
 
-  QColor const center = image.pixelColor(kWidth / 2 - 60, kHeight / 2);
-  TEST_GREATER(center.red(), 225, ("Combined start/finish marker has no contrasting center dot"));
-  TEST_GREATER(center.green(), 225, ("Combined start/finish marker has no contrasting center dot"));
-  TEST_GREATER(center.blue(), 225, ("Combined start/finish marker has no contrasting center dot"));
+  uint32_t arrowPixels = 0;
+  for (int y = 0; y < kHeight; ++y)
+    for (int x = 0; x < kWidth; ++x)
+    {
+      if (reference.pixelColor(x, y).lightness() - image.pixelColor(x, y).lightness() < 80)
+        continue;
+      double const distance = DistanceToPolyline({static_cast<double>(x), static_cast<double>(y)}, screenPath);
+      ++arrowPixels;
+      TEST_LESS_OR_EQUAL(distance, 0.5 * kTrackWidth + 1.0 /* antialiasing */, (x, y));
+    }
+  TEST_GREATER(arrowPixels, 0u, (title));
 }
+}  // namespace track_direction_gpu_test
 
 UNIT_TEST(TrackDirectionArrowContainedOnTurnsGpuTest)
 {
-  using namespace track_direction_gpu_test;
-
-  uint32_t constexpr kWidth = 400;
-  uint32_t constexpr kHeight = 300;
-  float constexpr kTrackWidth = 5.0f;
-  std::vector<m2::PointD> const pathInPixels = {{-300.0, 80.0}, {-120.0, 80.0}, {-80.0, 40.0},  {-80.0, -50.0},
-                                                {20.0, -50.0},  {60.0, -10.0},  {160.0, -10.0}, {300.0, -10.0}};
-
-  auto const image = RenderTracks("Track arrows contained on turns", kWidth, kHeight,
-                                  {{pathInPixels, {{dp::Color::White(), kTrackWidth, 0.0f}}}});
-
-  std::vector<m2::PointD> screenPath;
-  screenPath.reserve(pathInPixels.size());
-  for (auto const & point : pathInPixels)
-    screenPath.emplace_back(kWidth / 2.0 + point.x + kPixelOffset.x, kHeight / 2.0 - point.y - kPixelOffset.y);
-
-  uint32_t darkPixels = 0;
-  double constexpr kAntialiasingTolerance = 1.0;
-  for (int y = 0; y < image.height(); ++y)
-  {
-    for (int x = 0; x < image.width(); ++x)
-    {
-      QColor const color = image.pixelColor(x, y);
-      if (color.red() >= 180 || color.green() >= 180 || color.blue() >= 180)
-        continue;
-
-      ++darkPixels;
-      double const distance = DistanceToPolyline({static_cast<double>(x), static_cast<double>(y)}, screenPath);
-      TEST_LESS_OR_EQUAL(distance, 0.5 * kTrackWidth + kAntialiasingTolerance,
-                         ("Chevron escapes the track at", x, y, distance));
-    }
-  }
-  TEST_GREATER(darkPixels, 0u, ("No direction arrows were rendered"));
+  track_direction_gpu_test::TestArrowsOnCurve(
+      "Track arrows contained on turns",
+      {{-300, 80}, {-120, 80}, {-80, 40}, {-80, -50}, {20, -50}, {60, -10}, {160, -10}, {300, -10}});
 }
 
 UNIT_TEST(TrackDirectionArrowVisibleOnGentleCurveGpuTest)
 {
-  uint32_t constexpr kWidth = 400;
-  uint32_t constexpr kHeight = 200;
   std::vector<m2::PointD> path;
   for (int x = -300; x <= 300; x += 4)
     path.emplace_back(x, 20.0 * std::sin(x / 120.0));
-  auto const image = track_direction_gpu_test::RenderTracks("Track arrows visible on gentle curve", kWidth, kHeight,
-                                                            {{path, {{dp::Color::White(), 5.0f, 0.0f}}}});
-
-  uint32_t darkPixels = 0;
-  for (int y = 0; y < image.height(); ++y)
-  {
-    for (int x = 0; x < image.width(); ++x)
-    {
-      QColor const color = image.pixelColor(x, y);
-      if (color.red() < 180 && color.green() < 180 && color.blue() < 180)
-        ++darkPixels;
-    }
-  }
-  TEST_GREATER(darkPixels, 0u, ("Gentle curve rejected every direction chevron"));
-}
-
-UNIT_TEST(TrackDirectionArrowsAvoidOtherTrackEndpointsGpuTest)
-{
-  using namespace track_direction_gpu_test;
-
-  uint32_t constexpr kWidth = 300;
-  uint32_t constexpr kHeight = 400;
-  int constexpr kCenterX = kWidth / 2;
-  int constexpr kCenterY = kHeight / 2;
-  auto const render = [](float crossingWidth)
-  {
-    return RenderTracks("Track arrows keep other tracks' endpoint markers clear", kWidth, kHeight,
-                        {{{{-100, 0}, {0, 0}}, {{dp::Color::Blue(), 2.0f, 0.0f}}},
-                         {{{0, -144}, {0, 160}}, {{dp::Color::Red(), crossingWidth, 0.0f}}}});
-  };
-
-  auto const image = render(5.0f);
-  auto const reference = render(2.0f);
-
-  for (int dy = -4; dy < 4; ++dy)
-    for (int dx = -4; dx < 4; ++dx)
-      TEST_EQUAL(image.pixel(kCenterX + dx, kCenterY + dy), reference.pixel(kCenterX + dx, kCenterY + dy),
-                 ("Another track's arrow covers the finish marker", dx, dy));
-
-  uint32_t arrowPixels = 0;
-  for (int y = kCenterY + 90; y < kCenterY + 102; ++y)
-    for (int x = kCenterX - 2; x < kCenterX + 2; ++x)
-    {
-      auto const color = image.pixelColor(x, y);
-      if (color.green() > 100 && color.blue() > 100)
-        ++arrowPixels;
-    }
-  TEST_GREATER(arrowPixels, 0u, ("Direction arrows disappeared away from the other track's marker"));
-}
-
-UNIT_TEST(TrackWithoutDirectionHasNoDecorationsGpuTest)
-{
-  uint32_t constexpr kWidth = 240;
-  uint32_t constexpr kHeight = 160;
-  int constexpr kCenterX = kWidth / 2;
-  int constexpr kCenterY = kHeight / 2;
-  for (int const zoom : {8, 11})
-  {
-    auto const image = track_direction_gpu_test::RenderTracks(
-        "Tracks without direction have no arrows or endpoint markers", kWidth, kHeight,
-        {{{{-80, 0}, {80, 0}}, {{dp::Color::Blue(), 5.0f, 0.0f}}, false /* hasDirection */}}, {.m_zoom = zoom});
-
-    auto const white = QColor(Qt::white).rgba();
-    TEST_EQUAL(image.pixel(kCenterX - 80, kCenterY + 4), white, ("Unexpected start marker", zoom));
-    TEST_EQUAL(image.pixel(kCenterX + 80, kCenterY + 4), white, ("Unexpected finish marker", zoom));
-    for (int x = kCenterX - 75; x < kCenterX + 75; ++x)
-      TEST_EQUAL(image.pixel(x, kCenterY), QColor(Qt::blue).rgba(), ("Unexpected direction arrow", zoom, x));
-  }
+  track_direction_gpu_test::TestArrowsOnCurve("Track arrows visible on gentle curve", path);
 }
 
 UNIT_TEST(SelectedTrackAboveOverlappingTracksGpuTest)
@@ -382,17 +275,14 @@ UNIT_TEST(SelectedTrackAboveOverlappingTracksGpuTest)
   uint32_t constexpr kWidth = 512;
   uint32_t constexpr kHeight = 160;
   int constexpr kCenterY = kHeight / 2;
-  TestTrack const selected{.m_pathInPixels = {{-200, 0}, {200, 0}},
-                           .m_layers = {{dp::Color::Blue(), 5.0f, 0.0f}},
-                           .m_hasDirection = true,
-                           .m_selected = true};
+  TestTrack const selected{
+      .m_pathInPixels = {{-200, 0}, {200, 0}}, .m_layers = {{dp::Color::Blue(), 5.0f, 0.0f}}, .m_selected = true};
   TestTrack const other{.m_pathInPixels = {{200, 0}, {-200, 0}}, .m_layers = {{dp::Color::Red(), 5.0f, 1000.0f}}};
   auto const reference = RenderTracks("Selected track alone", kWidth, kHeight, {selected});
 
   for (auto const & tracks : {std::vector<TestTrack>{selected, other}, std::vector<TestTrack>{other, selected}})
   {
-    auto const image =
-        RenderTracks("Selected track stays above other tracks and their arrows", kWidth, kHeight, tracks);
+    auto const image = RenderTracks("Selected track stays above other tracks", kWidth, kHeight, tracks);
     for (int y = kCenterY - 10; y <= kCenterY + 10; ++y)
       for (int x = 80; x < static_cast<int>(kWidth) - 80; ++x)
         TEST_EQUAL(image.pixel(x, y), reference.pixel(x, y), ("Another track covers the selected track", x, y));
@@ -420,12 +310,10 @@ UNIT_TEST(SelectedTrackOutlineContrastGpuTest)
     {
       for (auto const color : {dp::Color::Black(), dp::Color::White(), dp::Color::Red(), dp::Color::Yellow()})
       {
-        auto const image = RenderTracks("Selected track outline on light and dark backgrounds", kWidth, kHeight,
-                                        {{.m_pathInPixels = {{-160, 0}, {160, 0}},
-                                          .m_layers = {{color, 5.0f, 0.0f}},
-                                          .m_hasDirection = false,
-                                          .m_selected = true}},
-                                        {.m_zoom = zoom, .m_background = background});
+        auto const image = RenderTracks(
+            "Selected track outline on light and dark backgrounds", kWidth, kHeight,
+            {{.m_pathInPixels = {{-160, 0}, {160, 0}}, .m_layers = {{color, 5.0f, 0.0f}}, .m_selected = true}},
+            {.m_zoom = zoom, .m_background = background});
         uint32_t outlinePixels = 0;
         for (int x = 70; x < static_cast<int>(kWidth) - 70; ++x)
           for (int dy : {-5, -4, -3, 3, 4, 5})
@@ -451,7 +339,6 @@ UNIT_TEST(SelectedTrackPreservesLayersAndSectionsGpuTest)
   int constexpr kCenterY = kHeight / 2;
   TestTrack const selected{.m_pathInPixels = {{-500, 45}, {-60, 45}},
                            .m_layers = {{dp::Color::Red(), 9.0f, 0.0f}, {dp::Color::Blue(), 3.0f, 10.0f}},
-                           .m_hasDirection = false,
                            .m_selected = true,
                            .m_otherPathsInPixels = {{{60, -45}, {500, -45}}}};
   auto const image =
@@ -477,10 +364,8 @@ UNIT_TEST(SelectedTrackPreservesLayersAndSectionsGpuTest)
 UNIT_TEST(SelectedTrackRespectsVisibilityGpuTest)
 {
   using namespace track_direction_gpu_test;
-  TestTrack selected{.m_pathInPixels = {{-80, 0}, {80, 0}},
-                     .m_layers = {{dp::Color::Blue(), 5.0f, 0.0f}},
-                     .m_hasDirection = true,
-                     .m_selected = true};
+  TestTrack selected{
+      .m_pathInPixels = {{-80, 0}, {80, 0}}, .m_layers = {{dp::Color::Blue(), 5.0f, 0.0f}}, .m_selected = true};
   auto const empty = RenderTracks("No visible tracks", 240, 120, {});
   auto const hiddenGroup =
       RenderTracks("Selected track in a hidden group", 240, 120, {selected}, {.m_groupVisible = false});
@@ -500,7 +385,6 @@ UNIT_TEST(SelectedTrackTranslucentLayersGpuTest)
   {
     TestTrack track{.m_pathInPixels = {{-160, 0}, {160, 0}},
                     .m_layers = {{dp::Color(255, 0, 0, 128), 9.0f, -20.0f}, {dp::Color(255, 255, 0, 128), 3.0f, 10.0f}},
-                    .m_hasDirection = false,
                     .m_selected = true};
     auto const image =
         RenderTracks("Selected translucent track layers", kWidth, kHeight, {track}, {.m_background = background});

@@ -1,12 +1,9 @@
-• 3D-terrein, seedieptes, kontoerlyne (m/ft), hoogte by enige kaartpunt
-• OSM-data van 10 November
-• Voer KML/KMZ/GeoJSON-gebiede in en vertoon dit
-• Besonderhede van openbare vervoerroetes
-• Nuwe spoedaanwyser
-• Legstuk vir spooropname
-• GPS-hoogte bo gemiddelde seevlak
-• Rigtingpyle en uitlig van spore
-• Aparte opsies vir ry, fietsry en stap
-• Keer roetes met tussenstops om
-• Opnameknoppies, aankomstye en omvalle in Android Auto reggestel
-…omaps.org/af/news
+• Kies waar om op die kaart of hoogtediagram by 'n gestoorde roete aan te sluit. Volg dit in enige rigting.
+• Beter adresopsporing in die VSA en Kanada. Vinniger soektog oral
+• OpenStreetMap-data per 2 Desember
+• Vermy trappe te voet of per fiets, en onverharde paaie per fiets
+• Staproetes merk moeilike roetes sodat jy dit kan vermy
+• Verbeterde spooropname en GPS-herstel
+• Android Auto-regstellings
+• Vinniger, gladder kaartanimasies
+Meer by omaps.org/af/news

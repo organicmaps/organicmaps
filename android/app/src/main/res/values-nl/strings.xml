@@ -421,8 +421,6 @@
     <string name="select_cuisine">Selecteer keuken</string>
     <!-- login text field -->
     <string name="email_or_username">E-mailadres of gebruikersnaam</string>
-    <string name="editor_add_phone">Voeg telefoonnummer toe</string>
-    <string name="level">Verdieping</string>
     <!-- Building level -->
     <string name="level_value_generic">Niveau: %s</string>
     <string name="downloader_delete_map_dialog">Alle wijzigingen aan de kaart zullen samen met de kaart worden verwijderd.</string>
@@ -573,6 +571,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Deze naam is al in gebruik</string>
     <string name="bookmarks_error_message_list_name_already_taken">Kies alstublieft een andere naam</string>
     <string name="please_wait">Even geduld aub…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefoonnummer</string>
     <string name="profile">OpenStreetMap-profiel</string>
     <plurals name="bookmarks_detect_message">
@@ -659,6 +658,10 @@
     <string name="avoid_unpaved">Vermijd onverharde wegen</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">Vermijd veerboten</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">Vermijd moeilijke paden</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">Vermijd trappen</string>
     <string name="avoid_motorways">Vermijd snelwegen</string>
     <string name="unable_to_calc_alert_title">Kan route niet berekenen</string>
     <string name="unable_to_calc_alert_subtitle">Helaas konden we geen route berekenen. Dit kan komen door uw gekozen opties of door incomplete OpenStreetMap-data. Wijzig de instellingen en probeer het opnieuw.</string>
@@ -705,6 +708,8 @@
     <string name="moreyear_ago_sorttype">Meer dan een jaar geleden</string>
     <string name="near_me_sorttype">Dicht bij mij</string>
     <string name="others_sorttype">Andere</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Routeberekening mislukt</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Nu gesloten</string>
     <string name="opens_tomorrow_at">Opent morgen om %s</string>
@@ -844,8 +849,8 @@
     <string name="outdoor_seating">Zitplaatsen buiten</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Voor de meest nauwkeurige navigatie raden we aan om de energiebesparende modus uit te schakelen in de batterij-instellingen van de telefoon.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Waarschuwing voor trackopname op de achtergrond</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">De trackopname kan worden onderbroken</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Om te voorkomen dat de trackopname stopt als het scherm uit is, sluit u Organic Maps uit van batterijoptimalisatie. Voeg de app op Samsung-toestellen toe aan de lijst ‘Apps die nooit sluimeren’.</string>
     <!-- Prompt to start recording a track. -->
@@ -929,6 +934,8 @@
     <string name="change_stop_along_route">Stop wijzigen</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">Het maximale aantal stops is bereikt</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">De route kon niet als track worden opgeslagen</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">Verplaats en zoom in of uit op de kaart om het kruis te plaatsen</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
@@ -952,4 +959,22 @@
     <string name="transit_type_train">Trein</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">Tram</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Voer een geldig verdiepingsnummer in</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Verdieping (begane grond is 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Navigeren</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Geselecteerd punt</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Begin van het segment</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Einde van het segment</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Begin van track</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Einde van track</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">Er is in deze richting geen track meer over. Selecteer een ander punt.</string>
 </resources>

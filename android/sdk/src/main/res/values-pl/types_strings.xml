@@ -9,7 +9,9 @@
     <string name="type.aerialway.cable_car">Kolej linowa</string>
     <string name="type.aerialway.chair_lift">Wyciąg krzesełkowy</string>
     <string name="type.aerialway.drag_lift">Wyciąg orczykowy</string>
-    <string name="type.aerialway.gondola">Gondola kolejki linowej</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Towarowa kolej linowa</string>
+    <string name="type.aerialway.gondola">Kolej gondolowa</string>
     <string name="type.aerialway.mixed_lift">Wyciąg mieszany</string>
     <string name="type.aerialway.station">Stacja kolejki linowej</string>
     <string name="type.aeroway">Infrastruktura lotnicza</string>

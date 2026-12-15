@@ -421,8 +421,6 @@
     <string name="select_cuisine">Pilih Masakan</string>
     <!-- login text field -->
     <string name="email_or_username">Surel atau nama pengguna</string>
-    <string name="editor_add_phone">Tambahkan Telepon</string>
-    <string name="level">Tingkat</string>
     <!-- Building level -->
     <string name="level_value_generic">Tingkat: %s</string>
     <string name="downloader_delete_map_dialog">Semua perubahan peta akan dihapus bersama dengan peta.</string>
@@ -571,6 +569,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Nama ini sudah dipakai</string>
     <string name="bookmarks_error_message_list_name_already_taken">Silakan pilih nama lain</string>
     <string name="please_wait">Mohon tunggu…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Nomor telepon</string>
     <string name="profile">Profil OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -653,6 +652,10 @@
     <string name="avoid_unpaved">Hindari jalan tanah</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">Hindari feri</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">Hindari jalur pendakian yang sulit</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">Hindari tangga</string>
     <string name="avoid_motorways">Hindari jalan raya</string>
     <string name="unable_to_calc_alert_title">Tidak dapat menghitung rute</string>
     <string name="unable_to_calc_alert_subtitle">Sayangnya kami tidak dapat menemukan rute karena opsi pilihan Anda. Harap ubah pengaturan lalu coba lagi</string>
@@ -699,6 +702,8 @@
     <string name="moreyear_ago_sorttype">Lebih dari setahun yang lalu</string>
     <string name="near_me_sorttype">Dekat dengan saya</string>
     <string name="others_sorttype">Lainnya</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Gagal merencanakan rute</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Sekarang Tutup</string>
     <string name="opens_tomorrow_at">Dibuka besok pada pukul %s</string>
@@ -830,8 +835,8 @@
     <string name="outdoor_seating">Tempat duduk di luar ruangan</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Untuk navigasi yang paling akurat, kami sarankan untuk menonaktifkan mode hemat daya dalam pengaturan baterai ponsel.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Peringatan Perekaman Jalur di Latar Belakang</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Perekaman jalur dapat terhenti</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Agar perekaman jalur tidak terhenti saat layar mati, kecualikan Organic Maps dari pengoptimalan baterai. Pada perangkat Samsung, tambahkan aplikasi ini ke daftar “Aplikasi yang tidak pernah tidur”.</string>
     <!-- Prompt to start recording a track. -->
@@ -911,6 +916,8 @@
     <string name="change_stop_along_route">Ubah perhentian</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">Jumlah perhentian maksimum telah tercapai</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">Rute tidak dapat disimpan sebagai trek</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">Gerakkan dan perbesar/perkecil peta untuk menempatkan tanda silang</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
@@ -933,4 +940,22 @@
     <string name="transit_type_train">Kereta</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">Trem</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Masukkan nomor lantai yang valid</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Lantai (lantai dasar adalah 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Navigasi</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Titik yang dipilih</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Awal segmen</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Akhir segmen</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Awal trek</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Akhir trek</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">Tidak ada trek tersisa ke arah ini. Pilih titik lain.</string>
 </resources>

@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Telefèric</string>
     <string name="type.aerialway.chair_lift">Telecadira</string>
     <string name="type.aerialway.drag_lift">Teleesquí</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Telefèric de mercaderies</string>
     <string name="type.aerialway.gondola">Telecabina</string>
     <string name="type.aerialway.mixed_lift">Telemix</string>
     <string name="type.aerialway.station">Estació de telefèric</string>

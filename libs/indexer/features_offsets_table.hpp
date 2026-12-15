@@ -1,8 +1,7 @@
 #pragma once
 
+#include "coding/elias_fano_select.hpp"
 #include "coding/files_container.hpp"
-
-#include "3party/succinct/elias_fano.hpp"
 
 #include <memory>
 #include <optional>
@@ -73,10 +72,10 @@ public:
   size_t size() const { return static_cast<size_t>(m_table.num_ones()); }
 
 private:
-  FeaturesOffsetsTable(succinct::elias_fano::elias_fano_builder & builder);
+  FeaturesOffsetsTable(coding::EliasFanoSelect::Builder & builder);
   FeaturesOffsetsTable() = default;
 
-  succinct::elias_fano m_table;
+  coding::EliasFanoSelect m_table;
   std::unique_ptr<MemoryRegion> m_memRegion;
 };
 

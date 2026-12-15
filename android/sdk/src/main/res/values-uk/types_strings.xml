@@ -6,12 +6,14 @@
     <string name="type.addr_interpolation.even">Адреса/блок</string>
     <string name="type.addr_interpolation.odd">Адреса/блок</string>
     <string name="type.aerialway">Канатна дорога</string>
-    <string name="type.aerialway.cable_car">Канатна дорога</string>
-    <string name="type.aerialway.chair_lift">Канатна дорога</string>
-    <string name="type.aerialway.drag_lift">Канатна дорога</string>
-    <string name="type.aerialway.gondola">Канатна дорога</string>
-    <string name="type.aerialway.mixed_lift">Канатна дорога</string>
-    <string name="type.aerialway.station">Канатна дорога</string>
+    <string name="type.aerialway.cable_car">Маятникова канатна дорога</string>
+    <string name="type.aerialway.chair_lift">Крісельний підйомник</string>
+    <string name="type.aerialway.drag_lift">Бугельний витяг</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Вантажна канатна дорога</string>
+    <string name="type.aerialway.gondola">Гондольний підйомник</string>
+    <string name="type.aerialway.mixed_lift">Комбінований підйомник</string>
+    <string name="type.aerialway.station">Станція канатної дороги</string>
     <string name="type.aeroway">Аерокосмічна інфраструктура</string>
     <string name="type.aeroway.aerodrome">Аеропорт</string>
     <string name="type.aeroway.aerodrome.international">Міжнародний аеропорт</string>

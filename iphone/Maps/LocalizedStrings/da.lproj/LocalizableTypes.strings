@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Kabinelift";
 "type.aerialway.chair_lift" = "Stolelift";
 "type.aerialway.drag_lift" = "Træklift";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Materialesvævebane";
 "type.aerialway.gondola" = "Gondol";
 "type.aerialway.mixed_lift" = "Blandet lift";
 "type.aerialway.station" = "Svævebanestation";

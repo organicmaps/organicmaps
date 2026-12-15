@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Kabiinihissi</string>
     <string name="type.aerialway.chair_lift">Tuolihissi</string>
     <string name="type.aerialway.drag_lift">Kapulahissi</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Tavaraköysirata</string>
     <string name="type.aerialway.gondola">Gondolihissi</string>
     <string name="type.aerialway.mixed_lift">Köysirata</string>
     <string name="type.aerialway.station">Köysirata-asema</string>
