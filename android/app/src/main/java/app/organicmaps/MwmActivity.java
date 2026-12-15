@@ -56,6 +56,7 @@ import app.organicmaps.api.Const;
 import app.organicmaps.base.BaseMwmFragmentActivity;
 import app.organicmaps.bookmarks.BookmarkCategoriesActivity;
 import app.organicmaps.downloader.DownloaderActivity;
+import app.organicmaps.downloader.MapFileImport;
 import app.organicmaps.downloader.OnmapDownloader;
 import app.organicmaps.editor.EditorActivity;
 import app.organicmaps.editor.FeatureCategoryActivity;
@@ -541,6 +542,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     super.onSafeCreate(savedInstanceState);
 
     mIntentConsumed = isIntentConsumed(savedInstanceState, getIntent());
+    MwmApplication.from(this).getMapFileImport().observe(this, ignored -> MapFileImport.loadPendingBookmarks());
 
     setContentView(R.layout.activity_map);
     makeNavigationBarTransparentInLightMode();
@@ -1112,6 +1114,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
     Framework.nativePlacePageActivationListener(this);
     BookmarkManager.INSTANCE.addLoadingListener(this);
+    MapFileImport.loadPendingBookmarks();
     MwmApplication.from(getApplicationContext()).getIsolinesManager().attach(this::onIsolinesStateChanged);
     updateDrivingOptionCount();
     RoutingController.get().applyPendingRoutingOptions();
