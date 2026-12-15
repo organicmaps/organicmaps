@@ -1742,3 +1742,29 @@ UNIT_TEST(Kml_BookmarkColor_KmbCustomRoundTrip)
   TEST_EQUAL(parsed.m_bookmarksData.front().m_color.m_predefinedColor, kml::PredefinedColor::None, ());
   TEST_EQUAL(parsed.m_bookmarksData.front().m_color.m_rgba, 0x123456FFu, ());
 }
+
+UNIT_TEST(Kml_VisibilityFalse)
+{
+  // KML booleans are xsd:boolean: "false" is hidden like "0".
+  auto const data =
+      ParseKmlText(WrapKmlDoc("<visibility>false</visibility>" + PointPlacemark("<visibility>false</visibility>")));
+  TEST(!data.m_categoryData.m_visible, ());
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  TEST(!data.m_bookmarksData[0].m_visible, ());
+}
+
+UNIT_TEST(Kml_MinZoomOfOnePlacemark)
+{
+  auto const data = ParseKmlText(WrapKmlDoc(
+      PointPlacemark("<ExtendedData xmlns:mwm=\"https://omaps.app\"><mwm:minZoom>15</mwm:minZoom></ExtendedData>") +
+      PointPlacemark("")));
+  TEST_EQUAL(data.m_bookmarksData.size(), 2, ());
+  TEST_EQUAL(data.m_bookmarksData[0].m_minZoom, 15, ());
+  TEST_EQUAL(data.m_bookmarksData[1].m_minZoom, 1, ());
+}
+
+UNIT_TEST(Kml_StyleDocumentElement)
+{
+  auto const data = ParseKmlText(R"(<Style id="s"><IconStyle><color>FF5634F2</color></IconStyle></Style>)");
+  TEST(data.m_bookmarksData.empty(), ());
+}

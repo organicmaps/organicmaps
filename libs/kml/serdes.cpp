@@ -762,6 +762,7 @@ void KmlParser::ResetPoint()
   m_customName.clear();
   m_boundTracks.clear();
   m_visible = true;
+  m_minZoom = 1;
   m_nearestToponym.clear();
   m_nearestToponyms.clear();
   m_properties.clear();
@@ -1187,7 +1188,7 @@ void KmlParser::Pop(std::string_view)
     m_areaPolygons.push_back(std::move(*m_polygon));
     m_polygon.reset();
   }
-  else if (tag == kStyle)
+  else if (tag == kStyle && m_tags.size() > 1)
   {
     if (GetTagFromEnd(1) == kDocument)
     {
@@ -1326,7 +1327,7 @@ void KmlParser::CharData(std::string & value)
       else if (currTag == "description")
         m_data.m_categoryData.m_description[kDefaultLang] = value;
       else if (currTag == "visibility")
-        m_data.m_categoryData.m_visible = value != "0";
+        m_data.m_categoryData.m_visible = value != "0" && value != "false";
     }
     else if (prevTag == kExtendedData && ppTag == kDocument)
     {
@@ -1428,7 +1429,7 @@ void KmlParser::CharData(std::string & value)
       else if (currTag == "visibility")
       {
         // Placemark visibility is retained independently of category visibility for all saved geometry kinds.
-        m_visible = value != "0";
+        m_visible = value != "0" && value != "false";
       }
       else if (currTag == kStyleUrl)
       {
