@@ -9,9 +9,12 @@ extension NavigationDashboard {
     private var viewModel: ViewModel = .initial
     private var isSearchOpened: Bool = false
 
-    init(view: Rendering) {
+    init(view: Rendering, opensExpanded: Bool = false) {
       self.view = view
       super.init()
+      if opensExpanded {
+        viewModel.latestVisiblePresentationStep = .regular
+      }
     }
 
     func process(_ response: Response) {

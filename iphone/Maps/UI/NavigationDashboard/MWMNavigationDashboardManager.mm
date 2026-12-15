@@ -66,7 +66,9 @@
   if (navigationDashboardView)
     return navigationDashboardView;
 
-  NavigationDashboardViewController * routePreviewViewController = [NavigationDashboardBuilder buildWithDelegate:self];
+  NavigationDashboardViewController * routePreviewViewController =
+      [NavigationDashboardBuilder buildWithDelegate:self
+                                   usesTabletLayout:self.parentViewController.view.usesTabletLayout];
   [routePreviewViewController addTo:self.parentViewController];
   navigationDashboardView = routePreviewViewController.interactor;
   _navigationDashboardView = navigationDashboardView;
