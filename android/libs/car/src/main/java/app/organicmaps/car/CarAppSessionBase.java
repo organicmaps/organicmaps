@@ -126,6 +126,7 @@ public abstract class CarAppSessionBase
   {
     Logger.d(TAG);
     mScreenManager = getCarContext().getCarService(ScreenManager.class);
+    // A car surface can report its first viewport before the host starts the session.
     setViewportObservationEnabled(mDisplayManager.isCarDisplayUsed());
     mSurfaceRenderer =
         RendererFactory.create(getCarContext(), mDisplayManager, mOrganicMapsContext.getLocationHelper(), owner);
@@ -202,9 +203,7 @@ public abstract class CarAppSessionBase
     if (enabled == mObservingViewport)
       return;
     if (enabled)
-    {
       MapManager.nativeSubscribeOnCountryChanged(this::onCurrentCountryChanged);
-    }
     else
     {
       MapManager.nativeUnsubscribeOnCountryChanged();
@@ -223,10 +222,9 @@ public abstract class CarAppSessionBase
       mPendingCountryId = null;
       return;
     }
-    final boolean alreadyPending = mPendingCountryId != null;
     mPendingCountryId = countryId;
     // Installed regions look missing to CountryItem.fill() until registration completes.
-    if (!alreadyPending && isCarDisplayReady() && mMapsReadiness.isReady())
+    if (isCarDisplayReady() && mMapsReadiness.isReady())
       UiThread.runLater(this::showPendingCountry);
   }
 
@@ -350,18 +348,15 @@ public abstract class CarAppSessionBase
     if (!isCarDisplayReady())
       return;
     mPendingPlace = (MapObject) data;
-    if (mMapsReadiness.isReady())
+    if (mMapsReadiness.isReady() && !waitForRequiredSetup())
       showPendingPlace();
   }
 
   private void showPendingPlace()
   {
-    final boolean canShow = isCarDisplayReady();
-    if (canShow && waitForRequiredSetup())
-      return;
     final MapObject mapObject = Objects.requireNonNull(mPendingPlace);
     mPendingPlace = null;
-    if (!canShow || DownloadMapsScreen.MARKER.equals(mScreenManager.getTop().getMarker()))
+    if (!isCarDisplayReady() || DownloadMapsScreen.MARKER.equals(mScreenManager.getTop().getMarker()))
       return;
     // Do not open a place for My Position, during navigation, or while the phone follows a track.
     // TODO (AndrewShkrob): Implement the 'Add stop' functionality

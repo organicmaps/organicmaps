@@ -53,8 +53,9 @@ public final class IntentUtils
   private static boolean isGeoView(@NonNull Intent intent)
   {
     final Uri uri = intent.getData();
-    return Intent.ACTION_VIEW.equals(intent.getAction()) && uri != null
- && ("geo".equals(uri.getScheme()) || "geo.offline".equals(uri.getScheme()));
+    if (!Intent.ACTION_VIEW.equals(intent.getAction()) || uri == null)
+      return false;
+    return "geo".equals(uri.getScheme()) || "geo.offline".equals(uri.getScheme());
   }
 
   private static final class CarGoogleAssistantIntentProcessor extends GoogleAssistantIntentHandler
@@ -158,9 +159,10 @@ public final class IntentUtils
   private static boolean isShowNavigationRequest(@NonNull Intent intent)
   {
     final Uri uri = intent.getData();
-    return Intent.ACTION_VIEW.equals(intent.getAction()) && uri != null && Const.API_SCHEME.equals(uri.getScheme())
- && CarAppServiceBase.API_CAR_HOST.equals(uri.getSchemeSpecificPart())
- && CarAppServiceBase.ACTION_SHOW_NAVIGATION_SCREEN.equals(uri.getFragment());
+    if (!Intent.ACTION_VIEW.equals(intent.getAction()) || uri == null || !Const.API_SCHEME.equals(uri.getScheme())
+        || !CarAppServiceBase.API_CAR_HOST.equals(uri.getSchemeSpecificPart()))
+      return false;
+    return CarAppServiceBase.ACTION_SHOW_NAVIGATION_SCREEN.equals(uri.getFragment());
   }
 
   private static void showNavigationScreen(@NonNull CarContext carContext)

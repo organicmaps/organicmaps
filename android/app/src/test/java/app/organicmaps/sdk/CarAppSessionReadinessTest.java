@@ -111,8 +111,6 @@ public class CarAppSessionReadinessTest
         .grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION);
     startProcess();
     when(mSdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
-
-    when(mSdk.arePlatformAndCoreInitialized()).thenReturn(true);
     when(mSdk.getFlavor()).thenReturn("google");
     mRenderers = mockStatic(RendererFactory.class);
     mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(mRenderer);
@@ -179,8 +177,7 @@ public class CarAppSessionReadinessTest
     when(mRouting.hasSavedRoute()).thenReturn(true);
     startSession();
     moveTo(Lifecycle.State.CREATED);
-    // A display handoff can call onStart without starting the AndroidX Session.
-    mSession.onStart(mSession);
+    mSession.onDisplayChangedToCar(() -> {});
     mReadiness.complete();
     assertSame(mRoot, mScreens.getTop());
 
