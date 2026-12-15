@@ -314,10 +314,6 @@ private:
   void OnTerrainBlockProgress(QueuedCountry const & queuedCountry, downloader::Progress const & progress);
   void OnTerrainBlockDownloaded(QueuedCountry const & queuedCountry, downloader::DownloadStatus status);
   void NotifyTerrainRegions(uint32_t index, bool allCoverage = false);
-  bool IsMapBusy(CountryId const & countryId) const;
-  LocalFilePtr GetObsoleteMap(CountryId const & countryId) const;
-  void RemoveObsoleteMap(CountryId const & countryId);
-
   // |queued| is GetQueuedCountries() of the downloader queue.
   bool IsMapInstalledOrInFlight(CountryId const & region, CountriesSet const & queued) const;
   // Coverage retained by installed/in-flight MWMs or terrain requests outside |excluded|.
@@ -773,6 +769,10 @@ private:
   friend struct storage_tests::UnitClass_StorageTest_DeleteCountry;
 
   void SaveDownloadQueue();
+
+  bool IsMapBusy(CountryId const & countryId) const;
+  LocalFilePtr GetObsoleteMap(CountryId const & countryId) const;
+  void RemoveObsoleteMap(CountryId const & countryId);
 
   // Returns true when country is in the downloader's queue.
   bool IsCountryInQueue(CountryId const & countryId) const;
