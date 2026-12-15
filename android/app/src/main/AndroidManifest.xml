@@ -184,6 +184,8 @@
         <data android:scheme="content"/>
         <data android:scheme="file"/>
         <data android:host="*"/>
+        <data android:mimeType="application/x-organicmaps-mwm"/>
+        <data android:mimeType="application/x-organicmaps-twm"/>
         <data android:mimeType="application/vnd.google-earth.kml+xml"/>
         <data android:mimeType="application/vnd.google-earth.kmz"/>
         <data android:mimeType="application/gpx"/>
@@ -195,6 +197,8 @@
         <action android:name="android.intent.action.SEND"/>
         <action android:name="android.intent.action.SEND_MULTIPLE"/>
         <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="application/x-organicmaps-mwm"/>
+        <data android:mimeType="application/x-organicmaps-twm"/>
         <data android:mimeType="application/vnd.google-earth.kml+xml"/>
         <data android:mimeType="application/vnd.google-earth.kmz"/>
         <data android:mimeType="application/gpx"/>
@@ -232,6 +236,38 @@
         <data android:host="*"/>
         <data android:mimeType="*/*"/>
         <!-- See http://stackoverflow.com/questions/3400072/pathpattern-to-match-file-extension-does-not-work-if-a-period-exists-elsewhere-i -->
+        <data android:pathPattern="/.*\\.mwm" />
+        <data android:pathPattern="/.*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\.twm" />
+        <data android:pathPattern="/.*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\..*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.TWM" />
         <data android:pathPattern="/.*\\.kmz" />
         <data android:pathPattern="/.*\\.KMZ" />
         <data android:pathPattern="/.*\\..*\\.kmz" />
@@ -326,6 +362,38 @@
         <data android:scheme="file"/>
         <data android:host="*"/>
         <!-- See http://stackoverflow.com/questions/3400072/pathpattern-to-match-file-extension-does-not-work-if-a-period-exists-elsewhere-i -->
+        <data android:pathPattern="/.*\\.mwm" />
+        <data android:pathPattern="/.*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.mwm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.MWM" />
+        <data android:pathPattern="/.*\\.twm" />
+        <data android:pathPattern="/.*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\..*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\.TWM" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.twm" />
+        <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.TWM" />
         <data android:pathPattern="/.*\\.kmz" />
         <data android:pathPattern="/.*\\.KMZ" />
         <data android:pathPattern="/.*\\..*\\.kmz" />
@@ -393,7 +461,7 @@
         <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.KMB" />
       </intent-filter>
 
-      <!-- Catches .gpx and .gpx.xml files opened from Google Files app -->
+      <!-- Opaque provider paths, including maps served as generic binaries. Keep this VIEW only. -->
       <intent-filter>
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />

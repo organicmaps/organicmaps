@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import app.organicmaps.R;
+import app.organicmaps.downloader.MapFileImport;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.settings.StorageItem;
 import app.organicmaps.sdk.settings.StoragePathManager;
@@ -124,6 +125,7 @@ public class StoragePathFragment extends BaseSettingsFragment
   private void moveStorage(@NonNull final String newPath, @NonNull final String oldPath)
   {
     final Dialog dialog = showProgressDialog();
+    MapFileImport.beginStorageMove();
     ThreadPool.getStorage().execute(() -> {
       final boolean result = StoragePathManager.moveStorage(newPath, oldPath);
 
@@ -133,6 +135,7 @@ public class StoragePathFragment extends BaseSettingsFragment
           Framework.nativeChangeWritableDir(newPath);
           Config.setStoragePath(newPath);
         }
+        MapFileImport.endStorageMove();
         if (!isAdded() || getView() == null)
           return;
         if (dialog.isShowing())
