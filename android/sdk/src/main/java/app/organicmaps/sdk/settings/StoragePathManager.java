@@ -16,12 +16,14 @@ import app.organicmaps.sdk.R;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.StorageUtils;
 import app.organicmaps.sdk.util.log.Logger;
+import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.FilenameFilter;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class StoragePathManager
@@ -347,90 +349,148 @@ public class StoragePathManager
     return path;
   }
 
+  private static final String MOVE_DIR = ".map-move";
+
+  /** A retry may only need room for the remaining files. Check that on the storage worker. */
+  public static boolean canMoveTo(@NonNull StorageItem target, long bytes)
+  {
+    return target.mFreeSize >= bytes || new File(target.mPath, MOVE_DIR).isDirectory();
+  }
+
+  private record Copy(File source, File destination)
+  {
+  }
+
   /** Keep all originals until every copy succeeds. Only complete files are visible to the map scanner. */
   public static boolean moveStorage(@NonNull String newPath, @NonNull String oldPath)
   {
     final File source = new File(oldPath);
     final File target = new File(newPath);
-    final List<String> copied = new ArrayList<>();
-    boolean success = false;
+    final File staging = new File(target, MOVE_DIR);
+    final File temp = new File(staging, "current.tmp");
+    final List<File> originals = new ArrayList<>();
+    final List<Copy> copies = new ArrayList<>();
+    int published = 0;
+    boolean created = false;
     try
     {
-      if (!target.isDirectory())
-        throw new IOException("Storage unavailable at " + target);
-      copyMaps(source, target, "", copied);
-      success = true;
+      if (!target.isDirectory() || source.getCanonicalFile().equals(target.getCanonicalFile()))
+        throw new IOException("Invalid destination " + target);
+      // Reclaim an unfinished copy before checking the space needed to resume.
+      if (temp.exists() && !temp.delete())
+        throw new IOException("Cannot remove " + temp);
+      final long needed = collectMaps(source, target, originals, copies);
+      if (target.getUsableSpace() < needed)
+        throw new IOException("Not enough space at " + target);
+
+      created = staging.mkdir();
+      if (!created && !staging.isDirectory())
+        throw new IOException("Cannot create " + staging);
+      for (Copy copy : copies)
+      {
+        copyMap(copy, temp);
+        ++published;
+      }
     }
-    catch (IOException | SecurityException e)
+    catch (IOException e)
     {
       Logger.e(TAG, "Cannot move maps from " + source + " to " + target, e);
+      if (temp.exists())
+        deleteFile(temp);
+      for (int i = 0; i < published; ++i)
+        deleteFile(copies.get(i).destination());
+      if (created)
+        deleteFile(staging);
+      return false;
     }
 
-    for (String path : copied)
-      deleteFile(new File(success ? source : target, path));
-    return success;
+    for (File file : originals)
+      deleteFile(file);
+    deleteFile(staging);
+    return true;
   }
 
-  private static void copyMaps(File source, File target, String prefix, List<String> copied) throws IOException
+  private static long collectMaps(File source, File target, List<File> originals, List<Copy> copies) throws IOException
   {
     final File[] files = source.listFiles();
     if (files == null)
       throw new IOException("Cannot list " + source);
 
+    long needed = 0;
+    Arrays.sort(files);
     for (File file : files)
     {
       final String name = file.getName();
       final File destination = new File(target, name);
       if (file.isDirectory())
       {
-        copyMaps(file, destination, prefix + name + File.separator, copied);
+        needed += collectMaps(file, destination, originals, copies);
         continue;
       }
       if (!MOVABLE_FILES_FILTER.accept(source, name))
         continue;
 
-      StorageUtils.requireDirectory(target.getPath());
+      originals.add(file);
       if (destination.exists())
-        throw new IOException("Map already exists at " + destination);
-
-      final File temp = File.createTempFile("map-move-", ".tmp", target);
-      try
       {
-        try (var in = new FileInputStream(file); var out = new FileOutputStream(temp))
-        {
-          final long size = in.getChannel().size();
-          long copiedBytes = 0;
-          while (copiedBytes < size)
-          {
-            final long n = in.getChannel().transferTo(copiedBytes, size - copiedBytes, out.getChannel());
-            if (n == 0)
-              throw new IOException("Incomplete copy of " + file);
-            copiedBytes += n;
-          }
-          out.getFD().sync();
-        }
-        if (temp.length() != file.length() || !temp.renameTo(destination))
-          throw new IOException("Cannot publish " + destination);
+        // A completed copy may survive process death. A different file belongs to the other volume.
+        if (!sameContents(file, destination))
+          throw new IOException("Conflicting map at " + destination);
+        continue;
       }
-      catch (IOException | SecurityException e)
-      {
-        deleteFile(temp);
-        throw e;
-      }
-      copied.add(prefix + name);
+      copies.add(new Copy(file, destination));
+      needed += file.length();
     }
+    return needed;
+  }
+
+  private static boolean sameContents(File source, File target) throws IOException
+  {
+    long remaining = source.length();
+    if (!target.isFile() || remaining != target.length())
+      return false;
+    try (var in = new DataInputStream(new FileInputStream(source));
+         var existing = new DataInputStream(new FileInputStream(target)))
+    {
+      final byte[] a = new byte[64 * 1024];
+      final byte[] b = new byte[a.length];
+      while (remaining > 0)
+      {
+        final int count = (int) Math.min(a.length, remaining);
+        in.readFully(a, 0, count);
+        existing.readFully(b, 0, count);
+        if (!Arrays.equals(a, b))
+          return false;
+        remaining -= count;
+      }
+    }
+    return true;
+  }
+
+  private static void copyMap(Copy copy, File temp) throws IOException
+  {
+    final File destination = copy.destination();
+    StorageUtils.requireDirectory(destination.getParent());
+    try (var in = new FileInputStream(copy.source()); var out = new FileOutputStream(temp))
+    {
+      final long size = in.getChannel().size();
+      long copied = 0;
+      while (copied < size)
+      {
+        final long n = in.getChannel().transferTo(copied, size - copied, out.getChannel());
+        if (n == 0)
+          throw new IOException("Incomplete copy of " + copy.source());
+        copied += n;
+      }
+      out.getFD().sync();
+    }
+    if (destination.exists() || !temp.renameTo(destination))
+      throw new IOException("Cannot publish " + destination);
   }
 
   private static void deleteFile(File file)
   {
-    try
-    {
-      if (!file.delete())
-        Logger.w(TAG, "Cannot remove " + file);
-    }
-    catch (SecurityException e)
-    {
-      Logger.w(TAG, "Cannot remove " + file, e);
-    }
+    if (!file.delete())
+      Logger.w(TAG, "Cannot remove " + file);
   }
 }

@@ -88,6 +88,6 @@ class StoragePathAdapter extends BaseAdapter
 
   public boolean isStorageBigEnough(int index)
   {
-    return mPathManager.mStorages.get(index).mFreeSize >= mSizeNeeded;
+    return StoragePathManager.canMoveTo(mPathManager.mStorages.get(index), mSizeNeeded);
   }
 }
