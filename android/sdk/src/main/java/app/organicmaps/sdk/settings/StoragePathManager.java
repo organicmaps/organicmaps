@@ -11,6 +11,7 @@ import android.os.storage.StorageVolume;
 import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.R;
 import app.organicmaps.sdk.util.Config;
@@ -370,8 +371,12 @@ public class StoragePathManager
   {
   }
 
-  /** Keep all originals until every copy succeeds. Only complete files are visible to the map scanner. */
-  public static boolean moveStorage(@NonNull String newPath, @NonNull String oldPath)
+  /**
+   * Returns null on failure. Queue the cleanup on the storage worker after switching the writable
+   * directory so the core can still reopen maps registered at their original paths until then.
+   */
+  @WorkerThread
+  public static @Nullable Runnable copyMapsForMove(@NonNull String newPath, @NonNull String oldPath)
   {
     final File source = new File(oldPath);
     final File target = new File(newPath);
@@ -410,13 +415,15 @@ public class StoragePathManager
         deleteFile(copies.get(i).destination());
       if (created)
         deleteFile(staging);
-      return false;
+      return null;
     }
 
-    for (File file : originals)
-      deleteFile(file);
-    deleteFile(staging);
-    return true;
+    return () ->
+    {
+      for (File file : originals)
+        deleteFile(file);
+      deleteFile(staging);
+    };
   }
 
   private static long collectMaps(File source, File target, List<File> originals, List<Copy> copies) throws IOException
