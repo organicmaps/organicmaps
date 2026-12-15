@@ -27,6 +27,7 @@ public class StoragePathManager
 {
   private static final String TAG = StoragePathManager.class.getSimpleName();
   private static final String DATA_FILE_EXT = Framework.nativeGetDataFileExt();
+  private static final String TERRAIN_FILE_EXT = ".twm";
   private static final String[] MOVABLE_EXTS = Framework.nativeGetMovableFilesExts();
   public static final FilenameFilter MOVABLE_FILES_FILTER = (dir, filename) ->
   {
@@ -282,7 +283,7 @@ public class StoragePathManager
         if (containsMapData(file, includeTerrain))
           return true;
       }
-      else if ((file.getName().endsWith(DATA_FILE_EXT) || (includeTerrain && file.getName().endsWith(".twm")))
+      else if ((file.getName().endsWith(DATA_FILE_EXT) || (includeTerrain && file.getName().endsWith(TERRAIN_FILE_EXT)))
                && file.length() > 0)
         return true;
     }
@@ -307,8 +308,8 @@ public class StoragePathManager
   }
 
   /**
-   * An installation with bundled World maps can have only terrain on its chosen storage.
-   * When looking for another storage, only map files indicate an existing installation.
+   * Honor the configured storage even if it contains only terrain and another volume has maps.
+   * When recovering the selection, ignore terrain left on other volumes.
    */
   public static String findMapsStorage(@NonNull Context context)
   {
@@ -323,12 +324,12 @@ public class StoragePathManager
       path = storages.get(currentIdx).mPath;
       if (containsMapData(new File(path), true /* includeTerrain */))
       {
-        Logger.i(TAG, "Found map files at the currently configured " + path);
+        Logger.i(TAG, "Found map or terrain files at the currently configured " + path);
         return path;
       }
       else
       {
-        Logger.w(TAG, "No map files found at the currently configured " + path);
+        Logger.w(TAG, "No map or terrain files found at the currently configured " + path);
       }
     }
 
