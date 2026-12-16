@@ -9,13 +9,16 @@ import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.ERR_NO_MORE_FI
 import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.ERR_STORAGE_DISCONNECTED;
 import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.nativeCancelCurrentFile;
 import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.nativeGetBytesToDownload;
+import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.nativeGetMissingWorldFiles;
 import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.nativeStartNextFileDownload;
 
 import android.annotation.SuppressLint;
 import android.app.Dialog;
+import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.location.Location;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
@@ -30,7 +33,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
+import androidx.lifecycle.ViewModelProvider;
 import app.organicmaps.base.BaseMwmFragmentActivity;
+import app.organicmaps.downloader.MapFileImport;
 import app.organicmaps.downloader.MapManagerHelper;
 import app.organicmaps.intent.Factory;
 import app.organicmaps.sdk.Framework;
@@ -45,6 +50,7 @@ import app.organicmaps.util.Utils;
 import app.organicmaps.util.WindowInsetUtils.PaddingInsetsListener;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -67,7 +73,10 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
   private ActivityResultLauncher<Intent> mApiRequest;
 
   private boolean mAreResourcesDownloaded;
-  private boolean mDownloading;
+  // Files and the launcher can host separate setup screens for the same native World queue.
+  @Nullable
+  private static MapFileImport sOwner;
+  private MapFileImport mImports;
 
   private static final int DOWNLOAD = 0;
   private static final int PAUSE = 1;
@@ -128,11 +137,8 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
         @Override
         public void onFinish(final int errorCode)
         {
-          if (isFinishing())
-          {
-            mDownloading = false;
+          if (sOwner != mImports || isFinishing())
             return;
-          }
           if (errorCode == ERR_DOWNLOAD_SUCCESS)
             doDownload();
           else
@@ -192,6 +198,39 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
 
     Utils.keepScreenOn(true, getWindow());
     setAction(DOWNLOAD);
+    mImports = new ViewModelProvider(this).get(MapFileImport.class);
+    final Intent intent = getIntent();
+    final List<Uri> files = MwmActivity.isIntentConsumed(null, intent) ? null : Factory.getLocalFiles(intent);
+    // A normal launch checks the requirements on resume. A local file can satisfy them offline.
+    if (!mImports.hasDelivery() && (files == null || !prepareFilesDownload(false)))
+      return;
+
+    sOwner = mImports;
+    mBtnDownload.setEnabled(false);
+    mImports.observe(this, remaining -> {
+      sOwner = null;
+      keepRemainingFiles(intent, remaining);
+      mBtnDownload.setEnabled(true);
+      prepareFilesDownload(false);
+    });
+    if (!mImports.hasDelivery())
+      mImports.schedule(MwmApplication.from(this), files, intent.getType());
+  }
+
+  static void keepRemainingFiles(@NonNull Intent intent, @NonNull List<Uri> remaining)
+  {
+    intent.putExtra(MwmActivity.EXTRA_CONSUMED, remaining.isEmpty());
+    if (remaining.isEmpty())
+      return;
+
+    // Retain exactly the grants for the bookmark handoff, even after a mixed delivery.
+    final ClipData grants = ClipData.newRawUri(null, remaining.get(0));
+    for (int i = 1; i < remaining.size(); ++i)
+      grants.addItem(new ClipData.Item(remaining.get(i)));
+    intent.setClipData(grants);
+    intent.setAction(Intent.ACTION_SEND_MULTIPLE);
+    intent.setDataAndType(null, "*/*");
+    intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, new ArrayList<>(remaining));
   }
 
   @CallSuper
@@ -199,8 +238,12 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
   protected void onSafeDestroy()
   {
     super.onSafeDestroy();
-    if (mDownloading)
-      nativeCancelCurrentFile();
+    if (sOwner == mImports && (!isChangingConfigurations() || !mImports.hasDelivery()))
+    {
+      if (!mImports.hasDelivery())
+        nativeCancelCurrentFile();
+      sOwner = null;
+    }
     mApiRequest.unregister();
     mApiRequest = null;
     Utils.keepScreenOn(Config.isKeepScreenOnEnabled(), getWindow());
@@ -218,9 +261,9 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
     super.onResume();
     if (isFinishing())
       return;
-    // Another task may have downloaded the World files while this screen was paused.
-    if (!mAreResourcesDownloaded && mCountryDownloadListenerSlot == 0 && !mDownloading)
-      prepareFilesDownload();
+    // Another task may have supplied some or all of the missing files.
+    if (!mAreResourcesDownloaded && mCountryDownloadListenerSlot == 0 && sOwner != mImports)
+      prepareFilesDownload(true);
     if (!isFinishing())
       MwmApplication.from(this).getLocationHelper().addListener(mLocationListener);
   }
@@ -238,17 +281,26 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
   private void setDownloadMessage(int bytesToDownload)
   {
     mTvMessage.setText(getString(R.string.download_resources, StringUtils.getFileSizeString(this, bytesToDownload)));
+    mTvMessage.append("\n\n" + TextUtils.join(", ", nativeGetMissingWorldFiles()));
+  }
+
+  private void showBusyAndFinish()
+  {
+    Toast.makeText(this, R.string.map_import_busy, Toast.LENGTH_LONG).show();
+    finish();
   }
 
   /** Returns true only when files are still missing and this screen may proceed. */
-  private boolean prepareFilesDownload()
+  private boolean prepareFilesDownload(boolean checkSpace)
   {
-    final int bytes = nativeGetBytesToDownload();
-    if (bytes == ERR_FILE_IN_PROGRESS)
+    if (sOwner != null && sOwner != mImports)
     {
-      Toast.makeText(this, R.string.downloading_is_active, Toast.LENGTH_LONG).show();
-      finish();
+      showBusyAndFinish();
+      return false;
     }
+    final int bytes = nativeGetBytesToDownload(checkSpace);
+    if (bytes == ERR_FILE_IN_PROGRESS)
+      showBusyAndFinish();
     else if (bytes < 0)
       showErrorDialog(bytes);
     else if (bytes == 0)
@@ -307,17 +359,19 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
   private void onDownloadClicked()
   {
     // Check again at the actual start, including Resume or Retry in a stale task.
-    if (!prepareFilesDownload())
+    if (!prepareFilesDownload(true))
       return;
-    mDownloading = true;
+    sOwner = mImports;
     setAction(PAUSE);
     doDownload();
   }
 
   private void onPauseClicked()
   {
+    if (sOwner != mImports)
+      return;
     nativeCancelCurrentFile();
-    mDownloading = false;
+    sOwner = null;
     setAction(RESUME);
   }
 
@@ -367,7 +421,7 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
 
   private void finishFilesDownload(int result)
   {
-    mDownloading = false;
+    sOwner = null;
     if (result == ERR_NO_MORE_FILES)
     {
       // The legacy download bypasses Storage registration.
