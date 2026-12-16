@@ -4,23 +4,20 @@
 
 #include "storage/downloader.hpp"
 #include "storage/storage.hpp"
-#include "storage/storage_helpers.hpp"
 
 #include "platform/downloader_defines.hpp"
 #include "platform/http_request.hpp"
 #include "platform/platform.hpp"
 
+#include "coding/blake3.hpp"
 #include "coding/internal/file_data.hpp"
-#include "coding/reader_streambuf.hpp"
+#include "coding/reader.hpp"
 
-#include "base/file_name_utils.hpp"
 #include "base/logging.hpp"
-#include "base/string_utils.hpp"
 
 #include "app/organicmaps/sdk/core/jni_helper.hpp"
 
 #include <functional>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -41,7 +38,6 @@ namespace
 
 static std::vector<platform::CountryFile> g_filesToDownload;
 static uint64_t g_totalDownloadedBytes;
-static uint64_t g_totalBytesToDownload;
 static std::shared_ptr<downloader::HttpRequest> g_currentRequest;
 // Reserve the destination also while waiting for the servers or verifying a staged file.
 static std::shared_ptr<jobject> g_pendingRequest;
@@ -55,7 +51,7 @@ std::string WorldStagingPath(std::string const & finalPath)
 bool HasStagedWorldFile(std::string const & path, uint64_t expectedSize)
 {
   uint64_t size = 0;
-  return base::GetFileSize(path, size) && size == expectedSize;
+  return Platform::GetFileSizeByFullPath(path, size) && size == expectedSize;
 }
 
 }  // namespace
@@ -68,18 +64,17 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGe
   if (g_currentRequest || g_pendingRequest)
     return ERR_FILE_IN_PROGRESS;
 
-  // clear all
   g_filesToDownload.clear();
-  g_totalBytesToDownload = 0;
   g_totalDownloadedBytes = 0;
 
   auto const & storage = g_framework->GetStorage();
   auto const status = storage.GetForceDownloadWorlds(g_filesToDownload);
 
+  uint64_t bytesToDownload = 0;
   uint64_t bytesNeeded = 0;
   for (auto const & cf : g_filesToDownload)
   {
-    g_totalBytesToDownload += cf.GetRemoteSize();
+    bytesToDownload += cf.GetRemoteSize();
     auto const finalPath = storage.GetFilePath(cf.GetName(), MapFileType::Map);
     if (!HasStagedWorldFile(WorldStagingPath(finalPath), cf.GetRemoteSize()))
       bytesNeeded += cf.GetRemoteSize();
@@ -105,7 +100,7 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGe
       LOG(LWARNING, ("Not enough space to download files of", bytesNeeded, "bytes"));
       break;
 
-    default: res = static_cast<jint>(g_totalBytesToDownload);
+    default: res = static_cast<jint>(bytesToDownload);
     }
   }
 
@@ -141,33 +136,33 @@ static void NotifyDownloadFileFinished(jobject listener, int errorCode)
 
 static void VerifyStagedWorldFile(std::shared_ptr<jobject> listener, std::string const & finalPath)
 {
-  using downloader::DownloadStatus;
-
   CHECK(!g_filesToDownload.empty(), ());
-  auto const & hash = g_filesToDownload.back().GetHash();
+  auto const & file = g_filesToDownload.back();
   g_pendingRequest = std::move(listener);
-  GetPlatform().RunTask(Platform::Thread::File, [pending = std::weak_ptr(g_pendingRequest), hash,
-                                                 path = WorldStagingPath(finalPath), finalPath]()
+  GetPlatform().RunTask(Platform::Thread::File,
+                        [pending = std::weak_ptr(g_pendingRequest), hash = file.GetHash(), size = file.GetRemoteSize(),
+                         path = WorldStagingPath(finalPath), finalPath]()
   {
     if (pending.expired())
       return;
-    auto status = DownloadStatus::FailedIntegrityCheck;
+    bool verified = false;
     std::string readError;
     try
     {
-      status = hash.empty() ? DownloadStatus::Completed : storage::ValidateDownloadedFile(path, hash);
+      verified = HasStagedWorldFile(path, size) && (hash.empty() || coding::Blake3::CalculateMwmBase64(path) == hash);
     }
     catch (Reader::Exception const & ex)
     {
       readError = ex.what();
     }
-    GetPlatform().RunTask(Platform::Thread::Gui, [pending, path, finalPath, status, readError = std::move(readError)]()
+    GetPlatform().RunTask(Platform::Thread::Gui,
+                          [pending, path, finalPath, verified, readError = std::move(readError)]()
     {
       auto const listener = pending.lock();
       if (!listener)
         return;
       g_pendingRequest.reset();
-      if (status == DownloadStatus::FailedIntegrityCheck)
+      if (!verified)
       {
         base::DeleteFileX(path);
         // Notify before error logging can abort a Debug build.
@@ -177,7 +172,6 @@ static void VerifyStagedWorldFile(std::shared_ptr<jobject> listener, std::string
       }
       if (!base::RenameFileX(path, finalPath))
       {
-        LOG(LWARNING, ("Cannot install World file", path, finalPath));
         NotifyDownloadFileFinished(*listener, ERR_DISK_ERROR);
         return;
       }
