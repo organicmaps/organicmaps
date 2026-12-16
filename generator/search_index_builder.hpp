@@ -38,9 +38,8 @@ private:
 };
 
 // Builds the latest version of the search index section and writes it to the mwm file.
-// An attempt to rewrite the search index of an old mwm may result in a future crash
-// when using search because this function does not update mwm's version. This results
-// in version mismatch when trying to read the index.
-bool BuildSearchIndexFromDataFile(std::string const & country, feature::GenerateInfo const & info, bool forceRebuild,
+// The mwm must have no search index, streets and places sections yet: CHECKed before the build.
+// The version of the mwm stays: an index rebuilt for an old mwm may not match it and crash the search.
+bool BuildSearchIndexFromDataFile(std::string const & country, feature::GenerateInfo const & info,
                                   uint32_t threadsCount);
 }  // namespace indexer

@@ -80,7 +80,7 @@ std::unique_ptr<MemoryRegion> FilesContainerR::GetMemoryRegion(Tag const & tag) 
   return m_source.GetMemoryRegion(p->m_offset, p->m_size);
 }
 
-FilesContainerBase::TagInfo const * FilesContainerBase::GetInfo(Tag const & tag) const
+FilesContainerBase::TagInfo const * FilesContainerR::GetInfo(Tag const & tag) const
 {
   auto i = lower_bound(m_info.begin(), m_info.end(), tag, LessInfo());
   if (i != m_info.end() && i->m_tag == tag)
@@ -154,12 +154,25 @@ uint64_t FilesContainerW::SaveCurrentSize()
   return curr;
 }
 
+bool FilesContainerW::IsExist(Tag const & tag) const
+{
+  return std::any_of(m_info.begin(), m_info.end(), EqualTag(tag));
+}
+
 void FilesContainerW::DeleteSection(Tag const & tag)
 {
+  if (!IsExist(tag))
+    return;
+
+  // The copy reads the sections by the service info of the file, which a write truncates.
+  CHECK(m_needRewrite, ("Delete a section before writing into", m_name, tag));
+
+  // Not m_name + ".tmp": <country>.mwm.tmp is the features file of the generator.
+  std::string const tmpName = m_name + ".delete.tmp";
   {
     // rewrite files on disk
     FilesContainerR contR(m_name);
-    FilesContainerW contW(m_name + ".tmp");
+    FilesContainerW contW(tmpName);
 
     for (size_t i = 0; i < m_info.size(); ++i)
       if (m_info[i].m_tag != tag)
@@ -167,7 +180,7 @@ void FilesContainerW::DeleteSection(Tag const & tag)
   }
 
   // swap files
-  if (!base::RenameFileX(m_name + ".tmp", m_name))
+  if (!base::RenameFileX(tmpName, m_name))
     MYTHROW(RootException, ("Can't rename file", m_name, "Sharing violation or disk error!"));
 
   // do open to update m_info
@@ -177,30 +190,9 @@ void FilesContainerW::DeleteSection(Tag const & tag)
 std::unique_ptr<FilesContainerWriter> FilesContainerW::GetWriter(Tag const & tag)
 {
   ASSERT(!m_finished, ());
-
-  // Stabilize the previous section's metadata.  When !m_needRewrite, the file
-  // has been modified by a prior GetWriter call and the last entry's m_size is
-  // still 0 (not yet computed).  SaveCurrentSize reads the current file size
-  // and fills it in.  We must NOT call it when m_needRewrite is true (right
-  // after Open), because the file still contains the service-info trailer and
-  // the sizes loaded from that trailer are already correct.
-  if (!m_needRewrite)
-    SaveCurrentSize();
-
-  auto it = find_if(m_info.begin(), m_info.end(), EqualTag(tag));
-  if (it != m_info.end())
-  {
-    // Erase the old entry regardless of position.  The old section data stays
-    // in the file as a harmless gap that is never referenced after Finish()
-    // writes new service info.  This avoids calling DeleteSection, which would
-    // need a valid on-disk service-info block (unavailable during a write session).
-    m_info.erase(it);
-
-    if (m_info.empty())
-      StartNew();
-    else
-      m_needRewrite = true;
-  }
+  // No rewrite of a section here: its old bytes would stay in the file. To rewrite a section, the caller deletes it
+  // with DeleteSection() before writing into the container.
+  CHECK(!IsExist(tag), ("The section exists in", m_name, tag));
 
   if (m_needRewrite)
   {
@@ -219,6 +211,9 @@ std::unique_ptr<FilesContainerWriter> FilesContainerW::GetWriter(Tag const & tag
   }
   else
   {
+    // The size of the previous section, which the file ends with now.
+    SaveCurrentSize();
+
     auto writer = std::make_unique<FilesContainerWriter>(m_name, FileWriter::OP_APPEND);
     writer->WritePaddingByPos(kSectionAlignment);
 
