@@ -8,7 +8,7 @@ import app.organicmaps.wear.protocol.WearNavigationMode
  *
  * - Source freshness is independent from retransmission times.
  * - Only an active watch UI can receive packets; empty membership is cached.
- * - Late discovery results are ignored after stop/restart and after newer topology events.
+ * - A new discovery, a topology event or a route change supersedes any pending discovery.
  * - Discovery sends the latest details only to newly added recipients.
  * - Unchanged or empty membership does not trigger a send.
  */
@@ -67,7 +67,7 @@ internal class WearNavigationDeliveryState(
     }
 
     fun beginDiscovery(): Long? {
-        if (!navigationActive || pendingDiscovery != null) return null
+        if (!navigationActive) return null
         val token = ++discoverySequence
         pendingDiscovery = token
         return token

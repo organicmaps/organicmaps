@@ -6564,10 +6564,11 @@ zh-Hans = 网络
 zh-Hant = 網路
 
 [prefs_group_route]
-tags = android-app,apple-maps,qt
+tags = android-app,android-wear,apple-maps,qt
 en = Navigation
 af = Navigasie
 ar = الملاحة
+ast = Navegación
 az = Naviqasiya
 be = Навігацыя
 bg = Навигация
