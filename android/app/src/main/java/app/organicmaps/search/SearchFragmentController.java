@@ -379,6 +379,12 @@ public class SearchFragmentController extends Fragment implements SearchFragment
   }
 
   @Override
+  public void onGoogleQuerySubmitted()
+  {
+    showSearchSheet(BottomSheetBehavior.STATE_EXPANDED);
+  }
+
+  @Override
   public void closeSearch()
   {
     hideSearchSheet();

@@ -13,6 +13,8 @@ import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.CallSuper;
@@ -29,6 +31,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.ViewPager;
 import app.organicmaps.MwmApplication;
+import app.organicmaps.BuildConfig;
 import app.organicmaps.R;
 import app.organicmaps.downloader.CountrySuggestFragment;
 import app.organicmaps.maplayer.MapButtonsViewModel;
@@ -51,6 +54,7 @@ import app.organicmaps.util.UiUtils;
 import app.organicmaps.widget.PlaceholderView;
 import app.organicmaps.widget.SearchShimmerView;
 import app.organicmaps.widget.SearchToolbarController;
+import app.organicmaps.widget.placepage.PlacePageViewModel;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
 import java.util.ArrayList;
@@ -64,6 +68,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private final LastPosition mLastPosition = new LastPosition();
   private SearchFragmentListener mSearchFragmentListener;
   private View mResultsFrame;
+  @Nullable private GooglePlacesSearchView mGoogleResults;
+  @Nullable private TextView mProviderToggle;
+  private boolean mUseGoogle = !BuildConfig.GOOGLE_MAPS_DEMO_KEY.isEmpty();
   @Nullable
   private RecyclerView mResults;
   private int mNavH = 0;
@@ -382,9 +389,57 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   private void updateResultsPlaceholder()
   {
+    if (mUseGoogle)
+    {
+      UiUtils.hide(mResultsPlaceholder);
+      return;
+    }
     final boolean show = !mSearchRunning && mSearchAdapter.getItemCount() == 0 && mToolbarController.hasQuery();
 
     UiUtils.showIf(show, mResultsPlaceholder);
+  }
+
+  private void updateSearchProvider()
+  {
+    if (mProviderToggle == null)
+      return;
+    mProviderToggle.setText(mUseGoogle ? R.string.search_provider_google : R.string.search_provider_offline);
+    if (mGoogleResults != null)
+    {
+      UiUtils.hide(mGoogleResults);
+      if (!mUseGoogle)
+        mGoogleResults.search("");
+    }
+    if (mResults != null)
+      UiUtils.showIf(!mUseGoogle, mResults);
+    if (mUseGoogle)
+    {
+      SearchEngine.INSTANCE.cancel();
+      mSearchAdapter.clear();
+      hideShimmer();
+      UiUtils.hide(mResultsPlaceholder);
+    }
+  }
+
+  private void onGooglePlaceSelected(double lat, double lon)
+  {
+    if (!isAdded() || !mUseGoogle || !mToolbarController.hasQuery())
+      return;
+    // Places UI Kit exposes the selected coordinate, while its display name stays inside
+    // Google's attributed result card. The search text labels the transient map point.
+    final String title = getQuery().trim();
+    final RoutingController controller = RoutingController.get();
+    mToolbarController.deactivate();
+    if (controller.isWaitingPoiPick())
+    {
+      controller.onPoiSelected(MapObject.createMapObject(MapObject.API_POINT, title, "", lat, lon));
+      if (controller.getStartPoint() == null || controller.getEndPoint() == null)
+        Framework.nativeSetViewportCenter(lat, lon, PICKED_POINT_ZOOM);
+      return;
+    }
+    Framework.nativeSetViewportCenter(lat, lon, PICKED_POINT_ZOOM);
+    new ViewModelProvider(requireActivity()).get(PlacePageViewModel.class)
+        .setMapObject(MapObject.createMapObject(MapObject.API_POINT, title, "", lat, lon));
   }
 
   private void hideShimmer()
@@ -441,6 +496,33 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mYourLocation.setOnClickListener(v -> onYourLocationClicked());
     root.findViewById(R.id.choose_on_map).setOnClickListener(v -> mSearchFragmentListener.onChooseOnMapClicked());
     mResultsFrame = root.findViewById(R.id.results_frame);
+    mProviderToggle = root.findViewById(R.id.search_provider_toggle);
+    if (!BuildConfig.GOOGLE_MAPS_DEMO_KEY.isEmpty())
+    {
+      UiUtils.show(mProviderToggle);
+      mProviderToggle.setOnClickListener(v -> {
+        mUseGoogle = !mUseGoogle;
+        updateSearchProvider();
+        if (mToolbarController.hasQuery())
+          runSearchDebounced();
+      });
+      mGoogleResults = new GooglePlacesSearchView(requireContext(), BuildConfig.GOOGLE_MAPS_DEMO_KEY,
+          new GooglePlacesSearchView.Listener() {
+            @Override
+            public void onPlaceSelected(double lat, double lon)
+            {
+              onGooglePlaceSelected(lat, lon);
+            }
+
+            @Override
+            public void onSearchError()
+            {
+              mToolbarController.showProgress(false);
+            }
+          });
+      ((FrameLayout) mResultsFrame).addView(mGoogleResults,
+          new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
     mResults = mResultsFrame.findViewById(R.id.recycler);
     setRecyclerScrollListener(mResults);
     ViewCompat.setOnApplyWindowInsetsListener(mResults, (v, insets) -> {
@@ -465,6 +547,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
     mResults.setLayoutManager(new LinearLayoutManager(view.getContext()));
     mResults.setAdapter(mSearchAdapter);
+    updateSearchProvider();
 
     mPager.setClipToPadding(false);
     // Store insets and dispatch to tab fragment RecyclerViews.
@@ -483,7 +566,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mToolbarController.setQuerySilently(cachedQuery, false);
 
     final SearchResult[] cachedResults = SearchEngine.INSTANCE.getCachedResults();
-    if (cachedResults != null)
+    if (!mUseGoogle && cachedResults != null)
     {
       mSearchAdapter.refreshData(cachedResults);
       mSearchRunning = false;
@@ -494,7 +577,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       // mSearchEnabledObserver doesn't wipe the adapter and re-fire a fresh search.
       mSearchViewModel.clearPendingRequest();
     }
-    else if (!TextUtils.isEmpty(cachedQuery))
+    else if (!mUseGoogle && !TextUtils.isEmpty(cachedQuery))
     {
       // Search is in flight; results will land in onResultsUpdate.
       mSearchRunning = true;
@@ -508,6 +591,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mAppBar = root.findViewById(R.id.app_bar);
 
     updateFrames();
+    if (mUseGoogle && !TextUtils.isEmpty(cachedQuery))
+      runSearchDebounced();
     SearchEngine.INSTANCE.addListener(this);
 
     // Pre-warm tabs after the activity's critical path so the first sheet open is instant.
@@ -620,6 +705,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   {
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
     SearchEngine.INSTANCE.removeListener(this);
+    if (mGoogleResults != null)
+    {
+      ((FrameLayout) mResultsFrame).removeView(mGoogleResults);
+      mGoogleResults.dispose();
+      mGoogleResults = null;
+    }
     if (mPickerActionsAnimator != null)
       mPickerActionsAnimator.cancel();
     super.onDestroyView();
@@ -713,13 +804,16 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   {
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
     SearchEngine.INSTANCE.cancel();
+    if (mGoogleResults != null)
+      mGoogleResults.search("");
     updateSearchView();
   }
 
   private void runSearchDebounced()
   {
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
-    mSearchDebounceHandler.postDelayed(mDebouncedRunSearch, SEARCH_DEBOUNCE_MS);
+    // The Demo Key has 100 requests per day. Avoid charging one request per keystroke.
+    mSearchDebounceHandler.postDelayed(mDebouncedRunSearch, mUseGoogle ? 1000 : SEARCH_DEBOUNCE_MS);
   }
 
   private void runSearch()
@@ -727,6 +821,19 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     // The previous search should be cancelled before the new one is started, since previous search
     // results are no longer needed.
     SearchEngine.INSTANCE.cancel();
+    if (mUseGoogle && mGoogleResults != null)
+    {
+      mSearchViewModel.clearPendingRequest();
+      mSearchRunning = false;
+      mToolbarController.showProgress(false);
+      hideShimmer();
+      final String query = getQuery().trim();
+      UiUtils.showIf(query.length() >= 3, mGoogleResults);
+      mGoogleResults.search(query.length() >= 3 ? query : "");
+      updateFrames();
+      updateResultsPlaceholder();
+      return;
+    }
 
     boolean hasLocation = mLastPosition.valid;
     double lat = mLastPosition.lat;
@@ -776,7 +883,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   @Override
   public void onResultsUpdate(@NonNull SearchResult[] results, long timestamp)
   {
-    if (!isAdded() || !mToolbarController.hasQuery())
+    if (!isAdded() || mUseGoogle || !mToolbarController.hasQuery())
       return;
 
     refreshSearchResults(results);
@@ -785,6 +892,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   @Override
   public void onResultsEnd(long timestamp)
   {
+    if (mUseGoogle)
+      return;
     onSearchEnd();
   }
 
@@ -956,6 +1065,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   interface SearchFragmentListener
   {
     void onSearchClicked();
+    void onGoogleQuerySubmitted();
     // The "search" action on the keyboard: the sheet is minimized to show the results on the map.
     void onQuerySubmitted();
     void closeSearch();
@@ -1082,6 +1192,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       if (mPickerActionsShown)
         updatePickerRows();
 
+      if (mUseGoogle && mGoogleResults != null)
+      {
+        mGoogleResults.search("");
+        UiUtils.hide(mGoogleResults);
+      }
+
       runSearchDebounced();
     }
 
@@ -1094,10 +1210,17 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
         mSearchViewModel.notifyHistoryChanged();
       }
       deactivate();
+      if (mUseGoogle)
+      {
+        mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+        runSearch();
+        mSearchFragmentListener.onGoogleQuerySubmitted();
+        return true;
+      }
       mSearchFragmentListener.onQuerySubmitted();
       // During navigation the map follows the current position, so the viewport is not overridden;
       // the results are still drawn as marks on the map.
-      if (!RoutingController.get().isNavigating())
+      if (!mUseGoogle && !RoutingController.get().isNavigating())
         SearchEngine.INSTANCE.updateViewportWithLastResults();
       return true;
     }

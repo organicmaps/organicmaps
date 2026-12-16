@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="search_provider_google">Google search · tap for offline search</string>
+    <string name="search_provider_offline">Offline search · tap for Google search</string>
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
