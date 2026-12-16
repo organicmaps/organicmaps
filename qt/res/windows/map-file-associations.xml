@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<uap:Extension xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+               Category="windows.fileTypeAssociation">
+  <uap:FileTypeAssociation Name="organicmaps">
+    <uap:SupportedFileTypes>
+      <uap:FileType>.mwm</uap:FileType>
+      <uap:FileType>.twm</uap:FileType>
+    </uap:SupportedFileTypes>
+  </uap:FileTypeAssociation>
+</uap:Extension>

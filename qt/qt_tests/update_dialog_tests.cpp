@@ -1,5 +1,6 @@
 #include "testing/testing.hpp"
 
+#include "qt/map_import.hpp"
 #include "qt/qt_common/translations.hpp"
 #include "qt/update_dialog.hpp"
 
@@ -8,16 +9,27 @@
 #include "storage/queued_country.hpp"
 
 #include "platform/gui_thread.hpp"
+#include "platform/mwm_version.hpp"
 #include "platform/platform.hpp"
 #include "platform/platform_tests_support/scoped_dir.hpp"
 #include "platform/platform_tests_support/scoped_file.hpp"
 #include "platform/platform_tests_support/writable_dir_changer.hpp"
 
-#include "base/scope_guard.hpp"
+#include "coding/files_container.hpp"
 
+#include "base/scope_guard.hpp"
+#include "base/timer.hpp"
+
+#include "defines.hpp"
+
+#include <QtCore/QDate>
+#include <QtCore/QFile>
 #include <QtCore/QMetaObject>
+#include <QtCore/QTemporaryDir>
 #include <QtWidgets/QAbstractItemDelegate>
 #include <QtWidgets/QApplication>
+#include <QtWidgets/QMessageBox>
+#include <QtWidgets/QPushButton>
 #include <QtWidgets/QStyleOptionViewItem>
 #include <QtWidgets/QTreeWidget>
 
@@ -45,8 +57,7 @@ public:
   Task TakeTask()
   {
     std::unique_lock lock(m_mutex);
-    TEST(m_ready.wait_for(lock, std::chrono::seconds(10), [this] { return !m_tasks.empty(); }),
-         ("Downloader search did not queue a result"));
+    TEST(m_ready.wait_for(lock, std::chrono::seconds(10), [this] { return !m_tasks.empty(); }), ("No GUI task queued"));
     auto task = std::move(m_tasks.front());
     m_tasks.pop_front();
     return task;
@@ -109,25 +120,107 @@ UNIT_TEST(UpdateDialog_EntireTreeIsSortedAlphabetically)
   TEST_EQUAL(tree.sortColumn(), kCountryColumn, ());
 }
 
-UNIT_TEST(UpdateDialog_RootReflectsDownloadStatus)
+UNIT_TEST(MapImport_MixedBatchShowsRequiredDate)
+{
+  EnsureApp();
+  auto guiThread = std::make_unique<QueuedGuiThread>();
+  auto * queued = guiThread.get();
+  GetPlatform().SetGuiThread(std::move(guiThread));
+  SCOPE_GUARD(restoreGuiThread, [] { GetPlatform().SetGuiThread(std::make_unique<platform::GuiThread>()); });
+  auto translator = qt::InstallTranslator(*static_cast<QApplication *>(QApplication::instance()), {});
+  Framework framework;
+  QTemporaryDir dir;
+  auto const source = QString::fromStdString(GetPlatform().ResourcesDir()) + "WorldCoasts.mwm";
+  auto const renamed = dir.filePath(QString::fromUtf8("Küste (2).mwm"));
+  TEST(QFile::copy(source, renamed), ());
+  auto const older = dir.filePath("old.mwm");
+  {
+    FilesContainerW file(older.toStdString());
+    auto writer = file.GetWriter(VERSION_FILE_TAG);
+    version::WriteVersion(*writer, base::YYMMDDToSecondsSinceEpoch(200101));
+  }
+  QWidget parent;
+  qt::ImportMapFiles(&parent, framework, {dir.filePath("missing.twm"), renamed, older}, QLocale());
+  while (!parent.findChild<QMessageBox *>())
+    queued->TakeTask()();
+  auto * box = parent.findChild<QMessageBox *>();
+  TEST(box, ());
+  TEST_EQUAL(box->text().toStdString(), "0 imported, 2 skipped, 1 failed", ());
+  auto const details = box->detailedText();
+  TEST(details.startsWith("missing.twm") && details.contains(qt::Tr("map_import_read_error")), ());
+  TEST(details.contains("WorldCoasts") && details.contains(qt::Tr("map_import_already_installed")), ());
+  auto const version = framework.GetStorage().GetCurrentDataVersion();
+  QDate const required(2000 + version / 10000, version / 100 % 100, version % 100);
+  TEST(details.contains(QLocale().toString(required, QLocale::LongFormat)), (details.toStdString()));
+  TEST(QFile::exists(renamed), ());
+}
+
+UNIT_TEST(UpdateDialog_ConfirmStandaloneTerrainRemoval)
+{
+  EnsureApp();
+  auto translator = qt::InstallTranslator(*static_cast<QApplication *>(QApplication::instance()), {});
+  Framework framework(FrameworkParams{}, false);
+  auto & storage = framework.GetStorage();
+  auto const & block = storage.GetTerrainGrid().GetBlock(0);
+  QTemporaryDir dir;
+  auto const path = dir.filePath(QString::fromStdString(block.m_id) + ".twm");
+  TEST(QFile::copy(QString::fromStdString(GetPlatform().ResourcesDir()) + "N43E007.twm", path), ());
+  storage.RegisterLocalTerrainFiles({{block.m_id, block.m_version, path.toStdString(), block.m_rect}});
+  storage.SetTerrainCallbacks([](auto const &) {}, [&](auto const & files)
+  {
+    for (auto const & file : files)
+      storage.OnTerrainFileDeregistered(file);
+  });
+  qt::UpdateDialog dialog(nullptr, framework, QLocale());
+  dialog.show();
+  QApplication::processEvents();
+  QPushButton * remove = nullptr;
+  for (auto * button : dialog.findChildren<QPushButton *>())
+    if (button->text() == qt::Tr("remove_unused_terrain"))
+      remove = button;
+  TEST(remove && remove->isVisible(), ());
+  auto const respond = [&](QMessageBox::StandardButton action)
+  {
+    QTimer::singleShot(0, &dialog, [action]
+    {
+      auto * box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+      TEST(box, ());
+      box->button(action)->click();
+    });
+    remove->click();
+    QApplication::processEvents();
+  };
+  respond(QMessageBox::Cancel);
+  TEST(QFile::exists(path) && remove->isVisible(), ());
+  respond(QMessageBox::Yes);
+  TEST(!QFile::exists(path) && !remove->isVisible(), ());
+}
+
+UNIT_TEST(UpdateDialog_RootRefreshPreservesProgressAndCancellation)
 {
   EnsureApp();
   Framework framework(FrameworkParams{}, false);
+  auto & storage = framework.GetStorage();
   qt::UpdateDialog dialog(nullptr, framework, QLocale());
   dialog.FillTreeForTesting();
   auto const * root = dialog.GetTreeForTesting().topLevelItem(0);
-  int constexpr kStatusColumn = 1;
-  auto const initialStatus = root->text(kStatusColumn);
-
-  auto & storage = framework.GetStorage();
-  storage::CountryId const id = "Uruguay";
-  storage::QueuedCountry country(storage.GetCountryFile(id), id, MapFileType::Map, storage.GetCurrentDataVersion(), {},
+  auto const status = root->text(1);
+  auto const size = root->text(2);
+  storage::QueuedCountry request(storage.GetCountryFile("Monaco"), "Monaco", MapFileType::Map,
+                                 storage.GetCurrentDataVersion(), {},
                                  std::make_shared<storage::diffs::DiffsDataSource>());
-  country.Subscribe(storage);
-  country.OnStartDownloading();
-  TEST_EQUAL(root->text(kStatusColumn).toStdString(), qt::Tr("downloading").toStdString(), ());
-  storage.CancelDownloadNode(id);
-  TEST_EQUAL(root->text(kStatusColumn).toStdString(), initialStatus.toStdString(), ());
+  request.Subscribe(storage);
+  request.OnStartDownloading();
+  auto const bytes = static_cast<int64_t>(request.GetDownloadSize());
+  request.OnDownloadProgress({bytes / 2, bytes});
+  auto const progress = root->text(2);
+  TEST(progress != size, ());
+  QApplication::processEvents();
+  TEST(root->text(1) != status && root->text(2) == progress, ());
+
+  storage.CancelDownloadNode("Monaco");
+  QApplication::processEvents();
+  TEST(root->text(1) == status && root->text(2) == size, ());
 }
 
 UNIT_TEST(UpdateDialog_QueuedSearchResultAfterDestruction)
@@ -219,10 +312,12 @@ UNIT_TEST(UpdateDialog_RootSizesDuringUpdate)
                                  std::make_shared<storage::diffs::DiffsDataSource>());
   country.Subscribe(storage);
   country.OnStartDownloading();
+  QApplication::processEvents();
   auto const active = sizeText(0, country.GetDownloadSize());
   TEST_NOT_EQUAL(active.toStdString(), installed.toStdString(), ());
   TEST_EQUAL(root->text(kSizeColumn).toStdString(), active.toStdString(), ());
   storage.CancelDownloadNode(id);
+  QApplication::processEvents();
   TEST_EQUAL(root->text(kSizeColumn).toStdString(), installed.toStdString(), ());
 }
 

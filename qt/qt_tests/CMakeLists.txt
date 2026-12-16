@@ -1,5 +1,6 @@
 omim_add_test(update_dialog_tests
   update_dialog_tests.cpp
+  ../map_import.cpp
   ../update_dialog.cpp
 )
 

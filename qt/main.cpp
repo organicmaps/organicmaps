@@ -1,6 +1,8 @@
 #include "qt/html_processor.hpp"
 #include "qt/info_dialog.hpp"
 #include "qt/mainwindow.hpp"
+#include "qt/map_file_open.hpp"
+#include "qt/map_import.hpp"
 #include "qt/screenshoter.hpp"
 
 #include "qt/qt_common/helpers.hpp"
@@ -23,6 +25,8 @@
 #include "build_style/build_style.h"
 
 #include <QObject>
+#include <QtCore/QEventLoop>
+#include <QtCore/QPointer>
 #include <QtGlobal>
 #include <QtGui/QStyleHints>
 #include <QtWidgets/QApplication>
@@ -172,9 +176,28 @@ int main(int argc, char * argv[])
 #else
   QApplication::setApplicationName("Organic Maps");
 #endif
+  bool const screenshotMode = !FLAGS_kml_path.empty() || !FLAGS_points.empty() || !FLAGS_rects.empty();
+#ifndef BUILD_DESIGNER
+  qt::MapFileOpen fileOpen;
+  auto startup = qt::MapFileOpen::Startup::Primary;
+  if (!screenshotMode)
+  {
+    startup = fileOpen.Start(app.arguments().mid(1), QString::fromStdString(platform.WritableDir()));
+    if (startup == qt::MapFileOpen::Startup::Forwarded)
+      return 0;
+  }
+#endif
   auto const & preferred = languages::GetSystemPreferred();
   auto qtTranslator = qt::InstallTranslator(app, {preferred.data(), preferred.size()});
   auto const dataSizeLocale = qt::GetDataSizeLocale(*qtTranslator);
+
+#ifndef BUILD_DESIGNER
+  if (startup == qt::MapFileOpen::Startup::Failed)
+  {
+    QMessageBox::warning(nullptr, qt::Tr("map_import_title"), qt::Tr("map_import_delivery_failed"));
+    return 1;
+  }
+#endif
 
 #ifdef DEBUG
   static bool constexpr developerMode = true;
@@ -205,9 +228,14 @@ int main(int argc, char * argv[])
   int returnCode = -1;
   if (eulaAccepted)  // User has accepted EULA
   {
+#if defined(OMIM_OS_MAC) && !defined(BUILD_DESIGNER)
+    // Let Finder's pending file events reach the queue before deciding whether to show the welcome dialog.
+    if (!screenshotMode)
+      QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+#endif
     std::unique_ptr<qt::ScreenshotParams> screenshotParams;
 
-    if (!FLAGS_kml_path.empty() || !FLAGS_points.empty() || !FLAGS_rects.empty())
+    if (screenshotMode)
     {
       screenshotParams = std::make_unique<qt::ScreenshotParams>();
       if (!FLAGS_kml_path.empty())
@@ -266,6 +294,10 @@ int main(int argc, char * argv[])
 #endif  // BUILD_DESIGNER
 
     Framework framework(frameworkParams);
+#ifndef BUILD_DESIGNER
+    if (!screenshotMode)
+      framework.GetStorage().CleanupMapImports();
+#endif
     for (auto const * key :
          {QT_TRID_NOOP("core_entrance"), QT_TRID_NOOP("core_exit"), QT_TRID_NOOP("core_placepage_unknown_place"),
           QT_TRID_NOOP("core_my_places"), QT_TRID_NOOP("core_my_position"), QT_TRID_NOOP("open_in_app"),
@@ -284,6 +316,9 @@ int main(int argc, char * argv[])
 #ifdef BUILD_DESIGNER
                      ,
                      mapcssFilePath
+#else
+                     ,
+                     fileOpen.HasPendingFiles()
 #endif  // BUILD_DESIGNER
     );
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
@@ -294,6 +329,19 @@ int main(int argc, char * argv[])
     }
 #endif
     w.show();
+#ifndef BUILD_DESIGNER
+    fileOpen.SetHandler([window = QPointer(&w), &framework, dataSizeLocale](QStringList const & paths)
+    {
+      if (!window)
+        return;
+      if (window->isMinimized())
+        window->showNormal();
+      window->raise();
+      window->activateWindow();
+      if (!paths.isEmpty())
+        qt::ImportMapFiles(window, framework, paths, dataSizeLocale);
+    });
+#endif
     returnCode = QApplication::exec();
   }
 

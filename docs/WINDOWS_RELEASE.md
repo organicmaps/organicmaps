@@ -61,9 +61,26 @@ location seen by a packaged app; inspect it on an installed test system.
 Before switching channels or uninstalling, open Bookmarks in the old app, select
 each category, and export it as KMZ. Verify each file exists. Import the KMZ files
 in the new app and check their contents before removing the old installation.
-Export/import does not transfer settings or downloaded maps; configure and
-download those again. Keep the old installation and export files until the import
-has been verified.
+Bookmark export excludes settings and downloaded maps. Compatible map and terrain
+files can be opened separately in the new installation. Keep the old installation
+and export files until the import has been verified.
+
+## File associations and updates
+
+For MSIX, add the [file association extension](../qt/res/windows/map-file-associations.xml)
+under the application's `Extensions` in the package manifest. The exe's Win32
+compatibility manifest stays separate. An unpackaged installer can instead register
+Open With handlers for `.mwm` and `.twm` with the quoted open command
+`"<installation path>\OrganicMaps.exe" "%1"`. Leave the default app choice to the
+user. The unsigned stage can be tested using **Open with → Choose another app**.
+
+Set `-DOMIM_DESKTOP_UPDATE_URL=<channel update page>` when a verified installation
+page is available for that distribution. This is the action offered if a map
+requires a newer app. Builds without a configured link offer build instructions.
+
+Verify both extensions from Explorer before and after launching the app, including
+a selection with spaces and non-ASCII characters. Files should be imported by
+the window that owns the selected distribution's storage directory.
 
 ## Required Windows validation
 

@@ -85,6 +85,9 @@ MainWindow::MainWindow(Framework & framework, std::unique_ptr<ScreenshotParams> 
 #ifdef BUILD_DESIGNER
                        ,
                        QString const & mapcssFilePath
+#else
+                       ,
+                       bool openingMaps
 #endif
                        )
   : m_locationService(CreateDesktopLocationService(*this))
@@ -177,6 +180,10 @@ MainWindow::MainWindow(Framework & framework, std::unique_ptr<ScreenshotParams> 
   std::string const showWelcome = "ShowWelcome";
   settings::TryGet(showWelcome, bShow);
 
+#ifndef BUILD_DESIGNER
+  // Leave the welcome and downloader for the next normal launch.
+  bShow = bShow && !openingMaps;
+#endif
   if (bShow)
   {
     bool bShowUpdateDialog = true;
