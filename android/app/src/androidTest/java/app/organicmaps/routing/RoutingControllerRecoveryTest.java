@@ -25,6 +25,8 @@ import androidx.test.runner.permission.PermissionRequester;
 import app.organicmaps.MwmActivity;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
+import app.organicmaps.api.MapRequest;
+import app.organicmaps.intent.Factory;
 import app.organicmaps.maplayer.MapButtonsController;
 import app.organicmaps.maplayer.MapButtonsViewModel;
 import app.organicmaps.sdk.Framework;
@@ -145,7 +147,7 @@ public class RoutingControllerRecoveryTest
       mController.prepare(point("Start", 1), point("Finish", 2), Router.Ruler);
       Framework.nativeSaveRoutePoints();
       final Intent command = new Intent("android.intent.action.NAVIGATE", Uri.parse("geo:1.5,1.5?intent=add_a_stop"));
-      mController.onExplicitMapRequest(app.organicmaps.api.MapRequest.addressesCurrentRoute(command));
+      mController.onExplicitMapRequest(MapRequest.addressesCurrentRoute(command));
       assertTrue(mController.isPlanning());
       assertFalse(Framework.nativeHasSavedRoutePoints());
       mController.addStop(point("Stop", 1.5));
@@ -153,8 +155,7 @@ public class RoutingControllerRecoveryTest
     });
   }
 
-  @Test
-  public void activeGuidanceKeepsRecoveryUntilAReplacementIsPlanned() throws Exception
+  private void startGuidance() throws Exception
   {
     final CountDownLatch built = new CountDownLatch(1);
     onMain(() -> {
@@ -173,6 +174,51 @@ public class RoutingControllerRecoveryTest
       mController.start();
       assertTrue(mController.isNavigating());
       assertTrue(Framework.nativeHasSavedRoutePoints());
+    });
+  }
+
+  @Test
+  public void acceptedAssistantStopDiscardsTheSupersededGuidanceRecovery() throws Exception
+  {
+    try (var scenario = launchMap())
+    {
+      startGuidance();
+      scenario.onActivity(activity -> {
+        final Intent command =
+            new Intent("android.intent.action.NAVIGATE", Uri.parse("geo.offline:1.5,1.5?intent=add_a_stop"));
+        mController.onExplicitMapRequest(MapRequest.addressesCurrentRoute(command));
+        assertTrue(Framework.nativeHasSavedRoutePoints());
+        assertTrue(new Factory.GoggleAssistanceIntentProcessor().process(command, activity));
+        assertTrue(mController.isPlanning());
+        assertEquals(3, Framework.nativeGetRoutePoints().length);
+        assertFalse(Framework.nativeHasSavedRoutePoints());
+      });
+    }
+  }
+
+  @Test
+  public void removingAStopDuringGuidanceDiscardsTheSavedItinerary() throws Exception
+  {
+    startGuidance();
+    onMain(() -> mController.addStop(point("Stop", 1.5)));
+    await("Route with stop did not build", mController::isBuilt);
+    onMain(() -> {
+      mController.start();
+      assertTrue(mController.isNavigating());
+      assertEquals(3, Framework.nativeGetRoutePoints().length);
+      assertTrue(Framework.nativeHasSavedRoutePoints());
+      mController.removeStop(RouteMarkType.Intermediate, 0);
+      assertEquals(2, Framework.nativeGetRoutePoints().length);
+      assertTrue(mController.isPlanning());
+      assertFalse(Framework.nativeHasSavedRoutePoints());
+    });
+  }
+
+  @Test
+  public void activeGuidanceKeepsRecoveryUntilAReplacementIsPlanned() throws Exception
+  {
+    startGuidance();
+    onMain(() -> {
       mController.onExplicitMapRequest(false);
       assertTrue(mController.isNavigating());
       assertTrue(Framework.nativeHasSavedRoutePoints());
@@ -181,6 +227,23 @@ public class RoutingControllerRecoveryTest
       assertFalse(mController.isNavigating());
       assertFalse(Framework.nativeHasSavedRoutePoints());
     });
+  }
+
+  @Test
+  public void offlineAssistantDirectionsUseTheValidatedCoordinateAndRequestedProfile() throws Exception
+  {
+    try (var scenario = launchMap())
+    {
+      scenario.onActivity(activity -> {
+        final Intent request = new Intent("android.intent.action.NAVIGATE",
+                                          Uri.parse("geo.offline:48.1,11.5?q=Coffee&mode=w&intent=directions"));
+        assertTrue(new Factory.GoggleAssistanceIntentProcessor().process(request, activity));
+        assertTrue(mController.isPlanning());
+        assertEquals(Router.Pedestrian, mController.getLastRouterType());
+        assertEquals(48.1, mController.getEndPoint().getLat(), 1e-6);
+        assertEquals(11.5, mController.getEndPoint().getLon(), 1e-6);
+      });
+    }
   }
 
   @Test
