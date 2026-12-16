@@ -459,7 +459,7 @@ UNIT_CLASS_TEST(TrailDifficultyFixture, WalkingRouteRetainsTrailGrades)
   TEST_EQUAL(Calculate(*router, result), RouterResultCode::NoError, ());
   auto const & route = result.GetActive();
   // The direct route uses the difficult trail though it has an ordinary detour; the expert one costs more
-  // than its detour, as Valhalla's sac_scale cost factors (pedestrian_model.cpp).
+  // than its detour (trail weight factors in pedestrian_model.cpp).
   TEST(UsesRoadType(route, RoutingOptions::DifficultTrail), ());
   TEST(!UsesRoadType(route, RoutingOptions::ExpertTrail), ());
 

@@ -406,7 +406,7 @@ UNIT_CLASS_TEST(VehicleModelTest, PedestrianModel_TrailDifficulty)
   difficult.Add(c.GetTypeByPath({"highway", "path", "difficult"}));
   expert.Add(c.GetTypeByPath({"highway", "path", "expert"}));
 
-  // Slower and costlier the harder the trail, as Valhalla's sac_scale factors.
+  // Slower and costlier the harder the trail.
   TEST_LESS_SPEED(model.GetSpeed(difficult, p), model.GetSpeed(easy, p));
   TEST_LESS_SPEED(model.GetSpeed(expert, p), model.GetSpeed(difficult, p));
   TEST_ALMOST_EQUAL_ABS(model.GetSpeed(difficult, p).m_eta, model.GetSpeed(easy, p).m_eta * 0.65, 1e-6, ());
