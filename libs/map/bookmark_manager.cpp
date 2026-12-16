@@ -413,7 +413,7 @@ void BookmarkManager::DetachBookmark(kml::MarkId bmId, kml::MarkGroupId catId)
   DetachUserMark(bmId, catId);
 }
 
-void BookmarkManager::DeleteBookmark(kml::MarkId bmId)
+void BookmarkManager::DeleteBookmark(kml::MarkId bmId, bool rememberForUndo)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   ASSERT(IsBookmark(bmId), ());
@@ -427,7 +427,8 @@ void BookmarkManager::DeleteBookmark(kml::MarkId bmId)
   DetachUserMark(bmId, groupId);
   m_changesTracker.OnDeleteMark(bmId);
 
-  m_recentlyDeletedBookmark = std::move(it->second);
+  if (rememberForUndo)
+    m_recentlyDeletedBookmark = std::move(it->second);
   m_bookmarks.erase(it);
 }
 
@@ -1787,7 +1788,7 @@ kml::MarkGroupId BookmarkManager::GetCategoryId(std::string const & name, kml::M
 }
 
 UserMark const * BookmarkManager::FindMarkInRect(kml::MarkGroupId groupId, m2::AnyRectD const & rect,
-                                                 bool findOnlyVisible, double & d) const
+                                                 bool findOnlyVisible, double & d, std::optional<int> zoom) const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   auto const * group = GetGroup(groupId);
@@ -1802,7 +1803,8 @@ UserMark const * BookmarkManager::FindMarkInRect(kml::MarkGroupId groupId, m2::A
       if (findOnlyVisible && !mark->IsVisible())
         continue;
 
-      if (mark->IsAvailableForSearch() && rect.IsPointInside(mark->GetPivot()))
+      if (mark->IsAvailableForSearch() && rect.IsPointInside(mark->GetPivot()) &&
+          (!zoom || mark->GetMinZoom() <= *zoom))
         f(mark);
     }
   }
@@ -2670,18 +2672,20 @@ class BestUserMarkFinder
 public:
   explicit BestUserMarkFinder(BookmarkManager::TTouchRectHolder const & rectHolder,
                               BookmarkManager::TFindOnlyVisibleChecker const & findOnlyVisible,
-                              BookmarkManager const * manager)
+                              BookmarkManager const * manager, std::optional<int> zoom)
     : m_rectHolder(rectHolder)
     , m_findOnlyVisible(findOnlyVisible)
     , m_d(std::numeric_limits<double>::max())
     , m_mark(nullptr)
     , m_manager(manager)
+    , m_zoom(zoom)
   {}
 
   bool operator()(kml::MarkGroupId groupId)
   {
     auto const groupType = BookmarkManager::GetGroupType(groupId);
-    if (auto const * p = m_manager->FindMarkInRect(groupId, m_rectHolder(groupType), m_findOnlyVisible(groupType), m_d))
+    if (auto const * p =
+            m_manager->FindMarkInRect(groupId, m_rectHolder(groupType), m_findOnlyVisible(groupType), m_d, m_zoom))
     {
       m_mark = p;
       return true;
@@ -2697,16 +2701,18 @@ private:
   double m_d;
   UserMark const * m_mark;
   BookmarkManager const * m_manager;
+  std::optional<int> m_zoom;
 };
 }  // namespace
 
 UserMark const * BookmarkManager::FindNearestUserMark(TTouchRectHolder const & holder,
-                                                      TFindOnlyVisibleChecker const & findOnlyVisible) const
+                                                      TFindOnlyVisibleChecker const & findOnlyVisible,
+                                                      std::optional<int> zoom) const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
   // Among the marks inside the rect (if any) finder stores the closest one to its center.
-  BestUserMarkFinder finder(holder, findOnlyVisible, this);
+  BestUserMarkFinder finder(holder, findOnlyVisible, this, zoom);
 
   // For each type X in the condition, ordered by priority:
   //  - look for the closest mark among the marks of the same type X.
@@ -3528,9 +3534,9 @@ void BookmarkManager::EditSession::DeleteUserMark(kml::MarkId markId)
   m_bmManager.DeleteUserMark(markId);
 }
 
-void BookmarkManager::EditSession::DeleteBookmark(kml::MarkId bmId)
+void BookmarkManager::EditSession::DeleteBookmark(kml::MarkId bmId, bool rememberForUndo)
 {
-  m_bmManager.DeleteBookmark(bmId);
+  m_bmManager.DeleteBookmark(bmId, rememberForUndo);
 }
 
 Track * BookmarkManager::EditSession::GetTrackForEdit(kml::TrackId trackId)
@@ -3704,6 +3710,13 @@ void BookmarkManager::EditSession::SetCategoryCustomProperty(kml::MarkGroupId ca
                                                              std::string const & value)
 {
   m_bmManager.SetCategoryCustomProperty(categoryId, key, value);
+}
+
+void BookmarkManager::EditSession::SetCategoryBookmarksIcon(kml::MarkGroupId groupId, kml::BookmarkIcon icon)
+{
+  for (auto const id : m_bmManager.GetUserMarkIds(groupId))
+    if (auto const * bookmark = m_bmManager.GetBookmark(id); bookmark && bookmark->GetIcon() != icon)
+      UpdateBookmark(id, bookmark->MakeDataWithIcon(icon));
 }
 
 void BookmarkManager::EditSession::SetCategoryBookmarksColor(kml::MarkGroupId groupId, dp::Color color)

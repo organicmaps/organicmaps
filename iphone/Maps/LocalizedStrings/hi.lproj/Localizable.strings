@@ -1265,3 +1265,6 @@
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
 "track_no_remaining_geometry" = "इस दिशा में कोई ट्रैक शेष नहीं है। कोई दूसरा बिंदु चुनें।";
+"bookmark_icon" = "Bookmark icon";
+"bookmark_icon_person" = "Person";
+"bookmark_icon_standard" = "Bookmark";

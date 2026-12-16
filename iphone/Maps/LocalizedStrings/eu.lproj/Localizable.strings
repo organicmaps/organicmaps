@@ -1265,3 +1265,6 @@
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
 "track_no_remaining_geometry" = "Ez da arrastorik geratzen norabide honetan. Hautatu beste puntu bat.";
+"bookmark_icon" = "Bookmark icon";
+"bookmark_icon_person" = "Person";
+"bookmark_icon_standard" = "Bookmark";

@@ -12,6 +12,7 @@ final class EditBookmarkViewController: MWMTableViewController {
   private enum InfoSectionRows: Int {
     case title
     case color
+    case icon
     case bookmarkGroup
     case count
   }
@@ -28,6 +29,8 @@ final class EditBookmarkViewController: MWMTableViewController {
   private var bookmarkId = FrameworkHelper.invalidBookmarkId()
   private var bookmarkGroupId = FrameworkHelper.invalidCategoryId()
   private var bookmarkColor: UIColor!
+  private var bookmarkIconName = "ic_bm_none"
+  private var usePersonIcon: Bool?
   private let bookmarksManager = BookmarksManager.shared()
   private var isDeleting = false
 
@@ -74,6 +77,7 @@ final class EditBookmarkViewController: MWMTableViewController {
     initialBookmarkTitle = bookmark.bookmarkName
     bookmarkTitle = initialBookmarkTitle
     bookmarkColor = bookmark.bookmarkColor
+    bookmarkIconName = bookmark.bookmarkIconName
 
     bookmarkDescription = bookmarksManager.description(forBookmarkId: bookmarkId)
 
@@ -96,6 +100,7 @@ final class EditBookmarkViewController: MWMTableViewController {
     bookmarkId = bookmarkData.bookmarkId
     bookmarkGroupId = bookmarkData.bookmarkGroupId
     bookmarkColor = bookmarkData.color
+    bookmarkIconName = bookmarksManager.bookmark(withId: bookmarkId).bookmarkIconName
 
     editingCompleted = nil
   }
@@ -137,6 +142,12 @@ final class EditBookmarkViewController: MWMTableViewController {
         cell.textLabel?.text = L("change_color")
         cell.imageView?.image = circleImageForColor(bookmarkColor, frameSize: 28, diameter: 22, iconName: "ic_bm_none")
         return cell
+      case .icon:
+        let cell = tableView.dequeueDefaultCell(for: indexPath)
+        cell.accessoryType = .disclosureIndicator
+        cell.textLabel?.text = L("bookmark_icon")
+        cell.imageView?.image = circleImageForColor(bookmarkColor, frameSize: 28, diameter: 22, iconName: bookmarkIconName)
+        return cell
       case .bookmarkGroup:
         let cell = tableView.dequeueDefaultCell(for: indexPath)
         cell.textLabel?.text = bookmarkGroupTitle
@@ -170,6 +181,8 @@ final class EditBookmarkViewController: MWMTableViewController {
     switch InfoSectionRows(rawValue: indexPath.row) {
     case .color:
       openColorPicker()
+    case .icon:
+      openIconPicker()
     case .bookmarkGroup:
       openGroupPicker()
     default:
@@ -224,14 +237,16 @@ final class EditBookmarkViewController: MWMTableViewController {
     let changesSaved = bookmarkGroupId != bookmarkGroup.categoryId ||
       !bookmarkColor.isEqual(bookmark.bookmarkColor) ||
       titleToSave != bookmark.bookmarkName ||
-      descriptionToSave != currentDescription
+      descriptionToSave != currentDescription ||
+      bookmarkIconName != bookmark.bookmarkIconName
 
     if changesSaved {
       bookmarksManager.updateBookmark(bookmarkId,
                                       setGroupId: bookmarkGroupId,
                                       title: titleToSave,
                                       color: bookmarkColor,
-                                      description: descriptionToSave)
+                                      description: descriptionToSave,
+                                      usePersonIcon: usePersonIcon.map { NSNumber(value: $0) })
       initialBookmarkTitle = titleToSave
     }
 
@@ -249,8 +264,26 @@ final class EditBookmarkViewController: MWMTableViewController {
                                currentColor: bookmarkColor,
                                completionHandler: { [weak self] color in
                                  self?.bookmarkColor = color
-                                 self?.tableView.reloadRows(at: [colorRow], with: .none)
+                                 let iconRow = IndexPath(row: InfoSectionRows.icon.rawValue, section: Sections.info.rawValue)
+                                 self?.tableView.reloadRows(at: [colorRow, iconRow], with: .none)
                                })
+  }
+
+  private func openIconPicker() {
+    let iconRow = IndexPath(row: InfoSectionRows.icon.rawValue, section: Sections.info.rawValue)
+    guard let anchor = tableView.cellForRow(at: iconRow) else { return }
+    let picker = UIAlertController(title: L("bookmark_icon"), message: nil, preferredStyle: .actionSheet)
+    picker.popoverPresentationController?.sourceView = anchor
+    picker.popoverPresentationController?.sourceRect = anchor.bounds
+    for (person, title) in [(false, L("bookmark_icon_standard")), (true, L("bookmark_icon_person"))] {
+      picker.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
+        self?.usePersonIcon = person
+        self?.bookmarkIconName = person ? "ic_bm_person" : "ic_bm_none"
+        self?.tableView.reloadRows(at: [iconRow], with: .none)
+      })
+    }
+    picker.addAction(UIAlertAction(title: L("cancel"), style: .cancel))
+    present(picker, animated: true)
   }
 
   private func openGroupPicker() {
