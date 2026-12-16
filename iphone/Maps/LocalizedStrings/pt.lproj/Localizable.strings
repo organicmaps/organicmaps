@@ -1303,6 +1303,15 @@
 /* Error when the selected connected track section has no geometry left in the requested direction. */
 "track_no_remaining_geometry" = "Não resta trajeto neste sentido. Selecione outro ponto.";
 
+/* VoiceOver label for the active route's ETA balloon on the iOS map. */
+"map_accessibility_active_route" = "Current route";
+
+/* VoiceOver label for an alternative route's ETA balloon on the iOS map. */
+"map_accessibility_alternative_route" = "Alternative route";
+
+/* VoiceOver fallback label for an unnamed track visible on the iOS map. */
+"map_accessibility_track" = "Track";
+
 /* VoiceOver value of the location button while the iOS map is determining the user's position. */
 "map_location_searching" = "Finding your location";
 

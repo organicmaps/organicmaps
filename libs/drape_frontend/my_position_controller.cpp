@@ -564,8 +564,9 @@ bool MyPositionController::UpdateViewportWithAutoZoom()
   return false;
 }
 
-void MyPositionController::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng,
-                                  ScreenBase const & screen, int zoomLevel, FrameValues const & frameValues)
+std::optional<m2::PointD> MyPositionController::Render(ref_ptr<dp::GraphicsContext> context,
+                                                       ref_ptr<gpu::ProgramManager> mng, ScreenBase const & screen,
+                                                       int zoomLevel, FrameValues const & frameValues)
 {
   CheckNotFollowRouting();
 
@@ -592,7 +593,8 @@ void MyPositionController::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<
     /// Why do we have 6 modifiers (and 6 variables inside), if better to make 1 function m_shape->Render(Params)?
     m_shape->SetPositionObsolete(m_positionIsObsolete);
     auto const pose = GetDrawablePose();
-    m_shape->SetPosition(m2::PointF(pose.m_position));
+    m2::PointF const position(pose.m_position);
+    m_shape->SetPosition(position);
     m_shape->SetAzimuth(static_cast<float>(pose.m_azimuth));
     m_shape->SetIsValidAzimuth(IsRotationAvailable());
     m_shape->SetAccuracy(static_cast<float>(m_errorRadius));
@@ -602,8 +604,10 @@ void MyPositionController::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<
     {
       m_shape->RenderAccuracy(context, mng, screen, zoomLevel, frameValues);
       m_shape->RenderMyPosition(context, mng, screen, zoomLevel, frameValues);
+      return m2::PointD(position);
     }
   }
+  return std::nullopt;
 }
 
 bool MyPositionController::IsRouteFollowingActive() const

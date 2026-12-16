@@ -5,6 +5,7 @@
 #include "drape_frontend/animation/show_hide_animation.hpp"
 #include "drape_frontend/animation_system.hpp"
 #include "drape_frontend/drape_frontend_tests/visual_params_fixture.hpp"
+#include "drape_frontend/frontend_renderer.hpp"
 #include "drape_frontend/screen_operations.hpp"
 #include "drape_frontend/selection_tracking.hpp"
 #include "drape_frontend/user_event_stream.hpp"
@@ -114,6 +115,46 @@ public:
   df::AnimationSystem m_animations;
   df::UserEventStream m_stream{m_animations};
 };
+
+UNIT_CLASS_TEST(CameraAnimationFixture, AccessibleMapViewportRefreshesWithoutCameraMovement)
+{
+  ScreenBase const screen = m_stream.GetCurrentScreen();
+  df::AccessibleMapViewport viewport;
+  auto const snapshot = [&]
+  {
+    df::AccessibleMapSnapshot result{screen, viewport.GetPixelViewport(screen), 12, {}};
+    viewport.AppendMyPosition(result);
+    return result;
+  };
+
+  auto const firstFix = screen.PtoG({400, 300});
+  auto const lastFix = screen.PtoG({400, 500});
+  auto const fullViewport = screen.PixelRectIn3d();
+  TEST(viewport.Update(fullViewport, firstFix), ());
+  auto const first = snapshot();
+  TEST_EQUAL(first.m_objects.size(), 1, ());
+  TEST(first.m_objects.front().m_pixelRect.Center().EqualDxDy({400, 300}, 1e-6), ());
+
+  TEST(viewport.Update(fullViewport, lastFix), ());
+  auto const moved = snapshot();
+  TEST_EQUAL(moved.m_objects.size(), 1, ());
+  TEST(moved.m_objects.front().m_pixelRect.Center().EqualDxDy({400, 500}, 1e-6), ());
+  TEST(!viewport.Update(fullViewport, lastFix), ());
+
+  m2::RectD const panelViewport(0, 0, 800, 400);
+  auto const requestedAt = AddEvent<df::SetVisibleViewportEvent>(panelViewport);
+  TEST(Process(At(requestedAt, 1.0)) == screen, ());
+  TEST(viewport.Update(m_stream.GetVisibleViewport(), lastFix), ());
+  auto const clipped = snapshot();
+  TEST_EQUAL(clipped.m_pixelViewport, panelViewport, ());
+  TEST(clipped.m_objects.empty(), ());
+
+  TEST(viewport.Update(fullViewport, lastFix), ());
+  TEST_EQUAL(snapshot().m_objects.size(), 1, ());
+  TEST(viewport.Update(fullViewport, std::nullopt), ());
+  TEST(snapshot().m_objects.empty(), ());
+  TEST(!viewport.Update(fullViewport, std::nullopt), ());
+}
 
 UNIT_CLASS_TEST(CameraAnimationFixture, QueuedZoomReachesTargetInFirstLateFrame)
 {

@@ -18,6 +18,7 @@ public:
   explicit ApiMarkPoint(m2::PointD const & ptOrg);
 
   drape_ptr<SymbolNameZoomInfo> GetSymbolNames() const override;
+  bool HasAccessibilitySymbolBounds() const override { return true; }
   df::ColorConstant GetColorConstant() const override;
 
   std::string const & GetName() const { return m_name; }

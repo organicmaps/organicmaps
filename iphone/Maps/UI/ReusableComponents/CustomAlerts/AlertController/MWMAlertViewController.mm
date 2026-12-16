@@ -417,6 +417,8 @@ bool IsVisibleAccessibilityTarget(id target, UIWindow * window)
         }
         if (completion)
           completion();
+        if ([self.ownerViewController isKindOfClass:[MapViewController class]])
+          [(MapViewController *)self.ownerViewController refreshMapAccessibility];
         if (!finished || self.view.subviews.lastObject != showAlert || !window ||
             FrontmostViewController(window) != contentController ||
             UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||

@@ -10,6 +10,22 @@
 
 namespace search_mark_lifecycle_tests
 {
+UNIT_TEST(VisibleSearchMarkHasAccessibleText)
+{
+  Framework framework({}, false /* loadMaps */);
+  auto & bookmarks = framework.GetBookmarkManager();
+  kml::MarkId markId;
+  {
+    auto session = bookmarks.GetEditSession();
+    auto * mark = session.CreateUserMark<SearchMarkPoint>({0, 0});
+    mark->SetMatchedName("Bakery");
+    markId = mark->GetId();
+  }
+  TEST(framework.IsAccessibleMapObjectCurrent({}, markId, kml::kInvalidTrackId, 10), ());
+  auto const [title, subtitle] = framework.GetAccessibleUserMarkText(markId);
+  TEST_EQUAL(title, "Bakery", ());
+}
+
 class RegisteredMwmInfo : public MwmInfo
 {
 public:

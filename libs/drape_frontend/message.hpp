@@ -26,6 +26,7 @@ public:
     ChangeUserMarkGroupVisibility,
     UpdateUserMarks,
     InvalidateUserMarks,
+    SetUserMarkAccessibilityEnabled,
     FlushUserMarks,
     GuiLayerRecached,
     GuiRecache,
