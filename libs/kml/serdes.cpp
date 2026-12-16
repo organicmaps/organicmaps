@@ -742,6 +742,12 @@ std::optional<geometry::PointWithAltitude> ParsePointWithAltitude(std::string_vi
     return std::nullopt;
   return geometry::PointWithAltitude(pt, altitude);
 }
+
+// Missing or nearly transparent colors need a visible fallback for track display (#5800).
+uint32_t GetVisibleTrackColor(uint32_t rgba)
+{
+  return (rgba & 0xFF) < 10 ? kDefaultTrackColor : rgba;
+}
 }  // namespace
 
 void KmlWriter::Write(FileData const & fileData)
@@ -798,6 +804,7 @@ void KmlParser::ResetPoint()
   m_properties.clear();
   m_localId = 0;
   m_trackLayers.clear();
+  m_isStyleUrlLayer = false;
   m_trackWidth = kDefaultTrackWidth;
   m_icon = BookmarkIcon::None;
   m_trackStops.clear();
@@ -979,6 +986,21 @@ double KmlParser::GetTrackWidthForStyle(std::string_view styleUrl) const
   return kDefaultTrackWidth;
 }
 
+void KmlParser::SaveSharedStyle(std::string const & id)
+{
+  if (!id.empty())
+  {
+    m_areaStyles[id] = m_areaStyle;
+    m_styleUrl2Color[id] = m_color;
+    m_styleUrl2IconColor[id] = m_iconColor;
+    m_styleUrl2Width[id] = m_trackWidth;
+  }
+  // A shared style is used by reference only: it must not affect the following placemarks.
+  m_color = 0;
+  m_iconColor = 0;
+  m_trackWidth = kDefaultTrackWidth;
+}
+
 bool KmlParser::Push(std::string movedTag, char const * const * attrs)
 {
   // Tools which rewrite KML can give its namespaces other prefixes: <kml:Placemark>, <ns0:Placemark>.
@@ -1008,6 +1030,10 @@ bool KmlParser::Push(std::string movedTag, char const * const * attrs)
     return false;
   }
 
+  // AddAttr() sets the attributes of this element: an element without text must not pass its own to the next one.
+  m_attrCode = StringUtf8Multilang::kUnsupportedLanguageCode;
+  m_attrKey.clear();
+
   m_tags.emplace_back(std::move(movedTag));
 
   auto const & tag = m_tags.back();
@@ -1034,7 +1060,9 @@ bool KmlParser::Push(std::string movedTag, char const * const * attrs)
 
   if (IsProcessTrackTag())
   {
-    m_geometryType = GEOMETRY_TYPE_LINE;
+    // A point before the track in MultiGeometry stays a bookmark, like in ParseLineString().
+    if (m_geometryType != GEOMETRY_TYPE_POINT)
+      m_geometryType = GEOMETRY_TYPE_LINE;
     m_geometry.m_lines.emplace_back();
     m_geometry.m_timestamps.emplace_back();
     m_skippedTrackCoordinates.clear();
@@ -1060,10 +1088,12 @@ void KmlParser::AddAttr(std::string attr, std::string value)
 
   if (attr == "code")
     m_attrCode = StringUtf8Multilang::GetLangIndex(value);
-  else if (attr == "id")
-    m_attrId = value;
   else if (attr == "key")
     m_attrKey = value;
+  // Read with the start tag: the author can have an id without a name.
+  else if (attr == "id" && m_tags.size() > 2 && GetTagFromEnd(0) == "mwm:author" && GetTagFromEnd(1) == kExtendedData &&
+           GetTagFromEnd(2) == kDocument)
+    m_data.m_categoryData.m_authorId = value;
 }
 
 bool KmlParser::IsValidAttribute(std::string_view type, std::string const & value,
@@ -1220,29 +1250,16 @@ void KmlParser::Pop(std::string_view)
   }
   else if (tag == kStyle && m_tags.size() > 1)
   {
-    if (GetTagFromEnd(1) == kDocument)
-    {
-      if (!m_styleId.empty())
-      {
-        m_areaStyles[m_styleId] = m_areaStyle;
-        m_styleUrl2Color[m_styleId] = m_color;
-        m_styleUrl2IconColor[m_styleId] = m_iconColor;
-        m_styleUrl2Width[m_styleId] = m_trackWidth;
-        m_color = 0;
-        m_iconColor = 0;
-        m_trackWidth = kDefaultTrackWidth;
-      }
-    }
-    else if (GetTagFromEnd(1) == kPlacemark)
+    auto const & parent = GetTagFromEnd(1);
+    bool const isPairStyle = m_tags.size() > 3 && parent == kPair && GetTagFromEnd(2) == kStyleMap;
+    bool const isNormalPairStyle = isPairStyle && m_styleUrlKey == "normal";
+    // Document-level styles are shared. A StyleMap is used by its normal style, the highlight one is dropped.
+    if (parent == kDocument)
+      SaveSharedStyle(m_styleId);
+    else if (isPairStyle && GetTagFromEnd(3) == kDocument)
+      SaveSharedStyle(isNormalPairStyle ? m_mapStyleId : std::string());
+    else if (parent == kPlacemark || (isNormalPairStyle && GetTagFromEnd(3) == kPlacemark))
       m_areaStyle.Apply(m_inlineAreaStyle);
-    else if (m_tags.size() > 3 && GetTagFromEnd(1) == kPair && GetTagFromEnd(2) == kStyleMap &&
-             m_styleUrlKey == "normal")
-    {
-      if (GetTagFromEnd(3) == kPlacemark)
-        m_areaStyle.Apply(m_inlineAreaStyle);
-      else if (GetTagFromEnd(3) == kDocument && !m_mapStyleId.empty())
-        m_areaStyles[m_mapStyleId] = m_areaStyle;
-    }
     m_areaStyle = {};
   }
   else if ((tag == "LineStyle" && m_tags.size() > 2 && GetTagFromEnd(2) == kPlacemark) ||
@@ -1251,12 +1268,13 @@ void KmlParser::Pop(std::string_view)
     // Placemark LineStyle and additionalLineStyle elements contribute track layers.
     TrackLayer layer;
     layer.m_lineWidth = m_trackWidth;
-    // Missing or nearly transparent colors need a visible fallback for track display (#5800).
-    if (m_color == 0 || (m_color & 0xFF) < 10)
-      layer.m_color.m_rgba = kDefaultTrackColor;
+    layer.m_color.m_rgba = GetVisibleTrackColor(m_color);
+    // An inline LineStyle overrides the style referenced by styleUrl, it is not one more layer.
+    if (m_isStyleUrlLayer && tag == "LineStyle")
+      m_trackLayers.back() = layer;
     else
-      layer.m_color.m_rgba = m_color;
-    m_trackLayers.push_back(layer);
+      m_trackLayers.push_back(layer);
+    m_isStyleUrlLayer = false;
 
     m_trackWidth = kDefaultTrackWidth;
     m_color = 0;
@@ -1362,11 +1380,7 @@ void KmlParser::CharData(std::string & value)
     else if (prevTag == kExtendedData && ppTag == kDocument)
     {
       if (currTag == "mwm:author")
-      {
         m_data.m_categoryData.m_authorName = value;
-        m_data.m_categoryData.m_authorId = m_attrId;
-        m_attrId.clear();
-      }
       else if (currTag == "mwm:lastModified")
       {
         auto const ts = base::StringToTimestamp(value);
@@ -1412,7 +1426,6 @@ void KmlParser::CharData(std::string & value)
         m_data.m_categoryData.m_description[m_attrCode] = value;
       else if (prevTag == "mwm:annotation" && m_attrCode >= 0)
         m_data.m_categoryData.m_annotation[m_attrCode] = value;
-      m_attrCode = StringUtf8Multilang::kUnsupportedLanguageCode;
     }
     else if (pppTag == kDocument && ppTag == kExtendedData && currTag == "mwm:value")
     {
@@ -1431,10 +1444,7 @@ void KmlParser::CharData(std::string & value)
           m_data.m_categoryData.m_languageCodes.push_back(lang);
       }
       else if (prevTag == "mwm:properties" && !m_attrKey.empty())
-      {
         m_data.m_categoryData.m_properties[m_attrKey] = value;
-        m_attrKey.clear();
-      }
     }
     else if (prevTag == kPlacemark)
     {
@@ -1490,19 +1500,16 @@ void KmlParser::CharData(std::string & value)
         if (m_predefinedColor == PredefinedColor::None)
           GetIconColorForStyle(effectiveStyle, m_iconColor);
 
-        // Track draw style (line color) — resolved independently of the icon color above.
-        if (!GetColorForStyle(value, m_color))
-        {
-          // Remove leading '#' symbol; find() avoids inserting empty alias entries on a miss.
-          auto const it = m_mapStyle2Style.find(value.substr(1));
-          if (it != m_mapStyle2Style.end() && !it->second.empty())
-            GetColorForStyle(it->second, m_color);
-        }
+        // Track draw style (line color and width) of the same resolved style, independently of the
+        // icon color above. An inline LineStyle starts from these values.
+        GetColorForStyle(effectiveStyle, m_color);
+        m_trackWidth = GetTrackWidthForStyle(effectiveStyle);
         TrackLayer layer;
-        layer.m_lineWidth = GetTrackWidthForStyle(value);
+        layer.m_lineWidth = m_trackWidth;
         layer.m_color.m_predefinedColor = PredefinedColor::None;
-        layer.m_color.m_rgba = (m_color != 0 ? m_color : kDefaultTrackColor);
+        layer.m_color.m_rgba = GetVisibleTrackColor(m_color);
         m_trackLayers.push_back(std::move(layer));
+        m_isStyleUrlLayer = true;
       }
       else if (currTag == "description")
       {
@@ -1637,7 +1644,6 @@ void KmlParser::CharData(std::string & value)
             m_description[m_attrCode] = value;
           else if (prevTag == "mwm:customName" && m_attrCode >= 0)
             m_customName[m_attrCode] = value;
-          m_attrCode = StringUtf8Multilang::kUnsupportedLanguageCode;
         }
         else if (currTag == "mwm:value")
         {
@@ -1658,10 +1664,7 @@ void KmlParser::CharData(std::string & value)
             m_nearestToponyms.push_back(value);
           }
           else if (prevTag == "mwm:properties" && !m_attrKey.empty())
-          {
             m_properties[m_attrKey] = value;
-            m_attrKey.clear();
-          }
         }
       }
     }

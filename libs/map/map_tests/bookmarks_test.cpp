@@ -3382,6 +3382,8 @@ UNIT_CLASS_TEST(Runner, TrackParsingTest_2)
   TEST_EQUAL(track->GetName(), "XY", ());
   TEST_GREATER(track->GetLayerCount(), 0, ());
   TEST_EQUAL(track->GetColor(0), dp::Color(57, 255, 32, 255), ());
+  // The width comes from the normal style of the StyleMap, like the color.
+  TEST_EQUAL(track->GetWidth(0), 2, ());
 }
 
 UNIT_CLASS_TEST(Runner, Bookmarks_Listeners)
