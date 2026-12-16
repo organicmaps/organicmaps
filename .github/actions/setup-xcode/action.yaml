@@ -1,0 +1,14 @@
+name: Set up Xcode
+description: Select the Xcode version for iOS and macOS jobs
+
+runs:
+  using: composite
+  steps:
+    - name: Select Xcode
+      shell: bash
+      env:
+        DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      run: |
+        ls -d /Applications/Xcode*.app
+        xcodebuild -version
+        echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"

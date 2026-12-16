@@ -35,6 +35,7 @@ on:
       - '!packaging/**'
       - '!tools/**'
       - '!xcode/**'
+      - .github/actions/setup-xcode/**
       - .github/workflows/build-cmake.yaml
       # CMake tool targets, build helpers and test dependencies.
       - tools/CMakeLists.txt
@@ -95,7 +96,6 @@ jobs:
           - os: xcode-27
             cc: clang
             cxx: clang++
-            developer-dir: /Applications/Xcode_27.2.app/Contents/Developer
 
           - os: windows-2025-vs2026
             cc: cl.exe
@@ -115,7 +115,6 @@ jobs:
         shell: bash
 
     env:
-      DEVELOPER_DIR: ${{ matrix.environment.developer-dir }}
       PRESET: ci${{ matrix.environment.cmake-preset-suffix || '' }}
       PRESET_DRAPE: ci-drape${{ matrix.environment.cmake-preset-suffix || '' }}
       # Bump this pinned version to update Qt and its cache key together.
@@ -132,6 +131,9 @@ jobs:
         with:
           # version.sh counts commits in its 128-commit history window.
           fetch-depth: 128
+
+      - uses: ./.github/actions/setup-xcode
+        if: ${{ runner.os == 'macOS' }}
 
       - name: Parallel submodules checkout
         run: git submodule update --depth 1 --init --recursive --jobs=20
