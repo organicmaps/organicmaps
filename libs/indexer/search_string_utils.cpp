@@ -145,6 +145,25 @@ UniString NormalizeAndSimplifyString(std::string_view s)
   NormalizeInplace(uniString);
   TransliterateHiraganaToKatakana(uniString);
 
+  // The Cyrillic letters with a descender or a stroke, which have no decomposition, are their base letters, like the
+  // diacritic folding of Unicode (UTR #30) takes them: "Қапал" of Kazakh is "Капал" of a Russian keyboard. The other
+  // letters of Kazakh ("ә", "ө", "ү", "і", "һ") are letters of their own.
+  for (UniChar & c : uniString)
+  {
+    switch (c)
+    {
+    case 0x0493: c = 0x0433; break;  // ғ -> г
+    case 0x0497: c = 0x0436; break;  // җ -> ж
+    case 0x0499: c = 0x0437; break;  // ҙ -> з
+    case 0x049B: c = 0x043A; break;  // қ -> к
+    case 0x04A3: c = 0x043D; break;  // ң -> н
+    case 0x04AB: c = 0x0441; break;  // ҫ -> с
+    case 0x04B1: c = 0x04AF; break;  // ұ -> ү
+    case 0x04B3: c = 0x0445; break;  // ҳ -> х
+    case 0x04B7: c = 0x0447; break;  // ҷ -> ч
+    }
+  }
+
   // Remove accents that can appear after NFKD normalization.
   uniString.erase_if([](UniChar const & c)
   {
