@@ -154,11 +154,6 @@
   return [MWMDefaultAlert personalInfoWarningAlertWithBlock:block];
 }
 
-+ (MWMAlert *)trackWarningAlertWithCancelBlock:(MWMVoidBlock)block
-{
-  return [MWMDefaultAlert trackWarningAlertWithCancelBlock:block];
-}
-
 + (MWMAlert *)infoAlert:(NSString *)title text:(NSString *)text
 {
   return [MWMDefaultAlert infoAlert:title text:text];
