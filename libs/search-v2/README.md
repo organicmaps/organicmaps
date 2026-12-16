@@ -636,7 +636,10 @@ ordinal and house-number rules. The tokenizer marks the Russian and Belarusian o
 a token in process too, while the other form is a whole word of a street name without typos ("67th" names no
 "670 Avenue"), and the signals of the names take a number and its ordinal for one word both
 ways (`SettingsHandle::IsOrdinal`): "23 road" names "23rd Road" in full like "23rd road", and "129th street" names
-"East 129 Street". A house number is no ordinal.
+"East 129 Street". A house number is no ordinal. The English ordinal words (`ordinal_words`) are their ordinals the
+same way: "first street" names "1st Street", "1st street" and "1 street" name "First Street". The Kazakh and Kyrgyz
+street types are the Russian ones ("көшесі" is "улица"), like the matcher of the addresses takes them
+(`SettingsHandle::IsSameStreetWord`).
 A route of the US has several names: the house "4416 State Rd 1" is at "East Dupont Road" of the ref "SR 1", the houses of
 "State Route 19" of New York at "State Highway 19" and at nameless roads of the ref "NY 19". A query which names a route by
 the words of its system, a type of a road and a number ("state rd 1", "county route 55", "u.s. hwy 22",

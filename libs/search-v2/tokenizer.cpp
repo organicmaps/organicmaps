@@ -56,6 +56,7 @@ void Tokenizer::Clear()
   m_dfas.clear();
   m_streetKeys.clear();
   m_synonyms.clear();
+  m_numbers.clear();
   m_tokensUtf8.clear();
   m_prefix.clear();
   m_words.clear();
@@ -92,7 +93,7 @@ void Tokenizer::MarkStreetOrdinals(std::string const & query)
   {
     std::string_view const current = *token;
     auto const suffix = strings::MakeLowerCase(std::string(current));
-    bool const ordinal = suffix == "й" || suffix == "я" || suffix == "е" || suffix == "ы";
+    bool const ordinal = base::IsExist(kOrdinalEndings, suffix);
     if (ordinal && !previous.empty() && base::AllOf(previous, strings::IsASCIIDigit<char>))
     {
       auto const * end = previous.data() + previous.size();
@@ -365,18 +366,8 @@ NameStart Tokenizer::GetNameStart(std::string_view name, TokensMask mask) const
   // an abbreviation with the words which it stands for: "st wendel" is "Sankt Wendel".
   auto const same = [this](TString const & word, TString const & queryWord)
   {
-    if (word == queryWord || m_settings.IsOrdinal(word, queryWord) || m_settings.IsOrdinal(queryWord, word) ||
-        base::BinarySearch(m_settings.GetQuerySynonyms(queryWord), word))
-    {
-      return true;
-    }
-    if (!m_settings.IsStreetType(word) || !m_settings.IsStreetType(queryWord))
-      return false;
-    auto const keys = m_settings.GetStreetKeys(queryWord);
-    for (auto const & key : m_settings.GetStreetKeys(word))
-      if (std::binary_search(keys.begin(), keys.end(), key))
-        return true;
-    return false;
+    return m_settings.IsSameStreetWord(word, queryWord) ||
+           base::BinarySearch(m_settings.GetQuerySynonyms(queryWord), word);
   };
 
   size_t i = first;
@@ -425,6 +416,7 @@ void Tokenizer::PrepareDFAs(LevenshteinDFACache & dfaCache) const
       synonyms.insert(synonyms.end(), words.begin(), words.end());
       base::SortUnique(synonyms);
     }
+    m_numbers.push_back(m_settings.GetNumber(token));
   }
 }
 
@@ -440,8 +432,10 @@ std::optional<size_t> Tokenizer::MatchToken(size_t i, TString const & token, boo
   // is "Nuestra Señora".
   if (base::BinarySearch(m_synonyms[i], token))
     return 0;
-  // A number and its ordinal are one word both ways: "23 road" is "23rd Road", "129th street" is "East 129 Street".
-  if (m_settings.IsOrdinal(m_tokens[i], token) || m_settings.IsOrdinal(token, m_tokens[i]))
+  // A number, its ordinal and its ordinal word are one word both ways: "23 road" is "23rd Road", "129th street" is
+  // "East 129 Street", "first street" is "1st Street", @see SettingsHandle::IsSameStreetWord. The street types of it
+  // are matched above.
+  if (m_numbers[i] && m_numbers[i] == m_settings.GetNumber(token))
     return 0;
 
   auto state = m_dfas[i]->Begin();

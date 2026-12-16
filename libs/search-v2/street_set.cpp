@@ -230,10 +230,20 @@ void StreetSet::Load()
   auto ordinal = isToken ? ctx.m_settings.GetOrdinal(GetToken()) : std::nullopt;
   if (!ordinal)
     ordinal = ctx.m_settings.GetOrdinalNumber(GetToken());
+  // An ordinal word names the streets of its ordinal and back: "first street" is "1st Street", "1st street" and
+  // "1 street" are "First Street".
+  std::optional<strings::UniString> ordinalWord;
+  if (auto const number = isToken ? ctx.m_settings.GetNumber(GetToken()) : std::nullopt)
+  {
+    ordinalWord = ctx.m_settings.GetOrdinalWord(*number);
+    if (ordinalWord == GetToken())
+      ordinalWord = ctx.m_settings.GetOrdinal(*number);
+  }
   // The words which an abbreviation stands for are such forms too: "ntra" of "Calle Nuestra Señora".
   auto forms = ctx.m_settings.GetQuerySynonyms(GetToken());
-  if (ordinal)
-    forms.push_back(*ordinal);
+  for (auto const * form : {&ordinal, &ordinalWord})
+    if (*form)
+      forms.push_back(**form);
   for (auto const & form : forms)
   {
     auto const & index = ctx.m_nameIndexes[Type::STREET];

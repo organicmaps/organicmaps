@@ -211,6 +211,43 @@ UNIT_TEST(SearchV2_Settings_QuerySynonyms)
   TEST_EQUAL(strings::ToUtf8(builtin.GetStreetNameAsKey("St Peter Basilica")), "peter basilica street", ());
 }
 
+// The words of street names which are one word: the numbers of the ordinal words, the street types of Kazakh and of
+// Russian.
+UNIT_TEST(SearchV2_Settings_SameStreetWord)
+{
+  using namespace search::v2;
+  auto const normalize = [](std::string_view text) { return search::NormalizeAndSimplifyString(text); };
+  SettingsHandle const builtin(GetBuiltinSettings());
+  auto const same = [&](std::string_view word, std::string_view other)
+  { return builtin.IsSameStreetWord(normalize(word), normalize(other)); };
+
+  auto const number = [&](std::string_view word)
+  {
+    auto const res = builtin.GetNumber(normalize(word));
+    return res ? strings::ToUtf8(*res) : std::string();
+  };
+  TEST_EQUAL(number("23"), "23", ());
+  TEST_EQUAL(number("23rd"), "23", ());
+  TEST_EQUAL(number("First"), "1", ());
+  TEST_EQUAL(number("eleventh"), "11", ());
+  TEST_EQUAL(number("twentieth"), "20", ());
+  for (auto const * word : {"23a", "street", "firsts", ""})
+    TEST_EQUAL(number(word), "", (word));
+
+  TEST(same("first", "1st"), ());
+  TEST(same("1st", "First"), ());
+  TEST(same("first", "1"), ());
+  TEST(same("23", "23rd"), ());
+  TEST(!same("first", "2nd"), ());
+  TEST(!same("23", "23th"), ());
+
+  TEST(same("көшесі", "улица"), ());
+  TEST(same("даңғылы", "проспект"), ());
+  TEST(same("көчөсү", "ул"), ());
+  TEST(!same("көшесі", "проспект"), ());
+  TEST(builtin.IsStreetType(normalize("көшесі")), ());
+}
+
 // The Portuguese street types and name abbreviations, with the ones which other languages take in the index.
 UNIT_TEST(SearchV2_Settings_Portuguese)
 {
