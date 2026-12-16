@@ -52,6 +52,8 @@ internal class GmsWearNavigationPublisher(
             scheduleHeartbeat()
         }
 
+    // Registered on the first navigation start and kept for the process lifetime: capability events
+    // invalidate cached membership when a watch becomes active, even after discovery returned an empty set.
     private val consumerListener =
         CapabilityClient.OnCapabilityChangedListener { capability ->
             requireMainThread()
@@ -61,12 +63,6 @@ internal class GmsWearNavigationPublisher(
                 scheduleHeartbeat()
             }
         }
-
-    init {
-        // Process-lifetime capability events invalidate cached membership when a watch
-        // becomes active, even after discovery returned an empty set.
-        registerConsumerListener()
-    }
 
     private fun registerConsumerListener() {
         requireMainThread()

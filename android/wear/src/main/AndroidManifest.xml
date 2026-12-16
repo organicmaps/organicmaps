@@ -4,6 +4,10 @@
     android:name="android.hardware.type.watch"
     android:required="true" />
 
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
   <application
     android:icon="@mipmap/ic_launcher"
     android:label="@string/app_name"
@@ -22,6 +26,15 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
+
+    <service
+      android:name=".NavigationOngoingService"
+      android:exported="false"
+      android:foregroundServiceType="specialUse">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="Shows an Ongoing Activity for navigation running on the paired phone, so the watch returns to it" />
+    </service>
 
   </application>
 </manifest>

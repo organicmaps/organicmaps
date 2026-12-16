@@ -1,6 +1,7 @@
 package app.organicmaps.wear
 
 import com.google.android.gms.wearable.DataEvent
+import com.google.android.gms.wearable.DataItemBuffer
 import com.google.android.gms.wearable.Node
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,6 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
 class NavigationStateSourceTest {
@@ -43,6 +45,17 @@ class NavigationStateSourceTest {
     fun emptyOrUnrelatedEventDoesNotRequireRefresh() {
         assertFalse(NavigationStateSource.requiresRefresh(emptyList()))
         assertFalse(NavigationStateSource.requiresRefresh(listOf(event(0))))
+    }
+
+    @Test
+    fun missingOrAmbiguousStateIsNoStateAndReleasesItems() {
+        for (count in listOf(0, 2)) {
+            val dataItems = mock(DataItemBuffer::class.java)
+            `when`(dataItems.count).thenReturn(count)
+
+            assertNull(NavigationStateSource.readMode(dataItems))
+            verify(dataItems).release()
+        }
     }
 
     private fun node(id: String, nearby: Boolean): Node {
