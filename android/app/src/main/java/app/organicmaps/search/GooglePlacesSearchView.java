@@ -25,7 +25,7 @@ final class GooglePlacesSearchView extends WebView
   private boolean mDisposed;
   private String mPendingQuery = "";
 
-  @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
+  @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
   GooglePlacesSearchView(@NonNull Context context, @NonNull String demoKey, @NonNull Listener listener)
   {
     super(context);
