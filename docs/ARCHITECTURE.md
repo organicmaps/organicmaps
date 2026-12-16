@@ -19,4 +19,4 @@ There is no application database or user identity in this feature. Google search
 - Organic Maps route controller: start, finish, and stop coordinates in; route state, route geometry, and spoken turn events out.
 - Local setup: `cd android && ./gradlew assembleGoogleDebug -Parm64` after supplying a restricted Google Maps Platform key. Google Cloud must enable Maps SDK for Android and Places API (New), and billing must be enabled. SDK versions and current usage caps must be verified before implementation.
 
-This branch's Google SDK integration is pending explicit approval for paid-capable dependencies. The source branch currently contains this design only.
+This branch's Google SDK integration is deferred under the free-only requirement. Google Maps Platform requires a billing-enabled project and may charge when free usage caps are exceeded. No Google SDK or API key is added; the branch contains this design only.
