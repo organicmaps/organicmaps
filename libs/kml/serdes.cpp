@@ -250,6 +250,28 @@ void SaveStringsArray(Writer & writer, std::vector<StringViewLike> const & strin
   writer << indent << "</mwm:" << tagName << ">\n";
 }
 
+// Attribute values cannot use CDATA: escape the characters which end or break them, and the whitespace
+// which a reader would normalize to a space.
+void SaveAttributeValue(Writer & writer, std::string_view s)
+{
+  std::string_view constexpr kEscaped = "&<\"\t\n\r";
+  for (auto pos = s.find_first_of(kEscaped); pos != std::string_view::npos; pos = s.find_first_of(kEscaped))
+  {
+    writer << s.substr(0, pos);
+    switch (s[pos])
+    {
+    case '&': writer << "&amp;"; break;
+    case '<': writer << "&lt;"; break;
+    case '"': writer << "&quot;"; break;
+    case '\t': writer << "&#9;"; break;
+    case '\n': writer << "&#10;"; break;
+    default: writer << "&#13;"; break;
+    }
+    s.remove_prefix(pos + 1);
+  }
+  writer << s;
+}
+
 void SaveStringsMap(Writer & writer, std::map<std::string, std::string> const & stringsMap, std::string const & tagName,
                     std::string_view const indent)
 {
@@ -259,7 +281,9 @@ void SaveStringsMap(Writer & writer, std::map<std::string, std::string> const & 
   writer << indent << "<mwm:" << tagName << ">\n";
   for (auto const & p : stringsMap)
   {
-    writer << indent << kIndent2 << "<mwm:value key=\"" << p.first << "\">";
+    writer << indent << kIndent2 << "<mwm:value key=\"";
+    SaveAttributeValue(writer, p.first);
+    writer << "\">";
     SaveStringWithCDATA(writer, p.second);
     writer << "</mwm:value>\n";
   }
@@ -275,11 +299,17 @@ void SaveCategoryExtendedData(Writer & writer, CategoryData const & categoryData
   SaveLocalizableString(writer, categoryData.m_description, "description", kIndent4);
 
   if (!categoryData.m_imageUrl.empty())
-    writer << kIndent4 << "<mwm:imageUrl>" << categoryData.m_imageUrl << "</mwm:imageUrl>\n";
+  {
+    writer << kIndent4 << "<mwm:imageUrl>";
+    SaveStringWithCDATA(writer, categoryData.m_imageUrl);
+    writer << "</mwm:imageUrl>\n";
+  }
 
   if (!categoryData.m_authorId.empty() || !categoryData.m_authorName.empty())
   {
-    writer << kIndent4 << "<mwm:author id=\"" << categoryData.m_authorId << "\">";
+    writer << kIndent4 << "<mwm:author id=\"";
+    SaveAttributeValue(writer, categoryData.m_authorId);
+    writer << "\">";
     SaveStringWithCDATA(writer, categoryData.m_authorName);
     writer << "</mwm:author>\n";
   }
