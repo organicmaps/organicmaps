@@ -431,7 +431,7 @@ public abstract class CarAppSessionBase
     if (!mCheckWorldMaps || !isCarDisplayReady())
       return false;
     // Storage only knows which World maps are installed after map registration.
-    if (DownloaderHelpers.isWorldMapsDownloadNeeded(mOrganicMapsContext.getFlavor()))
+    if (DownloaderHelpers.isWorldMapsDownloadNeeded())
     {
       final Screen download = new DownloadMapsScreenBuilder(getCarContext(), mOrganicMapsContext)
                                   .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.FirstLaunch)

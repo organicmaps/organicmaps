@@ -93,7 +93,7 @@ public class CarAppSessionReadinessTest
   @Before
   public void setUp()
   {
-    MapStorage.sWorldInstalled = false;
+    MapStorage.sWorldInstalled = true;
     mController = mockStatic(RoutingController.class);
     mController.when(RoutingController::get).thenReturn(mRouting);
     mLogger = mockStatic(Logger.class);
@@ -111,7 +111,6 @@ public class CarAppSessionReadinessTest
         .grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION);
     startProcess();
     when(mSdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
-    when(mSdk.getFlavor()).thenReturn("google");
     mRenderers = mockStatic(RendererFactory.class);
     mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(mRenderer);
     when(mRenderer.isRenderingActive()).thenReturn(true);
@@ -379,7 +378,7 @@ public class CarAppSessionReadinessTest
   @Test
   public void worldSetupSurvivesDisplayHandoffBeforeOfferingTheCarRegion()
   {
-    when(mSdk.getFlavor()).thenReturn("fdroid");
+    MapStorage.sWorldInstalled = false;
     startSession();
     assertSame(mRoot, mScreens.getTop());
     mReadiness.complete();
