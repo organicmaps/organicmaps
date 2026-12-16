@@ -1076,10 +1076,10 @@
 "placepage_delete_track_confirmation_alert_message" = "तुमची खात्री आहे की तुम्ही हा ट्रॅक हटवू इच्छिता?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "Delete this track recording?";
+"placepage_delete_track_recording_confirmation_alert_title" = "हे ट्रॅक रेकॉर्डिंग हटवायचे का?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
-"continue_track_recording" = "Continue Recording";
+"continue_track_recording" = "रेकॉर्डिंग सुरू ठेवा";
 
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "ट्रॅकचे नाव";

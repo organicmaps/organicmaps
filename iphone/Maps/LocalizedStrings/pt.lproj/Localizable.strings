@@ -1076,7 +1076,7 @@
 "placepage_delete_track_confirmation_alert_message" = "Tem a certeza de que pretende apagar este trajeto?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "Eliminar esta gravação de percurso?";
+"placepage_delete_track_recording_confirmation_alert_title" = "Eliminar a gravação deste trajeto?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
 "continue_track_recording" = "Continuar a gravar";

@@ -1076,7 +1076,7 @@
 "placepage_delete_track_confirmation_alert_message" = "Bu izi silmek istediğinizden emin misiniz?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "Bu rota kaydı silinsin mi?";
+"placepage_delete_track_recording_confirmation_alert_title" = "Bu iz kaydı silinsin mi?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
 "continue_track_recording" = "Kayda devam et";
