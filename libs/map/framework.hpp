@@ -64,6 +64,7 @@
 
 #include <atomic>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -162,6 +163,10 @@ protected:
 
   ScreenBase m_currentModelView;
   m2::RectD m_visibleViewport;
+  void InvalidateAccessibleMapMetadata();
+  struct AccessibilityState;
+  std::shared_ptr<AccessibilityState> m_accessibilityState;
+  uint64_t m_nextAccessibilityId = 1;
 
   using TViewportChangedFn = df::DrapeEngine::ModelViewChangedHandler;
   TViewportChangedFn m_viewportChangedFn;
@@ -315,6 +320,7 @@ public:
   void SetTrackVisibility(kml::TrackId trackId, bool visible);
   // Deletes the track, closing the Place Page first if it currently shows this track.
   void DeleteTrack(kml::TrackId trackId);
+  bool DeleteBookmarkCategory(kml::MarkGroupId categoryId, bool permanently);
   // Same for a whole multi-select batch. Call this rather than the EditSession method it wraps, so that the
   // Place Page cleanup does not have to be repeated per platform.
   void DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds, kml::TrackIdCollection const & trackIds);
@@ -571,6 +577,60 @@ public:
   m2::PointD PtoG(m2::PointD const & p) const;
   m2::PointD P3dtoG(m2::PointD const & p) const;
   /// @}
+
+  struct VisibleRoutePoint
+  {
+    kml::MarkId m_id;
+    RouteMarkData m_data;
+    m2::PointD m_pixel;
+  };
+
+  /// Main-thread snapshot in route order, projected into the visible map surface.
+  std::vector<VisibleRoutePoint> GetVisibleRoutePoints() const;
+  /// A cached accessibility node may outlive its route mark; never select a replacement by position.
+  bool SelectRoutePoint(kml::MarkId id);
+
+  struct AccessibleMapObject
+  {
+    enum Kind
+    {
+      Feature,
+      SavedBookmark,
+      SavedTrack,
+      AlternativeRoute,
+      SearchResult,
+      MyPosition,
+      Building,
+      Line,
+      Area
+    };
+    uint64_t m_id = 0;
+    int m_kind = Feature;
+    std::string m_title;
+    std::string m_category;
+    m2::RectD m_bounds;
+    m2::PointD m_position;
+    bool m_selected = false;
+    place_page::BuildInfo m_selection;
+    std::optional<Track::TrackSelectionInfo> m_trackSelection;
+  };
+  struct AccessibleMapSnapshot
+  {
+    std::vector<AccessibleMapObject> m_objects;
+    std::string m_ruler;
+    double m_bearing = std::numeric_limits<double>::quiet_NaN();
+    m2::PointD m_reference;
+    bool m_userReference = false;
+  };
+  AccessibleMapSnapshot GetAccessibleMapSnapshot();
+  struct AccessibleMapScrollState
+  {
+    ms::LatLon m_center;
+    m2::PointD m_delta;
+  };
+  AccessibleMapScrollState GetAccessibleMapScrollState(ms::LatLon const & previousCenter) const;
+  bool SelectAccessibleMapObject(uint64_t id);
+  bool ResetAccessibleCompass();
 
   /// Show all model by it's world rect.
   void ShowAll();

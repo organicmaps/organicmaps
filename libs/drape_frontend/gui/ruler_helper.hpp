@@ -21,6 +21,7 @@ public:
   static int GetVerticalTextOffset();
   bool IsTextDirty() const;
   std::string const & GetRulerText() const;
+  std::string const & GetAccessibilityText() const { return m_rulerText; }
   void ResetTextDirtyFlag();
   static void GetTextInitInfo(std::string & alphabet, uint32_t & size);
 

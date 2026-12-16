@@ -1,5 +1,7 @@
 #pragma once
 
+#include "drape_frontend/accessibility_snapshot.hpp"
+
 #include "traffic/traffic_info.hpp"
 
 #include "drape_frontend/backend_renderer.hpp"
@@ -236,6 +238,8 @@ public:
   using TRequestSymbolsSizeCallback = std::function<void(std::map<std::string, m2::PointF> &&)>;
 
   void RequestSymbolsSize(std::vector<std::string> const & symbols, TRequestSymbolsSizeCallback const & callback);
+  void RequestAccessibility(AccessibilityCallback callback);
+  void ResetCompass();
 
   void EnableTraffic(bool trafficEnabled);
   void UpdateTraffic(traffic::TrafficInfo const & info);

@@ -50,6 +50,42 @@ Track MakeTrack(std::initializer_list<std::initializer_list<PointWithAltitude>> 
   return Track(std::move(data));
 }
 
+UNIT_TEST(Track_AccessibleVisibleSegment)
+{
+  auto const track = MakeTrack({{PointWithAltitude({-20, 0}), PointWithAltitude({20, 0})}});
+  ScreenBase screen;
+  m2::RectD const pixels(0, 0, 100, 100);
+  screen.SetFromRects(m2::AnyRectD(m2::RectD(-10, -10, 10, 10)), pixels);
+  auto selection = track.GetVisibleSelection(screen, pixels);
+  TEST(selection.has_value(), ());
+  TEST_ALMOST_EQUAL_ABS(selection->m_trackPoint, m2::PointD(0, 0), 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(selection->m_distFromBegM, track.GetLengthMeters() / 2, 1e-6, ());
+  screen.SetOrg({0, 30});
+  TEST(!track.GetVisibleSelection(screen, pixels), ());
+}
+
+UNIT_TEST(Track_AccessibleSegmentDoesNotBridgeGaps)
+{
+  auto const track = MakeTrack({{PointWithAltitude({-30, 0}), PointWithAltitude({-20, 0})},
+                                {PointWithAltitude({20, 0}), PointWithAltitude({30, 0})}});
+  ScreenBase screen;
+  m2::RectD const pixels(0, 0, 100, 100);
+  screen.SetFromRects(m2::AnyRectD(m2::RectD(-10, -10, 10, 10)), pixels);
+  TEST(!track.GetVisibleSelection(screen, pixels), ());
+}
+
+UNIT_TEST(Track_AccessibleAntimeridian)
+{
+  auto const track = MakeTrack({{PointWithAltitude({179, 0}), PointWithAltitude({-179, 0})}});
+  ScreenBase screen;
+  m2::RectD const pixels(0, 0, 100, 100);
+  screen.SetFromRects(m2::AnyRectD(m2::RectD(178, -2, 182, 2)), pixels);
+  auto const selection = track.GetVisibleSelection(screen, pixels);
+  TEST(selection.has_value(), ());
+  TEST_ALMOST_EQUAL_ABS(std::abs(selection->m_trackPoint.x), 180.0, 1e-9, ());
+  TEST_LESS(selection->m_distFromBegM, track.GetLengthMeters(), ());
+}
+
 UNIT_TEST(Track_ImportDropsCollapsedLines)
 {
   std::pair<FileType, std::string_view> const inputs[] = {

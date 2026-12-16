@@ -271,6 +271,50 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
 {
   switch (message->GetType())
   {
+  case Message::Type::ResetCompass:
+    if (m_myPositionController)
+      OnCompassTapped();
+    break;
+  case Message::Type::RequestAccessibility:
+  {
+    AccessibilitySnapshot snapshot;
+    auto const & screen = m_userEventStream.GetCurrentScreen();
+    snapshot.m_screen = screen;
+    snapshot.m_viewport = gui::DrapeGui::Instance().GetVisibleViewport();
+    if (IsValidCurrentZoom() && m_overlayTree && snapshot.m_viewport.IsValid())
+    {
+      if (m_overlayTree->IsNeedUpdate())
+        BuildOverlayTree(screen);
+      auto collect = [&](ref_ptr<dp::OverlayHandle> const & handle)
+      {
+        if (!handle->IsVisible() || !handle->IsReady() || handle->HasLinearFeatureShape())
+          return;
+        auto const & id = handle->GetOverlayID();
+        if (!id.m_featureId.IsValid() && id.m_markId == kml::kInvalidMarkId)
+          return;
+        auto bounds = handle->GetPixelRect(screen, screen.isPerspective());
+        if (!bounds.Intersect(snapshot.m_viewport))
+          return;
+        auto const pivot = handle->GetPivot(screen, screen.isPerspective());
+        snapshot.m_overlays.push_back({id, bounds, screen.PtoG(screen.P3dtoP(pivot))});
+      };
+      for (auto const & handle : m_overlayTree->GetHandlesCache())
+        collect(handle);
+      dp::TOverlayContainer marks;
+      SearchInNonDisplaceableUserMarksLayer(screen, DepthLayer::SearchMarkLayer, snapshot.m_viewport, marks);
+      for (auto const & handle : marks)
+        collect(handle);
+      for (auto const & group : m_layers[static_cast<size_t>(DepthLayer::UserMarkLayer)].m_renderGroups)
+        group->ForEachOverlay(collect);
+      if (m_myPositionController && m_myPositionController->IsModeHasPosition())
+        snapshot.m_myPosition = m_myPositionController->Position();
+      if (gui::RulerHelper::IsVisible(screen))
+        snapshot.m_ruler = gui::DrapeGui::GetRulerHelper().GetAccessibilityText();
+    }
+    ref_ptr<RequestAccessibilityMessage> request = message;
+    request->Reply(std::move(snapshot));
+    break;
+  }
   case Message::Type::FlushTile:
   {
     ref_ptr<FlushRenderBucketMessage> msg = message;

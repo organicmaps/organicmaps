@@ -115,6 +115,18 @@ public:
   df::UserEventStream m_stream{m_animations};
 };
 
+UNIT_CLASS_TEST(CameraAnimationFixture, ScrollStaysInsideWorldAtPoles)
+{
+  for (double distance : {-1e9, 1e9})
+  {
+    auto const time = AddEvent<df::ScrollEvent>(0.0, distance);
+    ScreenBase const & screen = Process(time);
+    TEST(df::CheckBorders(screen), (screen.ClipRect()));
+    TEST(std::isfinite(screen.GetScale()), (screen.GetScale()));
+    TEST_GREATER(screen.GetScale(), 0.0, ());
+  }
+}
+
 UNIT_CLASS_TEST(CameraAnimationFixture, QueuedZoomReachesTargetInFirstLateFrame)
 {
   ScreenBase const start = m_stream.GetCurrentScreen();
