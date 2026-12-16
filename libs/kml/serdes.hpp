@@ -88,6 +88,8 @@ private:
   // not leak a bookmark color into a track or vice versa.
   bool GetIconColorForStyle(std::string_view styleUrl, uint32_t & color) const;
   double GetTrackWidthForStyle(std::string_view styleUrl) const;
+  // Keeps the current document-level style under the id (if any) and resets the style state.
+  void SaveSharedStyle(std::string const & id);
 
   struct AreaStylePatch
   {
@@ -162,7 +164,6 @@ private:
   std::map<std::string, std::string, std::less<>> m_mapStyle2Style;
 
   int8_t m_attrCode;
-  std::string m_attrId;
   std::string m_attrKey;
 
   LocalizableString m_name;
@@ -177,6 +178,8 @@ private:
   LocalId m_localId;
   BookmarkIcon m_icon;
   std::vector<TrackLayer> m_trackLayers;
+  // The last layer is the style referenced by styleUrl.
+  bool m_isStyleUrlLayer = false;
   bool m_visible;
   std::string m_nearestToponym;
   std::vector<std::string> m_nearestToponyms;
