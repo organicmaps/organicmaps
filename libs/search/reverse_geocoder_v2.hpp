@@ -66,6 +66,8 @@ public:
       /// The best type of the feature: place-city-capital-2, place-county, place-state.
       uint32_t m_type = 0;
       std::string m_name;
+      /// A settlement around the point which no link of the address names, @see v2::GetSettlementAround.
+      bool m_aroundPoint = false;
     };
     /// All the places of the address from the nearest one, also the ones which m_places leaves out by their names,
     /// like the city of New York in the state of New York, and the place of a house without a street.
