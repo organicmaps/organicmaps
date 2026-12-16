@@ -261,6 +261,14 @@ void FilesContainerW::Finish()
 {
   ASSERT(!m_finished, ());
 
+  // Nothing was written after Open(): the file keeps its service info, which SaveCurrentSize() would count
+  // into the last section.
+  if (m_needRewrite)
+  {
+    m_finished = true;
+    return;
+  }
+
   uint64_t const curr = SaveCurrentSize();
 
   FileWriter writer(m_name, FileWriter::OP_WRITE_EXISTING);

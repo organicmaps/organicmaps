@@ -1,5 +1,6 @@
 #include "testing/testing.hpp"
 
+#include "coding/file_reader.hpp"
 #include "coding/files_container.hpp"
 #include "coding/mmap_reader.hpp"
 #include "coding/varint.hpp"
@@ -109,8 +110,35 @@ UNIT_TEST(FilesContainer_DeleteSection)
   {
     FilesContainerR reader(fName);
     CheckInvariant(reader, "keep", kKept);
+    TEST_EQUAL(reader.GetReader("keep").Size(), sizeof(kKept), ());
     TEST(!reader.IsExist("remove"), ());
   }
+
+  FileWriter::DeleteFileX(fName);
+}
+
+UNIT_TEST(FilesContainer_OpenExistingWithoutWrites)
+{
+  string const fName = "files_container_no_writes.tmp";
+  FileWriter::DeleteFileX(fName);
+
+  int64_t constexpr kValue = 123;
+  {
+    FilesContainerW writer(fName);
+    writer.Write(&kValue, sizeof(kValue), "first");
+    writer.Write(&kValue, sizeof(kValue), "last");
+  }
+  string before;
+  FileReader(fName).ReadAsString(before);
+
+  {
+    FilesContainerW writer(fName, FileWriter::OP_WRITE_EXISTING);
+  }
+
+  string after;
+  FileReader(fName).ReadAsString(after);
+  TEST_EQUAL(after.size(), before.size(), ());
+  TEST(after == before, ());
 
   FileWriter::DeleteFileX(fName);
 }

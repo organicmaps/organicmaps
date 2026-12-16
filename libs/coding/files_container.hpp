@@ -138,6 +138,7 @@ private:
   void StartNew();
 
   std::string m_name;
+  // The file is unchanged since Open(): its service info is valid and is truncated by the first write.
   bool m_needRewrite;
   bool m_finished;
 };
