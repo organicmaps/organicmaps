@@ -1,22 +1,19 @@
-# Android Google map experiment
+# Android Google Places UI Kit experiment
 
 ## Current architecture
 
-The Android app renders the map through `MapController` and the native Organic Maps framework. `SearchFragment` sends text to `SearchEngine.searchInteractive`; `SearchResult` carries a name and WGS84 latitude/longitude. Route start, finish, and stop picks go through `RoutingController.onPoiSelected`. The native Organic Maps engine calculates routes and the existing Android navigation and sound components announce turns. Saved maps and routes remain local.
+`MwmActivity` renders the OpenStreetMap-based map through `MapController`. `SearchFragment` sends text to the native `SearchEngine`; `SearchResult` carries a name and WGS84 latitude/longitude. Route start, finish, and stop picks enter `RoutingController.onPoiSelected`. The native engine calculates routes, and the existing Android navigation and sound code announces turns. Bookmarks, downloaded maps, and saved route points stay local.
 
-## Target architecture for this branch
+## Target architecture
 
-The Google flavor will render the active map with Google's Maps SDK and search with Places SDK Text Search. Search results must enter the existing search sheet and route-point picker as typed external places: display name, Google place ID, WGS84 latitude, and WGS84 longitude. A selected external place becomes a `MapObject` route point. Place IDs may be stored as stable references; other Google content must follow Google caching and attribution rules. No Google API key is committed. Build configuration reads the key from a local Gradle property. The F-Droid, Web, and Huawei flavors keep the original map and search.
+This branch keeps the Organic Maps renderer, route engine, and spoken instructions. A Google-flavor-only search mode embeds the Android [Places UI Kit Place Search component](https://developers.google.com/maps/documentation/places/android-sdk/place-search-ui-kit) inside the existing search sheet. The component owns and attributes its Google result list. It accepts a text query and returns a selected `Place` through `PlaceSearchFragmentListener`. The app uses that place's display name and WGS84 location to open the existing place page or to create a route start, finish, or stop `MapObject`. If the selected place has no location, it cannot become a route point. No raw Places API Text Search response is mixed into Organic Maps' result list.
 
-Organic Maps remains the routing and spoken-instruction engine. A map adapter translates viewport, camera, selected point, GPS position, route geometry, and navigation state between the Google map widget and the native routing controller. The adapter owns only display and never changes route decisions. Route geometry must be exported from the native routing core through a narrow read-only API. Displayed route lines and spoken instructions must agree with the visible roads; a mismatch must block navigation or switch to the Organic Maps map. The Google map must display its attribution, while the route UI identifies Organic Maps as the routing provider.
+The Google component and the Organic Maps search engine are separate providers behind the existing search entry points. Search generation numbers discard callbacks from older queries. Offline search remains available when Google search is disabled or unavailable. The map must visually distinguish the Google results and preserve the UI Kit's Google Maps attribution. Place data is not added to Organic Maps map files, bookmarks, or the native search index. There is no app account, database, or identity change.
 
-There is no application database or user identity in this feature. Google searches send query text and optional location bias to Google; route points are passed to the existing native route controller. Existing bookmarks and downloaded maps remain in their current portable formats. No migration of user data is required.
+Google's [current service terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) explicitly allow Places UI Kit with a non-Google map, subject to attribution, caching, and third-party-use restrictions. This exception does not apply to ordinary Places API content. The UI Kit and its selected-place callback must be checked on a device before using a location for Organic Maps routing.
 
-## External contracts and infrastructure
+## Infrastructure and cost
 
-- Android Places SDK Text Search: query string and optional location bias in; ranked place IDs, names, and WGS84 coordinates out. Search responses are discarded when a newer query starts.
-- Android Maps SDK: WGS84 coordinates, camera state, markers, and route polyline in; camera and map taps out.
-- Organic Maps route controller: start, finish, and stop coordinates in; route state, route geometry, and spoken turn events out.
-- Local setup: `cd android && ./gradlew assembleGoogleDebug -Parm64` after supplying a restricted Google Maps Platform key. Google Cloud must enable Maps SDK for Android and Places API (New), and billing must be enabled. SDK versions and current usage caps must be verified before implementation.
+The [Android Places UI Kit setup](https://developers.google.com/maps/documentation/places/android-sdk/places-ui-kit-get-started) requires a Google Cloud project, API key, enabled Places UI Kit API, and billing. The [Place Search component is billed when its search binding changes](https://developers.google.com/maps/documentation/places/android-sdk/place-search-ui-kit); it has a monthly no-cost allowance, then charges may apply. The key must be restricted and supplied through local build configuration, never committed. Google also offers a [no-billing demo key](https://developers.google.com/maps/demo-key) for supported prototypes, but it has a 100-request daily limit per supported API and is not an unlimited Android Places UI Kit option.
 
-This branch's Google SDK integration is deferred under the free-only requirement. Google Maps Platform requires a billing-enabled project and may charge when free usage caps are exceeded. No Google SDK or API key is added; the branch contains this design only.
+No Google SDK or key is currently added to this branch. Implementation is waiting for explicit approval of a billing-capable dependency, as required by the project's instructions.
