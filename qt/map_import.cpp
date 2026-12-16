@@ -33,7 +33,7 @@ void AddUpdateAction(QMessageBox & dialog)
   if (!qEnvironmentVariableIsEmpty("FLATPAK_ID"))
     url = "https://flathub.org/apps/app.organicmaps.desktop";
 #endif
-  auto * button = dialog.addButton(Tr(url.isEmpty() ? "map_import_build_instructions" : "map_import_update_app"),
+  auto * button = dialog.addButton(url.isEmpty() ? Tr("map_import_build_instructions") : Tr("map_import_update_app"),
                                    QMessageBox::ActionRole);
   if (url.isEmpty())
     url = "https://github.com/organicmaps/organicmaps/blob/master/docs/INSTALL.md";
