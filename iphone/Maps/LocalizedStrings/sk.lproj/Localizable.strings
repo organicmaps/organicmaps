@@ -1076,10 +1076,10 @@
 "placepage_delete_track_confirmation_alert_message" = "Ste si istí, že chcete túto skladbu odstrániť?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "Delete this track recording?";
+"placepage_delete_track_recording_confirmation_alert_title" = "Zmazať tento záznam trasy?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
-"continue_track_recording" = "Continue Recording";
+"continue_track_recording" = "Pokračovať v nahrávaní";
 
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Názov trasy";

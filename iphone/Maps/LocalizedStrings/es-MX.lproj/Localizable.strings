@@ -1076,7 +1076,7 @@
 "placepage_delete_track_confirmation_alert_message" = "¿Seguro que quieres borrar esta pista?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "¿Eliminar esta grabación de pista?";
+"placepage_delete_track_recording_confirmation_alert_title" = "¿Eliminar la grabación de este trayecto?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
 "continue_track_recording" = "Continuar grabando";

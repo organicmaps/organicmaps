@@ -1076,10 +1076,10 @@
 "placepage_delete_track_confirmation_alert_message" = "이 트랙을 삭제하시겠습니까?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "Delete this track recording?";
+"placepage_delete_track_recording_confirmation_alert_title" = "이 트랙 기록을 삭제하시겠습니까?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
-"continue_track_recording" = "Continue Recording";
+"continue_track_recording" = "기록 계속하기";
 
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "트랙 이름";
