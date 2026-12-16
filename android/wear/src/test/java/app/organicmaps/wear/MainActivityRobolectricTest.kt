@@ -1,7 +1,12 @@
 package app.organicmaps.wear
 
+import android.Manifest
+import android.app.NotificationManager
+import android.content.ComponentName
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.Looper
+import android.os.PowerManager
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -17,8 +22,8 @@ import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.CapabilityInfo
 import com.google.android.gms.wearable.DataClient
+import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataItem
-import com.google.android.gms.wearable.DataItemBuffer
 import com.google.android.gms.wearable.DataMap
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
@@ -26,12 +31,17 @@ import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.WearableStatusCodes
 import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.any
+import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.eq
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
@@ -40,6 +50,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
@@ -54,7 +65,10 @@ class MainActivityRobolectricTest {
     private lateinit var activeOwner: ActiveWearUiCapabilityOwner
     private lateinit var reachablePhone: CapabilityInfo
     private var phoneOnline = false
+    private var publishedMode = WearNavigationMode.NAVIGATION
     private val mainLooper get() = shadowOf(Looper.getMainLooper())
+    private val powerManager
+        get() = shadowOf(RuntimeEnvironment.getApplication().getSystemService(PowerManager::class.java))
 
     @Before
     fun setUp() {
@@ -76,15 +90,86 @@ class MainActivityRobolectricTest {
         val controller = createActivity()
         val activity = controller.get()
         mainLooper.idle()
-        verify(dataClient, never()).getDataItems(any(Uri::class.java), eq(DataClient.FILTER_LITERAL))
+        verify(dataClient, never()).getDataItem(any(Uri::class.java))
 
         // No DataItem event or second onResume: the phone capability alone changes.
         phoneOnline = true
         activity.onCapabilityChanged(reachablePhone)
         mainLooper.idle()
-        verify(dataClient).getDataItems(any(Uri::class.java), eq(DataClient.FILTER_LITERAL))
+        verify(dataClient).getDataItem(any(Uri::class.java))
         deliverDetails(activity, "Rue Lamartine")
         assertTrue(containsText(activity.window.decorView, "Rue Lamartine"))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun navigationStartsOngoingServiceAndSyncsPhone() {
+        phoneOnline = true
+        val controller = createActivity()
+        val activity = controller.get()
+        mainLooper.idle()
+
+        val started = shadowOf(activity.application).nextStartedService
+        assertEquals(NavigationOngoingService::class.java.name, started.component?.className)
+        assertNull(shadowOf(activity).lastRequestedPermission)
+        // Delivery starts a phone app that died during navigation, and its startup republishes the mode.
+        verify(messageClient).sendMessage(eq("phone-id"), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any())
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun screenIsNotStackedWhenStartedWithAnotherIntent() {
+        val context = RuntimeEnvironment.getApplication()
+        val screen = context.packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
+
+        // The app list and the Ongoing Activity start the screen with different intents.
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, screen.launchMode)
+    }
+
+    @Test
+    fun navigationAsksForNotificationsOnceAndStartsOngoingServiceOnceAllowed() {
+        phoneOnline = true
+        // Robolectric does not tie this to the permission, unlike Android 13+.
+        val notifications =
+            shadowOf(RuntimeEnvironment.getApplication().getSystemService(NotificationManager::class.java))
+        notifications.setNotificationsEnabled(false)
+        val controller = createActivity()
+        val activity = controller.get()
+        mainLooper.idle()
+
+        // The Ongoing Activity is hidden without notifications, so the service is not started yet.
+        assertNull(shadowOf(activity.application).nextStartedService)
+        val request = shadowOf(activity).lastRequestedPermission
+        assertArrayEquals(arrayOf(Manifest.permission.POST_NOTIFICATIONS), request.requestedPermissions)
+
+        // The dialog pauses the screen; a denial is not asked again when the screen returns.
+        controller.pause().resume()
+        mainLooper.idle()
+        assertNull(shadowOf(activity.application).nextStartedService)
+        assertSame(request, shadowOf(activity).lastRequestedPermission)
+
+        notifications.setNotificationsEnabled(true)
+        controller.pause().resume()
+        mainLooper.idle()
+        assertEquals(
+            NavigationOngoingService::class.java.name,
+            shadowOf(activity.application).nextStartedService.component?.className,
+        )
+        assertSame(request, shadowOf(activity).lastRequestedPermission)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun noNavigationNeitherStartsOngoingServiceNorSyncsPhone() {
+        phoneOnline = true
+        publishedMode = WearNavigationMode.NORMAL
+        val controller = createActivity()
+        mainLooper.idle()
+
+        verify(dataClient).getDataItem(any(Uri::class.java))
+        assertNull(shadowOf(controller.get().application).nextStartedService)
+        assertNull(shadowOf(controller.get()).lastRequestedPermission)
+        verify(messageClient, never()).sendMessage(any(), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any())
         controller.pause().stop().destroy()
     }
 
@@ -252,27 +337,359 @@ class MainActivityRobolectricTest {
         controller.stop().destroy()
     }
 
+    @Test
+    fun ambientModeStopsDetailsAndWakingUpSyncsPhone() {
+        phoneOnline = true
+        val controller = createActivity()
+        mainLooper.idle()
+        verify(capabilityClient).addLocalCapability(WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI)
+        verify(messageClient).sendMessage(eq("phone-id"), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any())
+
+        // On Wear OS 6 the screen stays resumed in ambient mode and when the watch wakes up.
+        powerManager.turnScreenOn(false)
+        mainLooper.idle()
+        verify(capabilityClient).removeLocalCapability(WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI)
+
+        powerManager.turnScreenOn(true)
+        mainLooper.idle()
+        verify(capabilityClient, times(2)).addLocalCapability(WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI)
+        verify(messageClient, times(2))
+            .sendMessage(eq("phone-id"), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any())
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun screenOffClearsTurnAndIgnoresLateDetails() {
+        phoneOnline = true
+        val controller = createActivity()
+        val activity = controller.get()
+        mainLooper.idle()
+        deliverDetails(activity, "Before ambient")
+        assertTrue(containsText(activity.window.decorView, "Before ambient"))
+
+        // The clock stays still: the expiry timer does not run while the watch sleeps.
+        powerManager.turnScreenOn(false)
+        mainLooper.idle()
+        assertFalse(containsText(activity.window.decorView, "Before ambient"))
+
+        // Sent before the phone saw the screen turn off.
+        deliverDetails(activity, "Late street")
+        assertFalse(containsText(activity.window.decorView, "Late street"))
+
+        // The state read on wake-up must not bring back the old turn.
+        powerManager.turnScreenOn(true)
+        mainLooper.idle()
+        assertFalse(containsText(activity.window.decorView, "Before ambient"))
+        deliverDetails(activity, "After wake-up")
+        assertTrue(containsText(activity.window.decorView, "After wake-up"))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun navigationStartedInAmbientModeAsksAndSyncsOnlyAfterWakeUp() {
+        phoneOnline = true
+        publishedMode = WearNavigationMode.NORMAL
+        val notifications =
+            shadowOf(RuntimeEnvironment.getApplication().getSystemService(NotificationManager::class.java))
+        notifications.setNotificationsEnabled(false)
+        val controller = createActivity()
+        val activity = controller.get()
+        mainLooper.idle()
+
+        // On Wear OS 6 the screen stays resumed in ambient mode.
+        powerManager.turnScreenOn(false)
+        mainLooper.idle()
+        publishedMode = WearNavigationMode.NAVIGATION
+        activity.onDataChanged(mock(DataEventBuffer::class.java))
+        mainLooper.idle()
+        assertNull(shadowOf(activity).lastRequestedPermission)
+        verify(messageClient, never())
+            .sendMessage(eq("phone-id"), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any())
+
+        powerManager.turnScreenOn(true)
+        mainLooper.idle()
+        assertArrayEquals(
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            shadowOf(activity).lastRequestedPermission.requestedPermissions,
+        )
+        verify(messageClient).sendMessage(eq("phone-id"), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any())
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun navigationStartedInAmbientModeStartsServiceWhenAllowed() {
+        phoneOnline = true
+        publishedMode = WearNavigationMode.NORMAL
+        val controller = createActivity()
+        val activity = controller.get()
+        mainLooper.idle()
+
+        powerManager.turnScreenOn(false)
+        mainLooper.idle()
+        publishedMode = WearNavigationMode.NAVIGATION
+        activity.onDataChanged(mock(DataEventBuffer::class.java))
+        mainLooper.idle()
+        assertEquals(
+            NavigationOngoingService::class.java.name,
+            shadowOf(activity.application).nextStartedService?.component?.className,
+        )
+        verify(messageClient, never())
+            .sendMessage(eq("phone-id"), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any())
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun screenResumedInAmbientModeAndPausedScreenDoNotRequestDetails() {
+        powerManager.turnScreenOn(false)
+        val controller = createActivity()
+        mainLooper.idle()
+        verify(capabilityClient, never()).addLocalCapability(WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI)
+
+        controller.pause()
+        powerManager.turnScreenOn(true)
+        mainLooper.idle()
+        verify(capabilityClient, never()).addLocalCapability(WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI)
+        controller.stop().destroy()
+    }
+
+    @Test
+    fun stateReadCompletedAfterPauseIsIgnored() {
+        phoneOnline = true
+        val lateRead = TaskCompletionSource<DataItem>()
+        `when`(dataClient.getDataItem(any(Uri::class.java))).thenReturn(lateRead.task)
+        val controller = createActivity()
+        mainLooper.idle()
+        controller.pause()
+
+        lateRead.setResult(cachedNavigationMode())
+        mainLooper.idle()
+
+        // Android does not allow starting a foreground service from the background.
+        assertNull(shadowOf(controller.get().application).nextStartedService)
+        verify(messageClient, never()).sendMessage(any(), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any())
+        controller.stop().destroy()
+    }
+
+    @Test
+    fun failedSyncIsRetriedUntilDelivered() {
+        phoneOnline = true
+        `when`(messageClient.sendMessage(any(), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any()))
+            .thenReturn(Tasks.forException(IllegalStateException("Transport unavailable")))
+            .thenReturn(Tasks.forResult(0))
+        val controller = createActivity()
+        mainLooper.idle()
+        verifySyncCount(1)
+
+        mainLooper.idleFor(2, TimeUnit.SECONDS)
+        verifySyncCount(2)
+        mainLooper.idleFor(60, TimeUnit.SECONDS)
+        verifySyncCount(2)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun syncRetriesRunOutAndStopWhenScreenTurnsOff() {
+        phoneOnline = true
+        `when`(messageClient.sendMessage(any(), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any()))
+            .thenAnswer { Tasks.forException<Int>(IllegalStateException("Transport unavailable")) }
+        val controller = createActivity()
+        mainLooper.idleFor(120, TimeUnit.SECONDS)
+        // The first sync and five retries over about a minute.
+        verifySyncCount(6)
+
+        powerManager.turnScreenOn(false)
+        mainLooper.idle()
+        powerManager.turnScreenOn(true)
+        mainLooper.idle()
+        verifySyncCount(7)
+        // The retries start over after the wake-up.
+        mainLooper.idleFor(2, TimeUnit.SECONDS)
+        verifySyncCount(8)
+        powerManager.turnScreenOn(false)
+        mainLooper.idleFor(10, TimeUnit.SECONDS)
+        verifySyncCount(8)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun failedStateAndPhoneListenerRegistrationsAreRetriedWhileResumed() {
+        phoneOnline = true
+        val unavailable = Tasks.forException<Void>(IllegalStateException("Data Layer unavailable"))
+        val registered = TaskCompletionSource<Void>().apply { setResult(null) }.task
+        whenStateListenerAdded().thenReturn(unavailable, registered)
+        whenPhoneListenerAdded().thenReturn(unavailable, registered)
+        val controller = createActivity()
+        val activity = controller.get()
+        mainLooper.idle()
+        // Without the listeners the screen does not see navigation.
+        assertNull(shadowOf(activity.application).nextStartedService)
+        assertTrue(containsText(activity.window.decorView, activity.getString(R.string.wear_no_navigation_message)))
+
+        mainLooper.idleFor(2, TimeUnit.SECONDS)
+        verify(dataClient, times(2))
+            .addListener(activity, NavigationStateSource.NAVIGATION_STATE_URI, DataClient.FILTER_LITERAL)
+        verify(capabilityClient, times(2)).addListener(activity, WearNavigationData.CAPABILITY_PHONE_APP)
+        assertEquals(
+            NavigationOngoingService::class.java.name,
+            shadowOf(controller.get().application).nextStartedService?.component?.className,
+        )
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun failedStateListenerRegistrationKeepsNavigationReadByPhoneListener() {
+        phoneOnline = true
+        whenStateListenerAdded().thenReturn(Tasks.forException(IllegalStateException("Data Layer unavailable")))
+        val controller = createActivity()
+        val activity = controller.get()
+        mainLooper.idle()
+        deliverDetails(activity, "First street")
+        assertTrue(containsText(activity.window.decorView, "First street"))
+
+        // The retry fails again.
+        mainLooper.idleFor(2, TimeUnit.SECONDS)
+        verify(dataClient, times(2))
+            .addListener(activity, NavigationStateSource.NAVIGATION_STATE_URI, DataClient.FILTER_LITERAL)
+        deliverDetails(activity, "Second street")
+        assertTrue(containsText(activity.window.decorView, "Second street"))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun phoneListenerRegistrationFromPreviousResumeIsIgnored() {
+        phoneOnline = true
+        val firstRegistration = TaskCompletionSource<Void>()
+        val registered = TaskCompletionSource<Void>().apply { setResult(null) }.task
+        whenPhoneListenerAdded().thenReturn(firstRegistration.task, registered)
+        val controller = createActivity()
+        mainLooper.idle()
+        // For example, the notification permission dialog pauses the screen.
+        controller.pause().resume()
+        mainLooper.idle()
+        val application = shadowOf(controller.get().application)
+        application.clearStartedServices()
+        clearInvocations(messageClient)
+
+        firstRegistration.setResult(null)
+        mainLooper.idle()
+        assertNull(application.nextStartedService)
+        verify(messageClient, never())
+            .sendMessage(eq("phone-id"), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any())
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun registrationsThatRanOutOfRetriesStartOverOnWakeUp() {
+        val unavailable = Tasks.forException<Void>(IllegalStateException("Data Layer unavailable"))
+        val registered = TaskCompletionSource<Void>().apply { setResult(null) }.task
+        whenStateListenerAdded()
+            .thenReturn(unavailable, unavailable, unavailable, unavailable, unavailable, unavailable, registered)
+        whenPhoneListenerAdded()
+            .thenReturn(unavailable, unavailable, unavailable, unavailable, unavailable, unavailable, registered)
+        val controller = createActivity()
+        val activity = controller.get()
+        // Retries back off: 2, 4, 8, 16 and 32 s.
+        mainLooper.idleFor(10, TimeUnit.MINUTES)
+        verify(dataClient, times(6))
+            .addListener(activity, NavigationStateSource.NAVIGATION_STATE_URI, DataClient.FILTER_LITERAL)
+        verify(capabilityClient, times(6)).addListener(activity, WearNavigationData.CAPABILITY_PHONE_APP)
+
+        // On Wear OS 6 the screen stays resumed in ambient mode and when the watch wakes up.
+        powerManager.turnScreenOn(false)
+        mainLooper.idle()
+        powerManager.turnScreenOn(true)
+        mainLooper.idle()
+        verify(dataClient, times(7))
+            .addListener(activity, NavigationStateSource.NAVIGATION_STATE_URI, DataClient.FILTER_LITERAL)
+        verify(capabilityClient, times(7)).addListener(activity, WearNavigationData.CAPABILITY_PHONE_APP)
+
+        // Registered listeners do not start over on the next wake-up.
+        powerManager.turnScreenOn(false)
+        mainLooper.idle()
+        powerManager.turnScreenOn(true)
+        mainLooper.idle()
+        verify(dataClient, times(7))
+            .addListener(activity, NavigationStateSource.NAVIGATION_STATE_URI, DataClient.FILTER_LITERAL)
+        verify(capabilityClient, times(7)).addListener(activity, WearNavigationData.CAPABILITY_PHONE_APP)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun messageListenerRegistrationWaitsForWakeUpInAmbientMode() {
+        val unavailable = Tasks.forException<Void>(IllegalStateException("Data Layer unavailable"))
+        val registered = TaskCompletionSource<Void>().apply { setResult(null) }.task
+        `when`(messageClient.addListener(any(MessageClient.OnMessageReceivedListener::class.java)))
+            .thenReturn(unavailable, unavailable, registered)
+        val controller = createActivity()
+        val activity = controller.get()
+        mainLooper.idle()
+        verify(messageClient).addListener(activity)
+
+        // The retry already scheduled fails in ambient mode, and then the registration waits.
+        powerManager.turnScreenOn(false)
+        mainLooper.idleFor(2, TimeUnit.MINUTES)
+        verify(messageClient, times(2)).addListener(activity)
+
+        powerManager.turnScreenOn(true)
+        mainLooper.idle()
+        verify(messageClient, times(3)).addListener(activity)
+        verify(capabilityClient).addLocalCapability(WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun pauseCancelsListenerRegistrationRetries() {
+        val unavailable = Tasks.forException<Void>(IllegalStateException("Data Layer unavailable"))
+        whenStateListenerAdded().thenReturn(unavailable)
+        whenPhoneListenerAdded().thenReturn(unavailable)
+        val controller = createActivity()
+        mainLooper.idle()
+        controller.pause()
+        mainLooper.idleFor(2, TimeUnit.SECONDS)
+
+        verify(dataClient, times(1)).addListener(
+            any(DataClient.OnDataChangedListener::class.java),
+            any(Uri::class.java),
+            eq(DataClient.FILTER_LITERAL),
+        )
+        verify(capabilityClient, times(1)).addListener(
+            any(CapabilityClient.OnCapabilityChangedListener::class.java),
+            eq(WearNavigationData.CAPABILITY_PHONE_APP),
+        )
+        controller.stop().destroy()
+    }
+
+    private fun verifySyncCount(expected: Int) {
+        verify(messageClient, times(expected))
+            .sendMessage(eq("phone-id"), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any())
+    }
+
+    private fun whenStateListenerAdded() = `when`(
+        dataClient.addListener(
+            any(DataClient.OnDataChangedListener::class.java),
+            any(Uri::class.java),
+            eq(DataClient.FILTER_LITERAL),
+        ),
+    )
+
+    private fun whenPhoneListenerAdded() = `when`(
+        capabilityClient.addListener(
+            any(CapabilityClient.OnCapabilityChangedListener::class.java),
+            eq(WearNavigationData.CAPABILITY_PHONE_APP),
+        ),
+    )
+
     private fun stubClientTasks() {
         val successful = TaskCompletionSource<Void>().apply { setResult(null) }.task
         `when`(messageClient.addListener(any(MessageClient.OnMessageReceivedListener::class.java)))
             .thenReturn(successful)
         `when`(messageClient.removeListener(any(MessageClient.OnMessageReceivedListener::class.java)))
             .thenReturn(Tasks.forResult(true))
-        `when`(
-            dataClient.addListener(
-                any(DataClient.OnDataChangedListener::class.java),
-                any(Uri::class.java),
-                eq(DataClient.FILTER_LITERAL),
-            ),
-        ).thenReturn(successful)
+        `when`(messageClient.sendMessage(any(), any(), any())).thenReturn(Tasks.forResult(0))
+        whenStateListenerAdded().thenReturn(successful)
         `when`(dataClient.removeListener(any(DataClient.OnDataChangedListener::class.java)))
             .thenReturn(Tasks.forResult(true))
-        `when`(
-            capabilityClient.addListener(
-                any(CapabilityClient.OnCapabilityChangedListener::class.java),
-                eq(WearNavigationData.CAPABILITY_PHONE_APP),
-            ),
-        ).thenReturn(successful)
+        whenPhoneListenerAdded().thenReturn(successful)
         `when`(
             capabilityClient.removeListener(
                 any(CapabilityClient.OnCapabilityChangedListener::class.java),
@@ -300,23 +717,20 @@ class MainActivityRobolectricTest {
         ).thenAnswer {
             Tasks.forResult(if (phoneOnline) reachablePhone else unreachable)
         }
-        `when`(dataClient.getDataItems(any(Uri::class.java), eq(DataClient.FILTER_LITERAL))).thenAnswer {
+        `when`(dataClient.getDataItem(any(Uri::class.java))).thenAnswer {
             Tasks.forResult(cachedNavigationMode())
         }
     }
 
-    private fun cachedNavigationMode(): DataItemBuffer {
+    private fun cachedNavigationMode(): DataItem {
         val request = PutDataMapRequest.create(WearNavigationData.PATH_NAVIGATION_STATE)
-        WearNavigationDataMapCodec.encode(request.dataMap, WearNavigationMode.NAVIGATION)
+        WearNavigationDataMapCodec.encode(request.dataMap, publishedMode)
         val dataItem = mock(DataItem::class.java)
         `when`(dataItem.uri).thenReturn(request.asPutDataRequest().uri)
         `when`(dataItem.data).thenReturn(request.asPutDataRequest().data)
         `when`(dataItem.assets).thenReturn(emptyMap())
         `when`(dataItem.freeze()).thenReturn(dataItem)
-        val buffer = mock(DataItemBuffer::class.java)
-        `when`(buffer.count).thenReturn(1)
-        `when`(buffer[0]).thenReturn(dataItem)
-        return buffer
+        return dataItem
     }
 
     private fun deliverDetails(activity: MainActivity, street: String) {

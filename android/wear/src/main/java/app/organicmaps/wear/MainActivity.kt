@@ -1,32 +1,35 @@
 package app.organicmaps.wear
 
+import android.Manifest
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
-import android.net.Uri
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.text.TextUtils
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.app.NotificationManagerCompat
 import app.organicmaps.wear.protocol.WearDistanceUnit
 import app.organicmaps.wear.protocol.WearNavigationData
 import app.organicmaps.wear.protocol.WearNavigationDetails
 import app.organicmaps.wear.protocol.WearNavigationMode
-import app.organicmaps.wear.protocol.gms.WearNavigationDataMapCodec
 import app.organicmaps.wear.protocol.gms.WearNavigationDetailsDataMapCodec
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.CapabilityInfo
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataEventBuffer
-import com.google.android.gms.wearable.DataItemBuffer
+import com.google.android.gms.wearable.DataItem
 import com.google.android.gms.wearable.DataMap
-import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Node
-import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 
 /**
@@ -55,6 +58,7 @@ class MainActivity :
     private lateinit var messageClient: MessageClient
     private lateinit var capabilityClient: CapabilityClient
     private lateinit var activeCapabilityOwner: ActiveWearUiCapabilityOwner
+    private lateinit var powerManager: PowerManager
 
     // Defaults to real Play services; tests configure the instance before onCreate().
     internal var wearClientsFactory: (Context) -> WearClients = { context ->
@@ -67,23 +71,52 @@ class MainActivity :
     }
 
     private val uiState = WearNavigationUiState()
-    private val staleDetailsRunnable = Runnable {
-        if (uiState.expireDetails()) renderNavigationDetails(null)
-    }
+    private val staleDetailsRunnable = Runnable { expireDetails() }
     private val messageListenerRetryRunnable =
         Runnable { registerMessageListener(uiState.generation) }
+    private val stateListenerRetry = RetryBackoff()
+    private val phoneListenerRetry = RetryBackoff()
+    private val syncRetry = RetryBackoff()
+    private val stateListenerRetryRunnable = Runnable { registerStateListener(uiState.generation) }
+    private val phoneListenerRetryRunnable = Runnable { registerPhoneListener(uiState.generation) }
     private var refreshGeneration = 0
+    private var messageListenerReady = false
+
+    // Registrations that ran out of retries, or wait while the screen is off, start over when the watch wakes up.
+    private val registrationsAwaitingWakeUp = mutableSetOf<Runnable>()
+
+    // On Wear OS 6 a screen targeting API 36 stays resumed in ambient mode and when the watch wakes up.
+    private val screenReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                updateActiveConsumer()
+                if (powerManager.isInteractive) {
+                    retryRegistrationsAfterWakeUp()
+                    // Wakes a phone app that died while the screen was off, as onResume() does.
+                    refreshNavigationState()
+                } else {
+                    // The phone stops sending details, and the expiry timer does not run while the watch sleeps.
+                    expireDetails()
+                }
+            }
+        }
+
+    // Per screen instance, so resuming after the dialog does not ask again. A recreated screen may ask once more:
+    // Android stops showing the dialog after the second denial.
+    private var notificationPermissionRequested = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setupViews()
+        renderNormal()
 
         val clients = wearClientsFactory(this)
         dataClient = clients.dataClient
         messageClient = clients.messageClient
         capabilityClient = clients.capabilityClient
         activeCapabilityOwner = clients.capabilityOwner
+        powerManager = getSystemService(PowerManager::class.java)
     }
 
     private fun setupViews() {
@@ -160,7 +193,8 @@ class MainActivity :
             .addOnSuccessListener {
                 if (isResumed(generation)) {
                     remaining.removeCallbacks(messageListenerRetryRunnable)
-                    activeCapabilityOwner.activate(this)
+                    messageListenerReady = true
+                    updateActiveConsumer()
                 } else if (!uiState.resumed) {
                     messageClient.removeListener(this)
                 }
@@ -168,10 +202,12 @@ class MainActivity :
                 Log.w(TAG, "Failed to listen for navigation details", exception)
                 if (isResumed(generation)) {
                     remaining.removeCallbacks(messageListenerRetryRunnable)
-                    remaining.postDelayed(
-                        messageListenerRetryRunnable,
-                        MESSAGE_LISTENER_RETRY_DELAY_MS,
-                    )
+                    // Details are sent only while the screen is on.
+                    if (powerManager.isInteractive) {
+                        remaining.postDelayed(messageListenerRetryRunnable, MESSAGE_LISTENER_RETRY_DELAY_MS)
+                    } else {
+                        registrationsAwaitingWakeUp += messageListenerRetryRunnable
+                    }
                 }
             }
     }
@@ -184,10 +220,23 @@ class MainActivity :
         // registration.
         val generation = uiState.resume()
 
+        registerReceiver(
+            screenReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            },
+        )
         registerMessageListener(generation)
+        stateListenerRetry.reset()
+        registerStateListener(generation)
+        phoneListenerRetry.reset()
+        registerPhoneListener(generation)
+    }
 
+    private fun registerStateListener(generation: Int) {
         dataClient
-            .addListener(this, NAVIGATION_STATE_URI, DataClient.FILTER_LITERAL)
+            .addListener(this, NavigationStateSource.NAVIGATION_STATE_URI, DataClient.FILTER_LITERAL)
             .addOnSuccessListener {
                 if (isResumed(generation)) {
                     refreshNavigationState()
@@ -196,28 +245,51 @@ class MainActivity :
                 }
             }.addOnFailureListener { exception ->
                 Log.w(TAG, "Failed to listen for navigation state", exception)
-                if (isResumed(generation)) {
-                    refreshGeneration += 1
-                    renderNormal()
-                }
+                // Keeps the last mode read: the phone listener may have read navigation meanwhile.
+                if (isResumed(generation)) retryWhileResumed(stateListenerRetry, stateListenerRetryRunnable)
             }
+    }
 
+    private fun registerPhoneListener(generation: Int) {
         capabilityClient
             .addListener(this, WearNavigationData.CAPABILITY_PHONE_APP)
             .addOnSuccessListener {
-                if (!uiState.resumed) {
-                    capabilityClient.removeListener(this, WearNavigationData.CAPABILITY_PHONE_APP)
-                } else {
+                if (isResumed(generation)) {
                     refreshNavigationState()
+                } else if (!uiState.resumed) {
+                    capabilityClient.removeListener(this, WearNavigationData.CAPABILITY_PHONE_APP)
                 }
             }.addOnFailureListener { exception ->
                 Log.w(TAG, "Failed to listen for phone capability changes", exception)
+                if (isResumed(generation)) retryWhileResumed(phoneListenerRetry, phoneListenerRetryRunnable)
             }
+    }
+
+    // Without both listeners the screen misses the start of navigation and so never starts the Ongoing Activity.
+    private fun retryWhileResumed(backoff: RetryBackoff, runnable: Runnable) {
+        val delayMs = backoff.nextDelayMs()
+        if (delayMs != null) {
+            remaining.postDelayed(runnable, delayMs)
+        } else {
+            backoff.reset()
+            registrationsAwaitingWakeUp += runnable
+        }
+    }
+
+    private fun retryRegistrationsAfterWakeUp() {
+        val registrations = registrationsAwaitingWakeUp.toList()
+        registrationsAwaitingWakeUp.clear()
+        registrations.forEach { it.run() }
     }
 
     override fun onPause() {
         uiState.pause()
+        unregisterReceiver(screenReceiver)
+        messageListenerReady = false
+        registrationsAwaitingWakeUp.clear()
         remaining.removeCallbacks(messageListenerRetryRunnable)
+        remaining.removeCallbacks(stateListenerRetryRunnable)
+        remaining.removeCallbacks(phoneListenerRetryRunnable)
         refreshGeneration += 1
         cancelStaleDetailsTimer()
         renderNavigationDetails(null)
@@ -244,9 +316,7 @@ class MainActivity :
     }
 
     override fun onDataChanged(dataEvents: DataEventBuffer) {
-        if (uiState.resumed && NavigationStateSource.requiresRefresh(dataEvents)) {
-            refreshNavigationState()
-        }
+        if (uiState.resumed) refreshNavigationState()
     }
 
     override fun onCapabilityChanged(capability: CapabilityInfo) {
@@ -270,7 +340,9 @@ class MainActivity :
                 null
             }
 
-        if (details == null) {
+        // A message sent before the phone saw the screen turn off would bring back an old turn, and its expiry
+        // timer does not run while the watch sleeps.
+        if (details == null || !powerManager.isInteractive) {
             return
         }
 
@@ -309,12 +381,12 @@ class MainActivity :
     }
 
     private fun readNavigationState(companion: Node, generation: Int) {
-        val uri = navigationStateUri(companion.id)
+        val uri = NavigationStateSource.navigationStateUri(companion.id)
 
         dataClient
-            .getDataItems(uri, DataClient.FILTER_LITERAL)
-            .addOnSuccessListener { dataItems ->
-                renderFromDataItems(dataItems, generation)
+            .getDataItem(uri)
+            .addOnSuccessListener { dataItem ->
+                renderFromDataItem(companion, dataItem, generation)
             }.addOnFailureListener { exception ->
                 Log.w(TAG, "Failed to read navigation state", exception)
                 if (isCurrent(generation)) {
@@ -323,27 +395,45 @@ class MainActivity :
             }
     }
 
-    private fun renderFromDataItems(dataItems: DataItemBuffer, generation: Int) {
-        val mode =
-            try {
-                // A node owns at most one DataItem at a path. Treat any unexpected result as no current
-                // state.
-                if (dataItems.count == 1) {
-                    WearNavigationDataMapCodec.decode(
-                        DataMapItem.fromDataItem(dataItems[0]).dataMap,
-                    )
-                } else {
-                    null
-                }
-            } catch (exception: IllegalStateException) {
-                Log.w(TAG, "Failed to decode Wear navigation state", exception)
-                null
-            } finally {
-                dataItems.release()
-            }
+    private fun renderFromDataItem(companion: Node, dataItem: DataItem?, generation: Int) {
+        if (!isCurrent(generation)) return
 
-        if (isCurrent(generation)) {
-            render(mode ?: WearNavigationMode.NORMAL)
+        val mode = NavigationStateSource.readMode(dataItem)
+        render(mode)
+        if (mode == WearNavigationMode.NAVIGATION) {
+            keepNavigationInBackground()
+            // Waking up reads the state again and syncs then.
+            if (powerManager.isInteractive) {
+                syncRetry.reset()
+                syncNavigationWithPhone(companion, generation)
+            }
+        }
+    }
+
+    private fun syncNavigationWithPhone(companion: Node, generation: Int) {
+        messageClient
+            .sendMessage(companion.id, WearNavigationData.PATH_NAVIGATION_SYNC, byteArrayOf())
+            .addOnFailureListener { exception ->
+                Log.w(TAG, "Failed to sync navigation with the phone", exception)
+                // MessageClient does not retry. A newer check, a pause or the screen turning off ends the retries:
+                // the next check syncs again.
+                if (!isCurrent(generation)) return@addOnFailureListener
+                syncRetry.nextDelayMs()?.let { delayMs ->
+                    remaining.postDelayed({
+                        if (isCurrent(generation) && powerManager.isInteractive) {
+                            syncNavigationWithPhone(companion, generation)
+                        }
+                    }, delayMs)
+                }
+            }
+    }
+
+    // The phone sends details only to an active consumer, so it stops while the screen is off or in ambient mode.
+    private fun updateActiveConsumer() {
+        if (uiState.resumed && messageListenerReady && powerManager.isInteractive) {
+            activeCapabilityOwner.activate(this)
+        } else {
+            activeCapabilityOwner.deactivate(this)
         }
     }
 
@@ -369,8 +459,30 @@ class MainActivity :
         renderNavigationDetails(uiState.details)
     }
 
+    // Called only while resumed: Android does not allow starting a foreground service from the background.
+    private fun keepNavigationInBackground() {
+        // Without notifications the Ongoing Activity is hidden, so the service would be of no use.
+        if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            NavigationOngoingService.start(this)
+        } else if (canRequestNotificationPermission()) {
+            // The screen resumes after the dialog and starts the service once the permission is granted.
+            notificationPermissionRequested = true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_PERMISSION_REQUEST)
+        }
+    }
+
+    // Not in ambient mode, where a Wear OS 6 screen stays resumed: waking up reads the state again and asks then.
+    private fun canRequestNotificationPermission() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        !notificationPermissionRequested &&
+        powerManager.isInteractive
+
     private fun cancelStaleDetailsTimer() {
         remaining.removeCallbacks(staleDetailsRunnable)
+    }
+
+    private fun expireDetails() {
+        cancelStaleDetailsTimer()
+        if (uiState.expireDetails()) renderNavigationDetails(null)
     }
 
     private fun scheduleStaleDetailsTimer() {
@@ -423,14 +535,7 @@ class MainActivity :
     companion object {
         private const val DETAILS_STALE_TIMEOUT_MS = 5_000L
         private const val MESSAGE_LISTENER_RETRY_DELAY_MS = 2_000L
+        private const val NOTIFICATION_PERMISSION_REQUEST = 1
         private val TAG = MainActivity::class.java.simpleName
-        private val NAVIGATION_STATE_URI = navigationStateUri("*")
-
-        private fun navigationStateUri(authority: String): Uri = Uri
-            .Builder()
-            .scheme(PutDataRequest.WEAR_URI_SCHEME)
-            .authority(authority)
-            .path(WearNavigationData.PATH_NAVIGATION_STATE)
-            .build()
     }
 }
