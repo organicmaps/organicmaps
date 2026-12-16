@@ -139,6 +139,10 @@ public:
 
   void OnCharacterData(XML_Char const * data, int length)
   {
+    // The text of a skipped subtree is not for the dispatcher.
+    if (m_depth >= m_restrictDepth)
+      return;
+
     // Accumulate character data - it can be passed by parts
     // (when reading from fixed length buffer).
     m_charData.append(data, length);

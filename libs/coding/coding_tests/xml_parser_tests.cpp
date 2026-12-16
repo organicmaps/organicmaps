@@ -172,4 +172,26 @@ UNIT_TEST(XmlParser_DispatcherExceptionOnPop)
   d.TestPushes({"root", "throwOnPop"});
   d.TestPops({});
 }
+
+class SkippingDispatcher
+{
+public:
+  void CharData(std::string const & text) { m_text += text; }
+  void AddAttr(char const *, char const *) {}
+  bool Push(std::string_view tag) { return tag != "skip"; }
+  void Pop(std::string_view) {}
+
+  std::string m_text;
+};
+
+UNIT_TEST(XmlParser_SkippedSubtreeCharData)
+{
+  std::string const xml = "<root>a<skip>b<inner>c</inner>d</skip>e</root>";
+  MemReader reader(xml.data(), xml.size());
+  ReaderSource<MemReader> source(reader);
+
+  SkippingDispatcher d;
+  TEST(ParseXML(source, d, true /* useCharData */), ());
+  TEST_EQUAL(d.m_text, "ae", ());
+}
 }  // namespace
