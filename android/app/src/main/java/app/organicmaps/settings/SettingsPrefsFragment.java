@@ -2,15 +2,20 @@ package app.organicmaps.settings;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.InputType;
 import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.TwoStatePreference;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
@@ -18,6 +23,7 @@ import app.organicmaps.downloader.OnmapDownloader;
 import app.organicmaps.editor.LanguagesFragment;
 import app.organicmaps.editor.ProfileActivity;
 import app.organicmaps.help.HelpActivity;
+import app.organicmaps.search.GoogleMapsDemoKey;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.downloader.MapManager;
@@ -75,6 +81,67 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     initScreenSleepEnabledPrefsCallbacks();
     initShowOnLockScreenPrefsCallbacks();
     initNightNavigationPrefsCallbacks();
+    initGoogleDemoKeyPrefs();
+  }
+
+  private void initGoogleDemoKeyPrefs()
+  {
+    if (getArguments() != null && getArguments().containsKey(PreferenceFragmentCompat.ARG_PREFERENCE_ROOT))
+      return;
+    if (findPreference(GoogleMapsDemoKey.PREF_KEY) != null)
+      return;
+
+    final PreferenceCategory category = new PreferenceCategory(requireContext());
+    category.setTitle(R.string.google_demo_key_category);
+    getPreferenceScreen().addPreference(category);
+
+    final Preference keyPref = new Preference(requireContext());
+    keyPref.setKey(GoogleMapsDemoKey.PREF_KEY);
+    keyPref.setPersistent(false);
+    keyPref.setTitle(R.string.google_demo_key_title);
+    updateGoogleDemoKeySummary(keyPref);
+    keyPref.setOnPreferenceClickListener(preference -> {
+      final EditText input = new EditText(requireContext());
+      input.setSingleLine(true);
+      input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+      input.setHint(R.string.google_demo_key_hint);
+      input.setText(GoogleMapsDemoKey.get(requireContext()));
+      input.selectAll();
+      final LinearLayout container = new LinearLayout(requireContext());
+      final int padding = (int) (24 * getResources().getDisplayMetrics().density);
+      container.setPadding(padding, 0, padding, 0);
+      container.addView(input);
+      new MaterialAlertDialogBuilder(requireContext())
+          .setTitle(R.string.google_demo_key_title)
+          .setMessage(R.string.google_demo_key_explanation)
+          .setView(container)
+          .setPositiveButton(R.string.save, (dialog, which) -> {
+            GoogleMapsDemoKey.set(requireContext(), input.getText().toString());
+            updateGoogleDemoKeySummary(keyPref);
+          })
+          .setNeutralButton(R.string.google_demo_key_remove, (dialog, which) -> {
+            GoogleMapsDemoKey.set(requireContext(), "");
+            updateGoogleDemoKeySummary(keyPref);
+          })
+          .setNegativeButton(R.string.cancel, null)
+          .show();
+      return true;
+    });
+    category.addPreference(keyPref);
+
+    final Preference getKeyPref = new Preference(requireContext());
+    getKeyPref.setTitle(R.string.google_demo_key_get);
+    getKeyPref.setOnPreferenceClickListener(preference -> {
+      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://developers.google.com/maps/demo-key")));
+      return true;
+    });
+    category.addPreference(getKeyPref);
+  }
+
+  private void updateGoogleDemoKeySummary(@NonNull Preference preference)
+  {
+    preference.setSummary(GoogleMapsDemoKey.get(requireContext()).isEmpty() ? R.string.google_demo_key_missing
+                                                                     : R.string.google_demo_key_saved);
   }
 
   private void updateVoiceInstructionsPrefsSummary()

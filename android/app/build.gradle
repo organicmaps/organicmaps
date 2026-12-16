@@ -69,9 +69,6 @@ android {
     println('VersionCode: ' + versionCode)
     applicationId rootProject.ext.appId
     buildConfigField 'String', 'SUPPORT_MAIL', '"android@organicmaps.app"'
-    // A personal Maps Demo Key is optional. No key is stored in the repository.
-    def mapsDemoKey = System.getenv('GOOGLE_MAPS_DEMO_KEY') ?: ''
-    buildConfigField 'String', 'GOOGLE_MAPS_DEMO_KEY', groovy.json.JsonOutput.toJson(mapsDemoKey)
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     // Should be customized in flavors.
     buildConfigField 'String', 'REVIEW_URL', '""'

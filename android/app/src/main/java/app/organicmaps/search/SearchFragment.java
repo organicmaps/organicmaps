@@ -31,7 +31,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.ViewPager;
 import app.organicmaps.MwmApplication;
-import app.organicmaps.BuildConfig;
 import app.organicmaps.R;
 import app.organicmaps.downloader.CountrySuggestFragment;
 import app.organicmaps.maplayer.MapButtonsViewModel;
@@ -70,7 +69,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private View mResultsFrame;
   @Nullable private GooglePlacesSearchView mGoogleResults;
   @Nullable private TextView mProviderToggle;
-  private boolean mUseGoogle = !BuildConfig.GOOGLE_MAPS_DEMO_KEY.isEmpty();
+  @NonNull private String mActiveGoogleKey = "";
+  private boolean mUseGoogle;
   @Nullable
   private RecyclerView mResults;
   private int mNavH = 0;
@@ -403,6 +403,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   {
     if (mProviderToggle == null)
       return;
+    UiUtils.showIf(!mActiveGoogleKey.isEmpty(), mProviderToggle);
     mProviderToggle.setText(mUseGoogle ? R.string.search_provider_google : R.string.search_provider_offline);
     if (mGoogleResults != null)
     {
@@ -419,6 +420,48 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       hideShimmer();
       UiUtils.hide(mResultsPlaceholder);
     }
+  }
+
+  private void refreshGoogleProvider()
+  {
+    final String key = GoogleMapsDemoKey.get(requireContext());
+    if (key.equals(mActiveGoogleKey))
+      return;
+    mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+    if (mGoogleResults != null)
+    {
+      ((FrameLayout) mResultsFrame).removeView(mGoogleResults);
+      mGoogleResults.dispose();
+      mGoogleResults = null;
+    }
+    mActiveGoogleKey = key;
+    mUseGoogle = !key.isEmpty();
+    updateSearchProvider();
+    if (mToolbarController.hasQuery() && Boolean.TRUE.equals(mSearchViewModel.getSearchEnabled().getValue()))
+      runSearchDebounced();
+  }
+
+  private void ensureGoogleResults()
+  {
+    if (mGoogleResults != null || mActiveGoogleKey.isEmpty())
+      return;
+    mGoogleResults = new GooglePlacesSearchView(requireContext(), mActiveGoogleKey,
+        new GooglePlacesSearchView.Listener() {
+        @Override
+        public void onPlaceSelected(double lat, double lon)
+        {
+          onGooglePlaceSelected(lat, lon);
+        }
+
+        @Override
+        public void onSearchError()
+        {
+          mToolbarController.showProgress(false);
+        }
+        });
+    ((FrameLayout) mResultsFrame).addView(mGoogleResults,
+        new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    UiUtils.hide(mGoogleResults);
   }
 
   private void onGooglePlaceSelected(double lat, double lon)
@@ -497,32 +540,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     root.findViewById(R.id.choose_on_map).setOnClickListener(v -> mSearchFragmentListener.onChooseOnMapClicked());
     mResultsFrame = root.findViewById(R.id.results_frame);
     mProviderToggle = root.findViewById(R.id.search_provider_toggle);
-    if (!BuildConfig.GOOGLE_MAPS_DEMO_KEY.isEmpty())
-    {
-      UiUtils.show(mProviderToggle);
-      mProviderToggle.setOnClickListener(v -> {
-        mUseGoogle = !mUseGoogle;
-        updateSearchProvider();
-        if (mToolbarController.hasQuery())
-          runSearchDebounced();
-      });
-      mGoogleResults = new GooglePlacesSearchView(requireContext(), BuildConfig.GOOGLE_MAPS_DEMO_KEY,
-          new GooglePlacesSearchView.Listener() {
-            @Override
-            public void onPlaceSelected(double lat, double lon)
-            {
-              onGooglePlaceSelected(lat, lon);
-            }
-
-            @Override
-            public void onSearchError()
-            {
-              mToolbarController.showProgress(false);
-            }
-          });
-      ((FrameLayout) mResultsFrame).addView(mGoogleResults,
-          new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-    }
+    mProviderToggle.setOnClickListener(v -> {
+      mUseGoogle = !mUseGoogle;
+      updateSearchProvider();
+      if (mToolbarController.hasQuery())
+        runSearchDebounced();
+    });
     mResults = mResultsFrame.findViewById(R.id.recycler);
     setRecyclerScrollListener(mResults);
     ViewCompat.setOnApplyWindowInsetsListener(mResults, (v, insets) -> {
@@ -547,6 +570,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
     mResults.setLayoutManager(new LinearLayoutManager(view.getContext()));
     mResults.setAdapter(mSearchAdapter);
+    refreshGoogleProvider();
     updateSearchProvider();
 
     mPager.setClipToPadding(false);
@@ -591,7 +615,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mAppBar = root.findViewById(R.id.app_bar);
 
     updateFrames();
-    if (mUseGoogle && !TextUtils.isEmpty(cachedQuery))
+    if (mUseGoogle && !TextUtils.isEmpty(cachedQuery)
+        && Boolean.TRUE.equals(mSearchViewModel.getSearchEnabled().getValue()))
       runSearchDebounced();
     SearchEngine.INSTANCE.addListener(this);
 
@@ -652,7 +677,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     // Defensive: ensure no debounced search re-fires when cached results are still valid.
     // saveEnabled=false on mQuery + setQuerySilently() removing the watcher around setText
     // mean nothing is normally pending here, but the guard remains as a safety net.
-    if (savedInstanceState != null && SearchEngine.INSTANCE.getCachedResults() != null)
+    if (!mUseGoogle && savedInstanceState != null && SearchEngine.INSTANCE.getCachedResults() != null)
       mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
   }
 
@@ -671,6 +696,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   public void onResume()
   {
     super.onResume();
+    refreshGoogleProvider();
     MwmApplication.from(requireContext()).getLocationHelper().addListener(mLocationListener);
 
     if (mTabAdapter != null)
@@ -711,6 +737,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mGoogleResults.dispose();
       mGoogleResults = null;
     }
+    mActiveGoogleKey = "";
+    mUseGoogle = false;
     if (mPickerActionsAnimator != null)
       mPickerActionsAnimator.cancel();
     super.onDestroyView();
@@ -821,15 +849,20 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     // The previous search should be cancelled before the new one is started, since previous search
     // results are no longer needed.
     SearchEngine.INSTANCE.cancel();
-    if (mUseGoogle && mGoogleResults != null)
+    if (mUseGoogle)
     {
       mSearchViewModel.clearPendingRequest();
       mSearchRunning = false;
       mToolbarController.showProgress(false);
       hideShimmer();
       final String query = getQuery().trim();
-      UiUtils.showIf(query.length() >= 3, mGoogleResults);
-      mGoogleResults.search(query.length() >= 3 ? query : "");
+      if (query.length() >= 3)
+        ensureGoogleResults();
+      if (mGoogleResults != null)
+      {
+        UiUtils.showIf(query.length() >= 3, mGoogleResults);
+        mGoogleResults.search(query.length() >= 3 ? query : "");
+      }
       updateFrames();
       updateResultsPlaceholder();
       return;

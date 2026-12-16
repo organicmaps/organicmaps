@@ -2,6 +2,14 @@
 <resources>
     <string name="search_provider_google">Google search · tap for offline search</string>
     <string name="search_provider_offline">Offline search · tap for Google search</string>
+    <string name="google_demo_key_category">Google place search (personal prototype)</string>
+    <string name="google_demo_key_title">Maps Demo Key</string>
+    <string name="google_demo_key_hint">Paste your Demo Key</string>
+    <string name="google_demo_key_explanation">Get a personal Maps Demo Key from Google, then paste it here. Google search starts when you use Search. The key is saved in app settings.</string>
+    <string name="google_demo_key_missing">No key saved; offline search is used</string>
+    <string name="google_demo_key_saved">Key saved; tap to change or remove it</string>
+    <string name="google_demo_key_remove">Remove key</string>
+    <string name="google_demo_key_get">Get a Maps Demo Key</string>
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
