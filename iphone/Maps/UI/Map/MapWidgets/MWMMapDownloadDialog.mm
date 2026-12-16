@@ -107,7 +107,7 @@ using namespace storage;
     {
       MapViewController * controller = self.controller;
       BOOL const isMapVisible = [controller.navigationController.topViewController isEqual:controller];
-      if (isMapVisible && !self.isAutoDownloadCancelled && canAutoDownload(m_countryId))
+      if (isMapVisible && !s.IsImporting() && !self.isAutoDownloadCancelled && canAutoDownload(m_countryId))
       {
         m_autoDownloadCountryId = m_countryId;
         [[MWMStorage sharedStorage] downloadNode:@(m_countryId.c_str()) onSuccess:^{ [self showInQueue]; }];
