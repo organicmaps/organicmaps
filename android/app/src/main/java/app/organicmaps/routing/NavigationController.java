@@ -81,16 +81,19 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mTopFrame.addOnLayoutChangeListener(
         (v, l, t, r, b, ol, ot, or, ob) -> mMapButtonsViewModel.setTopHeaderHeight(computeNavContentHeight()));
     View turnFrame = mTopFrame.findViewById(R.id.nav_next_turn_frame);
+    NavigationInstructionsAccessibility.group(turnFrame);
     mNextTurnImage = turnFrame.findViewById(R.id.turn);
     mNextTurnDistance = turnFrame.findViewById(R.id.distance);
 
     mNextNextTurnFrame = mTopFrame.findViewById(R.id.nav_next_next_turn_frame);
+    NavigationInstructionsAccessibility.group(mNextNextTurnFrame);
     mNextNextTurnImage = mNextNextTurnFrame.findViewById(R.id.turn);
 
     mStreetFrame = mTopFrame.findViewById(R.id.street_frame);
     mNextStreet = mStreetFrame.findViewById(R.id.street);
 
     mLanesView = mTopFrame.findViewById(R.id.lanes);
+    NavigationInstructionsAccessibility.group(mLanesView);
 
     mSpeedView = mTopFrame.findViewById(R.id.nav_speed_limit);
     mSpeedController = new CombinedSpeedViewController(mSpeedView);
@@ -164,6 +167,12 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
       mNextNextTurnImage.setImageResource(info.nextCarDirection.getTurnRes());
 
     mLanesView.setLanes(info.lanes);
+    mLanesView.setContentDescription(NavigationInstructionsAccessibility.lanes(mFrame.getContext(), info.lanes));
+    mNextNextTurnFrame.setContentDescription(
+        showNextNextTurn ? mFrame.getContext().getString(R.string.navigation_maneuver_next,
+                                                         NavigationInstructionsAccessibility.maneuver(
+                                                             mFrame.getContext(), info.nextCarDirection, 0))
+                         : null);
 
     updateSpeedLimit(info);
   }
@@ -188,6 +197,19 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     else
       updateVehicle(info);
 
+    String instruction =
+        isPedestrian
+            ? NavigationInstructionsAccessibility.maneuver(mFrame.getContext(), info.pedestrianDirection)
+            : NavigationInstructionsAccessibility.maneuver(mFrame.getContext(), info.carDirection, info.exitNum);
+    mTopFrame.findViewById(R.id.nav_next_turn_frame)
+        .setContentDescription(mFrame.getContext().getString(R.string.navigation_maneuver_distance, instruction,
+                                                             mNextTurnDistance.getText()));
+    if (isPedestrian)
+    {
+      UiUtils.hide(mNextNextTurnFrame, mLanesView);
+      mNextNextTurnFrame.setContentDescription(null);
+      mLanesView.setContentDescription(null);
+    }
     updateStreetView(info);
     mNavMenu.update(info);
   }

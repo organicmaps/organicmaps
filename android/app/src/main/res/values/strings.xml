@@ -227,6 +227,14 @@
     <string name="pref_bg_tiles_opacity_title">Area objects opacity</string>
     <!-- Settings «Satellite Imagery»: legal note that the user is responsible for the custom tile source they configure -->
     <string name="pref_bg_tiles_disclaimer">Custom tile sources are provided by you. Use only services you are allowed to access. You are responsible for attribution, license terms, API keys, quotas, and usage limits.</string>
+    <!-- Accessibility action of the navigation voice button when voice instructions are off. -->
+    <string name="navigation_voice_enable">Enable voice instructions</string>
+    <!-- Accessibility action of the navigation voice button when voice instructions are on. -->
+    <string name="navigation_voice_disable">Disable voice instructions</string>
+    <!-- Accessibility action of the navigation voice button when a voice engine or language needs configuring. -->
+    <string name="navigation_voice_settings">Set up voice instructions</string>
+    <!-- Accessibility label of the disabled navigation voice button while speech synthesis initializes. -->
+    <string name="navigation_voice_initializing">Initializing voice instructions…</string>
     <!-- Settings «Route» category: «Tts enabled» title -->
     <string name="pref_tts_enable_title">Voice Instructions</string>
     <!-- Settings «Route» category: «Tts announce street names» title -->
@@ -972,4 +980,76 @@
     <string name="navigate_track_finish">Track Finish</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">No track remains in this direction. Select another point.</string>
+
+    <!-- SECTION: Accessibility -->
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_continue">Continue</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_go_straight">Go straight</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_turn_right">Turn right</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_turn_sharp_right">Turn sharply right</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_turn_slight_right">Bear right</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_turn_left">Turn left</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_turn_sharp_left">Turn sharply left</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_turn_slight_left">Bear left</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_uturn_left">Make a U-turn to the left</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_uturn_right">Make a U-turn to the right</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_roundabout_enter">Enter the roundabout</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_roundabout_leave">Leave the roundabout</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_roundabout_stay">Stay on the roundabout</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_roundabout_exit">%1$s. Exit %2$d</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_arrived">You have reached your destination</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_exit_left">Exit the highway to the left</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_exit_right">Exit the highway to the right</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_maneuver_distance">%1$s. Distance: %2$s</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_maneuver_next">Then: %s</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_lanes">Lanes from left to right: %1$d. %2$s</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_lane">Lane %1$d: %2$s</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_lane_recommended">%s. Recommended</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_lane_unknown">Direction unavailable</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_lane_merge_left">Merge left</string>
+    <!-- Android accessibility label or state. Keep placeholder order and do not add control roles. -->
+    <string name="navigation_lane_merge_right">Merge right</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_straight">Straight</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_right">Right</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_sharp_right">Sharp right</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_slight_right">Slight right</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_left">Left</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_sharp_left">Sharp left</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_slight_left">Slight left</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_uturn_left">U-turn to the left</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_direction_uturn_right">U-turn to the right</string>
+    <!-- Android accessibility description of permitted lane directions, not a maneuver instruction. -->
+    <string name="navigation_lane_recommended_direction">Recommended direction: %s</string>
 </resources>
