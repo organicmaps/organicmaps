@@ -177,6 +177,13 @@ that point without downloaded road maps. Adjust the preview with
 call `start()` after the build succeeds. Navigation can begin after the host stops;
 see `Container.onNavigationStartPending()`. Deleting the source track ends its route.
 
+Use `RoutingController.addRoutingInfoListener()` for navigation updates after
+location processing. Each event carries a measured speed with its route limit
+and camera state; null clears live state on location loss, acquisition stop, or
+navigation end. Registration does not replay events. Seed resumed display with
+`getCachedRoutingInfo()`, which omits one-shot warnings and reformats distances
+for the current units, and remove the listener when the host stops.
+
 ## Release consumers
 
 The SDK packages consumer R8 rules for JNI access by name. Resource shrinking needs
