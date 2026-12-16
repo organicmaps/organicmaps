@@ -47154,6 +47154,11 @@ vi = Không còn hành trình theo hướng này. Hãy chọn điểm khác.
 zh-Hans = 此方向上已没有剩余轨迹。请选择其他点。
 zh-Hant = 此方向上已無剩餘軌跡。請選擇其他點。
 
+[map_import_title]
+comment = Result of opening one or more offline map or terrain files
+tags = android-app
+en = Map import
+
 [map_import_imported]
 tags = android-app,apple-maps,qt
 en = Imported
@@ -47206,6 +47211,15 @@ en = Finish the current route before importing this map.
 [map_import_cancelled]
 tags = android-app,apple-maps,qt
 en = Import canceled
+
+[map_import_update_app]
+tags = android-app
+en = Update Organic Maps
+
+[map_import_summary]
+comment = Counts of imported, skipped and failed files
+tags = android-app
+en = %@ imported, %@ skipped, %@ failed
 
 [remove_unused_terrain]
 tags = android-app
