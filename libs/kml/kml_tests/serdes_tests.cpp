@@ -1768,3 +1768,21 @@ UNIT_TEST(Kml_StyleDocumentElement)
   auto const data = ParseKmlText(R"(<Style id="s"><IconStyle><color>FF5634F2</color></IconStyle></Style>)");
   TEST(data.m_bookmarksData.empty(), ());
 }
+
+// Saved KML must stay readable with special characters in attribute values and the image URL.
+UNIT_TEST(Kml_Serialization_Text_EscapedValues)
+{
+  kml::FileData data;
+  data.m_categoryData.m_authorId = "a&\"<b\t\n\r";
+  data.m_categoryData.m_authorName = "Ann";
+  data.m_categoryData.m_imageUrl = "https://omaps.app/i?a=1&b=<2>";
+  data.m_categoryData.m_properties[R"(A&"<B)"] = "v";
+  // A reader normalizes the whitespace of an attribute to spaces.
+  data.m_categoryData.m_properties["X\nY"] = "1";
+  data.m_categoryData.m_properties["X Y"] = "2";
+
+  auto const parsed = ParseKmlText(SerializeKmlText(data));
+  TEST_EQUAL(parsed.m_categoryData.m_authorId, data.m_categoryData.m_authorId, ());
+  TEST_EQUAL(parsed.m_categoryData.m_imageUrl, data.m_categoryData.m_imageUrl, ());
+  TEST_EQUAL(parsed.m_categoryData.m_properties, data.m_categoryData.m_properties, ());
+}
