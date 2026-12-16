@@ -47206,3 +47206,12 @@ en = Finish the current route before importing this map.
 [map_import_cancelled]
 tags = android-app,apple-maps,qt
 en = Import canceled
+
+[remove_unused_terrain]
+tags = android-app
+en = Remove terrain without maps
+
+[remove_unused_terrain_confirm]
+comment = The placeholder includes the storage size and unit
+tags = android-app
+en = Remove %@ of terrain data for areas with no installed maps?
