@@ -5,6 +5,7 @@
 #include "search/search_trie.hpp"
 #include "search/token_slice.hpp"
 
+#include "indexer/search_string_utils.hpp"
 #include "indexer/trie.hpp"
 
 #include "base/assert.hpp"
@@ -82,7 +83,10 @@ bool MatchInTrie(trie::Iterator<ValueList> const & trieRoot, strings::UniChar co
       auto const & edge = trieIt->m_edges[i];
 
       auto curIt = dfaIt;
-      strings::DFAMove(curIt, edge.m_label.begin(), edge.m_label.end());
+      // A map generated before the search folds the Cyrillic letters has them in its index as they were, while a
+      // query has them folded: "ұлытау" of such a map is "үлытау" here.
+      for (auto const c : edge.m_label)
+        curIt.Move(FoldCyrillicLetter(c));
       if (!curIt.Rejects())
         q.emplace(trieIt->GoToEdge(i), curIt);
     }

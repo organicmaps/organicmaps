@@ -145,6 +145,9 @@ UniString NormalizeAndSimplifyString(std::string_view s)
   NormalizeInplace(uniString);
   TransliterateHiraganaToKatakana(uniString);
 
+  for (UniChar & c : uniString)
+    c = FoldCyrillicLetter(c);
+
   // Remove accents that can appear after NFKD normalization.
   uniString.erase_if([](UniChar const & c)
   {
