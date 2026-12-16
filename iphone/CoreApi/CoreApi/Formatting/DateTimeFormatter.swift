@@ -13,4 +13,12 @@ public final class DateTimeFormatter: NSObject {
     dateFormatter.dateFormat = format
     return dateFormatter.string(from: date)
   }
+
+  public static func mapDate(version: Int64) -> String {
+    let parser = DateFormatter()
+    parser.locale = Locale(identifier: "en_US_POSIX")
+    parser.dateFormat = "yyMMdd"
+    let date = parser.date(from: String(version))!
+    return dateString(from: date, dateStyle: .long, timeStyle: .none)
+  }
 }

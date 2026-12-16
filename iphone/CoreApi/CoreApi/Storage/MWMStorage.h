@@ -1,6 +1,8 @@
 #import <CoreLocation/CoreLocation.h>
 #import <Foundation/Foundation.h>
 
+#import "MWMTypes.h"
+
 @class MWMMapNodeAttributes;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -32,10 +34,51 @@ NS_SWIFT_NAME(StorageObserver)
 
 @end
 
+NS_SWIFT_NAME(MapImportFile)
+@interface MWMMapImportFile : NSObject
+
+/// Acquire the grant while the scene is still delivering the URL.
+- (instancetype)initWithURL:(NSURL *)url openInPlace:(BOOL)openInPlace;
+- (instancetype)init NS_UNAVAILABLE;
+
+@end
+
+typedef NS_ENUM(NSInteger, MWMMapImportOutcome) {
+  MWMMapImportOutcomeImported,
+  MWMMapImportOutcomeSkipped,
+  MWMMapImportOutcomeFailed,
+  MWMMapImportOutcomeAppTooOld,
+  MWMMapImportOutcomeFileTooOld
+} NS_SWIFT_NAME(MapImportOutcome);
+
+NS_SWIFT_NAME(MapImportResult)
+@interface MWMMapImportResult : NSObject
+
+@property(nonatomic, readonly) MWMMapImportOutcome outcome;
+@property(nonatomic, readonly) NSString * name;
+@property(nonatomic, readonly) NSString * messageKey;
+@property(nonatomic, readonly) int64_t version;
+
+@end
+
+NS_SWIFT_NAME(UnusedTerrain)
+@interface MWMUnusedTerrain : NSObject
+
+@property(nonatomic, readonly) uint64_t size;
+/// Only remove files from this snapshot which are still unused.
+- (void)remove;
+
+@end
+
 NS_SWIFT_NAME(Storage)
 @interface MWMStorage : NSObject
 
 + (instancetype)sharedStorage;
+
+/// Returns a cancellation block. Results arrive in input order on the main thread.
+- (MWMVoidBlock)importMapFiles:(NSArray<MWMMapImportFile *> *)files
+                    completion:(void (^)(NSArray<MWMMapImportResult *> * results))completion;
+- (nullable MWMUnusedTerrain *)unusedTerrain;
 
 - (BOOL)downloadNode:(NSString *)countryId error:(NSError * __autoreleasing _Nullable *)error;
 /// Retries failed transfers with disk space and connection checks.
