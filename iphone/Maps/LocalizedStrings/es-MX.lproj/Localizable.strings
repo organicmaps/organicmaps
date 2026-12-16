@@ -1281,9 +1281,6 @@
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
 "track_no_remaining_geometry" = "No queda pista en esta dirección. Seleccione otro punto.";
-
-/* Result of opening one or more offline map or terrain files */
-"map_import_title" = "Map import";
 "map_import_imported" = "Imported";
 "map_import_already_installed" = "Already installed";
 "map_import_newer_installed" = "A newer version is already installed.";
@@ -1299,11 +1296,3 @@
 "map_import_busy" = "The file is in use. Try opening it again when the current operation finishes.";
 "map_import_routing_active" = "Finish the current route before importing this map.";
 "map_import_cancelled" = "Import canceled";
-"map_import_update_app" = "Update Organic Maps";
-
-/* Counts of imported, skipped and failed files */
-"map_import_summary" = "%@ imported, %@ skipped, %@ failed";
-"remove_unused_terrain" = "Remove terrain without maps";
-
-/* The placeholder includes the storage size and unit */
-"remove_unused_terrain_confirm" = "Remove %@ of terrain data for areas with no installed maps?";
