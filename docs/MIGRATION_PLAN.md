@@ -1,0 +1,23 @@
+# Google map and search migration plan
+
+Each task has a single output and a check. Keep `feature/photon-search` separate from this branch.
+
+1. **Approve Google services.** Input: permission to add paid-capable Maps and Places SDKs and a billing-enabled Google Cloud project. Output: chosen SDK versions, restricted local API key, enabled services, and a documented no-cost cap. Invariant: no secret in Git. Verify a local build can read the key and an empty-key build fails clearly or keeps the old map.
+2. **Add a map boundary.** Input: `MwmActivity`, `MapController`, and `android/app/src/main/res/layout/activity_map.xml`. Output: a small map interface for camera movement, selection, GPS, and route drawing, with the current renderer behind one implementation. Invariant: non-Google flavors behave as before. Verify existing Android map and routing tests.
+3. **Add Google's map to the Google flavor.** Input: the map boundary and Maps SDK. Output: a Google map view with lifecycle forwarding and Google attribution. Invariant: one visible map and no detached native renderer callbacks. Verify pan, zoom, rotate, restore, light/dark mode, and GPS on a device.
+4. **Add Places search.** Input: `SearchFragment`, `SearchResult`, and Places SDK Text Search. Output: ranked results in the existing search sheet and route start/finish/stop picker. Invariant: response order is preserved, old-query responses are ignored, and Google results are selected by stable place ID plus coordinates, never a native search index. Verify a query such as `London`, rapid query changes, network errors, and route-point selection.
+5. **Export the Organic Maps route line.** Input: native route geometry and JNI bridge. Output: read-only WGS84 points for the active route, with an update callback on build and reroute. Invariant: no change to route calculation or voice events. Verify route geometry and reroute tests against native fixtures.
+6. **Draw and validate navigation.** Input: Google map adapter and route geometry. Output: an aligned polyline, moving position, camera follow, and Organic Maps spoken turns. Invariant: the visible route and spoken turns refer to the same current route. Before starting driving navigation, validate route alignment with the Google road display; if validation fails, use the Organic Maps map. Verify route start, reroute, background/foreground, voice mute, audio focus, and trip completion on a device.
+7. **Cutover and rollback.** Input: passing device checks and API usage monitoring. Output: a Google-flavor setting that selects the Google map and search. Invariant: local bookmarks and downloaded maps are not rewritten. Roll back by disabling the setting or building without the Google key; restore the original renderer and offline search.
+
+## Concurrency and edge cases
+
+- Every search request gets a monotonically increasing generation. Only a response for the active generation may replace the list. Clearing the query, closing the sheet, or destroying its view invalidates that generation.
+- A selected place is copied into a route point before a new search begins. A late response cannot change the selected start, finish, or stop.
+- No GPS fix means no location bias. Network failure yields offline results on the old renderer and a clear retry state on the Google renderer.
+- A reroute updates the displayed geometry and turn instructions from the same route revision. Navigation cannot start while the Google map still shows an older revision.
+- Map and Places SDK callbacks must run on the Android main thread; route geometry export must be read only and must not hold native routing locks while updating UI.
+
+Relevant source and executable tests: `android/app/src/main/java/app/organicmaps/search/SearchFragment.java`, `android/sdk/src/main/java/app/organicmaps/sdk/routing/RoutingController.java`, `android/app/src/main/java/app/organicmaps/MwmActivity.java`, `android/app/src/test/java/app/organicmaps/search/SearchRequestTest.java`, `android/app/src/test/java/app/organicmaps/routing/NavigationControllerTest.java`, and `android/app/src/test/java/app/organicmaps/MwmActivityRouteRestoreTest.java`. Run `cd android && ./gradlew app:testGoogleDebug sdk:testDebug` before device checks.
+
+Google's current [Places service terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) bar use of Places API content with a non-Google map. Its [real-time navigation safety requirements](https://cloud.google.com/terms/maps-platform/eea-safety-requirements) impose route alignment checks when a third-party route is displayed over a Google map. The code must satisfy both before this branch is used for driving.
