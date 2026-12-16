@@ -92,10 +92,10 @@ jobs:
             cc: gcc-14
             cxx: g++-14
 
-          - os: macos-26
+          - os: xcode-27
             cc: clang
             cxx: clang++
-            developer-dir: /Applications/Xcode_26.5.app/Contents/Developer
+            developer-dir: /Applications/Xcode_27.2.app/Contents/Developer
 
           - os: windows-2025-vs2026
             cc: cl.exe
