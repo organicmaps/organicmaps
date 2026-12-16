@@ -45,6 +45,9 @@ internal class GmsWearNavigationPublisher(
     private var consumerListenerRegistered = false
     private var consumerListenerRegistrationPending = false
 
+    // Only the latest mode write is retried.
+    private var modeWrites = 0
+
     private val heartbeatRunnable =
         Runnable {
             requireMainThread()
@@ -80,8 +83,9 @@ internal class GmsWearNavigationPublisher(
                 consumerListenerRegistrationPending = false
                 consumerListenerRegistered = true
                 handler.removeCallbacks(listenerRegistrationRetryRunnable)
-                // Refresh membership after a registration gap.
-                if (delivery.isActive) discoverActiveWatches()
+                // Refresh membership after a registration gap. A lookup in flight may have been answered before
+                // the listener was registered, so its result is dropped.
+                discoverActiveWatches()
             }.addOnFailureListener { exception ->
                 requireMainThread()
                 consumerListenerRegistrationPending = false
@@ -109,6 +113,20 @@ internal class GmsWearNavigationPublisher(
             discoverActiveWatches()
         }
 
+        writeMode(mode)
+    }
+
+    /**
+     * Called when the watch shows navigation. If retries to write NORMAL ran out, the watch could still
+     * show a navigation that has ended. During navigation the watch is already right.
+     */
+    override fun republishMode() {
+        requireMainThread()
+        if (!delivery.isActive) writeMode(WearNavigationMode.NORMAL)
+    }
+
+    private fun writeMode(mode: WearNavigationMode, attempt: Int = 0) {
+        val write = ++modeWrites
         val dataMapRequest = PutDataMapRequest.create(WearNavigationData.PATH_NAVIGATION_STATE)
         WearNavigationDataMapCodec.encode(dataMapRequest.dataMap, mode)
         val request = dataMapRequest.asPutDataRequest()
@@ -116,7 +134,17 @@ internal class GmsWearNavigationPublisher(
         dataClient
             .putDataItem(request)
             .addOnSuccessListener { Log.d(TAG, "Published Wear navigation mode: $mode") }
-            .addOnFailureListener { exception -> logFailure("navigation mode", exception) }
+            .addOnFailureListener { exception ->
+                requireMainThread()
+                logFailure("navigation mode", exception)
+                if (isWearableApiUnavailable(exception)) return@addOnFailureListener
+                // A watch that still sees NORMAL never asks for a sync, so keep retrying NAVIGATION.
+                if (mode == WearNavigationMode.NORMAL && attempt >= MODE_WRITE_RETRIES) return@addOnFailureListener
+                handler.postDelayed(
+                    { if (write == modeWrites) writeMode(mode, attempt + 1) },
+                    MODE_WRITE_RETRY_DELAY_MS shl attempt.coerceAtMost(MODE_WRITE_RETRIES - 1),
+                )
+            }
     }
 
     override fun publish(details: WearNavigationDetails) {
@@ -135,7 +163,7 @@ internal class GmsWearNavigationPublisher(
 
     private fun discoverActiveWatches() {
         handler.removeCallbacks(discoveryRetryRunnable)
-        val token = delivery.beginDiscovery() ?: return // One lookup in flight per session.
+        val token = delivery.beginDiscovery() ?: return
         capabilityClient
             .getCapability(
                 WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI,
@@ -201,6 +229,10 @@ internal class GmsWearNavigationPublisher(
     companion object {
         private const val DISCOVERY_RETRY_DELAY_MS = 2_000L
         private const val LISTENER_REGISTRATION_RETRY_DELAY_MS = 2_000L
+
+        // 2, 4, 8, 16 and 32 s, then every 32 s for NAVIGATION.
+        private const val MODE_WRITE_RETRY_DELAY_MS = 2_000L
+        private const val MODE_WRITE_RETRIES = 5
         private val TAG = GmsWearNavigationPublisher::class.java.simpleName
     }
 }
