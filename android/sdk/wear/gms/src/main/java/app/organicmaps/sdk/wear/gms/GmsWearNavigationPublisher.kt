@@ -109,6 +109,19 @@ internal class GmsWearNavigationPublisher(
             discoverActiveWatches()
         }
 
+        writeMode(mode)
+    }
+
+    /**
+     * Writes the current mode again when the watch shows navigation: a failed write is not retried, so the
+     * watch could otherwise keep a navigation that has ended.
+     */
+    override fun republishMode() {
+        requireMainThread()
+        writeMode(if (delivery.isActive) WearNavigationMode.NAVIGATION else WearNavigationMode.NORMAL)
+    }
+
+    private fun writeMode(mode: WearNavigationMode) {
         val dataMapRequest = PutDataMapRequest.create(WearNavigationData.PATH_NAVIGATION_STATE)
         WearNavigationDataMapCodec.encode(dataMapRequest.dataMap, mode)
         val request = dataMapRequest.asPutDataRequest()

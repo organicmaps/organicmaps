@@ -4,6 +4,7 @@ import android.os.Looper
 import app.organicmaps.wear.protocol.WearNavigationData
 import app.organicmaps.wear.protocol.WearNavigationDetails
 import app.organicmaps.wear.protocol.WearNavigationMode
+import app.organicmaps.wear.protocol.gms.WearNavigationDataMapCodec
 import app.organicmaps.wear.protocol.gms.WearNavigationDetailsDataMapCodec
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
@@ -235,6 +236,33 @@ class GmsWearNavigationPublisherRobolectricTest {
 
         mainLooper.idleFor(2L, TimeUnit.SECONDS)
         verifyListenerRegistrationCount(1)
+    }
+
+    @Test
+    fun republishWritesCurrentMode() {
+        `when`(
+            capabilityClient.getCapability(
+                WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI,
+                CapabilityClient.FILTER_REACHABLE,
+            ),
+        ).thenReturn(TaskCompletionSource<CapabilityInfo>().task)
+        val publisher = startPublisher()
+        onMainThread { publisher.republishMode() }
+        onMainThread { publisher.publish(WearNavigationMode.NORMAL) }
+        onMainThread { publisher.republishMode() }
+        mainLooper.idle()
+
+        val writes = ArgumentCaptor.forClass(PutDataRequest::class.java)
+        verify(dataClient, times(4)).putDataItem(writes.capture())
+        assertEquals(
+            listOf(
+                WearNavigationMode.NAVIGATION,
+                WearNavigationMode.NAVIGATION,
+                WearNavigationMode.NORMAL,
+                WearNavigationMode.NORMAL,
+            ),
+            writes.allValues.map { WearNavigationDataMapCodec.decode(DataMap.fromByteArray(checkNotNull(it.data))) },
+        )
     }
 
     @Test
