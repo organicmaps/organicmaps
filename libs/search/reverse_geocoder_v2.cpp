@@ -166,8 +166,13 @@ ReverseGeocoderV2::Address ReverseGeocoderV2::Find(m2::PointD const & point, dou
     {
       FeatureID const id(mwmId, ctx.GetNativeFeatureId(v2::Type::PLACE, place));
       if (auto ft = loader.GetFeatureByIndex(id.m_index))
+      {
+        // The type of a result: the city of Indianapolis has "wheelchair=limited" too.
+        feature::TypesHolder types(*ft);
+        types.SortBySpec();
         res.m_placeFeatures.push_back(
-            {id, feature::TypesHolder(*ft).GetBestType(), std::string(ft->GetReadableName())});
+            {id, types.GetBestType(), std::string(ft->GetReadableName()), place == nearest.m_aroundPlace});
+      }
     }
   }
 

@@ -720,12 +720,27 @@ houses are looked up within 50 m first. A house goes before a line which is not 
 the line passes by the houses which it stands for. A line gives its range "low:high" and the
 point of the line nearest to the point.
 
+A house is an address with its street, or with its place for a street: a village ("Lednice,
+123"), a part of a settlement, a farm, an island. A house without a street whose place is an
+administrative division (a country, a state, a region, a county: an `addr:city` which resolved
+to a county) is no address: the answer is the next house or the nearest street.
+
+When the places of the address hold no city, town or village, the address gets the settlement
+around the point (`GetSettlementAround()`, `NearestAddress::m_aroundPlace`): a settlement mapped
+as a point is no link of the streets which no polygon of it holds. Its area is the one of a
+place nearby of a query, its boundary, else the square of the radius of its population around
+its point. Of several settlements it is the one which holds the point deepest by the distance
+relative to the radius; the ones within 12 km of the point are looked up first, the biggest
+cities farther. It goes after the parts of a city and the place which a house without a street
+has for the street, before the divisions.
+
 `search::ReverseGeocoderV2` (`libs/search/reverse_geocoder_v2.hpp`) takes the nearest address
 of the maps around the point, a house of any map before a street, and names it like the
 address of a result of the search (`Ranker::ResolveAddress`, the same `GetPlaceNames()`): the
 street and the number (the number first in a map of the US-like addresses), the postcode, the
 places from the nearest one and the region of the map by `CountryInfoGetter`. A house without
-a street has its place for the street. The number of a line is its range "1701-1799", and a
+a street has its place for the street. The settlement around the point is told by
+`Address::Place::m_aroundPoint`. The number of a line is its range "1701-1799", and a
 list of three or more numbers in a row is one range too, "854-866" of "854;856;...;866", like in the address
 of a result (`house_numbers::FormatHouseNumber`). The address keeps every place with its type
 (`m_placeFeatures`), also the ones which the text leaves out by their names: the city of New York in the
