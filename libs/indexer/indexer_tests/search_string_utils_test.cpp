@@ -105,6 +105,26 @@ UNIT_TEST(NormalizeAndSimplifyString_WithOurTambourines)
     TEST_EQUAL(arr[i + 1], NormalizeAndSimplifyStringUtf8(arr[i]), ());
 }
 
+// The Cyrillic letters with a descender or a stroke are their base letters.
+UNIT_TEST(NormalizeAndSimplifyString_Cyrillic)
+{
+  std::pair<char const *, char const *> const pairs[] = {
+      {"Қапал көшесі", "капал көшесі"},  // Kazakh
+      {"ҒАЛЫМ ҚҰНАНБАЙҰЛЫ", "галым күнанбаиүлы"},
+      {"Жеңіс", "женіс"},
+      {"Җәлил", "жәлил"},                                                  // Tatar
+      {"Ҙ ҙ Ҫ ҫ", "з з с с"},                                              // Bashkir
+      {"Ҳисор Ҷумъа", "хисор чумъа"},                                      // Tajik
+      {"Әуезов Өскемен Үшарал Һ Мінск", "әуезов өскемен үшарал һ мінск"},  // Letters of their own.
+  };
+  for (auto const & [s, normalized] : pairs)
+    TEST_EQUAL(NormalizeAndSimplifyStringUtf8(s), normalized, (s));
+
+  TEST_EQUAL(NormalizeAndSimplifyString("Қапал"), NormalizeAndSimplifyString("Капал"), ());
+  TEST_NOT_EQUAL(NormalizeAndSimplifyString("Мінск"), NormalizeAndSimplifyString("Минск"), ());
+  TEST_NOT_EQUAL(NormalizeAndSimplifyString("Әуезов"), NormalizeAndSimplifyString("Ауезов"), ());
+}
+
 UNIT_TEST(NormalizeAndSimplifyString_Contains)
 {
   constexpr char const * kTestStr = "ØøÆæŒœ Ўвага!";
