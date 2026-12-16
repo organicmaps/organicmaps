@@ -515,7 +515,7 @@ UNIT_TEST(SearchV2_QueryAbbreviationsOfNames)
 }
 
 // A number and its English ordinal are one word of a name both ways: "23 road" is "23rd Road", "129th street" is
-// "East 129 Street".
+// "East 129 Street". So is an English ordinal word: "first street" is "1st Street".
 UNIT_TEST(SearchV2_OrdinalsOfNames)
 {
   using namespace search::v2;
@@ -535,6 +535,12 @@ UNIT_TEST(SearchV2_OrdinalsOfNames)
   TEST(!inOrder("23 road ", "22nd Road"), ());
   TEST(!inOrder("23 road ", "230th Road"), ());
   TEST(!inOrder("2 avenue ", "23rd Avenue"), ());
+  TEST(inOrder("first street ", "1st Street"), ());
+  TEST(inOrder("1st street ", "First Street"), ());
+  TEST(inOrder("1 street ", "First Street"), ());
+  TEST(inOrder("eleventh st ", "11th Street"), ());
+  TEST(!inOrder("first street ", "2nd Street"), ());
+  TEST(!inOrder("second street ", "First Street"), ());
 
   TEST(query.Set("23 road "), ());
   TEST_EQUAL(query.GetNameStart("23rd Road", Tokenizer::kAllTokens), NameStart::Whole, ());

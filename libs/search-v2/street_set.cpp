@@ -224,16 +224,16 @@ void StreetSet::Load()
       ctx.m_streetPoiSearch.FillFidsContainer(token, isToken, m_IDs);
 
   // A number names the streets of its ordinal too, "23 road" is "23rd Road", and an ordinal names the streets
-  // of its number, "67th avenue" is "67 Avenue", a token in process too: the other form is a whole word of the
-  // name, without typos, "23rd" names "23 Road" and no "230 Road". A number in process needs no ordinal: the
+  // of its number, "67th avenue" is "67 Avenue", and the ones of its word, "1 street", "1st street" and "first street"
+  // are one name. A token in process too: the other form is a whole word of the name, without typos, "23rd" names "23
+  // Road" and no "230 Road". Only a number in process has no other forms: it may be the start of a longer one, and the
   // prefix search of the token above finds "23rd" for "23" with no errors already.
-  auto ordinal = isToken ? ctx.m_settings.GetOrdinal(GetToken()) : std::nullopt;
-  if (!ordinal)
-    ordinal = ctx.m_settings.GetOrdinalNumber(GetToken());
   // The words which an abbreviation stands for are such forms too: "ntra" of "Calle Nuestra Señora".
   auto forms = ctx.m_settings.GetQuerySynonyms(GetToken());
-  if (ordinal)
-    forms.push_back(*ordinal);
+  if (auto const number = ctx.m_settings.GetNumber(GetToken()); number && (isToken || *number != GetToken()))
+    for (auto const & form : {number, ctx.m_settings.GetOrdinal(*number), ctx.m_settings.GetOrdinalWord(*number)})
+      if (form && *form != GetToken())
+        forms.push_back(*form);
   for (auto const & form : forms)
   {
     auto const & index = ctx.m_nameIndexes[Type::STREET];

@@ -180,6 +180,8 @@ private:
   mutable std::vector<std::vector<TString>> m_streetKeys;
   // The words which the tokens stand for as abbreviations, sorted, @see SettingsHandle::GetQuerySynonyms.
   mutable std::vector<std::vector<TString>> m_synonyms;
+  // The numbers of the tokens which name one: "23" of "23rd", "1" of "first", @see SettingsHandle::GetNumber.
+  mutable std::vector<std::optional<TString>> m_numbers;
   /// @}
 
   std::optional<Route> m_route;

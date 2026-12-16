@@ -48,6 +48,11 @@ constexpr char kBuiltInConfig[] = R"({
       "dr": ["doctor"]
     },
     "ordinal_suffixes": ["st", "nd", "rd", "th"],
+    "ordinal_words": [
+      "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+      "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth",
+      "nineteenth", "twentieth"
+    ],
     "direction_aliases": {
       "n": "north",
       "s": "south",
@@ -320,6 +325,20 @@ constexpr char kBuiltInConfig[] = R"({
   },
   "et": {
     "place_synonyms": {"väikekoht": []}
+  },
+  "kk": {
+    "street_synonyms": {
+      "улица": ["көшесі", "көше"],
+      "проспект": ["даңғылы", "даңғыл"],
+      "переулок": ["тұйығы", "тұйық"],
+      "проезд": ["өткелі"],
+      "площадь": ["алаңы"]
+    }
+  },
+  "ky": {
+    "street_synonyms": {
+      "улица": ["көчөсү", "көчө"]
+    }
   }
 }
 )";
@@ -412,6 +431,8 @@ SettingsHolder::SettingsHolder(char const * json)
     ForEachArrayField(config, "ordinal_suffixes",
                       [&](UniString suffix) { settings.m_ordinalSuffixes.push_back(std::move(suffix)); });
     CHECK(settings.m_ordinalSuffixes.empty() || settings.m_ordinalSuffixes.size() == 4, (language));
+    ForEachArrayField(config, "ordinal_words",
+                      [&](UniString word) { settings.m_ordinalWords.push_back(std::move(word)); });
     ForEachArrayField(config, "unit_words", [&](UniString word) { settings.m_unitWords.insert(std::move(word)); });
     ForEachArrayField(config, "house_words", [&](UniString word) { settings.m_houseWords.insert(std::move(word)); });
     ForEachObjectField(config, "place_synonyms", [&](std::string const & key, JsonValue const & synonyms)
@@ -577,6 +598,50 @@ bool SettingsHandle::IsOrdinal(strings::UniString const & number, strings::UniSt
     if (suffix && std::equal(suffix->begin(), suffix->end(), ordinal.begin() + number.size(), ordinal.end()))
       return true;
   }
+  return false;
+}
+
+std::optional<strings::UniString> SettingsHandle::GetNumber(strings::UniString const & word) const
+{
+  if (!word.empty() && base::AllOf(word, strings::IsASCIIDigit<strings::UniChar>))
+    return word;
+  if (auto number = GetOrdinalNumber(word))
+    return number;
+  for (auto const & settings : *this)
+  {
+    auto const it = std::find(settings.m_ordinalWords.begin(), settings.m_ordinalWords.end(), word);
+    if (it != settings.m_ordinalWords.end())
+      return strings::MakeUniString(std::to_string(std::distance(settings.m_ordinalWords.begin(), it) + 1));
+  }
+  return {};
+}
+
+std::optional<strings::UniString> SettingsHandle::GetOrdinalWord(strings::UniString const & number) const
+{
+  size_t index = 0;
+  if (!strings::to_size_t(strings::ToUtf8(number), index) || index == 0)
+    return {};
+  for (auto const & settings : *this)
+    if (index <= settings.m_ordinalWords.size())
+      return settings.m_ordinalWords[index - 1];
+  return {};
+}
+
+bool SettingsHandle::IsSameStreetWord(strings::UniString const & word, strings::UniString const & other) const
+{
+  if (word == other)
+    return true;
+  if (auto const number = GetNumber(word))
+  {
+    auto const otherNumber = GetNumber(other);
+    return otherNumber && *number == *otherNumber;
+  }
+  if (!IsStreetType(word) || !IsStreetType(other))
+    return false;
+  auto const keys = GetStreetKeys(other);
+  for (auto const & key : GetStreetKeys(word))
+    if (std::binary_search(keys.begin(), keys.end(), key))
+      return true;
   return false;
 }
 

@@ -7,10 +7,14 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <string_view>
 #include <vector>
 
 namespace search::v2
 {
+/// The endings of the Russian and Belarusian ordinals after their numbers, lowercase and not normalized: "15-й",
+/// "2-я", "1-е", "1-ы". The normalization makes "й" the stop word "и".
+inline constexpr std::string_view kOrdinalEndings[] = {"й", "я", "е", "ы"};
 
 struct Settings
 {
@@ -38,6 +42,8 @@ struct Settings
   /// The ordinal suffixes of the numbers which end with 1, 2 and 3 and of the other ones: "st", "nd", "rd", "th".
   /// @see SettingsHandle::GetOrdinal.
   std::vector<StringT> m_ordinalSuffixes;
+  /// The ordinals from 1 on as words: "first", "second", @see SettingsHandle::GetNumber.
+  std::vector<StringT> m_ordinalWords;
   std::map<StringT, StringT> m_directionAliases;
   /// The words of the direction aliases: "north", "west".
   std::set<StringT> m_directionWords;
@@ -129,6 +135,13 @@ public:
   /// @return true if the ordinal is the one of the number, "23rd" of "23": a number and its ordinal are one word
   /// both ways, "23 road" names "23rd Road" and "129th street" names "East 129 Street".
   bool IsOrdinal(strings::UniString const & number, strings::UniString const & ordinal) const;
+  /// @return The number which a word names: "23" of "23" and of "23rd", "1" of "first", nothing for another word.
+  std::optional<strings::UniString> GetNumber(strings::UniString const & word) const;
+  /// @return The ordinal word of a number: "first" of "1", nothing for a number which has none.
+  std::optional<strings::UniString> GetOrdinalWord(strings::UniString const & number) const;
+  /// @return true if two words of street names are one word: equal, one number ("23", "23rd"; "first", "1st"), a
+  /// street type and its abbreviation or its name in another language ("st", "street"; "көшесі", "улица").
+  bool IsSameStreetWord(strings::UniString const & word, strings::UniString const & other) const;
   bool IsStopWord(strings::UniString const & token) const;
   bool IsStopWordPrefix(strings::UniString const & token) const;
   /// @return true for an article which is no stop word, @see Settings::m_articles.
