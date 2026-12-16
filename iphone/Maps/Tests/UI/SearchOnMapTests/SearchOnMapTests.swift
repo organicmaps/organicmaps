@@ -441,6 +441,16 @@ final class SearchOnMapTests: XCTestCase {
     XCTAssertEqual(view.viewModel.presentationStep, .expanded)
   }
 
+  func testExplicitlyHiddenSearchStaysHiddenWhenBothPanelsFitAgain() {
+    interactor.handle(.openSearch)
+    interactor.handle(.didSelectPlaceOnMap(fitsBesideSearch: false))
+    interactor.handle(.hideSearch)
+
+    interactor.handle(.didChangePlacePageFit(fitsBesideSearch: true))
+
+    XCTAssertEqual(view.viewModel.presentationStep, .hidden)
+  }
+
   func test_GivenNoSelectedPlace_WhenWindowNarrows_ThenKeepsSearch() {
     interactor.handle(.openSearch)
 

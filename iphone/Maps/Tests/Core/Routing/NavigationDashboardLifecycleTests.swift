@@ -95,6 +95,34 @@ final class NavigationDashboardLifecycleTests: XCTestCase {
     XCTAssertEqual(constraints.map(\.constant), original)
   }
 
+  func testIPadRoutePreviewReservesTheSidebarInANarrowMap() throws {
+    try XCTSkipUnless(isiPad, "The route preview uses a side panel on iPad")
+    let mapView = try XCTUnwrap(mapViewController.view)
+    let originalFrame = mapView.frame
+    mapView.frame.size.width = 540
+    defer {
+      mapView.frame = originalFrame
+      mapView.layoutIfNeeded()
+    }
+
+    let (dashboard, interactor) = makeElevationDashboard()
+    defer {
+      interactor.stateClosed()
+      withExtendedLifetime(dashboard) {}
+    }
+    interactor.statePlanning()
+    mapView.layoutIfNeeded()
+
+    let visibleArea = try XCTUnwrap(mapViewController.value(forKey: "visibleArea") as? VisibleArea)
+    let frame = try XCTUnwrap(visibleArea.usableFrame)
+    XCTAssertEqual(frame.minX, 370, accuracy: 1)
+    XCTAssertEqual(frame.width, 170, accuracy: 1)
+
+    interactor.stateClosed()
+    mapView.layoutIfNeeded()
+    XCTAssertEqual(try XCTUnwrap(visibleArea.usableFrame).width, 540, accuracy: 1)
+  }
+
   private var dashboards: [NavigationDashboardViewController] {
     mapViewController.children.compactMap { $0 as? NavigationDashboardViewController }
   }
@@ -136,6 +164,21 @@ final class NavigationDashboardLifecycleTests: XCTestCase {
     dashboard.interactor = interactor
     dashboard.add(to: mapViewController)
     return (dashboard, interactor)
+  }
+}
+
+final class VisibleAreaTests: XCTestCase {
+  func testMinimumViewportSizeUsesTheMapContainer() {
+    let container = UIView(frame: CGRect(x: 0, y: 0, width: 540, height: 600))
+    let area = VisibleArea(frame: CGRect(x: 370, y: 0, width: 170, height: 300))
+    container.addSubview(area)
+    XCTAssertEqual(area.usableFrame, area.frame)
+
+    area.frame.size.width = 134
+    XCTAssertNil(area.usableFrame)
+
+    area.frame.size = CGSize(width: 170, height: 149)
+    XCTAssertNil(area.usableFrame)
   }
 }
 
