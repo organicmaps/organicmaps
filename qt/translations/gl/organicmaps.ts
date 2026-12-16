@@ -1258,11 +1258,6 @@
 <source>Qt 6 (C) The Qt Company Ltd. and other contributors. License texts: %1 and %2.</source>
 <translation>Qt 6 (C) The Qt Company Ltd. and other contributors. License texts: %1 and %2.</translation>
 </message>
-<message id="map_import_title">
-<extracomment>Result of opening one or more offline map or terrain files</extracomment>
-<source>Map import</source>
-<translation>Map import</translation>
-</message>
 <message id="map_import_imported">
 <source>Imported</source>
 <translation>Imported</translation>
@@ -1315,32 +1310,6 @@
 <message id="map_import_cancelled">
 <source>Import canceled</source>
 <translation>Import canceled</translation>
-</message>
-<message id="map_import_update_app">
-<source>Update Organic Maps</source>
-<translation>Update Organic Maps</translation>
-</message>
-<message id="map_import_delivery_failed">
-<source>Couldn’t open the files in Organic Maps. Try opening them again.</source>
-<translation>Couldn’t open the files in Organic Maps. Try opening them again.</translation>
-</message>
-<message id="map_import_summary">
-<extracomment>Counts of imported, skipped and failed files</extracomment>
-<source>%1 imported, %2 skipped, %3 failed</source>
-<translation>%1 imported, %2 skipped, %3 failed</translation>
-</message>
-<message id="remove_unused_terrain">
-<source>Remove terrain without maps</source>
-<translation>Remove terrain without maps</translation>
-</message>
-<message id="remove_unused_terrain_confirm">
-<extracomment>The placeholder includes the storage size and unit</extracomment>
-<source>Remove %1 of terrain data for areas with no installed maps?</source>
-<translation>Remove %1 of terrain data for areas with no installed maps?</translation>
-</message>
-<message id="map_import_build_instructions">
-<source>Build instructions</source>
-<translation>Build instructions</translation>
 </message>
 </context>
 </TS>
