@@ -73,6 +73,7 @@
   <way id="53">
     <nd ref="53" /><nd ref="54" />
     <tag k="highway" v="cycleway" /><tag k="surface" v="sand" />
+    <tag k="segregated" v="yes" />
     <tag k="name" v="Bad unpaved cycleway" />
   </way>
   <way id="54">
@@ -98,6 +99,7 @@
   <way id="58">
     <nd ref="58" /><nd ref="59" />
     <tag k="highway" v="cycleway" /><tag k="surface" v="compacted" />
+    <tag k="segregated" v="yes" />
     <tag k="name" v="Compacted cycleway" />
   </way>
   <way id="59">
