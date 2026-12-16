@@ -4,12 +4,12 @@
 
 #include "storage/downloader.hpp"
 #include "storage/storage.hpp"
-#include "storage/storage_helpers.hpp"
 
 #include "platform/downloader_defines.hpp"
 #include "platform/http_request.hpp"
 #include "platform/platform.hpp"
 
+#include "coding/blake3.hpp"
 #include "coding/internal/file_data.hpp"
 #include "coding/reader_streambuf.hpp"
 
@@ -99,13 +99,10 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGe
   return res;
 }
 
-static void NotifyDownloadFileFinished(std::shared_ptr<jobject> obj, uint64_t generation,
-                                       platform::CountryFile const & downloadedFile, downloader::DownloadStatus status)
+static void NotifyDownloadFileFinished(std::shared_ptr<jobject> obj, platform::CountryFile const & downloadedFile,
+                                       downloader::DownloadStatus status)
 {
   using downloader::DownloadStatus;
-
-  if (generation != g_downloadGeneration)
-    return;
 
   int errorCode = ERR_DOWNLOAD_ERROR;
   if (status == DownloadStatus::Completed)
@@ -146,7 +143,7 @@ static void DownloadFileFinished(std::shared_ptr<jobject> obj, uint64_t generati
 
   if (status != DownloadStatus::Completed)
   {
-    NotifyDownloadFileFinished(std::move(obj), generation, downloadedFile, status);
+    NotifyDownloadFileFinished(std::move(obj), downloadedFile, status);
     return;
   }
 
@@ -156,7 +153,8 @@ static void DownloadFileFinished(std::shared_ptr<jobject> obj, uint64_t generati
     std::string readError;
     try
     {
-      status = storage::ValidateDownloadedFile(path, downloadedFile.GetHash());
+      if (coding::Blake3::CalculateMwmBase64(path) == downloadedFile.GetHash())
+        status = DownloadStatus::Completed;
     }
     catch (Reader::Exception const & ex)
     {
@@ -167,10 +165,12 @@ static void DownloadFileFinished(std::shared_ptr<jobject> obj, uint64_t generati
     {
       if (generation != g_downloadGeneration)
         return;
-      if (status == DownloadStatus::FailedIntegrityCheck)
+      bool const failed = status == DownloadStatus::FailedIntegrityCheck;
+      if (failed)
         base::DeleteFileX(path);
-      NotifyDownloadFileFinished(std::move(obj), generation, downloadedFile, status);
-      if (status == DownloadStatus::FailedIntegrityCheck)
+      // Notify before error logging can abort a Debug build.
+      NotifyDownloadFileFinished(std::move(obj), downloadedFile, status);
+      if (failed)
         LOG(LERROR, ("Integrity check error for", path, readError));
     });
   });

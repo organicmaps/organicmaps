@@ -87,62 +87,33 @@ public class StorageUtils
     // The timestamp makes the payload differ between runs, so that a stack silently
     // keeping a previous probe's file instead of the new one fails the read-back.
     final byte[] payload = (testFilePath + ' ' + System.nanoTime()).getBytes(StandardCharsets.UTF_8);
-    boolean written = false;
-    RandomAccessFile writer = null;
     try
     {
-      // The same open mode as the downloader uses; "rw" doesn't truncate, hence setLength().
-      writer = new RandomAccessFile(testFile, "rw");
-      writer.setLength(0);
-      writer.write(payload);
-      written = true;
+      // Match the downloader's open mode. "rw" preserves any previous contents.
+      final RandomAccessFile writer = new RandomAccessFile(testFile, "rw");
+      try
+      {
+        writer.setLength(0);
+        writer.write(payload);
+      }
+      finally
+      {
+        Utils.closeIgnoringEperm(writer, "the written test file " + testFilePath);
+      }
+      if (!fileHasExpectedContent(testFile, payload))
+      {
+        Logger.w(TAG, "Read back different content from the test file: " + testFilePath);
+        success = false;
+      }
     }
     catch (IOException e)
     {
-      // A full volume is not an unwritable one: an SD card packed with maps works again
-      // as soon as a map is deleted, while marking it read-only takes it out of the
-      // storage picker for good.
+      // FUSE can report space exhaustion on close. Keep full volumes selectable so maps can be deleted.
       if (isOutOfSpace(e))
         Logger.w(TAG, "No space left for the test file: " + testFilePath, e);
       else
       {
-        Logger.w(TAG, "Failed to write the test file: " + testFilePath, e);
-        success = false;
-      }
-    }
-    finally
-    {
-      try
-      {
-        Utils.closeIgnoringEperm(writer, "the written test file " + testFilePath);
-      }
-      catch (IOException e)
-      {
-        // Deferred write errors, a full volume included, are reported by close() on FUSE
-        // and network file systems. The content can't be trusted, so skip the read-back.
-        written = false;
-        if (isOutOfSpace(e))
-          Logger.w(TAG, "No space left to close the test file: " + testFilePath, e);
-        else
-        {
-          Logger.w(TAG, "Failed to close the written test file: " + testFilePath, e);
-          success = false;
-        }
-      }
-    }
-    if (written)
-    {
-      try
-      {
-        if (!fileHasExpectedContent(testFile, payload))
-        {
-          Logger.w(TAG, "Read back different content from the test file: " + testFilePath);
-          success = false;
-        }
-      }
-      catch (IOException e)
-      {
-        Logger.w(TAG, "Failed to read the test file back: " + testFilePath, e);
+        Logger.w(TAG, "Cannot write or read back the test file: " + testFilePath, e);
         success = false;
       }
     }
