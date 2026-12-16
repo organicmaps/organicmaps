@@ -197,11 +197,10 @@ UNIT_TEST(RoutingOptions_VehicleTypeForRouter)
 
 UNIT_TEST(RoutingOptions_SupportedOptionsByVehicle)
 {
-  TEST_EQUAL(RoutingOptions::GetSupportedOptions(VehicleType::Car), 30, ());
-  TEST_EQUAL(RoutingOptions::GetSupportedOptions(VehicleType::Bicycle),
-             RoutingOptions::Dirty | RoutingOptions::Ferry | RoutingOptions::Steps, ());
-  TEST_EQUAL(RoutingOptions::GetSupportedOptions(VehicleType::Pedestrian),
-             RoutingOptions::Ferry | RoutingOptions::Steps | RoutingOptions::DifficultTrail, ());
+  using enum RoutingOptions::Road;
+  TEST_EQUAL(RoutingOptions::GetSupportedOptions(VehicleType::Car), Toll | Motorway | Ferry | Dirty, ());
+  TEST_EQUAL(RoutingOptions::GetSupportedOptions(VehicleType::Bicycle), Ferry | Dirty | Steps, ());
+  TEST_EQUAL(RoutingOptions::GetSupportedOptions(VehicleType::Pedestrian), Ferry | Dirty | Steps | DifficultTrail, ());
   TEST_EQUAL(RoutingOptions::GetSupportedOptions(VehicleType::Transit), 0, ());
 }
 
@@ -231,12 +230,14 @@ UNIT_TEST(RoadRoutingPreferences_TrackProperties)
   check({VehicleType::Pedestrian, RoutingOptions(DifficultTrail | Steps | Dirty), RoadRoutingStrategy::Normal},
         {{"routing.road.strategy", "normal"},
          {"routing.avoid.ferry", "false"},
+         {"routing.avoid.unpaved", "true"},
          {"routing.avoid.steps", "true"},
          {"routing.avoid.difficult_trails", "true"}});
   // ExpertTrail is derived by the graph. It has no independent setting and cannot turn on DifficultTrail.
   check({VehicleType::Pedestrian, RoutingOptions(ExpertTrail), RoadRoutingStrategy::Normal},
         {{"routing.road.strategy", "normal"},
          {"routing.avoid.ferry", "false"},
+         {"routing.avoid.unpaved", "false"},
          {"routing.avoid.steps", "false"},
          {"routing.avoid.difficult_trails", "false"}});
 }

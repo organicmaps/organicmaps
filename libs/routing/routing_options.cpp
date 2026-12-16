@@ -39,7 +39,7 @@ RoutingOptions::RoadType RoutingOptions::GetSupportedOptions(VehicleType vehicle
   {
   case VehicleType::Car: return Toll | Motorway | Ferry | Dirty;
   case VehicleType::Bicycle: return Ferry | Dirty | Steps;
-  case VehicleType::Pedestrian: return Ferry | Steps | DifficultTrail;
+  case VehicleType::Pedestrian: return Ferry | Dirty | Steps | DifficultTrail;
   case VehicleType::Transit: return 0;
   case VehicleType::Count: break;
   }
@@ -197,14 +197,14 @@ std::optional<RoutingOptions::Road> RoutingOptionsClassifier::Get(uint32_t type)
 
 RoutingOptionsClassifier const & RoutingOptionsClassifier::Instance(VehicleType vehicleType)
 {
-  // Road classes alone do not establish an unpaved surface for cycling.
+  // Walking and cycling use mapped surfaces, since tracks and generic roads can be paved.
   static RoutingOptionsClassifier const withRoadClasses(true);
   static RoutingOptionsClassifier const surfaceOnly(false);
   switch (vehicleType)
   {
-  case VehicleType::Bicycle: return surfaceOnly;
+  case VehicleType::Bicycle:
+  case VehicleType::Pedestrian: return surfaceOnly;
   case VehicleType::Car:
-  case VehicleType::Pedestrian:
   case VehicleType::Transit: return withRoadClasses;
   case VehicleType::Count: break;
   }
