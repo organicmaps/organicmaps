@@ -197,18 +197,11 @@ std::optional<RoutingOptions::Road> RoutingOptionsClassifier::Get(uint32_t type)
 
 RoutingOptionsClassifier const & RoutingOptionsClassifier::Instance(VehicleType vehicleType)
 {
-  // Walking and cycling use mapped surfaces, since tracks and generic roads can be paved.
+  ASSERT(vehicleType != VehicleType::Transit && vehicleType != VehicleType::Count, (vehicleType));
+  // Only driving treats tracks and generic roads as unpaved regardless of their mapped surface.
   static RoutingOptionsClassifier const withRoadClasses(true);
   static RoutingOptionsClassifier const surfaceOnly(false);
-  switch (vehicleType)
-  {
-  case VehicleType::Bicycle:
-  case VehicleType::Pedestrian: return surfaceOnly;
-  case VehicleType::Car:
-  case VehicleType::Transit: return withRoadClasses;
-  case VehicleType::Count: break;
-  }
-  UNREACHABLE();
+  return vehicleType == VehicleType::Car ? withRoadClasses : surfaceOnly;
 }
 
 std::string DebugPrint(RoadRoutingStrategy strategy)

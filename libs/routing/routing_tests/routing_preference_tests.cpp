@@ -302,6 +302,28 @@ UNIT_CLASS_TEST(SurfaceRoutingFixture, RequiredUnpavedRoadFailsOnlyForTheProfile
   }
 }
 
+UNIT_CLASS_TEST(SurfaceRoutingFixture, WalkingDoesNotSnapAcrossAvoidedUnpavedPaths)
+{
+  auto router = Router(VehicleType::Pedestrian);
+  auto const calculate = [&](double lon, RoutesResult & result)
+  {
+    return router->CalculateRoute(Checkpoints(mercator::FromLatLon(4, lon), mercator::FromLatLon(4.009, 1.0003)), {},
+                                  false, false, {}, result);
+  };
+
+  RoutesResult before;
+  TEST_EQUAL(calculate(1, before), RouterResultCode::NoError, ());
+  TEST(UsesRoadType(before.GetActive(), RoutingOptions::Dirty), ());
+  RoutingOptions::SaveToSettings(VehicleType::Pedestrian, RoutingOptions(RoutingOptions::Dirty));
+  // The paved street is only 33 m away, but reaching it requires crossing the gravel loop.
+  RoutesResult inside;
+  TEST_EQUAL(calculate(1, inside), RouterResultCode::StartPointNotFound, ());
+  TEST(inside.m_routes.empty(), ());
+  RoutesResult street;
+  TEST_EQUAL(calculate(1.0003, street), RouterResultCode::NoError, ());
+  TEST(!UsesRoadType(street.GetActive(), RoutingOptions::Dirty), ());
+}
+
 UNIT_CLASS_TEST(RoutingPreferenceFixture, CarFerryAvoidanceDoesNotAffectOtherRoadModes)
 {
   RoutingOptions::SaveToSettings(VehicleType::Car, RoutingOptions(RoutingOptions::Ferry));
