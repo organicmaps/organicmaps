@@ -14,6 +14,7 @@ import android.net.Uri;
 import android.os.Parcelable;
 import app.organicmaps.MwmActivity;
 import app.organicmaps.MwmApplication;
+import app.organicmaps.downloader.MapFileImport;
 import app.organicmaps.sdk.util.concurrency.ThreadPool;
 import java.io.File;
 import java.util.ArrayList;
@@ -106,6 +107,7 @@ public class KmzKmlProcessorTest
     final MwmActivity activity = mock(MwmActivity.class);
     final MwmApplication app = mock(MwmApplication.class);
     when(activity.getApplicationContext()).thenReturn(app);
+    when(activity.getMapFileImport()).thenReturn(new MapFileImport());
     when(app.getCacheDir()).thenReturn(new File("test-cache"));
     final ExecutorService storage = mock(ExecutorService.class);
     try (MockedStatic<ThreadPool> pool = mockStatic(ThreadPool.class))

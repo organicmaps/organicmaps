@@ -11,8 +11,8 @@ import android.widget.ListView;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
-import androidx.lifecycle.MutableLiveData;
 import app.organicmaps.R;
+import app.organicmaps.downloader.MapFileImport;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.settings.StorageItem;
 import app.organicmaps.sdk.settings.StoragePathManager;
@@ -28,8 +28,6 @@ import java.util.List;
 
 public class StoragePathFragment extends BaseSettingsFragment
 {
-  // A move outlives the settings screen that started it.
-  private static final MutableLiveData<Boolean> sMoving = new MutableLiveData<>();
   private TextView mHeader;
 
   private StoragePathAdapter mAdapter;
@@ -53,7 +51,7 @@ public class StoragePathFragment extends BaseSettingsFragment
     final ListView list = root.findViewById(R.id.list);
     list.setOnItemClickListener((parent, view, position, id) -> changeStorage(position));
     list.setAdapter(mAdapter);
-    sMoving.observe(getViewLifecycleOwner(), moving -> {
+    MapFileImport.storageMoveInProgress().observe(getViewLifecycleOwner(), moving -> {
       list.setEnabled(!moving);
       if (!moving && isResumed())
         refreshStorages();
@@ -136,10 +134,11 @@ public class StoragePathFragment extends BaseSettingsFragment
    */
   private void moveStorage(@NonNull final String newPath, @NonNull final String oldPath)
   {
-    if (Boolean.TRUE.equals(sMoving.getValue()) || !oldPath.equals(Config.getStoragePath()))
+    if (Boolean.TRUE.equals(MapFileImport.storageMoveInProgress().getValue())
+        || !oldPath.equals(Config.getStoragePath()))
       return;
     final Dialog dialog = showProgressDialog();
-    sMoving.setValue(true);
+    MapFileImport.beginStorageMove();
     ThreadPool.getStorage().execute(() -> {
       final Runnable cleanup = StoragePathManager.copyMapsForMove(newPath, oldPath);
 
@@ -150,7 +149,7 @@ public class StoragePathFragment extends BaseSettingsFragment
           Config.setStoragePath(newPath);
           ThreadPool.getStorage().execute(cleanup);
         }
-        sMoving.setValue(false);
+        MapFileImport.endStorageMove();
         if (!isAdded() || getView() == null)
           return;
         if (dialog.isShowing())

@@ -1,9 +1,7 @@
 package app.organicmaps.sdk.bookmarks.data;
 
 import android.content.ContentResolver;
-import android.database.Cursor;
 import android.net.Uri;
-import android.provider.OpenableColumns;
 import androidx.annotation.ColorInt;
 import androidx.annotation.Keep;
 import androidx.annotation.MainThread;
@@ -337,30 +335,10 @@ public enum BookmarkManager {
   @WorkerThread
   static @Nullable String getBookmarksFilenameFromUri(@NonNull ContentResolver resolver, @NonNull Uri uri)
   {
-    String filename = null;
-    final String scheme = uri.getScheme();
-    if ("content".equals(scheme))
-    {
-      try (Cursor cursor = resolver.query(uri, null, null, null, null))
-      {
-        if (cursor != null && cursor.moveToFirst())
-        {
-          final int columnIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-          if (columnIndex >= 0)
-            filename = cursor.getString(columnIndex);
-        }
-      }
-    }
-
+    String filename = StorageUtils.getDisplayName(resolver, uri);
     if (filename == null)
-    {
-      filename = uri.getPath();
-      if (filename == null)
-        return null;
-      final int cut = filename.lastIndexOf('/');
-      if (cut != -1)
-        filename = filename.substring(cut + 1);
-    }
+      return null;
+
     // See IsBadCharForPath()
     filename = filename.replaceAll("[:/\\\\<>\"|?*]", "");
 
@@ -397,9 +375,16 @@ public enum BookmarkManager {
     }
 
     // Need to read file content and guess from its signature.
-    final String extension = guessExtensionByContent(resolver, uri);
-    if (extension != null)
-      return filename + extension;
+    try (InputStream stream = resolver.openInputStream(uri))
+    {
+      final String extension = stream == null ? null : BookmarkFileType.guessExtension(stream);
+      if (extension != null)
+        return filename + extension;
+    }
+    catch (IOException e)
+    {
+      Logger.w(TAG, "Cannot read bookmark type", e);
+    }
 
     // WhatsApp doesn't provide correct mime type and extension for GPX and GeoJson files.
     final String authority = uri.getAuthority();
@@ -407,67 +392,6 @@ public enum BookmarkManager {
       return filename + ".gpx";
 
     return null;
-  }
-
-  @WorkerThread
-  private static String guessExtensionByContent(@NonNull ContentResolver resolver, @NonNull Uri uri)
-  {
-    // If first symbol is '{' -> GeoJson
-    // If first symbols 'PK' -> Zip archive, probably KMZ
-    // If first symbol is '<' and contains '<kml'  -> KML
-    // If first symbol is '<' and contains '<gpx'  -> GPX
-
-    try (InputStream is = resolver.openInputStream(uri))
-    {
-      if (is == null)
-        return null;
-
-      // A content provider can split the signature across multiple reads.
-      final byte[] buf = new byte[512];
-      int len = 0;
-      while (len < buf.length)
-      {
-        final int n = is.read(buf, len, buf.length - len);
-        if (n <= 0)
-          break;
-        len += n;
-      }
-      if (len < 2)
-        return null;
-
-      // ZIP (first two bytes are 'PK')
-      if (buf[0] == 0x50 && buf[1] == 0x4B)
-        return ".kmz";
-
-      // Skip UTF-8 BOM
-      int i = (len >= 3 && buf[0] == (byte) 0xEF && buf[1] == (byte) 0xBB && buf[2] == (byte) 0xBF) ? 3 : 0;
-
-      // Skip whitespace
-      while (i < len && (buf[i] == ' ' || buf[i] == '\t' || buf[i] == '\n' || buf[i] == '\r'))
-        i++;
-      if (i >= len)
-        return null;
-
-      // JSON
-      if (buf[i] == '{' || buf[i] == '[')
-        return ".geojson";
-
-      // XML-based (KML, GPX)
-      if (buf[i] == '<')
-      {
-        String s = new String(buf, i, len - i).toLowerCase();
-        if (s.contains("<kml"))
-          return ".kml";
-        if (s.contains("<gpx"))
-          return ".gpx";
-      }
-
-      return null;
-    }
-    catch (IOException e)
-    {
-      return null;
-    }
   }
 
   @WorkerThread

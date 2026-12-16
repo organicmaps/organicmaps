@@ -6,8 +6,10 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 import app.organicmaps.sdk.util.log.Logger;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -141,7 +143,38 @@ public class StorageUtils
       throw new IOException("Can't create directory " + path);
   }
 
-  static private boolean copyFile(InputStream from, OutputStream to) throws IOException
+  /** Returns the provider's display name or the last path component. Never use it as a trusted path. */
+  @WorkerThread
+  public static @Nullable String getDisplayName(@NonNull ContentResolver resolver, @NonNull Uri uri)
+  {
+    String filename = null;
+    final String scheme = uri.getScheme();
+    if ("content".equals(scheme))
+    {
+      try (Cursor cursor = resolver.query(uri, null, null, null, null))
+      {
+        if (cursor != null && cursor.moveToFirst())
+        {
+          final int columnIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+          if (columnIndex >= 0)
+            filename = cursor.getString(columnIndex);
+        }
+      }
+    }
+
+    if (filename == null)
+    {
+      filename = uri.getPath();
+      if (filename == null)
+        return null;
+      final int cut = filename.lastIndexOf('/');
+      if (cut != -1)
+        filename = filename.substring(cut + 1);
+    }
+    return filename;
+  }
+
+  public static boolean copyFile(InputStream from, OutputStream to) throws IOException
   {
     if (from == null || to == null)
       return false;

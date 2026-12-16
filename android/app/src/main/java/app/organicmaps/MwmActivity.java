@@ -56,6 +56,7 @@ import app.organicmaps.api.Const;
 import app.organicmaps.base.BaseMwmFragmentActivity;
 import app.organicmaps.bookmarks.BookmarkCategoriesActivity;
 import app.organicmaps.downloader.DownloaderActivity;
+import app.organicmaps.downloader.MapFileImport;
 import app.organicmaps.downloader.OnmapDownloader;
 import app.organicmaps.editor.EditorActivity;
 import app.organicmaps.editor.FeatureCategoryActivity;
@@ -107,6 +108,7 @@ import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.Language;
 import app.organicmaps.sdk.util.PowerManagment;
 import app.organicmaps.sdk.util.StringUtils;
+import app.organicmaps.sdk.util.concurrency.ThreadPool;
 import app.organicmaps.sdk.util.log.Logger;
 import app.organicmaps.sdk.widget.placepage.PlacePageData;
 import app.organicmaps.search.SearchFragmentController;
@@ -147,6 +149,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   // An explicit false keeps Recents from discarding a pending request.
   static final String EXTRA_CONSUMED = "mwm.extra.intent.processed";
   private boolean mIntentConsumed = false;
+  private MapFileImport mMapFileImport;
+
   private boolean mPreciseLocationDialogShown = false;
 
   private static final String MAIN_MENU_ID = "MAIN_MENU_BOTTOM_SHEET";
@@ -252,6 +256,12 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
     processStartupIntent();
     migrateOAuthCredentials();
+  }
+
+  @NonNull
+  public MapFileImport getMapFileImport()
+  {
+    return mMapFileImport;
   }
 
   void processStartupIntent()
@@ -532,6 +542,15 @@ public class MwmActivity extends BaseMwmFragmentActivity
     super.onSafeCreate(savedInstanceState);
 
     mIntentConsumed = isIntentConsumed(savedInstanceState, getIntent());
+    mMapFileImport = new ViewModelProvider(this).get(MapFileImport.class);
+    mMapFileImport.observe(this, bookmarks -> {
+      MapFileImport.loadPendingBookmarks();
+      if (bookmarks.isEmpty())
+        return;
+      final MwmApplication app = MwmApplication.from(this);
+      ThreadPool.getStorage().execute(
+          () -> BookmarkManager.INSTANCE.importBookmarksFiles(app.getContentResolver(), bookmarks, app.getCacheDir()));
+    });
 
     setContentView(R.layout.activity_map);
     makeNavigationBarTransparentInLightMode();
@@ -1097,6 +1116,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
     Framework.nativePlacePageActivationListener(this);
     BookmarkManager.INSTANCE.addLoadingListener(this);
+    MapFileImport.loadPendingBookmarks();
     MwmApplication.from(getApplicationContext()).getIsolinesManager().attach(this::onIsolinesStateChanged);
     updateDrivingOptionCount();
     RoutingController.get().applyPendingRoutingOptions();
