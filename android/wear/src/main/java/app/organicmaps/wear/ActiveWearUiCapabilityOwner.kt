@@ -57,6 +57,8 @@ internal object ActiveWearUiCapabilityRegistry {
     internal fun create(client: CapabilityClient): ActiveWearUiCapabilityOwner {
         val handler = Handler(Looper.getMainLooper())
         lateinit var sharedOwner: ActiveWearUiCapabilityOwner
+        val retry = Runnable { sharedOwner.retry() }
+        var retryDelayMs = FIRST_RETRY_DELAY_MS
         sharedOwner = ActiveWearUiCapabilityOwner { active, onComplete ->
             val task = if (active) {
                 client.addLocalCapability(WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI)
@@ -69,9 +71,15 @@ internal object ActiveWearUiCapabilityRegistry {
                     if (active) WearableStatusCodes.DUPLICATE_CAPABILITY else WearableStatusCodes.UNKNOWN_CAPABILITY
                 val success =
                     result.isSuccessful || (result.exception as? ApiException)?.statusCode == appliedStatus
-                if (!success) {
+                if (success) {
+                    retryDelayMs = FIRST_RETRY_DELAY_MS
+                } else {
                     Log.w(TAG, "Failed to update active Wear UI capability", result.exception)
-                    handler.postDelayed({ sharedOwner.retry() }, RETRY_DELAY_MS)
+                    // Slows down but never gives up: a capability left behind keeps the phone sending turns.
+                    // A change of the wanted state tries at once, so only one retry stays scheduled.
+                    handler.removeCallbacks(retry)
+                    handler.postDelayed(retry, retryDelayMs)
+                    retryDelayMs = minOf(retryDelayMs * 2, MAX_RETRY_DELAY_MS)
                 }
                 onComplete(success)
             }
@@ -79,6 +87,7 @@ internal object ActiveWearUiCapabilityRegistry {
         return sharedOwner
     }
 
-    private const val RETRY_DELAY_MS = 2_000L
+    private const val FIRST_RETRY_DELAY_MS = 2_000L
+    private const val MAX_RETRY_DELAY_MS = 60_000L
     private val TAG = ActiveWearUiCapabilityRegistry::class.java.simpleName
 }

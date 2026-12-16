@@ -4,11 +4,13 @@ import android.os.Looper
 import app.organicmaps.wear.protocol.WearNavigationData
 import app.organicmaps.wear.protocol.WearNavigationDetails
 import app.organicmaps.wear.protocol.WearNavigationMode
+import app.organicmaps.wear.protocol.gms.WearNavigationDataMapCodec
 import app.organicmaps.wear.protocol.gms.WearNavigationDetailsDataMapCodec
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Status
 import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.CapabilityInfo
 import com.google.android.gms.wearable.DataClient
@@ -24,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.Mockito.any
+import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.eq
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.times
@@ -238,6 +241,81 @@ class GmsWearNavigationPublisherRobolectricTest {
     }
 
     @Test
+    fun republishWritesOnlyTheEndOfNavigation() {
+        val publisher = startPublisherWithoutWatches()
+        onMainThread { publisher.republishMode() }
+        onMainThread { publisher.publish(WearNavigationMode.NORMAL) }
+        onMainThread { publisher.republishMode() }
+        mainLooper.idle()
+
+        assertEquals(
+            listOf(WearNavigationMode.NAVIGATION, WearNavigationMode.NORMAL, WearNavigationMode.NORMAL),
+            writtenModes(),
+        )
+    }
+
+    @Test
+    fun failedModeWriteIsRetried() {
+        val publisher = startPublisherWithoutWatches()
+        whenModeWritten().thenReturn(Tasks.forException(IllegalStateException("Transport unavailable")), written())
+        onMainThread { publisher.publish(WearNavigationMode.NORMAL) }
+        mainLooper.idleFor(2, TimeUnit.SECONDS)
+        assertEquals(
+            listOf(WearNavigationMode.NAVIGATION, WearNavigationMode.NORMAL, WearNavigationMode.NORMAL),
+            writtenModes(),
+        )
+
+        mainLooper.idleFor(10, TimeUnit.MINUTES)
+        assertEquals(3, writtenModes().size)
+    }
+
+    @Test
+    fun newerModeReplacesRetryOfFailedWrite() {
+        val publisher = startPublisherWithoutWatches()
+        whenModeWritten().thenReturn(Tasks.forException(IllegalStateException("Transport unavailable")), written())
+        onMainThread { publisher.publish(WearNavigationMode.NORMAL) }
+        mainLooper.idle()
+        onMainThread { publisher.publish(WearNavigationMode.NAVIGATION) }
+        mainLooper.idleFor(10, TimeUnit.MINUTES)
+
+        // The end of the previous route must not be written over the new one.
+        assertEquals(
+            listOf(WearNavigationMode.NAVIGATION, WearNavigationMode.NORMAL, WearNavigationMode.NAVIGATION),
+            writtenModes(),
+        )
+    }
+
+    @Test
+    fun modeWriteRetriesRunOutAndStartOverOnRepublish() {
+        val publisher = startPublisherWithoutWatches()
+        whenModeWritten().thenReturn(Tasks.forException(IllegalStateException("Transport unavailable")))
+        onMainThread { publisher.publish(WearNavigationMode.NORMAL) }
+        // Retries back off: 2, 4, 8, 16 and 32 s.
+        mainLooper.idleFor(20, TimeUnit.SECONDS)
+        assertEquals(1 + 4, writtenModes().size)
+        mainLooper.idleFor(42, TimeUnit.SECONDS)
+        assertEquals(1 + 6, writtenModes().size)
+        mainLooper.idleFor(10, TimeUnit.MINUTES)
+        assertEquals(1 + 6, writtenModes().size)
+
+        onMainThread { publisher.republishMode() }
+        mainLooper.idleFor(2, TimeUnit.SECONDS)
+        assertEquals(1 + 6 + 2, writtenModes().size)
+    }
+
+    @Test
+    fun apiNotConnectedModeWriteIsNotRetried() {
+        val publisher = startPublisherWithoutWatches()
+        whenModeWritten()
+            .thenReturn(Tasks.forException(ApiException(Status(CommonStatusCodes.API_NOT_CONNECTED))))
+        onMainThread { publisher.publish(WearNavigationMode.NORMAL) }
+        mainLooper.idleFor(10, TimeUnit.MINUTES)
+
+        // Without the Wear API there is no watch to write for.
+        assertEquals(listOf(WearNavigationMode.NAVIGATION, WearNavigationMode.NORMAL), writtenModes())
+    }
+
+    @Test
     fun failedInitialLookupRetriesAfterTwoSecondsAndDeliversTheLatestDetails() {
         val first = TaskCompletionSource<CapabilityInfo>()
         val retry = TaskCompletionSource<CapabilityInfo>()
@@ -340,16 +418,7 @@ class GmsWearNavigationPublisherRobolectricTest {
     }
 
     private fun startPublisher(): GmsWearNavigationPublisher {
-        lateinit var publisher: GmsWearNavigationPublisher
-        onMainThread {
-            publisher =
-                GmsWearNavigationPublisher(
-                    context = RuntimeEnvironment.getApplication(),
-                    dataClient = dataClient,
-                    messageClient = messageClient,
-                    capabilityClient = capabilityClient,
-                )
-        }
+        val publisher = createPublisher()
         // Complete listener registration before the route starts. Otherwise the registration
         // callback and the initial lookup can legitimately race and issue two lookups.
         listenerRegistration.setResult(null)
@@ -357,6 +426,26 @@ class GmsWearNavigationPublisherRobolectricTest {
         onMainThread { publisher.publish(WearNavigationMode.NAVIGATION) }
         mainLooper.idle()
         return publisher
+    }
+
+    private fun startPublisherWithoutWatches(): GmsWearNavigationPublisher {
+        `when`(
+            capabilityClient.getCapability(
+                WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI,
+                CapabilityClient.FILTER_REACHABLE,
+            ),
+        ).thenReturn(TaskCompletionSource<CapabilityInfo>().task)
+        return startPublisher()
+    }
+
+    private fun whenModeWritten() = `when`(dataClient.putDataItem(any(PutDataRequest::class.java)))
+
+    private fun written() = Tasks.forResult(mock(DataItem::class.java))
+
+    private fun writtenModes(): List<WearNavigationMode?> {
+        val writes = ArgumentCaptor.forClass(PutDataRequest::class.java)
+        verify(dataClient, atLeastOnce()).putDataItem(writes.capture())
+        return writes.allValues.map { WearNavigationDataMapCodec.decode(DataMap.fromByteArray(checkNotNull(it.data))) }
     }
 
     private fun verifyLookupCount(expected: Int) {

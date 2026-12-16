@@ -11,4 +11,7 @@ interface WearNavigationPublisher {
 
     /** Stop redistributing instructions whose GPS/routing source is no longer valid. */
     fun invalidateDetails()
+
+    /** Writes the end of navigation again, in case its write failed. Does nothing during navigation. */
+    fun republishMode()
 }
