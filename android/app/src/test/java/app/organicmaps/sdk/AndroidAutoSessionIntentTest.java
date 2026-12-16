@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
@@ -285,7 +286,7 @@ public class AndroidAutoSessionIntentTest
     createSession(new Intent("android.intent.action.NAVIGATE", Uri.parse("geo.offline:1,2?mode=w")), false);
     moveTo(Lifecycle.State.STARTED);
     assertTrue(mScreens.getTop() instanceof PlaceScreen);
-    verify(mController).prepare(any(), org.mockito.ArgumentMatchers.eq(NativeFramework.destination));
+    verify(mController).prepare(any(), eq(NativeFramework.destination));
     assertEquals(List.of("geo:1,2?mode=w"), mDelivered);
   }
 

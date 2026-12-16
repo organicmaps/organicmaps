@@ -5,7 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -17,7 +17,6 @@ import android.content.Intent;
 import android.net.Uri;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Router;
-import app.organicmaps.sdk.api.ParsedSearchRequest;
 import app.organicmaps.sdk.api.RequestType;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.routing.RoutingController;
@@ -35,9 +34,13 @@ import org.robolectric.annotation.Implements;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34,
-        shadows = {GoogleAssistantRoutingOptionsTest.Native.class, GoogleAssistantRoutingOptionsTest.Search.class})
-public class GoogleAssistantRoutingOptionsTest
+        shadows = {GoogleAssistantIntentHandlerTest.Native.class, GoogleAssistantIntentHandlerTest.Search.class})
+public class GoogleAssistantIntentHandlerTest
 {
+  private final GoogleAssistantIntentHandler mHandler = new GoogleAssistantIntentHandler() {};
+  private final GoogleAssistantIntentHandler.SearchHandler mTarget =
+      mock(GoogleAssistantIntentHandler.SearchHandler.class, CALLS_REAL_METHODS);
+
   @Test
   public void navigationAvoidancesFollowTheRequestedMode()
   {
@@ -53,9 +56,9 @@ public class GoogleAssistantRoutingOptionsTest
            MockedStatic<RoutingOptions> options = mockStatic(RoutingOptions.class))
       {
         routing.when(RoutingController::get).thenReturn(controller);
-        assertTrue(new GoogleAssistantIntentHandler() {}.handleIntent(intent, (query, viewport) -> {}));
+        assertTrue(mHandler.handleIntent(intent, mTarget));
         assertEquals("geo:1,2?intent=directions&avoid=f" + optionsText, Native.last);
-        verify(controller).prepare(isNull(), any(), eq(expected));
+        verify(mTarget).handleDestination(any(), eq(expected), eq(true));
         options.verify(() -> RoutingOptions.addOption(expected, RoadType.Ferry));
         if (expected != Router.Vehicle)
           options.verify(() -> RoutingOptions.addOption(Router.Vehicle, RoadType.Ferry), never());
@@ -68,15 +71,14 @@ public class GoogleAssistantRoutingOptionsTest
   {
     final RoutingController controller = mockPlan(Router.Pedestrian);
     when(controller.isFollowingTrack()).thenReturn(true);
-    final String[] query = {null};
-    final Intent intent = new Intent("android.intent.action.NAVIGATE", Uri.parse("geo:?q=coffee&mode=b"));
+    final Intent intent = new Intent("android.intent.action.NAVIGATE", Uri.parse("geo:?q=A%26B+coffee&mode=b"));
     try (MockedStatic<Logger> ignored = mockStatic(Logger.class);
          MockedStatic<RoutingController> routing = mockStatic(RoutingController.class))
     {
       routing.when(RoutingController::get).thenReturn(controller);
-      assertTrue(new GoogleAssistantIntentHandler() {}.handleIntent(intent, (value, viewport) -> query[0] = value));
+      assertTrue(mHandler.handleIntent(intent, mTarget));
     }
-    assertEquals("coffee", query[0]);
+    verify(mTarget).handleSearch("A&B coffee", true);
     verify(controller, never()).setRouterType(any());
   }
 
@@ -90,9 +92,9 @@ public class GoogleAssistantRoutingOptionsTest
          MockedStatic<RoutingController> routing = mockStatic(RoutingController.class))
     {
       routing.when(RoutingController::get).thenReturn(controller);
-      assertTrue(new GoogleAssistantIntentHandler() {}.handleIntent(intent, (query, viewport) -> {}));
+      assertTrue(mHandler.handleIntent(intent, mTarget));
     }
-    verify(controller).prepare(isNull(), any(), eq(Router.Vehicle));
+    verify(mTarget).handleDestination(any(), eq(Router.Vehicle), eq(true));
     verify(controller, never()).addStop(any());
   }
 
@@ -107,8 +109,7 @@ public class GoogleAssistantRoutingOptionsTest
            MockedStatic<RoutingOptions> options = mockStatic(RoutingOptions.class))
       {
         routing.when(RoutingController::get).thenReturn(controller);
-        assertTrue(
-            new GoogleAssistantIntentHandler() {}.handleIntent(carAction("avoid_ferries"), (query, viewport) -> {}));
+        assertTrue(mHandler.handleIntent(carAction("avoid_ferries"), mTarget));
         options.verify(() -> RoutingOptions.addOption(Router.Vehicle, RoadType.Ferry));
         options.verify(() -> RoutingOptions.addOption(router, RoadType.Ferry), never());
         verify(controller, never()).rebuildLastRoute();
@@ -129,7 +130,7 @@ public class GoogleAssistantRoutingOptionsTest
            MockedStatic<RoutingOptions> options = mockStatic(RoutingOptions.class))
       {
         routing.when(RoutingController::get).thenReturn(controller);
-        assertTrue(new GoogleAssistantIntentHandler() {}.handleIntent(carAction(action), (query, viewport) -> {}));
+        assertTrue(mHandler.handleIntent(carAction(action), mTarget));
         verify(controller).onRoutingOptionsChanged();
         verify(controller, never()).rebuildLastRoute();
       }
@@ -148,9 +149,8 @@ public class GoogleAssistantRoutingOptionsTest
       {
         routing.when(RoutingController::get).thenReturn(controller);
         final Intent intent = carAction("follow_mode");
-        final GoogleAssistantIntentHandler handler = new GoogleAssistantIntentHandler() {};
         Native.followCalls = 0;
-        assertTrue(handler.handleIntent(intent, (query, viewport) -> {}));
+        assertTrue(mHandler.handleIntent(intent, mTarget));
         verify(controller, followingTrack ? times(1) : never()).start();
         assertEquals(followingTrack ? 0 : 1, Native.followCalls);
       }
@@ -176,14 +176,13 @@ public class GoogleAssistantRoutingOptionsTest
   public void invalidSearchCenterLeavesTheViewportAndStillSearches()
   {
     Native.movedViewport = false;
-    final String[] selected = {null};
     final Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("geo:91,0?entry=assistant&q=A%26B+coffee"));
-    assertTrue(new GoogleAssistantIntentHandler() {}.handleIntent(intent, (query, onMap) -> selected[0] = query));
-    assertEquals("A&B coffee", selected[0]);
+    assertTrue(mHandler.handleIntent(intent, mTarget));
+    verify(mTarget).handleSearch("A&B coffee", true);
     assertFalse(Native.movedViewport);
   }
 
-  @Implements(Framework.class)
+  @Implements(value = Framework.class, isInAndroidSdk = false)
   public static class Native
   {
     static String last;
@@ -201,11 +200,13 @@ public class GoogleAssistantRoutingOptionsTest
     {
       movedViewport = true;
     }
+
     @Implementation
     protected static void nativeSetSearchViewport(double lat, double lon, int zoom)
     {
       movedViewport = true;
     }
+
     @Implementation
     protected static int nativeParseAndSetApiUrl(String uri)
     {
@@ -214,20 +215,15 @@ public class GoogleAssistantRoutingOptionsTest
         return RequestType.MAP;
       return uri.startsWith("geo:?q=") ? RequestType.SEARCH : RequestType.INCORRECT;
     }
+
     @Implementation
     protected static double[] nativeGetParsedCenterLatLon()
     {
       return last.startsWith("geo:1,2?") ? new double[] {1, 2} : null;
     }
-
-    @Implementation
-    protected static ParsedSearchRequest nativeGetParsedSearchRequest()
-    {
-      return new ParsedSearchRequest("coffee", "en", 0, 0, true);
-    }
   }
 
-  @Implements(SearchEngine.class)
+  @Implements(value = SearchEngine.class, isInAndroidSdk = false)
   public static class Search
   {
     @Implementation
