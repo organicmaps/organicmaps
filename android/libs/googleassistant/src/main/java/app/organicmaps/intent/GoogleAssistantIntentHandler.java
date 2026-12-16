@@ -29,9 +29,12 @@ public abstract class GoogleAssistantIntentHandler
       return false;
     final RoutingController routing = RoutingController.get();
     final double[] point = Framework.nativeGetParsedCenterLatLon();
+    final String query = parameters.getQueryParameter("q");
     final Router router = handler.navigationRouter(parseRoutingMode(parameters.getQueryParameter("mode")));
     if (point == null)
     {
+      if (query == null || query.trim().isEmpty())
+        return false;
       // Searching during guidance must keep its profile, itinerary and recovery file.
       if (!routing.isNavigating())
       {
@@ -41,13 +44,12 @@ public abstract class GoogleAssistantIntentHandler
           routing.setRouterType(router);
       }
       SearchEngine.INSTANCE.cancelInteractiveSearch();
-      handler.handleSearch(Framework.nativeGetParsedSearchRequest().mQuery, true);
+      handler.handleSearch(query, true);
       return true;
     }
 
-    final String name = parameters.getQueryParameter("q");
     final MapObject destination =
-        MapObject.createMapObject(MapObject.API_POINT, name == null ? "" : name, "", point[0], point[1]);
+        MapObject.createMapObject(MapObject.API_POINT, query == null ? "" : query, "", point[0], point[1]);
     if ("add_a_stop".equals(parameters.getQueryParameter("intent"))
         && (routing.isPlanning() || routing.isNavigating()) && !routing.isFollowingTrack())
     {
@@ -223,9 +225,6 @@ public abstract class GoogleAssistantIntentHandler
       return requested;
     }
 
-    default void handleDestination(@NonNull MapObject destination, @NonNull Router router, boolean parsedMap)
-    {
-      RoutingController.get().prepare(null, destination, router);
-    }
+    void handleDestination(@NonNull MapObject destination, @NonNull Router router, boolean parsedMap);
   }
 }

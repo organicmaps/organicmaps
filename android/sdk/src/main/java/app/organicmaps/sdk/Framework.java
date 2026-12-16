@@ -200,7 +200,7 @@ public class Framework
     return nativeParseAndSetApiUrl(uri.toString());
   }
 
-  public static native @RequestType int nativeParseAndSetApiUrl(@NonNull String url);
+  private static native @RequestType int nativeParseAndSetApiUrl(@NonNull String url);
   public static native ParsedRoutingData nativeGetParsedRoutingData();
 
   // Custom raster background tiles (Settings -> Background Map tiles).

@@ -16,6 +16,7 @@ import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
+import java.util.function.Consumer;
 import org.chromium.base.ObserverList;
 
 /**
@@ -889,7 +890,7 @@ public class RoutingController
     if (!pick.isReplacement())
       throw new IllegalStateException("A route point replacement was not requested");
     replaceRoutePoint(pick.pointType(), mapObject, pick.replaceStopIndex());
-    finalizeStopChange();
+    finalizeStopChange(Container::onAddedStop);
   }
 
   /**
@@ -907,7 +908,7 @@ public class RoutingController
       return;
     }
 
-    finalizeStopChange();
+    finalizeStopChange(Container::onAddedStop);
   }
 
   private void appendStop(@NonNull MapObject mapObject)
@@ -920,7 +921,7 @@ public class RoutingController
       return;
     }
 
-    finalizeStopChange();
+    finalizeStopChange(Container::onAddedStop);
   }
 
   /**
@@ -938,14 +939,14 @@ public class RoutingController
     }
   }
 
-  private void finalizeStopChange()
+  private void finalizeStopChange(Consumer<Container> notify)
   {
     // The saved guidance itinerary no longer matches the committed stop edit.
     if (isNavigating())
       deleteSavedRoute();
     build();
     if (mContainer != null)
-      mContainer.onAddedStop();
+      notify.accept(mContainer);
     if (isNavigating())
       transitionToPlanning();
     resetPoiPickState();
@@ -978,12 +979,7 @@ public class RoutingController
     }
 
     Framework.nativeRemoveRoutePoint(type, intermediateIndex);
-    build();
-    if (mContainer != null)
-      mContainer.onRemovedStop();
-    if (isNavigating())
-      transitionToPlanning();
-    resetPoiPickState();
+    finalizeStopChange(Container::onRemovedStop);
   }
 
   /**
