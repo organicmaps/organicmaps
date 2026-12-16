@@ -38,6 +38,9 @@ _CATEGORY_LIST_RE = re.compile(
     r"DisplayedCategories::DisplayedCategories\b.*?\bm_keys\s*=\s*\{([^}]*)\}",
     re.DOTALL,
 )
+# Each client localizes the key returned for the import result.
+_IMPORT_MESSAGES_RE = re.compile(r"\bMapImportResult::GetMessageKey\(\) const\s*\{(.*?)\n\}", re.DOTALL)
+_IMPORT_RETURN_RE = re.compile(r'\breturn\s+"(\w+)"')
 # Tr() resolves IDs; QT_TRID_NOOP marks IDs stored for later lookup.
 _QT_RE = re.compile(r'\b(?:Tr|QT_TRID_NOOP|QT_TRID_N_NOOP)\s*\(\s*"([^"]+)"')
 # Exclude explicit references to Android framework resources.
@@ -113,12 +116,17 @@ def _xml_matcher(*regexes):
 def _core_source_matcher(text) -> dict[str, int]:
     references = _match_references(text, _CORE_RE)
     references.update(_category_source_matcher(text))
+    references.update(_import_message_matcher(text))
     references.update(_match_references(text, _CORE_BUNDLE_CALL_RE, _CORE_LITERAL_RE))
     return references
 
 
 def _category_source_matcher(text) -> dict[str, int]:
     return _match_references(text, _CATEGORY_LIST_RE, _CORE_LITERAL_RE)
+
+
+def _import_message_matcher(text) -> dict[str, int]:
+    return _match_references(text, _IMPORT_MESSAGES_RE, _IMPORT_RETURN_RE)
 
 
 def _ios_source_matcher(text) -> dict[str, int]:
@@ -176,6 +184,7 @@ _STRICT_SCANNERS = {
     "core": [
         ((".cpp", ".hpp", ".h", ".mm"), _regex_matcher(_CORE_RE)),
         ((".cpp",), _category_source_matcher),
+        ((".cpp",), _import_message_matcher),
     ],
     "qt": _QT_SOURCE_SCANNERS,
     "ios": _IOS_RESOURCE_SCANNERS
