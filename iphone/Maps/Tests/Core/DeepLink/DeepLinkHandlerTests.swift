@@ -68,6 +68,22 @@ final class DeepLinkHandlerTests: XCTestCase {
     XCTAssertTrue(files.fileExists(atPath: copy.path))
   }
 
+  func testBookmarkCleanupLeavesOtherIncomingFilesAlone() throws {
+    let files = FileManager.default
+    let inbox = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try files.createDirectory(at: inbox, withIntermediateDirectories: false)
+    defer { try? files.removeItem(at: inbox) }
+    let bookmark = inbox.appendingPathComponent("Broken.kml")
+    let map = inbox.appendingPathComponent("Pending.mwm")
+    try Data("invalid".utf8).write(to: bookmark)
+    try Data().write(to: map)
+
+    handler.openFiles([(bookmark, false)])
+    let cleaned = NSPredicate { _, _ in !files.fileExists(atPath: bookmark.path) }
+    wait(for: [XCTNSPredicateExpectation(predicate: cleaned, object: nil)], timeout: 5)
+    XCTAssertTrue(files.fileExists(atPath: map.path))
+  }
+
   func testCancellingAMapImportBeforePublication() throws {
     let url = try XCTUnwrap(Bundle.main.url(forResource: "WorldCoasts", withExtension: "mwm"))
     let finished = expectation(description: "Import canceled")
