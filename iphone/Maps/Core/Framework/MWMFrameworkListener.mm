@@ -153,11 +153,12 @@ void NotifyObservers(Observers * observers, TLoopBlock block)
     });
   });
 
-  f.SetViewportListener([observers](ScreenBase const &)
+  f.SetViewportListener([observers](ScreenBase const & screen)
   {
-    NotifyObservers(observers, ^(TDrapeObserver observer) {
-      if ([observer respondsToSelector:@selector(processViewportChangedEvent)])
-        [observer processViewportChangedEvent];
+    NotifyObservers(observers, [&screen](TDrapeObserver observer)
+    {
+      if ([observer respondsToSelector:@selector(processViewportChangedEvent:)])
+        [observer processViewportChangedEvent:screen];
     });
   });
 }
