@@ -97,6 +97,48 @@ class PlacePageButtonsTest {
     }
 
     @Test
+    fun downloadAddsOneBarSlot() {
+        val point = listOf(ButtonType.DOWNLOAD, ButtonType.ROUTE_FROM, ButtonType.BOOKMARK_SAVE, ButtonType.ROUTE_TO)
+        assertEquals(5, PlacePageButtons.getMaxButtons(point, 4))
+        val track = trackButtons(4, stopAllowed = false, prefix = listOf(ButtonType.DOWNLOAD))
+        assertEquals(5, PlacePageButtons.getMaxButtons(track, 4))
+    }
+
+    @Test
+    fun downloadAndNavigateStayAheadOfMore() {
+        for (prefix in listOf(listOf(ButtonType.DOWNLOAD), listOf(ButtonType.BACK, ButtonType.DOWNLOAD))) {
+            for (stopAllowed in listOf(false, true)) {
+                val buttons = trackButtons(4, stopAllowed, prefix = prefix)
+                val shown = buttons.take(PlacePageButtons.getMaxButtons(buttons, 4) - 1)
+                assertEquals(buttons.toString(), prefix, shown.take(prefix.size))
+                assertTrue(buttons.toString(), ButtonType.TRACK_NAVIGATE in shown)
+            }
+        }
+    }
+
+    @Test
+    fun downloadIsTheOnlyPrimary() {
+        val pages =
+            listOf(
+                listOf(ButtonType.DOWNLOAD, ButtonType.ROUTE_FROM, ButtonType.BOOKMARK_SAVE, ButtonType.ROUTE_TO),
+                listOf(
+                    ButtonType.DOWNLOAD,
+                    ButtonType.ROUTE_FROM,
+                    ButtonType.ROUTE_ADD,
+                    ButtonType.ROUTE_TO,
+                    ButtonType.BOOKMARK_SAVE,
+                ),
+                listOf(ButtonType.DOWNLOAD, ButtonType.ROUTE_APPEND, ButtonType.BOOKMARK_SAVE),
+                listOf(ButtonType.DOWNLOAD, ButtonType.ROUTE_REPLACE, ButtonType.BOOKMARK_SAVE),
+                trackButtons(4, stopAllowed = true, prefix = listOf(ButtonType.DOWNLOAD)),
+            )
+        for (buttons in pages) {
+            assertEquals(buttons.toString(), listOf(ButtonType.DOWNLOAD), primaries(buttons, false))
+            assertEquals(buttons.toString(), listOf(ButtonType.DOWNLOAD), primaries(buttons, true))
+        }
+    }
+
+    @Test
     fun navigateIsTheOnlyPrimaryOnATrackPage() {
         for (stopAllowed in listOf(false, true)) {
             val buttons = trackButtons(4, stopAllowed)
@@ -194,7 +236,7 @@ class PlacePageButtonsTest {
                 ButtonType.ROUTE_APPEND,
                 ButtonType.ROUTE_REPLACE,
             )
-        val all = ButtonType.entries - ButtonType.TRACK_NAVIGATE
+        val all = ButtonType.entries - ButtonType.TRACK_NAVIGATE - ButtonType.DOWNLOAD
         for (type in all.filterNot { it in routing }) {
             assertFalse(type.toString(), PlacePageButtons.isPrimary(type, all, false))
             assertFalse(type.toString(), PlacePageButtons.isPrimary(type, all, true))
