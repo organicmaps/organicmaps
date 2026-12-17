@@ -45,7 +45,6 @@ struct SearchOnMapModalPresentationStepStrategy: ModalPresentationStepStrategy {
   }
 
   func frame(_ step: Step, for _: UIView, in containerViewController: UIViewController) -> CGRect {
-    let isIPad = UIDevice.current.userInterfaceIdiom == .pad
     var containerSize = containerViewController.view.bounds.size
     if containerSize == .zero {
       containerSize = UIScreen.main.bounds.size
@@ -54,7 +53,7 @@ struct SearchOnMapModalPresentationStepStrategy: ModalPresentationStepStrategy {
     let traitCollection = containerViewController.traitCollection
     var frame = CGRect(origin: .zero, size: containerSize)
 
-    if isIPad {
+    if containerViewController.view.usesTabletLayout {
       frame.size.width = Constants.iPadWidth
       switch step {
       case .hidden:

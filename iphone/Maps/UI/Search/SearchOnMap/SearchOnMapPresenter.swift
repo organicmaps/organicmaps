@@ -12,6 +12,7 @@ final class SearchOnMapPresenter {
   }
 
   private var viewModel: ViewModel = .initial
+  var isSearchScreenHidden: Bool { viewModel.presentationStep == .hidden }
   let shouldHideForRouting: Bool
   private var didChangeState: ((SearchOnMapState) -> Void)?
 
@@ -41,14 +42,14 @@ final class SearchOnMapPresenter {
       return
     }
 
-    if case .updateRoutePointActions(let actions) = response, viewModel.presentationStep == .hidden {
+    if case .updateRoutePointActions(let actions) = response, isSearchScreenHidden {
       // Keep the actions current without changing the active map picker state.
       viewModel.routePointActions = actions
       return
     }
 
     let showSearch = response == .setSearchScreenHidden(false) || response == .showHistoryAndCategory
-    guard viewModel.presentationStep != .hidden || showSearch else {
+    guard !isSearchScreenHidden || showSearch else {
       return
     }
 

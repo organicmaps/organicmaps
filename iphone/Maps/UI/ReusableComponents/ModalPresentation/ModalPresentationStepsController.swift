@@ -28,6 +28,7 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
 
   private var initialTranslationY: CGFloat = .zero
   private var isPanning: Bool = false
+  private var reportedSidePanelLayout: Bool?
   private var topStep: Step { stepStrategy.steps.first ?? .hidden }
 
   init(presentedView: UIView,
@@ -51,6 +52,10 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
   }
 
   func updateFrame() {
+    // The visible step may need to update its behavior when the panel changes layout.
+    if currentStep != .hidden, let reportedSidePanelLayout, reportedSidePanelLayout != usesSidePanelLayout {
+      reportStep()
+    }
     let newFrame = frame(for: currentStep)
     presentedView?.frame = newFrame
     didUpdateHandler?(.didUpdateFrame(newFrame))
@@ -80,7 +85,9 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
       } else if abs(translation.y) > Constants.maxRecognizedTranslation {
         nextStep = nearestStep(for: currentFrame.origin.y)
       } else if velocity.y > Constants.slowSwipeVelocity, translation.y > Constants.minRecognizedTranslation {
-        nextStep = stepStrategy.lowerTo(currentStep)
+        // On unfolded Duo, the compact stop shares the regular frame. Skip it so the panel moves.
+        let lower = stepStrategy.lowerTo(currentStep)
+        nextStep = frame(for: lower).minY == frame(for: currentStep).minY ? stepStrategy.lowerTo(lower) : lower
       } else if velocity.y < -Constants.slowSwipeVelocity, translation.y < -Constants.minRecognizedTranslation {
         nextStep = stepStrategy.upperTo(currentStep)
       } else {
@@ -92,7 +99,9 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
         return
       }
 
-      let animation: PresentationStepChangeAnimation = abs(velocity.y) > Constants.slowSwipeVelocity ? .slideAndBounce : .slide
+      let stopsAtTop = frame(for: nextStep).minY <= minimumTop
+      let shouldBounce = !stopsAtTop && abs(velocity.y) > Constants.slowSwipeVelocity
+      let animation: PresentationStepChangeAnimation = shouldBounce ? .slideAndBounce : .slide
       setStep(nextStep, animation: animation)
     case .cancelled:
       setStep(currentStep, animation: .slide)
@@ -115,7 +124,7 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
     currentStep = step
 
     let frame = frame(for: step)
-    didUpdateHandler?(.didUpdateStep(step))
+    reportStep()
     didUpdateHandler?(.didUpdateFrame(frame))
 
     ModalPresentationAnimator.animate(with: animation) {
@@ -126,9 +135,25 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
     }
   }
 
+  private func reportStep() {
+    reportedSidePanelLayout = usesSidePanelLayout
+    didUpdateHandler?(.didUpdateStep(currentStep))
+  }
+
+  private var usesSidePanelLayout: Bool { containerViewController?.view.usesTabletLayout ?? false }
+
+  private var minimumTop: CGFloat {
+    guard let containerView = containerViewController?.view else { return 0 }
+    return containerView.usesTabletLayout ? 0 : containerView.safeAreaInsets.top
+  }
+
   private func frame(for step: Step) -> CGRect {
     guard let presentedView, let containerViewController else { return .zero }
-    return stepStrategy.frame(step, for: presentedView, in: containerViewController)
+    var frame = stepStrategy.frame(step, for: presentedView, in: containerViewController)
+    if step != .hidden {
+      frame.origin.y = max(frame.minY, minimumTop)
+    }
+    return frame
   }
 
   private func nearestStep(for positionY: CGFloat) -> Step {

@@ -3,6 +3,43 @@
 import XCTest
 
 final class TrackNavigationFlowTests: XCTestCase {
+  func testDownwardFlickSkipsTheOverlappingCompactStopOnUnfoldedDuo() throws {
+    try XCTSkipIf(isiPad, "The compact stop expands only in the unfolded phone layout")
+    let container = UIViewController()
+    let containerView = DuoPanelView(frame: CGRect(x: 0, y: 0, width: 900, height: 640))
+    container.view = containerView
+    let panel = UIView()
+    containerView.addSubview(panel)
+    let strategy = NavigationDashboardModalPresentationStepStrategy()
+    strategy.regularHeight = 500
+    strategy.compactBaseHeight = 280
+    strategy.estimatesHeight = 160
+    strategy.shouldShowEstimatesStep = true
+    var reportedStep: NavigationDashboardModalPresentationStep?
+    let steps = ModalPresentationStepsController(presentedView: panel,
+                                                 containerViewController: container,
+                                                 stepStrategy: strategy,
+                                                 currentStep: .hidden) { update in
+      if case .didUpdateStep(let step) = update { reportedStep = step }
+    }
+
+    steps.setStep(.regular)
+    XCTAssertEqual(strategy.frame(.regular, for: panel, in: container), strategy.frame(.compact, for: panel, in: container))
+    let gesture = DownwardFlickGesture()
+    for state in [UIGestureRecognizer.State.began, .changed, .ended] {
+      gesture.state = state
+      steps.handlePan(gesture)
+    }
+    XCTAssertEqual(reportedStep, .estimates)
+
+    steps.setStep(.compact)
+    reportedStep = nil
+    containerView.isUnfolded = false
+    steps.updateFrame()
+    XCTAssertEqual(reportedStep, .compact)
+    XCTAssertEqual(panel.frame, strategy.frame(.compact, for: panel, in: container))
+  }
+
   func testReadyUsesTheLatestAcceptedCoreEntry() throws {
     let renderer = DashboardRendererSpy()
     let interactor = NavigationDashboard.Interactor(presenter: .init(view: renderer), router: MockRouter.self)
@@ -679,6 +716,22 @@ final class TrackNavigationFlowTests: XCTestCase {
     }
 
     override func location(in _: UIView?) -> CGPoint { point }
+  }
+
+  private final class DuoPanelView: UIView {
+    var isUnfolded = true
+    override var usesTabletLayout: Bool { isUnfolded }
+  }
+
+  private final class DownwardFlickGesture: UIPanGestureRecognizer {
+    private var gestureState: UIGestureRecognizer.State = .possible
+    override var state: UIGestureRecognizer.State {
+      get { gestureState }
+      set { gestureState = newValue }
+    }
+
+    override func translation(in _: UIView?) -> CGPoint { CGPoint(x: 0, y: 90) }
+    override func velocity(in _: UIView?) -> CGPoint { CGPoint(x: 0, y: 700) }
   }
 
   private final class MockScrubGestureRecognizer: UILongPressGestureRecognizer {

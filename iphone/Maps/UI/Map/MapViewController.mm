@@ -32,6 +32,8 @@ extern NSString * const kMap2GoogleLoginSegue = @"Map2GoogleLogin";
 
 static CGFloat kPlacePageCompactWidth = 350;
 static CGFloat const kPlacePageLeadingOffset = 20;
+static CGFloat const kPlacePageTabletTopInset = 20;
+static CGFloat const kPlacePagePhoneLandscapeTopInset = 8;
 
 typedef NS_ENUM(NSUInteger, UserTouchesAction) {
   UserTouchesActionNone,
@@ -101,8 +103,9 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 @property(nonatomic) BOOL skipForceTouch;
 
 @property(strong, nonatomic) IBOutlet NSLayoutConstraint * visibleAreaBottom;
-@property(strong, nonatomic) IBOutlet NSLayoutConstraint * visibleAreaLeading;
-@property(strong, nonatomic) IBOutlet NSLayoutConstraint * visibleAreaTrailing;
+@property(strong, nonatomic) IBOutlet NSLayoutConstraint * visibleAreaLeft;
+@property(strong, nonatomic) IBOutlet NSLayoutConstraint * visibleAreaRight;
+@property(weak, nonatomic) IBOutlet VisibleArea * visibleArea;
 @property(strong, nonatomic) IBOutlet NSLayoutConstraint * visibleAreaKeyboard;
 @property(strong, nonatomic) IBOutlet NSLayoutConstraint * placePageAreaKeyboard;
 @property(strong, nonatomic) IBOutlet NSLayoutConstraint * sideButtonsAreaBottom;
@@ -120,6 +123,11 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 @property(nonatomic) NSLayoutConstraint * placePageWidthConstraint;
 @property(nonatomic) NSLayoutConstraint * placePageLeadingConstraint;
 @property(nonatomic) NSLayoutConstraint * placePageTrailingConstraint;
+@property(nonatomic) NSLayoutConstraint * placePageTopConstraint;
+@property(nonatomic) NSLayoutConstraint * placePageBottomConstraint;
+@property(nonatomic) NSLayoutConstraint * placePageBottomLimitConstraint;
+@property(nonatomic, readonly) BOOL placePageFitsBesideSearch;
+@property(nonatomic) BOOL appliedPlacePageFitsBesideSearch;
 
 @property(nonatomic, readwrite) BOOL isMapVisible;
 
@@ -141,7 +149,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   [self.placePageVC finishClosingIfNeeded];
 
   if (self.searchManager.isSearching)
-    [self.searchManager setPlaceOnMapSelected:YES];
+    [self.searchManager placeOnMapSelectedWithFitsBesideSearch:self.placePageFitsBesideSearch];
 
   self.controlsManager.trafficButtonHidden = YES;
   if (self.placePageVC != nil)
@@ -157,9 +165,8 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 {
   self.placePageContainer.hidden = NO;
   self.placePageVC = [PlacePageBuilder buildFor:data];
-  [self.placePageContainer addSubview:self.placePageVC.view];
   [self addChildViewController:self.placePageVC];
-  [self.placePageVC didMoveToParentViewController:self];
+  [self.placePageContainer addSubview:self.placePageVC.view];
   self.placePageVC.view.translatesAutoresizingMaskIntoConstraints = NO;
   [NSLayoutConstraint activateConstraints:@[
     [self.placePageVC.view.topAnchor constraintEqualToAnchor:self.placePageContainer.topAnchor],
@@ -167,7 +174,10 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
     [self.placePageVC.view.bottomAnchor constraintEqualToAnchor:self.placePageContainer.bottomAnchor],
     [self.placePageVC.view.trailingAnchor constraintEqualToAnchor:self.placePageContainer.trailingAnchor]
   ]];
+  [self.placePageVC didMoveToParentViewController:self];
   [self updatePlacePageContainerConstraints];
+  [self keepPlacePageBesideSearch];
+  [self.view layoutIfNeeded];
 }
 
 - (void)setupPlacePageContainer
@@ -178,8 +188,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   [self.view bringSubviewToFront:self.placePageContainer];
 
   self.placePageLeadingConstraint =
-      [self.placePageContainer.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor
-                                                            constant:IPAD ? kPlacePageLeadingOffset : 0];
+      [self.placePageContainer.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor];
   if (IPAD)
     self.placePageLeadingConstraint.priority = UILayoutPriorityDefaultLow;
 
@@ -188,20 +197,14 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   self.placePageTrailingConstraint =
       [self.placePageContainer.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor];
 
-  NSLayoutConstraint * topConstraint =
-      [self.placePageContainer.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor];
+  self.placePageTopConstraint = [self.placePageContainer.topAnchor constraintEqualToAnchor:self.view.topAnchor];
+  self.placePageBottomConstraint =
+      [self.placePageContainer.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor];
+  self.placePageBottomLimitConstraint =
+      [self.placePageContainer.bottomAnchor constraintLessThanOrEqualToAnchor:self.view.bottomAnchor];
 
-  NSLayoutConstraint * bottomConstraint;
-  if (IPAD)
-    bottomConstraint = [self.placePageContainer.bottomAnchor constraintLessThanOrEqualToAnchor:self.view.bottomAnchor];
-  else
-    bottomConstraint = [self.placePageContainer.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor];
-
-  [NSLayoutConstraint activateConstraints:@[
-    self.placePageLeadingConstraint,
-    topConstraint,
-    bottomConstraint,
-  ]];
+  self.placePageLeadingConstraint.active = YES;
+  self.placePageTopConstraint.active = YES;
 
   [self updatePlacePageContainerConstraints];
 }
@@ -221,19 +224,23 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
 - (void)updatePlacePageContainerConstraints
 {
-  const BOOL isLimitedWidth = IPAD || self.traitCollection.verticalSizeClass == UIUserInterfaceSizeClassCompact;
+  BOOL const usesTabletLayout = self.view.usesTabletLayout;
+  BOOL const isCompactHeight = self.traitCollection.verticalSizeClass == UIUserInterfaceSizeClassCompact;
+  BOOL const isLimitedWidth = usesTabletLayout || isCompactHeight;
+  self.placePageLeadingConstraint.constant = usesTabletLayout ? kPlacePageLeadingOffset : 0;
 
-  if (IPAD)
-  {
-    if (self.searchViewAvailableArea)
-    {
-      NSLayoutConstraint * leadingToSearchConstraint = [self.placePageContainer.leadingAnchor
-          constraintGreaterThanOrEqualToAnchor:self.searchViewAvailableArea.trailingAnchor
-                                      constant:kPlacePageLeadingOffset];
-      leadingToSearchConstraint.priority = UILayoutPriorityDefaultHigh;
-      leadingToSearchConstraint.active = isLimitedWidth;
-    }
-  }
+  CGFloat const safeTop = self.view.safeAreaInsets.top;
+  // The status bar occupies the top-right corner on unfolded Duo in both landscape orientations.
+  BOOL const duoPanelOnRight =
+      usesTabletLayout && !IPAD &&
+      self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+  CGFloat const tabletTop = duoPanelOnRight ? MAX(safeTop, kPlacePageTabletTopInset) : kPlacePageTabletTopInset;
+  // Match search and route preview: in phone landscape keep at least 8 pt from the frame, below any top safe area.
+  self.placePageTopConstraint.constant = usesTabletLayout ? tabletTop
+                                       : isCompactHeight  ? MAX(safeTop, kPlacePagePhoneLandscapeTopInset)
+                                                          : safeTop;
+  self.placePageBottomConstraint.active = !usesTabletLayout;
+  self.placePageBottomLimitConstraint.active = usesTabletLayout;
 
   if (isLimitedWidth)
   {
@@ -245,7 +252,42 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
     [self.placePageWidthConstraint setActive:NO];
     [self.placePageTrailingConstraint setActive:YES];
   }
-  [self.view layoutIfNeeded];
+}
+
+// Installed on the Place Page view, so UIKit removes the constraint together with it.
+- (void)keepPlacePageBesideSearch
+{
+  // Search always sits on the left, so in RTL it never shares the place page's leading edge.
+  if (IPAD && self.searchViewAvailableArea &&
+      self.view.effectiveUserInterfaceLayoutDirection != UIUserInterfaceLayoutDirectionRightToLeft)
+  {
+    NSLayoutConstraint * leadingToSearchConstraint = [self.placePageVC.view.leadingAnchor
+        constraintGreaterThanOrEqualToAnchor:self.searchViewAvailableArea.trailingAnchor
+                                    constant:kPlacePageLeadingOffset];
+    leadingToSearchConstraint.priority = UILayoutPriorityDefaultHigh;
+    leadingToSearchConstraint.active = YES;
+  }
+}
+
+// iPad keeps Search open beside the Place Page only while both panels fit, otherwise Search hides as on iPhone.
+- (BOOL)placePageFitsBesideSearch
+{
+  if (!IPAD)
+    return NO;
+  // Search is on the physical left. In RTL the Place Page also keeps its leading offset from the right edge.
+  BOOL const isRTL = self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+  CGFloat const requiredWidth = CGRectGetWidth(self.searchViewAvailableArea.frame) + kPlacePageLeadingOffset +
+                                kPlacePageCompactWidth + (isRTL ? kPlacePageLeadingOffset : 0);
+  return CGRectGetMaxX(self.view.safeAreaLayoutGuide.layoutFrame) >= requiredWidth;
+}
+
+- (void)updatePlacePageFitBesideSearch
+{
+  BOOL const fits = self.placePageFitsBesideSearch;
+  if (fits == self.appliedPlacePageFitsBesideSearch)
+    return;
+  self.appliedPlacePageFitsBesideSearch = fits;
+  [self.searchManager placePageFitDidChange:fits];
 }
 
 - (void)dismissPlacePage
@@ -291,7 +333,11 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   BOOL const isNavigationDashboardHidden = self.navigationDashboardManager.state == MWMNavigationDashboardStateHidden ||
                                            self.navigationDashboardManager.state == MWMNavigationDashboardStateClosed;
   if (isSearching)
-    [self.searchManager setPlaceOnMapSelected:!isNavigationDashboardHidden && PlacePageData.hasData];
+  {
+    // The core reports dismissal before clearing the selection. An update without data means the object vanished.
+    BOOL const restoreSearch = isNavigationDashboardHidden || !PlacePageData.hasData;
+    [self.searchManager placeOnMapDeselectedWithRestoreSearch:restoreSearch];
+  }
   else if (isNavigationDashboardHidden)
     [self.navigationDashboardManager onSelectPlacePage:NO];
   // Always show the controls during the navigation or planning mode.
@@ -446,8 +492,6 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection
 {
   [super traitCollectionDidChange:previousTraitCollection];
-  if (self.traitCollection.verticalSizeClass != previousTraitCollection.verticalSizeClass)
-    [self updatePlacePageContainerConstraints];
 
   if (previousTraitCollection == nil || ![previousTraitCollection.preferredContentSizeCategory
                                             isEqualToString:self.traitCollection.preferredContentSizeCategory])
@@ -560,9 +604,17 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
     (void)[DeepLinkHandler.shared handlePendingDeepLink];
 }
 
+- (void)viewWillLayoutSubviews
+{
+  [super viewWillLayoutSubviews];
+  if (self.placePageContainer)
+    [self updatePlacePageContainerConstraints];
+}
+
 - (void)viewDidLayoutSubviews
 {
   [super viewDidLayoutSubviews];
+  [self updatePlacePageFitBesideSearch];
   if (!self.mapView.drapeEngineCreated && !MapsAppDelegate.isTestsEnvironment)
     [self.mapView createDrapeEngine];
 }
@@ -960,9 +1012,18 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
   if (updateViewport)
   {
+    BOOL const sidePanelChanged = self.visibleAreaLeft.constant != availableAreaInsets.left ||
+                                  self.visibleAreaRight.constant != availableAreaInsets.right;
     self.visibleAreaBottom.constant = availableAreaInsets.bottom;
-    self.visibleAreaLeading.constant = availableAreaInsets.left;
-    self.visibleAreaTrailing.constant = availableAreaInsets.right;
+    self.visibleAreaLeft.constant = availableAreaInsets.left;
+    self.visibleAreaRight.constant = availableAreaInsets.right;
+    // A side panel can appear right before a route overview is fitted to the viewport,
+    // so send it now instead of after the deferred layout notification.
+    if (sidePanelChanged)
+    {
+      [self.view layoutIfNeeded];
+      [self.visibleArea notifyObserver];
+    }
   }
   self.sideButtonsAreaBottom.constant = availableAreaInsets.bottom;
   self.sideButtonsAreaCompactBottom.constant = availableAreaInsets.bottom;
