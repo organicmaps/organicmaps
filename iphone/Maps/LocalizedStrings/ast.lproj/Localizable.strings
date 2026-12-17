@@ -214,7 +214,7 @@
 "length" = "Llonxitú";
 "share_my_location" = "Compartir el mio allugamientu";
 "prefs_group_network" = "Rede";
-"prefs_group_route" = "Navigation";
+"prefs_group_route" = "Navegación";
 
 /* Setting name which enables or disables zoom buttons on the map screen. */
 "pref_zoom_title" = "“+” and “-” buttons on the map";
