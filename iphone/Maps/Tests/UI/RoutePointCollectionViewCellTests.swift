@@ -1,6 +1,28 @@
 @testable import Organic_Maps__Debug_
 import XCTest
 
+final class RoutePointsViewTests: XCTestCase {
+  func test_GivenRouteStops_WhenPanelWidens_ThenFirstRowFillsThePanel() throws {
+    let view = RoutePointsView()
+    view.frame = CGRect(x: 0, y: 0, width: 318, height: view.contentHeight)
+    view.layoutIfNeeded()
+
+    let collection = try XCTUnwrap(view.subviews.first as? UICollectionView)
+    collection.layoutIfNeeded()
+    let firstRow = IndexPath(item: 0, section: 0)
+    let initialLayout = try XCTUnwrap(collection.layoutAttributesForItem(at: firstRow))
+    XCTAssertEqual(initialLayout.frame.width, 318, accuracy: 0.5)
+
+    view.frame.size.width = 398
+    view.layoutIfNeeded()
+    collection.layoutIfNeeded()
+
+    let resizedLayout = try XCTUnwrap(collection.layoutAttributesForItem(at: firstRow))
+    XCTAssertEqual(resizedLayout.frame.minX, 0, accuracy: 0.5)
+    XCTAssertEqual(resizedLayout.frame.width, 398, accuracy: 0.5)
+  }
+}
+
 final class RoutePointCollectionViewCellTests: XCTestCase {
   private let cellSize = CGSize(width: 320, height: 50)
 
