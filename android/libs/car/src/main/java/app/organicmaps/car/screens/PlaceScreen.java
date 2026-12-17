@@ -88,11 +88,6 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
       finish();
       return;
     }
-    if (mRoutingController.isNavigating() && mRoutingController.getLastRouterType() == ROUTER)
-    {
-      showNavigation(true);
-      return;
-    }
 
     mRoutingController.attach(this);
     if (mMapObject == null)

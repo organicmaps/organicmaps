@@ -109,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Kad „Android Auto“ sistemoje „Organic Maps“ veiktų efektyviai, reikia leidimo nustatyti buvimo vietą</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Suteikti leidimą</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Atkarpos pradžia</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Atkarpos pabaiga</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Trasos pradžia</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Trasos pabaiga</string>
 </resources>

@@ -46,4 +46,14 @@
 
     <!-- SECTION: Bookmark types used for sorting -->
     <string name="downloader_loading_ios">Baxando</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Entamu del tramu</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Final del tramu</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Entamu del trayeutu</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Final del trayeutu</string>
 </resources>

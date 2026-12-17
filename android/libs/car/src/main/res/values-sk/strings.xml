@@ -109,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Organic Maps v službe Android Auto potrebujú na efektívnu prácu povolenie na určenie polohy</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Udelenie oprávnení</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Začiatok úseku</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Koniec úseku</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Začiatok stopy</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Koniec stopy</string>
 </resources>

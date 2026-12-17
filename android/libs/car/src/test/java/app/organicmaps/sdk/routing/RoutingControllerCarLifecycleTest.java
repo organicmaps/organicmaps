@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
+import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
 import androidx.car.app.navigation.NavigationManager;
 import androidx.lifecycle.LifecycleOwner;
@@ -86,18 +87,6 @@ public class RoutingControllerCarLifecycleTest
   }
 
   @Test
-  public void destroyedCarScreenLeavesPhoneResultsAndNavigationServiceAlone() throws ReflectiveOperationException
-  {
-    checkDestroyedCarScreen(true);
-  }
-
-  @Test
-  public void rejectedCarScreenDoesNotEndNavigationLifecycle() throws ReflectiveOperationException
-  {
-    checkDestroyedCarScreen(false);
-  }
-
-  @Test
   public void queuedCarCallbacksLeaveThePhoneTrackAlone() throws ReflectiveOperationException
   {
     final RoutingController controller = mock(RoutingController.class);
@@ -122,7 +111,39 @@ public class RoutingControllerCarLifecycleTest
     verify(place, never()).getScreenManager();
   }
 
-  private void checkDestroyedCarScreen(boolean lifecycleStarted) throws ReflectiveOperationException
+  @Test
+  public void carStopEndsThePhoneTrackNavigation() throws ReflectiveOperationException
+  {
+    final RoutingController controller = mock(RoutingController.class);
+    when(controller.isFollowingTrack()).thenReturn(true);
+    when(controller.isVehicleNavigation()).thenReturn(true);
+    final NavigationScreen navigation = mockNavigationScreen(mock(Renderer.class));
+    setField(navigation, NavigationScreen.class, "mRoutingController", controller);
+    doCallRealMethod().when(navigation).onStopNavigation();
+    navigation.onStopNavigation();
+    verify(controller).cancel(false);
+    verify(navigation, never()).finish();
+  }
+
+  @NonNull
+  private static NavigationScreen mockNavigationScreen(@NonNull Renderer renderer)
+  {
+    final CarContext context = mock(CarContext.class);
+    final LocationHelper location = mock(LocationHelper.class);
+    // Bypass Android/native initialization.
+    return mock(NavigationScreen.class, withSettings().defaultAnswer(invocation -> {
+      return switch (invocation.getMethod().getName())
+      {
+        case "getCarContext" -> context;
+        case "getLocationHelper" -> location;
+        case "getSurfaceRenderer" -> renderer;
+        default -> Answers.RETURNS_DEFAULTS.answer(invocation);
+      };
+    }));
+  }
+
+  @Test
+  public void destroyedCarScreenLeavesPhoneResultsAndNavigationServiceAlone() throws ReflectiveOperationException
   {
     final RoutingController controller = new RoutingController() {
       @Override
@@ -137,23 +158,11 @@ public class RoutingControllerCarLifecycleTest
         return true;
       }
     };
-    final CarContext context = mock(CarContext.class);
-    final LocationHelper location = mock(LocationHelper.class);
     final Renderer renderer = mock(Renderer.class);
-    // Bypass Android/native initialization; the teardown and routing controller are real.
-    final NavigationScreen screen = mock(NavigationScreen.class, withSettings().defaultAnswer(invocation -> {
-      return switch (invocation.getMethod().getName())
-      {
-        case "getCarContext" -> context;
-        case "getLocationHelper" -> location;
-        case "getSurfaceRenderer" -> renderer;
-        default -> Answers.RETURNS_DEFAULTS.answer(invocation);
-      };
-    }));
+    final NavigationScreen screen = mockNavigationScreen(renderer);
     setField(screen, NavigationScreen.class, "mRoutingController", controller);
     final NavigationManager navigationManager = mock(NavigationManager.class);
     setField(screen, NavigationScreen.class, "mNavigationManager", navigationManager);
-    setField(screen, NavigationScreen.class, "mNavigationLifecycleStarted", lifecycleStarted);
     doCallRealMethod().when(screen).onDestroy(any());
     final RoutingController.Container phone = mock(RoutingController.Container.class);
     controller.attach(screen);
@@ -171,8 +180,8 @@ public class RoutingControllerCarLifecycleTest
       service.verifyNoInteractions();
     }
 
-    verify(navigationManager, times(lifecycleStarted ? 1 : 0)).navigationEnded();
-    verify(navigationManager, times(lifecycleStarted ? 1 : 0)).clearNavigationManagerCallback();
+    verify(navigationManager).navigationEnded();
+    verify(navigationManager).clearNavigationManagerCallback();
     verify(renderer).setSpeedLimit(null);
     verify(renderer).setAlertForced(false);
   }

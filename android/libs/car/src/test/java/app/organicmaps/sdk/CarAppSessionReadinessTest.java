@@ -4,10 +4,12 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -25,6 +27,7 @@ import androidx.car.app.testing.TestCarContext;
 import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.lifecycle.Lifecycle;
 import app.organicmaps.car.CarAppSessionBase;
+import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.PlaceScreen;
 import app.organicmaps.car.screens.download.DownloadMapsScreen;
 import app.organicmaps.car.util.IntentUtils;
@@ -47,6 +50,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.robolectric.RobolectricTestRunner;
@@ -190,6 +194,139 @@ public class CarAppSessionReadinessTest
   }
 
   @Test
+  public void phoneTrackNavigationIsShownOnTheCar()
+  {
+    when(mRouting.isFollowingTrack()).thenReturn(true);
+    when(mRouting.isVehicleNavigation()).thenReturn(true);
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class)));
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    verify(mManager).popTo(NavigationScreen.MARKER);
+    verify(mManager).push(any(NavigationScreen.class));
+
+    // A car navigation screen left below the phone's placeholder is reused.
+    final Screen navigation = navigationScreen();
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), navigation));
+    when(mManager.getTop()).thenReturn(navigation);
+    mLifecycle.moveToState(Lifecycle.State.CREATED);
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    verify(mManager, times(2)).popTo(NavigationScreen.MARKER);
+    verify(mManager).push(any());
+    verify(mManager, never()).popToRoot();
+  }
+
+  @Test
+  public void phoneTrackNavigationFollowsItsStartAndReturnToThePreview()
+  {
+    final RoutingController.NavigationStateListener listener = navigationStateListener();
+    when(mRouting.isFollowingTrack()).thenReturn(true);
+    when(mRouting.isPlanning()).thenReturn(true);
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class)));
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    verify(mManager, never()).push(any());
+
+    // An Assistant command on the car, or the phone, starts the previewed track.
+    navigateByCar();
+    listener.onNavigationStateChanged(true);
+    verify(mManager).push(any(NavigationScreen.class));
+
+    // Route overview returns the track to its phone preview.
+    final List<Screen> withNavigation = List.of(mock(Screen.class), navigationScreen());
+    when(mManager.getScreenStack()).thenReturn(withNavigation);
+    returnToPreview();
+    listener.onNavigationStateChanged(false);
+    verify(mManager).popToRoot();
+
+    mLifecycle.moveToState(Lifecycle.State.DESTROYED);
+    mLifecycle = null;
+    verify(mRouting).removeNavigationStateListener(listener);
+  }
+
+  @Test
+  public void endedCarTrackNavigationIsClosedByItsScreen()
+  {
+    final RoutingController.NavigationStateListener listener = navigationStateListener();
+    when(mRouting.isFollowingTrack()).thenReturn(true);
+    navigateByCar();
+    final Screen navigation = navigationScreen();
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), navigation));
+    when(mManager.getTop()).thenReturn(navigation);
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    clearInvocations(mManager);
+
+    // cancel() notifies while the core still follows the track. The screen shows its trip finished message.
+    when(mRouting.isNavigating()).thenReturn(false);
+    when(mRouting.isVehicleNavigation()).thenReturn(false);
+    listener.onNavigationStateChanged(false);
+    verifyNoScreenChange();
+    verify(navigation, never()).finish();
+  }
+
+  @Test
+  public void phoneOwnedNavigationKeepsThePlaceholderAndEndsTheHiddenCarGuidance()
+  {
+    final RoutingController.NavigationStateListener listener = navigationStateListener();
+    when(mRouting.isFollowingTrack()).thenReturn(true);
+    navigateByCar();
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class)));
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    verify(mManager).push(any(NavigationScreen.class));
+
+    // Continue on phone covers the car guidance with a placeholder.
+    final Screen navigation = navigationScreen();
+    final Screen placeholder = mock(Screen.class);
+    when(mDisplay.isCarDisplayUsed()).thenReturn(false);
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), navigation, placeholder));
+    when(mManager.getTop()).thenReturn(placeholder);
+    clearInvocations(mManager);
+
+    // The phone returns the track to its preview: only the hidden car guidance is removed.
+    returnToPreview();
+    listener.onNavigationStateChanged(false);
+    verify(navigation).finish();
+    verifyNoScreenChange();
+
+    // The phone starts the track again.
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), placeholder));
+    navigateByCar();
+    listener.onNavigationStateChanged(true);
+    verifyNoScreenChange();
+  }
+
+  @Test
+  public void nonCarNavigationStaysOnThePhone()
+  {
+    when(mRouting.isNavigating()).thenReturn(true);
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class)));
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    verify(mManager, never()).push(any());
+    verify(mManager, never()).popToRoot();
+
+    // A stale car navigation screen is dropped.
+    final List<Screen> withNavigation = List.of(mock(Screen.class), navigationScreen());
+    when(mManager.getScreenStack()).thenReturn(withNavigation);
+    mLifecycle.moveToState(Lifecycle.State.CREATED);
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    verify(mManager).popToRoot();
+    verify(mManager, never()).push(any());
+  }
+
+  @Test
+  public void placeScreenWithoutARoutePlanIsDropped()
+  {
+    // The phone cancelled the car's route plan after Continue on phone.
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), mock(PlaceScreen.class)));
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    verify(mManager).popToRoot();
+    verify(mManager, never()).push(any());
+  }
+
+  @Test
   public void placeScreenIsNotPushedUntilRoutingIsReady()
   {
     mLifecycle.moveToState(Lifecycle.State.STARTED);
@@ -261,6 +398,43 @@ public class CarAppSessionReadinessTest
     when(mDisplay.isCarDisplayUsed()).thenReturn(false);
     mReadiness.complete();
     verify(mManager, never()).push(any());
+  }
+
+  private RoutingController.NavigationStateListener navigationStateListener()
+  {
+    final ArgumentCaptor<RoutingController.NavigationStateListener> listener =
+        ArgumentCaptor.forClass(RoutingController.NavigationStateListener.class);
+    verify(mRouting).addNavigationStateListener(listener.capture());
+    return listener.getValue();
+  }
+
+  private void navigateByCar()
+  {
+    when(mRouting.isPlanning()).thenReturn(false);
+    when(mRouting.isNavigating()).thenReturn(true);
+    when(mRouting.isVehicleNavigation()).thenReturn(true);
+  }
+
+  private void returnToPreview()
+  {
+    when(mRouting.isNavigating()).thenReturn(false);
+    when(mRouting.isVehicleNavigation()).thenReturn(false);
+    when(mRouting.isPlanning()).thenReturn(true);
+  }
+
+  private void verifyNoScreenChange()
+  {
+    verify(mManager, never()).push(any());
+    verify(mManager, never()).pop();
+    verify(mManager, never()).popTo(any());
+    verify(mManager, never()).popToRoot();
+  }
+
+  private static Screen navigationScreen()
+  {
+    final Screen screen = mock(NavigationScreen.class);
+    when(screen.getMarker()).thenReturn(NavigationScreen.MARKER);
+    return screen;
   }
 
   private static Intent intent(String name)
