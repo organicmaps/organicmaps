@@ -72,6 +72,7 @@ public class NavMenu implements DefaultLifecycleObserver
     mHeaderFrame.setOnClickListener(v -> toggleNavMenu());
     mHeaderFrame.addOnLayoutChangeListener((view, i, i1, i2, i3, i4, i5, i6, i7) -> setPeekHeight());
     mNavBottomSheetBehavior = BottomSheetBehavior.from(mActivity.findViewById(R.id.nav_bottom_sheet));
+    // The scrim lives in the coordinator, drawn after nav_top_frame, to cover the elevated maneuver card.
     mBottomSheetBackground = mActivity.findViewById(R.id.nav_bottom_sheet_background);
     mBottomSheetBackground.setOnClickListener(v -> collapseNavBottomSheet());
     mBottomSheetBackground.setVisibility(View.GONE);
@@ -170,6 +171,11 @@ public class NavMenu implements DefaultLifecycleObserver
       mNavBottomSheetBehavior.setPeekHeight(currentPeekHeight);
       mOnMenuSizeChangedListener.OnMenuSizeChange();
     }
+  }
+
+  public int getPeekHeight()
+  {
+    return currentPeekHeight;
   }
 
   public void collapseNavBottomSheet()

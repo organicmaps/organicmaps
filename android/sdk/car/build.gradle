@@ -8,6 +8,7 @@ apply from: "${rootProject.rootDir}/groovy/publishing.gradle"
 android {
   namespace = 'app.organicmaps.sdk.car'
   // enableKotlin = true  // see app/build.gradle
+  testOptions.unitTests.includeAndroidResources = true
 }
 
 dependencies {
@@ -18,6 +19,8 @@ dependencies {
 
   testImplementation libs.androidx.junit
   testImplementation libs.mockito.core
+  testImplementation libs.robolectric
+  testImplementation libs.androidx.car.app.testing
 }
 
 Publish(project, [

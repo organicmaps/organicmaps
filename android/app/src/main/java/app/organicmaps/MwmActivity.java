@@ -122,11 +122,13 @@ import app.organicmaps.util.WindowInsetUtils.BaselinePaddingInsetsListener;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetFragment;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetItem;
 import app.organicmaps.widget.placepage.PlacePageController;
+import app.organicmaps.widget.placepage.PlacePageUtils;
 import app.organicmaps.widget.placepage.PlacePageViewModel;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.ArrayList;
 import java.util.Objects;
+import kotlin.Unit;
 
 public class MwmActivity extends BaseMwmFragmentActivity
     implements PlacePageActivationListener, MapRenderingListener, RoutingController.Container, LocationListener,
@@ -171,6 +173,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private String mDonatesUrl;
 
   private int mNavBarHeight;
+  // Where the start-side navigation panel ends, 0 without one (see NavColumnMetrics.panelEnd).
+  private int mNavPanelEnd;
 
   private RoutingPlanViewModel mRoutingPlanViewModel;
   private PlacePageViewModel mPlacePageViewModel;
@@ -221,6 +225,14 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public void onRenderingCreated()
   {
     checkMeasurementSystem();
+  }
+
+  @Override
+  public void onRenderingRestored()
+  {
+    // The surface resize has just reset the rect to the whole screen.
+    if (mNavPanelEnd > 0)
+      updateMapViewport();
   }
 
   @Override
@@ -550,6 +562,13 @@ public class MwmActivity extends BaseMwmFragmentActivity
     });
     // We don't need to manually handle removing the observers it follows the activity lifecycle
     mMapButtonsViewModel.getBottomButtonsHeight().observe(this, this::onMapBottomButtonsHeightChange);
+    mMapButtonsViewModel.getNavColumnMetrics().observe(this, metrics -> {
+      if (metrics.getPanelEnd() == mNavPanelEnd)
+        return;
+      mNavPanelEnd = metrics.getPanelEnd();
+      updateBottomWidgetsOffset();
+      updateMapViewport();
+    });
     mMapButtonsViewModel.getLayoutMode().observe(this, this::initNavigationButtons);
     // Bridge search-active state into RoutingPlanViewModel so the routing sheet hides under the search
     // bottom sheet. RoutingPlanFragment stays decoupled from SearchPageViewModel; the activity is the
@@ -618,8 +637,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   private void refreshLightStatusBar()
   {
-    UiUtils.setLightStatusBar(this, !(ThemeUtils.isDarkTheme(this) || RoutingController.get().isPlanning()
-                                      || ChoosePositionMode.get() != ChoosePositionMode.None));
+    UiUtils.setLightStatusBar(this,
+                              !(ThemeUtils.isDarkTheme(this) || ChoosePositionMode.get() != ChoosePositionMode.None));
   }
 
   private void updateViewsInsets()
@@ -663,9 +682,18 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
     initNavigationButtons();
 
-    mNavigationController = new NavigationController(
-        this, v -> onSettingsOptionSelected(), v -> openVoiceInstructionsSettings(), this::updateBottomWidgetsOffset);
-    // TrafficManager.INSTANCE.attach(mNavigationController);
+    mNavigationController = new NavigationController(this,
+                                                     ()
+                                                         -> {
+                                                       onSettingsOptionSelected();
+                                                       return Unit.INSTANCE;
+                                                     },
+                                                     ()
+                                                         -> {
+                                                       openVoiceInstructionsSettings();
+                                                       return Unit.INSTANCE;
+                                                     },
+                                                     this::updateBottomWidgetsOffset);
     initOnmapDownloader();
     initPositionChooser();
   }
@@ -842,7 +870,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private void cancelNavigationSearch()
   {
     mMapButtonsViewModel.setSearchOption(null);
-    // The navigation search wheel runs a viewport search without the sheet, so closing the sheet doesn't cancel it.
+    // The navigation search options run a viewport search without the sheet, so closing the sheet doesn't cancel it.
     SearchEngine.INSTANCE.cancelInteractiveSearch();
   }
 
@@ -1291,15 +1319,41 @@ public class MwmActivity extends BaseMwmFragmentActivity
     final Float bottomButtonHeight = mMapButtonsViewModel.getBottomButtonsHeight().getValue();
     if (bottomButtonHeight != null)
       offsetY = Math.max(offsetY, bottomButtonHeight.intValue() + mNavBarHeight);
+    // A start-side sheet (landscape, tablets) covers neither the marker nor the area it centers in.
+    final boolean hasSideNavPanel = mNavPanelEnd > 0;
+    int positionOffsetY = offsetY;
     final View navBottomSheetLineFrame = findViewById(R.id.line_frame);
     final View navBottomSheetNavBar = findViewById(R.id.nav_bottom_sheet_nav_bar);
     if (navBottomSheetLineFrame != null)
+    {
       offsetY = Math.max(offsetY, navBottomSheetLineFrame.getHeight() + navBottomSheetNavBar.getHeight());
+      // The bottom widgets sit on that same start side, so they clear the sheet either way.
+      if (!hasSideNavPanel)
+        positionOffsetY = offsetY;
+    }
     if (mDisplayManager.isDeviceDisplayUsed())
     {
       mMapController.updateBottomWidgetsOffset(offsetX, offsetY);
-      mMapController.updateMyPositionRoutingOffset(offsetY);
+      mMapController.updateMyPositionRoutingOffset(positionOffsetY);
     }
+  }
+
+  // Posted: a surface resize resets the rect natively (Framework::OnSize) right after this runs.
+  private void updateMapViewport()
+  {
+    final View map = findViewById(R.id.map);
+    map.post(() -> {
+      // An open place page keeps its part of the screen out of the rect; an expanded one keeps the rect it set.
+      int bottom = map.getHeight();
+      final Integer placePageTop = mPlacePageViewModel.getPlacePageDistanceToTop().getValue();
+      if (mPlacePageViewModel.getMapObject().getValue() != null && placePageTop != null && placePageTop < bottom)
+      {
+        if (placePageTop < dimen(this, R.dimen.viewport_min_height))
+          return;
+        bottom = placePageTop;
+      }
+      PlacePageUtils.setMapVisibleRect(map, bottom, mNavPanelEnd);
+    });
   }
 
   @Override

@@ -72,7 +72,8 @@ public final class RoutingHelpers
       case UTurnLeft -> Maneuver.TYPE_U_TURN_LEFT;
       case UTurnRight -> Maneuver.TYPE_U_TURN_RIGHT;
       // TODO (AndrewShkrob): add support for CW (clockwise) directions
-      case EnterRoundAbout, LeaveRoundAbout, StayOnRoundAbout -> Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW;
+      case EnterRoundAbout, LeaveRoundAbout, StayOnRoundAbout ->
+        roundaboutExitNum > 0 ? Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW : Maneuver.TYPE_ROUNDABOUT_ENTER_CCW;
       case StartAtEndOfStreet -> Maneuver.TYPE_DEPART;
       case ReachedYourDestination -> Maneuver.TYPE_DESTINATION;
       case ExitHighwayToLeft -> Maneuver.TYPE_OFF_RAMP_SLIGHT_LEFT;
@@ -80,7 +81,7 @@ public final class RoutingHelpers
     };
     final Maneuver.Builder builder = new Maneuver.Builder(maneuverType);
     if (maneuverType == Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW)
-      builder.setRoundaboutExitNumber(roundaboutExitNum > 0 ? roundaboutExitNum : 1);
+      builder.setRoundaboutExitNumber(roundaboutExitNum);
     builder.setIcon(
         new CarIcon.Builder(IconCompat.createWithResource(context, carDirection.getTurnRes(roundaboutExitNum)))
             .build());

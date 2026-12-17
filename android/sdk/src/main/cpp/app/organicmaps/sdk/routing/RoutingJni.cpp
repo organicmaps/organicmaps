@@ -6,6 +6,7 @@
 #include "map/place_page_info.hpp"
 
 #include "routing/lanes/lane_info.hpp"
+#include "routing/lanes/lanes_collapse.hpp"
 #include "routing/routing_options.hpp"
 #include "routing/turns.hpp"
 
@@ -67,9 +68,9 @@ jobjectArray CreateLanesInfo(JNIEnv * env, routing::turns::lanes::LanesInfo cons
   auto const lanesSize = static_cast<jsize>(lanes.size());
   jobjectArray jLanes = env->NewObjectArray(lanesSize, laneInfoClass, nullptr);
   ASSERT(jLanes, (DescribeException()));
-  // Java signature : LaneInfo(LaneWay[] laneWays, LaneWay activeLane)
+  // Java signature : LaneInfo(LaneWay[] laneWays, LaneWay activeLane, int similarLanesCount)
   static jmethodID const ctorLaneInfoID = GetConstructorID(
-      env, laneInfoClass, "([Lapp/organicmaps/sdk/routing/LaneWay;Lapp/organicmaps/sdk/routing/LaneWay;)V");
+      env, laneInfoClass, "([Lapp/organicmaps/sdk/routing/LaneWay;Lapp/organicmaps/sdk/routing/LaneWay;I)V");
 
   for (jsize j = 0; j < lanesSize; ++j)
   {
@@ -82,8 +83,9 @@ jobjectArray CreateLanesInfo(JNIEnv * env, routing::turns::lanes::LanesInfo cons
       TScopedLocalRef jLaneWay(env, ToJavaLaneWay(env, laneWays[i]));
       env->SetObjectArrayElement(jLaneWays.get(), i, jLaneWay.get());
     }
-    TScopedLocalRef jLaneInfo(env, env->NewObject(laneInfoClass, ctorLaneInfoID, jLaneWays.get(),
-                                                  ToJavaLaneWay(env, lanes[j].recommendedWay)));
+    TScopedLocalRef jLaneInfo(
+        env, env->NewObject(laneInfoClass, ctorLaneInfoID, jLaneWays.get(), ToJavaLaneWay(env, lanes[j].recommendedWay),
+                            static_cast<jint>(lanes[j].similarLanesCount)));
     ASSERT(jLaneInfo.get(), (DescribeException()));
     env->SetObjectArrayElement(jLanes, j, jLaneInfo.get());
   }
@@ -252,6 +254,9 @@ jobject CreateRoutingInfo(JNIEnv * env, routing::FollowingInfo const & info, Rou
     "I"                                                        // exitNum
     "I"                                                        // totalTime
     "[Lapp/organicmaps/sdk/routing/LaneInfo;"                  // lanes
+    "Z"                                                        // lanesTrimmedLeft
+    "Z"                                                        // lanesTrimmedRight
+    "[Lapp/organicmaps/sdk/routing/LaneInfo;"                  // allLanes
     "D"                                                        // speedLimitMps
     "Z"                                                        // speedLimitExceeded
     "Z"                                                        // shouldPlayWarningSignal
@@ -259,6 +264,11 @@ jobject CreateRoutingInfo(JNIEnv * env, routing::FollowingInfo const & info, Rou
   );
   // clang-format on
 
+  jobjectArray const allLanes = CreateLanesInfo(env, info.m_lanes);
+  auto const displayLanes = routing::turns::lanes::CollapseLanes(info.m_lanes);
+  // Lanes that fit come back unchanged, so both fields share one array.
+  jobjectArray const lanes =
+      displayLanes.lanes.size() == info.m_lanes.size() ? allLanes : CreateLanesInfo(env, displayLanes.lanes);
   // clang-format off
   jobject const result = env->NewObject(klass, ctorRouteInfoID,
     ToJavaDistance(env, info.m_distToTarget),
@@ -274,7 +284,10 @@ jobject CreateRoutingInfo(JNIEnv * env, routing::FollowingInfo const & info, Rou
     ToJavaPedestrianDirection(env, info.m_pedestrianTurn),
     info.m_exitNum,
     info.m_time,
-    CreateLanesInfo(env, info.m_lanes),
+    lanes,
+    static_cast<jboolean>(displayLanes.trimmedLeft),
+    static_cast<jboolean>(displayLanes.trimmedRight),
+    allLanes,
     info.m_speedLimitMps,
     static_cast<jboolean>(rm.IsSpeedCamLimitExceeded()),
     static_cast<jboolean>(rm.GetSpeedCamManager().ShouldPlayBeepSignal())
