@@ -63,7 +63,6 @@ final class NavigationDashboardViewController: UIViewController {
   private var searchButton: UIButton!
   private var bookmarksButton: UIButton!
   private var saveRouteAsTrackButton: UIButton!
-  private var actionButtonWidthConstraints: [NSLayoutConstraint] = []
   private let startRouteButton = StartRouteButton()
   private var navigationInfoView: NavigationInfoView!
   private var navigationControlView: NavigationControlView!
@@ -294,9 +293,6 @@ final class NavigationDashboardViewController: UIViewController {
       button.setImage(image, for: .normal)
       button.addTarget(self, action: action, for: .touchUpInside)
       button.translatesAutoresizingMaskIntoConstraints = false
-      let width = button.widthAnchor.constraint(equalTo: button.heightAnchor, multiplier: Constants.actionButtonWidthMultiplier)
-      actionButtonWidthConstraints.append(width)
-      width.isActive = true
       return button
     }
 
@@ -310,6 +306,15 @@ final class NavigationDashboardViewController: UIViewController {
     bottomActionsMenu.addActionView(bookmarksButton)
     bottomActionsMenu.addActionView(saveRouteAsTrackButton)
     bottomActionsMenu.addActionView(startRouteButton)
+
+    // Let the three icons shrink together before they squeeze out Start in a narrow window.
+    NSLayoutConstraint.activate([
+      bookmarksButton.widthAnchor.constraint(equalTo: searchButton.widthAnchor),
+      saveRouteAsTrackButton.widthAnchor.constraint(equalTo: searchButton.widthAnchor),
+      startRouteButton.widthAnchor.constraint(greaterThanOrEqualTo: searchButton.widthAnchor),
+      searchButton.widthAnchor.constraint(equalTo: searchButton.heightAnchor, multiplier: Constants.actionButtonWidthMultiplier)
+        .withPriority(UILayoutPriority(999)),
+    ])
   }
 
   private func setupRoutePointsView() {
@@ -530,12 +535,12 @@ final class NavigationDashboardViewController: UIViewController {
     presentationStepStrategy.compactDiscoverabilityOffset = Constants.routePointsDiscoverabilityPadding
     presentationStepStrategy.shouldShowEstimatesStep = shouldShowEstimatesStep
 
-    let compactOrigin = presentationStepStrategy.frame(.compact, for: availableAreaView, in: self).minY
+    let compactFrame = presentationStepStrategy.frame(.compact, for: availableAreaView, in: self)
     let halfScreenOrigin = presentationStepStrategy.frame(.halfScreen, for: availableAreaView, in: self).minY
     let shouldShowHalfScreenStep = traitCollection.verticalSizeClass == .regular &&
-      compactOrigin > halfScreenOrigin &&
+      compactFrame.minY > halfScreenOrigin &&
       regularHeight > containerHeight * NavigationDashboardModalPresentationStepStrategy.halfScreenActivationHeightFactor
-    let shouldForceContentFrameUpdate = hasContentSizeChanges ||
+    let shouldForceContentFrameUpdate = hasContentSizeChanges || compactFrame.width != availableAreaView.bounds.width ||
       presentationStepStrategy.shouldShowHalfScreenStep != shouldShowHalfScreenStep
     presentationStepStrategy.shouldShowHalfScreenStep = shouldShowHalfScreenStep
 
@@ -604,12 +609,6 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
     searchButton.isHidden = isFollowTrackPlanning
     bookmarksButton.isHidden = isFollowTrackPlanning
     saveRouteAsTrackButton.isHidden = isFollowTrackPlanning
-    let actionWidthPriority: UILayoutPriority = isFollowTrackPlanning ? .defaultHigh : .required
-    for constraint in actionButtonWidthConstraints where constraint.priority != actionWidthPriority {
-      constraint.isActive = false
-      constraint.priority = actionWidthPriority
-      constraint.isActive = true
-    }
     switch viewModel.dashboardState {
     case .closed:
       close()

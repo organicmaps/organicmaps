@@ -134,8 +134,9 @@ final class NavigationDashboardModalPresentationStepStrategy: ModalPresentationS
     }
 
     func tabletFrame() -> CGRect {
-      frame.size.width = Constants.iPadWidth
       frame.origin.x = Constants.iPadLeadingOffset
+      let maxRightEdge = floor(containerSize.width * (1 - VisibleArea.minimumViewportFraction))
+      frame.size.width = min(Constants.iPadWidth, max(0, maxRightEdge - frame.minX))
       frame.origin.y = verticalOrigin(for: expandsCompactStep && step == .compact ? .regular : step,
                                       topLimit: Constants.tabletTopInset)
       return frame
