@@ -156,6 +156,10 @@
                 <constraint firstItem="TM8-yS-nAN" firstAttribute="centerY" secondItem="J1a-qv-gDF" secondAttribute="centerY" id="t5z-q7-9wM"/>
             </constraints>
             <viewLayoutGuide key="safeArea" id="Z2W-ia-IOB"/>
+            <connections>
+                <outlet property="closeButton" destination="zn5-ic-jDO" id="VOA-OsM-001"/>
+                <outlet property="titleLabel" destination="iX9-ov-Ks7" id="VOA-OsM-002"/>
+            </connections>
             <point key="canvasLocation" x="305" y="172"/>
         </view>
     </objects>

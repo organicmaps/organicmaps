@@ -84,6 +84,8 @@ private final class RectShadowView: UIView {
   private var userDefinedStep: PlacePageState?
   private var isNavigationBarVisible: Bool { layout?.navigationBar?.parent === self }
   private var isFirstOpening = true
+  private var didFinishOpening = false
+  private var didResolveInitialAccessibilityFocus = false
   private var isVisible: Bool = false
   private var closingAnimator: UIViewPropertyAnimator?
 
@@ -114,7 +116,31 @@ private final class RectShadowView: UIView {
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
     isVisible = true
-    updatePreviewOffset()
+    updatePreviewOffset { [weak self] in
+      guard let self else { return }
+      self.didFinishOpening = true
+      self.postInitialAccessibilityFocusIfReady()
+    }
+  }
+
+  @objc func prepareAccessibilityFocusForNewSelection() {
+    didFinishOpening = false
+    didResolveInitialAccessibilityFocus = false
+  }
+
+  @objc func postInitialAccessibilityFocusIfReady() {
+    guard !didResolveInitialAccessibilityFocus, didFinishOpening, isVisible, closingAnimator == nil,
+          view.window != nil, let map = parent as? MapViewController,
+          map.navigationController?.topViewController === map, !map.bookmarksCoordinator.isReturningToMap
+    else { return }
+
+    didResolveInitialAccessibilityFocus = true
+    let header = isNavigationBarVisible ? layout.navigationBar as? PlacePageHeaderViewController : layout.headerViewController
+    guard UIAccessibility.isVoiceOverRunning, UIApplication.shared.applicationState == .active,
+          map.presentedViewController == nil, !map.alertController.isAlertDisplayed(),
+          layout.headerViewController.presentedViewController == nil,
+          let header, header.presentedViewController == nil else { return }
+    UIAccessibility.post(notification: .screenChanged, argument: header.accessibilityTitle)
   }
 
   override func viewWillDisappear(_ animated: Bool) {
@@ -141,6 +167,12 @@ private final class RectShadowView: UIView {
   }
 
   // MARK: - Actions
+
+  override func accessibilityPerformEscape() -> Bool {
+    guard closingAnimator == nil, let interactor else { return false }
+    interactor.close()
+    return true
+  }
 
   @IBAction func onPan(gesture: UIPanGestureRecognizer) {
     let xOffset = gesture.translation(in: view.superview).x
@@ -230,6 +262,7 @@ private final class RectShadowView: UIView {
     stackView.spacing = layout.sectionSpacing
     fillHeader(with: layout.headerViewControllers)
     fillBody(with: layout.bodyViewControllers, showSeparator: showSeparator)
+    layout.headerViewController.view.accessibilityElementsHidden = isNavigationBarVisible
 
     layout.headerViewController.didStartEditingTitle = { [weak self] isEditing in
       self?.scrollView.isScrollEnabled = !isEditing
@@ -317,6 +350,7 @@ private final class RectShadowView: UIView {
 
   private func scrollTo(_ point: CGPoint, animated: Bool = true, forced: Bool = false, completion: (() -> Void)? = nil) {
     if alternativeSizeClass(iPhone: beginDragging, iPad: true), !forced {
+      completion?()
       return
     }
     if forced {
@@ -386,9 +420,12 @@ extension PlacePageViewController: PlacePageViewProtocol {
     onOffsetChanged(scrollView.contentOffset.y)
   }
 
-  func updatePreviewOffset() {
+  func updatePreviewOffset(completion: (() -> Void)? = nil) {
     updateSteps()
-    guard !beginDragging, isVisible else { return }
+    guard !beginDragging, isVisible else {
+      completion?()
+      return
+    }
     var estimatedYOffset = isPreviewPlus ? scrollSteps[2].offset : scrollSteps[1].offset + Constants.additionalPreviewOffset
     if let anchor = layout.openingAnchor {
       // As with the preview, a part of the next section shows that there is more, but not past the full place page.
@@ -413,7 +450,7 @@ extension PlacePageViewController: PlacePageViewProtocol {
       // Keep previous offset during layout update if possible.
       offset.y = max(estimatedYOffset, currentScrollContentOffset.y)
     }
-    scrollTo(offset)
+    scrollTo(offset, completion: completion)
   }
 
   func showNextStop() {
@@ -522,6 +559,7 @@ extension PlacePageViewController: UIScrollViewDelegate {
 
   private func setNavigationBarVisible(_ visible: Bool) {
     guard visible != isNavigationBarVisible, let navigationBar = layout?.navigationBar else { return }
+    layout?.headerViewController.view.accessibilityElementsHidden = visible
     if visible {
       addNavigationBar(navigationBar)
     } else {

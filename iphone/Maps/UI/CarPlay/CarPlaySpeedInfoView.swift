@@ -56,7 +56,8 @@ final class CarPlaySpeedInfoView: UIView {
   }
 
   func updateAppearance() {
-    currentSpeedLabel.text = Measure(asSpeed: currentSpeedMps).valueAsString
+    let currentSpeed = Measure(asSpeed: currentSpeedMps)
+    currentSpeedLabel.text = currentSpeed.valueAsString
 
     if isCameraOnRoute {
       speedCamLimitContainer.layer.borderColor = UIColor.speedLimitRed.cgColor
@@ -95,11 +96,25 @@ final class CarPlaySpeedInfoView: UIView {
       }
       currentSpeedView.backgroundColor = .speedLimitWhite
     }
+    var spokenValues = ["\(currentSpeed.valueAsString) \(currentSpeed.unit)"]
+    if isCameraOnRoute {
+      spokenValues.append(L("speedcams_alert_title"))
+    }
+    if let limitMps = isCameraOnRoute ? (speedCamLimitMps ?? speedLimitMps) : speedLimitMps {
+      let limit = Measure(asSpeed: limitMps)
+      let spokenLimit = limit.value == 0
+        ? L("navigation_accessibility_unlimited_speed")
+        : "\(limit.valueAsString) \(limit.unit)"
+      spokenValues.append(String(format: L("navigation_accessibility_speed_limit"), spokenLimit))
+    }
+    accessibilityValue = spokenValues.joined(separator: ", ")
     updateBlinkingState()
   }
 
   private func configureView() {
     speedCamLimitContainer.layer.borderWidth = 2
+    isAccessibilityElement = true
+    accessibilityLabel = L("navigation_accessibility_current_speed")
     updateAppearance()
   }
 

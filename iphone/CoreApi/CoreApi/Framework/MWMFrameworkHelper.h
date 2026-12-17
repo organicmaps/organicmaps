@@ -62,6 +62,7 @@ NS_SWIFT_NAME(FrameworkHelper)
 + (MWMMarkGroupID)invalidCategoryId;
 + (void)zoomMap:(MWMZoomMode)mode;
 + (void)moveMap:(UIOffset)offset;
++ (void)moveMap:(UIOffset)offset animated:(BOOL)animated;
 + (void)scrollMapToDistanceX:(double)x andY:(double)y;
 + (void)deactivateMapSelection;
 + (void)showRouteTransit:(uint32_t)relId;
@@ -84,6 +85,7 @@ NS_SWIFT_NAME(FrameworkHelper)
 + (CGPoint)mercatorViewportCenter;
 /// Returns a formatted nearby address, or nil when none is available.
 + (nullable NSString *)addressAtMercatorPoint:(CGPoint)point NS_SWIFT_NAME(address(at:));
++ (NSString *)formattedCoordinatesAtMercatorPoint:(CGPoint)point NS_SWIFT_NAME(formattedCoordinates(at:));
 + (void)showOnMap:(MWMMarkGroupID)categoryId;
 + (void)showBookmark:(MWMMarkID)bookmarkId;
 + (void)showTrack:(MWMTrackID)trackId;

@@ -90,7 +90,7 @@ extension NavigationDashboard.ViewModel {
     if dashboardState == .error, let errorMessage {
       return .error(errorMessage)
     }
-    if showsLoadingState {
+    if estimates.length == 0 || (planningMode == .default && (dashboardState == .planning || showsLoadingState)) {
       return .loading
     }
     return .estimates(estimates)

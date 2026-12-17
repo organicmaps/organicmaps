@@ -23,9 +23,11 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
 
   var stepStrategy: any ModalPresentationStepStrategy<Step>
   var didUpdateHandler: ((StepUpdate) -> Void)?
+  var didFinishStepAnimation: ((Step) -> Void)?
   var hiddenFrame: CGRect { frame(for: .hidden) }
   var maxAvailableFrame: CGRect { frame(for: topStep) }
 
+  private var latestStepAnimation = 0
   private var initialTranslationY: CGFloat = .zero
   private var isPanning: Bool = false
   private var topStep: Step { stepStrategy.steps.first ?? .hidden }
@@ -113,6 +115,8 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
                        completion: (() -> Void)? = nil) {
     guard let presentedView else { return }
     currentStep = step
+    latestStepAnimation += 1
+    let animationID = latestStepAnimation
 
     let frame = frame(for: step)
     didUpdateHandler?(.didUpdateStep(step))
@@ -120,9 +124,12 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
 
     ModalPresentationAnimator.animate(with: animation) {
       presentedView.frame = frame
-    } completion: { [weak self] _ in
+    } completion: { [weak self] finished in
       self?.isPanning = false
       completion?()
+      if let self, finished, self.latestStepAnimation == animationID {
+        self.didFinishStepAnimation?(step)
+      }
     }
   }
 

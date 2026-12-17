@@ -62,6 +62,11 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
   }
 
+  func sceneDidBecomeActive(_: UIScene) {
+    // At this point the launch URL, Spotlight activity or shortcut has been dispatched.
+    BottomTabBarViewController.controller?.phoneSceneDidBecomeActive()
+  }
+
   func sceneDidDisconnect(_: UIScene) {
     // The shared navigation controller and the map outlive the window (CarPlay may still show it).
     CarPlayService.shared.phoneSceneDidDisconnect()

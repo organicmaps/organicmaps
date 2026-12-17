@@ -3,6 +3,16 @@
 import XCTest
 
 final class MapViewControllerTests: XCTestCase {
+  func testPlacePageEscapeClosesThroughTheInteractor() {
+    let placePage = PlacePageViewController()
+    let interactor = PlacePageCloseRecorder()
+
+    XCTAssertFalse(placePage.accessibilityPerformEscape())
+    placePage.interactor = interactor
+    XCTAssertTrue(placePage.accessibilityPerformEscape())
+    XCTAssertEqual(interactor.closeCount, 1)
+  }
+
   @MainActor
   func test_SynchronousSavedTrackSelectionClosesRecordingButton() throws {
     let map = try XCTUnwrap(MapViewController.shared())
@@ -89,6 +99,47 @@ final class MapViewControllerTests: XCTestCase {
     XCTAssertEqual(try markerFraction(), 1, accuracy: 0.001)
   }
 
+  func testVoiceOverCanExpandRouteDetailsAndCommitTrackEntry() throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    map.loadViewIfNeeded()
+    let track = try importTrack(lines: ["19,0,100 19.001,0,125 19.002,0.001,150"])
+    MWMRouter.stopRouting()
+    defer { MWMRouter.stopRouting() }
+    MWMRouter.subscribeToEvents()
+    BookmarksManager.shared().setElevationActivePointDistance(0, trackId: track)
+    XCTAssertEqual(MWMRouter.navigateTrack(track), .ok)
+    waitForPreview()
+
+    let dashboard = try XCTUnwrap(map.children.compactMap { $0 as? NavigationDashboardViewController }.last)
+    let expandLabel = L("routing_accessibility_expand_details")
+    let collapseLabel = L("routing_accessibility_collapse_details")
+    let grabber = try XCTUnwrap(dashboard.view.firstDescendant {
+      $0.accessibilityLabel == expandLabel || $0.accessibilityLabel == collapseLabel
+    } as? UIButton)
+    XCTAssertTrue(grabber.isAccessibilityElement)
+    if grabber.accessibilityLabel == collapseLabel {
+      grabber.sendActions(for: .touchUpInside)
+      XCTAssertEqual(grabber.accessibilityLabel, expandLabel)
+    }
+    grabber.sendActions(for: .touchUpInside)
+    XCTAssertEqual(grabber.accessibilityLabel, collapseLabel)
+
+    let chart = try XCTUnwrap(dashboard.view.firstDescendant { $0 is ChartView } as? ChartView)
+    let originalEntry = try XCTUnwrap(MWMRouter.routeElevationActivePointDistance())
+    let originalValue = chart.accessibilityValue
+    chart.accessibilityIncrement()
+    XCTAssertNotEqual(chart.accessibilityValue, originalValue)
+    XCTAssertEqual(MWMRouter.routeElevationActivePointDistance(), originalEntry)
+
+    let setEntry = try XCTUnwrap(chart.accessibilityCustomActions?.first {
+      $0.name == L("routing_accessibility_set_track_entry")
+    })
+    XCTAssertTrue(setEntry.actionHandler?(setEntry) ?? false)
+    waitForPreview()
+    let newEntry = try XCTUnwrap(MWMRouter.routeElevationActivePointDistance())
+    XCTAssertGreaterThan(newEntry.doubleValue, originalEntry.doubleValue)
+  }
+
   private func reverseButton(in dashboard: NavigationDashboardViewController) throws -> UIButton {
     try XCTUnwrap(dashboard.view.firstDescendant { $0 is UIButton && $0.accessibilityLabel == L("reverse_route") } as? UIButton)
   }
@@ -134,4 +185,16 @@ private final class TrackImportObserver: NSObject, BookmarksObserver {
   init(_ loaded: XCTestExpectation) { self.loaded = loaded }
 
   func onBookmarksLoadFinished() { loaded.fulfill() }
+}
+
+private final class PlacePageCloseRecorder: PlacePageInteractorProtocol {
+  var closeCount = 0
+
+  func didClose() {}
+
+  func updateVisibleAreaInsets(_: UIEdgeInsets, updatingViewport _: Bool) {}
+
+  func close() {
+    closeCount += 1
+  }
 }
