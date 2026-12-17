@@ -480,7 +480,7 @@ void RoutingSession::GetRouteFollowingInfo(FollowingInfo & info) const
 
   // The turn after the next one.
   if (m_routingSettings.m_showTurnAfterNext)
-    info.m_nextTurn = m_turnNotificationsMgr.GetSecondTurnNotification();
+    info.m_nextTurn = m_turnNotificationsMgr.GetSecondTurnNotification(turn.m_index);
   else
     info.m_nextTurn = routing::turns::CarDirection::None;
 

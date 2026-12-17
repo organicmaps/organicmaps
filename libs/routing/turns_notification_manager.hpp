@@ -76,7 +76,12 @@ public:
   /// For example, with "Turn right. Then turn left.", returns CarDirection::TurnLeft while approaching
   /// the right turn. Passing that turn clears its eligibility; the next pair is evaluated afresh.
   /// Once eligible, it remains visible until the nearest turn changes, even while speech is muted.
-  CarDirection GetSecondTurnNotification() const { return m_secondTurnNotification; }
+  /// The nearest turn can change before GenerateTurnNotifications() runs again, so a direction computed
+  /// for another nearest turn than nearestTurnIndex is not returned.
+  CarDirection GetSecondTurnNotification(uint32_t nearestTurnIndex) const
+  {
+    return nearestTurnIndex == m_secondTurnNotificationIndex ? m_secondTurnNotification : CarDirection::None;
+  }
 
 private:
   std::string GenerateTurnText(uint32_t distanceUnits, uint8_t exitNum, bool useThenInsteadOfDistance,
