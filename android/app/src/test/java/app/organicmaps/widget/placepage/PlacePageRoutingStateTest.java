@@ -60,6 +60,16 @@ public class PlacePageRoutingStateTest
       assertEquals(
           List.of(ButtonType.ROUTE_FROM, ButtonType.BOOKMARK_SAVE, ButtonType.ROUTE_TO, ButtonType.TRACK_DELETE),
           buttons(track));
+
+      when(track.isRelationTrack()).thenReturn(true);
+      assertEquals(List.of(ButtonType.ROUTE_FROM, ButtonType.BOOKMARK_SAVE, ButtonType.ROUTE_TO), buttons(track));
+
+      when(routing.isNavigating()).thenReturn(false);
+      when(routing.isPlanning()).thenReturn(true);
+      when(routing.isStopPointAllowed()).thenReturn(true);
+      assertEquals(List.of(ButtonType.ROUTE_FROM, ButtonType.ROUTE_ADD, ButtonType.BOOKMARK_SAVE,
+                           ButtonType.TRACK_NAVIGATE, ButtonType.ROUTE_TO),
+                   buttons(track));
     }
   }
 

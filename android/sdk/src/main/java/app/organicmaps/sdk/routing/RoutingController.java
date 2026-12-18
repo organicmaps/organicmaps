@@ -230,9 +230,9 @@ public class RoutingController
   // Bookmark changes are published from inside Core's edit session; teardown must wait for it to finish.
   private final DataChangedListener mBookmarksListener = () -> UiThread.runLater(this::cancelIfFollowedTrackDeleted);
 
-  // Deleting the source track ends its route: the preview, a pending Start and navigation alike.
-  // Closing a relation place page clears its temporary track; routing owns the selected geometry.
-  private void cancelIfFollowedTrackDeleted()
+  // Closing a relation place page releases its temporary track. Routing owns the captured geometry.
+  @VisibleForTesting
+  void cancelIfFollowedTrackDeleted()
   {
     if (mState == State.NONE)
       return;
@@ -798,9 +798,9 @@ public class RoutingController
   }
 
   /**
-   * A snapshot of the followed track, or {@code null} when no track is being followed. Later edits of the track don't
-   * change it. Deleting the track ends the route once the bookmark change is applied, so resolving the snapshot
-   * through the bookmark manager still needs an existence check.
+   * A snapshot of the followed track, or {@code null} when no track is being followed.
+   * Deleting a saved track ends its route once the bookmark change is applied.
+   * A relation preview keeps its captured geometry after the place page closes.
    */
   @Nullable
   public FollowedTrackInfo getFollowedTrackInfo()
