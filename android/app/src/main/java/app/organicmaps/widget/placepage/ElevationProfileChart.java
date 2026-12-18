@@ -54,13 +54,6 @@ public class ElevationProfileChart extends LineChart
     mTouchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
   }
 
-  @Override
-  public boolean onInterceptTouchEvent(MotionEvent ev)
-  {
-    getParent().requestDisallowInterceptTouchEvent(true);
-    return super.onInterceptTouchEvent(ev);
-  }
-
   /**
    * Reports the selected X when the finger that changed the selection lifts, and restores the selection a cancelled
    * gesture started from. A zoomed-in chart can still fling the selection after the lift, which is not reported.
