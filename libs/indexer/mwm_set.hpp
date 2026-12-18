@@ -148,7 +148,6 @@ public:
     Success,
     VersionAlreadyExists,
     VersionTooOld,
-    UnsupportedFileFormat,
     BadFile
   };
 
@@ -168,12 +167,8 @@ public:
     virtual void OnMapDeregistered(platform::LocalCountryFile const & /* localFile */) {}
   };
 
-protected:
-  std::pair<MwmId, RegResult> RegisterImpl(platform::LocalCountryFile const & localFile, EventList & events);
-
-public:
   /// Registers a new map or reactivates an existing registration of the same version.
-  /// Returns its ID on success, or a null ID when registration fails.
+  /// An older version returns a null ID. A read error propagates without replacing the registered map.
   std::pair<MwmId, RegResult> Register(platform::LocalCountryFile const & localFile);
   //@}
 
@@ -221,6 +216,7 @@ public:
   MwmHandle GetMwmHandleById(MwmId const & id) const { return const_cast<MwmSet *>(this)->GetMwmHandleById(id); }
 
 protected:
+  /// Returns a non-null descriptor or throws if the map cannot be opened.
   virtual std::unique_ptr<MwmInfo> CreateInfo(platform::LocalCountryFile const & localFile) const = 0;
 
   /// @name ds::ValueSetBase overrides.
