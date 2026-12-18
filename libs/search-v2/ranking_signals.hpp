@@ -120,6 +120,11 @@ struct RankingSignals
   bool m_categoryPlace : 1 = false;
   /// A POI which serves another feature, and the query names no category, @see SearchContext::IsAuxiliaryPoi.
   bool m_auxiliary : 1 = false;
+  /// The words of the result have every word of the query, like the string of the result which the user sees: its
+  /// names, its address and the names of the places which hold it, @see SearchResult::Poi::Calc. A place which holds
+  /// it by the geometry only is no word of it: "moreno" of the neighbourhood "Barrio Mariano Moreno" around the house
+  /// 800 of "Avenida Belgrano" in Avellaneda.
+  bool m_queryInResult : 1 = false;
   /// The words of the names of a kind which the reading matches, the ones which the query has and all of them, @see
   /// SearchResult::GetNamePart: "park" has a third of "Heide Park Resort", "tap" a half of "Water Tap".
   struct Part
