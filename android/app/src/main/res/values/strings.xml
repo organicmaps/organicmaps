@@ -972,4 +972,10 @@
     <string name="navigate_track_finish">Track Finish</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">No track remains in this direction. Select another point.</string>
+    <!-- Name and toolbar title of the favorite bookmark home screen widget. -->
+    <string name="bookmark_widget_name">Favorite Place</string>
+    <!-- Description shown in the Android widget picker for the favorite bookmark home screen widget. -->
+    <string name="bookmark_widget_description">Quick access to your favorite places</string>
+    <!-- Prompt shown when choosing a bookmark for the home screen widget and as placeholder text before one is chosen. -->
+    <string name="select_bookmark">Select bookmark</string>
 </resources>
