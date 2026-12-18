@@ -7,7 +7,7 @@
   xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:minHeight="@dimen/height_item_oneline"
+  android:minHeight="@dimen/height_item_multiline"
   android:paddingStart="@dimen/margin_base_plus"
   android:paddingEnd="@dimen/margin_base_plus">
   <app.organicmaps.widget.WheelProgressView
@@ -15,7 +15,7 @@
     android:layout_width="@dimen/downloader_status_size"
     android:layout_height="@dimen/downloader_status_size"
     android:layout_centerVertical="true"
-    android:layout_marginEnd="@dimen/margin_half"
+    android:layout_marginEnd="@dimen/margin_base"
     android:visibility="gone"
     app:wheelProgressColor="?colorAccent"
     app:wheelSecondaryColor="?dividerHorizontal"
@@ -31,8 +31,7 @@
     android:layout_centerVertical="true"
     android:layout_marginEnd="@dimen/margin_base_plus"
     android:maxLines="1"
-    android:textAppearance="@style/MwmTextAppearance.Body1"
-    android:textColor="?colorAccent"
+    android:textAppearance="@style/MwmTextAppearance.Body3"
     tools:text="256 MB"/>
 
   <TextView
