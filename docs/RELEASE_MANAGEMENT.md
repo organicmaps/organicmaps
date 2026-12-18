@@ -73,6 +73,8 @@ Crashes and ANRs in Google Play Console are decoded automatically because the ma
    $ANDROID_HOME/cmdline-tools/latest/bin/retrace --regex '(?:.*?\bat\s+%c\.%m\s*\(%S\)\p{Z}*(?:~\[.*\])?)|(?:.*? %c\.%m:%l: .*)|(?:\s*(?:(?:Caused by|Suppressed):\s+)?%c(?::.*)?)|(?:(?:(?:%c|.*)?[:"]\s+)?%c(?::.*)?)' mapping.txt app.log
    ```
 
+Wear OS logs need the mapping of the watch app, which is optimized separately from the phone app and updates independently of it. Watch logs have no `App version:` line, so take the version code of the watch build that produced the log and drop its trailing `1` to get the artifact code (e.g. `261228081` → `26122808`). For release builds, extract `BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map` from `wear-google-release.aab` of the `OrganicMaps-<artifact code>-wear-google-release.aab` artifact and use it as `mapping.txt` in step 3. For beta builds, take `OrganicMaps-<artifact code>-wear-google-beta-mapping.txt` of the Android Beta run.
+
 ### Uploading a new version to Huawei AppGallery
 
 Use [GitHub Actions](../.github/workflows/android-release.yaml).
