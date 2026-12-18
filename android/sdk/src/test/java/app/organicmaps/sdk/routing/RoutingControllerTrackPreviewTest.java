@@ -133,7 +133,7 @@ public class RoutingControllerTrackPreviewTest
     };
 
     controller.cancelIfFollowedTrackDeleted();
-    assertTrue(controller.isFollowingTrack());
+    assertEquals(0, controller.cancels);
   }
 
   @Test

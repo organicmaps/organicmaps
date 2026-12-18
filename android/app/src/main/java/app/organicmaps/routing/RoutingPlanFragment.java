@@ -1,6 +1,7 @@
 package app.organicmaps.routing;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -288,7 +289,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
   private void updateDownloaderPosition(boolean show)
   {
-    if (!show || mRoutingBottomContainer.getWidth() == mRoutingRoot.getWidth())
+    if (!show || getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE)
     {
       mDownloaderContainer.setPaddingRelative(0, 0, 0, 0);
       return;

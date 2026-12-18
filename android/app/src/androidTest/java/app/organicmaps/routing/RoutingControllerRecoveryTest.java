@@ -17,6 +17,7 @@ import android.location.LocationManager;
 import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.core.view.ViewCompat;
 import androidx.lifecycle.Lifecycle;
@@ -395,44 +396,68 @@ public class RoutingControllerRecoveryTest
   }
 
   @Test
+  public void portraitPlannerKeepsTheMapDownloadCentered() throws Exception
+  {
+    checkMapDownloadPosition(Configuration.ORIENTATION_PORTRAIT);
+  }
+
+  @Test
   public void landscapePlannerLeavesTheMapDownloadVisible() throws Exception
+  {
+    checkMapDownloadPosition(Configuration.ORIENTATION_LANDSCAPE);
+  }
+
+  private void checkMapDownloadPosition(int orientation) throws Exception
   {
     // Pan the preview to a missing map with a long region name.
     final double lat = 42.36;
     final double lon = 1.46;
+    final FutureTask<CountryItem> region =
+        new FutureTask<>(() -> CountryItem.fill(MapManager.nativeFindCountry(lat, lon)));
+    mInstrumentation.runOnMainSync(region);
+    final CountryItem country = region.get();
+    Assume.assumeTrue("Lleida must be available to download", country.status == CountryItem.STATUS_DOWNLOADABLE);
+
+    final boolean landscape = orientation == Configuration.ORIENTATION_LANDSCAPE;
     try (ImportedTrack track = new ImportedTrack(); ActivityScenario<MwmActivity> scenario = launchMap())
     {
-      scenario.onActivity(activity -> activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
-      await("Map did not rotate",
-            () -> mApplication.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE);
+      final int requestedOrientation =
+          landscape ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+      scenario.onActivity(activity -> activity.setRequestedOrientation(requestedOrientation));
+      await("Map did not rotate", () -> mApplication.getResources().getConfiguration().orientation == orientation);
       await("Map engine did not resume", Map::isEngineCreated);
-      final AtomicReference<TextView> title = new AtomicReference<>();
+      final AtomicReference<TextView> titleRef = new AtomicReference<>();
       scenario.onActivity(activity -> {
-        title.set(activity.findViewById(R.id.downloader_title));
+        titleRef.set(activity.findViewById(R.id.downloader_title));
         assertEquals(FollowTrackResult.Ok, mController.navigateTrack(track.id));
       });
       await("Track preview did not finish building", mController::isBuilt);
-      final FutureTask<CountryItem> region =
-          new FutureTask<>(() -> CountryItem.fill(MapManager.nativeFindCountry(lat, lon)));
-      mInstrumentation.runOnMainSync(region);
-      final CountryItem country = region.get();
-      Assume.assumeTrue("Requires an undownloaded Lleida map", country.status == CountryItem.STATUS_DOWNLOADABLE);
       onMain(() -> {
         Framework.nativeStopLocationFollow();
         Framework.nativeSetViewportCenter(lat, lon, 15);
       });
+      final TextView title = titleRef.get();
       await("Download prompt did not appear",
-            ()
-                -> title.get().isShown() && !title.get().isLayoutRequested()
-                       && country.name.contentEquals(title.get().getText()));
+            () -> title.isShown() && !title.isLayoutRequested() && country.name.contentEquals(title.getText()));
       scenario.onActivity(activity -> {
-        final Rect panel = new Rect();
+        final ViewGroup downloader = activity.findViewById(R.id.onmap_downloader);
+        assertTrue(activity.findViewById(R.id.downloader_button).isShown());
         final Rect prompt = new Rect();
-        assertTrue(activity.findViewById(R.id.routing_sheet_frame).getGlobalVisibleRect(panel));
-        assertTrue(title.get().getGlobalVisibleRect(prompt));
-        assertFalse(Rect.intersects(panel, prompt));
-        assertTrue(activity.findViewById(R.id.downloader_button).getGlobalVisibleRect(prompt));
-        assertFalse(Rect.intersects(panel, prompt));
+        final Rect bounds = new Rect();
+        if (!landscape)
+        {
+          assertTrue(activity.findViewById(R.id.map).getGlobalVisibleRect(bounds));
+          assertTrue(downloader.getGlobalVisibleRect(prompt));
+          assertEquals(bounds.centerX(), prompt.centerX(), 1);
+          return;
+        }
+
+        // The scroll view includes system insets. Its child is the visible card.
+        assertTrue(downloader.getChildAt(0).getGlobalVisibleRect(prompt));
+        assertTrue(activity.findViewById(R.id.routing_sheet_frame).getGlobalVisibleRect(bounds));
+        assertFalse("Planner overlaps the download prompt", Rect.intersects(bounds, prompt));
+        assertTrue(activity.findViewById(R.id.map_buttons_inner_right).getGlobalVisibleRect(bounds));
+        assertFalse("Map controls overlap the download prompt", Rect.intersects(bounds, prompt));
       });
     }
   }
