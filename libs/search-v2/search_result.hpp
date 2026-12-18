@@ -258,9 +258,10 @@ struct SearchResult
                               bool withoutTypes = false);
   /// The same for one name: the one of a feature which the index has not, like an edited one.
   static FullName GetFullName(SearchContext const & ctx, Type type, Parse const & nameParse, std::string const & name);
-  /// @return true if the name tokens of the parse are the whole query and a run of the words of the name, which has
-  /// more of them, @see RankingSignals::m_queryInName.
-  static bool IsQueryInName(SearchContext const & ctx, Type type, Parse const & nameParse, std::string const & name);
+  /// @return How the name tokens of the parse, which are the whole query, are in the name, which has more words: a
+  /// run of its words or one word of it, @see RankingSignals::m_queryInName.
+  static QueryInName GetQueryInName(SearchContext const & ctx, Type type, Parse const & nameParse,
+                                    std::string const & name);
   /// @return true if the sample of the result took all the query tokens.
   bool IsComplete(Item const & item) const;
   /// @return The chars of the query tokens which the parse leaves out. A left out token which is not a word of the
