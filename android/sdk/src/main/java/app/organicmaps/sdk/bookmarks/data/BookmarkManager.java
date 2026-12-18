@@ -316,6 +316,17 @@ public enum BookmarkManager {
     nativeShowBookmarkOnMap(bmkId);
   }
 
+  @Nullable
+  public BookmarkInfo findBookmarkByCoordinates(double lat, double lon, @Nullable String name,
+                                                @Nullable String categoryName)
+  {
+    final long bookmarkId = nativeFindBookmarkAtPoint(lat, lon, name, categoryName);
+    if (bookmarkId == -1)
+      return null;
+
+    return getBookmarkInfo(bookmarkId);
+  }
+
   public void showBookmarkCategoryOnMap(long catId)
   {
     nativeShowBookmarkCategoryOnMap(catId);
@@ -506,6 +517,11 @@ public enum BookmarkManager {
     return nativeIsAsyncBookmarksLoadingInProgress();
   }
 
+  public boolean areBookmarksLoaded()
+  {
+    return mLoadingGeneration > 0 && !isAsyncBookmarksLoadingInProgress();
+  }
+
   @NonNull
   public List<BookmarkCategory> getCategories()
   {
@@ -644,6 +660,9 @@ public enum BookmarkManager {
   private native long nativeCreateCategory(@NonNull String name);
 
   private native void nativeShowBookmarkOnMap(long bmkId);
+
+  private native long nativeFindBookmarkAtPoint(double lat, double lon, @Nullable String name,
+                                                @Nullable String categoryName);
 
   private native void nativeShowBookmarkCategoryOnMap(long catId);
 

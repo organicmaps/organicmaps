@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="?attr/selectableItemBackground">
+
+  <TextView
+    android:id="@+id/name"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="16dp"
+    android:layout_marginTop="@dimen/margin_base"
+    android:layout_marginEnd="16dp"
+    android:ellipsize="middle"
+    android:singleLine="true"
+    android:textAppearance="?fontBody1"
+    android:textColor="?android:attr/textColorPrimary"
+    tools:text="My Places" />
+
+  <TextView
+    android:id="@+id/size"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_below="@id/name"
+    android:layout_marginStart="16dp"
+    android:layout_marginBottom="@dimen/margin_half_plus"
+    android:ellipsize="end"
+    android:singleLine="true"
+    android:textAppearance="@style/MwmTextAppearance.Body3"
+    android:textColor="?android:attr/textColorSecondary"
+    tools:text="42 places" />
+
+  <View
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/divider_height"
+    android:layout_below="@id/size"
+    android:layout_marginStart="16dp"
+    android:layout_marginTop="8dp"
+    android:background="?dividerHorizontal" />
+</RelativeLayout>
