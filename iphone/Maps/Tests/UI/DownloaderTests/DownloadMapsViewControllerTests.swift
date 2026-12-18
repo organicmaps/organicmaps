@@ -111,6 +111,6 @@ private final class DownloaderDataSourceMock: IDownloaderDataSource {
   func indexTitles() -> [String]? { nil }
   func dataSourceFor(_: String) -> IDownloaderDataSource { self }
   func reload() -> Bool { false }
-  func search(_: String, locale _: String, update: @escaping (Bool) -> Void) { update(true) }
+  func search(_: String, locale _: String, update: @escaping () -> Void) { update() }
   func cancelSearch() {}
 }
