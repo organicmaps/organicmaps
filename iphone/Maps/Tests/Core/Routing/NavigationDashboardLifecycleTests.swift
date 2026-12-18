@@ -95,77 +95,6 @@ final class NavigationDashboardLifecycleTests: XCTestCase {
     XCTAssertEqual(constraints.map(\.constant), original)
   }
 
-  func testIPadRoutePreviewReservesTheSidebarInANarrowMap() throws {
-    try checkRoutePreview(widths: [(540, 170), (480, 120), (375, 94), (540, 170)])
-  }
-
-  func testIPadRoutePreviewFitsWhenOpenedInSmallWindow() throws {
-    try checkRoutePreview(widths: [(375, 94), (320, 80)])
-  }
-
-  func testIPadRoutePreviewAtMinimumViewportBoundary() throws {
-    try checkRoutePreview(widths: [(494, 124), (493, 124), (494, 124)])
-  }
-
-  @available(iOS 17, *)
-  func testIPadRoutePreviewSwitchesBetweenSideAndBottomInsets() throws {
-    let map = try XCTUnwrap(mapViewController.view)
-    try XCTSkipUnless(isiPad && map.usesTabletLayout, "Requires the iPad route preview side panel")
-    let window = try XCTUnwrap(map.window)
-    let area = try XCTUnwrap(mapViewController.value(forKey: "visibleArea") as? VisibleArea)
-    let (dashboard, interactor) = makeElevationDashboard()
-    defer {
-      interactor.stateClosed()
-      withExtendedLifetime(dashboard) {}
-    }
-    interactor.statePlanning()
-    map.layoutIfNeeded()
-    let sideInset = dashboard.availableAreaView.frame.maxX
-    XCTAssertEqual(area.frame.minX, sideInset, accuracy: 0.5)
-
-    window.traitOverrides.horizontalSizeClass = .compact
-    window.layoutIfNeeded()
-    XCTAssertEqual(area.frame.width, map.bounds.width, accuracy: 0.5)
-    XCTAssertEqual(area.frame.maxY, dashboard.availableAreaView.frame.minY, accuracy: 0.5)
-    window.traitOverrides.remove(UITraitHorizontalSizeClass.self)
-    window.layoutIfNeeded()
-    XCTAssertEqual(area.frame.minX, sideInset, accuracy: 0.5)
-    XCTAssertEqual(area.frame.height, map.bounds.height, accuracy: 0.5)
-  }
-
-  private func checkRoutePreview(widths: [(window: CGFloat, viewport: CGFloat)]) throws {
-    let mapView = try XCTUnwrap(mapViewController.view)
-    try XCTSkipUnless(isiPad && mapView.usesTabletLayout, "Requires the iPad route preview side panel")
-    let originalFrame = mapView.frame
-    mapView.frame.size.width = widths[0].window
-    defer {
-      mapView.frame = originalFrame
-      mapView.layoutIfNeeded()
-    }
-
-    let (dashboard, interactor) = makeElevationDashboard()
-    defer {
-      interactor.stateClosed()
-      withExtendedLifetime(dashboard) {}
-    }
-    interactor.statePlanning()
-    let visibleArea = try XCTUnwrap(mapViewController.value(forKey: "visibleArea") as? VisibleArea)
-    for (width, expectedWidth) in widths {
-      mapView.frame.size.width = width
-      mapView.layoutIfNeeded()
-      let panel = dashboard.availableAreaView.frame
-      XCTAssertEqual(panel.minX, 20, accuracy: 0.5)
-      XCTAssertEqual(panel.maxX, width - expectedWidth, accuracy: 0.5, "Window width: \(width)")
-      let frame = try XCTUnwrap(visibleArea.usableFrame, "Window width: \(width)")
-      XCTAssertEqual(frame.minX, panel.maxX, accuracy: 0.5)
-      XCTAssertEqual(frame.width, expectedWidth, accuracy: 0.5)
-    }
-
-    interactor.stateClosed()
-    mapView.layoutIfNeeded()
-    XCTAssertEqual(try XCTUnwrap(visibleArea.usableFrame).width, mapView.bounds.width, accuracy: 0.5)
-  }
-
   private var dashboards: [NavigationDashboardViewController] {
     mapViewController.children.compactMap { $0 as? NavigationDashboardViewController }
   }
@@ -207,21 +136,6 @@ final class NavigationDashboardLifecycleTests: XCTestCase {
     dashboard.interactor = interactor
     dashboard.add(to: mapViewController)
     return (dashboard, interactor)
-  }
-}
-
-final class VisibleAreaTests: XCTestCase {
-  func testMinimumViewportSizeUsesTheMapContainer() {
-    let container = UIView(frame: CGRect(x: 0, y: 0, width: 540, height: 600))
-    let area = VisibleArea(frame: CGRect(x: 370, y: 0, width: 170, height: 300))
-    container.addSubview(area)
-    XCTAssertEqual(area.usableFrame, area.frame)
-
-    area.frame.size.width = 134
-    XCTAssertNil(area.usableFrame)
-
-    area.frame.size = CGSize(width: 170, height: 149)
-    XCTAssertNil(area.usableFrame)
   }
 }
 

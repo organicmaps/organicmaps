@@ -2,6 +2,7 @@ final class SearchOnMapInteractor: NSObject {
   private let presenter: SearchOnMapPresenter
   private let searchManager: SearchManager.Type
   private let routePointSelector: RoutePointSelecting?
+  private let dismissPlacePage: (() -> Void)?
   private weak var mapViewController: MapViewController?
   private var isUpdatesDisabled = false
   // A selected place can need the whole sidebar even when navigation already hid Search.
@@ -11,11 +12,13 @@ final class SearchOnMapInteractor: NSObject {
   init(presenter: SearchOnMapPresenter,
        searchManager: SearchManager.Type = Search.self,
        routePointSelector: RoutePointSelecting? = nil,
-       mapViewController: MapViewController? = nil) {
+       mapViewController: MapViewController? = nil,
+       dismissPlacePage: (() -> Void)? = nil) {
     self.presenter = presenter
     self.searchManager = searchManager
     self.routePointSelector = routePointSelector
     self.mapViewController = mapViewController
+    self.dismissPlacePage = dismissPlacePage
     super.init()
     searchManager.add(self)
     if routePointSelector != nil {
@@ -41,8 +44,8 @@ final class SearchOnMapInteractor: NSObject {
   private func resolve(_ event: SearchOnMap.Request) -> SearchOnMap.Response {
     switch event {
     case .openSearch:
-      if isiPad, selectedPlaceFitsBesideSearch == false {
-        mapViewController?.dismissPlacePage()
+      if selectedPlaceFitsBesideSearch == false {
+        dismissPlacePage?()
       }
       return .showHistoryAndCategory
 

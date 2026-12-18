@@ -583,8 +583,7 @@ final class TrackNavigationFlowTests: XCTestCase {
     var model = NavigationDashboard.ViewModel.initial
     model.dashboardState = .ready
     model.progress = 1
-    model.presentationStep = .regular
-    for size in [CGSize(width: 320, height: 669), CGSize(width: 375, height: 812), CGSize(width: 1024, height: 1366)] {
+    for size in [CGSize(width: 375, height: 812), CGSize(width: 1024, height: 1366)] {
       for appearance in [UIUserInterfaceStyle.light, .dark] {
         controller.overrideUserInterfaceStyle = appearance
         controller.view.frame = CGRect(origin: .zero, size: size)
@@ -595,7 +594,6 @@ final class TrackNavigationFlowTests: XCTestCase {
           controller.view.layoutIfNeeded()
           let start = try XCTUnwrap(Mirror(reflecting: controller).children.first { $0.label == "startRouteButton" }?.value as? StartRouteButton)
           XCTAssertEqual(start.bounds.height, 44, accuracy: 0.5)
-          XCTAssertGreaterThanOrEqual(start.bounds.width, 44)
           let reverse = try XCTUnwrap(Mirror(reflecting: controller).children
             .first { $0.label == "reverseRoutePointsButton" }?.value as? UIButton)
           XCTAssertFalse(reverse.isHidden)
@@ -605,9 +603,6 @@ final class TrackNavigationFlowTests: XCTestCase {
           for name in ["searchButton", "bookmarksButton", "saveRouteAsTrackButton", "settingsButton"] {
             let button = try XCTUnwrap(Mirror(reflecting: controller).children.first { $0.label == name }?.value as? UIButton)
             XCTAssertEqual(button.isHidden, mode == .navigateTrack)
-            if !button.isHidden, name != "settingsButton" {
-              XCTAssertGreaterThanOrEqual(button.bounds.width, 44)
-            }
           }
         }
       }

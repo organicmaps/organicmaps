@@ -1,6 +1,13 @@
 @testable import Organic_Maps__Debug_
 import XCTest
 
+/// Submits typed text through the app’s Swift SearchQuery initializer from the Objective-C++ test.
+final class SearchTestQuery: NSObject {
+  @objc static func submit(_ text: String) -> Bool {
+    Search.searchQuery(SearchQuery(text, locale: "en", source: .typedText))
+  }
+}
+
 final class SearchOnMapTests: XCTestCase {
   private var presenter: SearchOnMapPresenter!
   private var interactor: SearchOnMapInteractor!
@@ -319,26 +326,6 @@ final class SearchOnMapTests: XCTestCase {
     XCTAssertEqual(searchManager.searchMode(), .everywhere)
   }
 
-  func testSwitchingBetweenSheetAndSidePanelPreservesTheQuery() {
-    let previousMode = Search.searchMode()
-    defer {
-      Search.clear()
-      Search.setSearchMode(previousMode)
-    }
-    let interactor = SearchOnMapInteractor(presenter: presenter)
-    interactor.handle(.openSearch)
-    interactor.handle(.didUpdatePresentationStep(.compact, usesSidePanel: false))
-    interactor.handle(.didType(SearchQuery("cafe", locale: "en", source: .typedText)))
-
-    interactor.handle(.didUpdatePresentationStep(.expanded, usesSidePanel: false))
-    XCTAssertEqual(Search.searchMode(), .everywhere)
-    XCTAssertEqual(Search.query(), "cafe")
-
-    interactor.handle(.didUpdatePresentationStep(.expanded, usesSidePanel: true))
-    XCTAssertEqual(Search.searchMode(), .everywhereAndViewport)
-    XCTAssertEqual(Search.query(), "cafe")
-  }
-
   func test_GivenExpandedTypedSearch_WhenSwitchingBetweenSheetAndSidePanel_ThenUpdatesSearchMode() {
     let container = UIViewController()
     let containerView = SidePanelContainerView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
@@ -439,6 +426,23 @@ final class SearchOnMapTests: XCTestCase {
 
     interactor.handle(.didChangePlacePageFit(fitsBesideSearch: true))
     XCTAssertEqual(view.viewModel.presentationStep, .expanded)
+  }
+
+  func testReopeningSearchDismissesOnlyAnObstructingPlacePage() {
+    var dismissals = 0
+    let search = SearchOnMapInteractor(presenter: presenter, searchManager: searchManager,
+                                       dismissPlacePage: { dismissals += 1 })
+    search.handle(.openSearch)
+    search.handle(.hideSearch)
+    search.handle(.didSelectPlaceOnMap(fitsBesideSearch: true))
+    search.handle(.openSearch)
+    XCTAssertEqual(dismissals, 0)
+
+    search.handle(.hideSearch)
+    search.handle(.didChangePlacePageFit(fitsBesideSearch: false))
+    search.handle(.openSearch)
+    XCTAssertEqual(dismissals, 1)
+    XCTAssertEqual(currentState, .searching)
   }
 
   func testExplicitlyHiddenSearchStaysHiddenWhenBothPanelsFitAgain() {

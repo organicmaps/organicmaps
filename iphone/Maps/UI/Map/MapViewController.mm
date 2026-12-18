@@ -232,9 +232,9 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
     UIEdgeInsets const safeInsets = self.view.safeAreaInsets;
     BOOL const isRTL = self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
     CGFloat const leadingInset = isRTL ? safeInsets.right : safeInsets.left;
-    CGFloat const maxPanelWidth =
-        floor(width * (1 - VisibleArea.minimumViewportFraction) - leadingInset - kPlacePageLeadingOffset);
-    self.placePageWidthConstraint.constant = MIN(kPlacePageCompactWidth, MAX(0, maxPanelWidth));
+    self.placePageWidthConstraint.constant = [VisibleArea sidePanelWidthIn:width
+                                                                     after:leadingInset + kPlacePageLeadingOffset
+                                                                 preferred:kPlacePageCompactWidth];
 
     // Search reports where its panel will end before animating it into place.
     CGFloat const searchRight = self.searchManager.viewController.sidePanelRightEdge;
@@ -278,22 +278,12 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   if (!IPAD || !self.view.usesTabletLayout)
     return NO;
 
-  UIView * searchArea = self.searchViewAvailableArea;
-  if (!searchArea)
-    return NO;
-  CGFloat const searchWidth = CGRectGetWidth(searchArea.bounds);
-  if (searchWidth == 0)
-    return NO;
-
-  CGRect const bounds = self.view.bounds;
-  CGRect const safeBounds = self.view.safeAreaLayoutGuide.layoutFrame;
-  CGFloat const searchRight = CGRectGetMinX(bounds) + searchWidth;
   BOOL const isRTL = self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
-  CGFloat const panelSpan = kPlacePageLeadingOffset + kPlacePageCompactWidth;
-  CGFloat const remainingWidth = isRTL
-                                   ? CGRectGetMaxX(safeBounds) - panelSpan - searchRight
-                                   : CGRectGetMaxX(bounds) - MAX(searchRight, CGRectGetMinX(safeBounds)) - panelSpan;
-  return remainingWidth >= CGRectGetWidth(bounds) * VisibleArea.minimumViewportFraction;
+  return [VisibleArea canFitPlacePage:kPlacePageLeadingOffset + kPlacePageCompactWidth
+                         besideSearch:CGRectGetWidth(self.searchViewAvailableArea.bounds)
+                                   in:CGRectGetWidth(self.view.bounds)
+                           safeInsets:self.view.safeAreaInsets
+                                isRTL:isRTL];
 }
 
 - (void)updatePlacePageViewportInsets
@@ -301,16 +291,9 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   if (!IPAD || !self.placePageContainer)
     return;
 
-  UIEdgeInsets insets = UIEdgeInsetsZero;
-  CGRect const frame = self.placePageContainer.frame;
-  if (self.placePageVC && self.view.usesTabletLayout && !CGRectIsEmpty(frame))
-  {
-    CGRect const bounds = self.view.bounds;
-    if (self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft)
-      insets.right = CGRectGetMaxX(bounds) - CGRectGetMinX(frame);
-    else
-      insets.left = CGRectGetMaxX(frame) - CGRectGetMinX(bounds);
-  }
+  CGRect const frame = self.placePageVC && self.view.usesTabletLayout ? self.placePageContainer.frame : CGRectZero;
+  BOOL const isRTL = self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+  UIEdgeInsets const insets = [VisibleArea panelInsetsFor:frame in:self.view.bounds onRight:isRTL];
 
   NSValue * previous = [self.availableAreaInsetsMap objectForKey:self.placePageContainer];
   if (!UIEdgeInsetsEqualToEdgeInsets(previous ? previous.UIEdgeInsetsValue : UIEdgeInsetsZero, insets))
