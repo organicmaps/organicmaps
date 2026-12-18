@@ -2441,15 +2441,16 @@ void Storage::DeleteNode(CountryId const & countryId)
       return;
 
     auto const & countryId = descendantNode.Value().Name();
-    if (m_localFiles.contains(countryId))  // file exists
+    // A failed new download or renamed map has no local file under this ID.
+    bool const failed = m_failedCountries.erase(countryId) != 0;
+    if (m_localFiles.contains(countryId))
       DeleteCountry(countryId, MapFileType::Map);
     else
     {
-      // when delete "OutOfDate" region based on "old" file
       auto const it = m_countriesInfo.m_mwmToOld.find(countryId);
-      if (it != m_countriesInfo.m_mwmToOld.end())
-        if (DeleteFakeCountry(it->second))
-          NotifyStatusChangedForHierarchy(countryId);
+      bool const deleted = it != m_countriesInfo.m_mwmToOld.end() && DeleteFakeCountry(it->second);
+      if (deleted || failed)
+        NotifyStatusChangedForHierarchy(countryId);
     }
   };
   node->ForEachInSubtree(deleteAction);
@@ -2943,23 +2944,7 @@ void Storage::UpdateNode(CountryId const & countryId)
 {
   ForEachInSubtree(countryId, [this](CountryId const & descendantId, bool groupNode)
   {
-    if (groupNode)
-      return;
-
-    bool isDownload = m_localFiles.count(descendantId) > 0;
-
-    if (!isDownload)
-    {
-      auto it = m_countriesInfo.m_mwmToOld.find(descendantId);
-      if (it != m_countriesInfo.m_mwmToOld.end())
-      {
-        // Check that "old" file is present and OutOfDate. UpdateNode is called unconditionally.
-        auto const lf = GetLatestLocalFile(it->second);
-        isDownload = lf && lf->OnDisk(MapFileType::Map) && IsRealObsolete(lf);
-      }
-    }
-
-    if (isDownload)
+    if (!groupNode && CountryStatusEx(descendantId) == Status::OnDiskOutOfDate)
       DownloadNode(descendantId, true /* isUpdate */);
   });
   CountriesSet regions;
