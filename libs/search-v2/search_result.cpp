@@ -349,12 +349,16 @@ struct NameTokens
   /// @param[in] name    The tokens of a name of the result, @see RankingSignals::m_queryInName.
   /// @param[in] places  The place tokens of the parse which name places of the result in full, @see OwnPlaces: the
   /// words of the run with the name tokens.
-  bool IsQueryInName(Tokens const & name, Tokenizer::TokensMask places = 0) const
+  QueryInName GetQueryInName(Tokens const & name, Tokenizer::TokensMask places = 0) const
   {
     ASSERT_EQUAL(m_mask & places, 0, ());
     size_t const count = m_count + std::popcount(places);
-    return m_count > 0 && count > 1 && count + m_leftOut == m_ctx.m_tokenizer.GetCount() && name.GetCount() > count &&
-           m_ctx.m_tokenizer.MatchesRun(name, m_ctx.GetDFACache(), m_mask | places);
+    if (m_count == 0 || count + m_leftOut != m_ctx.m_tokenizer.GetCount() || name.GetCount() <= count ||
+        !m_ctx.m_tokenizer.MatchesRun(name, m_ctx.GetDFACache(), m_mask | places))
+    {
+      return QueryInName::No;
+    }
+    return count > 1 ? QueryInName::Run : QueryInName::Word;
   }
 
   SearchContext const & m_ctx;
@@ -559,7 +563,7 @@ struct NameMatch
   // The query tokens which the words of the names (but the old ones) and of the address match without typos, @see
   // IsQueryInResult.
   Tokenizer::WordsTokens m_words;
-  bool m_queryInName = false;
+  QueryInName m_queryInName = QueryInName::No;
   // The name of the full name or of the start of a name is an alt name, @see RankingSignals::m_altName.
   bool m_altName = false;
   // A name of another language than the ones of the user names the feature more than its other names do, @see
@@ -635,10 +639,10 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
     {
       // The run of the query in the name, also with the tokens which the parse takes for the places of the result:
       // the query has these words of the name too.
-      bool const queryInName = nameTokens.IsQueryInName(tokens, places.m_tokens);
+      auto const queryInName = nameTokens.GetQueryInName(tokens, places.m_tokens);
       if (nameTokens.m_count > 0)
       {
-        auto const mask = queryInName ? nameTokens.m_mask | places.m_tokens : nameTokens.m_mask;
+        auto const mask = queryInName != QueryInName::No ? nameTokens.m_mask | places.m_tokens : nameTokens.m_mask;
         auto const part = SearchResult::GetNamePart(ctx, type, name, tokens, mask);
         if (namePart.m_words == 0 || part.IsBetter(namePart))
           namePart = part;
@@ -651,7 +655,7 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
       auto & m = kind == SearchContext::NameKind::Alt ? alt : foreignName ? foreignName->m_match : res;
       m.m_fullName = std::max(m.m_fullName, nameTokens.GetFullName(tokens));
       m.m_nameStart = std::max(m.m_nameStart, ctx.m_tokenizer.GetNameStart(name, nameTokens.m_mask));
-      m.m_queryInName = m.m_queryInName || queryInName;
+      m.m_queryInName = std::max(m.m_queryInName, queryInName);
       if (type == Type::STREET)
       {
         if (auto const moved = MoveStreetTypes(ctx.m_settings, tokens); !moved.empty())
@@ -695,7 +699,7 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
       m.m_nameWithoutType = name.m_match.m_nameWithoutType;
     m.m_fullName = std::max(m.m_fullName, name.m_match.m_fullName);
     m.m_nameStart = std::max(m.m_nameStart, name.m_match.m_nameStart);
-    m.m_queryInName = m.m_queryInName || name.m_match.m_queryInName;
+    m.m_queryInName = std::max(m.m_queryInName, name.m_match.m_queryInName);
   }
   // An alt name which names the feature more than its names do goes with a gap of its own.
   if (std::pair(alt.m_fullName, alt.m_nameStart) > std::pair(res.m_fullName, res.m_nameStart))
@@ -705,7 +709,7 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
     res.m_altName = true;
     res.m_nameWithoutType = alt.m_nameWithoutType;
   }
-  res.m_queryInName = res.m_queryInName || alt.m_queryInName;
+  res.m_queryInName = std::max(res.m_queryInName, alt.m_queryInName);
   // So does a foreign name, which tells that the user hardly means the feature: the query is "ut", and only the
   // Indonesian name "Korea Utara" of North Korea has it. It counts when it gives the signals more than the other
   // names do: "Sucre" has many longer names, and its own one is the whole query.
@@ -713,13 +717,13 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
   res.m_foreignName = foreign.m_matched > res.m_matched ||
                       (foreign.m_fullName != FullName::No && res.m_fullName == FullName::No) ||
                       (foreign.m_nameStart != NameStart::No && res.m_nameStart == NameStart::No) ||
-                      (foreign.m_queryInName && !res.m_queryInName && res.m_fullName != FullName::OfQuery);
+                      (foreign.m_queryInName > res.m_queryInName && res.m_fullName != FullName::OfQuery);
   res.m_matched = std::max(res.m_matched, foreign.m_matched);
   if (std::pair(foreign.m_fullName, foreign.m_nameStart) > std::pair(res.m_fullName, res.m_nameStart))
     res.m_nameWithoutType = foreign.m_nameWithoutType;
   res.m_fullName = std::max(res.m_fullName, foreign.m_fullName);
   res.m_nameStart = std::max(res.m_nameStart, foreign.m_nameStart);
-  res.m_queryInName = res.m_queryInName || foreign.m_queryInName;
+  res.m_queryInName = std::max(res.m_queryInName, foreign.m_queryInName);
   res.m_placeFull = static_cast<uint8_t>(std::popcount(places.m_tokens));
   res.m_placePopulation = places.m_population;
   res.m_placePopularity = places.m_popularity;
@@ -861,10 +865,10 @@ SearchResult::FullName SearchResult::GetFullName(SearchContext const & ctx, Type
   return res;
 }
 
-bool SearchResult::IsQueryInName(SearchContext const & ctx, Type type, Parse const & nameParse,
-                                 std::string const & name)
+QueryInName SearchResult::GetQueryInName(SearchContext const & ctx, Type type, Parse const & nameParse,
+                                         std::string const & name)
 {
-  return NameTokens(ctx, type, nameParse).IsQueryInName(Tokens(ctx.m_settings, name));
+  return NameTokens(ctx, type, nameParse).GetQueryInName(Tokens(ctx.m_settings, name));
 }
 
 SearchResult::FullName SearchResult::GetFullName(SearchContext const & ctx, Type type, Parse const & nameParse,

@@ -443,7 +443,13 @@ the numbers of a full name go in the order of the query: "tower london" names "T
 full, not "London Tower". The whole query of two tokens or more is a run of the words of a longer
 name, while no name is the whole query and no category word tells the kind (`query_in_name`): "bad
 neustadt" is in the name of the town "Bad Neustadt an der Saale", while "car wash" is in the name of every
-"Car Wash ...". One token is no run: "ut" begins a word of every "Korea Utara". A reading may take words of
+"Car Wash ...". One token is no run: "ut" begins a word of every "Korea Utara". It is a word of a longer name
+(`QueryInName::Word`), which counts for a POI within a walk only (`word_in_name`, by the walk nearness below):
+"depot" is the post office "Mail Depot" 500 m away before the streets "Depot Street" of the towns around, which it
+names without their street type, and "malabia" the subway station "Malabia - Osvaldo Pugliese" 2 km away before
+the streets "Malabia" of the other suburbs, as the v1 ranking takes any match of the name of a POI within 5 km for a
+full one. Far away a word of a name tells nothing, a street or a place is asked by its name (the river "Tisza" goes
+before "Tisza Lajos körút" around the corner), and a name of the whole query goes first where both are near. A reading may take words of
 the run for the places of the result, which they name in full: "bodyhit paris" begins the name "Bodyhit
 Paris 5 Jussieu Electrostimulation" also when "paris" is the city of the branch, like it is for a branch
 "Bodyhit" there, and the words of the run are the part of the name which the query has (`name_part`). So the
@@ -542,6 +548,15 @@ the viewport before the city Santa Fe 400 km away, while a far result is as far 
 Minsk and the plaque "Зернов" of Grodno from Buenos Aires. The distance to the viewport center and the one to the
 position of the user share it, 0.7 and 0.3 (`kViewportShare`). From a viewport of a whole city the streets of a
 name in the towns around are about as near as the ones in its center.
+
+What is within a walk has a nearness of its own (`GetWalkNearness`): the inverse square of the distance,
+1 / (1 + (d / 5 km)^2), 1 at the viewport, a half 5 km away and a tenth 15 km away, by the viewport and the position
+like the nearness. It does not scale with the viewport: a walk is as long at any zoom, and in the viewport of a whole
+region the results of its center are no nearer than the others. Only `word_in_name` counts by it, the feature of the
+POIs which the query names by a word of their name: a term of it for every result puts the pharmacy "Paris" around
+the corner before the city, and the nearness with a shorter scale, of any shape, loses the queries which name a far
+object of a zoomed out viewport. The distance of a result is the one to its center: the lake "Balaton" is 25 km
+from its shore in Siófok, and the POIs "Balaton ..." of the town go before it.
 
 What a result is apart from the query (`nearness`, `far_fame`, `population`, `popularity`, `capital`) counts by the
 share of the query chars which its reading takes (`GetReadShare`: 1 - the left out chars / the chars of the words of

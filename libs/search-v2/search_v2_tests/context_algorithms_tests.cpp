@@ -847,8 +847,10 @@ UNIT_TEST(SearchV2_QueryInName)
     result.Calc(SearchResult::PreResult::Match{}, parse, context);
     return result.m_signals;
   };
+  auto const queryInName = [&](uint32_t id, SearchResult::Parse const & parse)
+  { return signals(id, parse).m_queryInName; };
   auto const inName = [&](uint32_t id, SearchResult::Parse const & parse)
-  { return static_cast<bool>(signals(id, parse).m_queryInName); };
+  { return queryInName(id, parse) == QueryInName::Run; };
 
   TEST(inName(0, {P::POI, P::POI}), ());
   TEST(!inName(1, {P::POI, P::PLACE}), ());
@@ -867,9 +869,17 @@ UNIT_TEST(SearchV2_QueryInName)
   // A name of the words of the query alone is no longer name.
   TEST(!inName(4, {P::POI, P::PLACE}), ());
 
-  // One token of a query is no run of a name: "ut" of "Korea Utara".
+  // One token of a query is no run of a name, "ut" of "Korea Utara": it is a word of a longer name, and the name of
+  // the feature "Bad" in full.
   TEST(context.m_tokenizer.Set("bad "), ());
-  TEST(!inName(0, {P::POI}), ());
+  TEST_EQUAL(queryInName(0, {P::POI}), QueryInName::Word, ());
+  TEST_EQUAL(queryInName(1, {P::POI}), QueryInName::No, ());
+  TEST(context.m_tokenizer.Set("neustadt "), ());
+  TEST_EQUAL(queryInName(0, {P::POI}), QueryInName::Word, ());
+  TEST(context.m_tokenizer.Set("neustad "), ());
+  TEST_EQUAL(queryInName(0, {P::POI}), QueryInName::Word, ("A typo of the word is an error of the match"));
+  TEST(context.m_tokenizer.Set("berlin "), ());
+  TEST_EQUAL(queryInName(0, {P::POI}), QueryInName::No, ());
 }
 
 // A token which the query repeats for the name of a place is in a name of the place as many times.
