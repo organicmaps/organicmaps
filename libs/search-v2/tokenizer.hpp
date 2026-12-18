@@ -96,6 +96,14 @@ public:
   /// @return The number of the tokens which match a token of src, each one its own: the most of such pairs.
   size_t GetMatchedCount(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask = kAllTokens,
                          TokensMask exact = 0) const;
+  /// The tokens of the query which the words of a string match, a mask a word.
+  using WordsTokens = buffer_vector<TokensMask, 16>;
+  /// Appends the tokens of the mask which the words of src match without errors (as they are, by a synonym, the last
+  /// token in process by its start) to words, for the words which match one.
+  void AddExactWords(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask, WordsTokens & words) const;
+  /// @return true if every token of the mask has a word of its own: "lee lee" is two words of "Lee Lee's Baked Goods"
+  /// and one word of "Lee Street".
+  static bool HasOwnWords(WordsTokens const & words, TokensMask mask);
   /// @return true if the tokens of the mask, in their order, match the tokens of src one by one: "tower london" are
   /// the tokens of "Tower London", not of "London Tower". The last token in process matches a whole token only:
   /// "tisza" is no full name of "Tiszaalpár".

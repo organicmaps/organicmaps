@@ -58,6 +58,20 @@ PredicateT GetPlaceNamePredicate(SearchResult::Parse const & parse)
   return std::find(parse.begin(), parse.end(), PredicateT::PLACE) != parse.end() ? PredicateT::PLACE
                                                                                  : PredicateT::STATE;
 }
+
+/// @param[in] named  The parse names a POI or a street, @see SearchResult::GetUnconsumedSize.
+/// @return true for a word of the query which a parse may go without: a stop word, an article, a word which announces
+/// the house number of the parse ("дом 2"), a street type of a name, the start of a stop word in process, a letter.
+bool IsFreeWord(SearchContext const & ctx, SearchResult::Parse const & parse, size_t i, bool named)
+{
+  auto const & tokenizer = ctx.m_tokenizer;
+  auto const & settings = ctx.m_settings;
+  auto const & token = tokenizer.GetToken(i);
+  bool const houseWord = i + 1 < parse.size() && parse[i + 1] == PredicateT::HOUSE && settings.IsHouseWord(token);
+  return settings.IsStopWord(token) || settings.IsArticle(token) || houseWord || (named && IsStreetSynonym(token)) ||
+         (tokenizer.IsPrefix(i) && settings.IsStopWordPrefix(token)) ||
+         (token.size() == 1 && (token[0] < '0' || token[0] > '9'));
+}
 }  // namespace
 
 SearchResult::Roles SearchResult::GetRoles(Parse const & parse, Type type)
@@ -216,7 +230,6 @@ SearchResult::NamePart SearchResult::GetNamePart(SearchContext const & ctx, Type
 size_t SearchResult::GetUnconsumedSize(SearchContext const & ctx, Parse const & parse)
 {
   auto const & tokenizer = ctx.m_tokenizer;
-  auto const & settings = ctx.m_settings;
   // A street type goes with the name of a POI or a street: "avenida santa fe street" is the bus stop "Avenida Santa
   // Fe". A place has none: "canarsie lane brooklyn" is no neighbourhood Canarsie, and a category with a street type
   // is not complete.
@@ -224,15 +237,8 @@ size_t SearchResult::GetUnconsumedSize(SearchContext const & ctx, Parse const & 
 
   size_t size = tokenizer.GetCutTokensSize();
   for (size_t i = 0; i < parse.size(); ++i)
-  {
-    auto const & token = tokenizer.GetToken(i);
-    // A word which announces the house number of the parse is no word of the query either: "дом 2".
-    bool const houseWord = i + 1 < parse.size() && parse[i + 1] == PredicateT::HOUSE && settings.IsHouseWord(token);
-    if (parse[i] == PredicateT::COUNT && !settings.IsStopWord(token) && !settings.IsArticle(token) && !houseWord &&
-        !(named && IsStreetSynonym(token)) && !(tokenizer.IsPrefix(i) && settings.IsStopWordPrefix(token)) &&
-        !(token.size() == 1 && (token[0] < '0' || token[0] > '9')))
-      size += token.size();
-  }
+    if (parse[i] == PredicateT::COUNT && !IsFreeWord(ctx, parse, i, named))
+      size += tokenizer.GetToken(i).size();
   return size;
 }
 
@@ -550,6 +556,9 @@ struct NameMatch
   uint8_t m_placeNearest = 0;
   // The part of the name of the feature which the query has, @see RankingSignals::Part.
   RankingSignals::Part m_namePart;
+  // The query tokens which the words of the names (but the old ones) and of the address match without typos, @see
+  // IsQueryInResult.
+  Tokenizer::WordsTokens m_words;
   bool m_queryInName = false;
   // The name of the full name or of the start of a name is an alt name, @see RankingSignals::m_altName.
   bool m_altName = false;
@@ -668,6 +677,8 @@ NameMatch GetBestNameMatch(SearchContext const & ctx, Type type, SearchResult::C
 
     for (auto const * part : address)
       tokens.Append(ctx.m_settings, *part);
+    if (kind != SearchContext::NameKind::Old)
+      ctx.m_tokenizer.AddExactWords(tokens, ctx.GetDFACache(), Tokenizer::kAllTokens, res.m_words);
     auto & matched = foreignName ? foreignName->m_match.m_matched : res.m_matched;
     matched = std::max(matched, ctx.m_tokenizer.GetMatchedCount(tokens, ctx.GetDFACache(), ~categoryTokens, exact));
   });
@@ -737,6 +748,66 @@ bool IsStreetNamedWithoutType(SearchContext const & ctx, StreetID id, SearchResu
     res = !stripped.empty() && nameTokens.GetFullName(Tokens(ctx.m_settings, stripped)) != SearchResult::FullName::No;
   }, false /* aliases */);
   return res;
+}
+
+/// @param[in] found   The query tokens which the words of the names and of the address of the result match, @see
+/// NameMatch::m_words.
+/// @param[in] street  The street of a POI: all its names are words of the result, not the default one only.
+/// @return true if the words of the result have every word of the query without typos, like the string of the result
+/// which the user sees has them: its names, its address, the names of the places which hold it, @see
+/// RankingSignals::m_queryInResult. The category tokens and the postcode tokens of the parse are the kind and the
+/// postcode of the result, and a word which a parse may go without needs no word. "belgrano 800 moreno" is the
+/// house 800 of "General Manuel Belgrano" in Moreno, not the one of "Avenida Belgrano" in Avellaneda, whose
+/// neighbourhood "Barrio Mariano Moreno" around it holds its street by the geometry only.
+bool IsQueryInResult(SearchContext const & ctx, Type type, SearchResult::CommonID id, SearchResult::Parse const & parse,
+                     Tokenizer::WordsTokens found, StreetID street = kInvalidStreetID)
+{
+  // A street type of the query is a word of the result too: "29 avenue romain rolland" is not the house of "Rue
+  // Romain Rolland".
+  Tokenizer::TokensMask words = 0;
+  for (size_t i = 0; i < parse.size(); ++i)
+  {
+    if (parse[i] != PredicateT::CATEGORY && parse[i] != PredicateT::POSTCODE &&
+        !IsFreeWord(ctx, parse, i, false /* named */))
+    {
+      words |= Tokenizer::TokensMask{1} << i;
+    }
+  }
+  auto const & query = ctx.m_tokenizer;
+  if (Tokenizer::HasOwnWords(found, words))
+    return true;
+  // The names of the result are read already: the other words are read for the tokens which they do not have, or
+  // for all of them when a token wants another word of its own.
+  Tokenizer::TokensMask covered = 0;
+  for (auto const word : found)
+    covered |= word;
+  auto const rest = (words & ~covered) != 0 ? words & ~covered : words;
+  auto const take = [&](std::string const & name)
+  { query.AddExactWords(Tokens(ctx.m_settings, name), ctx.GetDFACache(), words, found); };
+  auto const takeName = [&](std::string const & name, SearchContext::NameKind kind)
+  {
+    if (kind != SearchContext::NameKind::Old)
+      take(name);
+  };
+  // "street 18 12" names the house 12 of the street "شارع 18" by its English name.
+  if (street != kInvalidStreetID)
+  {
+    ctx.ForEachName(Type::STREET, street, takeName);
+    if (Tokenizer::HasOwnWords(found, words))
+      return true;
+  }
+  // The places which hold the result, the ones which a word of the query may name.
+  for (auto const place : ctx.GetHolderPlaces(type, id))
+    if (ctx.MayNamePlace(rest, place))
+      ctx.ForEachName(Type::PLACE, place, takeName, false /* aliases */);
+  if (Tokenizer::HasOwnWords(found, words))
+    return true;
+  ctx.ForEachQueryPlace(type, id, [&](std::vector<std::string> const & names, uint32_t, uint8_t)
+  {
+    for (auto const & name : names)
+      take(name);
+  });
+  return Tokenizer::HasOwnWords(found, words);
 }
 
 }  // namespace
@@ -861,16 +932,21 @@ void SearchResult::Poi::Calc(PreResult::Match const & match, Parse const & nameP
   // The address of the house in full: its street, or its place when it has no street, and its number.
   m_signals.m_addressFull =
       m_signals.m_exactHouseNumber && (m_signals.m_streetFull || m_signals.m_streetWithoutType || placeAddress);
+  m_signals.m_queryInResult = IsQueryInResult(ctx, Type::POI, m_id, nameParse, m.m_words, m_streetID);
 }
 
 void SearchResult::Street::Calc(PreResult::Match const &, Parse const & nameParse, SearchContext const & ctx)
 {
-  SetNameMatchSignals(GetBestNameMatch(ctx, Type::STREET, m_id, nameParse), m_signals);
+  auto const m = GetBestNameMatch(ctx, Type::STREET, m_id, nameParse);
+  SetNameMatchSignals(m, m_signals);
+  m_signals.m_queryInResult = IsQueryInResult(ctx, Type::STREET, m_id, nameParse, m.m_words);
 }
 
 void SearchResult::Place::Calc(PreResult::Match const &, Parse const & nameParse, SearchContext const & ctx)
 {
-  SetNameMatchSignals(GetBestNameMatch(ctx, Type::PLACE, m_id, nameParse), m_signals);
+  auto const m = GetBestNameMatch(ctx, Type::PLACE, m_id, nameParse);
+  SetNameMatchSignals(m, m_signals);
+  m_signals.m_queryInResult = IsQueryInResult(ctx, Type::PLACE, m_id, nameParse, m.m_words);
 }
 
 }  // namespace search::v2
