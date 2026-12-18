@@ -11,16 +11,20 @@ import android.os.storage.StorageVolume;
 import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.R;
-import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.StorageUtils;
 import app.organicmaps.sdk.util.log.Logger;
+import java.io.DataInputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.FilenameFilter;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class StoragePathManager
@@ -346,46 +350,154 @@ public class StoragePathManager
     return path;
   }
 
-  /**
-   * Moves map files.
-   */
-  @SuppressWarnings("ResultOfMethodCallIgnored")
-  public static boolean moveStorage(@NonNull final String newPath, @NonNull final String oldPath)
+  private static final String MOVE_DIR = ".map-move";
+
+  /** A retry may only need room for the remaining files. Check that on the storage worker. */
+  public static boolean canMoveTo(@NonNull StorageItem target, long bytes)
   {
-    Logger.i(TAG, "Begin moving maps from " + oldPath + " to " + newPath);
+    return target.mFreeSize >= bytes || new File(target.mPath, MOVE_DIR).isDirectory();
+  }
 
-    final File oldDir = new File(oldPath);
-    final File newDir = new File(newPath);
+  private record Copy(File source, File destination)
+  {
+  }
 
-    ArrayList<String> relPaths = new ArrayList<>();
-    StorageUtils.listFilesRecursively(oldDir, "", MOVABLE_FILES_FILTER, relPaths);
-
-    File[] oldFiles = new File[relPaths.size()];
-    File[] newFiles = new File[relPaths.size()];
-    for (int i = 0; i < relPaths.size(); ++i)
+  /**
+   * Returns null on failure. Queue the cleanup on the storage worker after switching the writable
+   * directory so the core can still reopen maps registered at their original paths until then.
+   */
+  @WorkerThread
+  public static @Nullable Runnable copyMapsForMove(@NonNull String newPath, @NonNull String oldPath)
+  {
+    final File source = new File(oldPath);
+    final File target = new File(newPath);
+    final File staging = new File(target, MOVE_DIR);
+    final File temp = new File(staging, "current.tmp");
+    final List<File> originals = new ArrayList<>();
+    final List<Copy> copies = new ArrayList<>();
+    int published = 0;
+    boolean created = false;
+    try
     {
-      oldFiles[i] = new File(oldDir.getAbsolutePath() + File.separator + relPaths.get(i));
-      newFiles[i] = new File(newDir.getAbsolutePath() + File.separator + relPaths.get(i));
-    }
+      if (!target.isDirectory() || source.getCanonicalFile().equals(target.getCanonicalFile()))
+        throw new IOException("Invalid destination " + target);
+      // Reclaim an unfinished copy before checking the space needed to resume.
+      if (temp.exists() && !temp.delete())
+        throw new IOException("Cannot remove " + temp);
+      final long needed = collectMaps(source, target, originals, copies);
+      if (target.getUsableSpace() < needed)
+        throw new IOException("Not enough space at " + target);
 
-    for (int i = 0; i < oldFiles.length; ++i)
-    {
-      Logger.i(TAG, "Moving " + oldFiles[i].getPath() + " to " + newFiles[i].getPath());
-      File parent = newFiles[i].getParentFile();
-      if (parent != null)
-        parent.mkdirs();
-      if (!MapManager.nativeMoveFile(oldFiles[i].getPath(), newFiles[i].getPath()))
+      created = staging.mkdir();
+      if (!created && !staging.isDirectory())
+        throw new IOException("Cannot create " + staging);
+      for (Copy copy : copies)
       {
-        Logger.e(TAG, "Failed to move " + oldFiles[i].getPath() + " to " + newFiles[i].getPath());
-        // In the case of failure delete all new files.  Old files will
-        // be lost if new files were just moved from old locations.
-        // TODO: Delete old files only after all of them were copied to the new location.
-        StorageUtils.removeFilesInDirectory(newDir, newFiles);
-        return false;
+        copyMap(copy, temp);
+        ++published;
       }
     }
-    Logger.i(TAG, "End moving maps");
+    catch (IOException e)
+    {
+      Logger.e(TAG, "Cannot move maps from " + source + " to " + target, e);
+      if (temp.exists())
+        deleteFile(temp);
+      for (int i = 0; i < published; ++i)
+        deleteFile(copies.get(i).destination());
+      if (created)
+        deleteFile(staging);
+      return null;
+    }
 
+    return () ->
+    {
+      for (File file : originals)
+        deleteFile(file);
+      deleteFile(staging);
+    };
+  }
+
+  private static long collectMaps(File source, File target, List<File> originals, List<Copy> copies) throws IOException
+  {
+    final File[] files = source.listFiles();
+    if (files == null)
+      throw new IOException("Cannot list " + source);
+
+    long needed = 0;
+    Arrays.sort(files);
+    for (File file : files)
+    {
+      final String name = file.getName();
+      final File destination = new File(target, name);
+      if (file.isDirectory())
+      {
+        needed += collectMaps(file, destination, originals, copies);
+        continue;
+      }
+      if (!MOVABLE_FILES_FILTER.accept(source, name))
+        continue;
+
+      originals.add(file);
+      if (destination.exists())
+      {
+        // A completed copy may survive process death. A different file belongs to the other volume.
+        if (!sameContents(file, destination))
+          throw new IOException("Conflicting map at " + destination);
+        continue;
+      }
+      copies.add(new Copy(file, destination));
+      needed += file.length();
+    }
+    return needed;
+  }
+
+  private static boolean sameContents(File source, File target) throws IOException
+  {
+    long remaining = source.length();
+    if (!target.isFile() || remaining != target.length())
+      return false;
+    try (var in = new DataInputStream(new FileInputStream(source));
+         var existing = new DataInputStream(new FileInputStream(target)))
+    {
+      final byte[] a = new byte[64 * 1024];
+      final byte[] b = new byte[a.length];
+      while (remaining > 0)
+      {
+        final int count = (int) Math.min(a.length, remaining);
+        in.readFully(a, 0, count);
+        existing.readFully(b, 0, count);
+        if (!Arrays.equals(a, b))
+          return false;
+        remaining -= count;
+      }
+    }
     return true;
+  }
+
+  private static void copyMap(Copy copy, File temp) throws IOException
+  {
+    final File destination = copy.destination();
+    StorageUtils.requireDirectory(destination.getParent());
+    try (var in = new FileInputStream(copy.source()); var out = new FileOutputStream(temp))
+    {
+      final long size = in.getChannel().size();
+      long copied = 0;
+      while (copied < size)
+      {
+        final long n = in.getChannel().transferTo(copied, size - copied, out.getChannel());
+        if (n == 0)
+          throw new IOException("Incomplete copy of " + copy.source());
+        copied += n;
+      }
+      out.getFD().sync();
+    }
+    if (destination.exists() || !temp.renameTo(destination))
+      throw new IOException("Cannot publish " + destination);
+  }
+
+  private static void deleteFile(File file)
+  {
+    if (!file.delete())
+      Logger.w(TAG, "Cannot remove " + file);
   }
 }
