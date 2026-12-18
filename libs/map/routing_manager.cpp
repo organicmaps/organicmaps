@@ -1186,10 +1186,7 @@ void RoutingManager::BuildFollowedTrackPreview(std::vector<m2::PointD> checkpoin
 {
   m_routingSession.ClearPositionAccumulator();
   if (position)
-  {
     checkpoints.front() = *position;
-    m_routingSession.SetUserCurrentPosition(*position);
-  }
   m_routingSession.BuildRoute(Checkpoints(std::move(checkpoints)), RouterDelegate::kNoTimeout);
 }
 
@@ -1764,7 +1761,6 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
   //                        -1 /* zoom */, true /* isAnim */, true /* useVisibleViewport */);
 
   m_routingSession.ClearPositionAccumulator();
-  m_routingSession.SetUserCurrentPosition(routePoints.front().m_position);
 
   std::vector<m2::PointD> points;
   points.reserve(routePoints.size());
@@ -1777,9 +1773,6 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
 void RoutingManager::SetUserCurrentPosition(m2::PointD const & position)
 {
   m_routingSession.PushPositionAccumulator(position);
-
-  if (IsRoutingActive())
-    m_routingSession.SetUserCurrentPosition(position);
 
   if (m_routeRecommendCallback != nullptr)
   {
@@ -1854,13 +1847,7 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
   if (IsFollowingTrack() && !hadReachedTrack && m_routingSession.HasReachedFollowedTrack())
     HideTrackRouteMark(0);
   if (state == SessionState::RouteNeedRebuild && !IsFollowingTrack())
-  {
-    m_routingSession.RebuildRoute(mercator::FromLatLon(info.m_latitude, info.m_longitude),
-                                  [this](RoutesResult const & result, RouterResultCode code)
-    { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
-                                  RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
-                                  true /* adjustToPrevRoute */);
-  }
+    m_routingSession.RebuildRouteFromLocation(mercator::FromLatLon(info.GetLatLon()), info.m_horizontalAccuracy);
 }
 
 void RoutingManager::CallRouteBuilded(RouterResultCode code, storage::CountriesSet const & absentCountries)

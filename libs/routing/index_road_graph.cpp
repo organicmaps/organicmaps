@@ -1,7 +1,6 @@
 #include "routing/index_road_graph.hpp"
 
 #include "routing/data_source.hpp"
-#include "routing/fake_feature_ids.hpp"
 #include "routing/index_graph_starter.hpp"
 #include "routing/latlon_with_altitude.hpp"
 #include "routing/transit_graph.hpp"
@@ -11,8 +10,10 @@
 namespace routing
 {
 IndexRoadGraph::IndexRoadGraph(IndexGraphStarter & starter, std::vector<Segment> const & segments,
-                               RouteJunctions const & junctions, MwmDataSource & dataSource)
-  : m_dataSource(dataSource)
+                               RouteJunctions const & junctions, MwmDataSource & dataSource,
+                               size_t firstFilteredJunction)
+  : m_firstFilteredJunction(firstFilteredJunction)
+  , m_dataSource(dataSource)
   , m_starter(starter)
   , m_segments(segments)
 {
@@ -28,47 +29,6 @@ IndexRoadGraph::IndexRoadGraph(IndexGraphStarter & starter, std::vector<Segment>
     if (i < segments.size())
       m_beginToSegment[junction].push_back(segments[i]);
   }
-}
-
-void IndexRoadGraph::GetOutgoingEdges(geometry::PointWithAltitude const & junction, EdgeListT & edges) const
-{
-  GetEdges(junction, true, edges);
-}
-
-void IndexRoadGraph::GetIngoingEdges(geometry::PointWithAltitude const & junction, EdgeListT & edges) const
-{
-  GetEdges(junction, false, edges);
-}
-
-void IndexRoadGraph::GetEdgeTypes(Edge const & edge, feature::TypesHolder & types) const
-{
-  if (edge.IsFake())
-  {
-    types = feature::TypesHolder(feature::GeomType::Line);
-    return;
-  }
-
-  FeatureID const featureId = edge.GetFeatureId();
-  if (FakeFeatureIds::IsGuidesFeature(featureId.m_index))
-  {
-    types = feature::TypesHolder(feature::GeomType::Line);
-    return;
-  }
-
-  auto ft = m_dataSource.GetFeature(featureId);
-  if (!ft)
-  {
-    LOG(LERROR, ("Can't load types for feature", featureId));
-    return;
-  }
-
-  ASSERT_EQUAL(ft->GetGeomType(), feature::GeomType::Line, ());
-  types = feature::TypesHolder(*ft);
-}
-
-void IndexRoadGraph::GetJunctionTypes(geometry::PointWithAltitude const & junction, feature::TypesHolder & types) const
-{
-  types = feature::TypesHolder();
 }
 
 void IndexRoadGraph::GetRouteEdges(EdgeVector & edges) const
@@ -103,7 +63,8 @@ void IndexRoadGraph::GetRouteEdges(EdgeVector & edges) const
   }
 }
 
-void IndexRoadGraph::GetEdges(geometry::PointWithAltitude const & junction, bool isOutgoing, EdgeListT & edges) const
+void IndexRoadGraph::GetEdges(geometry::PointWithAltitude const & junction, size_t routeIndex, bool isOutgoing,
+                              EdgeListT & edges) const
 {
   edges.clear();
 
@@ -122,10 +83,11 @@ void IndexRoadGraph::GetEdges(geometry::PointWithAltitude const & junction, bool
     return false;
   };
 
-  for (Segment const & segment : GetSegments(junction, isOutgoing))
+  for (auto const & routeSegment : GetSegments(junction, isOutgoing))
   {
     IndexGraphStarter::EdgeListT tmpEdges;
-    m_starter.GetEdgesList(segment, isOutgoing, tmpEdges);
+    m_starter.GetEdgesList({routeSegment, RouteWeight{}}, isOutgoing, false /* useAccessConditional */,
+                           routeIndex >= m_firstFilteredJunction, tmpEdges);
 
     for (SegmentEdge const & segmentEdge : tmpEdges)
     {

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6">
+  <node id="1" lat="1" lon="1" />
+  <node id="2" lat="1" lon="1.05" />
+  <node id="3" lat="1" lon="1.07" />
+  <node id="4" lat="1" lon="1.08" />
+  <node id="5" lat="1" lon="1.10" />
+  <node id="6" lat="1" lon="1.12" />
+  <node id="7" lat="1" lon="1.15" />
+  <node id="8" lat="1.04" lon="1.05" />
+  <node id="9" lat="1.04" lon="1.15" />
+  <node id="10" lat="1.001" lon="1.07" />
+  <node id="11" lat="0.999" lon="1.05" />
+  <node id="12" lat="0.999" lon="1.075" />
+  <node id="13" lat="1" lon="1.40" />
+  <node id="14" lat="1.02" lon="1.08" />
+  <node id="15" lat="0.998" lon="1.13" />
+  <node id="16" lat="0.94" lon="1.20" />
+  <node id="17" lat="0.90" lon="1.20" />
+  <node id="18" lat="1" lon="1.20" />
+  <node id="19" lat="1.008" lon="1.066" />
+  <node id="20" lat="0.9997" lon="1.05" />
+  <node id="21" lat="0.9997" lon="1.057" />
+  <node id="22" lat="1.1" lon="1.05" />
+  <node id="23" lat="1.1" lon="1.15" />
+  <node id="24" lat="1.15" lon="1.40" />
+  <node id="25" lat="0.95" lon="1.40" />
+  <node id="26" lat="1.00012" lon="1.08" />
+  <node id="27" lat="1.00012" lon="1.095" />
+  <!-- Alternative local finishes reached only by continuing beyond the earlier exits. -->
+  <node id="34" lat="1.00012" lon="1.085" />
+  <node id="35" lat="1.003" lon="1.152" />
+  <node id="36" lat="1.02" lon="1.152" />
+  <node id="37" lat="1.035" lon="1.155" />
+  <node id="28" lat="0.977" lon="1.16" />
+  <node id="29" lat="1.15" lon="1.6" />
+  <node id="30" lat="0.95" lon="1.16" />
+  <node id="31" lat="1.15" lon="1.63" />
+  <node id="32" lat="1.17" lon="1.63" />
+  <node id="33" lat="1.17" lon="1.6" />
+  <!-- An ordinary trunk and ramp well beyond the escape. -->
+  <node id="60" lat="1" lon="1.47" />
+  <node id="61" lat="1" lon="1.51" />
+  <node id="62" lat="0.983" lon="1.51" />
+  <node id="63" lat="0.982" lon="1.55" />
+  <way id="101"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/></way>
+  <way id="102"><nd ref="2"/><nd ref="3"/>
+    <tag k="highway" v="trunk"/><tag k="bicycle" v="yes"/><tag k="oneway" v="yes"/><tag k="toll" v="yes"/>
+    <tag k="surface" v="gravel"/><tag k="name" v="Avoided"/>
+  </way>
+  <way id="114"><nd ref="3"/><nd ref="4"/><nd ref="5"/><nd ref="6"/><nd ref="7"/>
+    <tag k="highway" v="trunk"/><tag k="bicycle" v="yes"/><tag k="oneway" v="yes"/><tag k="toll" v="yes"/>
+    <tag k="surface" v="gravel"/><tag k="name" v="Avoided"/>
+  </way>
+  <way id="103"><nd ref="2"/><nd ref="8"/><nd ref="9"/><nd ref="7"/><tag k="highway" v="secondary"/></way>
+  <way id="104"><nd ref="3"/><nd ref="10"/><tag k="highway" v="service"/><tag k="name" v="Parking"/></way>
+  <way id="105"><nd ref="4"/><nd ref="14"/><nd ref="9"/><tag k="highway" v="service"/>
+    <tag k="access" v="private"/><tag k="name" v="Private exit"/>
+  </way>
+  <way id="106"><nd ref="5"/><nd ref="9"/><tag k="highway" v="trunk_link"/><tag k="bicycle" v="yes"/><tag k="name" v="First public exit"/></way>
+  <way id="107"><nd ref="6"/><nd ref="15"/><nd ref="7"/><tag k="highway" v="trunk_link"/><tag k="bicycle" v="yes"/><tag k="name" v="Later exit"/></way>
+  <way id="108"><nd ref="2"/><nd ref="11"/><nd ref="12"/><tag k="highway" v="residential"/><tag k="name" v="Frontage"/></way>
+  <way id="109"><nd ref="7"/><nd ref="18"/><nd ref="13"/><tag k="highway" v="secondary"/><tag k="name" v="Destination"/></way>
+  <way id="110"><nd ref="18"/><nd ref="16"/><tag k="highway" v="residential"/>
+    <tag k="toll" v="yes"/><tag k="surface" v="gravel"/>
+  </way>
+  <way id="111"><nd ref="16"/><nd ref="17"/><tag k="highway" v="residential"/></way>
+  <way id="112"><nd ref="3"/><nd ref="19"/><tag k="highway" v="secondary"/><tag k="oneway" v="yes"/>
+    <tag k="name" v="Restricted ramp"/>
+  </way>
+  <way id="113"><nd ref="19"/><nd ref="8"/><tag k="highway" v="secondary"/></way>
+  <way id="115"><nd ref="11"/><nd ref="20"/><nd ref="21"/>
+    <tag k="highway" v="residential"/><tag k="name" v="Close frontage"/>
+  </way>
+  <way id="116"><nd ref="22"/><nd ref="23"/>
+    <tag k="highway" v="residential"/><tag k="surface" v="gravel"/>
+  </way>
+  <way id="117"><nd ref="22"/><nd ref="18"/><tag k="highway" v="secondary"/><tag k="name" v="West exit"/></way>
+  <way id="118"><nd ref="23"/><nd ref="13"/><tag k="highway" v="secondary"/><tag k="name" v="East exit"/></way>
+  <way id="119"><nd ref="9"/><nd ref="24"/><nd ref="13"/>
+    <tag k="highway" v="residential"/><tag k="name" v="Legal continuation"/>
+  </way>
+  <way id="120"><nd ref="13"/><nd ref="25"/>
+    <tag k="highway" v="residential"/><tag k="access" v="destination"/><tag k="name" v="Destination access"/>
+  </way>
+  <way id="121"><nd ref="27"/><nd ref="34"/><nd ref="26"/>
+    <tag k="highway" v="trunk"/><tag k="bicycle" v="yes"/><tag k="oneway" v="yes"/>
+    <tag k="toll" v="yes"/><tag k="surface" v="gravel"/><tag k="name" v="Westbound carriageway"/>
+  </way>
+  <way id="122"><nd ref="7"/><nd ref="35"/><nd ref="28"/><nd ref="29"/>
+    <tag k="highway" v="primary"/><tag k="oneway" v="yes"/><tag k="toll" v="yes"/><tag k="surface" v="gravel"/>
+  </way>
+  <way id="123"><nd ref="28"/><nd ref="30"/><tag k="highway" v="residential"/><tag k="name" v="Near finish"/></way>
+  <way id="124"><nd ref="29"/><nd ref="31"/><nd ref="32"/><nd ref="33"/><nd ref="29"/>
+    <tag k="highway" v="residential"/><tag k="name" v="Far finish"/>
+  </way>
+  <way id="125"><nd ref="13"/><nd ref="60"/><tag k="highway" v="trunk"/><tag k="name" v="Onward trunk"/></way>
+  <way id="126"><nd ref="60"/><nd ref="61"/><tag k="highway" v="trunk"/><tag k="oneway" v="yes"/><tag k="toll" v="yes"/></way>
+  <way id="127"><nd ref="60"/><nd ref="62"/><tag k="highway" v="trunk_link"/><tag k="oneway" v="no"/><tag k="name" v="Onward ramp"/></way>
+  <way id="128"><nd ref="62"/><nd ref="63"/><tag k="highway" v="secondary"/></way>
+  <way id="129"><nd ref="26"/><nd ref="8"/><tag k="highway" v="secondary"/><tag k="name" v="Westbound exit"/></way>
+  <way id="130"><nd ref="35"/><nd ref="36"/><tag k="highway" v="secondary"/></way>
+  <way id="131"><nd ref="36"/><nd ref="37"/><tag k="highway" v="secondary"/></way>
+  <relation id="201">
+    <member type="way" ref="102" role="from"/>
+    <member type="way" ref="112" role="via"/>
+    <member type="way" ref="113" role="to"/>
+    <tag k="type" v="restriction"/><tag k="restriction" v="no_straight_on"/>
+  </relation>
+  <relation id="202">
+    <member type="way" ref="114" role="from"/>
+    <member type="way" ref="106" role="via"/>
+    <member type="way" ref="103" role="to"/>
+    <tag k="type" v="restriction"/><tag k="restriction" v="no_straight_on"/>
+  </relation>
+</osm>
