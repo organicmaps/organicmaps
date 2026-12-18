@@ -1798,6 +1798,16 @@ UNIT_TEST(Kml_Serialization_Text_EscapedValues)
   TEST_EQUAL(parsed.m_categoryData.m_properties, data.m_categoryData.m_properties, ());
 }
 
+// Expat defers a long token, like an escaped attribute, until the input is final.
+UNIT_TEST(Kml_Serialization_Text_LongAttribute)
+{
+  auto data = ParseKmlText(WrapKmlDoc(
+      R"(<ExtendedData xmlns:m="https://omaps.app"><m:properties><m:value key=')" + std::string(5000, '"') +
+      R"('>v</m:value></m:properties></ExtendedData><Placemark><Point><coordinates>8,47</coordinates></Point></Placemark>)"));
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  TEST_EQUAL(ParseKmlText(SerializeKmlText(data)), data, ());
+}
+
 UNIT_TEST(Kml_TrackStyleUrl)
 {
   std::string const greenStyle =
