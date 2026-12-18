@@ -460,6 +460,32 @@ private:
 };
 }  // namespace
 
+void Tokenizer::AddExactWords(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask,
+                              WordsTokens & words) const
+{
+  PrepareDFAs(dfaCache);
+  for (auto const & token : src.m_tokens)
+  {
+    TokensMask matched = 0;
+    for (size_t i = 0; i < m_tokens.size(); ++i)
+      if ((mask >> i & 1) != 0)
+        if (auto const errors = MatchToken(i, token); errors && *errors == 0)
+          matched |= TokensMask{1} << i;
+    if (matched != 0)
+      words.push_back(matched);
+  }
+}
+
+// static
+bool Tokenizer::HasOwnWords(WordsTokens const & words, TokensMask mask)
+{
+  WordsMatching matching;
+  for (auto const word : words)
+    if ((word & mask) != 0)
+      matching.Add(word & mask);
+  return matching.GetCount() == static_cast<size_t>(std::popcount(mask));
+}
+
 bool Tokenizer::MatchesRun(Tokens const & src, LevenshteinDFACache & dfaCache, TokensMask mask) const
 {
   PrepareDFAs(dfaCache);

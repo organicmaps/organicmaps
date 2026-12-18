@@ -1416,6 +1416,9 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
         signals.m_positionDistance = static_cast<float>(mercator::DistanceOnEarth(center, *params.m_position));
       }
       signals.m_matchedTokens = static_cast<uint8_t>(nameTokens);
+      // Every token names the feature, its address or a place which holds it, else it is no candidate: the whole
+      // query is in its string when no token has a typo, @see v2::RankingSignals::m_queryInResult.
+      signals.m_queryInResult = exact;
       signals.m_fullName = GetFullName(ctx, parse, *feature);
       signals.m_queryInName = IsQueryInName(ctx, parse, *feature);
       signals.m_nameStart = GetNameStart(ctx.m_tokenizer, named, *feature);
