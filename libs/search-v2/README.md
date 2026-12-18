@@ -503,6 +503,17 @@ its street, or with its nearest place when the house has no street. "Dąbie 14" 
 of the village Dąbie, and the tokens of the village match its address like the ones of a street
 (`matched_tokens`).
 
+The whole query is in the string of a result which the user sees (`query_in_result`): every token of the query has a
+word of its own, without typos, among the names of the result but the old ones, its house number, the names of its
+street and the names of the places which hold it (its holders and the places of the query above). The category and
+the postcode tokens of the reading are the kind and the postcode of the result, and a stop word, an article, a house
+word or a letter needs no word, while a street type does: "29 avenue romain rolland" is not the house of "Rue Romain
+Rolland". A place which holds the street of a result by the geometry only (`nearby`) is no word of it: "belgrano 800
+moreno" is the house 800 of "General Manuel Belgrano" in Moreno or of "Moreno" in General Belgrano, not the one of
+"Avenida Belgrano" in Avellaneda next to the neighbourhood "Barrio Mariano Moreno". The words of the names are the
+ones which their match reads (`Tokenizer::AddExactWords`), the street and the places are read for the tokens which
+the names do not have.
+
 The category tokens of the query are a part of a name of the category of a POI
 (`CategoryNameMatch`, `category_part`). A feature which serves another one or the street (a parking, an ATM, a stop, a
 substation, `SearchContext::IsAuxiliary`) is `auxiliary` unless the query names a category or a
