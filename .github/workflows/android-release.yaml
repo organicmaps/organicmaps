@@ -10,6 +10,10 @@ on:
         description: 'Build & publish Google Play'
         type: boolean
         default: true
+      wear:
+        description: 'Upload Wear OS app to Google Play as a draft'
+        type: boolean
+        default: false
       huawei:
         description: 'Build & publish Huawei AppGallery'
         type: boolean
@@ -34,6 +38,10 @@ jobs:
       - id: compute
         shell: bash
         run: |
+          if [[ "${{ inputs.wear }}" == "true" && "${{ inputs.google }}" != "true" ]]; then
+            echo '::error::wear requires google'
+            exit 1
+          fi
           flavors=()
           [[ "${{ inputs.google }}" == "true" ]] && flavors+=('{"flavor":"google"}')
           [[ "${{ inputs.huawei }}" == "true" ]] && flavors+=('{"flavor":"huawei"}')
@@ -42,6 +50,7 @@ jobs:
 
   tag:
     name: Tag
+    needs: setup  # Rejected inputs must stop the run before tagging.
     if: inputs.fdroid || inputs.google || inputs.huawei || inputs.web
     runs-on: ubuntu-latest
     environment: production
@@ -201,6 +210,14 @@ jobs:
           name: OrganicMaps-${{ needs.tag.outputs.code }}-google-release.aab
           path: ./android/app/build/outputs/bundle/googleRelease/OrganicMaps-${{ needs.tag.outputs.code }}-google-release.aab
 
+      - name: Upload Wear OS aab to GitHub artifacts # For manual uploads to Wear OS test tracks.
+        if: ${{ matrix.flavor == 'google' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: OrganicMaps-${{ needs.tag.outputs.code }}-wear-google-release.aab
+          path: ./android/wear/build/outputs/bundle/googleRelease/wear-google-release.aab
+          if-no-files-found: error
+
       - name: Upload Google R8 mapping to GitHub artifacts # Needed to retrace stack traces in user logs.
         if: ${{ matrix.flavor == 'google' }}
         uses: actions/upload-artifact@v7
@@ -220,7 +237,13 @@ jobs:
         if: ${{ matrix.flavor == 'google' }}
         shell: bash
         working-directory: android
-        run: ./gradlew publishGoogleReleaseBundle
+        run: ./gradlew :app:publishGoogleReleaseBundle
+
+      - name: Upload Wear OS to Google Play
+        if: ${{ matrix.flavor == 'google' && inputs.wear }}
+        shell: bash
+        working-directory: android
+        run: ./gradlew :wear:publishGoogleReleaseBundle
 
       - name: Upload to Huawei AppGallery
         if: ${{ matrix.flavor == 'huawei' }}

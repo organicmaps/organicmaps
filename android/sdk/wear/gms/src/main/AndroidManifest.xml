@@ -1,10 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
   <!--
-    Registers the Google Wear Data Layer publisher at process startup. This module is consumed by
-    Google debug and beta only, so the merger adds these components to those two variants; every
-    other variant never sees them and falls back to the no-op in WearBridge. The provider is a
-    manifest component, so R8 keeps WearBridgeInitProvider automatically — no @Keep required.
+    Registers the Google Wear Data Layer publisher at process startup. The provider is a manifest
+    component, so R8 keeps WearBridgeInitProvider automatically — no @Keep required.
     ${applicationId} keeps the authority unique per install (debug/beta/release coexistence).
   -->
   <application>
