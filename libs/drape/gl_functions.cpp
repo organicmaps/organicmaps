@@ -499,12 +499,16 @@ int32_t GLFunctions::glGetMaxLineWidth()
 {
   ASSERT_EQUAL(CurrentApiVersion, dp::ApiVersion::OpenGLES3, ());
 
-// In desktop GL, the only supported value in core profile is 1
+// In desktop GL, the only supported value in core profile is 1.
+// OpenGL ES has no profiles and rejects this query with GL_INVALID_ENUM.
 #if defined(GL_CONTEXT_PROFILE_MASK)
-  GLint profile = 0;
-  GLCHECK(::glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile));
-  if (profile & GL_CONTEXT_CORE_PROFILE_BIT)
-    return 1;
+  if (!glGetString(gl_const::GLVersion).starts_with("OpenGL ES"))
+  {
+    GLint profile = 0;
+    GLCHECK(::glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile));
+    if (profile & GL_CONTEXT_CORE_PROFILE_BIT)
+      return 1;
+  }
 #endif
 
   GLint range[2];
