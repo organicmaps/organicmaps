@@ -6,20 +6,28 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Application;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Looper;
+import app.organicmaps.api.Const;
 import app.organicmaps.base.BaseMwmFragment;
 import app.organicmaps.base.BaseMwmFragmentActivity;
 import app.organicmaps.car.screens.permissions.RequestPermissionsActivity;
+import app.organicmaps.sdk.MapController;
 import app.organicmaps.sdk.MapsReadiness;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.display.DisplayManager;
@@ -38,6 +46,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.util.ReflectionHelpers;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class, shadows = StartupReadinessTest.Sdk.class)
@@ -70,13 +79,73 @@ public class StartupReadinessTest
   }
 
   @Test
+  public void mapHandoffCarriesOnlyUnconsumedCommands()
+  {
+    final Uri file = Uri.parse("content://test-provider/trip.gpx");
+    final Intent command = new Intent(Intent.ACTION_VIEW, file)
+                               .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    final Intent pending = handOffToCar(command);
+    assertEquals(SplashActivity.class.getName(), pending.getComponent().getClassName());
+    assertEquals(file, pending.getData());
+    assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, pending.getFlags());
+    assertFalse(MwmActivity.isIntentConsumed(null, pending.addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)));
+
+    final Intent spent = handOffToCar(command.putExtra(MwmActivity.EXTRA_CONSUMED, true));
+    assertNull(spent.getData());
+    assertTrue(MwmActivity.isIntentConsumed(null, spent));
+    assertEquals(0, spent.getFlags());
+  }
+
+  @Test
+  public void mapHandoffForwardsOnlyPendingPickPointResults()
+  {
+    final Intent pick = new Intent().putExtra(Const.EXTRA_PICK_POINT, true);
+    final Intent pending = handOffToCar(pick);
+    assertTrue(pending.getBooleanExtra(Const.EXTRA_PICK_POINT, false));
+    assertEquals(Intent.FLAG_ACTIVITY_FORWARD_RESULT, pending.getFlags());
+
+    final Intent spent = handOffToCar(pick.putExtra(MwmActivity.EXTRA_CONSUMED, true));
+    assertFalse(spent.hasExtra(Const.EXTRA_PICK_POINT));
+    assertEquals(0, spent.getFlags());
+  }
+
+  private static Intent handOffToCar(Intent request)
+  {
+    final MwmActivity map = Robolectric.buildActivity(MwmActivity.class).get();
+    ReflectionHelpers.setField(map, "mMapController", mock(MapController.class));
+    if (request.getBooleanExtra(Const.EXTRA_PICK_POINT, false))
+      shadowOf(map).setCallingActivity(new ComponentName(map, DownloadResourcesLegacyActivity.class));
+    map.onNewIntent(request);
+    map.onDisplayChangedToCar(() -> {});
+    return shadowOf(map).getNextStartedActivity();
+  }
+
+  @Test
+  public void activeMapSkipsConsumedRequests()
+  {
+    final MwmActivity map = spy(Robolectric.buildActivity(MwmActivity.class).get());
+    final MapController controller = mock(MapController.class);
+    when(controller.isRenderingActive()).thenReturn(true);
+    ReflectionHelpers.setField(map, "mMapController", controller);
+    doNothing().when(map).processIntent();
+
+    map.onNewIntent(new Intent().putExtra(MwmActivity.EXTRA_CONSUMED, true));
+    map.onNewIntent(new Intent().addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY));
+    verify(map, never()).processIntent();
+
+    map.onNewIntent(new Intent().putExtra(MwmActivity.EXTRA_TRACK_ID, 15L));
+    verify(map).processIntent();
+  }
+
+  @Test
   public void carSplashAndPlaceholderDoNotRestartEachOtherWhileMapsLoad()
   {
     when(mDisplay.isCarDisplayUsed()).thenReturn(true);
+    when(mDisplay.isCarConnected()).thenReturn(true);
     try (ActivityController<SplashActivity> splash = Robolectric.buildActivity(SplashActivity.class))
     {
       splash.get().setTheme(R.style.MwmTheme);
-      splash.create();
+      splash.create().start().resume();
       final Intent placeholder = shadowOf(splash.get()).getNextStartedActivity();
       assertEquals(MapPlaceholderActivity.class.getName(), placeholder.getComponent().getClassName());
       try (ActivityController<MapPlaceholderActivity> host =
