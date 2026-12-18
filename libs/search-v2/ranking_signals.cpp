@@ -63,6 +63,28 @@ double GetNearness(Signals const & s)
   return kViewportShare * get(s.m_viewportDistance) + (1 - kViewportShare) * get(s.m_positionDistance);
 }
 
+// The scale of a walk: the walking distance of the v1 ranking, within which it takes any match of a name of a POI for
+// a full one.
+double constexpr kWalkScaleM = 5000;
+
+// What is within a walk: 1 at the viewport and the inverse square of the distance far from it, a half one scale away
+// and a tenth three scales away, while the nearness tells a region.
+double GetWalkNearness(Signals const & s)
+{
+  return GetDistance(s, [](float meters)
+  {
+    double const d = meters / kWalkScaleM;
+    return 1.0 / (1.0 + d * d);
+  });
+}
+
+// The whole query is in a longer name, and no name is the query. Category words in a name tell its kind, @see
+// name_category: "car wash" is in the name of every "Car Wash ...".
+bool IsQueryInName(Signals const & s, QueryInName how)
+{
+  return s.m_queryInName == how && s.m_fullName != FullName::OfQuery && s.m_nameCategoryTokens == 0;
+}
+
 // The share of the query chars which the reading takes. What a result is apart from the query, its nearness and its
 // fame, counts by it, like Pelias boosts by the distance and by the popularity the records of the whole phrase only:
 // a road around with the ref "36" is near for a quarter of "маркса 36", and does not go before the house 36 of a
@@ -102,10 +124,15 @@ Feature constexpr kFeatures[] = {
     {"full_name", [](Signals const & s) { return s.m_fullName != FullName::No ? GetShare(s.m_nameTokens, s) : 0.0; }},
     // The whole query of two tokens or more in a longer name, when no name is the whole query: "bad neustadt" of the
     // town "Bad Neustadt an der Saale", and "bodyhit paris" of "Bodyhit Paris 5 Jussieu" also when the reading takes
-    // "paris" for the city of the result. Category words in a name tell its kind, @see name_category:
-    // "car wash" is in the name of every "Car Wash ...".
-    {"query_in_name", [](Signals const & s) -> double
-{ return s.m_queryInName && s.m_fullName != FullName::OfQuery && s.m_nameCategoryTokens == 0; }},
+    // "paris" for the city of the result.
+    {"query_in_name", [](Signals const & s) -> double { return IsQueryInName(s, QueryInName::Run); }},
+    // The one word of the query in a longer name of a POI, within a walk: "depot" is the post office "Mail Depot"
+    // 500 m away before the streets "Depot Street" of the towns around, "malabia" the subway station "Malabia -
+    // Osvaldo Pugliese" before the streets "Malabia" of the other suburbs. Far away a word of a name tells nothing,
+    // and a street or a place is asked by its name: the river "Tisza" goes before "Tisza Lajos körút" around the
+    // corner.
+    {"word_in_name", [](Signals const & s)
+{ return s.m_type == POI && IsQueryInName(s, QueryInName::Word) ? GetWalkNearness(s) : 0.0; }},
     // The words of the name tokens begin a name, or are it word for word.
     {"name_start", [](Signals const & s) -> double { return s.m_nameStart != NameStart::No; }},
     // The names above by an alt name.
@@ -186,6 +213,7 @@ Weight constexpr kWeights[] = {
   {"place_popularity", 0.290033},
   {"name_without_type", -0.281744},
   {"query_in_result", 0.817084},
+  {"word_in_name", 0.769500},
 };
 // clang-format on
 
@@ -296,6 +324,17 @@ std::string DebugPrint(FullName fullName)
   case FullName::No: return "No";
   case FullName::OfParse: return "OfParse";
   case FullName::OfQuery: return "OfQuery";
+  }
+  UNREACHABLE();
+}
+
+std::string DebugPrint(QueryInName queryInName)
+{
+  switch (queryInName)
+  {
+  case QueryInName::No: return "No";
+  case QueryInName::Word: return "Word";
+  case QueryInName::Run: return "Run";
   }
   UNREACHABLE();
 }

@@ -84,10 +84,11 @@ UNIT_TEST(SearchV2_RankingSignals_Features)
   part.m_nameStart = NameStart::Whole;
   TEST_EQUAL(GetFeatures(part).at("name_start"), 1, ());
   RankingSignals alias = MakeStreet();
-  alias.m_queryInName = true;
+  alias.m_queryInName = QueryInName::Run;
   TEST_EQUAL(GetFeatures(alias).at("query_in_name"), 0, ());
   alias.m_fullName = FullName::No;
   TEST_EQUAL(GetFeatures(alias).at("query_in_name"), 1, ());
+  TEST_EQUAL(GetFeatures(alias).at("word_in_name"), 0, ());
   // Category words in a name tell its kind.
   alias.m_nameCategoryTokens = 2;
   TEST_EQUAL(GetFeatures(alias).at("query_in_name"), 0, ());
@@ -136,6 +137,54 @@ UNIT_TEST(SearchV2_RankingSignals_Nearness)
   // The viewport and the position share it.
   TEST_ALMOST_EQUAL_ABS(nearness(2000, 0, 8000), 0.7 + 0.3 * 0.5, 1e-9, ());
   TEST_ALMOST_EQUAL_ABS(nearness(2000, 12808000, 0), 0.3, 1e-9, ());
+}
+
+// The one word of the query in a longer name counts within a walk, by the inverse square of the distance with the
+// scale of 5 km: the post office "Mail Depot" 500 m away, not the streets "Depot Street" of the towns around.
+UNIT_TEST(SearchV2_RankingSignals_WordInName)
+{
+  auto const wordInName = [](float viewport, std::optional<float> position = {})
+  {
+    RankingSignals s;
+    s.m_tokens = s.m_nameTokens = 1;
+    s.m_queryInName = QueryInName::Word;
+    s.m_viewportRadius = 2000;
+    s.m_viewportDistance = viewport;
+    if (position)
+    {
+      s.m_hasPosition = true;
+      s.m_positionDistance = *position;
+    }
+    return s;
+  };
+  auto const feature = [](RankingSignals const & s) { return GetFeatures(s).at("word_in_name"); };
+
+  TEST_EQUAL(feature(wordInName(0)), 1, ());
+  TEST_ALMOST_EQUAL_ABS(feature(wordInName(500)), 1 / 1.01, 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(feature(wordInName(5000)), 0.5, 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(feature(wordInName(15000)), 0.1, 1e-9, ());
+  TEST_LESS(feature(wordInName(100000)), 0.003, ());
+  // The viewport and the position share it.
+  TEST_ALMOST_EQUAL_ABS(feature(wordInName(100000, 0)), 0.7 / 401 + 0.3, 1e-9, ());
+  // It is no run of the words of a name.
+  TEST_EQUAL(GetFeatures(wordInName(0)).at("query_in_name"), 0, ());
+
+  // A result without the word has none, and neither has a street or a place, a result which another name of it names
+  // in full, nor one whose word is the name of a category.
+  RankingSignals s = wordInName(0);
+  s.m_queryInName = QueryInName::No;
+  TEST_EQUAL(feature(s), 0, ());
+  s = wordInName(0);
+  s.m_type = STREET;
+  TEST_EQUAL(feature(s), 0, ());
+  s.m_type = PLACE;
+  TEST_EQUAL(feature(s), 0, ());
+  s = wordInName(0);
+  s.m_fullName = FullName::OfQuery;
+  TEST_EQUAL(feature(s), 0, ());
+  s = wordInName(0);
+  s.m_nameCategoryTokens = 1;
+  TEST_EQUAL(feature(s), 0, ());
 }
 
 // What a result is apart from the query, its nearness and its fame, counts by the share of the query chars which its

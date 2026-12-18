@@ -370,16 +370,17 @@ v2::FullName GetFullName(v2::SearchContext const & ctx, v2::SearchResult::Parse 
   return res;
 }
 
-// The whole query is a run of the words of a longer name of the feature but an alt or old one, @see
-// v2::SearchResult::IsQueryInName.
-bool IsQueryInName(v2::SearchContext const & ctx, v2::SearchResult::Parse const & parse, FeatureType & feature)
+// How the whole query is in a longer name of the feature but an alt or old one: a run of its words or one word of it,
+// @see v2::SearchResult::GetQueryInName.
+v2::QueryInName GetQueryInName(v2::SearchContext const & ctx, v2::SearchResult::Parse const & parse,
+                               FeatureType & feature)
 {
-  bool res = false;
+  auto res = v2::QueryInName::No;
   feature.ForEachName([&](int8_t lang, std::string_view name)
   {
-    res = !StringUtf8Multilang::IsAltOrOldName(lang) &&
-          v2::SearchResult::IsQueryInName(ctx, v2::Type::POI, parse, std::string(name));
-    return res ? base::ControlFlow::Break : base::ControlFlow::Continue;
+    if (!StringUtf8Multilang::IsAltOrOldName(lang))
+      res = std::max(res, v2::SearchResult::GetQueryInName(ctx, v2::Type::POI, parse, std::string(name)));
+    return base::ControlFlow::Continue;
   });
   return res;
 }
@@ -1420,7 +1421,7 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
       // query is in its string when no token has a typo, @see v2::RankingSignals::m_queryInResult.
       signals.m_queryInResult = exact;
       signals.m_fullName = GetFullName(ctx, parse, *feature);
-      signals.m_queryInName = IsQueryInName(ctx, parse, *feature);
+      signals.m_queryInName = GetQueryInName(ctx, parse, *feature);
       signals.m_nameStart = GetNameStart(ctx.m_tokenizer, named, *feature);
       signals.m_auxiliary = types == 0 && v2::IsAuxiliaryPoi(featureTypes);
       if (categories != 0)

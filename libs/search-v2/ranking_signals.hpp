@@ -19,6 +19,15 @@ enum class FullName : uint8_t
   OfQuery
 };
 
+/// How the whole query is in a longer name of a result: its one token is a word of the name, or its tokens, two or
+/// more, are a run of the words of the name.
+enum class QueryInName : uint8_t
+{
+  No,
+  Word,
+  Run
+};
+
 /// The signals of a result, taken where the result is matched (@see Search::MakeResults), and its final rank:
 /// a linear model of the features which the signals give, with the weights fitted by
 /// search_quality/scoring_model_v2.py on the lists of search_benchmark_tool --signals.
@@ -87,9 +96,11 @@ struct RankingSignals
   /// de Paris", while the reading of "Bad" in its place Neustadt splits it. The words of the run are the name tokens
   /// of the reading and its place tokens which name places of the result in full: "bodyhit paris" begins "Bodyhit Paris
   /// 5 Jussieu" in the reading of a "Bodyhit" of the city Paris too, which a branch named "Bodyhit" there has. One
-  /// token is no run: "ut" begins a word of every "Korea Utara". A whole name is FullName::OfQuery, and the feature
-  /// takes the results without it.
-  bool m_queryInName : 1 = false;
+  /// token is no run, "ut" begins a word of every "Korea Utara": it is a word of the name, which counts for a POI
+  /// within a walk only, "depot" of the post office "Mail Depot" and "malabia" of the subway station "Malabia -
+  /// Osvaldo Pugliese" around the corner. A whole name is FullName::OfQuery, and the features take the results
+  /// without it.
+  QueryInName m_queryInName : 2 = QueryInName::No;
   /// The full name or the start of a name is an alt name of the result, a name of today too: "Notre-Dame de Paris" of
   /// the cathedral "Cathédrale Notre-Dame de Paris".
   bool m_altName : 1 = false;
@@ -143,5 +154,6 @@ struct RankingSignals
 };
 
 std::string DebugPrint(FullName fullName);
+std::string DebugPrint(QueryInName queryInName);
 std::string DebugPrint(RankingSignals const & signals);
 }  // namespace search::v2
