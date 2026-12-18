@@ -1,5 +1,8 @@
+import com.github.triplet.gradle.androidpublisher.ReleaseStatus
+
 plugins {
     id 'com.android.application'
+    id 'com.github.triplet.play'
 }
 
 apply from: "${rootProject.rootDir}/groovy/common-config.gradle"
@@ -30,6 +33,22 @@ android {
             versionName = android.defaultConfig.versionName + '-Google'
         }
     }
+
+    playConfigs {
+        googleRelease {
+            enabled.set(true)
+        }
+    }
+}
+
+// Google Play serves the watch from its dedicated Wear OS track. Uploads stay drafts, so each
+// watch release is rolled out manually in Play Console, independently of the phone.
+play {
+    enabled.set(false)
+    track.set('wear:production')
+    defaultToAppBundles.set(true)
+    releaseStatus.set(ReleaseStatus.DRAFT)
+    serviceAccountCredentials.set(rootProject.file('app/google-play.json'))
 }
 
 dependencies {

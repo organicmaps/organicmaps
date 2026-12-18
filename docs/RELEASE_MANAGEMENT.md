@@ -48,6 +48,10 @@ Use [GitHub Actions](../.github/workflows/android-release.yaml).
 
 Promote version to "Production" manually in Google Play Console.
 
+Check `wear` to also upload the Wear OS app as a draft to the Wear OS production track, then write its release notes and roll it out manually: the first draft has no release notes, and later drafts repeat the previous watch release's notes. Before the first such upload, enable the [Wear OS form factor](https://support.google.com/googleplay/android-developer/answer/13295490) in Play Console, using the `OrganicMaps-<version code>-wear-google-release.aab` artifact of the run (a zip with `wear-google-release.aab`) for its test track. Also declare the watch's `specialUse` foreground service in App content → Foreground service permissions. The store listing is shared with the phone app and needs Wear OS screenshots: put them into `android/<locale>/graphics/wear-screenshots/` of the screenshots repository and upload them with [GitHub Actions](../.github/workflows/android-release-metadata.yaml).
+
+If only the Wear OS upload fails, upload the watch artifact of the run manually instead of re-running the job: a re-run publishes the phone bundle again, and Google Play rejects its already used version code.
+
 ### Decoding logs and stack traces from Google Play builds
 
 Google Play and Google beta builds are optimized by R8 to reduce the shipped code and to meet the Play Console [optimization targets](https://support.google.com/googleplay/android-developer/answer/18852573), which apply to apps with more than 10 MB of DEX code. Organic Maps class names and most method names stay readable, but source file names, line numbers, lambda and third-party names can be decoded only with the `mapping.txt` of the exact build. Other flavors (web, F-Droid, Huawei) are not optimized and need no mapping.
