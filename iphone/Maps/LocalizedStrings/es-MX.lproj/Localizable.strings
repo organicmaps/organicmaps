@@ -45,9 +45,6 @@
 "close" = "Cerrar";
 "download" = "Descargar";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Continuar";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Añadir una nueva lista";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Tu nota se enviará a OpenStreetMap";
 "text_more_button" = "…más";
 "refresh" = "Actualización";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "¿Desactivar la grabación de su ruta recientemente recorrida?";
-"off_recent_track_background_button" = "Desactivar";
-"recent_track_background_dialog_message" = "Organic Maps usa su geolocalización en segundo plano para registrar su ruta recorrida recientemente.";
 "general_settings" = "Configuración general";
 
 /* "traffic" as in road congestion */

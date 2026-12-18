@@ -45,9 +45,6 @@
 "close" = "Užverti";
 "download" = "Atsiųsti";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Tęsti";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Naujo sąrašo pridėjimas";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Jūsų pastaba bus nusiųsta į „OpenStreetMap“";
 "text_more_button" = "…daugiau";
 "refresh" = "Naujinti";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Išjungti paskiausiai keliautų trasų įrašymą?";
-"off_recent_track_background_button" = "Išjungti";
-"recent_track_background_dialog_message" = "„Organic Maps“ naudoja jūsų vietos duomenis fone, kad įrašytų jūsų paskiausiai keliautą trasą.";
 "general_settings" = "Bendrieji nustatymai";
 
 /* "traffic" as in road congestion */

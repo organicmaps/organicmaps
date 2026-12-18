@@ -45,9 +45,6 @@
 "close" = "סגור";
 "download" = "הורדה";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "המשך";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "הוסף רשימה חדשה";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "ההערה שלך תישלח אל OpenStreetMap";
 "text_more_button" = "…עוד";
 "refresh" = "עדכן";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "להשבית הקלטה של המסלול האחרון שלך?";
-"off_recent_track_background_button" = "השבת";
-"recent_track_background_dialog_message" = "האפליקצייה Organic Maps משתמשת במיקום שלך ברקע כדי להקליט את המסלול האחרון שלך.";
 "general_settings" = "הגדרות כלליות";
 
 /* "traffic" as in road congestion */

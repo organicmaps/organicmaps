@@ -45,9 +45,6 @@
 "close" = "Loka";
 "download" = "Sækja";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Halda áfram";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Bæta við nýjum lista";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Minnispunkturinn þinn verður sendur til OpenStreetMap";
 "text_more_button" = "…meira";
 "refresh" = "Uppfæra";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Gera óvirka upptöku af leiðinni sem þú varst að ferðast eftir?";
-"off_recent_track_background_button" = "Gera óvirkt";
-"recent_track_background_dialog_message" = "Organic Maps notar staðsetningu þína í bakgrunni til að skrá leiðina sem þú varst að ferðast eftir.";
 "general_settings" = "Almennar stillingar";
 
 /* "traffic" as in road congestion */

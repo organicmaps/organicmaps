@@ -45,9 +45,6 @@
 "close" = "Stäng";
 "download" = "Ladda ner";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Fortsätt";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Lägg till ny samling";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Din anteckning kommer att skickas till OpenStreetMap";
 "text_more_button" = "…mer";
 "refresh" = "Uppdatera";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Stäng av inspelningen av din senaste resväg?";
-"off_recent_track_background_button" = "Avaktivera";
-"recent_track_background_dialog_message" = "Organic Maps använder din plats i bakgrunden för att spela in din senaste resväg.";
 "general_settings" = "Allmänna inställningar";
 
 /* "traffic" as in road congestion */

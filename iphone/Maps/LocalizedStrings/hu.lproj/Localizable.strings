@@ -45,9 +45,6 @@
 "close" = "Bezárás";
 "download" = "Letöltés";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Folytatás";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Új lista hozzáadása";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Az Ön megjegyzése el lesz küldve az OpenStreetMapnek";
 "text_more_button" = "…több";
 "refresh" = "Frissítés";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Megszakítod a legutóbb megtett utad rögzítését?";
-"off_recent_track_background_button" = "Letiltás";
-"recent_track_background_dialog_message" = "Az Organic Maps a háttérben az Ön tartózkodási helyét használja a nemrég megtett útvonal rögzítéséhez.";
 "general_settings" = "Általános beállítások";
 
 /* "traffic" as in road congestion */

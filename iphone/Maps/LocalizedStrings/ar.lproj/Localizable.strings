@@ -45,9 +45,6 @@
 "close" = "إغلاق";
 "download" = "تنزيل";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "استمرار";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "إضافة قائمة جديدة";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "سيتم إرسال ملاحظتك إلى OpenStreetMap";
 "text_more_button" = "…المزيد";
 "refresh" = "تحديث";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "هل تريد تعطيل تسجيل مسارات سفرك؟";
-"off_recent_track_background_button" = "تعطيل";
-"recent_track_background_dialog_message" = "يستخدم Organic Maps موقعك الجغرافي في الخلفية لتسجيل مسار سفرك الأخير.";
 "general_settings" = "الإعدادات العامة";
 
 /* "traffic" as in road congestion */

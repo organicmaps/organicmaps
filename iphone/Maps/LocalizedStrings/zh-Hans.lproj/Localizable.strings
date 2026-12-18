@@ -45,9 +45,6 @@
 "close" = "关闭";
 "download" = "下载";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "继续";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "添加新的书签列表";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "您的说明将发送至 OpenStreetMap";
 "text_more_button" = "…更多";
 "refresh" = "更新";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "取消记录您最近去过的路线吗？";
-"off_recent_track_background_button" = "禁用";
-"recent_track_background_dialog_message" = "Organic Maps 在后台使用您的位置记录您最近去过的路线。";
 "general_settings" = "常规设置";
 
 /* "traffic" as in road congestion */

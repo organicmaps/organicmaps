@@ -45,9 +45,6 @@
 "close" = "Itxi";
 "download" = "Deskargatu";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Jarraitu";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Gehitu zerrenda berri bat";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Zure oharra OpenStreetMap-era bidaliko da";
 "text_more_button" = "…gehiago";
 "refresh" = "Eguneratu";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Bidaiatutako azken ibilbidearen grabaketa desaktibatu nahi duzu?";
-"off_recent_track_background_button" = "Desgaitu";
-"recent_track_background_dialog_message" = "Organic Maps-ek zure geokokapena erabiltzen du atzeko planoan egindako azken ibilbidea erregistratzeko.";
 "general_settings" = "Ezarpen orokorrak";
 
 /* "traffic" as in road congestion */

@@ -45,9 +45,6 @@
 "close" = "Lukk";
 "download" = "Last ned";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Fortsett";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Legg til nytt sett";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Notatet ditt vil bli sendt til OpenStreetMap";
 "text_more_button" = "…mer";
 "refresh" = "Oppdatere";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Deaktivere opptak av nylig reiste rute?";
-"off_recent_track_background_button" = "Deaktiver";
-"recent_track_background_dialog_message" = "Organic Maps bruker geografiske funksjoner i bakgrunnen for å registrere din nylig reiste rute.";
 "general_settings" = "Generelle innstillinger";
 
 /* "traffic" as in road congestion */

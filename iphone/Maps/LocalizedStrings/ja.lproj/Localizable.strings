@@ -45,9 +45,6 @@
 "close" = "閉じる";
 "download" = "ダウンロード";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "続行";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "新しいセットを作成";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "あなたのメモはOpenStreetMapに送られる";
 "text_more_button" = "…続き";
 "refresh" = "更新";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "最近の走行ルートの記録を無効にしますか？";
-"off_recent_track_background_button" = "無効にする";
-"recent_track_background_dialog_message" = "Organic Mapsは、あなたの位置情報をバックグラウンドで使用して最近の走行ルートを記録します。";
 "general_settings" = "一般設定";
 
 /* "traffic" as in road congestion */

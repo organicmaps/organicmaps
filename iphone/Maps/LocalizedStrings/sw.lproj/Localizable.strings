@@ -45,9 +45,6 @@
 "close" = "Funga";
 "download" = "Pakua";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Endelea";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Ongeza Orodha Mpya";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Dokezo lako litatumwa kwa OpenStreetMap";
 "text_more_button" = "…zaidi";
 "refresh" = "Sasisha";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Zima kurekodi njia yako uliyopita hivi karibuni?";
-"off_recent_track_background_button" = "Zima";
-"recent_track_background_dialog_message" = "Organic Maps inatumia eneo lako kwa nyuma ili kurekodi njia uliyopita hivi karibuni.";
 "general_settings" = "Mipangilio ya jumla";
 
 /* "traffic" as in road congestion */

@@ -45,9 +45,6 @@
 "close" = "Yaxın";
 "download" = "Yüklə";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Davam et";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Yeni Siyahı əlavə edin";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Təklif etdiyiniz dəyişikliklər təqdim edildi";
 "text_more_button" = "…daha çox";
 "refresh" = "Yenilə";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Son səyahət etdiyiniz marşrutun qeydə alınması deaktiv edilsin?";
-"off_recent_track_background_button" = "Deaktiv edin";
-"recent_track_background_dialog_message" = "Organic Maps son səyahət etdiyiniz marşrutu qeyd etmək üçün arxa fonda geolokasiyadan istifadə edir.";
 "general_settings" = "Ümumi Parametrlər";
 
 /* "traffic" as in road congestion */
