@@ -387,14 +387,17 @@ private final class RectShadowView: UIView {
   /// Shows the position the user left in the current size: the opening one until they move the place page, otherwise
   /// the same kind of stop or, at the full stop, the same scroll offset clamped to the content end.
   private func restoreSheetPosition(scrollOffset: CGFloat) {
+    let offset: CGFloat
     switch userDefinedStep {
     case nil:
-      scrollTo(CGPoint(x: 0, y: openingOffset()), animated: false, forced: true)
+      offset = openingOffset()
     case .full:
-      scrollTo(CGPoint(x: 0, y: max(0, scrollOffset)), animated: false, forced: true)
+      offset = max(0, scrollOffset)
     case let stop?:
-      showStop(stop.counterpart(in: scrollSteps) ?? .full, animated: false)
+      // Keep the chosen extended preview even while landscape can only show the regular preview.
+      offset = (stop.counterpart(in: scrollSteps) ?? .full).offset
     }
+    scrollTo(CGPoint(x: 0, y: offset), animated: false, forced: true)
   }
 
   /// The preview shows a part of the next section, or the opening anchor, to show that there is more.
@@ -448,12 +451,9 @@ extension PlacePageViewController: PlacePageViewProtocol {
     let estimatedYOffset = openingOffset()
     var offset = CGPoint(x: 0, y: estimatedYOffset)
     if let userDefinedStep {
-      // Respect user defined offset if possible.
       switch userDefinedStep {
-      case .preview:
-        offset.y = scrollSteps[1].offset
-      case .previewPlus(let yOffset):
-        offset.y = yOffset
+      case .preview, .previewPlus:
+        offset.y = (userDefinedStep.counterpart(in: scrollSteps) ?? .full).offset
       case .full:
         offset.y = currentScrollContentOffset?.y ?? scrollSteps.last?.offset ?? 0
       case .closed:

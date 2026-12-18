@@ -124,6 +124,46 @@ final class MapViewControllerTests: XCTestCase {
     XCTAssertEqual(scrollView.contentOffset.y, min(0, scrollView.contentSize.height - scrollView.height), accuracy: 1)
   }
 
+  @available(iOS 17, *)
+  func testChosenExtendedPreviewSurvivesCompactHeight() throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    map.loadViewIfNeeded()
+    try XCTSkipIf(map.view.usesTabletLayout || map.traitCollection.verticalSizeClass != .regular,
+                  "Requires a regular-height sheet")
+    let plainBookmark = try importBookmark()
+    try FrameworkHelper.showBookmark(importBookmark(description: "Bookmark with an extended preview"))
+    defer { map.dismissPlacePage() }
+    let page = try XCTUnwrap(map.value(forKey: "placePageVC") as? PlacePageViewController)
+    let scroll = try XCTUnwrap(page.value(forKey: "scrollView") as? UIScrollView)
+    waitForScrollToSettle(scroll)
+
+    // End a drag at the extended preview so the sheet has an explicit user choice.
+    let steps = page.layout.calculateSteps(inScrollView: scroll, compact: false)
+    guard case .previewPlus(let extended)? = steps.dropLast().last else {
+      return XCTFail("Missing extended preview")
+    }
+    scroll.contentOffset.y = extended
+    var target = scroll.contentOffset
+    page.scrollViewWillEndDragging(scroll, withVelocity: .zero, targetContentOffset: &target)
+    XCTAssertEqual(target.y, extended, accuracy: 1)
+
+    func setHeightClass(_ sizeClass: UIUserInterfaceSizeClass) {
+      page.traitOverrides.verticalSizeClass = sizeClass
+      page.view.setNeedsLayout()
+      page.view.layoutIfNeeded()
+    }
+    setHeightClass(.compact)
+    XCTAssertEqual(scroll.contentOffset.y, steps[1].offset, accuracy: 1)
+    setHeightClass(.regular)
+    XCTAssertEqual(scroll.contentOffset.y, extended, accuracy: 1)
+
+    FrameworkHelper.showBookmark(plainBookmark)
+    waitForScrollToSettle(scroll)
+    XCTAssertFalse(page.isPreviewPlus)
+    let preview = page.layout.calculateSteps(inScrollView: scroll, compact: false)[1]
+    XCTAssertEqual(scroll.contentOffset.y, preview.offset, accuracy: 1)
+  }
+
   private func waitForScrollToSettle(_ scrollView: UIScrollView) {
     let settled = NSPredicate { _, _ in
       scrollView.bounds.maxY > 0 && (scrollView.layer.animationKeys() ?? []).isEmpty
@@ -145,8 +185,10 @@ final class MapViewControllerTests: XCTestCase {
     return try XCTUnwrap(BookmarksManager.shared().trackIds(forCategory: category).first).uint64Value
   }
 
-  private func importBookmark() throws -> UInt64 {
-    let category = try importCategory(placemark: "<name>Saved place</name><Point><coordinates>19,0</coordinates></Point>")
+  private func importBookmark(description: String = "") throws -> UInt64 {
+    let category = try importCategory(placemark: """
+    <name>Saved place</name><description>\(description)</description><Point><coordinates>19,0</coordinates></Point>
+    """)
     return try XCTUnwrap(BookmarksManager.shared().bookmarkIds(forCategory: category).first).uint64Value
   }
 
