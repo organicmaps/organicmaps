@@ -1813,6 +1813,10 @@ kml::TrackId RoutingManager::SaveRoute()
   if (!RoutingSession().GetRouteJunctionPoints(junctions))
     return kml::kInvalidTrackId;
 
+  // Routes may use unwrapped longitudes, but saved tracks require canonical coordinates.
+  for (auto & junction : junctions)
+    junction.SetPoint({mercator::WrapX(junction.GetPoint().x), junction.GetPoint().y});
+
   kml::MultiGeometry::TimeT times;
   kml::MultiGeometry::RemoveDuplicatePoints(junctions, times);
   if (junctions.size() < 2)

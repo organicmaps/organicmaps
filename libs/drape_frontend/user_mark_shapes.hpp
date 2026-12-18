@@ -62,16 +62,30 @@ struct LineLayer
   float m_depth = 0.0;
 };
 
+struct LineSpline
+{
+  m2::SharedSpline m_spline;
+  // Mercator distances along this geometry within its continuous section, across world boundaries.
+  double m_sourceOffset = 0.0;
+  double m_sourceLength = 0.0;
+
+  float GetArrowOffset(double clippedOffset, double pixelToGlobalScale, float step) const;
+};
+
 struct UserLineRenderParams
 {
+  // Splits antimeridian crossings at world boundaries for tile indexing and clipping.
   // Skips points closer than Spline's minimum segment length to the previously kept point,
   // and lines left with fewer than two points.
   void AddSpline(std::vector<m2::PointD> const & points);
 
+  // Recomputes section distances along the simplified geometry, keeping disconnected sections separate.
+  std::vector<LineSpline> GetSimplifiedSplines(double minSqrLength) const;
+
   int m_minZoom = 1;
   DepthLayer m_depthLayer = DepthLayer::UserLineLayer;
   std::vector<LineLayer> m_layers;
-  std::vector<m2::SharedSpline> m_splines;
+  std::vector<LineSpline> m_splines;
   bool m_visible = true;
 };
 

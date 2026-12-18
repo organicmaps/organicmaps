@@ -39,6 +39,7 @@ set(SRC
   routing_options_tests.cpp
   routing_preference_tests.cpp
   routing_session_test.cpp
+  ruler_router_tests.cpp
   speed_cameras_tests.cpp
   tools.cpp
   tools.hpp
