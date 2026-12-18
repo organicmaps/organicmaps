@@ -2,6 +2,8 @@ import UIKit
 
 @objc(MainSceneDelegate)
 final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
+  private weak var connectedScene: UIWindowScene?
+
   var window: UIWindow? {
     get { MapsAppDelegate.theApp().window }
     set { MapsAppDelegate.theApp().window = newValue }
@@ -14,6 +16,13 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
       assertionFailure("Main scene is not a UIWindowScene.")
       return
     }
+    connectedScene = windowScene
+    withReadyScene(windowScene, urlContexts: connectionOptions.urlContexts) { delegate, scene in
+      delegate.connect(scene, options: connectionOptions)
+    }
+  }
+
+  private func connect(_ windowScene: UIWindowScene, options connectionOptions: UIScene.ConnectionOptions) {
     let app = MapsAppDelegate.theApp()
 
     // Build the window around the single shared root navigation controller. On a CarPlay-first cold
@@ -55,14 +64,17 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
     // Route the remaining cold-launch payloads delivered via the scene.
     for userActivity in connectionOptions.userActivities
       where userActivity.activityType != NSUserActivityTypeBrowsingWeb || userActivity.webpageURL == nil {
-      self.scene(scene, continue: userActivity)
+      self.scene(windowScene, continue: userActivity)
     }
     if let shortcutItem = connectionOptions.shortcutItem {
       self.windowScene(windowScene, performActionFor: shortcutItem, completionHandler: { _ in })
     }
   }
 
-  func sceneDidDisconnect(_: UIScene) {
+  func sceneDidDisconnect(_ scene: UIScene) {
+    guard connectedScene === scene else { return }
+    connectedScene = nil
+    guard window != nil else { return }
     // The shared navigation controller and the map outlive the window (CarPlay may still show it).
     CarPlayService.shared.phoneSceneDidDisconnect()
     window = nil
@@ -74,19 +86,45 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   // MARK: - URL / user activity / shortcut forwarding
 
-  func scene(_: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-    for context in URLContexts where !CarPlayService.shared.handleOpenCarPlayURL(context.url) {
-      _ = DeepLinkHandler.shared.applicationDidOpenUrl(context.url, openInPlace: context.options.openInPlace)
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    guard let windowScene = scene as? UIWindowScene else { return }
+    withReadyScene(windowScene, urlContexts: URLContexts) { _, _ in
+      for context in URLContexts where !CarPlayService.shared.handleOpenCarPlayURL(context.url) {
+        _ = DeepLinkHandler.shared.applicationDidOpenUrl(context.url, openInPlace: context.options.openInPlace)
+      }
     }
   }
 
-  func scene(_: UIScene, continue userActivity: NSUserActivity) {
-    _ = MapsAppDelegate.theApp().handleUserActivity(userActivity)
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    guard let windowScene = scene as? UIWindowScene else { return }
+    withReadyScene(windowScene) { _, _ in
+      _ = MapsAppDelegate.theApp().handleUserActivity(userActivity)
+    }
   }
 
-  func windowScene(_: UIWindowScene,
+  func windowScene(_ windowScene: UIWindowScene,
                    performActionFor shortcutItem: UIApplicationShortcutItem,
                    completionHandler: @escaping (Bool) -> Void) {
+    guard MapsAppDelegate.theApp().isStorageReady, connectedScene === windowScene else {
+      completionHandler(false)
+      return
+    }
     MapsAppDelegate.theApp().handleShortcutItem(shortcutItem, completionHandler: completionHandler)
+  }
+
+  private func withReadyScene(_ windowScene: UIWindowScene,
+                              urlContexts: Set<UIOpenURLContext> = [],
+                              action: @escaping (MainSceneDelegate, UIWindowScene) -> Void) {
+    let app = MapsAppDelegate.theApp()
+    // Keep an open-in-place URL available if connection options must outlive the scene callback.
+    let scopedURLs = app.isStorageReady ? [] : urlContexts.compactMap { context -> URL? in
+      guard context.url.isFileURL, context.options.openInPlace, context.url.startAccessingSecurityScopedResource() else { return nil }
+      return context.url
+    }
+    app.performWhenStorageReady { [weak self, weak windowScene] in
+      defer { scopedURLs.forEach { $0.stopAccessingSecurityScopedResource() } }
+      guard let self, let windowScene, self.connectedScene === windowScene else { return }
+      action(self, windowScene)
+    }
   }
 }

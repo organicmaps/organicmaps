@@ -15,8 +15,12 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) UINavigationController * mainNavigationController;
 @property(nonatomic, readonly) MapViewController * mapViewController;
 @property(nonatomic, readonly) BOOL isDrapeEngineCreated;
+@property(nonatomic, readonly) BOOL isStorageReady;
 
 + (MapsAppDelegate *)theApp;
+
+// Runs on the main thread once app initialization has finished.
+- (void)performWhenStorageReady:(dispatch_block_t)action NS_SWIFT_NAME(performWhenStorageReady(_:));
 
 - (void)enableStandby;
 - (void)disableStandby;

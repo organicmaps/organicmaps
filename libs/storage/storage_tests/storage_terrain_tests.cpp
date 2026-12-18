@@ -639,6 +639,13 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, QueuedFullMapTotalIgnoresTheDiff)
   storage.CancelDownloadNode("West");
 }
 
+CountriesVec GetQueueOrder(QueueInterface const & queue)
+{
+  CountriesVec ids;
+  queue.ForEachCountry([&](QueuedCountry const & country) { ids.push_back(country.GetCountryId()); });
+  return ids;
+}
+
 UNIT_CLASS_TEST(StorageTerrainDownloadTest, RestorePreservesMapAndTerrainRequests)
 {
   tests_support::ScopedFile countries("restore_maps.json", R"({"id":"Countries","v":260101,
@@ -671,6 +678,68 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, RestorePreservesMapAndTerrainRequest
     TEST_EQUAL(queue.Contains("N45E008"), withTerrain, ());
     restored.CancelDownloadNode(restored.GetRootId());
   }
+}
+
+UNIT_CLASS_TEST(StorageTerrainDownloadTest, RestorePersistsMixedQueueThroughMirrorHandoff)
+{
+  tests_support::ScopedFile countries("restore_mixed_maps.json", R"({"id":"Countries","v":260101,
+    "g":[{"id":"West","s":100},{"id":"East","s":200},{"id":"Missing","s":50}]})");
+  tests_support::ScopedFile grid(TERRAIN_GRID_FILE, R"({"v":1,"blocks":[
+    {"id":"N45E008","sx":3,"sy":2,"s":30,"h":"aA"},
+    {"id":"N45E011","sx":3,"sy":2,"s":40,"h":"aA"},
+    {"id":"N45E014","sx":3,"sy":2,"s":50,"h":"aA"}],
+    "mwms":{"West":["N45E008"],"East":["N45E011"],"Missing":["N45E014"]}})");
+  tests_support::ScopedDirCleanup const mapsDir(base::JoinPath(GetPlatform().WritableDir(), "260101"));
+  tests_support::ScopedDirCleanup const terrainDir(base::JoinPath(GetPlatform().WritableDir(), TERRAIN_DIR));
+
+  class MirrorWaitingDownloader : public MapFilesDownloader
+  {
+  public:
+    QueueInterface const & GetQueue() const override
+    {
+      return m_transfers.IsEmpty() ? MapFilesDownloader::GetQueue() : m_transfers;
+    }
+
+    std::string m_savedMapsAfterFirstTransfer;
+    std::string m_savedTerrainAfterFirstTransfer;
+
+  private:
+    downloader::MetaConfig GetMetaConfig() override { return {}; }
+
+    void Download(QueuedCountry && country) override
+    {
+      bool const first = m_transfers.IsEmpty();
+      m_transfers.Append(std::move(country));
+      if (first)
+      {
+        settings::TryGet("DownloadQueue", m_savedMapsAfterFirstTransfer);
+        settings::TryGet("TerrainDownloadQueue", m_savedTerrainAfterFirstTransfer);
+      }
+    }
+
+    Queue m_transfers;
+  };
+
+  Storage storage("restore_mixed_maps.json");
+  auto ownedDownloader = std::make_unique<MirrorWaitingDownloader>();
+  auto & downloader = *ownedDownloader;
+  storage.SetDownloaderForTesting(std::move(ownedDownloader));
+  settings::Set("DownloadQueue", std::string{"West;East"});
+  settings::Set("TerrainDownloadQueue", std::string{"East;Missing;West"});
+  std::string savedDuringRestore;
+  storage.Subscribe([&](CountryId const & id)
+  {
+    if (id == "East" && savedDuringRestore.empty())
+      settings::TryGet("TerrainDownloadQueue", savedDuringRestore);
+  }, [](CountryId const &, auto const &) {});
+
+  storage.RestoreDownloadQueue();
+  downloader.SetServersList({"http://test-url/"});
+
+  TEST_EQUAL(savedDuringRestore, "East;Missing;West", ());
+  TEST_EQUAL(downloader.m_savedMapsAfterFirstTransfer, "West;East", ());
+  TEST_EQUAL(downloader.m_savedTerrainAfterFirstTransfer, "East;West", ());
+  TEST_EQUAL(GetQueueOrder(downloader.GetQueue()), (CountriesVec{"West", "East", "N45E011", "N45E008"}), ());
 }
 
 UNIT_CLASS_TEST(StorageTerrainDownloadTest, ManualRetryPreservesMapAndTerrainRequests)
@@ -3641,13 +3710,6 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, BatchProgressExcludesPreviouslyInsta
   DrainFileAndGui();
   check(100 + b.size());
   storage.CancelDownloadNode("West");
-}
-
-CountriesVec GetQueueOrder(QueueInterface const & queue)
-{
-  CountriesVec ids;
-  queue.ForEachCountry([&](QueuedCountry const & country) { ids.push_back(country.GetCountryId()); });
-  return ids;
 }
 
 UNIT_CLASS_TEST(StorageTerrainDownloadTest, MapGoesBeforeQueuedTerrainAndKeepsItsError)

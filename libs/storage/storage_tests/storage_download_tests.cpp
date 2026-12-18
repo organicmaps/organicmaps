@@ -326,6 +326,51 @@ UNIT_CLASS_TEST(StorageDownloadTest, RestoreUnvalidatedReadyFile)
   TEST(!Platform::IsFileExistsByFullPath(DownloadPath(storage, kWest)), ());
 }
 
+UNIT_CLASS_TEST(StorageDownloadTest, RestoreSavedFileAndRetryMissingFile)
+{
+  class RecordingDownloader : public MapFilesDownloader
+  {
+  public:
+    QueueInterface const & GetQueue() const override { return m_requests; }
+
+  private:
+    void Download(QueuedCountry && country) override { m_requests.Append(std::move(country)); }
+    Queue m_requests;
+  };
+
+  auto ownedDownloader = std::make_unique<RecordingDownloader>();
+  auto * downloader = ownedDownloader.get();
+  Storage storage(CountriesJson(), std::move(ownedDownloader));
+  storage.SetDownloadingServersForTesting({"test-server"});
+  std::string const originalQueue = kWest + ";" + kEast;
+  std::string savedWhileRestoring;
+  int registered = 0;
+  InitStorage(storage,
+              [&](CountryId const & country, LocalFilePtr const)
+  {
+    TEST_EQUAL(country, kWest, ());
+    ++registered;
+  }, [&](CountryId const & country)
+  {
+    if (country == kEast)
+      settings::TryGet("DownloadQueue", savedWhileRestoring);
+  });
+  SeedReadyFile(storage, kWest);
+  settings::Set("DownloadQueue", originalQueue);
+
+  storage.RestoreDownloadQueue();
+
+  TEST_EQUAL(savedWhileRestoring, originalQueue, ());
+  TEST_EQUAL(downloader->GetQueue().Count(), 1, ());
+  TEST(downloader->GetQueue().Contains(kEast), ());
+  DrainFileAndGui();
+  TEST_EQUAL(registered, 1, ());
+  TestDownloadedMap(storage, kWest);
+  std::string savedQueue;
+  settings::TryGet("DownloadQueue", savedQueue);
+  TEST_EQUAL(savedQueue, kEast, ());
+}
+
 UNIT_CLASS_TEST(StorageDownloadTest, ValidationFailureCleansUpBeforeLogging)
 {
   // Inspect the state where Debug logging would abort, for both hash and read errors.

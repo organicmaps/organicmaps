@@ -9,6 +9,7 @@
 #import "MWMRoutePoint+CPP.h"
 #import "MWMRouter.h"
 #import "MWMSearch+CoreSpotlight.h"
+#import "MWMSettings.h"
 #import "MWMTextToSpeech.h"
 #import "MapViewController.h"
 #import "NSDate+TimeDistance.h"
@@ -40,6 +41,33 @@ NSString * const kUDLastShareRequstDate = @"LastShareRequestDate";
 NSString * const kUDAutoNightModeOff = @"AutoNightModeOff";
 NSString * const kIOSIDFA = @"IFA";
 NSString * const kBundleVersion = @"BundleVersion";
+
+// Class C data stays readable after the first unlock, even when protectedDataAvailable is false.
+bool CanAccessFilesAfterFirstUnlock()
+{
+  if (UIApplication.sharedApplication.protectedDataAvailable)
+    return true;
+
+  NSString * probe = [NSTemporaryDirectory() stringByAppendingPathComponent:@"first_unlock_probe"];
+  NSData * data = [@"1" dataUsingEncoding:NSUTF8StringEncoding];
+  NSError * error = nil;
+  if ([data writeToFile:probe options:NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication error:&error])
+  {
+    // Reopen the protected file to check access after Foundation has applied the protection class.
+    BOOL const readable = [NSData dataWithContentsOfFile:probe options:0 error:&error] != nil;
+    [NSFileManager.defaultManager removeItemAtPath:probe error:nil];
+    if (readable)
+      return true;
+  }
+  // A full disk or other unrelated write failure should still allow ordinary startup.
+  if ([error.domain isEqualToString:NSCocoaErrorDomain] &&
+      (error.code == NSFileReadNoPermissionError || error.code == NSFileWriteNoPermissionError))
+    return false;
+  NSError * posixError =
+      [error.domain isEqualToString:NSPOSIXErrorDomain] ? error : error.userInfo[NSUnderlyingErrorKey];
+  return ![posixError.domain isEqualToString:NSPOSIXErrorDomain] ||
+         (posixError.code != EACCES && posixError.code != EPERM);
+}
 
 /// Adds needed localized strings to C++ code
 /// @TODO Refactor localization mechanism to make it simpler
@@ -73,7 +101,19 @@ using namespace osm_auth_ios;
 @implementation MapsAppDelegate
 {
   UINavigationController * _mainNavigationController;
+  NSMutableArray<dispatch_block_t> * _storageReadyActions;
+  BOOL _startingCore;
+  BOOL _isStorageReady;
+  BOOL _deferredForFirstUnlock;
+  BOOL _checkingRestoredDownloads;
+  BOOL _restoredDownloadsKnown;
+  BOOL _backgroundMapEventsPending;
+  BOOL _pendingWillEnterForeground;
+  BOOL _applicationActive;
+  BOOL _coreActive;
 }
+
+@synthesize isStorageReady = _isStorageReady;
 
 + (MapsAppDelegate *)theApp
 {
@@ -102,7 +142,6 @@ using namespace osm_auth_ios;
 
 - (void)commonInit
 {
-  InitLocalizedStrings();
   GetFramework().SetupMeasurementSystem();
   [[MWMStorage sharedStorage] addObserver:self];
   [MapsAppDelegate customizeAppearance];
@@ -146,6 +185,69 @@ using namespace osm_auth_ios;
   NSLog(@"application:didFinishLaunchingWithOptions: %@", launchOptions);
 
   [self observeApplicationLifecycle];
+  [NSNotificationCenter.defaultCenter addObserver:self
+                                         selector:@selector(protectedDataDidBecomeAvailable:)
+                                             name:UIApplicationProtectedDataDidBecomeAvailable
+                                           object:nil];
+  [self startCoreIfPossible];
+
+  return YES;
+}
+
+- (void)protectedDataDidBecomeAvailable:(NSNotification *)notification
+{
+  dispatch_async(dispatch_get_main_queue(), ^{ [self startCoreIfPossible]; });
+}
+
+- (void)performWhenStorageReady:(dispatch_block_t)action
+{
+  if (self.isStorageReady)
+  {
+    action();
+    return;
+  }
+  if (_storageReadyActions == nil)
+    _storageReadyActions = [NSMutableArray array];
+  [_storageReadyActions addObject:[action copy]];
+  [self startCoreIfPossible];
+}
+
+- (void)startCoreIfPossible
+{
+  if (self.isStorageReady || _startingCore)
+    return;
+  if (!CanAccessFilesAfterFirstUnlock())
+  {
+    if (!_deferredForFirstUnlock)
+      LOG(LINFO, ("Core startup is deferred until the first unlock"));
+    _deferredForFirstUnlock = YES;
+    return;
+  }
+  // The task snapshot can omit transfers whose completed files are still waiting for delivery.
+  // Let that batch publish its files before queue restoration can start replacement tasks.
+  if (_backgroundMapEventsPending)
+    return;
+  if (_deferredForFirstUnlock && !_restoredDownloadsKnown)
+  {
+    if (!_checkingRestoredDownloads)
+    {
+      _checkingRestoredDownloads = YES;
+      [[BackgroundDownloader sharedBackgroundMapDownloader] whenRestoredTasksKnown:^{
+        self->_restoredDownloadsKnown = YES;
+        [self startCoreIfPossible];
+      }];
+    }
+    return;
+  }
+
+  _startingCore = YES;
+  [NSNotificationCenter.defaultCenter removeObserver:self name:UIApplicationProtectedDataDidBecomeAvailable object:nil];
+  [MWMSettings initializeLogging];
+  NSBundle * bundle = NSBundle.mainBundle;
+  NSString * appName = [bundle objectForInfoDictionaryKey:@"CFBundleName"];
+  auto const & platform = GetPlatform();
+  LOG(LINFO, (appName.UTF8String, bundle.bundleIdentifier.UTF8String, platform.Version(),
+              "started, detected CPU cores:", platform.CpuCores()));
   InitLocalizedStrings();
   [MWMThemeManager invalidate];
 
@@ -160,9 +262,19 @@ using namespace osm_auth_ios;
   if (![MapsAppDelegate isTestsEnvironment])
     [[iCloudSynchronizaionManager shared] start];
 
-  // Launch URLs, user activities and quick actions arrive with the scene connection options in
-  // MainSceneDelegate; launchOptions carries none of them for a scene-based app.
-  return YES;
+  _isStorageReady = YES;
+  _startingCore = NO;
+  NSArray<dispatch_block_t> * actions = _storageReadyActions;
+  _storageReadyActions = nil;
+  for (dispatch_block_t action in actions)
+    action();
+  if (_pendingWillEnterForeground)
+  {
+    _pendingWillEnterForeground = NO;
+    [self showTrackWarningIfNeeded];
+  }
+  if (_applicationActive)
+    [self activateCore];
 }
 
 - (void)handleShortcutItem:(UIApplicationShortcutItem *)shortcutItem completionHandler:(void (^)(BOOL))completionHandler
@@ -184,6 +296,8 @@ using namespace osm_auth_ios;
 
 - (void)applicationWillTerminate:(UIApplication *)application
 {
+  if (!self.isStorageReady)
+    return;
   [self.mapViewController onTerminate];
   // Global cleanup
   DeleteFramework();
@@ -191,6 +305,9 @@ using namespace osm_auth_ios;
 
 - (void)handleApplicationDidEnterBackground:(NSNotification *)notification
 {
+  _pendingWillEnterForeground = NO;
+  if (!self.isStorageReady)
+    return;
   LOG(LINFO, ("applicationDidEnterBackground - begin"));
   [DeepLinkHandler.shared reset];
 
@@ -203,6 +320,10 @@ using namespace osm_auth_ios;
 
 - (void)handleApplicationWillResignActive:(NSNotification *)notification
 {
+  _applicationActive = NO;
+  if (!_coreActive)
+    return;
+  _coreActive = NO;
   LOG(LINFO, ("applicationWillResignActive - begin"));
   [self.mapViewController onGetFocus:NO];
   auto & f = GetFramework();
@@ -213,6 +334,17 @@ using namespace osm_auth_ios;
 }
 
 - (void)handleApplicationWillEnterForeground:(NSNotification *)notification
+{
+  if (!self.isStorageReady)
+  {
+    _pendingWillEnterForeground = YES;
+    [self startCoreIfPossible];
+    return;
+  }
+  [self showTrackWarningIfNeeded];
+}
+
+- (void)showTrackWarningIfNeeded
 {
   LOG(LINFO, ("applicationWillEnterForeground - begin"));
   if (!GpsTracker::Instance().IsEnabled())
@@ -234,6 +366,20 @@ using namespace osm_auth_ios;
 
 - (void)handleApplicationDidBecomeActive:(NSNotification *)notification
 {
+  _applicationActive = YES;
+  if (!self.isStorageReady)
+  {
+    [self startCoreIfPossible];
+    return;
+  }
+  [self activateCore];
+}
+
+- (void)activateCore
+{
+  if (_coreActive)
+    return;
+  _coreActive = YES;
   LOG(LINFO, ("applicationDidBecomeActive - begin"));
 
   auto & f = GetFramework();
@@ -327,7 +473,14 @@ using namespace osm_auth_ios;
     handleEventsForBackgroundURLSession:(NSString *)identifier
                       completionHandler:(void (^)())completionHandler
 {
-  [BackgroundDownloader sharedBackgroundMapDownloader].backgroundCompletionHandler = completionHandler;
+  // Deliver the system's temporary download URLs while storage is locked. The durable queue will
+  // reuse each saved .ready file or retry a missing one as part of normal framework startup.
+  _backgroundMapEventsPending = YES;
+  [BackgroundDownloader sharedBackgroundMapDownloader].backgroundCompletionHandler = ^{
+    self->_backgroundMapEventsPending = NO;
+    completionHandler();
+    [self startCoreIfPossible];
+  };
 }
 
 #pragma mark - MWMStorageObserver

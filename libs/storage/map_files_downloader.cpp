@@ -71,8 +71,12 @@ void MapFilesDownloader::DownloadMapFile(QueuedCountry && queuedCountry)
   {
     if (!alive->load(std::memory_order_acquire))
       return;
-    m_pendingRequests.ForEachCountry([this](QueuedCountry & country) { Download(std::move(country)); });
-    m_pendingRequests.Clear();
+    while (!m_pendingRequests.IsEmpty())
+    {
+      auto country = m_pendingRequests.GetFirstCountry();
+      m_pendingRequests.PopFront();
+      Download(std::move(country));
+    }
   });
 }
 
@@ -125,6 +129,20 @@ void MapFilesDownloader::Clear()
 QueueInterface const & MapFilesDownloader::GetQueue() const
 {
   return m_pendingRequests;
+}
+
+void MapFilesDownloader::ForEachQueuedCountry(QueueInterface::ForEachCountryFunction const & fn) const
+{
+  auto const & queue = GetQueue();
+  queue.ForEachCountry(fn);
+  if (&queue != &m_pendingRequests)
+    m_pendingRequests.ForEachCountry(fn);
+}
+
+bool MapFilesDownloader::IsCountryInQueue(CountryId const & countryId) const
+{
+  auto const & queue = GetQueue();
+  return queue.Contains(countryId) || (&queue != &m_pendingRequests && m_pendingRequests.Contains(countryId));
 }
 
 void MapFilesDownloader::DownloadAsString(std::string url, std::function<bool(std::string const &)> && callback,
