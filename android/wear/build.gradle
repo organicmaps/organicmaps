@@ -25,6 +25,20 @@ android {
         unitTests.includeAndroidResources = true
     }
 
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // Same as release, so the Android Beta builds on master catch R8 issues before a release.
+        beta {
+            minifyEnabled true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
     flavorDimensions 'default'
 
     productFlavors {
