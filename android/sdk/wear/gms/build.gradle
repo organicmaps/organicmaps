@@ -7,6 +7,10 @@ apply from: "${rootProject.rootDir}/groovy/common-config.gradle"
 android {
   namespace = 'app.organicmaps.sdk.wear.gms'
   enableKotlin = true  // see app/build.gradle
+
+  testOptions {
+    unitTests.includeAndroidResources = true
+  }
 }
 
 dependencies {

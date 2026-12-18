@@ -1,5 +1,7 @@
 package app.organicmaps.wear
 
+import android.Manifest
+import android.app.NotificationManager
 import android.net.Uri
 import android.os.Looper
 import android.view.View
@@ -26,7 +28,11 @@ import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.WearableStatusCodes
 import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -40,6 +46,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
@@ -54,6 +61,7 @@ class MainActivityRobolectricTest {
     private lateinit var activeOwner: ActiveWearUiCapabilityOwner
     private lateinit var reachablePhone: CapabilityInfo
     private var phoneOnline = false
+    private var publishedMode = WearNavigationMode.NAVIGATION
     private val mainLooper get() = shadowOf(Looper.getMainLooper())
 
     @Before
@@ -85,6 +93,68 @@ class MainActivityRobolectricTest {
         verify(dataClient).getDataItems(any(Uri::class.java), eq(DataClient.FILTER_LITERAL))
         deliverDetails(activity, "Rue Lamartine")
         assertTrue(containsText(activity.window.decorView, "Rue Lamartine"))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun navigationStartsOngoingServiceAndSyncsPhone() {
+        phoneOnline = true
+        val controller = createActivity()
+        val activity = controller.get()
+        mainLooper.idle()
+
+        val started = shadowOf(activity.application).nextStartedService
+        assertEquals(NavigationOngoingService::class.java.name, started.component?.className)
+        assertNull(shadowOf(activity).lastRequestedPermission)
+        // Delivery starts a phone app that died during navigation, and its startup republishes the mode.
+        verify(messageClient).sendMessage(eq("phone-id"), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any())
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun navigationAsksForNotificationsOnceAndStartsOngoingServiceOnceAllowed() {
+        phoneOnline = true
+        // Robolectric does not tie this to the permission, unlike Android 13+.
+        val notifications =
+            shadowOf(RuntimeEnvironment.getApplication().getSystemService(NotificationManager::class.java))
+        notifications.setNotificationsEnabled(false)
+        val controller = createActivity()
+        val activity = controller.get()
+        mainLooper.idle()
+
+        // The Ongoing Activity is hidden without notifications, so the service is not started yet.
+        assertNull(shadowOf(activity.application).nextStartedService)
+        val request = shadowOf(activity).lastRequestedPermission
+        assertArrayEquals(arrayOf(Manifest.permission.POST_NOTIFICATIONS), request.requestedPermissions)
+
+        // The dialog pauses the screen; a denial is not asked again when the screen returns.
+        controller.pause().resume()
+        mainLooper.idle()
+        assertNull(shadowOf(activity.application).nextStartedService)
+        assertSame(request, shadowOf(activity).lastRequestedPermission)
+
+        notifications.setNotificationsEnabled(true)
+        controller.pause().resume()
+        mainLooper.idle()
+        assertEquals(
+            NavigationOngoingService::class.java.name,
+            shadowOf(activity.application).nextStartedService.component?.className,
+        )
+        assertSame(request, shadowOf(activity).lastRequestedPermission)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun noNavigationNeitherStartsOngoingServiceNorSyncsPhone() {
+        phoneOnline = true
+        publishedMode = WearNavigationMode.NORMAL
+        val controller = createActivity()
+        mainLooper.idle()
+
+        verify(dataClient).getDataItems(any(Uri::class.java), eq(DataClient.FILTER_LITERAL))
+        assertNull(shadowOf(controller.get().application).nextStartedService)
+        assertNull(shadowOf(controller.get()).lastRequestedPermission)
+        verify(messageClient, never()).sendMessage(any(), eq(WearNavigationData.PATH_NAVIGATION_SYNC), any())
         controller.pause().stop().destroy()
     }
 
@@ -258,6 +328,7 @@ class MainActivityRobolectricTest {
             .thenReturn(successful)
         `when`(messageClient.removeListener(any(MessageClient.OnMessageReceivedListener::class.java)))
             .thenReturn(Tasks.forResult(true))
+        `when`(messageClient.sendMessage(any(), any(), any())).thenReturn(Tasks.forResult(0))
         `when`(
             dataClient.addListener(
                 any(DataClient.OnDataChangedListener::class.java),
@@ -307,7 +378,7 @@ class MainActivityRobolectricTest {
 
     private fun cachedNavigationMode(): DataItemBuffer {
         val request = PutDataMapRequest.create(WearNavigationData.PATH_NAVIGATION_STATE)
-        WearNavigationDataMapCodec.encode(request.dataMap, WearNavigationMode.NAVIGATION)
+        WearNavigationDataMapCodec.encode(request.dataMap, publishedMode)
         val dataItem = mock(DataItem::class.java)
         `when`(dataItem.uri).thenReturn(request.asPutDataRequest().uri)
         `when`(dataItem.data).thenReturn(request.asPutDataRequest().data)

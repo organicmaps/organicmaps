@@ -77,6 +77,18 @@ class GmsWearNavigationPublisherRobolectricTest {
     }
 
     @Test
+    fun startupPublishWithoutNavigationSkipsCapabilityCalls() {
+        val publisher = createPublisher()
+        onMainThread { publisher.publish(WearNavigationMode.NORMAL) }
+        mainLooper.idle()
+
+        // Users who never navigate pay only for the startup mode write.
+        verify(dataClient).putDataItem(any(PutDataRequest::class.java))
+        verifyListenerRegistrationCount(0)
+        verifyLookupCount(0)
+    }
+
+    @Test
     fun apiNotConnectedDiscoveryDoesNotRetryUntilNextNavigationStart() {
         val first = TaskCompletionSource<CapabilityInfo>()
         val second = TaskCompletionSource<CapabilityInfo>()
@@ -350,10 +362,9 @@ class GmsWearNavigationPublisherRobolectricTest {
                     capabilityClient = capabilityClient,
                 )
         }
-        // Complete listener registration before the route starts. Otherwise the registration
-        // callback and the initial lookup can legitimately race and issue two lookups.
+        // Complete listener registration up front, so its callback runs while the initial lookup is
+        // in flight. A registration completing after the lookup legitimately refreshes it a second time.
         listenerRegistration.setResult(null)
-        mainLooper.idle()
         onMainThread { publisher.publish(WearNavigationMode.NAVIGATION) }
         mainLooper.idle()
         return publisher
