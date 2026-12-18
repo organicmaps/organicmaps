@@ -55,6 +55,9 @@ public:
   /// Allows to see exception details in OSM changesets for easier debugging.
   void SetErrorDescription(std::string const & error);
 
+  /// Returns a non-empty label for the object's main tag, as used in the changeset comment.
+  static std::string GetTypeForFeature(editor::XMLFeature const & node);
+
 private:
   /// Unfortunately, pugi can't return xml_documents from methods.
   /// Throws exceptions from above list.

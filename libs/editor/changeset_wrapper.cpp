@@ -6,6 +6,7 @@
 #include "base/logging.hpp"
 #include "base/macros.hpp"
 #include "base/random.hpp"
+#include "base/string_utils.hpp"
 
 #include <algorithm>
 #include <exception>
@@ -35,31 +36,6 @@ std::string_view constexpr kMainTags[] = {"amenity",   "shop",    "tourism", "hi
                                           "emergency", "barrier", "highway", "office",   "leisure",
                                           "waterway",  "natural", "place",   "entrance", "building"};
 
-std::string GetTypeForFeature(editor::XMLFeature const & node)
-{
-  for (std::string_view const key : kMainTags)
-  {
-    if (node.HasTag(key))
-    {
-      // Non-const for RVO.
-      std::string value = node.GetTagValue(key);
-      if (value == "yes")
-        return std::string{key};
-      else if (key == "building" && value == "apartments")
-        return "apartment building";  // "apartments" is already plural; avoids "apartments building(s)"
-      else if (key == "shop" || key == "office" || key == "building" || key == "entrance")
-        return value.append(" ").append(key);  // "convenience shop"
-      else if (!value.empty() && value.back() == 's')
-        // Remove 's' from the tail: "toilets" -> "toilet".
-        return value.erase(value.size() - 1);
-      return value;
-    }
-  }
-
-  // Did not find any known tags.
-  return node.HasAnyTags() ? "unknown object" : "empty object";
-}
-
 std::vector<m2::PointD> NaiveSample(std::vector<m2::PointD> const & source, size_t count)
 {
   count = std::min(count, source.size());
@@ -84,6 +60,24 @@ std::vector<m2::PointD> NaiveSample(std::vector<m2::PointD> const & source, size
 
   return result;
 }
+
+// OSM rejects changeset comments longer than 255 Unicode code points.
+std::string LimitComment(std::string comment)
+{
+  constexpr size_t kMaxCommentLength = 255;
+  if (strings::Utf8Length(comment) <= kMaxCommentLength)
+    return comment;
+
+  size_t pos = 0;
+  for (size_t i = 0; i < kMaxCommentLength - 3; ++i)
+  {
+    ++pos;
+    while (pos < comment.size() && (static_cast<unsigned char>(comment[pos]) & 0xC0) == 0x80)
+      ++pos;
+  }
+  comment.resize(pos);
+  return comment + "...";
+}
 }  // namespace
 
 namespace pugi
@@ -98,6 +92,33 @@ std::string DebugPrint(xml_document const & doc)
 
 namespace osm
 {
+// static
+std::string ChangesetWrapper::GetTypeForFeature(editor::XMLFeature const & node)
+{
+  for (std::string_view const key : kMainTags)
+  {
+    // Non-const for RVO.
+    std::string value = node.GetTagValue(key);
+    strings::Trim(value);
+    // An empty or negative value ("shop=no") names no type, and the description needs a non-empty label for its
+    // article.
+    if (value.empty() || value == "no")
+      continue;
+    if (value == "yes")
+      return std::string{key};
+    if (key == "building" && value == "apartments")
+      return "apartment building";  // "apartments" is already plural; avoids "apartments building(s)"
+    if (key == "shop" || key == "office" || key == "building" || key == "entrance")
+      value.append(" ").append(key);  // "convenience shop"
+    else if (value.size() > 1 && value.back() == 's' && !value.ends_with("ss"))
+      value.pop_back();  // Remove 's' from the tail: "toilets" -> "toilet", but keep "wayside_cross".
+    return value;
+  }
+
+  // Did not find any known tags.
+  return node.HasAnyTags() ? "unknown object" : "empty object";
+}
+
 ChangesetWrapper::ChangesetWrapper(std::string const & keySecret, ServerApi06::KeyValueTags comments) noexcept
   : m_changesetComments(std::move(comments))
   , m_api(OsmOAuth::ServerAuth(keySecret))
@@ -109,7 +130,7 @@ ChangesetWrapper::~ChangesetWrapper()
   {
     try
     {
-      m_changesetComments["comment"] = GetDescription();
+      m_changesetComments["comment"] = LimitComment(GetDescription());
       m_api.UpdateChangeSet(m_changesetId, m_changesetComments);
       m_api.CloseChangeSet(m_changesetId);
     }
