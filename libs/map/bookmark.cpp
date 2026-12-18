@@ -77,11 +77,21 @@ Bookmark::Bookmark(kml::BookmarkData && data)
   m_data.m_color = kml::NormalizeBookmarkColorData(m_data.m_color);
 }
 
+// Marks the bookmark dirty and, when updateModificationTime is true (the default), refreshes
+// m_modifiedTimestamp. See kml::BookmarkData::m_modifiedTimestamp for the exact update policy
+// (which edits stamp it and when callers pass false).
+void Bookmark::SetDirty(bool updateModificationTime)
+{
+  Base::SetDirty();
+  if (updateModificationTime)
+    m_data.m_modifiedTimestamp = kml::TimestampClock::now();
+}
+
 void Bookmark::SetData(kml::BookmarkData const & data)
 {
-  SetDirty();
   m_data = data;
   m_data.m_color = kml::NormalizeBookmarkColorData(m_data.m_color);
+  SetDirty();  // Must run after the copy above, which would otherwise overwrite m_modifiedTimestamp.
 }
 
 kml::BookmarkData const & Bookmark::GetData() const
@@ -96,7 +106,7 @@ search::ReverseGeocoder::RegionAddress const & Bookmark::GetAddress() const
 
 void Bookmark::SetAddress(search::ReverseGeocoder::RegionAddress const & address)
 {
-  SetDirty();
+  SetDirty(false /* updateModificationTime */);
   m_address = address;
 }
 
@@ -275,15 +285,14 @@ void Bookmark::SetDescription(std::string const & description)
   kml::SetDefaultStr(m_data.m_description, description);
 }
 
-kml::Timestamp Bookmark::GetTimeStamp() const
+kml::Timestamp Bookmark::GetCreatedTimestamp() const
 {
-  return m_data.m_timestamp;
+  return m_data.m_createdTimestamp;
 }
 
-void Bookmark::SetTimeStamp(kml::Timestamp timeStamp)
+kml::Timestamp Bookmark::GetModifiedTimestamp() const
 {
-  SetDirty();
-  m_data.m_timestamp = timeStamp;
+  return m_data.m_modifiedTimestamp;
 }
 
 uint8_t Bookmark::GetScale() const
@@ -293,7 +302,7 @@ uint8_t Bookmark::GetScale() const
 
 void Bookmark::SetScale(uint8_t scale)
 {
-  SetDirty();
+  SetDirty(false /* updateModificationTime */);
   m_data.m_viewportScale = scale;
 }
 
@@ -315,7 +324,7 @@ void Bookmark::Attach(kml::MarkGroupId groupId)
   ASSERT_NOT_EQUAL(groupId, kml::kInvalidMarkGroupId, ());
   ASSERT_EQUAL(m_groupId, kml::kInvalidMarkGroupId, ());
   // A restored bookmark may have been rendered before, so re-attaching has to make it dirty again.
-  SetDirty();
+  SetDirty(false);
   m_groupId = groupId;
 }
 
@@ -391,9 +400,9 @@ void BookmarkCategory::SetAccessRules(kml::AccessRules accessRules)
   m_data.m_accessRules = accessRules;
 }
 
-void BookmarkCategory::SetDirty(bool updateModificationDate)
+void BookmarkCategory::SetDirty(bool updateModificationTime)
 {
-  Base::SetDirty(updateModificationDate);
-  if (updateModificationDate)
+  Base::SetDirty();
+  if (updateModificationTime)
     m_data.m_lastModified = kml::TimestampClock::now();
 }
