@@ -120,6 +120,23 @@ public class RoutingControllerTrackPreviewTest
   }
 
   @Test
+  public void bookmarkChangesKeepTheCapturedRelationPreview() throws ReflectiveOperationException
+  {
+    final FollowedTrackInfo relation = mock(FollowedTrackInfo.class);
+    when(relation.isRelationTrack()).thenReturn(true);
+    final StartController controller = new StartController() {
+      @Override
+      public FollowedTrackInfo getFollowedTrackInfo()
+      {
+        return relation;
+      }
+    };
+
+    controller.cancelIfFollowedTrackDeleted();
+    assertTrue(controller.isFollowingTrack());
+  }
+
+  @Test
   public void trackStartNearTheEntryEntersNavigationAtOnce() throws ReflectiveOperationException
   {
     final StartController controller = new StartController();

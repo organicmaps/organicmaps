@@ -31,8 +31,8 @@ public final class FollowedTrackInfo
   }
 
   /**
-   * The track may have been deleted meanwhile: resolving it needs an existence check. A relation track has the
-   * shared temporary ID (see {@link #isRelationTrack()}), which may already refer to another relation.
+   * Check that a saved track still exists before looking it up. When {@link #isRelationTrack()} is true,
+   * use the snapshot directly. The temporary ID can already refer to another relation.
    */
   public long getTrackId()
   {
