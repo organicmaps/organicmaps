@@ -39,12 +39,6 @@ func iPadSpecific(_ f: () -> Void) {
   }
 }
 
-func iPhoneSpecific(_ f: () -> Void) {
-  if !isiPad {
-    f()
-  }
-}
-
 func toString(_ cls: AnyClass) -> String {
   String(describing: cls)
 }

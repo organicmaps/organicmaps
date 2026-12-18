@@ -16,6 +16,19 @@ enum PlacePageState {
       return .zero
     }
   }
+
+  /// The same kind of stop among the steps for a new size. Landscape has no previewPlus, so the preview replaces it.
+  /// The closed and full stops have no counterpart.
+  func counterpart(in steps: [PlacePageState]) -> PlacePageState? {
+    steps.last { step in
+      switch (self, step) {
+      case (.preview, .preview), (.previewPlus, .preview), (.previewPlus, .previewPlus):
+        return true
+      default:
+        return false
+      }
+    }
+  }
 }
 
 protocol IPlacePageLayout: AnyObject {

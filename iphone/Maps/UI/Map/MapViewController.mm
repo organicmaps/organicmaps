@@ -229,6 +229,11 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   BOOL const isCompactHeight = self.traitCollection.verticalSizeClass == UIUserInterfaceSizeClassCompact;
   BOOL const isLimitedWidth = usesTabletLayout || isCompactHeight;
   self.placePageLeadingConstraint.constant = usesTabletLayout ? kPlacePageLeadingOffset : 0;
+  // The iPad side panel yields to Search beside it. The sheet keeps the full width over the beside-Search constraint
+  // and content hugging. Never Required: an installed constraint can't switch to or from it.
+  if (IPAD)
+    self.placePageLeadingConstraint.priority =
+        usesTabletLayout ? UILayoutPriorityDefaultLow : UILayoutPriorityRequired - 1;
 
   CGFloat const safeTop = self.view.safeAreaInsets.top;
   // The status bar occupies the top-right corner on unfolded Duo in both landscape orientations.
@@ -273,7 +278,8 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 // iPad keeps Search open beside the Place Page only while both panels fit, otherwise Search hides as on iPhone.
 - (BOOL)placePageFitsBesideSearch
 {
-  if (!IPAD)
+  // The phone layout shows Search as a sheet that the Place Page always replaces.
+  if (!IPAD || !self.view.usesTabletLayout)
     return NO;
   // Search is on the physical left. In RTL the Place Page also keeps its leading offset from the right edge.
   BOOL const isRTL = self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;

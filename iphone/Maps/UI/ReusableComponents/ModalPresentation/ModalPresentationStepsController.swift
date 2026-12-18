@@ -23,7 +23,6 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
 
   var stepStrategy: any ModalPresentationStepStrategy<Step>
   var didUpdateHandler: ((StepUpdate) -> Void)?
-  var hiddenFrame: CGRect { frame(for: .hidden) }
   var maxAvailableFrame: CGRect { frame(for: topStep) }
 
   private var initialTranslationY: CGFloat = .zero

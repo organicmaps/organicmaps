@@ -80,6 +80,7 @@ private final class RectShadowView: UIView {
   private var beginDragging = false
   private var previousTraitCollection: UITraitCollection?
   private var appliedTabletLayout: Bool?
+  private var appliedSheetSize: CGSize?
   private var scrollSteps: [PlacePageState] = []
   private var currentScrollContentOffset: CGPoint?
   private var previousScrollContentOffset: CGPoint?
@@ -164,37 +165,45 @@ private final class RectShadowView: UIView {
     let presentationChanged = appliedTabletLayout != usesTabletLayout
     let sizeClassChanged = previousTraits?.verticalSizeClass != traitCollection.verticalSizeClass ||
       (!usesTabletLayout && previousTraits?.horizontalSizeClass != traitCollection.horizontalSizeClass)
-    let scrollHeightChanged = !usesTabletLayout && scrollView.contentInset.top != scrollView.height
-    guard presentationChanged || sizeClassChanged || scrollHeightChanged else { return }
+    // A narrower sheet wraps the text, so the stops change with the width too.
+    let sheetSizeChanged = !usesTabletLayout && appliedSheetSize != scrollView.size
+    guard presentationChanged || sizeClassChanged || sheetSizeChanged else { return }
     appliedTabletLayout = usesTabletLayout
+    appliedSheetSize = usesTabletLayout ? nil : scrollView.size
 
     // Changing the inset can move the offset. Install the new range before applying a stop.
     if presentationChanged, usesTabletLayout {
       previousScrollContentOffset = nil
       scrollView.contentInset = .zero
-    } else if scrollHeightChanged {
+    } else if sheetSizeChanged {
       scrollView.contentInset.top = scrollView.height
     }
     if presentationChanged {
       panGesture.isEnabled = usesTabletLayout
       updateActionBarCorners(usesTabletLayout: usesTabletLayout)
     }
-    guard previousTraits != nil, closingAnimator == nil else { return }
+    // viewDidAppear measures the first stops.
+    guard previousTraits != nil, closingAnimator == nil, !scrollSteps.isEmpty else { return }
 
     updateSteps()
-    if presentationChanged, usesTabletLayout {
-      scrollView.contentOffset = .zero
-      interactor?.updateVisibleAreaInsets(.zero, updatingViewport: true)
-    } else if presentationChanged || sizeClassChanged {
-      if layout.headerViewController.isEditingTitle {
-        updateContentOffsetForTitleEditing()
-      } else {
-        showLastStop(animated: false)
+    if usesTabletLayout {
+      // The side panel has no stops, so it keeps its scroll position unless it replaces the sheet.
+      if presentationChanged {
+        scrollView.contentOffset = .zero
+        interactor?.updateVisibleAreaInsets(.zero, updatingViewport: true)
       }
+      return
     }
-    if !usesTabletLayout, presentationChanged || scrollHeightChanged {
-      updateTopBound(view.height + scrollView.contentOffset.y)
+    // A hardware keyboard leaves the whole sheet visible while editing.
+    if layout.headerViewController.isEditingTitle, MWMKeyboard.keyboardHeight() > 0 {
+      updateContentOffsetForTitleEditing()
+    } else if presentationChanged {
+      // The side panel has no stops, so the sheet shows the full place page.
+      showStop(.full, animated: false)
+    } else {
+      restoreSheetPosition(scrollOffset: scrollView.contentOffset.y)
     }
+    updateTopBound(view.height + scrollView.contentOffset.y)
   }
 
   private func updateSteps() {
@@ -370,11 +379,36 @@ private final class RectShadowView: UIView {
     }
   }
 
-  private func showLastStop(animated: Bool = true) {
-    if let lastStop = scrollSteps.last {
-      scrollTo(CGPoint(x: 0, y: lastStop.offset), animated: animated, forced: true)
-      userDefinedStep = lastStop
+  private func showStop(_ stop: PlacePageState, animated: Bool) {
+    scrollTo(CGPoint(x: 0, y: stop.offset), animated: animated, forced: true)
+    userDefinedStep = stop
+  }
+
+  /// Shows the position the user left in the current size: the opening one until they move the place page, otherwise
+  /// the same kind of stop or, at the full stop, the same scroll offset clamped to the content end.
+  private func restoreSheetPosition(scrollOffset: CGFloat) {
+    let offset: CGFloat
+    switch userDefinedStep {
+    case nil:
+      offset = openingOffset()
+    case .full:
+      offset = max(0, scrollOffset)
+    case let stop?:
+      // Keep the chosen extended preview even while landscape can only show the regular preview.
+      offset = (stop.counterpart(in: scrollSteps) ?? .full).offset
     }
+    scrollTo(CGPoint(x: 0, y: offset), animated: false, forced: true)
+  }
+
+  /// The preview shows a part of the next section, or the opening anchor, to show that there is more.
+  private func openingOffset() -> CGFloat {
+    var offset = isPreviewPlus ? scrollSteps[2].offset : scrollSteps[1].offset + Constants.additionalPreviewOffset
+    if let anchor = layout.openingAnchor {
+      // As with the preview, a part of the next section shows that there is more, but not past the full place page.
+      let anchorOffset = scrollView.convert(anchor.bounds, from: anchor).maxY - scrollView.height
+      offset = max(offset, min(anchorOffset + Constants.additionalPreviewOffset, PlacePageState.full.offset))
+    }
+    return offset
   }
 
   private func updateTopBound(_ bound: CGFloat, updatingViewport: Bool = true) {
@@ -414,21 +448,12 @@ extension PlacePageViewController: PlacePageViewProtocol {
   func updatePreviewOffset() {
     updateSteps()
     guard !beginDragging, isVisible else { return }
-    var estimatedYOffset = isPreviewPlus ? scrollSteps[2].offset : scrollSteps[1].offset + Constants.additionalPreviewOffset
-    if let anchor = layout.openingAnchor {
-      // As with the preview, a part of the next section shows that there is more, but not past the full place page.
-      let anchorOffset = scrollView.convert(anchor.bounds, from: anchor).maxY - scrollView.height
-      estimatedYOffset = max(estimatedYOffset,
-                             min(anchorOffset + Constants.additionalPreviewOffset, PlacePageState.full.offset))
-    }
+    let estimatedYOffset = openingOffset()
     var offset = CGPoint(x: 0, y: estimatedYOffset)
     if let userDefinedStep {
-      // Respect user defined offset if possible.
       switch userDefinedStep {
-      case .preview:
-        offset.y = scrollSteps[1].offset
-      case .previewPlus(let yOffset):
-        offset.y = yOffset
+      case .preview, .previewPlus:
+        offset.y = (userDefinedStep.counterpart(in: scrollSteps) ?? .full).offset
       case .full:
         offset.y = currentScrollContentOffset?.y ?? scrollSteps.last?.offset ?? 0
       case .closed:
@@ -444,7 +469,7 @@ extension PlacePageViewController: PlacePageViewProtocol {
   func showNextStop() {
     guard scrollView.isScrollEnabled else { return }
     if let nextStop = scrollSteps.last(where: { $0.offset > scrollView.contentOffset.y }) {
-      scrollTo(CGPoint(x: 0, y: nextStop.offset), forced: true)
+      showStop(nextStop, animated: true)
     }
   }
 
@@ -524,11 +549,13 @@ extension PlacePageViewController: UIScrollViewDelegate {
     let isFullyExpanded = isNavigationBarVisible || scrollView.contentOffset.y >= lastStop.offset
 
     if velocity.y > Constants.fastSwipeUpVelocity, !isFullyExpanded {
-      showLastStop()
+      showStop(lastStop, animated: true)
       return
     }
 
     if targetContentOffset.pointee.y > lastStop.offset {
+      // Scrolling inside the content keeps the full stop.
+      userDefinedStep = lastStop
       return
     }
 
@@ -568,8 +595,11 @@ extension PlacePageViewController: UIScrollViewDelegate {
         previousScrollContentOffset = scrollView.contentOffset
       }
     } else if let previousScrollContentOffset {
-      yOffset = previousScrollContentOffset.y
+      // The size could change while editing, so measure the position again.
       self.previousScrollContentOffset = nil
+      scrollView.contentInset.bottom = 0
+      restoreSheetPosition(scrollOffset: previousScrollContentOffset.y)
+      return
     }
 
     guard let yOffset else { return }

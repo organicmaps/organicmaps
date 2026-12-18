@@ -48,6 +48,18 @@ final class SearchOnMapHeaderViewTests: XCTestCase {
     XCTAssertFalse(actions.arrangedSubviews[1].isHidden)
   }
 
+  func test_GivenGrabber_WhenHitTestingItsCenter_ThenFindsTheTapTarget() throws {
+    header.showsGrabber = true
+    // The sheet sizes the header to fit its content.
+    header.frame.size = header.systemLayoutSizeFitting(CGSize(width: 400, height: 0),
+                                                       withHorizontalFittingPriority: .required,
+                                                       verticalFittingPriority: .fittingSizeLevel)
+    header.layoutIfNeeded()
+    // The grabber is 5 pt high and 5 pt below the top. The search bar starts right below it.
+    let hit = try XCTUnwrap(header.hitTest(CGPoint(x: header.bounds.midX, y: 7.5), with: nil))
+    XCTAssertTrue(hit.gestureRecognizers?.contains { $0 is UITapGestureRecognizer } ?? false)
+  }
+
   func test_GivenOrdinarySearch_WhenQueryIsCleared_ThenRoutePointActionsStayHidden() {
     header.setRoutePointActions(nil)
     header.setSearchText("cafe")
@@ -71,7 +83,7 @@ final class SearchOnMapManagerTests: XCTestCase {
 
   @available(iOS 16.0, *)
   func test_GivenInitialLandscapeSearch_WhenAttached_ThenTabContentHasNoExtraLeadingInset() throws {
-    // The test covers the phone landscape sheet. iPad always uses the side panel and may reject rotation.
+    // The test covers the phone landscape sheet. A full-screen iPad window uses the side panel and may reject rotation.
     try XCTSkipIf(isiPad, "The phone landscape sheet is not used on iPad")
     let mapViewController = try XCTUnwrap(MapViewController.shared())
     mapViewController.loadViewIfNeeded()
