@@ -33,6 +33,6 @@ jobs:
 
       - name: Upload
         shell: bash
-        run: ./gradlew prepareGoogleReleaseListing publishGoogleReleaseListing
+        run: ./gradlew :app:prepareGoogleReleaseListing :app:publishGoogleReleaseListing
         working-directory: android
         timeout-minutes: 5
