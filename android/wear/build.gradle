@@ -25,6 +25,15 @@ android {
         unitTests.includeAndroidResources = true
     }
 
+    buildTypes {
+        // Exercise release shrinking in Android Beta CI.
+        configure([release, beta]) {
+            minifyEnabled true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
     flavorDimensions 'default'
 
     productFlavors {
