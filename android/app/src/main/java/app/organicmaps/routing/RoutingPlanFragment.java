@@ -51,6 +51,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   private View mFrame;
   private View mRoutingRoot;
   private View mRoutingBottomContainer;
+  private View mDownloaderContainer;
   private RadioGroup mRouterTypes;
   private RoutingBottomMenuController mRoutingBottomMenuController;
   private TextView mDrivingOptionsBadge;
@@ -124,6 +125,10 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mRoutingBottomMenuController.setVisibilityChangedCallback(this::updateSheetLayout);
     mRoutingRoot = view.findViewById(R.id.routing_root);
     mRoutingBottomContainer = view.findViewById(R.id.routing_bottom_container);
+    mDownloaderContainer = requireActivity().findViewById(R.id.onmap_downloader_container);
+    mFrame.addOnLayoutChangeListener(
+        (v, left, top, right, bottom, oldLeft, oldTop, oldRight,
+         oldBottom) -> updateDownloaderPosition(Boolean.TRUE.equals(mSheetVisible.getValue())));
 
     mTransitStepsView = mChartPanel.findViewById(R.id.transit_recycler_view);
     mDrivingOptionsBadge = mChartPanel.findViewById(R.id.driving_options_badge);
@@ -182,8 +187,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
       final int bottomInset = Math.min(safeAreaInsets.bottom, stableSafeBottom);
       mTopInset = safeAreaInsets.top;
       mRoutingRoot.setPadding(0, mTopInset, 0, 0);
-      if (mRoutingBottomContainer != null)
-        mRoutingBottomContainer.setPadding(leftInset, mRoutingBottomContainer.getPaddingTop(), rightInset, 0);
+      mRoutingBottomContainer.setPadding(leftInset, mRoutingBottomContainer.getPaddingTop(), rightInset, 0);
       mButtonsLayout.setPadding(0, 0, 0, bottomInset);
       return ViewCompat.onApplyWindowInsets(v,
                                             new WindowInsetsCompat.Builder(insets)
@@ -222,6 +226,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   @Override
   public void onDestroyView()
   {
+    updateDownloaderPosition(false);
     super.onDestroyView();
     mRoutingContainer.removeOnLayoutChangeListener(this);
   }
@@ -256,6 +261,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
   private void showSheet(boolean show)
   {
+    updateDownloaderPosition(show);
     if (show)
     {
       UiUtils.show(mButtonsLayout, mFrame);
@@ -278,6 +284,20 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
       if (!mFrame.isShown() || mSheetBehavior.getState() == BottomSheetBehavior.STATE_HIDDEN)
         UiUtils.hide(mButtonsLayout);
     }
+  }
+
+  private void updateDownloaderPosition(boolean show)
+  {
+    if (!show || mRoutingBottomContainer.getWidth() == mRoutingRoot.getWidth())
+    {
+      mDownloaderContainer.setPaddingRelative(0, 0, 0, 0);
+      return;
+    }
+
+    // The prompt already applies system insets. Fit it between the sheet and the map controls.
+    final int controlsWidth = getResources().getDimensionPixelSize(R.dimen.map_button_size)
+                            + 2 * getResources().getDimensionPixelSize(R.dimen.nav_frame_padding);
+    mDownloaderContainer.setPaddingRelative(mFrame.getWidth(), 0, controlsWidth, 0);
   }
 
   private void setRoutingContentActive(boolean active)

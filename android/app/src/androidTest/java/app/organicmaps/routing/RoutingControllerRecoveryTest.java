@@ -9,11 +9,15 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
+import android.graphics.Rect;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
+import android.widget.TextView;
 import androidx.core.view.ViewCompat;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
@@ -32,6 +36,8 @@ import app.organicmaps.sdk.bookmarks.data.BookmarkCategory;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
 import app.organicmaps.sdk.bookmarks.data.DataChangedListener;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
+import app.organicmaps.sdk.downloader.CountryItem;
+import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.routing.FollowTrackResult;
 import app.organicmaps.sdk.routing.ResultCodes;
 import app.organicmaps.sdk.routing.RouteMarkData;
@@ -55,6 +61,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import org.junit.After;
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -383,6 +390,49 @@ public class RoutingControllerRecoveryTest
         assertEquals(track.id, mController.getFollowedTrackInfo().getTrackId());
         assertEquals(Boolean.FALSE,
                      new ViewModelProvider(activity).get(RoutingPlanViewModel.class).getIsPlacePageActive().getValue());
+      });
+    }
+  }
+
+  @Test
+  public void landscapePlannerLeavesTheMapDownloadVisible() throws Exception
+  {
+    // Pan the preview to a missing map with a long region name.
+    final double lat = 42.36;
+    final double lon = 1.46;
+    try (ImportedTrack track = new ImportedTrack(); ActivityScenario<MwmActivity> scenario = launchMap())
+    {
+      scenario.onActivity(activity -> activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+      await("Map did not rotate",
+            () -> mApplication.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE);
+      await("Map engine did not resume", Map::isEngineCreated);
+      final AtomicReference<TextView> title = new AtomicReference<>();
+      scenario.onActivity(activity -> {
+        title.set(activity.findViewById(R.id.downloader_title));
+        assertEquals(FollowTrackResult.Ok, mController.navigateTrack(track.id));
+      });
+      await("Track preview did not finish building", mController::isBuilt);
+      final FutureTask<CountryItem> region =
+          new FutureTask<>(() -> CountryItem.fill(MapManager.nativeFindCountry(lat, lon)));
+      mInstrumentation.runOnMainSync(region);
+      final CountryItem country = region.get();
+      Assume.assumeTrue("Requires an undownloaded Lleida map", country.status == CountryItem.STATUS_DOWNLOADABLE);
+      onMain(() -> {
+        Framework.nativeStopLocationFollow();
+        Framework.nativeSetViewportCenter(lat, lon, 15);
+      });
+      await("Download prompt did not appear",
+            ()
+                -> title.get().isShown() && !title.get().isLayoutRequested()
+                       && country.name.contentEquals(title.get().getText()));
+      scenario.onActivity(activity -> {
+        final Rect panel = new Rect();
+        final Rect prompt = new Rect();
+        assertTrue(activity.findViewById(R.id.routing_sheet_frame).getGlobalVisibleRect(panel));
+        assertTrue(title.get().getGlobalVisibleRect(prompt));
+        assertFalse(Rect.intersects(panel, prompt));
+        assertTrue(activity.findViewById(R.id.downloader_button).getGlobalVisibleRect(prompt));
+        assertFalse(Rect.intersects(panel, prompt));
       });
     }
   }
