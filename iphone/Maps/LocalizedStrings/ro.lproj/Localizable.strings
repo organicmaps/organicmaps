@@ -45,9 +45,6 @@
 "close" = "Închide";
 "download" = "Descarcă";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Continuă";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Adaugă o listă nouă";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Nota dvs. va fi trimisă către OpenStreetMap";
 "text_more_button" = "…mai mult";
 "refresh" = "Actualizează";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Dezactivezi înregistrarea celui mai recent traseu efectuat?";
-"off_recent_track_background_button" = "Dezactivează";
-"recent_track_background_dialog_message" = "Organic Maps folosește poziția ta geografică pentru a înregistra cel mai recent traseu urmat.";
 "general_settings" = "Opțiuni generale";
 
 /* "traffic" as in road congestion */

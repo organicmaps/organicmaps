@@ -45,9 +45,6 @@
 "close" = "Tanca";
 "download" = "Baixa";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Continua";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Afegeix una llista nova";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "La vostra nota s'enviarà a OpenStreetMap";
 "text_more_button" = "…més";
 "refresh" = "Actualitza";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Voleu desactivar l'enregistrament del recorregut recent?";
-"off_recent_track_background_button" = "Desactiva";
-"recent_track_background_dialog_message" = "L’Organic Maps usa la vostra ubicació en segon pla per a enregistrar el recorregut que heu fet recentment.";
 "general_settings" = "Paràmetres generals";
 
 /* "traffic" as in road congestion */

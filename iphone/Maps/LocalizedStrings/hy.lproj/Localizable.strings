@@ -45,9 +45,6 @@
 "close" = "Փակել";
 "download" = "Ներբեռնել";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Շարունակել";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Ավելացնել նոր ցուցակ";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Ձեր նշումը կուղարկվի OpenStreetMap";
 "text_more_button" = "…ավելին";
 "refresh" = "Թարմացնել";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Անջատե՞լ Ձեր անցած վերջին երթուղու ձայնագրումը:";
-"off_recent_track_background_button" = "Անջատել";
-"recent_track_background_dialog_message" = "Organic Maps-ը օգտագործում է Ձեր տեղադիրքը ֆոնային ռեժիմում՝ Ձեր անցած վերջին երթուղին գրանցելու համար:";
 "general_settings" = "Ընդհանուր կարգավորումներ";
 
 /* "traffic" as in road congestion */

@@ -45,9 +45,6 @@
 "close" = "Κλείσιμο";
 "download" = "Λήψη";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Συνέχεια";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Δημιουργία νέας λίστας";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Η σημείωσή σας θα σταλεί στο OpenStreetMap";
 "text_more_button" = "…περισσότερα";
 "refresh" = "Ενημέρωση";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Θέλετε να απενεργοποιήσετε την καταγραφή της πρόσφατης διαδρομής σας;";
-"off_recent_track_background_button" = "Απενεργοποίηση";
-"recent_track_background_dialog_message" = "Το Organic Maps χρησιμοποιεί την τοποθεσία σας στο παρασκήνιο για την καταγραφή των πρόσφατων διαδρομών σας.";
 "general_settings" = "Γενικές ρυθμίσεις";
 
 /* "traffic" as in road congestion */

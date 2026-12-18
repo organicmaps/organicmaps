@@ -45,9 +45,6 @@
 "close" = "Zavrieť";
 "download" = "Stiahnuť";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Pokračovať";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Pridať novú skupinu záložiek";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Vaša poznámka bude odoslaná do OpenStreetMap";
 "text_more_button" = "…viac";
 "refresh" = "Aktualizovať";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Znemožniť nahrávanie vami nedávno precestovanej trasy?";
-"off_recent_track_background_button" = "Znemožniť";
-"recent_track_background_dialog_message" = "Organic Maps používa vašu geopozíciu na pozadí pre zaznamenávanie vami nedávno precestovanej trasy.";
 "general_settings" = "Všeobecné nastavenia";
 
 /* "traffic" as in road congestion */

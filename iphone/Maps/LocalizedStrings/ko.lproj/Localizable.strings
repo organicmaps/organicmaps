@@ -45,9 +45,6 @@
 "close" = "닫기";
 "download" = "다운로드";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "계속";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "새로운 목록 추가";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "메모가 오픈스트리트맵으로 전송됩니다";
 "text_more_button" = "…기타";
 "refresh" = "최신 정보";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "최근 여행한 경로 녹음을 비활성화하시겠습니까?";
-"off_recent_track_background_button" = "비활성화";
-"recent_track_background_dialog_message" = "Organic Maps는 최근 여행한 경로를 녹음하기 위해 배경 화면에서 지역 위치 서비스를 사용합니다.";
 "general_settings" = "일반 설정";
 
 /* "traffic" as in road congestion */

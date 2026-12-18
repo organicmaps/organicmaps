@@ -45,9 +45,6 @@
 "close" = "Закрыть";
 "download" = "Загрузить";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Продолжить";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Добавить список";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Ваша заметка будет отправлена в OpenStreetMap";
 "text_more_button" = "…ещё";
 "refresh" = "Обновить";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Выключить запись недавно пройденого пути?";
-"off_recent_track_background_button" = "Выключить";
-"recent_track_background_dialog_message" = "Organic Maps использует вашу геопозицию в фоновом режиме для записи недавно пройденного пути.";
 "general_settings" = "Общие настройки";
 
 /* "traffic" as in road congestion */

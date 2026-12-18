@@ -45,9 +45,6 @@
 "close" = "Sulje";
 "download" = "Lataa";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Jatka";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Lisää uusi valikoima";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Huomautus lähetetään OpenStreetMapille";
 "text_more_button" = "…lisää";
 "refresh" = "Päivitä";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Poistetaanko viimeisen matkareitin tallennus?";
-"off_recent_track_background_button" = "Poista";
-"recent_track_background_dialog_message" = "Organic Maps käyttää sijaintipalveluita taustalla viimeisimmän reittisi tallentamiseksi.";
 "general_settings" = "Yleiset asetukset";
 
 /* "traffic" as in road congestion */

@@ -45,9 +45,6 @@
 "close" = "ປິດ";
 "download" = "ດາວໂຫລດ";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "ຕໍ່ໄປ";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "ເພີ່ມລາຍການໃໝ່";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "ໝາຍເຫດຂອງທ່ານຈະຖືກສົ່ງໄປຫາ OpenStreetMap";
 "text_more_button" = "…ເພີ່ມເຕີມ";
 "refresh" = "ອັບເດດ";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "ປິດການບັນທຶກເສັ້ນທາງການເດີນທາງຫຼ້າສຸດຂອງທ່ານຫຼືບໍ່?";
-"off_recent_track_background_button" = "ປິດໃຊ້ງານ";
-"recent_track_background_dialog_message" = "Organic Maps ໃຊ້ຕຳແໜ່ງຂອງທ່ານໃນເບື້ອງຫຼັງເພື່ອບັນທຶກເສັ້ນທາງການເດີນທາງຫຼ້າສຸດຂອງທ່ານ.";
 "general_settings" = "ການຕັ້ງຄ່າທົ່ວໄປ";
 
 /* "traffic" as in road congestion */

@@ -45,9 +45,6 @@
 "close" = "Затвори";
 "download" = "Преузми";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Настави";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Направи нову листу";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Ваша напомена ће бити послана на OpenStreetMap";
 "text_more_button" = "…још";
 "refresh" = "Ажурирај";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Искључити снимање ваше недавно пређене руте?";
-"off_recent_track_background_button" = "Искључи";
-"recent_track_background_dialog_message" = "Organic Maps користи у позадини вашу локацију да би сачувао вашу недавно пређену руту.";
 "general_settings" = "Општа подешавања";
 
 /* "traffic" as in road congestion */

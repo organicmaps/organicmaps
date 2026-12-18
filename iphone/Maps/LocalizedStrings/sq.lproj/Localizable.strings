@@ -45,9 +45,6 @@
 "close" = "Mbyll";
 "download" = "Shkarko";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Vazhdo";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Shto një Listë të Re";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Shënimi juaj do të dërgohet në OpenStreetMap";
 "text_more_button" = "…më shumë";
 "refresh" = "Përditëso";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Të çaktivizohet regjistrimi i rrugës suaj të udhëtuar së fundmi?";
-"off_recent_track_background_button" = "Çaktivizo";
-"recent_track_background_dialog_message" = "Organic Maps përdor vendndodhjen tuaj në sfond për të regjistruar rrugën tuaj të udhëtuar së fundmi.";
 "general_settings" = "Cilësimet e përgjithshme";
 
 /* "traffic" as in road congestion */

@@ -45,9 +45,6 @@
 "close" = "Закрыць";
 "download" = "Спампаваць";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Працягнуць";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Дадаць спіс";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Ваша нататка будзе адпраўлена ў OpenStreetMap";
 "text_more_button" = "…яшчэ";
 "refresh" = "Абнавіць";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Выключыць запіс вашага нядаўна пройдзенага маршрута?";
-"off_recent_track_background_button" = "Адключыць";
-"recent_track_background_dialog_message" = "Organic Maps выкарыстоўвае вашу геалакацыю ў фонавым рэжыме, каб запісваць ваш нядаўна пройдзены маршрут.";
 "general_settings" = "Агульныя налады";
 
 /* "traffic" as in road congestion */

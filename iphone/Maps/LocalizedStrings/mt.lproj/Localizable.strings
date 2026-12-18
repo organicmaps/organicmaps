@@ -45,9 +45,6 @@
 "close" = "Ġħalaq";
 "download" = "Niżżel";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Kompli";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Żid lista ġdida";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "In-nota tiegħek se tintbagħat lil OpenStreetMap";
 "text_more_button" = "…aktar";
 "refresh" = "Aġġornament";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Tiddiżattiva r-reġistrazzjoni tar-rotta li għadek kemm għaddejtha?";
-"off_recent_track_background_button" = "Diżattiva";
-"recent_track_background_dialog_message" = "Organic Maps tuża l-lokazzjoni tiegħek fil-isfond biex tirreġistra r-rotta li għadek kemm għaddejt minnha.";
 "general_settings" = "Is-settings ġenerali";
 
 /* "traffic" as in road congestion */

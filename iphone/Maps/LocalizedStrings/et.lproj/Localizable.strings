@@ -45,9 +45,6 @@
 "close" = "Sulge";
 "download" = "Laadi alla";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Jätka";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Lisa uus loend";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Sinu märkus saadetakse OpenStreetMapile";
 "text_more_button" = "…veel";
 "refresh" = "Värskenda";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Kas keelame hiljuti läbitud teekonna salvestamine?";
-"off_recent_track_background_button" = "Keela";
-"recent_track_background_dialog_message" = "Organic Maps kasutab Sinu geograafilist asukohta taustal Sinu hiljuti läbitud teekonna salvestamiseks.";
 "general_settings" = "Üldseadistused";
 
 /* "traffic" as in road congestion */

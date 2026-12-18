@@ -45,9 +45,6 @@
 "close" = "Затваряне";
 "download" = "Изтегляне";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Възобновяване";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Добавяне на нова група";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Вашата бележка ще бъде изпратена до OpenStreetMap";
 "text_more_button" = "…още";
 "refresh" = "Обновление";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Деактивиране на записването на последния ви маршрут?";
-"off_recent_track_background_button" = "Деактивиране";
-"recent_track_background_dialog_message" = "Organic Maps използва геопозицията ви във фонов режим за записване на последния ви маршрут.";
 "general_settings" = "Общи настройки";
 
 /* "traffic" as in road congestion */

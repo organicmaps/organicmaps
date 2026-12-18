@@ -45,9 +45,6 @@
 "close" = "Aizvērt";
 "download" = "Lejupielādēt";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Turpināt";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Pievienot jaunu sarakstu";
 
@@ -880,11 +877,6 @@
 "editor_edits_sent_message" = "Jūsu piezīmi nosūtīsim uz „OpenStreetMap“";
 "text_more_button" = "…vairāk";
 "refresh" = "Atjaunināt";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Vai izslēgt pēdējā noietā vai nobrauktā maršuta ierakstīšanu?";
-"off_recent_track_background_button" = "Izslēgt";
-"recent_track_background_dialog_message" = "„Organic Maps“ fonā izmanto ierīces atrašanās vietas datus, lai reģistrētu pēdējo noieto vai nobraukto maršrutu.";
 "general_settings" = "Pamata iestatījumi";
 
 /* "traffic" as in road congestion */
