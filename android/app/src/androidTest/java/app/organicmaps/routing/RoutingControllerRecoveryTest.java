@@ -39,6 +39,9 @@ import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingListener;
 import app.organicmaps.widget.placepage.ElevationProfileChart;
+import app.organicmaps.widget.placepage.PlacePageButtons;
+import app.organicmaps.widget.placepage.PlacePageController;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -352,6 +355,34 @@ public class RoutingControllerRecoveryTest
         final RouteMarkData[] points = Framework.nativeGetRoutePoints();
         assertEquals("Finish", points[0].mTitle);
         assertEquals("Start", points[1].mTitle);
+      });
+    }
+  }
+
+  @Test
+  public void navigatingATrackClearsTheSelectionBeforeRecreation() throws Exception
+  {
+    try (ImportedTrack track = new ImportedTrack(); ActivityScenario<MwmActivity> scenario = launchMap())
+    {
+      final AtomicReference<BottomSheetBehavior<View>> sheet = new AtomicReference<>();
+      scenario.onActivity(activity -> {
+        Framework.nativeShowTrackRect(track.id);
+        sheet.set(BottomSheetBehavior.from(activity.findViewById(R.id.placepage)));
+      });
+      await("Track place page did not open", () -> sheet.get().getState() == BottomSheetBehavior.STATE_COLLAPSED);
+      scenario.onActivity(activity -> {
+        final PlacePageController page = (PlacePageController) activity.getSupportFragmentManager().findFragmentById(
+            R.id.place_page_container_fragment);
+        page.onPlacePageButtonClick(PlacePageButtons.ButtonType.TRACK_NAVIGATE);
+        // Recreation can interrupt the close animation before the sheet reaches HIDDEN.
+        assertFalse(Framework.nativeHasPlacePageInfo());
+      });
+      scenario.recreate();
+      await("Track preview did not finish building", mController::isBuilt);
+      scenario.onActivity(activity -> {
+        assertEquals(track.id, mController.getFollowedTrackInfo().getTrackId());
+        assertEquals(Boolean.FALSE,
+                     new ViewModelProvider(activity).get(RoutingPlanViewModel.class).getIsPlacePageActive().getValue());
       });
     }
   }

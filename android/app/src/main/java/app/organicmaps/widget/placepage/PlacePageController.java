@@ -547,15 +547,13 @@ public class PlacePageController
 
   private void onTrackNavigateClicked()
   {
-    // mMapObject is set to null when the place page closes
-    // We don't want users to interact with the buttons when the PP is closing
+    // A tap can arrive while the place page is closing.
     if (mMapObject == null)
       return;
-    // The core rejects missing/degenerate tracks and leaves the current session untouched then:
-    // keep the place page open and say why nothing happened.
     final FollowTrackResult result = RoutingController.get().navigateTrack(((Track) mMapObject).getTrackId());
     if (result == FollowTrackResult.Ok)
-      close();
+      // Planning closes the sheet, but recreation can replay the native selection before the animation ends.
+      Framework.nativeDeactivatePopup();
     else
       Utils.showFollowTrackError(requireContext(), result);
   }
