@@ -194,4 +194,33 @@ UNIT_TEST(XmlParser_SkippedSubtreeCharData)
   TEST(ParseXML(source, d, true /* useCharData */), ());
   TEST_EQUAL(d.m_text, "ae", ());
 }
+
+UNIT_TEST(XmlParser_EndOfInput)
+{
+  auto const testPops = [](std::string const & xml, Dispatcher::Strings const & pops)
+  {
+    MemReader reader(xml.data(), xml.size());
+    ReaderSource<MemReader> source(reader);
+    SequenceAdapter adapter(source);
+    Dispatcher d;
+    XMLSequenceParser parser(adapter, d);
+    while (parser.Read())
+      ;
+    TEST(!parser.Read(), ());
+    d.TestPops(pops);
+  };
+
+  // Expat defers a long token while the input is not final.
+  std::string xml = "<root><a k=\"" + std::string(40000, 'x') + "\"/><b/></root>";
+  testPops(xml, {"a", "b", "root"});
+
+  // An exact multiple of the buffer size is finalized by an empty read.
+  xml.append(3 * 16 * 1024 - xml.size(), '\n');
+  testPops(xml, {"a", "b", "root"});
+
+  // A document which is cut off is read up to its end.
+  testPops("<root><a/>", {"a"});
+  testPops("<root><a/><b k=\"", {"a"});
+  testPops("<root><a><![CDATA[text", {});
+}
 }  // namespace

@@ -148,6 +148,8 @@ public:
     m_charData.append(data, length);
   }
 
+  XML_Error GetErrorCode() const { return XML_GetErrorCode(m_parser.get()); }
+
   std::string GetErrorMessage()
   {
     if (XML_GetErrorCode(m_parser.get()) == XML_ERROR_NONE)
