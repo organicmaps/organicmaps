@@ -14,7 +14,8 @@ final class RecentlyDeletedCategoriesViewController: MWMViewController {
   }
 
   private let tableView = UITableView(frame: .zero, style: .plain)
-  private let toolBar = UIToolbar()
+  let toolBar = UIToolbar()
+  private var isEditingSearch = false
 
   private lazy var clearButton = UIBarButtonItem(title: LocalizedStrings.clear, style: .done, target: self, action: #selector(clearButtonDidTap))
   private lazy var recoverButton = UIBarButtonItem(title: LocalizedStrings.recover, style: .plain, target: self, action: #selector(recoverButtonDidTap))
@@ -29,14 +30,13 @@ final class RecentlyDeletedCategoriesViewController: MWMViewController {
     viewModel.stateDidChange = { [weak self] state in
       self?.updateState(state)
     }
-    viewModel.filteredDataSourceDidChange = { [weak self] dataSource in
+    viewModel.filteredDataSourceDidChange = { [weak self] in
       guard let self else { return }
-      if dataSource.isEmpty {
-        self.tableView.reloadData()
-      } else {
-        let indexes = IndexSet(integersIn: 0 ... dataSource.count - 1)
-        self.tableView.update { self.tableView.reloadSections(indexes, with: .automatic) }
+      self.tableView.update { self.tableView.reloadSections(IndexSet(integer: 0), with: .automatic) }
+      for indexPath in self.viewModel.selectedIndexPaths {
+        self.tableView.selectRow(at: indexPath, animated: false, scrollPosition: .none)
       }
+      self.updateToolbarVisibility()
     }
     viewModel.onCategoriesIsEmpty = { [weak self] in
       self?.goBack()
@@ -51,6 +51,11 @@ final class RecentlyDeletedCategoriesViewController: MWMViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
     setupView()
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    tableView.contentInset.bottom = toolBar.height
   }
 
   private func setupView() {
@@ -68,21 +73,16 @@ final class RecentlyDeletedCategoriesViewController: MWMViewController {
   }
 
   private func setupToolBar() {
-    let fixedSpace = UIBarButtonItem(barButtonSystemItem: .fixedSpace, target: nil, action: nil)
-    fixedSpace.width = Constants.fixedSpaceWidth
-    let flexibleSpace = UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil)
     let toolbarItemAttributes = [NSAttributedString.Key.font: UIFont.medium16.dynamic,
                                  NSAttributedString.Key.foregroundColor: UIColor.linkBlue]
     recoverButton.setTitleTextAttributes(toolbarItemAttributes, for: .normal)
     deleteButton.setTitleTextAttributes([NSAttributedString.Key.font: UIFont.medium16.dynamic], for: .normal)
     deleteButton.tintColor = .redPrimary
-    toolBar.items = [
-      fixedSpace,
-      recoverButton,
-      flexibleSpace,
-      deleteButton,
-      fixedSpace,
-    ]
+
+    let fixedSpace = UIBarButtonItem(barButtonSystemItem: .fixedSpace, target: nil, action: nil)
+    fixedSpace.width = Constants.fixedSpaceWidth
+    let flexibleSpace = UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil)
+    toolBar.items = [fixedSpace, recoverButton, flexibleSpace, deleteButton, fixedSpace]
   }
 
   private func setupSearchBar() {
@@ -124,24 +124,20 @@ final class RecentlyDeletedCategoriesViewController: MWMViewController {
   }
 
   private func updateState(_ state: RecentlyDeletedCategoriesViewModel.State) {
-    switch state {
-    case .searching:
-      toolBar.isHidden = true
-      searchController.searchBar.isUserInteractionEnabled = true
-    case .nothingSelected:
-      toolBar.isHidden = false
-      recoverButton.title = LocalizedStrings.recoverAll
-      deleteButton.title = LocalizedStrings.deleteAll
-      searchController.searchBar.isUserInteractionEnabled = true
-      navigationItem.rightBarButtonItem = nil
+    let hasSelection = state == .someSelected
+    recoverButton.title = hasSelection ? LocalizedStrings.recover : LocalizedStrings.recoverAll
+    deleteButton.title = hasSelection ? LocalizedStrings.delete : LocalizedStrings.deleteAll
+    searchController.searchBar.isUserInteractionEnabled = !hasSelection
+    navigationItem.rightBarButtonItem = hasSelection ? clearButton : nil
+    if !hasSelection {
       tableView.indexPathsForSelectedRows?.forEach { tableView.deselectRow(at: $0, animated: true) }
-    case .someSelected:
-      toolBar.isHidden = false
-      recoverButton.title = LocalizedStrings.recover
-      deleteButton.title = LocalizedStrings.delete
-      searchController.searchBar.isUserInteractionEnabled = false
-      navigationItem.rightBarButtonItem = clearButton
     }
+    updateToolbarVisibility()
+  }
+
+  private func updateToolbarVisibility() {
+    let hasActions = viewModel.state == .someSelected || (!viewModel.filteredDataSource.isEmpty && viewModel.showsAllCategories)
+    toolBar.isHidden = isEditingSearch || !hasActions
   }
 
   // MARK: - Actions
@@ -162,17 +158,13 @@ final class RecentlyDeletedCategoriesViewController: MWMViewController {
 // MARK: - UITableViewDataSource
 
 extension RecentlyDeletedCategoriesViewController: UITableViewDataSource {
-  func numberOfSections(in _: UITableView) -> Int {
+  func tableView(_: UITableView, numberOfRowsInSection _: Int) -> Int {
     viewModel.filteredDataSource.count
-  }
-
-  func tableView(_: UITableView, numberOfRowsInSection section: Int) -> Int {
-    viewModel.filteredDataSource[section].content.count
   }
 
   func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     let cell = tableView.dequeueReusableCell(cell: RecentlyDeletedTableViewCell.self, indexPath: indexPath)
-    let category = viewModel.filteredDataSource[indexPath.section].content[indexPath.row]
+    let category = viewModel.filteredDataSource[indexPath.row]
     cell.configureWith(RecentlyDeletedTableViewCell.ViewModel(category))
     return cell
   }
@@ -216,14 +208,16 @@ extension RecentlyDeletedCategoriesViewController: UITableViewDelegate {
 
 extension RecentlyDeletedCategoriesViewController: UISearchBarDelegate {
   func searchBarTextDidBeginEditing(_ searchBar: UISearchBar) {
-    toolBar.setHidden(true)
+    isEditingSearch = true
     searchBar.setShowsCancelButton(true, animated: true)
     viewModel.startSearching()
+    updateToolbarVisibility()
   }
 
   func searchBarTextDidEndEditing(_ searchBar: UISearchBar) {
-    toolBar.setHidden(false)
+    isEditingSearch = false
     searchBar.setShowsCancelButton(false, animated: true)
+    updateToolbarVisibility()
   }
 
   func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {

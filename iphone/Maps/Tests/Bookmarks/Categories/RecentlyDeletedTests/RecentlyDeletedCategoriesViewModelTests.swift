@@ -30,7 +30,7 @@ final class RecentlyDeletedCategoriesViewModelTests: XCTestCase {
 
   func testInitializationFetchesCategories() {
     XCTAssertEqual(viewModel.state, .nothingSelected)
-    XCTAssertEqual(viewModel.filteredDataSource.flatMap(\.content).count, Int(bookmarksManagerMock.recentlyDeletedCategoriesCount()))
+    XCTAssertEqual(viewModel.filteredDataSource.count, Int(bookmarksManagerMock.recentlyDeletedCategoriesCount()))
   }
 
   // MARK: - Selection Tests
@@ -65,6 +65,55 @@ final class RecentlyDeletedCategoriesViewModelTests: XCTestCase {
     XCTAssertEqual(viewModel.state, .nothingSelected)
   }
 
+  func testUnchangedRefreshKeepsSelection() {
+    viewModel.selectCategory(at: IndexPath(row: 1, section: 0))
+
+    viewModel.onBookmarksLoadFinished()
+
+    XCTAssertEqual(viewModel.state, .someSelected)
+    viewModel.deleteSelectedCategories()
+    XCTAssertEqual(bookmarksManagerMock.categories.map(\.title), ["test1", "lol", "te1"])
+  }
+
+  func testRefreshKeepsSelectionWhenFilteredRowsMove() {
+    viewModel.search("test")
+    viewModel.selectCategory(at: IndexPath(row: 0, section: 0))
+    let newList = RecentlyDeletedCategory(title: "test0", fileURL: URL(fileURLWithPath: "test0"), deletionDate: Date())
+    bookmarksManagerMock.categories.insert(newList, at: 0)
+
+    viewModel.onBookmarksLoadFinished()
+
+    XCTAssertEqual(viewModel.selectedIndexPaths, [IndexPath(row: 1, section: 0)])
+    viewModel.deleteSelectedCategories()
+    XCTAssertEqual(bookmarksManagerMock.deletedURLs.map(\.absoluteString), ["test1"])
+    XCTAssertEqual(bookmarksManagerMock.categories.map(\.title), ["test0", "test2", "lol", "te1"])
+  }
+
+  func testRefreshKeepsOnlySurvivingSelections() {
+    viewModel.selectCategory(at: IndexPath(row: 0, section: 0))
+    viewModel.selectCategory(at: IndexPath(row: 2, section: 0))
+    bookmarksManagerMock.categories.removeFirst()
+
+    viewModel.onBookmarksLoadFinished()
+    viewModel.recoverSelectedCategories()
+
+    XCTAssertEqual(bookmarksManagerMock.recoveredURLs.map(\.absoluteString), ["lol"])
+    XCTAssertEqual(bookmarksManagerMock.categories.map(\.title), ["test2", "te1"])
+  }
+
+  func testRefreshClearsSelectionWhenAllMatchingRowsDisappear() {
+    viewModel.search("test")
+    viewModel.selectCategory(at: IndexPath(row: 0, section: 0))
+    viewModel.selectCategory(at: IndexPath(row: 1, section: 0))
+    bookmarksManagerMock.categories.removeFirst(2)
+
+    viewModel.onBookmarksLoadFinished()
+
+    XCTAssertTrue(viewModel.selectedIndexPaths.isEmpty)
+    viewModel.deleteSelectedCategories()
+    XCTAssertEqual(bookmarksManagerMock.categories.map(\.title), ["lol", "te1"])
+  }
+
   func testStateChangesOnSelection() {
     let indexPath = IndexPath(row: 1, section: 0)
     viewModel.selectCategory(at: indexPath)
@@ -80,31 +129,31 @@ final class RecentlyDeletedCategoriesViewModelTests: XCTestCase {
     XCTAssertEqual(viewModel.state, .someSelected)
 
     viewModel.cancelSelecting()
-    XCTAssertEqual(viewModel.filteredDataSource.flatMap(\.content).count, Int(bookmarksManagerMock.recentlyDeletedCategoriesCount()))
+    XCTAssertEqual(viewModel.filteredDataSource.count, Int(bookmarksManagerMock.recentlyDeletedCategoriesCount()))
   }
 
   // MARK: - Searching Tests
 
   func testSearchWithEmptyString() {
     viewModel.search("")
-    XCTAssertEqual(viewModel.filteredDataSource.flatMap(\.content).count, 4)
+    XCTAssertEqual(viewModel.filteredDataSource.count, 4)
   }
 
   func testSearchWithNoResults() {
     viewModel.search("xyz") // Assuming "xyz" matches no category names
-    XCTAssertTrue(viewModel.filteredDataSource.allSatisfy(\.content.isEmpty))
+    XCTAssertTrue(viewModel.filteredDataSource.isEmpty)
   }
 
   func testCancelSearchRestoresDataSource() {
     let searchText = "test"
     viewModel.search(searchText)
     XCTAssertEqual(viewModel.state, .searching)
-    XCTAssertTrue(viewModel.filteredDataSource.allSatisfy { $0.content.allSatisfy { $0.title.localizedCaseInsensitiveContains(searchText) } })
-    XCTAssertEqual(viewModel.filteredDataSource.flatMap(\.content).count, 2)
+    XCTAssertTrue(viewModel.filteredDataSource.allSatisfy { $0.title.localizedCaseInsensitiveContains(searchText) })
+    XCTAssertEqual(viewModel.filteredDataSource.count, 2)
 
     viewModel.cancelSearching()
     XCTAssertEqual(viewModel.state, .nothingSelected)
-    XCTAssertEqual(viewModel.filteredDataSource.flatMap(\.content).count, 4)
+    XCTAssertEqual(viewModel.filteredDataSource.count, 4)
   }
 
   // MARK: - Deletion Tests
@@ -113,6 +162,47 @@ final class RecentlyDeletedCategoriesViewModelTests: XCTestCase {
     let initialCount = bookmarksManagerMock.categories.count
     viewModel.deleteCategory(at: IndexPath(row: 0, section: 0))
     XCTAssertEqual(bookmarksManagerMock.categories.count, initialCount - 1)
+  }
+
+  func testBulkActionsWithoutSelectionWhileFilteredLeaveAllListsInTrash() {
+    viewModel.search("test")
+    viewModel.selectCategory(at: IndexPath(row: 0, section: 0))
+    viewModel.cancelSelecting()
+
+    XCTAssertFalse(viewModel.showsAllCategories)
+    viewModel.deleteSelectedCategories()
+    viewModel.recoverSelectedCategories()
+    XCTAssertEqual(bookmarksManagerMock.categories.map(\.title), ["test1", "test2", "lol", "te1"])
+  }
+
+  func testDeletingEveryVisibleResultLeavesHiddenListsInTrash() {
+    viewModel.search("lol")
+    viewModel.selectCategory(at: IndexPath(row: 0, section: 0))
+
+    viewModel.deleteSelectedCategories()
+
+    XCTAssertEqual(bookmarksManagerMock.categories.map(\.title), ["test1", "test2", "te1"])
+    XCTAssertFalse(viewModel.showsAllCategories)
+  }
+
+  func testCanDeleteAllAfterOpeningAndClosingSearchWithoutTyping() {
+    viewModel.startSearching()
+    viewModel.cancelSearching()
+
+    XCTAssertTrue(viewModel.showsAllCategories)
+  }
+
+  func testCanDeleteAllWhenEveryListMatchesSearch() {
+    viewModel.search("test")
+    XCTAssertFalse(viewModel.showsAllCategories)
+
+    bookmarksManagerMock.categories.removeLast(2)
+    viewModel.fetchRecentlyDeletedCategories()
+
+    XCTAssertEqual(viewModel.filteredDataSource.map(\.title), ["test1", "test2"])
+    XCTAssertTrue(viewModel.showsAllCategories)
+    viewModel.deleteSelectedCategories()
+    XCTAssertTrue(bookmarksManagerMock.categories.isEmpty)
   }
 
   func testDeleteAllWhenNoOneIsSelected() {
@@ -126,8 +216,8 @@ final class RecentlyDeletedCategoriesViewModelTests: XCTestCase {
     viewModel.deleteSelectedCategories()
     XCTAssertEqual(viewModel.state, .nothingSelected)
     XCTAssertEqual(bookmarksManagerMock.categories.count, 2)
-    XCTAssertEqual(viewModel.filteredDataSource.flatMap(\.content).count, 2)
-    XCTAssertEqual(viewModel.filteredDataSource.flatMap(\.content).count, Int(bookmarksManagerMock.recentlyDeletedCategoriesCount()))
+    XCTAssertEqual(viewModel.filteredDataSource.count, 2)
+    XCTAssertEqual(viewModel.filteredDataSource.count, Int(bookmarksManagerMock.recentlyDeletedCategoriesCount()))
   }
 
   // MARK: - Recovery Tests
@@ -145,25 +235,36 @@ final class RecentlyDeletedCategoriesViewModelTests: XCTestCase {
     XCTAssertEqual(bookmarksManagerMock.categories.count, 0)
   }
 
+  func testRecoveringSelectedResultLeavesHiddenListsInTrash() {
+    viewModel.search("lol")
+    viewModel.selectCategory(at: IndexPath(row: 0, section: 0))
+
+    viewModel.recoverSelectedCategories()
+
+    XCTAssertEqual(bookmarksManagerMock.recoveredURLs.map(\.absoluteString), ["lol"])
+    XCTAssertTrue(bookmarksManagerMock.deletedURLs.isEmpty)
+    XCTAssertEqual(bookmarksManagerMock.categories.map(\.title), ["test1", "test2", "te1"])
+  }
+
   func testRecoverAllWhenSomeAreSelected() {
     viewModel.selectCategory(at: IndexPath(row: 0, section: 0))
     viewModel.selectCategory(at: IndexPath(row: 1, section: 0))
     viewModel.recoverSelectedCategories()
     XCTAssertEqual(viewModel.state, .nothingSelected)
     XCTAssertEqual(bookmarksManagerMock.categories.count, 2)
-    XCTAssertEqual(viewModel.filteredDataSource.flatMap(\.content).count, Int(bookmarksManagerMock.recentlyDeletedCategoriesCount()))
+    XCTAssertEqual(viewModel.filteredDataSource.count, Int(bookmarksManagerMock.recentlyDeletedCategoriesCount()))
   }
 
   func testSearchFiltersCategories() {
     var searchText = "test"
     viewModel.search(searchText)
     XCTAssertEqual(viewModel.state, .searching)
-    XCTAssertTrue(viewModel.filteredDataSource.allSatisfy { $0.content.allSatisfy { $0.title.localizedCaseInsensitiveContains(searchText) } })
+    XCTAssertTrue(viewModel.filteredDataSource.allSatisfy { $0.title.localizedCaseInsensitiveContains(searchText) })
 
     searchText = "te"
     viewModel.search(searchText)
     XCTAssertEqual(viewModel.state, .searching)
-    XCTAssertTrue(viewModel.filteredDataSource.allSatisfy { $0.content.allSatisfy { $0.title.localizedCaseInsensitiveContains(searchText) } })
+    XCTAssertTrue(viewModel.filteredDataSource.allSatisfy { $0.title.localizedCaseInsensitiveContains(searchText) })
   }
 
   func testDeleteAllCategories() {
@@ -177,11 +278,18 @@ final class RecentlyDeletedCategoriesViewModelTests: XCTestCase {
   }
 
   func testDeleteAndRecoverAllCategoriesWhenEmpty() {
+    var emptyNotifications = 0
+    viewModel.onCategoriesIsEmpty = { emptyNotifications += 1 }
+    viewModel.selectCategory(at: IndexPath(row: 0, section: 0))
     bookmarksManagerMock.categories = []
     viewModel.fetchRecentlyDeletedCategories()
+
+    XCTAssertTrue(viewModel.filteredDataSource.isEmpty)
+    XCTAssertTrue(viewModel.selectedIndexPaths.isEmpty)
+    XCTAssertEqual(viewModel.state, .nothingSelected)
     viewModel.deleteSelectedCategories()
     viewModel.recoverSelectedCategories()
-    XCTAssertTrue(viewModel.filteredDataSource.isEmpty)
+    XCTAssertEqual(emptyNotifications, 1)
   }
 
   func testMultipleStateTransitions() {
