@@ -286,30 +286,12 @@ NSString * const kToEditorSegue = @"CategorySelectorToEditorSegue";
   [self.tableView reloadData];
 }
 
-- (BOOL)searchBarShouldBeginEditing:(UISearchBar *)searchBar
-{
-  [self searchBar:searchBar setActiveState:YES];
-  self.isSearch = NO;
-  return YES;
-}
-
-- (BOOL)searchBarShouldEndEditing:(UISearchBar *)searchBar
-{
-  if (!searchBar.text.length)
-  {
-    [self searchBar:searchBar setActiveState:NO];
-    self.isSearch = NO;
-  }
-  return YES;
-}
-
 - (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar
 {
   [searchBar resignFirstResponder];
   searchBar.text = @"";
-  [self searchBar:searchBar setActiveState:NO];
-  self.isSearch = NO;
-  [self.tableView reloadData];
+  if (self.isSearch)
+    [self searchBar:searchBar textDidChange:@""];
 }
 
 - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar
@@ -319,11 +301,6 @@ NSString * const kToEditorSegue = @"CategorySelectorToEditorSegue";
 - (UIBarPosition)positionForBar:(id<UIBarPositioning>)bar
 {
   return UIBarPositionTopAttached;
-}
-- (void)searchBar:(UISearchBar *)searchBar setActiveState:(BOOL)isActiveState
-{
-  if (!isActiveState)
-    [self.dataSource search:@""];
 }
 
 @end

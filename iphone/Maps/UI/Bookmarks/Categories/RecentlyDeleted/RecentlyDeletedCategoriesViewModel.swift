@@ -1,10 +1,6 @@
 final class RecentlyDeletedCategoriesViewModel: NSObject {
   typealias BookmarksManager = BookmarksObservable & RecentlyDeletedCategoriesManager
 
-  struct Section: Equatable {
-    var content: [RecentlyDeletedCategory]
-  }
-
   enum State {
     case searching
     case nothingSelected
@@ -12,21 +8,20 @@ final class RecentlyDeletedCategoriesViewModel: NSObject {
   }
 
   private var recentlyDeletedCategoriesManager: BookmarksManager
-  private var dataSource: [Section] = [] {
-    didSet {
-      if dataSource.isEmpty {
-        onCategoriesIsEmpty?()
-      }
-    }
-  }
+  private var dataSource: [RecentlyDeletedCategory] = []
 
   private(set) var state: State = .nothingSelected
-  private(set) var filteredDataSource: [Section] = []
+  private(set) var filteredDataSource: [RecentlyDeletedCategory] = []
   private(set) var selectedIndexPaths: [IndexPath] = []
   private(set) var searchText = String()
 
+  var showsAllCategories: Bool {
+    // Filtering only drops rows, so equal counts mean every list is visible.
+    filteredDataSource.count == dataSource.count
+  }
+
   var stateDidChange: ((State) -> Void)?
-  var filteredDataSourceDidChange: (([Section]) -> Void)?
+  var filteredDataSourceDidChange: (() -> Void)?
   var onCategoriesIsEmpty: (() -> Void)?
 
   init(bookmarksManager: BookmarksManager) {
@@ -56,36 +51,41 @@ final class RecentlyDeletedCategoriesViewModel: NSObject {
     stateDidChange?(state)
   }
 
-  private func updateFilteredDataSource(_ dataSource: [Section]) {
-    filteredDataSource = dataSource.filtered(using: searchText)
-    filteredDataSourceDidChange?(filteredDataSource)
+  private func updateFilteredDataSource() {
+    let selectedURLs = Set(selectedIndexPaths.map { filteredDataSource[$0.row].fileURL })
+    filteredDataSource = searchText.isEmpty ? dataSource : dataSource.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
+    if !selectedURLs.isEmpty {
+      selectedIndexPaths = filteredDataSource.enumerated().compactMap { row, category in
+        selectedURLs.contains(category.fileURL) ? IndexPath(row: row, section: 0) : nil
+      }
+      if selectedIndexPaths.isEmpty {
+        updateState(to: .nothingSelected)
+      }
+    }
+    filteredDataSourceDidChange?()
+  }
+
+  private func replaceDataSource(with categories: [RecentlyDeletedCategory]) {
+    let becameEmpty = !dataSource.isEmpty && categories.isEmpty
+    dataSource = categories
+    updateFilteredDataSource()
+    if becameEmpty {
+      onCategoriesIsEmpty?()
+    }
   }
 
   private func removeCategories(at indexPaths: [IndexPath], completion: ([URL]) -> Void) {
-    var fileToRemoveURLs: [URL]
-    if indexPaths.isEmpty {
-      // Remove all without selection.
-      fileToRemoveURLs = dataSource.flatMap { $0.content.map(\.fileURL) }
-      dataSource.removeAll()
-    } else {
-      fileToRemoveURLs = [URL]()
-      indexPaths.forEach { [weak self] indexPath in
-        guard let self else { return }
-        let fileToRemoveURL = self.filteredDataSource[indexPath.section].content[indexPath.row].fileURL
-        self.dataSource[indexPath.section].content.removeAll { $0.fileURL == fileToRemoveURL }
-        fileToRemoveURLs.append(fileToRemoveURL)
-      }
-    }
-    updateFilteredDataSource(dataSource)
-    updateState(to: .nothingSelected)
-    completion(fileToRemoveURLs)
+    let removedURLs = indexPaths.isEmpty ? dataSource.map(\.fileURL) : indexPaths.map { filteredDataSource[$0.row].fileURL }
+    guard !removedURLs.isEmpty else { return }
+
+    let removed = Set(removedURLs)
+    replaceDataSource(with: dataSource.filter { !removed.contains($0.fileURL) })
+    completion(removedURLs)
   }
 
   private func removeSelectedCategories(completion: ([URL]) -> Void) {
-    let removeAll = selectedIndexPaths.isEmpty || selectedIndexPaths.count == dataSource.flatMap(\.content).count
-    removeCategories(at: removeAll ? [] : selectedIndexPaths, completion: completion)
-    selectedIndexPaths.removeAll()
-    updateState(to: .nothingSelected)
+    guard !selectedIndexPaths.isEmpty || showsAllCategories else { return }
+    removeCategories(at: selectedIndexPaths, completion: completion)
   }
 }
 
@@ -94,9 +94,8 @@ final class RecentlyDeletedCategoriesViewModel: NSObject {
 extension RecentlyDeletedCategoriesViewModel {
   func fetchRecentlyDeletedCategories() {
     let categories = recentlyDeletedCategoriesManager.getRecentlyDeletedCategories()
-    guard !categories.isEmpty else { return }
-    dataSource = [Section(content: categories)]
-    updateFilteredDataSource(dataSource)
+    guard !dataSource.elementsEqual(categories, by: { $0.fileURL == $1.fileURL }) else { return }
+    replaceDataSource(with: categories)
   }
 
   func deleteCategory(at indexPath: IndexPath) {
@@ -138,24 +137,25 @@ extension RecentlyDeletedCategoriesViewModel {
   }
 
   func startSearching() {
+    selectedIndexPaths.removeAll()
     updateState(to: .searching)
   }
 
   func cancelSearching() {
     searchText.removeAll()
     selectedIndexPaths.removeAll()
-    updateFilteredDataSource(dataSource)
+    updateFilteredDataSource()
     updateState(to: .nothingSelected)
   }
 
   func search(_ searchText: String) {
-    updateState(to: .searching)
+    startSearching()
     guard !searchText.isEmpty else {
       cancelSearching()
       return
     }
     self.searchText = searchText
-    updateFilteredDataSource(dataSource)
+    updateFilteredDataSource()
   }
 }
 
@@ -166,19 +166,7 @@ extension RecentlyDeletedCategoriesViewModel: BookmarksObserver {
     fetchRecentlyDeletedCategories()
   }
 
-  func onRecentlyDeletedBookmarksCategoriesChanged() {
+  func onBookmarksCategoryDeleted(_: MWMMarkGroupID) {
     fetchRecentlyDeletedCategories()
-  }
-}
-
-private extension Array where Element == RecentlyDeletedCategoriesViewModel.Section {
-  func filtered(using searchText: String) -> [Element] {
-    map { section in
-      let filteredContent = section.content.filter {
-        guard !searchText.isEmpty else { return true }
-        return $0.title.localizedCaseInsensitiveContains(searchText)
-      }
-      return RecentlyDeletedCategoriesViewModel.Section(content: filteredContent)
-    }
   }
 }

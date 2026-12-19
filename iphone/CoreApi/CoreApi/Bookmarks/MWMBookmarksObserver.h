@@ -13,7 +13,6 @@ NS_SWIFT_NAME(BookmarksObserver)
 - (void)onBookmarksFileLoadSuccess;
 - (void)onBookmarksFileLoadError;
 - (void)onBookmarksCategoryDeleted:(MWMMarkGroupID)groupId;
-- (void)onRecentlyDeletedBookmarksCategoriesChanged;
 - (void)onBookmarksDeleted:(MWMMarkIDCollection)bookmarkIds;
 - (void)onTracksDeleted:(MWMTrackIDCollection)trackIds;
 - (void)onAreasDeleted:(MWMAreaIDCollection)areaIds;

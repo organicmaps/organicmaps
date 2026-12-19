@@ -1,5 +1,7 @@
 class MockRecentlyDeletedCategoriesManager: NSObject, RecentlyDeletedCategoriesManager, BookmarksObservable {
   var categories = [RecentlyDeletedCategory]()
+  private(set) var recoveredURLs = [URL]()
+  private(set) var deletedURLs = [URL]()
 
   func recentlyDeletedCategoriesCount() -> UInt64 {
     UInt64(categories.count)
@@ -18,10 +20,12 @@ class MockRecentlyDeletedCategoriesManager: NSObject, RecentlyDeletedCategoriesM
   }
 
   func recoverRecentlyDeletedCategories(at urls: [URL]) {
+    recoveredURLs += urls
     categories.removeAll { urls.contains($0.fileURL) }
   }
 
   func deleteRecentlyDeletedCategory(at urls: [URL]) {
+    deletedURLs += urls
     categories.removeAll { urls.contains($0.fileURL) }
   }
 
