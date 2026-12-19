@@ -307,28 +307,16 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
   {
     @NonNull
     private final List<SortedBlock> mSortedBlocks;
-    /**
-     * The core doesn't sort areas, so they follow the sorted blocks as in the unsorted list. Read on every
-     * refreshSections(), unlike the blocks snapshot, so deletions need no pruning.
-     */
-    @NonNull
-    private final long[] mAreaIds;
 
     SortedSectionsDataSource(@NonNull DataSource<BookmarkCategory> dataSource, @NonNull List<SortedBlock> sortedBlocks)
     {
       super(dataSource);
       mSortedBlocks = sortedBlocks;
-      mAreaIds = getCategory().getAreaIds();
     }
 
     private boolean isDescriptionSection(int sectionIndex)
     {
       return sectionIndex == 0;
-    }
-
-    private boolean isAreasSection(int sectionIndex)
-    {
-      return mAreaIds.length > 0 && sectionIndex == mSortedBlocks.size() + 1;
     }
 
     @NonNull
@@ -343,7 +331,7 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     public int getSectionsCount()
     {
       // Sorting does not take the description away, blank or not: the unsorted list shows it either way.
-      return mSortedBlocks.size() + 1 + (mAreaIds.length > 0 ? 1 : 0);
+      return mSortedBlocks.size() + 1;
     }
 
     @Override
@@ -363,8 +351,6 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     {
       if (isDescriptionSection(sectionIndex))
         return rs.getString(R.string.description);
-      if (isAreasSection(sectionIndex))
-        return rs.getString(R.string.areas_title);
       return getSortedBlock(sectionIndex).getName();
     }
 
@@ -373,12 +359,7 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     {
       if (isDescriptionSection(sectionIndex))
         return 1;
-      if (isAreasSection(sectionIndex))
-        return mAreaIds.length;
-      SortedBlock block = getSortedBlock(sectionIndex);
-      if (block.isBookmarksBlock())
-        return block.getBookmarkIds().size();
-      return block.getTrackIds().size();
+      return getBlockIds(getSortedBlock(sectionIndex)).size();
     }
 
     @Override
@@ -386,11 +367,7 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     {
       if (isDescriptionSection(sectionIndex))
         return TYPE_DESC;
-      if (isAreasSection(sectionIndex))
-        return TYPE_AREA;
-      if (getSortedBlock(sectionIndex).isBookmarksBlock())
-        return TYPE_BOOKMARK;
-      return TYPE_TRACK;
+      return getBlockType(getSortedBlock(sectionIndex));
     }
 
     public long getBookmarkId(@NonNull SectionPosition pos)
@@ -406,20 +383,41 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     @Override
     public long getAreaId(@NonNull SectionPosition pos)
     {
-      return mAreaIds[pos.getItemIndex()];
+      return getSortedBlock(pos.getSectionIndex()).getAreaIds().get(pos.getItemIndex());
     }
 
     @Override
     public void collectIds(int sectionIndex, @NonNull Collection<Long> ids)
     {
-      if (isAreasSection(sectionIndex))
-      {
-        addAll(ids, mAreaIds);
-        return;
-      }
-      final SortedBlock block = getSortedBlock(sectionIndex);
-      ids.addAll(block.isBookmarksBlock() ? block.getBookmarkIds() : block.getTrackIds());
+      ids.addAll(getBlockIds(getSortedBlock(sectionIndex)));
     }
+  }
+
+  private static int getBlockType(@NonNull SortedBlock block)
+  {
+    if (!block.getBookmarkIds().isEmpty())
+      return TYPE_BOOKMARK;
+    if (!block.getTrackIds().isEmpty())
+      return TYPE_TRACK;
+    return TYPE_AREA;
+  }
+
+  @NonNull
+  private static List<Long> getBlockIds(@NonNull SortedBlock block)
+  {
+    return getBlockIds(block, getBlockType(block));
+  }
+
+  @NonNull
+  private static List<Long> getBlockIds(@NonNull SortedBlock block, int type)
+  {
+    return switch (type)
+    {
+      case TYPE_BOOKMARK -> block.getBookmarkIds();
+      case TYPE_TRACK -> block.getTrackIds();
+      case TYPE_AREA -> block.getAreaIds();
+      default -> throw new IllegalArgumentException("Unexpected item type: " + type);
+    };
   }
 
   BookmarkListAdapter(@NonNull DataSource<BookmarkCategory> dataSource)
@@ -623,16 +621,12 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
 
   void removeDeletedItem(long itemId, int type)
   {
-    // Areas are read from the category on every refresh, see SortedSectionsDataSource.
-    if (type == TYPE_AREA)
-      return;
-
     if (mSearchResults != null)
     {
       if (type == TYPE_BOOKMARK)
         mSearchResults.remove(Long.valueOf(itemId));
       // The cached sorted snapshot is hidden while search results are shown. Drop it because it
-      // can contain the deleted bookmark or track and would be reused after search is closed.
+      // can contain the deleted item and would be reused after search is closed.
       mSortedResults = null;
       return;
     }
@@ -643,11 +637,10 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
     for (int i = 0; i < mSortedResults.size(); ++i)
     {
       SortedBlock block = mSortedResults.get(i);
-      final List<Long> ids = type == TYPE_BOOKMARK ? block.getBookmarkIds() : block.getTrackIds();
-      if (!ids.remove(Long.valueOf(itemId)))
+      if (!getBlockIds(block, type).remove(Long.valueOf(itemId)))
         continue;
 
-      if (block.getBookmarkIds().isEmpty() && block.getTrackIds().isEmpty())
+      if (block.isEmpty())
       {
         mSortedResults.remove(i);
         dropEmptySortedResults();
@@ -670,7 +663,7 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
    * Same as {@link #removeDeletedItem(long, int)} for a whole selection, in a single pass: removing the ids one by
    * one rescans every sorted block per id.
    */
-  void removeDeletedItems(@NonNull Set<Long> bookmarkIds, @NonNull Set<Long> trackIds)
+  void removeDeletedItems(@NonNull Set<Long> bookmarkIds, @NonNull Set<Long> trackIds, @NonNull Set<Long> areaIds)
   {
     // Search results are not handled: a batch comes from selection mode, which search excludes.
     if (mSortedResults == null)
@@ -681,7 +674,8 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
       final SortedBlock block = mSortedResults.get(i);
       block.getBookmarkIds().removeAll(bookmarkIds);
       block.getTrackIds().removeAll(trackIds);
-      if (block.getBookmarkIds().isEmpty() && block.getTrackIds().isEmpty())
+      block.getAreaIds().removeAll(areaIds);
+      if (block.isEmpty())
         mSortedResults.remove(i);
     }
     dropEmptySortedResults();
