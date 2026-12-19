@@ -138,6 +138,12 @@ VehicleModel::SurfaceInitList const kPedestrianSurface = {
     {{"psurface", "paved_bad"}, {1.0, 1.0}},
     {{"psurface", "unpaved_good"}, {1.0, 1.0}},
     {{"psurface", "unpaved_bad"}, {0.8, 0.8}},
+    // Graded trails (sac_scale in the generator): ~3.2 km/h on a demanding mountain path (T3) where the
+    // footing is rough, ~2 km/h on alpine ones (T4 and harder, the speed of the easiest of them) where hands
+    // are needed. Their weight is cut more, so an easier detour is preferred unless it is much longer.
+    // RoutingOptions::DifficultTrail still avoids them altogether.
+    {{"highway", "path", "difficult"}, {0.3, 0.65}},
+    {{"highway", "path", "expert"}, {0.13, 0.4}},
     // no dedicated sidewalk, doesn't mean that foot is not allowed, just lower weight
     {{"hwtag", "nosidewalk"}, {0.8, 0.8}},
 };
