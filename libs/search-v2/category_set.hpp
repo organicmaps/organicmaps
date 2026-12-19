@@ -7,10 +7,7 @@
 #include "base/buffer_vector.hpp"
 #include "base/string_utils.hpp"
 
-#include <cstddef>
-#include <cstdint>
 #include <string>
-#include <utility>
 
 class CategoriesHolder;
 

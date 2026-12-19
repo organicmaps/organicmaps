@@ -6,9 +6,6 @@
 
 #include "base/assert.hpp"
 
-#include <cstdint>
-#include <utility>
-
 namespace search::v2
 {
 // Each search type owns a local ID space in the paired MWM's feature range.
