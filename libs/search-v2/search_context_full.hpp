@@ -10,7 +10,6 @@
 #include "search-v2/street_poi_search.hpp"
 
 #include "indexer/data_source.hpp"
-#include "indexer/ftypes_matcher.hpp"
 #include "indexer/rank_table.hpp"
 #include "indexer/unique_index.hpp"
 #include "indexer/v2/succinct_wrapper.hpp"
@@ -19,7 +18,6 @@
 #include "base/cache.hpp"
 
 #include <array>
-#include <functional>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -62,13 +60,10 @@ struct SearchContextFull
   : private impl::MapFeaturesHolder
   , public SearchContextFile
 {
-  index::NamesSearchIndex m_poiNameIndex;
-  index::NamesSearchIndex m_placeNameIndex;
+  // By Type.
+  std::array<index::NamesSearchIndex, 3> m_nameIndexes;
+  std::array<index::NamesSearchIndex, 3> m_postcodeIndexes;
   index::NamesSearchIndex m_categoryIndex;
-  index::NamesSearchIndex m_poiPostcodeIndex;
-  index::NamesSearchIndex m_streetPostcodeIndex;
-  index::NamesSearchIndex m_placePostcodeIndex;
-  index::NamesSearchIndex m_streetNameIndex;
   StreetPoiSearch m_streetPoiSearch;
   index::AdminBoundaries m_adminBounds;
 
@@ -280,9 +275,8 @@ private:
   cont::FileAdapter<idx::v2::RsBitsVector> m_regionIds;
   cont::FileAdapter<idx::v2::BitsVector> m_outerPlaces;
   cont::FileAdapter<idx::v2::BitsVector> m_seatPlaces;
-  index::FeatureMapping m_street2place;
-  index::FeatureMapping m_place2place;
-  index::FeatureMapping m_poi2place;
+  // By Type.
+  std::array<index::FeatureMapping, 3> m_feature2place;
   /// None in a map without them, @see ForEachFarPoi.
   std::optional<index::FeatureLinks> m_street2farPois;
   std::optional<index::FeatureLinks> m_place2farPois;
