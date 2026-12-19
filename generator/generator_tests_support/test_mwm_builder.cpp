@@ -44,6 +44,7 @@ bool WriteRegionDataForTests(string const & path, vector<string> const & languag
     FilesContainerW writer(path, FileWriter::OP_WRITE_EXISTING);
     RegionData regionData;
     regionData.SetLanguages(languages);
+    writer.DeleteSection(REGION_INFO_FILE_TAG);
     auto w = writer.GetWriter(REGION_INFO_FILE_TAG);
     regionData.Serialize(*w);
   }
@@ -157,15 +158,13 @@ void TestMwmBuilder::Finish()
 
   CHECK(indexer::BuildIndexFromDataFile(path, path), ("Can't build geometry index."));
 
-  CHECK(indexer::BuildSearchIndexFromDataFile(m_file.GetCountryName(), info, true /* forceRebuild */,
-                                              1 /* threadsCount */),
+  CHECK(indexer::BuildSearchIndexFromDataFile(m_file.GetCountryName(), info, 1 /* threadsCount */),
         ("Can't build search index."));
 
   if (!m_postcodesPath.empty() && m_postcodesCountryInfoGetter)
   {
     CHECK(indexer::BuildPostcodePointsWithInfoGetter(m_file.GetDirectory(), m_file.GetCountryName(), m_postcodesType,
-                                                     m_postcodesPath, true /* forceRebuild */,
-                                                     *m_postcodesCountryInfoGetter),
+                                                     m_postcodesPath, *m_postcodesCountryInfoGetter),
           ("Can't build postcodes section."));
   }
 
@@ -177,7 +176,7 @@ void TestMwmBuilder::Finish()
     CHECK(generator::BuildCitiesIdsForTesting(path), ());
   }
 
-  CHECK(indexer::BuildCentersTableFromDataFile(path, true /* forceRebuild */), ("Can't build centers table."));
+  CHECK(indexer::BuildCentersTableFromDataFile(path), ("Can't build centers table."));
 
   CHECK(search::SearchRankTableBuilder::CreateIfNotExists(path), ());
 

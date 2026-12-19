@@ -92,6 +92,7 @@ UNIT_CLASS_TEST(FeatureIdToGeoObjectIdTest, Smoke)
 
   {
     FilesContainerW writer(testWorldPath, FileWriter::OP_WRITE_EXISTING);
+    writer.DeleteSection(FEATURE_TO_OSM_FILE_TAG);
     writer.Write(buf, FEATURE_TO_OSM_FILE_TAG);
   }
 

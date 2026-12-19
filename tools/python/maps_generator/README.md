@@ -97,11 +97,18 @@ python -m maps_generator --countries="World, WorldCoasts, Japan_*"
 ### Rebuild stages
 
 For example, you changed routing code in the project and want to regenerate maps.
-You must have previous generation. You may regenerate starting from the routing stage and only for two mwms:
+You must have previous generation. Its mwms already have the sections of the stages which run again, and `generator_tool` does not overwrite a section: delete them with `--delete_sections`. You may regenerate starting from the routing stage and only for two mwms, deleting the sections which the routing stages write:
 
 ```sh
-python -m maps_generator -c --from_stage="Routing" --countries="Japan_Kinki Region_Osaka_Osaka, Japan_Chugoku Region_Tottori"
+python -m maps_generator -c --from_stage="Routing" --countries="Japan_Kinki Region_Osaka_Osaka, Japan_Chugoku Region_Tottori" \
+  --delete_sections="speedcams, city_roads, routing, restrictions, roadaccess, maxspeeds, cross_mwm, transit, transit_cross_mwm"
 ```
+
+`--delete_sections` is a manual step on purpose: maps_generator never deletes a section on its own and does not check the list against the stages.
+- Without it, a stage which writes a section the mwm already has fails, and the mwm stays as it was.
+- It needs `-c` and `--from_stage`. The sections are deleted before the stages run, from the mwms of the same countries which the stages process.
+- List only the sections which the stages from `--from_stage` on write. A listed section which no stage writes again (its stage is before `--from_stage` or in `--skip`) is lost: regenerate the map from an earlier stage then.
+- If a stage fails after the deletion, the mwms stay without the listed sections. Run the same command again: a missing section is not an error.
 
 ### Custom maps from GeoJSON
 
