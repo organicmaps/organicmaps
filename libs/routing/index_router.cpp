@@ -66,6 +66,9 @@ size_t constexpr kMaxRoadCandidates = 10;
 // route worse (A* still minimizes the total cost); it only trades a bit of search time for the chance
 // to snap onto a better segment than the single nearest road.
 size_t constexpr kMinRoadCandidates = 2;
+// Number of snapping variants of a subroute to try when an ending is in an isolated graph cluster,
+// see ExcludeIsolatedEndings().
+size_t constexpr kMaxSnappingVariants = 3;
 uint32_t constexpr kVisitPeriodForLeaps = 10;
 uint32_t constexpr kVisitPeriod = 40;
 
@@ -220,6 +223,30 @@ bool IsDeadEndCached(Segment const & segment, bool isOutgoing, bool useRoutingOp
   }
 
   return false;
+}
+
+/// \returns true if the |ending| segments belong to a graph cluster (island), which is smaller than
+/// kIsolatedClusterLimit and has no |other| ending segments, and fills |cluster| with it.
+/// \note Routing options are not used: an ending, which is isolated by them, is not moved, and the route is not found.
+bool IsIsolatedEnding(FakeEnding const & ending, FakeEnding const & other, bool isOutgoing, WorldGraph & worldGraph,
+                      std::set<Segment> & cluster)
+{
+  // Maximum size (in Segment) of a cluster to move a route ending out of. It bounds the time spent
+  // on a route which is really not found.
+  size_t constexpr kIsolatedClusterLimit = 10000;
+
+  for (auto const & projection : ending.m_projections)
+  {
+    if (!cluster.contains(projection.m_segment) &&
+        CheckGraphConnectivity(projection.m_segment, isOutgoing, false /* useRoutingOptions */, kIsolatedClusterLimit,
+                               worldGraph, cluster))
+    {
+      return false;
+    }
+  }
+
+  return std::ranges::none_of(other.m_projections, [&cluster](Projection const & projection)
+  { return cluster.contains(projection.m_segment); });
 }
 
 // Finds point-like barrier features (barrier=gate / barrier=lift_gate / ...) sitting exactly on a
@@ -763,8 +790,10 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   double const checkpointsLength = checkpoints.GetSummaryLengthBetweenPointsMeters();
 
   PointsOnEdgesSnapping snapping(*this, *graph);
+  size_t snappingVariants = 1;
   size_t const subroutesCount = checkpoints.GetNumSubroutes();
-  for (size_t i = checkpoints.GetPassedIdx(); i < subroutesCount; ++i)
+  // |i| is incremented when the subroute is built, see the snapping variants below.
+  for (size_t i = checkpoints.GetPassedIdx(); i < subroutesCount;)
   {
     auto const & startCheckpoint = checkpoints.GetPoint(i);
     auto const & finishCheckpoint = checkpoints.GetPoint(i + 1);
@@ -772,15 +801,24 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
     FakeEnding startFakeEnding = m_guides.GetFakeEnding(i);
     FakeEnding finishFakeEnding = m_guides.GetFakeEnding(i + 1);
 
+    // The next subroutes start from the last segment of the previous one, so only the first start may be moved.
+    bool const isFirstSubroute = (i == checkpoints.GetPassedIdx());
+    bool const canMoveStart = isFirstSubroute && startFakeEnding.m_projections.empty();
+    bool const canMoveFinish = finishFakeEnding.m_projections.empty();
+
     bool isStartSegmentStrictForward = (m_vehicleType == VehicleType::Car);
     if (startFakeEnding.m_projections.empty() || finishFakeEnding.m_projections.empty())
     {
-      bool const isFirstSubroute = (i == checkpoints.GetPassedIdx());
       bool const isLastSubroute = (i == subroutesCount - 1);
 
       bool startIsCodirectional = false;
-      switch (snapping.Snap(startCheckpoint, finishCheckpoint, startDirection, startFakeEnding, finishFakeEnding,
-                            startIsCodirectional))
+      int const snapResult = snapping.Snap(startCheckpoint, finishCheckpoint, startDirection, startFakeEnding,
+                                           finishFakeEnding, startIsCodirectional);
+      // Another snapping variant may find no ending, but the route is not found anyway.
+      if (snapResult != 0 && snappingVariants > 1)
+        return RouterResultCode::RouteNotFound;
+
+      switch (snapResult)
       {
       case 1: return RouterResultCode::StartPointNotFound;
       case 2: return isLastSubroute ? RouterResultCode::EndPointNotFound : RouterResultCode::IntermediatePointNotFound;
@@ -846,6 +884,19 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
     auto const result =
         CalculateSubroute(checkpoints, i, delegate, progress, subrouteStarter, subroute, m_guides.IsAttached());
 
+    // An ending may be snapped into an isolated graph cluster (island) which is too big for the dead-end check.
+    // Calculate the subroute again with another snapping variant out of it.
+    if (result == RouterResultCode::RouteNotFound && snappingVariants < kMaxSnappingVariants &&
+        snapping.ExcludeIsolatedEndings(startFakeEnding, canMoveStart, finishFakeEnding, canMoveFinish))
+    {
+      ++snappingVariants;
+      LOG(LINFO, ("Route not found from/to an isolated graph cluster, snapping variant", snappingVariants));
+      // The subroute is not passed, so don't count its progress.
+      eraseProgress.release();
+      progress->DropLastSubProgress();
+      continue;
+    }
+
     if (result != RouterResultCode::NoError)
       return result;
 
@@ -873,6 +924,9 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
       starter = std::make_unique<IndexGraphStarter>(std::move(subrouteStarter));
     else
       starter->Append(FakeEdgesContainer(std::move(subrouteStarter)));
+
+    ++i;
+    snappingVariants = 1;
   }
 
   route.SetSubroutes(std::move(subroutes), checkpoints.GetPassedIdx());
@@ -1453,9 +1507,41 @@ void IndexRouter::PointsOnEdgesSnapping::EraseIfDeadEnd(m2::PointD const & check
     // in forward direction is a dead end all segments of the feature is considered as dead ends.
     auto const segment = GetSegmentByEdge(Edge::MakeReal(fullRoadInfo.m_featureId, true /* forward */,
                                                          squaredDistAndIndex.second, junctions[0], junctions[1]));
-    return (IsDeadEndCached(segment, isOutgoing, false /* useRoutingOptions */, m_graph, deadEnds) &&
+    return m_isolated.contains(segment) ||
+           (IsDeadEndCached(segment, isOutgoing, false /* useRoutingOptions */, m_graph, deadEnds) &&
             m_deadEnds[0].count(segment) == 0);
   });
+}
+
+bool IndexRouter::PointsOnEdgesSnapping::ExcludeIsolatedEndings(FakeEnding const & start, bool canMoveStart,
+                                                                FakeEnding const & finish, bool canMoveFinish)
+{
+  // Snapping needs edges without leaps, while a failed search may leave the graph in the LeapsOnly mode.
+  m_graph.SetMode(WorldGraphMode::NoLeaps);
+
+  auto const exclude = [&](FakeEnding const & ending, FakeEnding const & other, bool isOutgoing)
+  {
+    std::set<Segment> cluster;
+    if (!IsIsolatedEnding(ending, other, isOutgoing, m_graph, cluster))
+      return false;
+    m_isolated.merge(cluster);
+    return true;
+  };
+
+  bool const isStartIsolated = canMoveStart && exclude(start, finish, true /* isOutgoing */);
+  bool const isFinishIsolated = canMoveFinish && exclude(finish, start, false /* isOutgoing */);
+  if (!isStartIsolated && !isFinishIsolated)
+    return false;
+
+  m_isStartIsolated |= isStartIsolated;
+  m_isFinishIsolated |= isFinishIsolated;
+
+  // Snap the next variant from scratch: the dead-ends of the failed one don't vouch for it.
+  if (canMoveStart)
+    m_startSegments.clear();
+  m_deadEnds[0].clear();
+  m_deadEnds[1].clear();
+  return true;
 }
 
 // static
@@ -1555,8 +1641,15 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestSegments(m2::PointD const & che
   // candidates, so A* can choose the best start/finish segment among several alternatives instead of
   // being locked onto the first (often not the best) nearby road. The intentional single codirectional
   // pick (a car starting in a known direction) short-circuits and is never widened.
+  // An ending, which is snapped again out of an isolated cluster (see ExcludeIsolatedEndings()), takes the roads
+  // within the first radius only. This distance limit is important: the cluster may be a real island (a village
+  // or a gated area without a mapped connection), where RouteNotFound is right, and widening to 2 km would build
+  // a long, slow route far from the point. A cluster cut off by a mapping gap has the streets within the first radius.
+  bool const isIsolated = isOutgoing ? m_isStartIsolated : m_isFinishIsolated;
   for (double const radiusM : {double(kFirstSearchDistanceM), 500.0, 2000.0})
   {
+    if (isIsolated && radiusM > kFirstSearchDistanceM)
+      break;
     if (!FindBestEdges(checkpoint, direction, isOutgoing, radiusM, bestEdges, bestSegmentIsAlmostCodirectional))
       continue;
     if (bestSegmentIsAlmostCodirectional || bestEdges.size() >= kMinRoadCandidates)

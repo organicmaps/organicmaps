@@ -148,6 +148,13 @@ private:
     // Dead-ends near the point of the last successful FindBestEdges() call, FindBestSegments() moves them
     // into |m_deadEnds|.
     std::set<Segment> m_pointDeadEnds[2];
+    // Isolated graph clusters (islands) of the current subroute endings without a route between them,
+    // see ExcludeIsolatedEndings().
+    std::set<Segment> m_isolated;
+    // The endings of the current subroute, which were snapped into |m_isolated|: they are snapped again
+    // to the nearby roads only, see FindBestSegments().
+    bool m_isStartIsolated = false;
+    bool m_isFinishIsolated = false;
     std::vector<Segment> m_startSegments;
 
     static uint32_t constexpr kFirstSearchDistanceM = 40;
@@ -159,7 +166,22 @@ private:
     int Snap(m2::PointD const & start, m2::PointD const & finish, m2::PointD const & direction,
              FakeEnding & startEnding, FakeEnding & finishEnding, bool & startIsCodirectional);
 
-    void SetNextStartSegment(Segment const & seg) { m_startSegments = {seg}; }
+    /// \brief Starts the next subroute from |seg|, the last segment of the built one.
+    void SetNextStartSegment(Segment const & seg)
+    {
+      m_startSegments = {seg};
+      // The clusters are proved to be isolated for the endings of the built subroute only.
+      m_isolated.clear();
+      m_isStartIsolated = m_isFinishIsolated = false;
+    }
+
+    /// \brief Excludes the isolated graph clusters (islands) of the |start| and |finish| endings, which have
+    /// no route between them, so the next Snap() call makes another snapping variant. The isolated endings
+    /// are snapped again to the roads within kFirstSearchDistanceM only.
+    /// \param canMoveStart, canMoveFinish == true if the ending was made by Snap() and may be snapped again.
+    /// \return false if no ending is in an isolated cluster.
+    bool ExcludeIsolatedEndings(FakeEnding const & start, bool canMoveStart, FakeEnding const & finish,
+                                bool canMoveFinish);
 
   private:
     void FillDeadEndsCache(m2::PointD const & point, bool isOutgoing);

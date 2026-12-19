@@ -727,4 +727,24 @@ UNIT_TEST(Argentina_BuenosAires_FinishInsideIsolatedFootwayArea)
   CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Pedestrian), FromLatLon(-34.5903938, -58.4017671),
                                    {0., 0.}, FromLatLon(-34.5885056, -58.3973944), 562.943);
 }
+
+// The point is in an isolated cluster of footways (~280 segments, too big for the dead-end check)
+// near Centre Pompidou. Both the start and the finish must be snapped out of it.
+// https://github.com/organicmaps/organicmaps/issues/4939
+UNIT_TEST(FranceParis_EndingInIsolatedCluster)
+{
+  auto const isolated = FromLatLon(48.8605222, 2.3524389);
+  auto const cityHall = FromLatLon(48.8566, 2.3522);
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Pedestrian), cityHall, {0., 0.}, isolated,
+                                   635.935);
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Pedestrian), isolated, {0., 0.}, cityHall,
+                                   635.935);
+
+  // The cluster as an intermediate point and as a finish of a subroute, whose start (the end of the previous
+  // subroute) can't be moved.
+  TRouteResult const res = CalculateRoute(GetVehicleComponents(VehicleType::Pedestrian),
+                                          Checkpoints({cityHall, isolated, cityHall, isolated}), {} /* guides */);
+  TEST_EQUAL(res.second, RouterResultCode::NoError, ());
+  TestRouteLength(*res.first, 1907.81);
+}
 }  // namespace pedestrian_route_test
