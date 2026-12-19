@@ -266,6 +266,28 @@ kml::Timestamp FileModificationTimestamp(std::string const & fullFilePath)
   LOG(LWARNING, ("GetFileModificationTime failed for", fullFilePath, "- using current time"));
   return kml::TimestampClock::now();
 }
+
+kml::Timestamp TimestampSortKey(kml::Timestamp const & timestamp)
+{
+  return kml::IsEqual(timestamp, kml::Timestamp{}) ? kml::Timestamp::min() : timestamp;
+}
+
+template <typename T>
+void SortByTimestamp(std::vector<T> & items)
+{
+  std::ranges::stable_sort(items, std::ranges::greater{},
+                           [](T const & item) { return TimestampSortKey(item.m_timestamp); });
+}
+
+template <typename T>
+std::vector<decltype(T::m_id)> CollectIds(std::vector<T> const & items)
+{
+  std::vector<decltype(T::m_id)> ids;
+  ids.reserve(items.size());
+  for (auto const & item : items)
+    ids.push_back(item.m_id);
+  return ids;
+}
 }  // namespace
 
 BookmarkManager::BookmarkManager(Callbacks && callbacks)
@@ -810,7 +832,12 @@ void BookmarkManager::SetLastSortingType(kml::MarkGroupId groupId, SortingType s
   if (entryName.empty())
     return;
 
-  m_metadata.m_entriesProperties[entryName].m_values[kSortingTypeProperty] = ToString(sortingType);
+  auto & value = m_metadata.m_entriesProperties[entryName].m_values[kSortingTypeProperty];
+  auto newValue = ToString(sortingType);
+  if (value == newValue && !m_metadataSaveFailed)
+    return;
+
+  value = std::move(newValue);
   SaveMetadata();
 }
 
@@ -862,17 +889,12 @@ std::vector<BookmarkManager::SortingType> BookmarkManager::GetAvailableSortingTy
       break;
   }
 
-  if (!byTimeChecked)
-  {
-    for (auto trackId : group->GetUserLines())
-    {
-      if (!kml::IsEqual(GetTrack(trackId)->GetData().m_timestamp, kml::Timestamp{}))
-      {
-        byTimeChecked = true;
-        break;
-      }
-    }
-  }
+  auto const hasTimestamp = [](kml::Timestamp const & timestamp) { return !kml::IsEqual(timestamp, kml::Timestamp{}); };
+  byTimeChecked = byTimeChecked || std::ranges::any_of(group->GetUserLines(), [&](kml::TrackId trackId) {
+    return hasTimestamp(GetTrack(trackId)->GetData().m_timestamp);
+  }) || std::ranges::any_of(group->GetUserAreas(), [&](kml::AreaId areaId) {
+    return hasTimestamp(GetArea(areaId)->m_timestamp);
+  });
 
   std::vector<SortingType> sortingTypes;
   if (byTypeChecked)
@@ -881,8 +903,7 @@ std::vector<BookmarkManager::SortingType> BookmarkManager::GetAvailableSortingTy
     sortingTypes.push_back(SortingType::ByDistance);
   if (byTimeChecked)
     sortingTypes.push_back(SortingType::ByTime);
-  // Areas are not sorted, so a list of areas alone has nothing to sort.
-  if (!group->GetUserMarks().empty() || !group->GetUserLines().empty())
+  if (!group->IsEmpty())
     sortingTypes.push_back(SortingType::ByName);
   return sortingTypes;
 }
@@ -922,6 +943,12 @@ std::string BookmarkManager::GetSortedByTimeBlockName(SortedByTimeBlockType bloc
 std::string BookmarkManager::GetTracksSortedBlockName()
 {
   return platform::GetLocalizedString("tracks_title");
+}
+
+// static
+std::string BookmarkManager::GetAreasSortedBlockName()
+{
+  return platform::GetLocalizedString("areas_title");
 }
 
 // static
@@ -1392,10 +1419,11 @@ void BookmarkManager::FilterInvalidData(SortedBlocksCollection & sortedBlocks, A
   {
     FilterInvalidBookmarks(block.m_markIds);
     FilterInvalidTracks(block.m_trackIds);
+    base::EraseIf(block.m_areaIds, [this](kml::AreaId id) { return GetArea(id) == nullptr; });
   }
 
-  base::EraseIf(sortedBlocks,
-                [](SortedBlock const & block) { return block.m_trackIds.empty() && block.m_markIds.empty(); });
+  base::EraseIf(sortedBlocks, [](SortedBlock const & block)
+  { return block.m_trackIds.empty() && block.m_markIds.empty() && block.m_areaIds.empty(); });
 
   base::EraseIf(newAddresses, [this](std::pair<kml::MarkId, search::ReverseGeocoder::RegionAddress> const & item)
   { return GetBookmark(item.first) == nullptr; });
@@ -1413,48 +1441,10 @@ void BookmarkManager::SetBookmarksAddresses(AddressesCollection const & addresse
   }
 }
 
-// static
-void BookmarkManager::AddTracksSortedBlock(std::vector<SortTrackData> const & sortedTracks,
-                                           SortedBlocksCollection & sortedBlocks)
-{
-  if (!sortedTracks.empty())
-  {
-    SortedBlock tracksBlock;
-    tracksBlock.m_blockName = GetTracksSortedBlockName();
-    tracksBlock.m_trackIds.reserve(sortedTracks.size());
-    for (auto const & track : sortedTracks)
-      tracksBlock.m_trackIds.push_back(track.m_id);
-    sortedBlocks.emplace_back(std::move(tracksBlock));
-  }
-}
-
-// static
-void BookmarkManager::SortTracksByTime(std::vector<SortTrackData> & tracks)
-{
-  bool hasTimestamp = false;
-  for (auto const & track : tracks)
-  {
-    if (!kml::IsEqual(track.m_timestamp, kml::Timestamp{}))
-    {
-      hasTimestamp = true;
-      break;
-    }
-  }
-
-  if (!hasTimestamp)
-    return;
-
-  std::sort(tracks.begin(), tracks.end(),
-            [](SortTrackData const & lbm, SortTrackData const & rbm) { return lbm.m_timestamp > rbm.m_timestamp; });
-}
-
 void BookmarkManager::SortByDistance(std::vector<SortBookmarkData> const & bookmarksForSort,
-                                     std::vector<SortTrackData> const & tracksForSort, m2::PointD const & myPosition,
-                                     SortedBlocksCollection & sortedBlocks)
+                                     m2::PointD const & myPosition, SortedBlocksCollection & sortedBlocks)
 {
   CHECK(m_regionAddressGetter != nullptr, ());
-
-  AddTracksSortedBlock(tracksForSort, sortedBlocks);
 
   std::vector<std::pair<SortBookmarkData const *, double>> sortedMarks;
   sortedMarks.reserve(bookmarksForSort.size());
@@ -1464,9 +1454,9 @@ void BookmarkManager::SortByDistance(std::vector<SortBookmarkData> const & bookm
     sortedMarks.emplace_back(&mark, distance);
   }
 
-  std::sort(sortedMarks.begin(), sortedMarks.end(),
-            [](std::pair<SortBookmarkData const *, double> const & lbm,
-               std::pair<SortBookmarkData const *, double> const & rbm) { return lbm.second < rbm.second; });
+  std::stable_sort(sortedMarks.begin(), sortedMarks.end(),
+                   [](std::pair<SortBookmarkData const *, double> const & lbm,
+                      std::pair<SortBookmarkData const *, double> const & rbm) { return lbm.second < rbm.second; });
 
   std::map<search::ReverseGeocoder::RegionAddress, size_t> regionBlockIndices;
   SortedBlock othersBlock;
@@ -1514,20 +1504,16 @@ void BookmarkManager::SortByDistance(std::vector<SortBookmarkData> const & bookm
 }
 
 void BookmarkManager::SortByTime(std::vector<SortBookmarkData> const & bookmarksForSort,
-                                 std::vector<SortTrackData> const & tracksForSort,
                                  SortedBlocksCollection & sortedBlocks)
 {
-  std::vector<SortTrackData> sortedTracks = tracksForSort;
-  SortTracksByTime(sortedTracks);
-  AddTracksSortedBlock(sortedTracks, sortedBlocks);
-
   std::vector<SortBookmarkData const *> sortedMarks;
   sortedMarks.reserve(bookmarksForSort.size());
   for (auto const & mark : bookmarksForSort)
     sortedMarks.push_back(&mark);
 
-  std::sort(sortedMarks.begin(), sortedMarks.end(), [](SortBookmarkData const * lbm, SortBookmarkData const * rbm)
-  { return lbm->m_timestamp > rbm->m_timestamp; });
+  std::stable_sort(sortedMarks.begin(), sortedMarks.end(),
+                   [](SortBookmarkData const * lbm, SortBookmarkData const * rbm)
+  { return TimestampSortKey(lbm->m_timestamp) > TimestampSortKey(rbm->m_timestamp); });
 
   auto const currentTime = kml::TimestampClock::now();
 
@@ -1559,18 +1545,16 @@ void BookmarkManager::SortByTime(std::vector<SortBookmarkData> const & bookmarks
 }
 
 void BookmarkManager::SortByType(std::vector<SortBookmarkData> const & bookmarksForSort,
-                                 std::vector<SortTrackData> const & tracksForSort,
                                  SortedBlocksCollection & sortedBlocks)
 {
-  AddTracksSortedBlock(tracksForSort, sortedBlocks);
-
   std::vector<SortBookmarkData const *> sortedMarks;
   sortedMarks.reserve(bookmarksForSort.size());
   for (auto const & mark : bookmarksForSort)
     sortedMarks.push_back(&mark);
 
-  std::sort(sortedMarks.begin(), sortedMarks.end(), [](SortBookmarkData const * lbm, SortBookmarkData const * rbm)
-  { return lbm->m_timestamp > rbm->m_timestamp; });
+  std::stable_sort(sortedMarks.begin(), sortedMarks.end(),
+                   [](SortBookmarkData const * lbm, SortBookmarkData const * rbm)
+  { return TimestampSortKey(lbm->m_timestamp) > TimestampSortKey(rbm->m_timestamp); });
 
   std::map<BookmarkBaseType, size_t> typesCount;
   size_t othersTypeMarksCount = 0;
@@ -1628,56 +1612,62 @@ void BookmarkManager::SortByType(std::vector<SortBookmarkData> const & bookmarks
 }
 
 void BookmarkManager::SortByName(std::vector<SortBookmarkData> const & bookmarksForSort,
-                                 std::vector<SortTrackData> const & tracksForSort, std::string const & locale,
-                                 SortedBlocksCollection & sortedBlocks)
+                                 platform::StringCollator const & collator, SortedBlocksCollection & sortedBlocks)
 {
-  auto const collator = platform::CreateStringCollator(locale);
-
-  auto const lessByName = [&collator](std::string const & lhs, std::string const & rhs)
-  { return collator->Less(lhs, rhs); };
-
-  std::vector<SortTrackData> sortedTracks = tracksForSort;
-  std::sort(sortedTracks.begin(), sortedTracks.end(),
-            [&lessByName](SortTrackData const & lhs, SortTrackData const & rhs)
-  { return lessByName(lhs.m_name, rhs.m_name); });
-  AddTracksSortedBlock(sortedTracks, sortedBlocks);
-
   std::vector<SortBookmarkData const *> sortedMarks;
   sortedMarks.reserve(bookmarksForSort.size());
   for (auto const & mark : bookmarksForSort)
     sortedMarks.push_back(&mark);
 
-  std::sort(sortedMarks.begin(), sortedMarks.end(),
-            [&lessByName](SortBookmarkData const * lhs, SortBookmarkData const * rhs)
-  { return lessByName(lhs->m_name, rhs->m_name); });
+  std::stable_sort(sortedMarks.begin(), sortedMarks.end(),
+                   [&collator](SortBookmarkData const * lhs, SortBookmarkData const * rhs)
+  { return collator.Less(lhs->m_name, rhs->m_name); });
 
   // Put all bookmarks into one block
   SortedBlock bookmarkBlock;
   bookmarkBlock.m_blockName = GetBookmarksSortedBlockName();
   for (auto mark : sortedMarks)
     bookmarkBlock.m_markIds.push_back(mark->m_id);
-  sortedBlocks.push_back(bookmarkBlock);
+  if (!bookmarkBlock.m_markIds.empty())
+    sortedBlocks.push_back(std::move(bookmarkBlock));
 }
 
 void BookmarkManager::GetSortedCategoryImpl(SortParams const & params,
                                             std::vector<SortBookmarkData> const & bookmarksForSort,
-                                            std::vector<SortTrackData> const & tracksForSort,
+                                            std::vector<SortTrackData> & tracksForSort,
+                                            std::vector<SortAreaData> & areasForSort,
                                             SortedBlocksCollection & sortedBlocks)
 {
   switch (params.m_sortingType)
   {
   case SortingType::ByDistance:
     CHECK(params.m_hasMyPosition, ());
-    SortByDistance(bookmarksForSort, tracksForSort, params.m_myPosition, sortedBlocks);
-    return;
-  case SortingType::ByTime: SortByTime(bookmarksForSort, tracksForSort, sortedBlocks); return;
-  case SortingType::ByType: SortByType(bookmarksForSort, tracksForSort, sortedBlocks); return;
+    SortByDistance(bookmarksForSort, params.m_myPosition, sortedBlocks);
+    break;
+  case SortingType::ByTime:
+    SortByTimestamp(tracksForSort);
+    SortByTimestamp(areasForSort);
+    SortByTime(bookmarksForSort, sortedBlocks);
+    break;
+  case SortingType::ByType: SortByType(bookmarksForSort, sortedBlocks); break;
   case SortingType::ByName:
-    SortByName(bookmarksForSort, tracksForSort, params.m_locale.empty() ? languages::GetCurrentOrig() : params.m_locale,
-               sortedBlocks);
-    return;
+  {
+    auto const collator =
+        platform::CreateStringCollator(params.m_locale.empty() ? languages::GetCurrentOrig() : params.m_locale);
+    auto const unnamedLast = [&collator](std::string const & lhs, std::string const & rhs)
+    { return !lhs.empty() && (rhs.empty() || collator->Less(lhs, rhs)); };
+    std::ranges::stable_sort(tracksForSort, unnamedLast, &SortTrackData::m_name);
+    std::ranges::stable_sort(areasForSort, unnamedLast, &SortAreaData::m_name);
+    SortByName(bookmarksForSort, *collator, sortedBlocks);
+    break;
   }
-  UNREACHABLE();
+  default: UNREACHABLE();
+  }
+
+  if (!tracksForSort.empty())
+    sortedBlocks.insert(sortedBlocks.begin(), SortedBlock{GetTracksSortedBlockName(), {}, CollectIds(tracksForSort)});
+  if (!areasForSort.empty())
+    sortedBlocks.push_back({GetAreasSortedBlockName(), {}, {}, CollectIds(areasForSort)});
 }
 
 void BookmarkManager::GetSortedCategory(SortParams const & params)
@@ -1695,13 +1685,21 @@ void BookmarkManager::GetSortedCategory(SortParams const & params)
     bookmarksForSort.emplace_back(bm->GetData(), bm->GetAddress());
   }
 
+  auto const languageNorm = languages::Normalize(languages::GetCurrentMapLanguage());
+  auto const * nameLanguage = params.m_sortingType == SortingType::ByName ? &languageNorm : nullptr;
+
   std::vector<SortTrackData> tracksForSort;
   tracksForSort.reserve(group->GetUserLines().size());
   for (auto trackId : group->GetUserLines())
   {
     auto const * track = GetTrack(trackId);
-    tracksForSort.emplace_back(track->GetData());
+    tracksForSort.emplace_back(track->GetData(), nameLanguage);
   }
+
+  std::vector<SortAreaData> areasForSort;
+  areasForSort.reserve(group->GetUserAreas().size());
+  for (auto areaId : group->GetUserAreas())
+    areasForSort.emplace_back(*GetArea(areaId), nameLanguage);
 
   if (m_testModeEnabled)
   {
@@ -1718,13 +1716,14 @@ void BookmarkManager::GetSortedCategory(SortParams const & params)
       PrepareBookmarksAddresses(bookmarksForSort, newAddresses);
 
     SortedBlocksCollection sortedBlocks;
-    GetSortedCategoryImpl(params, bookmarksForSort, tracksForSort, sortedBlocks);
+    GetSortedCategoryImpl(params, bookmarksForSort, tracksForSort, areasForSort, sortedBlocks);
     params.m_onResults(std::move(sortedBlocks), SortParams::Status::Completed);
     return;
   }
 
-  GetPlatform().RunTask(Platform::Thread::Background, [this, params, bookmarksForSort = std::move(bookmarksForSort),
-                                                       tracksForSort = std::move(tracksForSort)]() mutable
+  GetPlatform().RunTask(Platform::Thread::Background,
+                        [this, params, bookmarksForSort = std::move(bookmarksForSort),
+                         tracksForSort = std::move(tracksForSort), areasForSort = std::move(areasForSort)]() mutable
   {
     std::unique_lock const lock(m_regionAddressMutex);
     if (m_regionAddressGetter == nullptr)
@@ -1742,7 +1741,7 @@ void BookmarkManager::GetSortedCategory(SortParams const & params)
       PrepareBookmarksAddresses(bookmarksForSort, newAddresses);
 
     SortedBlocksCollection sortedBlocks;
-    GetSortedCategoryImpl(params, bookmarksForSort, tracksForSort, sortedBlocks);
+    GetSortedCategoryImpl(params, bookmarksForSort, tracksForSort, areasForSort, sortedBlocks);
 
     GetPlatform().RunTask(Platform::Thread::Gui, [this, params, newAddresses = std::move(newAddresses),
                                                   sortedBlocks = std::move(sortedBlocks)]() mutable
@@ -2124,9 +2123,11 @@ void BookmarkManager::SaveMetadata()
   {
     FileWriter w(metadataFilePath);
     w.Write(jsonStr.c_str(), jsonStr.length());
+    m_metadataSaveFailed = false;
   }
   catch (FileWriter::Exception const & exception)
   {
+    m_metadataSaveFailed = true;
     LOG(LWARNING, ("Exception while writing file:", metadataFilePath, "reason:", exception.what()));
   }
 }
@@ -3584,11 +3585,6 @@ void BookmarkManager::MarksChangesTracker::AddChanges(MarksChangesTracker const 
   for (auto const & detachedInfo : changes.m_detachedBookmarks)
     for (auto const markId : detachedInfo.second)
       OnDetachBookmark(markId, detachedInfo.first);
-}
-
-bool BookmarkManager::SortedBlock::operator==(SortedBlock const & other) const
-{
-  return m_blockName == other.m_blockName && m_markIds == other.m_markIds && m_trackIds == other.m_trackIds;
 }
 
 bool BookmarkManager::Properties::GetProperty(std::string const & propertyName, std::string & value) const

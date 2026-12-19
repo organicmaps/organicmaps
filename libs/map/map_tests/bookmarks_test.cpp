@@ -23,6 +23,7 @@
 #include "platform/localization.hpp"
 #include "platform/platform.hpp"
 #include "platform/platform_tests_support/scoped_dir.hpp"
+#include "platform/platform_tests_support/writable_dir_changer.hpp"
 #include "platform/preferred_languages.hpp"
 
 #include "coding/internal/file_data.hpp"
@@ -288,14 +289,21 @@ private:
 };
 
 // Areas come only from files: a translucent red square with a blue outline and an unfilled triangle.
-kml::MarkGroupId CreateAreasCategory(BookmarkManager & manager, std::string const & name)
+kml::MarkGroupId CreateAreasCategory(BookmarkManager & manager, std::string const & name,
+                                     std::string const & squareTime = {}, std::string const & triangleTime = {})
 {
+  auto const timestamp = [](std::string const & time)
+  { return time.empty() ? std::string{} : "<TimeStamp><when>" + time + "</when></TimeStamp>"; };
   std::string const input = "<kml><Document><name>" + name + R"(</name>
-    <Placemark><name>Square</name><Style><LineStyle><color>c0ff0000</color><width>3</width></LineStyle>
+    <Placemark><name>Square</name>)" +
+                            timestamp(squareTime) +
+                            R"(<Style><LineStyle><color>c0ff0000</color><width>3</width></LineStyle>
       <PolyStyle><color>800000ff</color></PolyStyle></Style>
       <Polygon><outerBoundaryIs><LinearRing><coordinates>1,1 5,1 5,5 1,5 1,1</coordinates>
       </LinearRing></outerBoundaryIs></Polygon></Placemark>
-    <Placemark><name>Triangle</name><Style><PolyStyle><fill>0</fill></PolyStyle></Style>
+    <Placemark><name>Triangle</name>)" +
+                            timestamp(triangleTime) +
+                            R"(<Style><PolyStyle><fill>0</fill></PolyStyle></Style>
       <Polygon><outerBoundaryIs><LinearRing><coordinates>10,1 12,1 10,3 10,1</coordinates>
       </LinearRing></outerBoundaryIs></Polygon></Placemark>
   </Document></kml>)";
@@ -1818,17 +1826,89 @@ UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_ShowAreaClosesPlacePage)
   TEST(!fm.HasPlacePageInfo(), ("An area has no Place Page, so the one of the track is closed"));
 }
 
-UNIT_CLASS_TEST(Runner, Bookmarks_AreasAloneAreNotSorted)
+UNIT_TEST(Bookmarks_AreasSorting)
 {
-  BookmarkManager manager(BM_CALLBACKS);
-  manager.EnableTestMode(true);
-  auto const group = CreateAreasCategory(manager, "Unsorted areas");
-  TEST(manager.GetAvailableSortingTypes(group, true /* hasMyPosition */).empty(), ());
+  using SortingType = BookmarkManager::SortingType;
+  using Blocks = BookmarkManager::SortedBlocksCollection;
 
-  AddTrack(manager, group);
-  TEST(manager.GetAvailableSortingTypes(group, false /* hasMyPosition */) ==
-           std::vector{BookmarkManager::SortingType::ByName},
+  ScopedBookmarksDir scopedDir;
+  Framework fm({} /* params */, false /* loadMaps */);
+
+  BookmarkManager & manager = fm.GetBookmarkManager();
+  manager.EnableTestMode(true);
+
+  auto const sort = [&manager](kml::MarkGroupId group, SortingType sortingType)
+  {
+    Blocks sortedBlocks;
+    BookmarkManager::SortParams params;
+    params.m_groupId = group;
+    params.m_sortingType = sortingType;
+    params.m_hasMyPosition = true;
+    params.m_onResults = [&sortedBlocks](Blocks && results, BookmarkManager::SortParams::Status status)
+    {
+      TEST(status == BookmarkManager::SortParams::Status::Completed, ());
+      sortedBlocks = std::move(results);
+    };
+    manager.GetSortedCategory(params);
+    return sortedBlocks;
+  };
+  auto const areasBlock = [](kml::AreaIdCollection areaIds)
+  { return BookmarkManager::SortedBlock{BookmarkManager::GetAreasSortedBlockName(), {}, {}, std::move(areaIds)}; };
+
+  auto const group = CreateAreasCategory(manager, "Sorted areas");
+  TEST(manager.GetAvailableSortingTypes(group, true /* hasMyPosition */) == std::vector{SortingType::ByName}, ());
+
+  auto const [square, triangle] = GetSquareAndTriangle(manager, group);
+  manager.GetEditSession().SetAreaParams(square, "Zulu" /* name */, {} /* description */,
+                                         GetAreaColor(manager.GetArea(square)->m_style));
+  TEST(sort(group, SortingType::ByName) == Blocks{areasBlock({triangle, square})}, ());
+  manager.GetEditSession().SetAreaParams(square, "" /* name */, {} /* description */,
+                                         GetAreaColor(manager.GetArea(square)->m_style));
+  TEST(sort(group, SortingType::ByName) == Blocks{areasBlock({triangle, square})}, ("Unnamed areas come last"));
+
+  auto const track = AddTrack(manager, group);
+  TEST(manager.GetAvailableSortingTypes(group, true /* hasMyPosition */) == std::vector{SortingType::ByName}, ());
+
+  kml::MarkId hotel;
+  {
+    auto es = manager.GetEditSession();
+    kml::BookmarkData bmData;
+    bmData.m_point = m2::PointD(0.0, 0.0);
+    bmData.m_featureTypes.push_back(classif().GetTypeByReadableObjectName("tourism-hotel"));
+    hotel = es.CreateBookmark(std::move(bmData))->GetId();
+    es.AttachBookmark(hotel, group);
+  }
+  TEST(manager.GetAvailableSortingTypes(group, true /* hasMyPosition */) ==
+           (std::vector{SortingType::ByType, SortingType::ByDistance, SortingType::ByName}),
        ());
+
+  BookmarkManager::SortedBlock const tracksBlock = {BookmarkManager::GetTracksSortedBlockName(), {}, {track}};
+  auto const hotelBlock = [hotel](std::string name)
+  { return BookmarkManager::SortedBlock{std::move(name), {hotel}, {}}; };
+  TEST(sort(group, SortingType::ByName) ==
+           (Blocks{tracksBlock, hotelBlock(BookmarkManager::GetBookmarksSortedBlockName()),
+                   areasBlock({triangle, square})}),
+       ());
+  TEST(sort(group, SortingType::ByType) ==
+           (Blocks{tracksBlock, hotelBlock(GetLocalizedBookmarkBaseType(BookmarkBaseType::Hotel)),
+                   areasBlock({square, triangle})}),
+       ());
+  TEST(sort(group, SortingType::ByDistance) ==
+           (Blocks{tracksBlock, hotelBlock(BookmarkManager::GetOthersSortedBlockName()),
+                   areasBlock({square, triangle})}),
+       ());
+
+  auto const datedGroup = CreateAreasCategory(manager, "Dated areas", "2024-06-01T12:00:00Z", "2025-06-01T12:00:00Z");
+  TEST(manager.GetAvailableSortingTypes(datedGroup, false /* hasMyPosition */) ==
+           (std::vector{SortingType::ByTime, SortingType::ByName}),
+       ());
+  auto const [datedSquare, datedTriangle] = GetSquareAndTriangle(manager, datedGroup);
+  TEST(sort(datedGroup, SortingType::ByTime) == Blocks{areasBlock({datedTriangle, datedSquare})}, ());
+
+  auto const oldGroup = CreateAreasCategory(manager, "Old areas", {} /* squareTime */, "1960-06-01T12:00:00Z");
+  auto const [undatedSquare, oldTriangle] = GetSquareAndTriangle(manager, oldGroup);
+  TEST(sort(oldGroup, SortingType::ByTime) == Blocks{areasBlock({oldTriangle, undatedSquare})},
+       ("Undated areas come after the ones dated before 1970"));
 }
 
 UNIT_CLASS_TEST(Runner, Bookmarks_CreationAnimationOnIncrementalUpdates)
@@ -2912,7 +2992,7 @@ UNIT_TEST(Bookmarks_Sorting)
       {BookmarkManager::GetTracksSortedBlockName(), {}, {42, 40, 41, 43}}};
 
   std::vector<TestTrackData> const testTracksData6 = {
-      {50, "-11", kUnknownTime}, {51, "41", kUnknownTime}, {52, "", kUnknownTime}};
+      {52, "", kUnknownTime}, {50, "b", kUnknownTime}, {51, "a", kUnknownTime}};
 
   auto const fillCategory = [&](kml::MarkGroupId cat, std::vector<TestMarkData> const & marksData,
                                 std::vector<TestTrackData> const & tracksData)
@@ -2946,22 +3026,6 @@ UNIT_TEST(Bookmarks_Sorting)
     }
   };
 
-  auto const printBlocks = [](std::string const & name, BookmarkManager::SortedBlocksCollection const & blocks)
-  {
-    // Uncomment for debug output.
-    /*
-    LOG(LINFO, ("\nvvvvvvvvvv   ", name, "   vvvvvvvvvv"));
-    for (auto const & [blockName, markIds, trackIds] : blocks)
-    {
-      LOG(LINFO, ("========== ", blockName));
-      for (auto const trackId : trackIds)
-        LOG(LINFO, ("   track", trackId));
-      for (auto const markId : markIds)
-        LOG(LINFO, ("   bookmark", markId));
-    }
-    */
-  };
-
   auto const getSortedBokmarks = [&bmManager](kml::MarkGroupId groupId, BookmarkManager::SortingType sortingType,
                                               bool hasMyPosition, m2::PointD const & myPosition)
   {
@@ -2990,19 +3054,15 @@ UNIT_TEST(Bookmarks_Sorting)
     TEST(sortingTypes == expectedSortingTypes, ());
 
     auto const sortedByTime = getSortedBokmarks(catId, BookmarkManager::SortingType::ByTime, true, myPos);
-    printBlocks("Sorted by time", sortedByTime);
     TEST(sortedByTime == expectedSortedByTime, ());
 
     auto const sortedByType = getSortedBokmarks(catId, BookmarkManager::SortingType::ByType, true, myPos);
-    printBlocks("Sorted by type", sortedByType);
     TEST(sortedByType == expectedSortedByType, ());
 
     auto const sortedByDistance = getSortedBokmarks(catId, BookmarkManager::SortingType::ByDistance, true, myPos);
-    printBlocks("Sorted by distance", sortedByDistance);
     TEST(sortedByDistance == expectedSortedByDistance, ());
 
     auto const sortedByName = getSortedBokmarks(catId, BookmarkManager::SortingType::ByName, false, myPos);
-    printBlocks("Sorted by name", sortedByName);
     TEST(sortedByName == expectedSortedByName, ());
   }
 
@@ -3028,11 +3088,9 @@ UNIT_TEST(Bookmarks_Sorting)
     TEST(sortingTypes2_2 == expectedSortingTypes2_2, ());
 
     auto const sortedByType2 = getSortedBokmarks(catId2, BookmarkManager::SortingType::ByType, false, {});
-    printBlocks("Sorted by type 2", sortedByType2);
     TEST(sortedByType2 == expectedSortedByType2, ());
 
     auto const sortedByDistance2 = getSortedBokmarks(catId2, BookmarkManager::SortingType::ByDistance, true, myPos2);
-    printBlocks("Sorted by distance 2", sortedByDistance2);
     TEST(sortedByDistance2 == expectedSortedByDistance2, ());
   }
 
@@ -3055,7 +3113,6 @@ UNIT_TEST(Bookmarks_Sorting)
     TEST(sortingTypes4 == expectedSortingTypes4, ());
 
     auto const sortedByType4 = getSortedBokmarks(catId4, BookmarkManager::SortingType::ByType, false, {});
-    printBlocks("Sorted by type 4", sortedByType4);
     TEST(sortedByType4 == expectedSortedByType4, ());
   }
 
@@ -3069,7 +3126,6 @@ UNIT_TEST(Bookmarks_Sorting)
     TEST(sortingTypes5 == expectedSortingTypes5, ());
 
     auto const sortedByTime5 = getSortedBokmarks(catId5, BookmarkManager::SortingType::ByTime, false, {});
-    printBlocks("Sorted by time 5", sortedByTime5);
     TEST(sortedByTime5 == expectedSortedByTime5, ());
   }
 
@@ -3080,6 +3136,10 @@ UNIT_TEST(Bookmarks_Sorting)
 
     auto const sortingTypes6 = bmManager.GetAvailableSortingTypes(catId6, false);
     TEST(sortingTypes6 == expectedSortingTypes6, ());
+
+    BookmarkManager::SortedBlocksCollection const expectedSortedByName6 = {
+        {BookmarkManager::GetTracksSortedBlockName(), {}, {51, 50, 52}}};
+    TEST(getSortedBokmarks(catId6, BookmarkManager::SortingType::ByName, false, {}) == expectedSortedByName6, ());
   }
 }
 
@@ -3132,6 +3192,30 @@ UNIT_TEST(Bookmarks_NameSortUsesPolishLocale)
       {BookmarkManager::GetTracksSortedBlockName(), {}, {trackIds[2], trackIds[0], trackIds[1]}},
       {BookmarkManager::GetBookmarksSortedBlockName(), {bookmarkIds[2], bookmarkIds[0], bookmarkIds[1]}, {}}};
   TEST(sortedBlocks == expected, ());
+}
+
+UNIT_CLASS_TEST(Runner, Bookmarks_LastSortingTypeIsSavedAfterFailedWrite)
+{
+  WritableDirChanger const writableDirChanger("bookmarks_last_sorting_type_test");
+
+  BookmarkManager bmManager(BM_CALLBACKS);
+  bmManager.EnableTestMode(true);
+  auto const groupId = bmManager.CreateBookmarkCategory("Sorted", false /* autoSave */);
+  bmManager.SaveBookmarks({groupId});
+  TEST(!bmManager.GetCategoryFileName(groupId).empty(), ());
+
+  auto const metadataPath = base::JoinPath(GetPlatform().WritableDir(), "bm.json");
+  {
+    // A directory in place of the metadata file makes the write fail.
+    platform::tests_support::ScopedDir const blocker("bm.json");
+    bmManager.SetLastSortingType(groupId, BookmarkManager::SortingType::ByName);
+  }
+  TEST(!Platform::IsFileExistsByFullPath(metadataPath), ());
+
+  bmManager.SetLastSortingType(groupId, BookmarkManager::SortingType::ByName);
+  std::string json;
+  FileReader(metadataPath).ReadAsString(json);
+  TEST(json.find("ByName") != std::string::npos, (json));
 }
 
 UNIT_TEST(Bookmarks_GetBookmarkMatchInfo)
