@@ -47390,3 +47390,56 @@ uk = У цьому напрямку треку більше немає. Вибе
 vi = Không còn hành trình theo hướng này. Hãy chọn điểm khác.
 zh-Hans = 此方向上已没有剩余轨迹。请选择其他点。
 zh-Hant = 此方向上已無剩餘軌跡。請選擇其他點。
+
+[map_import_imported]
+tags = android-app,apple-maps,qt
+en = Imported
+
+[map_import_already_installed]
+tags = android-app,apple-maps,qt
+en = Already installed
+
+[map_import_newer_installed]
+tags = android-app,apple-maps,qt
+en = A newer version is already installed.
+
+[map_import_file_too_old]
+comment = %@ is the required map data date, formatted for the user's locale
+tags = android-app,apple-maps,qt
+en = This file is out of date. Get the map for %@.
+
+[map_import_app_too_old]
+tags = android-app,apple-maps,qt
+en = This file requires a newer version of Organic Maps. Check for an app update.
+
+[map_import_terrain_mismatch]
+tags = android-app,apple-maps,qt
+en = This terrain file doesn’t match this version of Organic Maps. It may be incomplete or from a different release.
+
+[map_import_invalid_file]
+tags = android-app,apple-maps,qt
+en = Organic Maps couldn’t verify this file. Get a fresh copy for this version of the app.
+
+[map_import_read_error]
+tags = android-app,apple-maps,qt
+en = Couldn’t read the file. Check that it’s available and try again.
+
+[map_import_write_error]
+tags = android-app,apple-maps,qt
+en = Couldn’t save the file. Check your map storage and try again.
+
+[map_import_no_space]
+tags = android-app,apple-maps,qt
+en = Not enough space to import this file. Free up some space and try again.
+
+[map_import_busy]
+tags = android-app,apple-maps,qt
+en = The file is in use. Try opening it again when the current operation finishes.
+
+[map_import_routing_active]
+tags = android-app,apple-maps,qt
+en = Finish the current route before importing this map.
+
+[map_import_cancelled]
+tags = android-app,apple-maps,qt
+en = Import canceled
