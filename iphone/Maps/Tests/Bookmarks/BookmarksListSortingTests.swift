@@ -26,29 +26,36 @@ final class BookmarksListSortingTests: XCTestCase {
     super.tearDown()
   }
 
-  func testAreaOnlyListSupportsSelectionAndIgnoresSavedSorting() {
+  func testAreaOnlyListSupportsSelectionAndAppliesSavedSorting() {
+    let meadow = area(id: 1, name: "Meadow")
     interactor = MockBookmarksSortingInteractor(bookmarks: [], tracks: [])
-    interactor.setAreas([area(id: 1, name: "Meadow")])
+    interactor.setAreas([meadow])
+    interactor.availableTypes = [.name]
     interactor.sortingType = .name
     presenter = BookmarksListPresenter(view: view, router: MockBookmarksSortingRouter(), interactor: interactor)
     presenter.viewDidLoad()
 
     XCTAssertTrue(view.editingEnabled)
-    XCTAssertFalse(view.sortingEnabled)
+    XCTAssertTrue(view.sortingEnabled)
+    XCTAssertEqual(interactor.sortCompletions.count, 1)
+    let sorted = [BookmarksSection(title: L("areas_title"), bookmarks: nil, tracks: nil, areas: [meadow])]
+    interactor.sortCompletions[0](sorted)
     XCTAssertEqual(view.sections.map(\.sectionTitle), [L("areas_title")])
     XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.area(1)])
-    XCTAssertTrue(interactor.sortCompletions.isEmpty)
     presenter.sort()
-    XCTAssertTrue(view.menu.isEmpty)
+    XCTAssertEqual(view.menu.map(\.title), [L("sort_name"), L("sort_default")])
   }
 
-  func testAreasStayLastAfterSortingAndReturnAfterClearingSearch() {
-    interactor.setAreas([area(id: 3, name: "Zulu area"), area(id: 4, name: "")])
+  func testSortedAreasFollowCoreOrderAndReturnAfterClearingSearch() {
+    let zulu = area(id: 3, name: "Zulu area")
+    let unnamed = area(id: 4, name: "")
+    interactor.setAreas([unnamed, zulu])
     presenter.viewDidAppear()
     XCTAssertTrue(view.sortingEnabled)
     presenter.sort()
     view.menu[0].action()
-    let sorted = [BookmarksSection(title: "A–Z", bookmarks: [cafeA, museum, cafeZ], tracks: nil)]
+    let sorted = [bookmarksSection("A–Z", [cafeA, museum, cafeZ]),
+                  BookmarksSection(title: L("areas_title"), bookmarks: nil, tracks: nil, areas: [zulu, unnamed])]
     interactor.sortCompletions[0](sorted)
     XCTAssertEqual(view.sections.last?.editableItems.map(\.itemId), [.area(3), .area(4)])
     XCTAssertEqual(view.sections.last?.editableItems.map(\.name), ["Zulu area", L("unnamed_area")])
@@ -128,12 +135,16 @@ final class BookmarksListSortingTests: XCTestCase {
     Area(areaId: id, groupId: 1, name: name, notes: "", color: .red, visible: true)
   }
 
+  private func bookmarksSection(_ title: String, _ bookmarks: [Bookmark]) -> BookmarksSection {
+    BookmarksSection(title: title, bookmarks: bookmarks, tracks: nil, areas: nil)
+  }
+
   func testSortingKeepsOnlyMatchingBookmarksInSortedOrder() {
     presenter.search("cafe")
     interactor.searchCompletions[0]([cafeZ, cafeA])
     presenter.sort()
     view.menu[0].action()
-    interactor.sortCompletions[0]([BookmarksSection(title: "A–Z", bookmarks: [cafeA, museum, cafeZ], tracks: nil)])
+    interactor.sortCompletions[0]([bookmarksSection("A–Z", [cafeA, museum, cafeZ])])
 
     XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.bookmark(3), .bookmark(1)])
     XCTAssertEqual(view.sections.map(\.sectionTitle), ["A–Z"])
@@ -145,7 +156,7 @@ final class BookmarksListSortingTests: XCTestCase {
     presenter.sort()
     view.menu[0].action()
     try XCTUnwrap(view.menu.last).action()
-    interactor.sortCompletions[0]([BookmarksSection(title: "A–Z", bookmarks: [cafeA, museum, cafeZ], tracks: nil)])
+    interactor.sortCompletions[0]([bookmarksSection("A–Z", [cafeA, museum, cafeZ])])
 
     XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.bookmark(1), .bookmark(3)])
   }
@@ -154,9 +165,9 @@ final class BookmarksListSortingTests: XCTestCase {
     presenter.sort()
     view.menu[2].action()
     interactor.sortCompletions[0]([
-      BookmarksSection(title: "Cafes", bookmarks: [cafeA, cafeZ], tracks: nil),
-      BookmarksSection(title: "Museums", bookmarks: [museum], tracks: nil),
-      BookmarksSection(title: "Tracks", bookmarks: nil, tracks: [MockSortingTrack()]),
+      bookmarksSection("Cafes", [cafeA, cafeZ]),
+      bookmarksSection("Museums", [museum]),
+      BookmarksSection(title: "Tracks", bookmarks: nil, tracks: [MockSortingTrack()], areas: nil),
     ])
     presenter.search("cafe")
     interactor.searchCompletions[0]([cafeZ, cafeA])
@@ -172,7 +183,7 @@ final class BookmarksListSortingTests: XCTestCase {
     view.menu[0].action()
     presenter.search("museum")
     interactor.searchCompletions[1]([museum])
-    interactor.sortCompletions[0]([BookmarksSection(title: "A–Z", bookmarks: [cafeA, museum, cafeZ], tracks: nil)])
+    interactor.sortCompletions[0]([bookmarksSection("A–Z", [cafeA, museum, cafeZ])])
 
     XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.bookmark(2)])
   }
@@ -182,8 +193,8 @@ final class BookmarksListSortingTests: XCTestCase {
     interactor.searchCompletions[0]([cafeZ, cafeA])
     presenter.sort()
     view.menu[0].action()
-    let sorted = [BookmarksSection(title: "A–Z", bookmarks: [cafeA, museum, cafeZ], tracks: nil),
-                  BookmarksSection(title: "Tracks", bookmarks: nil, tracks: [MockSortingTrack()])]
+    let sorted = [bookmarksSection("A–Z", [cafeA, museum, cafeZ]),
+                  BookmarksSection(title: "Tracks", bookmarks: nil, tracks: [MockSortingTrack()], areas: nil)]
     interactor.sortCompletions[0](sorted)
     presenter.cancelSearch()
     interactor.sortCompletions[1](sorted)
@@ -197,7 +208,7 @@ final class BookmarksListSortingTests: XCTestCase {
     interactor.searchCompletions[0]([])
     presenter.sort()
     view.menu[0].action()
-    interactor.sortCompletions[0]([BookmarksSection(title: "A–Z", bookmarks: [cafeA, museum, cafeZ], tracks: nil)])
+    interactor.sortCompletions[0]([bookmarksSection("A–Z", [cafeA, museum, cafeZ])])
 
     XCTAssertTrue(view.sections.isEmpty)
   }
@@ -206,7 +217,7 @@ final class BookmarksListSortingTests: XCTestCase {
     presenter.sort()
     view.menu[0].action()
     presenter.search("cafe")
-    interactor.sortCompletions[0]([BookmarksSection(title: "A–Z", bookmarks: [cafeA, museum, cafeZ], tracks: nil)])
+    interactor.sortCompletions[0]([bookmarksSection("A–Z", [cafeA, museum, cafeZ])])
     interactor.searchCompletions[0]([cafeZ, cafeA])
 
     XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.bookmark(3), .bookmark(1)])
@@ -226,7 +237,7 @@ final class BookmarksListSortingTests: XCTestCase {
     interactor.searchCompletions[0]([cafeZ, cafeA])
     presenter.sort()
     view.menu[0].action()
-    let sorted = [BookmarksSection(title: "A–Z", bookmarks: [cafeA, museum, cafeZ], tracks: nil)]
+    let sorted = [bookmarksSection("A–Z", [cafeA, museum, cafeZ])]
     interactor.sortCompletions[0](sorted)
     presenter.viewDidAppear()
     // The category may have changed while the user was looking at the map.
@@ -340,6 +351,7 @@ private final class MockSortingBookmarkGroup: BookmarkGroup {
   override var bookmarksCount: Int { items.count }
   override var trackCount: Int { trackItems.count }
   override var areaCount: Int { categoryAreaCount }
+  override var isEmpty: Bool { items.isEmpty && trackItems.isEmpty && categoryAreaCount == 0 }
 }
 
 private final class MockBookmarksSortingInteractor: IBookmarksListInteractor {
@@ -347,6 +359,7 @@ private final class MockBookmarksSortingInteractor: IBookmarksListInteractor {
   var searchCompletions: [([Bookmark]) -> Void] = []
   var sortCompletions: [([BookmarksSection]) -> Void] = []
   var sortingType: BookmarksListSortingType?
+  var availableTypes: [BookmarksListSortingType] = [.name, .date, .type]
   var exportedTypes: [FileType] = []
   var recoloredIDs: Set<BookmarksListItemId> = []
   var deletedIDs: Set<BookmarksListItemId> = []
@@ -372,7 +385,7 @@ private final class MockBookmarksSortingInteractor: IBookmarksListInteractor {
   }
 
   func search(_: String, completion: @escaping ([Bookmark]) -> Void) { searchCompletions.append(completion) }
-  func availableSortingTypes(hasMyPosition _: Bool) -> [BookmarksListSortingType] { [.name, .date, .type] }
+  func availableSortingTypes(hasMyPosition _: Bool) -> [BookmarksListSortingType] { availableTypes }
   func sort(_ type: BookmarksListSortingType, location _: CLLocation?, completion: @escaping ([BookmarksSection]) -> Void) {
     sortingType = type
     sortCompletions.append(completion)

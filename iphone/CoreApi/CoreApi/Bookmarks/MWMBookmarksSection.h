@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 
+@class MWMArea;
 @class MWMBookmark;
 @class MWMTrack;
 
@@ -11,10 +12,12 @@ NS_SWIFT_NAME(BookmarksSection)
 @property(nonatomic, readonly) NSString * sectionName;
 @property(nonatomic, readonly, nullable) NSArray<MWMBookmark *> * bookmarks;
 @property(nonatomic, readonly, nullable) NSArray<MWMTrack *> * tracks;
+@property(nonatomic, readonly, nullable) NSArray<MWMArea *> * areas;
 
 - (instancetype)initWithTitle:(NSString *)title
                     bookmarks:(nullable NSArray<MWMBookmark *> *)bookmarks
-                       tracks:(nullable NSArray<MWMTrack *> *)tracks;
+                       tracks:(nullable NSArray<MWMTrack *> *)tracks
+                        areas:(nullable NSArray<MWMArea *> *)areas;
 
 @end
 

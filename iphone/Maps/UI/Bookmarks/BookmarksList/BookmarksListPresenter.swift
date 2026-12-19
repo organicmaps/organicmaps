@@ -42,14 +42,10 @@ final class BookmarksListPresenter {
     view?.setInfo(info)
   }
 
-  private var hasSortableItems: Bool {
-    bookmarkGroup.bookmarksCount > 0 || bookmarkGroup.trackCount > 0
-  }
-
   private func reload() {
-    let canSort = hasSortableItems
-    view?.enableSorting(canSort)
-    view?.enableEditing(canSort || bookmarkGroup.areaCount > 0)
+    let hasItems = !bookmarkGroup.isEmpty
+    view?.enableSorting(hasItems)
+    view?.enableEditing(hasItems)
 
     sortingRevision += 1
     sortedSections = nil
@@ -57,7 +53,7 @@ final class BookmarksListPresenter {
       search(searchText)
     }
 
-    guard canSort, let sortingType = interactor.lastSortingType() else {
+    guard hasItems, let sortingType = interactor.lastSortingType() else {
       showSections()
       return
     }
@@ -83,7 +79,7 @@ final class BookmarksListPresenter {
     }
 
     let matchingIds = searchText == nil ? nil : searchResults.map { Set($0.map(\.bookmarkId)) }
-    var sections = sortedSections.compactMap { section -> IBookmarksListSectionViewModel? in
+    let sections = sortedSections.compactMap { section -> IBookmarksListSectionViewModel? in
       if let bookmarks = section.bookmarks {
         let visibleBookmarks = matchingIds.map { ids in bookmarks.filter { ids.contains($0.bookmarkId) } } ?? bookmarks
         guard !visibleBookmarks.isEmpty else { return nil }
@@ -93,10 +89,11 @@ final class BookmarksListPresenter {
         guard matchingIds == nil else { return nil }
         return TracksSectionViewModel(tracks: tracks.map { makeTrackViewModel($0) })
       }
+      if let areas = section.areas {
+        guard matchingIds == nil else { return nil }
+        return AreasSectionViewModel(areas: areas.map(makeAreaViewModel))
+      }
       fatalError()
-    }
-    if searchText == nil {
-      appendAreas(to: &sections)
     }
     view?.setSections(sections)
   }
@@ -112,15 +109,12 @@ final class BookmarksListPresenter {
     if !bookmarks.isEmpty {
       sections.append(BookmarksSectionViewModel(title: L("bookmarks"), bookmarks: bookmarks))
     }
-    appendAreas(to: &sections)
-    view?.setSections(sections)
-  }
 
-  private func appendAreas(to sections: inout [IBookmarksListSectionViewModel]) {
     let areas = bookmarkGroup.areas.map(makeAreaViewModel)
     if !areas.isEmpty {
       sections.append(AreasSectionViewModel(areas: areas))
     }
+    view?.setSections(sections)
   }
 
   private func mapBookmarks(_ bookmarks: [Bookmark]) -> [BookmarkViewModel] {
@@ -337,7 +331,7 @@ extension BookmarksListPresenter: IBookmarksListPresenter {
   }
 
   func sort() {
-    guard hasSortableItems else { return }
+    guard !bookmarkGroup.isEmpty else { return }
     showSortMenu()
   }
 
