@@ -38,6 +38,17 @@ UNIT_TEST(LatLonToDMS_Rounding)
   TEST_EQUAL(FormatLatLonAsDMS(-22.908333, -43.196389, false, 0), "22°54′30″S 43°11′47″W", ());
 }
 
+UNIT_TEST(LatLonToDMS_RoundingCarry)
+{
+  // Seconds that round up to 60 must carry into minutes, not print as 60″.
+  // 0°0′59.7″ -> 0°1′00″
+  TEST_EQUAL(FormatLatLonAsDMS(59.7 / 3600.0, 59.7 / 3600.0, false, 0), "00°01′00″N 00°01′00″E", ());
+  // Carry must propagate through minutes into degrees: 0°59′59.7″ -> 1°0′00″
+  TEST_EQUAL(FormatLatLonAsDMS(3599.7 / 3600.0, 3599.7 / 3600.0, false, 0), "01°00′00″N 01°00′00″E", ());
+  // The same must hold when seconds keep decimals: 0°0′59.996″ at dac == 2 -> 0°1′00″
+  TEST_EQUAL(FormatLatLonAsDMS(59.996 / 3600.0, 59.996 / 3600.0, false, 2), "00°01′00″N 00°01′00″E", ());
+}
+
 UNIT_TEST(LatLonToDMS_NoRounding)
 {
   // Paris
