@@ -456,8 +456,9 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
   sortParams.m_sortingType = convertSortingTypeToCore(sortingType);
   sortParams.m_hasMyPosition = location != nil;
   sortParams.m_myPosition = myPosition;
-  sortParams.m_onResults = [weakSelf, sortId, completion](BookmarkManager::SortedBlocksCollection && sortedBlocks,
-                                                          BookmarkManager::SortParams::Status status)
+  sortParams.m_onResults =
+      [weakSelf, sortId, groupId, completion](BookmarkManager::SortedBlocksCollection && sortedBlocks,
+                                              BookmarkManager::SortParams::Status status)
   {
     __strong auto self = weakSelf;
     if (!self || sortId != self.lastSortId)
@@ -484,9 +485,17 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
           for (auto const & trackId : sortedBlock.m_trackIds)
             [tracks addObject:[[MWMTrack alloc] initWithTrackId:trackId trackData:self.bm.GetTrack(trackId)]];
         }
+        NSMutableArray * areas = nil;
+        if (sortedBlock.m_areaIds.size() > 0)
+        {
+          areas = [NSMutableArray array];
+          for (auto const & areaId : sortedBlock.m_areaIds)
+            [areas addObject:MakeAreaSnapshot(*self.bm.GetArea(areaId), groupId)];
+        }
         [result addObject:[[MWMBookmarksSection alloc] initWithTitle:@(sortedBlock.m_blockName.c_str())
                                                            bookmarks:bookmarks
-                                                              tracks:tracks]];
+                                                              tracks:tracks
+                                                               areas:areas]];
       }
       completion([result copy]);
       break;
