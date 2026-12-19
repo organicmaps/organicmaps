@@ -76,7 +76,7 @@ struct GeoNavigationToOMURLConverter {
     }
 
     func parseCoordinates(_ s: String) -> CLLocationCoordinate2D? {
-      let parts = s.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+      let parts = s.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
       guard parts.count == 2,
             let lat = Double(parts[0]),
             let lon = Double(parts[1]),
@@ -96,9 +96,8 @@ struct GeoNavigationToOMURLConverter {
       }
       if let coordinates = parseCoordinates(raw) {
         return Place(coordinate: coordinates, name: nil)
-      } else {
-        return Place(coordinate: nil, name: s)
       }
+      return Place(coordinate: nil, name: raw)
     }
 
     var omAction: OMAction? = nil
@@ -116,7 +115,11 @@ struct GeoNavigationToOMURLConverter {
           }
         } else if destination.coordinate != nil {
           omAction = .map(destination)
-        } else {
+        } else if let name = destination.name {
+          // Search also parses coordinates. Do not let it reinterpret a broken numeric pair.
+          if name.contains(","), name.allSatisfy({ $0.isWhitespace || "0123456789+-.,".contains($0) }) {
+            return nil
+          }
           omAction = .search(destination)
         }
       } else {
@@ -163,7 +166,8 @@ struct GeoNavigationToOMURLConverter {
 
     let destination = route.destination
     if let coordinate = destination.coordinate {
-      items.append(URLQueryItem(name: OMQueryKey.destinationLatLon, value: "\(coordinate.latitude),\(coordinate.longitude)"))
+      items.append(URLQueryItem(name: OMQueryKey.destinationLatLon,
+                                value: "\(coordinate.latitude),\(coordinate.longitude)"))
       let n = destination.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
       items.append(URLQueryItem(name: OMQueryKey.destinationAddress, value: n))
     }

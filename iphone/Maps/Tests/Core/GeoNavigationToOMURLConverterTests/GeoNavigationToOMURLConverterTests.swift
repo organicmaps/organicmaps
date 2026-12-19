@@ -33,12 +33,13 @@ final class GeoNavigationToOMURLConverterTests: XCTestCase {
   }
 
   func test_GivenDirections_WhenDestinationIsNameWithoutSource_ThenSearch() throws {
-    let address = "PlaceName"
-    let geoUrl = geoURLStub("geo-navigation:///directions?destination=\(address)")
+    let address = "PlaceName, Berlin"
+    let geoUrl = geoURLStub("geo-navigation:///directions?destination=%20PlaceName,%20Berlin%20")
     let omUrl = try XCTUnwrap(converter.convert(geoUrl))
     XCTAssertEqual(DeepLinkParser.parseAndSetApiURL(omUrl), .search)
     let sd = DeepLinkSearchData()
-    XCTAssertEqual(sd.query.trimmingCharacters(in: .whitespacesAndNewlines), address)
+    let components = try XCTUnwrap(URLComponents(url: omUrl, resolvingAgainstBaseURL: false))
+    XCTAssertEqual(components.queryItems?.first { $0.name == "query" }?.value, address)
     XCTAssertEqual(sd.locale, AppInfo.shared().twoLetterLanguageId)
   }
 
@@ -48,7 +49,7 @@ final class GeoNavigationToOMURLConverterTests: XCTestCase {
   }
 
   func test_GivenDirections_WhenEndpointHasEmptyCoordinateComponent_ThenFail() {
-    let inputs = ["source=1,,2&destination=3,4", "source=1,2&destination=3,,4"]
+    let inputs = ["source=1,,2&destination=3,4", "source=1,2&destination=3,,4", "destination=1,,2"]
     for query in inputs {
       let geoUrl = geoURLStub("geo-navigation:///directions?\(query)")
       XCTAssertNil(converter.convert(geoUrl), query)
