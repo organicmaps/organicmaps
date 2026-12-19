@@ -238,6 +238,11 @@
 <source>Tracks</source>
 <translation>트랙</translation>
 </message>
+<message id="areas_title">
+<extracomment>Title for the section of imported polygon areas (zones or regions) in a bookmark list</extracomment>
+<source>Areas</source>
+<translation>구역</translation>
+</message>
 <message id="unnamed_area">
 <extracomment>Placeholder for an imported polygon area without a name.</extracomment>
 <source>No name</source>
