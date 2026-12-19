@@ -81,6 +81,7 @@ import app.organicmaps.sdk.MapController;
 import app.organicmaps.sdk.MapRenderingListener;
 import app.organicmaps.sdk.PlacePageActivationListener;
 import app.organicmaps.sdk.Router;
+import app.organicmaps.sdk.bookmarks.data.BookmarkInfo;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.bookmarks.data.TrackRecording;
@@ -146,9 +147,15 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public static final String EXTRA_UPDATE_THEME = "update_theme";
   public static final String EXTRA_START_TRACK_RECORDING = "start_track_recording";
   public static final String EXTRA_FINISH_TRACK_RECORDING = "finish_track_recording";
+  public static final String EXTRA_WIDGET_BOOKMARK_LAT = "widget_bookmark_lat";
+  public static final String EXTRA_WIDGET_BOOKMARK_LON = "widget_bookmark_lon";
+  public static final String EXTRA_WIDGET_BOOKMARK_NAME = "widget_bookmark_name";
+  public static final String EXTRA_WIDGET_BOOKMARK_CATEGORY = "widget_bookmark_category";
   // Stored both in the saved instance state and, when the core restarts, in the intent itself.
   static final String EXTRA_CONSUMED = "mwm.extra.intent.processed";
   private boolean mIntentConsumed = false;
+  @Nullable
+  private PendingWidgetBookmark mPendingWidgetBookmark;
   private boolean mPreciseLocationDialogShown = false;
 
   private static final String MAIN_MENU_ID = "MAIN_MENU_BOTTOM_SHEET";
@@ -317,6 +324,22 @@ public class MwmActivity extends BaseMwmFragmentActivity
     {
       BookmarkManager.INSTANCE.showBookmarkCategoryOnMap(categoryId);
       return;
+    }
+
+    if (intent.hasExtra(EXTRA_WIDGET_BOOKMARK_LAT) && intent.hasExtra(EXTRA_WIDGET_BOOKMARK_LON))
+    {
+      final double lat = intent.getDoubleExtra(EXTRA_WIDGET_BOOKMARK_LAT, Double.NaN);
+      final double lon = intent.getDoubleExtra(EXTRA_WIDGET_BOOKMARK_LON, Double.NaN);
+      if (!Double.isNaN(lat) && !Double.isNaN(lon))
+      {
+        final String bookmarkName = intent.getStringExtra(EXTRA_WIDGET_BOOKMARK_NAME);
+        final String categoryName = intent.getStringExtra(EXTRA_WIDGET_BOOKMARK_CATEGORY);
+        if (!BookmarkManager.INSTANCE.areBookmarksLoaded())
+          mPendingWidgetBookmark = new PendingWidgetBookmark(lat, lon, bookmarkName, categoryName);
+        else
+          openWidgetBookmark(lat, lon, bookmarkName, categoryName);
+        return;
+      }
     }
 
     final String countryId = intent.getStringExtra(EXTRA_COUNTRY_ID);
@@ -1016,6 +1039,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     setIntent(intent);
     mIntentConsumed = false;
+    mPendingWidgetBookmark = null;
     super.onNewIntent(intent);
     if (mMapController.isRenderingActive())
       processIntent();
@@ -1106,6 +1130,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
     Framework.nativePlacePageActivationListener(this);
     BookmarkManager.INSTANCE.addLoadingListener(this);
+    openPendingWidgetBookmarkIfReady();
     MwmApplication.from(getApplicationContext()).getIsolinesManager().attach(this::onIsolinesStateChanged);
     updateDrivingOptionCount();
     RoutingController.get().applyPendingRoutingOptions();
@@ -2032,6 +2057,50 @@ public class MwmActivity extends BaseMwmFragmentActivity
     Logger.d(POWER_MANAGEMENT_TAG, "Displaying the Power Save disclaimer");
     mAlertDialog = builder.show();
     return false;
+  }
+
+  @Override
+  public void onBookmarksLoadingFinished()
+  {
+    openPendingWidgetBookmarkIfReady();
+  }
+
+  private void openPendingWidgetBookmarkIfReady()
+  {
+    if (mPendingWidgetBookmark == null || !BookmarkManager.INSTANCE.areBookmarksLoaded()
+        || !mMapController.isRenderingActive())
+      return;
+
+    final PendingWidgetBookmark pending = mPendingWidgetBookmark;
+    mPendingWidgetBookmark = null;
+    openWidgetBookmark(pending.lat, pending.lon, pending.name, pending.categoryName);
+  }
+
+  private void openWidgetBookmark(double lat, double lon, @Nullable String name, @Nullable String categoryName)
+  {
+    final BookmarkInfo bookmark = BookmarkManager.INSTANCE.findBookmarkByCoordinates(lat, lon, name, categoryName);
+    if (bookmark != null)
+      BookmarkManager.INSTANCE.showBookmarkOnMap(bookmark.getBookmarkId());
+    else
+      Framework.nativeZoomToPoint(lat, lon, 16, true);
+  }
+
+  private static final class PendingWidgetBookmark
+  {
+    final double lat;
+    final double lon;
+    @Nullable
+    final String name;
+    @Nullable
+    final String categoryName;
+
+    PendingWidgetBookmark(double lat, double lon, @Nullable String name, @Nullable String categoryName)
+    {
+      this.lat = lat;
+      this.lon = lon;
+      this.name = name;
+      this.categoryName = categoryName;
+    }
   }
 
   @Override

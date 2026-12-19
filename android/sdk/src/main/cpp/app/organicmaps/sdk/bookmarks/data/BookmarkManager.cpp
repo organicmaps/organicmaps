@@ -12,6 +12,8 @@
 
 #include "coding/zip_creator.hpp"
 
+#include "geometry/mercator.hpp"
+
 #include "platform/localization.hpp"
 #include "platform/preferred_languages.hpp"
 
@@ -626,6 +628,54 @@ JNIEXPORT void JNICALL
 Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeRemoveElevationActiveChangedListener(JNIEnv *, jclass)
 {
   frm()->GetBookmarkManager().SetElevationActivePointChangedCallback(nullptr);
+}
+
+JNIEXPORT jlong JNICALL Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeFindBookmarkAtPoint(
+    JNIEnv * env, jobject, jdouble lat, jdouble lon, jstring jName, jstring jCategoryName)
+{
+  if (!g_framework)
+    return -1;
+
+  auto const & bm = frm()->GetBookmarkManager();
+  auto const mercatorPoint = mercator::FromLatLon(static_cast<double>(lat), static_cast<double>(lon));
+  double constexpr kSearchRadiusM = 2.0;
+  auto const searchRect = mercator::RectByCenterXYAndSizeInMeters(mercatorPoint, kSearchRadiusM);
+
+  std::string const name = jName != nullptr ? jni::ToNativeString(env, jName) : std::string();
+  std::string const categoryName = jCategoryName != nullptr ? jni::ToNativeString(env, jCategoryName) : std::string();
+
+  kml::MarkId bestId = kml::kInvalidMarkId;
+  int bestPriority = -1;
+  double bestDistSq = std::numeric_limits<double>::max();
+
+  for (auto const groupId : bm.GetUnsortedBmGroupsIdList())
+  {
+    bool const categoryMatches = !categoryName.empty() && bm.GetCategoryName(groupId) == categoryName;
+
+    for (auto const markId : bm.GetUserMarkIds(groupId))
+    {
+      auto const * bookmark = bm.GetBookmark(markId);
+      if (bookmark == nullptr)
+        continue;
+
+      auto const & pivot = bookmark->GetPivot();
+      if (!searchRect.IsPointInside(pivot))
+        continue;
+
+      bool const nameMatches = !name.empty() && bookmark->GetPreferredName() == name;
+      // Prefer exact (name + category) > name > category > coordinate-only match within 2m.
+      int const priority = (nameMatches ? 2 : 0) + (categoryMatches ? 1 : 0);
+      double const distSq = mercatorPoint.SquaredLength(pivot);
+      if (priority > bestPriority || (priority == bestPriority && distSq < bestDistSq))
+      {
+        bestPriority = priority;
+        bestDistSq = distSq;
+        bestId = markId;
+      }
+    }
+  }
+
+  return bestId != kml::kInvalidMarkId ? static_cast<jlong>(bestId) : -1;
 }
 
 JNIEXPORT jboolean JNICALL

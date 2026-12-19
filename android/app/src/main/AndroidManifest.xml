@@ -569,6 +569,28 @@
         android:resource="@xml/track_recording_widget_info" />
     </receiver>
 
+    <receiver
+      android:name=".bookmarks.FavoriteBookmarkWidget"
+      android:exported="false"
+      android:label="@string/bookmark_widget_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/favorite_bookmark_widget_info" />
+    </receiver>
+
+    <activity
+      android:name=".bookmarks.FavoriteBookmarkWidgetConfigActivity"
+      android:exported="true"
+      android:label="@string/bookmark_widget_name"
+      android:theme="@style/MwmTheme.CardBg">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+      </intent-filter>
+    </activity>
+
     <service
         android:name=".downloader.DownloaderService"
         android:foregroundServiceType="dataSync"

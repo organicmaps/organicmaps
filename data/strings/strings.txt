@@ -47390,3 +47390,18 @@ uk = У цьому напрямку треку більше немає. Вибе
 vi = Không còn hành trình theo hướng này. Hãy chọn điểm khác.
 zh-Hans = 此方向上已没有剩余轨迹。请选择其他点。
 zh-Hant = 此方向上已無剩餘軌跡。請選擇其他點。
+
+[bookmark_widget_name]
+comment = Name and toolbar title of the favorite bookmark home screen widget.
+tags = android-app
+en = Favorite Place
+
+[bookmark_widget_description]
+comment = Description shown in the Android widget picker for the favorite bookmark home screen widget.
+tags = android-app
+en = Quick access to your favorite places
+
+[select_bookmark]
+comment = Prompt shown when choosing a bookmark for the home screen widget and as placeholder text before one is chosen.
+tags = android-app
+en = Select bookmark
