@@ -22,9 +22,7 @@ bool IsDownloadFailed(Status status)
 
 bool IsEnoughSpaceForDownload(MwmSize mwmSize)
 {
-  // Additional size which is necessary to have on flash card to download file of mwmSize bytes.
-  MwmSize constexpr kExtraSizeBytes = 10 * 1024 * 1024;
-  return GetPlatform().GetWritableStorageStatus(mwmSize + kExtraSizeBytes) == Platform::TStorageStatus::STORAGE_OK;
+  return GetPlatform().GetWritableStorageStatus(mwmSize + kMapStorageReserve) == Platform::TStorageStatus::STORAGE_OK;
 }
 
 bool IsEnoughSpaceForDownload(CountryId const & countryId, Storage const & storage)
