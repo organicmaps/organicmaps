@@ -78,7 +78,7 @@ public class ToggleMapLayerFragment extends Fragment
       ThemeSwitcher.INSTANCE.synchronizeMapStyle(v.getContext(), true);
     mAdapter.notifyDataSetChanged();
     mMapButtonsController.updateLayerButton();
-    if (MwmApplication.from(context).getIsolinesManager().shouldShowNotification())
+    if (mode == Mode.ISOLINES && MwmApplication.from(context).getIsolinesManager().shouldShowNotification())
       Utils.showSnackbar(context, v.getRootView(), R.string.isolines_toast_zooms_1_10);
   }
 
