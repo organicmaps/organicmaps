@@ -38,7 +38,7 @@ bool LoadCompound(SearchContextFull const & ctx, StreetSet const & set, StreetSe
   if (parts.empty() || parts.front().empty())
     return false;
 
-  auto const & index = ctx.m_streetNameIndex;
+  auto const & index = ctx.m_nameIndexes[Type::STREET];
   auto const search = [&](strings::UniString const & token, bool isToken, StreetSet::Data & ids)
   {
     auto const handle =
@@ -197,7 +197,7 @@ void StreetSet::Load()
     ordinal = ctx.m_settings.GetOrdinalNumber(GetToken());
   if (ordinal)
   {
-    auto const & index = ctx.m_streetNameIndex;
+    auto const & index = ctx.m_nameIndexes[Type::STREET];
     index.ForEachData(index.TokenSearch(strings::ToUtf8(*ordinal)).m_range,
                       [this](auto const & range) { m_IDs.AddRangeWithErrors(range, 0); });
   }
@@ -209,7 +209,7 @@ void StreetSet::Load()
   for (size_t i = 0; i < words.size(); ++i)
   {
     Data ids;
-    auto const & index = ctx.m_streetNameIndex;
+    auto const & index = ctx.m_nameIndexes[Type::STREET];
     index.ForEachData(index.TokenSearch(strings::ToUtf8(words[i])).m_range,
                       [&ids](auto const & range) { ids.AddRangeWithErrors(range, 0); });
     ids.Normalize();
