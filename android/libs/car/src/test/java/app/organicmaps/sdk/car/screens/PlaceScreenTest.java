@@ -29,36 +29,19 @@ import org.mockito.MockedStatic;
 @RunWith(Parameterized.class)
 public class PlaceScreenTest
 {
-  private enum PlanningAction
-  {
-    PREPARE,
-    SWITCH_ROUTER,
-    NONE
-  }
-
-  @Parameterized.Parameters(name = "planning={0}, same destination={1}, router={2}")
+  @Parameterized.Parameters(name = "planning={0}, same destination={1}")
   public static Collection<Object[]> cases()
   {
-    return Arrays.asList(new Object[][] {
-        {true, false, Router.Bicycle, PlanningAction.PREPARE},
-        {true, true, Router.Bicycle, PlanningAction.SWITCH_ROUTER},
-        {true, false, Router.Vehicle, PlanningAction.PREPARE},
-        {true, true, Router.Vehicle, PlanningAction.NONE},
-        {false, false, Router.Bicycle, PlanningAction.PREPARE},
-    });
+    return Arrays.asList(new Object[][] {{true, false}, {true, true}, {false, false}});
   }
 
   private final boolean mPlanning;
   private final boolean mSameDestination;
-  private final Router mRouter;
-  private final PlanningAction mExpectedAction;
 
-  public PlaceScreenTest(boolean planning, boolean sameDestination, Router router, PlanningAction expectedAction)
+  public PlaceScreenTest(boolean planning, boolean sameDestination)
   {
     mPlanning = planning;
     mSameDestination = sameDestination;
-    mRouter = router;
-    mExpectedAction = expectedAction;
   }
 
   @Test
@@ -72,7 +55,6 @@ public class PlaceScreenTest
     final LocationHelper location = mock(LocationHelper.class);
     when(location.getMyPosition()).thenReturn(origin);
     when(routing.isPlanning()).thenReturn(mPlanning);
-    when(routing.getLastRouterType()).thenReturn(mRouter);
     when(routing.getEndPoint()).thenReturn(oldFinish);
     final PlaceScreen screen = mock(PlaceScreen.class, CALLS_REAL_METHODS);
     setField(screen, "mRoutingController", routing);
@@ -84,9 +66,9 @@ public class PlaceScreenTest
       screen.onCreate(mock(LifecycleOwner.class));
     }
 
-    verify(routing, times(mExpectedAction == PlanningAction.PREPARE ? 1 : 0))
-        .prepare(origin, requested, Router.Vehicle);
-    verify(routing, times(mExpectedAction == PlanningAction.SWITCH_ROUTER ? 1 : 0)).setRouterType(Router.Vehicle);
+    final boolean reusePlan = mPlanning && mSameDestination;
+    verify(routing, times(reusePlan ? 0 : 1)).prepare(origin, requested, Router.Vehicle);
+    verify(routing, times(reusePlan ? 1 : 0)).setRouterType(Router.Vehicle);
     verify(routing, never()).prepare(any(), any());
     verify(routing, never()).rebuildLastRoute();
   }
