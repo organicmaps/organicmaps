@@ -449,6 +449,9 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   GetPowerManager().Subscribe(this);
   GetPowerManager().Load();
 
+#if defined(OMIM_OS_ANDROID) || defined(OMIM_OS_IPHONE)
+  m_storage.CleanupMapImports();
+#endif
   if (loadMaps)
     LoadMapsSync();
 
@@ -461,6 +464,7 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
 
 Framework::~Framework()
 {
+  m_storage.CancelMapImports();
   GetPowerManager().UnsubscribeAll();
 
   m_threadRunner.reset();
@@ -484,16 +488,35 @@ void Framework::ShowNode(storage::CountryId const & countryId)
   ShowRect(CalcLimitRect(countryId, GetStorage(), GetCountryInfoGetter()));
 }
 
-void Framework::OnCountryFileDownloaded(storage::CountryId const &, storage::LocalFilePtr const localFile)
+storage::MapImportCancel Framework::ImportMaps(std::vector<storage::MapImportSource> sources,
+                                               storage::MapImportCallback completion)
+{
+  storage::Storage::ImportCallbacks callbacks;
+  callbacks.m_routingActive = [this]
+  { return m_routingManager.IsRoutingActive() && !m_routingManager.IsFollowingTrack(); };
+  callbacks.m_isLoaded = [this](platform::CountryFile const & file)
+  {
+    auto const & source = GetDataSource();
+    return source.IsLoaded(file) && source.GetMwmVersion(file) == m_storage.GetCurrentDataVersion();
+  };
+  callbacks.m_registerMap = [this](storage::LocalFilePtr const & file)
+  { return OnCountryFileDownloaded(file->GetCountryName(), file); };
+  callbacks.m_complete = std::move(completion);
+  return m_storage.ImportMaps(std::move(sources), std::move(callbacks));
+}
+
+bool Framework::OnCountryFileDownloaded(storage::CountryId const & countryId, storage::LocalFilePtr const localFile)
 {
   // Soft reset to signal that mwm file may be out of date in routing caches.
   m_routingManager.ResetRoutingSession();
 
   m2::RectD rect = mercator::Bounds::FullRect();
+  bool registered = false;
 
   if (localFile && localFile->OnDisk(MapFileType::Map))
   {
     auto const res = RegisterMap(*localFile);
+    registered = res.second == MwmSet::RegResult::Success;
     MwmSet::MwmId const & id = res.first;
     if (id.IsAlive())
       rect = id.GetInfo()->m_bordersRect;
@@ -507,6 +530,9 @@ void Framework::OnCountryFileDownloaded(storage::CountryId const &, storage::Loc
 
   /// @todo A bit controversial, why clear when adding a new map :)
   GetSearchAPI().ClearCaches();
+  if (registered && countryId == WORLD_FILE_NAME)
+    GetSearchAPI().InitAfterWorldLoaded();
+  return registered;
 }
 
 bool Framework::OnCountryFileDelete(storage::CountryId const & countryId, storage::LocalFilePtr const localFile)
