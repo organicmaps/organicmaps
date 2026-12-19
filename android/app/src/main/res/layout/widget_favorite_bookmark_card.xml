@@ -100,12 +100,13 @@
     android:paddingEnd="10dp">
 
     <TextView
+      android:id="@+id/tv__action_label"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:ellipsize="end"
       android:fontFamily="sans-serif-medium"
       android:maxLines="1"
-      android:text="@string/search_show_on_map"
+      android:text="@string/p2p_to_here"
       android:textColor="@color/white_primary"
       android:textSize="@dimen/text_size_body_4" />
 

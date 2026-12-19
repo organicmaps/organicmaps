@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -27,6 +28,7 @@ public class FavoriteBookmarkWidgetConfigActivity extends AppCompatActivity
   private static final String TAG = FavoriteBookmarkWidgetConfigActivity.class.getSimpleName();
 
   private int mAppWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
+  private RadioGroup mTapActionGroup;
   private TextView mSelectTextView;
   private RecyclerView mCategoriesRecyclerView;
   private RecyclerView mBookmarksRecyclerView;
@@ -55,6 +57,7 @@ public class FavoriteBookmarkWidgetConfigActivity extends AppCompatActivity
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_widget_config);
 
+    mTapActionGroup = findViewById(R.id.tap_action_group);
     mSelectTextView = findViewById(R.id.select_text);
     mCategoriesRecyclerView = findViewById(R.id.categories_recycler);
     mBookmarksRecyclerView = findViewById(R.id.bookmarks_recycler);
@@ -177,7 +180,8 @@ public class FavoriteBookmarkWidgetConfigActivity extends AppCompatActivity
       final Object item = adapter.getItem(position);
       if (item instanceof BookmarkInfo bookmarkInfo && mCurrentCategory != null)
       {
-        FavoriteBookmarkWidget.saveBookmarkPref(this, mAppWidgetId, bookmarkInfo, mCurrentCategory);
+        final boolean routeTo = mTapActionGroup.getCheckedRadioButtonId() == R.id.rb_route_to;
+        FavoriteBookmarkWidget.saveBookmarkPref(this, mAppWidgetId, bookmarkInfo, mCurrentCategory, routeTo);
 
         final AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(this);
         if (appWidgetManager != null)

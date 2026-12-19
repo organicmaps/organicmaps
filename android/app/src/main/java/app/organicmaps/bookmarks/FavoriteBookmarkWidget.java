@@ -37,6 +37,7 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
   private static final String SUFFIX_CATEGORY_NAME = "_category_name";
   private static final String SUFFIX_COLOR = "_color";
   private static final String SUFFIX_ICON_NAME = "_icon_name";
+  private static final String SUFFIX_ROUTE_TO = "_route_to";
 
   private static final int COMPACT_MAX_WIDTH_DP = 100;
   private static final int WIDE_MIN_WIDTH_DP = 200;
@@ -65,19 +66,20 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
   public static void updateWidget(@NonNull Context context, @NonNull AppWidgetManager appWidgetManager, int appWidgetId)
   {
     final SavedBookmark saved = loadBookmarkPref(context, appWidgetId);
-    final Intent intent = buildClickIntent(context, appWidgetId, saved);
-    final int immutableFlag = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0;
-    final PendingIntent pendingIntent =
-        PendingIntent.getActivity(context, appWidgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT | immutableFlag);
+    final boolean routeTo = saved != null && saved.routeTo;
+    final PendingIntent pendingIntent = createPendingIntent(context, appWidgetId, saved, routeTo);
 
     final RemoteViews views;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
     {
       final RemoteViews compact =
-          createViews(context, R.layout.widget_favorite_bookmark_compact, saved, pendingIntent, false);
-      final RemoteViews medium = createViews(context, R.layout.widget_favorite_bookmark, saved, pendingIntent, true);
-      final RemoteViews wide = createViews(context, R.layout.widget_favorite_bookmark_wide, saved, pendingIntent, true);
-      final RemoteViews card = createViews(context, R.layout.widget_favorite_bookmark_card, saved, pendingIntent, true);
+          createViews(context, R.layout.widget_favorite_bookmark_compact, saved, pendingIntent, false, false);
+      final RemoteViews medium =
+          createViews(context, R.layout.widget_favorite_bookmark, saved, pendingIntent, true, false);
+      final RemoteViews wide =
+          createViews(context, R.layout.widget_favorite_bookmark_wide, saved, pendingIntent, true, false);
+      final RemoteViews card =
+          createViews(context, R.layout.widget_favorite_bookmark_card, saved, pendingIntent, true, true);
       views = new RemoteViews(Map.of(COMPACT_SIZE, compact, MEDIUM_SIZE, medium, WIDE_SIZE, wide, CARD_SIZE, card));
     }
     else
@@ -86,22 +88,31 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
       final int minWidthDp = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110) : 110;
       final int minHeightDp = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110) : 110;
       if (minWidthDp < COMPACT_MAX_WIDTH_DP)
-        views = createViews(context, R.layout.widget_favorite_bookmark_compact, saved, pendingIntent, false);
+        views = createViews(context, R.layout.widget_favorite_bookmark_compact, saved, pendingIntent, false, false);
       else if (minHeightDp >= CARD_MIN_HEIGHT_DP)
-        views = createViews(context, R.layout.widget_favorite_bookmark_card, saved, pendingIntent, true);
+        views = createViews(context, R.layout.widget_favorite_bookmark_card, saved, pendingIntent, true, true);
       else if (minWidthDp >= WIDE_MIN_WIDTH_DP)
-        views = createViews(context, R.layout.widget_favorite_bookmark_wide, saved, pendingIntent, true);
+        views = createViews(context, R.layout.widget_favorite_bookmark_wide, saved, pendingIntent, true, false);
       else
-        views = createViews(context, R.layout.widget_favorite_bookmark, saved, pendingIntent, true);
+        views = createViews(context, R.layout.widget_favorite_bookmark, saved, pendingIntent, true, false);
     }
 
     appWidgetManager.updateAppWidget(appWidgetId, views);
   }
 
   @NonNull
+  private static PendingIntent createPendingIntent(@NonNull Context context, int appWidgetId,
+                                                   @Nullable SavedBookmark saved, boolean routeTo)
+  {
+    final Intent intent = buildClickIntent(context, appWidgetId, saved, routeTo);
+    final int immutableFlag = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0;
+    return PendingIntent.getActivity(context, appWidgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT | immutableFlag);
+  }
+
+  @NonNull
   private static RemoteViews createViews(@NonNull Context context, @LayoutRes int layoutResId,
                                          @Nullable SavedBookmark saved, @NonNull PendingIntent pendingIntent,
-                                         boolean showCategory)
+                                         boolean showCategory, boolean showActionLabel)
   {
     final RemoteViews views = new RemoteViews(context.getPackageName(), layoutResId);
     final String displayName =
@@ -119,6 +130,12 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
       {
         views.setViewVisibility(R.id.tv__bookmark_category, View.GONE);
       }
+    }
+
+    if (showActionLabel)
+    {
+      final int actionTextResId = (saved == null || saved.routeTo) ? R.string.p2p_to_here : R.string.search_show_on_map;
+      views.setTextViewText(R.id.tv__action_label, context.getString(actionTextResId));
     }
 
     if (saved != null && saved.color != 0)
@@ -153,16 +170,18 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
   }
 
   @NonNull
-  private static Intent buildClickIntent(@NonNull Context context, int appWidgetId, @Nullable SavedBookmark saved)
+  private static Intent buildClickIntent(@NonNull Context context, int appWidgetId, @Nullable SavedBookmark saved,
+                                         boolean routeTo)
   {
     final Intent intent =
         new Intent(context, saved != null ? MwmActivity.class : FavoriteBookmarkWidgetConfigActivity.class);
-    populateClickIntent(intent, appWidgetId, saved);
+    populateClickIntent(intent, appWidgetId, saved, routeTo);
     return intent;
   }
 
   @VisibleForTesting
-  static void populateClickIntent(@NonNull Intent intent, int appWidgetId, @Nullable SavedBookmark saved)
+  static void populateClickIntent(@NonNull Intent intent, int appWidgetId, @Nullable SavedBookmark saved,
+                                  boolean routeTo)
   {
     if (saved != null)
     {
@@ -170,6 +189,7 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
       intent.putExtra(MwmActivity.EXTRA_WIDGET_BOOKMARK_LON, saved.lon);
       intent.putExtra(MwmActivity.EXTRA_WIDGET_BOOKMARK_NAME, saved.name);
       intent.putExtra(MwmActivity.EXTRA_WIDGET_BOOKMARK_CATEGORY, saved.categoryName);
+      intent.putExtra(MwmActivity.EXTRA_WIDGET_BOOKMARK_ROUTE, routeTo);
     }
     else
     {
@@ -178,7 +198,7 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
   }
 
   public static void saveBookmarkPref(@NonNull Context context, int appWidgetId, @NonNull BookmarkInfo bookmarkInfo,
-                                      @NonNull BookmarkCategory category)
+                                      @NonNull BookmarkCategory category, boolean routeTo)
   {
     final int color = bookmarkInfo.getIcon().argb();
     String iconResName = "";
@@ -191,12 +211,13 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
       // Fall back to default bookmark star icon.
     }
     saveBookmarkPref(context, appWidgetId, bookmarkInfo.getLat(), bookmarkInfo.getLon(), bookmarkInfo.getName(),
-                     category.getName(), color, iconResName);
+                     category.getName(), color, iconResName, routeTo);
   }
 
   @VisibleForTesting
   static void saveBookmarkPref(@NonNull Context context, int appWidgetId, double lat, double lon, @NonNull String name,
-                               @NonNull String categoryName, @ColorInt int color, @NonNull String iconResName)
+                               @NonNull String categoryName, @ColorInt int color, @NonNull String iconResName,
+                               boolean routeTo)
   {
     final SharedPreferences.Editor prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit();
     prefs.putLong(PREF_PREFIX_KEY + appWidgetId + SUFFIX_LAT, Double.doubleToRawLongBits(lat));
@@ -205,6 +226,7 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
     prefs.putString(PREF_PREFIX_KEY + appWidgetId + SUFFIX_CATEGORY_NAME, categoryName);
     prefs.putInt(PREF_PREFIX_KEY + appWidgetId + SUFFIX_COLOR, color);
     prefs.putString(PREF_PREFIX_KEY + appWidgetId + SUFFIX_ICON_NAME, iconResName);
+    prefs.putBoolean(PREF_PREFIX_KEY + appWidgetId + SUFFIX_ROUTE_TO, routeTo);
     prefs.apply();
   }
 
@@ -227,8 +249,9 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
     final String categoryName = prefs.getString(PREF_PREFIX_KEY + appWidgetId + SUFFIX_CATEGORY_NAME, "");
     final int color = prefs.getInt(PREF_PREFIX_KEY + appWidgetId + SUFFIX_COLOR, 0);
     final String iconResName = prefs.getString(PREF_PREFIX_KEY + appWidgetId + SUFFIX_ICON_NAME, "");
+    final boolean routeTo = prefs.getBoolean(PREF_PREFIX_KEY + appWidgetId + SUFFIX_ROUTE_TO, true);
     return new SavedBookmark(lat, lon, name != null ? name : "", categoryName != null ? categoryName : "", color,
-                             iconResName != null ? iconResName : "");
+                             iconResName != null ? iconResName : "", routeTo);
   }
 
   @Override
@@ -243,6 +266,7 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
       prefs.remove(PREF_PREFIX_KEY + appWidgetId + SUFFIX_CATEGORY_NAME);
       prefs.remove(PREF_PREFIX_KEY + appWidgetId + SUFFIX_COLOR);
       prefs.remove(PREF_PREFIX_KEY + appWidgetId + SUFFIX_ICON_NAME);
+      prefs.remove(PREF_PREFIX_KEY + appWidgetId + SUFFIX_ROUTE_TO);
     }
     prefs.apply();
   }
@@ -259,9 +283,10 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
     final int color;
     @NonNull
     final String iconResName;
+    final boolean routeTo;
 
     SavedBookmark(double lat, double lon, @NonNull String name, @NonNull String categoryName, @ColorInt int color,
-                  @NonNull String iconResName)
+                  @NonNull String iconResName, boolean routeTo)
     {
       this.lat = lat;
       this.lon = lon;
@@ -269,6 +294,7 @@ public class FavoriteBookmarkWidget extends AppWidgetProvider
       this.categoryName = categoryName;
       this.color = color;
       this.iconResName = iconResName;
+      this.routeTo = routeTo;
     }
   }
 }

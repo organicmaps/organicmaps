@@ -148,6 +148,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public static final String EXTRA_WIDGET_BOOKMARK_LON = "widget_bookmark_lon";
   public static final String EXTRA_WIDGET_BOOKMARK_NAME = "widget_bookmark_name";
   public static final String EXTRA_WIDGET_BOOKMARK_CATEGORY = "widget_bookmark_category";
+  public static final String EXTRA_WIDGET_BOOKMARK_ROUTE = "widget_bookmark_route";
   // Stored both in the saved instance state and, when the core restarts, in the intent itself.
   static final String EXTRA_CONSUMED = "mwm.extra.intent.processed";
   private boolean mIntentConsumed = false;
@@ -325,7 +326,11 @@ public class MwmActivity extends BaseMwmFragmentActivity
       {
         final String bookmarkName = intent.getStringExtra(EXTRA_WIDGET_BOOKMARK_NAME);
         final String categoryName = intent.getStringExtra(EXTRA_WIDGET_BOOKMARK_CATEGORY);
-        if (!BookmarkManager.INSTANCE.areBookmarksLoaded())
+        final boolean routeTo = intent.getBooleanExtra(EXTRA_WIDGET_BOOKMARK_ROUTE, false);
+        if (routeTo)
+          startLocationToPoint(
+              MapObject.createMapObject(MapObject.POI, bookmarkName != null ? bookmarkName : "", "", lat, lon));
+        else if (!BookmarkManager.INSTANCE.areBookmarksLoaded())
           mPendingWidgetBookmark = new PendingWidgetBookmark(lat, lon, bookmarkName, categoryName);
         else
           openWidgetBookmark(lat, lon, bookmarkName, categoryName);

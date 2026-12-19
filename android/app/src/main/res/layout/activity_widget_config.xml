@@ -35,6 +35,39 @@
       android:textColor="@android:color/white" />
   </LinearLayout>
 
+  <RadioGroup
+    android:id="@+id/tap_action_group"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/margin_base_plus"
+    android:layout_marginTop="@dimen/margin_half_plus"
+    android:layout_marginEnd="@dimen/margin_base_plus"
+    android:orientation="horizontal">
+
+    <RadioButton
+      android:id="@+id/rb_route_to"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:checked="true"
+      android:text="@string/p2p_to_here"
+      android:textColor="?android:attr/textColorPrimary" />
+
+    <RadioButton
+      android:id="@+id/rb_view_on_map"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:text="@string/search_show_on_map"
+      android:textColor="?android:attr/textColorPrimary" />
+  </RadioGroup>
+
+  <View
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/divider_height"
+    android:layout_marginTop="@dimen/margin_half"
+    android:background="?dividerHorizontal" />
+
   <TextView
     android:id="@+id/select_text"
     android:layout_width="match_parent"
