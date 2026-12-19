@@ -1389,7 +1389,7 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
    */
   private void forgetSelectedItems()
   {
-    getAdapter().removeDeletedItems(mViewModel.getBookmarkIds(), mViewModel.getTrackIds());
+    getAdapter().removeDeletedItems(mViewModel.getBookmarkIds(), mViewModel.getTrackIds(), mViewModel.getAreaIds());
   }
 
   /**

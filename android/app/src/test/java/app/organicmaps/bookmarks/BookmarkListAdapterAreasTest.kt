@@ -5,6 +5,7 @@ import app.organicmaps.sdk.bookmarks.data.BookmarkCategory
 import app.organicmaps.sdk.bookmarks.data.SortedBlock
 import app.organicmaps.sdk.content.DataSource
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,22 +59,62 @@ class BookmarkListAdapterAreasTest {
     }
 
     @Test
-    fun sortedListKeepsAreas() {
-        adapter.setSortedResults(arrayOf(SortedBlock("Today", arrayOf(SHARED_ID), emptyArray())))
+    fun sortedListShowsAreasInCoreOrder() {
+        adapter.setSortedResults(
+            arrayOf(
+                SortedBlock("Today", longArrayOf(SHARED_ID), longArrayOf(), longArrayOf()),
+                SortedBlock("Areas", longArrayOf(), longArrayOf(), longArrayOf(AREA_ID, SHARED_ID)),
+            ),
+        )
 
-        // Description, the sorted block and the areas that the core doesn't sort.
+        // Description, then each sorted block with its title row.
         assertEquals(7, adapter.itemCount)
         assertEquals(BookmarkListAdapter.TYPE_AREA, adapter.getItemViewType(5))
-        assertEquals(AREA_ID, adapter.getItemIdAt(6))
+        assertEquals(AREA_ID, adapter.getItemIdAt(5))
+        assertEquals(SHARED_ID, adapter.getItemIdAt(6))
         assertEquals(3, adapter.selectableCount)
         val areaIds = mutableListOf<Long>()
         adapter.collectSelectableIds(mutableListOf(), mutableListOf(), areaIds)
-        assertEquals(listOf(SHARED_ID, AREA_ID), areaIds)
+        assertEquals(listOf(AREA_ID, SHARED_ID), areaIds)
+    }
+
+    @Test
+    fun deletedAreasArePrunedFromSortedBlocks() {
+        adapter.setSortedResults(
+            arrayOf(
+                SortedBlock("Today", longArrayOf(SHARED_ID), longArrayOf(), longArrayOf()),
+                SortedBlock("Areas", longArrayOf(), longArrayOf(), longArrayOf(AREA_ID, SHARED_ID)),
+            ),
+        )
+
+        adapter.removeDeletedItem(AREA_ID, BookmarkListAdapter.TYPE_AREA)
+        adapter.refreshDataSource()
+
+        assertEquals(6, adapter.itemCount)
+        assertEquals(BookmarkListAdapter.TYPE_BOOKMARK, adapter.getItemViewType(3))
+        assertEquals(BookmarkListAdapter.TYPE_AREA, adapter.getItemViewType(5))
+        assertEquals(SHARED_ID, adapter.getItemIdAt(5))
+
+        adapter.removeDeletedItems(emptySet(), emptySet(), setOf(SHARED_ID))
+        adapter.refreshDataSource()
+
+        assertTrue(adapter.isSortedResults)
+        assertEquals(4, adapter.itemCount)
+        assertEquals(BookmarkListAdapter.TYPE_BOOKMARK, adapter.getItemViewType(3))
+    }
+
+    @Test
+    fun deletingTheLastSortedAreaDropsTheSortedResults() {
+        adapter.setSortedResults(arrayOf(SortedBlock("Areas", longArrayOf(), longArrayOf(), longArrayOf(AREA_ID))))
+
+        adapter.removeDeletedItem(AREA_ID, BookmarkListAdapter.TYPE_AREA)
+
+        assertFalse(adapter.isSortedResults)
     }
 
     @Test
     fun deletedAreaLeavesTrackWithItsIdSorted() {
-        adapter.setSortedResults(arrayOf(SortedBlock("Tracks", emptyArray(), arrayOf(SHARED_ID))))
+        adapter.setSortedResults(arrayOf(SortedBlock("Tracks", longArrayOf(), longArrayOf(SHARED_ID), longArrayOf())))
 
         adapter.removeDeletedItem(SHARED_ID, BookmarkListAdapter.TYPE_AREA)
 
