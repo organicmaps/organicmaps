@@ -1108,6 +1108,16 @@ UNIT_TEST(Georgia_Mtskheta_FinishNearIsolatedServiceRoads)
                                    finish, 401.043);
 }
 
+// The finish is in a network of forest tracks (~700 segments) without a mapped connection to other roads.
+// It is a real island for routing: the route is not found, and the finish must not jump onto the closest
+// connected road, which is 1.4 km away (the start is on it).
+UNIT_TEST(Georgia_FinishInIsolatedTracks_RouteNotFound)
+{
+  TRouteResult const res = CalculateRoute(GetVehicleComponents(VehicleType::Car), FromLatLon(41.8419108, 42.4884160),
+                                          {0., 0.}, FromLatLon(41.8435013, 42.5053300));
+  TEST_EQUAL(res.second, RouterResultCode::RouteNotFound, ());
+}
+
 // Regression test: forward and backward A* waves meet on a two-way feature, which used to wire a
 // same-feature cycle into the connectibility "parents" graph and hang IndexGraph::IsRestricted forever.
 // https://github.com/organicmaps/organicmaps/issues/13063
