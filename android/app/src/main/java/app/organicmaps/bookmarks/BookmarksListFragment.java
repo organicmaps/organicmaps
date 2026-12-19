@@ -17,6 +17,7 @@ import androidx.annotation.CallSuper;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
@@ -254,19 +255,8 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
 
   private void onViewCreatedInternal(@NonNull View view)
   {
-    getChildFragmentManager().setFragmentResultListener(
-        EditBookmarkFragment.REQUEST_KEY, getViewLifecycleOwner(), (key, result) -> {
-          final String action = result.getString(EditBookmarkFragment.RESULT_ACTION);
-          if (EditBookmarkFragment.ACTION_DELETED.equals(action))
-            resetSearchAndSort();
-          else if (EditBookmarkFragment.ACTION_SAVED.equals(action))
-          {
-            if (result.getBoolean(EditBookmarkFragment.RESULT_MOVED_FROM_CATEGORY, false))
-              resetSearchAndSort();
-            else
-              getAdapter().notifyDataSetChanged();
-          }
-        });
+    getChildFragmentManager().setFragmentResultListener(EditBookmarkFragment.REQUEST_KEY, getViewLifecycleOwner(),
+                                                        (key, result) -> handleEditBookmarkResult(result));
 
     getChildFragmentManager().setFragmentResultListener(DeleteConfirmationDialogFragment.REQUEST_KEY,
                                                         getViewLifecycleOwner(),
@@ -1384,12 +1374,12 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
   }
 
   /**
-   * Prunes the adapter's cached search and sorted snapshots, which {@code refreshDataSource()} does not touch.
+   * Prunes the adapter's cached sorted snapshot, which {@code refreshDataSource()} does not touch.
    * Must run while the selection is still populated, i.e. before selection mode is left.
    */
   private void forgetSelectedItems()
   {
-    getAdapter().removeDeletedItems(mViewModel.getBookmarkIds(), mViewModel.getTrackIds());
+    getAdapter().removeDeletedItems(mViewModel.getBookmarkIds(), mViewModel.getTrackIds(), mViewModel.getAreaIds());
   }
 
   /**
@@ -1397,7 +1387,6 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
    */
   private void finishMembershipChange()
   {
-    // Moving items into a child list changes the count on its card, so the child adapter is refreshed too.
     if (!refreshFromCore())
       return;
 
@@ -1407,7 +1396,7 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     // but not ones moved to another list, which would come back here.
     resortIfSorted();
 
-    // Refreshes the list and restores the regular toolbar, the FAB and the child lists section.
+    // Refreshes the list and restores the regular toolbar and the FAB.
     exitSelectionMode();
   }
 
@@ -1478,7 +1467,7 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     if (!mViewInitialized)
       return;
 
-    // The screen that just closed can have renamed this list, moved items in or out of it, or renamed a child.
+    // The screen that just closed can have renamed this list or moved items in or out of it.
     if (!refreshFromCore())
       return;
 
@@ -1549,7 +1538,7 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
 
   /**
    * Re-reads everything the screen caches from the core: the category itself, the item ids the list is laid out
-   * from, the child lists and the name. Every path that has to assume the core moved on goes through here.
+   * from and the name. Every path that has to assume the core moved on goes through here.
    *
    * @return false when the category is gone and the screen is closing. No further lookup by its id is allowed
    *     then — see {@link #onBookmarksLoadingFinished()}.
@@ -1568,20 +1557,44 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     return true;
   }
 
-  /**
-   * A sorted snapshot lists the items the category held when the sort was requested, so anything added or taken
-   * away since then is missing from it — or still in it. Only a new sort can tell.
-   */
-  private void resortIfSorted()
+  @VisibleForTesting
+  void handleEditBookmarkResult(@NonNull Bundle result)
   {
-    if (!getAdapter().isSortedResults())
+    final String action = result.getString(EditBookmarkFragment.RESULT_ACTION);
+    if (EditBookmarkFragment.ACTION_DELETED.equals(action))
+      resetSearchAndSort();
+    else if (EditBookmarkFragment.ACTION_SAVED.equals(action))
+    {
+      if (result.getBoolean(EditBookmarkFragment.RESULT_MOVED_FROM_CATEGORY, false))
+      {
+        resetSearchAndSort();
+      }
+      else
+      {
+        resortIfSorted();
+        getAdapter().notifyDataSetChanged();
+      }
+    }
+  }
+
+  /**
+   * A sorted snapshot, or a sort still in flight, reflects the category as it was when the sort was requested: an
+   * item edited, added or taken away since then is misplaced, missing or still in it. Only a new sort can tell.
+   */
+  @VisibleForTesting
+  void resortIfSorted()
+  {
+    if (mLastSortTimestamp == 0 && !getAdapter().isSortedResults())
       return;
 
     forceUpdateSorting();
-    // Sorting by distance needs a location that can be gone by now, and no other sort would be started then.
-    // Drop the snapshot rather than keep one that no longer matches the category.
+    // The saved sorting can be unavailable by now, e.g. after the last dated item was moved out, and no sort is
+    // started then. Drop the snapshot rather than keep one that no longer matches the category.
     if (mLastSortTimestamp == 0)
+    {
       getAdapter().setSortedResults(null);
+      updateSortingProgressBar();
+    }
   }
 
   private static boolean hasCategory(long categoryId)

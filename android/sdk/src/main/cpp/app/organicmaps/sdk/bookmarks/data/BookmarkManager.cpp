@@ -37,8 +37,6 @@ jmethodID g_onElevationCurrentPositionChangedMethod;
 
 jclass g_sortedBlockClass;
 jmethodID g_sortedBlockConstructor;
-jclass g_longClass;
-jmethodID g_longConstructor;
 jmethodID g_onBookmarksSortingCompleted;
 jmethodID g_onBookmarksSortingCancelled;
 jmethodID g_bookmarkInfoConstructor;
@@ -66,11 +64,8 @@ void PrepareClassRefs(JNIEnv * env)
   g_onPreparedFileForSharingMethod = jni::GetMethodID(env, bookmarkManagerInstance, "onPreparedFileForSharing",
                                                       "(Lapp/organicmaps/sdk/bookmarks/data/BookmarkSharingResult;)V");
 
-  g_longClass = jni::GetGlobalClassRef(env, "java/lang/Long");
-  g_longConstructor = jni::GetConstructorID(env, g_longClass, "(J)V");
   g_sortedBlockClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/bookmarks/data/SortedBlock");
-  g_sortedBlockConstructor =
-      jni::GetConstructorID(env, g_sortedBlockClass, "(Ljava/lang/String;[Ljava/lang/Long;[Ljava/lang/Long;)V");
+  g_sortedBlockConstructor = jni::GetConstructorID(env, g_sortedBlockClass, "(Ljava/lang/String;[J[J[J)V");
 
   g_onBookmarksSortingCompleted = jni::GetMethodID(env, bookmarkManagerInstance, "onBookmarksSortingCompleted",
                                                    "([Lapp/organicmaps/sdk/bookmarks/data/SortedBlock;J)V");
@@ -214,17 +209,11 @@ void OnCategorySortingResults(JNIEnv * env, long long timestamp,
                             [](JNIEnv * env, BookmarkManager::SortedBlock const & block)
   {
     jni::TScopedLocalRef blockNameRef(env, jni::ToJavaString(env, block.m_blockName));
-
-    jni::TScopedLocalObjectArrayRef marksRef(
-        env, jni::ToJavaArray(env, g_longClass, block.m_markIds, [](JNIEnv * env, kml::MarkId const & markId)
-    { return env->NewObject(g_longClass, g_longConstructor, static_cast<jlong>(markId)); }));
-
-    jni::TScopedLocalObjectArrayRef tracksRef(
-        env, jni::ToJavaArray(env, g_longClass, block.m_trackIds, [](JNIEnv * env, kml::TrackId const & trackId)
-    { return env->NewObject(g_longClass, g_longConstructor, static_cast<jlong>(trackId)); }));
-
+    jni::TScopedLocalLongArrayRef marksRef(env, jni::ToJavaLongArray(env, block.m_markIds));
+    jni::TScopedLocalLongArrayRef tracksRef(env, jni::ToJavaLongArray(env, block.m_trackIds));
+    jni::TScopedLocalLongArrayRef areasRef(env, jni::ToJavaLongArray(env, block.m_areaIds));
     return env->NewObject(g_sortedBlockClass, g_sortedBlockConstructor, blockNameRef.get(), marksRef.get(),
-                          tracksRef.get());
+                          tracksRef.get(), areasRef.get());
   }));
   env->CallVoidMethod(bookmarkManagerInstance, g_onBookmarksSortingCompleted, blocksRef.get(),
                       static_cast<jlong>(timestamp));
