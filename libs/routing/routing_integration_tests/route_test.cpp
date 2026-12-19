@@ -1096,6 +1096,18 @@ UNIT_TEST(France_RueDeLaTreille_FinishSnap)
   }
 }
 
+// The closest roads to the finish are service roads which cars reach only via motor_vehicle=private streets
+// (islands of a few segments). The route must end on the closest reachable road, a parking aisle ~85 m away.
+// https://github.com/organicmaps/organicmaps/issues/14034
+UNIT_TEST(Georgia_Mtskheta_FinishNearIsolatedServiceRoads)
+{
+  auto const finish = FromLatLon(41.841579, 44.722296);
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(41.8444, 44.7210), {0., 0.},
+                                   finish, 468.051);
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(41.8434, 44.7240), {0., 0.},
+                                   finish, 401.043);
+}
+
 // Regression test: forward and backward A* waves meet on a two-way feature, which used to wire a
 // same-feature cycle into the connectibility "parents" graph and hang IndexGraph::IsRestricted forever.
 // https://github.com/organicmaps/organicmaps/issues/13063

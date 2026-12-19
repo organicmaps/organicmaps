@@ -718,4 +718,13 @@ UNIT_TEST(UK_HighwayPlatform)
   CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Pedestrian), FromLatLon(51.498581, -0.069292),
                                    {0., 0.}, FromLatLon(51.498604, -0.069994), 63.5389);
 }
+
+UNIT_TEST(Argentina_BuenosAires_FinishInsideIsolatedFootwayArea)
+{
+  // The finish is inside a walkway ring around a carousel: a footway area (relation 20961175) that has no
+  // common node with other roads. It must not be the only finish candidate, fencing off the connected
+  // footway loop around it (way 679617125).
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Pedestrian), FromLatLon(-34.5903938, -58.4017671),
+                                   {0., 0.}, FromLatLon(-34.5885056, -58.3973944), 562.943);
+}
 }  // namespace pedestrian_route_test

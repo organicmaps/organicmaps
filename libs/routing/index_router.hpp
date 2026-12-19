@@ -142,9 +142,12 @@ private:
     using RoadInfoT = IRoadGraph::FullRoadInfo;
     using EdgeProjectionT = IndexRouter::EdgeProjectionT;
 
-    // The idea here is to store dead-ends from the successful previous call, not to filter
-    // dead-end candidates if they belong to one graph's cluster (island).
+    // Dead-ends near the other route ending, from its successful snapping: dead-end candidates are not
+    // filtered if they are among them, i.e. both endings belong to one graph's cluster (island).
     std::set<Segment> m_deadEnds[2];
+    // Dead-ends near the point of the last successful FindBestEdges() call, FindBestSegments() moves them
+    // into |m_deadEnds|.
+    std::set<Segment> m_pointDeadEnds[2];
     std::vector<Segment> m_startSegments;
 
     static uint32_t constexpr kFirstSearchDistanceM = 40;
@@ -159,13 +162,14 @@ private:
     void SetNextStartSegment(Segment const & seg) { m_startSegments = {seg}; }
 
   private:
-    void FillDeadEndsCache(m2::PointD const & point);
+    void FillDeadEndsCache(m2::PointD const & point, bool isOutgoing);
 
     /// \brief Removes all roads from |roads| that go to dead ends and all roads that
     /// are not good according to |worldGraph|. For car routing there are roads with hwtag nocar as well.
     /// \param checkpoint which is used to look for the closest segment in a road. The closest segment
     /// is used then to check if it's a dead end.
-    void EraseIfDeadEnd(m2::PointD const & checkpoint, std::vector<RoadInfoT> & roads,
+    /// \param isOutgoing == true to leave |checkpoint| (start) and false to reach it (finish).
+    void EraseIfDeadEnd(m2::PointD const & checkpoint, bool isOutgoing, std::vector<RoadInfoT> & roads,
                         std::set<Segment> & deadEnds) const;
 
     /// \returns true if a segment (|point|, |edgeProjection.second|) crosses one of segments
