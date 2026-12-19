@@ -6155,7 +6155,7 @@ zh-Hant = 軌跡
 
 [areas_title]
 comment = Title for the section of imported polygon areas (zones or regions) in a bookmark list
-tags = android-app,apple-maps
+tags = android-app,apple-maps,qt
 en = Areas
 af = Gebiede
 ar = المناطق

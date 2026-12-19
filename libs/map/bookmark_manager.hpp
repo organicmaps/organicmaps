@@ -256,7 +256,8 @@ public:
 
     std::string m_blockName;
     kml::MarkIdCollection m_markIds;
-    kml::MarkIdCollection m_trackIds;
+    kml::TrackIdCollection m_trackIds;
+    kml::AreaIdCollection m_areaIds = {};
   };
   using SortedBlocksCollection = std::vector<SortedBlock>;
 
@@ -410,6 +411,7 @@ public:
   void CreateCategories(KMLDataCollection && dataCollection, bool autoSave = false);
 
   static std::string GetTracksSortedBlockName();
+  static std::string GetAreasSortedBlockName();
   static std::string GetBookmarksSortedBlockName();
   static std::string GetOthersSortedBlockName();
   static std::string GetNearMeSortedBlockName();
@@ -718,40 +720,44 @@ private:
     search::ReverseGeocoder::RegionAddress m_address;
   };
 
-  struct SortTrackData
+  template <typename Data>
+  struct SortItemData
   {
-    explicit SortTrackData(kml::TrackData const & trackData)
-      : m_id(trackData.m_id)
-      , m_name(GetPreferredBookmarkStr(trackData.m_name))
-      , m_timestamp(trackData.m_timestamp)
+    explicit SortItemData(Data const & data)
+      : m_id(data.m_id)
+      , m_name(GetPreferredBookmarkStr(data.m_name))
+      , m_timestamp(data.m_timestamp)
     {}
 
-    kml::TrackId m_id;
+    decltype(Data::m_id) m_id;
     std::string m_name;
     kml::Timestamp m_timestamp;
   };
+  using SortTrackData = SortItemData<kml::TrackData>;
+  using SortAreaData = SortItemData<kml::AreaData>;
 
   void GetSortedCategoryImpl(SortParams const & params, std::vector<SortBookmarkData> const & bookmarksForSort,
-                             std::vector<SortTrackData> const & tracksForSort, SortedBlocksCollection & sortedBlocks);
+                             std::vector<SortTrackData> const & tracksForSort,
+                             std::vector<SortAreaData> const & areasForSort, SortedBlocksCollection & sortedBlocks);
 
   void SortByDistance(std::vector<SortBookmarkData> const & bookmarksForSort,
-                      std::vector<SortTrackData> const & tracksForSort, m2::PointD const & myPosition,
-                      SortedBlocksCollection & sortedBlocks);
+                      std::vector<SortTrackData> const & tracksForSort, std::vector<SortAreaData> const & areasForSort,
+                      m2::PointD const & myPosition, SortedBlocksCollection & sortedBlocks);
   static void SortByTime(std::vector<SortBookmarkData> const & bookmarksForSort,
-                         std::vector<SortTrackData> const & tracksForSort, SortedBlocksCollection & sortedBlocks);
+                         std::vector<SortTrackData> const & tracksForSort,
+                         std::vector<SortAreaData> const & areasForSort, SortedBlocksCollection & sortedBlocks);
   static void SortByType(std::vector<SortBookmarkData> const & bookmarksForSort,
-                         std::vector<SortTrackData> const & tracksForSort, SortedBlocksCollection & sortedBlocks);
+                         std::vector<SortTrackData> const & tracksForSort,
+                         std::vector<SortAreaData> const & areasForSort, SortedBlocksCollection & sortedBlocks);
   static void SortByName(std::vector<SortBookmarkData> const & bookmarksForSort,
-                         std::vector<SortTrackData> const & tracksForSort, std::string const & locale,
+                         std::vector<SortTrackData> const & tracksForSort,
+                         std::vector<SortAreaData> const & areasForSort, std::string const & locale,
                          SortedBlocksCollection & sortedBlocks);
 
   using AddressesCollection = std::vector<std::pair<kml::MarkId, search::ReverseGeocoder::RegionAddress>>;
   void PrepareBookmarksAddresses(std::vector<SortBookmarkData> & bookmarksForSort, AddressesCollection & newAddresses);
   void FilterInvalidData(SortedBlocksCollection & sortedBlocks, AddressesCollection & newAddresses) const;
   void SetBookmarksAddresses(AddressesCollection const & addresses);
-  static void AddTracksSortedBlock(std::vector<SortTrackData> const & sortedTracks,
-                                   SortedBlocksCollection & sortedBlocks);
-  static void SortTracksByTime(std::vector<SortTrackData> & tracks);
 
   kml::MarkId GetTrackSelectionMarkId(kml::TrackId trackId) const;
   int GetTrackSelectionMarkMinZoom(kml::TrackId trackId) const;
