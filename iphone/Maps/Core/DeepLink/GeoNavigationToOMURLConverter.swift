@@ -76,7 +76,7 @@ struct GeoNavigationToOMURLConverter {
     }
 
     func parseCoordinates(_ s: String) -> CLLocationCoordinate2D? {
-      let parts = s.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+      let parts = s.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
       guard parts.count == 2,
             let lat = Double(parts[0]),
             let lon = Double(parts[1]),

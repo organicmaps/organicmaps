@@ -47,6 +47,14 @@ final class GeoNavigationToOMURLConverterTests: XCTestCase {
     XCTAssertNil(converter.convert(geoUrl))
   }
 
+  func test_GivenDirections_WhenEndpointHasEmptyCoordinateComponent_ThenFail() {
+    let inputs = ["source=1,,2&destination=3,4", "source=1,2&destination=3,,4"]
+    for query in inputs {
+      let geoUrl = geoURLStub("geo-navigation:///directions?\(query)")
+      XCTAssertNil(converter.convert(geoUrl), query)
+    }
+  }
+
   // MARK: - Place tests
 
   func test_GivenPlace_WhenHasCoordinatesWithoutAddress_ThenShowPlace() throws {
@@ -71,6 +79,13 @@ final class GeoNavigationToOMURLConverterTests: XCTestCase {
   func test_GivenPlace_WhenBrokenCoordinates_ThenFail() {
     let geoUrl = geoURLStub("geo-navigation:///place?coordinate=1.1")
     XCTAssertNil(converter.convert(geoUrl))
+  }
+
+  func test_GivenPlace_WhenCoordinateHasEmptyComponent_ThenFail() {
+    for coordinate in ["1,,2", ",1,2", "1,2,"] {
+      let geoUrl = geoURLStub("geo-navigation:///place?coordinate=\(coordinate)")
+      XCTAssertNil(converter.convert(geoUrl), coordinate)
+    }
   }
 
   func test_GivenPlace_WhenHasAddressWithoutCoordinates_ThenSearch() throws {
