@@ -1709,3 +1709,45 @@ UNIT_TEST(GeoJson_Writer_NameFallbacks)
 }
 
 }  // namespace geojson_tests
+UNIT_TEST(GeoJson_GoogleTakeout_AddressAndDate)
+{
+  std::string_view constexpr kGeoJson = R"({
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "geometry": {
+          "coordinates": [46.8551806, 24.7133108],
+          "type": "Point"
+        },
+        "properties": {
+          "date": "2026-12-16T12:07:56Z",
+          "google_maps_url": "http://maps.google.com/?cid=10399850184168354883",
+          "location": {
+            "address": "جاكرتا، السعادة، الرياض 14256، المملكة العربية السعودية",
+            "name": "مركز عروض التميز لصيانة السيارات"
+          }
+        },
+        "type": "Feature"
+      }
+    ]
+  })";
+
+  kml::FileData fileData;
+  kml::DeserializerGeoJson des(fileData);
+  des.Deserialize(kGeoJson);
+
+  TEST_EQUAL(fileData.m_bookmarksData.size(), 1, ());
+  auto const & bm = fileData.m_bookmarksData.front();
+
+  // التحقق من الاسم
+  TEST_EQUAL(kml::GetDefaultStr(bm.m_name), "مركز عروض التميز لصيانة السيارات", ());
+
+  // التحقق من العنوان والرابط داخل الوصف (مع تحويل http إلى https)
+  auto const descr = kml::GetDefaultStr(bm.m_description);
+  TEST(descr.find("جاكرتا، السعادة، الرياض 14256") != std::string::npos, (descr));
+  TEST(descr.find("https://maps.google.com/?cid=10399850184168354883") != std::string::npos, (descr));
+
+  // التحقق من قراءة التاريخ والوقت (2026-12-16T12:07:56Z)
+  TEST_EQUAL(kml::TimestampClock::to_time_t(bm.m_timestamp),
+             base::StringToTimestamp("2026-12-16T12:07:56Z"), ());
+}
