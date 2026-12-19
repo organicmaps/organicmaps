@@ -1394,18 +1394,11 @@ int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::Point
 {
   if (m_startSegments.empty())  // A first call for the first starting point
   {
-    FillDeadEndsCache(finish);
+    FillDeadEndsCache(finish, false /* isOutgoing */);
 
     if (!FindBestSegments(start, direction, true /* isOutgoing */, m_startSegments, startIsCodirectional))
       return 1;
   }
-
-  // Re-fill the dead-ends cache for the finish neighbourhood: FindBestSegments(start) above leaves
-  // m_deadEnds describing the *start* surroundings, but the finish snapping must vouch its own
-  // dead-end candidates. Otherwise the finish snapping silently depends on where the start is
-  // and may drop the closest segment.
-  /// @see France_RueDeLaTreille_FinishSnap test
-  FillDeadEndsCache(finish);
 
   std::vector<Segment> finishSegments;
   bool dummy;
@@ -1422,7 +1415,7 @@ int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::Point
   return 0;
 }
 
-void IndexRouter::PointsOnEdgesSnapping::FillDeadEndsCache(m2::PointD const & point)
+void IndexRouter::PointsOnEdgesSnapping::FillDeadEndsCache(m2::PointD const & point, bool isOutgoing)
 {
   auto const rect = mercator::RectByCenterXYAndSizeInMeters(point, kFirstSearchDistanceM);
   auto closestRoads = m_router.m_roadGraph.FindRoads(rect, [this](FeatureID const & fid)
@@ -1432,18 +1425,19 @@ void IndexRouter::PointsOnEdgesSnapping::FillDeadEndsCache(m2::PointD const & po
   });
 
   m_deadEnds[0].clear();
-  EraseIfDeadEnd(point, closestRoads, m_deadEnds[0]);
+  EraseIfDeadEnd(point, isOutgoing, closestRoads, m_deadEnds[0]);
 
   std::vector<EdgeProjectionT> candidates;
   m_deadEnds[1].clear();
-  RoadsToNearestEdges(point, closestRoads, [this](EdgeProjectionT const & proj)
+  RoadsToNearestEdges(point, closestRoads, [this, isOutgoing](EdgeProjectionT const & proj)
   {
     auto const segment = GetSegmentByEdge(proj.first);
-    return !IsDeadEndCached(segment, true /* isOutgoing */, true /* useRoutingOptions */, m_graph, m_deadEnds[1]);
+    return !IsDeadEndCached(segment, isOutgoing, true /* useRoutingOptions */, m_graph, m_deadEnds[1]);
   }, candidates);
 }
 
-void IndexRouter::PointsOnEdgesSnapping::EraseIfDeadEnd(m2::PointD const & checkpoint, std::vector<RoadInfoT> & roads,
+void IndexRouter::PointsOnEdgesSnapping::EraseIfDeadEnd(m2::PointD const & checkpoint, bool isOutgoing,
+                                                        std::vector<RoadInfoT> & roads,
                                                         std::set<Segment> & deadEnds) const
 {
   // |deadEnds| cache is necessary to minimize number of calls a time consumption IsDeadEnd() method.
@@ -1459,7 +1453,7 @@ void IndexRouter::PointsOnEdgesSnapping::EraseIfDeadEnd(m2::PointD const & check
     // in forward direction is a dead end all segments of the feature is considered as dead ends.
     auto const segment = GetSegmentByEdge(Edge::MakeReal(fullRoadInfo.m_featureId, true /* forward */,
                                                          squaredDistAndIndex.second, junctions[0], junctions[1]));
-    return (IsDeadEndCached(segment, true /* isOutgoing */, false /* useRoutingOptions */, m_graph, deadEnds) &&
+    return (IsDeadEndCached(segment, isOutgoing, false /* useRoutingOptions */, m_graph, deadEnds) &&
             m_deadEnds[0].count(segment) == 0);
   });
 }
@@ -1572,6 +1566,10 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestSegments(m2::PointD const & che
   if (bestEdges.empty())
     return false;
 
+  // Keep |m_deadEnds| of the other ending for all radii above, and pass this point's ones to the next ending.
+  m_deadEnds[0] = std::move(m_pointDeadEnds[0]);
+  m_deadEnds[1] = std::move(m_pointDeadEnds[1]);
+
   bestSegments.clear();
   for (auto const & edge : bestEdges)
     bestSegments.emplace_back(GetSegmentByEdge(edge));
@@ -1597,7 +1595,7 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
   // If to remove all fenced off by other features from |checkpoint| candidates at first,
   // only dead ends candidates may be left. And then the dead end candidates will be removed
   // as well as dead ends. It often happens near airports.
-  EraseIfDeadEnd(checkpoint, closestRoads, deadEnds[0]);
+  EraseIfDeadEnd(checkpoint, isOutgoing, closestRoads, deadEnds[0]);
 
   // Sorting from the closest features to the further ones. The idea is the closer
   // a feature to a |checkpoint| the more chances that it crosses the segment
@@ -1639,8 +1637,8 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
   if (candidates.empty())
     return false;
 
-  m_deadEnds[0].swap(deadEnds[0]);
-  m_deadEnds[1].swap(deadEnds[1]);
+  m_pointDeadEnds[0] = std::move(deadEnds[0]);
+  m_pointDeadEnds[1] = std::move(deadEnds[1]);
 
   // Looking for the closest codirectional edge. If it's not found add all good candidates.
   Edge closestCodirectionalEdge;
