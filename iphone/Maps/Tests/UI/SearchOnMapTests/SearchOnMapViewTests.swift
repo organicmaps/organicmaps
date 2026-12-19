@@ -81,6 +81,163 @@ final class SearchOnMapManagerTests: XCTestCase {
     case timedOut(UIInterfaceOrientationMask)
   }
 
+  func testReopeningNavigationSearchDismissesPlacePageInNarrowWindow() throws {
+    try checkReopeningNavigationSearch(width: 600, keepsPlacePage: false)
+  }
+
+  func testReopeningNavigationSearchKeepsPlacePageInWideWindow() throws {
+    try checkReopeningNavigationSearch(width: 1000, keepsPlacePage: true)
+  }
+
+  private func checkReopeningNavigationSearch(width: CGFloat, keepsPlacePage: Bool) throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    let view = try XCTUnwrap(map.view)
+    try XCTSkipUnless(isiPad && view.usesTabletLayout, "Requires iPad side panels")
+    let originalFrame = view.frame
+    let manager = map.searchManager
+    let previousMode = Search.searchMode()
+    defer {
+      manager.close()
+      FrameworkHelper.deactivateMapSelection()
+      view.frame = originalFrame
+      view.layoutIfNeeded()
+      Search.setSearchMode(previousMode)
+    }
+
+    // Start with both panels visible so navigation hides Search independently of Place Page.
+    view.frame.size.width = 1000
+    view.layoutIfNeeded()
+    manager.startSearching(isRouting: true)
+    let search = try XCTUnwrap(manager.viewController)
+    let url = try XCTUnwrap(URL(string: "om://map?ll=42.5063,1.5218&n=Viewport%20test"))
+    XCTAssertEqual(DeepLinkParser.parseAndSetApiURL(url), .map)
+    DeepLinkParser.executeMapApiRequest()
+    let page = try XCTUnwrap(map.children.compactMap { $0 as? PlacePageViewController }.first)
+    let panel = try XCTUnwrap(page.view.superview)
+    XCTAssertGreaterThan(search.availableAreaView.frame.maxX, 0)
+    manager.hide()
+    view.frame.size.width = width
+    view.layoutIfNeeded()
+    XCTAssertLessThanOrEqual(search.availableAreaView.frame.maxX, 0)
+
+    manager.startSearching(isRouting: true)
+
+    let reopened = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+      if view.bounds.width != width {
+        view.frame.size.width = width
+        view.layoutIfNeeded()
+        return false
+      }
+      let searchFrame = search.availableAreaView.convert(search.availableAreaView.bounds, to: view)
+      guard searchFrame.minX == 0, searchFrame.width > 0 else { return false }
+      if keepsPlacePage {
+        return page.parent === map && !panel.isHidden && !panel.frame.intersects(searchFrame)
+      }
+      return page.parent == nil && panel.isHidden
+    }, object: nil)
+    XCTAssertEqual(XCTWaiter.wait(for: [reopened], timeout: 4), .completed)
+    manager.close()
+    waitUntilDetached(search)
+  }
+
+  func testIPadViewportReservesPlacePageWhileSearchFitsAndAfterItHides() throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    map.loadViewIfNeeded()
+    let mapView = try XCTUnwrap(map.view)
+    try XCTSkipUnless(isiPad && mapView.usesTabletLayout, "Requires iPad side panels")
+    let area = try XCTUnwrap(map.value(forKey: "visibleArea") as? VisibleArea)
+    let originalFrame = mapView.frame
+    let originalDirection = mapView.semanticContentAttribute
+    let manager = map.searchManager
+    let observer = PlacePageSearchObserver()
+    manager.addObserver(observer)
+    defer {
+      manager.close()
+      manager.removeObserver(observer)
+      FrameworkHelper.deactivateMapSelection()
+      mapView.semanticContentAttribute = originalDirection
+      mapView.frame = originalFrame
+      mapView.layoutIfNeeded()
+    }
+
+    func resize(_ width: CGFloat) {
+      mapView.frame.size.width = width
+      mapView.setNeedsLayout()
+      mapView.layoutIfNeeded()
+    }
+
+    func atWidth(_ width: CGFloat) -> Bool {
+      // Keyboard and trait transitions can restore the scene's real width during this simulated resize.
+      guard mapView.bounds.width == width else {
+        resize(width)
+        return false
+      }
+      return true
+    }
+
+    let url = try XCTUnwrap(URL(string: "om://map?ll=42.5063,1.5218&n=Viewport%20test"))
+    for direction in [UISemanticContentAttribute.forceLeftToRight, .forceRightToLeft] {
+      mapView.semanticContentAttribute = direction
+      resize(1000)
+      manager.startSearching(isRouting: false)
+      let search = try XCTUnwrap(manager.viewController)
+      XCTAssertEqual(DeepLinkParser.parseAndSetApiURL(url), .map)
+      DeepLinkParser.executeMapApiRequest()
+      let page = try XCTUnwrap(map.children.compactMap { $0 as? PlacePageViewController }.first)
+      let panel = try XCTUnwrap(page.view.superview)
+
+      let sizes: [(CGFloat, Bool)] = [(1000, true), (960, true), (959, false), (951, false), (600, false), (375, false), (1000, true)]
+      for (index, size) in sizes.enumerated() {
+        let (width, searchVisible) = size
+        resize(width)
+        let laidOut = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+          guard atWidth(width), observer.state == (searchVisible ? .searching : .hidden),
+                let frame = area.usableFrame else { return false }
+          if direction == .forceRightToLeft {
+            let searchRight = searchVisible ? search.availableAreaView.frame.maxX : 0
+            return abs(frame.maxX - panel.frame.minX) < 1 && abs(frame.minX - searchRight) < 1
+          }
+          let searchRight = searchVisible ? search.availableAreaView.frame.maxX : 0
+          return panel.frame.minX >= searchRight + 19.5 && abs(frame.minX - panel.frame.maxX) < 1 && abs(frame.maxX - width) < 1
+        }, object: nil)
+        let result = XCTWaiter.wait(for: [laidOut], timeout: 4)
+        XCTAssertEqual(result, .completed, "Resize \(index) at \(width) pt in \(direction), map \(mapView.bounds), viewport \(area.frame), Place Page \(panel.frame), Search \(search.availableAreaView.frame), state \(String(describing: observer.state?.rawValue))")
+      }
+
+      // Resizing the map view alone leaves the window's size class unchanged.
+      if #available(iOS 17, *) {
+        let window = try XCTUnwrap(mapView.window)
+        window.traitOverrides.horizontalSizeClass = .compact
+        defer { window.traitOverrides.remove(UITraitHorizontalSizeClass.self) }
+        resize(375)
+        let sheet = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+          guard atWidth(375), let frame = area.usableFrame else { return false }
+          return observer.state == .hidden && !panel.usesTabletLayout &&
+            panel.frame.width == mapView.safeAreaLayoutGuide.layoutFrame.width &&
+            frame.width == mapView.bounds.width && frame.height < mapView.bounds.height
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [sheet], timeout: 4), .completed,
+                       "Sheet map \(mapView.bounds), viewport \(area.frame), panel \(panel.frame)")
+      }
+
+      resize(600)
+      let hidden = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        atWidth(600) && observer.state == .hidden && panel.usesTabletLayout && area.frame.width < mapView.bounds.width
+      }, object: nil)
+      XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 4), .completed,
+                     "Map \(mapView.bounds), viewport \(area.frame), panel \(panel.frame)")
+      manager.startSearching(isRouting: false)
+      let closed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        guard atWidth(600), page.parent == nil, observer.state == .searching,
+              let frame = area.usableFrame else { return false }
+        return abs(frame.minX - search.availableAreaView.frame.maxX) < 1 && abs(frame.maxX - 600) < 1
+      }, object: nil)
+      XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 4), .completed)
+      manager.close()
+      waitUntilDetached(search)
+    }
+  }
+
   @available(iOS 16.0, *)
   func test_GivenInitialLandscapeSearch_WhenAttached_ThenTabContentHasNoExtraLeadingInset() throws {
     // The test covers the phone landscape sheet. A full-screen iPad window uses the side panel and may reject rotation.
@@ -354,4 +511,10 @@ private final class SearchClosureObserver: NSObject, SearchOnMapManagerObserver 
       wasSearchingWhenClosed = manager.isSearching
     }
   }
+}
+
+private final class PlacePageSearchObserver: NSObject, SearchOnMapManagerObserver {
+  var state: SearchOnMapState?
+
+  func searchManager(didChangeState state: SearchOnMapState) { self.state = state }
 }

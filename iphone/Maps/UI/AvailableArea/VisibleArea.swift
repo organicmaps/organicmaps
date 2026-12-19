@@ -1,4 +1,14 @@
 final class VisibleArea: AvailableArea {
+  @objc static let minimumViewportFraction: CGFloat = 0.25
+
+  var usableFrame: CGRect? {
+    guard let bounds = superview?.bounds, !bounds.isEmpty else { return nil }
+    let frame = areaFrame
+    guard frame.width >= bounds.width * Self.minimumViewportFraction,
+          frame.height >= bounds.height * Self.minimumViewportFraction else { return nil }
+    return frame
+  }
+
   override func isAreaAffectingView(_ other: UIView) -> Bool {
     !other.visibleAreaAffectDirections.isEmpty
   }
@@ -13,18 +23,8 @@ final class VisibleArea: AvailableArea {
     if CarPlayService.shared.isCarplayActivated {
       return
     }
-    let availableAreaFrame = areaFrame
-    guard !skipAvailableAreaUpdate(for: availableAreaFrame) else {
-      return
-    }
-    FrameworkHelper.setVisibleViewport(availableAreaFrame, scaleFactor: MapViewController.shared()?.mapView.contentScaleFactor ?? 1.0)
-  }
-
-  private func skipAvailableAreaUpdate(for area: CGRect) -> Bool {
-    let mainScreenBounds = UIScreen.main.bounds
-    let kMinAvailableToUpdateFactor: CGFloat = 4.0
-    return area.height < mainScreenBounds.height / kMinAvailableToUpdateFactor ||
-      area.width < mainScreenBounds.width / kMinAvailableToUpdateFactor
+    guard let frame = usableFrame else { return }
+    FrameworkHelper.setVisibleViewport(frame, scaleFactor: MapViewController.shared()?.mapView.contentScaleFactor ?? 1.0)
   }
 }
 

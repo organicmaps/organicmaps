@@ -4,7 +4,8 @@ final class SearchOnMapInteractor: NSObject {
   private let routePointSelector: RoutePointSelecting?
   private weak var mapViewController: MapViewController?
   private var isUpdatesDisabled = false
-  private var isPlaceSelected = false
+  // A selected place can need the whole sidebar even when navigation already hid Search.
+  private var selectedPlaceFitsBesideSearch: Bool?
   private var isHiddenForPlacePage = false
 
   init(presenter: SearchOnMapPresenter,
@@ -40,9 +41,13 @@ final class SearchOnMapInteractor: NSObject {
   private func resolve(_ event: SearchOnMap.Request) -> SearchOnMap.Response {
     switch event {
     case .openSearch:
+      if isiPad, selectedPlaceFitsBesideSearch == false {
+        mapViewController?.dismissPlacePage()
+      }
       return .showHistoryAndCategory
 
     case .hideSearch:
+      isHiddenForPlacePage = false
       return .setSearchScreenHidden(true)
 
     case .didStartDraggingSearch:
@@ -87,15 +92,15 @@ final class SearchOnMapInteractor: NSObject {
       return processSelectedResult(result, query: query)
 
     case .didSelectPlaceOnMap(let fitsBesideSearch):
-      isPlaceSelected = true
-      return fitsBesideSearch ? .none : hideForPlacePage()
+      return updateForPlacePageFit(fitsBesideSearch)
 
     case .didDeselectPlaceOnMap(let restoreSearch):
-      isPlaceSelected = false
+      selectedPlaceFitsBesideSearch = nil
       isHiddenForPlacePage = false
       return restoreSearch ? .setSearchScreenHidden(false) : .none
 
     case .didChangePlacePageFit(let fitsBesideSearch):
+      guard selectedPlaceFitsBesideSearch != nil else { return .none }
       return updateForPlacePageFit(fitsBesideSearch)
 
     case .didStartDraggingMap:
@@ -181,7 +186,7 @@ final class SearchOnMapInteractor: NSObject {
 
   /// Hides Search when the window becomes too narrow for both panels, and restores it once they fit again.
   private func updateForPlacePageFit(_ fitsBesideSearch: Bool) -> SearchOnMap.Response {
-    guard isPlaceSelected else { return .none }
+    selectedPlaceFitsBesideSearch = fitsBesideSearch
     guard fitsBesideSearch else { return hideForPlacePage() }
     guard isHiddenForPlacePage else { return .none }
     isHiddenForPlacePage = false

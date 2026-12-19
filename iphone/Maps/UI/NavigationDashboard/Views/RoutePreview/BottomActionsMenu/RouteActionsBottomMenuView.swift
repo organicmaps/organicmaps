@@ -30,11 +30,20 @@ final class RouteActionsBottomMenuView: UIView {
     bottomConstraint?.constant = -Self.bottomInset(for: safeAreaInsets)
   }
 
+  override func layoutSubviews() {
+    // Keep each action at least as wide as it is tall, including in the smallest iPad window.
+    let count = CGFloat(stackView.arrangedSubviews.count)
+    if count > 1 {
+      let width = safeAreaLayoutGuide.layoutFrame.width - 2 * Constants.horizontalInset
+      let spacing = (width - count * Constants.height) / (count - 1)
+      stackView.spacing = min(Constants.spacing, max(0, spacing))
+    }
+    super.layoutSubviews()
+  }
+
   private func setupView() {
     setStyle(.background)
     stackView.axis = .horizontal
-    stackView.spacing = Constants.spacing
-    stackView.distribution = .fillProportionally
     stackView.translatesAutoresizingMaskIntoConstraints = false
     setHidden(true, animated: false)
   }

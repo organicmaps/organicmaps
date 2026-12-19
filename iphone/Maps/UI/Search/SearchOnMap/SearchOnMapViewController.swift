@@ -25,6 +25,7 @@ final class SearchOnMapViewController: UIViewController {
   var interactor: SearchOnMapInteractor?
 
   @objc let availableAreaView = SearchOnMapAreaView()
+  @objc private(set) var sidePanelRightEdge: CGFloat = 0
   private let contentView = UIView()
   private let headerView = SearchOnMapHeaderView()
   private let searchResultsView = UIView()
@@ -285,8 +286,10 @@ final class SearchOnMapViewController: UIViewController {
       case .didClose:
         self.interactor?.handle(.closeSearch)
       case .didUpdateFrame(let frame):
+        let insets = visibleAreaInsets(for: frame)
+        sidePanelRightEdge = insets.left
         self.presentationFrameDidChange(frame)
-        self.interactor?.handle(.updateVisibleAreaInsets(visibleAreaInsets(for: frame)))
+        self.interactor?.handle(.updateVisibleAreaInsets(insets))
         self.updateDimView(for: frame)
       case .didUpdateStep(let step):
         self.interactor?.handle(.didUpdatePresentationStep(step, usesSidePanel: self.view.usesTabletLayout))
