@@ -288,14 +288,19 @@ private:
 };
 
 // Areas come only from files: a translucent red square with a blue outline and an unfilled triangle.
-kml::MarkGroupId CreateAreasCategory(BookmarkManager & manager, std::string const & name)
+kml::MarkGroupId CreateAreasCategory(BookmarkManager & manager, std::string const & name,
+                                     std::string const & triangleTime = {})
 {
+  std::string const triangleTimestamp =
+      triangleTime.empty() ? "" : "<TimeStamp><when>" + triangleTime + "</when></TimeStamp>";
   std::string const input = "<kml><Document><name>" + name + R"(</name>
     <Placemark><name>Square</name><Style><LineStyle><color>c0ff0000</color><width>3</width></LineStyle>
       <PolyStyle><color>800000ff</color></PolyStyle></Style>
       <Polygon><outerBoundaryIs><LinearRing><coordinates>1,1 5,1 5,5 1,5 1,1</coordinates>
       </LinearRing></outerBoundaryIs></Polygon></Placemark>
-    <Placemark><name>Triangle</name><Style><PolyStyle><fill>0</fill></PolyStyle></Style>
+    <Placemark><name>Triangle</name>)" +
+                            triangleTimestamp +
+                            R"(<Style><PolyStyle><fill>0</fill></PolyStyle></Style>
       <Polygon><outerBoundaryIs><LinearRing><coordinates>10,1 12,1 10,3 10,1</coordinates>
       </LinearRing></outerBoundaryIs></Polygon></Placemark>
   </Document></kml>)";
@@ -1818,17 +1823,57 @@ UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_ShowAreaClosesPlacePage)
   TEST(!fm.HasPlacePageInfo(), ("An area has no Place Page, so the one of the track is closed"));
 }
 
-UNIT_CLASS_TEST(Runner, Bookmarks_AreasAloneAreNotSorted)
+UNIT_TEST(Bookmarks_AreasSorting)
 {
-  BookmarkManager manager(BM_CALLBACKS);
-  manager.EnableTestMode(true);
-  auto const group = CreateAreasCategory(manager, "Unsorted areas");
-  TEST(manager.GetAvailableSortingTypes(group, true /* hasMyPosition */).empty(), ());
+  using SortingType = BookmarkManager::SortingType;
+  using Blocks = BookmarkManager::SortedBlocksCollection;
 
-  AddTrack(manager, group);
-  TEST(manager.GetAvailableSortingTypes(group, false /* hasMyPosition */) ==
-           std::vector{BookmarkManager::SortingType::ByName},
+  ScopedBookmarksDir scopedDir;
+  Framework fm({} /* params */, false /* loadMaps */);
+  fm.RegisterMap(platform::LocalCountryFile::MakeForTesting("World"));
+
+  BookmarkManager & manager = fm.GetBookmarkManager();
+  manager.EnableTestMode(true);
+
+  auto const sort = [&manager](kml::MarkGroupId group, SortingType sortingType)
+  {
+    Blocks sortedBlocks;
+    BookmarkManager::SortParams params;
+    params.m_groupId = group;
+    params.m_sortingType = sortingType;
+    params.m_hasMyPosition = true;
+    params.m_onResults = [&sortedBlocks](Blocks && results, BookmarkManager::SortParams::Status status)
+    {
+      TEST(status == BookmarkManager::SortParams::Status::Completed, ());
+      sortedBlocks = std::move(results);
+    };
+    manager.GetSortedCategory(params);
+    return sortedBlocks;
+  };
+  auto const areasBlock = [](kml::AreaIdCollection areaIds)
+  { return BookmarkManager::SortedBlock{BookmarkManager::GetAreasSortedBlockName(), {}, {}, std::move(areaIds)}; };
+
+  auto const group = CreateAreasCategory(manager, "Sorted areas");
+  TEST(manager.GetAvailableSortingTypes(group, true /* hasMyPosition */) == std::vector{SortingType::ByName}, ());
+
+  auto const [square, triangle] = GetSquareAndTriangle(manager, group);
+  manager.GetEditSession().SetAreaParams(square, "" /* name */, {} /* description */,
+                                         GetAreaColor(manager.GetArea(square)->m_style));
+  TEST(sort(group, SortingType::ByName) == Blocks{areasBlock({triangle, square})}, ());
+
+  auto const track = AddTrack(manager, group);
+  TEST(manager.GetAvailableSortingTypes(group, true /* hasMyPosition */) == std::vector{SortingType::ByName}, ());
+  BookmarkManager::SortedBlock const tracksBlock = {BookmarkManager::GetTracksSortedBlockName(), {}, {track}};
+  TEST(sort(group, SortingType::ByName) == (Blocks{tracksBlock, areasBlock({triangle, square})}), ());
+  TEST(sort(group, SortingType::ByType) == (Blocks{tracksBlock, areasBlock({square, triangle})}), ());
+  TEST(sort(group, SortingType::ByDistance) == (Blocks{tracksBlock, areasBlock({square, triangle})}), ());
+
+  auto const datedGroup = CreateAreasCategory(manager, "Dated areas", "2025-06-01T12:00:00Z");
+  TEST(manager.GetAvailableSortingTypes(datedGroup, false /* hasMyPosition */) ==
+           (std::vector{SortingType::ByTime, SortingType::ByName}),
        ());
+  auto const [datedSquare, datedTriangle] = GetSquareAndTriangle(manager, datedGroup);
+  TEST(sort(datedGroup, SortingType::ByTime) == Blocks{areasBlock({datedTriangle, datedSquare})}, ());
 }
 
 UNIT_CLASS_TEST(Runner, Bookmarks_CreationAnimationOnIncrementalUpdates)
@@ -2951,13 +2996,15 @@ UNIT_TEST(Bookmarks_Sorting)
     // Uncomment for debug output.
     /*
     LOG(LINFO, ("\nvvvvvvvvvv   ", name, "   vvvvvvvvvv"));
-    for (auto const & [blockName, markIds, trackIds] : blocks)
+    for (auto const & [blockName, markIds, trackIds, areaIds] : blocks)
     {
       LOG(LINFO, ("========== ", blockName));
       for (auto const trackId : trackIds)
         LOG(LINFO, ("   track", trackId));
       for (auto const markId : markIds)
         LOG(LINFO, ("   bookmark", markId));
+      for (auto const areaId : areaIds)
+        LOG(LINFO, ("   area", areaId));
     }
     */
   };
