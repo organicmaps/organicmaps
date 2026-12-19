@@ -42,6 +42,9 @@ public:
   MwmSet::MwmId const & GetMwmId() const { return m_handle.GetId(); }
 
   virtual FeatureStatus GetFeatureStatus(uint32_t index) const;
+  /// @return false if every feature of the map is untouched and the map has no additional features: a reader of
+  /// many features asks it once and skips their statuses.
+  virtual bool HasEdits() const { return false; }
 
   virtual std::unique_ptr<FeatureType> GetModifiedFeature(uint32_t index) const;
 

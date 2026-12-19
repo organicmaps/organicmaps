@@ -2,15 +2,36 @@
 
 #include "storage/country_decl.hpp"
 
+#include "geometry/mercator.hpp"
+#include "geometry/triangle2d.hpp"
+
 #include "base/logging.hpp"
 #include "base/string_utils.hpp"
 
 #include "defines.hpp"
 
+#include <array>
+
 namespace search
 {
 namespace
 {
+// The map of the west of Maryland holds the District of Columbia, which the countries tree has no node of.
+std::string_view constexpr kMarylandAndDC = "US_Maryland_and_DC";
+std::string_view constexpr kDistrictOfColumbia = "US_District of Columbia";
+
+// The district by its corners: the north-west, north-east and south-east sides are its straight border with Maryland,
+// the south-west one crosses the Potomac and Virginia, which the other maps hold.
+bool IsInDistrictOfColumbia(m2::PointD const & point)
+{
+  // The north, east, south and west corners.
+  static std::array<m2::PointD, 4> const kCorners = {
+      mercator::FromLatLon(38.995968, -77.040966), mercator::FromLatLon(38.892862, -76.909366),
+      mercator::FromLatLon(38.791630, -77.038936), mercator::FromLatLon(38.934351, -77.119795)};
+  auto const & [n, e, s, w] = kCorners;
+  return m2::IsPointInsideTriangle(point, n, e, s) || m2::IsPointInsideTriangle(point, n, s, w);
+}
+
 // Calls |fn| on each node name on the way from |id| to the root of
 // the |countries| tree, except the root. Does nothing if there are
 // multiple ways from |id| to the |root| (disputed territory).
@@ -65,7 +86,8 @@ void RegionInfoGetter::GetLocalizedFullName(storage::CountryId const & id, NameB
     for (size_t i = (count >= numParts ? count - numParts : 0); i < count; ++i)
     {
       auto name = GetLocalizedCountryName(*ids[i]);
-      if (!name.empty())
+      // A group may have the name of its map: the "Georgia" map is in the "Georgia Region" one.
+      if (!name.empty() && (nameParts.empty() || nameParts.back() != name))
         nameParts.push_back(std::move(name));
     }
 
@@ -92,6 +114,25 @@ std::string RegionInfoGetter::GetLocalizedFullName(storage::CountryId const & id
   NameBufferT parts;
   GetLocalizedFullName(id, parts);
 
+  return strings::JoinStrings(parts, ", ");
+}
+
+// static
+storage::CountryId RegionInfoGetter::GetRegionId(storage::CountryId const & id, m2::PointD const & point)
+{
+  return id == kMarylandAndDC && IsInDistrictOfColumbia(point) ? storage::CountryId(kDistrictOfColumbia) : id;
+}
+
+std::string RegionInfoGetter::GetLocalizedFullName(storage::CountryId const & id, m2::PointD const & point) const
+{
+  NameBufferT parts;
+  GetLocalizedFullName(id, parts);
+  // A region which no map has instead of the state of its map, before the country.
+  if (auto const regionId = GetRegionId(id, point); regionId != id)
+  {
+    if (auto name = GetLocalizedCountryName(regionId); !name.empty() && parts.size() == 2)
+      parts.front() = std::move(name);
+  }
   return strings::JoinStrings(parts, ", ");
 }
 

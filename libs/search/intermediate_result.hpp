@@ -154,6 +154,11 @@ public:
 
   friend std::string DebugPrint(RankerResult const & r);
 
+#ifdef SEARCH_DBG_INFO
+  /// The whole ranking info, for the debug logs and the tests only, @see SEARCH_DBG_INFO of result.hpp.
+  std::shared_ptr<RankingInfo> m_dbgInfo;
+#endif
+
 private:
   friend class RankerResultMaker;
   friend class Ranker;
@@ -178,7 +183,6 @@ private:
   Result::Details m_details;
 
   StoredRankingInfo m_info;
-  std::shared_ptr<RankingInfo> m_dbgInfo;  // used in debug logs and tests, nullptr in production
 
   FeatureID m_id;
   double m_finalRank;

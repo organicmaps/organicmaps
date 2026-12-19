@@ -4,6 +4,8 @@
 
 #include "base/string_utils.hpp"
 
+#include <algorithm>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -101,6 +103,26 @@ UNIT_TEST(NormalizeAndSimplifyString_WithOurTambourines)
 
   for (size_t i = 0; i < ARRAY_SIZE(arr); i += 2)
     TEST_EQUAL(arr[i + 1], NormalizeAndSimplifyStringUtf8(arr[i]), ());
+}
+
+// The Cyrillic letters with a descender or a stroke are their base letters.
+UNIT_TEST(NormalizeAndSimplifyString_Cyrillic)
+{
+  std::pair<char const *, char const *> const pairs[] = {
+      {"Қапал көшесі", "капал көшесі"},  // Kazakh
+      {"ҒАЛЫМ ҚҰНАНБАЙҰЛЫ", "галым күнанбаиүлы"},
+      {"Жеңіс", "женіс"},
+      {"Җәлил", "жәлил"},                                                  // Tatar
+      {"Ҙ ҙ Ҫ ҫ", "з з с с"},                                              // Bashkir
+      {"Ҳисор Ҷумъа", "хисор чумъа"},                                      // Tajik
+      {"Әуезов Өскемен Үшарал Һ Мінск", "әуезов өскемен үшарал һ мінск"},  // Letters of their own.
+  };
+  for (auto const & [s, normalized] : pairs)
+    TEST_EQUAL(NormalizeAndSimplifyStringUtf8(s), normalized, (s));
+
+  TEST_EQUAL(NormalizeAndSimplifyString("Қапал"), NormalizeAndSimplifyString("Капал"), ());
+  TEST_NOT_EQUAL(NormalizeAndSimplifyString("Мінск"), NormalizeAndSimplifyString("Минск"), ());
+  TEST_NOT_EQUAL(NormalizeAndSimplifyString("Әуезов"), NormalizeAndSimplifyString("Ауезов"), ());
 }
 
 UNIT_TEST(NormalizeAndSimplifyString_Contains)
@@ -309,6 +331,40 @@ UNIT_TEST(Steet_GetStreetNameAsKey)
   Check("Lane st", "lane st");       /// @todo Probably, doesn't matter here?
   Check("West North", "westnorth");  /// @todo Should order?
   Check("NW", "northwest");
+}
+
+UNIT_TEST(Street_GetStreetNameAsKey_Configured)
+{
+  std::map<UniString, std::pair<UniString, int>> const synonyms = {
+      {MakeUniString("st"), {MakeUniString("street"), 0}},
+      {MakeUniString("av"), {MakeUniString("avenue"), 1}},
+      {MakeUniString("dr"), {MakeUniString("drive"), 2}},
+      {MakeUniString("ул"), {MakeUniString("улица"), 3}},
+  };
+  auto const normalizeToken = [&](UniString & token, int priority)
+  {
+    if (token == MakeUniString("nw"))
+      token = MakeUniString("north west");
+    auto const it = synonyms.find(token);
+    if (it == synonyms.end())
+      return priority;
+    token = it->second.first;
+    return std::min(priority, it->second.second);
+  };
+  auto const check = [&](std::string_view name, std::string_view expected)
+  { TEST_EQUAL(ToUtf8(GetStreetNameAsKey(NormalizeAndSimplifyString(name), normalizeToken)), expected, (name)); };
+
+  check("", "");
+  check(" . , - ", "");
+  check("Main", "main");
+  check("Av. Mulholland Dr", "mulholland drive avenue");
+  check("Av. Mulholland St", "avenue mulholland street");
+  check("Main Av Dr St", "main avenue drive street");
+  check("St. John's St", "johns street street");
+  check("NW Main St", "north west main street");
+  check("St", "street");
+  check("ул. Чайковского", "чаиковского улица");
+  check("Av. Café", "cafe avenue");
 }
 
 UNIT_TEST(Steet_GetNormalizedStreetName)

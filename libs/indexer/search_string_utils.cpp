@@ -9,6 +9,7 @@
 #include "base/stl_helpers.hpp"
 
 #include <algorithm>
+#include <limits>
 #include <queue>
 #include <vector>
 
@@ -38,11 +39,12 @@ std::vector<UniString> const kAllowedMisprints = {
     MakeUniString("fh"),  // "Hernández" <-> "Fernández"
 };
 
+// The words are normalized like the query which takes them, @see NormalizeAndSimplifyString: "й" is "и".
 std::pair<UniString, UniString> const kPreprocessReplacements[] = {
     {MakeUniString("пр-т"), MakeUniString("проспект")},
     {MakeUniString("пр-д"), MakeUniString("проезд")},
     {MakeUniString("наб-я"), MakeUniString("набережная")},
-    {MakeUniString("м-н"), MakeUniString("микрорайон")},
+    {MakeUniString("м-н"), MakeUniString("микрораион")},
 };
 
 void TransliterateHiraganaToKatakana(UniString & s)
@@ -142,6 +144,25 @@ UniString NormalizeAndSimplifyString(std::string_view s)
   MakeLowerCaseInplace(uniString);
   NormalizeInplace(uniString);
   TransliterateHiraganaToKatakana(uniString);
+
+  // The Cyrillic letters with a descender or a stroke, which have no decomposition, are their base letters, like the
+  // diacritic folding of Unicode (UTR #30) takes them: "Қапал" of Kazakh is "Капал" of a Russian keyboard. The other
+  // letters of Kazakh ("ә", "ө", "ү", "і", "һ") are letters of their own.
+  for (UniChar & c : uniString)
+  {
+    switch (c)
+    {
+    case 0x0493: c = 0x0433; break;  // ғ -> г
+    case 0x0497: c = 0x0436; break;  // җ -> ж
+    case 0x0499: c = 0x0437; break;  // ҙ -> з
+    case 0x049B: c = 0x043A; break;  // қ -> к
+    case 0x04A3: c = 0x043D; break;  // ң -> н
+    case 0x04AB: c = 0x0441; break;  // ҫ -> с
+    case 0x04B1: c = 0x04AF; break;  // ұ -> ү
+    case 0x04B3: c = 0x0445; break;  // ҳ -> х
+    case 0x04B7: c = 0x0447; break;  // ҷ -> ч
+    }
+  }
 
   // Remove accents that can appear after NFKD normalization.
   uniString.erase_if([](UniChar const & c)
@@ -541,6 +562,44 @@ UniString GetStreetNameAsKey(std::string_view name, bool ignoreStreetSynonyms)
 
   res.append(suffix);
   return (res.empty() ? NormalizeAndSimplifyString(name) : res);
+}
+
+UniString GetStreetNameAsKey(UniString const & name, StreetTokenNormalizer const & normalizeToken)
+{
+  UniString result, synonym;
+  int priority = std::numeric_limits<int>::max();
+  size_t position = 0;
+  auto const append = [&](UniString const & token)
+  {
+    if (!result.empty())
+      result.push_back(' ');
+    result.append(token);
+  };
+
+  SplitUniString(name, [&](UniString token)
+  {
+    int const tokenPriority = normalizeToken(token, priority);
+    if (tokenPriority < priority)
+    {
+      if (!synonym.empty())
+      {
+        if (position > 0)
+          synonym.insert(synonym.begin(), ' ');
+        if (position < result.size() && result[position] != ' ')
+          synonym.push_back(' ');
+        result.insert(result.begin() + position, synonym.begin(), synonym.end());
+      }
+      synonym = std::move(token);
+      priority = tokenPriority;
+      position = result.size();
+    }
+    else
+      append(token);
+  }, Delimiters());
+
+  if (!synonym.empty())
+    append(synonym);
+  return result;
 }
 
 strings::UniString GetNormalizedStreetName(std::string_view name)

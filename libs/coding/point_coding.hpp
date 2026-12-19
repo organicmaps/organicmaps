@@ -36,6 +36,23 @@ uint8_t constexpr kFeatureSorterPointCoordBits = 27;
 // todo(@m) Clarify how kPointCoordBits and kFeatureSorterPointCoordBits are related.
 double constexpr kMwmPointAccuracy = 1e-5;
 
+// Quantizes each axis independently into [0, maxPoint], including both endpoints.
+class PointQuantizer
+{
+public:
+  PointQuantizer(m2::RectD const & bounds, m2::PointU const & maxPoint);
+
+  m2::PointU Encode(m2::PointD const & point) const;
+  m2::PointD Decode(m2::PointU const & point) const;
+
+  m2::RectD const & GetBounds() const { return m_bounds; }
+  m2::PointU const & GetMaxPoint() const { return m_maxPoint; }
+
+private:
+  m2::RectD m_bounds;
+  m2::PointU m_maxPoint;
+};
+
 uint32_t DoubleToUint32(double x, double min, double max, uint8_t coordBits);
 
 double Uint32ToDouble(uint32_t x, double min, double max, uint8_t coordBits);

@@ -146,6 +146,15 @@ void EncodePolylinePrev2(InPointsT const & points, m2::PointU const & basePoint,
   ASSERT(TestDecoding(points, basePoint, maxPoint, deltas, &DecodePolylinePrev2), ());
 }
 
+m2::PointU PolylineDecoder::Decode(uint64_t delta)
+{
+  auto const point = DecodePointDeltaFromUint(delta, m_prediction);
+  m_prediction = m_first ? point : PredictPointInPolyline(m_maxPoint, point, m_previous);
+  m_previous = point;
+  m_first = false;
+  return point;
+}
+
 void DecodePolylinePrev2(InDeltasT const & deltas, m2::PointU const & basePoint, m2::PointU const & maxPoint,
                          OutPointsT & points)
 {

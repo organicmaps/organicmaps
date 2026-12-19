@@ -1,12 +1,14 @@
 #pragma once
 
-#include <string>
-#include <vector>
-
 #include "indexer/ftraits.hpp"
 #include "indexer/yes_no_unknown.hpp"
 
 #include "base/assert.hpp"
+
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <vector>
 
 struct FeatureID;
 class StringUtf8Multilang;
@@ -48,6 +50,10 @@ enum class InterpolType : uint8_t
   Even,
   Any
 };
+
+/// Matches an interior house number against a normalized "lower:upper" feature ref.
+/// Endpoints are represented by separate address features.
+bool HouseNumberMatchesInterpolation(std::string_view range, uint64_t value, InterpolType interpol);
 
 class TypesHolder;
 class RegionData;

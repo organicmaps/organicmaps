@@ -292,6 +292,21 @@ std::string CategoriesHolder::GetReadableFeatureType(uint32_t type, int8_t local
   return classif().GetReadableObjectName(originalType);
 }
 
+uint32_t CategoriesHolder::GetCategoryType(uint32_t type) const
+{
+  uint8_t level = ftype::GetLevel(type);
+  if (level < 2)
+    return IsTypeExist(type) ? type : Classificator::INVALID_TYPE;
+
+  for (; level >= 2; --level)
+  {
+    ftype::TruncValue(type, level);
+    if (IsTypeExist(type))
+      return type;
+  }
+  return Classificator::INVALID_TYPE;
+}
+
 bool CategoriesHolder::IsTypeExist(uint32_t type) const
 {
   auto const range = m_type2cat.equal_range(type);
