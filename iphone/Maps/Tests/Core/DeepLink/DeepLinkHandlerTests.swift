@@ -84,6 +84,40 @@ final class DeepLinkHandlerTests: XCTestCase {
     XCTAssertNil(handler.getInAppFeatureHighlightData())
   }
 
+  func testCopiedBookmarkCleanupPreservesPendingFile() throws {
+    let files = FileManager.default
+    let inbox = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try files.createDirectory(at: inbox, withIntermediateDirectories: false)
+    defer { try? files.removeItem(at: inbox) }
+    let bookmark = inbox.appendingPathComponent("Broken.kml")
+    let pendingFile = inbox.appendingPathComponent("Pending.mwm")
+    let pendingData = Data("pending".utf8)
+    try Data("invalid".utf8).write(to: bookmark)
+    try pendingData.write(to: pendingFile)
+
+    XCTAssertTrue(handler.applicationDidOpenUrl(bookmark, openInPlace: false))
+
+    waitForBookmarkCleanup(at: bookmark)
+    XCTAssertEqual(try Data(contentsOf: pendingFile), pendingData)
+  }
+
+  func testOpenInPlaceBookmarkCleanupRemovesPrivateStagingDirectory() throws {
+    let files = FileManager.default
+    let bookmark = files.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).kml")
+    try Data("invalid".utf8).write(to: bookmark)
+    defer { try? files.removeItem(at: bookmark) }
+
+    XCTAssertTrue(handler.applicationDidOpenUrl(bookmark, openInPlace: true))
+
+    let stagingRoot = files.temporaryDirectory.appendingPathComponent("FileImports", isDirectory: true)
+    let stagingDirectories = try files.contentsOfDirectory(at: stagingRoot, includingPropertiesForKeys: nil)
+    let stagingDirectory = try XCTUnwrap(stagingDirectories.first {
+      files.fileExists(atPath: $0.appendingPathComponent(bookmark.lastPathComponent).path)
+    })
+    defer { try? files.removeItem(at: stagingDirectory) }
+    waitForBookmarkCleanup(at: stagingDirectory)
+  }
+
   func testRouteValidationIsDeliveredAfterReturningToTheMap() throws {
     let map = try prepareMapViewController()
     let navigation = try XCTUnwrap(map.navigationController)
@@ -173,6 +207,18 @@ final class DeepLinkHandlerTests: XCTestCase {
     XCTAssertFalse(PlacePageData.hasData)
     XCTAssertTrue(mapViewController.placePageContainer.isHidden)
     XCTAssertTrue(placePages(in: mapViewController).isEmpty)
+  }
+
+  private func waitForBookmarkCleanup(at url: URL) {
+    let removed = NSPredicate { _, _ in !FileManager.default.fileExists(atPath: url.path) }
+    wait(for: [XCTNSPredicateExpectation(predicate: removed, object: nil)], timeout: 5)
+
+    let alerts = MWMAlertViewController.activeAlert()
+    if alerts.isAlertDisplayed() {
+      let closed = expectation(description: "Bookmark import alert closed")
+      alerts.closeAlert { closed.fulfill() }
+      wait(for: [closed], timeout: 2)
+    }
   }
 
   private func prepareMapViewController() throws -> MapViewController {
