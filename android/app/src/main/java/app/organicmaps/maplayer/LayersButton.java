@@ -3,7 +3,10 @@ package app.organicmaps.maplayer;
 import android.content.Context;
 import android.util.AttributeSet;
 import androidx.annotation.DrawableRes;
+import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import app.organicmaps.R;
+import app.organicmaps.sdk.maplayer.Mode;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 public class LayersButton extends FloatingActionButton
@@ -36,30 +39,35 @@ public class LayersButton extends FloatingActionButton
     return drawableState;
   }
 
-  public void setHasActiveLayers(boolean areLayersActive)
+  public void setActiveLayer(@Nullable Mode activeMode)
   {
-    mAreLayersActive = areLayersActive;
-    refreshDrawableState();
-  }
-
-  public void updateState(boolean areLayersActive, boolean isSubwayEnabled, boolean isIsolinesOrOutdoorEnabled)
-  {
-    final int iconResId = resolveIconRes(isSubwayEnabled, isIsolinesOrOutdoorEnabled);
+    final int iconResId = resolveIconRes(activeMode);
     if (mIconResId != iconResId)
     {
       mIconResId = iconResId;
       setImageResource(iconResId);
     }
-    setHasActiveLayers(areLayersActive);
+    final CharSequence stateDescription =
+        activeMode == null ? null : getContext().getString(LayerBottomSheetItem.getTitleResId(activeMode));
+    ViewCompat.setStateDescription(this, stateDescription);
+    final boolean areLayersActive = activeMode != null;
+    if (mAreLayersActive != areLayersActive)
+    {
+      mAreLayersActive = areLayersActive;
+      refreshDrawableState();
+    }
   }
 
   @DrawableRes
-  public static int resolveIconRes(boolean isSubwayEnabled, boolean isIsolinesOrOutdoorEnabled)
+  private static int resolveIconRes(@Nullable Mode activeMode)
   {
-    if (isSubwayEnabled)
-      return R.drawable.ic_layers_subway_active;
-    if (isIsolinesOrOutdoorEnabled)
-      return R.drawable.ic_layers_isolines_active;
-    return R.drawable.ic_layers;
+    if (activeMode == null)
+      return R.drawable.ic_layers;
+    return switch (activeMode)
+    {
+      case SUBWAY -> R.drawable.ic_layers_subway_active;
+      case ISOLINES, OUTDOORS, HIKING, CYCLING -> R.drawable.ic_layers_isolines_active;
+      case TRAFFIC, SATELLITE -> R.drawable.ic_layers;
+    };
   }
 }
