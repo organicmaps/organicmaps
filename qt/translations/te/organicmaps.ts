@@ -156,12 +156,12 @@
 <message id="category_pharmacy">
 <extracomment>Search category for pharmacies; any changes should be duplicated in categories.txt @category_pharmacy!</extracomment>
 <source>Pharmacy</source>
-<translation>Pharmacy</translation>
+<translation>మందుల దుకాణం</translation>
 </message>
 <message id="category_hospital">
 <extracomment>Search category for hospitals; any changes should be duplicated in categories.txt @category_hospital!</extracomment>
 <source>Hospital</source>
-<translation>Hospital</translation>
+<translation>ఆసుపత్రి</translation>
 </message>
 <message id="category_toilet">
 <extracomment>Search category for toilets; any changes should be duplicated in categories.txt @category_toilet!</extracomment>
