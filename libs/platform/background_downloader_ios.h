@@ -15,6 +15,8 @@ typedef void (^DownloadProgressBlock)(int64_t bytesWritten, int64_t bytesExpecte
 
 + (BackgroundDownloader *)sharedBackgroundMapDownloader;
 
+/// Prefer this URL if still allowed. A different mirror replaces the restored transfer and its resume data.
+- (nullable NSURL *)restoredURLForFilePath:(NSString *)filePath;
 - (NSUInteger)downloadWithUrl:(NSURL *)url
                      filePath:(NSString *)filePath
                    completion:(DownloadCompleteBlock)completion
