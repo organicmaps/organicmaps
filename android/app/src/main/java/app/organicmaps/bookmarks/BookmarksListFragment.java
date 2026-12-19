@@ -262,9 +262,14 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
           else if (EditBookmarkFragment.ACTION_SAVED.equals(action))
           {
             if (result.getBoolean(EditBookmarkFragment.RESULT_MOVED_FROM_CATEGORY, false))
+            {
               resetSearchAndSort();
+            }
             else
+            {
+              resortIfSorted();
               getAdapter().notifyDataSetChanged();
+            }
           }
         });
 
