@@ -28,8 +28,12 @@ class BottomTabBarInteractor {
 extension BottomTabBarInteractor: BottomTabBarInteractorProtocol {
   @objc
   func configureTabBar() {
-    let isCrowdfunding = Settings.canShowCrowdfundingPromo() && Settings.donateUrl() != nil
-    viewController?.updateAboutButtonIcon(isCrowdfunding: isCrowdfunding)
+    let isCrowdfunding = Settings.canShowCrowdfundingPromo()
+    var icon: ImageResource = .logo
+    if isCrowdfunding || Settings.isNY(), Settings.donateUrl() != nil {
+      icon = isCrowdfunding ? .icCrowdfunding : .icChristmasTree
+    }
+    viewController?.updateAboutButtonIcon(icon)
   }
 
   func openSearch() {
