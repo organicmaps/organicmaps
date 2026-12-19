@@ -77,7 +77,7 @@ public:
 
 protected:
   SearchContextFull const & GetContext() const { return static_cast<SearchContextFull const &>(m_ctx); }
-  virtual index::NamesSearchIndex const & GetIndex() const { return GetContext().m_poiNameIndex; }
+  virtual index::NamesSearchIndex const & GetIndex() const { return GetContext().m_nameIndexes[Type::POI]; }
 
   bool m_numeric = false;
   bool m_located = false;

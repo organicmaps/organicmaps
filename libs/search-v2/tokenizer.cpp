@@ -355,11 +355,11 @@ std::optional<size_t> Tokenizer::MatchToken(size_t i, TString const & token, boo
   // "Straße", "ave" is "Avenue".
   if (!m_streetKeys[i].empty())
     for (auto const & key : m_settings.GetStreetKeys(token))
-      if (std::binary_search(m_streetKeys[i].begin(), m_streetKeys[i].end(), key))
+      if (base::BinarySearch(m_streetKeys[i], key))
         return 0;
   // An abbreviation of the query matches the words which it stands for, as the name lookup takes them: "ntra sra"
   // is "Nuestra Señora".
-  if (std::binary_search(m_synonyms[i].begin(), m_synonyms[i].end(), token))
+  if (base::BinarySearch(m_synonyms[i], token))
     return 0;
   // A number and its ordinal are one word both ways: "23 road" is "23rd Road", "129th street" is "East 129 Street".
   if (m_settings.IsOrdinal(m_tokens[i], token) || m_settings.IsOrdinal(token, m_tokens[i]))

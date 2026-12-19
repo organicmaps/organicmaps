@@ -15,8 +15,6 @@
 
 #include "base/buffer_vector.hpp"
 
-#include "defines.hpp"
-
 #include <functional>
 
 namespace search::v2

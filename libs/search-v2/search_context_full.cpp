@@ -32,6 +32,17 @@ namespace search::v2
 {
 namespace
 {
+// By Type.
+char const * const kTypeTags[] = {SEARCH_V2_POI_FILE_TAG, SEARCH_V2_STREET_FILE_TAG, SEARCH_V2_PLACE_FILE_TAG};
+
+template <class ContT>
+std::array<index::NamesSearchIndex, 3> OpenIndexes(ContT & cont, std::string const & suffix)
+{
+  return {index::NamesSearchIndex(cont, kTypeTags[Type::POI] + suffix),
+          index::NamesSearchIndex(cont, kTypeTags[Type::STREET] + suffix),
+          index::NamesSearchIndex(cont, kTypeTags[Type::PLACE] + suffix)};
+}
+
 class IsAuxiliaryPoiChecker : public ftypes::BaseCheckerEx
 {
   IsAuxiliaryPoiChecker()
@@ -140,14 +151,10 @@ SearchContextFull::SearchContextFull(ModelReaderPtr const * index, DataSource co
                                      MwmSet::MwmHandle && handle)
   : MapFeaturesHolder(dataSource, std::move(handle))
   , SearchContextFile(index ? *index : m_features.GetContainer().GetReader(SEARCH_V2_FILE_TAG))
-  , m_poiNameIndex(m_cont, std::string(SEARCH_V2_POI_FILE_TAG) + SEARCH_V2_NAMES_SUFFIX)
-  , m_placeNameIndex(m_cont, std::string(SEARCH_V2_PLACE_FILE_TAG) + SEARCH_V2_NAMES_SUFFIX)
+  , m_nameIndexes(OpenIndexes(m_cont, SEARCH_V2_NAMES_SUFFIX))
+  , m_postcodeIndexes(OpenIndexes(m_cont, SEARCH_V2_POSTCODES_SUFFIX))
   , m_categoryIndex(m_cont, std::string(SEARCH_V2_POI_FILE_TAG) + SEARCH_V2_TYPES_SUFFIX)
-  , m_poiPostcodeIndex(m_cont, std::string(SEARCH_V2_POI_FILE_TAG) + SEARCH_V2_POSTCODES_SUFFIX)
-  , m_streetPostcodeIndex(m_cont, std::string(SEARCH_V2_STREET_FILE_TAG) + SEARCH_V2_POSTCODES_SUFFIX)
-  , m_placePostcodeIndex(m_cont, std::string(SEARCH_V2_PLACE_FILE_TAG) + SEARCH_V2_POSTCODES_SUFFIX)
-  , m_streetNameIndex(m_cont, std::string(SEARCH_V2_STREET_FILE_TAG) + SEARCH_V2_NAMES_SUFFIX)
-  , m_streetPoiSearch(*this, m_streetNameIndex)
+  , m_streetPoiSearch(*this, m_nameIndexes[Type::STREET])
   , m_adminBounds(m_cont, m_meta)
   , m_streetLookupRadiusM(m_meta.GetStreetLookupRadiusM())
   , m_waysWithNameCount(m_meta.m_wayFeatureNumWithName)
@@ -157,33 +164,37 @@ SearchContextFull::SearchContextFull(ModelReaderPtr const * index, DataSource co
   , m_regionIds(m_cont.GetReader(SEARCH_V2_PLACE_BOUNDS_FILE_TAG))
   , m_outerPlaces(m_cont.GetReader(SEARCH_V2_PLACE_OUTER_FILE_TAG))
   , m_seatPlaces(m_cont.GetReader(SEARCH_V2_PLACE_SEAT_FILE_TAG))
-  , m_street2place(m_cont.GetReader(SEARCH_V2_STREET_PLACE_MAP_FILE_TAG))
-  , m_place2place(m_cont.GetReader(SEARCH_V2_PLACE_PLACE_MAP_FILE_TAG))
-  , m_poi2place(m_cont.GetReader(SEARCH_V2_POI_PLACE_MAP_FILE_TAG))
+  , m_feature2place{index::FeatureMapping(m_cont.GetReader(SEARCH_V2_POI_PLACE_MAP_FILE_TAG)),
+                    index::FeatureMapping(m_cont.GetReader(SEARCH_V2_STREET_PLACE_MAP_FILE_TAG)),
+                    index::FeatureMapping(m_cont.GetReader(SEARCH_V2_PLACE_PLACE_MAP_FILE_TAG))}
 {
   // The maps of 261206 have no far links, @see ForEachFarPoi.
+  uint32_t const poisCount = GetFeatureCount(Type::POI);
   if (m_cont.IsExist(SEARCH_V2_STREET_FAR_POI_FILE_TAG))
-    m_street2farPois.emplace(m_cont.GetReader(SEARCH_V2_STREET_FAR_POI_FILE_TAG), GetFeatureCount(Type::POI));
+    m_street2farPois.emplace(m_cont.GetReader(SEARCH_V2_STREET_FAR_POI_FILE_TAG), poisCount);
   if (m_cont.IsExist(SEARCH_V2_PLACE_FAR_POI_FILE_TAG))
-    m_place2farPois.emplace(m_cont.GetReader(SEARCH_V2_PLACE_FAR_POI_FILE_TAG), GetFeatureCount(Type::POI));
+    m_place2farPois.emplace(m_cont.GetReader(SEARCH_V2_PLACE_FAR_POI_FILE_TAG), poisCount);
 
-  CHECK_EQUAL(m_meta.m_mwmFeatureCount, m_features.GetNumFeatures(), ());
+  // Use ASSERT, since all these constrains are checked on the generator side.
+
+  ASSERT_EQUAL(m_meta.m_mwmFeatureCount, m_features.GetNumFeatures(), ());
   auto const & header = m_features.GetHandle().GetValue()->GetHeader();
-  CHECK_EQUAL(header.GetFeatureCount(), m_features.GetNumFeatures(), ());
-  CHECK_EQUAL(m_regionIds.size(), GetFeatureCount(Type::PLACE), ());
-  CHECK_EQUAL(m_outerPlaces.size(), GetFeatureCount(Type::PLACE), ());
-  CHECK_EQUAL(m_seatPlaces.size(), GetFeatureCount(Type::PLACE), ());
+  ASSERT_EQUAL(header.GetFeatureCount(), m_features.GetNumFeatures(), ());
 
-  char const * const prefixes[] = {SEARCH_V2_POI_FILE_TAG, SEARCH_V2_STREET_FILE_TAG, SEARCH_V2_PLACE_FILE_TAG};
+  uint32_t const placesCount = GetFeatureCount(Type::PLACE);
+  ASSERT_EQUAL(m_regionIds.size(), placesCount, ());
+  ASSERT_EQUAL(m_outerPlaces.size(), placesCount, ());
+  ASSERT_EQUAL(m_seatPlaces.size(), placesCount, ());
+
   for (auto const type : {Type::POI, Type::STREET, Type::PLACE})
   {
-    CHECK_LESS_OR_EQUAL(GetFeatureCount(type), idset::kMaxId, (type));
+    ASSERT_LESS_OR_EQUAL(GetFeatureCount(type), idset::kMaxId, (type));
 
-    auto const tag = std::string(prefixes[type]) + SEARCH_V2_PREDICTION_SUFFIX;
+    auto const tag = std::string(kTypeTags[type]) + SEARCH_V2_PREDICTION_SUFFIX;
     if (m_cont.IsExist(tag))
     {
       m_predictions[type].emplace(m_cont.GetReader(tag), header.GetBounds());
-      CHECK_EQUAL(m_predictions[type]->GetFeatureCount(), GetFeatureCount(type), (type));
+      ASSERT_EQUAL(m_predictions[type]->GetFeatureCount(), GetFeatureCount(type), (type));
     }
   }
 }
@@ -220,13 +231,7 @@ double SearchContextFull::GetPredictedDistance(Type type, CommonID id, m2::Point
 
 index::NamesSearchIndex const & SearchContextFull::GetPostcodeIndex(Type type) const
 {
-  switch (type)
-  {
-  case Type::POI: return m_poiPostcodeIndex;
-  case Type::STREET: return m_streetPostcodeIndex;
-  case Type::PLACE: return m_placePostcodeIndex;
-  }
-  UNREACHABLE();
+  return m_postcodeIndexes[type];
 }
 
 uint32_t SearchContextFull::GetFeatureCount(Type type) const
@@ -509,36 +514,26 @@ std::pair<m2::PointD, double> SearchContextFull::GetDistanceEx(Type type, Common
 
 PlaceID SearchContextFull::GetPlace(Type type, CommonID id) const
 {
-  PlaceID parent = kInvalidPlaceID;
-  switch (type)
+  PlaceID parent = m_feature2place[type].Get(id);
+  if (type == Type::POI && parent == kInvalidPlaceID)
   {
-  case Type::POI:
-  {
-    parent = m_poi2place.Get(id);
-    if (parent == kInvalidPlaceID)
-    {
-      auto const street = GetPoiStreet(id);
-      if (street != kInvalidStreetID)
-        parent = m_street2place.Get(street);
-    }
-    break;
-  }
-  case Type::STREET: parent = m_street2place.Get(id); break;
-  case Type::PLACE: parent = m_place2place.Get(id); break;
+    auto const street = GetPoiStreet(id);
+    if (street != kInvalidStreetID)
+      parent = m_feature2place[Type::STREET].Get(street);
   }
   return GetAvailablePlace(parent);
 }
 
 PlaceID SearchContextFull::GetPoiPlace(PoiID id) const
 {
-  return GetAvailablePlace(m_poi2place.Get(id));
+  return GetAvailablePlace(m_feature2place[Type::POI].Get(id));
 }
 
 PlaceID SearchContextFull::GetAvailablePlace(PlaceID place) const
 {
   // An edited-away place must not hide the remaining ancestors or be loaded as a feature.
   while (place != kInvalidPlaceID && !IsFeatureAvailable(Type::PLACE, place))
-    place = m_place2place.Get(place);
+    place = m_feature2place[Type::PLACE].Get(place);
   return place;
 }
 
@@ -639,7 +634,7 @@ SearchContextFull::CutMatches const & SearchContextFull::GetCutMatches() const
     // The names of the places like a place set reads them, the exact ones only: a word out of the samples has no
     // errors to count.
     CutMatches::Data ids;
-    PoiNameSet::LoadNames(m_placeNameIndex, *this, words[i], isToken, ids);
+    PoiNameSet::LoadNames(m_nameIndexes[Type::PLACE], *this, words[i], isToken, ids);
     for (auto const id : ids)
       if (id.GetErrors() == 0 && IsFeatureAvailable(Type::PLACE, id.Get()))
         cut.m_places[i](idset::IdValue<CommonID>(id.Get(), 0 /* typos */));

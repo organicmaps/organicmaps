@@ -183,7 +183,7 @@ public:
 protected:
   virtual double GetRadius(PlaceID id) const = 0;
 
-  index::NamesSearchIndex const & GetIndex() const override { return GetContext().m_placeNameIndex; }
+  index::NamesSearchIndex const & GetIndex() const override { return GetContext().m_nameIndexes[Type::PLACE]; }
 
   BasePlaceContext const & m_places;
   Data m_worldIDs;
