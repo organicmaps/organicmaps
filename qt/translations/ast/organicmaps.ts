@@ -245,7 +245,7 @@
 </message>
 <message id="prefs_group_route">
 <source>Navigation</source>
-<translation>Navigation</translation>
+<translation>Navegación</translation>
 </message>
 <message id="pref_map_style_title">
 <extracomment>Settings «Map» category: «Night style» title</extracomment>

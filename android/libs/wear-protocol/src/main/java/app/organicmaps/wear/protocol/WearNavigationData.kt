@@ -14,6 +14,11 @@ object WearNavigationData {
     // MessageClient path for transient navigation details sent on source updates and resends.
     const val PATH_NAVIGATION_DETAILS = "/organicmaps/navigation/details"
 
+    // MessageClient path the watch screen sends to while it shows navigation. A running phone app writes its
+    // current mode again, and delivery starts a phone app that died during navigation, whose startup publishes
+    // the current mode. The phone's manifest repeats this path.
+    const val PATH_NAVIGATION_SYNC = "/organicmaps/navigation/sync"
+
     // Bump only for incompatible changes. Decoders ignore unknown keys, so additive keys need no bump;
     // a bump makes peers on the previous version treat the payload as unavailable.
     const val VERSION = 1
