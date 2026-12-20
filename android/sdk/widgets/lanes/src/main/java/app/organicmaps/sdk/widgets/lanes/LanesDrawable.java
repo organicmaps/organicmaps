@@ -3,8 +3,10 @@ package app.organicmaps.sdk.widgets.lanes;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import androidx.annotation.ColorInt;
 import androidx.annotation.ColorRes;
@@ -25,6 +27,13 @@ public class LanesDrawable extends Drawable
   @ColorRes
   private static final int INACTIVE_LANE_TINT_RES = R.color.white_38;
 
+  // The preferred lane is a dark arrow on a bright tile.
+  @ColorRes
+  private static final int PREFERRED_LANE_ARROW_RES = R.color.lane_preferred_arrow;
+  @ColorRes
+  private static final int PREFERRED_LANE_TILE_RES = R.color.lane_preferred_tile;
+  private static final float TILE_CORNER_RATIO = 0.2f;
+
   private static class TintColorInfo
   {
     @ColorInt
@@ -42,6 +51,8 @@ public class LanesDrawable extends Drawable
   private static class LaneDrawable
   {
     private final Drawable mDrawable;
+    @Nullable
+    private final Paint mTilePaint;
 
     private LaneDrawable(@NonNull final Context context, @NonNull LaneInfo laneInfo, int horizontalOffset,
                          TintColorInfo colorInfo)
@@ -55,11 +66,27 @@ public class LanesDrawable extends Drawable
       final int height = mDrawable.getIntrinsicHeight();
 
       mDrawable.setBounds(horizontalOffset, 0, horizontalOffset + width, height);
-      mDrawable.setTint(isActive ? colorInfo.mActiveLaneTint : colorInfo.mInactiveLaneTint);
+      if (laneInfo.mIsPreferred)
+      {
+        mDrawable.setTint(ContextCompat.getColor(context, PREFERRED_LANE_ARROW_RES));
+        mTilePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        mTilePaint.setColor(ContextCompat.getColor(context, PREFERRED_LANE_TILE_RES));
+      }
+      else
+      {
+        mTilePaint = null;
+        mDrawable.setTint(isActive ? colorInfo.mActiveLaneTint : colorInfo.mInactiveLaneTint);
+      }
     }
 
     private void draw(@NonNull final Canvas canvas)
     {
+      if (mTilePaint != null)
+      {
+        final RectF tile = new RectF(mDrawable.getBounds());
+        final float radius = tile.height() * TILE_CORNER_RATIO;
+        canvas.drawRoundRect(tile, radius, radius, mTilePaint);
+      }
       mDrawable.draw(canvas);
     }
   }
