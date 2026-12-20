@@ -19,6 +19,7 @@
 #include <cstring>
 #include <functional>
 #include <list>
+#include <thread>
 #include <utility>
 
 namespace user_event_stream_test
@@ -69,6 +70,37 @@ double GetZoomLevels(ScreenBase const & screen, int zoom)
 {
   return std::fabs(std::log2(screen.GetScale() / df::GetScreenScale(zoom)));
 }
+
+struct ListenerStub : df::UserEventStream::Listener
+{
+  void OnTap(m2::PointD const &, bool) override {}
+  void OnForceTap(m2::PointD const &) override {}
+  void OnDoubleTap(m2::PointD const &) override {}
+  void OnTwoFingersTap() override {}
+  bool OnSingleTouchFiltrate(m2::PointD const &, df::TouchEvent::ETouchType) override { return false; }
+  void OnDragStarted() override {}
+  void OnDragEnded(m2::PointD const &) override {}
+  void OnScaleStarted() override {}
+  void OnRotated() override {}
+  void OnScrolled(m2::PointD const &) override {}
+  void CorrectScalePoint(m2::PointD &) const override {}
+  void CorrectGlobalScalePoint(m2::PointD &) const override {}
+  void CorrectScalePoint(m2::PointD &, m2::PointD &) const override {}
+  void OnScaleEnded() override {}
+  void OnScaleRequested() override {}
+  void OnTouchMapAction(df::TouchEvent::ETouchType, bool) override {}
+};
+
+// Zooms around the user position as MyPositionController does in the follow modes.
+struct PositionListener : ListenerStub
+{
+  void CorrectScalePoint(m2::PointD & pt) const override { pt = m_pixel; }
+  void CorrectGlobalScalePoint(m2::PointD & pt) const override { pt = m_position; }
+  bool OnNewVisibleViewport(m2::RectD const &, m2::RectD const &, bool, m2::PointD &) override { return false; }
+
+  m2::PointD m_position;
+  m2::PointD m_pixel;
+};
 }  // namespace
 
 class CameraAnimationFixture : public VisualParamsFixture
@@ -136,14 +168,77 @@ UNIT_CLASS_TEST(CameraAnimationFixture, RepeatedZoomAccumulatesBeforeFirstFrame)
   AddEvent<df::ScaleEvent>(2.0, pixel, true);
   auto const requestedAt = AddEvent<df::ScaleEvent>(2.0, pixel, true);
 
-  auto const & intermediate = Process(At(requestedAt, GetZoomTime(4.0) * 0.2));
+  // Both steps end in the time of the last one.
+  auto const & intermediate = Process(At(requestedAt, GetZoomTime(2.0) * 0.2));
   TEST_LESS(intermediate.GetScale(), start.GetScale(), ());
   TEST_GREATER(intermediate.GetScale(), start.GetScale() / 4.0, ());
   TEST(intermediate.GtoP(point).EqualDxDy(pixel, 1e-6), (intermediate.GtoP(point), pixel));
 
-  auto const & settled = Process(At(requestedAt, GetZoomTime(4.0) + 0.001));
+  auto const & settled = Process(At(requestedAt, GetZoomTime(2.0) + 0.001));
   TEST_ALMOST_EQUAL_ABS(settled.GetScale(), start.GetScale() / 4.0, 1e-10, ());
   TEST(settled.GtoP(point).EqualDxDy(pixel, 1e-6), (settled.GtoP(point), pixel));
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, QuickZoomStepsEndInTheTimeOfTheLastOne)
+{
+  ScreenBase const start = m_stream.GetCurrentScreen();
+  auto const center = start.PixelRect().Center();
+  auto const first = AddEvent<df::ScaleEvent>(2.0, center, true);
+  Process(At(first, GetZoomTime(2.0) / 2.0));
+
+  // Qt's + and Alt++ shortcuts request different zoom factors.
+  auto const second = AddEvent<df::ScaleEvent>(1.5, center, true);
+  double const duration = GetZoomTime(1.5);
+  Process(At(second, duration - 0.001));
+  TEST(m_animations.IsCameraMoving(), ());
+  auto const & settled = Process(At(second, duration + 0.001));
+  TEST_ALMOST_EQUAL_ABS(settled.GetScale(), start.GetScale() / 3.0, 1e-10, ());
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, RepeatedZoomAccumulatesThroughPositionUpdates)
+{
+  PositionListener listener;
+  m_stream.SetListener(make_ref(&listener));
+  for (bool const followAndRotate : {false, true})
+  {
+    // The opposite step cancels the zoom, but not the recenter.
+    for (double const factor : {2.0, 0.5})
+    {
+      ScreenBase const start = m_stream.GetCurrentScreen();
+      listener.m_pixel = start.PixelRect().Center() + m2::PointD(0.0, followAndRotate ? 100.0 : 0.0);
+      listener.m_position = start.PtoG(start.P3dtoP(listener.m_pixel + m2::PointD(40.0, 0.0)));
+      AddEvent<df::ScaleEvent>(2.0, listener.m_pixel, true);
+      if (followAndRotate)
+      {
+        // The arrow is off the screen center, so the turn also moves the screen origin.
+        AddEvent<df::FollowAndRotateEvent>(listener.m_position, listener.m_pixel, 0.1, df::kDoNotChangeZoom);
+      }
+      else
+      {
+        AddEvent<df::SetCenterEvent>(listener.m_position, df::kDoNotChangeZoom, true, false,
+                                     df::ArrowPose{listener.m_position, 0.0});
+      }
+      auto const requestedAt = AddEvent<df::ScaleEvent>(factor, listener.m_pixel, true);
+
+      auto const & settled = Process(At(requestedAt, GetZoomTime(2.0) + 0.001));
+      TEST_ALMOST_EQUAL_ABS(settled.GetScale(), start.GetScale() / (2.0 * factor), 1e-10, (followAndRotate, factor));
+      TEST(settled.GtoP(listener.m_position).EqualDxDy(listener.m_pixel, 1e-6),
+           (followAndRotate, factor, settled.GtoP(listener.m_position)));
+    }
+  }
+  m_stream.SetListener(nullptr);
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, OppositeZoomStepsCancel)
+{
+  Process(AddEvent<df::SetCenterEvent>(m2::PointD::Zero(), 12, false, false));
+  ScreenBase const start = m_stream.GetCurrentScreen();
+  // Off-center steps may come back with a rounding error, but they still cancel each other.
+  m2::PointD const pixel(205, 227);
+  AddEvent<df::ScaleEvent>(2.0, pixel, true);
+  auto const time = AddEvent<df::ScaleEvent>(0.5, pixel, true);
+  TEST(Process(At(time, 0.001)) == start, ());
+  TEST(!m_animations.IsCameraMoving(), ());
 }
 
 UNIT_CLASS_TEST(CameraAnimationFixture, ZoomStepScalesLinearly)
@@ -163,21 +258,234 @@ UNIT_CLASS_TEST(CameraAnimationFixture, ZoomStepScalesLinearly)
   TEST(!m_animations.IsCameraMoving(), ());
 }
 
+UNIT_CLASS_TEST(CameraAnimationFixture, QuickZoomStepsChangeTheLevelEvenly)
+{
+  for (double const factor : {2.0, 0.5})
+  {
+    for (bool const headingUpdate : {false, true})
+    {
+      ScreenBase const start = m_stream.GetCurrentScreen();
+      auto const center = start.PixelRect().Center();
+      auto const first = AddEvent<df::ScaleEvent>(factor, center, true);
+      double const stepStart = Process(At(first, GetZoomTime(2.0) / 2.0)).GetScale();
+
+      // The second step zooms by more than a level from the displayed map. The level changes linearly, so that the
+      // zoom doesn't jump in the last frames of a zoom-in or in the first frames of a zoom-out.
+      auto const second = AddEvent<df::ScaleEvent>(factor, center, true);
+      auto const deadline = At(second, GetZoomTime(2.0));
+      double const endScale = start.GetScale() / (factor * factor);
+      TEST_GREATER(std::fabs(std::log2(stepStart / endScale)), 1.0, (factor));
+      double const middle = Process(At(second, GetZoomTime(2.0) / 2.0)).GetScale();
+      TEST_ALMOST_EQUAL_ABS(std::log2(middle), std::log2(stepStart * endScale) / 2.0, 1e-3, (factor));
+
+      // A heading update that inherits the zoom keeps its deadline and its curve, although less than a level is left.
+      // It comes at the time of the displayed frame, which an event with its own request time can't do.
+      if (headingUpdate)
+      {
+        TEST_LESS(std::fabs(std::log2(middle / endScale)), 1.0, (factor));
+        ScreenBase const displayed = m_stream.GetCurrentScreen();
+        ScreenBase target = displayed;
+        target.SetFromParams(displayed.GetOrg(), -0.1, endScale);
+        auto follow = df::GetFollowAnimation(displayed, target, displayed.GetOrg(), center, false /* isAutoZoom */,
+                                             At(second, GetZoomTime(2.0) / 2.0), m_animations.GetMapAnimation(),
+                                             m2::PointD::Zero());
+        TEST(follow.has_value(), (factor));
+        m_animations.StartMapAnimation(std::move(*follow));
+        double const rest = Process(At(second, GetZoomTime(2.0) * 0.75)).GetScale();
+        TEST_ALMOST_EQUAL_ABS(std::log2(rest), std::log2(middle * endScale) / 2.0, 1e-9, (factor));
+        Process(deadline - 5ms);
+        TEST(m_animations.IsCameraMoving(), (factor));
+      }
+      TEST_ALMOST_EQUAL_ABS(Process(deadline + 1ms).GetScale(), endScale, 1e-10, (factor, headingUpdate));
+    }
+  }
+}
+
 UNIT_CLASS_TEST(CameraAnimationFixture, ZoomOutAtThePoleZoomsOut)
 {
   // The top of the screen is 10 px from the north pole, so the zoom-out also moves the map to keep it in the world.
+  // Two quick steps change the zoom level linearly.
   auto const & world = df::GetWorldRect();
-  ScreenBase const start = m_stream.GetCurrentScreen();
-  double const top = (start.PixelRect().SizeY() / 2.0 + 10.0) * start.GetScale();
-  Process(AddEvent<df::SetCenterEvent>(m2::PointD(0.0, world.maxY() - top), df::kDoNotChangeZoom, false, false));
-  auto const center = start.PixelRect().Center();
-  auto const time = AddEvent<df::ScaleEvent>(0.5, center, true);
+  for (int const steps : {1, 2})
+  {
+    ScreenBase const start = m_stream.GetCurrentScreen();
+    double const top = (start.PixelRect().SizeY() / 2.0 + 10.0) * start.GetScale();
+    Process(AddEvent<df::SetCenterEvent>(m2::PointD(0.0, world.maxY() - top), df::kDoNotChangeZoom, false, false));
+    auto const center = start.PixelRect().Center();
+    df::AnimationClock::time_point time;
+    for (int i = 0; i < steps; ++i)
+      time = AddEvent<df::ScaleEvent>(0.5, center, true);
 
-  for (double t = 0.0; t < GetZoomTime(2.0); t += 0.03)
-    TEST_LESS_OR_EQUAL(Process(At(time, t)).ClipRect().maxY(), world.maxY() + 1e-9, (t));
+    // The pole comes to the top of the screen and never moves away from it.
+    double gap = 10.0;
+    for (double t = 0.0; t < GetZoomTime(2.0); t += 0.01)
+    {
+      auto const & screen = Process(At(time, t));
+      double const pixels = (world.maxY() - screen.ClipRect().maxY()) / screen.GetScale();
+      TEST(pixels >= -1e-6 && pixels <= gap + 1e-6, (steps, t, pixels, gap));
+      gap = pixels;
+    }
+    auto const & settled = Process(At(time, GetZoomTime(2.0) + 0.001));
+    TEST(!m_animations.IsCameraMoving(), (steps));
+    TEST_ALMOST_EQUAL_ABS(settled.GetScale(), start.GetScale() * (1 << steps), 1e-12, (steps));
+  }
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, FollowingZoomOutAtThePoleKeepsTheGapShrinking)
+{
+  // The first step shifts the map to keep it in the world, so the next one finds the user position off its pixel. That
+  // isn't a recenter.
+  PositionListener listener;
+  auto const & world = df::GetWorldRect();
+  auto const center = m_stream.GetCurrentScreen().PixelRect().Center();
+  double const scale = m_stream.GetCurrentScreen().GetScale();
+  listener.m_pixel = center;
+  listener.m_position = m2::PointD(0.0, world.maxY() - (center.y + 200.0) * scale);
+  Process(AddEvent<df::SetCenterEvent>(listener.m_position, df::kDoNotChangeZoom, false, false));
+  m_stream.SetListener(make_ref(&listener));
+
+  auto const getGap = [&](ScreenBase const & screen)
+  { return (world.maxY() - screen.ClipRect().maxY()) / screen.GetScale(); };
+  auto const first = AddEvent<df::ScaleEvent>(0.5, center, true);
+  double gap = getGap(Process(At(first, GetZoomTime(2.0) * 0.5)));
+  auto const second = AddEvent<df::ScaleEvent>(0.5, center, true);
+  for (double t = 0.0; t < GetZoomTime(2.0); t += 0.01)
+  {
+    double const pixels = getGap(Process(At(second, t)));
+    TEST(pixels >= -1e-6 && pixels <= gap + 1e-6, (t, pixels, gap));
+    gap = pixels;
+  }
+  m_stream.SetListener(nullptr);
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, ZoomStepChecksTheWorldBoundsAtTheDisplayedAngle)
+{
+  // The map is turned by 45 degrees, and the north pole is 1250 px above the screen center.
+  Process(AddEvent<df::SetCenterEvent>(m2::PointD::Zero(), 10, false, false));
+  ScreenBase const north = m_stream.GetCurrentScreen();
+  auto const center = north.PixelRect().Center();
+  m2::PointD const position(0.0, df::GetWorldRect().maxY() - 1250.0 * north.GetScale());
+  AddEvent<df::RotateEvent>(math::pi4, false);
+  Process(AddEvent<df::SetCenterEvent>(position, df::kDoNotChangeZoom, false, false));
+
+  // A north-up heading update inherits the first step. The second step keeps the displayed angle, at which the
+  // zoomed-out screen fits into the world only below the position.
+  AddEvent<df::ScaleEvent>(0.5, center, true);
+  AddEvent<df::FollowAndRotateEvent>(position, center, 0.0, df::kDoNotChangeZoom);
+  auto const time = AddEvent<df::ScaleEvent>(0.5, center, true);
   auto const & settled = Process(At(time, GetZoomTime(2.0) + 0.001));
+  TEST_ALMOST_EQUAL_ABS(settled.GetScale(), north.GetScale() * 4.0, 1e-12, ());
   TEST(!m_animations.IsCameraMoving(), ());
-  TEST_ALMOST_EQUAL_ABS(settled.GetScale(), start.GetScale() * 2.0, 1e-12, ());
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, QuickZoomStepsKeepTheArrowOfARecenterAtItsPixel)
+{
+  PositionListener listener;
+  m_stream.SetListener(make_ref(&listener));
+  ScreenBase const start = m_stream.GetCurrentScreen();
+  listener.m_pixel = start.PixelRect().Center();
+  listener.m_position = start.PtoG(listener.m_pixel + m2::PointD(40.0, 0.0));
+  m_animations.HoldArrowPose({start.GetOrg(), 0.0});
+  // The arrow of a position update between quick steps moves for longer than the last step zooms.
+  double const factor = 1.7f;
+  TEST_LESS(GetZoomTime(factor), df::kShortMoveTimeSec, ());
+  AddEvent<df::ScaleEvent>(factor, listener.m_pixel, true);
+  AddEvent<df::ScaleEvent>(factor, listener.m_pixel, true);
+  auto const fixTime = AddEvent<df::SetCenterEvent>(listener.m_position, df::kDoNotChangeZoom, true, false,
+                                                    df::ArrowPose{listener.m_position, 0.0});
+  auto const time = AddEvent<df::ScaleEvent>(factor, listener.m_pixel, true);
+
+  // The zoom level is linear, but the position under the arrow pixel moves in time with the arrow, which the request
+  // of the fix started a moment earlier.
+  double const lead = 40.0 / df::kShortMoveTimeSec * std::chrono::duration<double>(time - fixTime).count();
+  for (double t = 0.2; t < 1.0; t += 0.1)
+  {
+    auto const & screen = Process(At(time, df::kShortMoveTimeSec * t));
+    auto const arrow = m_animations.GetArrowPose();
+    TEST(arrow.has_value(), (t));
+    double const offset = screen.GtoP(arrow->m_position).Length(listener.m_pixel);
+    TEST_LESS(offset, 1e-3 + lead * start.GetScale() / screen.GetScale(), (t));
+  }
+  m_stream.SetListener(nullptr);
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, ZoomStepDoesNotWaitForAnArrowItDoesNotFollow)
+{
+  ScreenBase const start = m_stream.GetCurrentScreen();
+  m_animations.HoldArrowPose({start.GetOrg(), 0.0});
+  auto const time = AddEvent<df::ScaleEvent>(2.0, start.PixelRect().Center(), true);
+  m_animations.AnimateArrowTo({start.GetOrg() + m2::PointD(1.0, 0.0), 0.0}, time, 1.0 /* moveDuration */,
+                              0.0 /* rotateDuration */);
+  Process(At(time, GetZoomTime(2.0) + 0.001));
+  TEST(!m_animations.IsCameraMoving(), ());
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, RecenterDuringQuickZoomStepsBringsThePositionCloser)
+{
+  // My Position is pressed during a zoom-in by three levels. The arrow stays or moves only by a small part of the way.
+  for (double const arrowMove : {0.0, 1.0})
+  {
+    Process(AddEvent<df::SetCenterEvent>(m2::PointD::Zero(), 8, false, false));
+    ScreenBase const start = m_stream.GetCurrentScreen();
+    auto const center = start.PixelRect().Center();
+    double offset = 110.0;
+    auto const position = start.PtoG(center + m2::PointD(offset, 0.0));
+    df::ArrowPose const arrowEnd{position, 0.0};
+    if (arrowMove != 0.0)
+      m_animations.HoldArrowPose({start.PtoG(center + m2::PointD(offset - arrowMove, 0.0)), 0.0});
+    auto const time = AddEvent<df::SetCenterEvent>(position, df::kDoNotChangeZoom, true, false,
+                                                   arrowMove != 0.0 ? std::optional(arrowEnd) : std::nullopt);
+    ScreenBase target = start;
+    target.Scale(8.0);
+    m_animations.StartMapAnimation(df::GetScaleAnimation(start, target, start.GetOrg(), center, GetZoomTime(2.0),
+                                                         m2::PointD::Zero(), 0.0 /* arrowMoveDuration */,
+                                                         At(time, -GetZoomTime(2.0) * 0.4)));
+    for (double t = 0.0; t < df::kShortMoveTimeSec; t += 0.01)
+    {
+      auto const & screen = Process(At(time, t));
+      double const pixels = screen.GtoP(m_animations.GetArrowPose().value_or(arrowEnd).m_position).Length(center);
+      TEST_LESS(pixels, offset + 1e-6, (arrowMove, t));
+      offset = pixels;
+    }
+    auto const & settled = Process(At(time, df::kMaxAnimationTimeSec));
+    TEST(settled.GtoP(position).EqualDxDy(center, 1e-3), (arrowMove, settled.GtoP(position)));
+    TEST_ALMOST_EQUAL_ABS(settled.GetScale() / target.GetScale(), 1.0, 1e-9, (arrowMove));
+    Process(At(time, df::kMaxAnimationTimeSec + 0.1));
+  }
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, ZoomStepDoesNotHurryARecenterForAStoppingArrow)
+{
+  PositionListener listener;
+  m_stream.SetListener(make_ref(&listener));
+  ScreenBase const start = m_stream.GetCurrentScreen();
+  listener.m_pixel = start.PixelRect().Center();
+  listener.m_position = start.PtoG(listener.m_pixel + m2::PointD(100.0, 0.0));
+  m_animations.HoldArrowPose({start.PtoG(listener.m_pixel + m2::PointD(99.0, 0.0)), 0.0});
+  auto const time = AddEvent<df::ScaleEvent>(2.0, listener.m_pixel, true);
+  // The arrow stops 5 ms after the step.
+  m_animations.AnimateArrowTo({listener.m_position, 0.0}, time, 0.005 /* moveDuration */, 0.0 /* rotateDuration */);
+  TEST_GREATER(Process(At(time, 0.01)).GtoP(listener.m_position).Length(listener.m_pixel), 80.0, ());
+  TEST(Process(At(time, GetZoomTime(2.0) + 0.001)).GtoP(listener.m_position).EqualDxDy(listener.m_pixel, 1e-3), ());
+  m_stream.SetListener(nullptr);
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, ZoomStepAddsToTheDisplayedScaleAfterTheZoomEnds)
+{
+  // The zoomed-out map doesn't fit into the world with the position at the center, so the displayed scale stays smaller
+  // than the end one. The follow turns the map after its zoom ends.
+  ScreenBase const start = m_stream.GetCurrentScreen();
+  auto const center = start.PixelRect().Center();
+  m2::PointD const position(0.0, df::GetWorldRect().maxY() - 450.0 * start.GetScale());
+  Process(AddEvent<df::SetCenterEvent>(position, df::kDoNotChangeZoom, false, false));
+  AddEvent<df::ScaleEvent>(0.5, center, true);
+  auto const time = AddEvent<df::FollowAndRotateEvent>(position, center, math::pi2, df::kDoNotChangeZoom);
+  double const displayed = Process(At(time, GetZoomTime(2.0) + 0.05)).GetScale();
+  TEST(m_animations.IsCameraMoving(), ());
+  TEST_LESS(displayed, start.GetScale() * 1.9, ());
+
+  auto const & settled = Process(At(AddEvent<df::ScaleEvent>(2.0, center, true), df::kMaxAnimationTimeSec));
+  TEST_ALMOST_EQUAL_ABS(settled.GetScale() / displayed, 0.5, 1e-9, ());
 }
 
 UNIT_CLASS_TEST(CameraAnimationFixture, PanStepsReplaceThePreviousDestinationAndAccumulate)
@@ -249,26 +557,6 @@ UNIT_CLASS_TEST(CameraAnimationFixture, DoubleTapAndHoldTakesOverFromFollow)
 
 namespace
 {
-struct ListenerStub : df::UserEventStream::Listener
-{
-  void OnTap(m2::PointD const &, bool) override {}
-  void OnForceTap(m2::PointD const &) override {}
-  void OnDoubleTap(m2::PointD const &) override {}
-  void OnTwoFingersTap() override {}
-  bool OnSingleTouchFiltrate(m2::PointD const &, df::TouchEvent::ETouchType) override { return false; }
-  void OnDragStarted() override {}
-  void OnDragEnded(m2::PointD const &) override {}
-  void OnScaleStarted() override {}
-  void OnRotated() override {}
-  void OnScrolled(m2::PointD const &) override {}
-  void CorrectScalePoint(m2::PointD &) const override {}
-  void CorrectGlobalScalePoint(m2::PointD &) const override {}
-  void CorrectScalePoint(m2::PointD &, m2::PointD &) const override {}
-  void OnScaleEnded() override {}
-  void OnScaleRequested() override {}
-  void OnTouchMapAction(df::TouchEvent::ETouchType, bool) override {}
-};
-
 struct SelectionOffsetListener : ListenerStub
 {
   bool OnNewVisibleViewport(m2::RectD const &, m2::RectD const &, bool needOffset, m2::PointD & offset) override

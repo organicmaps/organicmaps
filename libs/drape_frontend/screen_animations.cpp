@@ -118,6 +118,22 @@ double GetOffsetShare(double pan, double arrivalScale, double flightScale)
   return (1.0 - pan) * std::min(1.0, arrivalScale / flightScale);
 }
 
+// A zoom by more than a level changes the zoom level linearly, because a linear scale would bring most of the levels
+// in the last frames of a zoom-in or in the first frames of a zoom-out. A zoom within a level, as a single x2 step,
+// keeps the linear scale.
+bool IsLinearZoomLevel(double startScale, double endScale)
+{
+  return std::max(startScale, endScale) > 2.0 * std::min(startScale, endScale);
+}
+
+// The scale of a Follow at the zoom time fraction.
+double GetFollowScale(Stage const & stage, double zoom)
+{
+  if (stage.m_linearZoomLevel && zoom < 1.0)
+    return stage.m_start.m_scale * std::pow(stage.m_end.m_scale / stage.m_start.m_scale, zoom);
+  return InterpolateDouble(stage.m_start.m_scale, stage.m_end.m_scale, zoom);
+}
+
 Stage GetFollowStage(ScreenBase const & screen, m2::PointD const & userPos, m2::PointD const & endPixelPos,
                      double endScale, double endAngle, bool isAutoZoom, double maxScaleDuration)
 {
@@ -232,9 +248,16 @@ void MapAnimation::Apply(Stage const & stage, double elapsed, ScreenBase & scree
   }
   case Stage::Path::Follow:
   {
-    auto const position = InterpolatePoint(stage.m_start.m_position, stage.m_end.m_position, move);
-    double const scale =
-        InterpolateDouble(stage.m_start.m_scale, stage.m_end.m_scale, GetTimeFraction(elapsed, stage.m_scaleDuration));
+    double const scale = GetFollowScale(stage, GetTimeFraction(elapsed, stage.m_scaleDuration));
+    // The arrow moves evenly on the map, and the camera with it. The rest of the offset shrinks on the screen, and the
+    // world bounds move the position by the share of the scale change. With a linear zoom level, an even move on the
+    // map would swing them away and back.
+    double const left = stage.m_moveWithScale
+                          ? (scale - stage.m_end.m_scale) / (stage.m_start.m_scale - stage.m_end.m_scale)
+                          : GetOffsetShare(move, scale, stage.m_start.m_scale);
+    auto const offset = stage.m_end.m_position - stage.m_start.m_position - stage.m_arrowShift;
+    auto const position = stage.m_end.m_position - offset * left -
+                          stage.m_arrowShift * (1.0 - GetTimeFraction(elapsed, stage.m_arrowDuration));
     double const angle =
         InterpolateAngle(stage.m_start.m_angle, stage.m_end.m_angle, GetTimeFraction(elapsed, stage.m_rotateDuration));
     screen.SetFromParams(position, angle, scale);
@@ -300,30 +323,53 @@ std::optional<MapAnimation> GetScreenAnimation(MapAnimation::Type type, ScreenBa
 std::optional<MapAnimation> GetFollowAnimation(ScreenBase const & startScreen, ScreenBase const & endScreen,
                                                m2::PointD const & userPos, m2::PointD const & endPixelPos,
                                                bool isAutoZoom, AnimationClock::time_point requestedAt,
-                                               double maxScaleDuration)
+                                               MapAnimation const * inherited, m2::PointD const & arrowShift)
 {
   if (IsFlightNeeded(startScreen, endScreen))
     return MapAnimation(MapAnimation::Type::Camera, GetMoveStage(startScreen, endScreen), requestedAt);
 
-  auto const stage = GetFollowStage(startScreen, userPos, endPixelPos, endScreen.GetScale(), endScreen.GetAngle(),
-                                    isAutoZoom, maxScaleDuration);
+  double const maxScaleDuration =
+      inherited ? std::min(inherited->GetRemainingScaleTime(requestedAt), kMaxAnimationTimeSec) : kMaxAnimationTimeSec;
+  // A follow that inherits a zoom stays a zoom, so the next zoom step adds to it. The rest of the zoom keeps its time
+  // and its curve, so frequent heading updates don't change it.
+  bool const isZoom = inherited && inherited->GetType() == MapAnimation::Type::Zoom;
+  auto stage = GetFollowStage(startScreen, userPos, endPixelPos, endScreen.GetScale(), endScreen.GetAngle(), isAutoZoom,
+                              maxScaleDuration);
   if (stage.GetDuration() == 0.0)
     return {};
-  return MapAnimation(MapAnimation::Type::Camera, stage, requestedAt, true /* syncArrow */);
+  stage.m_arrowShift = arrowShift;
+  stage.m_arrowDuration = stage.m_moveDuration;
+  if (isZoom)
+  {
+    stage.m_scaleDuration = maxScaleDuration;
+    stage.m_linearZoomLevel = inherited->IsLinearZoomLevel();
+  }
+  return MapAnimation(isZoom ? MapAnimation::Type::Zoom : MapAnimation::Type::Camera, stage, requestedAt,
+                      true /* syncArrow */);
 }
 
-MapAnimation GetScaleAnimation(ScreenBase const & startScreen, ScreenBase const & endScreen,
-                               m2::PointD const & pxScaleCenter, AnimationClock::time_point requestedAt)
+MapAnimation GetScaleAnimation(ScreenBase const & startScreen, ScreenBase const & endScreen, m2::PointD const & anchor,
+                               m2::PointD const & pxScaleCenter, double duration, m2::PointD const & arrowShift,
+                               double arrowMoveDuration, AnimationClock::time_point requestedAt)
 {
+  double const startScale = startScreen.GetScale();
   // The position under pxScaleCenter also moves when the end screen is kept within the world.
   Stage stage;
   stage.m_path = Stage::Path::Follow;
-  stage.m_start = {startScreen.PtoG(startScreen.P3dtoP(pxScaleCenter)), startScreen.GetScale(), startScreen.GetAngle()};
+  stage.m_start = {startScreen.PtoG(startScreen.P3dtoP(pxScaleCenter)), startScale, startScreen.GetAngle()};
   stage.m_end = {endScreen.PtoG(endScreen.P3dtoP(pxScaleCenter)), endScreen.GetScale(), startScreen.GetAngle()};
   stage.m_pixel = pxScaleCenter;
-  stage.m_scaleDuration = std::min(
-      GetScaleDuration(startScreen.GetScale(), endScreen.GetScale(), false /* isAutoZoom */), kMaxAnimationTimeSec);
+  stage.m_scaleDuration = std::min(duration, kMaxAnimationTimeSec);
+  stage.m_linearZoomLevel = IsLinearZoomLevel(startScale, endScreen.GetScale());
+  bool const isRecenter = GetMoveDuration(stage.m_start.m_position, anchor, startScreen) != 0.0;
+  bool const isShifted = GetMoveDuration(anchor, stage.m_end.m_position, endScreen) != 0.0;
   stage.m_moveDuration = stage.m_scaleDuration;
+  stage.m_moveWithScale = isShifted && startScale != endScreen.GetScale();
+  if (arrowMoveDuration > 0.0 && isRecenter && !isShifted)
+  {
+    stage.m_arrowShift = arrowShift;
+    stage.m_arrowDuration = arrowMoveDuration;
+  }
   return MapAnimation(MapAnimation::Type::Zoom, stage, requestedAt);
 }
 }  // namespace df
