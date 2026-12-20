@@ -340,6 +340,10 @@ void SearchContextFull::ForEachName(Type type, CommonID id, NameFnT const & fn, 
   std::vector<std::string> aliasNames;
   if (aliases)
     indexer::ForEachSearchAlias(feature, [&](int8_t, std::string_view alias) { aliasNames.emplace_back(alias); });
+  // A road of the route of the query has the name which the query gives the route, the one of its address too: a
+  // nameless road "NJ 31" is the street of "state highway 31 77".
+  if (type == Type::STREET && m_tokenizer.GetRoute() && idset::Find(GetRouteStreets(), id))
+    aliasNames.insert(aliasNames.end(), m_tokenizer.GetRoute()->m_names.begin(), m_tokenizer.GetRoute()->m_names.end());
   if (names.IsEmpty() && aliasNames.empty())
     fn({}, NameKind::Name);  // Unnamed addresses still need house-number and street matching.
   else
@@ -362,6 +366,29 @@ void SearchContextFull::ForEachName(Type type, CommonID id, NameFnT const & fn, 
     for (auto const & alias : aliasNames)
       fn(alias, NameKind::Name);
   }
+}
+
+idset::VectorWithErrors<SearchContextFull::CommonID> const & SearchContextFull::GetRouteStreets() const
+{
+  auto const & route = m_tokenizer.GetRoute();
+  auto const key = route ? route->m_key : std::string();
+  if (m_routeKey == key)
+    return m_routeStreets;
+
+  m_routeKey = key;
+  m_routeStreets.clear();
+  if (!key.empty())
+  {
+    auto const & index = m_nameIndexes[Type::STREET];
+    index.ForEachData(index.TokenSearch(key).m_range, [this](auto const & ids)
+    {
+      for (CommonID const id : ids)
+        if (IsFeatureAvailable(Type::STREET, id))
+          m_routeStreets(idset::IdValue<CommonID>(id, 0));
+    });
+    m_routeStreets.Normalize();
+  }
+  return m_routeStreets;
 }
 
 feature::TypesHolder SearchContextFull::GetFeatureTypes(Type type, CommonID id) const

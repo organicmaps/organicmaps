@@ -136,8 +136,45 @@ StreetSet * StreetSet::MakeCopy(Data & fid) const
   copy->m_skippable = m_skippable;
   copy->m_weak = m_weak;
   copy->m_merged = m_merged;
+  copy->m_isRoute = m_isRoute;
 
   return copy;
+}
+
+void StreetSet::JoinRoute(StreetSet const & a, StreetSet const & b)
+{
+  m_isRoute = a.m_isRoute || b.m_isRoute;
+  m_routeTokens = a.m_routeTokens | b.m_routeTokens;
+  if (m_routeTokens == 0)
+    return;
+
+  // A direction or a street type out of the route is a part of its name or none: "state route 211 east".
+  auto const isFree = [](StreetSet const & set) { return set.m_routeTokens == 0 && set.CanSkip(); };
+  auto const get = [](StreetSet const & set) -> Data const &
+  { return set.m_routeTokens == 0 ? set.m_IDs : set.m_routeStreets; };
+  m_routeStreets.clear();
+  if (isFree(a))
+    m_routeStreets = b.m_routeStreets;
+  else if (isFree(b))
+    m_routeStreets = a.m_routeStreets;
+  else
+    idset::ForEachIntersection(get(a), get(b), m_routeStreets);
+  m_routeStreets.CheckNormalized();
+
+  if (m_routeTokens != m_ctx.m_tokenizer.GetRoute()->m_tokens)
+    return;
+  m_isRoute = !m_routeStreets.empty();
+  m_IDs.AddRange(m_routeStreets);
+  m_IDs.Normalize();
+  m_routeTokens = 0;
+  m_routeStreets.clear();
+}
+
+uint64_t StreetSet::EstimateComplexity()
+{
+  // A token of a route which no street has in its name names the roads of the route with the other ones.
+  Load();
+  return m_IDs.size() + m_routeStreets.size();
 }
 
 StreetsContext::Data const & StreetSet::GetNeighbourPois() const
@@ -152,7 +189,7 @@ StreetsContext::Data const & StreetSet::GetNeighbourPois() const
 bool StreetSet::NeedToFilter() const
 {
   ASSERT(m_loaded, ());
-  return m_IDs.size() > kSuitableCount;
+  return m_IDs.size() > (m_isRoute ? kMaxCount : kSuitableCount);
 }
 
 bool StreetSet::NeedToProcess() const
@@ -226,6 +263,13 @@ void StreetSet::Load()
 
   m_IDs.Normalize();
   FilterFeatureIds([&](CommonID id) { return ctx.IsFeatureAvailable(Type::STREET, id); });
+
+  auto const token = Tokenizer::TokensMask{1} << m_tokenIdx;
+  if (auto const & route = ctx.m_tokenizer.GetRoute(); route && (route->m_tokens & token) != 0)
+  {
+    m_routeTokens = token;
+    m_routeStreets = ctx.GetRouteStreets();
+  }
 
   m_loaded = true;
 }

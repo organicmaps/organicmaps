@@ -80,7 +80,14 @@ public:
     m_merged = true;
   }
 
+  /// Adds the streets of the route of the query to the set of the joined a and b when they have all the tokens of the
+  /// route, @see Tokenizer::GetRoute: "state rd 1" names the roads of the ref "SR 1" like the ones of the name "State
+  /// Road 1", while "state" or "state 1" names none of them. The other tokens of the set still tell the streets: "state
+  /// rd 1 dupont".
+  void JoinRoute(StreetSet const & a, StreetSet const & b);
+
   StreetSet * MakeCopy(Data & fid) const override;
+  uint64_t EstimateComplexity() override;
   bool NeedToFilter() const override;
   bool NeedToProcess() const override;
   void Load() override;
@@ -118,6 +125,13 @@ protected:
   bool m_skippable = false;
   bool m_weak = false;
   bool m_merged = false;
+  /// The tokens of the route of the query which the set has while it has not all of them, and the streets of the route
+  /// which its other tokens keep, @see JoinRoute.
+  Tokenizer::TokensMask m_routeTokens = 0;
+  Data m_routeStreets;
+  /// The set has the streets of the route: a route goes across the map, and the viewport does not cut it up to
+  /// kMaxCount streets. "US Highway 1" is hundreds of streets of central New Jersey.
+  bool m_isRoute = false;
 };
 
 }  // namespace search::v2

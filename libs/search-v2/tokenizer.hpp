@@ -90,6 +90,24 @@ public:
   using TokensMask = uint32_t;
   static constexpr TokensMask kAllTokens = ~TokensMask{0};
 
+  /// A route which a query names by a type of a road and a number, with the word of its system before them or without
+  /// it: "state rd 1", "county route 55", "u.s. hwy 22", "route 9".
+  struct Route
+  {
+    TokensMask m_tokens = 0;
+    /// @see street::GetRouteKey: of the system of the route, or of its number alone for a route without the word of
+    /// one, "route 9" is "US 9", "NY 9" or "CR 9".
+    std::string m_key;
+    /// The tokens as a name, and the name with the directions next to them: "us highway 1", "us highway 1 south". The
+    /// road of the ref "US 1" is of both.
+    std::vector<std::string> m_names;
+  };
+  /// @return The first route of the query, nothing when it names none: "state street 1", "county road", "road 5".
+  std::optional<Route> const & GetRoute() const { return m_route; }
+  /// @return The count of the words of the query as Set() got them, with the stop words and the units which are no
+  /// tokens.
+  size_t GetWordsCount() const { return m_words.size(); }
+
   /// @param[in] dfaCache  Gives the automata of the tokens, built for the search in the tries before.
   /// @param[in] mask      The tokens to match.
   /// @param[in] exact     The tokens which match without errors only.
@@ -136,6 +154,7 @@ private:
   /// like in the trie of the index, with the fewest errors, or the whole token only when \a whole.
   std::optional<size_t> MatchToken(size_t i, TString const & token, bool whole = false) const;
   void MarkStreetOrdinals(std::string const & query);
+  void FindRoute();
 
   // The words of the query as Set() got them, before it removes the stop words and cuts the tokens.
   std::vector<TString> m_words;
@@ -154,6 +173,7 @@ private:
   mutable std::vector<std::vector<TString>> m_synonyms;
   /// @}
 
+  std::optional<Route> m_route;
   TString m_prefix;
   bool m_lastHNSeparator = false;
   size_t m_size = 0;

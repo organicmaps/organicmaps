@@ -57,6 +57,52 @@ UNIT_TEST(SearchV2_CyrillicStreetOrdinals)
              0, ());
 }
 
+UNIT_TEST(SearchV2_QueryRoute)
+{
+  using namespace search::v2;
+  SettingsHandle const settings(GetBuiltinSettings());
+  Tokenizer query(settings);
+  using Names = std::vector<std::string>;
+  auto const check =
+      [&](std::string const & text, std::string const & key, Names const & names, Tokenizer::TokensMask tokens)
+  {
+    TEST(query.Set(text), (text));
+    auto const & route = query.GetRoute();
+    TEST(route, (text));
+    TEST_EQUAL(route->m_key, key, (text));
+    TEST_EQUAL(route->m_names, names, (text));
+    TEST_EQUAL(route->m_tokens, tokens, (text));
+  };
+
+  check("State Rd 1 4416 ", "#sr1", {"state rd 1"}, 0b0111);
+  check("4416 State Route 12E, Fort Wayne", "#sr12e", {"state route 12e"}, 0b1110);
+  check("county route 55 29 ", "#cr55", {"county route 55"}, 0b0111);
+  check("Co Rd 55 ", "#cr55", {"co rd 55"}, 0b111);
+  // A direction next to the route is of its name too.
+  check("US Hwy 22 W ", "#us22", {"us hwy 22", "us hwy 22 w"}, 0b0111);
+  check("14277 West State Rd 14 ", "#sr14", {"state rd 14", "west state rd 14"}, 0b11100);
+  check("U.S. Route 5 10 ", "#us5", {"u s route 5"}, 0b01111);
+  // The number in process is the whole one: the roads of "state rd 12" have words of their own for "state rd 1".
+  check("state rd 1", "#sr1", {"state rd 1"}, 0b111);
+  // A route without the word of its system has the key of its number alone: the houses of "Route 9" are at "US 9" and
+  // at "NY 9".
+  check("Route 9 1250 ", "#rt9", {"route 9"}, 0b011);
+  check("57 Rte 9N, Keene", "#rt9n", {"rte 9n"}, 0b0110);
+  check("Hwy 12 ", "#rt12", {"hwy 12"}, 0b11);
+  check("Route 32 North 14 ", "#rt32", {"route 32", "route 32 north"}, 0b0011);
+  // The word of a system goes first: the other words of the query are before the route.
+  check("old state route 5 ", "#sr5", {"state route 5"}, 0b1110);
+  check("old route 22 ", "#rt22", {"route 22"}, 0b110);
+
+  // A road names a route with the word of its system only: "road 5" is a street.
+  for (auto const * text : {"state street 1 ", "state 1 ", "county road ", "road 5 ", "route ", "us 20 ",
+                            "state road fair 1 ", "state road 4a5 ", "sr 1 ", "route nine "})
+  {
+    TEST(query.Set(text), (text));
+    TEST(!query.GetRoute(), (text));
+  }
+}
+
 UNIT_TEST(SearchV2_QueryAbbreviationsSurviveStopwords)
 {
   using namespace search::v2;

@@ -1,6 +1,7 @@
 #include "search-v2/tokenizer.hpp"
 
 #include "search-v2/name_search_index.hpp"
+#include "search-v2/street_utils.hpp"
 
 #include "indexer/search_delimiters.hpp"
 #include "indexer/search_string_utils.hpp"
@@ -65,6 +66,7 @@ void Tokenizer::Clear()
   m_cutSize = 0;
   m_cutTokens.clear();
   m_cutPrefix = false;
+  m_route.reset();
 }
 
 strings::UniChar Tokenizer::Tokenize(std::string const & str)
@@ -114,6 +116,78 @@ void Tokenizer::MarkStreetOrdinals(std::string const & query)
       }
     }
     previous = current;
+  }
+}
+
+void Tokenizer::FindRoute()
+{
+  size_t const count = m_tokens.size();
+  auto const is = [&](size_t i, std::string_view word) { return i < count && m_tokensUtf8[i] == word; };
+  // The types which stand for each other in the names of a route: "State Route 19" is "State Highway 19". A road
+  // names no route without the word of its system: "road 5" is a street.
+  auto const isType = [this](TString const & token, bool withRoad)
+  {
+    return base::AnyOf(m_settings.GetStreetKeys(token), [withRoad](TString const & key)
+    { return key.IsEqualAscii("route") || key.IsEqualAscii("highway") || (withRoad && key.IsEqualAscii("road")); });
+  };
+  // "19", "12e".
+  auto const isNumber = [](std::string_view token)
+  {
+    return strings::IsASCIIDigit(token.front()) &&
+           base::AllOf(token.substr(0, std::max(token.size() - 1, size_t{1})), strings::IsASCIIDigit<char>);
+  };
+
+  for (size_t first = 0; first < count; ++first)
+  {
+    using street::RouteSystem;
+    RouteSystem system;
+    size_t type = first + 1;
+    if (is(first, "state"))
+      system = RouteSystem::State;
+    else if (is(first, "county") || is(first, "co"))
+      system = RouteSystem::County;
+    else if (is(first, "us"))
+      system = RouteSystem::US;
+    else if (is(first, "u") && is(first + 1, "s"))
+    {
+      system = RouteSystem::US;
+      ++type;
+    }
+    else if (isType(m_tokens[first], false /* withRoad */))
+    {
+      // A route without the word of its system is of any of them: "route 9" is "US 9", "NY 9" or "CR 9".
+      system = RouteSystem::Any;
+      type = first;
+    }
+    else
+      continue;
+
+    size_t number = type;
+    while (number < count && isType(m_tokens[number], number != first /* withRoad */))
+      ++number;
+    if (number == type || number == count || !isNumber(m_tokensUtf8[number]))
+      continue;
+
+    Route route;
+    route.m_key = street::GetRouteKey(system, m_tokensUtf8[number]);
+    for (size_t i = first; i <= number; ++i)
+      route.m_tokens |= TokensMask{1} << i;
+
+    auto const isDirection = [this](TString const & token)
+    { return m_settings.IsStreetLike(token) && !m_settings.IsStreetType(token); };
+    auto const getName = [this](size_t begin, size_t end)
+    { return strings::JoinStrings(m_tokensUtf8.begin() + begin, m_tokensUtf8.begin() + end, ' '); };
+    size_t begin = first;
+    while (begin > 0 && isDirection(m_tokens[begin - 1]))
+      --begin;
+    size_t end = number + 1;
+    while (end < count && isDirection(m_tokens[end]))
+      ++end;
+    route.m_names.push_back(getName(first, number + 1));
+    if (begin != first || end != number + 1)
+      route.m_names.push_back(getName(begin, end));
+    m_route = std::move(route);
+    return;
   }
 }
 
@@ -255,6 +329,7 @@ bool Tokenizer::Set(std::string const & query)
     m_tokensUtf8.push_back(strings::ToUtf8(e));
     m_size += e.size();
   }
+  FindRoute();
 
   return !m_tokens.empty();
 }

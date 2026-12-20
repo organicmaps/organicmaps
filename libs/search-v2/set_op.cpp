@@ -166,6 +166,7 @@ SearchSetPtr Intersect(StreetSet * a, StreetSet * b)
 
   auto * copy = a->MakeCopy(intersection);
   copy->SetMerged();
+  copy->JoinRoute(*a, *b);
   return SearchSetPtr(copy);
 }
 
