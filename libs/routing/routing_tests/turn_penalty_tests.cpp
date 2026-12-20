@@ -290,6 +290,75 @@ unique_ptr<SingleVehicleWorldGraph> BuildServiceShortcutGraph(double detourSpeed
   return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(trafficCache), joints);
 }
 
+UNIT_TEST(RampPenalty_CarEstimator)
+{
+  classificator::Load();
+  traffic::TrafficCache const trafficCache;
+  auto const estimator = CreateEstimatorForCar(trafficCache);
+  auto const penalty = [&](HighwayType from, HighwayType to, Purpose purpose = Purpose::Weight)
+  { return estimator->GetRampPenalty(purpose, from, to); };
+
+  auto constexpr link = HighwayType::HighwayMotorwayLink;
+  for (auto const road : {HighwayType::HighwayTrunk, HighwayType::HighwayPrimary, HighwayType::HighwaySecondary,
+                          HighwayType::HighwayResidential})
+  {
+    TEST_GREATER(penalty(road, link), 0.0, ());
+    TEST_EQUAL(penalty(road, link), penalty(link, road), ());
+    // A route preference: the ETA does not include it.
+    TEST_EQUAL(penalty(road, link, Purpose::ETA), 0.0, ());
+    TEST_EQUAL(penalty(road, HighwayType::HighwayMotorway), 0.0, ());
+  }
+  // No penalty inside of the motorway network and between ordinary roads.
+  TEST_EQUAL(penalty(link, link), 0.0, ());
+  TEST_EQUAL(penalty(link, HighwayType::HighwayMotorway), 0.0, ());
+  TEST_EQUAL(penalty(HighwayType::HighwayMotorway, link), 0.0, ());
+  TEST_EQUAL(penalty(HighwayType::HighwayPrimary, HighwayType::HighwayTrunkLink), 0.0, ());
+  TEST_EQUAL(estimator->GetRampPenalty(Purpose::Weight, {}, link), 0.0, ());
+}
+
+//          *
+//       F2   F3         F2, F3 motorway links, the others secondary
+//     /         \
+// --F0-- A --F1-- B --F4--
+unique_ptr<SingleVehicleWorldGraph> BuildInterchangeGraph(double roadSpeedKMpH)
+{
+  auto loader = make_unique<TestGeometryLoader>();
+  vector<RoadGeometry::Points> const roads = {{{-0.002, 0}, {0, 0}},
+                                              {{0, 0}, {0.001, 0}},
+                                              {{0, 0}, {0.0005, 0.0002}},
+                                              {{0.0005, 0.0002}, {0.001, 0}},
+                                              {{0.001, 0}, {0.003, 0}}};
+  for (uint32_t featureId = 0; featureId < roads.size(); ++featureId)
+  {
+    bool const isLink = featureId == 2 || featureId == 3;
+    loader->AddRoad(featureId, true /* oneWay */, isLink ? 82.0 : roadSpeedKMpH, roads[featureId]);
+    loader->SetHighwayType(featureId, isLink ? HighwayType::HighwayMotorwayLink : HighwayType::HighwaySecondary);
+  }
+  vector<Joint> const joints = {MakeJoint({{0, 0}}), MakeJoint({{0, 1}, {1, 0}, {2, 0}}), MakeJoint({{2, 1}, {3, 0}}),
+                                MakeJoint({{1, 1}, {3, 1}, {4, 0}}), MakeJoint({{4, 1}})};
+  traffic::TrafficCache const trafficCache;
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(trafficCache), joints);
+}
+
+// Fast links must not attract a route which goes straight along the road at an interchange,
+// see College Parkway and I 580 in Carson City: 39.1901, -119.7536.
+UNIT_CLASS_TEST(RestrictionTest, RampPenalty_StaysOnRoad)
+{
+  Init(BuildInterchangeGraph(48.0 /* roadSpeedKMpH */));
+  SetStarter(MakeFakeEnding(0, 0, m2::PointD(-0.002, 0), *m_graph),
+             MakeFakeEnding(4, 0, m2::PointD(0.003, 0), *m_graph));
+  TestRouteGeometry(*m_starter, Algorithm::Result::OK, {{-0.002, 0}, {0, 0}, {0.001, 0}, {0.003, 0}});
+}
+
+// The penalty is small, so links are still used when they are really faster.
+UNIT_CLASS_TEST(RestrictionTest, RampPenalty_UsesFasterLinks)
+{
+  Init(BuildInterchangeGraph(20.0 /* roadSpeedKMpH */));
+  SetStarter(MakeFakeEnding(0, 0, m2::PointD(-0.002, 0), *m_graph),
+             MakeFakeEnding(4, 0, m2::PointD(0.003, 0), *m_graph));
+  TestRouteGeometry(*m_starter, Algorithm::Result::OK, {{-0.002, 0}, {0, 0}, {0.0005, 0.0002}, {0.001, 0}, {0.003, 0}});
+}
+
 // Calculates the route by joints, as the car routing does, and returns its weight.
 double CalculateJointsRoute(IndexGraphStarter & starter, vector<Segment> & route)
 {

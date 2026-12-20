@@ -474,6 +474,7 @@ RouteWeight IndexGraph::GetPenalties(EdgeEstimator::Purpose purpose, Segment con
       weightPenalty +=
           turnPenalty * m_estimator->GetTurnPenaltyFactor(toPenaltyData.m_highwayType, GetPoint(u, true /* front */));
     }
+    weightPenalty += m_estimator->GetRampPenalty(purpose, fromPenaltyData.m_highwayType, toPenaltyData.m_highwayType);
   }
 
   if (IsBoarding(fromPenaltyData.m_isFerry, toPenaltyData.m_isFerry))
