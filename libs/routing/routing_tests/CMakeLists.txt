@@ -22,6 +22,7 @@ set(SRC
   index_graph_tools.cpp
   index_graph_tools.hpp
   maxspeeds_tests.cpp
+  mwm_data_source_test.cpp
   mwm_hierarchy_test.cpp
   nearest_edge_finder_tests.cpp
   opening_hours_serdes_tests.cpp

@@ -13,9 +13,12 @@
 
 #include "storage/country_info_getter.hpp"
 
+#include "platform/local_country_file.hpp"
 #include "platform/platform.hpp"
 
 #include "geometry/mercator.hpp"
+
+#include "base/file_name_utils.hpp"
 
 #include "traffic/traffic_cache.hpp"
 
@@ -423,6 +426,35 @@ UNIT_CLASS_TEST(RoutingPreferenceFixture, TransitGateAccessIsIndependentOfWalkin
     TEST_EQUAL(ways.at(segment.GetFeatureId()).GetSerialId(), 16, (i));
   }
   TEST(!gates[2].GetBestPedestrianSegment().IsValid(), ());
+}
+
+UNIT_CLASS_TEST(RoutingPreferenceFixture, MapUpdateBeforeAlternativeCancelsCalculation)
+{
+  auto router = Router(VehicleType::Car);
+  RouterDelegate delegate;
+  bool updated = false;
+  // The 1st lookup starts the active route, the 2nd one the alternative.
+  m_onFirstCountryLookup = [&]
+  {
+    m_onFirstCountryLookup = [&]
+    {
+      // A map update resets the routing session, which cancels the calculation, and then registers
+      // the new version.
+      delegate.Cancel();
+      platform::LocalCountryFile const file(base::GetDirectory(GetMwmPath("Germany")), platform::CountryFile("Germany"),
+                                            1 /* version */);
+      // A TEST that fails here would throw into the router, which reports it as Cancelled.
+      updated = m_data.RegisterMap(file).second == MwmSet::RegResult::Success;
+    };
+  };
+
+  RoutesResult cancelled;
+  auto const code = Calculate(*router, cancelled, delegate, false /* adjust */, true /* alternatives */);
+  TEST(updated, ());
+  TEST_EQUAL(code, RouterResultCode::Cancelled, ());
+
+  RoutesResult result;
+  TEST_EQUAL(Calculate(*router, result), RouterResultCode::NoError, ());
 }
 
 class StepsRoutingFixture : public RoutingPreferenceFixture
