@@ -82,5 +82,18 @@ std::vector<std::string> GetEqualQueryCandidates(SettingsHandle const & settings
   return res;
 }
 
+std::string GetRouteKey(RouteSystem system, std::string_view number)
+{
+  std::string key;
+  switch (system)
+  {
+  case RouteSystem::State: key = "#sr"; break;
+  case RouteSystem::County: key = "#cr"; break;
+  case RouteSystem::US: key = "#us"; break;
+  case RouteSystem::Any: key = "#rt"; break;
+  }
+  return key.append(number);
+}
+
 }  // namespace street
 }  // namespace search::v2

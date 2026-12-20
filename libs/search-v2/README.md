@@ -621,6 +621,19 @@ a token in process too, while the other form is a whole word of a street name wi
 "670 Avenue"), and the signals of the names take a number and its ordinal for one word both
 ways (`SettingsHandle::IsOrdinal`): "23 road" names "23rd Road" in full like "23rd road", and "129th street" names
 "East 129 Street". A house number is no ordinal.
+A route of the US has several names: the house "4416 State Rd 1" is at "East Dupont Road" of the ref "SR 1", the houses of
+"State Route 19" of New York at "State Highway 19" and at nameless roads of the ref "NY 19". A query which names a route by
+the words of its system, a type of a road and a number ("state rd 1", "county route 55", "u.s. hwy 22",
+`Tokenizer::GetRoute`) takes the roads which the index keeps under the key of the route, "#sr1", with the streets which have
+the words in their names. Only a reading with all these words as a street does (`StreetSet::JoinRoute`): "state street 1"
+and "state 1" get no road of a route, and "state road 33" keeps its other reading, the house 33 of "State Road", after the
+roads of the route. A route without the word of its system, "route 9", "hwy 12 north", is of any of them: the query
+takes the roads of the key of the number alone, "#rt9", which the index of a map of the US has for the roads of every
+system: the houses of "Route 9" of New York are at "US 9" and at "NY 9". A road names a route with the word of its
+system only: "road 5" is a street. The signals of the names take the words of the query for
+a name of such a road, with the directions next to them: "us highway 1 south" is the road "US 1". The viewport does not
+cut the roads of a route up to `StreetSet::kMaxCount`: the houses of the query may be at any of them.
+
 Generic `query_synonyms` cover name abbreviations (for example, `st` expands to
 `saint`, `dr` to `doctor`, and `св` to several forms of `святой`). The abbreviations of two parts
 are the ones of the v1 search (`PreprocessBeforeTokenization`): "м-н" is "микрорайон", "пр-т" is

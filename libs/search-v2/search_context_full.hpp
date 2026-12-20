@@ -199,6 +199,9 @@ struct SearchContextFull
     std::vector<std::array<std::array<Data, 3>, kMaxPostcodeWords>> m_postcodes;
   };
   CutMatches const & GetCutMatches() const;
+  /// @return The streets of the route which the query names, @see Tokenizer::GetRoute, by their refs and names: the
+  /// road "Dupont Road" of the ref "SR 1" of "state rd 1".
+  idset::VectorWithErrors<CommonID> const & GetRouteStreets() const;
   /// By the links of the map, the areas of its states, the borrowed places of World and the postcode indexes.
   uint32_t GetAddressCutTokens(Type type, CommonID id) const override;
   /// A place which the map does not hold whole: a state which the map cuts, the city of a city map. The links
@@ -266,6 +269,12 @@ private:
   /// asks, @see GetCutMatches.
   /// @{
   mutable CutMatches m_cutMatches;
+  /// @}
+
+  /// @name Cache of the streets of the route of the last query, @see GetRouteStreets.
+  /// @{
+  mutable std::string m_routeKey;
+  mutable idset::VectorWithErrors<CommonID> m_routeStreets;
   /// @}
 
   std::array<std::optional<geom::PredictionIndex>, 3> m_predictions;
