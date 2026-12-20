@@ -9,14 +9,16 @@ namespace df
 using AnimationClock = std::chrono::steady_clock;
 
 /// @name Camera. A follow, a zoom and a rotation change the position, the scale and the angle linearly, each for its
-/// own time up to kMaxAnimationTimeSec.
+/// own time up to kMaxAnimationTimeSec. A manual zoom by more than a level changes the zoom level linearly instead of
+/// the scale, also when a follow inherits it.
 /// @{
 double constexpr kMaxAnimationTimeSec = 1.5;
 // A move covers kMoveViewportsPerSec lengths of the shorter viewport side per second and takes at least
 // kShortMoveTimeSec.
 double constexpr kShortMoveTimeSec = 0.2;
 double constexpr kMoveViewportsPerSec = 7.0;
-// A zoom takes this time per unit of the ratio between the scales: x2 and x4 take 2 and 4 times as long.
+// A zoom takes this time per unit of the ratio between the scales: x2 and x4 take 2 and 4 times as long. A zoom step
+// during a zoom adds to it, and the whole zoom ends in the time of the step's own ratio.
 double constexpr kZoomTimeSecPerScaleRatio = 0.1;
 double constexpr kAutoZoomTimeSecPerScaleRatio = 0.6;
 // Time to turn by 180 degrees.
