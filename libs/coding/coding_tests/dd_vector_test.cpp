@@ -31,15 +31,5 @@ UNIT_TEST(DDVector_IncorrectSize)
   char const data[] = "ab";
   MemReader reader(data, ARRAY_SIZE(data));
 
-  bool exceptionCaught = false;
-  try
-  {
-    Vector v(reader);
-  }
-  catch (Vector::OpenException & e)
-  {
-    exceptionCaught = true;
-  }
-
-  TEST(exceptionCaught, ());
+  TEST_THROW(Vector v(reader), Vector::OpenException, ());
 }
