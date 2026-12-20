@@ -1,6 +1,7 @@
 #import "MWMLocationManager.h"
 #import "MWMNavigationDashboardEntity.h"
 #import "MWMNavigationDashboardManager+Entity.h"
+#import "MWMRouteLane+Core.h"
 #import "MWMRouter.h"
 #import "MWMRouterTransitStepInfo+Core.h"
 #import "SwiftBridge.h"
@@ -131,6 +132,7 @@ NSArray<MWMRouterTransitStepInfo *> * buildRouteTransitSteps(NSArray<MWMRoutePoi
     _streetName = @(info.m_nextStreetName.c_str());
     _speedLimitMps = info.m_speedLimitMps;
 
+    _lanes = @[];
     _isWalk = NO;
     _showEta = showEta;
 
@@ -154,6 +156,7 @@ NSArray<MWMRouterTransitStepInfo *> * buildRouteTransitSteps(NSArray<MWMRoutePoi
       CarDirection const turn = info.m_turn;
       _turnImage = image(turn, false);
       _nextTurnImage = image(info.m_nextTurn, true);
+      _lanes = MakeRouteLanes(info.m_lanes);
       BOOL const isRound = turn == CarDirection::EnterRoundAbout || turn == CarDirection::StayOnRoundAbout ||
                            turn == CarDirection::LeaveRoundAbout;
       if (isRound)
@@ -171,6 +174,7 @@ NSArray<MWMRouterTransitStepInfo *> * buildRouteTransitSteps(NSArray<MWMRoutePoi
     _timeToTarget = info.m_totalTimeInSec;
     _targetDistance = @(info.m_totalPedestrianDistanceStr.c_str());
     _targetUnits = @(info.m_totalPedestrianUnitsSuffix.c_str());
+    _lanes = @[];
     _isWalk = YES;
     _showEta = YES;
     NSMutableArray<MWMRouterTransitStepInfo *> * transitSteps = [NSMutableArray new];

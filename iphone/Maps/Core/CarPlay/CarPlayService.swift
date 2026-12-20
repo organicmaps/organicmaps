@@ -1117,11 +1117,11 @@ extension CarPlayService: CPMapTemplateDelegate {
   }
 
   func mapTemplate(_: CPMapTemplate, displayStyleFor maneuver: CPManeuver) -> CPManeuverDisplayStyle {
-    if let type = maneuver.userInfo as? String,
-       type == CPConstants.Maneuvers.secondary {
-      return .trailingSymbol
+    switch maneuver.userInfo as? String {
+    case CPConstants.Maneuvers.secondary: return .trailingSymbol
+    case CPConstants.Maneuvers.lanes: return .symbolOnly
+    default: return .leadingSymbol
     }
-    return .leadingSymbol
   }
 
   @available(iOS 17.4, *)

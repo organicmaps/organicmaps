@@ -23,6 +23,7 @@ CGFloat constexpr kSearchButtonsViewWidthLandscape = 286;
 CGFloat constexpr kSearchButtonsSideSize = 44;
 CGFloat constexpr kBaseTurnsTopOffset = 28;
 CGFloat constexpr kShiftedTurnsTopOffset = 8;
+CGFloat constexpr kLanesOffset = 8;
 
 NSTimeInterval constexpr kCollapseSearchTimeout = 5.0;
 
@@ -89,6 +90,8 @@ CGFloat ScaledTurnsWidth()
 @property(weak, nonatomic) IBOutlet NSLayoutConstraint * turnsTopOffset;
 @property(weak, nonatomic) IBOutlet NSLayoutConstraint * searchMainButtonBottomConstraint;
 
+@property(nonatomic) MWMLanesView * lanesView;
+
 @property(nonatomic, readwrite) NavigationSearchState searchState;
 @property(nonatomic) BOOL isVisible;
 
@@ -117,6 +120,25 @@ CGFloat ScaledTurnsWidth()
 
   self.distanceToNextTurnLabel.adjustsFontForContentSizeCategory = YES;
   self.turnsWidth.constant = ScaledTurnsWidth();
+
+  [self configLanesView];
+}
+
+- (void)configLanesView
+{
+  self.lanesView = [[MWMLanesView alloc] initWithFrame:CGRectZero];
+  self.lanesView.translatesAutoresizingMaskIntoConstraints = NO;
+  [self insertSubview:self.lanesView aboveSubview:self.streetNameView];
+
+  // The hidden street name ends at the top edge, so stay level with the turn in this case.
+  auto belowStreetName = [self.lanesView.topAnchor constraintEqualToAnchor:self.streetNameView.bottomAnchor
+                                                                  constant:kLanesOffset];
+  belowStreetName.priority = UILayoutPriorityDefaultHigh;
+  [NSLayoutConstraint activateConstraints:@[
+    belowStreetName, [self.lanesView.topAnchor constraintGreaterThanOrEqualToAnchor:self.turnsView.topAnchor],
+    [self.lanesView.leadingAnchor constraintEqualToAnchor:self.turnsView.trailingAnchor constant:kLanesOffset],
+    [self.lanesView.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor constant:-kLanesOffset]
+  ]];
 }
 
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection
@@ -254,6 +276,7 @@ CGFloat ScaledTurnsWidth()
   {
     [self setStreetNameVisible:NO];
   }
+  self.lanesView.lanes = info.turnImage ? info.lanes : @[];
   if (info.turnImage)
   {
     [self setTurnsViewVisible:YES];

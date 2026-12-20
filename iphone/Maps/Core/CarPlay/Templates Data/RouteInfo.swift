@@ -18,6 +18,7 @@ class RouteInfo: NSObject {
   let speedLimitMps: Double?
   let roundExitNumber: Int
   let isLeftHandTraffic: Bool
+  let lanes: [RouteLane]
 
   var tripTravelEstimates: CPTravelEstimates {
     CPTravelEstimates(distanceRemaining: Measurement(value: targetDistance, unit: targetUnits),
@@ -39,7 +40,8 @@ class RouteInfo: NSObject {
              speedMps: Double,
              speedLimitMps: Double,
              roundExitNumber: Int,
-             isLeftHandTraffic: Bool) {
+             isLeftHandTraffic: Bool,
+             lanes: [RouteLane]) {
     self.timeToTarget = timeToTarget
     self.targetDistance = targetDistance
     targetUnits = RouteInfo.unitLength(for: targetUnitsIndex)
@@ -57,6 +59,7 @@ class RouteInfo: NSObject {
     self.speedLimitMps = speedLimitMps < 0 ? nil : speedLimitMps
     self.roundExitNumber = roundExitNumber
     self.isLeftHandTraffic = isLeftHandTraffic
+    self.lanes = lanes
   }
 
   /// > Warning: Order of enum values MUST BE the same with

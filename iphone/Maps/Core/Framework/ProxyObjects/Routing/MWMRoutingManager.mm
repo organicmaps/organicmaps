@@ -5,6 +5,7 @@
 #import "MWMFrameworkObservers.h"
 #import "MWMLocationManager.h"
 #import "MWMLocationObserver.h"
+#import "MWMRouteLane+Core.h"
 #import "MWMRoutePoint+CPP.h"
 #import "SwiftBridge.h"
 
@@ -178,7 +179,8 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
                                            speedMps:speedMps
                                       speedLimitMps:info.m_speedLimitMps
                                     roundExitNumber:roundExitNumber
-                                  isLeftHandTraffic:self.isLeftHandTraffic];
+                                  isLeftHandTraffic:self.isLeftHandTraffic
+                                              lanes:MakeRouteLanes(info.m_lanes)];
 }
 
 - (MWMRouterType)type

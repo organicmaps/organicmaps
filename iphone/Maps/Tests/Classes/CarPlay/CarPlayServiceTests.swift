@@ -99,7 +99,7 @@ final class CarPlayServiceTests: XCTestCase {
                          distanceToTurn: 100, turnUnitsIndex: 0, currentStreetName: "", streetName: "",
                          nextStreetName: "", turnDirection: .none, nextTurnDirection: .none,
                          turnImageName: nil, nextTurnImageName: nil, speedMps: 15, speedLimitMps: 20,
-                         roundExitNumber: 0, isLeftHandTraffic: false)
+                         roundExitNumber: 0, isLeftHandTraffic: false, lanes: [])
     let onRouteBlock: @convention(block) (AnyObject) -> Bool = { _ in true }
     let infoBlock: @convention(block) (AnyObject) -> RouteInfo? = { _ in info }
     let replacementOnRoute = imp_implementationWithBlock(onRouteBlock)
@@ -142,7 +142,8 @@ final class CarPlayServiceTests: XCTestCase {
                                 speedMps: 40.5,
                                 speedLimitMps: 60,
                                 roundExitNumber: 0,
-                                isLeftHandTraffic: false)
+                                isLeftHandTraffic: false,
+                                lanes: [])
       let estimates = routeInfo.tripTravelEstimates
 
       XCTAssertEqual(estimates.distanceRemaining, Measurement<UnitLength>(value: 25.2, unit: .kilometers))

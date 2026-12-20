@@ -17,6 +17,7 @@ final class CarPlayRouter: NSObject {
   private let listenerContainer: ListenerContainer<CarPlayRouterListener>
   private var routeSession: CPNavigationSession?
   private var registeredManeuvers = [CPManeuver]()
+  private var displayedLanes = [RouteLane]()
   private var initialSpeedCamSettings: SpeedCameraManagerMode
   private var isRoutingPresentationActive = false
   var currentTrip: CPTrip? {
@@ -278,10 +279,39 @@ extension CarPlayRouter {
       }
     }
     registeredManeuvers = maneuvers
+    displayedLanes = routeInfo.lanes
     routeSession.upcomingManeuvers = maneuvers
+    updateCurrentLaneGuidance(routeSession: routeSession, routeInfo: routeInfo)
     if #available(iOS 17.4, *) {
       updateCurrentNavigationMetadata(routeSession: routeSession, routeInfo: routeInfo)
     }
+  }
+
+  /// Lanes appear and change on the way to a maneuver, while the maneuver itself stays the same.
+  private func updateLanes(routeSession: CPNavigationSession, routeInfo: RouteInfo) {
+    guard displayedLanes != routeInfo.lanes, !registeredManeuvers.isEmpty else { return }
+    displayedLanes = routeInfo.lanes
+    registeredManeuvers.removeAll { $0.userInfo as? String == CPConstants.Maneuvers.lanes }
+    if let laneManeuver = CarPlayLaneMapper.maneuver(for: routeInfo.lanes) {
+      registeredManeuvers.insert(laneManeuver, at: 1)
+      if #available(iOS 17.4, *) {
+        routeSession.add([laneManeuver])
+      }
+    }
+    routeSession.upcomingManeuvers = registeredManeuvers
+    updateCurrentLaneGuidance(routeSession: routeSession, routeInfo: routeInfo)
+  }
+
+  private func updateCurrentLaneGuidance(routeSession: CPNavigationSession, routeInfo: RouteInfo) {
+    guard #available(iOS 18.0, *) else { return }
+    guard let primaryManeuver = registeredManeuvers.first, !routeInfo.lanes.isEmpty else {
+      routeSession.currentLaneGuidance = nil
+      return
+    }
+    let guidance = CarPlayLaneMapper.guidance(for: routeInfo.lanes,
+                                              instructionVariants: primaryManeuver.instructionVariants)
+    routeSession.add([guidance])
+    routeSession.currentLaneGuidance = guidance
   }
 
   func updateEstimates(_ routeInfo: RouteInfo) {
@@ -290,6 +320,7 @@ extension CarPlayRouter {
     else {
       return
     }
+    updateLanes(routeSession: routeSession, routeInfo: routeInfo)
     routeSession.updateEstimates(createEstimates(routeInfo), for: primaryManeuver)
     if #available(iOS 17.4, *) {
       updateCurrentNavigationMetadata(routeSession: routeSession, routeInfo: routeInfo)
@@ -308,14 +339,18 @@ extension CarPlayRouter {
     let maneuvers = createUpcomingManeuvers(routeInfo: routeInfo)
 
     // CPRouteInformation requires a current lane guidance even when the app has no lane data.
-    let emptyLaneGuidance = CPLaneGuidance()
-    emptyLaneGuidance.lanes = []
-    emptyLaneGuidance.instructionVariants = maneuvers[0].instructionVariants
+    var laneGuidance = CPLaneGuidance()
+    laneGuidance.lanes = []
+    laneGuidance.instructionVariants = maneuvers[0].instructionVariants
+    if #available(iOS 18.0, *), !routeInfo.lanes.isEmpty {
+      laneGuidance = CarPlayLaneMapper.guidance(for: routeInfo.lanes,
+                                                instructionVariants: maneuvers[0].instructionVariants)
+    }
     let routeInformation = CPRouteInformation(
       maneuvers: maneuvers,
-      laneGuidances: [],
+      laneGuidances: laneGuidance.lanes.isEmpty ? [] : [laneGuidance],
       currentManeuvers: maneuvers,
-      currentLaneGuidance: emptyLaneGuidance,
+      currentLaneGuidance: laneGuidance,
       trip: routeInfo.tripTravelEstimates,
       maneuverTravelEstimates: createEstimates(routeInfo)
     )
@@ -323,6 +358,7 @@ extension CarPlayRouter {
     routeSession.pauseTrip(for: .rerouting, description: nil)
     routeSession.resumeTrip(updatedRouteInformation: routeInformation)
     registeredManeuvers = maneuvers
+    displayedLanes = routeInfo.lanes
     routeSession.upcomingManeuvers = maneuvers
     updateCurrentNavigationMetadata(routeSession: routeSession, routeInfo: routeInfo)
   }
@@ -334,7 +370,7 @@ extension CarPlayRouter {
 
   private func advanceToNextManeuver() {
     // Reuse the already registered secondary maneuver when it becomes primary to avoid adding it twice.
-    let nextManeuver = registeredManeuvers.count > 1 ? registeredManeuvers[1] : nil
+    let nextManeuver = registeredManeuvers.first { $0.userInfo as? String == CPConstants.Maneuvers.secondary }
     updateUpcomingManeuvers(reusingPrimaryManeuver: nextManeuver)
   }
 
@@ -392,10 +428,15 @@ extension CarPlayRouter {
       primaryManeuver.trafficSide = routeInfo.isLeftHandTraffic ? .left : .right
     }
 
+    var maneuvers = [primaryManeuver]
+    if let laneManeuver = CarPlayLaneMapper.maneuver(for: routeInfo.lanes) {
+      maneuvers.append(laneManeuver)
+    }
+
     guard let imageName = routeInfo.nextTurnImageName,
           let symbol = UIImage(named: imageName)
     else {
-      return [primaryManeuver]
+      return maneuvers
     }
 
     let secondaryManeuver = CPManeuver()
@@ -409,7 +450,8 @@ extension CarPlayRouter {
                                       roadName: routeInfo.nextStreetName)
       secondaryManeuver.trafficSide = routeInfo.isLeftHandTraffic ? .left : .right
     }
-    return [primaryManeuver, secondaryManeuver]
+    maneuvers.append(secondaryManeuver)
+    return maneuvers
   }
 
   func createTrip(startPoint: MWMRoutePoint, endPoint: MWMRoutePoint, routeInfo: RouteInfo? = nil) -> CPTrip {
