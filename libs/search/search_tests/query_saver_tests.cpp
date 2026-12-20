@@ -77,19 +77,10 @@ UNIT_TEST(QuerySaverSerializerTest)
 UNIT_TEST(QuerySaverCorruptedStringTest)
 {
   QuerySaver saver;
+  saver.Clear();
   std::string corrupted("DEADBEEF");
-  bool exceptionThrown = false;
-  try
-  {
-    saver.Deserialize(corrupted);
-  }
-  catch (RootException const & /* exception */)
-  {
-    exceptionThrown = true;
-  }
-  auto const & result = saver.Get();
-  TEST_EQUAL(result.size(), 0, ());
-  TEST(exceptionThrown, ());
+  TEST_THROW(saver.Deserialize(corrupted), RootException, ());
+  TEST_EQUAL(saver.Get().size(), 0, ());
 }
 
 UNIT_TEST(QuerySaverPersistanceStore)

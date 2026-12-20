@@ -59,15 +59,7 @@ void TestAssertion(Fn && fn)
   auto const previous =
       base::SetAssertFunction([](base::SrcPoint const &, std::string const &) -> bool { throw ExpectedAssertion{}; });
   SCOPE_GUARD(restoreAssert, [&] { base::SetAssertFunction(previous); });
-  try
-  {
-    fn();
-  }
-  catch (ExpectedAssertion const &)
-  {
-    return;
-  }
-  TEST(false, ("Expected an assertion"));
+  TEST_THROW(fn(), ExpectedAssertion, ());
 }
 
 // A point near the equator built from meter offsets (one mercator unit is one degree there).

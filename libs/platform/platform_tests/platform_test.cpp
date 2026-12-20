@@ -78,16 +78,7 @@ UNIT_TEST(GetReader)
     TEST_GREATER(r.Size(), 0, ("File should exist!"));
   }
 
-  bool wasException = false;
-  try
-  {
-    ReaderPtr<Reader> r = p.GetReader(NON_EXISTING_FILE);
-  }
-  catch (FileAbsentException const &)
-  {
-    wasException = true;
-  }
-  TEST_EQUAL(wasException, true, ());
+  TEST_THROW(p.GetReader(NON_EXISTING_FILE), FileAbsentException, ());
 }
 
 UNIT_TEST(GetFilesInDir_Smoke)

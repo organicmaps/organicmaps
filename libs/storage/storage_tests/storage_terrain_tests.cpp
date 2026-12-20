@@ -1423,17 +1423,7 @@ UNIT_TEST(Storage_TerrainGridParse)
                "mwms": {"A": ["N45E008"]}})",
        })
   {
-    bool thrown = false;
-    try
-    {
-      TerrainGrid badGrid;
-      badGrid.Parse(bad);
-    }
-    catch (RootException const &)
-    {
-      thrown = true;
-    }
-    TEST(thrown, (bad));
+    TEST_THROW(TerrainGrid().Parse(bad), RootException, (bad));
   }
 }
 
