@@ -71,6 +71,8 @@ public:
   /// Sets the scale from world coordinates to pixels. Must be called before Render().
   void SetWorldToPixelScale(float scale) { m_worldToPixelScale = scale; }
   void SetBackgroundColor(dp::Color color) { m_backgroundColor = color; }
+  /// Sets the perspective transformation, as for the 3D view. Must be called before Render().
+  void SetPivotTransform(glsl::mat4 const & transform) { m_pivotTransform = transform; }
   /// Sets the world point in the image center for tiles of user areas, the center of the first one by default.
   void SetViewCenter(m2::PointD const & center) { m_viewCenter = center; }
 
@@ -98,6 +100,7 @@ private:
   uint32_t m_height = 0;
   float m_worldToPixelScale = 1.0f;
   dp::Color m_backgroundColor = dp::Color::White();
+  glsl::mat4 m_pivotTransform = glsl::mat4(1.0f);
   std::optional<m2::PointD> m_viewCenter;
   drape_ptr<dp::Framebuffer> m_framebuffer;
 
