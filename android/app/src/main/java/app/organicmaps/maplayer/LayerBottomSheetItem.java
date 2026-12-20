@@ -1,6 +1,5 @@
 package app.organicmaps.maplayer;
 
-import android.content.Context;
 import android.view.View;
 import androidx.annotation.AttrRes;
 import androidx.annotation.DrawableRes;
@@ -46,23 +45,22 @@ public class LayerBottomSheetItem
     };
   }
 
-  public static LayerBottomSheetItem create(@NonNull Context mContext, Mode mode,
+  public static LayerBottomSheetItem create(@NonNull Mode mode,
                                             @NonNull OnItemClickListener<LayerBottomSheetItem> layerItemClickListener)
   {
     @DrawableRes
-    int drawableResId = 0;
+    final int drawableResId = switch (mode)
+    {
+      case OUTDOORS -> R.drawable.ic_layers_outdoors;
+      case SUBWAY -> R.drawable.ic_layers_subway;
+      case ISOLINES -> R.drawable.ic_layers_isoline;
+      case TRAFFIC -> R.drawable.ic_layers_traffic;
+      case HIKING -> R.drawable.ic_layers_hiking;
+      case CYCLING -> R.drawable.ic_layers_cycling;
+      case SATELLITE -> R.drawable.ic_layers_satellite;
+    };
     @StringRes
     final int buttonTextResource = getTitleResId(mode);
-    switch (mode)
-    {
-    case OUTDOORS: drawableResId = R.drawable.ic_layers_outdoors; break;
-    case SUBWAY: drawableResId = R.drawable.ic_layers_subway; break;
-    case ISOLINES: drawableResId = R.drawable.ic_layers_isoline; break;
-    case TRAFFIC: drawableResId = R.drawable.ic_layers_traffic; break;
-    case HIKING: drawableResId = R.drawable.ic_layers_hiking; break;
-    case CYCLING: drawableResId = R.drawable.ic_layers_cycling; break;
-    case SATELLITE: drawableResId = R.drawable.ic_layers_satellite; break;
-    }
     return new LayerBottomSheetItem(drawableResId, buttonTextResource, mode, layerItemClickListener);
   }
 

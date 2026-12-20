@@ -17,7 +17,6 @@ import androidx.core.view.ViewCompat;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.maplayer.traffic.TrafficManager;
-import java.lang.reflect.Field;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -27,6 +26,7 @@ import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.util.ReflectionHelpers;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class,
@@ -40,16 +40,13 @@ public class LayersButtonTest
   private int mInactiveTint;
 
   @Before
-  public void setUp() throws ReflectiveOperationException
+  public void setUp()
   {
     ShadowFramework.reset();
-    ShadowTrafficManager.sEnabled = false;
     mContext = new ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.MwmTheme);
     mButton = (LayersButton) LayoutInflater.from(mContext).inflate(R.layout.map_buttons_layers, null);
     mController = new MapButtonsController();
-    final Field buttonField = MapButtonsController.class.getDeclaredField("mToggleMapLayerButton");
-    buttonField.setAccessible(true);
-    buttonField.set(mController, mButton);
+    ReflectionHelpers.setField(mController, "mToggleMapLayerButton", mButton);
     mActiveTint = ContextCompat.getColor(mContext, R.color.base_accent);
     mInactiveTint = ContextCompat.getColor(mContext, R.color.icon_tint);
     assertNotEquals(mActiveTint, mInactiveTint);
@@ -94,19 +91,11 @@ public class LayersButtonTest
   {
     static boolean sSubwayEnabled;
     static boolean sIsolinesEnabled;
-    static boolean sOutdoorsEnabled;
-    static boolean sHikingEnabled;
-    static boolean sCyclingEnabled;
-    static boolean sBackgroundTilesEnabled;
 
     static void reset()
     {
       sSubwayEnabled = false;
       sIsolinesEnabled = false;
-      sOutdoorsEnabled = false;
-      sHikingEnabled = false;
-      sCyclingEnabled = false;
-      sBackgroundTilesEnabled = false;
     }
 
     @Implementation
@@ -120,41 +109,15 @@ public class LayersButtonTest
     {
       return sIsolinesEnabled;
     }
-
-    @Implementation
-    protected static boolean nativeIsOutdoorsLayerEnabled()
-    {
-      return sOutdoorsEnabled;
-    }
-
-    @Implementation
-    protected static boolean nativeIsHikingLayerEnabled()
-    {
-      return sHikingEnabled;
-    }
-
-    @Implementation
-    protected static boolean nativeIsCyclingLayerEnabled()
-    {
-      return sCyclingEnabled;
-    }
-
-    @Implementation
-    protected static boolean nativeIsBackgroundTilesEnabled()
-    {
-      return sBackgroundTilesEnabled;
-    }
   }
 
   @Implements(TrafficManager.class)
   public static class ShadowTrafficManager
   {
-    static boolean sEnabled;
-
     @Implementation
     protected boolean isEnabled()
     {
-      return sEnabled;
+      return false;
     }
   }
 }
