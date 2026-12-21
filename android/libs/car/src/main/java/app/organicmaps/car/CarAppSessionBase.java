@@ -81,8 +81,7 @@ public abstract class CarAppSessionBase
   @NonNull
   private final Runnable mPlaceWhenReady = this::showPendingPlace;
   @NonNull
-  private final RoutingController.NavigationStateListener mNavigationStateListener =
-      active -> onNavigationStateChanged();
+  private final RoutingController.NavigationStateListener mNavigationStateListener = this::onNavigationStateChanged;
 
   public CarAppSessionBase(@NonNull OrganicMaps organicMapsContext, @NonNull DisplayManager displayManager,
                            @NonNull SessionInfo sessionInfo, boolean isDebug)
@@ -313,16 +312,17 @@ public abstract class CarAppSessionBase
     mScreenManager.popToRoot();
   }
 
-  // A phone track preview has no car screen attached to the routing controller, so entering navigation
-  // and returning to the preview are presented from here. cancel() notifies while the core still follows
-  // the track; the attached NavigationScreen closes itself in onNavigationCancelled().
-  private void onNavigationStateChanged()
+  // Road routes and phone track previews share this listener so entering navigation and returning to
+  // planning work even when the active car screen is replaced or does not handle reset callbacks.
+  // cancel() notifies with neither navigating nor planning set; NavigationScreen closes itself in
+  // onNavigationCancelled().
+  private void onNavigationStateChanged(boolean active)
   {
     final RoutingController routing = RoutingController.get();
     if (canShowCarScreen())
     {
-      if (routing.isFollowingTrack() && (routing.isNavigating() || routing.isPlanning()))
-        onRestoreRoute();
+      if (routing.isNavigating() || routing.isPlanning())
+        onRestoreRoute(active);
     }
     else if (!mDisplayManager.isCarDisplayUsed() && !routing.isNavigating())
     {
@@ -343,6 +343,11 @@ public abstract class CarAppSessionBase
 
   private void onRestoreRoute()
   {
+    onRestoreRoute(true);
+  }
+
+  private void onRestoreRoute(boolean autoStart)
+  {
     // A required setup screen, e.g. the location permission request, is not dropped for a route.
     if (hasRequiredSetupScreen())
       return;
@@ -360,6 +365,7 @@ public abstract class CarAppSessionBase
     {
       final PlaceScreen placeScreen = new PlaceScreen.Builder(getCarContext(), mOrganicMapsContext, mSurfaceRenderer)
                                           .setMapObject(routingController.getEndPoint())
+                                          .setAutoStart(autoStart)
                                           .setDebugMode(mIsDebug)
                                           .build();
       mScreenManager.popToRoot();

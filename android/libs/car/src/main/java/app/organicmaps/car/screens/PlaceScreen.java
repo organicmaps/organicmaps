@@ -301,20 +301,6 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   }
 
   @Override
-  public void showNavigation(boolean show)
-  {
-    // A routing callback can reach the previous container before its lifecycle ends.
-    if (show && !mRoutingController.isFollowingTrack())
-    {
-      getScreenManager().popToRoot();
-      getScreenManager().push(
-          new NavigationScreen.Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
-              .setDebugMode(mIsDebug)
-              .build());
-    }
-  }
-
-  @Override
   public void onNavigationStartFailed()
   {
     CarToast.makeText(getCarContext(), R.string.navigation_start_error, CarToast.LENGTH_LONG).show();
