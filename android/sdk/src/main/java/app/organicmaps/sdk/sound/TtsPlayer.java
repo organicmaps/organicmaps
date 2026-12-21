@@ -355,9 +355,20 @@ public enum TtsPlayer
     if (turnNotifications.length == 0 || !isReady() || !Config.TTS.isEnabled())
       return;
 
+    final boolean useHandsfree =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Config.TTS.isBluetoothHandsfreeEnabled();
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && useHandsfree && mBluetoothRoute != null
+        && mBluetoothRoute.isReady() && mOnPlaybackFinished == null)
+    {
+      UiThread.cancelDelayedTasks(mPlaybackTimeout);
+      mNavigationSpeechPending = navigationSpeech;
+      queueUtterances(turnNotifications, TextToSpeech.QUEUE_FLUSH);
+      return;
+    }
+
     stopPlayback();
     mNavigationSpeechPending = navigationSpeech;
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Config.TTS.isBluetoothHandsfreeEnabled())
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && useHandsfree)
     {
       final AudioManager audioManager = mContext.getSystemService(AudioManager.class);
       if (audioManager != null)
@@ -401,6 +412,11 @@ public enum TtsPlayer
       queueMode = TextToSpeech.QUEUE_ADD;
     }
 
+    queueUtterances(turnNotifications, queueMode);
+  }
+
+  private void queueUtterances(@NonNull String[] turnNotifications, int queueMode)
+  {
     for (String text : turnNotifications)
     {
       final String id = Long.toString(++mNextUtteranceId);
@@ -410,6 +426,9 @@ public enum TtsPlayer
         stopPlayback();
         return;
       }
+      // Retire flushed IDs only after the engine accepts the replacement.
+      if (queueMode == TextToSpeech.QUEUE_FLUSH)
+        mPendingUtterances.clear();
       mPendingUtterances.add(id);
       queueMode = TextToSpeech.QUEUE_ADD;
     }

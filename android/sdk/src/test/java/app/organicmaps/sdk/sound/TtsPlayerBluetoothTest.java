@@ -182,6 +182,44 @@ public class TtsPlayerBluetoothTest
     verify(mFocusManager, never()).releaseAudioFocus();
   }
 
+  @Test
+  public void replacementSpeechKeepsHandsfreeRouteWhenOldUtteranceStops()
+  {
+    mPlayer.speak("First prompt");
+    confirmBluetoothRoute();
+    final var firstId = ArgumentCaptor.forClass(String.class);
+    verify(mTts).speak(eq("First prompt"), eq(TextToSpeech.QUEUE_FLUSH), any(Bundle.class), firstId.capture());
+    clearInvocations(mFocusManager);
+
+    mPlayer.speak("Replacement prompt");
+    final var replacementId = ArgumentCaptor.forClass(String.class);
+    verify(mTts).speak(eq("Replacement prompt"), eq(TextToSpeech.QUEUE_FLUSH), any(Bundle.class),
+                       replacementId.capture());
+    mProgress.onStop(firstId.getValue(), true);
+    Shadows.shadowOf(Looper.getMainLooper()).idle();
+    verifyNoInteractions(mFocusManager);
+    verify(mAudioManager, never()).clearCommunicationDevice();
+
+    mProgress.onDone(replacementId.getValue());
+    Shadows.shadowOf(Looper.getMainLooper()).idle();
+    verify(mFocusManager).releaseAudioFocus();
+    verify(mAudioManager).setCommunicationDevice(mCar);
+    verify(mAudioManager).clearCommunicationDevice();
+  }
+
+  @Test
+  public void rejectedReplacementStopsOldSpeechAndReleasesHandsfreeRoute()
+  {
+    mPlayer.speak("First prompt");
+    confirmBluetoothRoute();
+    when(mTts.speak(eq("Replacement prompt"), anyInt(), any(Bundle.class), anyString())).thenReturn(TextToSpeech.ERROR);
+
+    mPlayer.speak("Replacement prompt");
+
+    verify(mTts).stop();
+    verify(mAudioManager).clearCommunicationDevice();
+  }
+
   private void confirmBluetoothRoute()
   {
     final var routeListener = ArgumentCaptor.forClass(AudioManager.OnCommunicationDeviceChangedListener.class);

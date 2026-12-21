@@ -144,6 +144,11 @@ final class BluetoothVoiceRoute
       mAudioManager.setMode(AudioManager.MODE_NORMAL);
   }
 
+  boolean isReady()
+  {
+    return mReady && !mClosed;
+  }
+
   private void onDeviceChanged(@Nullable AudioDeviceInfo device)
   {
     if (mClosed)
