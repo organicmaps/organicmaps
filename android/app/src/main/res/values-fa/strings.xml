@@ -167,6 +167,10 @@
     <string name="edit">ویرایش</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">مکان شما هنوز مشخص نشده است</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">نزدیک‌ترین پناهگاه بمباران</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">هیچ پناهگاه بمبارانی در این نزدیکی پیدا نشد</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">متأسفیم، تنظیمات ذخیره‌سازی نقشه در حال حاضر غیرفعال است.</string>
     <!-- Alert message that downloading is in progress. -->

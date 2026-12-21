@@ -167,6 +167,10 @@
     <string name="edit">편집</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">귀하의 위치를 아직 알아내지 못 했습니다</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">가장 가까운 방공호</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">근처에 방공호가 없습니다</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">죄송합니다, 지도 스토리지 설정이 비활성화되어 있습니다.</string>
     <!-- Alert message that downloading is in progress. -->

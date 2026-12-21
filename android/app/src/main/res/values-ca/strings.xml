@@ -167,6 +167,10 @@
     <string name="edit">Edita</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">Encara no s’ha determinat la vostra ubicació</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">Refugi antiaeri més proper</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">No s\'han trobat refugis antiaeris a prop</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">La configuració de l\'emmagatzematge del mapes està desactivada.</string>
     <!-- Alert message that downloading is in progress. -->

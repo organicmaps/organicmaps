@@ -167,6 +167,10 @@
     <string name="edit">تعديل</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">لم يتم تحديد موقعك بعد</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">أقرب ملجأ من القنابل</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">لم يتم العثور على ملاجئ من القنابل في الجوار</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">نأسف، اعدادات تخزين الخرائط معطلة حالياً.</string>
     <!-- Alert message that downloading is in progress. -->

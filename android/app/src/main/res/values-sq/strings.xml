@@ -167,6 +167,10 @@
     <string name="edit">Ndrysho</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">Vendndodhja juaj nuk është përcaktuar ende</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">Strehimorja më e afërt</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">Nuk u gjet asnjë strehimore afër</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">Na vjen keq, cilësimet e Ruajtjes së Hartës janë aktualisht të çaktivizuara.</string>
     <!-- Alert message that downloading is in progress. -->

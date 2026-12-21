@@ -167,6 +167,10 @@
     <string name="edit">Uredi</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">Vaša lokacija još nije određena</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">Najbliže sklonište</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">U blizini nije pronađeno nijedno sklonište</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">Žao nam je, postavke pohrane karata su trenutačno onemogućene.</string>
     <!-- Alert message that downloading is in progress. -->

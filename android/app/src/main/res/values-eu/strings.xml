@@ -167,6 +167,10 @@
     <string name="edit">Editatu</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">Zure kokapena ez da oraindik zehaztu</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">Aterpe antiaereo hurbilena</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">Ez da aterpe antiaereorik aurkitu inguruan</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">Barkatu, mapa biltegiratzeko ezarpena desgaituta dago.</string>
     <!-- Alert message that downloading is in progress. -->

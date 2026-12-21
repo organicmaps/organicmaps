@@ -167,6 +167,10 @@
     <string name="edit">Рэдагаваць</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">Ваша месцазнаходжанне яшчэ не вызначана</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">Бліжэйшае бомбасховішча</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">Паблізу бомбасховішчаў не знойдзена</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">На жаль, налады сховішча мапы зараз адключаны.</string>
     <!-- Alert message that downloading is in progress. -->

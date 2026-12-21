@@ -167,6 +167,10 @@
     <string name="edit">संपादन</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">तुमचे स्थान अद्याप निश्चित केलेले नाही</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">जवळचा बॉम्ब निवारा</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">जवळपास कोणताही बॉम्ब निवारा सापडला नाही</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">क्षमस्व, नकाशा साठवायचे सेटिंग सध्या बंद आहेत.</string>
     <!-- Alert message that downloading is in progress. -->

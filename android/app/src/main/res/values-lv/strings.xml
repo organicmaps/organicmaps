@@ -167,6 +167,10 @@
     <string name="edit">Labot</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">Jūsu atrašanās vieta vēl nav noteikta</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">Tuvākā patvertne</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">Tuvumā patvertnes netika atrastas</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">Atvainojamies, bet kartes saglabāšanas iestatījumi šobrīd ir izslēgti.</string>
     <!-- Alert message that downloading is in progress. -->
