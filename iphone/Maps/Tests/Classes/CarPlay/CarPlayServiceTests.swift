@@ -859,6 +859,42 @@ extension CarPlayServiceTests {
     }
   }
 
+  func testCancelledRouteBehindSettingsIsRebuiltByStart() throws {
+    let method = try XCTUnwrap(class_getInstanceMethod(RoutingManager.self, NSSelectorFromString("buildRouteWithDidFailError:")))
+    var builds = 0
+    let block: @convention(block) (AnyObject, UnsafeMutableRawPointer?) -> Void = { _, _ in builds += 1 }
+    let replacement = imp_implementationWithBlock(block)
+    let original = method_setImplementation(method, replacement)
+    defer {
+      method_setImplementation(method, original)
+      imp_removeBlock(replacement)
+    }
+    try withPhoneTrackSession { interface, state in
+      state.active = false
+      carPlayService.phoneTrackSessionDidEnd()
+      let router = try XCTUnwrap(Mirror(reflecting: XCTUnwrap(carPlayService)).children
+        .first { $0.label == "router" }?.value as? CarPlayRouter)
+      let start = MWMRoutePoint(cgPoint: .zero, title: "Start", subtitle: nil, type: .start, intermediateIndex: 0)
+      let finish = MWMRoutePoint(cgPoint: CGPoint(x: 1, y: 1), title: "Finish", subtitle: nil, type: .finish, intermediateIndex: 0)
+      let trip = router.createTrip(startPoint: start, endPoint: finish)
+      router.previewTrip = trip
+      defer { router.previewTrip = nil }
+      let choice = try XCTUnwrap(trip.routeChoices.first)
+      choice.userInfo = "Discarded route"
+      interface.templates.append(CPGridTemplate(title: "Settings", gridButtons: []))
+
+      carPlayService.didFailureBuildRoute(forTrip: trip, code: .cancelled, countries: [])
+      XCTAssertEqual((choice.userInfo as? [String: Any])?[CPConstants.Trip.errorCode] as? RouterResultCode, .cancelled)
+
+      interface.templates.removeLast()
+      let map = try XCTUnwrap(interface.rootTemplate as? CPMapTemplate)
+      carPlayService.mapTemplate(map, startedTrip: trip, using: choice)
+      XCTAssertEqual(builds, 1)
+      XCTAssertNil(router.currentTrip)
+      XCTAssertNil(interface.presentedTemplate)
+    }
+  }
+
   func testTrackStopKeepsDoneUntilTheCarPanningInterfaceCloses() throws {
     try withPhoneTrackSession { interface, state in
       let template = PanningMapTemplate()

@@ -111,7 +111,8 @@ DrawWidget::DrawWidget(Framework & framework, std::unique_ptr<ScreenshotParams> 
 
     m_turnsVisualizer.ClearTurns(drapeApi);
 
-    if (RoutingSettings::TurnsEnabled())
+    // There is no route after a failed or cancelled build.
+    if (routingManager.IsRouteValid() && RoutingSettings::TurnsEnabled())
       m_turnsVisualizer.Visualize(routingManager, drapeApi);
 
     if (auto const data = routingManager.GetRouteElevationData())

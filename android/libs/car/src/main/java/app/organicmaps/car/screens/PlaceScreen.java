@@ -161,19 +161,20 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     return builder.build();
   }
 
+  @VisibleForTesting
   @NonNull
-  private Pane createPane()
+  Pane createPane()
   {
     final Pane.Builder builder = new Pane.Builder();
-    final RoutingInfo routingInfo = Framework.nativeGetRouteFollowingInfo();
-
-    if (routingInfo == null && !mRoutingController.isErrorEncountered())
+    // Saved route points are loaded after this screen is created.
+    if (mMapObject == null || mRoutingController.isBuilding())
     {
       builder.setLoading(true);
       return builder.build();
     }
 
     builder.addRow(getPlaceDescription());
+    final RoutingInfo routingInfo = mRoutingController.isBuilt() ? Framework.nativeGetRouteFollowingInfo() : null;
     if (routingInfo != null)
       builder.addRow(getPlaceRouteInfo(routingInfo));
 
@@ -333,6 +334,17 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   {
     Framework.nativeDeactivateMapSelectionCircle(true);
     mMapObject = mRoutingController.getEndPoint();
+    invalidate();
+  }
+
+  @Override
+  public void updateMenu()
+  {
+    // A build cancelled by a map change has no other callback.
+    if (mRoutingController.getBuildState() != RoutingController.BuildState.NONE)
+      return;
+    if (mMapObject == null)
+      mMapObject = mRoutingController.getEndPoint();
     invalidate();
   }
 

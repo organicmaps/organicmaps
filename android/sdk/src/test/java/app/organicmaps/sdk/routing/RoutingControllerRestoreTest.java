@@ -1,6 +1,8 @@
 package app.organicmaps.sdk.routing;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.mock;
@@ -15,7 +17,7 @@ import org.mockito.MockedStatic;
 
 public class RoutingControllerRestoreTest
 {
-  private static final class Controller extends RoutingController
+  private static class Controller extends RoutingController
   {
     int builds;
 
@@ -96,5 +98,59 @@ public class RoutingControllerRestoreTest
     assertTrue(controller.isErrorEncountered());
     assertEquals(1, controller.builds);
     verify(container).onCommonBuildError(ResultCodes.ROUTE_NOT_FOUND, new String[0]);
+  }
+
+  @Test
+  public void routeCancelledWithoutAViewCannotStartBeforeTheViewIsRestored()
+  {
+    final boolean[] markerRemoved = {false};
+    final boolean[] pointsSaved = {false};
+    final Controller controller = new Controller() {
+      @Override
+      public MapObject getStartPoint()
+      {
+        return MapObject.createMapObject(MapObject.MY_POSITION, "", "", 1, 1);
+      }
+
+      @Override
+      RoutingInfo fetchRouteFollowingInfo()
+      {
+        return mock(RoutingInfo.class);
+      }
+
+      @Override
+      void removeElevationActivePoint()
+      {
+        markerRemoved[0] = true;
+      }
+
+      @Override
+      void saveRoutePoints()
+      {
+        pointsSaved[0] = true;
+      }
+    };
+    final RoutingController.Container container = mock(RoutingController.Container.class);
+    try (MockedStatic<Logger> ignored = mockStatic(Logger.class))
+    {
+      controller.rebuildLastRoute();
+      controller.attach(container);
+      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.NO_ERROR, null);
+      assertTrue(controller.isBuilt());
+
+      controller.detach(container);
+      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.CANCELLED, null);
+      controller.attach(container);
+      controller.start();
+      assertFalse(controller.isNavigating());
+      assertEquals(RoutingController.BuildState.NONE, controller.getBuildState());
+      assertNull(controller.getCachedRoutingInfo());
+      assertTrue(markerRemoved[0]);
+
+      // The points are still valid for a restart.
+      controller.saveRoute();
+      assertTrue(pointsSaved[0]);
+    }
+    assertTrue(controller.isPlanning());
   }
 }

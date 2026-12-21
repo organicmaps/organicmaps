@@ -183,6 +183,8 @@ public class RoutingController
       final boolean built = mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS;
       if (built)
         onBuiltRoute();
+      else if (mLastResultCode == ResultCodes.CANCELLED)
+        onRouteCancelled();
 
       // The core follows a track once a pending Start's approach is ready. Navigation observers must see it even
       // while the host is stopped; the host presents it in restore().
@@ -219,6 +221,24 @@ public class RoutingController
     mLastBuildProgress = 100;
     if (mContainer != null)
       mContainer.onBuiltRoute();
+  }
+
+  @VisibleForTesting
+  void removeElevationActivePoint()
+  {
+    Framework.nativeRouteRemoveElevationActivePoint();
+  }
+
+  // The core has already dropped the route: Start must not see it as built, even while the host is stopped.
+  private void onRouteCancelled()
+  {
+    // A track keeps its entry marker.
+    if (!isFollowingTrack())
+      removeElevationActivePoint();
+    mCachedRoutingInfo = null;
+    mCachedTransitRouteInfo = null;
+    mLastBuildProgress = 0;
+    setBuildState(BuildState.NONE);
   }
 
   private final RoutingProgressListener mRoutingProgressListener = progress ->
@@ -269,7 +289,6 @@ public class RoutingController
 
     if (mLastResultCode == ResultCodes.CANCELLED)
     {
-      setBuildState(BuildState.NONE);
       updatePlan();
       return;
     }
@@ -510,11 +529,18 @@ public class RoutingController
    */
   public void saveRoute()
   {
-    if (isNavigating() || (isPlanning() && isBuilt()))
-      Framework.nativeSaveRoutePoints();
+    // A map change cancels the route (NONE) but keeps its points. The core doesn't save an incomplete itinerary.
+    if (isNavigating() || (isPlanning() && (isBuilt() || mBuildState == BuildState.NONE)))
+      saveRoutePoints();
     else if (isPlanning())
       // A restart must not bring back an earlier route of this planning.
       Framework.nativeDeleteSavedRoutePoints();
+  }
+
+  @VisibleForTesting
+  void saveRoutePoints()
+  {
+    Framework.nativeSaveRoutePoints();
   }
 
   /**

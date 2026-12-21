@@ -1,9 +1,14 @@
 package app.organicmaps.car.screens;
 
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import androidx.car.app.AppManager;
 import androidx.car.app.Screen;
@@ -13,7 +18,9 @@ import androidx.car.app.model.Template;
 import androidx.car.app.testing.TestCarContext;
 import androidx.lifecycle.Lifecycle;
 import app.organicmaps.car.screens.settings.DrivingOptionsScreen;
+import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.OrganicMaps;
+import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.log.Logger;
@@ -114,6 +121,38 @@ public class PlaceScreenTest
     openMapsDownload();
     mScreens.popToRoot();
     verify(mRouting, never()).checkAndBuildRoute();
+  }
+
+  @Test
+  public void cancelledBuildRefreshesThePlan()
+  {
+    final AppManager app = mContext.getCarService(AppManager.class);
+    clearInvocations(app);
+    when(mRouting.getBuildState()).thenReturn(RoutingController.BuildState.BUILDING);
+    mPlace.updateMenu();
+    verify(app, never()).invalidate();
+    when(mRouting.getBuildState()).thenReturn(RoutingController.BuildState.NONE);
+    mPlace.updateMenu();
+    verify(app).invalidate();
+  }
+
+  @Test
+  public void onlyABuildInProgressShowsLoading()
+  {
+    final MapObject place = mock(MapObject.class);
+    when(place.getTitle()).thenReturn("Place");
+    when(place.getPreviewSubtitle()).thenReturn("");
+    when(place.getAddress()).thenReturn("Address");
+    when(place.getMetadata(any())).thenReturn("");
+    when(mRouting.getEndPoint()).thenReturn(place);
+    when(mRouting.getBuildState()).thenReturn(RoutingController.BuildState.NONE);
+    mStatics.add(mockStatic(UiHelpers.class));
+
+    assertTrue("The place is not known yet", mPlace.createPane().isLoading());
+    mPlace.updateMenu();
+    assertFalse("A cancelled build has nothing to wait for", mPlace.createPane().isLoading());
+    when(mRouting.isBuilding()).thenReturn(true);
+    assertTrue(mPlace.createPane().isLoading());
   }
 
   private Screen openDrivingOptions()

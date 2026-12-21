@@ -628,7 +628,7 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
       estimatesView.setState(viewModel.estimatesState)
       transportTransitStepsView.setNavigationInfo(nil)
       updateElevationProfile(with: nil, activePointDistance: nil)
-      saveRouteAsTrackButton.isEnabled = viewModel.canSaveRouteAsTrack
+      saveRouteAsTrackButton.isEnabled = viewModel.isSaveRouteAsTrackEnabled
       navigationControlView.isVisible = false
 
     case .prepare, .ready, .planning:
@@ -644,7 +644,7 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
       settingsButton.isEnabled = viewModel.routerType.hasRoutingSettings
       settingsBadge.isHidden = !viewModel.routingOptions.hasOptions
       settingsBadge.number = viewModel.routingOptions.enabledOptionsCount
-      saveRouteAsTrackButton.isEnabled = viewModel.canSaveRouteAsTrack
+      saveRouteAsTrackButton.isEnabled = viewModel.isSaveRouteAsTrackEnabled
       navigationControlView.isVisible = false
 
     case .hidden:
