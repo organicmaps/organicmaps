@@ -7,63 +7,66 @@
   android:layout_marginTop="@dimen/margin_half"
   android:orientation="horizontal"
   android:paddingStart="@dimen/routing_plan_horizontal_padding"
-  android:paddingEnd="@dimen/routing_plan_horizontal_padding">
+  android:paddingEnd="@dimen/margin_half">
 
-  <FrameLayout
+  <RadioGroup
+    android:id="@+id/route_type"
     android:layout_width="0dp"
-    android:layout_height="wrap_content"
+    android:layout_height="48dp"
     android:layout_gravity="center_vertical"
     android:layout_weight="1"
     android:background="@drawable/routing_toolbar_pill_bg"
-    android:padding="@dimen/routing_toolbar_pill_padding">
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/routing_toolbar_pill_padding"
+    android:paddingEnd="@dimen/routing_toolbar_pill_padding">
 
-    <RadioGroup
-      android:id="@+id/route_type"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:orientation="horizontal">
+    <app.organicmaps.widget.RoutingToolbarButton
+      android:id="@+id/vehicle"
+      style="@style/MwmWidget.RoutingToolbarCell"
+      android:layout_height="48dp"
+      android:background="@drawable/routing_toolbar_button_header"
+      android:button="@drawable/ic_car"
+      android:checked="true"
+      android:contentDescription="@string/routing_options_driving" />
 
-      <app.organicmaps.widget.RoutingToolbarButton
-        android:id="@+id/vehicle"
-        style="@style/MwmWidget.RoutingToolbarCell"
-        android:button="@drawable/ic_car"
-        android:contentDescription="@string/routing_options_driving"
-        android:checked="true" />
+    <app.organicmaps.widget.RoutingToolbarButton
+      android:id="@+id/pedestrian"
+      style="@style/MwmWidget.RoutingToolbarCell"
+      android:layout_height="48dp"
+      android:background="@drawable/routing_toolbar_button_header"
+      android:button="@drawable/ic_pedestrian"
+      android:contentDescription="@string/routing_options_walking" />
 
-      <app.organicmaps.widget.RoutingToolbarButton
-        android:id="@+id/pedestrian"
-        style="@style/MwmWidget.RoutingToolbarCell"
-        android:contentDescription="@string/routing_options_walking"
-        android:button="@drawable/ic_pedestrian" />
+    <app.organicmaps.widget.RoutingToolbarButton
+      android:id="@+id/transit"
+      style="@style/MwmWidget.RoutingToolbarCell"
+      android:layout_height="48dp"
+      android:background="@drawable/routing_toolbar_button_header"
+      android:button="@drawable/ic_transit"
+      android:contentDescription="@string/public_transport" />
 
-      <app.organicmaps.widget.RoutingToolbarButton
-        android:id="@+id/transit"
-        style="@style/MwmWidget.RoutingToolbarCell"
-        android:contentDescription="@string/public_transport"
-        android:button="@drawable/ic_transit" />
+    <app.organicmaps.widget.RoutingToolbarButton
+      android:id="@+id/bicycle"
+      style="@style/MwmWidget.RoutingToolbarCell"
+      android:layout_height="48dp"
+      android:background="@drawable/routing_toolbar_button_header"
+      android:button="@drawable/ic_bike"
+      android:contentDescription="@string/routing_options_cycling" />
 
-      <app.organicmaps.widget.RoutingToolbarButton
-        android:id="@+id/bicycle"
-        style="@style/MwmWidget.RoutingToolbarCell"
-        android:contentDescription="@string/routing_options_cycling"
-        android:button="@drawable/ic_bike" />
-
-      <app.organicmaps.widget.RoutingToolbarButton
-        android:id="@+id/ruler"
-        style="@style/MwmWidget.RoutingToolbarCell"
-        android:contentDescription="@string/ruler"
-        android:button="@drawable/ic_ruler_route" />
-    </RadioGroup>
-
-  </FrameLayout>
+    <app.organicmaps.widget.RoutingToolbarButton
+      android:id="@+id/ruler"
+      style="@style/MwmWidget.RoutingToolbarCell"
+      android:layout_height="48dp"
+      android:background="@drawable/routing_toolbar_button_header"
+      android:button="@drawable/ic_ruler_route"
+      android:contentDescription="@string/ruler" />
+  </RadioGroup>
 
   <ImageButton
     android:id="@+id/back"
-    android:layout_width="24dp"
-    android:layout_height="24dp"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
     android:layout_gravity="center_vertical"
-    android:layout_marginStart="@dimen/margin_half_plus"
-    android:layout_marginEnd="@dimen/margin_quarter"
     android:background="?attr/selectableItemBackgroundBorderless"
     android:contentDescription="@string/close"
     android:scaleType="centerInside"
