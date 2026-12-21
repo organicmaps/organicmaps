@@ -381,17 +381,18 @@ void IndexRouter::ClearRouteCalculationState()
   m_dataSource.FreeHandles();
 }
 
-void IndexRouter::ClearState()
+void IndexRouter::ClearCachedRoutes()
 {
-  ClearRouteCalculationState();
-
-  // Drop the adjust-cache for both the active and the alternative route so a later (re)build
-  // can't accidentally AdjustRoute against state from a cancelled session.
   m_lastRoute.reset();
   m_lastFakeEdges.reset();
   m_lastAltRoute.reset();
   m_lastAltFakeEdges.reset();
-  // A new route starts from the default variant again.
+}
+
+void IndexRouter::ClearState()
+{
+  ClearRouteCalculationState();
+  ClearCachedRoutes();
   m_activeStrategy = RoadRoutingStrategy::Normal;
 }
 
@@ -467,13 +468,10 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     auto const options = submitted ? *submitted : RoutingOptions::LoadFromSettings(m_vehicleType);
     if (m_routingOptions.GetOptions() != options.GetOptions())
     {
-      m_lastRoute.reset();
-      m_lastFakeEdges.reset();
-      m_lastAltRoute.reset();
-      m_lastAltFakeEdges.reset();
+      ClearCachedRoutes();
       m_routingOptions = options;
     }
-    SCOPE_GUARD(featureRoadGraphClear, [this] { ClearRouteCalculationState(); });
+    SCOPE_GUARD(clearCalculationState, [this] { ClearRouteCalculationState(); });
 
     // Both the adjustment and the full build below keep the strategy of the route the user follows.
     // Guides edges are priced at max speed (see SetGuidesGraphParams), above the DistanceBiased cap,
@@ -731,7 +729,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   m_lastRoute.reset();
 
   TrafficStash::Guard guard(m_trafficStash);
-  std::unique_ptr<WorldGraph> graph = MakeWorldGraph(m_routingOptions);
+  auto graph = MakeWorldGraph(m_routingOptions);
 
   std::vector<Segment> segments;
 
@@ -1352,9 +1350,6 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
 
 std::unique_ptr<WorldGraph> IndexRouter::MakeWorldGraph(RoutingOptions graphAvoids)
 {
-  /// @DebugNote
-  // graphAvoids.Add(RoutingOptions::Motorway);
-
   // The walking setting covers both grades, which stay distinct on road segments for warnings.
   if (graphAvoids.Has(RoutingOptions::DifficultTrail))
     graphAvoids.Add(RoutingOptions::ExpertTrail);

@@ -37,7 +37,7 @@ public:
   std::shared_ptr<NumMwmIds> m_ids = std::make_shared<NumMwmIds>();
   std::shared_ptr<m4::Tree<NumMwmId>> m_tree = std::make_shared<m4::Tree<NumMwmId>>();
   m2::RectD m_bounds;
-  std::function<void()> m_onCountryLookup;
+  std::function<void()> m_onFirstCountryLookup;
 
   explicit RoutingPreferenceFixture(std::string const & fixture = "routing_options.osm",
                                     AltitudeGetter * altitudes = nullptr)
@@ -62,8 +62,8 @@ public:
     return std::make_unique<IndexRouter>(vehicle, loadAltitudes, [](std::string const &) { return std::string(); },
                                          [this](m2::PointD const &)
     {
-      if (m_onCountryLookup)
-        m_onCountryLookup();
+      if (m_onFirstCountryLookup)
+        std::exchange(m_onFirstCountryLookup, {})();
       return "Germany";
     }, [this](std::string const &) { return m_bounds; }, m_ids, m_tree, m_traffic, m_data);
   }
@@ -74,6 +74,13 @@ public:
       if (segment.GetRoadTypes().Has(road))
         return true;
     return false;
+  }
+
+  static RoadRoutingPreferences const & Preferences(RouteBase const & route)
+  {
+    auto const & preferences = route.GetRoadRoutingPreferences();
+    TEST(preferences, ());
+    return *preferences;
   }
 
   static RouterResultCode Calculate(IndexRouter & router, RoutesResult & result, RouterDelegate const & delegate = {},
@@ -318,36 +325,22 @@ UNIT_CLASS_TEST(SurfaceRoutingFixture, WalkingDoesNotSnapAcrossAvoidedUnpavedPat
   TEST(!UsesRoadType(street.GetActive(), RoutingOptions::Dirty), ());
 }
 
-UNIT_CLASS_TEST(RoutingPreferenceFixture, CarFerryAvoidanceDoesNotAffectOtherRoadModes)
-{
-  RoutingOptions::SaveToSettings(VehicleType::Car, RoutingOptions(RoutingOptions::Ferry));
-  for (auto const vehicle : {VehicleType::Car, VehicleType::Bicycle, VehicleType::Pedestrian})
-  {
-    auto router = Router(vehicle);
-    RoutesResult result;
-    TEST_EQUAL(Calculate(*router, result), RouterResultCode::NoError, (vehicle));
-    TEST_EQUAL(UsesRoadType(result.GetActive(), RoutingOptions::Ferry), vehicle != VehicleType::Car, (vehicle));
-  }
-}
-
 UNIT_CLASS_TEST(RoutingPreferenceFixture, FerryAvoidanceIsIndependent)
 {
-  for (auto const avoided : {VehicleType::Bicycle, VehicleType::Pedestrian})
+  auto const vehicles = {VehicleType::Car, VehicleType::Bicycle, VehicleType::Pedestrian};
+  for (auto const avoided : vehicles)
   {
-    RoutingOptions::SaveToSettings(VehicleType::Bicycle, {});
-    RoutingOptions::SaveToSettings(VehicleType::Pedestrian, {});
-    RoutingOptions::SaveToSettings(avoided, RoutingOptions(RoutingOptions::Ferry));
-    for (auto const vehicle : {VehicleType::Car, VehicleType::Bicycle, VehicleType::Pedestrian})
+    RoutingOptionSetter guard(RoutingOptions::Ferry, avoided);
+    for (auto const vehicle : vehicles)
     {
       auto router = Router(vehicle);
       RoutesResult result;
       TEST_EQUAL(Calculate(*router, result), RouterResultCode::NoError, (vehicle));
       auto const & route = result.GetActive();
       TEST_EQUAL(UsesRoadType(route, RoutingOptions::Ferry), vehicle != avoided, (vehicle, avoided));
-      auto const & preferences = route.GetRoadRoutingPreferences();
-      TEST(preferences, (vehicle));
-      TEST_EQUAL(preferences->m_vehicleType, vehicle, ());
-      TEST_EQUAL(preferences->m_avoidances.GetOptions(), vehicle == avoided ? RoutingOptions::Ferry : 0,
+      auto const & preferences = Preferences(route);
+      TEST_EQUAL(preferences.m_vehicleType, vehicle, ());
+      TEST_EQUAL(preferences.m_avoidances.GetOptions(), vehicle == avoided ? RoutingOptions::Ferry : 0,
                  (vehicle, avoided));
     }
   }
@@ -357,14 +350,25 @@ UNIT_CLASS_TEST(RoutingPreferenceFixture, ChangedAvoidanceInvalidatesCachedSuffi
 {
   auto router = Router(VehicleType::Car);
   RoutesResult before;
-  TEST_EQUAL(Calculate(*router, before, {}, false, true, true), RouterResultCode::NoError, ());
-  TEST(UsesRoadType(before.GetActive(), RoutingOptions::Ferry), ());
-  RoutesResult unchanged;
-  TEST_EQUAL(Calculate(*router, unchanged, {}, true, false, true), RouterResultCode::NoError, ());
-  TEST(UsesRoadType(unchanged.GetActive(), RoutingOptions::Ferry), ());
+  TEST_EQUAL(Calculate(*router, before, {}, false /* adjust */, true /* alternatives */, true /* intermediate */),
+             RouterResultCode::NoError, ());
+  TEST_EQUAL(before.m_routes.size(), 2, ());
+  router->SwapAltRouteToActive();
+
+  // The submitted options still allow the ferry, so adjustment can reuse the selected alternative.
   RoutingOptions::SaveToSettings(VehicleType::Car, RoutingOptions(RoutingOptions::Ferry));
+  RouterDelegate const allowFerry{RoutingOptions{}};
+  RoutesResult unchanged;
+  TEST_EQUAL(Calculate(*router, unchanged, allowFerry, true, true, true), RouterResultCode::NoError, ());
+  TEST_EQUAL(unchanged.m_routes.size(), 1, ());
+  TEST(UsesRoadType(unchanged.GetActive(), RoutingOptions::Ferry), ());
+  TEST(!Preferences(unchanged.GetActive()).m_avoidances.Has(RoutingOptions::Ferry), ());
+
+  // Applying the saved settings must discard the cached ferry leg and keep the selected strategy.
   RoutesResult after;
   TEST_EQUAL(Calculate(*router, after, {}, true, true, true), RouterResultCode::NoError, ());
+  TEST_EQUAL(after.m_routes.size(), 2, ());
+  TEST_EQUAL(Preferences(after.GetActive()).m_strategy, RoadRoutingStrategy::DistanceBiased, ());
   for (auto const & route : after.m_routes)
     TEST(!UsesRoadType(route, RoutingOptions::Ferry), ());
 }
@@ -372,39 +376,53 @@ UNIT_CLASS_TEST(RoutingPreferenceFixture, ChangedAvoidanceInvalidatesCachedSuffi
 UNIT_CLASS_TEST(RoutingPreferenceFixture, RecreatedGraphsUseTheRequestSnapshot)
 {
   auto router = Router(VehicleType::Car);
-  bool changed = false;
-  m_onCountryLookup = [&]
-  {
-    if (!changed)
-      RoutingOptions::SaveToSettings(VehicleType::Car, RoutingOptions(RoutingOptions::Ferry));
-    changed = true;
-  };
+  // Change settings after the active graph is built, before routing the alternative.
+  m_onFirstCountryLookup = []
+  { RoutingOptions::SaveToSettings(VehicleType::Car, RoutingOptions(RoutingOptions::Ferry)); };
   RoutesResult result;
   TEST_EQUAL(Calculate(*router, result, {}, false, true), RouterResultCode::NoError, ());
-  TEST(changed, ());
+  TEST(RoutingOptions::LoadFromSettings(VehicleType::Car).Has(RoutingOptions::Ferry), ());
   TEST_EQUAL(result.m_routes.size(), 2, ());
   for (auto const & route : result.m_routes)
+  {
     TEST(UsesRoadType(route, RoutingOptions::Ferry), ());
+    TEST(!Preferences(route).m_avoidances.Has(RoutingOptions::Ferry), ());
+  }
 }
 
 UNIT_CLASS_TEST(RoutingPreferenceFixture, TransitGateAccessIsIndependentOfWalkingAvoidance)
 {
-  routing::transit::GraphData transit;
-  transit.DeserializeFromJson(R"({"gates":[{"osm_id":"1","entrance":true,"exit":true,"weight":60,
-                                           "stop_ids":[1],"point":{"x":1.098,"y":1.009}}]})",
-                              {});
-  auto const & gate = transit.GetGates().front();
+  routing::transit::GraphData data;
+  data.DeserializeFromJson(R"({"gates":[
+    {"osm_id":"1","entrance":true,"exit":true,"weight":60,"stop_ids":[1],"point":{"x":1.098,"y":1.009}},
+    {"osm_id":"2","entrance":true,"exit":true,"weight":60,"stop_ids":[2],"point":{"x":1.0988,"y":1.009}},
+    {"osm_id":"3","entrance":true,"exit":true,"weight":60,"stop_ids":[3],"point":{"x":1.2,"y":0.98}}
+  ]})",
+                           {});
+  auto const & gates = data.GetGates();
+  TEST_EQUAL(gates.size(), 3, ());
+  auto const ways = LoadFID2OsmID("Germany");
 
-  // This entrance connects to the rest of the pedestrian network only by stairs.
+  // Without stairs the first gate loses access and the second can only reach the farther road (way 13).
   auto router = Router(VehicleType::Pedestrian);
-  auto graph = router->MakeSingleMwmWorldGraph(RoutingOptions(RoutingOptions::Steps));
+  RoutingOptions const avoidSteps(RoutingOptions::Steps);
+  auto graph = router->MakeSingleMwmWorldGraph(avoidSteps);
   std::vector<Edge> edges;
-  TEST(!router->GetBestOutgoingEdges(gate.GetPoint(), *graph, edges), ());
+  TEST(!router->GetBestOutgoingEdges(gates[0].GetPoint(), *graph, edges), ());
+  TEST(router->GetBestOutgoingEdges(gates[1].GetPoint(), *graph, edges), ());
+  TEST_EQUAL(ways.at(edges.front().GetFeatureId().m_index).GetSerialId(), 13, ());
 
-  RoutingOptions::SaveToSettings(VehicleType::Pedestrian, RoutingOptions(RoutingOptions::Steps));
+  // The generator must use the closer footway (way 16) for both gates and leave the isolated gate unsnapped.
+  RoutingOptions::SaveToSettings(VehicleType::Pedestrian, avoidSteps);
   storage::CountryInfoGetterForTesting countries({{"Germany", m_bounds}});
-  routing::transit::ProcessGraph(GetMwmPath("Germany"), "Germany", countries, transit);
-  TEST(transit.GetGates().front().GetBestPedestrianSegment().IsValid(), ());
+  routing::transit::CalculateBestPedestrianSegments(GetMwmPath("Germany"), countries, data);
+  for (size_t i = 0; i < 2; ++i)
+  {
+    auto const & segment = gates[i].GetBestPedestrianSegment();
+    TEST(segment.IsValid(), (i));
+    TEST_EQUAL(ways.at(segment.GetFeatureId()).GetSerialId(), 16, (i));
+  }
+  TEST(!gates[2].GetBestPedestrianSegment().IsValid(), ());
 }
 
 class StepsRoutingFixture : public RoutingPreferenceFixture
@@ -415,12 +433,11 @@ public:
 
 UNIT_CLASS_TEST(StepsRoutingFixture, StepsAvoidanceIsIndependent)
 {
-  for (auto const avoided : {VehicleType::Bicycle, VehicleType::Pedestrian})
+  auto const vehicles = {VehicleType::Bicycle, VehicleType::Pedestrian};
+  for (auto const avoided : vehicles)
   {
-    RoutingOptions::SaveToSettings(VehicleType::Bicycle, {});
-    RoutingOptions::SaveToSettings(VehicleType::Pedestrian, {});
-    RoutingOptions::SaveToSettings(avoided, RoutingOptions(RoutingOptions::Steps));
-    for (auto const vehicle : {VehicleType::Bicycle, VehicleType::Pedestrian})
+    RoutingOptionSetter guard(RoutingOptions::Steps, avoided);
+    for (auto const vehicle : vehicles)
     {
       auto router = Router(vehicle);
       RoutesResult result;
@@ -443,7 +460,9 @@ UNIT_CLASS_TEST(StepsRoutingFixture, SubmittedOptionsOverrideSettingsForTheWhole
     RouterDelegate const delegate{RoutingOptions(avoid ? RoutingOptions::Steps : 0)};
     RoutesResult result;
     TEST_EQUAL(Calculate(*router, result, delegate, true, true), RouterResultCode::NoError, (avoid));
-    TEST_EQUAL(UsesRoadType(result.GetActive(), RoutingOptions::Steps), !avoid, (avoid));
+    auto const & route = result.GetActive();
+    TEST_EQUAL(UsesRoadType(route, RoutingOptions::Steps), !avoid, (avoid));
+    TEST_EQUAL(Preferences(route).m_avoidances.Has(RoutingOptions::Steps), avoid, ());
   }
 }
 
