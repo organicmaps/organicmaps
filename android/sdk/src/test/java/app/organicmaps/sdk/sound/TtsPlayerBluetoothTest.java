@@ -4,6 +4,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -175,6 +176,12 @@ public class TtsPlayerBluetoothTest
     mConfig.when(app.organicmaps.sdk.util.Config.TTS::isBluetoothHandsfreeEnabled).thenReturn(false);
     when(mFocusManager.requestAudioFocus(AudioFocusManager.AUDIO_ATTRIBUTES)).thenReturn(true);
     mPlayer.speak("First prompt");
+    verify(mTts).setAudioAttributes(AudioFocusManager.AUDIO_ATTRIBUTES);
+    verify(mFocusManager).requestAudioFocus(AudioFocusManager.AUDIO_ATTRIBUTES);
+    verify(mTts, never()).playSilentUtterance(anyLong(), anyInt(), anyString());
+    verify(mTts).speak(eq("First prompt"), eq(TextToSpeech.QUEUE_FLUSH), any(Bundle.class), anyString());
+    verifyNoInteractions(mAudioManager);
+
     Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(20));
     mPlayer.speak("Replacement prompt");
     clearInvocations(mTts, mFocusManager);
