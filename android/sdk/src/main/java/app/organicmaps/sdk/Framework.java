@@ -152,6 +152,9 @@ public class Framework
   /** Returns the best available offline address at a WGS84 latitude and longitude in degrees. */
   public static native String nativeGetAddress(double lat, double lon);
 
+  @Nullable
+  public static native MapObject nativeFindNearestShelter(double lat, double lon);
+
   /** Replaces the process-wide map-selection listener; remove it when its host ends. */
   public static native void nativePlacePageActivationListener(@NonNull PlacePageActivationListener listener);
 

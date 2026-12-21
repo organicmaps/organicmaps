@@ -809,6 +809,28 @@ JNIEXPORT jstring Java_app_organicmaps_sdk_Framework_nativeGetAddress(JNIEnv * e
   return jni::ToJavaString(env, info.FormatAddress());
 }
 
+JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeFindNearestShelter(JNIEnv * env, jclass, jdouble lat,
+                                                                              jdouble lon)
+{
+  ::Framework * fr = frm();
+  FeatureID const fid = fr->FindNearestShelter(mercator::FromLatLon(lat, lon));
+  if (!fid.IsValid())
+    return nullptr;
+
+  osm::MapObject const shelter = fr->GetMapObjectByID(fid);
+  std::string const type = platform::GetLocalizedTypeName("amenity-shelter-bomb_shelter");
+  std::string_view const name = shelter.GetDefaultName();
+  ms::LatLon const ll = shelter.GetLatLon();
+
+  static jmethodID const factoryId =
+      jni::GetStaticMethodID(env, g_mapObjectClazz, "createMapObject",
+                             "(ILjava/lang/String;Ljava/lang/String;DD)Lapp/organicmaps/sdk/bookmarks/data/MapObject;");
+  jni::TScopedLocalRef const jTitle(env, name.empty() ? jni::ToJavaString(env, type) : jni::ToJavaString(env, name));
+  jni::TScopedLocalRef const jSubtitle(env, jni::ToJavaString(env, type));
+  return env->CallStaticObjectMethod(g_mapObjectClazz, factoryId, 0 /* MapObject.POI */, jTitle.get(), jSubtitle.get(),
+                                     ll.m_lat, ll.m_lon);
+}
+
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeClearApiPoints(JNIEnv * env, jclass clazz)
 {
   frm()->GetBookmarkManager().GetEditSession().ClearGroup(UserMark::Type::API);
