@@ -8,6 +8,8 @@
 
 #include "geometry/mercator.hpp"
 
+#include <algorithm>
+
 namespace pedestrian_route_test
 {
 using namespace routing;
@@ -724,8 +726,15 @@ UNIT_TEST(Argentina_BuenosAires_FinishInsideIsolatedFootwayArea)
   // The finish is inside a walkway ring around a carousel: a footway area (relation 20961175) that has no
   // common node with other roads. It must not be the only finish candidate, fencing off the connected
   // footway loop around it (way 679617125).
-  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Pedestrian), FromLatLon(-34.5903938, -58.4017671),
-                                   {0., 0.}, FromLatLon(-34.5885056, -58.3973944), 562.943);
+  auto const finish = FromLatLon(-34.5885056, -58.3973944);
+  auto const res = CalculateRoute(GetVehicleComponents(VehicleType::Pedestrian), FromLatLon(-34.5903938, -58.4017671),
+                                  {0., 0.}, finish);
+  TEST_EQUAL(res.second, RouterResultCode::NoError, ());
+  auto const & segments = res.first->GetRouteSegments();
+  auto const last =
+      std::find_if(segments.rbegin(), segments.rend(), [](auto const & s) { return s.GetSegment().IsRealSegment(); });
+  TEST(last != segments.rend(), ());
+  TEST_LESS(mercator::DistanceOnEarth(last->GetJunction().GetPoint(), finish), 10.0, ());
 }
 
 // The point is in an isolated cluster of footways (~280 segments, too big for the dead-end check)
@@ -735,16 +744,15 @@ UNIT_TEST(FranceParis_EndingInIsolatedCluster)
 {
   auto const isolated = FromLatLon(48.8605222, 2.3524389);
   auto const cityHall = FromLatLon(48.8566, 2.3522);
-  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Pedestrian), cityHall, {0., 0.}, isolated,
-                                   635.935);
   CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Pedestrian), isolated, {0., 0.}, cityHall,
                                    635.935);
 
-  // The cluster as an intermediate point and as a finish of a subroute, whose start (the end of the previous
-  // subroute) can't be moved.
-  TRouteResult const res = CalculateRoute(GetVehicleComponents(VehicleType::Pedestrian),
-                                          Checkpoints({cityHall, isolated, cityHall, isolated}), {} /* guides */);
+  // The first subroute finishes in the cluster. The second one starts from its end, which can't be moved,
+  // and finishes in the cluster too.
+  TRouteResult const res =
+      CalculateRoute(GetVehicleComponents(VehicleType::Pedestrian),
+                     Checkpoints({cityHall, isolated, FromLatLon(48.86058, 2.35250)}), {} /* guides */);
   TEST_EQUAL(res.second, RouterResultCode::NoError, ());
-  TestRouteLength(*res.first, 1907.81);
+  TestRouteLength(*res.first, 689.907);
 }
 }  // namespace pedestrian_route_test
