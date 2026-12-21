@@ -43,7 +43,7 @@ UNIT_TEST(GeocoderV2_TokensOverDroppedStopWords)
 
   // The v2 tokenizer drops the stop words "в" and "о", the processor keeps them.
   TokensMap const tokens(tokenizer, params);
-  TEST(tokens.m_processor == (std::vector<std::optional<size_t>>{0, 1, 4}), (tokens.m_processor.size()));
+  TEST_EQUAL(tokens.m_processor, (std::vector<TokenRange>{{0, 1}, {1, 2}, {4, 5}}), ());
   TEST_EQUAL(tokens.m_dropped, (std::vector<bool>{false, false, true, true, false}), ());
 
   // The street takes the stop words after it, the house number has none.
@@ -54,6 +54,24 @@ UNIT_TEST(GeocoderV2_TokensOverDroppedStopWords)
   TEST(GetRange(parse, tokens, {P::PLACE}).Empty(), ());
   // A left out token is not in the range.
   TEST_EQUAL(GetRange({P::STREET, P::COUNT, P::HOUSE}, tokens, {P::STREET}), TokenRange(0, 1), ());
+}
+
+// An abbreviation joined by "&" is one token of search v2 and several ones of the processor, none of them dropped.
+UNIT_TEST(GeocoderV2_TokensOfAbbreviation)
+{
+  v2::SettingsHandle const settings(v2::GetBuiltinSettings());
+  v2::Tokenizer tokenizer(settings);
+  std::string const query = "boston s&t deli ";
+  TEST(tokenizer.Set(query), ());
+  TEST_EQUAL(tokenizer.GetCount(), 3, ());
+  auto const params = MakeParams(query);
+  TEST_EQUAL(params.GetNumTokens(), 4, ());
+
+  TokensMap const tokens(tokenizer, params);
+  TEST_EQUAL(tokens.m_dropped, std::vector<bool>(4, false), ());
+  TEST_EQUAL(GetRange({P::PLACE, P::POI, P::POI}, tokens, {P::PLACE}), TokenRange(0, 1), ());
+  TEST_EQUAL(GetRange({P::PLACE, P::POI, P::POI}, tokens, {P::POI}), TokenRange(1, 4), ());
+  TEST_EQUAL(GetRange({P::PLACE, P::POI, P::COUNT}, tokens, {P::POI}), TokenRange(1, 3), ());
 }
 
 // The words of a long query after the last token of search v2 are not its stop words: the place of the last token

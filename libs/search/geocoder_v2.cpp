@@ -605,15 +605,19 @@ TokensMap::TokensMap(v2::Tokenizer const & tokenizer, QueryParams const & params
   size_t next = 0;
   for (size_t i = 0; i < m_processor.size(); ++i)
   {
-    for (size_t j = next; j < params.GetNumTokens(); ++j)
+    std::vector<strings::UniString> words;
+    SplitUniString(tokenizer.GetToken(i), base::MakeBackInsertFunctor(words), Delimiters());
+    for (size_t begin = next; begin + words.size() <= params.GetNumTokens(); ++begin)
     {
-      if (params.GetToken(j).GetOriginal() == tokenizer.GetToken(i))
-      {
-        m_processor[i] = j;
-        m_dropped[j] = false;
-        next = j + 1;
-        break;
-      }
+      size_t end = begin;
+      while (end < begin + words.size() && params.GetToken(end).GetOriginal() == words[end - begin])
+        ++end;
+      if (end != begin + words.size())
+        continue;
+      m_processor[i] = TokenRange(begin, end);
+      std::fill(m_dropped.begin() + begin, m_dropped.begin() + end, false);
+      next = end;
+      break;
     }
   }
   // The words after the last token of a long query are not dropped stop words, @see v2::Tokenizer::GetCutTokens:
@@ -641,11 +645,11 @@ TokenRange GetRange(v2::SearchResult::Parse const & parse, TokensMap const & tok
   size_t end = 0;
   for (size_t i = 0; i < parse.size(); ++i)
   {
-    auto const & token = tokens.m_processor[i];
-    if (!token || std::find(predicates.begin(), predicates.end(), parse[i]) == predicates.end())
+    auto const & range = tokens.m_processor[i];
+    if (range.Empty() || std::find(predicates.begin(), predicates.end(), parse[i]) == predicates.end())
       continue;
-    begin = std::min(begin, *token);
-    end = std::max(end, *token + 1);
+    begin = std::min(begin, range.Begin());
+    end = std::max(end, range.End());
   }
   if (begin >= end)
     return {};
@@ -1126,8 +1130,8 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
     if (type == v2::Type::POI)
     {
       for (size_t i = 0; i < parse.size(); ++i)
-        if ((parse[i] == Predicate::POI || parse[i] == Predicate::CATEGORY) && tokens.m_processor[i])
-          candidate.m_ownTokens |= uint32_t{1} << *tokens.m_processor[i];
+        if (parse[i] == Predicate::POI || parse[i] == Predicate::CATEGORY)
+          candidate.m_ownTokens |= GetMask(tokens.m_processor[i]);
     }
 #ifdef SEARCH_DBG_PRINT
     candidate.m_name = item.m_name;
@@ -1359,9 +1363,7 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
       {
         for (auto const & named : edited.m_places)
         {
-          uint32_t const range = static_cast<uint32_t>((uint64_t{1} << named.m_range.End()) - 1) &
-                                 ~static_cast<uint32_t>((uint64_t{1} << named.m_range.Begin()) - 1);
-          if ((rest & ~range) == 0 && named.Holds(m_infoGetter, center))
+          if ((rest & ~GetMask(named.m_range)) == 0 && named.Holds(m_infoGetter, center))
           {
             place = &named;
             break;
@@ -1397,28 +1399,28 @@ void GeocoderV2::AddEdited(Context const & context, EditedQuery const & edited, 
       v2::Tokenizer::TokensMask named = 0;
       for (size_t i = 0; i < parse.size(); ++i)
       {
-        auto const & token = tokens.m_processor[i];
-        if (!token)
+        uint32_t const token = GetMask(tokens.m_processor[i]);
+        if (token == 0)
           continue;
-        if ((names >> *token & 1) != 0)
+        if ((token & ~names) == 0)
         {
           parse[i] = v2::PredicateT::POI;
           named |= v2::Tokenizer::TokensMask{1} << i;
         }
-        else if ((types >> *token & 1) != 0)
+        else if ((token & ~own) == 0)
         {
           parse[i] = v2::PredicateT::CATEGORY;
           categories |= v2::Tokenizer::TokensMask{1} << i;
         }
-        else if ((address.m_street >> *token & 1) != 0)
+        else if ((token & ~address.m_street) == 0)
         {
           parse[i] = v2::PredicateT::STREET;
         }
-        else if ((address.m_postcode >> *token & 1) != 0)
+        else if ((token & ~address.m_postcode) == 0)
         {
           parse[i] = v2::PredicateT::POSTCODE;
         }
-        else if (place && place->m_range.Begin() <= *token && *token < place->m_range.End())
+        else if (place && (token & ~GetMask(place->m_range)) == 0)
         {
           parse[i] = v2::PredicateT::PLACE;
         }

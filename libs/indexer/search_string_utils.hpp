@@ -5,6 +5,7 @@
 #include "base/levenshtein_dfa.hpp"
 #include "base/string_utils.hpp"
 
+#include <algorithm>
 #include <functional>
 #include <string>
 #include <vector>
@@ -94,6 +95,50 @@ void SplitUniString(strings::UniString const & uniS, Fn && fn, Delims const & de
 
     i = j;
   }
+}
+
+/// The most letters of a part of an abbreviation joined by "&", @see SplitUniStringWithAbbreviations.
+size_t constexpr kMaxAbbreviationPart = 2;
+
+/// SplitUniString() by Delimiters, but an abbreviation of letters joined by "&" is one token: "s&t" of "S&T Deli",
+/// "at&t" of "AT&T". Its parts are no words, and the stop word "s" alone is a direction too. The "&" between longer
+/// words is a delimiter, like the one between the words of a name: "aleinikov&partners", "barnes & noble". The names
+/// and the queries of the search v2 are split by it.
+template <class FnT>
+void SplitUniStringWithAbbreviations(strings::UniString const & s, FnT && fn)
+{
+  Delimiters const delims;
+  // A private use character, no delimiter, holds the "&" of an abbreviation while the string is split.
+  static strings::UniChar constexpr kJoint = 0xE000;
+  auto const isShortPart = [&](size_t begin, size_t end)
+  {
+    return begin < end && end - begin <= kMaxAbbreviationPart &&
+           std::none_of(s.begin() + begin, s.begin() + end, [](strings::UniChar c) { return c >= '0' && c <= '9'; });
+  };
+  strings::UniString joined;
+  for (size_t i = 0; i < s.size(); ++i)
+  {
+    if (s[i] != '&')
+      continue;
+    size_t begin = i;
+    while (begin > 0 && !delims(s[begin - 1]))
+      --begin;
+    size_t end = i + 1;
+    while (end < s.size() && !delims(s[end]))
+      ++end;
+    if (!isShortPart(begin, i) || !isShortPart(i + 1, end))
+      continue;
+    if (joined.empty())
+      joined = s;
+    joined[i] = kJoint;
+  }
+  if (joined.empty())
+    return SplitUniString(s, fn, delims);
+  SplitUniString(joined, [&fn](strings::UniString && token)
+  {
+    std::replace(token.begin(), token.end(), kJoint, strings::UniChar{'&'});
+    fn(std::move(token));
+  }, delims);
 }
 
 template <class FnT>

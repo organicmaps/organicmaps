@@ -4,6 +4,7 @@
 #include "search/geocoder_locality.hpp"
 #include "search/mode.hpp"
 #include "search/search_params.hpp"
+#include "search/token_range.hpp"
 
 #include "search-v2/search.hpp"
 #include "search-v2/world_places.hpp"
@@ -40,15 +41,16 @@ namespace search
 {
 class PreRanker;
 class Ranker;
-class TokenRange;
 struct PreRankingInfo;
 
-// The token of the processor for every token of the v2 tokenizer, which drops its own stop words.
+// The tokens of the processor for every token of the v2 tokenizer, which drops its own stop words.
 struct TokensMap
 {
   TokensMap(v2::Tokenizer const & tokenizer, QueryParams const & params);
 
-  std::vector<std::optional<size_t>> m_processor;
+  // An abbreviation joined by "&" is several tokens of the processor, "s" and "t" of "s&t", @see
+  // SplitUniStringWithAbbreviations. Empty for a token which the processor does not have.
+  std::vector<TokenRange> m_processor;
   // The processor tokens which v2 dropped as stop words: not the words after its last token, which a long query
   // has, @see v2::Tokenizer::GetCutTokens.
   std::vector<bool> m_dropped;
