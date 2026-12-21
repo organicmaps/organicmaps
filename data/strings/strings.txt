@@ -7860,12 +7860,18 @@ comment = Title of the switch in Android Settings → Voice instructions that ro
 tags = android-app
 en = Use Bluetooth hands-free audio
 be = Выкарыстоўваць гучную сувязь Bluetooth
+de = Bluetooth-Freisprechanlage verwenden
+fr = Utiliser le kit mains libres Bluetooth
+ru = Использовать громкую связь Bluetooth
 
 [pref_tts_bluetooth_handsfree_description]
 comment = Summary under the Bluetooth hands-free audio switch. "Calls only" means the car is connected for phone calls and Bluetooth media audio is unavailable or disabled.
 tags = android-app
 en = Play voice instructions through your car’s phone-call audio. Try this if your car is connected for calls only.
 be = Галасавыя ўказанні будуць гучаць праз сістэму гучнай сувязі аўтамабіля. Паспрабуйце гэты рэжым, калі аўтамабіль падключаны толькі для званкоў.
+de = Die Sprachanweisungen werden über die Freisprechanlage deines Autos ausgegeben. Probiere diese Option aus, wenn dein Auto per Bluetooth nur für Anrufe verbunden ist.
+fr = Les instructions vocales sont diffusées via le système mains libres de votre voiture. Essayez cette option si votre voiture est connectée en Bluetooth uniquement pour les appels.
+ru = Голосовые инструкции будут звучать через систему громкой связи автомобиля. Попробуйте этот режим, если автомобиль подключён по Bluetooth только для звонков.
 
 [pref_tts_test_voice_title]
 comment = Settings «Route» category: «Test Voice Directions» title
