@@ -55,6 +55,7 @@ public class NavigationService extends Service implements LocationListener
 
   private static final String CHANNEL_ID = "NAVIGATION";
   private static final int NOTIFICATION_ID = 12345678;
+  private static final long ARRIVAL_PROMPT_TIMEOUT_MILLIS = 10000;
 
   private static OrganicMaps sOrganicMaps;
   // Run after RoutingController.start() finishes, and cancel if navigation ends or another start is requested.
@@ -67,6 +68,8 @@ public class NavigationService extends Service implements LocationListener
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
   private MediaPlayerWrapper mPlayer;
+  private boolean mWaitingForArrivalPrompt;
+  private final Runnable mFinishArrival = this::finishArrival;
 
   // Destroyed in onDestroy(). Uses application context to avoid leaking Activity.
   @Nullable
@@ -218,6 +221,8 @@ public class NavigationService extends Service implements LocationListener
     mNotificationBuilder = null;
     WearBridge.invalidateDetails();
     sOrganicMaps.getLocationHelper().removeListener(this);
+    mWaitingForArrivalPrompt = false;
+    UiThread.cancelDelayedTasks(mFinishArrival);
     TtsPlayer.INSTANCE.stop();
 
     // The notification is cancelled automatically by the system.
@@ -334,6 +339,9 @@ public class NavigationService extends Service implements LocationListener
   @Override
   public void onLocationUpdated(@NonNull Location location)
   {
+    if (mWaitingForArrivalPrompt)
+      return;
+
     // Ignore callbacks after navigation ends.
     final RoutingController routingController = RoutingController.get();
     if (!routingController.isNavigating())
@@ -344,15 +352,20 @@ public class NavigationService extends Service implements LocationListener
 
     // Voice the turn notification first.
     final String[] turnNotifications = Framework.nativeGenerateNotifications(Config.TTS.getAnnounceStreets());
+    final boolean finished = Framework.nativeIsRouteFinished();
+    if (finished && turnNotifications != null && turnNotifications.length != 0
+        && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Config.TTS.isBluetoothHandsfreeEnabled())
+    {
+      // The service must stay in the foreground while the arrival prompt waits for the Bluetooth route.
+      mWaitingForArrivalPrompt = true;
+      UiThread.runLater(mFinishArrival, ARRIVAL_PROMPT_TIMEOUT_MILLIS);
+      TtsPlayer.INSTANCE.playTurnNotifications(turnNotifications, mFinishArrival);
+      return;
+    }
     if (turnNotifications != null)
       TtsPlayer.INSTANCE.playTurnNotifications(turnNotifications);
 
-    // TODO: consider to create callback mechanism to transfer 'ROUTE_IS_FINISHED' event from
-    // the core to the platform code (https://github.com/organicmaps/organicmaps/issues/3589),
-    // because calling the native method 'nativeIsRouteFinished'
-    // too often can result in poor UI performance.
-    // This check should be done after playTurnNotifications() to play the last turn notification.
-    if (Framework.nativeIsRouteFinished())
+    if (finished)
     {
       routingController.cancel();
       stopSelf();
@@ -403,5 +416,22 @@ public class NavigationService extends Service implements LocationListener
 
     // The notification object must be re-created for every update.
     NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notificationBuilder.build());
+  }
+
+  private void finishArrival()
+  {
+    if (!mWaitingForArrivalPrompt)
+      return;
+    mWaitingForArrivalPrompt = false;
+    UiThread.cancelDelayedTasks(mFinishArrival);
+    final RoutingController controller = RoutingController.get();
+    if (controller.isNavigating())
+    {
+      // Another route may have started while the audio route was connecting.
+      if (!Framework.nativeIsRouteFinished())
+        return;
+      controller.cancel();
+    }
+    stopSelf();
   }
 }

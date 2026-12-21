@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.text.Spannable;
@@ -185,6 +186,7 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
     };
 
     initVolume();
+    initBluetoothHandsfreePreference();
     initTtsLangInfoLink();
     initSpeedCamerasPrefs();
     updateTts();
@@ -324,6 +326,18 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
     mTtsVolume.setValue(volumeInt);
     mTtsVolume.setSummary(Integer.toString(volumeInt));
     TtsPlayer.INSTANCE.setVolume(volume);
+  }
+
+  private void initBluetoothHandsfreePreference()
+  {
+    final TwoStatePreference preference = getPreference(getString(R.string.pref_tts_bluetooth_handsfree));
+    preference.setVisible(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S);
+    preference.setChecked(Config.TTS.isBluetoothHandsfreeEnabled());
+    preference.setOnPreferenceChangeListener((pref, value) -> {
+      Config.TTS.setBluetoothHandsfreeEnabled((boolean) value);
+      TtsPlayer.INSTANCE.stop();
+      return true;
+    });
   }
 
   private void updateGoogleTtsInfoSummary(@StringRes int textResId)
