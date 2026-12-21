@@ -315,6 +315,30 @@ UNIT_TEST(NormalizeAndSimplifyString_Apostrophe)
   TEST_EQUAL(NormalizeAndSimplifyStringUtf8("Pop’s"), "pop's", ());
 }
 
+UNIT_TEST(SplitUniStringWithAbbreviations)
+{
+  auto const split = [](std::string_view s)
+  {
+    std::vector<std::string> res;
+    SplitUniStringWithAbbreviations(NormalizeAndSimplifyString(s),
+                                    [&res](strings::UniString && token) { res.push_back(strings::ToUtf8(token)); });
+    return res;
+  };
+  using Tokens = std::vector<std::string>;
+  // An abbreviation joined by "&" is one token.
+  TEST_EQUAL(split("S&T Deli"), (Tokens{"s&t", "deli"}), ());
+  TEST_EQUAL(split("AT&T"), (Tokens{"at&t"}), ());
+  TEST_EQUAL(split("a&b&c d"), (Tokens{"a&b&c", "d"}), ());
+  TEST_EQUAL(split("S&T's"), (Tokens{"s&ts"}), ());
+  // The "&" of full words, of numbers, a lone one and one at an end are delimiters.
+  TEST_EQUAL(split("Aleinikov&Partners"), (Tokens{"aleinikov", "partners"}), ());
+  TEST_EQUAL(split("AT&Tower"), (Tokens{"at", "tower"}), ());
+  TEST_EQUAL(split("Barnes & Noble"), (Tokens{"barnes", "noble"}), ());
+  TEST_EQUAL(split("1&2"), (Tokens{"1", "2"}), ());
+  TEST_EQUAL(split("s& t"), (Tokens{"s", "t"}), ());
+  TEST_EQUAL(split("s&"), (Tokens{"s"}), ());
+}
+
 UNIT_TEST(Steet_GetStreetNameAsKey)
 {
   auto const Check = [](std::string_view src, std::string_view expected)

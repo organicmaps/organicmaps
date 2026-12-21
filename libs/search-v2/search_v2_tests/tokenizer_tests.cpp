@@ -238,6 +238,11 @@ UNIT_TEST(SearchV2_StreetLetters)
   TEST_EQUAL(tokens("100 s fairfax st "), (Tokens{"100", "s?", "fairfax", "st"}), ());
   TEST_EQUAL(tokens("joe s pizza "), (Tokens{"joe", "pizza"}), ());
   TEST_EQUAL(tokens("women s clothes "), (Tokens{"women", "clothes"}), ());
+  // An abbreviation joined by "&" is one token, no stop word and no direction: "s&t" of "S&T Deli".
+  TEST_EQUAL(tokens("s&t deli "), (Tokens{"s&t", "deli"}), ());
+  TEST_EQUAL(tokens("s&t"), (Tokens{"s&t"}), ());
+  TEST(query.IsPrefix(0), ());
+  TEST_EQUAL(tokens("s & t deli "), (Tokens{"s?", "t", "deli"}), ());
 
   // A name keeps a letter only when its other words are street types and directions.
   auto const name = [&settings](std::string const & text)
