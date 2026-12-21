@@ -24,8 +24,8 @@ void Tokens::Append(SettingsHandle const & settings, std::string_view str)
   // Skip the same stopwords as Tokenizer::Set(). The checks of a street named by a letter only go for a name with a
   // stop word, which few names have.
   size_t const first = m_tokens.size();
-  SplitUniString(NormalizeAndSimplifyString(str), [this](TString && s) { m_tokens.push_back(std::move(s)); },
-                 Delimiters());
+  SplitUniStringWithAbbreviations(NormalizeAndSimplifyString(str),
+                                  [this](TString && s) { m_tokens.push_back(std::move(s)); });
   buffer_vector<uint8_t, 32> stopWords;
   size_t count = 0;
   for (size_t i = first; i < m_tokens.size(); ++i)
@@ -75,7 +75,7 @@ strings::UniChar Tokenizer::Tokenize(std::string const & str)
   // The abbreviations of two parts, like the v1 search takes them: "м-н" is "микрорайон", "пр-т" is "проспект".
   PreprocessBeforeTokenization(uniQuery);
 
-  SplitUniString(uniQuery, [this](strings::UniString && s) { m_tokens.push_back(std::move(s)); }, Delimiters());
+  SplitUniStringWithAbbreviations(uniQuery, [this](strings::UniString && s) { m_tokens.push_back(std::move(s)); });
   m_streetOrdinals.resize(m_tokens.size(), 0);
 
   return uniQuery.empty() ? 0 : uniQuery.back();
@@ -108,7 +108,7 @@ void Tokenizer::MarkStreetOrdinals(std::string const & query)
         auto prefix = NormalizeAndSimplifyString(std::string_view(query.data(), end - query.data()));
         // Like Tokenize(): an abbreviation of two parts is one token.
         PreprocessBeforeTokenization(prefix);
-        SplitUniString(prefix, [&](auto const &) { ++count; }, Delimiters());
+        SplitUniStringWithAbbreviations(prefix, [&](auto const &) { ++count; });
         if (count > m_streetOrdinals.size())
           return;
         ASSERT_GREATER(count, 0, (query));
@@ -378,7 +378,7 @@ NameStart Tokenizer::GetNameStart(std::string_view name, TokensMask mask) const
   size_t i = first;
   bool equal = true;
   bool longer = false;
-  ForEachNormalizedToken(name, [&](strings::UniString const & word)
+  SplitUniStringWithAbbreviations(NormalizeAndSimplifyString(name), [&](strings::UniString const & word)
   {
     if (!equal || longer)
       return;

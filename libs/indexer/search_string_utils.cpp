@@ -560,7 +560,7 @@ UniString GetStreetNameAsKey(UniString const & name, StreetTokenNormalizer const
     result.append(token);
   };
 
-  SplitUniString(name, [&](UniString token)
+  SplitUniStringWithAbbreviations(name, [&](UniString token)
   {
     int const tokenPriority = normalizeToken(token, priority);
     if (tokenPriority < priority)
@@ -579,7 +579,7 @@ UniString GetStreetNameAsKey(UniString const & name, StreetTokenNormalizer const
     }
     else
       append(token);
-  }, Delimiters());
+  });
 
   if (!synonym.empty())
     append(synonym);
