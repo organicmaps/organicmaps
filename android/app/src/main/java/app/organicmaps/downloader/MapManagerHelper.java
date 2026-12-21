@@ -162,7 +162,12 @@ public class MapManagerHelper
   public static boolean warn3gAndRetry(Context context, final String countryId,
                                        @Nullable final Runnable onAcceptListener)
   {
-    return warnOn3g(context, countryId, () -> {
+    if (!MapManager.nativeHasSpaceToRetry(countryId))
+    {
+      notifyNoSpaceInternal(context);
+      return true;
+    }
+    return warnOn3gInternal(context, () -> {
       if (onAcceptListener != null)
         onAcceptListener.run();
       retryDownload(context, countryId);
