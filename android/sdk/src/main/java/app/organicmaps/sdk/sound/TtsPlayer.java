@@ -416,14 +416,7 @@ public enum TtsPlayer
     if (handsfree)
       queueMode = queueLeadIn(HANDSFREE_SPEAK_DELAY_MILLIS, true);
     else if (mAudioFocusManager.isMusicActive())
-    {
       queueMode = queueLeadIn(TTS_SPEAK_DELAY_MILLIS, false);
-      if (queueMode == TextToSpeech.QUEUE_FLUSH)
-      {
-        releasePlayback();
-        return;
-      }
-    }
 
     queueUtterances(turnNotifications, queueMode);
   }

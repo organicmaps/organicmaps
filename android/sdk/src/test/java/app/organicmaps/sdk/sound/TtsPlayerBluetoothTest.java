@@ -198,6 +198,25 @@ public class TtsPlayerBluetoothTest
   }
 
   @Test
+  public void speaksWhenTheSilentLeadInIsRejected()
+  {
+    mConfig.when(app.organicmaps.sdk.util.Config.TTS::isBluetoothHandsfreeEnabled).thenReturn(false);
+    when(mFocusManager.requestAudioFocus(AudioFocusManager.AUDIO_ATTRIBUTES)).thenReturn(true);
+    when(mFocusManager.isMusicActive()).thenReturn(true);
+    when(mTts.playSilentUtterance(anyLong(), anyInt(), anyString())).thenReturn(TextToSpeech.ERROR);
+
+    mPlayer.playTurnNotifications(new String[] {"Turn left"});
+
+    final var spokenId = ArgumentCaptor.forClass(String.class);
+    verify(mTts).playSilentUtterance(anyLong(), eq(TextToSpeech.QUEUE_FLUSH), anyString());
+    verify(mTts).speak(eq("Turn left"), eq(TextToSpeech.QUEUE_FLUSH), any(Bundle.class), spokenId.capture());
+    clearInvocations(mFocusManager);
+    mProgress.onDone(spokenId.getValue());
+    Shadows.shadowOf(Looper.getMainLooper()).idle();
+    verify(mFocusManager).releaseAudioFocus();
+  }
+
+  @Test
   public void replacementSpeechKeepsHandsfreeRouteWhenOldUtteranceStops()
   {
     mPlayer.speak("First prompt");
