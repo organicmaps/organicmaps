@@ -531,7 +531,7 @@ highway|path|expert
 *man_made|water_works
 *aerialway|goods
 leisure|nature_reserve
-mapswithme
+*amenity|shelter|bomb_shelter
 mapswithme
 mapswithme
 mapswithme
