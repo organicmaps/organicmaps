@@ -8,9 +8,7 @@
 #include "indexer/feature_visibility.hpp"
 #include "indexer/map_object.hpp"
 
-#include <sstream>
-#include <string>
-#include <vector>
+#include <utility>
 
 namespace drules_selector_parser_test
 {
@@ -20,30 +18,28 @@ using namespace std;
 UNIT_TEST(ExtraTag_RulesUseTheirOwnClassifier)
 {
   Classificator tree;
-  istringstream input(
-      "world + highway + tertiary - {} natural + coastline - {} mapswithme - "
-      "research + lane - {} {}");
-  tree.ReadClassificator(input);
+  auto * root = tree.GetMutableRoot();
+  root->Add("highway")->Add("tertiary");
+  root->Add("research")->Add("lane");
+  root->Sort();
   auto const roadType = tree.GetTypeByPath({"highway", "tertiary"});
   auto const laneType = tree.GetTypeByPath({"research", "lane"});
   DrulesFormat format;
   format.variants = {"fixture"};
   format.colors = {{0xff228844}};
   format.ruleCounts[kRuleLines] = 2;
-  TypeEntry entry;
+  auto & entry = format.types.emplace_back();
   entry.name = "highway-tertiary";
-  for (auto const * predicate : {"extra_tag=research=lane", "extra_tag!=research=lane"})
+  for (auto const & [predicate, width] :
+       {pair{"extra_tag=research=lane", 3.0f}, pair{"extra_tag!=research=lane", 1.0f}})
   {
-    Element element;
+    auto & element = entry.elements.emplace_back();
     element.scale = 15;
     element.applyIf = {predicate};
-    LineRule line;
-    line.width = entry.elements.empty() ? 3.0 : 1.0;
+    auto & line = element.lines.emplace_back();
+    line.width = width;
     line.priority = 100;
-    element.lines.push_back(line);
-    entry.elements.push_back(element);
   }
-  format.types.push_back(entry);
   RulesHolder holder;
   holder.LoadFromFormat(format, 0, tree);
   KeysT original;
@@ -78,26 +74,29 @@ UNIT_TEST(ExtraTag_RulesUseTheirOwnClassifier)
 UNIT_TEST(ExtraTag_TypeSelectors)
 {
   Classificator c;
-  istringstream input("world + highway + path + bicycle - {} tertiary - {} natural + coastline - {} mapswithme - {}");
-  c.ReadClassificator(input);
+  auto * root = c.GetMutableRoot();
+  auto * highway = root->Add("highway");
+  highway->Add("path")->Add("bicycle");
+  highway->Add("tertiary");
+  root->Sort();
   FeatureType path(FeatureID{}, c.GetTypeByPath({"highway", "path", "bicycle"}));
   FeatureType road(FeatureID{}, c.GetTypeByPath({"highway", "tertiary"}));
-  auto parent = ParseSelector(vector<string>{"extra_tag= highway = path "}, c);
-  auto nested = ParseSelector(vector<string>{"extra_tag=highway=path=bicycle"}, c);
+  auto parent = ParseSelector({"extra_tag= highway = path "}, c);
+  auto nested = ParseSelector({"extra_tag=highway=path=bicycle"}, c);
   TEST(parent && nested, ());
   TEST(parent->Test(path, 15), ());
   TEST(nested->Test(path, 15), ());
   TEST(!parent->Test(road, 15), ());
   FeatureType plainPath(FeatureID{}, c.GetTypeByPath({"highway", "path"}));
-  auto conjunction = ParseSelector(vector<string>{"extra_tag=highway=path", "extra_tag!=highway=path=bicycle"}, c);
+  auto conjunction = ParseSelector({"extra_tag=highway=path", "extra_tag!=highway=path=bicycle"}, c);
   TEST(conjunction, ());
   TEST(conjunction->Test(plainPath, 15), ());
   TEST(!conjunction->Test(path, 15), ());
   TEST(!conjunction->Test(road, 15), ());
   for (auto const * invalid : {"extra_tag", "!extra_tag", "extra_tag<highway=path", "extra_tag=does_not_exist",
                                "extra_tag=highway==path", "extra_tag=highway=path="})
-    TEST(!ParseSelector(vector<string>{invalid}, c), (invalid));
-  TEST(!ParseSelector(vector<string>{"extra_tag=highway=path", "extra_tag=does_not_exist"}, c), ());
+    TEST(!ParseSelector({invalid}, c), (invalid));
+  TEST(!ParseSelector({"extra_tag=highway=path", "extra_tag=does_not_exist"}, c), ());
 }
 
 UNIT_TEST(TestDruleSelectorIsSet)
@@ -236,21 +235,21 @@ UNIT_TEST(TestDruleSelectorInvalid)
 
 UNIT_TEST(PopulationSelector_Smoke)
 {
-  TEST(ParseSelector(vector<string>{"population<1000"}, classif()), ());
-  TEST(ParseSelector(vector<string>({"population>1000"}), classif()), ());
-  TEST(ParseSelector(vector<string>({"population>=1000", "population<=1000000"}), classif()), ());
+  TEST(ParseSelector({"population<1000"}, classif()), ());
+  TEST(ParseSelector({"population>1000"}, classif()), ());
+  TEST(ParseSelector({"population>=1000", "population<=1000000"}, classif()), ());
 }
 
 UNIT_TEST(NameSelector_Smoke)
 {
-  TEST(ParseSelector(vector<string>{"name"}, classif()), ());
-  TEST(ParseSelector(vector<string>{"!name"}, classif()), ());
+  TEST(ParseSelector({"name"}, classif()), ());
+  TEST(ParseSelector({"!name"}, classif()), ());
 }
 
 UNIT_TEST(InvalidSelector_Smoke)
 {
   TEST(!ParseSelector({""}, classif()), ());
-  TEST(!ParseSelector(vector<string>({"population>=1000", "population<=1000000", ""}), classif()), ());
+  TEST(!ParseSelector({"population>=1000", "population<=1000000", ""}, classif()), ());
 }
 
 }  // namespace drules_selector_parser_test

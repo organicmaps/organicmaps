@@ -2,6 +2,7 @@
 
 #include "indexer/classificator.hpp"
 #include "indexer/drules_selector_parser.hpp"
+#include "indexer/feature.hpp"
 #include "indexer/ftypes_matcher.hpp"
 
 #include "geometry/mercator.hpp"
