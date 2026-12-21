@@ -27,7 +27,7 @@ enum OutgoingSynchronizationEvent: Equatable {
 
   case createLocalItem(with: CloudMetadataItem)
   case updateLocalItem(with: CloudMetadataItem)
-  case removeLocalItem(LocalMetadataItem)
+  case removeLocalItems(LocalContents)
 
   case createCloudItem(with: LocalMetadataItem)
   case updateCloudItem(with: LocalMetadataItem)
@@ -153,7 +153,9 @@ final class iCloudSynchronizationStateResolver: SynchronizationStateResolver {
         itemsToCreateInLocalContainer.notDownloaded.forEach { events.append(.startDownloading($0)) }
         itemsToUpdateInLocalContainer.notDownloaded.forEach { events.append(.startDownloading($0)) }
 
-        itemsToRemoveFromLocalContainer.forEach { events.append(.removeLocalItem($0)) }
+        if !itemsToRemoveFromLocalContainer.isEmpty {
+          events.append(.removeLocalItems(itemsToRemoveFromLocalContainer))
+        }
         itemsToCreateInLocalContainer.downloaded.forEach { events.append(.createLocalItem(with: $0)) }
         itemsToUpdateInLocalContainer.downloaded.forEach { events.append(.updateLocalItem(with: $0)) }
         itemsToUpdateInCloudContainer.forEach { events.append(.updateCloudItem(with: $0)) }
@@ -191,9 +193,9 @@ final class iCloudSynchronizationStateResolver: SynchronizationStateResolver {
     cloudContents.added.notDownloaded.forEach { outgoingEvents.append(.startDownloading($0)) }
     cloudContents.updated.notDownloaded.forEach { outgoingEvents.append(.startDownloading($0)) }
 
-    for cloudItem in cloudContents.removed {
-      guard let localItem = currentLocalContents.firstByName(cloudItem) else { continue }
-      outgoingEvents.append(.removeLocalItem(localItem))
+    let removed = cloudContents.removed.compactMap { currentLocalContents.firstByName($0) }
+    if !removed.isEmpty {
+      outgoingEvents.append(.removeLocalItems(removed))
     }
     for cloudItem in cloudContents.added.downloaded {
       guard !currentLocalContents.containsByName(cloudItem) else { continue }
