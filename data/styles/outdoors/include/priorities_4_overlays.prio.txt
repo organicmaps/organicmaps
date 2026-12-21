@@ -421,6 +421,7 @@ amenity-pub                                         # icon z15- (also has captio
 === 3950
 
 amenity-shelter-basic_hut                           # icon z12- (also has caption(optional) z13-)
+amenity-shelter-bomb_shelter                        # icon z14- (also has caption(optional) z14-)
 amenity-shelter-lean_to                             # icon z12- (also has caption(optional) z13-)
 emergency-mountain_rescue                           # icon z12- (also has caption(optional) z12-)
 tourism-wilderness_hut                              # icon z12- (also has caption(optional) z13-)
@@ -1653,6 +1654,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # === -6050
 
 # amenity-shelter-basic_hut                         # caption(optional) z13- (also has icon z12-)
+# amenity-shelter-bomb_shelter                      # caption(optional) z14- (also has icon z14-)
 # amenity-shelter-lean_to                           # caption(optional) z13- (also has icon z12-)
 # emergency-mountain_rescue                         # caption(optional) z12- (also has icon z12-)
 # tourism-wilderness_hut                            # caption(optional) z13- (also has icon z12-)

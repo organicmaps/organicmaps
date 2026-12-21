@@ -8185,6 +8185,48 @@ vi:Chổ nương thân
 zh-Hans:2庇护所
 zh-Hant:1隱藏處
 
+amenity-shelter-bomb_shelter
+en:4Bomb Shelter|air-raid shelter|bunker|shelter
+ar:ملجأ من القنابل
+be:4Бомбасховішча|сховішча|укрыццё
+bg:4Бомбоубежище|убежище
+ca:Refugi antiaeri
+cs:Protiletecký kryt|kryt
+da:Beskyttelsesrum
+de:4Schutzraum|Bunker|Luftschutzbunker
+el:Καταφύγιο βομβαρδισμού
+es:Refugio antiaéreo|búnker
+et:Varjend
+eu:Aterpe antiaereoa
+fa:پناهگاه بمباران
+fi:4Väestönsuoja|pommisuoja
+fr:Abri antiaérien|bunker
+he:3מקלט|ממ"ד|מרחב מוגן
+hi:बम आश्रय
+hu:Óvóhely
+id:Tempat perlindungan bom
+it:Rifugio antiaereo|bunker
+ja:防空壕|シェルター
+ko:방공호|대피소
+lt:Slėptuvė
+mr:बॉम्ब निवारा
+nb:Tilfluktsrom
+nl:Schuilkelder|bunker
+pl:4Schron|schronu|bunkier
+pt:Abrigo antiaéreo|bunker
+ro:Adăpost antiaerian
+ru:4Бомбоубежище|убежище|укрытие|бункер
+sk:Protiletecký kryt|kryt
+sl:Zaklonišče
+sr:Склониште|Sklonište
+sv:Skyddsrum
+th:หลุมหลบภัย
+tr:Sığınak
+uk:4Укриття|сховище|бомбосховище
+vi:Hầm trú ẩn
+zh-Hans:防空洞
+zh-Hant:防空洞
+
 amenity-shelter-basic_hut
 en:3Bivouac Hut|Bivvy|Bothy|Hut
 ar:كوخ إقامة مؤقتة

@@ -792,6 +792,8 @@ node|z18-[leisure=picnic_table],
 node|z17-[amenity=shelter],
 node|z16-[amenity=shelter][shelter_type=basic_hut],
 node|z16-[amenity=shelter][shelter_type=lean_to],
+node|z17-[amenity=shelter][shelter_type=bomb_shelter],
+area|z17-[amenity=shelter][shelter_type=bomb_shelter],
 node|z16-[tourism=caravan_site],
 node|z17-[amenity=student_accommodation],
 {text: name;text-color: @poi_label;text-offset: 1;font-size: 10;}
@@ -866,6 +868,9 @@ node|z16-[amenity=shelter][shelter_type=basic_hut],
 {icon-image: alpine_hut-m.svg;}
 node|z17-[amenity=shelter][shelter_type=public_transport],
 {icon-image: shelter-public_transport-m.svg;}
+node|z16-[amenity=shelter][shelter_type=bomb_shelter],
+area|z16-[amenity=shelter][shelter_type=bomb_shelter],
+{icon-image: bomb_shelter-m.svg;}
 
 node|z16-[tourism=caravan_site],
 {icon-image: caravan_site-m.svg; font-size: 11;}

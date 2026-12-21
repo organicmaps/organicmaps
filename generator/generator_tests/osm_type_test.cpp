@@ -1249,6 +1249,58 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_Hospital)
   }
 }
 
+UNIT_CLASS_TEST(TestWithClassificator, OsmType_BombShelter)
+{
+  uint32_t const bombShelter = GetType({"amenity", "shelter", "bomb_shelter"});
+  {
+    Tags const tags = {
+        {"amenity", "shelter"},
+        {"shelter_type", "bomb_shelter"},
+    };
+
+    auto const params = GetFeatureBuilderParams(tags);
+
+    TEST_EQUAL(params.m_types.size(), 1, (params));
+    TEST(params.IsTypeExist(bombShelter), (params));
+  }
+
+  {
+    Tags const tags = {
+        {"military", "bunker"},
+        {"bunker_type", "bomb_shelter"},
+    };
+
+    auto const params = GetFeatureBuilderParams(tags);
+
+    TEST_EQUAL(params.m_types.size(), 1, (params));
+    TEST(params.IsTypeExist(bombShelter), (params));
+  }
+
+  {
+    Tags const tags = {
+        {"building", "bunker"},
+        {"bunker_type", "bomb_shelter"},
+    };
+
+    auto const params = GetFeatureBuilderParams(tags);
+
+    TEST_EQUAL(params.m_types.size(), 2, (params));
+    TEST(params.IsTypeExist(GetType({"building"})), (params));
+    TEST(params.IsTypeExist(bombShelter), (params));
+  }
+
+  {
+    Tags const tags = {
+        {"military", "bunker"},
+        {"bunker_type", "pillbox"},
+    };
+
+    auto const params = GetFeatureBuilderParams(tags);
+
+    TEST(!params.IsTypeExist(bombShelter), (params));
+  }
+}
+
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_Entrance)
 {
   {
