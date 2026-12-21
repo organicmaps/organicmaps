@@ -32,6 +32,8 @@
     <string name="type.amenity.pub">Krogs</string>
 
     <!-- SECTION: Types: Recycling -->
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">Bumbu patvertne</string>
     <string name="type.waterway.ditch">Meliorācijas grāvis</string>
     <string name="type.waterway.ditch.intermittent">Pagaidu meliorācijas grāvis</string>
     <string name="type.cuisine.shawarma">Šaurma</string>

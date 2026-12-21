@@ -76,6 +76,8 @@
     <string name="type.amenity.parking.street_side.private">Privatno parkiralište uz cestu</string>
 
     <!-- SECTION: Types: Recycling -->
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">Sklonište od zračnih napada</string>
     <string name="type.barrier.block">Blok</string>
     <string name="type.waterway.ditch">Odvodni jarak</string>
     <string name="type.waterway.ditch.intermittent">Povremeni odvodni jarak</string>
