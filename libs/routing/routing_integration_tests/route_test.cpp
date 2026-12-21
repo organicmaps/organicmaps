@@ -1096,6 +1096,19 @@ UNIT_TEST(France_RueDeLaTreille_FinishSnap)
   }
 }
 
+// The centre of the Brasilia airport, which is what the search returns for it, lies among airside roads:
+// an island of the road graph that is too big for the dead-end test. The route must lead to the closest
+// public road instead of failing with RouteNotFound.
+UNIT_TEST(Brazil_BrasiliaAirport_FinishInsideAirfield)
+{
+  auto const start = FromLatLon(-15.8560, -47.9330);
+  auto const finish = FromLatLon(-15.871796, -47.921661);
+
+  TRouteResult const res = CalculateRoute(GetVehicleComponents(VehicleType::Car), start, {0., 0.}, finish);
+  TEST_EQUAL(res.second, RouterResultCode::NoError, ());
+  TestRouteLength(*res.first, 7076.0);
+}
+
 // Regression test: forward and backward A* waves meet on a two-way feature, which used to wire a
 // same-feature cycle into the connectibility "parents" graph and hang IndexGraph::IsRestricted forever.
 // https://github.com/organicmaps/organicmaps/issues/13063
