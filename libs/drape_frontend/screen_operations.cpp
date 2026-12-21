@@ -194,6 +194,14 @@ bool ApplyScale(m2::PointD const & pixelScaleCenter, double factor, ScreenBase &
 
   ScreenBase tmp = screen;
   tmp.Scale(factor);
+  // The maximum zoom keeps the point under pixelScaleCenter too.
+  if (!CheckMaxScale(tmp))
+  {
+    auto const maxScale = GetScreenScale(scales::GetUpperStyleScale() + 0.42);
+    if (maxScale > screen.GetScale() && CheckMaxScale(screen))
+      return false;
+    tmp.SetScale(maxScale);
+  }
   tmp.MatchGandP3d(globalScaleCenter, pixelScaleCenter);
 
   if (!CheckMinScale(tmp))
@@ -207,14 +215,6 @@ bool ApplyScale(m2::PointD const & pixelScaleCenter, double factor, ScreenBase &
       ShrinkInto(tmp, worldR);
     else
       return false;
-  }
-
-  if (!CheckMaxScale(tmp))
-  {
-    auto const maxScale = GetScreenScale(scales::GetUpperStyleScale() + 0.42);
-    if (maxScale > screen.GetScale() && CheckMaxScale(screen))
-      return false;
-    tmp.SetScale(maxScale);
   }
 
   // re-checking the borders, as we might violate them a bit (don't know why).

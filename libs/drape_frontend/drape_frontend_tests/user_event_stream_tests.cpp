@@ -9,6 +9,8 @@
 #include "drape_frontend/selection_tracking.hpp"
 #include "drape_frontend/user_event_stream.hpp"
 
+#include "indexer/scales.hpp"
+
 #include "geometry/angles.hpp"
 
 #include "base/scope_guard.hpp"
@@ -486,6 +488,31 @@ UNIT_CLASS_TEST(CameraAnimationFixture, ZoomStepAddsToTheDisplayedScaleAfterTheZ
 
   auto const & settled = Process(At(AddEvent<df::ScaleEvent>(2.0, center, true), df::kMaxAnimationTimeSec));
   TEST_ALMOST_EQUAL_ABS(settled.GetScale() / displayed, 0.5, 1e-9, ());
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, ZoomStepsStopAtTheMaximumZoom)
+{
+  auto const zoomToTheUpperStyleScale = [this]
+  { Process(AddEvent<df::SetCenterEvent>(m2::PointD::Zero(), scales::GetUpperStyleScale(), false, false)); };
+  zoomToTheUpperStyleScale();
+  ScreenBase const start = m_stream.GetCurrentScreen();
+  // A step 300 px off the center keeps the tapped point when it stops at the maximum zoom.
+  m2::PointD const pixel = start.PixelRect().Center() + m2::PointD(300.0, 0.0);
+  auto const point = start.PtoG(pixel);
+  auto const & max = Process(At(AddEvent<df::ScaleEvent>(2.0, pixel, true), df::kMaxAnimationTimeSec));
+  TEST_GREATER(max.GetScale(), start.GetScale() / 2.0, ());
+  TEST(max.GtoP(point).EqualDxDy(pixel, 1e-6), (max.GtoP(point)));
+  double const duration = GetZoomTime(start.GetScale() / max.GetScale());
+
+  // A step beyond the maximum zoom neither restarts the running zoom nor moves the tapped point.
+  zoomToTheUpperStyleScale();
+  auto const time = AddEvent<df::ScaleEvent>(2.0, pixel, true);
+  AddEvent<df::ScaleEvent>(2.0, pixel, true);
+  Process(At(time, duration - 0.005));
+  TEST(m_animations.IsCameraMoving(), ());
+  auto const & settled = Process(At(time, duration + 0.001));
+  TEST(!m_animations.IsCameraMoving(), ());
+  TEST(settled.GtoP(point).EqualDxDy(pixel, 1e-6), (settled.GtoP(point)));
 }
 
 UNIT_CLASS_TEST(CameraAnimationFixture, PanStepsReplaceThePreviousDestinationAndAccumulate)
