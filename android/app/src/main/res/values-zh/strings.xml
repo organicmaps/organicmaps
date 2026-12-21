@@ -167,6 +167,10 @@
     <string name="edit">编辑</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">您的位置尚未确定</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">最近的防空洞</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">附近未找到防空洞</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">很抱歉，地图存储设置目前已停用。</string>
     <!-- Alert message that downloading is in progress. -->

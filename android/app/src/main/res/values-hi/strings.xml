@@ -167,6 +167,10 @@
     <string name="edit">संपादन करना</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">आपका स्थान अभी तक निर्धारित नहीं किया गया है</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">निकटतम बम आश्रय</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">आस-पास कोई बम आश्रय नहीं मिला</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">क्षमा करें, मानचित्र संग्रहण सेटिंग वर्तमान में अक्षम हैं।</string>
     <!-- Alert message that downloading is in progress. -->

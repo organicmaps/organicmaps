@@ -167,6 +167,10 @@
     <string name="edit">Editar</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">A sua localização ainda não foi determinada</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">Abrigo antiaéreo mais próximo</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">Não foram encontrados abrigos antiaéreos nas proximidades</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">Lamentamos, as definições do armazenamento do mapa estão atualmente desativadas.</string>
     <!-- Alert message that downloading is in progress. -->

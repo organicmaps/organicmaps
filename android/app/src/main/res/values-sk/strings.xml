@@ -167,6 +167,10 @@
     <string name="edit">Upraviť</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">Vaša poloha zatiaľ nebola určená</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">Najbližší protiletecký kryt</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">V okolí sa nenašiel žiadny protiletecký kryt</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">Prepáčte, nastavenie uloženia máp je dočasne nedostupné.</string>
     <!-- Alert message that downloading is in progress. -->

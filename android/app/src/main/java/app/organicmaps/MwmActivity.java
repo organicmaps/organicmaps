@@ -945,6 +945,11 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   public void startLocationToPoint(final @Nullable MapObject endPoint)
   {
+    startLocationToPoint(endPoint, null);
+  }
+
+  private void startLocationToPoint(final @Nullable MapObject endPoint, final @Nullable Router routerType)
+  {
     closeFloatingPanels();
     if (isFullscreen())
       exitFullscreen();
@@ -956,7 +961,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
     }
 
     MapObject startPoint = MwmApplication.from(this).getLocationHelper().getMyPosition();
-    RoutingController.get().prepare(startPoint, endPoint);
+    if (routerType == null)
+      RoutingController.get().prepare(startPoint, endPoint);
+    else
+      RoutingController.get().prepare(startPoint, endPoint, routerType);
   }
 
   private void initOnmapDownloader()
@@ -2112,6 +2120,26 @@ public class MwmActivity extends BaseMwmFragmentActivity
     showPositionChooserForEditor(false, false);
   }
 
+  public void onNearestShelterOptionSelected()
+  {
+    final MapObject myPosition = MwmApplication.from(this).getLocationHelper().getMyPosition();
+    if (myPosition == null)
+    {
+      if (LocationState.getMode() == LocationState.NOT_FOLLOW_NO_POSITION)
+        LocationState.nativeSwitchToNextMode();
+      Toast.makeText(this, R.string.unknown_current_position, Toast.LENGTH_LONG).show();
+      return;
+    }
+
+    final MapObject shelter = Framework.nativeFindNearestShelter(myPosition.getLat(), myPosition.getLon());
+    if (shelter == null)
+    {
+      Toast.makeText(this, R.string.no_shelters_nearby, Toast.LENGTH_LONG).show();
+      return;
+    }
+    startLocationToPoint(shelter, Router.Pedestrian);
+  }
+
   public void onDownloadMapsOptionSelected()
   {
     RoutingController.get().cancel();
@@ -2262,6 +2290,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
       ArrayList<MenuBottomSheetItem> items = new ArrayList<>();
       items.add(new MenuBottomSheetItem(R.string.placepage_add_place_button, R.drawable.ic_plus,
                                         this::onAddPlaceOptionSelected));
+      items.add(new MenuBottomSheetItem(R.string.nearest_shelter, R.drawable.ic_shelter,
+                                        this::onNearestShelterOptionSelected));
       items.add(new MenuBottomSheetItem(R.string.download_maps, R.drawable.ic_download, getDownloadMapsCounter(),
                                         this::onDownloadMapsOptionSelected));
       mDonatesUrl = Utils.getDonateUrl(getApplicationContext());

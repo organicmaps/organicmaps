@@ -167,6 +167,10 @@
     <string name="edit">Sửa</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">Chưa xác định được vị trí của bạn</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">Hầm trú ẩn gần nhất</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">Không tìm thấy hầm trú ẩn nào gần đây</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">Rất tiếc, cài đặt Lưu trữ Bản đồ hiện đã bị tắt.</string>
     <!-- Alert message that downloading is in progress. -->

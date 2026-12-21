@@ -12,6 +12,7 @@ set(SRC
   feature_getters_tests.cpp
   framework_track_tests.cpp
   framework_viewport_tests.cpp
+  nearest_shelter_tests.cpp
   gps_track_collection_test.cpp
   gps_track_filter_test.cpp
   gps_track_storage_test.cpp

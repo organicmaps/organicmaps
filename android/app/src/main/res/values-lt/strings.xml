@@ -167,6 +167,10 @@
     <string name="edit">Taisyti</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">Jūsų vieta dar nenustatyta</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">Artimiausia slėptuvė</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">Netoliese slėptuvių nerasta</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">Deja, šiuo metu žemėlapio saugyklos nustatymai negalimi.</string>
     <!-- Alert message that downloading is in progress. -->

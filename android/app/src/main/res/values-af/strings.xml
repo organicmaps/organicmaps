@@ -167,6 +167,10 @@
     <string name="edit">Wysig</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">U ligging is nog nie vasgestel nie</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">Naaste bomskuiling</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">Geen bomskuilings naby gevind nie</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">Jammer, Kaartbergingsinstellings is tans gedeaktiveer.</string>
     <!-- Alert message that downloading is in progress. -->

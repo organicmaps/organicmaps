@@ -167,6 +167,10 @@
     <string name="edit">Muokkaa</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">Sijaintiasi ei ole vielä määritetty</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">Lähin väestönsuoja</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">Lähistöltä ei löytynyt väestönsuojia</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">Valitettavasti karttatallennusasetukset ovat pois päältä.</string>
     <!-- Alert message that downloading is in progress. -->

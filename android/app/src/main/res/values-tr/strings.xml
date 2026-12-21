@@ -167,6 +167,10 @@
     <string name="edit">Düzenle</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">Konumunuz henüz belirlenmedi</string>
+    <!-- Main menu item: find the closest bomb shelter and build a walking route to it -->
+    <string name="nearest_shelter">En yakın sığınak</string>
+    <!-- Toast shown when the downloaded maps have no bomb shelter within walking distance of the user -->
+    <string name="no_shelters_nearby">Yakında sığınak bulunamadı</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">Üzgünüz, Harita Depolama ayarları şu anda devre dışı.</string>
     <!-- Alert message that downloading is in progress. -->
