@@ -251,7 +251,6 @@ public enum TtsPlayer
       }
       refreshLanguages();
       mTts.setSpeechRate(SPEECH_RATE);
-      mTts.setAudioAttributes(AudioFocusManager.AUDIO_ATTRIBUTES);
       mTts.setOnUtteranceProgressListener(mUtteranceProgressListener);
       mAudioFocusManager = new AudioFocusManager(context, this::stop);
       mParams.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume());
