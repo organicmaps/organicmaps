@@ -395,7 +395,7 @@ UNIT_TEST(SecondTurnNotification_DependsOnSpeed)
   {
     auto manager = NotificationManager::CreateNotificationManagerForTesting(
         5 /* startBeforeSeconds */, 10 /* minStartBeforeMeters */, 100 /* maxStartBeforeMeters */,
-        100 /* minDistToSayNotificationMeters */, measurement_utils::Units::Metric, "{}",
+        100 /* minDistToSayNotificationMeters */, measurement_utils::Units::Metric, R"({"then":"Then."})",
         30 /* notificationTimeSecond */, speedMpS);
     vector<string> notifications;
     double constexpr kFirstTurnM = 200;
