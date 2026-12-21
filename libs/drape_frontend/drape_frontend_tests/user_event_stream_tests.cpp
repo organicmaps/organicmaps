@@ -243,6 +243,23 @@ UNIT_CLASS_TEST(CameraAnimationFixture, OppositeZoomStepsCancel)
   TEST(!m_animations.IsCameraMoving(), ());
 }
 
+UNIT_CLASS_TEST(CameraAnimationFixture, ZoomStepGoesOnFromTheRequestTime)
+{
+  ScreenBase const start = m_stream.GetCurrentScreen();
+  auto const center = start.PixelRect().Center();
+  auto const first = AddEvent<df::ScaleEvent>(2.0, center, true);
+  Process(first);
+  // The next step comes later than the last frame. Its zoom starts from the scale at that time.
+  std::this_thread::sleep_for(50ms);
+  auto const second = AddEvent<df::ScaleEvent>(2.0, center, true);
+  double const elapsed = std::chrono::duration<double>(second - first).count();
+  double const expected = start.GetScale() * (1.0 - 0.5 * std::min(1.0, elapsed / GetZoomTime(2.0)));
+  TEST_ALMOST_EQUAL_ABS(Process(second).GetScale() / expected, 1.0, 1e-6, (elapsed));
+
+  auto const & settled = Process(At(second, GetZoomTime(2.0) + 0.001));
+  TEST_ALMOST_EQUAL_ABS(settled.GetScale(), start.GetScale() / 4.0, 1e-10, ());
+}
+
 UNIT_CLASS_TEST(CameraAnimationFixture, ZoomStepScalesLinearly)
 {
   ScreenBase const start = m_stream.GetCurrentScreen();
@@ -268,12 +285,17 @@ UNIT_CLASS_TEST(CameraAnimationFixture, QuickZoomStepsChangeTheLevelEvenly)
     {
       ScreenBase const start = m_stream.GetCurrentScreen();
       auto const center = start.PixelRect().Center();
-      auto const first = AddEvent<df::ScaleEvent>(factor, center, true);
-      double const stepStart = Process(At(first, GetZoomTime(2.0) / 2.0)).GetScale();
-
-      // The second step zooms by more than a level from the displayed map. The level changes linearly, so that the
-      // zoom doesn't jump in the last frames of a zoom-in or in the first frames of a zoom-out.
+      // The second step zooms by more than a level from the scale at its request. The level changes linearly, so that
+      // the zoom doesn't jump in the last frames of a zoom-in or in the first frames of a zoom-out.
       auto const second = AddEvent<df::ScaleEvent>(factor, center, true);
+      // The first step is halfway through at the request of the second one. No frame has shown it yet.
+      ScreenBase firstTarget = start;
+      firstTarget.Scale(factor);
+      m_animations.StartMapAnimation(
+          df::GetScaleAnimation(start, start.GetScale(), firstTarget, start.GetOrg(), center, GetZoomTime(2.0),
+                                m2::PointD::Zero(), 0.0 /* arrowMoveDuration */, At(second, -GetZoomTime(2.0) / 2.0)));
+      double const stepStart = Process(second).GetScale();
+      TEST_ALMOST_EQUAL_ABS(stepStart, (start.GetScale() + firstTarget.GetScale()) / 2.0, 1e-10, (factor));
       auto const deadline = At(second, GetZoomTime(2.0));
       double const endScale = start.GetScale() / (factor * factor);
       TEST_GREATER(std::fabs(std::log2(stepStart / endScale)), 1.0, (factor));
@@ -281,7 +303,8 @@ UNIT_CLASS_TEST(CameraAnimationFixture, QuickZoomStepsChangeTheLevelEvenly)
       TEST_ALMOST_EQUAL_ABS(std::log2(middle), std::log2(stepStart * endScale) / 2.0, 1e-3, (factor));
 
       // A heading update that inherits the zoom keeps its deadline and its curve, although less than a level is left.
-      // It comes at the time of the displayed frame, which an event with its own request time can't do.
+      // It comes later than the displayed frame, which an event with its own request time can't do, and the zoom goes
+      // on from its scale at that time.
       if (headingUpdate)
       {
         TEST_LESS(std::fabs(std::log2(middle / endScale)), 1.0, (factor));
@@ -289,12 +312,12 @@ UNIT_CLASS_TEST(CameraAnimationFixture, QuickZoomStepsChangeTheLevelEvenly)
         ScreenBase target = displayed;
         target.SetFromParams(displayed.GetOrg(), -0.1, endScale);
         auto follow = df::GetFollowAnimation(displayed, target, displayed.GetOrg(), center, false /* isAutoZoom */,
-                                             At(second, GetZoomTime(2.0) / 2.0), m_animations.GetMapAnimation(),
+                                             At(second, GetZoomTime(2.0) * 0.6), m_animations.GetMapAnimation(),
                                              m2::PointD::Zero());
         TEST(follow.has_value(), (factor));
         m_animations.StartMapAnimation(std::move(*follow));
-        double const rest = Process(At(second, GetZoomTime(2.0) * 0.75)).GetScale();
-        TEST_ALMOST_EQUAL_ABS(std::log2(rest), std::log2(middle * endScale) / 2.0, 1e-9, (factor));
+        double const rest = Process(At(second, GetZoomTime(2.0) * 0.8)).GetScale();
+        TEST_ALMOST_EQUAL_ABS(std::log2(rest), 0.2 * std::log2(stepStart) + 0.8 * std::log2(endScale), 1e-9, (factor));
         Process(deadline - 5ms);
         TEST(m_animations.IsCameraMoving(), (factor));
       }
@@ -439,9 +462,9 @@ UNIT_CLASS_TEST(CameraAnimationFixture, RecenterDuringQuickZoomStepsBringsThePos
                                                    arrowMove != 0.0 ? std::optional(arrowEnd) : std::nullopt);
     ScreenBase target = start;
     target.Scale(8.0);
-    m_animations.StartMapAnimation(df::GetScaleAnimation(start, target, start.GetOrg(), center, GetZoomTime(2.0),
-                                                         m2::PointD::Zero(), 0.0 /* arrowMoveDuration */,
-                                                         At(time, -GetZoomTime(2.0) * 0.4)));
+    m_animations.StartMapAnimation(
+        df::GetScaleAnimation(start, start.GetScale(), target, start.GetOrg(), center, GetZoomTime(2.0),
+                              m2::PointD::Zero(), 0.0 /* arrowMoveDuration */, At(time, -GetZoomTime(2.0) * 0.4)));
     for (double t = 0.0; t < df::kShortMoveTimeSec; t += 0.01)
     {
       auto const & screen = Process(At(time, t));

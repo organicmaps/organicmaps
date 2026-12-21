@@ -79,6 +79,8 @@ public:
   // Whether a Zoom still changes the scale in the last frame. A follow that inherited it may turn the map for longer.
   bool IsZooming() const { return m_type == Type::Zoom && GetElapsed() < m_stage.m_scaleDuration; }
   double GetRemainingScaleTime(AnimationClock::time_point now) const;
+  // The scale of a Zoom at the time now, or in the last frame if it is later.
+  double GetZoomScale(AnimationClock::time_point now) const;
   // Moves the end of a move or a flight to a nearby endScreen that the rest of it reaches in time after the request at
   // now. The animation keeps its timing and the current screen.
   bool Retarget(ScreenBase const & endScreen, AnimationClock::time_point now);
@@ -106,10 +108,11 @@ std::optional<MapAnimation> GetFollowAnimation(ScreenBase const & startScreen, S
                                                m2::PointD const & userPos, m2::PointD const & endPixelPos,
                                                bool isAutoZoom, AnimationClock::time_point requestedAt,
                                                MapAnimation const * inherited, m2::PointD const & arrowShift);
-// Scales the map to endScreen around anchor at pxScaleCenter. An unfinished recenter goes on with the arrow that moves
-// to anchor by arrowShift for arrowMoveDuration. The position under pxScaleCenter moves with the scale when the world
-// bounds shift endScreen.
-MapAnimation GetScaleAnimation(ScreenBase const & startScreen, ScreenBase const & endScreen, m2::PointD const & anchor,
-                               m2::PointD const & pxScaleCenter, double duration, m2::PointD const & arrowShift,
-                               double arrowMoveDuration, AnimationClock::time_point requestedAt);
+// Scales the map from startScale to endScreen around anchor at pxScaleCenter. An unfinished recenter goes on with the
+// arrow that moves to anchor by arrowShift for arrowMoveDuration. The position under pxScaleCenter moves with the scale
+// when the world bounds shift endScreen.
+MapAnimation GetScaleAnimation(ScreenBase const & startScreen, double startScale, ScreenBase const & endScreen,
+                               m2::PointD const & anchor, m2::PointD const & pxScaleCenter, double duration,
+                               m2::PointD const & arrowShift, double arrowMoveDuration,
+                               AnimationClock::time_point requestedAt);
 }  // namespace df

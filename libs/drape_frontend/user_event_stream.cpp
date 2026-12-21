@@ -327,10 +327,16 @@ void UserEventStream::OnSetScale(ref_ptr<ScaleEvent> scaleEvent)
   anchor = AdjustPointForViewport(anchor, current);
 
   // A step adds to the target scale of the running zoom. It takes the scale only: a follow that inherited a zoom also
-  // turns the map, but the step keeps the displayed angle, and the world bounds are checked for it.
+  // turns the map, but the step keeps the displayed angle, and the world bounds are checked for it. The zoom goes on
+  // from its scale at the request time. The last frame is older, and frequent steps that restarted from it would fall
+  // behind.
   ScreenBase target = current;
+  double startScale = current.GetScale();
   if (auto const * animation = m_animationSystem.GetMapAnimation(); animation && animation->IsZooming())
+  {
     target.SetScale(animation->GetEndScale());
+    startScale = animation->GetZoomScale(m_eventTime);
+  }
   double const stepStartScale = target.GetScale();
   target.MatchGandP3d(anchor, scaleCenter);
   if (!ApplyScale(scaleCenter, factor, target) || target.GetScale() == stepStartScale)
@@ -346,7 +352,7 @@ void UserEventStream::OnSetScale(ref_ptr<ScaleEvent> scaleEvent)
 
   // Accumulated steps end in the time of the last one. Otherwise, each step would restart a longer and slower zoom.
   double const duration = GetScaleDuration(stepStartScale, target.GetScale(), false /* isAutoZoom */);
-  m_animationSystem.StartMapAnimation(GetScaleAnimation(current, target, anchor, scaleCenter, duration,
+  m_animationSystem.StartMapAnimation(GetScaleAnimation(current, startScale, target, anchor, scaleCenter, duration,
                                                         GetArrowShift(anchor),
                                                         m_animationSystem.GetArrowMoveTime(m_eventTime), m_eventTime));
 }
