@@ -1,184 +1,89 @@
 final class RecentlyDeletedCategoriesViewModel: NSObject {
   typealias BookmarksManager = BookmarksObservable & RecentlyDeletedCategoriesManager
 
-  struct Section: Equatable {
-    var content: [RecentlyDeletedCategory]
-  }
+  private let bookmarksManager: BookmarksManager
+  private var categories: [RecentlyDeletedCategory]
 
-  enum State {
-    case searching
-    case nothingSelected
-    case someSelected
-  }
-
-  private var recentlyDeletedCategoriesManager: BookmarksManager
-  private var dataSource: [Section] = [] {
-    didSet {
-      if dataSource.isEmpty {
-        onCategoriesIsEmpty?()
-      }
-    }
-  }
-
-  private(set) var state: State = .nothingSelected
-  private(set) var filteredDataSource: [Section] = []
-  private(set) var selectedIndexPaths: [IndexPath] = []
-  private(set) var searchText = String()
-
-  var stateDidChange: ((State) -> Void)?
-  var filteredDataSourceDidChange: (([Section]) -> Void)?
+  private(set) var visibleCategories: [RecentlyDeletedCategory]
+  var onCategoriesChanged: ((_ resetSearch: Bool) -> Void)?
   var onCategoriesIsEmpty: (() -> Void)?
 
+  var canPerformBulkActions: Bool {
+    !categories.isEmpty && visibleCategories.count == categories.count
+  }
+
   init(bookmarksManager: BookmarksManager) {
-    recentlyDeletedCategoriesManager = bookmarksManager
+    self.bookmarksManager = bookmarksManager
+    categories = bookmarksManager.getRecentlyDeletedCategories()
+    visibleCategories = categories
     super.init()
-    subscribeOnBookmarksManagerNotifications()
-    fetchRecentlyDeletedCategories()
+    bookmarksManager.add(self)
   }
 
   deinit {
-    unsubscribeFromBookmarksManagerNotifications()
+    bookmarksManager.remove(self)
   }
 
-  // MARK: - Private methods
-
-  private func subscribeOnBookmarksManagerNotifications() {
-    recentlyDeletedCategoriesManager.add(self)
+  func search(_ text: String) {
+    visibleCategories = text.isEmpty ? categories : categories.filter { $0.title.localizedCaseInsensitiveContains(text) }
   }
 
-  private func unsubscribeFromBookmarksManagerNotifications() {
-    recentlyDeletedCategoriesManager.remove(self)
+  func deleteCategories(at indices: [Int]) {
+    remove(indices.map { visibleCategories[$0].fileURL }, using: bookmarksManager.deleteRecentlyDeletedCategory)
   }
 
-  private func updateState(to newState: State) {
-    guard state != newState else { return }
-    state = newState
-    stateDidChange?(state)
-  }
-
-  private func updateFilteredDataSource(_ dataSource: [Section]) {
-    filteredDataSource = dataSource.filtered(using: searchText)
-    filteredDataSourceDidChange?(filteredDataSource)
-  }
-
-  private func removeCategories(at indexPaths: [IndexPath], completion: ([URL]) -> Void) {
-    var fileToRemoveURLs: [URL]
-    if indexPaths.isEmpty {
-      // Remove all without selection.
-      fileToRemoveURLs = dataSource.flatMap { $0.content.map(\.fileURL) }
-      dataSource.removeAll()
-    } else {
-      fileToRemoveURLs = [URL]()
-      indexPaths.forEach { [weak self] indexPath in
-        guard let self else { return }
-        let fileToRemoveURL = self.filteredDataSource[indexPath.section].content[indexPath.row].fileURL
-        self.dataSource[indexPath.section].content.removeAll { $0.fileURL == fileToRemoveURL }
-        fileToRemoveURLs.append(fileToRemoveURL)
-      }
+  func prepareDeleteAll() -> (() -> Void)? {
+    guard canPerformBulkActions else { return nil }
+    // Never include lists that arrived while the confirmation was open.
+    let confirmed = Set(visibleCategories.map(\.fileURL))
+    return { [weak self] in
+      guard let self else { return }
+      let urls = self.visibleCategories.map(\.fileURL).filter(confirmed.contains)
+      self.remove(urls, using: self.bookmarksManager.deleteRecentlyDeletedCategory)
     }
-    updateFilteredDataSource(dataSource)
-    updateState(to: .nothingSelected)
-    completion(fileToRemoveURLs)
   }
 
-  private func removeSelectedCategories(completion: ([URL]) -> Void) {
-    let removeAll = selectedIndexPaths.isEmpty || selectedIndexPaths.count == dataSource.flatMap(\.content).count
-    removeCategories(at: removeAll ? [] : selectedIndexPaths, completion: completion)
-    selectedIndexPaths.removeAll()
-    updateState(to: .nothingSelected)
+  func recoverCategories(at indices: [Int]) {
+    remove(indices.map { visibleCategories[$0].fileURL }, using: bookmarksManager.recoverRecentlyDeletedCategories)
+  }
+
+  func recoverAll() {
+    guard canPerformBulkActions else { return }
+    remove(visibleCategories.map(\.fileURL), using: bookmarksManager.recoverRecentlyDeletedCategories)
+  }
+
+  private func remove(_ urls: [URL], using action: ([URL]) -> Void) {
+    guard !urls.isEmpty else { return }
+    action(urls)
+    let removed = Set(urls)
+    categories.removeAll { removed.contains($0.fileURL) }
+    visibleCategories.removeAll { removed.contains($0.fileURL) }
+    notifyChanges(resetSearch: false)
+  }
+
+  private func refresh() {
+    let updated = bookmarksManager.getRecentlyDeletedCategories()
+    guard !categories.elementsEqual(updated, by: { $0.fileURL == $1.fileURL }) else { return }
+    categories = updated
+    visibleCategories = updated
+    notifyChanges(resetSearch: true)
+  }
+
+  private func notifyChanges(resetSearch: Bool) {
+    onCategoriesChanged?(resetSearch)
+    if categories.isEmpty {
+      bookmarksManager.remove(self)
+      onCategoriesIsEmpty?()
+    }
   }
 }
-
-// MARK: - Public methods
-
-extension RecentlyDeletedCategoriesViewModel {
-  func fetchRecentlyDeletedCategories() {
-    let categories = recentlyDeletedCategoriesManager.getRecentlyDeletedCategories()
-    guard !categories.isEmpty else { return }
-    dataSource = [Section(content: categories)]
-    updateFilteredDataSource(dataSource)
-  }
-
-  func deleteCategory(at indexPath: IndexPath) {
-    removeCategories(at: [indexPath]) { recentlyDeletedCategoriesManager.deleteRecentlyDeletedCategory(at: $0) }
-  }
-
-  func deleteSelectedCategories() {
-    removeSelectedCategories { recentlyDeletedCategoriesManager.deleteRecentlyDeletedCategory(at: $0) }
-  }
-
-  func recoverCategory(at indexPath: IndexPath) {
-    removeCategories(at: [indexPath]) { recentlyDeletedCategoriesManager.recoverRecentlyDeletedCategories(at: $0) }
-  }
-
-  func recoverSelectedCategories() {
-    removeSelectedCategories { recentlyDeletedCategoriesManager.recoverRecentlyDeletedCategories(at: $0) }
-  }
-
-  func selectCategory(at indexPath: IndexPath) {
-    selectedIndexPaths.append(indexPath)
-    updateState(to: .someSelected)
-  }
-
-  func deselectCategory(at indexPath: IndexPath) {
-    selectedIndexPaths.removeAll { $0 == indexPath }
-    if selectedIndexPaths.isEmpty {
-      updateState(to: state == .searching ? .searching : .nothingSelected)
-    }
-  }
-
-  func deselectAllCategories() {
-    selectedIndexPaths.removeAll()
-    updateState(to: state == .searching ? .searching : .nothingSelected)
-  }
-
-  func cancelSelecting() {
-    selectedIndexPaths.removeAll()
-    updateState(to: .nothingSelected)
-  }
-
-  func startSearching() {
-    updateState(to: .searching)
-  }
-
-  func cancelSearching() {
-    searchText.removeAll()
-    selectedIndexPaths.removeAll()
-    updateFilteredDataSource(dataSource)
-    updateState(to: .nothingSelected)
-  }
-
-  func search(_ searchText: String) {
-    updateState(to: .searching)
-    guard !searchText.isEmpty else {
-      cancelSearching()
-      return
-    }
-    self.searchText = searchText
-    updateFilteredDataSource(dataSource)
-  }
-}
-
-// MARK: - BookmarksObserver
 
 extension RecentlyDeletedCategoriesViewModel: BookmarksObserver {
   func onBookmarksLoadFinished() {
-    fetchRecentlyDeletedCategories()
+    refresh()
   }
 
-  func onRecentlyDeletedBookmarksCategoriesChanged() {
-    fetchRecentlyDeletedCategories()
-  }
-}
-
-private extension Array where Element == RecentlyDeletedCategoriesViewModel.Section {
-  func filtered(using searchText: String) -> [Element] {
-    map { section in
-      let filteredContent = section.content.filter {
-        guard !searchText.isEmpty else { return true }
-        return $0.title.localizedCaseInsensitiveContains(searchText)
-      }
-      return RecentlyDeletedCategoriesViewModel.Section(content: filteredContent)
-    }
+  func onBookmarksCategoryDeleted(_: MWMMarkGroupID) {
+    refresh()
   }
 }
