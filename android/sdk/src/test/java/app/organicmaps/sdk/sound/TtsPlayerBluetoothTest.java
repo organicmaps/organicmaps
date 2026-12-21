@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -40,6 +41,7 @@ public class TtsPlayerBluetoothTest
 {
   private final TtsPlayer mPlayer = TtsPlayer.INSTANCE;
   private final AudioManager mAudioManager = mock(AudioManager.class);
+  private final AudioFocusManager mFocusManager = mock(AudioFocusManager.class);
   private final TextToSpeech mTts = mock(TextToSpeech.class);
   private final AudioDeviceInfo mCar = mock(AudioDeviceInfo.class);
   private MockedStatic<app.organicmaps.sdk.util.Config.TTS> mConfig;
@@ -50,20 +52,19 @@ public class TtsPlayerBluetoothTest
   public void setUp()
   {
     final Context context = mock(Context.class);
-    final AudioFocusManager focusManager = mock(AudioFocusManager.class);
     when(context.getSystemService(AudioManager.class)).thenReturn(mAudioManager);
     when(mCar.getId()).thenReturn(42);
     when(mCar.getType()).thenReturn(AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
     when(mAudioManager.getAvailableCommunicationDevices()).thenReturn(List.of(mCar));
     when(mAudioManager.setCommunicationDevice(mCar)).thenReturn(true);
-    when(focusManager.requestAudioFocus(AudioFocusManager.HANDSFREE_AUDIO_ATTRIBUTES)).thenReturn(true);
+    when(mFocusManager.requestAudioFocus(AudioFocusManager.HANDSFREE_AUDIO_ATTRIBUTES)).thenReturn(true);
 
     mConfig = mockStatic(app.organicmaps.sdk.util.Config.TTS.class);
     mLogger = mockStatic(Logger.class);
     mConfig.when(app.organicmaps.sdk.util.Config.TTS::isEnabled).thenReturn(true);
     mConfig.when(app.organicmaps.sdk.util.Config.TTS::isBluetoothHandsfreeEnabled).thenReturn(true);
     ReflectionHelpers.setField(mPlayer, "mContext", context);
-    ReflectionHelpers.setField(mPlayer, "mAudioFocusManager", focusManager);
+    ReflectionHelpers.setField(mPlayer, "mAudioFocusManager", mFocusManager);
     ReflectionHelpers.setField(mPlayer, "mTts", mTts);
     mProgress = ReflectionHelpers.getField(mPlayer, "mUtteranceProgressListener");
   }
@@ -146,6 +147,39 @@ public class TtsPlayerBluetoothTest
     mPlayer.speak("Test voice");
     assertFalse(mPlayer.finishNavigationSpeech(onFinished));
     verifyNoInteractions(onFinished);
+  }
+
+  @Test
+  public void releasesHandsfreeRouteWhenVoicePreviewStopsReportingProgress()
+  {
+    mPlayer.speak("Test voice");
+    confirmBluetoothRoute();
+    clearInvocations(mFocusManager);
+
+    Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(29));
+    verify(mAudioManager, never()).clearCommunicationDevice();
+    verify(mFocusManager, never()).releaseAudioFocus();
+
+    Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+    verify(mTts).stop();
+    verify(mAudioManager).clearCommunicationDevice();
+    verify(mAudioManager).setMode(AudioManager.MODE_NORMAL);
+    verify(mFocusManager).releaseAudioFocus();
+  }
+
+  @Test
+  public void oldPlaybackTimeoutCannotStopReplacementSpeech()
+  {
+    mConfig.when(app.organicmaps.sdk.util.Config.TTS::isBluetoothHandsfreeEnabled).thenReturn(false);
+    when(mFocusManager.requestAudioFocus(AudioFocusManager.AUDIO_ATTRIBUTES)).thenReturn(true);
+    mPlayer.speak("First prompt");
+    Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(20));
+    mPlayer.speak("Replacement prompt");
+    clearInvocations(mTts, mFocusManager);
+
+    Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(11));
+    verify(mTts, never()).stop();
+    verify(mFocusManager, never()).releaseAudioFocus();
   }
 
   private void confirmBluetoothRoute()

@@ -49,6 +49,7 @@ public enum TtsPlayer
   private static final float SPEECH_RATE = 1.0f;
   private static final int TTS_SPEAK_DELAY_MILLIS = 50;
   private static final long ARRIVAL_PROMPT_TIMEOUT_MILLIS = 10000;
+  private static final long PLAYBACK_TIMEOUT_MILLIS = 30000;
 
   @Nullable
   private static List<Pair<String, String>> sSupportedLanguages = null;
@@ -65,6 +66,7 @@ public enum TtsPlayer
   private BluetoothVoiceRoute mBluetoothRoute;
   private boolean mNavigationSpeechPending;
   private final Runnable mArrivalPromptTimeout = this::stopPlayback;
+  private final Runnable mPlaybackTimeout = this::stopPlayback;
   @Nullable
   private Runnable mOnPlaybackFinished;
   private final UtteranceProgressListener mUtteranceProgressListener = new UtteranceProgressListener() {
@@ -411,6 +413,9 @@ public enum TtsPlayer
       mPendingUtterances.add(id);
       queueMode = TextToSpeech.QUEUE_ADD;
     }
+
+    // A disconnected TTS engine can leave accepted utterances without terminal callbacks.
+    UiThread.runLater(mPlaybackTimeout, PLAYBACK_TIMEOUT_MILLIS);
   }
 
   public void stop()
@@ -430,6 +435,7 @@ public enum TtsPlayer
 
   private void releasePlayback()
   {
+    UiThread.cancelDelayedTasks(mPlaybackTimeout);
     mNavigationSpeechPending = false;
     if (mAudioFocusManager != null)
       mAudioFocusManager.releaseAudioFocus();
