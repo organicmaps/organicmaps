@@ -15,6 +15,7 @@ import android.text.TextUtils;
 import android.util.Pair;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
@@ -110,6 +111,7 @@ public enum TtsPlayer
     private void handleStop(@NonNull String utteranceId)
     {
       Logger.d(TAG, "TTS Utterance stopped: " + utteranceId);
+      // Process completion after the entire batch has been queued.
       UiThread.runLater(() -> {
         if (mPendingUtterances.remove(utteranceId) && mPendingUtterances.isEmpty())
           releasePlayback();
@@ -328,20 +330,23 @@ public enum TtsPlayer
     return Config.TTS.isEnabled() ? State.READY_ON : State.READY_OFF;
   }
 
+  @androidx.annotation.UiThread
   public void speak(@NonNull String textToSpeak)
   {
-    UiThread.run(() -> preparePlayback(new String[] {textToSpeak}, false /* navigationSpeech */));
+    preparePlayback(new String[] {textToSpeak}, false /* navigationSpeech */);
   }
 
+  @androidx.annotation.UiThread
   public void playTurnNotifications(@NonNull String[] turnNotifications)
   {
-    UiThread.run(() -> preparePlayback(turnNotifications, true /* navigationSpeech */));
+    preparePlayback(turnNotifications, true /* navigationSpeech */);
   }
 
   /** Returns whether route teardown should wait for pending navigation speech and its completion callback. */
   @androidx.annotation.UiThread
   public boolean finishNavigationSpeech(@NonNull Runnable onFinished)
   {
+    Assert.debug(UiThread.isUiThread(), "Finishing navigation speech must run on the main thread");
     if (!mNavigationSpeechPending)
       return false;
 
@@ -352,6 +357,7 @@ public enum TtsPlayer
 
   private void preparePlayback(@NonNull String[] turnNotifications, boolean navigationSpeech)
   {
+    Assert.debug(UiThread.isUiThread(), "TTS playback must run on the main thread");
     if (turnNotifications.length == 0 || !isReady() || !Config.TTS.isEnabled())
       return;
 
@@ -373,10 +379,11 @@ public enum TtsPlayer
       final AudioManager audioManager = mContext.getSystemService(AudioManager.class);
       if (audioManager != null)
       {
+        final String[] bluetoothBatch = turnNotifications.clone();
         mBluetoothRoute = BluetoothVoiceRoute.create(audioManager, handsfree -> {
           if (!handsfree)
             mBluetoothRoute = null;
-          playBatch(turnNotifications, handsfree);
+          playBatch(bluetoothBatch, handsfree);
         }, this::stopPlayback);
         if (mBluetoothRoute != null)
         {
@@ -437,9 +444,11 @@ public enum TtsPlayer
     UiThread.runLater(mPlaybackTimeout, PLAYBACK_TIMEOUT_MILLIS);
   }
 
+  @androidx.annotation.UiThread
   public void stop()
   {
-    UiThread.run(this::stopPlayback);
+    Assert.debug(UiThread.isUiThread(), "Stopping TTS must run on the main thread");
+    stopPlayback();
   }
 
   private void stopPlayback()
@@ -482,7 +491,7 @@ public enum TtsPlayer
     Config.TTS.setEnabled(enabled);
     nativeEnableTurnNotifications(enabled);
     if (!enabled)
-      INSTANCE.stop();
+      UiThread.run(INSTANCE::stop);
     if (wasEnabled != enabled)
       notifyStateChanged();
   }

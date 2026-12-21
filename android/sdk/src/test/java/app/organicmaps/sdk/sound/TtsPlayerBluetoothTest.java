@@ -83,7 +83,9 @@ public class TtsPlayerBluetoothTest
   @Test
   public void waitsForBluetoothAndReleasesItAfterBothUtterances()
   {
-    mPlayer.playTurnNotifications(new String[] {"Turn left", "Then turn right"});
+    final String[] notifications = {"Turn left", "Then turn right"};
+    mPlayer.playTurnNotifications(notifications);
+    notifications[0] = "Turn around";
     verify(mTts, never()).speak(any(CharSequence.class), anyInt(), any(Bundle.class), anyString());
     confirmBluetoothRoute();
     verify(mTts).setAudioAttributes(AudioFocusManager.HANDSFREE_AUDIO_ATTRIBUTES);
