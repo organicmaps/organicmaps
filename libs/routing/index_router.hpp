@@ -27,7 +27,6 @@
 #include "geometry/tree4d.hpp"
 
 #include <memory>
-#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -75,7 +74,7 @@ public:
               std::shared_ptr<NumMwmIds> numMwmIds, std::shared_ptr<m4::Tree<NumMwmId>> numMwmTree,
               traffic::TrafficCache const & trafficCache, DataSource & dataSource);
 
-  std::unique_ptr<WorldGraph> MakeSingleMwmWorldGraph();
+  std::unique_ptr<WorldGraph> MakeSingleMwmWorldGraph(RoutingOptions routingOptions);
 
   // IRouter overrides:
   std::string GetName() const override { return m_name; }
@@ -91,6 +90,7 @@ public:
 
   void SwapAltRouteToActive() override;
 
+  /// On success, replaces |edges| with one or more reachable outgoing edges.
   bool GetBestOutgoingEdges(m2::PointD const & checkpoint, WorldGraph & graph, std::vector<Edge> & edges);
 
   VehicleType GetVehicleType() const { return m_vehicleType; }
@@ -107,6 +107,7 @@ private:
   // directions engine and data-source handles; does NOT touch m_lastRoute/m_lastAltRoute so the
   // adjust-cache survives between a successful build and a later off-route rebuild.
   void ClearRouteCalculationState();
+  void ClearCachedRoutes();
 
   RouterResultCode CalculateSubrouteJointsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
                                                std::shared_ptr<AStarProgress> const & progress,
@@ -131,7 +132,7 @@ private:
   /// Tells the estimator which endings of the search are on service roads. |finish| may be unknown.
   void SetServiceEndings(FakeEnding const & start, FakeEnding const * finish, WorldGraph & graph);
 
-  std::unique_ptr<WorldGraph> MakeWorldGraph();
+  std::unique_ptr<WorldGraph> MakeWorldGraph(RoutingOptions graphAvoids);
 
   using EdgeProjectionT = IRoadGraph::EdgeProjectionT;
   class PointsOnEdgesSnapping
@@ -341,6 +342,7 @@ private:
   /// A major refactoring is needed, but IndexRouer becomes stateless (is a plus).
   std::unique_ptr<SegmentedRoute> m_lastAltRoute;
   std::unique_ptr<FakeEdgesContainer> m_lastAltFakeEdges;
+  RoutingOptions m_routingOptions;  // Snapshot shared by the request and its cached routes.
   // Strategy of the route variant the user follows, flipped by SwapAltRouteToActive and reset by
   // ClearState. Adjustments and full rebuilds use it, see issue #13205.
   RoadRoutingStrategy m_activeStrategy = RoadRoutingStrategy::Normal;
@@ -351,8 +353,5 @@ private:
   CountryParentNameGetterFn m_countryParentNameGetterFn;
 
   TimeGetterT m_currentTimeGetter;
-
-  std::optional<RoutingOptions> m_requestRoutingOptions;
-  RoutingOptions::RoadType m_previousRoutingOptions = 0;
 };
 }  // namespace routing

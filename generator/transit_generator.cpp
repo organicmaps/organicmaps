@@ -5,8 +5,8 @@
 
 #include "routing/index_router.hpp"
 #include "routing/road_graph.hpp"
-#include "routing/routing_exceptions.hpp"
 #include "routing/vehicle_mask.hpp"
+#include "routing/world_graph.hpp"
 
 #include "storage/country_info_getter.hpp"
 #include "storage/routing_helpers.hpp"
@@ -18,12 +18,10 @@
 #include "indexer/mwm_set.hpp"
 
 #include "geometry/point2d.hpp"
-#include "geometry/rect2d.hpp"
 #include "geometry/region2d.hpp"
 
 #include "coding/file_writer.hpp"
 
-#include "platform/country_file.hpp"
 #include "platform/platform.hpp"
 
 #include "base/assert.hpp"
@@ -37,8 +35,6 @@
 #include "defines.hpp"
 
 using namespace generator;
-using namespace platform;
-using namespace routing;
 using namespace routing::transit;
 using namespace storage;
 
@@ -62,77 +58,53 @@ std::string GetMwmPath(std::string const & mwmDir, CountryId const & countryId)
 {
   return base::JoinPath(mwmDir, countryId + DATA_FILE_EXTENSION);
 }
+}  // namespace
 
-/// \brief Calculates best pedestrian segment for every gate in |graphData.m_gates|.
-/// The result of the calculation is set to |Gate::m_bestPedestrianSegment| of every gate
-/// from |graphData.m_gates|.
-/// \note All gates in |graphData.m_gates| must have a valid |m_point| field before the call.
-void CalculateBestPedestrianSegments(std::string const & mwmPath, CountryId const & countryId, GraphData & graphData)
+namespace routing::transit
 {
-  // Creating IndexRouter.
+void CalculateBestPedestrianSegments(std::string const & mwmPath, storage::CountryInfoGetter const & infoGetter,
+                                     GraphData & data)
+{
   SingleMwmDataSource dataSource(mwmPath);
+  CHECK_EQUAL(dataSource.GetMwmId().GetInfo()->GetType(), MwmInfo::COUNTRY, ());
+  auto const & countryFile = dataSource.GetLocalCountryFile().GetCountryFile();
+  auto const & countryId = countryFile.GetName();
+  auto numMwmIds = std::make_shared<NumMwmIds>();
+  numMwmIds->RegisterFile(countryFile);
 
-  auto infoGetter = storage::CountryInfoReader::CreateCountryInfoGetter(GetPlatform());
-  CHECK(infoGetter, ());
-
-  auto const countryFileGetter = [&infoGetter](m2::PointD const & pt) { return infoGetter->GetRegionCountryId(pt); };
-
-  auto const getMwmRectByName = [&](std::string const & c) -> m2::RectD
+  auto const countryFileGetter = [&infoGetter](m2::PointD const & pt) { return infoGetter.GetRegionCountryId(pt); };
+  auto const getMwmRectByName = [&](std::string const & name)
   {
-    CHECK_EQUAL(countryId, c, ());
-    return infoGetter->GetLimitRectForLeaf(c);
+    CHECK_EQUAL(countryId, name, ());
+    return infoGetter.GetLimitRectForLeaf(name);
   };
 
-  CHECK_EQUAL(dataSource.GetMwmId().GetInfo()->GetType(), MwmInfo::COUNTRY, ());
-  auto numMwmIds = std::make_shared<NumMwmIds>();
-  numMwmIds->RegisterFile(CountryFile(countryId));
+  traffic::TrafficCache trafficCache;
+  IndexRouter indexRouter(VehicleType::Pedestrian, false /* loadAltitudes */, {} /* countryParentNameGetterFn */,
+                          countryFileGetter, getMwmRectByName, numMwmIds, MakeNumMwmTree(*numMwmIds, infoGetter),
+                          trafficCache, dataSource.GetDataSource());
+  // All users share the same gate connections, regardless of the build host's walking preferences.
+  auto worldGraph = indexRouter.MakeSingleMwmWorldGraph({} /* routingOptions */);
 
-  // Note. |indexRouter| is valid while |dataSource| is valid.
-  IndexRouter indexRouter(VehicleType::Pedestrian, false /* load altitudes */, CountryParentNameGetterFn(),
-                          countryFileGetter, getMwmRectByName, numMwmIds, MakeNumMwmTree(*numMwmIds, *infoGetter),
-                          traffic::TrafficCache(), dataSource.GetDataSource());
-  auto worldGraph = indexRouter.MakeSingleMwmWorldGraph();
-
-  // Looking for the best segment for every gate.
-  auto const & gates = graphData.GetGates();
+  std::vector<routing::Edge> bestEdges;
+  auto const & gates = data.GetGates();
   for (size_t i = 0; i < gates.size(); ++i)
   {
     auto const & gate = gates[i];
-    if (countryFileGetter(gate.GetPoint()) != countryId)
+    auto const & point = gate.GetPoint();
+    if (countryFileGetter(point) != countryId)
       continue;
 
-    // Note. For pedestrian routing all the segments are considered as two way segments so
-    // IndexRouter::FindBestSegments() method finds the same segments for |isOutgoing| == true
-    // and |isOutgoing| == false.
-    std::vector<routing::Edge> bestEdges;
     try
     {
-      if (countryFileGetter(gate.GetPoint()) != countryId)
+      // Pedestrian edges are bidirectional, so the same segment serves entrances and exits.
+      if (!indexRouter.GetBestOutgoingEdges(point, *worldGraph, bestEdges))
         continue;
 
-      if (indexRouter.GetBestOutgoingEdges(gate.GetPoint(), *worldGraph, bestEdges))
-      {
-        CHECK(!bestEdges.empty(), ());
-        IndexRouter::BestEdgeComparator bestEdgeComparator(gate.GetPoint(), m2::PointD::Zero() /* direction */);
-        // Looking for the edge which is the closest to |gate.GetPoint()|.
-        // @TODO It should be considered to change the format of transit section to keep all
-        // candidates for every gate.
-        auto const & bestEdge = *min_element(bestEdges.cbegin(), bestEdges.cend(),
-                                             [&bestEdgeComparator](routing::Edge const & lhs, routing::Edge const & rhs)
-        { return bestEdgeComparator.Compare(lhs, rhs) < 0; });
-
-        CHECK(bestEdge.GetFeatureId().IsValid(), ());
-
-        graphData.SetGateBestPedestrianSegment(
-            i, SingleMwmSegment(bestEdge.GetFeatureId().m_index, bestEdge.GetSegId(), bestEdge.IsForward()));
-      }
-    }
-    catch (MwmIsNotAliveException const & e)
-    {
-      LOG(LCRITICAL, ("Point of a gate belongs to the processed mwm:", countryId,
-                      ","
-                      "but the mwm is not alive. Gate:",
-                      gate, e.what()));
+      IndexRouter::BestEdgeComparator const comparator(point, {} /* direction */);
+      auto const & edge = *std::ranges::min_element(
+          bestEdges, [&](auto const & lhs, auto const & rhs) { return comparator.Compare(lhs, rhs) < 0; });
+      data.SetGateBestPedestrianSegment(i, {edge.GetFeatureId().m_index, edge.GetSegId(), edge.IsForward()});
     }
     catch (RootException const & e)
     {
@@ -141,10 +113,7 @@ void CalculateBestPedestrianSegments(std::string const & mwmPath, CountryId cons
     }
   }
 }
-}  // namespace
 
-namespace routing::transit
-{
 void DeserializeFromJson(OsmIdToFeatureIdsMap const & mapping, std::string const & transitJsonPath, GraphData & data)
 {
   Platform::EFileType fileType;
@@ -171,14 +140,6 @@ void DeserializeFromJson(OsmIdToFeatureIdsMap const & mapping, std::string const
   {
     LOG(LCRITICAL, ("Exception while parsing transit graph json. Json file path:", transitJsonPath, e.what()));
   }
-}
-
-void ProcessGraph(std::string const & mwmPath, CountryId const & countryId,
-                  OsmIdToFeatureIdsMap const & osmIdToFeatureIdsMap, GraphData & data)
-{
-  CalculateBestPedestrianSegments(mwmPath, countryId, data);
-  data.Sort();
-  data.CheckValidSortedUnique();
 }
 
 void BuildTransit(std::string const & mwmDir, CountryId const & countryId, std::string const & osmIdToFeatureIdsPath,
@@ -209,7 +170,10 @@ void BuildTransit(std::string const & mwmDir, CountryId const & countryId, std::
   if (jointData.IsEmpty())
     return;  // Empty transit section.
 
-  ProcessGraph(mwmPath, countryId, mapping, jointData);
+  auto infoGetter = storage::CountryInfoReader::CreateCountryInfoGetter(GetPlatform());
+  CHECK(infoGetter, ());
+  CalculateBestPedestrianSegments(mwmPath, *infoGetter, jointData);
+  jointData.Sort();
   jointData.CheckValidSortedUnique();
 
   FilesContainerW cont(mwmPath, FileWriter::OP_WRITE_EXISTING);

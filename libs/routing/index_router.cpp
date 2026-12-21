@@ -55,6 +55,7 @@
 #include <deque>
 #include <iterator>
 #include <map>
+#include <optional>
 
 namespace routing
 {
@@ -402,9 +403,9 @@ IndexRouter::IndexRouter(VehicleType vehicleType, bool loadAltitudes,
   CHECK(m_directionsEngine, ());
 }
 
-std::unique_ptr<WorldGraph> IndexRouter::MakeSingleMwmWorldGraph()
+std::unique_ptr<WorldGraph> IndexRouter::MakeSingleMwmWorldGraph(RoutingOptions routingOptions)
 {
-  auto worldGraph = MakeWorldGraph();
+  auto worldGraph = MakeWorldGraph(routingOptions);
   worldGraph->SetMode(WorldGraphMode::SingleMwm);
   return worldGraph;
 }
@@ -416,17 +417,18 @@ void IndexRouter::ClearRouteCalculationState()
   m_dataSource.FreeHandles();
 }
 
-void IndexRouter::ClearState()
+void IndexRouter::ClearCachedRoutes()
 {
-  ClearRouteCalculationState();
-
-  // Drop the adjust-cache for both the active and the alternative route so a later (re)build
-  // can't accidentally AdjustRoute against state from a cancelled session.
   m_lastRoute.reset();
   m_lastFakeEdges.reset();
   m_lastAltRoute.reset();
   m_lastAltFakeEdges.reset();
-  // A new route starts from the default variant again.
+}
+
+void IndexRouter::ClearState()
+{
+  ClearRouteCalculationState();
+  ClearCachedRoutes();
   m_activeStrategy = RoadRoutingStrategy::Normal;
 }
 
@@ -498,22 +500,14 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
   try
   {
-    m_requestRoutingOptions = delegate.GetRoutingOptions();
-    if (!m_requestRoutingOptions)
-      m_requestRoutingOptions = RoutingOptions::LoadFromSettings(m_vehicleType);
-    if (m_previousRoutingOptions != m_requestRoutingOptions->GetOptions())
+    auto const submitted = delegate.GetRoutingOptions();
+    auto const options = submitted ? *submitted : RoutingOptions::LoadFromSettings(m_vehicleType);
+    if (m_routingOptions.GetOptions() != options.GetOptions())
     {
-      m_lastRoute.reset();
-      m_lastFakeEdges.reset();
-      m_lastAltRoute.reset();
-      m_lastAltFakeEdges.reset();
+      ClearCachedRoutes();
+      m_routingOptions = options;
     }
-    m_previousRoutingOptions = m_requestRoutingOptions->GetOptions();
-    SCOPE_GUARD(featureRoadGraphClear, [this]
-    {
-      ClearRouteCalculationState();
-      m_requestRoutingOptions.reset();
-    });
+    SCOPE_GUARD(clearCalculationState, [this] { ClearRouteCalculationState(); });
 
     // Both the adjustment and the full build below keep the strategy of the route the user follows.
     // Guides edges are priced at max speed (see SetGuidesGraphParams), above the DistanceBiased cap,
@@ -771,7 +765,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   m_lastRoute.reset();
 
   TrafficStash::Guard guard(m_trafficStash);
-  std::unique_ptr<WorldGraph> graph = MakeWorldGraph();
+  auto graph = MakeWorldGraph(m_routingOptions);
 
   std::vector<Segment> segments;
 
@@ -1328,7 +1322,7 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
 {
   base::Timer timer;
   TrafficStash::Guard guard(m_trafficStash);
-  auto graph = MakeWorldGraph();
+  auto graph = MakeWorldGraph(m_routingOptions);
   graph->SetMode(WorldGraphMode::NoLeaps);
 
   std::vector<Segment> startSegments;
@@ -1426,13 +1420,8 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
   return RouterResultCode::NoError;
 }
 
-std::unique_ptr<WorldGraph> IndexRouter::MakeWorldGraph()
+std::unique_ptr<WorldGraph> IndexRouter::MakeWorldGraph(RoutingOptions graphAvoids)
 {
-  auto graphAvoids =
-      m_requestRoutingOptions ? *m_requestRoutingOptions : RoutingOptions::LoadFromSettings(m_vehicleType);
-  /// @DebugNote
-  // graphAvoids.Add(RoutingOptions::Motorway);
-
   // The walking setting covers both grades, which stay distinct on road segments for warnings.
   if (graphAvoids.Has(RoutingOptions::DifficultTrail))
     graphAvoids.Add(RoutingOptions::ExpertTrail);
@@ -2140,10 +2129,7 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
 
   route.SetWarnings(CollectRouteWarnings(segments, junctions, m_dataSource));
   if (m_vehicleType != VehicleType::Transit)
-  {
-    ASSERT(m_requestRoutingOptions, ());
-    route.SetRoadRoutingPreferences({m_vehicleType, *m_requestRoutingOptions, m_estimator->GetStrategy()});
-  }
+    route.SetRoadRoutingPreferences({m_vehicleType, m_routingOptions, m_estimator->GetStrategy()});
 
   return RouterResultCode::NoError;
 }
