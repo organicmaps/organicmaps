@@ -44,7 +44,7 @@
 #pragma mark - MWMNavigationDashboardManager
 
 - (void)onRoutePrepare;
-- (void)onRouteRebuild;
+- (void)onRouteRebuildKeepingNavigation:(BOOL)keepNavigation;
 - (void)onRouteReady:(BOOL)hasWarnings;
 - (void)onRouteStart;
 - (void)onRouteStop;

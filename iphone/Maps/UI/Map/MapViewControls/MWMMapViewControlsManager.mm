@@ -200,10 +200,11 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
   self.promoButton.hidden = YES;
 }
 
-- (void)onRouteRebuild
+- (void)onRouteRebuildKeepingNavigation:(BOOL)keepNavigation
 {
   [self.ownerController.bookmarksCoordinator close];
-  [self.navigationManager onRoutePlanning];
+  if (!keepNavigation)
+    [self.navigationManager onRoutePlanning];
   self.promoButton.hidden = YES;
 }
 
