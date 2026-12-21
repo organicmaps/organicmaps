@@ -2053,15 +2053,82 @@ UNIT_TEST(RoutingManager_MapChangesPreserveTrackPreviewAndNavigation)
   TEST(manager.IsFollowingTrack() && manager.IsRoutingFollowing(), ());
   TEST_EQUAL(manager.RoutingSession().GetRoute(), route, ());
   TEST_EQUAL(manager.GetFollowedTrackInfo()->m_id, id, ());
+}
 
-  manager.CloseRouting(true);
+UNIT_TEST(RoutingManager_MapChangesCancelRoutePreview)
+{
+  AsyncBuildFixture fixture;
+  auto & manager = fixture.m_framework.GetRoutingManager();
+  std::vector<routing::RouterResultCode> codes;
+  manager.SetRouteBuildingListener([&codes](routing::RouterResultCode code, storage::CountriesSet const &)
+  { codes.push_back(code); });
+
   manager.RoutingSession().SetRouter(std::make_unique<routing::RulerRouter>(), nullptr);
-  manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Start, 0, 0.0), false);
-  manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.01), false);
+  AddTestRoute(manager, {});
+
+  // The build is pending until the GUI loop delivers its result. The reset cancels its callbacks.
   manager.BuildRoute();
-  fixture.WaitForBuildResult();
+  TEST(manager.IsRouteBuilding(), ());
   manager.ResetRoutingSession();
-  TEST(!manager.IsRoutingActive(), ("Ordinary routes still reset when map data changes"));
+  TEST(!manager.IsRoutingActive(), ());
+  TEST_EQUAL(codes, std::vector{routing::RouterResultCode::Cancelled}, ());
+
+  // Only the replacement build delivers a result.
+  manager.BuildRoute();
+  TEST(fixture.m_guiLoop.m_loop->PumpUntil([&codes] { return codes.size() == 2; }, kAsyncBuildTimeout), (codes));
+  TEST_EQUAL(codes.back(), routing::RouterResultCode::NoError, ());
+  manager.ResetRoutingSession();
+  TEST(!manager.IsRoutingActive(), ());
+
+  // The second reset has nothing to cancel.
+  manager.ResetRoutingSession();
+  fixture.m_guiLoop.m_loop->Drain();
+  TEST_EQUAL(codes,
+             (std::vector{routing::RouterResultCode::Cancelled, routing::RouterResultCode::NoError,
+                          routing::RouterResultCode::Cancelled}),
+             ());
+}
+
+UNIT_TEST(RoutingManager_MapChangesCancelFailedRoutePreview)
+{
+  class NoRouteRouter : public routing::RulerRouter
+  {
+    routing::RouterResultCode CalculateRoute(routing::Checkpoints const &, m2::PointD const &, bool, bool,
+                                             routing::RouterDelegate const &, routing::RoutesResult &) override
+    {
+      return routing::RouterResultCode::RouteNotFound;
+    }
+  };
+
+  AsyncBuildFixture fixture;
+  auto & manager = fixture.m_framework.GetRoutingManager();
+  manager.RoutingSession().SetRouter(std::make_unique<NoRouteRouter>(), nullptr);
+  AddTestRoute(manager, {});
+  manager.BuildRoute();
+  auto const result = fixture.WaitForAnyBuildResult();
+  TEST_EQUAL(result, routing::RouterResultCode::RouteNotFound, ());
+
+  manager.ResetRoutingSession();
+  TEST(!manager.IsRoutingActive(), ());
+  TEST(fixture.m_buildCode == routing::RouterResultCode::Cancelled, ());
+}
+
+UNIT_TEST(RoutingManager_MapChangesPreserveRuler)
+{
+  AsyncBuildFixture fixture;
+  auto & manager = fixture.m_framework.GetRoutingManager();
+  manager.SetRouter(routing::RouterType::Ruler);
+  AddTestRoute(manager, {});
+
+  manager.BuildRoute();
+  manager.ResetRoutingSession();
+  TEST(manager.IsRouteBuilding(), ());
+  fixture.WaitForBuildResult();
+
+  auto const * route = manager.RoutingSession().GetRoute();
+  manager.ResetRoutingSession();
+  TEST(manager.IsRouteBuilt(), ());
+  TEST_EQUAL(manager.RoutingSession().GetRoute(), route, ());
 }
 
 UNIT_TEST(RoutingManager_ExplicitTrackProfileSurvivesLaterSessions)

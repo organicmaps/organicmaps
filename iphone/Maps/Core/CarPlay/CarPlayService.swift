@@ -1102,7 +1102,13 @@ extension CarPlayService: CPMapTemplateDelegate {
       if let info = routeChoice.userInfo as? [String: Any],
          let code = info[CPConstants.Trip.errorCode] as? RouterResultCode,
          let countries = info[CPConstants.Trip.missedCountries] as? [String] {
-        showErrorAlert(code: code, countries: countries)
+        if code == .cancelled {
+          // A map change has discarded the route. Build it again, there is no error to show.
+          routeChoice.userInfo = nil
+          router?.rebuildRoute()
+        } else {
+          showErrorAlert(code: code, countries: countries)
+        }
       }
       return
     }
@@ -1234,8 +1240,9 @@ extension CarPlayService: CarPlayRouterListener {
   }
 
   func didFailureBuildRoute(forTrip trip: CPTrip, code: RouterResultCode, countries: [String]) {
-    guard let template = interfaceController?.topTemplate as? CPMapTemplate else { return }
+    // Another template can cover the preview: Start must not use the discarded route after it closes.
     trip.routeChoices.first?.userInfo = [CPConstants.Trip.errorCode: code, CPConstants.Trip.missedCountries: countries]
+    guard let template = interfaceController?.topTemplate as? CPMapTemplate else { return }
     applyUndefinedEstimates(template: template, trip: trip)
   }
 

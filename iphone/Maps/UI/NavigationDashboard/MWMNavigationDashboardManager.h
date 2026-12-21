@@ -29,6 +29,7 @@ typedef NS_ENUM(NSUInteger, MWMNavigationDashboardState) {
 - (void)onSelectPlacePage:(BOOL)selected;
 - (void)onRoutePrepare;
 - (void)onRoutePlanning;
+- (void)onRouteCancelled;
 - (void)onRouteError:(NSString * _Nonnull)error;
 - (void)onRouteReady:(BOOL)hasWarnings;
 - (void)onRouteStart;

@@ -543,7 +543,6 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 
   MWMRouter * router = [self router];
   // Carry a pending resume over to a newer edit only while the previous build is running.
-  // A map download or deletion can reset the session without delivering a result.
   router.resumeFollowingAfterBuild =
       ![MWMCarPlayService shared].isCarPlayRoutingActive &&
       (rm.IsRoutingFollowing() || (router.resumeFollowingAfterBuild && rm.IsRouteBuilding())) &&
@@ -597,6 +596,9 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
       }
       return;
     }
+    // A map change can cancel the route while the disclaimer is shown.
+    if (!rm.IsRouteValid())
+      return;
     auto const routePoints = rm.GetRoutePoints();
     if (routePoints.size() >= 2)
     {
@@ -724,7 +726,6 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 - (void)processRouteBuilderEvent:(routing::RouterResultCode)code
                        countries:(storage::CountriesSet const &)absentCountries
 {
-  MWMMapViewControlsManager * mapViewControlsManager = [MWMMapViewControlsManager manager];
   if (code != routing::RouterResultCode::NoError && code != routing::RouterResultCode::HasWarnings)
     self.resumeFollowingAfterBuild = NO;
   switch (code)
@@ -743,7 +744,16 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
     [self presentDownloaderAlert:code countries:absentCountries];
     [[MWMNavigationDashboardManager sharedManager] onRouteError:L(@"routing_planning_error")];
     break;
-  case routing::RouterResultCode::Cancelled: [mapViewControlsManager onRoutePrepare]; break;
+  case routing::RouterResultCode::Cancelled:
+  {
+    auto dashboardManager = [MWMNavigationDashboardManager sharedManager];
+    // An edited stop can be cancelled during navigation, which hides the map controls and disables auto-lock.
+    if (dashboardManager.state == MWMNavigationDashboardStateNavigation)
+      [MWMRouter hideNavigationMapControls];
+    // A map change can cancel the preview while the user picks a stop in the bookmarks: don't close them.
+    [dashboardManager onRouteCancelled];
+    break;
+  }
   case routing::RouterResultCode::StartPointNotFound:
   case routing::RouterResultCode::EndPointNotFound:
   case routing::RouterResultCode::NoCurrentPosition:
