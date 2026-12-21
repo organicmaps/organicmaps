@@ -47,13 +47,9 @@ final class AudioFocusManager
   public boolean requestAudioFocus(@NonNull AudioAttributes attributes)
   {
     final long generation = ++mFocusGeneration;
-    final AudioAttributesCompat audioAttributesCompat = new AudioAttributesCompat.Builder()
-                                                            .setUsage(attributes.getUsage())
-                                                            .setContentType(attributes.getContentType())
-                                                            .build();
     final AudioFocusRequestCompat request =
         new AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-            .setAudioAttributes(audioAttributesCompat)
+            .setAudioAttributes(AudioAttributesCompat.wrap(attributes))
             .setOnAudioFocusChangeListener(change -> {
               if (generation == mFocusGeneration)
                 onAudioFocusChange(change);
