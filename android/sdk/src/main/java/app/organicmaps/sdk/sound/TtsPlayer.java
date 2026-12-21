@@ -49,6 +49,7 @@ public enum TtsPlayer
   private static final Locale DEFAULT_LOCALE = Locale.US;
   private static final float SPEECH_RATE = 1.0f;
   private static final int TTS_SPEAK_DELAY_MILLIS = 50;
+  private static final int HANDSFREE_SPEAK_DELAY_MILLIS = 1500;
   private static final long ARRIVAL_PROMPT_TIMEOUT_MILLIS = 10000;
   private static final long PLAYBACK_TIMEOUT_MILLIS = 30000;
 
@@ -62,6 +63,8 @@ public enum TtsPlayer
   private ContentObserver mTtsEngineObserver;
   private TextToSpeech mTts;
   private final Set<String> mPendingUtterances = new HashSet<>();
+  @Nullable
+  private String mHandsfreeLeadInId;
   private long mNextUtteranceId;
   @Nullable
   private BluetoothVoiceRoute mBluetoothRoute;
@@ -367,7 +370,10 @@ public enum TtsPlayer
     {
       UiThread.cancelDelayedTasks(mPlaybackTimeout);
       mNavigationSpeechPending = navigationSpeech;
-      queueUtterances(turnNotifications, TextToSpeech.QUEUE_FLUSH);
+      final int queueMode = mPendingUtterances.contains(mHandsfreeLeadInId)
+                              ? queueLeadIn(HANDSFREE_SPEAK_DELAY_MILLIS, true)
+                              : TextToSpeech.QUEUE_FLUSH;
+      queueUtterances(turnNotifications, queueMode);
       return;
     }
 
@@ -406,19 +412,33 @@ public enum TtsPlayer
     }
 
     int queueMode = TextToSpeech.QUEUE_FLUSH;
-    if (!handsfree && mAudioFocusManager.isMusicActive())
+    // Android can confirm the route before the car starts playing its audio.
+    if (handsfree)
+      queueMode = queueLeadIn(HANDSFREE_SPEAK_DELAY_MILLIS, true);
+    else if (mAudioFocusManager.isMusicActive())
     {
-      final String id = Long.toString(++mNextUtteranceId);
-      if (mTts.playSilentUtterance(TTS_SPEAK_DELAY_MILLIS, queueMode, id) != TextToSpeech.SUCCESS)
+      queueMode = queueLeadIn(TTS_SPEAK_DELAY_MILLIS, false);
+      if (queueMode == TextToSpeech.QUEUE_FLUSH)
       {
         releasePlayback();
         return;
       }
-      mPendingUtterances.add(id);
-      queueMode = TextToSpeech.QUEUE_ADD;
     }
 
     queueUtterances(turnNotifications, queueMode);
+  }
+
+  private int queueLeadIn(int durationMillis, boolean handsfree)
+  {
+    final String id = Long.toString(++mNextUtteranceId);
+    if (mTts.playSilentUtterance(durationMillis, TextToSpeech.QUEUE_FLUSH, id) != TextToSpeech.SUCCESS)
+      return TextToSpeech.QUEUE_FLUSH;
+
+    mPendingUtterances.clear();
+    mPendingUtterances.add(id);
+    if (handsfree)
+      mHandsfreeLeadInId = id;
+    return TextToSpeech.QUEUE_ADD;
   }
 
   private void queueUtterances(@NonNull String[] turnNotifications, int queueMode)
@@ -463,6 +483,7 @@ public enum TtsPlayer
   private void releasePlayback()
   {
     UiThread.cancelDelayedTasks(mPlaybackTimeout);
+    mHandsfreeLeadInId = null;
     mNavigationSpeechPending = false;
     if (mAudioFocusManager != null)
       mAudioFocusManager.releaseAudioFocus();

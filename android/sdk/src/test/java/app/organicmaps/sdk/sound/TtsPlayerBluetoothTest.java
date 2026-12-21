@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -91,11 +92,15 @@ public class TtsPlayerBluetoothTest
     confirmBluetoothRoute();
     verify(mTts).setAudioAttributes(AudioFocusManager.HANDSFREE_AUDIO_ATTRIBUTES);
 
+    final var leadInId = ArgumentCaptor.forClass(String.class);
     final var firstId = ArgumentCaptor.forClass(String.class);
     final var lastId = ArgumentCaptor.forClass(String.class);
-    verify(mTts).speak(eq("Turn left"), eq(TextToSpeech.QUEUE_FLUSH), any(Bundle.class), firstId.capture());
-    verify(mTts).speak(eq("Then turn right"), eq(TextToSpeech.QUEUE_ADD), any(Bundle.class), lastId.capture());
+    final var playback = inOrder(mTts);
+    playback.verify(mTts).playSilentUtterance(eq(1500L), eq(TextToSpeech.QUEUE_FLUSH), leadInId.capture());
+    playback.verify(mTts).speak(eq("Turn left"), eq(TextToSpeech.QUEUE_ADD), any(Bundle.class), firstId.capture());
+    playback.verify(mTts).speak(eq("Then turn right"), eq(TextToSpeech.QUEUE_ADD), any(Bundle.class), lastId.capture());
 
+    mProgress.onDone(leadInId.getValue());
     mProgress.onDone(firstId.getValue());
     mProgress.onDone(firstId.getValue());
     Shadows.shadowOf(Looper.getMainLooper()).idle();
@@ -117,8 +122,9 @@ public class TtsPlayerBluetoothTest
     verifyNoInteractions(onFinished);
 
     confirmBluetoothRoute();
+    completeHandsfreeLeadIn();
     final var arrivalId = ArgumentCaptor.forClass(String.class);
-    verify(mTts).speak(eq("You have arrived"), eq(TextToSpeech.QUEUE_FLUSH), any(Bundle.class), arrivalId.capture());
+    verify(mTts).speak(eq("You have arrived"), eq(TextToSpeech.QUEUE_ADD), any(Bundle.class), arrivalId.capture());
     verifyNoInteractions(onFinished);
 
     mProgress.onDone(arrivalId.getValue());
@@ -196,14 +202,16 @@ public class TtsPlayerBluetoothTest
   {
     mPlayer.speak("First prompt");
     confirmBluetoothRoute();
+    completeHandsfreeLeadIn();
     final var firstId = ArgumentCaptor.forClass(String.class);
-    verify(mTts).speak(eq("First prompt"), eq(TextToSpeech.QUEUE_FLUSH), any(Bundle.class), firstId.capture());
+    verify(mTts).speak(eq("First prompt"), eq(TextToSpeech.QUEUE_ADD), any(Bundle.class), firstId.capture());
     clearInvocations(mFocusManager);
 
     mPlayer.speak("Replacement prompt");
     final var replacementId = ArgumentCaptor.forClass(String.class);
     verify(mTts).speak(eq("Replacement prompt"), eq(TextToSpeech.QUEUE_FLUSH), any(Bundle.class),
                        replacementId.capture());
+    verify(mTts).playSilentUtterance(anyLong(), anyInt(), anyString());
     mProgress.onStop(firstId.getValue(), true);
     Shadows.shadowOf(Looper.getMainLooper()).idle();
     verifyNoInteractions(mFocusManager);
@@ -227,6 +235,29 @@ public class TtsPlayerBluetoothTest
 
     verify(mTts).stop();
     verify(mAudioManager).clearCommunicationDevice();
+  }
+
+  @Test
+  public void replacementDuringHandsfreeLeadInKeepsTheDelay()
+  {
+    mPlayer.speak("First prompt");
+    confirmBluetoothRoute();
+    clearInvocations(mTts);
+
+    mPlayer.speak("Replacement prompt");
+
+    final var playback = inOrder(mTts);
+    playback.verify(mTts).playSilentUtterance(eq(1500L), eq(TextToSpeech.QUEUE_FLUSH), anyString());
+    playback.verify(mTts).speak(eq("Replacement prompt"), eq(TextToSpeech.QUEUE_ADD), any(Bundle.class), anyString());
+    verify(mAudioManager, never()).clearCommunicationDevice();
+  }
+
+  private void completeHandsfreeLeadIn()
+  {
+    final var leadInId = ArgumentCaptor.forClass(String.class);
+    verify(mTts).playSilentUtterance(eq(1500L), eq(TextToSpeech.QUEUE_FLUSH), leadInId.capture());
+    mProgress.onDone(leadInId.getValue());
+    Shadows.shadowOf(Looper.getMainLooper()).idle();
   }
 
   private void confirmBluetoothRoute()
