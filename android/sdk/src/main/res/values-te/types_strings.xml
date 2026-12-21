@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- SECTION: Types -->
+    <string name="type.amenity.atm">ఏటీఎం</string>
+    <string name="type.amenity.bank">బ్యాంకు</string>
+    <string name="type.amenity.cafe">కేఫ్</string>
+    <string name="type.amenity.cinema">సినిమా థియేటర్</string>
+    <string name="type.amenity.fuel">పెట్రోల్ బంక్</string>
+    <string name="type.amenity.hospital">ఆసుపత్రి</string>
+    <string name="type.amenity.library">గ్రంథాలయం</string>
+    <string name="type.amenity.parking">పార్కింగ్</string>
+    <string name="type.amenity.parking.fee">పార్కింగ్</string>
+    <string name="type.amenity.pharmacy">మందుల దుకాణం</string>
+    <string name="type.amenity.place_of_worship">ఆరాధనా స్థలం</string>
+    <string name="type.amenity.police">పోలీస్ స్టేషన్</string>
+    <string name="type.amenity.post_office">తపాలా కార్యాలయం</string>
+
+    <!-- SECTION: Types: Recycling -->
+    <string name="type.amenity.restaurant">రెస్టారెంట్</string>
+    <string name="type.amenity.school">పాఠశాల</string>
+    <string name="type.amenity.toilets">మరుగుదొడ్లు</string>
+    <string name="type.toilets.yes">మరుగుదొడ్లు</string>
+    <string name="type.cuisine.uzbek">ఉజ్బెక్</string>
+
+    <!-- SECTION: Types: Roads -->
+    <string name="type.highway.bus_stop">బస్ స్టాప్</string>
+    <!-- Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. -->
+    <string name="type.highway.platform">ప్రయాణికులు ఎక్కి దిగే చోటు</string>
+
+    <!-- SECTION: Types: Historic -->
+    <string name="type.man_made.ceremonial_gate">సమారోహ ద్వారం</string>
+    <string name="type.leisure.park">పార్కు</string>
+    <string name="type.leisure.park.no.access">పార్కు</string>
+    <string name="type.leisure.park.permissive">పార్కు</string>
+    <string name="type.leisure.park.private">పార్కు</string>
+    <string name="type.leisure.track">క్రీడా ట్రాక్</string>
+    <string name="type.leisure.track.area">క్రీడా ట్రాక్</string>
+    <string name="type.natural.hill">కొండ</string>
+    <string name="type.natural.arch">రాతి కమాను</string>
+    <string name="type.natural.volcano.active">చురుకైన అగ్నిపర్వతం</string>
+    <!-- Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. -->
+    <string name="type.public_transport.platform">ప్రయాణికులు ఎక్కి దిగే చోటు</string>
+    <string name="type.railway.disused.tunnel">వాడుకలో లేని రైల్వే సొరంగం</string>
+    <string name="type.railway.halt">రైల్వే స్టేషన్</string>
+    <string name="type.railway.station">రైల్వే స్టేషన్</string>
+    <string name="type.railway.station.light_rail">రైల్వే స్టేషన్</string>
+    <string name="type.railway.station.light_rail.berlin">రైల్వే స్టేషన్</string>
+    <string name="type.railway.station.light_rail.london">రైల్వే స్టేషన్</string>
+    <string name="type.railway.station.light_rail.porto">రైల్వే స్టేషన్</string>
+    <string name="type.railway.station.monorail">రైల్వే స్టేషన్</string>
+    <string name="type.shop.leather">చర్మపు వస్తువుల దుకాణం</string>
+    <string name="type.shop.religion">మతసంబంధమైన వస్తువుల దుకాణం</string>
+    <string name="type.shop.supermarket">సూపర్ మార్కెట్</string>
+    <string name="type.tourism.hotel">హోటల్</string>
+    <string name="type.waterway.access_point">జలమార్గ ప్రవేశ స్థలం</string>
+    <string name="type.amenity.stage">రంగస్థలం</string>
+</resources>
