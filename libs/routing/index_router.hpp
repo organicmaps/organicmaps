@@ -142,12 +142,13 @@ private:
     using RoadInfoT = IRoadGraph::FullRoadInfo;
     using EdgeProjectionT = IndexRouter::EdgeProjectionT;
 
-    // Dead-ends near the other route ending, from its successful snapping: dead-end candidates are not
-    // filtered if they are among them, i.e. both endings belong to one graph's cluster (island).
-    std::set<Segment> m_deadEnds[2];
-    // Dead-ends near the point of the last successful FindBestEdges() call, FindBestSegments() moves them
-    // into |m_deadEnds|.
-    std::set<Segment> m_pointDeadEnds[2];
+    // A candidate in a small graph cluster (a dead end) is taken if the other ending is in the cluster, i.e. the route
+    // goes inside it, see IsDeadEndCached(). The start is checked against the roads near the finish.
+    std::set<Segment> m_finishSegments;
+    // The finish is checked against the start candidates found within kFirstSearchDistanceM (the closest one if the
+    // search was widened: a distant one would give a long off-road connector), see FindBestSegments(), or the last
+    // segment of the previous subroute.
+    std::set<Segment> m_startSegmentsNear;
     // Isolated graph clusters (islands) of the current subroute endings without a route between them,
     // see ExcludeIsolatedEndings().
     std::set<Segment> m_isolated;
@@ -155,6 +156,8 @@ private:
     // to the nearby roads only, see FindBestSegments().
     bool m_isStartIsolated = false;
     bool m_isFinishIsolated = false;
+    // FindBestEdges() found roads, but all of them are dead ends.
+    bool m_hasOnlyDeadEnds = false;
     std::vector<Segment> m_startSegments;
 
     static uint32_t constexpr kFirstSearchDistanceM = 40;
@@ -162,7 +165,8 @@ private:
   public:
     PointsOnEdgesSnapping(IndexRouter & router, WorldGraph & graph) : m_router(router), m_graph(graph) {}
 
-    /// @return 0 - ok, 1 - start not found, 2 - finish not found.
+    /// @return 0 - ok, 1 - start not found, 2 - finish not found,
+    /// 3 - the roads near an ending are dead ends only, i.e. the route is not found.
     int Snap(m2::PointD const & start, m2::PointD const & finish, m2::PointD const & direction,
              FakeEnding & startEnding, FakeEnding & finishEnding, bool & startIsCodirectional);
 
@@ -170,6 +174,7 @@ private:
     void SetNextStartSegment(Segment const & seg)
     {
       m_startSegments = {seg};
+      m_startSegmentsNear = {seg};
       // The clusters are proved to be isolated for the endings of the built subroute only.
       m_isolated.clear();
       m_isStartIsolated = m_isFinishIsolated = false;
@@ -184,7 +189,14 @@ private:
                                 bool canMoveFinish);
 
   private:
-    void FillDeadEndsCache(m2::PointD const & point, bool isOutgoing);
+    /// \brief Fills |m_finishSegments| with the segments of the roads near |finish|.
+    void FillFinishSegments(m2::PointD const & finish);
+
+    /// \returns The other ending segments for the dead-end check: |m_finishSegments| for the start (|isOutgoing|).
+    std::set<Segment> const & GetOtherEnding(bool isOutgoing) const
+    {
+      return isOutgoing ? m_finishSegments : m_startSegmentsNear;
+    }
 
     /// \brief Removes all roads from |roads| that go to dead ends and all roads that
     /// are not good according to |worldGraph|. For car routing there are roads with hwtag nocar as well.
