@@ -48,6 +48,7 @@ public enum TtsPlayer
   private static final Locale DEFAULT_LOCALE = Locale.US;
   private static final float SPEECH_RATE = 1.0f;
   private static final int TTS_SPEAK_DELAY_MILLIS = 50;
+  private static final long ARRIVAL_PROMPT_TIMEOUT_MILLIS = 10000;
 
   @Nullable
   private static List<Pair<String, String>> sSupportedLanguages = null;
@@ -62,6 +63,8 @@ public enum TtsPlayer
   private long mNextUtteranceId;
   @Nullable
   private BluetoothVoiceRoute mBluetoothRoute;
+  private boolean mNavigationSpeechPending;
+  private final Runnable mArrivalPromptTimeout = this::stopPlayback;
   @Nullable
   private Runnable mOnPlaybackFinished;
   private final UtteranceProgressListener mUtteranceProgressListener = new UtteranceProgressListener() {
@@ -325,30 +328,33 @@ public enum TtsPlayer
 
   public void speak(@NonNull String textToSpeak)
   {
-    playTurnNotifications(new String[] {textToSpeak});
+    UiThread.run(() -> preparePlayback(new String[] {textToSpeak}, false /* navigationSpeech */));
   }
 
   public void playTurnNotifications(@NonNull String[] turnNotifications)
   {
-    playTurnNotifications(turnNotifications, null);
+    UiThread.run(() -> preparePlayback(turnNotifications, true /* navigationSpeech */));
   }
 
-  public void playTurnNotifications(@NonNull String[] turnNotifications, @Nullable Runnable onFinished)
+  /** Returns whether route teardown should wait for pending navigation speech and its completion callback. */
+  @androidx.annotation.UiThread
+  public boolean finishNavigationSpeech(@NonNull Runnable onFinished)
   {
-    UiThread.run(() -> preparePlayback(turnNotifications, onFinished));
+    if (!mNavigationSpeechPending)
+      return false;
+
+    mOnPlaybackFinished = onFinished;
+    UiThread.runLater(mArrivalPromptTimeout, ARRIVAL_PROMPT_TIMEOUT_MILLIS);
+    return true;
   }
 
-  private void preparePlayback(@NonNull String[] turnNotifications, @Nullable Runnable onFinished)
+  private void preparePlayback(@NonNull String[] turnNotifications, boolean navigationSpeech)
   {
     if (turnNotifications.length == 0 || !isReady() || !Config.TTS.isEnabled())
-    {
-      if (onFinished != null)
-        UiThread.runLater(onFinished);
       return;
-    }
 
     stopPlayback();
-    mOnPlaybackFinished = onFinished;
+    mNavigationSpeechPending = navigationSpeech;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Config.TTS.isBluetoothHandsfreeEnabled())
     {
       final AudioManager audioManager = mContext.getSystemService(AudioManager.class);
@@ -424,6 +430,7 @@ public enum TtsPlayer
 
   private void releasePlayback()
   {
+    mNavigationSpeechPending = false;
     if (mAudioFocusManager != null)
       mAudioFocusManager.releaseAudioFocus();
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && mBluetoothRoute != null)
@@ -433,6 +440,7 @@ public enum TtsPlayer
     }
     if (mOnPlaybackFinished != null)
     {
+      UiThread.cancelDelayedTasks(mArrivalPromptTimeout);
       UiThread.runLater(mOnPlaybackFinished);
       mOnPlaybackFinished = null;
     }

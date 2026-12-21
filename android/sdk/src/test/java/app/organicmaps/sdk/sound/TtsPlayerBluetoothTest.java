@@ -1,5 +1,7 @@
 package app.organicmaps.sdk.sound;
 
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -8,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
@@ -18,10 +21,14 @@ import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import app.organicmaps.sdk.util.log.Logger;
+import java.time.Duration;
 import java.util.List;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
@@ -31,59 +38,120 @@ import org.robolectric.util.ReflectionHelpers;
 @Config(manifest = Config.NONE, sdk = 31)
 public class TtsPlayerBluetoothTest
 {
+  private final TtsPlayer mPlayer = TtsPlayer.INSTANCE;
+  private final AudioManager mAudioManager = mock(AudioManager.class);
+  private final TextToSpeech mTts = mock(TextToSpeech.class);
+  private final AudioDeviceInfo mCar = mock(AudioDeviceInfo.class);
+  private MockedStatic<app.organicmaps.sdk.util.Config.TTS> mConfig;
+  private MockedStatic<Logger> mLogger;
+  private UtteranceProgressListener mProgress;
+
+  @Before
+  public void setUp()
+  {
+    final Context context = mock(Context.class);
+    final AudioFocusManager focusManager = mock(AudioFocusManager.class);
+    when(context.getSystemService(AudioManager.class)).thenReturn(mAudioManager);
+    when(mCar.getId()).thenReturn(42);
+    when(mCar.getType()).thenReturn(AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
+    when(mAudioManager.getAvailableCommunicationDevices()).thenReturn(List.of(mCar));
+    when(mAudioManager.setCommunicationDevice(mCar)).thenReturn(true);
+    when(focusManager.requestAudioFocus(AudioFocusManager.HANDSFREE_AUDIO_ATTRIBUTES)).thenReturn(true);
+
+    mConfig = mockStatic(app.organicmaps.sdk.util.Config.TTS.class);
+    mLogger = mockStatic(Logger.class);
+    mConfig.when(app.organicmaps.sdk.util.Config.TTS::isEnabled).thenReturn(true);
+    mConfig.when(app.organicmaps.sdk.util.Config.TTS::isBluetoothHandsfreeEnabled).thenReturn(true);
+    ReflectionHelpers.setField(mPlayer, "mContext", context);
+    ReflectionHelpers.setField(mPlayer, "mAudioFocusManager", focusManager);
+    ReflectionHelpers.setField(mPlayer, "mTts", mTts);
+    mProgress = ReflectionHelpers.getField(mPlayer, "mUtteranceProgressListener");
+  }
+
+  @After
+  public void tearDown()
+  {
+    mPlayer.stop();
+    ReflectionHelpers.setField(mPlayer, "mTts", null);
+    ReflectionHelpers.setField(mPlayer, "mAudioFocusManager", null);
+    ReflectionHelpers.setField(mPlayer, "mContext", null);
+    mLogger.close();
+    mConfig.close();
+  }
+
   @Test
   public void waitsForBluetoothAndReleasesItAfterBothUtterances()
   {
-    final TtsPlayer player = TtsPlayer.INSTANCE;
-    final Context context = mock(Context.class);
-    final AudioManager audioManager = mock(AudioManager.class);
-    final AudioFocusManager focusManager = mock(AudioFocusManager.class);
-    final TextToSpeech tts = mock(TextToSpeech.class);
-    final AudioDeviceInfo car = mock(AudioDeviceInfo.class);
-    when(context.getSystemService(AudioManager.class)).thenReturn(audioManager);
-    when(car.getId()).thenReturn(42);
-    when(car.getType()).thenReturn(AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
-    when(audioManager.getAvailableCommunicationDevices()).thenReturn(List.of(car));
-    when(audioManager.setCommunicationDevice(car)).thenReturn(true);
-    when(focusManager.requestAudioFocus(AudioFocusManager.HANDSFREE_AUDIO_ATTRIBUTES)).thenReturn(true);
+    mPlayer.playTurnNotifications(new String[] {"Turn left", "Then turn right"});
+    verify(mTts, never()).speak(any(CharSequence.class), anyInt(), any(Bundle.class), anyString());
+    confirmBluetoothRoute();
+    verify(mTts).setAudioAttributes(AudioFocusManager.HANDSFREE_AUDIO_ATTRIBUTES);
 
-    try (var config = mockStatic(app.organicmaps.sdk.util.Config.TTS.class); var logger = mockStatic(Logger.class))
-    {
-      config.when(app.organicmaps.sdk.util.Config.TTS::isEnabled).thenReturn(true);
-      config.when(app.organicmaps.sdk.util.Config.TTS::isBluetoothHandsfreeEnabled).thenReturn(true);
-      ReflectionHelpers.setField(player, "mContext", context);
-      ReflectionHelpers.setField(player, "mAudioFocusManager", focusManager);
-      ReflectionHelpers.setField(player, "mTts", tts);
-      final UtteranceProgressListener progress = ReflectionHelpers.getField(player, "mUtteranceProgressListener");
+    final var firstId = ArgumentCaptor.forClass(String.class);
+    final var lastId = ArgumentCaptor.forClass(String.class);
+    verify(mTts).speak(eq("Turn left"), eq(TextToSpeech.QUEUE_FLUSH), any(Bundle.class), firstId.capture());
+    verify(mTts).speak(eq("Then turn right"), eq(TextToSpeech.QUEUE_ADD), any(Bundle.class), lastId.capture());
 
-      player.playTurnNotifications(new String[] {"Turn left", "Then turn right"});
-      verify(tts, never()).speak(any(CharSequence.class), anyInt(), any(Bundle.class), anyString());
+    mProgress.onDone(firstId.getValue());
+    mProgress.onDone(firstId.getValue());
+    Shadows.shadowOf(Looper.getMainLooper()).idle();
+    verify(mAudioManager, never()).clearCommunicationDevice();
 
-      final var routeListener = ArgumentCaptor.forClass(AudioManager.OnCommunicationDeviceChangedListener.class);
-      verify(audioManager).addOnCommunicationDeviceChangedListener(any(), routeListener.capture());
-      routeListener.getValue().onCommunicationDeviceChanged(car);
-      verify(tts).setAudioAttributes(AudioFocusManager.HANDSFREE_AUDIO_ATTRIBUTES);
+    mProgress.onDone(lastId.getValue());
+    Shadows.shadowOf(Looper.getMainLooper()).idle();
+    verify(mAudioManager).clearCommunicationDevice();
+  }
 
-      final var firstId = ArgumentCaptor.forClass(String.class);
-      final var lastId = ArgumentCaptor.forClass(String.class);
-      verify(tts).speak(eq("Turn left"), eq(TextToSpeech.QUEUE_FLUSH), any(Bundle.class), firstId.capture());
-      verify(tts).speak(eq("Then turn right"), eq(TextToSpeech.QUEUE_ADD), any(Bundle.class), lastId.capture());
+  @Test
+  public void routeFinishWithoutNewSpeechWaitsForArrivalFromPreviousUpdate()
+  {
+    final Runnable onFinished = mock(Runnable.class);
+    mPlayer.playTurnNotifications(new String[] {"You have arrived"});
+    assertTrue(mPlayer.finishNavigationSpeech(onFinished));
+    Shadows.shadowOf(Looper.getMainLooper()).idle();
+    verify(mTts, never()).speak(any(CharSequence.class), anyInt(), any(Bundle.class), anyString());
+    verifyNoInteractions(onFinished);
 
-      progress.onDone(firstId.getValue());
-      progress.onDone(firstId.getValue());
-      Shadows.shadowOf(Looper.getMainLooper()).idle();
-      verify(audioManager, never()).clearCommunicationDevice();
+    confirmBluetoothRoute();
+    final var arrivalId = ArgumentCaptor.forClass(String.class);
+    verify(mTts).speak(eq("You have arrived"), eq(TextToSpeech.QUEUE_FLUSH), any(Bundle.class), arrivalId.capture());
+    verifyNoInteractions(onFinished);
 
-      progress.onDone(lastId.getValue());
-      Shadows.shadowOf(Looper.getMainLooper()).idle();
-      verify(audioManager).clearCommunicationDevice();
-    }
-    finally
-    {
-      player.stop();
-      ReflectionHelpers.setField(player, "mTts", null);
-      ReflectionHelpers.setField(player, "mAudioFocusManager", null);
-      ReflectionHelpers.setField(player, "mContext", null);
-    }
+    mProgress.onDone(arrivalId.getValue());
+    Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(11));
+    verify(mAudioManager).clearCommunicationDevice();
+    verify(mTts, never()).stop();
+    verify(onFinished).run();
+    assertFalse(mPlayer.finishNavigationSpeech(onFinished));
+  }
+
+  @Test
+  public void routeFinishTimesOutIfArrivalSpeechDoesNotComplete()
+  {
+    final Runnable onFinished = mock(Runnable.class);
+    mPlayer.playTurnNotifications(new String[] {"You have arrived"});
+    confirmBluetoothRoute();
+    assertTrue(mPlayer.finishNavigationSpeech(onFinished));
+
+    Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(11));
+    verify(mTts).stop();
+    verify(mAudioManager).clearCommunicationDevice();
+    verify(onFinished).run();
+  }
+
+  @Test
+  public void routeFinishDoesNotWaitForVoicePreview()
+  {
+    final Runnable onFinished = mock(Runnable.class);
+    mPlayer.speak("Test voice");
+    assertFalse(mPlayer.finishNavigationSpeech(onFinished));
+    verifyNoInteractions(onFinished);
+  }
+
+  private void confirmBluetoothRoute()
+  {
+    final var routeListener = ArgumentCaptor.forClass(AudioManager.OnCommunicationDeviceChangedListener.class);
+    verify(mAudioManager).addOnCommunicationDeviceChangedListener(any(), routeListener.capture());
+    routeListener.getValue().onCommunicationDeviceChanged(mCar);
   }
 }

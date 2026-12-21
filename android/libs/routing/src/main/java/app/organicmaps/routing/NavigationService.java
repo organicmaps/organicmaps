@@ -55,7 +55,6 @@ public class NavigationService extends Service implements LocationListener
 
   private static final String CHANNEL_ID = "NAVIGATION";
   private static final int NOTIFICATION_ID = 12345678;
-  private static final long ARRIVAL_PROMPT_TIMEOUT_MILLIS = 10000;
 
   private static OrganicMaps sOrganicMaps;
   // Run after RoutingController.start() finishes, and cancel if navigation ends or another start is requested.
@@ -69,7 +68,6 @@ public class NavigationService extends Service implements LocationListener
   @NonNull
   private MediaPlayerWrapper mPlayer;
   private boolean mWaitingForArrivalPrompt;
-  private final Runnable mFinishArrival = this::finishArrival;
 
   // Destroyed in onDestroy(). Uses application context to avoid leaking Activity.
   @Nullable
@@ -222,7 +220,6 @@ public class NavigationService extends Service implements LocationListener
     WearBridge.invalidateDetails();
     sOrganicMaps.getLocationHelper().removeListener(this);
     mWaitingForArrivalPrompt = false;
-    UiThread.cancelDelayedTasks(mFinishArrival);
     TtsPlayer.INSTANCE.stop();
 
     // The notification is cancelled automatically by the system.
@@ -352,23 +349,18 @@ public class NavigationService extends Service implements LocationListener
 
     // Voice the turn notification first.
     final String[] turnNotifications = Framework.nativeGenerateNotifications(Config.TTS.getAnnounceStreets());
-    final boolean finished = Framework.nativeIsRouteFinished();
-    if (finished && turnNotifications != null && turnNotifications.length != 0
-        && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Config.TTS.isBluetoothHandsfreeEnabled())
-    {
-      // The service must stay in the foreground while the arrival prompt waits for the Bluetooth route.
-      mWaitingForArrivalPrompt = true;
-      UiThread.runLater(mFinishArrival, ARRIVAL_PROMPT_TIMEOUT_MILLIS);
-      TtsPlayer.INSTANCE.playTurnNotifications(turnNotifications, mFinishArrival);
-      return;
-    }
     if (turnNotifications != null)
       TtsPlayer.INSTANCE.playTurnNotifications(turnNotifications);
 
-    if (finished)
+    if (Framework.nativeIsRouteFinished())
     {
-      routingController.cancel();
-      stopSelf();
+      // The arrival prompt may have been queued by the preceding location update.
+      mWaitingForArrivalPrompt = TtsPlayer.INSTANCE.finishNavigationSpeech(this::finishArrival);
+      if (!mWaitingForArrivalPrompt)
+      {
+        routingController.cancel();
+        stopSelf();
+      }
       return;
     }
 
@@ -423,7 +415,6 @@ public class NavigationService extends Service implements LocationListener
     if (!mWaitingForArrivalPrompt)
       return;
     mWaitingForArrivalPrompt = false;
-    UiThread.cancelDelayedTasks(mFinishArrival);
     final RoutingController controller = RoutingController.get();
     if (controller.isNavigating())
     {
