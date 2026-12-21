@@ -720,6 +720,8 @@ public:
 
   osm::MapObject GetMapObjectByID(FeatureID const & fid) const;
 
+  FeatureID FindNearestShelter(m2::PointD const & mercator) const;
+
   void MemoryWarning();
   void EnterBackground();
   void EnterForeground();

@@ -2383,6 +2383,27 @@ osm::MapObject Framework::GetMapObjectByID(FeatureID const & fid) const
   return res;
 }
 
+FeatureID Framework::FindNearestShelter(m2::PointD const & mercator) const
+{
+  constexpr double kMaxDistanceM = 3000;
+  uint32_t const shelterType = classif().GetTypeByPath({"amenity", "shelter", "bomb_shelter"});
+
+  FeatureID nearest;
+  double minDistanceM = kMaxDistanceM;
+  m_featuresFetcher.GetDataSource().ForEachInRect([&](FeatureType & ft)
+  {
+    if (!feature::TypesHolder(ft).Has(shelterType))
+      return;
+    double const distanceM = mercator::DistanceOnEarth(mercator, feature::GetCenter(ft));
+    if (distanceM <= minDistanceM)
+    {
+      minDistanceM = distanceM;
+      nearest = ft.GetID();
+    }
+  }, mercator::RectByCenterXYAndSizeInMeters(mercator, kMaxDistanceM), scales::GetUpperScale());
+  return nearest;
+}
+
 BookmarkManager & Framework::GetBookmarkManager()
 {
   ASSERT(m_bmManager, ());
