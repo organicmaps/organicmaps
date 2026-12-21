@@ -9,6 +9,7 @@
 #include "platform/platform.hpp"
 
 #include "base/macros.hpp"
+#include "base/math.hpp"
 
 #include <cmath>
 
@@ -343,8 +344,11 @@ void UserEventStream::OnSetScale(ref_ptr<ScaleEvent> scaleEvent)
     return;
 
   // Opposite steps cancel each other, but not a recenter that came between them. As for any animation, the screens
-  // match when the move between them takes no time.
-  if (target.GetScale() == current.GetScale() && GetMoveDuration(current.GetOrg(), target.GetOrg(), current) == 0.0)
+  // match when the move between them takes no time. The scales match up to the rounding error that a factor and its
+  // reciprocal leave.
+  double constexpr kScaleEps = 1e-12;
+  if (AlmostEqualRel(target.GetScale(), current.GetScale(), kScaleEps) &&
+      GetMoveDuration(current.GetOrg(), target.GetOrg(), current) == 0.0)
   {
     m_animationSystem.CancelMapAnimation();
     return;

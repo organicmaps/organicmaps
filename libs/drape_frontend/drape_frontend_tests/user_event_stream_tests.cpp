@@ -235,12 +235,16 @@ UNIT_CLASS_TEST(CameraAnimationFixture, OppositeZoomStepsCancel)
 {
   Process(AddEvent<df::SetCenterEvent>(m2::PointD::Zero(), 12, false, false));
   ScreenBase const start = m_stream.GetCurrentScreen();
-  // Off-center steps may come back with a rounding error, but they still cancel each other.
+  // Off-center steps may come back with a rounding error, but they still cancel each other. So do the Android wheel
+  // factor and its reciprocal, which don't restore the scale exactly at z12.
   m2::PointD const pixel(205, 227);
-  AddEvent<df::ScaleEvent>(2.0, pixel, true);
-  auto const time = AddEvent<df::ScaleEvent>(0.5, pixel, true);
-  TEST(Process(At(time, 0.001)) == start, ());
-  TEST(!m_animations.IsCameraMoving(), ());
+  for (double const factor : {2.0, double{1.7f}})
+  {
+    AddEvent<df::ScaleEvent>(factor, pixel, true);
+    auto const time = AddEvent<df::ScaleEvent>(1.0 / factor, pixel, true);
+    TEST(Process(At(time, 0.001)) == start, (factor));
+    TEST(!m_animations.IsCameraMoving(), (factor));
+  }
 }
 
 UNIT_CLASS_TEST(CameraAnimationFixture, ZoomStepGoesOnFromTheRequestTime)
