@@ -165,6 +165,7 @@ world  +
         school  -
         shelter  +
             basic_hut  -
+            bomb_shelter  -
             lean_to  -
             public_transport  -
             {}
