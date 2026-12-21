@@ -32,6 +32,7 @@
       android:key="@string/pref_tts_bluetooth_handsfree"
       android:title="@string/pref_tts_bluetooth_handsfree_title"
       android:summary="@string/pref_tts_bluetooth_handsfree_description"
+      android:dependency="@string/pref_tts_enabled"
       android:persistent="false"
       app:singleLineTitle="false"
       app:isPreferenceVisible="false" />
