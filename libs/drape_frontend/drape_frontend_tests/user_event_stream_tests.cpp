@@ -1088,6 +1088,26 @@ UNIT_CLASS_TEST(CameraAnimationFixture, HeadingUpdateEndsTheZoomOnTime)
   TEST(m_animations.IsCameraMoving(), ());
 }
 
+UNIT_CLASS_TEST(CameraAnimationFixture, HeadingUpdateTurnsWithTheInheritedZoom)
+{
+  ScreenBase const start = m_stream.GetCurrentScreen();
+  auto const center = start.PixelRect().Center();
+  // Quick steps zoom in by 4 levels in the time of the last one.
+  df::AnimationClock::time_point zoomTime;
+  for (int i = 0; i < 4; ++i)
+    zoomTime = AddEvent<df::ScaleEvent>(2.0, center, true);
+  // A small turn takes the rest of the zoom, not the time of the whole scale ratio.
+  double const azimuth = 0.3;
+  TEST_LESS(df::kHalfTurnTimeSec * azimuth / math::pi, GetZoomTime(2.0), ());
+  auto const time = AddEvent<df::FollowAndRotateEvent>(start.GetOrg(), center, azimuth, df::kDoNotChangeZoom);
+  auto const deadline = At(zoomTime, GetZoomTime(2.0));
+  TEST_ALMOST_EQUAL_ABS(Process(time + (deadline - time) / 2).GetAngle(), -azimuth / 2.0, 1e-9, ());
+
+  auto const & settled = Process(At(time, GetZoomTime(2.0) + 0.001));
+  TEST_ALMOST_EQUAL_ABS(settled.GetScale(), start.GetScale() / 16.0, 1e-10, ());
+  TEST_ALMOST_EQUAL_ABS(settled.GetAngle(), -azimuth, 1e-9, ());
+}
+
 UNIT_CLASS_TEST(CameraAnimationFixture, RecenterEndsTheZoomOnTime)
 {
   ScreenBase const start = m_stream.GetCurrentScreen();

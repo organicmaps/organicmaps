@@ -135,7 +135,7 @@ double GetFollowScale(Stage const & stage, double zoom)
 }
 
 Stage GetFollowStage(ScreenBase const & screen, m2::PointD const & userPos, m2::PointD const & endPixelPos,
-                     double endScale, double endAngle, bool isAutoZoom, double maxScaleDuration)
+                     double endScale, double endAngle, bool isAutoZoom, double scaleDuration, double maxScaleDuration)
 {
   Stage stage;
   stage.m_path = Stage::Path::Follow;
@@ -146,13 +146,14 @@ Stage GetFollowStage(ScreenBase const & screen, m2::PointD const & userPos, m2::
   double const startScale = screen.GetScale();
   double const averageScale = isAutoZoom ? startScale : (startScale + endScale) / 2.0;
   double const move = GetMoveDuration(stage.m_start.m_position.Length(userPos), screen.PixelRectIn3d(), averageScale);
-  double const scale = GetScaleDuration(startScale, endScale, isAutoZoom);
+  double const scale = std::min(scaleDuration, maxScaleDuration);
   double const rotate = GetRotateDuration(screen.GetAngle(), endAngle);
-  // The angle and the scale change until the end of the follow. An auto-zoom may take longer.
+  // The angle and the scale change until the end of the follow. An auto-zoom may take longer, and an inherited zoom may
+  // end sooner.
   double const duration = std::max({move, rotate, isAutoZoom ? 0.0 : scale});
   stage.m_moveDuration = std::min(move, kMaxAnimationTimeSec);
   if (rotate > 0.0)
-    stage.m_rotateDuration = std::min(std::max(rotate, duration), kMaxAnimationTimeSec);
+    stage.m_rotateDuration = std::min(duration, kMaxAnimationTimeSec);
   if (startScale != endScale)
     stage.m_scaleDuration = std::min(std::max(scale, duration), maxScaleDuration);
   return stage;
@@ -333,17 +334,15 @@ std::optional<MapAnimation> GetFollowAnimation(ScreenBase const & startScreen, S
   // A follow that inherits a zoom stays a zoom, so the next zoom step adds to it. The rest of the zoom keeps its time
   // and its curve, so frequent heading updates don't change it.
   bool const isZoom = inherited && inherited->GetType() == MapAnimation::Type::Zoom;
+  double const scaleDuration =
+      isZoom ? maxScaleDuration : GetScaleDuration(startScreen.GetScale(), endScreen.GetScale(), isAutoZoom);
   auto stage = GetFollowStage(startScreen, userPos, endPixelPos, endScreen.GetScale(), endScreen.GetAngle(), isAutoZoom,
-                              maxScaleDuration);
+                              scaleDuration, maxScaleDuration);
   if (stage.GetDuration() == 0.0)
     return {};
   stage.m_arrowShift = arrowShift;
   stage.m_arrowDuration = stage.m_moveDuration;
-  if (isZoom)
-  {
-    stage.m_scaleDuration = maxScaleDuration;
-    stage.m_linearZoomLevel = inherited->IsLinearZoomLevel();
-  }
+  stage.m_linearZoomLevel = isZoom && inherited->IsLinearZoomLevel();
   return MapAnimation(isZoom ? MapAnimation::Type::Zoom : MapAnimation::Type::Camera, stage, requestedAt,
                       true /* syncArrow */);
 }
