@@ -32,15 +32,23 @@ final class GeoNavigationToOMURLConverterTests: XCTestCase {
     XCTAssertEqual(DeepLinkParser.parseAndSetApiURL(omUrl), .map)
   }
 
-  func test_GivenDirections_WhenDestinationIsNameWithoutSource_ThenSearch() throws {
-    let address = "PlaceName, Berlin"
-    let geoUrl = geoURLStub("geo-navigation:///directions?destination=%20PlaceName,%20Berlin%20")
-    let omUrl = try XCTUnwrap(converter.convert(geoUrl))
-    XCTAssertEqual(DeepLinkParser.parseAndSetApiURL(omUrl), .search)
-    let sd = DeepLinkSearchData()
-    let components = try XCTUnwrap(URLComponents(url: omUrl, resolvingAgainstBaseURL: false))
-    XCTAssertEqual(components.queryItems?.first { $0.name == "query" }?.value, address)
-    XCTAssertEqual(sd.locale, AppInfo.shared().twoLetterLanguageId)
+  func test_GivenDirections_WhenDestinationIsTextOrUsesDecimalCommas_ThenSearch() throws {
+    let inputs = [
+      ("%20PlaceName,%20Berlin%20", "PlaceName, Berlin"),
+      ("12345", "12345"),
+      ("10,10%2020,20", "10,10 20,20"),
+      ("10,10,%2020,20", "10,10, 20,20"),
+      ("-22,3534%20-42,7076", "-22,3534 -42,7076"),
+      ("10115,%2010117", "10115, 10117"),
+    ]
+    for (destination, query) in inputs {
+      let geoUrl = geoURLStub("geo-navigation:///directions?destination=\(destination)")
+      let omUrl = try XCTUnwrap(converter.convert(geoUrl), destination)
+      XCTAssertEqual(DeepLinkParser.parseAndSetApiURL(omUrl), .search, destination)
+      let components = try XCTUnwrap(URLComponents(url: omUrl, resolvingAgainstBaseURL: false))
+      XCTAssertEqual(components.queryItems?.first { $0.name == "query" }?.value, query)
+      XCTAssertEqual(DeepLinkSearchData().locale, AppInfo.shared().twoLetterLanguageId)
+    }
   }
 
   func test_GivenDirections_WhenSourceAndDestinationUseNamesInsteadOfCoordinates_ThenFail() {
@@ -48,8 +56,17 @@ final class GeoNavigationToOMURLConverterTests: XCTestCase {
     XCTAssertNil(converter.convert(geoUrl))
   }
 
-  func test_GivenDirections_WhenEndpointHasEmptyCoordinateComponent_ThenFail() {
-    let inputs = ["source=1,,2&destination=3,4", "source=1,2&destination=3,,4", "destination=1,,2"]
+  func test_GivenDirections_WhenEndpointHasMalformedCoordinates_ThenFail() {
+    let inputs = [
+      "source=1,,2&destination=3,4",
+      "source=1,2&destination=3,,4",
+      "destination=1,,2",
+      "destination=,1,2",
+      "destination=1,2,",
+      "destination=1,,%202",
+      "destination=1,%20,2",
+      "destination=1,2,3",
+    ]
     for query in inputs {
       let geoUrl = geoURLStub("geo-navigation:///directions?\(query)")
       XCTAssertNil(converter.convert(geoUrl), query)
