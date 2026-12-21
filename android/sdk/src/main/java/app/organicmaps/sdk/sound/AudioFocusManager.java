@@ -61,6 +61,8 @@ final class AudioFocusManager
             .build();
     if (AudioManagerCompat.requestAudioFocus(mAudioManager, request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
     {
+      // Android registers the listener before deciding whether to grant focus.
+      AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, request);
       Logger.w(TAG, "Audio focus request failed");
       return false;
     }
