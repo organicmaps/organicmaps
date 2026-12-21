@@ -52,8 +52,9 @@ public:
   std::string GetDescription() const;
   void SetDescription(std::string const & description);
 
-  kml::Timestamp GetTimeStamp() const;
-  void SetTimeStamp(kml::Timestamp timeStamp);
+  kml::Timestamp GetCreatedTimestamp() const;
+
+  kml::Timestamp GetModifiedTimestamp() const;
 
   uint8_t GetScale() const;
   void SetScale(uint8_t scale);
@@ -76,6 +77,9 @@ public:
 
   void Attach(kml::MarkGroupId groupId);
   void Detach();
+
+protected:
+  void SetDirty(bool updateModificationTime = true);
 
 private:
   drape_ptr<df::UserPointMark::SymbolNameZoomInfo> GetCustomSymbolNames() const;
@@ -111,7 +115,7 @@ public:
   void SetTags(std::vector<std::string> const & tags);
   void SetCustomProperty(std::string const & key, std::string const & value);
 
-  void SetDirty(bool updateModificationDate) override;
+  void SetDirty(bool updateModificationTime);
 
   kml::Timestamp GetLastModifiedTime() const { return m_data.m_lastModified; }
 

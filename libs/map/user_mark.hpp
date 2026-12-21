@@ -99,6 +99,7 @@ public:
   virtual bool IsAvailableForSearch() const { return true; }
 
 protected:
+  // updateModificationTime is honored by subclasses that store a modification timestamp (e.g. Bookmark).
   void SetDirty() { m_isDirty = true; }
 
   m2::PointD m_ptOrg;
