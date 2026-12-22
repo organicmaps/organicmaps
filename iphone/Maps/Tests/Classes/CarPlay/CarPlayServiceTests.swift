@@ -98,6 +98,53 @@ final class CarPlayServiceTests: XCTestCase {
     return main
   }
 
+  func testCarPlayChangesRendererScaleOnlyWhenDisplayDensityChanges() throws {
+    final class Window: UIWindow {
+      var scale: CGFloat = 1
+      override var traitCollection: UITraitCollection {
+        UITraitCollection(traitsFrom: [super.traitCollection, UITraitCollection(displayScale: scale)])
+      }
+    }
+
+    final class MapView: EAGLView {
+      var ready = false
+      var scales = [CGFloat]()
+      override var graphicContextInitialized: Bool { ready }
+      override func updateVisualScale(withContentScaleFactor scale: CGFloat) {
+        scales.append(scale)
+      }
+    }
+
+    let map = try XCTUnwrap(MapViewController.shared())
+    map.loadViewIfNeeded()
+    let original = map.mapView
+    let renderer = MapView(frame: .zero)
+    map.mapView = renderer
+    defer {
+      CarPlayWindowScaleAdjuster.restorePhoneScale()
+      map.mapView = original
+    }
+
+    let main = Window()
+    let dashboard = Window()
+    let phoneScale = UIScreen.main.nativeScale
+    main.scale = phoneScale > 2.5 ? 2 : 3
+    CarPlayWindowScaleAdjuster.applyCarPlayScale(main)
+    CarPlayWindowScaleAdjuster.applyCarPlayScale(dashboard)
+    XCTAssertTrue(renderer.scales.isEmpty)
+    renderer.ready = true
+    renderer.graphicContextDidInitializeHandler?()
+    renderer.graphicContextDidInitializeHandler = nil
+    XCTAssertEqual(renderer.scales, [1])
+
+    CarPlayWindowScaleAdjuster.applyCarPlayScale(main)
+    dashboard.scale = main.scale
+    CarPlayWindowScaleAdjuster.applyCarPlayScale(dashboard)
+    XCTAssertEqual(renderer.scales, [1, main.scale])
+    CarPlayWindowScaleAdjuster.restorePhoneScale()
+    XCTAssertEqual(renderer.scales, [1, main.scale, phoneScale])
+  }
+
   func testCarPlayTakesRoutingOwnershipAfterStoppingAnEditedPhoneTrack() throws {
     let map = try XCTUnwrap(MapViewController.shared())
     map.loadViewIfNeeded()
