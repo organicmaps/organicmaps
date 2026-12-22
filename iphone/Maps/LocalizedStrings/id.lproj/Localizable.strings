@@ -45,9 +45,6 @@
 "close" = "Tutup";
 "download" = "Unduh";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Lanjutkan";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Tambahkan Set baru";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Penanda dan jalur";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Nama";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Alamat";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Jalur";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Area";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Tanpa nama";
 
 /* Length of track in cell that describes route */
 "length" = "Panjang";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "Catatan Anda akan dikirim ke OpenStreetMap";
 "text_more_button" = "…selebihnya";
 "refresh" = "Memperbarui";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Nonaktifkan rekaman dari rute yang baru Anda lalui?";
-"off_recent_track_background_button" = "Nonaktifkan";
-"recent_track_background_dialog_message" = "Organic Maps menggunakan geoposisi di latar belakang untuk merekam rute yang baru Anda lalui.";
 "general_settings" = "Setelan umum";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Jalur kosong - tidak ada yang bisa disimpan";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Edit Area";
 "downloader_updating_ios" = "Memperbarui";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Apakah Anda yakin ingin menghapus trek ini?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Hapus rekaman jalur ini?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Lanjutkan merekam";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Nama Trek";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Tampilkan jalur";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Sembunyikan area";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Tampilkan area";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Peta";

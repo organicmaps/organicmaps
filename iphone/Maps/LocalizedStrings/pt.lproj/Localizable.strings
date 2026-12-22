@@ -45,9 +45,6 @@
 "close" = "Fechar";
 "download" = "Descarregar";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Continuar";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Adicionar conjunto novo";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Favoritos e trajetos";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Nome";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Endereço";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Trajetos";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Áreas";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Sem nome";
 
 /* Length of track in cell that describes route */
 "length" = "Comprimento";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "A sua nota será enviada ao OpenStreetMap";
 "text_more_button" = "…mais";
 "refresh" = "Atualizar";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Desativar gravação do seu trajeto recente?";
-"off_recent_track_background_button" = "Desativar";
-"recent_track_background_dialog_message" = "O Organic Maps usa a sua localização geográfica em segundo plano para gravar o seu trajeto recente.";
 "general_settings" = "Configurações gerais";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "O trajeto está vazio - não há nada para guardar";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Editar área";
 "downloader_updating_ios" = "A atualizar";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Tem a certeza de que pretende apagar este trajeto?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Eliminar a gravação deste trajeto?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Continuar a gravar";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Nome do trajeto";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Mostrar trajeto";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Ocultar área";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Mostrar área";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Mapa";

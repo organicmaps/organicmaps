@@ -359,7 +359,7 @@
 - (void)testBatchDeletionStopsActiveGuidance
 {
   [self assertActiveGuidanceStopsAfterDeletion:^(kml::TrackId id) {
-    [MWMBookmarksManager.sharedManager deleteBookmarks:@[] tracks:@[@(id)]];
+    [MWMBookmarksManager.sharedManager deleteBookmarks:@[] tracks:@[@(id)] areas:@[]];
   }];
 }
 

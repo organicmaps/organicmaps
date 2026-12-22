@@ -48,6 +48,18 @@ final class SearchOnMapHeaderViewTests: XCTestCase {
     XCTAssertFalse(actions.arrangedSubviews[1].isHidden)
   }
 
+  func test_GivenGrabber_WhenHitTestingItsCenter_ThenFindsTheTapTarget() throws {
+    header.showsGrabber = true
+    // The sheet sizes the header to fit its content.
+    header.frame.size = header.systemLayoutSizeFitting(CGSize(width: 400, height: 0),
+                                                       withHorizontalFittingPriority: .required,
+                                                       verticalFittingPriority: .fittingSizeLevel)
+    header.layoutIfNeeded()
+    // The grabber is 5 pt high and 5 pt below the top. The search bar starts right below it.
+    let hit = try XCTUnwrap(header.hitTest(CGPoint(x: header.bounds.midX, y: 7.5), with: nil))
+    XCTAssertTrue(hit.gestureRecognizers?.contains { $0 is UITapGestureRecognizer } ?? false)
+  }
+
   func test_GivenOrdinarySearch_WhenQueryIsCleared_ThenRoutePointActionsStayHidden() {
     header.setRoutePointActions(nil)
     header.setSearchText("cafe")
@@ -65,24 +77,29 @@ final class SearchOnMapHeaderViewTests: XCTestCase {
 }
 
 final class SearchOnMapManagerTests: XCTestCase {
+  private enum RotationError: Error {
+    case timedOut(UIInterfaceOrientationMask)
+  }
+
   @available(iOS 16.0, *)
   func test_GivenInitialLandscapeSearch_WhenAttached_ThenTabContentHasNoExtraLeadingInset() throws {
+    // The test covers the phone landscape sheet. A full-screen iPad window uses the side panel and may reject rotation.
+    try XCTSkipIf(isiPad, "The phone landscape sheet is not used on iPad")
     let mapViewController = try XCTUnwrap(MapViewController.shared())
     mapViewController.loadViewIfNeeded()
     let scene = try XCTUnwrap(mapViewController.view.window?.windowScene)
-    scene.requestGeometryUpdate(UIWindowScene.GeometryPreferences.iOS(interfaceOrientations: .landscapeLeft)) { error in
-      XCTFail("Could not rotate scene: \(error)")
+    let originalOrientation = scene.effectiveGeometry.interfaceOrientation
+    if !originalOrientation.isLandscape {
+      let rotated = try rotate(scene, to: .landscapeLeft) { $0.isLandscape }
+      try XCTSkipUnless(rotated, "UIKit denied landscape rotation in this windowing mode")
     }
-    let rotated = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-      scene.interfaceOrientation.isLandscape
-    }, object: nil)
-    XCTAssertEqual(XCTWaiter.wait(for: [rotated], timeout: 5), .completed)
     defer {
-      scene.requestGeometryUpdate(UIWindowScene.GeometryPreferences.iOS(interfaceOrientations: .portrait))
-      let restored = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-        scene.interfaceOrientation.isPortrait
-      }, object: nil)
-      XCTAssertEqual(XCTWaiter.wait(for: [restored], timeout: 5), .completed)
+      if !originalOrientation.isLandscape, scene.effectiveGeometry.interfaceOrientation.isLandscape {
+        let portraitMask: UIInterfaceOrientationMask =
+          originalOrientation == .portraitUpsideDown ? .portraitUpsideDown : .portrait
+        // A window can reach landscape via autorotation and still deny a request to return to portrait.
+        XCTAssertNoThrow(try rotate(scene, to: portraitMask) { $0.isPortrait })
+      }
     }
 
     let expectedLeadingInset = mapViewController.view.safeAreaInsets.left
@@ -97,6 +114,9 @@ final class SearchOnMapManagerTests: XCTestCase {
       waitUntilDetached(searchController)
     }
     searchController.view.layoutIfNeeded()
+    guard !searchController.view.usesTabletLayout else {
+      throw XCTSkip("Search uses the side panel instead of the phone landscape sheet")
+    }
     let tabs = try XCTUnwrap(searchController.children.compactMap { $0 as? SearchTabViewController }.first)
     let contentCollection = try XCTUnwrap(tabs.view.subviews.compactMap { $0 as? UICollectionView }.first)
     XCTAssertEqual(searchController.view.safeAreaInsets.left, expectedLeadingInset, accuracy: 1)
@@ -214,6 +234,24 @@ final class SearchOnMapManagerTests: XCTestCase {
     MWMRouter.stopRouting()
 
     XCTAssertTrue(manager.viewController === searchController)
+  }
+
+  @available(iOS 16.0, *)
+  private func rotate(_ scene: UIWindowScene,
+                      to orientations: UIInterfaceOrientationMask,
+                      until isRotated: @escaping (UIInterfaceOrientation) -> Bool) throws -> Bool {
+    var requestError: Error?
+    let preferences = UIWindowScene.GeometryPreferences.iOS(interfaceOrientations: orientations)
+    scene.requestGeometryUpdate(preferences) { requestError = $0 }
+    let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+      requestError != nil || isRotated(scene.effectiveGeometry.interfaceOrientation)
+    }, object: nil)
+    guard XCTWaiter.wait(for: [settled], timeout: 5) == .completed else {
+      throw RotationError.timedOut(orientations)
+    }
+    guard let requestError else { return true }
+    if (requestError as? UISceneError)?.code == .geometryRequestDenied { return false }
+    throw requestError
   }
 
   private func waitUntilDetached(_ controller: UIViewController) {

@@ -70,6 +70,7 @@ private final class RectShadowView: UIView {
   }
 
   @IBOutlet private var scrollView: PlacePageScrollView!
+  @IBOutlet private var scrollViewTopConstraint: NSLayoutConstraint!
   @IBOutlet private var stackView: UIStackView!
   @IBOutlet private var actionBarContainerView: UIView!
   @IBOutlet private var panGesture: UIPanGestureRecognizer!
@@ -78,6 +79,8 @@ private final class RectShadowView: UIView {
   private let backgroundView = UIView()
   private var beginDragging = false
   private var previousTraitCollection: UITraitCollection?
+  private var appliedTabletLayout: Bool?
+  private var appliedSheetSize: CGSize?
   private var scrollSteps: [PlacePageState] = []
   private var currentScrollContentOffset: CGPoint?
   private var previousScrollContentOffset: CGPoint?
@@ -86,6 +89,8 @@ private final class RectShadowView: UIView {
   private var isFirstOpening = true
   private var isVisible: Bool = false
   private var closingAnimator: UIViewPropertyAnimator?
+
+  private var usesTabletLayout: Bool { view.usesTabletLayout }
 
   var layout: IPlacePageLayout!
   var interactor: PlacePageInteractorProtocol?
@@ -102,12 +107,16 @@ private final class RectShadowView: UIView {
     setupLayout(layout)
   }
 
+  override func viewWillLayoutSubviews() {
+    super.viewWillLayoutSubviews()
+    let usesTabletLayout = usesTabletLayout
+    scrollViewTopConstraint.constant = usesTabletLayout ? -view.safeAreaInsets.top : 0
+    scrollView.contentInsetAdjustmentBehavior = usesTabletLayout ? .never : .automatic
+  }
+
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
-    guard !layout.headerViewController.isEditingTitle else { return }
-    // See https://github.com/organicmaps/organicmaps/issues/6917 for the details.
-    panGesture.isEnabled = alternativeSizeClass(iPhone: false, iPad: true)
-    previousTraitCollection = traitCollection
+    updatePresentationAfterLayout()
     updateBackgroundViewFrame()
   }
 
@@ -123,31 +132,15 @@ private final class RectShadowView: UIView {
     isVisible = false
   }
 
-  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-    super.traitCollectionDidChange(previousTraitCollection)
-    // Update layout when the device was rotated but skip when the appearance was changed.
-    if self.previousTraitCollection != nil, previousTraitCollection?.userInterfaceStyle == traitCollection.userInterfaceStyle, previousTraitCollection?.verticalSizeClass != traitCollection.verticalSizeClass {
-      DispatchQueue.main.async {
-        self.updateSteps()
-        if self.layout.headerViewController.isEditingTitle {
-          self.updateContentOffsetForTitleEditing()
-        } else {
-          self.showLastStop()
-          self.scrollView.contentInset = self.alternativeSizeClass(iPhone: UIEdgeInsets(top: self.scrollView.height, left: 0, bottom: 0, right: 0),
-                                                                   iPad: UIEdgeInsets.zero)
-        }
-      }
-    }
-  }
-
   // MARK: - Actions
 
   @IBAction func onPan(gesture: UIPanGestureRecognizer) {
     let xOffset = gesture.translation(in: view.superview).x
     gesture.setTranslation(CGPoint.zero, in: view.superview)
-    view.minX += xOffset
-    view.minX = min(view.minX, 0)
-    let alpha = view.maxX / view.width
+    let outwardDirection: CGFloat = view.effectiveUserInterfaceLayoutDirection == .rightToLeft ? 1 : -1
+    let outwardDistance = max(0, (view.minX + xOffset) * outwardDirection)
+    view.minX = outwardDistance * outwardDirection
+    let alpha = max(0, 1 - outwardDistance / view.width)
     view.alpha = alpha
 
     let state = gesture.state
@@ -164,6 +157,54 @@ private final class RectShadowView: UIView {
   }
 
   // MARK: - Private methods
+
+  private func updatePresentationAfterLayout() {
+    let usesTabletLayout = usesTabletLayout
+    let previousTraits = previousTraitCollection
+    previousTraitCollection = traitCollection
+    let presentationChanged = appliedTabletLayout != usesTabletLayout
+    let sizeClassChanged = previousTraits?.verticalSizeClass != traitCollection.verticalSizeClass ||
+      (!usesTabletLayout && previousTraits?.horizontalSizeClass != traitCollection.horizontalSizeClass)
+    // A narrower sheet wraps the text, so the stops change with the width too.
+    let sheetSizeChanged = !usesTabletLayout && appliedSheetSize != scrollView.size
+    guard presentationChanged || sizeClassChanged || sheetSizeChanged else { return }
+    appliedTabletLayout = usesTabletLayout
+    appliedSheetSize = usesTabletLayout ? nil : scrollView.size
+
+    // Changing the inset can move the offset. Install the new range before applying a stop.
+    if presentationChanged, usesTabletLayout {
+      previousScrollContentOffset = nil
+      scrollView.contentInset = .zero
+    } else if sheetSizeChanged {
+      scrollView.contentInset.top = scrollView.height
+    }
+    if presentationChanged {
+      panGesture.isEnabled = usesTabletLayout
+      updateActionBarCorners(usesTabletLayout: usesTabletLayout)
+    }
+    // viewDidAppear measures the first stops.
+    guard previousTraits != nil, closingAnimator == nil, !scrollSteps.isEmpty else { return }
+
+    updateSteps()
+    if usesTabletLayout {
+      // The side panel has no stops, so it keeps its scroll position unless it replaces the sheet.
+      if presentationChanged {
+        scrollView.contentOffset = .zero
+        interactor?.updateVisibleAreaInsets(.zero, updatingViewport: true)
+      }
+      return
+    }
+    // A hardware keyboard leaves the whole sheet visible while editing.
+    if layout.headerViewController.isEditingTitle, MWMKeyboard.keyboardHeight() > 0 {
+      updateContentOffsetForTitleEditing()
+    } else if presentationChanged {
+      // The side panel has no stops, so the sheet shows the full place page.
+      showStop(.full, animated: false)
+    } else {
+      restoreSheetPosition(scrollOffset: scrollView.contentOffset.y)
+    }
+    updateTopBound(view.height + scrollView.contentOffset.y)
+  }
 
   private func updateSteps() {
     layoutIfNeeded()
@@ -210,19 +251,12 @@ private final class RectShadowView: UIView {
     headerStackView.distribution = .fill
 
     stackView.backgroundColor = .clear
+  }
 
-    if isiPad {
-      let bottomCorners: CACornerMask = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
-      actionBarContainerView.layer.setCornerRadius(.modalSheet, maskedCorners: bottomCorners)
-      actionBarContainerView.layer.masksToBounds = true
-    }
-
-    // See https://github.com/organicmaps/organicmaps/issues/6917 for the details.
-    if previousTraitCollection == nil {
-      scrollView.contentInset = alternativeSizeClass(iPhone: UIEdgeInsets(top: view.height, left: 0, bottom: 0, right: 0),
-                                                     iPad: UIEdgeInsets.zero)
-      scrollView.layoutIfNeeded()
-    }
+  private func updateActionBarCorners(usesTabletLayout: Bool) {
+    let bottomCorners: CACornerMask = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+    actionBarContainerView.layer.setCornerRadius(.modalSheet, maskedCorners: usesTabletLayout ? bottomCorners : [])
+    actionBarContainerView.layer.masksToBounds = usesTabletLayout
   }
 
   private func setupLayout(_ layout: IPlacePageLayout) {
@@ -316,7 +350,7 @@ private final class RectShadowView: UIView {
   }
 
   private func scrollTo(_ point: CGPoint, animated: Bool = true, forced: Bool = false, completion: (() -> Void)? = nil) {
-    if alternativeSizeClass(iPhone: beginDragging, iPad: true), !forced {
+    if usesTabletLayout || beginDragging, !forced {
       return
     }
     if forced {
@@ -345,19 +379,44 @@ private final class RectShadowView: UIView {
     }
   }
 
-  private func showLastStop() {
-    if let lastStop = scrollSteps.last {
-      scrollTo(CGPoint(x: 0, y: lastStop.offset), forced: true)
-      userDefinedStep = lastStop
+  private func showStop(_ stop: PlacePageState, animated: Bool) {
+    scrollTo(CGPoint(x: 0, y: stop.offset), animated: animated, forced: true)
+    userDefinedStep = stop
+  }
+
+  /// Shows the position the user left in the current size: the opening one until they move the place page, otherwise
+  /// the same kind of stop or, at the full stop, the same scroll offset clamped to the content end.
+  private func restoreSheetPosition(scrollOffset: CGFloat) {
+    let offset: CGFloat
+    switch userDefinedStep {
+    case nil:
+      offset = openingOffset()
+    case .full:
+      offset = max(0, scrollOffset)
+    case let stop?:
+      // Keep the chosen extended preview even while landscape can only show the regular preview.
+      offset = (stop.counterpart(in: scrollSteps) ?? .full).offset
     }
+    scrollTo(CGPoint(x: 0, y: offset), animated: false, forced: true)
+  }
+
+  /// The preview shows a part of the next section, or the opening anchor, to show that there is more.
+  private func openingOffset() -> CGFloat {
+    var offset = isPreviewPlus ? scrollSteps[2].offset : scrollSteps[1].offset + Constants.additionalPreviewOffset
+    if let anchor = layout.openingAnchor {
+      // As with the preview, a part of the next section shows that there is more, but not past the full place page.
+      let anchorOffset = scrollView.convert(anchor.bounds, from: anchor).maxY - scrollView.height
+      offset = max(offset, min(anchorOffset + Constants.additionalPreviewOffset, PlacePageState.full.offset))
+    }
+    return offset
   }
 
   private func updateTopBound(_ bound: CGFloat, updatingViewport: Bool = true) {
-    alternativeSizeClass(iPhone: {
+    if !usesTabletLayout {
       let isCompact = traitCollection.verticalSizeClass == .compact
       let insets = UIEdgeInsets(top: 0, left: 0, bottom: isCompact ? 0 : bound, right: 0)
-      self.interactor?.updateVisibleAreaInsets(insets, updatingViewport: updatingViewport)
-    }, iPad: {})
+      interactor?.updateVisibleAreaInsets(insets, updatingViewport: updatingViewport)
+    }
   }
 
   private func updateBackgroundViewFrame() {
@@ -389,21 +448,12 @@ extension PlacePageViewController: PlacePageViewProtocol {
   func updatePreviewOffset() {
     updateSteps()
     guard !beginDragging, isVisible else { return }
-    var estimatedYOffset = isPreviewPlus ? scrollSteps[2].offset : scrollSteps[1].offset + Constants.additionalPreviewOffset
-    if let anchor = layout.openingAnchor {
-      // As with the preview, a part of the next section shows that there is more, but not past the full place page.
-      let anchorOffset = scrollView.convert(anchor.bounds, from: anchor).maxY - scrollView.height
-      estimatedYOffset = max(estimatedYOffset,
-                             min(anchorOffset + Constants.additionalPreviewOffset, PlacePageState.full.offset))
-    }
+    let estimatedYOffset = openingOffset()
     var offset = CGPoint(x: 0, y: estimatedYOffset)
     if let userDefinedStep {
-      // Respect user defined offset if possible.
       switch userDefinedStep {
-      case .preview:
-        offset.y = scrollSteps[1].offset
-      case .previewPlus(let yOffset):
-        offset.y = yOffset
+      case .preview, .previewPlus:
+        offset.y = (userDefinedStep.counterpart(in: scrollSteps) ?? .full).offset
       case .full:
         offset.y = currentScrollContentOffset?.y ?? scrollSteps.last?.offset ?? 0
       case .closed:
@@ -419,12 +469,12 @@ extension PlacePageViewController: PlacePageViewProtocol {
   func showNextStop() {
     guard scrollView.isScrollEnabled else { return }
     if let nextStop = scrollSteps.last(where: { $0.offset > scrollView.contentOffset.y }) {
-      scrollTo(CGPoint(x: 0, y: nextStop.offset), forced: true)
+      showStop(nextStop, animated: true)
     }
   }
 
   func scrollToReveal(_ anchor: UIView) {
-    guard !isiPad, scrollView.isScrollEnabled else { return }
+    guard !usesTabletLayout, scrollView.isScrollEnabled else { return }
     let bottomY = scrollView.convert(anchor.bounds, from: anchor).maxY
     let offset = CGPoint(x: 0, y: bottomY - scrollView.height + Constants.additionalRevealOffset)
     scrollTo(offset, forced: true)
@@ -438,12 +488,12 @@ extension PlacePageViewController: PlacePageViewProtocol {
     updateTopBound(.zero)
     closingAnimator = ModalPresentationAnimator.animate(
       animations: {
-        self.alternativeSizeClass(iPhone: {
+        if self.usesTabletLayout {
+          self.view.alpha = 0
+        } else {
           let frame = self.view.frame.offsetBy(dx: 0, dy: self.view.height - self.stackView.convert(self.stackView.origin, to: self.view).y)
           self.view.frame = frame
-        }, iPad: {
-          self.view.alpha = 0
-        })
+        }
       },
       completion: { _ in
         self.closingAnimator = nil
@@ -473,7 +523,8 @@ extension PlacePageViewController: UIScrollViewDelegate {
   func scrollViewDidScroll(_ scrollView: UIScrollView) {
     currentScrollContentOffset = scrollView.contentOffset
 
-    if scrollView.contentOffset.y < -scrollView.height + 1, beginDragging, !layout.headerViewController.isEditingTitle {
+    if scrollView.contentOffset.y < -scrollView.height + 1,
+       scrollView.isTracking, scrollView.isDragging, !layout.headerViewController.isEditingTitle {
       interactor?.close()
     }
     let bound = view.height + scrollView.contentOffset.y
@@ -498,16 +549,18 @@ extension PlacePageViewController: UIScrollViewDelegate {
     let isFullyExpanded = isNavigationBarVisible || scrollView.contentOffset.y >= lastStop.offset
 
     if velocity.y > Constants.fastSwipeUpVelocity, !isFullyExpanded {
-      showLastStop()
+      showStop(lastStop, animated: true)
       return
     }
 
     if targetContentOffset.pointee.y > lastStop.offset {
+      // Scrolling inside the content keeps the full stop.
+      userDefinedStep = lastStop
       return
     }
 
     let nextStep = findNextStop(scrollView.contentOffset.y, velocity: velocity.y)
-    if case .closed = nextStep, !isiPad, !layout.headerViewController.isEditingTitle {
+    if case .closed = nextStep, !usesTabletLayout, !layout.headerViewController.isEditingTitle {
       targetContentOffset.pointee = scrollView.contentOffset
       interactor?.close()
       return
@@ -531,7 +584,7 @@ extension PlacePageViewController: UIScrollViewDelegate {
   }
 
   private func updateContentOffsetForTitleEditing() {
-    guard !isiPad else { return }
+    guard !usesTabletLayout else { return }
     let keyboardHeight = MWMKeyboard.keyboardHeight()
     var yOffset: CGFloat?
     if keyboardHeight > 0 {
@@ -542,8 +595,11 @@ extension PlacePageViewController: UIScrollViewDelegate {
         previousScrollContentOffset = scrollView.contentOffset
       }
     } else if let previousScrollContentOffset {
-      yOffset = previousScrollContentOffset.y
+      // The size could change while editing, so measure the position again.
       self.previousScrollContentOffset = nil
+      scrollView.contentInset.bottom = 0
+      restoreSheetPosition(scrollOffset: previousScrollContentOffset.y)
+      return
     }
 
     guard let yOffset else { return }

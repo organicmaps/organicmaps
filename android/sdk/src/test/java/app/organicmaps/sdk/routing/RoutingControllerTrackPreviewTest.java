@@ -120,6 +120,23 @@ public class RoutingControllerTrackPreviewTest
   }
 
   @Test
+  public void bookmarkChangesKeepTheCapturedRelationPreview() throws ReflectiveOperationException
+  {
+    final FollowedTrackInfo relation = mock(FollowedTrackInfo.class);
+    when(relation.isRelationTrack()).thenReturn(true);
+    final StartController controller = new StartController() {
+      @Override
+      public FollowedTrackInfo getFollowedTrackInfo()
+      {
+        return relation;
+      }
+    };
+
+    controller.cancelIfFollowedTrackDeleted();
+    assertEquals(0, controller.cancels);
+  }
+
+  @Test
   public void trackStartNearTheEntryEntersNavigationAtOnce() throws ReflectiveOperationException
   {
     final StartController controller = new StartController();
@@ -172,6 +189,34 @@ public class RoutingControllerTrackPreviewTest
       order.verify(host).showNavigation(true);
       order.verify(host).onNavigationStarted();
       verify(host, times(1)).onNavigationStarted();
+    }
+  }
+
+  @Test
+  public void refusedNavigationServiceKeepsAPendingTrackStartInPlanning() throws ReflectiveOperationException
+  {
+    try (MockedStatic<Router> router = mockStatic(Router.class))
+    {
+      router.when(Router::getRender).thenReturn(Router.Pedestrian);
+      final StartController controller = new StartController();
+      final RoutingController.Container host = mock(RoutingController.Container.class);
+      final List<Boolean> events = new ArrayList<>();
+      controller.addNavigationStateListener(events::add);
+      controller.attach(host);
+      controller.start();
+      verify(host).onNavigationStartPending();
+
+      controller.onNavigationStartFailed();
+      controller.restore();
+      verify(host, never()).onNavigationStartFailed();
+
+      controller.nativeFollowing = true;
+      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.NO_ERROR, null);
+      assertTrue(controller.isPlanning());
+      assertTrue(controller.isBuilding());
+      assertEquals(List.of(false), events);
+      verify(host, never()).onNavigationStarted();
+      verify(host).onNavigationStartFailed();
     }
   }
 

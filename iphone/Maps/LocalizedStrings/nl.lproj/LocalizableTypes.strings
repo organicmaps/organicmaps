@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Cabinelift";
 "type.aerialway.chair_lift" = "Stoeltjeslift";
 "type.aerialway.drag_lift" = "Sleeplift";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Goederenkabelbaan";
 "type.aerialway.gondola" = "Gondelbaan";
 "type.aerialway.mixed_lift" = "Gecombineerde kabelbaan";
 "type.aerialway.station" = "Kabelbaanstation";

@@ -59,6 +59,7 @@ using namespace routing;
 @property(nonatomic) uint32_t routeManagerTransactionId;
 @property(nonatomic) BOOL canAutoAddLastLocation;
 @property(nonatomic) BOOL isRestoreProcessCompleted;
+@property(nonatomic) BOOL resumeFollowingAfterBuild;
 
 + (MWMRouter *)router;
 
@@ -104,9 +105,16 @@ using namespace routing;
   return info && !manager.IsRoutingFollowing() ? @(info->m_entryDistanceM) : nil;
 }
 
-+ (void)setRouteElevationActivePointDistance:(double)distance
++ (MWMRouteElevationSection)routeElevationSectionAtDistance:(double)distance
 {
-  GetFramework().SetRouteElevationActivePoint(distance);
+  auto const section = GetFramework().GetRoutingManager().GetTrackPreviewSectionAt(distance);
+  return section ? MWMRouteElevationSection{section->m_entryPoint, static_cast<NSInteger>(section->m_finishPoint)}
+                 : MWMRouteElevationSection{0.0, -1};
+}
+
++ (void)setRouteElevationActivePointDistance:(double)distance keepInView:(BOOL)keepInView
+{
+  GetFramework().SetRouteElevationActivePoint(distance, keepInView);
 }
 
 + (void)resetRouteElevationActivePoint
@@ -148,7 +156,7 @@ static MWMFollowTrackResult ToMWMFollowTrackResult(FollowTrackResult result)
 static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 {
   if (result == FollowTrackResult::Ok)
-    [[MWMMapViewControlsManager manager] onRouteRebuild];
+    [[MWMMapViewControlsManager manager] onRouteRebuildKeepingNavigation:NO];
   return ToMWMFollowTrackResult(result);
 }
 
@@ -158,6 +166,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   auto const result = GetFramework().GetRoutingManager().NavigateTrack(trackId);
   if (result == FollowTrackResult::Ok)
   {
+    [self router].resumeFollowingAfterBuild = NO;
     [self hideNavigationMapControls];
     [[MWMCarPlayService shared] preservePhoneTrackSession];
   }
@@ -295,9 +304,11 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 
 + (void)unsubscribeFromEvents
 {
-  [MWMFrameworkListener removeObserver:[MWMRouter router]];
-  [MWMLocationManager removeObserver:[MWMRouter router]];
-  [MWMBookmarksManager.sharedManager removeObserver:[MWMRouter router]];
+  MWMRouter * router = [self router];
+  router.resumeFollowingAfterBuild = NO;
+  [MWMFrameworkListener removeObserver:router];
+  [MWMLocationManager removeObserver:router];
+  [MWMBookmarksManager.sharedManager removeObserver:router];
 }
 
 - (void)onBookmarksChanged
@@ -519,18 +530,26 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   // Track previews rebuild through their profile and entry APIs, using their captured geometry.
   if (rm.IsFollowingTrack())
     return;
-  auto const & points = rm.GetRoutePoints();
-  auto const pointsCount = points.size();
-  if (pointsCount < 2)
+  if (rm.GetRoutePointsCount() < 2)
   {
     [self doStop:NO];
     [[MWMMapViewControlsManager manager] onRoutePrepare];
     return;
   }
   if (bestRouter)
+  {
+    auto const points = rm.GetRoutePoints();
     self.type = routerType(rm.GetBestRouter(points.front().m_position, points.back().m_position));
+  }
 
-  [[MWMMapViewControlsManager manager] onRouteRebuild];
+  MWMRouter * router = [self router];
+  // Carry a pending resume over to a newer edit only while the previous build is running.
+  // A map download or deletion can reset the session without delivering a result.
+  router.resumeFollowingAfterBuild =
+      ![MWMCarPlayService shared].isCarPlayRoutingActive &&
+      (rm.IsRoutingFollowing() || (router.resumeFollowingAfterBuild && rm.IsRouteBuilding())) &&
+      rm.IsMyPosition(RouteMarkType::Start);
+  [[MWMMapViewControlsManager manager] onRouteRebuildKeepingNavigation:router.resumeFollowingAfterBuild];
   rm.BuildRoute();
 }
 
@@ -574,7 +593,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
         if (rm.IsRoutingFollowing())
           [self enterTrackNavigation];
         else if (rm.IsStartingFollowedTrack())
-          [[MWMMapViewControlsManager manager] onRouteRebuild];
+          [[MWMMapViewControlsManager manager] onRouteRebuildKeepingNavigation:NO];
       }
       else
       {
@@ -638,6 +657,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 
 + (void)doStop:(BOOL)removeRoutePoints
 {
+  [self router].resumeFollowingAfterBuild = NO;
   [[MWMRoutingManager routingManager] stopRoutingAndRemoveRoutePoints:removeRoutePoints];
   if (removeRoutePoints)
     [[MWMRoutingManager routingManager] deleteSavedRoutePoints];
@@ -683,19 +703,32 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 
 - (void)onRouteReady:(BOOL)hasWarnings
 {
-  if ([MWMRouter hasTrackNavigationSession] && [MWMRouter isOnRoute])
+  BOOL const resumeFollowing = self.resumeFollowingAfterBuild;
+  self.resumeFollowingAfterBuild = NO;
+  auto & rm = GetFramework().GetRoutingManager();
+  if (rm.IsFollowingTrack())
   {
-    [MWMRouter enterTrackNavigation];
-    [self updateFollowingInfo];
-    return;
+    // Track previews have no route marks. Disabling following would prevent Start.
+    if (rm.IsRoutingFollowing())
+    {
+      [MWMRouter enterTrackNavigation];
+      [self updateFollowingInfo];
+      return;
+    }
   }
-
-  // Track previews have no route marks; disabling following would prevent Start.
-  if (![MWMRouter hasTrackNavigationSession])
+  else if (!rm.IsMyPosition(RouteMarkType::Start))
   {
-    auto startPoint = [MWMRouter startPoint];
-    if (!startPoint || !startPoint.isMyPosition)
-      [MWMRouter disableFollowMode];
+    [MWMRouter disableFollowMode];
+  }
+  else if (resumeFollowing)
+  {
+    // Disconnecting before CarPlay starts its session leaves the route active and the phone controls closed.
+    auto const state = MWMNavigationDashboardManager.sharedManager.state;
+    NSAssert(state == MWMNavigationDashboardStateNavigation || state == MWMNavigationDashboardStateClosed,
+             @"Unexpected dashboard state %lu when resuming navigation", (unsigned long)state);
+    [[MWMRoutingManager routingManager] startRoute];
+    if (state == MWMNavigationDashboardStateClosed)
+      [MWMRouter showNavigationMapControls];
   }
 
   [[MWMMapViewControlsManager manager] onRouteReady:hasWarnings];
@@ -706,6 +739,8 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
                        countries:(storage::CountriesSet const &)absentCountries
 {
   MWMMapViewControlsManager * mapViewControlsManager = [MWMMapViewControlsManager manager];
+  if (code != routing::RouterResultCode::NoError && code != routing::RouterResultCode::HasWarnings)
+    self.resumeFollowingAfterBuild = NO;
   switch (code)
   {
   case routing::RouterResultCode::NoError: [self onRouteReady:NO]; break;
@@ -770,7 +805,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 
 - (void)processTrackEntryTapRebuild
 {
-  [[MWMMapViewControlsManager manager] onRouteRebuild];
+  [[MWMMapViewControlsManager manager] onRouteRebuildKeepingNavigation:NO];
 }
 
 #pragma mark - Alerts

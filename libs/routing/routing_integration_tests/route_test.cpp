@@ -1096,6 +1096,44 @@ UNIT_TEST(France_RueDeLaTreille_FinishSnap)
   }
 }
 
+// The start and the finish are on a one-way pedestrian street with car access (way 28078958). The start reaches
+// a few segments only (a dead end), but the finish is among them.
+UNIT_TEST(France_AixEnProvence_StartInDeadEndWithFinish)
+{
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(43.5296895, 5.4457428), {0., 0.},
+                                   FromLatLon(43.5299246, 5.4467409), 84.7033);
+}
+
+// The closest roads to the finish are service roads which cars reach only via motor_vehicle=private streets
+// (islands of a few segments). The route must end on the closest reachable road, a parking aisle ~85 m away.
+// https://github.com/organicmaps/organicmaps/issues/14034
+UNIT_TEST(Georgia_Mtskheta_FinishNearIsolatedServiceRoads)
+{
+  auto const finish = FromLatLon(41.841579, 44.722296);
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(41.8444, 44.7210), {0., 0.},
+                                   finish, 468.051);
+  // These starts have no roads within 40 m, and their wider search reaches the islands. The islands must not be
+  // taken as the finish, whether they give no start candidate or a start candidate 230 m away.
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(41.8424, 44.7255), {0., 0.},
+                                   finish, 648.077);
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(41.8421, 44.7253), {0., 0.},
+                                   finish, 853.723);
+}
+
+// The finish is in a network of forest tracks (~700 segments) without a mapped connection to other roads.
+// It is a real island for routing: the route is not found, and the finish must not jump onto the closest
+// connected road, which is 1.4 km away (the start is on it). The second finish is in a smaller network
+// (~230 segments, a dead end), 2.3 km away from a connected road.
+UNIT_TEST(Georgia_FinishInIsolatedTracks_RouteNotFound)
+{
+  for (auto const & finish : {FromLatLon(41.8435013, 42.5053300), FromLatLon(41.8189392, 42.5520005)})
+  {
+    TRouteResult const res =
+        CalculateRoute(GetVehicleComponents(VehicleType::Car), FromLatLon(41.8419108, 42.4884160), {0., 0.}, finish);
+    TEST_EQUAL(res.second, RouterResultCode::RouteNotFound, ());
+  }
+}
+
 // Regression test: forward and backward A* waves meet on a two-way feature, which used to wire a
 // same-feature cycle into the connectibility "parents" graph and hang IndexGraph::IsRestricted forever.
 // https://github.com/organicmaps/organicmaps/issues/13063

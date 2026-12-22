@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Kabinbana";
 "type.aerialway.chair_lift" = "Stollift";
 "type.aerialway.drag_lift" = "Släplift";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Transportlinbana";
 "type.aerialway.gondola" = "Gondolbana";
 "type.aerialway.mixed_lift" = "Telemixlift";
 "type.aerialway.station" = "Linbanestation";

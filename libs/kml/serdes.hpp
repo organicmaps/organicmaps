@@ -54,9 +54,9 @@ public:
 
   /// @name Parser callback functions.
   /// @{
-  bool Push(std::string name);
+  bool Push(std::string name, char const * const * attrs);
   void AddAttr(std::string attr, std::string value);
-  void Pop(std::string_view tag);
+  void Pop(std::string_view);
   void CharData(std::string & value);
   /// @}
 
@@ -88,6 +88,8 @@ private:
   // not leak a bookmark color into a track or vice versa.
   bool GetIconColorForStyle(std::string_view styleUrl, uint32_t & color) const;
   double GetTrackWidthForStyle(std::string_view styleUrl) const;
+  // Keeps the current document-level style under the id (if any) and resets the style state.
+  void SaveSharedStyle(std::string const & id);
 
   struct AreaStylePatch
   {
@@ -134,6 +136,16 @@ private:
   FileData & m_data;
 
   std::vector<std::string> m_tags;
+  // Namespace declarations in scope, see Push().
+  struct NamespaceBinding
+  {
+    std::string m_prefix;
+    // The prefix the parser matches for the namespace, if the namespace is known.
+    std::optional<std::string_view> m_knownPrefix;
+    // Index in m_tags of the declaring element.
+    size_t m_depth;
+  };
+  std::vector<NamespaceBinding> m_namespaces;
   GeometryType m_geometryType;
 
   MultiGeometry m_geometry;
@@ -152,7 +164,6 @@ private:
   std::map<std::string, std::string, std::less<>> m_mapStyle2Style;
 
   int8_t m_attrCode;
-  std::string m_attrId;
   std::string m_attrKey;
 
   LocalizableString m_name;
@@ -167,6 +178,8 @@ private:
   LocalId m_localId;
   BookmarkIcon m_icon;
   std::vector<TrackLayer> m_trackLayers;
+  // The last layer is the style referenced by styleUrl.
+  bool m_isStyleUrlLayer = false;
   bool m_visible;
   std::string m_nearestToponym;
   std::vector<std::string> m_nearestToponyms;

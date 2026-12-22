@@ -27,7 +27,6 @@
 #include "geometry/tree4d.hpp"
 
 #include <memory>
-#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -76,7 +75,7 @@ public:
               traffic::TrafficCache const & trafficCache, DataSource & dataSource, bool cacheWalkingGraph = false);
   ~IndexRouter() override;
 
-  std::unique_ptr<WorldGraph> MakeSingleMwmWorldGraph();
+  std::unique_ptr<WorldGraph> MakeSingleMwmWorldGraph(RoutingOptions routingOptions);
 
   // IRouter overrides:
   std::string GetName() const override { return m_name; }
@@ -92,6 +91,7 @@ public:
 
   void SwapAltRouteToActive() override;
 
+  /// On success, replaces |edges| with one or more reachable outgoing edges.
   bool GetBestOutgoingEdges(m2::PointD const & checkpoint, WorldGraph & graph, std::vector<Edge> & edges);
 
   // Additional restrictions for this router instance, without changing user preferences.
@@ -111,6 +111,7 @@ private:
   // directions engine and data-source handles; does NOT touch m_lastRoute/m_lastAltRoute so the
   // adjust-cache survives between a successful build and a later off-route rebuild.
   void ClearRouteCalculationState();
+  void ClearCachedRoutes();
 
   RouterResultCode CalculateSubrouteJointsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
                                                std::shared_ptr<AStarProgress> const & progress,
@@ -135,7 +136,7 @@ private:
   /// Tells the estimator which endings of the search are on service roads. |finish| may be unknown.
   void SetServiceEndings(FakeEnding const & start, FakeEnding const * finish, WorldGraph & graph);
 
-  std::unique_ptr<WorldGraph> MakeWorldGraph();
+  std::unique_ptr<WorldGraph> MakeWorldGraph(RoutingOptions graphAvoids);
 
   using EdgeProjectionT = IRoadGraph::EdgeProjectionT;
   class PointsOnEdgesSnapping
@@ -146,9 +147,22 @@ private:
     using RoadInfoT = IRoadGraph::FullRoadInfo;
     using EdgeProjectionT = IndexRouter::EdgeProjectionT;
 
-    // The idea here is to store dead-ends from the successful previous call, not to filter
-    // dead-end candidates if they belong to one graph's cluster (island).
-    std::set<Segment> m_deadEnds[2];
+    // A candidate in a small graph cluster (a dead end) is taken if the other ending is in the cluster, i.e. the route
+    // goes inside it, see IsDeadEndCached(). The start is checked against the roads near the finish.
+    std::set<Segment> m_finishSegments;
+    // The finish is checked against the start candidates found within kFirstSearchDistanceM (the closest one if the
+    // search was widened: a distant one would give a long off-road connector), see FindBestSegments(), or the last
+    // segment of the previous subroute.
+    std::set<Segment> m_startSegmentsNear;
+    // Isolated graph clusters (islands) of the current subroute endings without a route between them,
+    // see ExcludeIsolatedEndings().
+    std::set<Segment> m_isolated;
+    // The endings of the current subroute, which were snapped into |m_isolated|: they are snapped again
+    // to the nearby roads only, see FindBestSegments().
+    bool m_isStartIsolated = false;
+    bool m_isFinishIsolated = false;
+    // FindBestEdges() found roads, but all of them are dead ends.
+    bool m_hasOnlyDeadEnds = false;
     std::vector<Segment> m_startSegments;
 
     static uint32_t constexpr kFirstSearchDistanceM = 40;
@@ -156,20 +170,45 @@ private:
   public:
     PointsOnEdgesSnapping(IndexRouter & router, WorldGraph & graph) : m_router(router), m_graph(graph) {}
 
-    /// @return 0 - ok, 1 - start not found, 2 - finish not found.
+    /// @return 0 - ok, 1 - start not found, 2 - finish not found,
+    /// 3 - the roads near an ending are dead ends only, i.e. the route is not found.
     int Snap(m2::PointD const & start, m2::PointD const & finish, m2::PointD const & direction,
              FakeEnding & startEnding, FakeEnding & finishEnding, bool & startIsCodirectional);
 
-    void SetNextStartSegment(Segment const & seg) { m_startSegments = {seg}; }
+    /// \brief Starts the next subroute from |seg|, the last segment of the built one.
+    void SetNextStartSegment(Segment const & seg)
+    {
+      m_startSegments = {seg};
+      m_startSegmentsNear = {seg};
+      // The clusters are proved to be isolated for the endings of the built subroute only.
+      m_isolated.clear();
+      m_isStartIsolated = m_isFinishIsolated = false;
+    }
+
+    /// \brief Excludes the isolated graph clusters (islands) of the |start| and |finish| endings, which have
+    /// no route between them, so the next Snap() call makes another snapping variant. The isolated endings
+    /// are snapped again to the roads within kFirstSearchDistanceM only.
+    /// \param canMoveStart, canMoveFinish == true if the ending was made by Snap() and may be snapped again.
+    /// \return false if no ending is in an isolated cluster.
+    bool ExcludeIsolatedEndings(FakeEnding const & start, bool canMoveStart, FakeEnding const & finish,
+                                bool canMoveFinish);
 
   private:
-    void FillDeadEndsCache(m2::PointD const & point);
+    /// \brief Fills |m_finishSegments| with the segments of the roads near |finish|.
+    void FillFinishSegments(m2::PointD const & finish);
+
+    /// \returns The other ending segments for the dead-end check: |m_finishSegments| for the start (|isOutgoing|).
+    std::set<Segment> const & GetOtherEnding(bool isOutgoing) const
+    {
+      return isOutgoing ? m_finishSegments : m_startSegmentsNear;
+    }
 
     /// \brief Removes all roads from |roads| that go to dead ends and all roads that
     /// are not good according to |worldGraph|. For car routing there are roads with hwtag nocar as well.
     /// \param checkpoint which is used to look for the closest segment in a road. The closest segment
     /// is used then to check if it's a dead end.
-    void EraseIfDeadEnd(m2::PointD const & checkpoint, std::vector<RoadInfoT> & roads,
+    /// \param isOutgoing == true to leave |checkpoint| (start) and false to reach it (finish).
+    void EraseIfDeadEnd(m2::PointD const & checkpoint, bool isOutgoing, std::vector<RoadInfoT> & roads,
                         std::set<Segment> & deadEnds) const;
 
     /// \returns true if a segment (|point|, |edgeProjection.second|) crosses one of segments
@@ -309,6 +348,7 @@ private:
   /// A major refactoring is needed, but IndexRouer becomes stateless (is a plus).
   std::unique_ptr<SegmentedRoute> m_lastAltRoute;
   std::unique_ptr<FakeEdgesContainer> m_lastAltFakeEdges;
+  RoutingOptions m_routingOptions;  // Snapshot shared by the request and its cached routes.
   // Strategy of the route variant the user follows, flipped by SwapAltRouteToActive and reset by
   // ClearState. Adjustments and full rebuilds use it, see issue #13205.
   RoadRoutingStrategy m_activeStrategy = RoadRoutingStrategy::Normal;
@@ -321,8 +361,6 @@ private:
   TimeGetterT m_currentTimeGetter;
 
   RoutingOptions::RoadType m_avoidRoads = 0;
-  std::optional<RoutingOptions> m_requestRoutingOptions;
-  RoutingOptions::RoadType m_previousRoutingOptions = 0;
   std::unique_ptr<WorldGraph> m_cachedWalkingGraph;
 };
 }  // namespace routing

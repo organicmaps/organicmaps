@@ -9,7 +9,10 @@
 "type.aerialway.cable_car" = "تلفريك";
 "type.aerialway.chair_lift" = "مصعد مقعدي";
 "type.aerialway.drag_lift" = "مصعد الجر";
-"type.aerialway.gondola" = "تلفريك";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "تلفريك البضائع";
+"type.aerialway.gondola" = "مصعد غندولي";
 "type.aerialway.mixed_lift" = "مصعد مشترك";
 "type.aerialway.station" = "محطة تلفريك";
 "type.aeroway" = "بنية الطيران";

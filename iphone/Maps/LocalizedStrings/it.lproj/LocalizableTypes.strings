@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Teleferica";
 "type.aerialway.chair_lift" = "Seggiovia";
 "type.aerialway.drag_lift" = "Sciovia";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Teleferica per materiali";
 "type.aerialway.gondola" = "Cabinovia";
 "type.aerialway.mixed_lift" = "Impianto misto";
 "type.aerialway.station" = "Stazione";

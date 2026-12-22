@@ -87,6 +87,7 @@ NS_SWIFT_NAME(FrameworkHelper)
 + (void)showOnMap:(MWMMarkGroupID)categoryId;
 + (void)showBookmark:(MWMMarkID)bookmarkId;
 + (void)showTrack:(MWMTrackID)trackId;
++ (BOOL)showArea:(MWMAreaID)areaId;
 + (void)selectTrackCandidate:(PlacePageTrackSelectionData *)trackSelection;
 + (void)updatePlacePageData;
 + (void)updateAfterDeleteBookmark;

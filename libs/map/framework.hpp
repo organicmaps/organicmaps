@@ -317,9 +317,12 @@ public:
   void DeleteTrack(kml::TrackId trackId);
   // Same for a whole multi-select batch. Call this rather than the EditSession method it wraps, so that the
   // Place Page cleanup does not have to be repeated per platform.
-  void DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds, kml::TrackIdCollection const & trackIds);
+  void DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds, kml::TrackIdCollection const & trackIds,
+                                kml::AreaIdCollection const & areaIds);
   void ShowFeature(FeatureID const & featureId);
   void ShowBookmarkCategory(kml::MarkGroupId categoryId, bool animation = true);
+  // Fits the area on the map, unhiding it and its category.
+  void ShowArea(kml::AreaId areaId);
 
   void SelectTrackCandidate(kml::TrackId trackId, RelationID const & relationId);
 
@@ -358,7 +361,9 @@ public:
   /// @return true if a transit route selection was recovered (PP re-activated).
   bool DeactivateMapSelection();
   void DeactivateMapSelectionCircle(bool restoreViewport);
-  void SetRouteElevationActivePoint(double distanceMeters);
+  /// @param keepInView Scroll the map to the point even when it is out of view, for chart drags. Restores pass false:
+  /// they can come before a queued camera move to the route.
+  void SetRouteElevationActivePoint(double distanceMeters, bool keepInView);
   void ResetRouteElevationActivePoint();
   void SwitchFullScreen();
   /// Used to "refresh" UI in some cases (e.g. feature editing).

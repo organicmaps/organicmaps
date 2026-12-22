@@ -130,12 +130,12 @@ final class SearchOnMapTests: XCTestCase {
 
   func test_GivenHalfScreenSearch_WhenTapSearch_ThenShowMapInCompact() {
     interactor.handle(.openSearch)
-    interactor.handle(.didUpdatePresentationStep(.halfScreen))
+    interactor.handle(.didUpdatePresentationStep(.halfScreen, usesSidePanel: false))
     XCTAssertEqual(view.viewModel.presentationStep, .halfScreen)
 
     let query = SearchQuery("text", source: .typedText)
     interactor.handle(.searchButtonDidTap(query))
-    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep))
+    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep, usesSidePanel: false))
 
     XCTAssertEqual(view.viewModel.presentationStep, .compact)
     XCTAssertEqual(view.viewModel.isTyping, false)
@@ -167,6 +167,22 @@ final class SearchOnMapTests: XCTestCase {
     XCTAssertEqual(searchManager.updateViewportCallsCount, 0)
   }
 
+  func test_GivenSearchHiddenForRouting_WhenPlaceIsSelectedAndWindowWidens_ThenKeepsSearchHidden() {
+    presenter = SearchOnMapPresenter(shouldHideForRouting: true, didChangeState: nil)
+    presenter.view = view
+    interactor = SearchOnMapInteractor(presenter: presenter, searchManager: searchManager)
+    interactor.handle(.openSearch)
+    let query = SearchQuery("cafe", source: .typedText)
+    interactor.handle(.didType(query))
+    interactor.handle(.searchButtonDidTap(query))
+    XCTAssertEqual(view.viewModel.presentationStep, .hidden)
+
+    interactor.handle(.didSelectPlaceOnMap(fitsBesideSearch: false))
+    interactor.handle(.didChangePlacePageFit(fitsBesideSearch: true))
+
+    XCTAssertEqual(view.viewModel.presentationStep, .hidden)
+  }
+
   func test_GivenSearchIsOpened_WhenMapIsDragged_ThenCollapseSearchScreen() {
     interactor.handle(.openSearch)
     XCTAssertEqual(view.viewModel.presentationStep, .expanded)
@@ -183,7 +199,7 @@ final class SearchOnMapTests: XCTestCase {
     XCTAssertEqual(view.viewModel.isTyping, false)
   }
 
-  func test_GivenResultsOnScreen_WhenSelectResult_ThenHideSearch() {
+  func test_GivenResultsOnScreen_WhenSelectResult_ThenHidesSearchWhenPlacePageOpens() {
     interactor.handle(.openSearch)
     XCTAssertEqual(view.viewModel.isTyping, true)
 
@@ -194,48 +210,20 @@ final class SearchOnMapTests: XCTestCase {
     searchManager.results = results
 
     interactor.handle(.didSelectResult(results[0], withQuery: query))
-    if isiPad {
-      XCTAssertEqual(currentState, .searching)
-      XCTAssertEqual(view.viewModel.presentationStep, .expanded)
-    } else {
-      XCTAssertEqual(currentState, .hidden)
-      XCTAssertEqual(view.viewModel.presentationStep, .hidden)
-    }
-  }
-
-  func test_GivenSearchIsActive_WhenSelectPlaceOnMap_ThenHideSearch() {
-    interactor.handle(.openSearch)
+    XCTAssertEqual(searchManager.showResultCallCount, 1)
     XCTAssertEqual(view.viewModel.presentationStep, .expanded)
 
-    interactor.handle(.didSelectPlaceOnMap)
-
-    if isiPad {
-      XCTAssertNotEqual(view.viewModel.presentationStep, .hidden)
-    } else {
-      XCTAssertEqual(view.viewModel.presentationStep, .hidden)
-    }
+    interactor.handle(.didSelectPlaceOnMap(fitsBesideSearch: false))
+    XCTAssertEqual(currentState, .hidden)
+    XCTAssertEqual(view.viewModel.presentationStep, .hidden)
   }
 
   func test_GivenSearchIsHidden_WhenPPDeselected_ThenShowSearch() {
     interactor.handle(.openSearch)
-    XCTAssertEqual(view.viewModel.isTyping, true)
+    interactor.handle(.didSelectPlaceOnMap(fitsBesideSearch: false))
+    XCTAssertEqual(view.viewModel.presentationStep, .hidden)
 
-    let query = SearchQuery("text", source: .typedText)
-    interactor.handle(.didSelect(query))
-
-    let results = SearchResult.stubResults()
-    searchManager.results = results
-
-    interactor.handle(.didSelectResult(results[0], withQuery: query))
-    if isiPad {
-      XCTAssertEqual(currentState, .searching)
-      XCTAssertEqual(view.viewModel.presentationStep, .expanded)
-    } else {
-      XCTAssertEqual(currentState, .hidden)
-      XCTAssertEqual(view.viewModel.presentationStep, .hidden)
-    }
-
-    interactor.handle(.didDeselectPlaceOnMap)
+    interactor.handle(.didDeselectPlaceOnMap(restoreSearch: true))
     XCTAssertEqual(currentState, .searching)
     XCTAssertEqual(view.viewModel.presentationStep, .expanded)
   }
@@ -315,20 +303,150 @@ final class SearchOnMapTests: XCTestCase {
 
   func test_GivenSearchIsActive_WhenPresentationStepUpdate_ThenUpdateSearchMode() {
     interactor.handle(.openSearch)
-    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep))
-    XCTAssertEqual(searchManager.searchMode(), isiPad ? .everywhereAndViewport : .everywhere)
+    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep, usesSidePanel: false))
+    XCTAssertEqual(searchManager.searchMode(), .everywhere)
 
-    interactor.handle(.didUpdatePresentationStep(.halfScreen))
+    interactor.handle(.didUpdatePresentationStep(.halfScreen, usesSidePanel: false))
     XCTAssertEqual(searchManager.searchMode(), .everywhereAndViewport)
 
-    interactor.handle(.didUpdatePresentationStep(.compact))
+    interactor.handle(.didUpdatePresentationStep(.compact, usesSidePanel: false))
     XCTAssertEqual(searchManager.searchMode(), .everywhereAndViewport)
 
-    interactor.handle(.didUpdatePresentationStep(.hidden))
+    interactor.handle(.didUpdatePresentationStep(.hidden, usesSidePanel: false))
     XCTAssertEqual(searchManager.searchMode(), .viewport)
 
-    interactor.handle(.didUpdatePresentationStep(.expanded))
-    XCTAssertEqual(searchManager.searchMode(), isiPad ? .everywhereAndViewport : .everywhere)
+    interactor.handle(.didUpdatePresentationStep(.expanded, usesSidePanel: false))
+    XCTAssertEqual(searchManager.searchMode(), .everywhere)
+  }
+
+  func test_GivenExpandedTypedSearch_WhenSwitchingBetweenSheetAndSidePanel_ThenUpdatesSearchMode() {
+    let container = UIViewController()
+    let containerView = SidePanelContainerView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
+    container.view = containerView
+    let presentedView = UIView()
+    container.view.addSubview(presentedView)
+    // Forwards step updates as SearchOnMapViewController does.
+    let stepsController = ModalPresentationStepsController(presentedView: presentedView,
+                                                           containerViewController: container,
+                                                           stepStrategy: SearchOnMapModalPresentationStepStrategy(),
+                                                           currentStep: .hidden) { _ in }
+    stepsController.setInitialState()
+    stepsController.didUpdateHandler = { [interactor] update in
+      if case .didUpdateStep(let step) = update {
+        interactor?.handle(.didUpdatePresentationStep(step, usesSidePanel: containerView.usesTabletLayout))
+      }
+    }
+    interactor.handle(.openSearch)
+    stepsController.setStep(view.viewModel.presentationStep)
+    XCTAssertEqual(searchManager.searchMode(), .everywhere)
+    interactor.handle(.didType(SearchQuery("text", source: .typedText)))
+    XCTAssertEqual(view.viewModel.presentationStep, .expanded)
+
+    containerView.usesSidePanel = true
+    stepsController.updateFrame()
+    XCTAssertEqual(view.viewModel.presentationStep, .expanded)
+    XCTAssertEqual(searchManager.searchMode(), .everywhereAndViewport)
+
+    containerView.usesSidePanel = false
+    stepsController.updateFrame()
+    XCTAssertEqual(view.viewModel.presentationStep, .expanded)
+    XCTAssertEqual(searchManager.searchMode(), .everywhere)
+  }
+
+  func test_GivenClosingSearch_WhenLayoutChanges_ThenKeepsReplacementSearchMode() {
+    typealias StepsController = ModalPresentationStepsController<SearchOnMapModalPresentationStep>
+    let container = UIViewController()
+    let containerView = SidePanelContainerView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
+    container.view = containerView
+    let oldPanel = UIView()
+    let newPanel = UIView()
+    containerView.addSubview(oldPanel)
+    containerView.addSubview(newPanel)
+    let updateMode: (StepsController.StepUpdate) -> Void = { [interactor] update in
+      if case .didUpdateStep(let step) = update {
+        interactor?.handle(.didUpdatePresentationStep(step, usesSidePanel: containerView.usesTabletLayout))
+      }
+    }
+    let closingSteps = StepsController(presentedView: oldPanel,
+                                       containerViewController: container,
+                                       stepStrategy: SearchOnMapModalPresentationStepStrategy(),
+                                       currentStep: .expanded,
+                                       didUpdateHandler: updateMode)
+    let replacementSteps = StepsController(presentedView: newPanel,
+                                           containerViewController: container,
+                                           stepStrategy: SearchOnMapModalPresentationStepStrategy(),
+                                           currentStep: .hidden,
+                                           didUpdateHandler: updateMode)
+
+    closingSteps.close()
+    containerView.usesSidePanel = true
+    replacementSteps.setStep(.expanded)
+    XCTAssertEqual(searchManager.searchMode(), .everywhereAndViewport)
+
+    closingSteps.updateFrame()
+    XCTAssertEqual(searchManager.searchMode(), .everywhereAndViewport)
+  }
+
+  func test_GivenNarrowWindow_WhenPlaceIsSelected_ThenHidesSearchUntilBothPanelsFit() {
+    interactor.handle(.openSearch)
+    let query = SearchQuery("category", source: .category)
+    interactor.handle(.didSelect(query))
+    let results = SearchResult.stubResults()
+    searchManager.results = results
+
+    interactor.handle(.didSelectResult(results[0], withQuery: query))
+    interactor.handle(.didSelectPlaceOnMap(fitsBesideSearch: false))
+    XCTAssertEqual(view.viewModel.presentationStep, .hidden)
+
+    interactor.handle(.didChangePlacePageFit(fitsBesideSearch: true))
+    XCTAssertEqual(view.viewModel.presentationStep, .halfScreen)
+
+    interactor.handle(.didChangePlacePageFit(fitsBesideSearch: false))
+    XCTAssertEqual(view.viewModel.presentationStep, .hidden)
+
+    interactor.handle(.didDeselectPlaceOnMap(restoreSearch: true))
+    XCTAssertEqual(view.viewModel.presentationStep, .halfScreen)
+  }
+
+  func test_GivenWideWindow_WhenPlaceIsSelected_ThenKeepsSearchUntilWindowNarrows() {
+    interactor.handle(.openSearch)
+
+    interactor.handle(.didSelectPlaceOnMap(fitsBesideSearch: true))
+    XCTAssertEqual(view.viewModel.presentationStep, .expanded)
+
+    interactor.handle(.didChangePlacePageFit(fitsBesideSearch: false))
+    XCTAssertEqual(view.viewModel.presentationStep, .hidden)
+
+    interactor.handle(.didChangePlacePageFit(fitsBesideSearch: true))
+    XCTAssertEqual(view.viewModel.presentationStep, .expanded)
+  }
+
+  func test_GivenNoSelectedPlace_WhenWindowNarrows_ThenKeepsSearch() {
+    interactor.handle(.openSearch)
+
+    interactor.handle(.didChangePlacePageFit(fitsBesideSearch: false))
+
+    XCTAssertEqual(view.viewModel.presentationStep, .expanded)
+  }
+
+  func test_GivenPlacePageDismissedDuringNavigation_WhenWindowResizes_ThenPreservesSearchVisibility() {
+    presenter = SearchOnMapPresenter(shouldHideForRouting: true, didChangeState: nil)
+    presenter.view = view
+    interactor = SearchOnMapInteractor(presenter: presenter, searchManager: searchManager)
+
+    let cases: [(Bool, SearchOnMapModalPresentationStep)] = [(true, .expanded), (false, .hidden)]
+    for (fits, expectedStep) in cases {
+      interactor.handle(.openSearch)
+      interactor.handle(.didSelectPlaceOnMap(fitsBesideSearch: fits))
+      interactor.handle(.didDeselectPlaceOnMap(restoreSearch: false))
+      XCTAssertEqual(view.viewModel.presentationStep, expectedStep)
+
+      interactor.handle(.didChangePlacePageFit(fitsBesideSearch: false))
+      XCTAssertEqual(view.viewModel.presentationStep, expectedStep)
+
+      interactor.handle(.didChangePlacePageFit(fitsBesideSearch: true))
+      XCTAssertEqual(view.viewModel.presentationStep, expectedStep)
+    }
   }
 
   func test_GivenRoutePointSearch_WhenSearchOpens_ThenShowsRoutePointActions() {
@@ -426,7 +544,7 @@ final class SearchOnMapTests: XCTestCase {
 
       XCTAssertEqual(currentState, .hidden)
       XCTAssertEqual(view.renderCallCount, renderCount)
-      interactor.handle(.didDeselectPlaceOnMap)
+      interactor.handle(.didDeselectPlaceOnMap(restoreSearch: true))
       XCTAssertEqual(view.viewModel.routePointActions?.canSelectCurrentLocation, canSelectCurrentLocation)
       XCTAssertEqual(currentState, .searching)
     }
@@ -580,6 +698,11 @@ final class SearchOnMapTests: XCTestCase {
 }
 
 // MARK: - Mocks
+
+private final class SidePanelContainerView: UIView {
+  var usesSidePanel = false
+  override var usesTabletLayout: Bool { usesSidePanel }
+}
 
 private class SearchOnMapViewMock: SearchOnMapView {
   var viewModel: SearchOnMap.ViewModel = .initial

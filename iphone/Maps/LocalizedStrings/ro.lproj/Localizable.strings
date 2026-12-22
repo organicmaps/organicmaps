@@ -45,9 +45,6 @@
 "close" = "Închide";
 "download" = "Descarcă";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Continuă";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Adaugă o listă nouă";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Locuri preferate și trasee";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Denumire";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Adresă";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Trasee";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Zone";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Fără nume";
 
 /* Length of track in cell that describes route */
 "length" = "Lungime";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "Nota dvs. va fi trimisă către OpenStreetMap";
 "text_more_button" = "…mai mult";
 "refresh" = "Actualizează";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Dezactivezi înregistrarea celui mai recent traseu efectuat?";
-"off_recent_track_background_button" = "Dezactivează";
-"recent_track_background_dialog_message" = "Organic Maps folosește poziția ta geografică pentru a înregistra cel mai recent traseu urmat.";
 "general_settings" = "Opțiuni generale";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Traseul este gol - nu este nimic de salvat";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Editează zona";
 "downloader_updating_ios" = "Se actualizează";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Sunteți sigur că doriți să ștergeți această pistă?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Ștergeți această înregistrare a traseului?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Continuați înregistrarea";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Numele traseului";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Afișează traseul";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Ascunde zona";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Afișează zona";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Hartă";

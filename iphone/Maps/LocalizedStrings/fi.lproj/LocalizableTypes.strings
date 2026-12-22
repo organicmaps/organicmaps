@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Kabiinihissi";
 "type.aerialway.chair_lift" = "Tuolihissi";
 "type.aerialway.drag_lift" = "Kapulahissi";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Tavaraköysirata";
 "type.aerialway.gondola" = "Gondolihissi";
 "type.aerialway.mixed_lift" = "Köysirata";
 "type.aerialway.station" = "Köysirata-asema";

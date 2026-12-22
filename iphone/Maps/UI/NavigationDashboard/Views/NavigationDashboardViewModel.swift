@@ -47,7 +47,7 @@ extension NavigationDashboard.ViewModel {
       estimates: NSAttributedString(),
       dashboardState: .hidden,
       presentationStep: .hidden,
-      latestVisiblePresentationStep: isiPad ? .regular : .compact,
+      latestVisiblePresentationStep: .compact,
       progress: 0,
       navigationSearchState: nil,
       canSaveRouteAsTrack: false,

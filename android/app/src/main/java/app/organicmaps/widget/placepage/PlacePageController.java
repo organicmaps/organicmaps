@@ -301,7 +301,7 @@ public class PlacePageController
     final boolean isTrack = result.getBoolean(TARGET_IS_TRACK);
     final long[] ids = {id};
     final long[] none = {};
-    BookmarkManager.INSTANCE.changeBookmarksAndTracksColor(isTrack ? none : ids, isTrack ? ids : none, color);
+    BookmarkManager.INSTANCE.changeBookmarksAndTracksColor(isTrack ? none : ids, isTrack ? ids : none, none, color);
 
     refreshMatchingPlacePage(id, isTrack);
   }
@@ -313,7 +313,7 @@ public class PlacePageController
     final boolean isTrack = result.getBoolean(TARGET_IS_TRACK);
     final long[] ids = {id};
     final long[] none = {};
-    BookmarkManager.INSTANCE.moveBookmarksAndTracks(isTrack ? none : ids, isTrack ? ids : none, categoryId);
+    BookmarkManager.INSTANCE.moveBookmarksAndTracks(isTrack ? none : ids, isTrack ? ids : none, none, categoryId);
 
     refreshMatchingPlacePage(id, isTrack);
   }
@@ -547,15 +547,13 @@ public class PlacePageController
 
   private void onTrackNavigateClicked()
   {
-    // mMapObject is set to null when the place page closes
-    // We don't want users to interact with the buttons when the PP is closing
+    // A tap can arrive while the place page is closing.
     if (mMapObject == null)
       return;
-    // The core rejects missing/degenerate tracks and leaves the current session untouched then:
-    // keep the place page open and say why nothing happened.
     final FollowTrackResult result = RoutingController.get().navigateTrack(((Track) mMapObject).getTrackId());
     if (result == FollowTrackResult.Ok)
-      close();
+      // Planning closes the sheet, but recreation can replay the native selection before the animation ends.
+      Framework.nativeDeactivatePopup();
     else
       Utils.showFollowTrackError(requireContext(), result);
   }
@@ -570,7 +568,7 @@ public class PlacePageController
     dismissAlertDialog();
     final long trackId = track.getTrackId();
     mAlertDialog = new MaterialAlertDialogBuilder(requireContext(), R.style.MwmTheme_AlertDialog)
-                       .setTitle(requireContext().getString(R.string.delete_track_dialog_title, track.getTitle()))
+                       .setTitle(requireContext().getString(R.string.delete_item_dialog_title, track.getTitle()))
                        .setCancelable(true)
                        .setNegativeButton(R.string.cancel, null)
                        .setPositiveButton(R.string.delete,
@@ -739,16 +737,15 @@ public class PlacePageController
         buttons.add(mapObject.isBookmark() ? PlacePageButtons.ButtonType.BOOKMARK_DELETE
                                            : PlacePageButtons.ButtonType.BOOKMARK_SAVE);
       }
-      // A relation track is a transient preview: it has no track actions, so it falls through
-      // to the generic buttons below.
-      else if (mapObject.isTrack() && !((Track) mapObject).isRelationTrack())
+      else if (mapObject instanceof Track track)
       {
         // The core refuses to follow a track during active navigation. Other refusals are explained on tap:
         // the chart can still move the selection while this page is open. A pending Start refuses as Busy,
         // which is ignored without a message, as in the planner.
         final boolean canNavigate = !RoutingController.get().isNavigating();
+        // A relation track is a transient preview: only saved tracks can be deleted.
         PlacePageButtons.addTrackButtons(buttons, mMaxButtons, RoutingController.get().isStopPointAllowed(),
-                                         canNavigate);
+                                         canNavigate, !track.isRelationTrack());
       }
       else
       {
@@ -831,6 +828,11 @@ public class PlacePageController
     if (mPlacePageBehavior.getState() != BottomSheetBehavior.STATE_HIDDEN
         && (mMapObject == null || !mMapObject.isTrackRecording()) && !Framework.nativeHasPlacePageInfo())
       mViewModel.setMapObject(null);
+    // Fragments restored after recreation without a map object, e.g. the track recording PP after the recording
+    // stopped: remove them, or the restored layout opens an empty sheet.
+    else if (mMapObject == null && !Framework.nativeHasPlacePageInfo()
+             && getChildFragmentManager().findFragmentByTag(PLACE_PAGE_FRAGMENT_TAG) != null)
+      removePlacePageFragments();
   }
 
   @Override

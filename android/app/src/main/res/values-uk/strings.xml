@@ -75,7 +75,7 @@
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Мітки та маршрути</string>
     <!-- Add bookmark dialog - bookmark name -->
-    <string name="name">Ім\'я</string>
+    <string name="name">Назва</string>
     <!-- Editor title above street and house number, duplicates [type.building.address] in types_strings.txt -->
     <string name="address">Адреса</string>
     <!-- Add Bookmark dialog/Bookmark list; Bookmarks dialog/Bookmark list cell. -->
@@ -189,6 +189,10 @@
     <string name="osm_log_out_confirmation">Ви впевнені, що хочете вийти зі свого облікового запису OpenStreetMap?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Треки</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Зони</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Без назви</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Довжина</string>
     <string name="share_my_location">Поділитися моїм місцезнаходженням</string>
@@ -714,6 +718,8 @@
     <string name="moreyear_ago_sorttype">Понад рік тому</string>
     <string name="near_me_sorttype">Поруч зі мною</string>
     <string name="others_sorttype">Інші</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">Не вдалося розпочати навігацію. Спробуйте ще раз.</string>
     <!-- Failed planning route message in navigation view -->
     <string name="routing_planning_error">Збій планування маршруту</string>
     <!-- Place Page opening hours text -->
@@ -741,7 +747,7 @@
     <string name="fuel_places">Заправки</string>
     <string name="medicine">Медицина</string>
     <string name="search_in_the_list">Пошук у списку</string>
-    <string name="religious_places">Святі місця</string>
+    <string name="religious_places">Релігійні місця</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Вибрати</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -770,11 +776,11 @@
     <string name="disconnect_usb_cable_title">Від\'єднайте кабель USB</string>
     <string name="enable_keep_screen_on">Тримайте екран увімкненим</string>
     <!-- Description in preferences -->
-    <string name="enable_keep_screen_on_description">Якщо увімкнено, екран завжди буде увімкнений під час відображення мапи.</string>
+    <string name="enable_keep_screen_on_description">Якщо увімкнено, екран не вимикатиметься під час показу мапи.</string>
     <!-- A preference title; keep short! -->
     <string name="enable_show_on_lock_screen">Показувати на заблокованому екрані</string>
     <!-- Description in preferences -->
-    <string name="enable_show_on_lock_screen_description">Якщо ввімкнено, вам не потрібно щоразу розблоковувати пристрій під час роботи програми.</string>
+    <string name="enable_show_on_lock_screen_description">Якщо увімкнено, застосунок працюватиме поверх екрана блокування, навіть коли пристрій заблоковано.</string>
     <!-- Current language of the map! -->
     <string name="change_map_locale">Мова мапи</string>
     <!-- OpenStreetMap text on splash screen -->
@@ -822,7 +828,7 @@
     <!-- Displayed on the Android Auto or CarPlay screen. Button to display maps on the car screen instead of a phone. Must be no more than 18 symbols! -->
     <string name="car_continue_in_the_car">На екран автомобіля</string>
     <!-- Ask user to grant location permissions -->
-    <string name="aa_location_permissions_request">Для роботи Organic Maps потрібен доступ до місцезнаходження. Коли це буде безпечно, перевірте сповіщення на телефоні.</string>
+    <string name="aa_location_permissions_request">Для роботи Organic Maps потрібен доступ до геоданих. Коли буде безпечно, перевірте сповіщення на телефоні.</string>
     <!-- Notification title for permission request from AA. -->
     <string name="aa_request_permission_notification">Ця програма потребує вашого дозволу</string>
     <!-- Grant Permissions button. -->
@@ -871,21 +877,23 @@
     <string name="error_no_file_manager_app">Неможливо відобразити діалогове вікно вибору теки, оскільки на вашому пристрої не встановлено відповідний застосунок. Встановіть файловий менеджер і спробуйте ще раз.</string>
     <string name="choose_color">Виберіть колір</string>
     <string name="edit_track">Редагувати трек</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Редагувати зону</string>
     <string name="uri_open_location_failed">Не встановлено застосунок, який може відкрити розташування</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Як у системі</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Поділитися треком</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Видалити %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Видалити %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="one">Вибрано: %d</item>
         <item quantity="few">Вибрано: %d</item>
         <item quantity="many">Вибрано: %d</item>
         <item quantity="other">Вибрано: %d</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="one">Видалити %d об\'єкт?</item>
         <item quantity="few">Видалити %d об\'єкти?</item>
@@ -900,6 +908,10 @@
     <string name="hide_track">Приховати трек</string>
     <!-- Text for the showing track. -->
     <string name="show_track">Показати трек</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Приховати зону</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Показати зону</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

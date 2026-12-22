@@ -45,9 +45,6 @@
 "close" = "Mbyll";
 "download" = "Shkarko";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Vazhdo";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Shto një Listë të Re";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Faqeshënuesit dhe Gjurmët";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Emri";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Adresa";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Gjurmët";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Zonat";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Pa emër";
 
 /* Length of track in cell that describes route */
 "length" = "Gjatësia";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "Shënimi juaj do të dërgohet në OpenStreetMap";
 "text_more_button" = "…më shumë";
 "refresh" = "Përditëso";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Të çaktivizohet regjistrimi i rrugës suaj të udhëtuar së fundmi?";
-"off_recent_track_background_button" = "Çaktivizo";
-"recent_track_background_dialog_message" = "Organic Maps përdor vendndodhjen tuaj në sfond për të regjistruar rrugën tuaj të udhëtuar së fundmi.";
 "general_settings" = "Cilësimet e përgjithshme";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Gjurma është boshe - asgjë për t'u ruajtur";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Ndrysho Zonën";
 "downloader_updating_ios" = "Duke përditësuar";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Jeni i sigurt që dëshironi të fshini këtë gjurmë?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Të fshihet ky regjistrim i gjurmës?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Vazhdo regjistrimin";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Emri i Gjurmës";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Show track";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Fshih zonën";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Shfaq zonën";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Harta";

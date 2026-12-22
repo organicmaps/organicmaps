@@ -101,6 +101,8 @@
     <string name="by_date">日付で</string>
     <!-- Android -->
     <string name="by_name">名前で</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">ナビゲーションを開始できませんでした。もう一度お試しください。</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
     <string name="downloader_loading_ios">ダウンロード中</string>
@@ -109,4 +111,14 @@
     <string name="aa_request_permission_activity_text">Android AutoのOrganic Mapsを有効に機能させるには、位置情報の許可が必要です</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">許可を与える</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">区間の始点</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">区間の終点</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">トラックの始点</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">トラックの終点</string>
 </resources>

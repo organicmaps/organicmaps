@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Nihalka";
 "type.aerialway.chair_lift" = "Sedežnica";
 "type.aerialway.drag_lift" = "Vlečnica";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Tovorna žičnica";
 "type.aerialway.gondola" = "Gondola";
 "type.aerialway.mixed_lift" = "Mešana žičnica";
 "type.aerialway.station" = "Postaja žičnice";

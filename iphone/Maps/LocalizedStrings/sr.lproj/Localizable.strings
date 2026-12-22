@@ -45,9 +45,6 @@
 "close" = "Затвори";
 "download" = "Преузми";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Настави";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Направи нову листу";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Маркери и путање";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Назив";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Адреса";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Путање";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Зоне";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Без имена";
 
 /* Length of track in cell that describes route */
 "length" = "Дужина";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "Ваша напомена ће бити послана на OpenStreetMap";
 "text_more_button" = "…још";
 "refresh" = "Ажурирај";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Искључити снимање ваше недавно пређене руте?";
-"off_recent_track_background_button" = "Искључи";
-"recent_track_background_dialog_message" = "Organic Maps користи у позадини вашу локацију да би сачувао вашу недавно пређену руту.";
 "general_settings" = "Општа подешавања";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Путања је празна, нема шта да се сачува";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Измените зону";
 "downloader_updating_ios" = "Ажурирање";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Да ли сте сигурни да желите да обришете ову путању?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Обрисати овај снимак путање?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Настави снимање";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Назив путање";
 
@@ -1088,10 +1098,16 @@
 "change_color" = "Промени боју";
 
 /* Text for the hiding track. */
-"hide_track" = "Hide track";
+"hide_track" = "Сакриј путању";
 
 /* Text for the showing track. */
-"show_track" = "Show track";
+"show_track" = "Прикажи путању";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Сакриј зону";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Прикажи зону";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Мапа";

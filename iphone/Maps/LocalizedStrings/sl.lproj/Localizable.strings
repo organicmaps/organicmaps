@@ -45,9 +45,6 @@
 "close" = "Zapri";
 "download" = "Prenesi";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Nadaljuj";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Dodaj nov seznam";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Zaznamki in sledi";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Ime";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Naslov";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Sledi";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Območja";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Brez imena";
 
 /* Length of track in cell that describes route */
 "length" = "Dolžina";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "Vaša opomba bo poslana v OpenStreetMap";
 "text_more_button" = "…več";
 "refresh" = "Posodobi";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Onemogočim snemanje vaše nedavno prevožene poti?";
-"off_recent_track_background_button" = "Onemogoči";
-"recent_track_background_dialog_message" = "Organic Maps uporablja vašo lokacijo v ozadju za snemanje vaše nedavno prevožene poti.";
 "general_settings" = "Splošne nastavitve";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Sled je prazna - ničesar za shraniti";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Uredi območje";
 "downloader_updating_ios" = "Posodabljanje";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Ste prepričani, da želite izbrisati to sled?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Želite izbrisati ta posnetek sledi?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Nadaljuj snemanje";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Ime sledi";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Show track";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Skrij območje";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Prikaži območje";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Zemljevid";

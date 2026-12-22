@@ -26,6 +26,13 @@ typedef NS_ENUM(NSInteger, MWMFollowTrackResult) {
   MWMFollowTrackResultUnsupportedProfile,
 };
 
+typedef struct
+{
+  double entryPointIndex;
+  /// Negative when there is no track preview with elevation data.
+  NSInteger finishPointIndex;
+} MWMRouteElevationSection;
+
 NS_ASSUME_NONNULL_BEGIN
 
 /// Captured track details remain valid after source deletion. Looking up the original track by
@@ -122,7 +129,11 @@ NS_ASSUME_NONNULL_BEGIN
 + (BOOL)saveRouteAsTrack;
 + (nullable RouteElevationPreviewData *)routeElevationProfileData;
 + (nullable NSNumber *)routeElevationActivePointDistance;
-+ (void)setRouteElevationActivePointDistance:(double)distance;
+/// Read-only section for the current chart gesture; does not move the accepted entry or rebuild.
++ (MWMRouteElevationSection)routeElevationSectionAtDistance:(double)distance
+    NS_SWIFT_NAME(routeElevationSection(atDistance:));
+/// @param keepInView Scroll the map to the point even when it is out of view, for chart drags.
++ (void)setRouteElevationActivePointDistance:(double)distance keepInView:(BOOL)keepInView;
 + (void)resetRouteElevationActivePoint;
 
 + (void)saveRouteIfNeeded;

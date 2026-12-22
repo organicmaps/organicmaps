@@ -22,6 +22,7 @@ final class RoutingOptionsSettingsTests: XCTestCase {
     bike.avoidDirty = true
     bike.save()
     walk.avoidFerry = false
+    walk.avoidDirty = false
     walk.save()
 
     XCTAssertTrue(RoutingOptions(routerType: .vehicle).avoidToll)
@@ -31,11 +32,33 @@ final class RoutingOptionsSettingsTests: XCTestCase {
     XCTAssertFalse(RoutingOptions(routerType: .vehicle).avoidDirty)
     XCTAssertFalse(RoutingOptions(routerType: .pedestrian).avoidDirty)
     XCTAssertFalse(RoutingOptions(routerType: .pedestrian).avoidFerry)
+
     XCTAssertEqual(RoutingOption.avoidanceOptions.filter { $0.isSupported(in: bike) }, [.unpavedRoads, .ferryCrossings, .steps])
-    XCTAssertEqual(RoutingOption.avoidanceOptions.filter { $0.isSupported(in: walk) }, [.ferryCrossings, .steps, .difficultTrails])
+    XCTAssertEqual(RoutingOption.avoidanceOptions.filter { $0.isSupported(in: walk) },
+                   [.unpavedRoads, .ferryCrossings, .steps, .difficultTrails])
     XCTAssertTrue(RoutingOptions(routerType: .publicTransport).supportedOptions.isEmpty)
     XCTAssertTrue(RoutingOptions(routerType: .ruler).supportedOptions.isEmpty)
     XCTAssertTrue(RoutingOptions(routerType: .water).supportedOptions.isEmpty)
+  }
+
+  func test_WalkingUnpavedSwitchPersistsOnlyForWalking() {
+    let car = RoutingOptions(routerType: .vehicle)
+    let bike = RoutingOptions(routerType: .bicycle)
+    let walk = RoutingOptions(routerType: .pedestrian)
+    defer {
+      car.save()
+      bike.save()
+      walk.save()
+    }
+
+    let interactor = RoutingOptionsSettingsInteractor(routerType: .pedestrian)
+    interactor.handle(.didLoad)
+    for enabled in [true, false] {
+      interactor.handle(.didChangeSwitch(.unpavedRoads, isOn: enabled))
+      XCTAssertEqual(RoutingOptions(routerType: .pedestrian).avoidDirty, enabled)
+      XCTAssertEqual(RoutingOptions(routerType: .vehicle), car)
+      XCTAssertEqual(RoutingOptions(routerType: .bicycle), bike)
+    }
   }
 
   func test_RoutingOptionsEqualityIncludesProfile() {

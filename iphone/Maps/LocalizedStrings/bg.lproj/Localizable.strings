@@ -45,9 +45,6 @@
 "close" = "Затваряне";
 "download" = "Изтегляне";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Възобновяване";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Добавяне на нова група";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Отметки и пътеки";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Име";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Адрес";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Пътеки";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Зони";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Без име";
 
 /* Length of track in cell that describes route */
 "length" = "Дължина";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "Вашата бележка ще бъде изпратена до OpenStreetMap";
 "text_more_button" = "…още";
 "refresh" = "Обновление";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Деактивиране на записването на последния ви маршрут?";
-"off_recent_track_background_button" = "Деактивиране";
-"recent_track_background_dialog_message" = "Organic Maps използва геопозицията ви във фонов режим за записване на последния ви маршрут.";
 "general_settings" = "Общи настройки";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Маршрутът е празен - няма какво да запазвате";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Редактиране на зона";
 "downloader_updating_ios" = "Актуализиране на";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Сигурни ли сте, че искате да изтриете този трак?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Да се изтрие ли този запис на маршрут?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Продължи записа";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Име на песента";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Показване на маршрут";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Скриване на зона";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Показване на зона";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Карта";

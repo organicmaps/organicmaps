@@ -1,9 +1,11 @@
 package app.organicmaps.car.screens;
 
+import android.content.Context;
 import android.location.Location;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
@@ -14,11 +16,13 @@ import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.NavigationManager;
 import androidx.car.app.navigation.NavigationManagerCallback;
+import androidx.car.app.navigation.model.Destination;
 import androidx.car.app.navigation.model.NavigationTemplate;
 import androidx.car.app.navigation.model.Step;
 import androidx.car.app.navigation.model.TravelEstimate;
 import androidx.car.app.navigation.model.Trip;
 import androidx.core.graphics.drawable.IconCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.screens.settings.DrivingOptionsScreen;
@@ -34,11 +38,14 @@ import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
 import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.location.LocationUtils;
+import app.organicmaps.sdk.routing.FollowedTrackInfo;
 import app.organicmaps.sdk.routing.JunctionInfo;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.sound.TtsPlayer;
+import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.StringUtils;
+import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.List;
 import java.util.Objects;
@@ -68,7 +75,6 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private boolean mNavigationCancelled = false;
 
   private boolean mRouteSimulationEnabled = false;
-  private boolean mNavigationLifecycleStarted;
 
   private NavigationScreen(@NonNull Builder builder)
   {
@@ -93,23 +99,43 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     if (destinationTravelEstimate != null)
       builder.setDestinationTravelEstimate(destinationTravelEstimate);
 
-    builder.setNavigationInfo(getNavigationInfo());
+    final NavigationTemplate.NavigationInfo navigationInfo = getNavigationInfo();
+    if (navigationInfo != null)
+      builder.setNavigationInfo(navigationInfo);
     return builder.build();
   }
 
   @Override
   public void onStopNavigation()
   {
-    // The car host can deliver Stop after the phone has taken over routing.
-    if (mRoutingController.isFollowingTrack())
+    // The host has already ended its navigation, so a location update must not reach updateTrip().
+    getLocationHelper().removeListener(mLocationListener);
+    // AndroidX also reports Stop while the session is destroyed; the phone keeps navigating then.
+    UiThread.runLater(() -> {
+      if (getLifecycle().getCurrentState() != Lifecycle.State.DESTROYED)
+        stopNavigation(false);
+    });
+  }
+
+  // A cached Stop action can outlive its screen, the trip that showed it and the session. AndroidX delivers
+  // clicks regardless of the lifecycle; only the top screen is started.
+  private void onStopClicked()
+  {
+    if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
+      stopNavigation(true);
+  }
+
+  // The host's Stop can arrive after the phone has taken over routing.
+  private void stopNavigation(boolean deleteSavedRoute)
+  {
+    mNavigationCancelled = true;
+    if (isTrackLeftToPhone())
     {
-      mNavigationCancelled = true;
       finish();
       return;
     }
     getLocationHelper().removeListener(mLocationListener);
-    mNavigationCancelled = true;
-    mRoutingController.cancel(false);
+    mRoutingController.cancel(deleteSavedRoute);
     updateSpeedLimit(null);
   }
 
@@ -123,8 +149,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   @Override
   public void onAutoDriveEnabled()
   {
-    // Clearing the host callback does not retract an already queued simulation request.
-    if (mRoutingController.isFollowingTrack())
+    // A track returned to the phone has no car route to simulate.
+    if (isTrackLeftToPhone())
       return;
     Logger.i(TAG);
     if (mRouteSimulationEnabled)
@@ -161,18 +187,26 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   }
 
   @Override
+  public void onNavigationStartFailed()
+  {
+    CarToast.makeText(getCarContext(), R.string.navigation_start_error, CarToast.LENGTH_LONG).show();
+    getScreenManager().popToRoot();
+    getScreenManager().push(new PlaceScreen.Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
+                                .setMapObject(mRoutingController.getEndPoint())
+                                .setAutoStart(false)
+                                .setDebugMode(mIsDebug)
+                                .build());
+  }
+
+  @Override
   public void onCreate(@NonNull LifecycleOwner owner)
   {
     super.onCreate(owner);
-    if (mRoutingController.isFollowingTrack())
-    {
-      finish();
-      return;
-    }
-    mNavigationLifecycleStarted = true;
+    Assert.debug(!isTrackLeftToPhone(), "Car navigation screen created for a track left to the phone");
     mRoutingController.attach(this);
     ThemeUtils.update(getCarContext(), getSurfaceRenderer().isRenderingActive());
-    mNavigationManager.setNavigationManagerCallback(this);
+    // The host's Stop is delivered inline: AndroidX ends its navigation before a posted callback runs.
+    mNavigationManager.setNavigationManagerCallback(Runnable::run, this);
     mNavigationManager.navigationStarted();
 
     updateSpeedLimitSignType();
@@ -187,12 +221,13 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   public void onResume(@NonNull LifecycleOwner owner)
   {
     super.onResume(owner);
-    if (mRoutingController.isFollowingTrack())
+    if (isTrackLeftToPhone())
     {
       finish();
       return;
     }
     mRoutingController.attach(this);
+    mRoutingController.restore();
   }
 
   @Override
@@ -207,12 +242,11 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     if (mRoutingController.isNavigating())
       mRoutingController.onSaveState(this);
     mRoutingController.detach(this);
-    ThemeUtils.update(getCarContext(), getSurfaceRenderer().isRenderingActive());
-    if (mNavigationLifecycleStarted)
-    {
-      mNavigationManager.navigationEnded();
-      mNavigationManager.clearNavigationManagerCallback();
-    }
+    // With the car renderer disabled the phone shows the map and updates the shared map style itself.
+    if (getSurfaceRenderer().isRenderingActive())
+      ThemeUtils.update(getCarContext(), true);
+    mNavigationManager.navigationEnded();
+    mNavigationManager.clearNavigationManagerCallback();
     updateSpeedLimit(null);
   }
 
@@ -222,17 +256,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     final Action.Builder stopActionBuilder = new Action.Builder();
     stopActionBuilder.setIcon(
         new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_close)).build());
-    stopActionBuilder.setOnClickListener(() -> {
-      // A cached action can outlive the road journey that created it.
-      if (mRoutingController.isFollowingTrack())
-      {
-        mNavigationCancelled = true;
-        finish();
-        return;
-      }
-      mNavigationCancelled = true;
-      mRoutingController.cancel();
-    });
+    stopActionBuilder.setOnClickListener(this::onStopClicked);
 
     final ActionStrip.Builder builder = new ActionStrip.Builder();
     if (mIsDebug)
@@ -256,7 +280,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     return travelEstimates.get(0);
   }
 
-  @NonNull
+  // Off a followed track the trip has no maneuver to show.
+  @Nullable
   private NavigationTemplate.NavigationInfo getNavigationInfo()
   {
     final androidx.car.app.navigation.model.RoutingInfo.Builder builder =
@@ -271,7 +296,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     final List<Step> steps = mTrip.getSteps();
     final List<TravelEstimate> stepsEstimates = mTrip.getStepTravelEstimates();
     if (steps.isEmpty())
-      throw new RuntimeException("Steps size must be at least 1");
+      return null;
 
     builder.setCurrentStep(steps.get(0), Objects.requireNonNull(stepsEstimates.get(0).getRemainingDistance()));
     if (steps.size() > 1)
@@ -342,13 +367,49 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private void updateTrip(@Nullable Location location)
   {
     // A location update queued before removeListener() can arrive after phone takeover.
-    if (mRoutingController.isFollowingTrack())
+    if (isTrackLeftToPhone())
       return;
     final RoutingInfo info = Framework.nativeGetRouteFollowingInfo();
-    mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE);
+    mTrip = RoutingUtils.createTrip(getCarContext(), info, mRoutingController.getEndPoint(), getTrackDestination(),
+                                    Colors.DISTANCE);
     mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(info);
     invalidate();
+  }
+
+  @Nullable
+  private Destination getTrackDestination()
+  {
+    final FollowedTrackInfo track = mRoutingController.getFollowedTrackInfo();
+    return track == null ? null : createTrackDestination(getCarContext(), track);
+  }
+
+  // A followed track has no Finish mark to name the destination. The endpoint label tells
+  // a reversed or section-ended track apart, so the track name goes to the address.
+  @VisibleForTesting
+  @NonNull
+  static Destination createTrackDestination(@NonNull Context context, @NonNull FollowedTrackInfo track)
+  {
+    return new Destination.Builder()
+        .setName(context.getString(getTrackEndpointLabel(track)))
+        .setAddress(track.getName())
+        .build();
+  }
+
+  // Keep in sync with RoutePointLabels.trackDestination(), the endpoint label of the phone's route planner.
+  @VisibleForTesting
+  @StringRes
+  static int getTrackEndpointLabel(@NonNull FollowedTrackInfo track)
+  {
+    if (track.endsAtGap())
+      return track.isReversed() ? R.string.navigate_track_section_start : R.string.navigate_track_section_finish;
+    return track.isReversed() ? R.string.navigate_track_start : R.string.navigate_track_finish;
+  }
+
+  // Track previews and walking or cycling tracks are not shown on the car.
+  private boolean isTrackLeftToPhone()
+  {
+    return mRoutingController.isFollowingTrack() && !mRoutingController.isVehicleNavigation();
   }
 
   private void updateSpeedLimit(@Nullable RoutingInfo info)

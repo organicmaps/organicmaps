@@ -570,20 +570,23 @@ public:
 
   struct UpdateInfo
   {
-    // Installed regions with outdated MWMs or missing/outdated terrain.
+    // Distinct regions with maps or terrain selected for update or retry.
     MwmCounter m_numberOfMwmFilesToUpdate = 0;
 
     // Map diff/full files and missing terrain blocks, counting shared blocks once.
-    MwmSize m_maxFileSizeInBytes = 0;
     MwmSize m_totalDownloadSizeInBytes = 0;
+    // A patch and its reconstructed map must fit together.
+    MwmSize m_maxFileSpaceInBytes = 0;
+    MwmSize m_totalSpaceInBytes = 0;
 
-    // Difference size in bytes between before update and after update.
-    int64_t m_sizeDifference = 0;
+    void AddFile(MwmSize transfer, MwmSize stagedOutput = 0);
   };
 
   /// \brief Get information for the update button: what UpdateNode(countryId) would download.
   /// \return true if updateInfo is filled correctly and false otherwise.
   bool GetUpdateInfo(CountryId const & countryId, UpdateInfo & updateInfo) const;
+  /// Failed maps and missing, unqueued blocks of failed terrain regions selected by RetryDownloadNode.
+  UpdateInfo GetRetryInfo(CountryId const & countryId) const;
 
   /// @name This functions should be called from 'main' thread only to avoid races.
   /// @{

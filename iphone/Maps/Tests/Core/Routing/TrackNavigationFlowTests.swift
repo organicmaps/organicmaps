@@ -3,6 +3,43 @@
 import XCTest
 
 final class TrackNavigationFlowTests: XCTestCase {
+  func testDownwardFlickSkipsTheOverlappingCompactStopOnUnfoldedDuo() throws {
+    try XCTSkipIf(isiPad, "The compact stop expands only in the unfolded phone layout")
+    let container = UIViewController()
+    let containerView = DuoPanelView(frame: CGRect(x: 0, y: 0, width: 900, height: 640))
+    container.view = containerView
+    let panel = UIView()
+    containerView.addSubview(panel)
+    let strategy = NavigationDashboardModalPresentationStepStrategy()
+    strategy.regularHeight = 500
+    strategy.compactBaseHeight = 280
+    strategy.estimatesHeight = 160
+    strategy.shouldShowEstimatesStep = true
+    var reportedStep: NavigationDashboardModalPresentationStep?
+    let steps = ModalPresentationStepsController(presentedView: panel,
+                                                 containerViewController: container,
+                                                 stepStrategy: strategy,
+                                                 currentStep: .hidden) { update in
+      if case .didUpdateStep(let step) = update { reportedStep = step }
+    }
+
+    steps.setStep(.regular)
+    XCTAssertEqual(strategy.frame(.regular, for: panel, in: container), strategy.frame(.compact, for: panel, in: container))
+    let gesture = DownwardFlickGesture()
+    for state in [UIGestureRecognizer.State.began, .changed, .ended] {
+      gesture.state = state
+      steps.handlePan(gesture)
+    }
+    XCTAssertEqual(reportedStep, .estimates)
+
+    steps.setStep(.compact)
+    reportedStep = nil
+    containerView.isUnfolded = false
+    steps.updateFrame()
+    XCTAssertEqual(reportedStep, .compact)
+    XCTAssertEqual(panel.frame, strategy.frame(.compact, for: panel, in: container))
+  }
+
   func testReadyUsesTheLatestAcceptedCoreEntry() throws {
     let renderer = DashboardRendererSpy()
     let interactor = NavigationDashboard.Interactor(presenter: .init(view: renderer), router: MockRouter.self)
@@ -10,6 +47,7 @@ final class TrackNavigationFlowTests: XCTestCase {
     MockRouter.acceptedEntryDistance = 100
     MockRouter.elevationInfo = MockElevationProfileData()
     MockRouter.mapPointRequests = []
+    MockRouter.keptInViewRequests = []
     MockRouter.entryRequests = []
     defer {
       interactor.invalidate()
@@ -17,6 +55,7 @@ final class TrackNavigationFlowTests: XCTestCase {
       MockRouter.acceptedEntryDistance = nil
       MockRouter.elevationInfo = nil
       MockRouter.mapPointRequests = []
+      MockRouter.keptInViewRequests = []
       MockRouter.entryRequests = []
     }
     interactor.statePlanning()
@@ -33,6 +72,8 @@ final class TrackNavigationFlowTests: XCTestCase {
     DispatchQueue.main.async { restored.fulfill() }
     wait(for: [restored], timeout: 1)
     XCTAssertEqual(MockRouter.mapPointRequests.last, 400)
+    // Only the chart drag follows the point out of view: restores can come before a camera move to the route.
+    XCTAssertEqual(MockRouter.keptInViewRequests, [250])
   }
 
   func testReadyKeepsPendingSelectionUntilCancelled() throws {
@@ -693,6 +734,22 @@ final class TrackNavigationFlowTests: XCTestCase {
     override func location(in _: UIView?) -> CGPoint { point }
   }
 
+  private final class DuoPanelView: UIView {
+    var isUnfolded = true
+    override var usesTabletLayout: Bool { isUnfolded }
+  }
+
+  private final class DownwardFlickGesture: UIPanGestureRecognizer {
+    private var gestureState: UIGestureRecognizer.State = .possible
+    override var state: UIGestureRecognizer.State {
+      get { gestureState }
+      set { gestureState = newValue }
+    }
+
+    override func translation(in _: UIView?) -> CGPoint { CGPoint(x: 0, y: 90) }
+    override func velocity(in _: UIView?) -> CGPoint { CGPoint(x: 0, y: 700) }
+  }
+
   private final class MockScrubGestureRecognizer: UILongPressGestureRecognizer {
     var gestureState: UIGestureRecognizer.State = .possible
     var point: CGPoint = .zero
@@ -756,6 +813,7 @@ final class TrackNavigationFlowTests: XCTestCase {
     static var onOrdinaryRebuild: (() -> Void)?
     static var entryRequests: [Double] = []
     static var mapPointRequests: [Double] = []
+    static var keptInViewRequests: [Double] = []
     static var acceptedEntryDistance: Double?
     static var elevationInfo: ElevationProfileData?
     static var selectionResets = 0
@@ -768,8 +826,11 @@ final class TrackNavigationFlowTests: XCTestCase {
       return result
     }
 
-    override class func setRouteElevationActivePointDistance(_ distance: Double) {
+    override class func setRouteElevationActivePointDistance(_ distance: Double, keepInView: Bool) {
       mapPointRequests.append(distance)
+      if keepInView {
+        keptInViewRequests.append(distance)
+      }
     }
 
     override class func isOnRoute() -> Bool { onRoute }

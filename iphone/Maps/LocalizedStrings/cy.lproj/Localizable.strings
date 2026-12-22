@@ -45,9 +45,6 @@
 "close" = "Cau";
 "download" = "Lawrlwytho";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Parhau";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Ychwanegu rhestr newydd";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Nodau tudalen a thraciau";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Enw";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Cyfeiriad";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Traciau";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Ardaloedd";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Dim enw";
 
 /* Length of track in cell that describes route */
 "length" = "Hyd";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "Bydd eich nodyn yn cael ei anfon at OpenStreetMap";
 "text_more_button" = "…mwy";
 "refresh" = "Diweddaru";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Analluogi recordio eich llwybr a deithiwyd yn ddiweddar?";
-"off_recent_track_background_button" = "Analluogi";
-"recent_track_background_dialog_message" = "Mae Organic Maps yn defnyddio eich lleoliad yn y cefndir i recordio eich llwybr a deithiwyd yn ddiweddar.";
 "general_settings" = "Gosodiadau cyffredinol";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Mae'r trac yn wag - dim i'w gadw";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Golygu ardal";
 "downloader_updating_ios" = "Diweddaru";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Ydych chi'n siŵr eich bod chi eisiau dileu'r trac hwn?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Dileu’r recordiad trac hwn?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Parhau i recordio";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Enw trac";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Dangos trac";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Cuddio ardal";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Dangos ardal";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Map";

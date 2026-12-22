@@ -24,6 +24,7 @@ import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.sound.TtsPlayer;
 import app.organicmaps.sdk.util.log.Logger;
 import java.lang.reflect.Field;
+import java.util.Arrays;
 import org.junit.Test;
 import org.mockito.Answers;
 import org.mockito.MockedStatic;
@@ -86,30 +87,14 @@ public class RoutingControllerCarLifecycleTest
   }
 
   @Test
-  public void destroyedCarScreenLeavesPhoneResultsAndNavigationServiceAlone() throws ReflectiveOperationException
-  {
-    checkDestroyedCarScreen(true);
-  }
-
-  @Test
-  public void rejectedCarScreenDoesNotEndNavigationLifecycle() throws ReflectiveOperationException
-  {
-    checkDestroyedCarScreen(false);
-  }
-
-  @Test
   public void queuedCarCallbacksLeaveThePhoneTrackAlone() throws ReflectiveOperationException
   {
     final RoutingController controller = mock(RoutingController.class);
     when(controller.isFollowingTrack()).thenReturn(true);
     final NavigationScreen navigation = mock(NavigationScreen.class);
     setField(navigation, NavigationScreen.class, "mRoutingController", controller);
-    doCallRealMethod().when(navigation).onStopNavigation();
     doCallRealMethod().when(navigation).onAutoDriveEnabled();
-    navigation.onStopNavigation();
     navigation.onAutoDriveEnabled();
-    verify(navigation).finish();
-    verify(controller, never()).cancel(false);
 
     final PlaceScreen place = mock(PlaceScreen.class);
     setField(place, PlaceScreen.class, "mRoutingController", controller);
@@ -122,7 +107,8 @@ public class RoutingControllerCarLifecycleTest
     verify(place, never()).getScreenManager();
   }
 
-  private void checkDestroyedCarScreen(boolean lifecycleStarted) throws ReflectiveOperationException
+  @Test
+  public void destroyedCarScreenLeavesPhoneResultsAndNavigationServiceAlone() throws ReflectiveOperationException
   {
     final RoutingController controller = new RoutingController() {
       @Override
@@ -153,7 +139,6 @@ public class RoutingControllerCarLifecycleTest
     setField(screen, NavigationScreen.class, "mRoutingController", controller);
     final NavigationManager navigationManager = mock(NavigationManager.class);
     setField(screen, NavigationScreen.class, "mNavigationManager", navigationManager);
-    setField(screen, NavigationScreen.class, "mNavigationLifecycleStarted", lifecycleStarted);
     doCallRealMethod().when(screen).onDestroy(any());
     final RoutingController.Container phone = mock(RoutingController.Container.class);
     controller.attach(screen);
@@ -171,10 +156,43 @@ public class RoutingControllerCarLifecycleTest
       service.verifyNoInteractions();
     }
 
-    verify(navigationManager, times(lifecycleStarted ? 1 : 0)).navigationEnded();
-    verify(navigationManager, times(lifecycleStarted ? 1 : 0)).clearNavigationManagerCallback();
+    verify(navigationManager).navigationEnded();
+    verify(navigationManager).clearNavigationManagerCallback();
     verify(renderer).setSpeedLimit(null);
     verify(renderer).setAlertForced(false);
+  }
+
+  @Test
+  public void resumedNavigationScreenReportsAFailureThatArrivedWithoutAHost() throws ReflectiveOperationException
+  {
+    final RoutingController controller = new RoutingController() {
+      @Override
+      public boolean isFollowingTrack()
+      {
+        return false;
+      }
+
+      @Override
+      void build()
+      {}
+    };
+    final Object navigation =
+        Arrays.stream(Class.forName(RoutingController.class.getName() + "$State").getEnumConstants())
+            .filter(state -> state.toString().equals("NAVIGATION"))
+            .findFirst()
+            .orElseThrow();
+    setField(controller, RoutingController.class, "mState", navigation);
+    final NavigationScreen screen = mock(NavigationScreen.class);
+    setField(screen, NavigationScreen.class, "mRoutingController", controller);
+    doCallRealMethod().when(screen).onResume(any());
+
+    try (MockedStatic<Logger> ignored = mockStatic(Logger.class))
+    {
+      controller.onNavigationStartFailed();
+      screen.onResume(mock(LifecycleOwner.class));
+      screen.onResume(mock(LifecycleOwner.class));
+    }
+    verify(screen).onNavigationStartFailed();
   }
 
   private static void setField(Object target, Class<?> type, String name, Object value)

@@ -45,9 +45,6 @@
 "close" = "ปิด";
 "download" = "ดาวน์โหลด";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "ดำเนินการต่อ";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "เพิ่มชุดใหม่";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "บุ๊กมาร์กและการติดตาม";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "ชื่อ";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "ที่อยู่";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "การติดตาม";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "พื้นที่";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "ไม่มีชื่อ";
 
 /* Length of track in cell that describes route */
 "length" = "ระยะเวลา";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "บันทึกของคุณจะถูกส่งไปยัง OpenStreetMap";
 "text_more_button" = "…เพิ่มเติม";
 "refresh" = "อัปเดต";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "ปิดการใช้งานการบันทึกเส้นทางที่คุณเดินทางเมื่อเร็ว ๆ นี้?";
-"off_recent_track_background_button" = "ปิดการใช้งาน";
-"recent_track_background_dialog_message" = "Organic Maps ใช้ตำแหน่งทางภูมิศาสตร์ของคุณในพื้นหลังเพื่อบันทึกเส้นทางที่คุณเดินทางเมื่อเร็ว ๆ นี้";
 "general_settings" = "การตั้งค่าทั่วไป";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "เส้นทางว่างเปล่า - ไม่มีอะไรจะบันทึก";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "แก้ไขพื้นที่";
 "downloader_updating_ios" = "การอัปเดต";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "คุณแน่ใจหรือไม่ว่าต้องการลบแทร็กนี้";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "ลบการบันทึกเส้นทางนี้หรือไม่";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "บันทึกต่อ";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "ชื่อเพลง";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "แสดงเส้นทาง";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "ซ่อนพื้นที่";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "แสดงพื้นที่";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "แผนที่";

@@ -104,6 +104,8 @@ public class Framework
 
   public static native void nativeShowTrackRect(long track);
 
+  public static native void nativeShowAreaRect(long areaId);
+
   public static native int nativeGetDrawScale();
 
   public static native void nativePokeSearchInViewport();
@@ -318,8 +320,11 @@ public class Framework
 
   /**
    * Marks the route point at the given distance on the map. Ignored while a place page is open: it owns the selection.
+   *
+   * @param keepInView Scroll the map to the point even when it is out of view, for chart drags. Restores pass false:
+   *                   they can come before a queued camera move to the route.
    */
-  public static native void nativeRouteSetElevationActivePoint(double distanceMeters);
+  public static native void nativeRouteSetElevationActivePoint(double distanceMeters, boolean keepInView);
 
   /** Removes the route point marker from the map; the selection of an open place page stays. */
   public static native void nativeRouteRemoveElevationActivePoint();

@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Teleferikoa</string>
     <string name="type.aerialway.chair_lift">Teleaulkia</string>
     <string name="type.aerialway.drag_lift">Eski-igogailua</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Salgaien teleferikoa</string>
     <string name="type.aerialway.gondola">Telekondola</string>
     <string name="type.aerialway.mixed_lift">Telekondola/teleaulkia</string>
     <string name="type.aerialway.station">Teleferiko geltokia</string>

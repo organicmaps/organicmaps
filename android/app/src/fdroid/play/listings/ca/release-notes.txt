@@ -1,12 +1,9 @@
-• Relleu 3D, fons marí, corbes de nivell (m/ft), cota a cada punt
-• OSM del 10 de novembre
-• Importació i visualització d’àrees KML/KMZ/GeoJSON
-• Detalls de rutes de transport públic
-• Nou indicador de velocitat
-• Giny per gravar recorreguts
-• Altitud GPS sobre el nivell del mar
-• Fletxes de direcció i ressaltat de recorreguts
-• Opcions pròpies per a cotxe, bici i a peu
-• Inverteix rutes amb parades
-• Controls de gravació, hores d’arribada i bloquejos d’Android Auto corregits
-…omaps.org/ca/news
+• Trieu l’inici al mapa o al perfil d’altitud i seguiu un recorregut desat en qualsevol sentit
+• Cerca més ràpida arreu i millor cerca d’adreces als EUA i al Canadà
+• Dades d’OSM del 2 de desembre
+• Eviteu escales a peu o en bici i camins sense pavimentar en bici
+• Les rutes a peu indiquen els senders difícils perquè els pugueu evitar
+• Millores en l’enregistrament de recorreguts i la recuperació del GPS
+• Correccions a Android Auto
+• Animacions més ràpides i fluides
+Més a omaps.org/ca/news

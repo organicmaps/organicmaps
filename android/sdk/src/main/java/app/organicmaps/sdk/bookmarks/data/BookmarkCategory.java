@@ -177,6 +177,15 @@ public final class BookmarkCategory implements Parcelable
     return nativeGetTrackIds(mId);
   }
 
+  /**
+   * @see #getBookmarkIds()
+   */
+  @NonNull
+  public long[] getAreaIds()
+  {
+    return nativeGetAreaIds(mId);
+  }
+
   public boolean hasLastSortingType()
   {
     return nativeHasLastSortingType(mId);
@@ -287,6 +296,9 @@ public final class BookmarkCategory implements Parcelable
 
   @NonNull
   private static native long[] nativeGetTrackIds(long catId);
+
+  @NonNull
+  private static native long[] nativeGetAreaIds(long catId);
 
   private static native boolean nativeHasLastSortingType(long catId);
   @SortingType

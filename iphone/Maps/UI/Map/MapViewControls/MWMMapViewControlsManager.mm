@@ -1,7 +1,6 @@
 #import "MWMMapViewControlsManager.h"
 #import "MWMMapDownloadDialog.h"
 #import "MWMMapViewControlsManager+AddPlace.h"
-#import "MWMMapWidgetsHelper.h"
 #import "MWMNetworkPolicy+UI.h"
 #import "MWMPlacePageManager.h"
 #import "MWMPlacePageProtocol.h"
@@ -99,7 +98,6 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
        withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator
 {
   [self.trafficButton viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
-  [self.trackRecordingButton viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
   [self.tabBarController viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
 }
 
@@ -202,10 +200,11 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
   self.promoButton.hidden = YES;
 }
 
-- (void)onRouteRebuild
+- (void)onRouteRebuildKeepingNavigation:(BOOL)keepNavigation
 {
   [self.ownerController.bookmarksCoordinator close];
-  [self.navigationManager onRoutePlanning];
+  if (!keepNavigation)
+    [self.navigationManager onRoutePlanning];
   self.promoButton.hidden = YES;
 }
 
@@ -223,7 +222,7 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
   self.disableStandbyOnRouteFollowing = YES;
   self.trafficButtonHidden = YES;
   if (TrackRecordingManager.shared.isActive)
-    [self setTrackRecordingButtonState:TrackRecordingButtonStateHidden];
+    [self setTrackRecordingButtonVisible:NO];
   [self.navigationManager onRouteStart];
   self.promoButton.hidden = YES;
 }
@@ -235,10 +234,10 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
   self.disableStandbyOnRouteFollowing = NO;
   self.trafficButtonHidden = NO;
   // Must run after `onRouteStop` has flipped the dashboard state from Navigation to Closed,
-  // otherwise `setTrackRecordingButtonState:` would keep the widget hidden.
+  // otherwise `setTrackRecordingButtonVisible:` would keep the widget hidden.
   if (TrackRecordingManager.shared.isActive &&
       ![TrackRecordingManager.shared contains:MapViewController.sharedController])
-    [self setTrackRecordingButtonState:TrackRecordingButtonStateVisible];
+    [self setTrackRecordingButtonVisible:YES];
   self.promoButton.hidden = YES;
 }
 
@@ -324,18 +323,10 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
   self.trafficButton.hidden = self.hidden || _trafficButtonHidden;
 }
 
-- (void)setTrackRecordingButtonState:(TrackRecordingButtonState)state
+- (void)setTrackRecordingButtonVisible:(BOOL)visible
 {
   BOOL const isNavigation = self.navigationManager.state == MWMNavigationDashboardStateNavigation;
-  if (state == TrackRecordingButtonStateVisible && isNavigation)
-    state = TrackRecordingButtonStateHidden;
-  if ((state == TrackRecordingButtonStateHidden || state == TrackRecordingButtonStateClosed) && !_trackRecordingButton)
-    return;
-  if (!_trackRecordingButton)
-    _trackRecordingButton = [[TrackRecordingButtonViewController alloc] init];
-  [self.trackRecordingButton setState:state completion:^{ [MWMMapWidgetsHelper updateLayoutForAvailableArea]; }];
-  if (state == TrackRecordingButtonStateClosed)
-    _trackRecordingButton = nil;
+  [self.sideButtons setTrackRecordingButtonVisible:visible && !isNavigation];
 }
 
 - (void)setMenuState:(MWMBottomMenuState)menuState

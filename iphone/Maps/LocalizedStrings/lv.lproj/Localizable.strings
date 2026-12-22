@@ -45,9 +45,6 @@
 "close" = "Aizvērt";
 "download" = "Lejupielādēt";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Turpināt";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Pievienot jaunu sarakstu";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Grāmatzīmes un pēdojumi";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Nosaukums";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Adrese";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Pēdojumi";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Zonas";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Bez nosaukuma";
 
 /* Length of track in cell that describes route */
 "length" = "Garums";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "Jūsu piezīmi nosūtīsim uz „OpenStreetMap“";
 "text_more_button" = "…vairāk";
 "refresh" = "Atjaunināt";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Vai izslēgt pēdējā noietā vai nobrauktā maršuta ierakstīšanu?";
-"off_recent_track_background_button" = "Izslēgt";
-"recent_track_background_dialog_message" = "„Organic Maps“ fonā izmanto ierīces atrašanās vietas datus, lai reģistrētu pēdējo noieto vai nobraukto maršrutu.";
 "general_settings" = "Pamata iestatījumi";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Pēdojums ir tukšs – nav nekā saglabājama";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Zonas labošana";
 "downloader_updating_ios" = "Atjaunina";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Tiešām vēlies dzēst šo ceļu?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Dzēst šo pēdojuma ierakstu?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Turpināt ierakstīšanu";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Ceļa nosaukums";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Rādīt pēdojumu";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Paslēpt zonu";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Rādīt zonu";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Karte";

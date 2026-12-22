@@ -21,7 +21,7 @@ class PlacePageButtonsTest {
         prefix: List<ButtonType> = emptyList(),
     ): List<ButtonType> {
         val buttons = prefix.toMutableList()
-        PlacePageButtons.addTrackButtons(buttons, defaultMax, stopAllowed, canNavigate)
+        PlacePageButtons.addTrackButtons(buttons, defaultMax, stopAllowed, canNavigate, true)
         return buttons
     }
 

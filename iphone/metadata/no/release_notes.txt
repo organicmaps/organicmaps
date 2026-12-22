@@ -1,55 +1,39 @@
-## Kart og terreng
-• NYTT: 3D-terreng og havdybder, detaljerte høydekurver i meter og fot, samt høyde på ethvert punkt på kartet
-• OpenStreetMap-data per 10. november, Wikipedia-artikler per 1. november
-• Periodiske vannløp vises med stiplet linje. Tydeligere vannnavn og nye omriss av jernbanebroer
-• Lagt til barberere, pilatesstudioer, vindusmontører, vannverk og overdekkede reservoarer
-• Rettet translitterering og visning av hebraiske og arabiske kartetiketter
-• Redusert minnebruk og løst krasj ved bytte av kartstiler
+## Spor og bokmerker
+• NYTT! Følg et lagret spor. Trykk på «Naviger» og velg startpunktet ditt på kartet eller høydekurven
+• Vend retningen i planleggeren og se høydeøkning og -fall for strekningen fremover
+• Trykk på en kartlagt tur- eller sykkelrute for å følge den uten å lagre den først
+• Retningspiler vises kun på den valgte banen eller stien
+• Dra langs høydekurven for å holde det valgte punktet synlig på kartet, selv på lange spor og ruter
+• Løste problemer med innspilte spor
+• Importerte spor beholder brukbare seksjoner selv når tidsstemplene er ufullstendige
+• Når du legger et sted som er åpnet fra en geolink til bokmerker, beholder bokmerket det tilpassede navnet fra lenken
 
 ## Ruteplanlegging og navigasjon
-• Oppdatert ruteplanlegger med en knapp for å snu en planlagt rute med alle mellomstopp
-• Egne innstillinger for hva som skal unngås ved bilkjøring, sykling og gange
-• Fjern startpunktet eller destinasjonen direkte fra ruteplanleggeren
-• Legg til et nytt reisemål selv om den forrige ruten ikke kunne beregnes
-• Forbedret gjenoppretting av ruter, omberegning, alternative ruter og estimert reisetid
-• Forbedrede ankomstestimater for offentlig transport, gangforbindelser og markører for stasjonsinnganger
-• Lagrede ruter beholder startstrekningen og bruker oppdatert posisjon
-• Fikset utdaterte advarsler om fotobokser
-• Rettet bytte av rutepunkter ved maksimalt antall stopp og avkortet indikator for ruteinnstillinger
+• NYTT! Turstier markerer krevende stier og veier som er vanskelige å se. Trykk på en advarsel for å se hvor lang strekningen er, eller slå på «Unngå krevende stier»
+• Slå på «Unngå trapper» når du går eller sykler. Sykkelbrukere kan også unngå grusveier
+• Høydekurven forblir synlig mens appen beregner en ny rute for gåing eller sykling
+• Ruter som er lagret som KML eller delt som KMZ, beholder ruteinnstillingene som ble brukt til å beregne dem
+• Løste et krasj ved bytte til CarPlay når kartet var zoomet helt inn
+• Veiledningen avsluttes hvis du sletter sporet du følger eller bokmerkelisten som inneholder det
+• Ruteberegninger er korrigert når en rute starter eller slutter midt på en vei med en betinget fartsgrense
+• Fjernet en unødvendig melding om å oppdatere høydekurver under kjøring
 
-## Bokmerker, spor og områder
-• NYTT: Importer og vis områder fra KML-, KMZ- og GeoJSON-filer, inkludert utfyllinger, konturer og hull
-• Retningspiler for spor og kontur med tydelig kontrast for valgte spor
-• Når du åpner et spor fra en liste, velges startpunktet
-• Sporopptak lagrer nå en sikkerhetskopi som oppdateres hvert minutt, slik at dataene kan gjenopprettes etter et programkrasj
-• KML-filer bevarer mellomstoppene og reisemåten til en lagret rute
-• Bokmerker og spor sorteres etter navn i henhold til språket
-• Navn, beskrivelser og bilder i bokmerkelister oppdateres ved ny innlasting
-• Rettet høydeprofiler etter retur til kartet og ved visning av flate eller zoomede seksjoner
-• Rettet krasj ved sletting av redigerte spor og feil ved første import av bokmerker
-• Forbedret import av KML, GPX og GeoJSON
+## Kart, søk og nedlastinger
+• OpenStreetMap-data per 2. desember
+• Forbedret adressesøk i USA og Canada. Søket er raskere overalt
+• Raskere kartanimasjoner
+• Rettelse av kartrulling nær polene og ved sveiping umiddelbart etter en klypebevegelse
+• Når du velger en spor i et område du ikke har lastet ned, kan du laste ned kartet ved å trykke på en knapp
+• Hvis en nedlasting ikke kan startes på nytt, forklarer appen hvorfor og tilbyr å aktivere mobildata ved behov
+• Løste et krasj som kunne oppstå ved oppdatering eller sletting av et kart
+• Hvis en server slutter å svare under nedlasting av et kart, prøver appen neste server raskere
+• Forbedrede navn på gondoler, stolheiser og andre heiser på persisk, arabisk, russisk og ukrainsk
 
-## CarPlay
-• Bokmerkelister oppdateres etter redigeringer, omlasting og slettinger
-• Rettet manglende bokmerker ved listegrensen og krasj ved valg av slettede oppføringer
-
-## Søk og nedlastinger
-• Søkeforslagene beholder aksenter og store bokstaver
-• Forbedret gjenkjenning av kartregioner, inkludert på tvers av 180°-meridianen
-• Forbedret avbrytelse, nye forsøk, gjenopptakelse og nedlasting i bakgrunnen av kartnedlastinger
-• Rettet dupliserte karttall og oppblåste oppdateringsstørrelser
-• Forbedret kategorisøk i kartredigereren, sortering etter type kjøkken og redigering av navn på norsk bokmål
-
-## Brukergrensesnitt og oversettelser
-• Lagt til walisisk
-• Forbedret sortering av navigasjonsstemmer og rettet setninger i stemmeforhåndsvisning
-• Bedre forhåndsvisning av kollektivtransport med flere symboler, linjenumre med linjeskift og oppsett fra høyre til venstre
-• Kompassets posisjon i oppsett med leseretning fra høyre til venstre og kontrasten i ruteteksten i mørk modus er rettet
-• Navigasjonsbekreftelsesknappene er fortsatt tilgjengelige med store tekststørrelser
-• Rettet feil ved draing og lukking av steddetaljer og ved åpning av flere kartlenker etter hverandre
-• Rettet krasj når kartnedlasting oppdaterer steddetaljer som fortsatt lastes inn
-• Løst problemer med lenker og utheving i meny og innstillinger
-• Forbedrede oversettelser, talte veibeskrivelser og språkvalg
-• Løst problem med lenker til brukerfellesskapet i «Om»
+## Steder og redigering
+• Ukentlige åpningstider starter nå med i dag og viser separate tidsintervaller for steder som stenger til lunsj
+• Kartet viser nå navnene på parkeringsanleggene
+• Stedsnavnet er fortsatt synlig i stedsinformasjonen etter at du har redigert et bokmerke
+• Feltet «Gulv» forklarer nå at første etasje er 0
+• Løste krasj ved tillegg av et sted som krever nedlasting av kart og ved åpning av menyen etter at «Layers» er lukket
 
 Se de detaljerte utgivelsesnotatene på organicmaps.app/news

@@ -21,6 +21,13 @@
   <node id="58" lat="3" lon="1.08" />
   <node id="59" lat="3" lon="1.09" />
   <node id="60" lat="3" lon="1.1" />
+  <node id="70" lat="4.0001" lon="1" />
+  <node id="71" lat="4" lon="1.0001" />
+  <node id="72" lat="3.9999" lon="1" />
+  <node id="73" lat="4" lon="0.9999" />
+  <node id="74" lat="4" lon="1.0002" />
+  <node id="75" lat="4" lon="1.0003" />
+  <node id="76" lat="4.01" lon="1.0003" />
   <way id="10">
     <nd ref="1" /><nd ref="2" />
     <tag k="highway" v="residential" /><tag k="surface" v="asphalt" />
@@ -73,6 +80,7 @@
   <way id="53">
     <nd ref="53" /><nd ref="54" />
     <tag k="highway" v="cycleway" /><tag k="surface" v="sand" />
+    <tag k="segregated" v="yes" />
     <tag k="name" v="Bad unpaved cycleway" />
   </way>
   <way id="54">
@@ -98,11 +106,29 @@
   <way id="58">
     <nd ref="58" /><nd ref="59" />
     <tag k="highway" v="cycleway" /><tag k="surface" v="compacted" />
+    <tag k="segregated" v="yes" />
     <tag k="name" v="Compacted cycleway" />
   </way>
   <way id="59">
     <nd ref="59" /><nd ref="60" />
     <tag k="highway" v="track" /><tag k="surface" v="asphalt" />
     <tag k="smoothness" v="bad" /><tag k="name" v="Rough paved track" />
+  </way>
+  <!-- A dirt path inside a gravel loop, with a gravel exit to a paved street. -->
+  <way id="70">
+    <nd ref="70" /><nd ref="72" />
+    <tag k="highway" v="path" /><tag k="surface" v="ground" />
+  </way>
+  <way id="71">
+    <nd ref="70" /><nd ref="71" /><nd ref="72" /><nd ref="73" /><nd ref="70" />
+    <tag k="highway" v="path" /><tag k="surface" v="gravel" />
+  </way>
+  <way id="72">
+    <nd ref="71" /><nd ref="74" /><nd ref="75" />
+    <tag k="highway" v="path" /><tag k="surface" v="gravel" />
+  </way>
+  <way id="73">
+    <nd ref="75" /><nd ref="76" />
+    <tag k="highway" v="residential" /><tag k="surface" v="asphalt" />
   </way>
 </osm>

@@ -9,6 +9,8 @@
 
 #include "platform/downloader_defines.hpp"
 
+#include "geometry/screenbase.hpp"
+
 using namespace storage;
 
 @protocol MWMFrameworkRouteBuilderObserver <MWMFrameworkObserver>
@@ -32,6 +34,6 @@ using namespace storage;
 @optional
 
 - (void)processViewportCountryEvent:(storage::CountryId const &)countryId;
-- (void)processViewportChangedEvent;
+- (void)processViewportChangedEvent:(ScreenBase const &)screen;
 
 @end

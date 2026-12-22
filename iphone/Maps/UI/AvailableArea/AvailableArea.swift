@@ -147,6 +147,19 @@ class AvailableArea: UIView {
   @objc func notifyObserver() {}
 }
 
+extension UIView {
+  @objc var usesTabletLayout: Bool {
+    let traits = window?.traitCollection ?? traitCollection
+    if isiPad {
+      // A compact-width window, such as a narrow Split View or Stage Manager window, uses the phone layout.
+      return traits.horizontalSizeClass != .compact
+    }
+    guard #available(iOS 27.1, *) else { return false }
+    // The preferred bar edge identifies the wide landscape layout even with horizontal bars.
+    return traits.horizontalSizeClass == .regular && traits.verticalBarEdge != .unspecified
+  }
+}
+
 extension MWMAvailableAreaAffectDirections: Hashable {
   public var hashValue: Int {
     rawValue

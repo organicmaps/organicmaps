@@ -1,12 +1,9 @@
-• 3D domborzat, óceánmélység, szintvonalak (m/ft), magasság bárhol
-• OSM-adatok november 10-ig
-• KML/KMZ/GeoJSON területek importálása és megjelenítése
-• Tömegközlekedési útvonalak részletei
-• Új sebességkijelzés
-• Nyomvonalrögzítő widget
-• GPS-magasság a tengerszinthez képest
-• Nyomvonalak nyilai és kiemelése
-• Külön autós, kerékpáros és gyalogos beállítások
-• Útvonal megfordítása a köztes pontokkal együtt
-• Javított rögzítőgombok, érkezési idők és Android Auto-összeomlások
-…omaps.org/hu/news
+• Válassz kezdőpontot a térképen vagy a magasságprofilon, és kövesd a mentett nyomvonalat bármelyik irányban
+• Jobb címkeresés az Egyesült Államokban és Kanadában. Gyorsabb keresés mindenhol
+• OSM: december 2.
+• Gyalog és kerékpárral kerülhetők a lépcsők, kerékpárral a burkolatlan utak is
+• A gyalogos útvonalak jelzik a nehéz ösvényeket, így elkerülheted őket
+• Jobb útvonal-rögzítés és GPS-helyreállítás
+• Android Auto-javítások
+• Gyorsabb, simább térképanimációk
+Továbbiak: omaps.org/hu/news

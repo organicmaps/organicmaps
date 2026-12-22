@@ -13,6 +13,18 @@ private final class RouteActionButton: UIButton {
 }
 
 final class SearchOnMapHeaderView: UIView {
+  var showsGrabber: Bool {
+    get { !grabberView.isHidden }
+    set {
+      grabberView.isHidden = !newValue
+      grabberTapHandlerView.isHidden = !newValue
+      // The unfolded Duo side panel uses its own top spacing so the status bar's safe area does not add a gap.
+      let usesSidePanelTopInset = !newValue && !isiPad
+      searchBarSafeAreaTopConstraint.isActive = !usesSidePanelTopInset
+      searchBarSidePanelTopConstraint.isActive = usesSidePanelTopInset
+    }
+  }
+
   weak var delegate: SearchOnMapHeaderViewDelegate? {
     didSet {
       searchBar.delegate = delegate
@@ -21,6 +33,7 @@ final class SearchOnMapHeaderView: UIView {
 
   private enum Constants {
     static let minSearchBarHeight: CGFloat = 36
+    static let sidePanelTopInset: CGFloat = 24
     static let searchBarInsets: UIEdgeInsets = .init(top: 0, left: 10, bottom: 0, right: 0)
     static let grabberHeight: CGFloat = 5
     static let grabberWidth: CGFloat = 36
@@ -39,6 +52,10 @@ final class SearchOnMapHeaderView: UIView {
   private let cancelButton = UIButton()
   private let cancelContainer = UIView()
   private var separator: UIView?
+  private lazy var searchBarSafeAreaTopConstraint = searchBar.topAnchor.constraint(greaterThanOrEqualTo: safeAreaLayoutGuide.topAnchor,
+                                                                                   constant: Constants.searchBarInsets.top)
+  private lazy var searchBarSidePanelTopConstraint = searchBar.topAnchor.constraint(greaterThanOrEqualTo: topAnchor,
+                                                                                    constant: Constants.sidePanelTopInset)
   private var searchBarLeadingDefaultConstraint: NSLayoutConstraint!
   private var searchBarLeadingWithRouteActionsConstraint: NSLayoutConstraint!
   private var hasRouteActions = false
@@ -67,17 +84,12 @@ final class SearchOnMapHeaderView: UIView {
 
   private func setupGrabberView() {
     grabberView.setStyle(.grabber)
-    iPadSpecific { [weak self] in
-      self?.grabberView.isHidden = true
-    }
   }
 
   private func setupGrabberTapHandlerView() {
     grabberTapHandlerView.backgroundColor = .clear
-    iPhoneSpecific {
-      let tapGesture = UITapGestureRecognizer(target: self, action: #selector(grabberDidTap))
-      grabberTapHandlerView.addGestureRecognizer(tapGesture)
-    }
+    let tapGesture = UITapGestureRecognizer(target: self, action: #selector(grabberDidTap))
+    grabberTapHandlerView.addGestureRecognizer(tapGesture)
   }
 
   private func setupSearchBar() {
@@ -168,7 +180,7 @@ final class SearchOnMapHeaderView: UIView {
       grabberView.widthAnchor.constraint(equalToConstant: Constants.grabberWidth),
       grabberView.heightAnchor.constraint(equalToConstant: Constants.grabberHeight),
 
-      grabberTapHandlerView.topAnchor.constraint(equalTo: grabberView.bottomAnchor),
+      grabberTapHandlerView.topAnchor.constraint(equalTo: topAnchor),
       grabberTapHandlerView.leadingAnchor.constraint(equalTo: leadingAnchor),
       grabberTapHandlerView.trailingAnchor.constraint(equalTo: trailingAnchor),
       grabberTapHandlerView.bottomAnchor.constraint(equalTo: searchBar.topAnchor),
@@ -181,7 +193,7 @@ final class SearchOnMapHeaderView: UIView {
       chooseOnMapButton.heightAnchor.constraint(equalTo: searchBar.searchTextField.heightAnchor),
       chooseOnMapButton.widthAnchor.constraint(equalTo: chooseOnMapButton.heightAnchor),
 
-      searchBar.topAnchor.constraint(greaterThanOrEqualTo: safeAreaLayoutGuide.topAnchor, constant: Constants.searchBarInsets.top),
+      searchBarSafeAreaTopConstraint,
       searchBar.topAnchor.constraint(equalTo: grabberView.bottomAnchor, constant: Constants.searchBarInsets.top).withPriority(.defaultLow),
       searchBarLeadingDefaultConstraint,
       searchBar.trailingAnchor.constraint(equalTo: cancelContainer.leadingAnchor),

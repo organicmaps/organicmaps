@@ -74,3 +74,9 @@ void UserMarkLayer::AttachArea(kml::AreaId areaId)
   SetDirty();
   m_areas.insert(areaId);
 }
+
+void UserMarkLayer::DetachArea(kml::AreaId areaId)
+{
+  SetDirty();
+  m_areas.erase(areaId);
+}

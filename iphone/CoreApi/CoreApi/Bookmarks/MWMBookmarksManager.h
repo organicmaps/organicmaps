@@ -5,6 +5,7 @@
 #import "MWMBookmarksObserver.h"
 #import "PlacePageBookmarkData.h"
 
+@class MWMArea;
 @class MWMBookmark;
 @class MWMBookmarkGroup;
 @class MWMBookmarksSection;
@@ -92,6 +93,7 @@ NS_SWIFT_NAME(BookmarksManager)
 - (void)setCategory:(MWMMarkGroupID)groupId isVisible:(BOOL)isVisible;
 - (void)setUserCategoriesVisible:(BOOL)isVisible;
 - (void)setTrack:(MWMTrackID)trackId isVisible:(BOOL)isVisible;
+- (void)setArea:(MWMAreaID)areaId isVisible:(BOOL)isVisible;
 - (void)deleteCategory:(MWMMarkGroupID)groupId;
 - (BOOL)checkCategoryName:(NSString *)name;
 - (BOOL)hasCategory:(MWMMarkGroupID)groupId;
@@ -114,17 +116,22 @@ NS_SWIFT_NAME(BookmarksManager)
 - (void)deleteBookmark:(MWMMarkID)bookmarkId;
 - (void)deleteTrack:(MWMTrackID)trackId;
 - (void)deleteBookmarks:(MWMMarkIDCollection)bookmarkIds
-                 tracks:(MWMTrackIDCollection)trackIds NS_SWIFT_NAME(delete(bookmarks:tracks:));
+                 tracks:(MWMTrackIDCollection)trackIds
+                  areas:(MWMAreaIDCollection)areaIds NS_SWIFT_NAME(delete(bookmarks:tracks:areas:));
 - (void)moveBookmarks:(MWMMarkIDCollection)bookmarkIds
                tracks:(MWMTrackIDCollection)trackIds
-            toGroupId:(MWMMarkGroupID)groupId NS_SWIFT_NAME(move(bookmarks:tracks:toGroupId:));
+                areas:(MWMAreaIDCollection)areaIds
+            toGroupId:(MWMMarkGroupID)groupId NS_SWIFT_NAME(move(bookmarks:tracks:areas:toGroupId:));
 - (void)setColor:(UIColor *)color
     forBookmarks:(MWMMarkIDCollection)bookmarkIds
-          tracks:(MWMTrackIDCollection)trackIds NS_SWIFT_NAME(setColor(_:bookmarks:tracks:));
+          tracks:(MWMTrackIDCollection)trackIds
+           areas:(MWMAreaIDCollection)areaIds NS_SWIFT_NAME(setColor(_:bookmarks:tracks:areas:));
 - (MWMBookmark *)bookmarkWithId:(MWMMarkID)bookmarkId;
 - (MWMTrack *)trackWithId:(MWMTrackID)trackId;
+- (nullable MWMArea *)areaWithId:(MWMAreaID)areaId;
 - (NSArray<MWMBookmark *> *)bookmarksForGroup:(MWMMarkGroupID)groupId;
 - (NSArray<MWMTrack *> *)tracksForGroup:(MWMMarkGroupID)groupId;
+- (NSArray<MWMArea *> *)areasForGroup:(MWMMarkGroupID)groupId;
 - (void)searchBookmarksGroup:(MWMMarkGroupID)groupId
                         text:(NSString *)text
                   completion:(SearchBookmarksCompletionBlock)completion;
@@ -189,6 +196,14 @@ NS_SWIFT_NAME(BookmarksManager)
               color:(UIColor *)color
               title:(NSString *)title
         description:(NSString *)description;
+
+/// Returns YES if any area fields changed.
+- (BOOL)updateArea:(MWMAreaID)areaId
+           groupId:(MWMMarkGroupID)groupId
+              name:(NSString *)name
+             notes:(NSString *)notes
+             color:(UIColor *)color
+           visible:(BOOL)visible NS_SWIFT_NAME(updateArea(_:groupId:name:notes:color:visible:));
 
 - (BOOL)hasRecentlyDeletedBookmark;
 

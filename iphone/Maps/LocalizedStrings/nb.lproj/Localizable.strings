@@ -45,9 +45,6 @@
 "close" = "Lukk";
 "download" = "Last ned";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Fortsett";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Legg til nytt sett";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Bokmerker og ruter";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Navn";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Adresse";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Ruter";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Områder";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Uten navn";
 
 /* Length of track in cell that describes route */
 "length" = "Lengde";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "Notatet ditt vil bli sendt til OpenStreetMap";
 "text_more_button" = "…mer";
 "refresh" = "Oppdatere";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Deaktivere opptak av nylig reiste rute?";
-"off_recent_track_background_button" = "Deaktiver";
-"recent_track_background_dialog_message" = "Organic Maps bruker geografiske funksjoner i bakgrunnen for å registrere din nylig reiste rute.";
 "general_settings" = "Generelle innstillinger";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Ruten er tom - ingenting å lagre";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Rediger området";
 "downloader_updating_ios" = "Oppdatering";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Er du sikker på at du vil slette dette sporet?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Slette dette ruteopptaket?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Fortsett opptaket";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Rutenavn";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Vis ruten";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Skjul området";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Vis området";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Kart";

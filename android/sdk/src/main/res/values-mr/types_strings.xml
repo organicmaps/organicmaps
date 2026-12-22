@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">हवाई मार्ग</string>
     <string name="type.aerialway.chair_lift">हवाई मार्ग</string>
     <string name="type.aerialway.drag_lift">हवाई मार्ग</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">मालवाहू रोपवे</string>
     <string name="type.aerialway.gondola">हवाई मार्ग</string>
     <string name="type.aerialway.mixed_lift">हवाई मार्ग</string>
     <string name="type.aerialway.station">हवाई स्थानक</string>

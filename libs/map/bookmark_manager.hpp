@@ -25,8 +25,14 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
+
+namespace platform
+{
+class StringCollator;
+}  // namespace platform
 
 namespace storage
 {
@@ -132,22 +138,25 @@ public:
     void DeleteUserMark(kml::MarkId markId);
     void DeleteBookmark(kml::MarkId bmId);
     void DeleteTrack(kml::TrackId trackId);
+    void DeleteArea(kml::AreaId areaId);
 
     /// Batch counterparts of the single-item operations above, for a multi-select UI to call.
     /// Ids that no longer exist are skipped, because the caller acts on a UI snapshot that can lag the core
     /// state. Holding one session for the whole batch is the point: the kml files are written, and observers
     /// notified, once instead of once per item.
     /// @note Prefer Framework::DeleteBookmarksAndTracks(), which also closes a Place Page showing a deleted item.
-    void DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds, kml::TrackIdCollection const & trackIds);
+    void DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds, kml::TrackIdCollection const & trackIds,
+                                  kml::AreaIdCollection const & areaIds);
     void MoveBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds, kml::TrackIdCollection const & trackIds,
-                                kml::MarkGroupId newGroupId);
+                                kml::AreaIdCollection const & areaIds, kml::MarkGroupId newGroupId);
     void SetBookmarksAndTracksColor(kml::MarkIdCollection const & bookmarkIds, kml::TrackIdCollection const & trackIds,
-                                    dp::Color color);
+                                    kml::AreaIdCollection const & areaIds, dp::Color color);
 
     void ClearGroup(kml::MarkGroupId groupId);
 
     void SetIsVisible(kml::MarkGroupId groupId, bool visible);
     void SetTrackVisibility(kml::TrackId trackId, bool visible);
+    void SetAreaVisibility(kml::AreaId areaId, bool visible);
 
     void MoveBookmark(kml::MarkId bmID, kml::MarkGroupId curGroupID, kml::MarkGroupId newGroupID);
     /// @todo Get data by value and make moves by call-chain.
@@ -162,6 +171,12 @@ public:
     void AttachTrack(kml::TrackId trackId, kml::MarkGroupId groupId);
     void DetachTrack(kml::TrackId trackId, kml::MarkGroupId groupId);
     void ChangeTrackColor(kml::TrackId trackId, dp::Color color);
+
+    /// A name or a description that is not set is kept. A set one replaces every translation, because the editor
+    /// shows the preferred language and an empty text has to clear the field. The color is applied only when it
+    /// differs.
+    void SetAreaParams(kml::AreaId areaId, std::optional<std::string> const & name,
+                       std::optional<std::string> const & description, dp::Color color);
 
     void SetCategoryName(kml::MarkGroupId categoryId, std::string const & name);
     void SetCategoryDescription(kml::MarkGroupId categoryId, std::string const & desc);
@@ -224,6 +239,9 @@ public:
   Track const * GetTrack(kml::TrackId trackId) const;
   kml::AreaData const * GetArea(kml::AreaId areaId) const;
   kml::AreaIdSet const & GetAreaIds(kml::MarkGroupId groupId) const;
+  /// @returns kInvalidMarkGroupId for a deleted area.
+  kml::MarkGroupId GetAreaGroupId(kml::AreaId areaId) const;
+  m2::RectD GetAreaRect(kml::AreaId areaId) const;
 
   kml::MarkIdSet const & GetUserMarkIds(kml::MarkGroupId groupId) const;
   kml::TrackIdSet const & GetTrackIds(kml::MarkGroupId groupId) const;
@@ -239,11 +257,12 @@ public:
 
   struct SortedBlock
   {
-    bool operator==(SortedBlock const & other) const;
+    bool operator==(SortedBlock const & other) const = default;
 
     std::string m_blockName;
     kml::MarkIdCollection m_markIds;
-    kml::MarkIdCollection m_trackIds;
+    kml::TrackIdCollection m_trackIds;
+    kml::AreaIdCollection m_areaIds = {};
   };
   using SortedBlocksCollection = std::vector<SortedBlock>;
 
@@ -397,6 +416,7 @@ public:
   void CreateCategories(KMLDataCollection && dataCollection, bool autoSave = false);
 
   static std::string GetTracksSortedBlockName();
+  static std::string GetAreasSortedBlockName();
   static std::string GetBookmarksSortedBlockName();
   static std::string GetOthersSortedBlockName();
   static std::string GetNearMeSortedBlockName();
@@ -411,6 +431,7 @@ public:
   static std::string GetSortedByTimeBlockName(SortedByTimeBlockType blockType);
   std::string GetLocalizedRegionAddress(m2::PointD const & pt);
 
+  /// For user chart gestures only: the map follows the point even when it jumps out of view.
   void SetElevationActivePoint(kml::TrackId const & trackId, double distanceInMeters);
   // Returns distance from the start of the track to active point in meters.
   double GetElevationActivePoint(kml::TrackId const & trackId) const;
@@ -467,6 +488,7 @@ private:
 
     void OnAddArea(kml::AreaId areaId);
     void OnDeleteArea(kml::AreaId areaId);
+    void OnUpdateArea(kml::AreaId areaId);
 
     void OnAddGroup(kml::MarkGroupId groupId);
     void OnDeleteGroup(kml::MarkGroupId groupId);
@@ -505,6 +527,7 @@ private:
     kml::AreaIdSet const & GetGroupAreaIds(kml::MarkGroupId groupId) const override;
     kml::AreaIdSet const & GetCreatedAreaIds() const override { return m_createdAreas; }
     kml::AreaIdSet const & GetRemovedAreaIds() const override { return m_removedAreas; }
+    kml::AreaIdSet const & GetUpdatedAreaIds() const override { return m_updatedAreas; }
     kml::AreaData const * GetUserArea(kml::AreaId areaId) const override;
 
   private:
@@ -528,6 +551,7 @@ private:
 
     kml::AreaIdSet m_createdAreas;
     kml::AreaIdSet m_removedAreas;
+    kml::AreaIdSet m_updatedAreas;
 
     kml::GroupIdSet m_createdGroups;
     kml::GroupIdSet m_removedGroups;
@@ -599,6 +623,15 @@ private:
   void DeleteTrack(kml::TrackId trackId);
   void MoveTrack(kml::TrackId trackID, kml::MarkGroupId curGroupID, kml::MarkGroupId newGroupID);
   void ChangeTrackColor(kml::TrackId trackId, dp::Color color);
+
+  kml::AreaData * GetAreaForEdit(kml::AreaId areaId);
+  void SetAreaParams(kml::AreaId areaId, std::optional<std::string> const & name,
+                     std::optional<std::string> const & description, dp::Color color);
+  void AttachArea(kml::AreaId areaId, kml::MarkGroupId groupId);
+  void DetachArea(kml::AreaId areaId);
+  void DeleteArea(kml::AreaId areaId);
+  void MoveArea(kml::AreaId areaId, kml::MarkGroupId newGroupId);
+  void SetAreaVisibility(kml::AreaId areaId, bool visible);
 
   void ClearGroup(kml::MarkGroupId groupId);
   void UpdateBookmarkCategory(kml::MarkGroupId groupId, kml::CategoryData && data);
@@ -692,40 +725,37 @@ private:
     search::ReverseGeocoder::RegionAddress m_address;
   };
 
-  struct SortTrackData
+  template <typename Data>
+  struct SortItemData
   {
-    explicit SortTrackData(kml::TrackData const & trackData)
-      : m_id(trackData.m_id)
-      , m_name(GetPreferredBookmarkStr(trackData.m_name))
-      , m_timestamp(trackData.m_timestamp)
+    SortItemData(Data const & data, std::string const * languageNorm)
+      : m_id(data.m_id)
+      , m_name(languageNorm ? kml::GetPreferredBookmarkStr(data.m_name, *languageNorm) : std::string{})
+      , m_timestamp(data.m_timestamp)
     {}
 
-    kml::TrackId m_id;
+    decltype(Data::m_id) m_id;
     std::string m_name;
     kml::Timestamp m_timestamp;
   };
+  using SortTrackData = SortItemData<kml::TrackData>;
+  using SortAreaData = SortItemData<kml::AreaData>;
 
   void GetSortedCategoryImpl(SortParams const & params, std::vector<SortBookmarkData> const & bookmarksForSort,
-                             std::vector<SortTrackData> const & tracksForSort, SortedBlocksCollection & sortedBlocks);
+                             std::vector<SortTrackData> & tracksForSort, std::vector<SortAreaData> & areasForSort,
+                             SortedBlocksCollection & sortedBlocks);
 
-  void SortByDistance(std::vector<SortBookmarkData> const & bookmarksForSort,
-                      std::vector<SortTrackData> const & tracksForSort, m2::PointD const & myPosition,
+  void SortByDistance(std::vector<SortBookmarkData> const & bookmarksForSort, m2::PointD const & myPosition,
                       SortedBlocksCollection & sortedBlocks);
-  static void SortByTime(std::vector<SortBookmarkData> const & bookmarksForSort,
-                         std::vector<SortTrackData> const & tracksForSort, SortedBlocksCollection & sortedBlocks);
-  static void SortByType(std::vector<SortBookmarkData> const & bookmarksForSort,
-                         std::vector<SortTrackData> const & tracksForSort, SortedBlocksCollection & sortedBlocks);
+  static void SortByTime(std::vector<SortBookmarkData> const & bookmarksForSort, SortedBlocksCollection & sortedBlocks);
+  static void SortByType(std::vector<SortBookmarkData> const & bookmarksForSort, SortedBlocksCollection & sortedBlocks);
   static void SortByName(std::vector<SortBookmarkData> const & bookmarksForSort,
-                         std::vector<SortTrackData> const & tracksForSort, std::string const & locale,
-                         SortedBlocksCollection & sortedBlocks);
+                         platform::StringCollator const & collator, SortedBlocksCollection & sortedBlocks);
 
   using AddressesCollection = std::vector<std::pair<kml::MarkId, search::ReverseGeocoder::RegionAddress>>;
   void PrepareBookmarksAddresses(std::vector<SortBookmarkData> & bookmarksForSort, AddressesCollection & newAddresses);
   void FilterInvalidData(SortedBlocksCollection & sortedBlocks, AddressesCollection & newAddresses) const;
   void SetBookmarksAddresses(AddressesCollection const & addresses);
-  static void AddTracksSortedBlock(std::vector<SortTrackData> const & sortedTracks,
-                                   SortedBlocksCollection & sortedBlocks);
-  static void SortTracksByTime(std::vector<SortTrackData> & tracks);
 
   kml::MarkId GetTrackSelectionMarkId(kml::TrackId trackId) const;
   int GetTrackSelectionMarkMinZoom(kml::TrackId trackId) const;
@@ -781,7 +811,12 @@ private:
   MarksCollection m_userMarks;
   BookmarksCollection m_bookmarks;
   TracksCollection m_tracks;
-  std::map<kml::AreaId, kml::AreaData> m_areas;
+  struct AreaEntry
+  {
+    kml::AreaData m_data;
+    kml::MarkGroupId m_groupId = kml::kInvalidMarkGroupId;
+  };
+  std::map<kml::AreaId, AreaEntry> m_areas;
   kml::AreaId m_lastAreaId = 0;
   std::unique_ptr<Track> m_tempRelationTrack;
 
@@ -830,6 +865,7 @@ private:
   };
 
   Metadata m_metadata;
+  bool m_metadataSaveFailed = false;
 
   // Switch some operations in bookmark manager to synchronous mode to simplify unit-testing.
   bool m_testModeEnabled = false;

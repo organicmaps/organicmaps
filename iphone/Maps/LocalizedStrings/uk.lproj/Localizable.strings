@@ -45,9 +45,6 @@
 "close" = "Закрити";
 "download" = "Завантажити";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Продовжити";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Додати список";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Мітки та маршрути";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Назва";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Адреса";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Треки";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Зони";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Без назви";
 
 /* Length of track in cell that describes route */
 "length" = "Довжина";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "Вашу замітку буде надіслано в OpenStreetMap";
 "text_more_button" = "…більше";
 "refresh" = "Оновити";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Вимкнути запис нещодавно пройденого шляху?";
-"off_recent_track_background_button" = "Вимкнути";
-"recent_track_background_dialog_message" = "Organic Maps використовує вашу геопозицію у фоновому режимі для запису нещодавно пройденого шляху.";
 "general_settings" = "Загальні налаштування";
 
 /* "traffic" as in road congestion */
@@ -918,7 +919,7 @@
 "not_all_shown_bookmarks_carplay" = "Відображаються не всі мітки";
 "switch_to_phone_bookmarks_carplay" = "Перейдіть на телефон, щоб побачити всі мітки";
 "speedcams_alert_title_carplay_1" = "Камери";
-"speedcams_alert_title_carplay_2" = "Інфо о камерах";
+"speedcams_alert_title_carplay_2" = "Попередження про камери";
 "download_map_carplay" = "Завантажте мапи в додатку Organic Maps на своєму пристрої";
 "carplay_roundabout_exit" = "%@ з’їзд";
 
@@ -947,7 +948,7 @@
 "fuel_places" = "Заправки";
 "medicine" = "Медицина";
 "search_in_the_list" = "Пошук у списку";
-"religious_places" = "Святі місця";
+"religious_places" = "Релігійні місця";
 
 /* Button that starts multi-selection in a bookmark list. */
 "select" = "Вибрати";
@@ -957,7 +958,7 @@
 
 /* Action that clears the multi-selection in a bookmark list. */
 "deselect_all" = "Скасувати вибір";
-"transit_not_found" = "Навігація на метро ще недоступна в цьому регіоні";
+"transit_not_found" = "Навігація в метро у цьому регіоні ще недоступна";
 "dialog_pedestrian_route_is_long_header" = "Жодного маршруту метро не знайдено";
 "dialog_pedestrian_route_is_long_message" = "Виберіть початкову чи кінцеву точку маршруту ближче до станції метро";
 
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Трек порожній - нічого зберігати";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Редагувати зону";
 "downloader_updating_ios" = "Оновлення";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Ви дійсно хочете видалити цей трек?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Видалити цей запис треку?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Продовжити запис";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Назва треку";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Показати трек";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Приховати зону";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Показати зону";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Мапа";
@@ -1121,7 +1137,7 @@
 "icloud_synchronization_error_alert_title" = "Збій синхронізації iCloud";
 
 /* iCloud error message: Failed to synchronize due to connection error */
-"icloud_synchronization_error_connection_error" = "Помилка: Не вдалося синхронізувати через помилку з'єднання";
+"icloud_synchronization_error_connection_error" = "Помилка: не вдалося синхронізувати через збій з'єднання";
 
 /* iCloud error message: Failed to synchronize due to iCloud quota exceeded */
 "icloud_synchronization_error_quota_exceeded" = "Помилка: Не вдалося синхронізувати через перевищення квоти iCloud";

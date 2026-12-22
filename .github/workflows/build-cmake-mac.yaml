@@ -14,7 +14,7 @@ concurrency:
 jobs:
   build:
     name: "macOS Xcode ${{ matrix.cmake-build-type }}"
-    runs-on: macos-26
+    runs-on: xcode-27
     strategy:
       fail-fast: false
       matrix:
@@ -22,14 +22,12 @@ jobs:
 
     env:
       BUILD_DIR: build-xcode
-      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
 
     steps:
-      - name: Show current version of Xcode
-        run: xcodebuild -version
-
       - name: Checkout sources
         uses: actions/checkout@v6
+
+      - uses: ./.github/actions/setup-xcode
 
       - name: Parallel submodules checkout
         run: git submodule update --depth 1 --init --recursive --jobs=$(($(sysctl -n hw.logicalcpu) * 20))

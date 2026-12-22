@@ -20,6 +20,7 @@
 
 #include <functional>
 #include <limits>
+#include <optional>
 #include <utility>
 
 namespace
@@ -36,12 +37,12 @@ jmethodID g_onElevationCurrentPositionChangedMethod;
 
 jclass g_sortedBlockClass;
 jmethodID g_sortedBlockConstructor;
-jclass g_longClass;
-jmethodID g_longConstructor;
 jmethodID g_onBookmarksSortingCompleted;
 jmethodID g_onBookmarksSortingCancelled;
 jmethodID g_bookmarkInfoConstructor;
 jclass g_bookmarkInfoClass;
+jmethodID g_areaInfoConstructor;
+jclass g_areaInfoClass;
 
 void PrepareClassRefs(JNIEnv * env)
 {
@@ -63,11 +64,8 @@ void PrepareClassRefs(JNIEnv * env)
   g_onPreparedFileForSharingMethod = jni::GetMethodID(env, bookmarkManagerInstance, "onPreparedFileForSharing",
                                                       "(Lapp/organicmaps/sdk/bookmarks/data/BookmarkSharingResult;)V");
 
-  g_longClass = jni::GetGlobalClassRef(env, "java/lang/Long");
-  g_longConstructor = jni::GetConstructorID(env, g_longClass, "(J)V");
   g_sortedBlockClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/bookmarks/data/SortedBlock");
-  g_sortedBlockConstructor =
-      jni::GetConstructorID(env, g_sortedBlockClass, "(Ljava/lang/String;[Ljava/lang/Long;[Ljava/lang/Long;)V");
+  g_sortedBlockConstructor = jni::GetConstructorID(env, g_sortedBlockClass, "(Ljava/lang/String;[J[J[J)V");
 
   g_onBookmarksSortingCompleted = jni::GetMethodID(env, bookmarkManagerInstance, "onBookmarksSortingCompleted",
                                                    "([Lapp/organicmaps/sdk/bookmarks/data/SortedBlock;J)V");
@@ -86,6 +84,16 @@ void PrepareClassRefs(JNIEnv * env)
                                                     "D"                                                      // scale
                                                     "Ljava/lang/String;"                                     // address
                                                     ")V");
+  g_areaInfoClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/bookmarks/data/AreaInfo");
+  g_areaInfoConstructor = jni::GetConstructorID(env, g_areaInfoClass,
+                                                "("
+                                                "J"                   // areaId
+                                                "J"                   // categoryId
+                                                "Ljava/lang/String;"  // name
+                                                "Ljava/lang/String;"  // description
+                                                "I"                   // color
+                                                "Z"                   // isVisible
+                                                ")V");
 
   g_onElevationCurrentPositionChangedMethod =
       jni::GetMethodID(env, bookmarkManagerInstance, "onElevationCurrentPositionChanged", "(JD)V");
@@ -201,17 +209,11 @@ void OnCategorySortingResults(JNIEnv * env, long long timestamp,
                             [](JNIEnv * env, BookmarkManager::SortedBlock const & block)
   {
     jni::TScopedLocalRef blockNameRef(env, jni::ToJavaString(env, block.m_blockName));
-
-    jni::TScopedLocalObjectArrayRef marksRef(
-        env, jni::ToJavaArray(env, g_longClass, block.m_markIds, [](JNIEnv * env, kml::MarkId const & markId)
-    { return env->NewObject(g_longClass, g_longConstructor, static_cast<jlong>(markId)); }));
-
-    jni::TScopedLocalObjectArrayRef tracksRef(
-        env, jni::ToJavaArray(env, g_longClass, block.m_trackIds, [](JNIEnv * env, kml::TrackId const & trackId)
-    { return env->NewObject(g_longClass, g_longConstructor, static_cast<jlong>(trackId)); }));
-
+    jni::TScopedLocalLongArrayRef marksRef(env, jni::ToJavaLongArray(env, block.m_markIds));
+    jni::TScopedLocalLongArrayRef tracksRef(env, jni::ToJavaLongArray(env, block.m_trackIds));
+    jni::TScopedLocalLongArrayRef areasRef(env, jni::ToJavaLongArray(env, block.m_areaIds));
     return env->NewObject(g_sortedBlockClass, g_sortedBlockConstructor, blockNameRef.get(), marksRef.get(),
-                          tracksRef.get());
+                          tracksRef.get(), areasRef.get());
   }));
   env->CallVoidMethod(bookmarkManagerInstance, g_onBookmarksSortingCompleted, blocksRef.get(),
                       static_cast<jlong>(timestamp));
@@ -286,30 +288,76 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativ
   return static_cast<jboolean>(frm()->GetBookmarkManager().HasTrack(static_cast<kml::TrackId>(trackId)));
 }
 
+JNIEXPORT jobject Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeGetAreaInfo(JNIEnv * env, jclass,
+                                                                                            jlong areaId)
+{
+  auto const & bm = frm()->GetBookmarkManager();
+  auto const id = static_cast<kml::AreaId>(areaId);
+  auto const * area = bm.GetArea(id);
+  if (area == nullptr)
+    return nullptr;
+  jni::TScopedLocalRef const name(env, jni::ToJavaString(env, GetPreferredBookmarkStr(area->m_name)));
+  jni::TScopedLocalRef const description(env, jni::ToJavaString(env, GetPreferredBookmarkStr(area->m_description)));
+  return env->NewObject(g_areaInfoClass, g_areaInfoConstructor, areaId, static_cast<jlong>(bm.GetAreaGroupId(id)),
+                        name.get(), description.get(), static_cast<jint>(GetAreaColor(area->m_style).GetARGB()),
+                        static_cast<jboolean>(area->m_visible));
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeDeleteArea(JNIEnv *, jclass, jlong areaId)
+{
+  frm()->GetBookmarkManager().GetEditSession().DeleteArea(static_cast<kml::AreaId>(areaId));
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeSetAreaVisibility(JNIEnv *, jclass,
+                                                                                               jlong areaId,
+                                                                                               jboolean visible)
+{
+  frm()->GetBookmarkManager().GetEditSession().SetAreaVisibility(static_cast<kml::AreaId>(areaId),
+                                                                 static_cast<bool>(visible));
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeSetAreaParams(JNIEnv * env, jclass,
+                                                                                           jlong areaId, jstring name,
+                                                                                           jstring description,
+                                                                                           jint color)
+{
+  auto const toOptional = [env](jstring str) -> std::optional<std::string>
+  {
+    if (str == nullptr)
+      return {};
+    return jni::ToNativeString(env, str);
+  };
+  frm()->GetBookmarkManager().GetEditSession().SetAreaParams(static_cast<kml::AreaId>(areaId), toOptional(name),
+                                                             toOptional(description),
+                                                             dp::Color::FromARGB(static_cast<uint32_t>(color)));
+}
+
 // The batch operations themselves live in the core, where any platform can reach them: see
 // BookmarkManager::EditSession and Framework::DeleteBookmarksAndTracks.
 JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeDeleteBookmarksAndTracks(
-    JNIEnv * env, jclass, jlongArray jBookmarkIds, jlongArray jTrackIds)
+    JNIEnv * env, jclass, jlongArray jBookmarkIds, jlongArray jTrackIds, jlongArray jAreaIds)
 {
   frm()->DeleteBookmarksAndTracks(jni::ToNativeLongVector<kml::MarkIdCollection>(env, jBookmarkIds),
-                                  jni::ToNativeLongVector<kml::TrackIdCollection>(env, jTrackIds));
+                                  jni::ToNativeLongVector<kml::TrackIdCollection>(env, jTrackIds),
+                                  jni::ToNativeLongVector<kml::AreaIdCollection>(env, jAreaIds));
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeMoveBookmarksAndTracks(
-    JNIEnv * env, jclass, jlongArray jBookmarkIds, jlongArray jTrackIds, jlong newCatId)
+    JNIEnv * env, jclass, jlongArray jBookmarkIds, jlongArray jTrackIds, jlongArray jAreaIds, jlong newCatId)
 {
   frm()->GetBookmarkManager().GetEditSession().MoveBookmarksAndTracks(
       jni::ToNativeLongVector<kml::MarkIdCollection>(env, jBookmarkIds),
-      jni::ToNativeLongVector<kml::TrackIdCollection>(env, jTrackIds), static_cast<kml::MarkGroupId>(newCatId));
+      jni::ToNativeLongVector<kml::TrackIdCollection>(env, jTrackIds),
+      jni::ToNativeLongVector<kml::AreaIdCollection>(env, jAreaIds), static_cast<kml::MarkGroupId>(newCatId));
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeChangeBookmarksAndTracksColor(
-    JNIEnv * env, jclass, jlongArray jBookmarkIds, jlongArray jTrackIds, jint color)
+    JNIEnv * env, jclass, jlongArray jBookmarkIds, jlongArray jTrackIds, jlongArray jAreaIds, jint color)
 {
   frm()->GetBookmarkManager().GetEditSession().SetBookmarksAndTracksColor(
       jni::ToNativeLongVector<kml::MarkIdCollection>(env, jBookmarkIds),
       jni::ToNativeLongVector<kml::TrackIdCollection>(env, jTrackIds),
-      dp::Color::FromARGB(static_cast<uint32_t>(color)));
+      jni::ToNativeLongVector<kml::AreaIdCollection>(env, jAreaIds), dp::Color::FromARGB(static_cast<uint32_t>(color)));
 }
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeAddBookmarkToLastEditedCategory(

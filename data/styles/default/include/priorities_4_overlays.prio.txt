@@ -635,6 +635,7 @@ aerialway-cable_car                                 # pathtext z15- (also has li
 aerialway-chair_lift                                # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-drag_lift                                 # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-gondola                                   # pathtext z15- (also has line z12-, line::dash z12-)
+aerialway-goods                                     # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-j-bar                                     # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-magic_carpet                              # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-mixed_lift                                # pathtext z15- (also has line z12-, line::dash z12-)

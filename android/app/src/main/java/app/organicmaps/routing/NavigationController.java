@@ -37,7 +37,7 @@ import app.organicmaps.util.WindowInsetUtils.BaselinePaddingInsetsListener;
 import app.organicmaps.widget.menu.NavMenu;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 
-public class NavigationController implements TrafficManager.TrafficCallback, NavMenu.NavMenuListener
+public class NavigationController implements TrafficManager.TrafficCallback
 {
   private final View mFrame;
 
@@ -62,19 +62,15 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   private final View mNextTurnContainer;
 
   private final NavMenu mNavMenu;
-  View.OnClickListener mOnSettingsClickListener;
-  View.OnClickListener mOnVoiceSettingsClickListener;
 
-  public NavigationController(AppCompatActivity activity, View.OnClickListener onSettingsClickListener,
-                              View.OnClickListener onVoiceSettingsClickListener,
+  public NavigationController(AppCompatActivity activity, NavMenu.NavMenuListener navMenuListener,
                               NavMenu.OnMenuSizeChangedListener onMenuSizeChangedListener)
   {
     mMapButtonsViewModel = new ViewModelProvider(activity).get(MapButtonsViewModel.class);
 
     mFrame = activity.findViewById(R.id.navigation_frame);
-    mNavMenu = new NavMenu(activity, this, onMenuSizeChangedListener);
-    mOnSettingsClickListener = onSettingsClickListener;
-    mOnVoiceSettingsClickListener = onVoiceSettingsClickListener;
+    mNavMenu = new NavMenu(activity, navMenuListener, onMenuSizeChangedListener);
+    mMapButtonsViewModel.getTrackRecorderState().observe(activity, mNavMenu::refreshTrackRecording);
 
     // Top frame
     mTopFrame = mFrame.findViewById(R.id.nav_top_frame);
@@ -289,24 +285,6 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   public void onExpiredApp()
   {
     // no op
-  }
-
-  @Override
-  public void onSettingsClicked()
-  {
-    mOnSettingsClickListener.onClick(null);
-  }
-
-  @Override
-  public void onTtsVoiceSettingsClicked()
-  {
-    mOnVoiceSettingsClickListener.onClick(null);
-  }
-
-  @Override
-  public void onStopClicked()
-  {
-    RoutingController.get().cancel();
   }
 
   private void updateSpeedLimit(@NonNull final RoutingInfo info)

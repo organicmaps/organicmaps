@@ -27,6 +27,7 @@ public:
   void AttachTrack(kml::TrackId trackId);
   void DetachTrack(kml::TrackId trackId);
   void AttachArea(kml::AreaId areaId);
+  void DetachArea(kml::AreaId areaId);
 
   void Clear();
   bool IsEmpty() const;

@@ -922,7 +922,7 @@ UNIT_TEST(Kml_Ver_2_3)
 UNIT_TEST(Kml_Placemark_contains_both_Bookmark_and_Track_data)
 {
   std::string_view constexpr input = R"(<?xml version="1.0" encoding="UTF-8"?>
-<kml xmlns="http://www.opengis.net/kml/2.2">
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
   <Placemark>
     <MultiGeometry>
       <Point>
@@ -943,13 +943,24 @@ UNIT_TEST(Kml_Placemark_contains_both_Bookmark_and_Track_data)
     </Point>
   </MultiGeometry>
 </Placemark>
+  <Placemark>
+    <MultiGeometry>
+      <Point>
+        <coordinates>28.968447783842,41.009030507129,0</coordinates>
+      </Point>
+      <gx:Track>
+        <gx:coord>28.968447783842 41.009030507129 0</gx:coord>
+        <gx:coord>28.965858 41.018449 0</gx:coord>
+      </gx:Track>
+    </MultiGeometry>
+  </Placemark>
 </kml>)";
 
   kml::FileData fData;
   TEST_NO_THROW({ kml::DeserializerKml(fData).Deserialize(MemReader(input)); }, ());
 
-  TEST_EQUAL(fData.m_bookmarksData.size(), 2, ());
-  TEST_EQUAL(fData.m_tracksData.size(), 2, ());
+  TEST_EQUAL(fData.m_bookmarksData.size(), 3, ());
+  TEST_EQUAL(fData.m_tracksData.size(), 3, ());
 
   TEST(!fData.m_tracksData[0].m_geometry.HasTimestamps(), ());
   TEST(!fData.m_tracksData[1].m_geometry.HasTimestamps(), ());
@@ -1171,6 +1182,121 @@ UNIT_TEST(Kml_InvalidTrackBeforeValidTrack)
   TEST_EQUAL(geometry.m_lines.size(), 1, ());
   TEST_EQUAL(geometry.m_lines[0].size(), 2, ());
   TEST_EQUAL(geometry.m_timestamps[0].size(), 2, ());
+}
+
+// Google Earth Pro qualifies KML elements with a "kml:" prefix and binds mwm: to a namespace of its own.
+UNIT_TEST(Kml_PrefixedKmlNamespace)
+{
+  std::string_view constexpr text = R"(<?xml version="1.0" encoding="UTF-8"?>
+<kml:kml xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:mwm="urn:undeclared-prefix:mwm">
+  <kml:Document>
+    <kml:Style id="s">
+      <kml:IconStyle>
+        <kml:color>FF5634F2</kml:color>
+      </kml:IconStyle>
+    </kml:Style>
+    <kml:Placemark>
+      <kml:name>Pin</kml:name>
+      <kml:styleUrl>#s</kml:styleUrl>
+      <kml:Point>
+        <kml:coordinates>8,47</kml:coordinates>
+      </kml:Point>
+    </kml:Placemark>
+    <kml:Placemark>
+      <kml:name>Aurice</kml:name>
+      <kml:ExtendedData>
+        <mwm:localId>7</mwm:localId>
+      </kml:ExtendedData>
+      <gx:Track>
+        <kml:when>2026-11-28T08:00:40Z</kml:when>
+        <kml:when>2026-11-28T08:02:47Z</kml:when>
+        <gx:coord>-0.603538 43.815213 74</gx:coord>
+        <gx:coord>-0.603663 43.815239 72</gx:coord>
+      </gx:Track>
+    </kml:Placemark>
+  </kml:Document>
+</kml:kml>)";
+
+  kml::FileData data;
+  TEST_NO_THROW({ kml::DeserializerKml(data).Deserialize(MemReader(text)); }, ());
+
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  auto const & bookmark = data.m_bookmarksData[0];
+  TEST_EQUAL(kml::GetDefaultStr(bookmark.m_name), "Pin", ());
+  TEST_EQUAL(bookmark.m_point, mercator::FromLatLon(47, 8), ());
+  TEST_EQUAL(bookmark.m_color.m_predefinedColor, kml::PredefinedColor::None, ());
+  TEST_EQUAL(bookmark.m_color.m_rgba, 0xF23456FFu, ());
+
+  TEST_EQUAL(data.m_tracksData.size(), 1, ());
+  auto const & track = data.m_tracksData[0];
+  TEST_EQUAL(kml::GetDefaultStr(track.m_name), "Aurice", ());
+  TEST_EQUAL(track.m_localId, 7, ());
+  auto const & geometry = track.m_geometry;
+  TEST_EQUAL(geometry.m_lines.size(), 1, ());
+  TEST_EQUAL(geometry.m_lines[0].size(), 2, ());
+  TEST_EQUAL(geometry.m_lines[0][1].GetPoint(), mercator::FromLatLon(43.815239, -0.603663), ());
+  TEST_EQUAL(geometry.m_lines[0][1].GetAltitude(), 72, ());
+  TEST_EQUAL(geometry.m_timestamps[0].size(), 2, ());
+  TEST_EQUAL(geometry.m_timestamps[0][1], base::StringToTimestamp("2026-11-28T08:02:47Z"), ());
+
+  // A rewrite by Python's ElementTree renames mwm: and keeps the placeholder namespace.
+  std::string renamed(text);
+  TEST(strings::ReplaceFirst(renamed, "xmlns:mwm=", "xmlns:ns1="), ());
+  for (auto pos = renamed.find("mwm:"); pos != std::string::npos; pos = renamed.find("mwm:", pos))
+    renamed.replace(pos, 4, "ns1:");
+  kml::FileData renamedData;
+  TEST_NO_THROW({ kml::DeserializerKml(renamedData).Deserialize(MemReader(renamed)); }, ());
+  TEST_EQUAL(renamedData, data, ());
+}
+
+// Python's ElementTree writes every namespace with its own prefix: ns0 for KML, ns1 for mwm, ns2 for gx.
+UNIT_TEST(Kml_RenamedNamespacePrefixes)
+{
+  // The inner ns0 is bound to another namespace: that element is not a placemark. The skipped compilation
+  // must not leave its binding of ns0 behind.
+  std::string_view constexpr text = R"(<?xml version="1.0" encoding="UTF-8"?>
+<ns0:kml xmlns:ns0="http://www.opengis.net/kml/2.2" xmlns:ns1="https://omaps.app" xmlns:ns2="http://www.google.com/kml/ext/2.2">
+  <ns0:Document>
+    <ns0:ExtendedData>
+      <ns1:compilation xmlns:ns0="urn:survey"/>
+    </ns0:ExtendedData>
+    <ns0:Placemark>
+      <ns0:name>Depot</ns0:name>
+      <ns0:ExtendedData>
+        <ns0:Placemark xmlns:ns0="urn:survey"/>
+        <ns1:minZoom>15</ns1:minZoom>
+      </ns0:ExtendedData>
+      <ns0:Point>
+        <ns0:coordinates>8,47</ns0:coordinates>
+      </ns0:Point>
+    </ns0:Placemark>
+    <ns0:Placemark>
+      <ns0:name>Trip</ns0:name>
+      <ns2:Track>
+        <ns0:when>2026-11-28T08:00:40Z</ns0:when>
+        <ns0:when>2026-11-28T08:02:47Z</ns0:when>
+        <ns2:coord>-0.603538 43.815213 74</ns2:coord>
+        <ns2:coord>-0.603663 43.815239 72</ns2:coord>
+      </ns2:Track>
+    </ns0:Placemark>
+  </ns0:Document>
+</ns0:kml>)";
+
+  kml::FileData data;
+  TEST_NO_THROW({ kml::DeserializerKml(data).Deserialize(MemReader(text)); }, ());
+
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  auto const & bookmark = data.m_bookmarksData[0];
+  TEST_EQUAL(kml::GetDefaultStr(bookmark.m_name), "Depot", ());
+  TEST_EQUAL(bookmark.m_point, mercator::FromLatLon(47, 8), ());
+  TEST_EQUAL(bookmark.m_minZoom, 15, ());
+
+  TEST_EQUAL(data.m_tracksData.size(), 1, ());
+  auto const & track = data.m_tracksData[0];
+  TEST_EQUAL(kml::GetDefaultStr(track.m_name), "Trip", ());
+  TEST_EQUAL(track.m_geometry.m_lines.size(), 1, ());
+  TEST_EQUAL(track.m_geometry.m_lines[0].size(), 2, ());
+  TEST_EQUAL(track.m_geometry.m_timestamps[0].size(), 2, ());
 }
 
 UNIT_TEST(Kml_OriginPointWithInvalidLine)
@@ -1626,4 +1752,150 @@ UNIT_TEST(Kml_BookmarkColor_KmbCustomRoundTrip)
   TEST_EQUAL(parsed.m_bookmarksData.size(), 1, ());
   TEST_EQUAL(parsed.m_bookmarksData.front().m_color.m_predefinedColor, kml::PredefinedColor::None, ());
   TEST_EQUAL(parsed.m_bookmarksData.front().m_color.m_rgba, 0x123456FFu, ());
+}
+
+UNIT_TEST(Kml_VisibilityFalse)
+{
+  // KML booleans are xsd:boolean: "false" is hidden like "0".
+  auto const data =
+      ParseKmlText(WrapKmlDoc("<visibility>false</visibility>" + PointPlacemark("<visibility>false</visibility>")));
+  TEST(!data.m_categoryData.m_visible, ());
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  TEST(!data.m_bookmarksData[0].m_visible, ());
+}
+
+UNIT_TEST(Kml_MinZoomOfOnePlacemark)
+{
+  auto const data = ParseKmlText(WrapKmlDoc(
+      PointPlacemark("<ExtendedData xmlns:mwm=\"https://omaps.app\"><mwm:minZoom>15</mwm:minZoom></ExtendedData>") +
+      PointPlacemark("")));
+  TEST_EQUAL(data.m_bookmarksData.size(), 2, ());
+  TEST_EQUAL(data.m_bookmarksData[0].m_minZoom, 15, ());
+  TEST_EQUAL(data.m_bookmarksData[1].m_minZoom, 1, ());
+}
+
+UNIT_TEST(Kml_StyleDocumentElement)
+{
+  auto const data = ParseKmlText(R"(<Style id="s"><IconStyle><color>FF5634F2</color></IconStyle></Style>)");
+  TEST(data.m_bookmarksData.empty(), ());
+}
+
+// Saved KML must stay readable with special characters in attribute values and the image URL.
+UNIT_TEST(Kml_Serialization_Text_EscapedValues)
+{
+  kml::FileData data;
+  data.m_categoryData.m_authorId = "a&\"<b\t\n\r";
+  data.m_categoryData.m_authorName = "Ann";
+  data.m_categoryData.m_imageUrl = "https://omaps.app/i?a=1&b=<2>";
+  data.m_categoryData.m_properties[R"(A&"<B)"] = "v";
+  // A reader normalizes the whitespace of an attribute to spaces.
+  data.m_categoryData.m_properties["X\nY"] = "1";
+  data.m_categoryData.m_properties["X Y"] = "2";
+
+  auto const parsed = ParseKmlText(SerializeKmlText(data));
+  TEST_EQUAL(parsed.m_categoryData.m_authorId, data.m_categoryData.m_authorId, ());
+  TEST_EQUAL(parsed.m_categoryData.m_imageUrl, data.m_categoryData.m_imageUrl, ());
+  TEST_EQUAL(parsed.m_categoryData.m_properties, data.m_categoryData.m_properties, ());
+}
+
+// Expat defers a long token, like an escaped attribute, until the input is final.
+UNIT_TEST(Kml_Serialization_Text_LongAttribute)
+{
+  auto data = ParseKmlText(WrapKmlDoc(
+      R"(<ExtendedData xmlns:m="https://omaps.app"><m:properties><m:value key=')" + std::string(5000, '"') +
+      R"('>v</m:value></m:properties></ExtendedData><Placemark><Point><coordinates>8,47</coordinates></Point></Placemark>)"));
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  TEST_EQUAL(ParseKmlText(SerializeKmlText(data)), data, ());
+}
+
+UNIT_TEST(Kml_TrackStyleUrl)
+{
+  std::string const greenStyle =
+      "<Style id=\"s\"><LineStyle><color>FF00FF00</color><width>11</width></LineStyle></Style>";
+  auto const getLayers = [](std::string const & styles, std::string const & placemarkStyle)
+  {
+    auto const data = ParseKmlText(
+        WrapKmlDoc(styles + "<Placemark>" + placemarkStyle +
+                   "<LineString><coordinates>27.55,53.89 27.56,53.90</coordinates></LineString></Placemark>"));
+    TEST_EQUAL(data.m_tracksData.size(), 1, ());
+    return data.m_tracksData[0].m_layers;
+  };
+
+  // The normal style of a StyleMap gives both the color and the width.
+  {
+    auto const layers =
+        getLayers(greenStyle + "<StyleMap id=\"m\"><Pair><key>normal</key><styleUrl>#s</styleUrl></Pair></StyleMap>",
+                  "<styleUrl>#m</styleUrl>");
+    TEST_EQUAL(layers.size(), 1, ());
+    TEST_EQUAL(layers[0].m_color.m_rgba, 0x00FF00FFu, ());
+    TEST_EQUAL(layers[0].m_lineWidth, 11, ());
+  }
+
+  // A transparent color of a shared style gets the visible fallback, like an inline one.
+  {
+    auto const layers =
+        getLayers("<Style id=\"s\"><LineStyle><color>0000FF00</color></LineStyle></Style>", "<styleUrl>#s</styleUrl>");
+    TEST_EQUAL(layers.size(), 1, ());
+    TEST_EQUAL(layers[0].m_color.m_rgba, kml::kDefaultTrackColor, ());
+  }
+
+  // An inline LineStyle overrides the shared style, it is not one more layer.
+  {
+    auto const layers =
+        getLayers(greenStyle, "<styleUrl>#s</styleUrl><Style><LineStyle><color>FF0000FF</color></LineStyle></Style>");
+    TEST_EQUAL(layers.size(), 1, ());
+    TEST_EQUAL(layers[0].m_color.m_rgba, 0xFF0000FFu, ());
+    TEST_EQUAL(layers[0].m_lineWidth, 11, ());
+  }
+}
+
+UNIT_TEST(Kml_StyleMapWithInlineStyles)
+{
+  // The normal style is used by the id of the map. The highlight one must not leak into the next placemark.
+  std::string const styleMap =
+      "<StyleMap id=\"m\">"
+      "<Pair><key>normal</key><Style><IconStyle><color>FF00FF00</color></IconStyle>"
+      "<LineStyle><color>FF00FF00</color><width>11</width></LineStyle></Style></Pair>"
+      "<Pair><key>highlight</key><Style><IconStyle><color>FFFF0000</color></IconStyle>"
+      "<LineStyle><color>FFFF0000</color><width>13</width></LineStyle></Style></Pair>"
+      "</StyleMap>";
+  auto const data = ParseKmlText(
+      WrapKmlDoc(styleMap + PointPlacemark("") + PointPlacemark("<styleUrl>#m</styleUrl>") +
+                 "<Placemark><styleUrl>#m</styleUrl>"
+                 "<LineString><coordinates>27.55,53.89 27.56,53.90</coordinates></LineString></Placemark>"));
+
+  TEST_EQUAL(data.m_bookmarksData.size(), 2, ());
+  TEST_EQUAL(data.m_bookmarksData[0].m_color.m_predefinedColor, kml::PredefinedColor::Red, ());
+  TEST_EQUAL(data.m_bookmarksData[0].m_color.m_rgba, 0u, ());
+  TEST_EQUAL(data.m_bookmarksData[1].m_color.m_predefinedColor, kml::PredefinedColor::None, ());
+  TEST_EQUAL(data.m_bookmarksData[1].m_color.m_rgba, 0x00FF00FFu, ());
+
+  TEST_EQUAL(data.m_tracksData.size(), 1, ());
+  auto const & layers = data.m_tracksData[0].m_layers;
+  TEST_EQUAL(layers.size(), 1, ());
+  TEST_EQUAL(layers[0].m_color.m_rgba, 0x00FF00FFu, ());
+  TEST_EQUAL(layers[0].m_lineWidth, 11, ());
+}
+
+// Attributes belong to their element, also when it has no text.
+UNIT_TEST(Kml_AttributesOfEmptyElements)
+{
+  kml::FileData data;
+  data.m_categoryData.m_authorId = "writer-only-id";
+  TEST_EQUAL(ParseKmlText(SerializeKmlText(data)).m_categoryData.m_authorId, "writer-only-id", ());
+
+  auto const parsed = ParseKmlText(WrapKmlDoc(R"(<Style id="s"/>
+<ExtendedData xmlns:mwm="https://omaps.app"><mwm:author>Ann</mwm:author></ExtendedData>
+<Placemark>
+  <ExtendedData xmlns:mwm="https://omaps.app"><mwm:properties><mwm:value key="k"></mwm:value></mwm:properties></ExtendedData>
+  <Point><coordinates>8,47</coordinates></Point>
+</Placemark>
+<Placemark>
+  <ExtendedData xmlns:mwm="https://omaps.app"><mwm:properties><mwm:value>v</mwm:value></mwm:properties></ExtendedData>
+  <Point><coordinates>8,47</coordinates></Point>
+</Placemark>)"));
+  TEST_EQUAL(parsed.m_categoryData.m_authorName, "Ann", ());
+  TEST(parsed.m_categoryData.m_authorId.empty(), ());
+  TEST_EQUAL(parsed.m_bookmarksData.size(), 2, ());
+  TEST(parsed.m_bookmarksData[1].m_properties.empty(), ());
 }

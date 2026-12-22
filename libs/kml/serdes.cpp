@@ -35,6 +35,7 @@ std::string_view constexpr kCompilation = "mwm:compilation";
 std::string_view constexpr kExtendedDataHeader = "<ExtendedData xmlns:mwm=\"https://omaps.app\">\n";
 std::string_view constexpr kExtendedDataFooter = "</ExtendedData>\n";
 std::string_view constexpr kCoordinates = "coordinates";
+std::string_view constexpr kXmlnsPrefix = "xmlns:";
 
 bool IsTrack(std::string const & s)
 {
@@ -49,6 +50,21 @@ bool IsCoord(std::string_view s)
 bool IsTimestamp(std::string const & s)
 {
   return s == "when";
+}
+
+// The prefix the parser matches for names in the namespace: none for KML, gx: and mwm: for the extensions.
+std::optional<std::string_view> GetKnownPrefix(std::string_view uri)
+{
+  if (uri == "http://www.opengis.net/kml/2.2" || uri == "http://earth.google.com/kml/2.0" ||
+      uri == "http://earth.google.com/kml/2.1" || uri == "http://earth.google.com/kml/2.2")
+    return "";
+  if (uri == "http://www.google.com/kml/ext/2.2")
+    return "gx:";
+  // Written by OM and earlier by MAPS.ME, and Google Earth Pro's placeholder for an undeclared mwm: prefix.
+  if (uri == "https://omaps.app" || uri == "https://maps.me" || uri == "http://mapswith.me" ||
+      uri == "http://mapswithme.com" || uri == "urn:undeclared-prefix:mwm")
+    return "mwm:";
+  return {};
 }
 
 std::string_view constexpr kKmlHeader =
@@ -234,6 +250,28 @@ void SaveStringsArray(Writer & writer, std::vector<StringViewLike> const & strin
   writer << indent << "</mwm:" << tagName << ">\n";
 }
 
+// Attribute values cannot use CDATA: escape the characters which end or break them, and the whitespace
+// which a reader would normalize to a space.
+void SaveAttributeValue(Writer & writer, std::string_view s)
+{
+  std::string_view constexpr kEscaped = "&<\"\t\n\r";
+  for (auto pos = s.find_first_of(kEscaped); pos != std::string_view::npos; pos = s.find_first_of(kEscaped))
+  {
+    writer << s.substr(0, pos);
+    switch (s[pos])
+    {
+    case '&': writer << "&amp;"; break;
+    case '<': writer << "&lt;"; break;
+    case '"': writer << "&quot;"; break;
+    case '\t': writer << "&#9;"; break;
+    case '\n': writer << "&#10;"; break;
+    default: writer << "&#13;"; break;
+    }
+    s.remove_prefix(pos + 1);
+  }
+  writer << s;
+}
+
 void SaveStringsMap(Writer & writer, std::map<std::string, std::string> const & stringsMap, std::string const & tagName,
                     std::string_view const indent)
 {
@@ -243,7 +281,9 @@ void SaveStringsMap(Writer & writer, std::map<std::string, std::string> const & 
   writer << indent << "<mwm:" << tagName << ">\n";
   for (auto const & p : stringsMap)
   {
-    writer << indent << kIndent2 << "<mwm:value key=\"" << p.first << "\">";
+    writer << indent << kIndent2 << "<mwm:value key=\"";
+    SaveAttributeValue(writer, p.first);
+    writer << "\">";
     SaveStringWithCDATA(writer, p.second);
     writer << "</mwm:value>\n";
   }
@@ -259,11 +299,17 @@ void SaveCategoryExtendedData(Writer & writer, CategoryData const & categoryData
   SaveLocalizableString(writer, categoryData.m_description, "description", kIndent4);
 
   if (!categoryData.m_imageUrl.empty())
-    writer << kIndent4 << "<mwm:imageUrl>" << categoryData.m_imageUrl << "</mwm:imageUrl>\n";
+  {
+    writer << kIndent4 << "<mwm:imageUrl>";
+    SaveStringWithCDATA(writer, categoryData.m_imageUrl);
+    writer << "</mwm:imageUrl>\n";
+  }
 
   if (!categoryData.m_authorId.empty() || !categoryData.m_authorName.empty())
   {
-    writer << kIndent4 << "<mwm:author id=\"" << categoryData.m_authorId << "\">";
+    writer << kIndent4 << "<mwm:author id=\"";
+    SaveAttributeValue(writer, categoryData.m_authorId);
+    writer << "\">";
     SaveStringWithCDATA(writer, categoryData.m_authorName);
     writer << "</mwm:author>\n";
   }
@@ -696,6 +742,12 @@ std::optional<geometry::PointWithAltitude> ParsePointWithAltitude(std::string_vi
     return std::nullopt;
   return geometry::PointWithAltitude(pt, altitude);
 }
+
+// Missing or nearly transparent colors need a visible fallback for track display (#5800).
+uint32_t GetVisibleTrackColor(uint32_t rgba)
+{
+  return (rgba & 0xFF) < 10 ? kDefaultTrackColor : rgba;
+}
 }  // namespace
 
 void KmlWriter::Write(FileData const & fileData)
@@ -746,11 +798,13 @@ void KmlParser::ResetPoint()
   m_customName.clear();
   m_boundTracks.clear();
   m_visible = true;
+  m_minZoom = 1;
   m_nearestToponym.clear();
   m_nearestToponyms.clear();
   m_properties.clear();
   m_localId = 0;
   m_trackLayers.clear();
+  m_isStyleUrlLayer = false;
   m_trackWidth = kDefaultTrackWidth;
   m_icon = BookmarkIcon::None;
   m_trackStops.clear();
@@ -932,14 +986,53 @@ double KmlParser::GetTrackWidthForStyle(std::string_view styleUrl) const
   return kDefaultTrackWidth;
 }
 
-bool KmlParser::Push(std::string movedTag)
+void KmlParser::SaveSharedStyle(std::string const & id)
 {
+  if (!id.empty())
+  {
+    m_areaStyles[id] = m_areaStyle;
+    m_styleUrl2Color[id] = m_color;
+    m_styleUrl2IconColor[id] = m_iconColor;
+    m_styleUrl2Width[id] = m_trackWidth;
+  }
+  // A shared style is used by reference only: it must not affect the following placemarks.
+  m_color = 0;
+  m_iconColor = 0;
+  m_trackWidth = kDefaultTrackWidth;
+}
+
+bool KmlParser::Push(std::string movedTag, char const * const * attrs)
+{
+  // Tools which rewrite KML can give its namespaces other prefixes: <kml:Placemark>, <ns0:Placemark>.
+  // A prefix bound to a known namespace is replaced with the one the parser matches. Other names stay
+  // as written: Expat namespace processing would reject the undeclared gx: and mwm: of older files.
+  size_t const namespacesCount = m_namespaces.size();
+  for (; *attrs; attrs += 2)
+  {
+    std::string_view const attr = *attrs;
+    if (attr.starts_with(kXmlnsPrefix))
+      m_namespaces.push_back({std::string(attr.substr(kXmlnsPrefix.size())), GetKnownPrefix(attrs[1]), m_tags.size()});
+  }
+  if (auto const colon = movedTag.find(':'); colon != std::string::npos)
+  {
+    std::string_view const prefix(movedTag.data(), colon);
+    auto const it = std::find_if(m_namespaces.rbegin(), m_namespaces.rend(),
+                                 [prefix](NamespaceBinding const & ns) { return ns.m_prefix == prefix; });
+    if (it != m_namespaces.rend() && it->m_knownPrefix)
+      movedTag.replace(0, colon + 1, *it->m_knownPrefix);
+  }
+
   // Collections are not supported: returning false makes XmlParser skip the whole subtree.
   if (movedTag == kCompilation)
   {
+    m_namespaces.resize(namespacesCount);
     ++m_droppedCompilations;
     return false;
   }
+
+  // AddAttr() sets the attributes of this element: an element without text must not pass its own to the next one.
+  m_attrCode = StringUtf8Multilang::kUnsupportedLanguageCode;
+  m_attrKey.clear();
 
   m_tags.emplace_back(std::move(movedTag));
 
@@ -967,7 +1060,9 @@ bool KmlParser::Push(std::string movedTag)
 
   if (IsProcessTrackTag())
   {
-    m_geometryType = GEOMETRY_TYPE_LINE;
+    // A point before the track in MultiGeometry stays a bookmark, like in ParseLineString().
+    if (m_geometryType != GEOMETRY_TYPE_POINT)
+      m_geometryType = GEOMETRY_TYPE_LINE;
     m_geometry.m_lines.emplace_back();
     m_geometry.m_timestamps.emplace_back();
     m_skippedTrackCoordinates.clear();
@@ -993,10 +1088,12 @@ void KmlParser::AddAttr(std::string attr, std::string value)
 
   if (attr == "code")
     m_attrCode = StringUtf8Multilang::GetLangIndex(value);
-  else if (attr == "id")
-    m_attrId = value;
   else if (attr == "key")
     m_attrKey = value;
+  // Read with the start tag: the author can have an id without a name.
+  else if (attr == "id" && m_tags.size() > 2 && GetTagFromEnd(0) == "mwm:author" && GetTagFromEnd(1) == kExtendedData &&
+           GetTagFromEnd(2) == kDocument)
+    m_data.m_categoryData.m_authorId = value;
 }
 
 bool KmlParser::IsValidAttribute(std::string_view type, std::string const & value,
@@ -1050,9 +1147,10 @@ void KmlParser::FinishTrackSection()
   }
 }
 
-void KmlParser::Pop(std::string_view tag)
+void KmlParser::Pop(std::string_view)
 {
-  ASSERT_EQUAL(m_tags.back(), tag, ());
+  ASSERT(!m_tags.empty(), ());
+  auto const & tag = m_tags.back();
 
   if (tag == kPlacemark)
   {
@@ -1150,31 +1248,18 @@ void KmlParser::Pop(std::string_view tag)
     m_areaPolygons.push_back(std::move(*m_polygon));
     m_polygon.reset();
   }
-  else if (tag == kStyle)
+  else if (tag == kStyle && m_tags.size() > 1)
   {
-    if (GetTagFromEnd(1) == kDocument)
-    {
-      if (!m_styleId.empty())
-      {
-        m_areaStyles[m_styleId] = m_areaStyle;
-        m_styleUrl2Color[m_styleId] = m_color;
-        m_styleUrl2IconColor[m_styleId] = m_iconColor;
-        m_styleUrl2Width[m_styleId] = m_trackWidth;
-        m_color = 0;
-        m_iconColor = 0;
-        m_trackWidth = kDefaultTrackWidth;
-      }
-    }
-    else if (GetTagFromEnd(1) == kPlacemark)
+    auto const & parent = GetTagFromEnd(1);
+    bool const isPairStyle = m_tags.size() > 3 && parent == kPair && GetTagFromEnd(2) == kStyleMap;
+    bool const isNormalPairStyle = isPairStyle && m_styleUrlKey == "normal";
+    // Document-level styles are shared. A StyleMap is used by its normal style, the highlight one is dropped.
+    if (parent == kDocument)
+      SaveSharedStyle(m_styleId);
+    else if (isPairStyle && GetTagFromEnd(3) == kDocument)
+      SaveSharedStyle(isNormalPairStyle ? m_mapStyleId : std::string());
+    else if (parent == kPlacemark || (isNormalPairStyle && GetTagFromEnd(3) == kPlacemark))
       m_areaStyle.Apply(m_inlineAreaStyle);
-    else if (m_tags.size() > 3 && GetTagFromEnd(1) == kPair && GetTagFromEnd(2) == kStyleMap &&
-             m_styleUrlKey == "normal")
-    {
-      if (GetTagFromEnd(3) == kPlacemark)
-        m_areaStyle.Apply(m_inlineAreaStyle);
-      else if (GetTagFromEnd(3) == kDocument && !m_mapStyleId.empty())
-        m_areaStyles[m_mapStyleId] = m_areaStyle;
-    }
     m_areaStyle = {};
   }
   else if ((tag == "LineStyle" && m_tags.size() > 2 && GetTagFromEnd(2) == kPlacemark) ||
@@ -1183,12 +1268,13 @@ void KmlParser::Pop(std::string_view tag)
     // Placemark LineStyle and additionalLineStyle elements contribute track layers.
     TrackLayer layer;
     layer.m_lineWidth = m_trackWidth;
-    // Missing or nearly transparent colors need a visible fallback for track display (#5800).
-    if (m_color == 0 || (m_color & 0xFF) < 10)
-      layer.m_color.m_rgba = kDefaultTrackColor;
+    layer.m_color.m_rgba = GetVisibleTrackColor(m_color);
+    // An inline LineStyle overrides the style referenced by styleUrl, it is not one more layer.
+    if (m_isStyleUrlLayer && tag == "LineStyle")
+      m_trackLayers.back() = layer;
     else
-      layer.m_color.m_rgba = m_color;
-    m_trackLayers.push_back(layer);
+      m_trackLayers.push_back(layer);
+    m_isStyleUrlLayer = false;
 
     m_trackWidth = kDefaultTrackWidth;
     m_color = 0;
@@ -1217,6 +1303,8 @@ void KmlParser::Pop(std::string_view tag)
   }
 
   m_tags.pop_back();
+  while (!m_namespaces.empty() && m_namespaces.back().m_depth == m_tags.size())
+    m_namespaces.pop_back();
 }
 
 void KmlParser::CharData(std::string & value)
@@ -1287,16 +1375,12 @@ void KmlParser::CharData(std::string & value)
       else if (currTag == "description")
         m_data.m_categoryData.m_description[kDefaultLang] = value;
       else if (currTag == "visibility")
-        m_data.m_categoryData.m_visible = value != "0";
+        m_data.m_categoryData.m_visible = value != "0" && value != "false";
     }
     else if (prevTag == kExtendedData && ppTag == kDocument)
     {
       if (currTag == "mwm:author")
-      {
         m_data.m_categoryData.m_authorName = value;
-        m_data.m_categoryData.m_authorId = m_attrId;
-        m_attrId.clear();
-      }
       else if (currTag == "mwm:lastModified")
       {
         auto const ts = base::StringToTimestamp(value);
@@ -1342,7 +1426,6 @@ void KmlParser::CharData(std::string & value)
         m_data.m_categoryData.m_description[m_attrCode] = value;
       else if (prevTag == "mwm:annotation" && m_attrCode >= 0)
         m_data.m_categoryData.m_annotation[m_attrCode] = value;
-      m_attrCode = StringUtf8Multilang::kUnsupportedLanguageCode;
     }
     else if (pppTag == kDocument && ppTag == kExtendedData && currTag == "mwm:value")
     {
@@ -1361,10 +1444,7 @@ void KmlParser::CharData(std::string & value)
           m_data.m_categoryData.m_languageCodes.push_back(lang);
       }
       else if (prevTag == "mwm:properties" && !m_attrKey.empty())
-      {
         m_data.m_categoryData.m_properties[m_attrKey] = value;
-        m_attrKey.clear();
-      }
     }
     else if (prevTag == kPlacemark)
     {
@@ -1389,7 +1469,7 @@ void KmlParser::CharData(std::string & value)
       else if (currTag == "visibility")
       {
         // Placemark visibility is retained independently of category visibility for all saved geometry kinds.
-        m_visible = value != "0";
+        m_visible = value != "0" && value != "false";
       }
       else if (currTag == kStyleUrl)
       {
@@ -1420,19 +1500,16 @@ void KmlParser::CharData(std::string & value)
         if (m_predefinedColor == PredefinedColor::None)
           GetIconColorForStyle(effectiveStyle, m_iconColor);
 
-        // Track draw style (line color) — resolved independently of the icon color above.
-        if (!GetColorForStyle(value, m_color))
-        {
-          // Remove leading '#' symbol; find() avoids inserting empty alias entries on a miss.
-          auto const it = m_mapStyle2Style.find(value.substr(1));
-          if (it != m_mapStyle2Style.end() && !it->second.empty())
-            GetColorForStyle(it->second, m_color);
-        }
+        // Track draw style (line color and width) of the same resolved style, independently of the
+        // icon color above. An inline LineStyle starts from these values.
+        GetColorForStyle(effectiveStyle, m_color);
+        m_trackWidth = GetTrackWidthForStyle(effectiveStyle);
         TrackLayer layer;
-        layer.m_lineWidth = GetTrackWidthForStyle(value);
+        layer.m_lineWidth = m_trackWidth;
         layer.m_color.m_predefinedColor = PredefinedColor::None;
-        layer.m_color.m_rgba = (m_color != 0 ? m_color : kDefaultTrackColor);
+        layer.m_color.m_rgba = GetVisibleTrackColor(m_color);
         m_trackLayers.push_back(std::move(layer));
+        m_isStyleUrlLayer = true;
       }
       else if (currTag == "description")
       {
@@ -1567,7 +1644,6 @@ void KmlParser::CharData(std::string & value)
             m_description[m_attrCode] = value;
           else if (prevTag == "mwm:customName" && m_attrCode >= 0)
             m_customName[m_attrCode] = value;
-          m_attrCode = StringUtf8Multilang::kUnsupportedLanguageCode;
         }
         else if (currTag == "mwm:value")
         {
@@ -1588,10 +1664,7 @@ void KmlParser::CharData(std::string & value)
             m_nearestToponyms.push_back(value);
           }
           else if (prevTag == "mwm:properties" && !m_attrKey.empty())
-          {
             m_properties[m_attrKey] = value;
-            m_attrKey.clear();
-          }
         }
       }
     }

@@ -169,7 +169,7 @@ final class RoutingBottomMenuController
       @Override
       public void onElevationPointSelected(double distanceMeters)
       {
-        Framework.nativeRouteSetElevationActivePoint(distanceMeters);
+        Framework.nativeRouteSetElevationActivePoint(distanceMeters, true /* keepInView */);
       }
 
       @Override
@@ -274,10 +274,10 @@ final class RoutingBottomMenuController
 
   void updateSaveButton()
   {
-    // A followed track is already a saved track: don't offer saving it as another one (the core
-    // guards SaveRoute anyway).
-    UiUtils.showIf(!RoutingController.get().isFollowingTrack(), mSaveButton);
-    setSaveButtonEnabled(RoutingController.get().isBuilt() && !RoutingController.get().isRouteSaved());
+    // A followed track has no editable route points for SaveRoute().
+    final RoutingController controller = RoutingController.get();
+    UiUtils.showIf(!controller.isFollowingTrack(), mSaveButton);
+    setSaveButtonEnabled(controller.isBuilt() && !controller.isRouteSaved());
   }
 
   // Keeps the enabled flag and the dimming in sync so a saved (disabled) button is always restored on rebuild.
@@ -517,7 +517,7 @@ final class RoutingBottomMenuController
     else
       distance = mRouteElevationChartController.getSelectedDistance();
     if (!Double.isNaN(distance))
-      Framework.nativeRouteSetElevationActivePoint(distance);
+      Framework.nativeRouteSetElevationActivePoint(distance, false /* keepInView */);
   }
 
   private void updateFollowedTrackEntry(double distanceMeters)

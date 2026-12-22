@@ -23,13 +23,21 @@ class BottomTabBarInteractor {
   private func subscribeOnAppLifecycleNotifications() {
     NotificationCenter.default.addObserver(self, selector: #selector(configureTabBar), name: UIApplication.willEnterForegroundNotification, object: nil)
   }
+
+  static func aboutButtonIcon(hasDonateUrl: Bool, isCrowdfunding: Bool, isNY: Bool) -> ImageResource {
+    guard hasDonateUrl else { return .logo }
+    if isCrowdfunding { return .icCrowdfunding }
+    return isNY ? .icChristmasTree : .logo
+  }
 }
 
 extension BottomTabBarInteractor: BottomTabBarInteractorProtocol {
   @objc
   func configureTabBar() {
-    let isCrowdfunding = Settings.canShowCrowdfundingPromo() && Settings.donateUrl() != nil
-    viewController?.updateAboutButtonIcon(isCrowdfunding: isCrowdfunding)
+    let icon = Self.aboutButtonIcon(hasDonateUrl: Settings.donateUrl() != nil,
+                                    isCrowdfunding: Settings.canShowCrowdfundingPromo(),
+                                    isNY: Settings.isNY())
+    viewController?.updateAboutButtonIcon(icon)
   }
 
   func openSearch() {

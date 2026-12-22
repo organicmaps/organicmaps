@@ -324,7 +324,7 @@ BOOL HandleIOSDebugCommand(NSString * query)
 
 #pragma mark - MWMFrameworkDrapeObserver
 
-- (void)processViewportChangedEvent
+- (void)processViewportChangedEvent:(ScreenBase const &)screen
 {
   if (!GetFramework().GetSearchAPI().IsViewportSearchActive())
     return;

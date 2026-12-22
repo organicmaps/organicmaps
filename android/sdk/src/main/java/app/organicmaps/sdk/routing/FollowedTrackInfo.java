@@ -16,9 +16,10 @@ public final class FollowedTrackInfo
   private final boolean mReversed;
   private final boolean mCanReverse;
   private final boolean mEndsAtGap;
+  private final boolean mRelationTrack;
 
   private FollowedTrackInfo(long trackId, @NonNull String name, double entryDistanceMeters, boolean reversed,
-                            boolean canReverse, boolean endsAtGap)
+                            boolean canReverse, boolean endsAtGap, boolean relationTrack)
   {
     mTrackId = trackId;
     mName = name;
@@ -26,9 +27,13 @@ public final class FollowedTrackInfo
     mReversed = reversed;
     mCanReverse = canReverse;
     mEndsAtGap = endsAtGap;
+    mRelationTrack = relationTrack;
   }
 
-  /** The track may have been deleted meanwhile: resolving it needs an existence check. */
+  /**
+   * Check that a saved track still exists before looking it up. When {@link #isRelationTrack()} is true,
+   * use the snapshot directly. The temporary ID can already refer to another relation.
+   */
   public long getTrackId()
   {
     return mTrackId;
@@ -62,5 +67,11 @@ public final class FollowedTrackInfo
   public boolean isReversed()
   {
     return mReversed;
+  }
+
+  /** Whether the source is the temporary track of a selected OpenStreetMap relation. */
+  public boolean isRelationTrack()
+  {
+    return mRelationTrack;
   }
 }

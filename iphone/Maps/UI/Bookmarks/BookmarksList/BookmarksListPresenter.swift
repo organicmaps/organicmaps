@@ -43,8 +43,9 @@ final class BookmarksListPresenter {
   }
 
   private func reload() {
-    let hasEditableItems = bookmarkGroup.bookmarksCount > 0 || bookmarkGroup.trackCount > 0
-    view?.enableEditing(hasEditableItems)
+    let hasItems = !bookmarkGroup.isEmpty
+    view?.enableSorting(hasItems)
+    view?.enableEditing(hasItems)
 
     sortingRevision += 1
     sortedSections = nil
@@ -52,7 +53,7 @@ final class BookmarksListPresenter {
       search(searchText)
     }
 
-    guard hasEditableItems, let sortingType = interactor.lastSortingType() else {
+    guard hasItems, let sortingType = interactor.lastSortingType() else {
       showSections()
       return
     }
@@ -88,6 +89,10 @@ final class BookmarksListPresenter {
         guard matchingIds == nil else { return nil }
         return TracksSectionViewModel(tracks: tracks.map { makeTrackViewModel($0) })
       }
+      if let areas = section.areas {
+        guard matchingIds == nil else { return nil }
+        return AreasSectionViewModel(areas: areas.map(makeAreaViewModel))
+      }
       fatalError()
     }
     view?.setSections(sections)
@@ -103,6 +108,11 @@ final class BookmarksListPresenter {
     let bookmarks = mapBookmarks(bookmarkGroup.bookmarks)
     if !bookmarks.isEmpty {
       sections.append(BookmarksSectionViewModel(title: L("bookmarks"), bookmarks: bookmarks))
+    }
+
+    let areas = bookmarkGroup.areas.map(makeAreaViewModel)
+    if !areas.isEmpty {
+      sections.append(AreasSectionViewModel(areas: areas))
     }
     view?.setSections(sections)
   }
@@ -139,6 +149,21 @@ final class BookmarksListPresenter {
                    visibilityDidTap: { [weak self] in
                      self?.toggleTrackVisibility(trackId: track.trackId, isVisible: track.isVisible)
                    })
+  }
+
+  private func makeAreaViewModel(_ area: Area) -> AreaViewModel {
+    let areaId = area.areaId
+    return AreaViewModel(area: area,
+                         colorDidTapAction: { [weak self] anchor in
+                           self?.view?.showColorPicker(anchor: anchor, currentColor: area.color) { [weak self] color in
+                             self?.interactor.setColor(color, for: [.area(areaId)])
+                             self?.reload()
+                           }
+                         },
+                         visibilityDidTapAction: { [weak self] in
+                           self?.interactor.setArea(areaId, visible: !area.isVisible)
+                           self?.reload()
+                         })
   }
 
   private func formatDistance(_ distance: Double) -> String {
@@ -306,6 +331,7 @@ extension BookmarksListPresenter: IBookmarksListPresenter {
   }
 
   func sort() {
+    guard !bookmarkGroup.isEmpty else { return }
     showSortMenu()
   }
 
@@ -346,25 +372,35 @@ extension BookmarksListPresenter: IBookmarksListPresenter {
           self?.reload()
         }
       }
+    case let areasSection as IAreasSectionViewModel:
+      router.editArea(areaId: areasSection.areas[index].areaId) { [weak self] wasChanged in
+        if wasChanged {
+          self?.reload()
+        }
+      }
     default:
       fatalError("Cannot edit item: unsupported section type: \(section.self)")
     }
   }
 
   func selectItem(in section: IBookmarksListSectionViewModel, at index: Int) {
-    view?.saveSearchStateBeforeShowingOnMap(searchText: searchText)
     switch section {
     case let bookmarksSection as IBookmarksSectionViewModel:
       let bookmark = bookmarksSection.bookmarks[index] as! BookmarkViewModel
       interactor.viewBookmarkOnMap(bookmark.bookmarkId)
-      router.viewOnMap(bookmarkGroup)
     case let tracksSection as ITracksSectionViewModel:
       let track = tracksSection.tracks[index] as! TrackViewModel
       interactor.viewTrackOnMap(track.trackId)
-      router.viewOnMap(bookmarkGroup)
+    case let areasSection as IAreasSectionViewModel:
+      guard interactor.viewAreaOnMap(areasSection.areas[index].areaId) else {
+        interactor.reloadCategory()
+        return
+      }
     default:
       fatalError("Wrong section type: \(section.self)")
     }
+    view?.saveSearchStateBeforeShowingOnMap(searchText: searchText)
+    router.viewOnMap(bookmarkGroup)
   }
 
   func showDescription() {
@@ -442,7 +478,7 @@ private struct BookmarkViewModel: IBookmarksListItemViewModel {
   }
 }
 
-private struct TrackViewModel: ITrackViewModel {
+private struct TrackViewModel: IHideableBookmarksListItemViewModel {
   let trackId: MWMTrackID
   let name: String
   let subtitle: String
@@ -471,6 +507,25 @@ private struct TrackViewModel: ITrackViewModel {
   }
 }
 
+private struct AreaViewModel: IAreaViewModel {
+  let area: Area
+  var areaId: MWMAreaID { area.areaId }
+  var itemId: BookmarksListItemId { .area(areaId) }
+  var name: String { area.name.isEmpty ? L("unnamed_area") : area.name }
+  var subtitle: String { "" }
+  var image: UIImage { circleImageForColor(area.color, frameSize: 22) }
+  var isVisible: Bool { area.isVisible }
+  let colorDidTapAction: ((UIView?) -> Void)?
+  let visibilityDidTapAction: () -> Void
+}
+
+private struct AreasSectionViewModel: IAreasSectionViewModel {
+  let areas: [IAreaViewModel]
+  var numberOfItems: Int { areas.count }
+  var sectionTitle: String { L("areas_title") }
+  var editableItems: [IBookmarksListItemViewModel] { areas }
+}
+
 private struct BookmarksSectionViewModel: IBookmarksSectionViewModel {
   let sectionTitle: String
   let bookmarks: [IBookmarksListItemViewModel]
@@ -482,7 +537,7 @@ private struct BookmarksSectionViewModel: IBookmarksSectionViewModel {
 }
 
 private struct TracksSectionViewModel: ITracksSectionViewModel {
-  let tracks: [ITrackViewModel]
+  let tracks: [IHideableBookmarksListItemViewModel]
 }
 
 private struct BookmarksListMenuItem: IBookmarksListMenuItem {

@@ -22,8 +22,6 @@
 #import <CoreApi/Framework.h>
 #import <CoreApi/MWMFrameworkHelper.h>
 
-#include "map/gps_tracker.hpp"
-
 #include "platform/background_downloader_ios.h"
 #include "platform/local_country_file_utils.hpp"
 
@@ -132,10 +130,6 @@ using namespace osm_auth_ios;
              name:UIApplicationWillResignActiveNotification
            object:nil];
   [nc addObserver:self
-         selector:@selector(handleApplicationWillEnterForeground:)
-             name:UIApplicationWillEnterForegroundNotification
-           object:nil];
-  [nc addObserver:self
          selector:@selector(handleApplicationDidEnterBackground:)
              name:UIApplicationDidEnterBackgroundNotification
            object:nil];
@@ -210,26 +204,6 @@ using namespace osm_auth_ios;
   [MWMLocationManager applicationWillResignActive];
   f.EnterBackground();
   LOG(LINFO, ("applicationWillResignActive - end"));
-}
-
-- (void)handleApplicationWillEnterForeground:(NSNotification *)notification
-{
-  LOG(LINFO, ("applicationWillEnterForeground - begin"));
-  if (!GpsTracker::Instance().IsEnabled())
-    return;
-
-  MWMViewController * topVc =
-      static_cast<MWMViewController *>(self.mapViewController.navigationController.topViewController);
-  if (![topVc isKindOfClass:[MWMViewController class]])
-    return;
-
-  if ([MWMSettings isTrackWarningAlertShown])
-    return;
-
-  [topVc.alertController presentTrackWarningAlertWithCancelBlock:^{ GetFramework().DiscardTrackRecording(); }];
-
-  [MWMSettings setTrackWarningAlertShown:YES];
-  LOG(LINFO, ("applicationWillEnterForeground - end"));
 }
 
 - (void)handleApplicationDidBecomeActive:(NSNotification *)notification

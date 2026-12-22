@@ -18,6 +18,17 @@ NSString * const kUserInterfaceStyleKey = @"UserInterfaceStyle";
   return UIStatusBarStyleLightContent;
 }
 
+- (UIVerticalBarBehavior)preferredVerticalBarBehavior API_AVAILABLE(ios(27.1))
+{
+  return UIVerticalBarBehaviorDisabled;
+}
+
+- (UIViewController *)childViewControllerForPreferredVerticalBarBehavior API_AVAILABLE(ios(27.1))
+{
+  // Use this controller's preference instead of the top view controller's, so pushed screens keep horizontal bars.
+  return nil;
+}
+
 - (void)viewDidLoad
 {
   [super viewDidLoad];

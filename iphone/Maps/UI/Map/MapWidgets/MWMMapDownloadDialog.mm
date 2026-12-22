@@ -57,6 +57,8 @@ using namespace storage;
 {
   CountryId m_countryId;
   CountryId m_autoDownloadCountryId;
+  // The country whose download failure alert is already shown.
+  CountryId m_errorAlertCountryId;
 }
 
 + (instancetype)dialogForController:(MapViewController *)controller
@@ -74,6 +76,10 @@ using namespace storage;
 
   NodeAttrs nodeAttrs;
   s.GetNodeAttrs(m_countryId, nodeAttrs);
+
+  // The next failure alerts again.
+  if (nodeAttrs.m_status != NodeStatus::Error || !p.IsAutoRetryDownloadFailed())
+    m_errorAlertCountryId = kInvalidCountryId;
 
   if (!nodeAttrs.m_present && ![MWMRouter isRoutingActive])
   {
@@ -175,8 +181,14 @@ using namespace storage;
   self.progress.state = MWMCircularProgressStateFailed;
   MWMAlertViewController * avc = self.controller.alertController;
   [self addToSuperview];
-  auto const retryBlock = ^{ [[MWMStorage sharedStorage] retryDownloadNodeWithAlerts:@(self->m_countryId.c_str())]; };
-  auto const cancelBlock = ^{ [[MWMStorage sharedStorage] cancelDownloadNode:@(self->m_countryId.c_str())]; };
+  // Every storage event of the failed map (e.g. of each terrain block) comes here: alert only once.
+  if (m_errorAlertCountryId == m_countryId)
+    return;
+  m_errorAlertCountryId = m_countryId;
+  // The viewport, and m_countryId with it, can change while the alert is open.
+  NSString * countryId = @(m_countryId.c_str());
+  auto const retryBlock = ^{ [[MWMStorage sharedStorage] retryDownloadNodeWithAlerts:countryId]; };
+  auto const cancelBlock = ^{ [[MWMStorage sharedStorage] cancelDownloadNode:countryId]; };
   switch (errorCode)
   {
   case NodeErrorCode::NoError: break;

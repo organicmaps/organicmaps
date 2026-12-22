@@ -23,6 +23,7 @@
 #include "platform/localization.hpp"
 #include "platform/platform.hpp"
 #include "platform/platform_tests_support/scoped_dir.hpp"
+#include "platform/platform_tests_support/writable_dir_changer.hpp"
 #include "platform/preferred_languages.hpp"
 
 #include "coding/internal/file_data.hpp"
@@ -287,6 +288,42 @@ private:
   GuiQueue * m_gui;
 };
 
+// Areas come only from files: a translucent red square with a blue outline and an unfilled triangle.
+kml::MarkGroupId CreateAreasCategory(BookmarkManager & manager, std::string const & name,
+                                     std::string const & squareTime = {}, std::string const & triangleTime = {})
+{
+  auto const timestamp = [](std::string const & time)
+  { return time.empty() ? std::string{} : "<TimeStamp><when>" + time + "</when></TimeStamp>"; };
+  std::string const input = "<kml><Document><name>" + name + R"(</name>
+    <Placemark><name>Square</name>)" +
+                            timestamp(squareTime) +
+                            R"(<Style><LineStyle><color>c0ff0000</color><width>3</width></LineStyle>
+      <PolyStyle><color>800000ff</color></PolyStyle></Style>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>1,1 5,1 5,5 1,5 1,1</coordinates>
+      </LinearRing></outerBoundaryIs></Polygon></Placemark>
+    <Placemark><name>Triangle</name>)" +
+                            timestamp(triangleTime) +
+                            R"(<Style><PolyStyle><fill>0</fill></PolyStyle></Style>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>10,1 12,1 10,3 10,1</coordinates>
+      </LinearRing></outerBoundaryIs></Polygon></Placemark>
+  </Document></kml>)";
+  auto data = LoadKmlData(MemReader(input.data(), input.size()), FileType::Kml);
+  data->m_categoryData.m_lastModified = kml::TimestampClock::now();
+  BookmarkManager::KMLDataCollection collection;
+  // An empty file name would update a category created without a file.
+  collection.emplace_back(name + ".kml", std::move(data));
+  manager.CreateCategories(std::move(collection));
+  auto const groupId = manager.GetCategoryId(name);
+  CHECK_EQUAL(manager.GetAreaIds(groupId).size(), 2, ());
+  return groupId;
+}
+
+std::pair<kml::AreaId, kml::AreaId> GetSquareAndTriangle(BookmarkManager const & manager, kml::MarkGroupId groupId)
+{
+  auto const & ids = manager.GetAreaIds(groupId);
+  return {*ids.begin(), *std::next(ids.begin())};
+}
+
 UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_AreasImportSaveRestartAndDelete)
 {
   std::string const input = R"(<kml><Document><name>Survey areas</name>
@@ -511,6 +548,241 @@ UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_AreaExportCapabilitiesAndSnapshots)
   }, FileType::Kml);
   while (!finished)
     RunNextGuiTask();
+}
+
+UNIT_CLASS_TEST(Runner, Bookmarks_AreaEditsReachDrape)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const group = CreateAreasCategory(manager, "Edited areas");
+  auto const [square, triangle] = GetSquareAndTriangle(manager, group);
+  TEST_EQUAL(manager.GetAreaGroupId(square), group, ());
+  auto const & changes = manager.GetDrapeChangesForTests();
+
+  auto const squareColor = GetAreaColor(manager.GetArea(square)->m_style);
+  manager.GetEditSession().SetAreaParams(square, "Square", {} /* description */, squareColor);
+  TEST(changes.GetUpdatedAreaIds().empty(), ("A created area is sent anyway"));
+  manager.ResetDrapeChangesForTests();  // The renderer has already received the areas.
+
+  {
+    auto es = manager.GetEditSession();
+    es.SetAreaParams(square, "Renamed", "Notes", squareColor);
+    // An unchanged visibility doesn't resend the area.
+    es.SetAreaVisibility(triangle, true);
+  }
+  TEST(changes.GetUpdatedAreaIds().empty(), ("The renderer draws no texts"));
+  TEST(changes.GetUpdatedGroupIds().contains(group), ("The category is saved"));
+  manager.ResetDrapeChangesForTests();
+
+  manager.GetEditSession().SetAreaParams(square, {} /* name */, {} /* description */, dp::Color(0x11, 0x22, 0x33));
+  TEST_EQUAL(changes.GetUpdatedAreaIds(), kml::AreaIdSet({square}), ());
+  TEST(changes.GetUpdatedGroupIds().contains(group), ("The category is saved and sent"));
+  using Mode = df::DrapeEngine::UserMarksUpdateMode;
+  auto update = df::DrapeEngine::CollectUserMarksUpdate(&changes, Mode::Changes, settings::Placement::None);
+  TEST_EQUAL(update.m_areas->size(), 1, ());
+  TEST(update.m_areas->contains(square), ());
+
+  manager.GetEditSession().SetAreaVisibility(triangle, false);
+  TEST(!manager.GetArea(triangle)->m_visible, ());
+  TEST_EQUAL(changes.GetUpdatedAreaIds(), kml::AreaIdSet({square, triangle}), ());
+
+  // Deleting an edited area leaves only its removal.
+  manager.GetEditSession().DeleteArea(square);
+  TEST_EQUAL(changes.GetUpdatedAreaIds(), kml::AreaIdSet({triangle}), ());
+  TEST(changes.GetRemovedAreaIds().contains(square), ());
+  TEST(manager.GetArea(square) == nullptr, ());
+  TEST_EQUAL(manager.GetAreaGroupId(square), kml::kInvalidMarkGroupId, ());
+  TEST_EQUAL(manager.GetAreaIds(group), kml::AreaIdSet({triangle}), ());
+  update = df::DrapeEngine::CollectUserMarksUpdate(&changes, Mode::Changes, settings::Placement::None);
+  TEST_EQUAL(update.m_removedIds->m_areaIds, kml::AreaIdCollection({square}), ());
+  TEST_EQUAL(update.m_groups.at(group)->m_areaIds, kml::AreaIdCollection({triangle}), ());
+}
+
+UNIT_CLASS_TEST(Runner, Bookmarks_AreaMoveResendsIt)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const from = CreateAreasCategory(manager, "Hidden areas");
+  auto const to = manager.CreateBookmarkCategory("Shown areas", false /* autoSave */);
+  auto const [square, triangle] = GetSquareAndTriangle(manager, from);
+  manager.GetEditSession().SetIsVisible(from, false);
+  manager.ResetDrapeChangesForTests();
+
+  manager.GetEditSession().MoveBookmarksAndTracks({} /* bookmarkIds */, {} /* trackIds */, {square}, to);
+  TEST_EQUAL(manager.GetAreaGroupId(square), to, ());
+  TEST_EQUAL(manager.GetAreaIds(from), kml::AreaIdSet({triangle}), ());
+  TEST_EQUAL(manager.GetAreaIds(to), kml::AreaIdSet({square}), ());
+  TEST_EQUAL(manager.LastEditedBMCategory(), to, ());
+
+  // The hidden category never sent the area to the renderer.
+  auto const & changes = manager.GetDrapeChangesForTests();
+  TEST(changes.GetUpdatedGroupIds().contains(from) && changes.GetUpdatedGroupIds().contains(to), ());
+  auto const update = df::DrapeEngine::CollectUserMarksUpdate(&changes, df::DrapeEngine::UserMarksUpdateMode::Changes,
+                                                              settings::Placement::None);
+  TEST_EQUAL(update.m_areas->size(), 1, ());
+  TEST(update.m_areas->contains(square), ());
+  TEST_EQUAL(update.m_groups.at(to)->m_areaIds, kml::AreaIdCollection({square}), ());
+}
+
+UNIT_TEST(Bookmarks_AreaColor)
+{
+  kml::AreaStyle style;
+  style.m_fillColor = 0xFF000080;
+  style.m_outlineColor = 0x0000FFC0;
+  style.m_outlineWidth = 3;
+  TEST_EQUAL(GetAreaColor(style), dp::Color(0xFF, 0, 0), ());
+
+  SetAreaColor(style, dp::Color(0x11, 0x22, 0x33, 0xFF));
+  TEST_EQUAL(style.m_fillColor, 0x11223380, ("Opacities are kept"));
+  TEST_EQUAL(style.m_outlineColor, 0x112233C0, ());
+  TEST_EQUAL(style.m_outlineWidth, 3, ());
+  TEST(style.m_fill && style.m_outline, ());
+  TEST_EQUAL(GetAreaColor(style), dp::Color(0x11, 0x22, 0x33), ());
+
+  // Without a fill an area shows its outline color.
+  style.m_outlineColor = 0x445566FF;
+  style.m_fillColor = 0x11223300;
+  TEST_EQUAL(GetAreaColor(style), dp::Color(0x44, 0x55, 0x66), ());
+  style.m_fillColor = 0x11223380;
+  style.m_fill = false;
+  TEST_EQUAL(GetAreaColor(style), dp::Color(0x44, 0x55, 0x66), ());
+}
+
+UNIT_CLASS_TEST(Runner, Bookmarks_AreaEditsAreSaved)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const group = CreateAreasCategory(manager, "Saved areas");
+  auto const [square, triangle] = GetSquareAndTriangle(manager, group);
+  auto const color = dp::Color(0x11, 0x22, 0x33);
+  {
+    auto es = manager.GetEditSession();
+    es.SetAreaParams(square, "Renamed", "Notes", GetAreaColor(manager.GetArea(square)->m_style));
+    es.SetAreaVisibility(square, false);
+    es.SetBookmarksAndTracksColor({} /* bookmarkIds */, {} /* trackIds */, {square, triangle}, color);
+  }
+  auto const & edited = *manager.GetArea(square);
+  TEST_EQUAL(GetAreaColor(edited.m_style), color, ());
+  TEST_EQUAL(edited.m_style.m_fillColor, 0x11223380, ());
+  TEST_EQUAL(edited.m_style.m_outlineColor, 0x112233C0, ());
+  TEST_EQUAL(GetAreaColor(manager.GetArea(triangle)->m_style), color, ("The outline of an unfilled area"));
+
+  auto const check = [&](kml::FileData const & loaded, FileType fileType)
+  {
+    TEST_EQUAL(loaded.m_areasData.size(), 2, (fileType));
+    auto const & area = loaded.m_areasData.front();
+    TEST_EQUAL(kml::GetDefaultStr(area.m_name), "Renamed", (fileType));
+    TEST_EQUAL(kml::GetDefaultStr(area.m_description), "Notes", (fileType));
+    TEST(!area.m_visible, (fileType));
+    TEST(area.m_style == edited.m_style, (fileType));
+    // GeoJSON stores no fill color of an unfilled area.
+    TEST_EQUAL(GetAreaColor(loaded.m_areasData.back().m_style), color, (fileType));
+  };
+
+  std::string output;
+  MemWriter writer(output);
+  TEST(manager.SaveBookmarkCategory(group, writer, FileType::Kml), ());
+  auto const loaded = LoadKmlData(MemReader(output.data(), output.size()), FileType::Kml);
+  TEST(loaded != nullptr, ());
+  check(*loaded, FileType::Kml);
+
+  auto const path = base::JoinPath(GetPlatform().TmpDir(), "Saved areas.geojson");
+  SCOPE_GUARD(deleteFile, [&] { base::DeleteFileX(path); });
+  TEST(SaveKmlFileSafe(*loaded, path, FileType::GeoJson), ());
+  auto const geoJson = LoadKmlFile(path, FileType::GeoJson);
+  TEST(geoJson != nullptr, ());
+  check(*geoJson, FileType::GeoJson);
+}
+
+UNIT_CLASS_TEST(Runner, Bookmarks_AreaRenameKeepsItsColors)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const group = CreateAreasCategory(manager, "Renamed areas");
+  auto const square = GetSquareAndTriangle(manager, group).first;
+  auto const & area = *manager.GetArea(square);
+  auto const style = area.m_style;
+
+  manager.GetEditSession().SetAreaParams(square, "Renamed", "Notes", GetAreaColor(style));
+  TEST_EQUAL(kml::GetDefaultStr(area.m_name), "Renamed", ());
+  TEST_EQUAL(kml::GetDefaultStr(area.m_description), "Notes", ());
+  TEST(area.m_style == style, ("The blue outline of the red square is kept"));
+
+  manager.GetEditSession().SetAreaParams(square, "Renamed", "Notes", dp::Color(0x11, 0x22, 0x33));
+  TEST_EQUAL(area.m_style.m_fillColor, 0x11223380, ());
+  TEST_EQUAL(area.m_style.m_outlineColor, 0x112233C0, ());
+}
+
+UNIT_CLASS_TEST(Runner, Bookmarks_AreaEditReplacesTranslations)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const french = StringUtf8Multilang::GetLangIndex("fr");
+  // Areas get translations only from files.
+  auto const import = [&manager](std::string const & categoryName)
+  {
+    auto const input = "<kml xmlns:mwm=\"https://omaps.app\"><Document><name>" + categoryName + R"(</name>
+      <Placemark><name>Meadow</name><description>Original notes</description>
+        <Polygon><outerBoundaryIs><LinearRing><coordinates>1,1 5,1 5,5 1,5 1,1</coordinates>
+        </LinearRing></outerBoundaryIs></Polygon>
+        <ExtendedData>
+          <mwm:name><mwm:lang code="default">Meadow</mwm:lang><mwm:lang code="fr">Prairie</mwm:lang></mwm:name>
+          <mwm:description><mwm:lang code="default">Original notes</mwm:lang>
+            <mwm:lang code="fr">Notes en français</mwm:lang></mwm:description>
+        </ExtendedData></Placemark>
+      </Document></kml>)";
+    BookmarkManager::KMLDataCollection collection;
+    collection.emplace_back(categoryName + ".kml", LoadKmlData(MemReader(input.data(), input.size()), FileType::Kml));
+    manager.CreateCategories(std::move(collection));
+    return manager.GetCategoryId(categoryName);
+  };
+  auto const save = [&manager](kml::MarkGroupId group)
+  {
+    std::string output;
+    MemWriter writer(output);
+    TEST(manager.SaveBookmarkCategory(group, writer, FileType::Kml), ());
+    auto loaded = LoadKmlData(MemReader(output.data(), output.size()), FileType::Kml);
+    TEST(loaded != nullptr, ());
+    return std::move(loaded->m_areasData.front());
+  };
+
+  auto group = import("Renamed");
+  auto areaId = *manager.GetAreaIds(group).begin();
+  auto const color = GetAreaColor(manager.GetArea(areaId)->m_style);
+  TEST_EQUAL(manager.GetArea(areaId)->m_name.at(french), "Prairie", ());
+  manager.GetEditSession().SetAreaParams(areaId, "Field", {} /* description */, color);
+  auto area = save(group);
+  TEST_EQUAL(area.m_name, kml::LocalizableString({{kml::kDefaultLangCode, "Field"}}), ());
+  TEST_EQUAL(kml::GetDefaultStr(area.m_description), "Original notes", ("Untouched notes are kept"));
+  TEST_EQUAL(area.m_description.at(french), "Notes en français", ());
+
+  group = import("Cleared");
+  areaId = *manager.GetAreaIds(group).begin();
+  manager.GetEditSession().SetAreaParams(areaId, {} /* name */, "" /* description */, color);
+  area = save(group);
+  TEST(area.m_description.empty(), ("Cleared notes leave no translation"));
+  TEST_EQUAL(area.m_name.at(french), "Prairie", ());
+}
+
+UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_ShowAreaUnhidesIt)
+{
+  ScopedBookmarksDir scopedDir;
+  Framework fm(kFrameworkParams, false /* loadMaps */);
+  BookmarkManager & bmManager = fm.GetBookmarkManager();
+  bmManager.EnableTestMode(true);
+  auto const group = CreateAreasCategory(bmManager, "Hidden areas");
+  auto const [square, triangle] = GetSquareAndTriangle(bmManager, group);
+  {
+    auto es = bmManager.GetEditSession();
+    es.SetAreaVisibility(square, false);
+    es.SetAreaVisibility(triangle, false);
+    es.SetIsVisible(group, false);
+  }
+
+  fm.ShowArea(square);
+  TEST(bmManager.IsVisible(group), ());
+  TEST(bmManager.GetArea(square)->m_visible, ());
+  TEST(!bmManager.GetArea(triangle)->m_visible, ("Only the shown area"));
 }
 
 UNIT_CLASS_TEST(Runner, Bookmarks_AreaCategoryBoundsPreservePolygonFootprints)
@@ -1539,6 +1811,106 @@ kml::TrackId AddTrack(BookmarkManager & bmManager, kml::MarkGroupId groupId)
   return trackId;
 }
 
+UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_ShowAreaClosesPlacePage)
+{
+  ScopedBookmarksDir scopedDir;
+  Framework fm(kFrameworkParams, false /* loadMaps */);
+  BookmarkManager & bmManager = fm.GetBookmarkManager();
+  bmManager.EnableTestMode(true);
+  auto const group = CreateAreasCategory(bmManager, "Areas and a track");
+
+  fm.ShowTrack(AddTrack(bmManager, group));
+  TEST(fm.HasPlacePageInfo(), ());
+
+  fm.ShowArea(GetSquareAndTriangle(bmManager, group).first);
+  TEST(!fm.HasPlacePageInfo(), ("An area has no Place Page, so the one of the track is closed"));
+}
+
+UNIT_TEST(Bookmarks_AreasSorting)
+{
+  using SortingType = BookmarkManager::SortingType;
+  using Blocks = BookmarkManager::SortedBlocksCollection;
+
+  ScopedBookmarksDir scopedDir;
+  Framework fm({} /* params */, false /* loadMaps */);
+
+  BookmarkManager & manager = fm.GetBookmarkManager();
+  manager.EnableTestMode(true);
+
+  auto const sort = [&manager](kml::MarkGroupId group, SortingType sortingType)
+  {
+    Blocks sortedBlocks;
+    BookmarkManager::SortParams params;
+    params.m_groupId = group;
+    params.m_sortingType = sortingType;
+    params.m_hasMyPosition = true;
+    params.m_onResults = [&sortedBlocks](Blocks && results, BookmarkManager::SortParams::Status status)
+    {
+      TEST(status == BookmarkManager::SortParams::Status::Completed, ());
+      sortedBlocks = std::move(results);
+    };
+    manager.GetSortedCategory(params);
+    return sortedBlocks;
+  };
+  auto const areasBlock = [](kml::AreaIdCollection areaIds)
+  { return BookmarkManager::SortedBlock{BookmarkManager::GetAreasSortedBlockName(), {}, {}, std::move(areaIds)}; };
+
+  auto const group = CreateAreasCategory(manager, "Sorted areas");
+  TEST(manager.GetAvailableSortingTypes(group, true /* hasMyPosition */) == std::vector{SortingType::ByName}, ());
+
+  auto const [square, triangle] = GetSquareAndTriangle(manager, group);
+  manager.GetEditSession().SetAreaParams(square, "Zulu" /* name */, {} /* description */,
+                                         GetAreaColor(manager.GetArea(square)->m_style));
+  TEST(sort(group, SortingType::ByName) == Blocks{areasBlock({triangle, square})}, ());
+  manager.GetEditSession().SetAreaParams(square, "" /* name */, {} /* description */,
+                                         GetAreaColor(manager.GetArea(square)->m_style));
+  TEST(sort(group, SortingType::ByName) == Blocks{areasBlock({triangle, square})}, ("Unnamed areas come last"));
+
+  auto const track = AddTrack(manager, group);
+  TEST(manager.GetAvailableSortingTypes(group, true /* hasMyPosition */) == std::vector{SortingType::ByName}, ());
+
+  kml::MarkId hotel;
+  {
+    auto es = manager.GetEditSession();
+    kml::BookmarkData bmData;
+    bmData.m_point = m2::PointD(0.0, 0.0);
+    bmData.m_featureTypes.push_back(classif().GetTypeByReadableObjectName("tourism-hotel"));
+    hotel = es.CreateBookmark(std::move(bmData))->GetId();
+    es.AttachBookmark(hotel, group);
+  }
+  TEST(manager.GetAvailableSortingTypes(group, true /* hasMyPosition */) ==
+           (std::vector{SortingType::ByType, SortingType::ByDistance, SortingType::ByName}),
+       ());
+
+  BookmarkManager::SortedBlock const tracksBlock = {BookmarkManager::GetTracksSortedBlockName(), {}, {track}};
+  auto const hotelBlock = [hotel](std::string name)
+  { return BookmarkManager::SortedBlock{std::move(name), {hotel}, {}}; };
+  TEST(sort(group, SortingType::ByName) ==
+           (Blocks{tracksBlock, hotelBlock(BookmarkManager::GetBookmarksSortedBlockName()),
+                   areasBlock({triangle, square})}),
+       ());
+  TEST(sort(group, SortingType::ByType) ==
+           (Blocks{tracksBlock, hotelBlock(GetLocalizedBookmarkBaseType(BookmarkBaseType::Hotel)),
+                   areasBlock({square, triangle})}),
+       ());
+  TEST(sort(group, SortingType::ByDistance) ==
+           (Blocks{tracksBlock, hotelBlock(BookmarkManager::GetOthersSortedBlockName()),
+                   areasBlock({square, triangle})}),
+       ());
+
+  auto const datedGroup = CreateAreasCategory(manager, "Dated areas", "2024-06-01T12:00:00Z", "2025-06-01T12:00:00Z");
+  TEST(manager.GetAvailableSortingTypes(datedGroup, false /* hasMyPosition */) ==
+           (std::vector{SortingType::ByTime, SortingType::ByName}),
+       ());
+  auto const [datedSquare, datedTriangle] = GetSquareAndTriangle(manager, datedGroup);
+  TEST(sort(datedGroup, SortingType::ByTime) == Blocks{areasBlock({datedTriangle, datedSquare})}, ());
+
+  auto const oldGroup = CreateAreasCategory(manager, "Old areas", {} /* squareTime */, "1960-06-01T12:00:00Z");
+  auto const [undatedSquare, oldTriangle] = GetSquareAndTriangle(manager, oldGroup);
+  TEST(sort(oldGroup, SortingType::ByTime) == Blocks{areasBlock({oldTriangle, undatedSquare})},
+       ("Undated areas come after the ones dated before 1970"));
+}
+
 UNIT_CLASS_TEST(Runner, Bookmarks_CreationAnimationOnIncrementalUpdates)
 {
   BookmarkManager manager(BM_CALLBACKS);
@@ -1561,7 +1933,7 @@ UNIT_CLASS_TEST(Runner, Bookmarks_CreationAnimationOnIncrementalUpdates)
 UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_BatchDelete)
 {
   ScopedBookmarksDir scopedDir;
-  Framework fm(kFrameworkParams);
+  Framework fm(kFrameworkParams, false /* loadMaps */);
   BookmarkManager & bmManager = fm.GetBookmarkManager();
   bmManager.EnableTestMode(true);
 
@@ -1577,16 +1949,24 @@ UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_BatchDelete)
   TEST(bmManager.HasRecentlyDeletedBookmark(), ("A single deletion stashes its undo"));
 
   // Tracks only: the unrelated single-deletion undo above must survive.
-  bmManager.GetEditSession().DeleteBookmarksAndTracks({} /* bookmarkIds */, {trk1});
+  bmManager.GetEditSession().DeleteBookmarksAndTracks({} /* bookmarkIds */, {trk1}, {} /* areaIds */);
   TEST_EQUAL(bmManager.GetTrackIds(cat).size(), 1, ());
   TEST(bmManager.HasRecentlyDeletedBookmark(), ("A tracks-only batch must not drop the Place Page undo"));
 
   // Bookmark ids that are all stale: still nothing was stashed by this batch.
-  bmManager.GetEditSession().DeleteBookmarksAndTracks({bm3}, {} /* trackIds */);
+  bmManager.GetEditSession().DeleteBookmarksAndTracks({bm3}, {} /* trackIds */, {} /* areaIds */);
   TEST(bmManager.HasRecentlyDeletedBookmark(), ("An all-stale batch must not drop the undo either"));
 
+  // Areas only, with a stale one: the undo stays as well.
+  auto const areasCat = CreateAreasCategory(bmManager, "areas");
+  auto const [area1, area2] = GetSquareAndTriangle(bmManager, areasCat);
+  bmManager.GetEditSession().DeleteArea(area2);
+  bmManager.GetEditSession().DeleteBookmarksAndTracks({} /* bookmarkIds */, {} /* trackIds */, {area1, area2});
+  TEST(bmManager.GetAreaIds(areasCat).empty(), ());
+  TEST(bmManager.HasRecentlyDeletedBookmark(), ("An areas-only batch must not drop the undo"));
+
   // A batch that really deletes a bookmark has no undo of its own, so the stash is dropped.
-  bmManager.GetEditSession().DeleteBookmarksAndTracks({bm1, bm3}, {trk2});
+  bmManager.GetEditSession().DeleteBookmarksAndTracks({bm1, bm3}, {trk2}, {} /* areaIds */);
   TEST_EQUAL(bmManager.GetUserMarkIds(cat).size(), 1, ());
   TEST_EQUAL(bmManager.GetTrackIds(cat).size(), 0, ());
   TEST(bmManager.HasBookmark(bm2), ("Only the listed bookmarks are deleted"));
@@ -1596,7 +1976,7 @@ UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_BatchDelete)
 UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_BatchMove)
 {
   ScopedBookmarksDir scopedDir;
-  Framework fm(kFrameworkParams);
+  Framework fm(kFrameworkParams, false /* loadMaps */);
   BookmarkManager & bmManager = fm.GetBookmarkManager();
   bmManager.EnableTestMode(true);
 
@@ -1607,25 +1987,31 @@ UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_BatchMove)
   auto const trk = AddTrack(bmManager, cat1);
   auto const staleBm = AddBookmark(bmManager, cat1, 30);
   bmManager.GetEditSession().DeleteBookmark(staleBm);
+  auto const areasCat = CreateAreasCategory(bmManager, "areas");
+  auto const [area, staleArea] = GetSquareAndTriangle(bmManager, areasCat);
+  bmManager.GetEditSession().DeleteArea(staleArea);
 
-  bmManager.GetEditSession().MoveBookmarksAndTracks({bm1, staleBm}, {trk}, cat2);
+  bmManager.GetEditSession().MoveBookmarksAndTracks({bm1, staleBm}, {trk}, {area, staleArea}, cat2);
   TEST_EQUAL(bmManager.GetUserMarkIds(cat1).size(), 1, ("bm2 stays behind"));
   TEST_EQUAL(bmManager.GetUserMarkIds(cat2).size(), 1, ());
   TEST_EQUAL(bmManager.GetTrackIds(cat1).size(), 0, ());
   TEST_EQUAL(bmManager.GetTrackIds(cat2).size(), 1, ());
   TEST_EQUAL(bmManager.GetBookmark(bm1)->GetGroupId(), cat2, ());
+  TEST(bmManager.GetAreaIds(areasCat).empty(), ());
+  TEST_EQUAL(bmManager.GetAreaGroupId(area), cat2, ());
   // A move is a real change of the last edited category, so the SetLastEditedBmCategory() guard must not swallow it.
   TEST_EQUAL(bmManager.LastEditedBMCategory(), cat2, ());
 
   // Moving into the category the items already belong to is the no-op the chooser hands back when the current
   // list is picked; it must not detach anything.
-  bmManager.GetEditSession().MoveBookmarksAndTracks({bm1}, {trk}, cat2);
+  bmManager.GetEditSession().MoveBookmarksAndTracks({bm1}, {trk}, {area}, cat2);
   TEST_EQUAL(bmManager.GetUserMarkIds(cat2).size(), 1, ());
   TEST_EQUAL(bmManager.GetTrackIds(cat2).size(), 1, ());
+  TEST_EQUAL(bmManager.GetAreaIds(cat2).size(), 1, ());
 
   // A destination that disappeared between snapshot and tap leaves everything where it was.
   bmManager.GetEditSession().DeleteBmCategory(cat2, true /* permanently */);
-  bmManager.GetEditSession().MoveBookmarksAndTracks({bm2}, {} /* trackIds */, cat2);
+  bmManager.GetEditSession().MoveBookmarksAndTracks({bm2}, {} /* trackIds */, {} /* areaIds */, cat2);
   TEST_EQUAL(bmManager.GetUserMarkIds(cat1).size(), 1, ());
   TEST_EQUAL(bmManager.GetBookmark(bm2)->GetGroupId(), cat1, ());
 }
@@ -1633,7 +2019,7 @@ UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_BatchMove)
 UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_BatchColor)
 {
   ScopedBookmarksDir scopedDir;
-  Framework fm(kFrameworkParams);
+  Framework fm(kFrameworkParams, false /* loadMaps */);
   BookmarkManager & bmManager = fm.GetBookmarkManager();
   bmManager.EnableTestMode(true);
 
@@ -1643,22 +2029,27 @@ UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_BatchColor)
   auto const staleBm = AddBookmark(bmManager, cat, 20);
   bmManager.GetEditSession().DeleteBookmark(staleBm);
 
+  auto const areasCat = CreateAreasCategory(bmManager, "areas");
+  auto const [area, staleArea] = GetSquareAndTriangle(bmManager, areasCat);
+  bmManager.GetEditSession().DeleteArea(staleArea);
+
   auto const seed = dp::Color(1, 2, 3, 255);
   bmManager.SetLastEditedBmColor(kml::MakeCustomBookmarkColorData(seed));
 
-  // Tracks only: the color the next new bookmark gets must not move.
+  // Tracks and areas only: the color the next new bookmark gets must not move.
   auto const trackColor = dp::Color(200, 100, 50, 255);
-  bmManager.GetEditSession().SetBookmarksAndTracksColor({} /* bookmarkIds */, {trk}, trackColor);
+  bmManager.GetEditSession().SetBookmarksAndTracksColor({} /* bookmarkIds */, {trk}, {area, staleArea}, trackColor);
   TEST_EQUAL(bmManager.GetTrack(trk)->GetColor(0), trackColor, ());
+  TEST_EQUAL(GetAreaColor(bmManager.GetArea(area)->m_style), trackColor, ());
   TEST_EQUAL(bmManager.LastEditedBMColor().m_rgba, seed.GetRGBA(), ());
 
   // Bookmark ids that are all stale must be treated as a tracks-only batch.
-  bmManager.GetEditSession().SetBookmarksAndTracksColor({staleBm}, {trk}, dp::Color(9, 9, 9, 255));
+  bmManager.GetEditSession().SetBookmarksAndTracksColor({staleBm}, {trk}, {} /* areaIds */, dp::Color(9, 9, 9, 255));
   TEST_EQUAL(bmManager.LastEditedBMColor().m_rgba, seed.GetRGBA(), ());
 
   // Reaching a live bookmark does move it, and the color is stored as an explicit custom one.
   auto const newColor = dp::Color(10, 20, 30, 255);
-  bmManager.GetEditSession().SetBookmarksAndTracksColor({bm, staleBm}, {trk}, newColor);
+  bmManager.GetEditSession().SetBookmarksAndTracksColor({bm, staleBm}, {trk}, {} /* areaIds */, newColor);
   TEST_EQUAL(bmManager.GetBookmark(bm)->GetData().m_color.m_rgba, newColor.GetRGBA(), ());
   TEST_EQUAL(bmManager.GetBookmark(bm)->GetData().m_color.m_predefinedColor, kml::PredefinedColor::None, ());
   TEST_EQUAL(bmManager.GetTrack(trk)->GetColor(0), newColor, ());
@@ -2601,7 +2992,7 @@ UNIT_TEST(Bookmarks_Sorting)
       {BookmarkManager::GetTracksSortedBlockName(), {}, {42, 40, 41, 43}}};
 
   std::vector<TestTrackData> const testTracksData6 = {
-      {50, "-11", kUnknownTime}, {51, "41", kUnknownTime}, {52, "", kUnknownTime}};
+      {52, "", kUnknownTime}, {50, "b", kUnknownTime}, {51, "a", kUnknownTime}};
 
   auto const fillCategory = [&](kml::MarkGroupId cat, std::vector<TestMarkData> const & marksData,
                                 std::vector<TestTrackData> const & tracksData)
@@ -2635,22 +3026,6 @@ UNIT_TEST(Bookmarks_Sorting)
     }
   };
 
-  auto const printBlocks = [](std::string const & name, BookmarkManager::SortedBlocksCollection const & blocks)
-  {
-    // Uncomment for debug output.
-    /*
-    LOG(LINFO, ("\nvvvvvvvvvv   ", name, "   vvvvvvvvvv"));
-    for (auto const & [blockName, markIds, trackIds] : blocks)
-    {
-      LOG(LINFO, ("========== ", blockName));
-      for (auto const trackId : trackIds)
-        LOG(LINFO, ("   track", trackId));
-      for (auto const markId : markIds)
-        LOG(LINFO, ("   bookmark", markId));
-    }
-    */
-  };
-
   auto const getSortedBokmarks = [&bmManager](kml::MarkGroupId groupId, BookmarkManager::SortingType sortingType,
                                               bool hasMyPosition, m2::PointD const & myPosition)
   {
@@ -2679,19 +3054,15 @@ UNIT_TEST(Bookmarks_Sorting)
     TEST(sortingTypes == expectedSortingTypes, ());
 
     auto const sortedByTime = getSortedBokmarks(catId, BookmarkManager::SortingType::ByTime, true, myPos);
-    printBlocks("Sorted by time", sortedByTime);
     TEST(sortedByTime == expectedSortedByTime, ());
 
     auto const sortedByType = getSortedBokmarks(catId, BookmarkManager::SortingType::ByType, true, myPos);
-    printBlocks("Sorted by type", sortedByType);
     TEST(sortedByType == expectedSortedByType, ());
 
     auto const sortedByDistance = getSortedBokmarks(catId, BookmarkManager::SortingType::ByDistance, true, myPos);
-    printBlocks("Sorted by distance", sortedByDistance);
     TEST(sortedByDistance == expectedSortedByDistance, ());
 
     auto const sortedByName = getSortedBokmarks(catId, BookmarkManager::SortingType::ByName, false, myPos);
-    printBlocks("Sorted by name", sortedByName);
     TEST(sortedByName == expectedSortedByName, ());
   }
 
@@ -2717,11 +3088,9 @@ UNIT_TEST(Bookmarks_Sorting)
     TEST(sortingTypes2_2 == expectedSortingTypes2_2, ());
 
     auto const sortedByType2 = getSortedBokmarks(catId2, BookmarkManager::SortingType::ByType, false, {});
-    printBlocks("Sorted by type 2", sortedByType2);
     TEST(sortedByType2 == expectedSortedByType2, ());
 
     auto const sortedByDistance2 = getSortedBokmarks(catId2, BookmarkManager::SortingType::ByDistance, true, myPos2);
-    printBlocks("Sorted by distance 2", sortedByDistance2);
     TEST(sortedByDistance2 == expectedSortedByDistance2, ());
   }
 
@@ -2744,7 +3113,6 @@ UNIT_TEST(Bookmarks_Sorting)
     TEST(sortingTypes4 == expectedSortingTypes4, ());
 
     auto const sortedByType4 = getSortedBokmarks(catId4, BookmarkManager::SortingType::ByType, false, {});
-    printBlocks("Sorted by type 4", sortedByType4);
     TEST(sortedByType4 == expectedSortedByType4, ());
   }
 
@@ -2758,7 +3126,6 @@ UNIT_TEST(Bookmarks_Sorting)
     TEST(sortingTypes5 == expectedSortingTypes5, ());
 
     auto const sortedByTime5 = getSortedBokmarks(catId5, BookmarkManager::SortingType::ByTime, false, {});
-    printBlocks("Sorted by time 5", sortedByTime5);
     TEST(sortedByTime5 == expectedSortedByTime5, ());
   }
 
@@ -2769,6 +3136,10 @@ UNIT_TEST(Bookmarks_Sorting)
 
     auto const sortingTypes6 = bmManager.GetAvailableSortingTypes(catId6, false);
     TEST(sortingTypes6 == expectedSortingTypes6, ());
+
+    BookmarkManager::SortedBlocksCollection const expectedSortedByName6 = {
+        {BookmarkManager::GetTracksSortedBlockName(), {}, {51, 50, 52}}};
+    TEST(getSortedBokmarks(catId6, BookmarkManager::SortingType::ByName, false, {}) == expectedSortedByName6, ());
   }
 }
 
@@ -2821,6 +3192,30 @@ UNIT_TEST(Bookmarks_NameSortUsesPolishLocale)
       {BookmarkManager::GetTracksSortedBlockName(), {}, {trackIds[2], trackIds[0], trackIds[1]}},
       {BookmarkManager::GetBookmarksSortedBlockName(), {bookmarkIds[2], bookmarkIds[0], bookmarkIds[1]}, {}}};
   TEST(sortedBlocks == expected, ());
+}
+
+UNIT_CLASS_TEST(Runner, Bookmarks_LastSortingTypeIsSavedAfterFailedWrite)
+{
+  WritableDirChanger const writableDirChanger("bookmarks_last_sorting_type_test");
+
+  BookmarkManager bmManager(BM_CALLBACKS);
+  bmManager.EnableTestMode(true);
+  auto const groupId = bmManager.CreateBookmarkCategory("Sorted", false /* autoSave */);
+  bmManager.SaveBookmarks({groupId});
+  TEST(!bmManager.GetCategoryFileName(groupId).empty(), ());
+
+  auto const metadataPath = base::JoinPath(GetPlatform().WritableDir(), "bm.json");
+  {
+    // A directory in place of the metadata file makes the write fail.
+    platform::tests_support::ScopedDir const blocker("bm.json");
+    bmManager.SetLastSortingType(groupId, BookmarkManager::SortingType::ByName);
+  }
+  TEST(!Platform::IsFileExistsByFullPath(metadataPath), ());
+
+  bmManager.SetLastSortingType(groupId, BookmarkManager::SortingType::ByName);
+  std::string json;
+  FileReader(metadataPath).ReadAsString(json);
+  TEST(json.find("ByName") != std::string::npos, (json));
 }
 
 UNIT_TEST(Bookmarks_GetBookmarkMatchInfo)
@@ -3071,6 +3466,8 @@ UNIT_CLASS_TEST(Runner, TrackParsingTest_2)
   TEST_EQUAL(track->GetName(), "XY", ());
   TEST_GREATER(track->GetLayerCount(), 0, ());
   TEST_EQUAL(track->GetColor(0), dp::Color(57, 255, 32, 255), ());
+  // The width comes from the normal style of the StyleMap, like the color.
+  TEST_EQUAL(track->GetWidth(0), 2, ());
 }
 
 UNIT_CLASS_TEST(Runner, Bookmarks_Listeners)

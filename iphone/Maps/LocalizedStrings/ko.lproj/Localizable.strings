@@ -45,9 +45,6 @@
 "close" = "닫기";
 "download" = "다운로드";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "계속";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "새로운 목록 추가";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "북마크 및 트랙";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "이름";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "주소";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "트랙";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "구역";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "이름 없음";
 
 /* Length of track in cell that describes route */
 "length" = "길이";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "메모가 오픈스트리트맵으로 전송됩니다";
 "text_more_button" = "…기타";
 "refresh" = "최신 정보";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "최근 여행한 경로 녹음을 비활성화하시겠습니까?";
-"off_recent_track_background_button" = "비활성화";
-"recent_track_background_dialog_message" = "Organic Maps는 최근 여행한 경로를 녹음하기 위해 배경 화면에서 지역 위치 서비스를 사용합니다.";
 "general_settings" = "일반 설정";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "경로가 비어 있음 - 저장할 항목이 없음";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "구역 편집";
 "downloader_updating_ios" = "업데이트 중";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "이 트랙을 삭제하시겠습니까?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "이 트랙 기록을 삭제하시겠습니까?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "기록 계속하기";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "트랙 이름";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "경로 표시";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "구역 숨기기";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "구역 표시";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "지도";

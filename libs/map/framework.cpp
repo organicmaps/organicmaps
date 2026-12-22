@@ -1171,7 +1171,7 @@ void Framework::DeleteTrack(kml::TrackId trackId)
 }
 
 void Framework::DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds,
-                                         kml::TrackIdCollection const & trackIds)
+                                         kml::TrackIdCollection const & trackIds, kml::AreaIdCollection const & areaIds)
 {
   // Same reason as in DeleteTrack(), extended to bookmarks: a batch deletion has no undo, so a Place Page left
   // on one of its items could not be restored. The invalid ids a non-bookmark/non-track selection reports are
@@ -1180,7 +1180,7 @@ void Framework::DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkI
                                  base::IsExist(trackIds, m_currentPlacePageInfo->GetTrackId())))
     DeactivateMapSelection();
 
-  GetBookmarkManager().GetEditSession().DeleteBookmarksAndTracks(bookmarkIds, trackIds);
+  GetBookmarkManager().GetEditSession().DeleteBookmarksAndTracks(bookmarkIds, trackIds, areaIds);
 }
 
 void Framework::SelectTrackCandidate(kml::TrackId trackId, RelationID const & relationId)
@@ -1216,6 +1216,23 @@ void Framework::ShowBookmarkCategory(kml::MarkGroupId categoryId, bool animation
 
   auto es = bm.GetEditSession();
   es.SetIsVisible(categoryId, true /* visible */);
+}
+
+void Framework::ShowArea(kml::AreaId areaId)
+{
+  // An area has no Place Page, so the one of another object would stay on the map.
+  DeactivateMapSelection();
+
+  auto & bm = GetBookmarkManager();
+  auto rect = bm.GetAreaRect(areaId);
+  ExpandRectForPreview(rect);
+
+  StopLocationFollow();
+  ShowRect(rect, true /* isAnim */);
+
+  auto es = bm.GetEditSession();
+  es.SetIsVisible(bm.GetAreaGroupId(areaId), true /* visible */);
+  es.SetAreaVisibility(areaId, true /* visible */);
 }
 
 void Framework::ShowFeature(FeatureID const & featureId)
@@ -2210,7 +2227,9 @@ bool Framework::SaveTrackRecordingWithName(std::string const & name)
   }
   auto const trackId = GetBookmarkManager().SaveTrackRecording(name, pointCount);
   tracker.Clear();
-  ShowTrack(trackId);
+  // The track preview would stop following the position and cover the navigation controls.
+  if (!m_routingManager.IsRoutingFollowing())
+    ShowTrack(trackId);
   return true;
 }
 
@@ -2440,7 +2459,7 @@ void Framework::ActivateMapSelection()
   {
     auto const & bi = m_currentPlacePageInfo->GetBuildInfo();
     m_drapeEngine->SelectObject(selObj, m_currentPlacePageInfo->GetMercator(), featureId,
-                                bi.m_isGeometrySelectionAllowed, bi.m_animateSelection);
+                                bi.m_isGeometrySelectionAllowed, bi.m_animateSelection, false /* keepInView */);
   }
 
   /// @todo Current android logic is strange (see SetPlacePageListeners comments), so skip assert.
@@ -2502,14 +2521,14 @@ void Framework::DeactivateMapSelectionCircle(bool restoreViewport)
     m_drapeEngine->DeselectObject(restoreViewport);
 }
 
-void Framework::SetRouteElevationActivePoint(double distanceMeters)
+void Framework::SetRouteElevationActivePoint(double distanceMeters, bool keepInView)
 {
   // Route chart callbacks can arrive while the place page is using the same map selection circle.
   if (!m_drapeEngine || HasPlacePageInfo())
     return;
   if (auto const point = m_routingManager.GetRoutePointAtDistance(distanceMeters))
     m_drapeEngine->SelectObject(df::SelectionShape::ESelectedObject::OBJECT_TRACK, *point, FeatureID(),
-                                false /* isGeometrySelectionAllowed */, false /* animateSelection */);
+                                false /* isGeometrySelectionAllowed */, false /* animateSelection */, keepInView);
 }
 
 void Framework::ResetRouteElevationActivePoint()
@@ -2640,9 +2659,9 @@ void Framework::OnTapEvent(place_page::BuildInfo buildInfo)
     {
       if (m_drapeEngine)
       {
-        m_drapeEngine->SelectObject(df::SelectionShape::ESelectedObject::OBJECT_TRACK,
-                                    m_currentPlacePageInfo->GetMercator(), FeatureID(),
-                                    false /* isGeometrySelectionAllowed */, false /* animateSelection */);
+        m_drapeEngine->SelectObject(
+            df::SelectionShape::ESelectedObject::OBJECT_TRACK, m_currentPlacePageInfo->GetMercator(), FeatureID(),
+            false /* isGeometrySelectionAllowed */, false /* animateSelection */, false /* keepInView */);
       }
       return;
     }

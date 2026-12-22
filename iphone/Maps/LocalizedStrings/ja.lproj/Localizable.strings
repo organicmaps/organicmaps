@@ -45,9 +45,6 @@
 "close" = "閉じる";
 "download" = "ダウンロード";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "続行";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "新しいセットを作成";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "ブックマークとトラック";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "名称";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "住所";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "トラック";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "エリア";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "名前なし";
 
 /* Length of track in cell that describes route */
 "length" = "距離";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "あなたのメモはOpenStreetMapに送られる";
 "text_more_button" = "…続き";
 "refresh" = "更新";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "最近の走行ルートの記録を無効にしますか？";
-"off_recent_track_background_button" = "無効にする";
-"recent_track_background_dialog_message" = "Organic Mapsは、あなたの位置情報をバックグラウンドで使用して最近の走行ルートを記録します。";
 "general_settings" = "一般設定";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "ルートが空です - 保存するものがありません";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "エリアを編集";
 "downloader_updating_ios" = "更新中";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "このトラックを削除してもよろしいですか？";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "このトラック記録を削除しますか？";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "記録を続ける";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "トラック名";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "ルートを表示";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "エリアを非表示";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "エリアを表示";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "地図";

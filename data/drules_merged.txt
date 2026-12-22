@@ -218,6 +218,37 @@ type aerialway-gondola
     line width=4 color=#4D444444 join=round cap=round dash=[4,45] priority=380
     line width=1 color=#4D444444 join=round cap=round priority=370
     path_text primary[height=12 color=#00222222 stroke=#4DFFFFFF] priority=3000
+type aerialway-goods
+  z13
+    line width=2.5 color=#80444444 join=round cap=butt dash=[1,10] priority=380
+    line width=0.5 color=#4D444444 join=round cap=butt priority=370
+  z14
+    line width=2.5 color=#80444444 join=round cap=butt dash=[1,10] priority=380
+    line width=0.5 color=#4D444444 join=round cap=butt priority=370
+  z15
+    line width=3 color=#4D444444 join=round cap=butt dash=[1,15] priority=380
+    line width=0.5 color=#4D444444 join=round cap=butt priority=370
+    path_text primary[height=9 color=#00222222 stroke=#4DFFFFFF] priority=3000
+  z16
+    line width=3 color=#4D444444 join=round cap=round dash=[1,15] priority=380
+    line width=1 color=#4D444444 join=round cap=round priority=370
+    path_text primary[height=10 color=#00222222 stroke=#4DFFFFFF] priority=3000
+  z17
+    line width=4 color=#00444444 join=round cap=round dash=[1,22] priority=380
+    line width=1 color=#4D444444 join=round cap=round priority=370
+    path_text primary[height=10 color=#00222222 stroke=#4DFFFFFF] priority=3000
+  z18
+    line width=4 color=#00444444 join=round cap=round dash=[1,22] priority=380
+    line width=1 color=#4D444444 join=round cap=round priority=370
+    path_text primary[height=12 color=#00222222 stroke=#4DFFFFFF] priority=3000
+  z19
+    line width=4 color=#00444444 join=round cap=round dash=[1,22] priority=380
+    line width=1 color=#4D444444 join=round cap=round priority=370
+    path_text primary[height=12 color=#00222222 stroke=#4DFFFFFF] priority=3000
+  z20
+    line width=4 color=#00444444 join=round cap=round dash=[1,22] priority=380
+    line width=1 color=#4D444444 join=round cap=round priority=370
+    path_text primary[height=12 color=#00222222 stroke=#4DFFFFFF] priority=3000
 type aerialway-j-bar
   z13
     line width=2.5 color=#80444444 join=round cap=butt dash=[1,10] priority=380

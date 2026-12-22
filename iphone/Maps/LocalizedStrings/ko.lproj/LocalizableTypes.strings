@@ -9,7 +9,10 @@
 "type.aerialway.cable_car" = "Cable Car";
 "type.aerialway.chair_lift" = "Chair Lift";
 "type.aerialway.drag_lift" = "Drag Lift";
-"type.aerialway.gondola" = "Gondola";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "화물 삭도";
+"type.aerialway.gondola" = "곤돌라 리프트";
 "type.aerialway.mixed_lift" = "Mixed Lift";
 "type.aerialway.station" = "케이블카 역";
 "type.aeroway" = "Airspace Infrastructure";

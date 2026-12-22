@@ -45,9 +45,6 @@
 "close" = "Schließen";
 "download" = "Herunterladen";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Fortfahren";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Neue Liste hinzufügen";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Lesezeichen und Tracks";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Name";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Adresse";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Tracks";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Gebiete";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Ohne Namen";
 
 /* Length of track in cell that describes route */
 "length" = "Länge";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "Deine Notiz wird an OpenStreetMap gesendet";
 "text_more_button" = "…mehr";
 "refresh" = "Aktualisieren";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Aufzeichnung deiner kürzlich gefahrenen Route deaktivieren?";
-"off_recent_track_background_button" = "Deaktivieren";
-"recent_track_background_dialog_message" = "Organic Maps verwendet deinen Standort im Hintergrund, um deine kürzlich gefahrene Route aufzunehmen.";
 "general_settings" = "Allgemeine Einstellungen";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Track ist leer – nichts zu speichern";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Gebiet bearbeiten";
 "downloader_updating_ios" = "Aktualisierung";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Willst du diesen Track wirklich löschen?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Diese Track-Aufzeichnung löschen?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Aufzeichnung fortsetzen";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Name des Tracks";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Track anzeigen";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Gebiet ausblenden";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Gebiet anzeigen";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Karte";

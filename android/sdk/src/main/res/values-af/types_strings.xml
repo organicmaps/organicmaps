@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Kabelkar</string>
     <string name="type.aerialway.chair_lift">Stoelhyser</string>
     <string name="type.aerialway.drag_lift">Sleephyser</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Vragkabelbaan</string>
     <string name="type.aerialway.gondola">Gondelbaan</string>
     <string name="type.aerialway.mixed_lift">Gekombineerde kabelbaan</string>
     <string name="type.aerialway.station">Kabelwegstasie</string>

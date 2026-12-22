@@ -44,6 +44,9 @@
         tools:visibility="visible"
         app:layout_anchor="@+id/routing_sheet_frame"
         app:layout_anchorGravity="bottom"
+        android:clickable="true"
+        android:focusable="false"
+        android:importantForAccessibility="no"
         android:background="?cardBackground">
 
         <View

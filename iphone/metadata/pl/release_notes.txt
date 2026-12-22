@@ -1,55 +1,39 @@
-## Mapa i teren
-• NOWOŚĆ: Teren 3D i głębokości oceanów, szczegółowe poziomice w metrach i stopach oraz wysokość w dowolnym punkcie mapy
-• Dane OpenStreetMap z 10 listopada, artykuły Wikipedii z 1 listopada
-• Okresowe cieki oznaczono linią przerywaną, nazwy wód są czytelniejsze, a mosty kolejowe mają nowe obrysy
-• Dodano zakłady barberskie, studia pilatesu, firmy montujące okna, obiekty wodociągowe i kryte zbiorniki wodne
-• Naprawiono transliterację i wyświetlanie hebrajskich i arabskich nazw na mapie
-• Zmniejszono zużycie pamięci i naprawiono awarie podczas zmiany stylów mapy
+## Trasy i zakładki
+• NOWOŚĆ! Podążaj po zapisanej trasie. Naciśnij „Nawiguj” i wybierz punkt początkowy na mapie lub wykresie wysokości
+• Odwróć kierunek w planerze i sprawdź przyrost oraz spadek wysokości dla nadchodzącego odcinka
+• Dotknij trasy pieszej lub rowerowej na mapie, aby nią podążać bez konieczności jej wcześniejszego zapisywania
+• Strzałki kierunkowe pojawiają się tylko na wybranej trasie lub szlaku
+• Przesuń kursor po wykresie wysokości, aby wybrany punkt pozostawał widoczny na mapie, nawet na długich trasach i szlakach
+• Naprawiono problemy z zarejestrowanymi trasami
+• Zimportowane trasy zachowują użyteczne odcinki, nawet jeśli znaczniki czasu są niekompletne
+• Gdy dodajesz do zakładek miejsce otwarte z linku geograficznego, zakładka zachowuje nazwę niestandardową z linku
 
-## Trasy i nawigacja
-• Ulepszone planowanie tras i przycisk odwracania trasy ze wszystkimi punktami pośrednimi
-• Osobne ustawienia omijania odcinków dla kierowców, rowerzystów i pieszych
-• Usuń punkt początkowy lub docelowy bezpośrednio z planera trasy
-• Dodaj nowy cel podróży, nawet jeśli nie udało się obliczyć poprzedniej trasy
-• Ulepszono przywracanie i ponowne wyznaczanie tras, trasy alternatywne oraz szacowanie czasu podróży
-• Dokładniejsze prognozy przyjazdów transportu publicznego, lepsze połączenia piesze i oznaczenia wejść do stacji
-• Zapisane trasy nie tracą początkowego odcinka ani nie korzystają z nieaktualnej pozycji
-• Naprawiono nieaktualne ostrzeżenia o fotoradarach
-• Naprawiono zamianę punktu po osiągnięciu limitu punktów pośrednich i przycięty wskaźnik ustawień trasy
+## Wybór trasy i nawigacja
+• NOWOŚĆ! Trasy piesze zaznaczają trudne szlaki i ścieżki, które są słabo widoczne. Dotknij ostrzeżenia, aby sprawdzić długość odcinka, lub włącz opcję „Unikaj trudnych szlaków”
+• Włącz opcję „Unikaj schodów” podczas spacerów lub jazdy na rowerze. Rowerzyści mogą również omijać drogi nieutwardzone
+• Wykres wysokości pozostaje widoczny, podczas gdy aplikacja ponownie oblicza trasę pieszą lub rowerową
+• Trasy zapisane w formacie KML lub udostępnione jako KMZ zachowują preferencje wyznaczania tras użyte do ich obliczenia
+• Naprawiono awarię występującą podczas przełączania się na CarPlay przy maksymalnym powiększeniu mapy
+• Nawigacja kończy się, jeśli usuniesz trasę, którą podążasz, lub listę zakładek, która ją zawiera
+• Poprawiono obliczenia trasy, gdy trasa zaczyna się lub kończy w połowie drogi z warunkowym ograniczeniem prędkości
+• Usunięto zbędny komunikat z prośbą o aktualizację linii konturowych podczas jazdy
 
-## Zakładki, ślady i obszary
-• NOWOŚĆ: Import i wyświetlanie obszarów z plików KML, KMZ i GeoJSON wraz z wypełnieniami, obrysami i otworami
-• Ślady mają strzałki kierunku, a wybrane ślady wyróżnia kontrastowy obrys
-• Otwarcie śladu z listy zaznacza jego początek
-• Kopia zapasowa zapisu śladu jest aktualizowana co minutę na wypadek awarii
-• Pliki KML zachowują punkty pośrednie zapisanej trasy i tryb podróży
-• Zakładki i ślady są sortowane według nazw zgodnie z regułami danego języka
-• Nazwy, opisy i obrazy list zakładek odświeżają się po ponownym wczytaniu
-• Naprawiono profile wysokości po powrocie do mapy oraz przy wyświetlaniu płaskich lub powiększonych odcinków
-• Naprawiono awarie przy usuwaniu edytowanych śladów i błędy przy pierwszym imporcie zakładek
-• Ulepszono import plików KML, GPX i GeoJSON
+## Mapa, wyszukiwanie i pliki do pobrania
+• Dane OpenStreetMap na dzień 2 grudnia
+• Ulepszone wyszukiwanie adresów w Stanach Zjednoczonych i Kanadzie. Wyszukiwanie jest szybsze wszędzie
+• Szybsze animacje map
+• Naprawiono przewijanie mapy w pobliżu biegunów oraz podczas przesuwania palcem bezpośrednio po geście zsuwania palców
+• Po wybraniu trasy w regionie, którego jeszcze nie pobrałeś, przycisk umożliwia pobranie mapy
+• Jeśli pobieranie nie może zostać wznowione, aplikacja wyjaśnia przyczynę i w razie potrzeby proponuje włączenie danych komórkowych
+• Naprawiono awarię, która mogła wystąpić podczas aktualizacji lub usuwania mapy
+• Jeśli serwer przestanie odpowiadać podczas pobierania mapy, aplikacja szybciej spróbuje połączyć się z kolejnym serwerem
+• Ulepszone nazwy gondoli, wyciągów krzesełkowych i innych wyciągów w języku perskim, arabskim, rosyjskim i ukraińskim
 
-## CarPlay
-• Listy zakładek są odświeżane po edycjach, ponownym ładowaniu i usunięciach
-• Naprawiono znikanie zakładek przy limicie listy i awarie przy wybieraniu usuniętych pozycji
-
-## Wyszukiwanie i pobieranie
-• Sugestie wyszukiwania zachowują znaki diakrytyczne i wielkość liter
-• Ulepszono rozpoznawanie regionów map także po drugiej stronie południka 180°
-• Ulepszono anulowanie i ponawianie pobierania map, wznawianie i pobieranie w tle
-• Naprawiono podwójne zliczanie map i zawyżone rozmiary aktualizacji
-• Ulepszono wyszukiwanie kategorii w edytorze map, sortowanie według kuchni oraz edycję nazw w języku norweskim (Bokmål)
-
-## Interfejs użytkownika i tłumaczenia
-• Dodano język walijski
-• Ulepszono sortowanie głosów nawigacji i poprawiono przykładowe wypowiedzi
-• Lepszy podgląd transportu publicznego z dodatkowymi symbolami, zawijaniem numerów linii i układem od prawej do lewej
-• Poprawiono położenie kompasu w układach od prawej do lewej oraz kontrast tekstu trasy w trybie ciemnym
-• Przyciski potwierdzania nawigacji pozostają dostępne przy dużym tekście
-• Naprawiono przeciąganie i zamykanie panelu informacji o miejscu oraz otwieranie kolejnych linków do mapy
-• Naprawiono awarię, gdy pobranie mapy aktualizowało informacje o miejscu przed zakończeniem ich wczytywania
-• Naprawiono linki w menu i ustawieniach oraz ich podświetlenie
-• Ulepszono tłumaczenia, wskazówki głosowe i opcje wyboru języka
-• Naprawiono linki do społeczności w sekcji „O aplikacji”
+## Miejsca i edycja
+• Tygodniowe godziny otwarcia zaczynają się teraz od dzisiejszego dnia i pokazują osobne przedziały czasowe dla miejsc, które są zamknięte w porze lunchu
+• Mapa wyświetla teraz nazwy kompleksów garażowych
+• Po edycji zakładki nazwa miejsca pozostaje widoczna w jego szczegółach
+• Pole „Kondygnacja” wyjaśnia teraz, że parter to poziom 0
+• Naprawiono awarie podczas dodawania miejsca wymagającego pobrania mapy oraz podczas otwierania menu po zamknięciu warstw
 
 Zobacz szczegółowe informacje o wydaniu na stronie organicmaps.app/pl/news

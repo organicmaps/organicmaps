@@ -45,9 +45,6 @@
 "close" = "Sulje";
 "download" = "Lataa";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Jatka";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Lisää uusi valikoima";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Kirjanmerkit ja reitit";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Nimi";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Osoite";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Reitit";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Alueet";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Ei nimeä";
 
 /* Length of track in cell that describes route */
 "length" = "Pituus";
@@ -871,11 +877,6 @@
 "editor_edits_sent_message" = "Huomautus lähetetään OpenStreetMapille";
 "text_more_button" = "…lisää";
 "refresh" = "Päivitä";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Poistetaanko viimeisen matkareitin tallennus?";
-"off_recent_track_background_button" = "Poista";
-"recent_track_background_dialog_message" = "Organic Maps käyttää sijaintipalveluita taustalla viimeisimmän reittisi tallentamiseksi.";
 "general_settings" = "Yleiset asetukset";
 
 /* "traffic" as in road congestion */
@@ -1055,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Reitti on tyhjä - ei mitään tallennettavaa";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Muokkaa aluetta";
 "downloader_updating_ios" = "Päivitetään";
 
 /* Autoupdate dialog on start */
@@ -1075,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Haluatko varmasti poistaa tämän reitin?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Poistetaanko tämä reittitallenne?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Jatka tallennusta";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Reitin nimi";
 
@@ -1092,6 +1102,12 @@
 
 /* Text for the showing track. */
 "show_track" = "Näytä reitti";
+
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Piilota alue";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Näytä alue";
 
 /* Main screen title "Map" displayed in the navigation back button's menu. */
 "map" = "Kartta";

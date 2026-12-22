@@ -177,11 +177,6 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
   [self displayAlert:[MWMAlert personalInfoWarningAlertWithBlock:block]];
 }
 
-- (void)presentTrackWarningAlertWithCancelBlock:(nonnull MWMVoidBlock)block
-{
-  [self displayAlert:[MWMAlert trackWarningAlertWithCancelBlock:block]];
-}
-
 - (void)presentMobileInternetAlertWithBlock:(nonnull MWMMobileInternetAlertCompletionBlock)block
 {
   [self displayAlert:[MWMMobileInternetAlert alertWithBlock:block]];

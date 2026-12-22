@@ -9,6 +9,7 @@ import android.text.SpannableString;
 import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
 import androidx.car.app.model.Action;
@@ -23,6 +24,7 @@ import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.core.graphics.drawable.IconCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.screens.download.DownloadMapsScreenBuilder;
@@ -41,6 +43,7 @@ import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
+import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.Config;
 import java.util.Objects;
 
@@ -59,6 +62,8 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
 
   private final boolean mIsDebug;
 
+  private boolean mAutoStart;
+
   private PlaceScreen(@NonNull Builder builder)
   {
     super(builder.mCarContext, builder.mOrganicMapsContext, builder.mSurfaceRenderer);
@@ -66,6 +71,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     mRoutingController = RoutingController.get();
     mOnBackPressedCallback = new OnBackPressedCallback(getCarContext(), this);
     mIsDebug = builder.mIsDebug;
+    mAutoStart = builder.mAutoStart;
   }
 
   @NonNull
@@ -83,14 +89,11 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   public void onCreate(@NonNull LifecycleOwner owner)
   {
     super.onCreate(owner);
+    // Building a plan below would replace the active navigation.
+    Assert.debug(!mRoutingController.isNavigating(), "Place screen created during navigation");
     if (mRoutingController.isFollowingTrack())
     {
       finish();
-      return;
-    }
-    if (mRoutingController.isNavigating() && mRoutingController.getLastRouterType() == ROUTER)
-    {
-      showNavigation(true);
       return;
     }
 
@@ -240,7 +243,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
 
     final Action.Builder startRouteBuilder = new Action.Builder();
     startRouteBuilder.setBackgroundColor(Colors.START_NAVIGATION);
-    startRouteBuilder.setFlags(Action.FLAG_DEFAULT);
+    startRouteBuilder.setFlags(mAutoStart ? Action.FLAG_DEFAULT : Action.FLAG_PRIMARY);
     startRouteBuilder.setTitle(getCarContext().getString(R.string.p2p_start));
     startRouteBuilder.setIcon(
         new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_follow_and_rotate)).build());
@@ -268,13 +271,21 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
         .build();
   }
 
-  private void onDrivingOptionsResult(@Nullable Object result)
+  @VisibleForTesting
+  void onDrivingOptionsResult(@Nullable Object result)
   {
-    if (result == null || result != DrivingOptionsScreen.DRIVING_OPTIONS_RESULT_CHANGED)
+    if (isInactive() || result == null || result != DrivingOptionsScreen.DRIVING_OPTIONS_RESULT_CHANGED)
       return;
 
     // Driving Options changed. Let's rebuild the route
     mRoutingController.rebuildLastRoute();
+  }
+
+  // AndroidX starts this screen before a screen opened from it reports its result. When the session removes both,
+  // the result arrives while this screen is stopped or already destroyed.
+  private boolean isInactive()
+  {
+    return !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED);
   }
 
   @Override
@@ -304,6 +315,20 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   }
 
   @Override
+  public void onNavigationStartFailed()
+  {
+    CarToast.makeText(getCarContext(), R.string.navigation_start_error, CarToast.LENGTH_LONG).show();
+    mAutoStart = false;
+    invalidate();
+  }
+
+  @VisibleForTesting
+  boolean isAutoStart()
+  {
+    return mAutoStart;
+  }
+
+  @Override
   public void onBuiltRoute()
   {
     Framework.nativeDeactivateMapSelectionCircle(true);
@@ -324,28 +349,33 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     if (mMapObject == null)
       mMapObject = Objects.requireNonNull(mRoutingController.getEndPoint());
     if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
-      getScreenManager().pushForResult(
-          new DownloadMapsScreenBuilder(getCarContext(), getOrganicMapsContext())
-              .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.BuildRoute)
-              .setMissingMaps(lastMissingMaps)
-              .setResultCode(lastResultCode)
-              .build(),
-          (result) -> {
-            if (Boolean.FALSE.equals(result))
-            {
-              // Declining maps for a found route only gives up a better one.
-              if (!mRoutingController.isBuilt())
-                CarToast.makeText(getCarContext(), R.string.unable_to_calc_alert_title, CarToast.LENGTH_LONG).show();
-            }
-            else
-              mRoutingController.checkAndBuildRoute();
-            invalidate();
-          });
+      getScreenManager().pushForResult(new DownloadMapsScreenBuilder(getCarContext(), getOrganicMapsContext())
+                                           .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.BuildRoute)
+                                           .setMissingMaps(lastMissingMaps)
+                                           .setResultCode(lastResultCode)
+                                           .build(),
+                                       this::onDownloadMapsResult);
     else
     {
       CarToast.makeText(getCarContext(), R.string.unable_to_calc_alert_title, CarToast.LENGTH_LONG).show();
       invalidate();
     }
+  }
+
+  @VisibleForTesting
+  void onDownloadMapsResult(@Nullable Object result)
+  {
+    if (isInactive())
+      return;
+    if (Boolean.FALSE.equals(result))
+    {
+      // Declining maps for a found route only gives up a better one.
+      if (!mRoutingController.isBuilt())
+        CarToast.makeText(getCarContext(), R.string.unable_to_calc_alert_title, CarToast.LENGTH_LONG).show();
+    }
+    else
+      mRoutingController.checkAndBuildRoute();
+    invalidate();
   }
 
   @Override
@@ -368,6 +398,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     @Nullable
     private MapObject mMapObject;
     private boolean mIsDebug;
+    private boolean mAutoStart = true;
 
     public Builder(@NonNull final CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                    @NonNull final Renderer surfaceRenderer)
@@ -381,6 +412,13 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     public Builder setMapObject(@Nullable MapObject mapObject)
     {
       mMapObject = mapObject;
+      return this;
+    }
+
+    @NonNull
+    public Builder setAutoStart(boolean autoStart)
+    {
+      mAutoStart = autoStart;
       return this;
     }
 

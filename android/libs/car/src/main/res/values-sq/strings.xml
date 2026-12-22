@@ -101,6 +101,8 @@
     <string name="by_date">Sipas datës</string>
     <!-- Android -->
     <string name="by_name">Sipas emrit</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">Nuk mund të fillojë navigimi. Ju lutemi provoni përsëri.</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
     <string name="downloader_loading_ios">Duke shkarkuar</string>
@@ -109,4 +111,14 @@
     <string name="aa_request_permission_activity_text">Organic Maps në Android Auto ka nevojë për leje vendndodhjeje për të punuar me efikasitet</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Jepni Lejet</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Fillimi i segmentit</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Fundi i segmentit</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Fillimi i gjurmës</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Fundi i gjurmës</string>
 </resources>

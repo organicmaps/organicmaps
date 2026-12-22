@@ -7,8 +7,6 @@
 #include <CoreApi/Framework.h>
 #include <CoreApi/Logger.h>
 
-#include "map/gps_tracker.hpp"
-
 namespace
 {
 char const * kAutoDownloadEnabledKey = "AutoDownloadEnabled";
@@ -19,7 +17,6 @@ char const * kSearchHistoryEnabledKey = "SearchHistoryEnabled";
 // TODO(igrechuhin): Remove outdated kUDAutoNightModeOff
 NSString * const kUDAutoNightModeOff = @"AutoNightModeOff";
 NSString * const kThemeMode = @"ThemeMode";
-NSString * const kUDTrackWarningAlertWasShown = @"TrackWarningAlertWasShown";
 NSString * const kiCLoudSynchronizationEnabledKey = @"iCLoudSynchronizationEnabled";
 NSString * const kUDFileLoggingEnabledKey = @"FileLoggingEnabledKey";
 NSString * const kUDDidShowICloudSynchronizationEnablingAlert = @"kUDDidShowICloudSynchronizationEnablingAlert";
@@ -236,17 +233,6 @@ NSString * const kUDDidShowICloudSynchronizationEnablingAlert = @"kUDDidShowIClo
 + (BOOL)isPowerManagementMaximum
 {
   return [self powerManagement] == MWMSettingsPowerManagementEconomyMaximum;
-}
-
-+ (BOOL)isTrackWarningAlertShown
-{
-  return [NSUserDefaults.standardUserDefaults boolForKey:kUDTrackWarningAlertWasShown];
-}
-
-+ (void)setTrackWarningAlertShown:(BOOL)shown
-{
-  NSUserDefaults * ud = NSUserDefaults.standardUserDefaults;
-  [ud setBool:shown forKey:kUDTrackWarningAlertWasShown];
 }
 
 + (NSString *)donateUrl
