@@ -21,9 +21,9 @@ class AbsentRegionsFinder
 public:
   AbsentRegionsFinder(CountryFileGetterFn countryFileGetter, LocalFileCheckerFn localFileChecker,
                       std::shared_ptr<NumMwmIds> numMwmIds, DataSource & dataSource);
-  ~AbsentRegionsFinder();
 
-  // Creates new thread |m_routerThread| and starts routing in it.
+  // Creates new thread |m_routerThread| and starts routing in it. The thread borrows |delegate|:
+  // call GetAllRegions() or GetAbsentRegions() before releasing it.
   RouterResultCode GenerateAbsentRegions(Checkpoints const & checkpoints, RouterDelegate const & delegate);
 
   using RegionsSetT = std::set<std::string>;
