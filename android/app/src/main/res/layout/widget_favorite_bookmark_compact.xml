@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/widget_container"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/bg_widget_track_recording"
+  android:gravity="center"
+  android:orientation="vertical"
+  android:padding="6dp">
+
+  <FrameLayout
+    android:layout_width="36dp"
+    android:layout_height="36dp">
+
+    <ImageView
+      android:id="@+id/iv__bookmark_pin_halo"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:importantForAccessibility="no"
+      android:src="@drawable/bg_widget_pin_halo" />
+
+    <ImageView
+      android:id="@+id/iv__bookmark_badge_bg"
+      android:layout_width="28dp"
+      android:layout_height="28dp"
+      android:layout_gravity="center"
+      android:importantForAccessibility="no"
+      android:src="@drawable/bg_widget_logo" />
+
+    <ImageView
+      android:id="@+id/iv__bookmark_icon"
+      android:layout_width="28dp"
+      android:layout_height="28dp"
+      android:layout_gravity="center"
+      android:importantForAccessibility="no"
+      android:padding="6dp"
+      android:src="@drawable/ic_bookmark_none" />
+  </FrameLayout>
+
+  <TextView
+    android:id="@+id/tv__bookmark_name"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:ellipsize="end"
+    android:fontFamily="sans-serif-medium"
+    android:gravity="center"
+    android:includeFontPadding="false"
+    android:maxLines="1"
+    android:text="@string/select_bookmark"
+    android:textColor="@color/widget_text_primary"
+    android:textSize="11sp"
+    tools:ignore="SmallSp"
+    tools:text="Home" />
+</LinearLayout>

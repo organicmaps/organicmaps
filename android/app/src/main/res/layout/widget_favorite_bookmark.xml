@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/widget_container"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/bg_widget_track_recording"
+  android:gravity="center_vertical"
+  android:orientation="horizontal"
+  android:paddingStart="12dp"
+  android:paddingTop="8dp"
+  android:paddingEnd="12dp"
+  android:paddingBottom="8dp">
+
+  <FrameLayout
+    android:layout_width="40dp"
+    android:layout_height="40dp">
+
+    <ImageView
+      android:id="@+id/iv__bookmark_pin_halo"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:importantForAccessibility="no"
+      android:src="@drawable/bg_widget_pin_halo" />
+
+    <ImageView
+      android:id="@+id/iv__bookmark_badge_bg"
+      android:layout_width="30dp"
+      android:layout_height="30dp"
+      android:layout_gravity="center"
+      android:importantForAccessibility="no"
+      android:src="@drawable/bg_widget_logo" />
+
+    <ImageView
+      android:id="@+id/iv__bookmark_icon"
+      android:layout_width="30dp"
+      android:layout_height="30dp"
+      android:layout_gravity="center"
+      android:importantForAccessibility="no"
+      android:padding="7dp"
+      android:src="@drawable/ic_bookmark_none" />
+  </FrameLayout>
+
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="10dp"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@+id/tv__bookmark_name"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:fontFamily="sans-serif-medium"
+      android:includeFontPadding="false"
+      android:maxLines="2"
+      android:text="@string/select_bookmark"
+      android:textColor="@color/widget_text_primary"
+      android:textSize="@dimen/text_size_body_2"
+      tools:text="Coffee Lab Downtown" />
+
+    <TextView
+      android:id="@+id/tv__bookmark_category"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="2dp"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textColor="@color/widget_text_secondary"
+      android:textSize="@dimen/text_size_body_4"
+      android:visibility="gone"
+      tools:text="My Places"
+      tools:visibility="visible" />
+  </LinearLayout>
+</LinearLayout>
