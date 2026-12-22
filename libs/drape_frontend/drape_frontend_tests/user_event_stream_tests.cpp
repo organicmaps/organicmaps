@@ -1289,6 +1289,122 @@ UNIT_CLASS_TEST(CameraAnimationFixture, LateStepStartsANewMove)
   TEST(!stalled.Retarget(second, middle), ());
 }
 
+UNIT_CLASS_TEST(CameraAnimationFixture, LatePositionUpdateKeepsTheZoomOfAFlight)
+{
+  ScreenBase const start = m_stream.GetCurrentScreen();
+  ScreenBase end = start;
+  end.SetFromParams(start.PtoG(start.PixelRect().Center() + m2::PointD(20.0 * kViewportSide, 0.0)), 0.0,
+                    start.GetScale() / 64.0);
+  ScreenBase updated = end;
+  updated.Move(20.0, 0.0);
+  auto const time = df::AnimationClock::now();
+  auto const flight = df::GetScreenAnimation(df::MapAnimation::Type::Camera, start, end, time);
+  TEST(flight.has_value(), ());
+
+  // Less than kShortMoveTimeSec before the end, the flight is still zooming.
+  auto const late = At(time, flight->GetRemainingTime(time) - df::kShortMoveTimeSec / 2.0);
+  auto expected = *flight;
+  auto retargeted = *flight;
+  retargeted.Advance(late);
+  TEST(retargeted.Retarget(updated, late), ());
+  ScreenBase screen = start;
+  expected.Advance(late);
+  expected.Apply(screen);
+  TEST_GREATER(screen.GetScale(), end.GetScale() * 1.5, ());
+  for (double t = 0.0; t < df::kShortMoveTimeSec / 2.0; t += 0.01)
+  {
+    ScreenBase reference = start;
+    expected.Advance(At(late, t));
+    expected.Apply(reference);
+    retargeted.Advance(At(late, t));
+    retargeted.Apply(screen);
+    TEST_ALMOST_EQUAL_ABS(screen.GetScale() / reference.GetScale(), 1.0, 1e-6, (t));
+  }
+  retargeted.ApplyTarget(screen);
+  TEST(screen.GtoP(updated.GetOrg()).EqualDxDy(screen.PixelRect().Center(), 1e-6), ());
+
+  // Right before the end, the zoom has almost ended, and the change would be a jump.
+  auto const last = At(time, flight->GetRemainingTime(time) - df::kMinRetargetTimeSec / 2.0);
+  auto tooLate = *flight;
+  tooLate.Advance(last);
+  TEST(!tooLate.Retarget(updated, last), ());
+
+  // The rest is too short for a change by a whole viewport side.
+  updated.Move(kViewportSide, 0.0);
+  auto tooFar = *flight;
+  tooFar.Advance(late);
+  TEST(!tooFar.Retarget(updated, late), ());
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, FrequentPositionUpdatesKeepTheZoom)
+{
+  ScreenBase const start = m_stream.GetCurrentScreen();
+  // A nearby move and a flight, both with a deep zoom-in.
+  for (double const viewports : {2.0, 20.0})
+  {
+    ScreenBase end = start;
+    end.SetFromParams(start.PtoG(start.PixelRect().Center() + m2::PointD(viewports * kViewportSide, 0.0)), 0.0,
+                      start.GetScale() / 128.0);
+    auto const time = df::AnimationClock::now();
+    auto reference = df::GetScreenAnimation(df::MapAnimation::Type::Camera, start, end, time);
+    TEST(reference.has_value(), (viewports));
+    double const duration = reference->GetRemainingTime(time);
+
+    // Android requests the location every 100 ms in the follow mode. The last update comes 50 ms before the end.
+    auto animation = *reference;
+    ScreenBase target = end;
+    ScreenBase screen = start;
+    double shift = 10.0;
+    for (double t = duration - 0.05 - 0.1 * std::floor((duration - 0.05) / 0.1); t < duration; t += 0.1)
+    {
+      auto const now = At(time, t);
+      animation.Advance(now);
+      ScreenBase before = start;
+      animation.Apply(before);
+
+      target.Move(shift, 0.0);
+      shift = -shift;
+      TEST(animation.Retarget(target, now), (viewports, t));
+
+      // The map doesn't jump, and the zoom goes on as without the updates.
+      animation.Apply(screen);
+      TEST(screen.GtoP(before.GetOrg()).EqualDxDy(screen.PixelRect().Center(), 1e-3), (viewports, t));
+      ScreenBase expected = start;
+      reference->Advance(now);
+      reference->Apply(expected);
+      TEST_ALMOST_EQUAL_ABS(screen.GetScale() / expected.GetScale(), 1.0, 1e-6, (viewports, t));
+    }
+    animation.ApplyTarget(screen);
+    TEST(screen.GetOrg().EqualDxDy(target.GetOrg(), 1e-9), (viewports));
+    TEST_ALMOST_EQUAL_ABS(screen.GetScale() / target.GetScale(), 1.0, 1e-12, (viewports));
+  }
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, LatePositionUpdateLandsWithTheArrow)
+{
+  ScreenBase const start = m_stream.GetCurrentScreen();
+  auto const center = start.PixelRect().Center();
+  ScreenBase end = start;
+  end.SetFromParams(start.PtoG(center + m2::PointD(20.0 * kViewportSide, 0.0)), 0.0, start.GetScale() / 64.0);
+  auto const position = end.PtoG(center + m2::PointD(40.0, 0.0));
+  m_animations.HoldArrowPose({end.GetOrg(), 0.0});
+
+  // The position update comes 50 ms before the end of the flight.
+  auto const time =
+      AddEvent<df::SetCenterEvent>(position, df::kDoNotChangeZoom, true, false, df::ArrowPose{position, 0.0});
+  double const duration =
+      df::GetScreenAnimation(df::MapAnimation::Type::Camera, start, end, time)->GetRemainingTime(time);
+  auto flight = df::GetScreenAnimation(df::MapAnimation::Type::Camera, start, end, At(time, 0.05 - duration));
+  flight->Advance(time);
+  m_animations.StartMapAnimation(std::move(*flight));
+
+  auto const & landed = Process(At(time, 0.051));
+  TEST_ALMOST_EQUAL_ABS(landed.GetScale() / end.GetScale(), 1.0, 1e-9, ());
+  auto const arrow = m_animations.GetArrowPose();
+  TEST(arrow.has_value(), ());
+  TEST(landed.GtoP(arrow->m_position).EqualDxDy(center, 1e-3), (landed.GtoP(arrow->m_position)));
+}
+
 UNIT_CLASS_TEST(CameraAnimationFixture, FlingNeedsAMovingFinger)
 {
   df::KineticScroller scroller;

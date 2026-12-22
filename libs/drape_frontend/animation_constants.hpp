@@ -31,6 +31,9 @@ double constexpr kHalfTurnTimeSec = 0.75;
 // level, up to kMaxMoveTimeSec.
 double constexpr kMoveTimeSecPerZoomLevel = 0.3;
 double constexpr kMaxMoveTimeSec = 1.0;
+// A position update joins the zoom of a move or a flight unless less than this time is left. Then the zoom has almost
+// ended, and the pan would jump.
+double constexpr kMinRetargetTimeSec = 0.04;
 // The destination moves to its place on the screen with kMovePanEasing while the scale changes to the end scale with
 // kMoveZoomEasing, see kFlyPanEasing.
 std::array<double, 4> constexpr kMovePanEasing = {0.25, 1.0, 0.5, 1.0};

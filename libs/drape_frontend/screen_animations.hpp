@@ -74,7 +74,7 @@ public:
   bool IsLinearZoomLevel() const { return m_stage.m_linearZoomLevel; }
   void Apply(ScreenBase & screen) const;
   void ApplyTarget(ScreenBase & screen) const;
-  void SyncArrow(double & moveDuration, double & rotateDuration) const;
+  void SyncArrow(double & moveDuration, double & rotateDuration, AnimationClock::time_point now) const;
   double GetEndScale() const { return m_stage.m_end.m_scale; }
   // Whether a Zoom still changes the scale in the last frame. A follow that inherited it may turn the map for longer.
   bool IsZooming() const { return m_type == Type::Zoom && GetElapsed() < m_stage.m_scaleDuration; }
