@@ -145,6 +145,93 @@ final class CarPlayServiceTests: XCTestCase {
     XCTAssertEqual(renderer.scales, [1, main.scale, phoneScale])
   }
 
+  private func followRequestsOnConnection(in mode: MWMMyPositionMode,
+                                          then action: (DashboardStub) throws -> Void = { _ in }) throws -> Int {
+    let map = try XCTUnwrap(MapViewController.shared())
+    map.loadViewIfNeeded()
+    let previousMode = map.currentPositionMode
+    let method = try XCTUnwrap(class_getClassMethod(FrameworkHelper.self, #selector(FrameworkHelper.switchMyPositionMode)))
+    var switches = 0
+    let block: @convention(block) (AnyObject) -> Void = { _ in switches += 1 }
+    let replacement = imp_implementationWithBlock(block)
+    let original = method_setImplementation(method, replacement)
+    let dashboard = DashboardStub()
+    connectPhone()
+    defer {
+      carPlayService.destroyDashboard(window: dashboard.window)
+      method_setImplementation(method, original)
+      imp_removeBlock(replacement)
+      map.currentPositionMode = previousMode
+    }
+
+    map.currentPositionMode = mode
+    dashboard.connect(to: carPlayService)
+    try action(dashboard)
+    return switches
+  }
+
+  func testCarPlayResumesFollowingOnlyOncePerConnection() throws {
+    let count = try followRequestsOnConnection(in: .notFollow) { dashboard in
+      carPlayService.processMyPositionStateModeEvent(.follow)
+      carPlayService.processMyPositionStateModeEvent(.notFollow)
+      dashboard.connect(to: carPlayService)
+    }
+    XCTAssertEqual(count, 1)
+    XCTAssertEqual(try followRequestsOnConnection(in: .pendingPosition), 0)
+
+    for mode in [MWMMyPositionMode.pendingPosition, .follow, .followAndRotate, .notFollowNoPosition] {
+      let afterFix = try followRequestsOnConnection(in: mode) { _ in
+        carPlayService.processMyPositionStateModeEvent(.notFollow)
+      }
+      XCTAssertEqual(afterFix, mode == .pendingPosition ? 1 : 0, "Initial mode: \(mode)")
+    }
+  }
+
+  func testPendingColdLaunchLinkPreventsInitialFollow() throws {
+    let url = try XCTUnwrap(URL(string: "om://map?ll=52.52,13.405"))
+    DeepLinkHandler.shared.prepareForColdLaunch(url: url)
+    defer { DeepLinkHandler.shared.reset() }
+    XCTAssertEqual(try followRequestsOnConnection(in: .notFollow), 0)
+  }
+
+  func testActiveRoutePreventsInitialFollow() throws {
+    let method = try XCTUnwrap(class_getClassMethod(MWMRouter.self, #selector(MWMRouter.isRoutingActive)))
+    let active: @convention(block) (AnyObject) -> Bool = { _ in true }
+    let replacement = imp_implementationWithBlock(active)
+    let original = method_setImplementation(method, replacement)
+    defer {
+      method_setImplementation(method, original)
+      imp_removeBlock(replacement)
+    }
+    XCTAssertEqual(try followRequestsOnConnection(in: .notFollow), 0)
+  }
+
+  func testManualMapChangesCancelPendingCarPlayFollow() throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    let template = CPMapTemplate()
+    func check(_ action: () throws -> Void, line: UInt = #line) throws {
+      let count = try followRequestsOnConnection(in: .pendingPosition) { _ in
+        try action()
+        carPlayService.processMyPositionStateModeEvent(.notFollow)
+      }
+      XCTAssertEqual(count, 0, line: line)
+    }
+
+    try check { carPlayService.mapTemplateDidShowPanningInterface(template) }
+    try check {
+      carPlayService.mapTemplate(template, didUpdatePanGestureWithTranslation: CGPoint(x: 10, y: 0), velocity: .zero)
+    }
+    for link in ["om://map?ll=52.52,13.405&n=Test", "om://search?query=cafe&cll=52.52,13.405&locale=en&map"] {
+      defer {
+        DeepLinkHandler.shared.reset()
+        map.searchManager.close()
+        map.dismissPlacePage()
+      }
+      let url = try XCTUnwrap(URL(string: link))
+      try check { XCTAssertTrue(DeepLinkHandler.shared.applicationDidOpenUrl(url)) }
+    }
+  }
+
   func testCarPlayTakesRoutingOwnershipAfterStoppingAnEditedPhoneTrack() throws {
     let map = try XCTUnwrap(MapViewController.shared())
     map.loadViewIfNeeded()

@@ -49,6 +49,7 @@ final class CarPlayService: NSObject {
   private var routingOwner: RoutingOwner?
   private var isCarPlayRouterSubscribed = false
   private var needsCarPlayRoutingRestore = false
+  private var needsInitialFollow = false
   private var isPhoneSceneConnected = false
   private var activeCarPlayDisplay: CarPlayMapDisplay?
   private var phoneModeAlert: CPAlertTemplate?
@@ -325,6 +326,7 @@ final class CarPlayService: NSObject {
 
   private func updatePresentation(for destination: CarPlayMapDisplay) {
     updateRoutingPresentation(for: destination)
+    resumeFollowingOnConnectionIfNeeded(currentPositionMode)
 
     let toDevice = destination == .device
     FrameworkHelper.updatePositionArrowOffset(toDevice, offset: toDevice ? 0 : 5)
@@ -486,6 +488,7 @@ final class CarPlayService: NSObject {
     let configuration = CPSessionConfiguration(delegate: self)
     sessionConfiguration = configuration
     sessionMapStyle = configuration.contentStyle == .dark ? .dark : .light
+    needsInitialFollow = true
 
     let router = CarPlayRouter()
     // Camera show/clear callbacks keep the cached CarPlay UI state exact while the phone owns routing.
@@ -630,6 +633,7 @@ final class CarPlayService: NSObject {
     MWMTextToSpeech.remove(self)
     self.router = nil
     sessionConfiguration = nil
+    cancelInitialFollow()
     routingOwner = .device
     needsCarPlayRoutingRestore = false
     mapState.reset()
@@ -1062,6 +1066,7 @@ extension CarPlayService: CPSessionConfigurationDelegate {
 
 extension CarPlayService: CPMapTemplateDelegate {
   func mapTemplateDidShowPanningInterface(_ mapTemplate: CPMapTemplate) {
+    cancelInitialFollow()
     MapTemplateBuilder.configurePanUI(mapTemplate)
     FrameworkHelper.stopLocationFollow()
   }
@@ -1085,6 +1090,7 @@ extension CarPlayService: CPMapTemplateDelegate {
   }
 
   func mapTemplate(_ mapTemplate: CPMapTemplate, didUpdatePanGestureWithTranslation translation: CGPoint, velocity _: CGPoint) {
+    cancelInitialFollow()
     let scaleFactor = carplayVC?.mapView?.contentScaleFactor ?? 1
     mapTemplate.hidesButtonsWithNavigationBar = false
     FrameworkHelper.scrollMap(toDistanceX: -scaleFactor * translation.x, andY: -scaleFactor * translation.y)
@@ -1244,7 +1250,26 @@ extension CarPlayService: CarPlayRouterListener {
 // MARK: - LocationModeListener implementation
 
 extension CarPlayService: LocationModeListener {
+  func cancelInitialFollow() {
+    needsInitialFollow = false
+  }
+
+  private func resumeFollowingOnConnectionIfNeeded(_ mode: MWMMyPositionMode) {
+    guard needsInitialFollow else { return }
+    let canFollow = isCarPlayRoutingActive &&
+      !MWMRouter.isRoutingActive() &&
+      router?.previewTrip == nil &&
+      !DeepLinkHandler.shared.hasPendingColdLaunchDeepLink
+    // Only wait for a pending fix. Switching modes while waiting would stop GPS.
+    needsInitialFollow = canFollow && mode == .pendingPosition
+    if canFollow, mode == .notFollow {
+      // A simultaneous recenter on the phone can advance the mode twice before the UI catches up.
+      FrameworkHelper.switchMyPositionMode()
+    }
+  }
+
   func processMyPositionStateModeEvent(_ mode: MWMMyPositionMode) {
+    resumeFollowingOnConnectionIfNeeded(mode)
     guard let rootMapTemplate else { return }
     if rootMapTemplate.isPanningInterfaceVisible {
       MapTemplateBuilder.configurePanUI(rootMapTemplate)
