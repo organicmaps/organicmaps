@@ -21,32 +21,12 @@ UNIT_TEST(TestDruleSelectorIsSet)
   TEST_EQUAL(SelectorOperatorIsSet, e.m_operator, ());
 }
 
-UNIT_TEST(TestDruleSelectorIsSet2)
-{
-  SelectorExpression e;
-  TEST(ParseSelector("bbox_area", e), ());
-
-  TEST_EQUAL("bbox_area", e.m_tag, ());
-  TEST_EQUAL("", e.m_value, ());
-  TEST_EQUAL(SelectorOperatorIsSet, e.m_operator, ());
-}
-
 UNIT_TEST(TestDruleSelectorIsNotSet)
 {
   SelectorExpression e;
   TEST(ParseSelector("!name", e), ());
 
   TEST_EQUAL("name", e.m_tag, ());
-  TEST_EQUAL("", e.m_value, ());
-  TEST_EQUAL(SelectorOperatorIsNotSet, e.m_operator, ());
-}
-
-UNIT_TEST(TestDruleSelectorIsNotSet2)
-{
-  SelectorExpression e;
-  TEST(ParseSelector("!bbox_area", e), ());
-
-  TEST_EQUAL("bbox_area", e.m_tag, ());
   TEST_EQUAL("", e.m_value, ());
   TEST_EQUAL(SelectorOperatorIsNotSet, e.m_operator, ());
 }
@@ -74,34 +54,14 @@ UNIT_TEST(TestDruleSelectorNotEqual)
 UNIT_TEST(TestDruleSelectorLess)
 {
   SelectorExpression e;
-  TEST(ParseSelector("population<1000", e), ());
+  TEST(ParseSelector("population < 1000 ", e), ());
 
   TEST_EQUAL("population", e.m_tag, ());
-  TEST_EQUAL("1000", e.m_value, ());
-  TEST_EQUAL(SelectorOperatorLess, e.m_operator, ());
-}
-
-UNIT_TEST(TestDruleSelectorLess2)
-{
-  SelectorExpression e;
-  TEST(ParseSelector("bbox_area<1000", e), ());
-
-  TEST_EQUAL("bbox_area", e.m_tag, ());
   TEST_EQUAL("1000", e.m_value, ());
   TEST_EQUAL(SelectorOperatorLess, e.m_operator, ());
 }
 
 UNIT_TEST(TestDruleSelectorGreater)
-{
-  SelectorExpression e;
-  TEST(ParseSelector("population>1000", e), ());
-
-  TEST_EQUAL("population", e.m_tag, ());
-  TEST_EQUAL("1000", e.m_value, ());
-  TEST_EQUAL(SelectorOperatorGreater, e.m_operator, ());
-}
-
-UNIT_TEST(TestDruleSelectorGreater2)
 {
   SelectorExpression e;
   TEST(ParseSelector("bbox_area>1000", e), ());
@@ -134,8 +94,8 @@ UNIT_TEST(TestDruleSelectorGreaterOrEqual)
 UNIT_TEST(TestDruleSelectorInvalid)
 {
   char const * const badFormats[] = {
-      "",         "=badformat", "!=badformat",   ">badformat", "<badformat", ">=badformat", "<=badformat",
-      "bad$name", "!bad$name",  "bad$name=1000",
+      "population>=", "bbox_area<=", "population!= ", "bbox_area<= \t", "",         "=badformat", "!=badformat",
+      ">badformat",   "<badformat",  ">=badformat",   "<=badformat",    "bad$name", "!bad$name",  "bad$name=1000",
   };
 
   for (auto e : badFormats)
@@ -147,6 +107,9 @@ UNIT_TEST(TestDruleSelectorInvalid)
 
 UNIT_TEST(PopulationSelector_Smoke)
 {
+  TEST(ParseSelector("population < 1000 "), ());
+  TEST(!ParseSelector("population<-1"), ());
+  TEST(ParseSelector("population<18446744073709551615"), ());
   TEST(ParseSelector("population<1000"), ());
   TEST(ParseSelector(vector<string>({"population>1000"})), ());
   TEST(ParseSelector(vector<string>({"population>=1000", "population<=1000000"})), ());
