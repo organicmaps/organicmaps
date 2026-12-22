@@ -207,7 +207,20 @@ bool GetPrevInSegmentRoutePoint(IRoutingResult const & result, RoutePointIndex c
     double const oneSegmentTurnAngle = CalcPathTurnAngle(segments[index.m_segmentIndex], index.m_pathIndex);
     CarDirection const oneSegmentDirection = IntermediateDirection(oneSegmentTurnAngle);
     if (!IsGoStraightOrSlightTurn(oneSegmentDirection))
-      return false;  // Too sharp turn angle.
+    {
+      // A bend mapped right at the junction (e.g. where a median ends and the
+      // carriageway merges into the intersection node) distorts the ingoing
+      // direction if the walk stops at it. Allow walking past such bends when
+      // they are close to the junction, so the direction is measured on the road
+      // proper instead.
+      double constexpr kMaxDistForJunctionBendM = 25.0;
+      auto const & path = segments[index.m_segmentIndex].m_path;
+      double distToJunctionM = 0.0;
+      for (size_t i = index.m_pathIndex; i + 1 < path.size(); ++i)
+        distToJunctionM += mercator::DistanceOnEarth(path[i].GetPoint(), path[i + 1].GetPoint());
+      if (distToJunctionM > kMaxDistForJunctionBendM)
+        return false;  // Too sharp turn angle.
+    }
   }
 
   nextIndex = {index.m_segmentIndex, index.m_pathIndex - 1};

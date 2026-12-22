@@ -17,6 +17,7 @@ set(SRC
   generated_map_test.hpp
   get_altitude_test.cpp
   guides_tests.cpp
+  median_turns_test.cpp
   pedestrian_route_test.cpp
   road_graph_tests.cpp
   roundabouts_tests.cpp

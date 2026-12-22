@@ -289,6 +289,12 @@ double constexpr kMinAbsAngleDiffForBigStraightRoute = 5;
 // to ignore this alternative candidate (when alternative road is the same or smaller).
 double constexpr kMinAbsAngleDiffForSameOrSmallerRoad = 35.0;
 
+// Min difference between the one-segment angle and the overall route angle (in degrees)
+// to trust the overall angle over the one-segment one when the route continues straight.
+// A bend mapped right at the junction (e.g. a carriageway merging into the intersection
+// node where the median ends) can produce a much sharper one-segment angle.
+double constexpr kMinAngleDiffForJunctionBend = 10.0;
+
 /// * \returns true when
 /// * - the route leads from one big road to another one;
 /// * - and the other possible turns lead to small roads or these turns too sharp.
@@ -515,6 +521,17 @@ void GetTurnDirectionBasic(IRoutingResult const & result, size_t const outgoingS
   else if (std::abs(turnOneSegmentAngle) > 10)
     LOG(LWARNING, ("Significant angles are expected to have the same sign."));
 
+  // A bend mapped right at the junction (e.g. a carriageway merging into the
+  // intersection node where the median ends) can dominate the one-segment angle.
+  // If the overall route angle says the route continues straight or with a slight
+  // turn, trust it over the much sharper one-segment angle.
+  if (IsGoStraightOrSlightTurn(IntermediateDirection(turnAngle)) &&
+      std::abs(turnOneSegmentAngle) > std::abs(turnAngle) + kMinAngleDiffForJunctionBend)
+  {
+    LOG(LDEBUG, ("Turn: junction bend correction, oneSegment=", turnOneSegmentAngle, " overall=", turnAngle));
+    turnAngleToCompare = turnAngle;
+  }
+
   CarDirection const intermediateDirection = IntermediateDirection(turnAngleToCompare);
 
   // Checking for exits from highways.
@@ -582,18 +599,13 @@ size_t CheckUTurnOnRoute(IRoutingResult const & result, size_t const outgoingSeg
       auto const & turnPoint = path[path.size() - 1];
       auto const & pointAfterTurn = checkedSegment.m_path[1];
       // Same segment UTurn case.
-      if (i == 0)
+      if (i == 0 && pointBeforeTurn == pointAfterTurn && turnPoint != pointBeforeTurn)
       {
         // TODO Fix direction calculation.
         // Warning! We can not determine UTurn direction in single edge case. So we use UTurnLeft.
         // We decided to add driving rules (left-right sided driving) to mwm header.
-        if (pointBeforeTurn == pointAfterTurn && turnPoint != pointBeforeTurn)
-        {
-          turn.m_turn = CarDirection::UTurnLeft;
-          return 1;
-        }
-        // Wide UTurn must have link in it's middle.
-        return 0;
+        turn.m_turn = CarDirection::UTurnLeft;
+        return 1;
       }
 
       // Avoid the UTurn on unnamed roads inside the rectangle based distinct.
@@ -609,9 +621,6 @@ size_t CheckUTurnOnRoute(IRoutingResult const & result, size_t const outgoingSeg
 
       auto angle = ang::TwoVectorsAngle(m2::PointD::Zero(), v1, v2);
 
-      if (!AlmostEqualAbs(angle, math::pi, kUTurnHeadingSensitivity))
-        return 0;
-
       // Determine turn direction.
       m2::PointD const junctionPoint = masterSegment.m_path.back().GetPoint();
 
@@ -621,6 +630,20 @@ size_t CheckUTurnOnRoute(IRoutingResult const & result, size_t const outgoingSeg
       m2::PointD const outgoingPoint =
           GetPointForTurn(result, outgoingSegmentIndex, numMwmIds, vehicleSettings.m_maxOutgoingPointsCount,
                           vehicleSettings.m_minOutgoingDistMeters, true /* forward */);
+
+      if (!AlmostEqualAbs(angle, math::pi, kUTurnHeadingSensitivity))
+      {
+        // The first ingoing and outgoing edges can be bent at the junction itself
+        // (e.g. where the median ends and the carriageways merge into the
+        // intersection node without a link road in between), so the first-edge
+        // check is not conclusive there. Validate the reversal with the directions
+        // of travel measured farther from the junction instead.
+        m2::PointD const travelIn = junctionPoint - ingoingPoint;
+        m2::PointD const travelOut = outgoingPoint - junctionPoint;
+        if (!AlmostEqualAbs(ang::TwoVectorsAngle(m2::PointD::Zero(), travelIn, travelOut), math::pi,
+                            kUTurnHeadingSensitivity))
+          return 0;
+      }
 
       if (PiMinusTwoVectorsAngle(junctionPoint, ingoingPoint, outgoingPoint) < 0)
         turn.m_turn = CarDirection::UTurnLeft;
