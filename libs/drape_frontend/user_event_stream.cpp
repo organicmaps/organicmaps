@@ -563,7 +563,7 @@ void UserEventStream::AnimateArrow(ArrowPose const & target, MapAnimation const 
     m2::PointD const position(mercator::NearestWrapX(start->m_position.x, target.m_position.x), start->m_position.y);
     moveDuration = GetMoveDuration(position, target.m_position, GetCurrentScreen());
     rotateDuration = GetRotateDuration(start->m_azimuth, target.m_azimuth);
-    animation->SyncArrow(moveDuration, rotateDuration);
+    animation->SyncArrow(moveDuration, rotateDuration, m_eventTime);
   }
   m_animationSystem.AnimateArrowTo(target, m_eventTime, moveDuration, rotateDuration);
 }

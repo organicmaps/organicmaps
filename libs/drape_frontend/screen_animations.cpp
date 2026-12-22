@@ -64,6 +64,21 @@ bool IsFlightNeeded(ScreenBase const & startScreen, ScreenBase const & endScreen
   return IsFlightNeeded(GetFlightScale(startScreen, endScreen), startScreen, endScreen);
 }
 
+// The time of a pan at kMoveViewportsPerSec, without the lower limit of a separate move.
+double GetPanDuration(double pixelLength, m2::RectD const & viewportRect)
+{
+  return pixelLength / (kMoveViewportsPerSec * std::min(viewportRect.SizeX(), viewportRect.SizeY()));
+}
+
+// The time of a move between nearby screens that takes panDuration for the pan.
+double GetMoveStageDuration(ScreenBase const & startScreen, ScreenBase const & endScreen, double panDuration)
+{
+  double const zoomLevels = std::fabs(std::log2(endScreen.GetScale() / startScreen.GetScale()));
+  return std::min(std::max({panDuration, kMoveTimeSecPerZoomLevel * zoomLevels,
+                            GetRotateDuration(startScreen.GetAngle(), endScreen.GetAngle())}),
+                  kMaxMoveTimeSec);
+}
+
 // A move, or a flight when neither screen shows the distance within kFlyViewports.
 Stage GetMoveStage(ScreenBase const & startScreen, ScreenBase const & endScreen)
 {
@@ -74,18 +89,16 @@ Stage GetMoveStage(ScreenBase const & startScreen, ScreenBase const & endScreen)
   stage.m_end = GetPose(endScreen);
   stage.m_end.m_angle = GetNearestAngle(stage.m_start.m_angle, endScreen.GetAngle());
   stage.m_flightScale = isFlight ? flightScale : startScreen.GetScale();
-  double const zoomLevels = std::fabs(std::log2(endScreen.GetScale() / stage.m_flightScale));
   if (isFlight)
   {
+    double const zoomLevels = std::fabs(std::log2(endScreen.GetScale() / flightScale));
     stage.m_path = Stage::Path::Fly;
     stage.m_moveDuration = std::min(kMinFlyTimeSec + kFlyTimeSecPerZoomLevel * zoomLevels, kMaxFlyTimeSec);
   }
   else
   {
-    stage.m_moveDuration = std::min(std::max({GetMoveDuration(startScreen.GetOrg(), endScreen.GetOrg(), startScreen),
-                                              kMoveTimeSecPerZoomLevel * zoomLevels,
-                                              GetRotateDuration(startScreen.GetAngle(), endScreen.GetAngle())}),
-                                    kMaxMoveTimeSec);
+    stage.m_moveDuration = GetMoveStageDuration(startScreen, endScreen,
+                                                GetMoveDuration(startScreen.GetOrg(), endScreen.GetOrg(), startScreen));
   }
   return stage;
 }
@@ -179,10 +192,14 @@ void MapAnimation::ApplyTarget(ScreenBase & screen) const
   Apply(m_stage, m_stage.GetDuration(), screen);
 }
 
-void MapAnimation::SyncArrow(double & moveDuration, double & rotateDuration) const
+void MapAnimation::SyncArrow(double & moveDuration, double & rotateDuration, AnimationClock::time_point now) const
 {
   if (!m_syncArrow)
+  {
+    // The arrow comes to its place not later than a retargeted move or a flight.
+    moveDuration = std::min(moveDuration, GetRemainingTime(now));
     return;
+  }
 
   // The arrow moves with the position under m_pixel and turns with the map.
   moveDuration = m_stage.m_moveDuration;
@@ -215,7 +232,18 @@ bool MapAnimation::Retarget(ScreenBase const & endScreen, AnimationClock::time_p
   // of this animation is too short to reach without a jump.
   ScreenBase oldEnd = endScreen;
   ApplyTarget(oldEnd);
-  if (IsFlightNeeded(oldEnd, endScreen) || GetRemainingTime(now) < GetMoveStage(oldEnd, endScreen).m_moveDuration)
+  if (IsFlightNeeded(oldEnd, endScreen))
+    return false;
+
+  // During a zoom, a small change, as a position update, joins the running motion and doesn't need kShortMoveTimeSec. A
+  // new animation would stop the zoom for a frame and then hurry it to the end.
+  double constexpr kScaleEps = 1e-9;
+  bool const isZooming = !AlmostEqualRel(stage.m_flightScale, stage.m_end.m_scale, kScaleEps);
+  double const distance = oldEnd.GetOrg().Length(endScreen.GetOrg());
+  double const panDuration =
+      isZooming ? std::max(kMinRetargetTimeSec, GetPanDuration(distance / oldEnd.GetScale(), oldEnd.PixelRectIn3d()))
+                : GetMoveDuration(oldEnd.GetOrg(), endScreen.GetOrg(), oldEnd);
+  if (GetRemainingTime(now) < GetMoveStageDuration(oldEnd, endScreen, panDuration))
     return false;
 
   auto const [pan, arrival] =
@@ -300,8 +328,7 @@ double GetMoveDuration(double globalDistance, m2::RectD const & viewportRect, do
     return 0.0;
 
   // The time is monotonic: kShortMoveTimeSec is its lower limit, so a longer move never ends sooner than a shorter one.
-  double const minSize = std::min(viewportRect.SizeX(), viewportRect.SizeY());
-  return std::max(kShortMoveTimeSec, pixelLength / (kMoveViewportsPerSec * minSize));
+  return std::max(kShortMoveTimeSec, GetPanDuration(pixelLength, viewportRect));
 }
 
 double GetMoveDuration(m2::PointD const & startPosition, m2::PointD const & endPosition, ScreenBase const & screen)
