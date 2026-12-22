@@ -10,7 +10,7 @@
 ## Build variants
 - Flavors: `google` (Play Store), `fdroid`, `web`, `huawei`
 - Types: `debug`, `release`, `beta`
-- Architecture flags: `-Parm64` (default), `-Parm32`, `-Px86`, `-Px86_64`
+- Architecture flags: `-Parm64`, `-Parm32`, `-Px86`, `-Px86_64`; with none set, all four ABIs are built
 - Build: `cd android && ./gradlew assembleGoogleDebug -Parm64`
 - Dependency versions: `gradle/libs.versions.toml`
 
@@ -58,31 +58,22 @@ JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeGetDrawScale(JNIEnv * en
 - If applicable, test and review landscape/portrait, dark/light mode, LTR/RTL, phone/tablet layouts, and activity state restoration ("Don't keep activities")
 
 ## Java to Kotlin porting
-- Readability over brevity — don't chain multiple scope functions or use clever one-liners that obscure intent
+- Readability over brevity — don't chain or nest scope functions or use clever one-liners that obscure intent
 - Use Kotlin features when they genuinely improve the code, not for the sake of being "more Kotlin"
 - Remember that Kotlin code is called from Java modules — use `@JvmStatic`, `@JvmOverloads`, `@JvmField` where needed for clean interop
-- Prefer idiomatic Kotlin over a 1:1 Java translation:
-  - `data class` instead of POJOs with manual `equals`/`hashCode`/`toString`
-  - Scope functions (`let`, `apply`, `also`, `with`, `run`) for single, non-nested usage — avoid chaining or nesting them
-  - Kotlin null-safety (`?.`, `?:`) instead of `@Nullable`/`@NonNull` annotations and manual null checks; avoid `!!` except where the value is provably non-null
-  - `require()` for argument validation, `check()` for state validation instead of manual `if (...) throw`
-  - `val` by default; `var` only when mutation is necessary
-  - `listOf`/`mapOf`/`setOf` (immutable) by default; mutable variants only when needed
-  - Extension functions instead of static utility methods where it improves readability
-  - `sealed class`/`sealed interface` instead of abstract classes with restricted hierarchies
-  - `when` expressions instead of `if-else` chains and `switch` statements
+- Prefer idiomatic Kotlin over a 1:1 Java translation; avoid `!!` except where the value is provably non-null
 - Preserve public API and behavior unless the ticket explicitly says otherwise
 - When converting a Java utility class to Kotlin top-level functions, use `@file:JvmName("ClassName")` to preserve static call sites for Java callers
 - Keep the diff reviewable — large files can be ported incrementally
 
 ## Important notes
 - Minimum SDK: 21; target SDK: latest stable
-- Java 17 source/target; Kotlin enabled in `app` module, other modules can opt in via `enableKotlin = true` in `build.gradle`
+- Java 17 source/target; Kotlin is off by default and enabled per module with `enableKotlin = true` in its `build.gradle` (already on in `app`, `sdk`, `wear` and some others)
 - Run `ktlint --editorconfig=android/.editorconfig --format <file.kt>` after creating or editing Kotlin files
-- Run `cd android && ./gradlew :app:detektCheck` to verify Kotlin naming and code quality; config in `android/detekt.yml`
+- Run `cd android && ./gradlew detektCheckAll` to verify Kotlin naming and code quality in all Kotlin modules; config in `android/detekt.yml`
 - NDK version: 29+; CMake: 3.22.1+
 - Deep link schemes: `geo://`, `om://`, `ge0://`, `ge0.me` (HTTP/HTTPS)
 - Permissions validated at build time via `permission-checker.gradle`
 - R8: Google Play builds are optimized and obfuscate only third-party code; their stack traces and log lines need `mapping.txt` (see [docs/RELEASE_MANAGEMENT.md](../docs/RELEASE_MANAGEMENT.md)). Web, F-Droid and Huawei builds use `-dontobfuscate -dontoptimize` (`app/proguard-rules-readable.pro`)
-- When editing translations in `app/src/main/res/values*/strings.xml` or store metadata, follow the translation rules in [data/CLAUDE.md](../data/CLAUDE.md)
+- `strings.xml` files in `app`, `sdk`, `libs/car`, `libs/downloader` and `libs/routing` are generated: edit `data/strings/` and run `tools/unix/generate_localizations.sh`. For translations and store metadata, follow "When translating content from English" in [CLAUDE.md](../CLAUDE.md) and the workflow in [data/CLAUDE.md](../data/CLAUDE.md)
 - Referencing a new `R.string.some_id` before its string resources are regenerated is allowed when a following `[strings] Regenerated` commit in the same PR supplies them. Do not flag this commit ordering as a missing-resource or compilation issue during review.

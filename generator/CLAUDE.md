@@ -20,7 +20,7 @@ OSM data flows through these stages:
 - `OsmElement` -- raw OSM node/way/relation
 - `FeatureBuilder` (`feature_builder.hpp`) -- intermediate feature representation (NOT `FeatureType`, which is in `indexer/` for reading)
 - `Translator` -- applies type mapping from `data/mapcss-mapping.csv` to `OsmElement`
-- `GeneratorTool` (`generator_tool/generator_tool.cpp`) -- CLI entry point with flag-based stage selection
+- `generator_tool` (`generator_tool/generator_tool.cpp`) -- CLI entry point with flag-based stage selection
 
 ## Testing
 - Tests: `generator_tests/` (unit), `generator_integration_tests/` (integration)

@@ -335,7 +335,6 @@ In verbose mode, enhance output with:
 - **Reasoning:** Show why each check passed or failed
 - **All checks:** Include passed checks, not just issues
 - **Extended context:** Show more surrounding code for each finding
-- **Timing:** Report time spent on each checklist
 - **Caller Tracing:** Trace all modified public functions (no limit)
 - **Deep Logic Scan:** Full depth on ALL modified functions (no 5-function limit)
 - **Logic Reasoning:** Show reasoning for each logic path traced
@@ -346,7 +345,6 @@ Example verbose output for a passed check:
    - Checked 3 allocations in loop (lines 45, 89, 102)
    - All use RAII patterns (`std::unique_ptr`, `std::vector`)
    - No manual `delete` calls found
-   - Time: 0.3s
 ```
 
 #### `--focus` Mode Behavior
@@ -617,7 +615,7 @@ When detected:
 **Semantic conventions** (formatters cannot check these):
 
 Indentation, line width, and brace placement are enforced by the pre-commit hook
-(`tools/hooks/pre-commit` runs clang-format + swiftformat). Do not comment on formatting
+(`tools/hooks/pre-commit` runs clang-format, swiftformat and ktlint). Do not comment on formatting
 that these tools handle.
 
 Focus on:
@@ -660,30 +658,7 @@ Check against project requirements using `gh pr view <N> --json commits`:
 - 🟠 Important — in hot path (rendering, routing, search loops)
 - 🟡 Nit — in non-critical code (initialization, one-time operations)
 
-##### C++ (if `.cpp`, `.hpp` files changed)
-
-**Performance (C++-specific):**
-
-- **O(n²) patterns** — nested loops iterating over the same collection
-  ```cpp
-  for (auto const & a : items)
-    for (auto const & b : items)  // 🟠 O(n²) — consider set/map lookup
-  ```
-- **Allocations in loops** — `new`, `make_shared`, `make_unique`, or string `+=` inside loops
-  ```cpp
-  for (auto const & item : items)
-    result += item.ToString();  // 🟠 String reallocation each iteration
-  ```
-- **Expensive function calls in loop conditions** — non-trivial computations repeated each iteration
-  ```cpp
-  for (size_t i = 0; i < expensiveComputation(); ++i)  // 🟡 Cache result before loop
-  ```
-  Note: `std::vector::size()` is O(1) and typically inlined — no need to cache it.
-- **Large object copies** — passing large objects by value instead of const reference
-  ```cpp
-  void Process(std::vector<Data> data)  // 🟠 Should be `auto const & data`
-  ```
-- **Inefficient containers** — using `vector` with frequent `find()` instead of `set/unordered_set`
+Check the changed paths for quadratic loops, repeated allocations, large copies, and work on the UI thread.
 
 ##### JNI (if both .cpp AND .java files changed)
 
@@ -706,21 +681,6 @@ Check against project requirements using `gh pr view <N> --json commits`:
 - Lifecycle awareness (operations in correct lifecycle state)
 - Resource cleanup in `onDestroy` / `onStop`
 
-**Performance (Android-specific):**
-
-- **Autoboxing in loops** — primitive → wrapper (`int` → `Integer`) in loops
-  ```java
-  for (Integer i : integerList)  // 🟡 Consider primitive int[]
-  ```
-- **String concatenation** — `+=` inside loops instead of `StringBuilder`
-  ```java
-  for (Item item : items)
-    result += item.toString();  // 🟠 Use StringBuilder
-  ```
-- **View inflation in adapters** — `inflate()` inside `onBindViewHolder`
-- **Allocations in onDraw** — `new Paint()`, `new Rect()` inside `onDraw()`/`dispatchDraw()`
-- **Bitmap allocations** — creating Bitmap on UI thread without recycling
-
 ##### iOS (if `.swift`, `.m`, `.mm` in `iphone/` changed)
 
 **Swift:**
@@ -731,18 +691,6 @@ Check against project requirements using `gh pr view <N> --json commits`:
 - `@objc` attributes for Objective-C interop
 - Proper use of `NS_SWIFT_NAME` mappings
 
-**Performance (Swift-specific):**
-
-- **Struct copying in loops** — large structs copied on each iteration
-  ```swift
-  for item in largeStructArray {  // 🟡 Consider inout or class
-    process(item)  // Copy on each iteration
-  }
-  ```
-- **String interpolation in hot path** — `"\(var)"` creates new String objects
-- **Closure capture costs** — `[self]` capture in frequent callbacks
-- **Array COW triggers** — mutation after sharing triggers copy-on-write
-
 **Objective-C/C++:**
 
 - ARC compliance (no manual `retain` / `release`)
@@ -750,17 +698,6 @@ Check against project requirements using `gh pr view <N> --json commits`:
 - `dispatch_async(dispatch_get_main_queue(), ...)` for UI updates
 - Nullability annotations (`NS_ASSUME_NONNULL_BEGIN/END`)
 - C++ bridging: proper lambdas with `GetFramework()`
-
-**Performance (Objective-C-specific):**
-
-- **Missing @autoreleasepool** — tight loops without `@autoreleasepool` block
-  ```objc
-  for (int i = 0; i < 10000; i++) {
-    NSString *temp = [self generateString];  // 🟠 Wrap in @autoreleasepool
-  }
-  ```
-- **NSMutableString in loops** — use `appendString:` instead of `stringByAppendingString:`
-- **Method dispatch overhead** — frequent `[obj method]` in hot loops vs C function
 
 **CoreApi Bridge:**
 
@@ -776,7 +713,7 @@ Check that new/changed code has appropriate test coverage:
 
 1. Find test files: look for `*_tests.cpp` in same directory or `*_tests/` subdirectory
 2. Check if new functions/classes have corresponding tests
-3. Look for test patterns: `UNIT_TEST`, `TEST`, `TEST_F`
+3. Look for test patterns: `UNIT_TEST` with the `TEST*` macros of `testing/testing.hpp`
 
 **For Java code:**
 
@@ -816,10 +753,7 @@ Check that new/changed code has appropriate test coverage:
 1. **Within-PR duplication:** Look for similar code blocks (5+ lines) added in different files
    or different locations within the same file
 
-2. **Pattern matching:**
-    - Normalize code: remove whitespace, comments, variable names
-    - Hash normalized blocks
-    - Compare for similarity > 80%
+2. **Same logic, different names:** compare what the blocks do, not only their text
 
 3. **Focus areas:**
     - Validation logic — duplicate validation is error-prone and hard to maintain
@@ -839,7 +773,7 @@ Check that new/changed code has appropriate test coverage:
 ### 🔄 Code Duplication
 
 - **Similar blocks found:**
-    - `file1.cpp:45-52` and `file2.cpp:89-96` (87% similar)
+    - `file1.cpp:45-52` and `file2.cpp:89-96`
     - Both implement coordinate validation
     - Suggestion: Extract to `ValidateCoordinates()` in `geometry/validation.hpp`
 
@@ -946,7 +880,7 @@ Compare the implementation against the stated intent from Step 2.5 (PR Summary):
 
 ### What NOT to Flag
 
-- Formatting handled by clang-format or swiftformat (indentation, spacing, braces, line width)
+- Formatting handled by clang-format, swiftformat or ktlint (indentation, spacing, braces, line width)
 - Missing comments on self-explanatory code
 - Variable naming that follows existing patterns in the same file
 - Import ordering (handled by tooling)
@@ -1036,7 +970,7 @@ Compile findings into a structured report with severity tags:
 
 ### 🔄 Code Duplication
 
-- [file1:lines] and [file2:lines] — [similarity %]
+- [file1:lines] and [file2:lines]
 - Suggestion: [extraction/consolidation recommendation]
 
 ### 🧪 Test Coverage
@@ -1060,14 +994,7 @@ Compile findings into a structured report with severity tags:
 
 If the user specified `--post` flag and reviewing a PR:
 
-> **CRITICAL: Use the Reviews API**
->
-> You MUST use `gh api repos/.../pulls/.../reviews` endpoint.
-> This posts the review summary AND all inline comments in ONE request.
->
-> **Correct:** `gh api repos/{owner}/{repo}/pulls/{pr}/reviews --input -`
-> **Wrong:** `gh api repos/.../pulls/.../comments` (outdated, returns 422)
-> **Wrong:** `gh pr comment` (creates general comment, not inline)
+Use `gh api repos/{owner}/{repo}/pulls/{pr}/reviews --input -`: it posts the summary and all inline comments in one request. Do not use `pulls/{pr}/comments` (one request per comment) or `gh pr comment` (a general comment, not inline).
 
 #### Step 5.1: Get PR metadata
 
@@ -1149,19 +1076,9 @@ jq -n \
 
 #### Suggestion Syntax
 
-**MANDATORY for Nits:**
+**For Nits:**
 
-Every 🟡 Nit comment MUST include a `suggestion` block if the fix can be expressed in code.
-If a nit cannot have a concrete suggestion (e.g., "consider renaming this variable"),
-explain why no suggestion is provided.
-
-Do NOT post nits as text-only comments like:
-
-```
-🟡 **Nit:** Unused include - `<vector>` is not used by the new code.
-```
-
-Instead, ALWAYS provide the fix:
+Include a `suggestion` block when the fix is simple enough to express in code:
 
 ````markdown
 🟡 **Nit:** Unused include
@@ -1291,7 +1208,7 @@ When reviewing, consider:
 | Extension      | Platform | Review Focus                           |
 |----------------|----------|----------------------------------------|
 | `.cpp`, `.hpp` | Core     | Memory, performance, const correctness |
-| `.java`        | Android  | Lifecycle, null safety, threading      |
+| `.java`, `.kt` | Android  | Lifecycle, null safety, threading      |
 | `.swift`       | iOS      | Optionals, memory management           |
 | `.mm`, `.m`    | iOS      | ARC, bridging                          |
 | `.gradle`      | Android  | Dependencies, versions                 |
@@ -1314,238 +1231,9 @@ When reviewing, consider:
 | Location         | `iphone/Maps/Core/Location/MWMLocationManager.mm`    | Singleton, threading      |
 | CoreApi Types    | `iphone/CoreApi/CoreApi/Common/MWMTypes.h`           | Type definitions          |
 | Swift Bridging   | `iphone/Maps/Bridging-Header.h`                      | ObjC→Swift imports        |
-| Theme            | `iphone/Maps/Core/Theme/Core/ThemeManager.swift`     | SwiftUI patterns          |
+| Theme            | `iphone/Maps/Core/Theme/Core/ThemeManager.swift`     | Theme switching           |
 
 ### Android Core
 
 - `android/app/src/main/java/app/organicmaps/MwmApplication.java` - App entry
 - `android/app/src/main/java/app/organicmaps/MwmActivity.java` - Main activity
-
-## Example Output
-
-### Standard Review Example
-
-```markdown
-## Review Summary
-
-**Scope:** Staged changes
-**Mode:** default
-**Files reviewed:** 3 (2 C++, 1 Java)
-**Security scan:** Passed
-**Test coverage:** Needs attention
-
-### PR Summary
-
-**What this PR does:** Refactors the routing manager to support multi-waypoint routes,
-replacing the single-destination API with a vector-based approach.
-
-**Main changes:**
-- `map/routing_manager.cpp/hpp` — new `CalculateRoute()` accepting waypoint vector,
-  replaces `SetDestination()` + `BuildRoute()` two-step flow
-- `android/sdk/.../Framework.java` — JNI bridge updated to pass waypoint array
-
-**Affected subsystems:** Core routing (all platforms), Android JNI bridge.
-3 callers in `navigator.cpp`, `route_builder.cpp` need migration.
-
-**Key design decisions:** Uses vector of waypoints instead of linked-list approach —
-simpler memory model, but requires full copy on modification.
-
-### 🔴 Critical Issues
-
-- android/sdk/src/main/java/app/organicmaps/sdk/Framework.java:142
-  Potential null pointer: `result` not checked before use
-
-### 🟠 Important Issues
-
-- map/routing_manager.cpp:89
-  Missing `const` qualifier: should be `auto const & route`
-
-### 🔬 Deep Logic Findings
-
-- map/routing_manager.cpp:67 `CalculateRoute()` — If `waypoints` has exactly 1 element,
-  the loop at line 72 computes `waypoints[i+1]` which accesses index 1 (out of bounds).
-  Callers in `navigator.cpp:45` can pass a single-waypoint vector when user taps
-  "navigate to" without intermediate stops.
-  🔴 Fix: Add `CHECK_GREATER(waypoints.size(), 1, ())` at function entry,
-  or handle the single-waypoint case as a direct route.
-
-### 🟡 Nits
-
-- map/routing_manager.cpp:95
-  Consider using `std::move` for the string parameter
-
-### 🟣 Pre-existing Issues
-
-- map/routing_manager.cpp:42
-  Variable `m_data` shadows outer scope (existed before this PR)
-
-### ⚡ Performance Issues
-
-- map/routing_manager.cpp:78
-  🟠 O(n²) pattern: nested loop over `m_waypoints` collection
-  Suggestion: Use `std::unordered_set` for O(1) lookup
-
-- map/routing_manager.cpp:112
-  🟡 String concatenation in loop: `result += point.ToString()`
-  Suggestion: Use `std::ostringstream` or pre-reserve capacity
-
-### 🔀 Breaking Changes
-
-- map/routing_manager.hpp:45
-  🟠 Return type changed: `bool` → `void` for `ValidateRoute()`
-  Impact: 3 callers in `navigator.cpp`, `route_builder.cpp`, `tests/`
-  Migration: Callers should use `IsRouteValid()` instead
-
-### 🔄 Code Duplication
-
-- map/routing_manager.cpp:120-128 and map/navigator.cpp:89-97 (85% similar)
-  Both implement waypoint validation logic
-  Suggestion: Extract to `ValidateWaypoints()` in `routing/validation.hpp`
-
-### 🧪 Test Coverage
-
-- ⚠️ `CalculateRoute()` in routing_manager.cpp — needs tests
-- ✅ `ParseResponse()` in routing_manager.cpp — has tests in routing_manager_tests.cpp
-- Suggested test cases:
-    - Test CalculateRoute with empty waypoints
-    - Test CalculateRoute with invalid coordinates
-
-### ✅ Passed Checks
-
-- Security scan (no secrets, no injection vulnerabilities)
-- Naming and semantic conventions
-- No memory leaks detected
-- JNI exception handling present
-- Thread safety verified
-```
-
-### Quick Mode Example (`--quick`)
-
-```markdown
-## Review Summary
-
-**Scope:** Staged changes
-**Mode:** quick
-**Files reviewed:** 3 (2 C++, 1 Java)
-**Security scan:** Passed
-
-### 🔴 Critical Issues
-
-- android/sdk/src/main/java/app/organicmaps/sdk/Framework.java:142
-  Potential null pointer: `result` not checked before use
-
-### ✅ Quick Checks Passed
-
-- No security vulnerabilities
-- No obvious crashes
-- DCO signatures present
-```
-
-### Focused Review Example (`--focus=security`)
-
-```markdown
-## Review Summary
-
-**Scope:** PR #12427
-**Mode:** focus=security
-**Files reviewed:** 5 (3 C++, 2 Java)
-**Security scan:** Issues found
-
-### 🔴 Critical Issues
-
-- api/request_handler.cpp:89
-  SQL injection: raw string concatenation in query
-  ```cpp
-  auto query = "SELECT * FROM places WHERE name = '" + userInput + "'";
-  ```
-
-Fix: Use parameterized queries
-
-### 🟠 Important Issues
-
-- network/http_client.cpp:156
-  Weak hash algorithm: MD5 used for integrity check
-  Recommendation: Use SHA-256 minimum
-
-### ✅ Security Checks Passed
-
-- No hardcoded credentials
-- No command injection vulnerabilities
-- No path traversal issues
-- No PII logging detected
-
-```
-
-### Verbose Mode Example (`--verbose`)
-
-```markdown
-## Review Summary
-
-**Scope:** Branch changes vs master
-**Mode:** verbose
-**Files reviewed:** 3 (2 C++, 1 Java)
-**Security scan:** Passed
-**Test coverage:** Covered
-
-### 🔴 Critical Issues
-
-None found.
-
-### 🟠 Important Issues
-
-- map/routing_manager.cpp:89
-  Missing `const` qualifier: should be `auto const & route`
-  **Reasoning:** Parameter `route` is 248 bytes (contains vector of waypoints).
-  Passing by value causes unnecessary copy. Found via sizeof analysis.
-
-### ✅ Detailed Check Results
-
-#### Memory Safety — Passed (0.2s)
-- Checked 5 allocations: lines 45, 67, 89, 102, 156
-- All use RAII patterns (`std::unique_ptr`, `std::vector`)
-- No manual `delete` calls found
-- No raw `new` without smart pointer wrapper
-
-#### Thread Safety — Passed (0.3s)
-- Identified 2 shared resources: `m_routeCache`, `m_listeners`
-- `m_routeCache`: Protected by `std::mutex m_cacheMutex` (line 34)
-- `m_listeners`: Uses `std::atomic` flag for modification (line 41)
-- No UI calls from background threads detected
-
-#### Performance Analysis — 1 issue (0.4s)
-- Scanned 3 loops: lines 78, 95, 112
-- Line 78: O(n) iteration, acceptable
-- Line 95: O(n) with early exit, optimal
-- Line 112: 🟡 String concatenation in loop (see Issues above)
-
-#### Breaking Changes — Passed (0.1s)
-- No public API signature changes
-- No enum value modifications
-- No file format changes detected
-
-#### Code Duplication — Passed (0.5s)
-- Analyzed 156 added lines across 3 files
-- No blocks > 5 lines with > 80% similarity
-- Closest match: 72% between lines 45-49 and 89-93 (acceptable)
-
-### 🔬 Deep Logic Findings (verbose — all 4 modified functions traced)
-
-#### `UpdateRouteCache()` — map/routing_manager.cpp:102
-
-**Logic paths traced:** 3 branches (cache hit, cache miss, cache invalidated)
-**Data flow:** `m_routeCache` read under `m_cacheMutex`, but `NotifyListeners()` at
-line 115 is called outside the lock. If a listener calls `InvalidateCache()` during
-notification, `m_routeCache` may be modified while iteration is still in progress.
-
-🟠 **Important:** Potential race between cache notification and invalidation.
-**Reasoning:** Traced the lock scope (lines 103-112) and found `NotifyListeners()`
-at line 115 is outside it. Grep found `RouteBuilder::OnRouteReady` calls
-`InvalidateCache()` — this listener is registered and would trigger during notification.
-**Fix:** Either hold the lock during notification or copy the listener list before
-releasing the lock.
-
-#### `ParseWaypoints()` — map/routing_manager.cpp:134 — Passed
-**Logic paths:** 2 branches (valid JSON, malformed JSON)
-**Edge cases checked:** empty array ✅, single element ✅, missing "lat"/"lon" fields ✅
-**Callers verified:** 2 callers, both pass validated JSON from the UI layer
-```
