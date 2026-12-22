@@ -43,7 +43,7 @@ inline constexpr uint8_t kKindCaption = 1 << 3;
 inline constexpr uint8_t kKindPathText = 1 << 4;
 inline constexpr uint8_t kKindShield = 1 << 5;
 
-// RuleCounts section order, used to reserve() per-kind storage in the loader.
+// Order of the entries in the RuleCounts section.
 enum RuleKind
 {
   kRuleLines = 0,
@@ -104,7 +104,7 @@ struct DrulesFormat
   // colors[variantIdx][colorIdx] == ARGB. Same colorIdx is the same color role across variants.
   std::vector<std::vector<uint32_t>> colors;
   std::vector<NamedColor> namedColors;  // mapcss colors{} block
-  // Total rule count per kind (RuleKind order), for exact reserve() => stable rule pointers.
+  // Decoded counts in RuleKind order. The loader may skip rules with invalid selectors.
   std::array<uint32_t, kRuleKindCount> ruleCounts{};
   std::vector<TypeEntry> types;                  // sorted by name (writer-enforced)
   std::vector<std::vector<Override>> overrides;  // [variantIdx] -> overrides

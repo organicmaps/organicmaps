@@ -102,6 +102,9 @@ The `tools/unix/generate_drules.sh` script uses a customized version of [Kothic]
 stylesheet processor to compile MapCSS files into binary drawing rules files `data/drules_*.bin`.
 The processor also produces text versions of these files (`data/drules_*.txt`) to ease debugging.
 
+The `tools/unix/generate_symbols.sh` script packs icons into `symbols.png` and `symbols.xml`
+under `data/symbols/<density>/{light,dark}/`.
+
 ### Classifier guards (`extra_tag`)
 
 A guard matches a stored classifier path and its descendants. Raw OSM tags are unavailable at runtime.
@@ -120,7 +123,7 @@ Writing `[amenity=drinking_water][fee=yes]` leaves only the base caption.
 Kothic cannot combine `extra_tag` and `bbox_area` for the same type at the same zoom, even in separate rules.
 For intermittent water, use the static selector `[natural=water][intermittent?]`.
 
-Terrain contour rendering does not evaluate runtime guards. Use a static
-selector such as `line|z18[isoline=step_100]` for 100 m contours.
+Keep the `[natural=land]` fill unconditional. It sets the map background once per zoom level.
 
-The `tools/unix/generate_symbols.sh` script assembles all icons into skin files in various resolutions (`data/resources-*/symbols.png` and `symbols.xml`).
+Terrain contours ignore runtime guards. Use a static selector such as
+`line|z18[isoline=step_100]` for the 100 m class in metric mode and the 500 ft class in imperial mode.

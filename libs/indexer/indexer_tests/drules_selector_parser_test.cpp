@@ -8,6 +8,7 @@
 #include "indexer/feature_visibility.hpp"
 #include "indexer/map_object.hpp"
 
+#include <initializer_list>
 #include <utility>
 
 namespace drules_selector_parser_test
@@ -19,19 +20,21 @@ UNIT_TEST(ExtraTag_RulesUseTheirOwnClassifier)
 {
   Classificator tree;
   auto * root = tree.GetMutableRoot();
-  root->Add("highway")->Add("tertiary");
-  root->Add("research")->Add("lane");
+  root->Add("highway")->Add("service");
+  root->Add("hwtag")->Add("oneway");
+  root->Add("psurface")->Add("paved_good");
   root->Sort();
-  auto const roadType = tree.GetTypeByPath({"highway", "tertiary"});
-  auto const laneType = tree.GetTypeByPath({"research", "lane"});
+  auto const service = tree.GetTypeByPath({"highway", "service"});
+  auto const oneway = tree.GetTypeByPath({"hwtag", "oneway"});
+  auto const paved = tree.GetTypeByPath({"psurface", "paved_good"});
+
   DrulesFormat format;
   format.variants = {"fixture"};
   format.colors = {{0xff228844}};
   format.ruleCounts[kRuleLines] = 2;
   auto & entry = format.types.emplace_back();
-  entry.name = "highway-tertiary";
-  for (auto const & [predicate, width] :
-       {pair{"extra_tag=research=lane", 3.0f}, pair{"extra_tag!=research=lane", 1.0f}})
+  entry.name = "highway-service";
+  for (auto const & [predicate, width] : {pair{"extra_tag=hwtag=oneway", 3.0f}, pair{"extra_tag!=hwtag=oneway", 1.0f}})
   {
     auto & element = entry.elements.emplace_back();
     element.scale = 15;
@@ -43,32 +46,30 @@ UNIT_TEST(ExtraTag_RulesUseTheirOwnClassifier)
   RulesHolder holder;
   holder.LoadFromFormat(format, 0, tree);
   KeysT original;
-  tree.GetObject(roadType)->GetSuitable(15, feature::GeomType::Line, original);
+  tree.GetObject(service)->GetSuitable(15, feature::GeomType::Line, original);
   TEST_EQUAL(original.size(), 2, ());
 
   class Road : public osm::MapObject
   {
   public:
-    Road(uint32_t highway, uint32_t lane)
+    explicit Road(initializer_list<uint32_t> types)
     {
       m_geomType = feature::GeomType::Line;
       m_points = {{0, 0}, {0.01, 0.01}};
-      m_types.Add(highway);
-      if (lane != 0)
-        m_types.Add(lane);
+      m_types.Assign(types.begin(), types.end());
     }
   };
-  auto tagged = FeatureType::CreateFromMapObject(Road(roadType, laneType));
-  auto absent = FeatureType::CreateFromMapObject(Road(roadType, 0));
-  TEST_EQUAL(tagged->GetTypesCount(), 2, ());
-  auto selected = original;
-  feature::FilterRulesByRuntimeSelector(*tagged, 15, holder, selected);
-  TEST_EQUAL(selected.size(), 1, ());
-  TEST_EQUAL(holder.Find(selected.front())->GetLine()->width, 3.0, ());
-  selected = original;
-  feature::FilterRulesByRuntimeSelector(*absent, 15, holder, selected);
-  TEST_EQUAL(selected.size(), 1, ());
-  TEST_EQUAL(holder.Find(selected.front())->GetLine()->width, 1.0, ());
+
+  auto checkWidth = [&](initializer_list<uint32_t> types, float expected)
+  {
+    auto road = FeatureType::CreateFromMapObject(Road(types));
+    auto selected = original;
+    feature::FilterRulesByRuntimeSelector(*road, 15, holder, selected);
+    TEST_EQUAL(selected.size(), 1, ());
+    TEST_EQUAL(holder.Find(selected.front())->GetLine()->width, expected, ());
+  };
+  checkWidth({paved, oneway, service}, 3.0f);
+  checkWidth({paved, service}, 1.0f);
 }
 
 UNIT_TEST(ExtraTag_TypeSelectors)
