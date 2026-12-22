@@ -1,9 +1,10 @@
-• Kies waar om op die kaart of hoogtediagram by 'n gestoorde roete aan te sluit. Volg dit in enige rigting.
-• Beter adresopsporing in die VSA en Kanada. Vinniger soektog oral
-• OpenStreetMap-data per 2 Desember
-• Vermy trappe te voet of per fiets, en onverharde paaie per fiets
-• Staproetes merk moeilike roetes sodat jy dit kan vermy
-• Verbeterde spooropname en GPS-herstel
-• Android Auto-regstellings
-• Vinniger, gladder kaartanimasies
+• Volg stap- en fietsroetes op die kaart
+• Volg GPS-spore met Android Auto terwyl jy ry
+• Vermy ongeasfalteerde paaie te voet, per fiets of per motor
+• Wysig en sorteer ingevoerde gebiede saam met boekmerke en GPS-spore
+• OSM-data per 22 Desember
+• Vind bomskuilings op die kaart
+• Die kaart beweeg nou vinniger na jou ligging
+• Roeteberekeningsfoute en lang ompaaie by doodloopstrate en paaie wat nie aansluit nie, is reggestel
+• Foutregstellings en verbeterings
 Meer by omaps.org/af/news

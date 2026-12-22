@@ -1,39 +1,36 @@
-## Spår och bokmärken
-• NYTT! Följ ett sparat spår. Tryck på ”Navigera” och välj din startpunkt på kartan eller höjddiagrammet
-• Vänd riktningen i planeraren och se höjdökningen och höjdförlusten för den kommande sträckan
-• Tryck på en kartlagd vandrings- eller cykelrutt för att följa den utan att spara den först
-• Riktningspilar visas bara på det valda spåret eller den valda leden
-• Dra längs höjddiagrammet för att hålla den valda punkten synlig på kartan, även på långa spår och rutter
-• Problem med inspelade spår har åtgärdats
-• Importerade spår behåller användbara avsnitt även när tidsstämplarna är ofullständiga
-• När du bokmärker en plats som öppnats från en geolänk behåller bokmärket det anpassade namnet från länken
+• NYTT! Stöd för iPhone Duo
 
 ## Ruttplanering och navigering
-• NYTT! Vandringsrutter markerar svåra stigar och vägar som är svåra att se. Tryck på en varning för att se hur lång sträckan är, eller aktivera ”Undvik svåra stigar”
-• Aktivera ”Undvik trappor” när du går eller cyklar. Cyklister kan också undvika oasfalterade vägar
-• Höjddiagrammet förblir synligt medan appen beräknar om en vandrings- eller cykelrutt
-• Rutter som sparats som KML eller delats som KMZ behåller de ruttinställningar som använts för att beräkna dem
-• Åtgärdat ett kraschat när man byter till CarPlay med kartan helt inzoomad
-• Vägledningen avslutas om du raderar spåret du följer eller bokmärkeslistan som innehåller det
-• Korrigerade ruttberäkningar när en rutt börjar eller slutar mitt på en väg med villkorlig hastighetsbegränsning
-• En onödig uppmaning att uppdatera konturlinjerna under körning har tagits bort
+• NYTT! På gångrutter kan du nu undvika grusstigar och andra oasfalterade vägar. Aktivera ”Undvik oasfalterade vägar” separat för gång, cykling och bilkörning
+• Röstvägledningen återupptas automatiskt efter att du har lagt till eller tagit bort ett stopp
+• Fel vid ruttberäkning och långa omvägar nära återvändsgränder och vägar utan anslutning till vägnätet har åtgärdats
 
-## Karta, sökning och nedladdningar
-• OpenStreetMap-data per den 2 december
-• Förbättrad adresssökning i USA och Kanada. Sökningen går snabbare överallt
-• Snabbare kartanimationer
-• Korrigering av kartrullning nära polerna och vid svepning direkt efter en nypgest
-• När du väljer ett spår i en region som du inte har laddat ner kan du ladda ner kartan med hjälp av en knapp
-• Om en nedladdning inte kan startas om förklarar appen varför och erbjuder att aktivera mobildata vid behov
-• Ett kraschfel som kunde uppstå vid uppdatering eller radering av en karta har åtgärdats
-• Om en server slutar svara under en kartnedladdning försöker appen med nästa server tidigare
-• Förbättrade namn för gondoler, stolliftar och andra liftar på persiska, arabiska, ryska och ukrainska
+## GPS-spår, bokmärken och områden
+• NYTT! Tryck på ett importerat område (polygon) i en bokmärkeslista för att se det på kartan. Du kan byta namn på det, ändra färg, dölja det, flytta det till en annan lista eller ta bort det
+• Dra fingret längs höjdprofilen för att välja var du vill ansluta till ett spår. Den markerade delen och riktningspilen följer fingret
+• Sortera sparade områden efter namn eller datum. Sorterade listor uppdateras automatiskt när du byter namn på ett bokmärke, ett spår eller ett område
+• När du sparar ett inspelat spår under navigeringen fortsätter kartan att följa din rutt och väganvisningarna syns fortfarande
+• Varningen som visades när du återvände till appen under en spårinspelning har tagits bort
+• Om du trycker på ”Ta bort” medan du spelar in ett spår kan du välja ”Fortsätt spela in” i bekräftelsedialogrutan
+• Problem med import av KML-filer från Google Earth Pro och andra appar har åtgärdats, bland annat tomma listor, saknade bokmärken samt förlorade spårfärger eller linjebredder
+• Ett fel har åtgärdats som kunde göra att importerade bokmärkeslistor försvann efter att appen startats om
+• Åtgärdat en krasch och plötsliga hopp som kunde uppstå om skärmlayouten ändrades medan du drog i en inzoomad höjdprofil
 
-## Platser och redigering
-• Veckans öppettider börjar nu med idag och visar separata tidsintervall för platser som stänger för lunch
-• Kartan visar nu namn på garageområden
-• Platsens namn syns fortfarande i platsinformationen efter att du har redigerat ett bokmärke
-• Fältet ”Våningsplan” förklarar nu att bottenvåningen är 0
-• Krascher vid tillägg av en plats som kräver nedladdning av karta och vid öppning av menyn efter stängning av Lager har åtgärdats
+## Kartor, sökning och översättningar
+• OpenStreetMap-data från den 22 december
+• Kartan rör sig nu snabbare mot din position
+• Åtgärdat ett fel i kontrollen av ledigt utrymme vid kartuppdateringar och nya nedladdningsförsök
+• Åtgärdat ett problem vid uppladdning av ändringar till OpenStreetMap när kommentaren till ändringspaketet innehöll &-tecken eller citattecken
+• Sök efter fjällstugor och vindskydd på serbiska med kyrilliska eller latinska bokstäver. ”Visa spår” och ”Dölj spår” är nu översatta till serbiska
+• Förbättrade belarusiska översättningar för kartor, öppettider och cykling
+• Hitta skyddsrum på kartan
+• Uppdaterade ukrainska översättningar
 
-Se de detaljerade releaseanteckningarna på organicmaps.app/sv/news
+## Användargränssnitt
+• Ett problem har åtgärdats där zoom- och platsknapparna kunde täcka kompassen eller knappen för spårinspelning
+• Sökresultat och platsinformation visas sida vid sida på iPad när fönstret är tillräckligt brett
+• Sökförslagen är lättare att trycka på och ligger i linje med resultaten nedanför, även med större text
+• Om en kartnedladdning misslyckas visas bara en varning för det berörda området
+• När du trycker på ”Försök igen” i kartlistan frågar appen om den får använda mobildata vid behov
+
+Läs mer om den här versionen på organicmaps.app/sv/news

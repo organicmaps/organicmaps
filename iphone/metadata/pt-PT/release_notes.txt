@@ -1,39 +1,36 @@
-## Trajetos e favoritos
-• NOVO! Siga um trajeto guardado. Toque em «Navegar» e escolha o seu ponto de partida no mapa ou no gráfico de elevação
-• Inverta a direção no planeador e veja o ganho e a perda de altitude para o troço à frente
-• Toque numa rota de caminhada ou de ciclismo no mapa para a seguir sem a guardar primeiro
-• As setas de direção aparecem apenas no trajeto ou trilho selecionado
-• Arraste ao longo do gráfico de elevação para manter o ponto selecionado visível no mapa, mesmo em trajetos e rotas longos
-• Corrigidos problemas com percursos gravados
-• Os trajetos importados mantêm as secções utilizáveis mesmo quando os registos de data e hora estão incompletos
-• Quando marca um local aberto a partir de um link geográfico, o marcador mantém o nome personalizado do link
+• NOVO! Suporte para o iPhone Duo
 
 ## Cálculo de percursos e navegação
-• NOVO! As rotas pedestres assinalam trilhos difíceis e percursos que são difíceis de ver. Toque num aviso para ver a extensão do troço ou ative «Evitar trilhos difíceis»
-• Ative «Evitar escadas» ao caminhar ou andar de bicicleta. Os ciclistas também podem evitar estradas não pavimentadas
-• O gráfico de elevação permanece visível enquanto a aplicação recalcula um percurso a pé ou de bicicleta
-• As rotas guardadas como KML ou partilhadas como KMZ mantêm as preferências de percurso utilizadas para as calcular
-• Corrigida uma falha ao mudar para o CarPlay com o mapa totalmente ampliado
-• A orientação termina se eliminar o trajeto que está a seguir ou a lista de favoritos que o contém
-• Corrigidos os cálculos de rota quando uma rota começa ou termina a meio de uma estrada com um limite de velocidade condicional
-• Removida uma solicitação desnecessária para atualizar as curvas de nível durante a condução
+• NOVO! Os percursos a pé podem evitar caminhos de gravilha e outras estradas não pavimentadas. Ative «Evitar não-pavimentadas» separadamente para as deslocações a pé, de bicicleta e de carro
+• As indicações por voz são retomadas automaticamente quando adiciona ou remove uma paragem
+• Corrigidos erros no cálculo de percursos e desvios demasiado longos junto a ruas sem saída e vias sem ligação
 
-## Mapa, pesquisa e downloads
-• Dados do OpenStreetMap a 2 de dezembro
-• Pesquisa de endereços melhorada nos EUA e no Canadá. A pesquisa é mais rápida em todo o lado
-• Animações de mapas mais rápidas
-• Corrigida a rolagem do mapa perto dos pólos e ao deslizar imediatamente após um gesto de pinça
-• Quando seleciona um trajeto numa região que ainda não descarregou, um botão permite-lhe descarregar o mapa
-• Se um download não puder ser reiniciado, a aplicação explica o motivo e sugere ativar os dados móveis, se necessário
-• Corrigida uma falha que podia ocorrer ao atualizar ou eliminar um mapa
-• Se um servidor deixar de responder durante o download de um mapa, a aplicação tenta o servidor seguinte mais cedo
-• Melhores designações para telecabinas, telecadeiras e outros meios de elevação em persa, árabe, russo e ucraniano
+## Trajetos, favoritos e áreas
+• NOVO! Toque numa área importada (polígono) numa lista de favoritos para a ver no mapa. Pode mudar-lhe o nome ou a cor, ocultá-la, movê-la para outra lista ou eliminá-la
+• Deslize o dedo pelo perfil de altitude para escolher onde começar a seguir um trajeto. O troço destacado e a seta de direção acompanham o movimento do dedo
+• Ordene as áreas guardadas por nome ou data. As listas ordenadas atualizam-se automaticamente quando muda o nome de um favorito, de um trajeto ou de uma área
+• Quando guarda um trajeto gravado durante a navegação, o mapa continua a seguir o percurso e as indicações permanecem visíveis
+• Foi removido o aviso que aparecia ao regressar à aplicação durante a gravação de um trajeto
+• Se tocar em «Eliminar» enquanto grava um trajeto, pode escolher «Continuar a gravar» na janela de confirmação
+• Corrigidos problemas na importação de ficheiros KML do Google Earth Pro e de outras aplicações, incluindo listas vazias, favoritos em falta e perda das cores dos trajetos ou da espessura das linhas
+• Corrigido um erro que podia fazer desaparecer as listas de favoritos importadas após o reinício da aplicação
+• Corrigidos um encerramento inesperado da aplicação e saltos bruscos que podiam ocorrer ao arrastar o perfil de altitude ampliado enquanto a disposição do ecrã mudava
 
-## Locais e edição
-• O horário de funcionamento semanal começa agora a contar a partir de hoje e apresenta intervalos de tempo separados para os locais que encerram para o almoço
-• O mapa mostra agora os nomes dos complexos de garagens
-• O nome do local continua visível na ficha depois de editar um favorito
-• O campo «Andar» explica agora que o rés-do-chão corresponde a 0
-• Corrigidas falhas ao adicionar um local que requer o download do mapa e ao abrir o menu após fechar as Camadas
+## Mapas, pesquisa e traduções
+• Dados do OpenStreetMap a 22 de dezembro
+• O mapa desloca-se agora mais rapidamente até à sua localização
+• Corrigida a verificação do espaço de armazenamento para atualizações de mapas e novas tentativas de transferência
+• Corrigido um problema ao enviar edições para o OpenStreetMap quando o comentário do conjunto de alterações continha o símbolo «&» ou aspas
+• Pesquise cabanas de montanha e abrigos em sérvio, utilizando o alfabeto cirílico ou latino. As opções «Mostrar trajeto» e «Ocultar trajeto» estão agora traduzidas para sérvio
+• Traduções melhoradas em bielorrusso para mapas, horários de funcionamento e ciclismo
+• Encontre abrigos antiaéreos no mapa
+• Traduções para o ucraniano atualizadas
+
+## Interface do utilizador
+• Corrigido um erro que fazia com que os botões de zoom e localização pudessem ocultar a bússola ou o botão de gravação do trajeto
+• Os resultados da pesquisa e os detalhes dos locais aparecem lado a lado no iPad quando a janela tem largura suficiente
+• As sugestões de pesquisa são mais fáceis de selecionar e alinham-se com os resultados abaixo, mesmo com texto maior
+• Se a transferência de um mapa falhar, é apresentado um único aviso para a região afetada
+• Quando toca em «Repetir» na lista de mapas, a aplicação pede autorização para usar dados móveis, se necessário
 
 Notas completas em organicmaps.app/pt/news

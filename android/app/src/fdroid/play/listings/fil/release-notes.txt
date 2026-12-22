@@ -1,9 +1,10 @@
-• Piliin sa mapa o profile ng taas kung saan susundan ang naka-save na track sa alinmang direksiyon
-• Mas mabilis ang paghahanap, mas tumpak ang mga address sa US at Canada
-• OSM data: 2 Disyembre
-• Iwasan ang hagdan sa paglakad o pagbisikleta at di-aspaltadong daan sa pagbisikleta
-• Nakalagay sa ruta ang mahihirap na landas na puwedeng iwasan
-• Mas maayos na pagrekord ng track at pagbawi ng GPS
-• Mga ayos sa Android Auto
-• Mas mabilis at makinis na galaw ng mapa
-Higit pa: omaps.org/news
+• Sundan sa mapa ang mga ruta ng hiking at pagbibisikleta
+• Sundan ang track sa Android Auto habang nagmamaneho
+• Iwasan ang daang di-sementado sa paglakad, pagbibisikleta o pagmamaneho
+• I-edit at ayusin ang mga na-import na lugar, bookmark at track
+• Datos ng OSM, Disyembre 22
+• Hanapin sa mapa ang silungan sa pambobomba
+• Mas mabilis bumalik ang mapa sa lokasyon mo
+• Inayos ang pagruta at malayong ikot sa daang putol o walang labasan
+• Mga pag-aayos at pagpapahusay
+Detalye sa omaps.org/news

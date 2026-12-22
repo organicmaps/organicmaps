@@ -1,9 +1,10 @@
-• Aukeratu hasiera mapan edo altuera-profilean eta jarraitu gordetako arrastoari bi noranzkoetan
-• Bilaketa azkarragoa, AEBetan eta Kanadan helbide hobeak
-• OSM datuak: abenduaren 2a
-• Oinez edo bizikletaz eskailerak saihestu, eta bizikletaz asfaltatu gabeko errepideak
-• Ibilbideetako bide zailak: ohartarazpenak eta haiek saihesteko aukera
-• Arrastoen grabaketa eta GPSaren berreskurapena hobetuta
-• Android Auto konponketak
-• Mapen animazio azkarrago eta leunagoak
-Gehiago hemen: omaps.org/eu/news
+• Jarraitu mendi- eta bizikleta-ibilbideei mapan
+• Jarraitu arrastoei Android Auto bidez gidatzean
+• Saihestu asfaltatu gabeko bideak oinez, bizikletaz edo autoz
+• Editatu eta ordenatu inportatutako eremuak, markagailuak eta arrastoak
+• Abenduaren 22ko OSM datuak
+• Bilatu bonbardaketetarako babeslekuak mapan
+• Mapa azkarrago doa zure kokapenera
+• Ibilbide-akatsak eta itzulinguru luzeak konponduta kale itsu eta loturarik gabeko bideen ondoan
+• Zuzenketak eta hobekuntzak
+Gehiago omaps.org/eu/news

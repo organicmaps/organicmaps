@@ -1,9 +1,10 @@
-• Kies het startpunt op de kaart of het hoogteprofiel en volg een opgeslagen track in beide richtingen
-• Beter zoeken naar adressen in de VS en Canada. Overal sneller zoeken
-• OpenStreetMap-gegevens van 2 december
-• Vermijd trappen te voet of op de fiets, en onverharde wegen op de fiets
-• Moeilijke paden staan op wandelroutes aangegeven en zijn te vermijden
-• Verbeterde trackopname en GPS-herstel
-• Oplossingen voor Android Auto
-• Snellere, vloeiendere kaartanimaties
+• Volg wandel- en fietsroutes op de kaart
+• Volg tracks met Android Auto tijdens het rijden
+• Vermijd onverharde wegen te voet, op de fiets of in de auto
+• Bewerk en sorteer geïmporteerde gebieden, bladwijzers en tracks
+• OSM-gegevens per 22 december
+• Zoek schuilkelders op de kaart
+• De kaart gaat nu sneller naar je locatie
+• Fouten in de routeberekening en lange omwegen bij doodlopende en niet-aangesloten wegen verholpen
+• Bugfixes en verbeteringen
 Meer op omaps.org/nl/news

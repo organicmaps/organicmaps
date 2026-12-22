@@ -1,9 +1,10 @@
-• Suivez un parcours enregistré dans les deux sens. Choisissez le départ sur la carte ou le profil d’altitude
-• Meilleure recherche d’adresses aux États-Unis et au Canada. Plus rapide partout
-• Données OSM du 2 décembre
-• Évitez les escaliers à pied ou à vélo, et les chemins non revêtus à vélo
-• À pied, repérez et évitez les sentiers difficiles
-• Enregistrement des parcours et reprise du GPS améliorés
-• Correctifs Android Auto
-• Animations plus rapides et fluides
-Détails sur omaps.org/fr/news
+• Suivez les parcours de randonnée et de vélo sur la carte
+• Suivez des tracés avec Android Auto au volant
+• Évitez les routes non revêtues à pied, à vélo ou en voiture
+• Modifiez et triez vos zones importées, signets et tracés
+• Données OSM du 22 décembre
+• Repérez les abris antiaériens sur la carte
+• La carte se recentre plus vite sur vous
+• Erreurs de calcul d’itinéraire et longs détours corrigés près des impasses et des routes isolées
+• Correctifs et améliorations
+Plus sur omaps.org/fr/news

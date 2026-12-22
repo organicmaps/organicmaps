@@ -1,9 +1,10 @@
-• Khetha isiqalo ebalazweni noma eshadini lokuphakama, ulandele umzila ogciniwe kunoma yiluphi uhlangothi
-• Ukuseshwa okusheshayo, imiphumela yekheli engcono e-US naseCanada
-• OSM: 2 Disemba
-• Gwema izitebhisi ngezinyawo noma ngebhayisikili, nemigwaqo engakhonkiwe ngebhayisikili
-• Imigudu enzima iphawuliwe ukuze uyigweme uma uhamba ngezinyawo
-• Ukuqoshwa komzila nokubuyiswa kwe-GPS okuthuthukile
-• Izilungiso ze-Android Auto
-• Imephu inyakaza ngokushesha nangokushelela
+• Landela imizila yezintaba neyamabhayisikili emephini
+• Landela imizila ye-GPS nge-Android Auto ushayela
+• Gwema imigwaqo ewubhuqu ngezinyawo, ngebhayisikili noma ngemoto
+• Lungisa uhlele izindawo ezingenisiwe, amabhukhimakhi nemizila
+• Idatha ye-OSM ka-22 Disemba
+• Thola iziphephelo zamabhomu emephini
+• Imephu ibuyela ngokushesha endaweni yakho
+• Silungise imizila nokuphambuka okude eduze kwemigwaqo evalekile nengaxhunyiwe
+• Ukulungiswa nokuthuthukiswa
 Kabanzi ku-omaps.org/news

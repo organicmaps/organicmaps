@@ -1,39 +1,36 @@
-## Dấu vết & điểm đánh dấu
-• MỚI! Theo dõi một đường đi đã lưu. Nhấn vào “Dẫn đường” và chọn điểm xuất phát trên bản đồ hoặc biểu đồ độ cao
-• Đảo ngược hướng trong công cụ lập kế hoạch và xem độ cao tăng và giảm cho đoạn đường phía trước
-• Nhấn vào một tuyến đường đi bộ hoặc đạp xe trên bản đồ để đi theo tuyến đó mà không cần lưu lại trước
-• Các mũi tên chỉ hướng chỉ xuất hiện trên đường đi hoặc lối mòn đã chọn
-• Kéo dọc theo biểu đồ độ cao để giữ điểm đã chọn trong tầm nhìn trên bản đồ, ngay cả trên các đường đi và tuyến đường dài
-• Đã khắc phục các sự cố liên quan đến các đường đi đã ghi lại
-• Các đường đi được nhập vào vẫn giữ được các đoạn có thể sử dụng ngay cả khi dấu thời gian không đầy đủ
-• Khi bạn đánh dấu một địa điểm được mở từ liên kết địa lý, dấu trang sẽ giữ nguyên tên tùy chỉnh từ liên kết đó
+• MỚI! Hỗ trợ iPhone Duo
 
-## Lập lộ trình & điều hướng
-• MỚI! Các tuyến đường đi bộ đánh dấu những con đường mòn khó đi và những lối đi khó nhận biết. Nhấn vào cảnh báo để xem đoạn đường đó dài bao nhiêu, hoặc bật “Tránh đường mòn khó đi”
-• Bật “Tránh bậc thang” khi đi bộ hoặc đạp xe. Người đi xe đạp cũng có thể tránh các con đường chưa được trải nhựa
-• Biểu đồ độ cao vẫn hiển thị trong khi ứng dụng tính toán lại tuyến đường đi bộ hoặc đạp xe
-• Các tuyến đường được lưu dưới dạng KML hoặc chia sẻ dưới dạng KMZ sẽ giữ nguyên các tùy chọn định tuyến được sử dụng để tính toán chúng
-• Đã khắc phục lỗi ứng dụng bị treo khi chuyển sang CarPlay trong khi bản đồ đang được phóng to tối đa
-• Hướng dẫn sẽ kết thúc nếu bạn xóa dấu vết mà bạn đang theo dõi hoặc danh sách điểm đánh dấu chứa dấu vết đó
-• Đã sửa lỗi tính toán tuyến đường khi tuyến đường bắt đầu hoặc kết thúc ở giữa một đoạn đường có giới hạn tốc độ có điều kiện
-• Đã loại bỏ lời nhắc không cần thiết về việc cập nhật đường đồng mức trong khi lái xe
+## Lập lộ trình và điều hướng
+• MỚI! Khi đi bộ, bạn có thể tránh đường rải sỏi và các đường chưa trải nhựa khác. Bạn có thể bật “Tránh đường đất” riêng cho từng chế độ đi bộ, đạp xe và lái xe
+• Hướng dẫn bằng giọng nói sẽ tự động tiếp tục sau khi bạn thêm hoặc xóa một điểm dừng
+• Đã sửa lỗi không tìm được đường hoặc phải đi vòng quá xa gần ngõ cụt và đường bị đứt đoạn
 
-## Bản đồ, tìm kiếm & tải xuống
-• Dữ liệu OpenStreetMap tính đến ngày 2 tháng 12
-• Cải thiện tính năng tìm kiếm địa chỉ tại Mỹ và Canada. Tốc độ tìm kiếm nhanh hơn ở mọi nơi
-• Hiệu ứng chuyển động bản đồ nhanh hơn
-• Đã khắc phục lỗi cuộn bản đồ gần các cực và khi vuốt ngay sau thao tác thu nhỏ bằng hai ngón tay
-• Khi bạn chọn một đường đi trong một khu vực mà bạn chưa tải xuống, một nút sẽ cho phép bạn tải xuống bản đồ
-• Nếu quá trình tải xuống không thể tiếp tục, ứng dụng sẽ giải thích lý do và đề xuất bật dữ liệu di động khi cần thiết
-• Đã khắc phục lỗi gây treo ứng dụng có thể xảy ra khi cập nhật hoặc xóa bản đồ
-• Nếu máy chủ ngừng phản hồi trong quá trình tải bản đồ, ứng dụng sẽ thử kết nối với máy chủ tiếp theo sớm hơn
-• Cải thiện tên gọi cho các loại cáp treo, ghế treo và các phương tiện nâng khác bằng tiếng Ba Tư, tiếng Ả Rập, tiếng Nga và tiếng Ukraina
+## Vệt GPS, điểm đánh dấu và khu vực
+• MỚI! Chạm vào một khu vực (đa giác) đã nhập trong danh sách điểm đánh dấu để xem trên bản đồ. Bạn có thể đổi tên, đổi màu, ẩn, chuyển khu vực sang danh sách khác hoặc xóa khu vực đó
+• Kéo ngón tay dọc theo biểu đồ độ cao để chọn điểm bắt đầu đi theo vệt GPS. Đoạn được tô sáng và mũi tên chỉ hướng sẽ di chuyển theo ngón tay
+• Sắp xếp các khu vực đã lưu theo tên hoặc ngày. Danh sách đã sắp xếp tự động cập nhật khi bạn đổi tên điểm đánh dấu, vệt GPS hoặc khu vực
+• Khi bạn lưu bản ghi hành trình trong lúc điều hướng, bản đồ vẫn bám theo lộ trình và các chỉ dẫn vẫn hiển thị
+• Đã bỏ cảnh báo xuất hiện khi bạn quay lại ứng dụng trong lúc ghi hành trình
+• Nếu chạm vào “Xóa” khi đang ghi hành trình, bạn có thể chọn “Tiếp tục ghi hành trình” trong hộp thoại xác nhận
+• Đã khắc phục lỗi khi nhập tệp KML từ Google Earth Pro và các ứng dụng khác khiến danh sách bị trống, mất điểm đánh dấu hoặc mất thông tin về màu sắc và độ dày của đường biểu diễn vệt GPS
+• Đã sửa lỗi có thể khiến danh sách điểm đánh dấu đã nhập biến mất sau khi khởi động lại ứng dụng
+• Đã sửa lỗi ứng dụng bị đóng đột ngột hoặc biểu đồ nhảy bất thường nếu bố cục màn hình thay đổi trong lúc kéo biểu đồ độ cao đã phóng to
 
-## Địa điểm & chỉnh sửa
-• Giờ mở cửa hàng tuần hiện bắt đầu từ hôm nay và hiển thị các khoảng thời gian riêng biệt cho các địa điểm đóng cửa vào giờ ăn trưa
-• Bản đồ hiện hiển thị tên của các khu phức hợp gara
-• Tên địa điểm vẫn hiển thị trong phần thông tin sau khi bạn chỉnh sửa dấu trang
-• Trường “Tầng” hiện giải thích rằng tầng trệt là 0
-• Đã khắc phục lỗi treo ứng dụng khi thêm một địa điểm cần tải bản đồ và khi mở menu sau khi đóng Layers
+## Bản đồ, tìm kiếm và dịch thuật
+• Dữ liệu OpenStreetMap tính đến ngày 22 tháng 12
+• Bản đồ trở về vị trí của bạn nhanh hơn
+• Đã sửa lỗi kiểm tra dung lượng trống khi cập nhật bản đồ hoặc thử tải lại
+• Đã khắc phục sự cố khi tải lên các chỉnh sửa trên OpenStreetMap có chứa ký hiệu & hoặc dấu ngoặc kép trong phần bình luận của bộ thay đổi
+• Tìm nhà nghỉ trên núi và nơi trú ẩn bằng tiếng Serbia, dùng chữ Kirin hoặc chữ Latinh. “Hiển thị tuyến đường” và “Ẩn tuyến đường” đã được dịch sang tiếng Serbia
+• Cải thiện bản dịch tiếng Belarus cho bản đồ, giờ mở cửa và thông tin đi xe đạp
+• Tìm hầm tránh bom trên bản đồ
+• Cập nhật bản dịch tiếng Ukraina
+
+## Giao diện người dùng
+• Đã sửa lỗi các nút thu phóng và định vị che khuất la bàn hoặc nút ghi hành trình
+• Kết quả tìm kiếm và thông tin chi tiết về địa điểm sẽ hiển thị song song trên iPad khi cửa sổ đủ rộng
+• Các đề xuất tìm kiếm dễ nhấn hơn và được sắp xếp thẳng hàng với các kết quả bên dưới, ngay cả khi văn bản có kích thước lớn hơn
+• Mỗi lần tải bản đồ thất bại, ứng dụng chỉ hiển thị một cảnh báo cho khu vực liên quan
+• Khi bạn chạm vào “Lặp lại” trong danh sách bản đồ, ứng dụng sẽ xin phép dùng dữ liệu di động nếu cần
 
 Ghi chú phát hành đầy đủ tại organicmaps.app/news
