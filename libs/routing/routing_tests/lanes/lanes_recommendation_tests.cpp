@@ -19,10 +19,11 @@ namespace routing::turns::lanes::test
 namespace
 {
 /// Runs the whole selection for a turn:lanes tag.
-TurnItem SelectTurn(std::string_view tag, CarDirection direction)
+TurnItem SelectTurn(std::string_view tag, CarDirection direction, bool isLeavingRoad = false)
 {
   std::vector<TurnItem> turns = {{1, direction}, {2, CarDirection::ReachedYourDestination}};
   turns[0].m_lanes = ParseLanes(tag);
+  turns[0].m_isLeavingRoad = isLeavingRoad;
   std::vector<RouteSegment> routeSegments;
   RouteSegmentsFrom({}, {}, turns, {}, routeSegments);
   SelectRecommendedLanes(routeSegments);
@@ -36,16 +37,21 @@ LanesInfo SelectLanes(std::string_view tag, CarDirection direction)
 }
 
 /// Recommended way of every lane, e.g. "Through|Right", with "-" for lanes to avoid.
-std::string GetRecommended(std::string_view tag, CarDirection direction)
+std::string GetRecommended(LanesInfo const & lanesInfo)
 {
   std::string result;
-  for (auto const & lane : SelectLanes(tag, direction))
+  for (auto const & lane : lanesInfo)
   {
     if (!result.empty())
       result += '|';
     result += lane.recommendedWay == LaneWay::None ? "-" : DebugPrint(lane.recommendedWay);
   }
   return result;
+}
+
+std::string GetRecommended(std::string_view tag, CarDirection direction)
+{
+  return GetRecommended(SelectLanes(tag, direction));
 }
 
 struct LanesCase
@@ -600,6 +606,37 @@ UNIT_TEST(SelectRecommendedLanes_ConfusingTags)
       {"left|through", StayOnRoundAbout, ""},
       {"left|through", StartAtEndOfStreet, ""},
   });
+}
+
+// Only the turn to the other side is marked, but the route leaves the road, so it is not "go straight".
+UNIT_TEST(SelectRecommendedLanes_UnmarkedRamps)
+{
+  using enum CarDirection;
+  struct Case
+  {
+    std::string_view tag;
+    CarDirection direction;
+    std::string_view expected;
+  };
+  std::vector<Case> const cases = {
+      {"left|none|none", TurnSlightRight, "-|-|SlightRight"},            // Old Court Road, 39.379381, -76.717384
+      {"left|left|", TurnSlightRight, "-|-|SlightRight"},                // East Bush Lake Road, 44.854438, -93.363050
+      {"left|none|none|none", TurnSlightRight, "-|-|-|SlightRight"},     // Penn Avenue South, 44.859361, -93.308856
+      {"reverse;left|left|||", TurnSlightRight, "-|-|-|-|SlightRight"},  // West Craig Road, 36.239714, -115.232602
+      {"||right", TurnSlightLeft, "SlightLeft|-|-"},                     // Belmore Road North, -33.943533, 151.053715
+      {"left|through|through", TurnSlightRight, ""},
+      {"through|through|right", TurnSlightLeft, ""},
+  };
+  for (auto const & [tag, direction, expected] : cases)
+  {
+    auto const turn = SelectTurn(tag, direction, true /* isLeavingRoad */);
+    TEST_EQUAL(turn.m_turn, direction, (tag));
+    TEST_EQUAL(GetRecommended(turn.m_lanes), expected, (tag));
+    TEST_EQUAL(SelectTurn(tag, direction).m_turn, GoStraight, ("A bend of the road", tag));
+  }
+  // The flag doesn't matter if the lanes match the turn.
+  TEST_EQUAL(GetRecommended(SelectTurn("|||slight_right", GoStraight, true).m_lanes), "Through|Through|Through|-", ());
+  TEST_EQUAL(GetRecommended(SelectTurn("||slight_right", TurnSlightRight, true).m_lanes), "-|-|SlightRight", ());
 }
 
 UNIT_TEST(SelectRecommendedLanes_TurnMatchesLanes)

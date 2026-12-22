@@ -137,7 +137,8 @@ void SelectRecommendedLanes(std::vector<RouteSegment> & routeSegments)
     if (impl::SetRecommendedLaneWays(t.m_turn, lanesInfo))
       continue;
     // If not, check if the turn just follows the road past lanes that leave it.
-    if (impl::SetContinuingLanesAsRecommended(t.m_turn, lanesInfo))
+    if ((t.m_turn == CarDirection::GoStraight || !t.m_isLeavingRoad) &&
+        impl::SetContinuingLanesAsRecommended(t.m_turn, lanesInfo))
       continue;
     // If not, check if there are elements in lanesInfo that correspond with the turn
     // approximately. If so, fix up all those elements.

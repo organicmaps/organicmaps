@@ -142,7 +142,8 @@ std::string DebugPrint(TurnItem const & turnItem)
   out << "TurnItem "
       << "{ m_index = " << turnItem.m_index << ", m_turn = " << DebugPrint(turnItem.m_turn)
       << ", m_lanes = " << ::DebugPrint(turnItem.m_lanes) << ", m_exitNum = " << turnItem.m_exitNum
-      << ", m_pedestrianDir = " << DebugPrint(turnItem.m_pedestrianTurn) << " }";
+      << ", m_pedestrianDir = " << DebugPrint(turnItem.m_pedestrianTurn)
+      << ", m_isLeavingRoad = " << turnItem.m_isLeavingRoad << " }";
   return out.str();
 }
 
