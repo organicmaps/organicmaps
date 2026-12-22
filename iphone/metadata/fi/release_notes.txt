@@ -1,39 +1,36 @@
-## Reitit ja kirjanmerkit
-• UUTTA! Seuraa tallennettua reittiä. Napauta ”Navigoi” ja valitse lähtöpiste kartalta tai korkeusprofiilista
-• Käännä suunnan suunnittelutyökalussa ja katso edessä olevan osuuden korkeusnousu ja -lasku
-• Napauta kartalla näkyvää vaellus- tai pyöräilyreittiä seurataaksesi sitä tallentamatta sitä ensin
-• Suuntanuolet näkyvät vain valitulla reitillä tai polulla
-• Vedä korkeuskaaviota pitkin pitääksesi valitun pisteen näkyvissä kartalla, myös pitkien reittien ja reittisuunnitelmien kohdalla
-• Korjattuja ongelmia tallennettujen reittien kanssa
-• Tuodut reitit säilyttävät käyttökelpoiset osuudet, vaikka aikaleimat olisivat puutteellisia
-• Kun lisäät kirjanmerkin paikalle, joka on avattu geolinkistä, kirjanmerkki säilyttää linkin mukaisen mukautetun nimen
+• UUTTA! Tuki iPhone Duolle
 
 ## Reititys ja navigointi
-• UUTTA! Kävelyreitit merkitsevät vaikeita polkuja ja reittejä, joita on vaikea havaita. Napauta varoitusta nähdäksesi, kuinka pitkä kyseinen osuus on, tai ota käyttöön ”Vältä vaikeita polkuja”
-• Ota ”Vältä portaita” käyttöön kävellessäsi tai pyöräillessäsi. Pyöräilijät voivat myös välttää päällystämättömiä teitä
-• Korkeuskaavio pysyy näkyvissä, kun sovellus laskee kävely- tai pyöräilyreitin uudelleen
-• KML-muodossa tallennetut tai KMZ-muodossa jaetut reitit säilyttävät niiden laskemisessa käytetyt reitityasetukset
-• Korjattu kaatuminen, joka ilmeni vaihdettaessa CarPlay-tilaan, kun kartta oli zoomattu täyteen
-• Ohjaus päättyy, jos poistat seuraamasi reitin tai sen sisältävän kirjanmerkkiluettelon
-• Korjattu reitin laskenta, kun reitti alkaa tai päättyy keskellä tietä, jolla on ehdollinen nopeusrajoitus
-• Poistettu tarpeeton kehotus päivittää korkeuskäyrät ajon aikana
+• UUTTA! Kävelyreiteillä voi välttää sorateitä ja muita päällystämättömiä teitä. Ota ”Vältä päällystämättömiä teitä” -toiminto käyttöön erikseen kävelyä, pyöräilyä ja autoilua varten
+• Ääniopastus jatkuu automaattisesti, kun lisäät tai poistat välipysähdyksen
+• Korjattu reitinlaskennan virheitä ja pitkiä kiertoreittejä umpikujien ja katkenneiden teiden lähellä
 
-## Kartta, haku ja lataukset
-• OpenStreetMap-tiedot joulukuun 2. päivän tilanteen mukaan
-• Parannettu osoitehaku Yhdysvalloissa ja Kanadassa. Haku on nopeampaa kaikkialla
-• Nopeammat kartta-animaatiot
-• Korjattu kartan vieritys napojen lähellä ja pyyhkäisyn yhteydessä heti puristeleikkauksen jälkeen
-• Kun valitset reitin alueelta, jota et ole ladannut, voit ladata kartan painikkeen avulla
-• Jos latausta ei voi käynnistää uudelleen, sovellus selittää syyn ja ehdottaa mobiilidatan käyttöönottoa tarvittaessa
-• Korjattu kaatuminen, joka saattoi ilmetä karttaa päivitettäessä tai poistettaessa
-• Jos palvelin lakkaa vastaamasta kartan latauksen aikana, sovellus yrittää seuraavaa palvelinta aikaisemmin
-• Parannetut nimet gondoleille, tuolihisseille ja muille hisseille persiaksi, arabiaksi, venäjäksi ja ukrainaksi
+## GPS-reitit, kirjanmerkit ja alueet
+• UUTTA! Napauta tuotua aluetta (monikulmiota) kirjanmerkkiluettelossa nähdäksesi sen kartalla. Voit nimetä sen uudelleen, muuttaa sen väriä, piilottaa sen, siirtää sen toiseen luetteloon tai poistaa sen
+• Valitse reitin aloituskohta vetämällä sormea pitkin korkeusprofiilia. Korostettu osuus ja suuntanuoli liikkuvat sormesi mukana
+• Lajittele tallennetut alueet nimen tai päivämäärän mukaan. Lajitellut luettelot päivittyvät automaattisesti, kun nimeät kirjanmerkin, reitin tai alueen uudelleen
+• Kun tallennat kulkemasi reitin navigoinnin aikana, kartta seuraa edelleen suunniteltua reittiä ja reittiohjeet pysyvät näkyvissä
+• Poistettu ilmoitus, joka näkyi palatessasi sovellukseen reitin tallennuksen aikana
+• Jos napautat ”Poista” reitin tallennuksen aikana, voit valita vahvistusikkunassa ”Jatka tallennusta”
+• Korjattu ongelmia KML-tiedostojen tuonnissa Google Earth Prosta ja muista sovelluksista. Luettelot saattoivat olla tyhjiä ja kirjanmerkit, reittien värit tai viivojen paksuudet kadota
+• Korjattu virhe, jonka vuoksi tuodut kirjanmerkkiluettelot saattoivat kadota sovelluksen uudelleenkäynnistyksen jälkeen
+• Korjattu kaatuminen ja äkilliset hypähdykset, joita saattoi esiintyä, kun suurennettua korkeusprofiilia siirrettiin näytön asettelun muuttuessa
 
-## Paikat ja muokkaus
-• Viikoittaiset aukioloajat alkavat nyt tänään ja näyttävät erilliset aikavälit paikoille, jotka sulkeutuvat lounastauon ajaksi
-• Kartalla näkyy nyt autotallikompleksien nimet
-• Paikan nimi pysyy näkyvissä paikan tiedoissa kirjanmerkin muokkaamisen jälkeen
-• ”Kerros”-kentässä selitetään nyt, että pohjakerros on 0
-• Korjattu kaatumiset, kun lisätään paikka, joka vaatii kartan lataamista, ja kun avataan valikko kerrosten sulkemisen jälkeen
+## Kartat, haku ja käännökset
+• OpenStreetMap-tiedot 22. joulukuuta
+• Kartta siirtyy nyt nopeammin sijaintiisi
+• Korjattu vapaan tallennustilan tarkistus, kun päivität karttoja tai yrität latausta uudelleen
+• Korjattu virhe, joka ilmeni lähetettäessä muokkauksia OpenStreetMapiin, jos muutoskokoelman kommentissa oli &-merkkejä tai lainausmerkkejä
+• Etsi vuoristomajoja ja suojapaikkoja serbiaksi kyrillisin tai latinalaisin aakkosin. Toiminnot ”Näytä reitti” ja ”Piilota reitti” on nyt käännetty serbiaksi
+• Parannetut valkovenäjänkieliset käännökset karttoihin, aukioloaikoihin ja pyöräilyyn
+• Etsi pommisuojia kartalta
+• Päivitetyt ukrainankieliset käännökset
+
+## Käyttöliittymä
+• Korjattu ongelma, jossa zoomaus- ja sijaintipainikkeet saattoivat peittää kompassin tai reitin tallennuspainikkeen
+• Hakutulokset ja paikkatiedot näkyvät iPadissa vierekkäin, kun ikkuna on riittävän leveä
+• Hakuehdotuksia on helpompi napauttaa, ja ne ovat linjassa alla olevien tulosten kanssa myös suurella tekstikoolla
+• Jos kartan lataus epäonnistuu, kyseisestä alueesta näytetään vain yksi ilmoitus
+• Kun napautat karttaluettelossa ”Yritä uudelleen” -painiketta, sovellus pyytää tarvittaessa lupaa käyttää mobiilidataa
 
 Katso yksityiskohtaiset julkaisutiedot osoitteessa organicmaps.app/news

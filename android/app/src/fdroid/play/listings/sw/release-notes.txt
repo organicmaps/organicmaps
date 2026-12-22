@@ -1,9 +1,10 @@
-• Njia iliyohifadhiwa: chagua mwanzo kwenye ramani au wasifu wa juu. Fuata njia yoyote.
-• Utafutaji wa haraka zaidi, matokeo bora ya anwani nchini Marekani na Kanada
-• Data za OSM: 2 Desemba
-• Epuka ngazi ukiwa kwa miguu au kwa baiskeli, na barabara zisizo na lami ukiwa kwa baiskeli
-• Njia za kutembea huashiria njia ngumu ili uziiepuke
-• Rekodi bora ya njia na urejeshaji wa GPS
-• Marekebisho ya Android Auto
-• Uhuishaji wa ramani wa haraka na laini zaidi
-Soma zaidi kwenye omaps.org/news
+• Fuata njia za kutembea na za baiskeli kwenye ramani
+• Fuata njia za GPS ukiendesha gari kwa Android Auto
+• Epuka barabara zisizo na lami kwa miguu, baiskeli au gari
+• Hariri na panga maeneo yaliyoletwa, alamisho na njia
+• Data ya OSM hadi Desemba 22
+• Tafuta maficho dhidi ya mabomu kwenye ramani
+• Ramani hurudi kwenye eneo lako haraka zaidi
+• Tumerekebisha njia na mizunguko mirefu karibu na barabara zilizokatika au zisizo na njia ya kutokea
+• Marekebisho na maboresho
+Zaidi omaps.org/news

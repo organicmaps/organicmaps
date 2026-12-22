@@ -1,9 +1,10 @@
-• Wybierz początek na mapie lub profilu wysokości i podążaj zapisanym śladem w dowolnym kierunku
-• Lepsze wyszukiwanie adresów w USA i Kanadzie. Szybsze wyszukiwanie na całym świecie
-• Dane OSM z 2 grudnia
-• Omijaj schody pieszo i na rowerze, a na rowerze także drogi nieutwardzone
-• Trudne szlaki są oznaczone na trasach pieszych i można je ominąć
-• Ulepszono zapis śladów i odzyskiwanie sygnału GPS
-• Poprawki w Android Auto
-• Szybsze i płynniejsze animacje mapy
+• Podążaj trasami pieszymi i rowerowymi z mapy
+• Podczas jazdy podążaj śladem GPS w Android Auto
+• Unikaj dróg gruntowych pieszo, rowerem i autem
+• Edytuj i sortuj zaimportowane obszary wraz z zakładkami i śladami
+• Dane OSM z 22 grudnia
+• Znajdź schrony przeciwbombowe na mapie
+• Mapa szybciej przesuwa się do Twojej pozycji
+• Naprawiono błędy wyznaczania tras i długie objazdy przy ślepych ulicach i niepołączonych drogach
+• Poprawki błędów i ulepszenia
 Więcej na omaps.org/pl/news

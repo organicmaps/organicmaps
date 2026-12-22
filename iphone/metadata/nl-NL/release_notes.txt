@@ -1,39 +1,36 @@
-## Tracks & bladwijzers
-• NIEUW! Volg een opgeslagen track. Tik op „Navigeren“ en kies je startpunt op de kaart of het hoogteprofiel
-• Keer de richting om in de planner en bekijk de hoogtewinst en -verlies voor het komende traject
-• Tik op een weergegeven wandel- of fietsroute om deze te volgen zonder deze eerst op te slaan
-• Richtingspijlen verschijnen alleen op het geselecteerde traject of wandelpad
-• Sleep over de hoogtekaart om het geselecteerde punt op de kaart in beeld te houden, zelfs bij lange tracks en routes
-• Problemen met opgenomen tracks opgelost
-• Geïmporteerde tracks behouden bruikbare delen, zelfs wanneer tijdstempels onvolledig zijn
-• Wanneer je een bladwijzer maakt voor een plaats die via een geolink is geopend, behoudt de bladwijzer de aangepaste naam van de link
+• NIEUW! Ondersteuning voor de iPhone Duo
 
-## Routing en navigatie
-• NIEUW! Wandelroutes markeren moeilijke paden en routes die moeilijk te zien zijn. Tik op een waarschuwing om te zien hoe lang het traject is, of schakel ‘Vermijd moeilijke paden’ in
-• Schakel „Vermijd trappen“ in tijdens het wandelen of fietsen. Fietsers kunnen ook onverharde wegen vermijden
-• De hoogtekaart blijft zichtbaar terwijl de app een wandel- of fietsroute herberekent
-• Routes die zijn opgeslagen als KML of gedeeld als KMZ behouden de routevoorkeuren die zijn gebruikt om ze te berekenen
-• Een crash bij het overschakelen naar CarPlay terwijl de kaart volledig was ingezoomd, is verholpen
-• De routebegeleiding stopt als je het parcours dat je volgt of de bladwijzerlijst waarin het is opgenomen, verwijdert
-• Routeberekeningen zijn gecorrigeerd wanneer een route halverwege een weg met een voorwaardelijke snelheidslimiet begint of eindigt
-• Een overbodige vraag om hoogtelijnen tijdens het rijden bij te werken is verwijderd
+## Routebepaling en navigatie
+• NIEUW! Wandelroutes kunnen grindpaden en andere onverharde wegen vermijden. Schakel ‘Vermijd onverharde wegen’ afzonderlijk in voor wandelen, fietsen en autorijden
+• De stembegeleiding wordt automatisch hervat nadat je een tussenstop hebt toegevoegd of verwijderd
+• Fouten bij de routeberekening en lange omwegen bij doodlopende en niet-aangesloten wegen zijn verholpen
 
-## Kaart, zoeken & downloads
-• OpenStreetMap-gegevens per 2 december
-• Verbeterde adreszoekfunctie in de VS en Canada. Het zoeken gaat overal sneller
-• Snellere kaartanimaties
-• Het scrollen op de kaart bij de polen en bij het vegen direct na een knijpgebaar is verholpen
-• Wanneer je een track selecteert in een regio die je niet hebt gedownload, kun je via een knop de kaart downloaden
-• Als een download niet opnieuw kan worden gestart, legt de app uit waarom en biedt de app aan om mobiele data in te schakelen indien nodig
-• Een crash verholpen die kon optreden bij het bijwerken of verwijderen van een kaart
-• Als een server tijdens het downloaden van een kaart niet meer reageert, probeert de app eerder de volgende server
-• Verbeterde namen voor gondels, stoeltjesliften en andere liften in het Perzisch, Arabisch, Russisch en Oekraïens
+## GPS-tracks, bladwijzers en gebieden
+• NIEUW! Tik in een bladwijzerlijst op een geïmporteerd gebied (polygoon) om het op de kaart te bekijken. Je kunt het een andere naam of kleur geven, het verbergen, naar een andere lijst verplaatsen of verwijderen
+• Sleep je vinger over het hoogteprofiel om te kiezen waar je een track wilt gaan volgen. Het gemarkeerde deel en de richtingspijl bewegen met je vinger mee
+• Sorteer opgeslagen gebieden op naam of datum. Gesorteerde lijsten worden automatisch vernieuwd wanneer je een bladwijzer, track of gebied een andere naam geeft
+• Als je tijdens de navigatie een opgenomen track opslaat, blijft de kaart je route volgen en blijven de aanwijzingen zichtbaar
+• De waarschuwing die verscheen wanneer je tijdens het opnemen van een track terugkeerde naar de app, is verwijderd
+• Als je tijdens het opnemen van een track op ‘Verwijder’ tikt, kun je in het bevestigingsvenster ‘Opname voortzetten’ kiezen
+• Problemen bij het importeren van KML-bestanden uit Google Earth Pro en andere apps zijn verholpen, waaronder lege lijsten, ontbrekende bladwijzers en verloren gegane trackkleuren of lijndiktes
+• Een fout verholpen waardoor geïmporteerde bladwijzerlijsten konden verdwijnen na het opnieuw opstarten van de app
+• Een crash en plotselinge sprongen zijn verholpen die konden optreden als de schermindeling veranderde terwijl je het ingezoomde hoogteprofiel versleepte
 
-## Plaatsen & bewerken
-• De wekelijkse openingstijden beginnen nu met vandaag en tonen aparte tijdsvakken voor locaties die tijdens de lunch gesloten zijn
-• De kaart toont nu de namen van parkeergarages
-• De plaatsnaam blijft zichtbaar in de plaatsgegevens nadat je een bladwijzer hebt bewerkt
-• Het veld „Verdieping“ geeft nu aan dat de begane grond 0 is
-• Crashes verholpen bij het toevoegen van een plaats waarvoor een kaartdownload nodig is en bij het openen van het menu na het sluiten van ‘Layers’
+## Kaarten, zoeken en vertalingen
+• OpenStreetMap-gegevens per 22 december
+• De kaart gaat nu sneller naar je locatie
+• De app controleert de beschikbare opslagruimte nu correct bij kaartupdates en nieuwe downloadpogingen
+• Een probleem opgelost bij het uploaden van OpenStreetMap-bewerkingen met ampersands of aanhalingstekens in het commentaar bij de wijzigingsset
+• Zoek in het Servisch naar berghutten en schuilplaatsen met het Cyrillische of Latijnse alfabet. ‘Route tonen’ en ‘Route verbergen’ zijn nu vertaald in het Servisch
+• Verbeterde Wit-Russische vertalingen voor kaarten, openingstijden en fietsen
+• Zoek schuilkelders op de kaart
+• Bijgewerkte Oekraïense vertalingen
+
+## Gebruikersinterface
+• Een probleem verholpen waarbij de zoom- en locatieknoppen het kompas of de knop voor het opnemen van een track konden bedekken
+• Zoekresultaten en plaatsdetails worden op de iPad naast elkaar weergegeven wanneer het venster breed genoeg is
+• Zoeksuggesties zijn makkelijker aan te tikken en staan op één lijn met de resultaten eronder, ook bij grotere tekst
+• Bij elke mislukte kaartdownload wordt één melding weergegeven voor de betreffende regio
+• Als je in de kaartenlijst op ‘Probeer opnieuw’ tikt, vraagt de app zo nodig toestemming om mobiele data te gebruiken
 
 Volledige versie-informatie op organicmaps.app/nl/news

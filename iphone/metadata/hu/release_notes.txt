@@ -1,39 +1,36 @@
-## Nyomvonalak és könyvjelzők
-• ÚJ! Kövessen egy mentett nyomvonalat. Érintse meg a „Navigáció” gombot, és válassza ki a kiindulási pontját a térképen vagy a magassági ábrán
-• Fordítsa meg az irányt a tervezőben, és tekintse meg az előtte lévő szakasz magasságnyereségét és -veszteségét
-• Érintse meg a térképen megjelenő túra- vagy kerékpáros útvonalat, hogy kövesse azt anélkül, hogy előbb elmentené
-• Az iránynyilak csak a kiválasztott nyomvonalon vagy túraútvonalon jelennek meg
-• Húzza az emelkedési diagramot, hogy a kiválasztott pont a térképen látható maradjon, még hosszú nyomvonalak és útvonalak esetén is
-• A rögzített nyomvonalakkal kapcsolatos problémák kijavítása
-• Az importált nyomvonalak akkor is megőrzik a használható szakaszokat, ha az időbélyegek hiányosak
-• Ha egy földrajzi linkről megnyitott helyet jelöl meg könyvjelzővel, a könyvjelző megtartja a linkből származó egyéni nevet
+• ÚJ! Az iPhone Duo támogatása
 
 ## Útvonaltervezés és navigáció
-• ÚJ! A gyalogos útvonalak jelzik a nehezen észrevehető, nehéz ösvényeket és utakat. Érintse meg a figyelmeztetést, hogy megnézze, milyen hosszú az adott szakasz, vagy kapcsolja be a „Nehéz túraösvények elkerülése” funkciót
-• Gyaloglás vagy kerékpározás közben kapcsolja be a „Lépcsők elkerülése” funkciót. A kerékpárosok elkerülhetik a burkolatlan utakat is
-• A magassági diagram látható marad, amíg az alkalmazás újraszámolja a gyalogos vagy kerékpáros útvonalat
-• A KML formátumban mentett vagy KMZ formátumban megosztott útvonalak megőrzik a kiszámításukhoz használt útvonaltervezési beállításokat
-• Kijavítottuk azt a hibát, amely a térkép teljes nagyításakor a CarPlay-re való átváltáskor összeomlást okozott
-• A navigáció véget ér, ha törli a követett nyomvonalat vagy azt tartalmazó könyvjelzőlistát
-• Kijavítottuk az útvonal-számításokat, amikor az útvonal egy feltételes sebességkorlátozású út mentén félúton kezdődik vagy végződik
-• Eltávolítottuk a vezetés közbeni magassági vonalak frissítésére vonatkozó felesleges felhívást
+• ÚJ! A gyalogos útvonalak már a kavicsos ösvényeket és más burkolatlan utakat is elkerülhetik. A „Burkolatlan utak elkerülése” beállítást külön kapcsolhatja be gyalogláshoz, kerékpározáshoz és autózáshoz
+• A hangos navigáció automatikusan folytatódik, miután hozzáad vagy töröl egy köztes megállót
+• Kijavítottuk a zsákutcák és a megszakadó utak közelében előforduló útvonaltervezési hibákat és hosszú kerülőket
 
-## Térkép, keresés és letöltések
-• OpenStreetMap-adatok december 2-i állapot szerint
-• Továbbfejlesztett címkeresés az Egyesült Államokban és Kanadában. A keresés mindenhol gyorsabb
-• Gyorsabb térképanimációk
-• Javítva lett a térkép görgetése a sarkok közelében, valamint akkor, amikor közvetlenül egy összecsípő mozdulat után csúsztatnak
-• Ha olyan régióban választ ki egy nyomvonalat, amelyet még nem töltött le, egy gomb segítségével letöltheti a térképet
-• Ha a letöltés nem indítható újra, az alkalmazás megmagyarázza az okát, és szükség esetén felajánlja a mobiladat-kapcsolat engedélyezését
-• Kijavítottuk azt a programleállást, amely a térkép frissítésekor vagy törlésekor előfordulhatott
-• Ha a térkép letöltése közben egy szerver nem válaszol, az alkalmazás hamarabb megpróbálja a következő szervert
-• Javítottuk a kabinos és ülőliftek, valamint más felvonók perzsa, arab, orosz és ukrán elnevezését
+## GPS-nyomvonalak, könyvjelzők és területek
+• ÚJ! A térképen való megjelenítéshez koppintson egy importált területre (sokszögre) a könyvjelzőlistán. A területet átnevezheti, átszínezheti, elrejtheti, másik listára helyezheti vagy törölheti
+• Húzza végig az ujját a magassági profilon, és válassza ki, hol szeretne csatlakozni a nyomvonalhoz. A kiemelt szakasz és az iránynyíl az ujjával együtt mozog
+• A mentett területeket név vagy dátum szerint rendezheti. A rendezett listák automatikusan frissülnek, ha átnevez egy könyvjelzőt, nyomvonalat vagy területet
+• Ha navigáció közben menti a rögzített nyomvonalat, a térkép továbbra is követi az útvonalat, és az utasítások láthatók maradnak
+• Eltávolítottuk a figyelmeztetést, amely akkor jelent meg, amikor nyomvonal rögzítése közben visszatért az alkalmazásba
+• Ha nyomvonal rögzítése közben a „Törlés” gombra koppint, a megerősítő ablakban választhatja a „Rögzítés folytatása” lehetőséget
+• Kijavítottuk a Google Earth Pro és más alkalmazások KML-fájljainak importálási hibáit. A listák üresen jelenhettek meg, eltűnhettek könyvjelzők, és elveszhettek a nyomvonalak színére vagy vonalvastagságára vonatkozó adatok
+• Kijavítottunk egy hibát, amely miatt az alkalmazás újraindítása után az importált könyvjelzőlisták eltűnhettek
+• Megszüntettük az alkalmazás összeomlását és a hirtelen ugrásokat, amelyek a nagyított magassági profil húzásakor jelentkeztek, ha közben megváltozott a képernyő elrendezése
 
-## Helyek és szerkesztés
-• A heti nyitvatartási idő mostantól a mai naptól kezdődik, és külön időtartományokat jelenít meg azoknál a helyeknél, amelyek ebédszünetre zárnak
-• A térkép most már megjeleníti a parkolóházak nevét
-• A könyvjelző szerkesztése után a hely neve látható marad az adatlapon
-• A „Szint” mező most már azt jelzi, hogy a földszint 0
-• Kijavítottuk az összeomlásokat, amikor olyan helyet adtak hozzá, amelyhez térképletöltés szükséges, valamint amikor a Rétegek bezárása után megnyitották a menüt
+## Térképek, keresés és fordítások
+• Az OpenStreetMap december 22-i adatai
+• A térkép gyorsabban navigál az aktuális helyére
+• Javítottuk a szabad tárhely ellenőrzését a térképek frissítésekor és a letöltések újrapróbálásakor
+• Kijavítottuk azt a hibát, amely miatt nem sikerült feltölteni a módosításokat az OpenStreetMapre, ha a módosításcsomag megjegyzésében „&” jel vagy idézőjel szerepelt
+• Keressen hegyi menedékházakat és esőbeállókat szerbül, cirill vagy latin betűkkel. A „Nyomvonal megjelenítése” és a „Nyomvonal elrejtése” parancs már szerbül is elérhető
+• Javított fehérorosz fordítások a térképekhez, nyitvatartási időkhöz és kerékpározáshoz
+• Keressen óvóhelyeket a térképen
+• Frissített ukrán fordítások
+
+## Felhasználói felület
+• A nagyítás és a helymeghatározás gombjai már nem takarják el az iránytűt vagy a nyomvonal rögzítésére szolgáló gombot
+• Az iPaden a keresési eredmények és a hely adatai egymás mellett jelennek meg, ha az ablak elég széles
+• A keresési javaslatokra könnyebb rákoppintani, és nagyobb betűméret esetén is igazodnak az alattuk megjelenő találatokhoz
+• Ha egy térkép letöltése sikertelen, az érintett régióról csak egy figyelmeztetés jelenik meg
+• Ha a térképek listájában az „Újra” gombra koppint, az alkalmazás szükség esetén kéri a mobiladat-használat engedélyezését
 
 Részletes kiadási megjegyzések az organicmaps.app/hu/news oldalon

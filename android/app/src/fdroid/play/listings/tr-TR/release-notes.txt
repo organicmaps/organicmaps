@@ -1,9 +1,10 @@
-• Haritada veya yükseklik profilinde başlangıç noktasını seçip kayıtlı izi istediğiniz yönde takip edin
-• Daha hızlı arama, ABD ve Kanada'da daha iyi adres sonuçları
-• OSM verileri: 2 Aralık
-• Yürürken veya bisikletle merdivenlerden, bisikletle ise asfaltsız yollardan kaçının
-• Yürüyüşlerdeki zorlu yollar: uyarılar ve bunları önleme seçeneği
-• Daha iyi iz kaydı ve GPS kurtarma
-• Android Auto düzeltmeleri
-• Daha hızlı, daha akıcı harita animasyonları
+• Haritadaki yürüyüş ve bisiklet rotalarını izleyin
+• Sürüşte Android Auto ile GPS izlerini takip edin
+• Yaya, bisiklet ve araç rotalarında asfaltsız yollardan kaçının
+• İçe aktarılan alanları, yer imlerini ve izleri düzenleyip sıralayın
+• 22 Aralık tarihli OSM verileri
+• Haritada bomba sığınaklarını bulun
+• Harita konumunuza daha hızlı gider
+• Çıkmaz sokaklar ve kopuk yollar yakınındaki rota hataları ve uzun dolambaçlar giderildi
+• Düzeltmeler ve iyileştirmeler
 Ayrıntılar: omaps.org/tr/news

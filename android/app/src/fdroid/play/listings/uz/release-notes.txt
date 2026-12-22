@@ -1,9 +1,10 @@
-• Xarita yoki balandlik grafigida boshlanishini tanlab, saqlangan trekdan ikki yoʻnalishda ham boring
-• Tezroq qidiruv, AQSh va Kanadada yaxshiroq manzil natijalari
-• OSM: 2-dekabr
-• Piyoda yoki velosipedda zinapoyalarni, velosipedda esa tuproq yoʻllarni ham chetlab oʻting
-• Piyoda yoʻnalishlarida qiyin soʻqmoqlar belgilanadi, ularni chetlab oʻtish mumkin
-• Trek yozish va GPS tiklanishi yaxshilandi
-• Android Auto tuzatishlari
-• Xarita animatsiyasi tezroq va ravonroq
+• Xaritadagi piyoda va veloyo‘nalishlar bo‘ylab yuring
+• Mashinada Android Auto bilan GPS izlariga ergashing
+• Piyoda, velosipedda yoki mashinada tuproq yo‘llardan saqlaning
+• Import qilingan hududlar, xatcho‘plar va izlarni tahrirlang va saralang
+• OSM, 22-dekabr
+• Xaritadan bomba boshpanalarini toping
+• Xarita joyingizga tezroq o‘tadi
+• Boshi berk va uzilgan yo‘llar yaqinidagi yo‘nalish xatolari va uzoq aylanmalar tuzatildi
+• Tuzatishlar va yaxshilanishlar
 Batafsil: omaps.org/news

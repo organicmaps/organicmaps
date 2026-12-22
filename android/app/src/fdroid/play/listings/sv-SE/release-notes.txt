@@ -1,9 +1,10 @@
-• Välj startpunkt på kartan eller höjdprofilen och följ ett sparat spår åt valfritt håll
-• Bättre adressökning i USA och Kanada. Snabbare sökning överallt
-• OpenStreetMap-data från 2 december
-• Undvik trappor till fots och på cykel samt grus- och jordvägar på cykel
-• Svåra stigar markeras på gångrutter så att du kan undvika dem
-• Bättre spårinspelning och återhämtning när GPS-signalen försvinner
-• Rättelser för Android Auto
-• Snabbare, mjukare kartanimationer
+• Följ vandrings- och cykelrutter på kartan
+• Följ GPS-spår med Android Auto när du kör
+• Undvik oasfalterade vägar till fots, på cykel eller med bil
+• Redigera och sortera importerade områden tillsammans med bokmärken och spår
+• OSM-data från den 22 december
+• Hitta skyddsrum på kartan
+• Kartan går nu snabbare till din position
+• Åtgärdat ruttfel och långa omvägar vid återvändsgränder och vägar utan anslutning till vägnätet
+• Felrättningar och förbättringar
 Mer på omaps.org/sv/news

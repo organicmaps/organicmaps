@@ -1,9 +1,10 @@
-• Vælg startpunktet på kortet eller højdeprofilen, og følg et gemt spor i begge retninger
-• Bedre adressesøgning i USA og Canada. Hurtigere søgning overalt
-• OpenStreetMap-data fra 2. december
-• Undgå trapper til fods og på cykel, og undgå også grus- og jordveje på cykel
-• Svære stier er markeret på vandreruter, så du kan undgå dem
-• Bedre sporoptagelse og genoprettelse af GPS-forbindelsen
-• Rettelser til Android Auto
-• Hurtigere og mere flydende kortanimationer
+• Følg vandre- og cykelruter på kortet
+• Følg GPS-spor med Android Auto under kørslen
+• Undgå uasfalterede veje til fods, på cykel og i bil
+• Rediger og sortér importerede områder sammen med bogmærker og spor
+• OSM-data pr. 22. december
+• Find beskyttelsesrum på kortet
+• Kortet går nu hurtigere til din position
+• Rettet rutefejl og lange omveje ved blinde veje og veje uden forbindelse til vejnettet
+• Fejlrettelser og forbedringer
 Mere på omaps.org/news
