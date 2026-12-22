@@ -4,7 +4,7 @@
 
 
 /* Button text (should be short) */
-"cancel" = "Futa";
+"cancel" = "Ghairi";
 
 /* Button which deletes downloaded country */
 "delete" = "Futa";
@@ -1153,6 +1153,9 @@
 
 /* Title for the "Delete All" button on the Recently Deleted Lists screen. */
 "delete_all" = "Futa Zote";
+
+/* Alert title before permanently deleting all lists shown in Recently Deleted. The buttons are Cancel and Delete All. */
+"bookmarks_delete_all_confirmation" = "Ungependa kufuta orodha hizi zote kabisa?";
 
 /* Title for the "Recover" button on the Recently Deleted Lists screen. */
 "recover" = "Rejesha";
