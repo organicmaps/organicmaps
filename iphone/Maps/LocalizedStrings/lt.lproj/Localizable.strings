@@ -1162,6 +1162,9 @@
 /* Title for the "Delete All" button on the Recently Deleted Lists screen. */
 "delete_all" = "Šalinti viską";
 
+/* Alert title before permanently deleting all lists shown in Recently Deleted. The buttons are Cancel and Delete All. */
+"bookmarks_delete_all_confirmation" = "Visam laikui pašalinti visus šiuos sąrašus?";
+
 /* Title for the "Recover" button on the Recently Deleted Lists screen. */
 "recover" = "Atkurti";
 

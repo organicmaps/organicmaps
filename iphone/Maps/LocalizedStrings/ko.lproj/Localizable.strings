@@ -1162,6 +1162,9 @@
 /* Title for the "Delete All" button on the Recently Deleted Lists screen. */
 "delete_all" = "모두 삭제";
 
+/* Alert title before permanently deleting all lists shown in Recently Deleted. The buttons are Cancel and Delete All. */
+"bookmarks_delete_all_confirmation" = "이 목록을 모두 영구적으로 삭제하시겠습니까?";
+
 /* Title for the "Recover" button on the Recently Deleted Lists screen. */
 "recover" = "복구";
 

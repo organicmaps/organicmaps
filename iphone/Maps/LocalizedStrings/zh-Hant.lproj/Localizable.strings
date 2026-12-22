@@ -1162,6 +1162,9 @@
 /* Title for the "Delete All" button on the Recently Deleted Lists screen. */
 "delete_all" = "刪除所有";
 
+/* Alert title before permanently deleting all lists shown in Recently Deleted. The buttons are Cancel and Delete All. */
+"bookmarks_delete_all_confirmation" = "要永久刪除所有這些列表嗎？";
+
 /* Title for the "Recover" button on the Recently Deleted Lists screen. */
 "recover" = "恢復";
 

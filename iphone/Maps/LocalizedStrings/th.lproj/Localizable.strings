@@ -1162,6 +1162,9 @@
 /* Title for the "Delete All" button on the Recently Deleted Lists screen. */
 "delete_all" = "ลบทั้งหมด";
 
+/* Alert title before permanently deleting all lists shown in Recently Deleted. The buttons are Cancel and Delete All. */
+"bookmarks_delete_all_confirmation" = "ลบรายการทั้งหมดเหล่านี้อย่างถาวรไหม";
+
 /* Title for the "Recover" button on the Recently Deleted Lists screen. */
 "recover" = "กู้คืน";
 

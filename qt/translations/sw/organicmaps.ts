@@ -5,7 +5,7 @@
 <message id="cancel">
 <extracomment>Button text (should be short)</extracomment>
 <source>Cancel</source>
-<translation>Futa</translation>
+<translation>Ghairi</translation>
 </message>
 <message id="delete">
 <extracomment>Button which deletes downloaded country</extracomment>

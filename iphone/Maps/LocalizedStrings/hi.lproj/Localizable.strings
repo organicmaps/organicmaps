@@ -1162,6 +1162,9 @@
 /* Title for the "Delete All" button on the Recently Deleted Lists screen. */
 "delete_all" = "सभी हटा दो";
 
+/* Alert title before permanently deleting all lists shown in Recently Deleted. The buttons are Cancel and Delete All. */
+"bookmarks_delete_all_confirmation" = "क्या इन सभी सूचियों को हमेशा के लिए मिटाएँ?";
+
 /* Title for the "Recover" button on the Recently Deleted Lists screen. */
 "recover" = "पुनः प्राप्त करें";
 

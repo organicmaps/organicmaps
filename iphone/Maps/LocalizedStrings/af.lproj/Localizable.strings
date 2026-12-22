@@ -1162,6 +1162,9 @@
 /* Title for the "Delete All" button on the Recently Deleted Lists screen. */
 "delete_all" = "Vee alles uit";
 
+/* Alert title before permanently deleting all lists shown in Recently Deleted. The buttons are Cancel and Delete All. */
+"bookmarks_delete_all_confirmation" = "Vee al hierdie lyste permanent uit?";
+
 /* Title for the "Recover" button on the Recently Deleted Lists screen. */
 "recover" = "Herstel";
 
