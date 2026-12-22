@@ -15,6 +15,11 @@ final class CarPlaySceneDelegate: UIResponder,
     CarPlayService.shared.sceneWillEnterForeground(scene)
   }
 
+  @available(iOS 15.4, *)
+  func contentStyleDidChange(_ contentStyle: UIUserInterfaceStyle) {
+    CarPlayService.shared.mainMapStyleDidChange(contentStyle)
+  }
+
   /// The Dashboard opens an internal URL to bring the map back to the main CarPlay screen.
   func scene(_: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     for context in URLContexts {

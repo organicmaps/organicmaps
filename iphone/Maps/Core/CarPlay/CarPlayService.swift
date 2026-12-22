@@ -41,6 +41,8 @@ final class CarPlayService: NSObject {
   private var dashboardController: CPDashboardController?
   private var interfaceController: CPInterfaceController?
   private var sessionConfiguration: CPSessionConfiguration?
+  private var sessionMapStyle: UIUserInterfaceStyle = .light
+  private var mainMapStyle: UIUserInterfaceStyle = .unspecified
   private var mapState = CarPlayMapOwnershipState()
   // Layout can run while the shared map is moving, before attachedDisplay is updated.
   private var transitioningTo: CarPlayMapDisplay?
@@ -135,16 +137,16 @@ final class CarPlayService: NSObject {
       )
     }
 
-    let configuration = CPSessionConfiguration(delegate: self)
-    sessionConfiguration = configuration
     searchService = searchService ?? CarPlaySearchService()
-    let router = ensureRouter()
+    let router = ensureCarPlaySession()
+    if #available(iOS 15.4, *) {
+      mainMapStyleDidChange(window.templateApplicationScene?.contentStyle ?? .unspecified)
+    }
 
     applyRootViewController()
     // Attach the one shared map even when CarPlay connects before the phone scene creates a window.
     updateMapPlacement()
 
-    updateContentStyle(configuration.contentStyle)
     if isNewSession || rootMapTemplate == nil {
       configureRootTemplate(using: router)
     } else {
@@ -165,7 +167,7 @@ final class CarPlayService: NSObject {
     if !(window.rootViewController is CarPlayDashboardMapViewController) {
       window.rootViewController = CarPlayDashboardMapViewController()
     }
-    _ = ensureRouter()
+    _ = ensureCarPlaySession()
     self.dashboardController = dashboardController
     updateMapPlacement()
     updateMapPlaceholders()
@@ -475,10 +477,15 @@ final class CarPlayService: NSObject {
     }
   }
 
-  private func ensureRouter() -> CarPlayRouter {
+  private func ensureCarPlaySession() -> CarPlayRouter {
     if let router {
       return router
     }
+
+    // Either display can connect first and outlive the other.
+    let configuration = CPSessionConfiguration(delegate: self)
+    sessionConfiguration = configuration
+    sessionMapStyle = configuration.contentStyle == .dark ? .dark : .light
 
     let router = CarPlayRouter()
     // Camera show/clear callbacks keep the cached CarPlay UI state exact while the phone owns routing.
@@ -575,7 +582,7 @@ final class CarPlayService: NSObject {
       activeCarPlayDisplay = nil
     }
     updateMapPlacement()
-    teardownRouterIfCarPlayDisconnected()
+    endSessionIfCarPlayDisconnected()
   }
 
   func destroy(window disconnectedWindow: CPWindow) {
@@ -588,7 +595,6 @@ final class CarPlayService: NSObject {
     bookmarkListObserver = nil
     window = nil
     interfaceController = nil
-    sessionConfiguration = nil
     searchService = nil
     phoneModeAlert = nil
     isTemplateOperationInProgress = false
@@ -598,11 +604,12 @@ final class CarPlayService: NSObject {
     }
 
     updateMapPlacement()
+    mainMapStyleDidChange(.unspecified)
 
     if dashboardWindow != nil {
       router?.cancelNavigationSession()
     }
-    teardownRouterIfCarPlayDisconnected()
+    endSessionIfCarPlayDisconnected()
   }
 
   func destroy() {
@@ -610,7 +617,7 @@ final class CarPlayService: NSObject {
     destroy(window: window)
   }
 
-  private func teardownRouterIfCarPlayDisconnected() {
+  private func endSessionIfCarPlayDisconnected() {
     guard window == nil, dashboardWindow == nil, let router else { return }
     // moveMap() may not run on disconnect, so hand routing back here too. No-op if already phone-owned.
     updateRoutingPresentation(for: .device)
@@ -622,6 +629,7 @@ final class CarPlayService: NSObject {
     router.cancelNavigationSession()
     MWMTextToSpeech.remove(self)
     self.router = nil
+    sessionConfiguration = nil
     routingOwner = .device
     needsCarPlayRoutingRestore = false
     mapState.reset()
@@ -686,19 +694,16 @@ final class CarPlayService: NSObject {
   }
 
   @objc func interfaceStyle() -> UIUserInterfaceStyle {
-    if effectiveDisplay == .dashboardCarPlay,
-       dashboardWindow?.traitCollection.userInterfaceIdiom == .carPlay {
-      return dashboardWindow?.traitCollection.userInterfaceStyle ?? .unspecified
-    }
-    if let window = window,
-       window.traitCollection.userInterfaceIdiom == .carPlay {
-      return rootTemplateStyle == .dark ? .dark : .light
-    }
-    return .unspecified
+    isCarplayActivated ? mapContentStyle : .unspecified
   }
 
-  /// Template controls, such as map buttons, follow the car's appearance and screen, which the window traits carry.
-  /// The map follows contentStyle instead: the car's map style, which "Always Show Dark Maps" keeps dark.
+  /// When Dashboard connects first at night, the session can report light until the main scene opens.
+  /// Dashboard exposes no map content style of its own. Its controls can be dark even with a daytime map.
+  private var mapContentStyle: UIUserInterfaceStyle {
+    mainMapStyle == .unspecified ? sessionMapStyle : mainMapStyle
+  }
+
+  /// Template controls always follow the car's interface appearance, independent of the map style.
   var templateTraitCollection: UITraitCollection {
     window?.traitCollection ?? .current
   }
@@ -714,16 +719,13 @@ final class CarPlayService: NSObject {
     }
   }
 
-  private func updateContentStyle(_ contentStyle: CPContentStyle) {
-    rootTemplateStyle = contentStyle == .dark ? .dark : .light
-    // Update the current map style in accordance with the CarPlay content theme.
-    ThemeManager.invalidate()
+  private var rootTemplateStyle: CPTripEstimateStyle {
+    mapContentStyle == .dark ? .dark : .light
   }
 
-  private var rootTemplateStyle: CPTripEstimateStyle = .light {
-    didSet {
-      (interfaceController?.rootTemplate as? CPMapTemplate)?.tripEstimateStyle = rootTemplateStyle
-    }
+  private func refreshContentStyle() {
+    rootMapTemplate?.tripEstimateStyle = rootTemplateStyle
+    ThemeManager.invalidate()
   }
 
   private func applyBaseRootTemplate() {
@@ -1044,10 +1046,15 @@ extension CarPlayService: CPSessionConfigurationDelegate {
   func sessionConfiguration(_: CPSessionConfiguration,
                             limitedUserInterfacesChanged _: CPLimitableUserInterface) {}
 
-  func sessionConfiguration(_: CPSessionConfiguration,
-                            contentStyleChanged contentStyle: CPContentStyle) {
-    // Handle the CarPlay content style changing triggered by the 'Always Show Dark Maps' toggle.
-    updateContentStyle(contentStyle)
+  func sessionConfiguration(_: CPSessionConfiguration, contentStyleChanged contentStyle: CPContentStyle) {
+    sessionMapStyle = contentStyle == .dark ? .dark : .light
+    refreshContentStyle()
+  }
+
+  func mainMapStyleDidChange(_ style: UIUserInterfaceStyle) {
+    guard mainMapStyle != style else { return }
+    mainMapStyle = style
+    refreshContentStyle()
   }
 }
 
