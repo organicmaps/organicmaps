@@ -747,7 +747,7 @@
     <string name="fuel_places">Заправки</string>
     <string name="medicine">Медицина</string>
     <string name="search_in_the_list">Пошук у списку</string>
-    <string name="religious_places">Святі місця</string>
+    <string name="religious_places">Релігійні місця</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Вибрати</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -776,11 +776,11 @@
     <string name="disconnect_usb_cable_title">Від\'єднайте кабель USB</string>
     <string name="enable_keep_screen_on">Тримайте екран увімкненим</string>
     <!-- Description in preferences -->
-    <string name="enable_keep_screen_on_description">Якщо увімкнено, екран завжди буде увімкнений під час відображення мапи.</string>
+    <string name="enable_keep_screen_on_description">Якщо увімкнено, екран не вимикатиметься під час показу мапи.</string>
     <!-- A preference title; keep short! -->
     <string name="enable_show_on_lock_screen">Показувати на заблокованому екрані</string>
     <!-- Description in preferences -->
-    <string name="enable_show_on_lock_screen_description">Якщо ввімкнено, вам не потрібно щоразу розблоковувати пристрій під час роботи програми.</string>
+    <string name="enable_show_on_lock_screen_description">Якщо увімкнено, застосунок працюватиме поверх екрана блокування, навіть коли пристрій заблоковано.</string>
     <!-- Current language of the map! -->
     <string name="change_map_locale">Мова мапи</string>
     <!-- OpenStreetMap text on splash screen -->
@@ -828,7 +828,7 @@
     <!-- Displayed on the Android Auto or CarPlay screen. Button to display maps on the car screen instead of a phone. Must be no more than 18 symbols! -->
     <string name="car_continue_in_the_car">На екран автомобіля</string>
     <!-- Ask user to grant location permissions -->
-    <string name="aa_location_permissions_request">Для роботи Organic Maps потрібен доступ до місцезнаходження. Коли це буде безпечно, перевірте сповіщення на телефоні.</string>
+    <string name="aa_location_permissions_request">Для роботи Organic Maps потрібен доступ до геоданих. Коли буде безпечно, перевірте сповіщення на телефоні.</string>
     <!-- Notification title for permission request from AA. -->
     <string name="aa_request_permission_notification">Ця програма потребує вашого дозволу</string>
     <!-- Grant Permissions button. -->

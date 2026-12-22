@@ -686,7 +686,7 @@
 </message>
 <message id="religious_places">
 <source>Religious places</source>
-<translation>Святі місця</translation>
+<translation>Релігійні місця</translation>
 </message>
 <message id="button_layer_terrain">
 <extracomment>Layers menu: label of the 3D terrain layer button</extracomment>

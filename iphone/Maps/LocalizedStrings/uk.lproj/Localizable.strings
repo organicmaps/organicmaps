@@ -919,7 +919,7 @@
 "not_all_shown_bookmarks_carplay" = "Відображаються не всі мітки";
 "switch_to_phone_bookmarks_carplay" = "Перейдіть на телефон, щоб побачити всі мітки";
 "speedcams_alert_title_carplay_1" = "Камери";
-"speedcams_alert_title_carplay_2" = "Інфо о камерах";
+"speedcams_alert_title_carplay_2" = "Попередження про камери";
 "download_map_carplay" = "Завантажте мапи в додатку Organic Maps на своєму пристрої";
 "carplay_roundabout_exit" = "%@ з’їзд";
 
@@ -948,7 +948,7 @@
 "fuel_places" = "Заправки";
 "medicine" = "Медицина";
 "search_in_the_list" = "Пошук у списку";
-"religious_places" = "Святі місця";
+"religious_places" = "Релігійні місця";
 
 /* Button that starts multi-selection in a bookmark list. */
 "select" = "Вибрати";
@@ -958,7 +958,7 @@
 
 /* Action that clears the multi-selection in a bookmark list. */
 "deselect_all" = "Скасувати вибір";
-"transit_not_found" = "Навігація на метро ще недоступна в цьому регіоні";
+"transit_not_found" = "Навігація в метро у цьому регіоні ще недоступна";
 "dialog_pedestrian_route_is_long_header" = "Жодного маршруту метро не знайдено";
 "dialog_pedestrian_route_is_long_message" = "Виберіть початкову чи кінцеву точку маршруту ближче до станції метро";
 
@@ -1137,7 +1137,7 @@
 "icloud_synchronization_error_alert_title" = "Збій синхронізації iCloud";
 
 /* iCloud error message: Failed to synchronize due to connection error */
-"icloud_synchronization_error_connection_error" = "Помилка: Не вдалося синхронізувати через помилку з'єднання";
+"icloud_synchronization_error_connection_error" = "Помилка: не вдалося синхронізувати через збій з'єднання";
 
 /* iCloud error message: Failed to synchronize due to iCloud quota exceeded */
 "icloud_synchronization_error_quota_exceeded" = "Помилка: Не вдалося синхронізувати через перевищення квоти iCloud";
