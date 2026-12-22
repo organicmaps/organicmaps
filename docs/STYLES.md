@@ -102,4 +102,25 @@ The `tools/unix/generate_drules.sh` script uses a customized version of [Kothic]
 stylesheet processor to compile MapCSS files into binary drawing rules files `data/drules_*.bin`.
 The processor also produces text versions of these files (`data/drules_*.txt`) to ease debugging.
 
+### Classifier guards (`extra_tag`)
+
+A guard matches a stored classifier path and its descendants. Raw OSM tags are unavailable at runtime.
+Use `[extra_tag=hwtag=oneway]` to require a match and `[extra_tag!=hwtag=oneway]` to exclude it.
+The shorthand `[hwtag=oneway]` works below because `hwtag` appears only as a primary key in `mapcss-mapping.csv`.
+
+```mapcss
+line|z15[highway=tertiary] {width: 2;}
+line|z15[highway=tertiary][hwtag=oneway] {width: 3;}
+```
+
+Some keys also appear as secondary keys in the mapping. For example, to override a drinking water
+caption for features with the `fee|yes` type, use `[amenity=drinking_water][extra_tag=fee=yes]`.
+Writing `[amenity=drinking_water][fee=yes]` leaves only the base caption.
+
+Kothic cannot combine `extra_tag` and `bbox_area` for the same type at the same zoom, even in separate rules.
+For intermittent water, use the static selector `[natural=water][intermittent?]`.
+
+Terrain contour rendering does not evaluate runtime guards. Use a static
+selector such as `line|z18[isoline=step_100]` for 100 m contours.
+
 The `tools/unix/generate_symbols.sh` script assembles all icons into skin files in various resolutions (`data/resources-*/symbols.png` and `symbols.xml`).
