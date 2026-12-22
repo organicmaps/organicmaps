@@ -104,6 +104,55 @@ UNIT_TEST(TranslucentLine_JoinsBlendOnce)
   }
 }
 
+// Ways which meet end to end, e.g. a ramp split into several ways, or in the middle of another way.
+UNIT_TEST(TranslucentLine_DifferentLinesBlendOnce)
+{
+  using Points = std::vector<m2::PointD>;
+  auto const reversed = [](Points points)
+  {
+    std::reverse(points.begin(), points.end());
+    return points;
+  };
+  Points const left = {{-150, -60}, {-100, -40}, {-50, -20}, {0, 0}};
+  Points const right = {{0, 0}, {50, -20}, {100, -40}, {150, -60}};
+  Points const top = {{0, 0}, {3, 40}, {0, 80}};
+  Points const loop = MakeLoop(60, 24);
+  std::vector<std::vector<Points>> const cases = {
+      {left, right},
+      {right, left},
+      {reversed(left), right, top},
+      {top, reversed(right), left},
+      // In the middle of a segment.
+      {{{-150, 0}, {150, 0}}, top},
+      {top, {{-150, 0}, {150, 0}}},
+      // Short ways.
+      {left, {{0, 0}, {8, 0}}, {{8, 0}, {16, 2}}, Shift(right, 16, 2)},
+      // One ramp split at a bend.
+      {{loop.begin(), loop.begin() + 16}, {loop.begin() + 15, loop.end()}},
+  };
+  for (float const inclination : {0.0f, 0.31f})
+  {
+    for (auto const cap : {dp::RoundCap, dp::ButtCap})
+    {
+      ShapeTestFixture fixture;
+      fixture.SetPivotTransform(MakePerspective(inclination));
+      fixture.Render("Meeting lines", 2 * kWidth, 4 * 200, [&](ShapeTestFixture & f)
+      {
+        df::TranslucentLines drawnLines;
+        for (size_t i = 0; i < cases.size(); ++i)
+        {
+          double const x = i % 2 == 0 ? -200 : 200;
+          double const y = 280 - 200.0 * (i / 2);
+          for (auto const & points : cases[i])
+            f.AddShape(make_unique_dp<df::LineShape>(m2::SharedSpline(Shift(points, x, y)), MakeParams(24, kAlpha, cap),
+                                                     &drawnLines));
+        }
+      });
+      CheckBlendedOnce(fixture.GetLastImage(), "Inclination " + std::to_string(inclination));
+    }
+  }
+}
+
 UNIT_TEST(OpaqueLine_HasNoGaps)
 {
   ShapeTestFixture fixture;

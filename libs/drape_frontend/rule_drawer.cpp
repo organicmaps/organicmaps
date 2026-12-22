@@ -179,6 +179,7 @@ RuleDrawer::RuleDrawer(TIsCountryLoadedByNameFn const & isLoadedFn, ref_ptr<Engi
   m_applyParams.Init(m_context->GetTileKey());
   m_zoomLevel = m_applyParams.m_tileKey.m_zoomLevel;
 
+  m_applyParams.m_translucentLines = std::make_shared<TranslucentLines>();
   m_mapShapes[df::OverlayType].reserve(200 /* average overlays count */);
 
   if (!MapStyleIsVehicle(m_mapStyle))

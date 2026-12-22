@@ -785,8 +785,10 @@ void ApplyLineFeatureGeometry::ProcessRule(drule::LineRule const & lineRule)
     params.m_baseGtoPScale = m_params.m_currentScaleGtoP;
     params.m_zoomLevel = m_params.m_tileKey.m_zoomLevel;
 
+    // Isolines are numerous and don't meet each other.
+    auto * translucentLines = m_isIsoline ? nullptr : m_params.m_translucentLines.get();
     for (auto const & spline : m_clippedSplines)
-      m_params.m_insertShape(make_unique_dp<LineShape>(spline, params));
+      m_params.m_insertShape(make_unique_dp<LineShape>(spline, params, translucentLines));
 
     // Place rainbow color stripes using a color strip texture on the same geometry.
     if (m_relsInfo.HasColors())
