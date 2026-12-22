@@ -142,6 +142,7 @@
       }
       return false
     case .map:
+      CarPlayService.shared.cancelInitialFollow()
       DeepLinkParser.executeMapApiRequest()
       MapsAppDelegate.theApp().showMap()
       return true
@@ -151,6 +152,7 @@
       // Set viewport only when cll parameter was provided in url.
       // Equator and Prime Meridian are perfectly valid separately.
       if sd.hasValidCenterLatLon() {
+        CarPlayService.shared.cancelInitialFollow()
         MapViewController.setViewport(sd.centerLat, lon: sd.centerLon, zoomLevel: kSearchInViewportZoom)
         // Need to update viewport for search API manually because Drape engine
         // will not notify subscribers when search view is shown.
