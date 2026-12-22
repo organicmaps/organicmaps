@@ -1,6 +1,7 @@
 package app.organicmaps.car.screens;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
@@ -42,6 +43,7 @@ import org.robolectric.annotation.Implements;
 public class PlaceScreenTest
 {
   private final RoutingController mRouting = mock(RoutingController.class);
+  private final MapObject mDestination = mock(MapObject.class);
   private final List<MockedStatic<?>> mStatics = new ArrayList<>();
   private TestCarContext mContext;
   private ScreenManager mScreens;
@@ -60,6 +62,7 @@ public class PlaceScreenTest
     mContext.getLifecycleOwner().mRegistry.setCurrentState(Lifecycle.State.RESUMED);
     mScreens = mContext.getCarService(ScreenManager.class);
     mScreens.push(screen());
+    when(mRouting.getEndPoint()).thenReturn(mDestination);
     mPlace = new PlaceScreen.Builder(mContext, mock(OrganicMaps.class), mock(Renderer.class)).build();
     mScreens.push(mPlace);
   }
@@ -69,6 +72,18 @@ public class PlaceScreenTest
   {
     for (final MockedStatic<?> mocked : mStatics)
       mocked.close();
+  }
+
+  @Test
+  public void planWithoutADestinationIsClosed()
+  {
+    when(mRouting.getEndPoint()).thenReturn(null);
+    final Screen top = mScreens.getTop();
+    final PlaceScreen place = new PlaceScreen.Builder(mContext, mock(OrganicMaps.class), mock(Renderer.class)).build();
+    mScreens.push(place);
+    assertSame(top, mScreens.getTop());
+    verify(mRouting).detach(place);
+    verify(mRouting, never()).cancel();
   }
 
   @Test
@@ -139,17 +154,12 @@ public class PlaceScreenTest
   @Test
   public void onlyABuildInProgressShowsLoading()
   {
-    final MapObject place = mock(MapObject.class);
-    when(place.getTitle()).thenReturn("Place");
-    when(place.getPreviewSubtitle()).thenReturn("");
-    when(place.getAddress()).thenReturn("Address");
-    when(place.getMetadata(any())).thenReturn("");
-    when(mRouting.getEndPoint()).thenReturn(place);
-    when(mRouting.getBuildState()).thenReturn(RoutingController.BuildState.NONE);
+    when(mDestination.getTitle()).thenReturn("Place");
+    when(mDestination.getPreviewSubtitle()).thenReturn("");
+    when(mDestination.getAddress()).thenReturn("Address");
+    when(mDestination.getMetadata(any())).thenReturn("");
     mStatics.add(mockStatic(UiHelpers.class));
 
-    assertTrue("The place is not known yet", mPlace.createPane().isLoading());
-    mPlace.updateMenu();
     assertFalse("A cancelled build has nothing to wait for", mPlace.createPane().isLoading());
     when(mRouting.isBuilding()).thenReturn(true);
     assertTrue(mPlace.createPane().isLoading());
