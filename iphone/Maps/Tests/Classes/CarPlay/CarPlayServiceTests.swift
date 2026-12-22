@@ -21,6 +21,61 @@ final class CarPlayServiceTests: XCTestCase {
     super.tearDown()
   }
 
+  func testDashboardUsesSessionMapStyleUntilMainSuppliesOne() throws {
+    connectPhone()
+    let phoneWindow = try XCTUnwrap(MapsAppDelegate.theApp().window)
+    let originalStyle = phoneWindow.overrideUserInterfaceStyle
+    let dashboard = DashboardStub()
+    let main = try makeMainWindow()
+    let interface = CarPlayInterfaceStub()
+    defer {
+      carPlayService.destroy(window: main)
+      carPlayService.destroyDashboard(window: dashboard.window)
+    }
+
+    dashboard.window.style = .dark
+    dashboard.connect(to: carPlayService)
+    let configuration = CPSessionConfiguration(delegate: carPlayService)
+    carPlayService.sessionConfiguration(configuration, contentStyleChanged: .light)
+    XCTAssertEqual(carPlayService.interfaceStyle(), .light)
+    XCTAssertEqual(phoneWindow.overrideUserInterfaceStyle, .light)
+
+    dashboard.window.style = .light
+    carPlayService.sessionConfiguration(configuration, contentStyleChanged: .dark)
+    XCTAssertEqual(carPlayService.interfaceStyle(), .dark)
+    XCTAssertEqual(phoneWindow.overrideUserInterfaceStyle, .dark)
+
+    main.connect(to: carPlayService, interface: interface)
+    let template = try XCTUnwrap(interface.rootTemplate as? CPMapTemplate)
+    XCTAssertEqual(carPlayService.interfaceStyle(), .dark)
+    dashboard.window.style = .dark
+    carPlayService.sessionConfiguration(configuration, contentStyleChanged: .light)
+    XCTAssertEqual(carPlayService.interfaceStyle(), .light)
+    XCTAssertEqual(template.tripEstimateStyle, .light)
+    carPlayService.sessionConfiguration(configuration, contentStyleChanged: .dark)
+    XCTAssertEqual(carPlayService.interfaceStyle(), .dark)
+    XCTAssertEqual(template.tripEstimateStyle, .dark)
+
+    if #available(iOS 15.4, *) {
+      let sceneDelegate = CarPlaySceneDelegate()
+      sceneDelegate.contentStyleDidChange(.light)
+      carPlayService.sessionConfiguration(configuration, contentStyleChanged: .dark)
+      XCTAssertEqual(carPlayService.interfaceStyle(), .light)
+      XCTAssertEqual(template.tripEstimateStyle, .light)
+      sceneDelegate.contentStyleDidChange(.unspecified)
+      XCTAssertEqual(carPlayService.interfaceStyle(), .dark)
+      sceneDelegate.contentStyleDidChange(.light)
+      carPlayService.templateWillAppear(template, animated: false)
+      XCTAssertEqual(carPlayService.interfaceStyle(), .light)
+    }
+
+    carPlayService.destroy(window: main)
+    XCTAssertEqual(carPlayService.interfaceStyle(), .dark)
+    carPlayService.showOnPhone()
+    XCTAssertEqual(carPlayService.interfaceStyle(), .unspecified)
+    XCTAssertEqual(phoneWindow.overrideUserInterfaceStyle, originalStyle)
+  }
+
   func testPhoneTrackWithoutCarDoesNotChangeTheNextMapSelection() throws {
     carPlayService.preservePhoneTrackSession()
     carPlayService.phoneTrackSessionDidEnd()
@@ -30,6 +85,19 @@ final class CarPlayServiceTests: XCTestCase {
     XCTAssertEqual(state.desiredDisplay(for: availability), .dashboardCarPlay)
   }
 
+  private func connectPhone() {
+    carPlayService = .shared
+    carPlayService.phoneSceneDidConnect()
+  }
+
+  private func makeMainWindow() throws -> CarPlayWindowStub {
+    let main = CarPlayWindowStub(frame: CGRect(x: 0, y: 0, width: 800, height: 480))
+    let controller = try XCTUnwrap(UIStoryboard.instance(.carPlay).instantiateInitialViewController())
+    main.rootViewController = controller
+    main.addSubview(controller.view)
+    return main
+  }
+
   func testCarPlayTakesRoutingOwnershipAfterStoppingAnEditedPhoneTrack() throws {
     let map = try XCTUnwrap(MapViewController.shared())
     map.loadViewIfNeeded()
@@ -37,12 +105,8 @@ final class CarPlayServiceTests: XCTestCase {
     let previousType = MWMRouter.type()
     let category = try importBookmarkFixture(trackCount: 1)
     let trackId = try XCTUnwrap(BookmarksManager.shared().trackIds(forCategory: category.categoryId).first).uint64Value
-    carPlayService = .shared
-    carPlayService.phoneSceneDidConnect()
-    let window = CarPlayWindowStub(frame: CGRect(x: 0, y: 0, width: 800, height: 480))
-    let controller = try XCTUnwrap(UIStoryboard.instance(.carPlay).instantiateInitialViewController())
-    window.rootViewController = controller
-    window.addSubview(controller.view)
+    connectPhone()
+    let window = try makeMainWindow()
     let interface = CarPlayInterfaceStub()
     defer {
       MWMRouter.stopRouting()
@@ -50,7 +114,7 @@ final class CarPlayServiceTests: XCTestCase {
       BookmarksManager.shared().deleteCategory(category.categoryId)
       MWMRouter.setType(previousType)
     }
-    carPlayService.setup(window: window, interfaceController: unsafeBitCast(interface, to: CPInterfaceController.self))
+    window.connect(to: carPlayService, interface: interface)
     carPlayService.showOnPhone()
     carPlayService.processMyPositionStateModeEvent(.follow)
     let roadTemplate = try XCTUnwrap(interface.rootTemplate as? CPMapTemplate)
@@ -819,6 +883,32 @@ private final class CarPlayInterfaceStub: NSObject {
 
 private final class CarPlayWindowStub: CPWindow {
   override var mapButtonSafeAreaLayoutGuide: UILayoutGuide { safeAreaLayoutGuide }
+
+  func connect(to service: CarPlayService, interface: CarPlayInterfaceStub) {
+    service.setup(window: self, interfaceController: unsafeBitCast(interface, to: CPInterfaceController.self))
+  }
+}
+
+private final class DashboardStub: NSObject {
+  final class Window: UIWindow {
+    var style: UIUserInterfaceStyle = .dark
+
+    override var traitCollection: UITraitCollection {
+      UITraitCollection(traitsFrom: [super.traitCollection,
+                                     UITraitCollection(userInterfaceIdiom: .carPlay),
+                                     UITraitCollection(userInterfaceStyle: style)])
+    }
+  }
+
+  let window = Window(frame: CGRect(x: 0, y: 0, width: 400, height: 360))
+  @objc var shortcutButtons = [CPDashboardButton]()
+
+  func connect(to service: CarPlayService) {
+    // Both objects are normally created by CarPlay, which only sends shortcut updates here.
+    service.setupDashboard(scene: unsafeBitCast(self, to: CPTemplateApplicationDashboardScene.self),
+                           window: window,
+                           dashboardController: unsafeBitCast(self, to: CPDashboardController.self))
+  }
 }
 
 extension CarPlayServiceTests {
@@ -836,15 +926,11 @@ extension CarPlayServiceTests {
       method_setImplementation(method, original)
       imp_removeBlock(replacement)
     }
-    carPlayService = .shared
-    carPlayService.phoneSceneDidConnect()
-    let window = CarPlayWindowStub(frame: CGRect(x: 0, y: 0, width: 800, height: 480))
-    let controller = try XCTUnwrap(UIStoryboard.instance(.carPlay).instantiateInitialViewController())
-    window.rootViewController = controller
-    window.addSubview(controller.view)
+    connectPhone()
+    let window = try makeMainWindow()
     let interface = CarPlayInterfaceStub()
     defer { carPlayService.destroy(window: window) }
-    carPlayService.setup(window: window, interfaceController: unsafeBitCast(interface, to: CPInterfaceController.self))
+    window.connect(to: carPlayService, interface: interface)
     try body(interface, state)
   }
 

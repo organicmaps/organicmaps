@@ -83,11 +83,6 @@ final class CarPlayDashboardMapViewController: MWMViewController {
     speedInfoView.updateCameraInfo(isCameraOnRoute: isCameraOnRoute, speedLimitMps: speedLimitMps)
   }
 
-  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-    super.traitCollectionDidChange(previousTraitCollection)
-    ThemeManager.invalidate()
-  }
-
   override func applyTheme() {
     super.applyTheme()
     updatePlaceholderAppearance()
