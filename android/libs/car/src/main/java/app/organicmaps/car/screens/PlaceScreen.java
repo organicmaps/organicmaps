@@ -99,7 +99,13 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
 
     mRoutingController.attach(this);
     if (mMapObject == null)
+    {
+      // Synchronous. Does nothing if the phone plans a route without a destination.
       mRoutingController.restoreRoute();
+      mMapObject = mRoutingController.getEndPoint();
+      if (mMapObject == null)
+        finish();
+    }
     else
     {
       final boolean isPlanningMode = mRoutingController.isPlanning();
@@ -166,8 +172,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   Pane createPane()
   {
     final Pane.Builder builder = new Pane.Builder();
-    // Saved route points are loaded after this screen is created.
-    if (mMapObject == null || mRoutingController.isBuilding())
+    if (mRoutingController.isBuilding())
     {
       builder.setLoading(true);
       return builder.build();
@@ -341,11 +346,8 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   public void updateMenu()
   {
     // A build cancelled by a map change has no other callback.
-    if (mRoutingController.getBuildState() != RoutingController.BuildState.NONE)
-      return;
-    if (mMapObject == null)
-      mMapObject = mRoutingController.getEndPoint();
-    invalidate();
+    if (mRoutingController.getBuildState() == RoutingController.BuildState.NONE)
+      invalidate();
   }
 
   @Override
@@ -357,9 +359,6 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   @Override
   public void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps)
   {
-    // Saved route points are loaded after this screen is created.
-    if (mMapObject == null)
-      mMapObject = Objects.requireNonNull(mRoutingController.getEndPoint());
     if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
       getScreenManager().pushForResult(new DownloadMapsScreenBuilder(getCarContext(), getOrganicMapsContext())
                                            .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.BuildRoute)
