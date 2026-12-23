@@ -707,15 +707,13 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, ManualRetryPreservesMapAndTerrainReq
 
 UNIT_CLASS_TEST(StorageTerrainDownloadTest, OutOfSpaceWaitsForManualRetry)
 {
-  class RetryPolicy : public DownloadingPolicy
-  {
-  public:
-    void ScheduleRetry(CountriesSet const & failed, TProcessFunc const &) override { TEST(failed.empty(), (failed)); }
-  } policy;
+  StorageDownloadingPolicy policy;
+  policy.EnableCellularDownload(true);
   tests_support::ScopedDirCleanup const maps(base::JoinPath(GetPlatform().WritableDir(), "260101"));
   auto downloader = std::make_unique<PendingTerrainDownloader>();
   auto & pending = *downloader;
-  Storage storage(R"({"id":"Countries","v":260101,"g":[{"id":"West","s":100}]})", std::move(downloader));
+  Storage storage(R"({"id":"Countries","v":260101,"g":[{"id":"West","s":100},{"id":"East","s":200}]})",
+                  std::move(downloader));
   storage.Init([](auto const &, auto const &) {}, [](auto const &, auto const &) { return false; });
   storage.SetDownloadingPolicy(&policy);
   storage.DownloadNode("West");
@@ -724,6 +722,16 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, OutOfSpaceWaitsForManualRetry)
   NodeAttrs attrs;
   storage.GetNodeAttrs("West", attrs);
   TEST_EQUAL(attrs.m_error, NodeErrorCode::OutOfMemFailed, ());
+  TEST(!policy.IsRetryScheduled(), ());
+  storage.DownloadNode("East");
+  pending.Start();
+  pending.Fail(downloader::DownloadStatus::Failed);
+  TEST(policy.IsRetryScheduled(), ());
+  TEST_EQUAL(storage.GetAutoRetryRegions(), CountriesSet{"East"}, ());
+  // Cancelling the only network failure leaves nothing for the pending retry.
+  storage.CancelDownloadNode("East");
+  TEST(policy.IsRetryScheduled(), ());
+  TEST(storage.GetAutoRetryRegions().empty(), ());
   storage.RetryDownloadNode("West");
   pending.Start();
   TEST_EQUAL(storage.CountryStatusEx("West"), Status::Downloading, ());

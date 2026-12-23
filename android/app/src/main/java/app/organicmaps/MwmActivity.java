@@ -228,8 +228,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     ThemeSwitcher.INSTANCE.synchronizeMapStyle(this, mMapController.isRenderingActive());
 
-    Framework.nativeRestoreDownloadQueue();
-
     if (RoutingController.get().isPlanning())
       restoreRoutingUI(MapButtonsController.LayoutMode.planning);
     else if (RoutingController.get().isNavigating())

@@ -29,8 +29,10 @@ void StorageDownloadingPolicy::ScheduleRetry(storage::CountriesSet const & faile
   if (IsDownloadingAllowed() && !failedCountries.empty() && m_autoRetryCounter > 0)
   {
     m_downloadRetryFailed = false;
+    m_retryScheduled = true;
     auto action = [this, func, failedCountries]
     {
+      m_retryScheduled = false;
       --m_autoRetryCounter;
       func(failedCountries);
     };
@@ -38,6 +40,8 @@ void StorageDownloadingPolicy::ScheduleRetry(storage::CountriesSet const & faile
   }
   else
   {
+    m_autoRetryWorker.Drop();
+    m_retryScheduled = false;
     if (!failedCountries.empty())
       m_downloadRetryFailed = true;
     m_autoRetryCounter = kAutoRetryCounterMax;

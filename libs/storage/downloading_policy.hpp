@@ -21,6 +21,7 @@ class StorageDownloadingPolicy : public DownloadingPolicy
 {
   bool m_cellularDownloadEnabled = false;
   bool m_downloadRetryFailed = false;
+  bool m_retryScheduled = false;
   static size_t constexpr kAutoRetryCounterMax = 3;
   size_t m_autoRetryCounter = kAutoRetryCounterMax;
   base::DeferredTask m_autoRetryWorker;
@@ -32,7 +33,8 @@ public:
   void EnableCellularDownload(bool enabled);
   bool IsCellularDownloadEnabled();
 
-  inline bool IsAutoRetryDownloadFailed() const { return m_downloadRetryFailed || m_autoRetryCounter == 0; }
+  bool IsRetryScheduled() const { return m_retryScheduled; }
+  bool IsAutoRetryDownloadFailed() const { return m_downloadRetryFailed || m_autoRetryCounter == 0; }
 
   // DownloadingPolicy overrides:
   bool IsDownloadingAllowed() override;

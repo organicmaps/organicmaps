@@ -2661,6 +2661,16 @@ void Storage::SetStartDownloadingCallback(StartDownloadingCallback const & cb)
   m_startDownloadingCallback = cb;
 }
 
+CountriesSet Storage::GetAutoRetryRegions() const
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  auto failed = GetFailedTerrainRegions(true /* autoRetry */);
+  for (auto const & [country, status] : m_failedCountries)
+    if (status == Status::DownloadFailed)
+      failed.insert(country);
+  return failed;
+}
+
 void Storage::OnFinishDownloading()
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
@@ -2673,11 +2683,7 @@ void Storage::OnFinishDownloading()
                 [](auto const & entry) { return entry.second.m_state == TerrainRequest::State::Landed; });
 
   // The failed maps and terrain blocks share one auto-retry and its budget.
-  auto failed = GetFailedTerrainRegions(true /* autoRetry */);
-  for (auto const & [country, status] : m_failedCountries)
-    if (status == Status::DownloadFailed)
-      failed.insert(country);
-  m_downloadingPolicy->ScheduleRetry(failed, [this](CountriesSet const & needReload)
+  m_downloadingPolicy->ScheduleRetry(GetAutoRetryRegions(), [this](CountriesSet const & needReload)
   {
     for (auto const & country : needReload)
       if (auto const it = m_failedCountries.find(country);
