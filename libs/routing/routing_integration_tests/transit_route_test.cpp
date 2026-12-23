@@ -19,6 +19,19 @@ bool HasTransitStep(TransitRouteInfo const & info, TransitType type)
       return true;
   return false;
 }
+
+std::vector<std::string> GetRideLines(TransitRouteInfo const & info, TransitType expectedType)
+{
+  std::vector<std::string> lines;
+  for (auto const & step : info.m_steps)
+  {
+    if (step.m_type == TransitType::Pedestrian)
+      continue;
+    TEST_EQUAL(step.m_type, expectedType, (info.m_steps));
+    lines.push_back(step.m_lineNumber);
+  }
+  return lines;
+}
 }  // namespace
 
 UNIT_TEST(Transit_Moscow_CenterToKotelniki_CrossMwm)
@@ -72,6 +85,25 @@ UNIT_TEST(Transit_Piter_FrunzenskyaToPlochadVosstaniya)
   /// @todo Check https://github.com/organicmaps/organicmaps/issues/1669 for details.
   integration::TestRouteLength(*routeResult.first, 4813.37);
   TEST(HasTransitStep(integration::GetTransitRouteInfo(components, *routeResult.first), TransitType::Bus), ());
+}
+
+// #14668: changing to 438З in Kolpino saves little time and requires an extra walk.
+UNIT_TEST(Transit_KolpinoToShlisselburg)
+{
+  auto & components = integration::GetVehicleComponents(VehicleType::Transit);
+  auto const kolpino = mercator::FromLatLon(59.7356394, 30.6114817);
+  auto const shlisselburg = mercator::FromLatLon(59.9404305, 31.0336963);
+  auto const check = [&](m2::PointD const & from, m2::PointD const & to, std::vector<std::string> const & expected)
+  {
+    auto const [route, code] = integration::CalculateRoute(components, from, {}, to);
+    TEST_EQUAL(code, RouterResultCode::NoError, ());
+    TEST(route, ());
+    auto const info = integration::GetTransitRouteInfo(components, *route);
+    TEST_EQUAL(GetRideLines(info, TransitType::Bus), expected, (info.m_steps));
+    TEST_LESS(info.m_totalPedestrianDistInMeters, 1200.0, (info.m_steps));
+  };
+  check(kolpino, shlisselburg, {"328", "440"});
+  check(shlisselburg, kolpino, {"440", "328"});
 }
 
 /// @todo The last pedestrian segment should use a dedicated footway instead of a primary road.
@@ -163,17 +195,16 @@ UNIT_TEST(Transit_London_DeptfordBridgeToCyprus)
 
 UNIT_TEST(Transit_Washington_FoggyToShaw)
 {
-  TRouteResult routeResult = integration::CalculateRoute(integration::GetVehicleComponents(VehicleType::Transit),
-                                                         mercator::FromLatLon(38.89582, -77.04934), {0.0, 0.0},
+  auto & components = integration::GetVehicleComponents(VehicleType::Transit);
+  auto const [route, code] = integration::CalculateRoute(components, mercator::FromLatLon(38.89582, -77.04934), {},
                                                          mercator::FromLatLon(38.91516, -77.01513));
+  TEST_EQUAL(code, RouterResultCode::NoError, ());
+  TEST(route, ());
 
-  TEST_EQUAL(routeResult.second, RouterResultCode::NoError, ());
-
-  // I don't see any bad routing sections here. Make actual value.
-  integration::TestRouteLength(*routeResult.first, 5685.82);
-
-  CHECK(routeResult.first, ());
-  integration::CheckSubwayExistence(*routeResult.first);
+  // Via L'Enfant Plaza the ride is longer but saves a change at the same walking distance.
+  integration::TestRouteLength(*route, 8424.49);
+  auto const info = integration::GetTransitRouteInfo(components, *route);
+  TEST_EQUAL(GetRideLines(info, TransitType::Subway).size(), 2, (info.m_steps));
 }
 
 UNIT_TEST(Transit_NewYork_GrassmereToPleasantPlains)
@@ -191,10 +222,7 @@ UNIT_TEST(Transit_NewYork_GrassmereToPleasantPlains)
   integration::CheckSubwayExistence(*routeResult.first);
 }
 
-// Buenos Aires: transit routing returns a primary route plus a "less-walking / fewer-transfers"
-// alternative produced by IndexRouter::CalculateRoute (the alt is computed with a 2x walking +
-// 2x transfer penalty). The alternative walks noticeably less than the primary, trading the saved
-// walking for more in-transit time.
+// The Buenos Aires bus alternative trades a longer ride for less walking.
 UNIT_TEST(Transit_BuenosAires_SubwayVsBusAlternative)
 {
   TRoutesResult const routesResult = integration::CalculateRoutes(
@@ -224,10 +252,7 @@ UNIT_TEST(Transit_BuenosAires_SubwayVsBusAlternative)
   integration::TestRouteLength(alt, 6076.72, 0.1);
 }
 
-// Buenos Aires: a short hop served by two buses (41 and 118BA) sharing the same stops. The default
-// route just walks (faster for such a short distance), so we raise the transit walking penalty to
-// force the bus, then build the Place Page breakdown with the real TransitRouteDisplay and verify the
-// bus step lists BOTH parallel line numbers ("41, 118BA", see GetSharedLineNumbers).
+// With default weights the primary route takes a bus. Both 41 and 118BA serve the whole ride.
 UNIT_TEST(Transit_BuenosAires_ParallelBusNumbers)
 {
   auto & components = integration::GetVehicleComponents(VehicleType::Transit);
