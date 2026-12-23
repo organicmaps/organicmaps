@@ -1919,7 +1919,7 @@ void RoutingManager::SetDrapeEngine(ref_ptr<df::DrapeEngine> engine, bool is3dAl
   // Apply gps info which was set before drape engine creation.
   if (m_gpsInfoCache != nullptr)
   {
-    // This fix was already processed; attaching a renderer must not advance navigation again.
+    // Rematch for the renderer's current route without checking again for a reroute.
     location::RouteMatchingInfo routeMatchingInfo;
     if (m_gpsInfoCache->IsFresh())
       MatchLocationToRoute(*m_gpsInfoCache, routeMatchingInfo);

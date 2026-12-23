@@ -39,8 +39,7 @@ void GpsTrack::Start(std::optional<location::Clock::time_point> earliestMeasurem
 void GpsTrack::AddPoint(location::GpsInfo const & point)
 {
   std::lock_guard lg(m_threadGuard);
-  if (!m_recording ||
-      (m_earliestMeasurement && point.m_timing && point.m_timing->m_observedAt < *m_earliestMeasurement))
+  if (!m_recording || !IsInRecordingSession(point))
     return;
   m_points.push_back(point);
   ScheduleTask();
@@ -52,9 +51,14 @@ void GpsTrack::AddPoints(std::vector<location::GpsInfo> const & points)
   if (!m_recording)
     return;
   for (auto const & point : points)
-    if (!m_earliestMeasurement || !point.m_timing || point.m_timing->m_observedAt >= *m_earliestMeasurement)
+    if (IsInRecordingSession(point))
       m_points.push_back(point);
   ScheduleTask();
+}
+
+bool GpsTrack::IsInRecordingSession(location::GpsInfo const & point) const
+{
+  return !m_earliestMeasurement || !point.m_timing || point.m_timing->m_observedAt >= *m_earliestMeasurement;
 }
 
 TrackStatistics GpsTrack::GetTrackStatistics() const
@@ -186,6 +190,7 @@ size_t GpsTrack::Finalize()
 {
   std::unique_lock ul(m_threadGuard);
   m_recording = false;
+  m_earliestMeasurement.reset();
   if (m_thread.joinable())
   {
     m_threadWakeup = m_threadExit = true;

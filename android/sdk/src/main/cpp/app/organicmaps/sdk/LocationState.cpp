@@ -78,8 +78,9 @@ JNIEXPORT void Java_app_organicmaps_sdk_location_LocationState_nativeLocationUpd
   if (speed >= 0)
     info.m_speed = speed;
 
-  if (info.m_timing->m_observedAt > location::Clock::now())
-    return;
+  // LocationHelper validates the observation before advancing its source state.
+  // Elapsed realtime and location::Clock both use CLOCK_BOOTTIME on Android.
+  ASSERT_LESS_OR_EQUAL(elapsedRealtimeNanos, location::Clock::now().time_since_epoch().count(), ());
   if (resetPrediction)
     g_framework->GetRoutingManager().ResetLocationPrediction();
   g_framework->OnLocationUpdated(info);

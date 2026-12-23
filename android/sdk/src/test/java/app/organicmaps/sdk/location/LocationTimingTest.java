@@ -22,6 +22,7 @@ import androidx.annotation.NonNull;
 import androidx.core.location.LocationCompat;
 import androidx.core.location.LocationManagerCompat;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.routing.JunctionInfo;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.NetworkPolicy;
@@ -41,11 +42,11 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowSystemClock;
-import org.robolectric.util.ReflectionHelpers;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest = Config.NONE, sdk = 28,
-        shadows = {LocationTimingTest.LocationStateShadow.class, LocationTimingTest.FrameworkShadow.class})
+        shadows = {LocationTimingTest.LocationStateShadow.class, LocationTimingTest.FrameworkShadow.class,
+                   LocationHelperTest.TrackRecorderShadow.class})
 public class LocationTimingTest
 {
   private record Update(long utc, long elapsed, long liveUntil, boolean reset)
@@ -99,12 +100,13 @@ public class LocationTimingTest
   }
 
   private final SensorHelper mSensors = mock(SensorHelper.class);
-  private Context mContext;
+  private final RoutingController mRoutingController = mock(RoutingController.class);
   private LocationHelper mHelper;
   private MockedStatic<Logger> mLogger;
   private MockedStatic<LocationManagerCompat> mGnss;
   private MockedStatic<RoutingController> mRouting;
   private MockedStatic<NetworkPolicy> mNetwork;
+  private MockedStatic<Map> mMap;
 
   @Before
   public void setUp()
@@ -116,23 +118,24 @@ public class LocationTimingTest
     mLogger = mockStatic(Logger.class);
     mGnss = mockStatic(LocationManagerCompat.class);
     mRouting = mockStatic(RoutingController.class);
-    final RoutingController routing = mock(RoutingController.class);
-    mRouting.when(RoutingController::get).thenReturn(routing);
-    when(routing.isNavigating()).thenReturn(true);
+    mRouting.when(RoutingController::get).thenReturn(mRoutingController);
+    when(mRoutingController.isNavigating()).thenReturn(true);
     mNetwork = mockStatic(NetworkPolicy.class);
-    mContext = RuntimeEnvironment.getApplication();
+    mMap = mockStatic(Map.class);
+    final Context context = RuntimeEnvironment.getApplication();
     shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION);
     final LocationProviderFactory factory = mock(LocationProviderFactory.class);
     when(factory.getProvider(any(Context.class), any(BaseLocationProvider.Listener.class)))
         .thenAnswer(invocation -> new Provider(invocation.getArgument(1)));
-    mHelper = new LocationHelper(mContext, mSensors, factory);
-    ReflectionHelpers.setField(mHelper, "mActive", true);
+    mHelper = new LocationHelper(context, mSensors, factory);
+    mHelper.start();
   }
 
   @After
   public void tearDown()
   {
     mHelper.stop();
+    mMap.close();
     mGnss.close();
     mNetwork.close();
     mRouting.close();
@@ -189,7 +192,8 @@ public class LocationTimingTest
   @Test
   public void slowerAcquisitionKeepsAnIntervalAwareLiveBudget()
   {
-    ReflectionHelpers.setField(mHelper, "mInterval", 3000L);
+    when(mRoutingController.isNavigating()).thenReturn(false);
+    mHelper.restartWithNewMode();
     mHelper.onLocationChanged(fix("gps", 1000, 0, 5));
     assertEquals(9_000_000_000L, lastUpdate().liveUntil() - lastUpdate().elapsed());
     ShadowSystemClock.advanceBy(Duration.ofSeconds(3));
@@ -211,8 +215,14 @@ public class LocationTimingTest
     assertEquals(count, LocationStateShadow.sUpdates.size());
     assertSame(precise, mHelper.getSavedLocation());
 
-    mHelper.onLocationChanged(fix("gps", 2000, 30, 1));
-    assertEquals(count, LocationStateShadow.sUpdates.size());
+    // A provider name supplies its own measurement ordering even when another provider wins in between.
+    final Location fused = fix("fused", 2000, 0, 2);
+    mHelper.onLocationChanged(fused);
+    assertSame(fused, mHelper.getSavedLocation());
+    assertTrue(lastUpdate().reset());
+    mHelper.onLocationChanged(fix("gps", 2001, 30, 1));
+    assertEquals(count + 1, LocationStateShadow.sUpdates.size());
+    assertSame(fused, mHelper.getSavedLocation());
   }
 
   @Test
@@ -256,17 +266,6 @@ public class LocationTimingTest
   }
 
   @Test
-  public void interleavedSourcesRetainTheirOwnOrdering()
-  {
-    mHelper.onLocationChanged(fix("gps", 1000, 20, 10));
-    final Location better = fix("fused", 1000, 10, 5);
-    mHelper.onLocationChanged(better);
-    mHelper.onLocationChanged(fix("gps", 1000, 30, 1));
-    assertSame(better, mHelper.getSavedLocation());
-    assertEquals(2, LocationStateShadow.sUpdates.size());
-  }
-
-  @Test
   public void restartedAcquisitionIsANewOrderedSessionForTheSameBackend()
   {
     mHelper.onLocationChanged(fix("fused", 1000, 10, 10));
@@ -284,14 +283,19 @@ public class LocationTimingTest
   }
 
   @Test
-  public void futureMeasurementsDoNotPoisonTheStream()
+  public void futureMeasurementDoesNotConsumeTheSourceReset()
   {
-    mHelper.onLocationChanged(fix("gps", 1000, -1000, 1));
-    assertTrue(LocationStateShadow.sUpdates.isEmpty());
-    final Location current = fix("gps", 999, 0, 100);
-    mHelper.onLocationChanged(current);
-    assertSame(current, mHelper.getSavedLocation());
+    final Location oldSource = fix("fused", 1000, 0, 10);
+    mHelper.onLocationChanged(oldSource);
+    mHelper.onLocationChanged(fix("gps", 1001, -1000, 1));
     assertEquals(1, LocationStateShadow.sUpdates.size());
+    assertSame(oldSource, mHelper.getSavedLocation());
+
+    final Location current = fix("gps", 999, 0, 5);
+    mHelper.onLocationChanged(current);
+    assertEquals(2, LocationStateShadow.sUpdates.size());
+    assertSame(current, mHelper.getSavedLocation());
+    assertTrue(lastUpdate().reset());
   }
 
   @Test
@@ -359,7 +363,7 @@ public class LocationTimingTest
     mHelper.onLocationChanged(fix("gps", 1000, 0, 5));
     mHelper.stop();
     assertEquals(1, LocationStateShadow.sResets);
-    ReflectionHelpers.setField(mHelper, "mActive", true);
+    mHelper.start();
     ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
     mHelper.onLocationChanged(fix("gps", 1001, 0, 5));
     assertTrue(lastUpdate().reset());
@@ -396,7 +400,7 @@ public class LocationTimingTest
     assertFalse(mHelper.isActive());
     assertEquals(1, LocationStateShadow.sResets);
     LocationStateShadow.sOnUpdate = null;
-    ReflectionHelpers.setField(mHelper, "mActive", true);
+    mHelper.start();
     ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
     mHelper.onLocationChanged(fix("gps", 1001, 0, 5));
     assertTrue(lastUpdate().reset());

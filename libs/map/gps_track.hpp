@@ -82,6 +82,7 @@ private:
   using Clock = std::chrono::system_clock;
 
   // Called with m_threadGuard held.
+  bool IsInRecordingSession(location::GpsInfo const & point) const;
   void ScheduleTask();
   void ProcessPoints();
   void SaveBackup();

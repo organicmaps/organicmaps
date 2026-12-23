@@ -52,6 +52,10 @@ public class LocationHelper
   private static final long INTERVAL_NAVIGATION_MS = 100;
   private static final long INTERVAL_TRACK_RECORDING = 100;
 
+  // A live measurement should survive a few polling intervals. The separate update timeout reports acquisition loss.
+  private static final long MIN_LIVE_MEASUREMENT_AGE_MS = 5000;
+  private static final long LIVE_MEASUREMENT_INTERVALS = 3;
+
   private static final long AGPS_EXPIRATION_TIME_MS = 16 * 60 * 60 * 1000; // 16 hours
   static final long LOCATION_UPDATE_TIMEOUT_MS = 30 * 1000; // 30 seconds
   static final long FUSED_TASK_TIMEOUT_MS = 5000;
@@ -80,6 +84,7 @@ public class LocationHelper
   @Nullable
   private Source mCoreSource;
   private long mSourceSession;
+  // One backend may interleave sources. Returning to one must not admit its older measurements.
   private final HashMap<Source, Long> mLastSourceTimes = new HashMap<>();
   private MapObject mMyPosition;
   @NonNull
@@ -476,7 +481,8 @@ public class LocationHelper
       Logger.w(TAG, "Invalid elapsed measurement time");
       return;
     }
-    final long maxAgeNanos = TimeUnit.MILLISECONDS.toNanos(Math.max(5000, 3 * mInterval));
+    final long maxAgeNanos =
+        TimeUnit.MILLISECONDS.toNanos(Math.max(MIN_LIVE_MEASUREMENT_AGE_MS, LIVE_MEASUREMENT_INTERVALS * mInterval));
     final long liveUntilNanos = observedAt + maxAgeNanos;
     final boolean fresh = LocationUtils.isLocationFresh(location, nowNanos, liveUntilNanos);
     final Source source =

@@ -189,9 +189,9 @@ private:
   base::Timer m_routingNotFollowTimer;
   bool m_blockRoutingNotFollowTimer = false;
   base::Timer m_blockAutoZoomTimer;
-  base::Timer m_updateLocationTimer;
   double m_lastLocationTimestamp;
-  std::optional<location::GpsInfo::Timing> m_locationTiming;
+  location::Clock::time_point m_lastLocationObservation;
+  std::optional<location::Clock::time_point> m_lastTimedObservation;
 
   m2::RectD m_pixelRect;
   m2::RectD m_visiblePixelRect;
