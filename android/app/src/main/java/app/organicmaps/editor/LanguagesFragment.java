@@ -1,11 +1,16 @@
 package app.organicmaps.editor;
 
 import android.os.Bundle;
+import android.view.View;
+import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import app.organicmaps.R;
 import app.organicmaps.base.BaseMwmRecyclerFragment;
 import app.organicmaps.sdk.editor.Editor;
 import app.organicmaps.sdk.editor.data.Language;
+import app.organicmaps.settings.SettingsCardDecoration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -44,6 +49,17 @@ public class LanguagesFragment extends BaseMwmRecyclerFragment<LanguagesAdapter>
     Collections.sort(languages, Comparator.comparing(lhs -> lhs.name));
 
     return new LanguagesAdapter(this, languages.toArray(new Language[languages.size()]));
+  }
+
+  @Override
+  public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState)
+  {
+    super.onViewCreated(view, savedInstanceState);
+    // The settings host this screen on their own, under a toolbar which draws its own shadow on scroll.
+    if (getParentFragment() == null)
+      ((FrameLayout) view).setForeground(null);
+    getRecyclerView().setBackgroundResource(R.color.bg_window);
+    getRecyclerView().addItemDecoration(new SettingsCardDecoration(requireContext()));
   }
 
   public void setListener(Listener listener)
