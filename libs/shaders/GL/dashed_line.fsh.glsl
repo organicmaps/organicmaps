@@ -30,5 +30,8 @@ void main()
   //float currentW = abs(v_halfLength.x);
   //float diff = v_halfLength.y - currentW;
   //color.a *= mix(0.3, 1.0, clamp(diff / aaPixelsCount, 0.0, 1.0));
+  // Gaps would still write depth and hide other parts of translucent lines drawn later at a lower depth.
+  if (color.a == 0.0)
+    discard;
   v_FragColor = color;
 }

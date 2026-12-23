@@ -7,7 +7,6 @@
 #include "indexer/feature_decl.hpp"
 
 #include <functional>
-#include <memory>
 
 namespace osm
 {
@@ -16,14 +15,11 @@ class Editor;
 namespace df
 {
 class MapShape;
-class TranslucentLines;
 
 /// Holds everything that calculated (initialized) _once_ for the tile processing.
 struct ApplyFeatureParams
 {
   std::function<void(drape_ptr<MapShape> && shape)> m_insertShape;
-  /// Translucent lines of the tile in their drawing order.
-  std::shared_ptr<TranslucentLines> m_translucentLines;
   TileKey m_tileKey;
   m2::RectD m_tileRect;
 

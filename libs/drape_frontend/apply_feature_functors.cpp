@@ -729,7 +729,8 @@ void ApplyLineFeatureGeometry::BuildGeometry(int zoomLevel)
   m_builder.Build(m_f, zoomLevel, m_isIsoline);
 }
 
-void ApplyLineFeatureGeometry::ProcessLineRules(Stylist::LineRulesT const & lineRules)
+void ApplyLineFeatureGeometry::ProcessLineRules(Stylist::LineRulesT const & lineRules,
+                                                TranslucentLines & translucentLines)
 {
   ASSERT(!lineRules.empty(), ());
   ASSERT(HasGeometry(), ());
@@ -748,14 +749,14 @@ void ApplyLineFeatureGeometry::ProcessLineRules(Stylist::LineRulesT const & line
     return;
 
   for (drule::LineRule const * r : lineRules)
-    ProcessRule(*r);
+    ProcessRule(*r, translucentLines);
 
 #ifdef LINES_GENERATION_CALC_FILTERED_POINTS
   LinesStat::Get().InsertLine(m_f.GetID(), m_tileKey.m_zoomLevel, m_readCount, static_cast<int>(builtSize));
 #endif
 }
 
-void ApplyLineFeatureGeometry::ProcessRule(drule::LineRule const & lineRule)
+void ApplyLineFeatureGeometry::ProcessRule(drule::LineRule const & lineRule, TranslucentLines & translucentLines)
 {
   double const visScale = m_params.m_vparams.GetVisualScale();
   double const depth = PriorityToDepth(lineRule.priority, drule::line, 0);
@@ -786,9 +787,9 @@ void ApplyLineFeatureGeometry::ProcessRule(drule::LineRule const & lineRule)
     params.m_zoomLevel = m_params.m_tileKey.m_zoomLevel;
 
     // Isolines are numerous and don't meet each other.
-    auto * translucentLines = m_isIsoline ? nullptr : m_params.m_translucentLines.get();
+    auto * drawnLines = m_isIsoline ? nullptr : &translucentLines;
     for (auto const & spline : m_clippedSplines)
-      m_params.m_insertShape(make_unique_dp<LineShape>(spline, params, translucentLines));
+      m_params.m_insertShape(make_unique_dp<LineShape>(spline, params, drawnLines));
 
     // Place rainbow color stripes using a color strip texture on the same geometry.
     if (m_relsInfo.HasColors())

@@ -179,7 +179,6 @@ RuleDrawer::RuleDrawer(TIsCountryLoadedByNameFn const & isLoadedFn, ref_ptr<Engi
   m_applyParams.Init(m_context->GetTileKey());
   m_zoomLevel = m_applyParams.m_tileKey.m_zoomLevel;
 
-  m_applyParams.m_translucentLines = std::make_shared<TranslucentLines>();
   m_mapShapes[df::OverlayType].reserve(200 /* average overlays count */);
 
   if (!MapStyleIsVehicle(m_mapStyle))
@@ -341,7 +340,7 @@ void RuleDrawer::ProcessLineStyle(FeatureType & f, Stylist const & s)
   applyGeom.BuildGeometry(m_zoomLevel);
 
   if (applyGeom.HasGeometry())
-    applyGeom.ProcessLineRules(s.m_lineRules);
+    applyGeom.ProcessLineRules(s.m_lineRules, m_translucentLines);
 
   if (s.m_pathtextRule || s.m_shieldRule)
   {
