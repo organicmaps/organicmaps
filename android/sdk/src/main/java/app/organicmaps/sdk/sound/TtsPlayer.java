@@ -12,6 +12,7 @@ import android.text.TextUtils;
 import android.util.Pair;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
@@ -45,6 +46,7 @@ public enum TtsPlayer
   private static final Locale DEFAULT_LOCALE = Locale.US;
   private static final float SPEECH_RATE = 1.0f;
   private static final int TTS_SPEAK_DELAY_MILLIS = 50;
+  private static final long PLAYBACK_CHECK_INTERVAL_MILLIS = 30000;
 
   @Nullable
   private static List<Pair<String, String>> sSupportedLanguages = null;
@@ -56,18 +58,20 @@ public enum TtsPlayer
   private ContentObserver mTtsEngineObserver;
   private TextToSpeech mTts;
 
-  // Ids of the utterances accepted by the engine that have not reported a terminal callback yet.
-  // Audio focus is released once the set empties, i.e. when every accepted utterance is over -
-  // the engine may report them out of order, e.g. a synthesis error for a queued phrase arrives
-  // while the previous one is still being played.
-  // Ids superseded by QUEUE_FLUSH are dropped right away, as are all of them on stop() and on an
-  // engine reload, so devices without the API 23 onStop() callback do not leak entries.
-  // This set, the counter below and the audio focus are mutated on the main thread only: the public
-  // API reposts itself to the *OnUiThread() methods and the engine's callbacks are reposted with
-  // UiThread.runLater(), so everything they call in turn runs on the main thread as well.
-  @NonNull
+  // A queued phrase can fail synthesis while an earlier one is still playing.
   private final Set<String> mPendingUtterances = new HashSet<>();
-  private int mUtteranceCounter;
+  private long mNextUtteranceId;
+  private final Runnable mPlaybackCheck = new Runnable() {
+    @Override
+    public void run()
+    {
+      // A disconnected engine can miss the final callback. Leave long instructions playing.
+      if (mTts.isSpeaking())
+        UiThread.runLater(this, PLAYBACK_CHECK_INTERVAL_MILLIS);
+      else
+        stop();
+    }
+  };
 
   private final UtteranceProgressListener mUtteranceProgressListener = new UtteranceProgressListener() {
     @Override
@@ -87,17 +91,16 @@ public enum TtsPlayer
     @SuppressWarnings("deprecated") // abstract method must be implemented
     public void onError(@NonNull String utteranceId)
     {
-      handleError(utteranceId, -1);
+      onError(utteranceId, TextToSpeech.ERROR);
     }
 
     @Override
     public void onError(@NonNull String utteranceId, int errorCode)
     {
-      handleError(utteranceId, errorCode);
+      Logger.w(TAG, "TTS Utterance error: " + utteranceId + ", code: " + errorCode);
+      onUtteranceFinished(utteranceId);
     }
 
-    // Called instead of onDone()/onError() when an utterance is flushed by stop() or QUEUE_FLUSH.
-    // Available since API 23 only, hence the ids are dropped on flush without waiting for it.
     @Override
     public void onStop(@NonNull String utteranceId, boolean interrupted)
     {
@@ -105,10 +108,13 @@ public enum TtsPlayer
       onUtteranceFinished(utteranceId);
     }
 
-    private void handleError(@NonNull String utteranceId, int errorCode)
+    private void onUtteranceFinished(@NonNull String utteranceId)
     {
-      Logger.w(TAG, "TTS Utterance error: " + utteranceId + ", code: " + errorCode);
-      onUtteranceFinished(utteranceId);
+      // Even an inline callback must wait until the entire batch has been submitted.
+      UiThread.runLater(() -> {
+        if (mPendingUtterances.remove(utteranceId) && mPendingUtterances.isEmpty())
+          releasePlayback();
+      });
     }
   };
 
@@ -268,9 +274,7 @@ public enum TtsPlayer
           if (mTts != null)
           {
             // Disconnection can suppress terminal callbacks, so release focus explicitly.
-            mPendingUtterances.clear();
-            if (mAudioFocusManager != null)
-              mAudioFocusManager.releaseAudioFocus();
+            releasePlayback();
             mTts.shutdown();
             mTts = null;
           }
@@ -326,140 +330,69 @@ public enum TtsPlayer
     return Config.TTS.isEnabled() ? State.READY_ON : State.READY_OFF;
   }
 
+  @androidx.annotation.UiThread
   public void speak(@NonNull String textToSpeak)
   {
-    // The public API is callable from any thread, the queue and the focus are main thread state.
-    UiThread.run(() -> speakOnUiThread(textToSpeak));
+    playTurnNotifications(new String[] {textToSpeak});
   }
 
-  private void speakOnUiThread(@NonNull String textToSpeak)
-  {
-    if (!isReady())
-      return;
-
-    if (!speakFirstString(textToSpeak))
-      stop();
-  }
-
+  @androidx.annotation.UiThread
   public void playTurnNotifications(@NonNull String[] turnNotifications)
   {
-    UiThread.run(() -> playTurnNotificationsOnUiThread(turnNotifications));
-  }
-
-  private void playTurnNotificationsOnUiThread(@NonNull String[] turnNotifications)
-  {
-    if (!isReady())
+    Assert.debug(UiThread.isUiThread(), "TTS playback must run on the main thread");
+    if (turnNotifications.length == 0 || !isReady())
       return;
 
-    for (int i = 0; i < turnNotifications.length; i++)
+    if (!Config.TTS.isEnabled())
     {
-      final String text = turnNotifications[i];
-      final boolean result = i == 0 ? speakFirstString(text) : enqueue(text, TextToSpeech.QUEUE_ADD);
-      if (!result)
+      stop();
+      return;
+    }
+    if (!mAudioFocusManager.requestAudioFocus())
+      return;
+
+    // QUEUE_FLUSH replaces the previous batch. Its callbacks may arrive late or never.
+    mPendingUtterances.clear();
+    if (mAudioFocusManager.isMusicActive())
+    {
+      final String id = Long.toString(++mNextUtteranceId);
+      if (mTts.playSilentUtterance(TTS_SPEAK_DELAY_MILLIS, TextToSpeech.QUEUE_FLUSH, id) == TextToSpeech.SUCCESS)
+        mPendingUtterances.add(id);
+    }
+
+    for (String text : turnNotifications)
+    {
+      final String id = Long.toString(++mNextUtteranceId);
+      final int mode = mPendingUtterances.isEmpty() ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
+      if (mTts.speak(text, mode, mParams, id) != TextToSpeech.SUCCESS)
       {
+        // A rejected flush can leave the old speech playing.
+        Logger.w(TAG, "Failed to queue TTS utterance");
         stop();
         return;
       }
-    }
-  }
-
-  private boolean speakFirstString(@NonNull String text)
-  {
-    if (!Config.TTS.isEnabled())
-      return false;
-    if (!mAudioFocusManager.requestAudioFocus())
-      return false;
-
-    boolean delayed = false;
-    if (mAudioFocusManager.isMusicActive())
-    {
-      delayed = enqueueSilence();
-      if (!delayed)
-        Logger.w(TAG, "Failed to play the silent utterance");
+      mPendingUtterances.add(id);
     }
 
-    return enqueue(text, delayed ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH);
+    UiThread.cancelDelayedTasks(mPlaybackCheck);
+    UiThread.runLater(mPlaybackCheck, PLAYBACK_CHECK_INTERVAL_MILLIS);
   }
 
-  private boolean enqueueSilence()
-  {
-    final String id = beginUtterance(TextToSpeech.QUEUE_FLUSH);
-    if (mTts.playSilentUtterance(TTS_SPEAK_DELAY_MILLIS, TextToSpeech.QUEUE_FLUSH, id) == TextToSpeech.SUCCESS)
-      return true;
-
-    // Keep the focus, the phrase this delay was meant to lead in is queued right after.
-    mPendingUtterances.remove(id);
-    return false;
-  }
-
-  private boolean enqueue(@NonNull String text, int queueMode)
-  {
-    final String id = beginUtterance(queueMode);
-    if (mTts.speak(text, queueMode, mParams, id) == TextToSpeech.SUCCESS)
-      return true;
-
-    // The engine issues no callbacks for a rejected utterance.
-    mPendingUtterances.remove(id);
-    releaseFocusIfIdle();
-    Logger.d(TAG, "Failed to speak text: " + text);
-    return false;
-  }
-
-  /**
-   * Allocates an utterance id and marks it as pending before the utterance is handed to the engine,
-   * so that a terminal callback can not outrun the bookkeeping. Drops the ids flushed by this one.
-   */
-  @NonNull
-  private String beginUtterance(int queueMode)
-  {
-    if (queueMode == TextToSpeech.QUEUE_FLUSH)
-      mPendingUtterances.clear();
-
-    final String id = Integer.toString(++mUtteranceCounter);
-    mPendingUtterances.add(id);
-    return id;
-  }
-
-  /**
-   * Gives the audio focus back as soon as nothing is queued anymore. Keeping this in one place makes
-   * the "focus is held only while an utterance is pending" invariant independent of the callers.
-   */
-  private void releaseFocusIfIdle()
-  {
-    if (mPendingUtterances.isEmpty() && mAudioFocusManager != null)
-      mAudioFocusManager.releaseAudioFocus();
-  }
-
-  private void onUtteranceFinished(@NonNull String utteranceId)
-  {
-    // Always post, never run inline: an engine may report an utterance as finished while the
-    // caller is still queueing the remaining phrases of the same instruction, and releasing the
-    // focus in the middle of that loop would unduck the other audio for a moment.
-    UiThread.runLater(() -> {
-      // A superseded utterance may report its terminal callback after its id was dropped and the
-      // set refilled with a newer phrase, remove() tells such a late callback from a tracked one.
-      if (mPendingUtterances.remove(utteranceId))
-        releaseFocusIfIdle();
-    });
-  }
-
-  /**
-   * Stops the speech and gives the audio focus back. Cleanup depends on what is owned rather than
-   * on {@link #isReady()}: the engine may have been locked down (see {@link #lockDown()}) while an
-   * utterance was playing, and the focus still has to be released.
-   */
+  @androidx.annotation.UiThread
   public void stop()
   {
-    UiThread.run(this::stopOnUiThread);
+    Assert.debug(UiThread.isUiThread(), "Stopping TTS must run on the main thread");
+    if (mTts != null)
+      mTts.stop();
+    releasePlayback();
   }
 
-  private void stopOnUiThread()
+  private void releasePlayback()
   {
+    UiThread.cancelDelayedTasks(mPlaybackCheck);
     mPendingUtterances.clear();
     if (mAudioFocusManager != null)
       mAudioFocusManager.releaseAudioFocus();
-    if (mTts != null)
-      mTts.stop();
   }
 
   public static boolean isEnabled()
