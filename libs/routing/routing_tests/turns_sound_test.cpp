@@ -404,7 +404,6 @@ UNIT_TEST(SecondTurnNotification_DependsOnSpeed)
     manager.GenerateTurnNotifications(turns, notifications);
     return manager.GetSecondTurnNotification();
   };
-
   // In a city.
   TEST_EQUAL(getSecondTurn(10, 50), CarDirection::TurnRight, ());
   TEST_EQUAL(getSecondTurn(10, 400), CarDirection::TurnRight, ());
