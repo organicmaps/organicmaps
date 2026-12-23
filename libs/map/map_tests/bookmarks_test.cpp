@@ -4239,6 +4239,48 @@ UNIT_CLASS_TEST(Runner, Bookmarks_TrashPreservesEditsAfterSavePreparationFails)
   TEST_EQUAL(kml::GetDefaultStr(deleted->front().second->m_categoryData.m_name), "Latest edit", ());
 }
 
+UNIT_CLASS_TEST(Runner, Bookmarks_TrashPreservesFileAfterReloadFollowingFailedAutosave)
+{
+  base::ScopedLogAbortLevelChanger const expectedError;
+  auto guiThread = std::make_unique<BookmarkTestGuiThread>();
+  auto * gui = guiThread.get();
+  GetPlatform().SetGuiThread(std::move(guiThread));
+  SCOPE_GUARD(restoreGui, [] { GetPlatform().SetGuiThread(std::make_unique<platform::GuiThread>()); });
+
+  BookmarkManager bmManager(BM_CALLBACKS);
+  bmManager.EnableTestMode(true);
+  bmManager.LoadBookmarks();
+  WaitForFileTasks();
+  gui->RunNext();
+
+  auto const groupId = bmManager.GetUnsortedBmGroupsIdList().front();
+  AddBookmark(bmManager, groupId, 10);
+  auto const filePath = bmManager.GetCategoryFileName(groupId);
+  {
+    ScopedBookmarkFileObstruction obstruction(filePath);
+    bmManager.EnableTestMode(false);
+    bmManager.GetEditSession().SetCategoryName(groupId, "Unsaved edit");
+    WaitForFileTasks();
+    TEST(obstruction.Restore(), ());
+  }
+  bmManager.EnableTestMode(true);
+
+  std::string const contents = R"(<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Synced list</name>)"
+                               R"(<!-- Content from an external KML writer --></Document></kml>)";
+  FileWriter(filePath).Write(contents.data(), contents.size());
+  bmManager.ReloadBookmark(filePath);
+  WaitForFileTasks();
+  gui->RunNext();
+  TEST_EQUAL(bmManager.GetCategoryName(groupId), "Synced list", ());
+
+  TEST(bmManager.GetEditSession().DeleteBmCategory(groupId, false /* permanently */), ());
+  auto const deleted = bmManager.GetRecentlyDeletedCategories();
+  TEST_EQUAL(deleted->size(), 1, ());
+  std::string trashed;
+  FileReader(deleted->front().first).ReadAsString(trashed);
+  TEST_EQUAL(trashed, contents, ());
+}
+
 UNIT_CLASS_TEST(Runner, Bookmarks_FailedDeletionRetainsCategoryAndAutosaves)
 {
   base::ScopedLogAbortLevelChanger const expectedError;

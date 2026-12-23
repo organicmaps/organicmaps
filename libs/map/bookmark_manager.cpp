@@ -2726,6 +2726,12 @@ void BookmarkManager::UpdateBookmarkCategory(kml::MarkGroupId groupId, kml::Cate
   ClearGroup(groupId);
   data.m_id = groupId;
   auto const fileSaveState = it->second->m_fileSaveState;
+  // The replacement came from disk. Let pending saves settle their own results in file-thread order.
+  if (fileSaveState->m_pendingCount == 0)
+  {
+    std::lock_guard const saveLock(fileSaveState->m_mutex);
+    fileSaveState->m_saveFailed = false;
+  }
   it->second = std::make_unique<BookmarkCategory>(std::move(data), false /* autoSave */);
   it->second->m_fileSaveState = fileSaveState;
   m_changesTracker.OnAddGroup(groupId);
