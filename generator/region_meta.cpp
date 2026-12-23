@@ -16,6 +16,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -75,8 +76,11 @@ om::tz::TimeZone const & GetTimeZone(std::string const & tzName)
 }
 
 template <typename T>
-T ReadJson(std::string const & buffer, char const * filename)
+T ReadJsonFile(char const * filename)
 {
+  std::string buffer;
+  GetPlatform().GetReader(filename)->ReadAsString(buffer);
+
   T result;
   glz::opts constexpr opts{.error_on_unknown_keys = false, .error_on_missing_keys = false};
   if (auto const error = glz::read<opts>(result, buffer); error)
@@ -139,36 +143,7 @@ void ReadPublicHoliday(std::string_view keyName, region_meta_json::JsonValue con
   data.AddPublicHoliday(refId, ToInt8(*offset, keyName, "Holiday day offset"));
 }
 
-void ReadEntryImpl(std::string_view keyName, region_meta_json::Region const & jsonData, RegionData & data);
-
-void ReadRegionDataImpl(std::string const & regionID, RegionData & data)
-{
-  /// @todo How LEAP_SPEEDS_FILE was generated before? It's always absent now.
-  if (Platform::IsFileExistsByFullPath(LEAP_SPEEDS_FILE))
-  {
-    auto crossMwmDataReader = GetPlatform().GetReader(LEAP_SPEEDS_FILE);
-    std::string crossMwmDataBuffer;
-    crossMwmDataReader->ReadAsString(crossMwmDataBuffer);
-    auto const crossMwmData = ReadJson<region_meta_json::Leaps>(crossMwmDataBuffer, LEAP_SPEEDS_FILE);
-
-    auto const it = crossMwmData.find(regionID);
-    if (it != crossMwmData.end() && it->second.leapspeed > 0.0)
-      data.SetLeapWeightSpeed(it->second.leapspeed);
-  }
-
-  auto reader = GetPlatform().GetReader(COUNTRIES_META_FILE);
-  std::string buffer;
-  reader->ReadAsString(buffer);
-  auto const root = ReadJson<region_meta_json::Regions>(buffer, COUNTRIES_META_FILE);
-
-  auto const it = root.find(regionID);
-  if (it == root.end())
-    return;
-
-  ReadEntryImpl(regionID, it->second, data);
-}
-
-void ReadEntryImpl(std::string_view keyName, region_meta_json::Region const & jsonData, RegionData & data)
+void ReadRegionEntry(std::string_view keyName, region_meta_json::Region const & jsonData, RegionData & data)
 {
   if (!jsonData.languages.empty())
     data.SetLanguages(jsonData.languages);
@@ -210,13 +185,21 @@ bool ParentRegionID(TString & s)
 
 void ReadRegionData(std::string regionID, RegionData & data)
 {
+  // Keep accepting the optional legacy leap-speed input for existing generator setups.
+  auto const leaps = Platform::IsFileExistsByFullPath(LEAP_SPEEDS_FILE)
+                       ? ReadJsonFile<region_meta_json::Leaps>(LEAP_SPEEDS_FILE)
+                       : region_meta_json::Leaps{};
+  auto const regions = ReadJsonFile<region_meta_json::Regions>(COUNTRIES_META_FILE);
+
   do
   {
-    ReadRegionDataImpl(regionID, data);
-    if (!ParentRegionID(regionID))
-      return;
+    if (auto const it = leaps.find(regionID); it != leaps.end() && it->second.leapspeed > 0.0)
+      data.SetLeapWeightSpeed(it->second.leapspeed);
+
+    if (auto const it = regions.find(regionID); it != regions.end())
+      ReadRegionEntry(regionID, it->second, data);
   }
-  while (true);
+  while (ParentRegionID(regionID));
 }
 
 RegionData const * AllRegionsData::Get(std::string_view regionID) const
@@ -252,14 +235,11 @@ void AllRegionsData::Finish()
 
 void ReadAllRegions(AllRegionsData & allData)
 {
-  auto reader = GetPlatform().GetReader(COUNTRIES_META_FILE);
-  std::string buffer;
-  reader->ReadAsString(buffer);
-  auto const root = ReadJson<region_meta_json::Regions>(buffer, COUNTRIES_META_FILE);
-  for (auto const & [key, value] : root)
+  auto const regions = ReadJsonFile<region_meta_json::Regions>(COUNTRIES_META_FILE);
+  for (auto const & [key, value] : regions)
   {
     RegionData data;
-    ReadEntryImpl(key, value, data);
+    ReadRegionEntry(key, value, data);
     CHECK(allData.m_cont.emplace(key, std::move(data)).second, (key));
   }
 
