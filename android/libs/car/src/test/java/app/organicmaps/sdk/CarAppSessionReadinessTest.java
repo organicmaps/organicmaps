@@ -104,7 +104,12 @@ public class CarAppSessionReadinessTest
     mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(renderer);
     mSensors = mockConstruction(CarSensorsManager.class);
     mManager = mock(TestScreenManager.class);
-    when(mManager.getTop()).thenReturn(mock(Screen.class));
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class)));
+    when(mManager.getStackSize()).thenAnswer(call -> mManager.getScreenStack().size());
+    when(mManager.getTop()).thenAnswer(call -> {
+      final List<Screen> screens = new ArrayList<>(mManager.getScreenStack());
+      return screens.get(screens.size() - 1);
+    });
     context.overrideCarService(ScreenManager.class, mManager);
     mSession = new Session(sdk, mDisplay);
     mLifecycle = new SessionController(mSession, context, new Intent(Intent.ACTION_MAIN));
@@ -186,6 +191,7 @@ public class CarAppSessionReadinessTest
     // Settings above the map screen have no road route to dismiss.
     final Screen map = mock(Screen.class);
     final Screen settings = mock(Screen.class);
+    when(settings.getLifecycle()).thenReturn(mock(Lifecycle.class));
     when(mManager.getScreenStack()).thenReturn(List.of(map, settings));
     mLifecycle.moveToState(Lifecycle.State.STARTED);
     mReadiness.complete();
@@ -215,7 +221,6 @@ public class CarAppSessionReadinessTest
     // A car navigation screen left below the phone's placeholder is reused.
     final Screen navigation = navigationScreen();
     when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), navigation));
-    when(mManager.getTop()).thenReturn(navigation);
     mLifecycle.moveToState(Lifecycle.State.CREATED);
     mLifecycle.moveToState(Lifecycle.State.STARTED);
     verify(mManager, times(2)).popTo(NavigationScreen.MARKER);
@@ -258,7 +263,9 @@ public class CarAppSessionReadinessTest
     when(mRouting.isFollowingTrack()).thenReturn(true);
     when(mRouting.isPlanning()).thenReturn(true);
     // Nothing reports the error screen closing, so the route would never be shown.
-    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), mock(ErrorScreen.class)));
+    final Screen error = mock(ErrorScreen.class);
+    when(error.getLifecycle()).thenReturn(mock(Lifecycle.class));
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), error));
     mLifecycle.moveToState(Lifecycle.State.STARTED);
     mReadiness.complete();
     clearInvocations(mManager);
@@ -321,7 +328,6 @@ public class CarAppSessionReadinessTest
     navigateByCar();
     final Screen navigation = navigationScreen();
     when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), navigation));
-    when(mManager.getTop()).thenReturn(navigation);
     mLifecycle.moveToState(Lifecycle.State.STARTED);
     mReadiness.complete();
     clearInvocations(mManager);
@@ -350,7 +356,6 @@ public class CarAppSessionReadinessTest
     final Screen placeholder = mock(Screen.class);
     when(mDisplay.isCarDisplayUsed()).thenReturn(false);
     when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), navigation, placeholder));
-    when(mManager.getTop()).thenReturn(placeholder);
     clearInvocations(mManager);
 
     // The phone returns the track to its preview: only the hidden car guidance is removed.
@@ -379,7 +384,6 @@ public class CarAppSessionReadinessTest
     final Screen placeholder = mock(Screen.class);
     when(mDisplay.isCarDisplayUsed()).thenReturn(false);
     when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), navigation, placeholder));
-    when(mManager.getTop()).thenReturn(placeholder);
     clearInvocations(mManager);
     when(mRouting.isNavigating()).thenReturn(false);
     when(mRouting.isVehicleNavigation()).thenReturn(false);
