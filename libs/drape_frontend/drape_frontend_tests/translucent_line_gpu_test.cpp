@@ -145,7 +145,6 @@ UNIT_TEST(TranslucentLine_JoinsBlendOnce)
       c.Add(Shift(MakeLoop(80, 24), 0, -330), params);
     });
     CheckBlendedOnce(image, "Inclination " + std::to_string(inclination));
-
     if (inclination != 0)
       continue;
     // The first dash and gap of the tunnel, other lines are far from them.
