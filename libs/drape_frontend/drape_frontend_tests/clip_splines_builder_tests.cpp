@@ -79,6 +79,72 @@ void TestPath(df::ClipSplinesBuilder const & builder, std::vector<P> const & exp
     TEST_EQUAL(got[i], expected[i], (i, got, expected));
 }
 
+UNIT_TEST(ClipSplinesBuilder_SquareEndpoints)
+{
+  auto params = MakeParams(kNoSimplifyZoom, 0);
+  params.m_tileRect = {0, -10, 10, 10};
+  auto check = [&](std::vector<P> const & path, std::initializer_list<m2::SplineClipInfo> expected)
+  {
+    MockTestFeature feature(path);
+    df::ClipSplinesBuilder builder(params);
+    builder.Build(feature, kNoSimplifyZoom);
+    std::vector<m2::SplineClipInfo> info;
+    auto const pieces = builder.Release(false, &info);
+    TEST_EQUAL(pieces.size(), expected.size(), ());
+    TEST_EQUAL(info, std::vector<m2::SplineClipInfo>(expected), ());
+  };
+  check({{0, 0}, {10, 0}}, {{}});
+  check({{0, 0}, {15, 0}, {10, 0}, {0, 0}, {-5, 0}},
+        {{.m_endTrim = 5, .m_hasEnd = false},
+         {.m_offset = 20, .m_hasStart = false, .m_hasEnd = false, .m_hasEndJoin = true}});
+  check({{-5, 0}, {0, 0}, {10, 0}}, {{.m_offset = 5, .m_hasStart = false}});
+  check({{0, 0}, {5, 0}, {0, 0}}, {{.m_hasStart = false, .m_hasEnd = false, .m_hasEndJoin = true}});
+}
+
+UNIT_TEST(ClipSplinesBuilder_ClippedIsolineRingKeepsClosingJoin)
+{
+  auto params = MakeParams(kNoSimplifyZoom, 0);
+  params.m_tileRect = {0, 0, 10, 10};
+  df::ClipSplinesBuilder builder(params);
+  P const closure{4, 4};
+  builder.SetPath({closure, {20, 4}, {20, 8}, {4, 8}, closure});
+
+  std::vector<m2::SplineClipInfo> info;
+  auto const pieces = builder.Release(true /* isIsoline */, &info);
+  TEST_EQUAL(pieces.size(), 2, ());
+  TEST_EQUAL(info.size(), pieces.size(), ());
+  for (size_t i = 0; i < pieces.size(); ++i)
+  {
+    TEST(!info[i].m_hasStart && !info[i].m_hasEnd, (i, info[i]));
+    TEST_EQUAL(info[i].m_hasEndJoin, pieces[i]->GetPath().back() == closure, (i, info[i]));
+  }
+  TEST_EQUAL(pieces.back()->GetPath().back(), closure, ());
+}
+
+UNIT_TEST(ClipSplinesBuilder_DashedIsolineContinuesAcrossTiles)
+{
+  std::vector<P> const path{{-15, 1}, {-5, 3}, {5, 1}, {15, 2}, {25, 7}};
+  auto params = MakeParams(kNoSimplifyZoom, 0);
+  df::ClipSplinesBuilder builder(params);
+  auto const clip = [&](m2::RectD const & tile)
+  {
+    params.m_tileRect = tile;
+    builder.SetPath(std::vector<P>(path));
+    std::vector<m2::SplineClipInfo> info;
+    auto pieces = builder.Release(true /* isIsoline */, &info, true /* keepDashPhase */);
+    TEST_EQUAL(pieces.size(), 1, ());
+    TEST_EQUAL(info.size(), 1, ());
+    return std::pair(std::move(pieces.front()), info.front());
+  };
+  auto const [left, leftInfo] = clip({0, -10, 10, 10});
+  auto const [right, rightInfo] = clip({10, -10, 20, 10});
+  TEST_EQUAL(left->GetPath().back(), right->GetPath().front(), ());
+  TEST_GREATER(leftInfo.m_endTrim, 0, ());
+  TEST_GREATER(rightInfo.m_startTrim, 0, ());
+  // Both pieces measure their distance at the shared edge along the same smoothed path.
+  TEST_ALMOST_EQUAL_ABS(leftInfo.m_offset + left->GetLength(), rightInfo.m_offset, 1e-10, ());
+}
+
 UNIT_TEST(ClipSplinesBuilder_SinglePoint)
 {
   auto params = MakeParams(kSimplifyZoom, kMinSqr);
