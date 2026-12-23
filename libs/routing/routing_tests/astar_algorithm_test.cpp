@@ -2,6 +2,8 @@
 
 #include "routing/base/astar_algorithm.hpp"
 #include "routing/base/astar_graph.hpp"
+#include "routing/base/astar_spill_file.hpp"
+#include "routing/base/astar_spill_log.hpp"
 #include "routing/base/routing_result.hpp"
 
 #include "routing/route_weight.hpp"
@@ -9,11 +11,21 @@
 #include "routing/routing_tests/routing_algorithm.hpp"
 
 #include "base/cancellable.hpp"
+#include "base/scope_guard.hpp"
 
+#include "std/target_os.hpp"
+
+#include <array>
+#include <csignal>
 #include <cstdint>
 #include <set>
 #include <utility>
 #include <vector>
+
+#ifndef OMIM_OS_WINDOWS
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
 
 namespace astar_algorithm_test
 {
@@ -120,6 +132,103 @@ UNIT_TEST(AStarAlgorithm_ImprovePathAfterGrowth)
   TEST_EQUAL(joined.m_path, result.m_path, ());
   TEST_EQUAL(joined.m_distance, result.m_distance, ());
 }
+
+UNIT_TEST(AStarAlgorithm_SpillLogReadsBetweenWrites)
+{
+  // A search reads old labels while it appends new ones: a read at the end of the file, then a write,
+  // then a read of the new part.
+  using Log = astar::SpillLog<uint32_t>;
+  Log log;
+  log.SetMemoryLimit(1);
+  uint32_t next = 0;
+  for (uint32_t chunk = 1; chunk <= 4; ++chunk)
+  {
+    while (log.SizeInFile() < chunk * Log::kChunkSize)
+      log.PushBack(next++);
+
+    uint32_t const inFile = static_cast<uint32_t>(log.SizeInFile());
+    TEST_EQUAL(log.Get(inFile - 1), inFile - 1, ());
+    TEST_EQUAL(log.Get(inFile - Log::kChunkSize), inFile - Log::kChunkSize, ());
+    TEST_EQUAL(log.Get(0), 0, ());
+    // In memory.
+    TEST_EQUAL(log.Get(inFile), inFile, ());
+  }
+}
+
+#ifndef OMIM_OS_WINDOWS
+UNIT_TEST(AStarAlgorithm_SpillFileWithoutDescriptors)
+{
+  rlimit limit;
+  TEST_EQUAL(getrlimit(RLIMIT_NOFILE, &limit), 0, ());
+  SCOPE_GUARD(restoreLimit, [&limit]() { setrlimit(RLIMIT_NOFILE, &limit); });
+
+  // Leave one free descriptor: enough for the writer of the file, not for its reader.
+  int const last = dup(STDOUT_FILENO);
+  TEST_GREATER_OR_EQUAL(last, 0, ());
+  close(last);
+  rlimit low = limit;
+  low.rlim_cur = last + 1;
+  TEST_EQUAL(setrlimit(RLIMIT_NOFILE, &low), 0, ());
+
+  astar::SpillFile file;
+  uint32_t const data = 1;
+  TEST(!file.Append(&data, sizeof(data)), ());
+
+  // The descriptor is free again for the maps.
+  int const fd = dup(STDOUT_FILENO);
+  TEST_EQUAL(fd, last, ());
+  close(fd);
+
+  // Without the file the log keeps everything in memory.
+  astar::SpillLog<uint32_t> log;
+  log.SetMemoryLimit(1);
+  uint32_t constexpr kCount = 3 * astar::SpillLog<uint32_t>::kChunkSize;
+  for (uint32_t i = 0; i < kCount; ++i)
+    log.PushBack(i);
+  TEST_EQUAL(log.SizeInFile(), 0, ());
+  for (uint32_t i = 0; i < kCount; ++i)
+    TEST_EQUAL(log.Get(i), i, ());
+}
+
+UNIT_TEST(AStarAlgorithm_SpillFileWriteFails)
+{
+  // A chunk takes 1 MiB, so the limit of the file size has no effect on a file with the output of the tests.
+  using Log = astar::SpillLog<array<uint64_t, 8>>;
+  size_t constexpr kChunkBytes = Log::kChunkSize * sizeof(uint64_t) * 8;
+
+  rlimit limit;
+  TEST_EQUAL(getrlimit(RLIMIT_FSIZE, &limit), 0, ());
+  // Without the signal a write above the limit fails like a write to a full disk.
+  auto const handler = signal(SIGXFSZ, SIG_IGN);
+  SCOPE_GUARD(restore, [&]()
+  {
+    setrlimit(RLIMIT_FSIZE, &limit);
+    signal(SIGXFSZ, handler);
+  });
+  rlimit low = limit;
+  low.rlim_cur = kChunkBytes + 128;
+  TEST_EQUAL(setrlimit(RLIMIT_FSIZE, &low), 0, ());
+
+  Log log;
+  log.SetMemoryLimit(1);
+  auto const check = [&log](size_t chunksInFile)
+  {
+    for (uint64_t i = 0; i < 5 * Log::kChunkSize; ++i)
+      log.PushBack({i, i + 1});
+    TEST_EQUAL(log.SizeInFile(), chunksInFile * Log::kChunkSize, ());
+    for (uint64_t i = 0; i < log.Size(); i += 1023)
+      TEST_EQUAL(log.Get(i)[1], i + 1, ());
+  };
+
+  // The first chunk is in the file and is read from it, a part of the second one is written. The rest is in memory.
+  check(1 /* chunksInFile */);
+
+  // The next search writes to a new file.
+  TEST_EQUAL(setrlimit(RLIMIT_FSIZE, &limit), 0, ());
+  log.Clear();
+  check(4 /* chunksInFile */);
+}
+#endif
 
 UNIT_TEST(RouteWeight_HalfSecondTransitTime)
 {
