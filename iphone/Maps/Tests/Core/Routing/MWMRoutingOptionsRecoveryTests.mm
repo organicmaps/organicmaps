@@ -181,7 +181,7 @@ private:
   manager.AddRoutePoint(RouteMarkData(point), false);
   point.m_pointType = RouteMarkType::Finish;
   point.m_position = {3, 3};
-  point.m_title = "Destination";
+  point.m_title = L(@"p2p_your_location").UTF8String;
   point.m_isMyPosition = true;
   manager.AddRoutePoint(RouteMarkData(point), false);
 
@@ -197,7 +197,8 @@ private:
   XCTAssertTrue(points.back().m_pointType == RouteMarkType::Finish);
   XCTAssertFalse(points.back().m_isMyPosition);
   XCTAssertTrue(points.back().m_position == m2::PointD(3, 3));
-  XCTAssertTrue(points.back().m_title == "Destination");
+  auto * finish = MWMRouter.finishPoint;
+  XCTAssertEqualObjects(finish.title, finish.latLonString);
 }
 
 - (void)testChangedAvoidanceRetriesFailedRoutes

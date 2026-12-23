@@ -651,7 +651,9 @@ UNIT_TEST(RoutingManager_SelectLiveStartPreservesOtherMarksAtCapacity)
     RoutePointsLayout layout(framework.GetBookmarkManager());
     auto * finish = layout.GetRoutePointForEdit(RouteMarkType::Finish);
     auto data = finish->GetMarkData();
+    data.m_position.y = 0.0;
     data.m_title = "My Position";
+    data.m_subTitle = "Live subtitle";
     data.m_isMyPosition = true;
     data.m_isVisible = false;
     finish->SetMarkData(std::move(data));
@@ -666,6 +668,8 @@ UNIT_TEST(RoutingManager_SelectLiveStartPreservesOtherMarksAtCapacity)
   expected.front().m_isVisible = false;
   expected.back().m_isMyPosition = false;
   expected.back().m_isVisible = true;
+  expected.back().m_title = "0, 101";
+  expected.back().m_subTitle.clear();
   TEST(manager.SelectRouteEndpoint(std::move(selection)), ());
   auto const after = manager.GetRoutePoints();
   TEST_EQUAL(after.size(), expected.size(), ());
@@ -674,50 +678,66 @@ UNIT_TEST(RoutingManager_SelectLiveStartPreservesOtherMarksAtCapacity)
     ExpectSameData(after[i], expected[i]);
 }
 
-UNIT_TEST(RoutingManager_SelectFinishAsStartSwapsEndpointsWithoutStops)
+UNIT_TEST(RoutingManager_SelectOppositeEndpointWithoutStops)
 {
-  for (bool const live : {false, true})
+  for (auto const & [type, live] : {std::pair{RouteMarkType::Start, false},
+                                    {RouteMarkType::Start, true},
+                                    {RouteMarkType::Finish, false},
+                                    {RouteMarkType::Finish, true}})
   {
     TestFramework framework(false /* loadMaps */);
     auto & manager = framework.GetRoutingManager();
     auto & bookmarks = framework.GetBookmarkManager();
-    auto start = MakeRoutePointOnXAxis(RouteMarkType::Start, 0, 1);
-    start.m_title = "Original start";
-    auto finish = MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 10);
-    finish.m_title = "Original finish";
-    finish.m_isMyPosition = live;
-    TEST(manager.AddRoutePoint(std::move(start), false), ());
-    TEST(manager.AddRoutePoint(std::move(finish), false), ());
-    auto const ids = GetRoutePointIds(bookmarks);
+    bool const selectingStart = type == RouteMarkType::Start;
+    auto opposite = MakeRoutePointOnXAxis(selectingStart ? RouteMarkType::Finish : RouteMarkType::Start, 0, 10);
+    opposite.m_title = "Opposite point";
+    opposite.m_isMyPosition = live;
+    TEST(manager.AddRoutePoint(std::move(opposite), false), ());
+    auto const loneIds = GetRoutePointIds(bookmarks);
 
-    auto selection = MakeRoutePointOnXAxis(RouteMarkType::Start, 0, live ? 10.01 : 10);
-    selection.m_title = "Selected finish";
+    auto selection = MakeRoutePointOnXAxis(type, 0, live ? 10.01 : 10);
+    selection.m_title = "Selected point";
     selection.m_isMyPosition = live;
+    TEST(!manager.SelectRouteEndpoint(RouteMarkData(selection)), ());
+    TEST_EQUAL(GetRoutePointIds(bookmarks), loneIds, ());
+
+    auto current = MakeRoutePointOnXAxis(type, 0, 1);
+    current.m_title = "Current point";
+    TEST(manager.AddRoutePoint(std::move(current), false), ());
+    auto const ids = GetRoutePointIds(bookmarks);
+    auto expected = manager.GetRoutePoints();
+    std::swap(expected.front(), expected.back());
+    expected.front().m_pointType = RouteMarkType::Start;
+    expected.back().m_pointType = RouteMarkType::Finish;
+
     TEST(manager.SelectRouteEndpoint(std::move(selection)), ());
     auto const points = manager.GetRoutePoints();
     TEST_EQUAL(points.size(), 2, ());
-    TEST_EQUAL(points.front().m_position, m2::PointD(10, 0), ());
-    TEST_EQUAL(points.front().m_isMyPosition, live, ());
-    TEST_EQUAL(points.back().m_position, m2::PointD(1, 0), ());
-    TEST_EQUAL(points.back().m_title, "Original start", ());
+    ExpectSameData(points.front(), expected.front());
+    ExpectSameData(points.back(), expected.back());
     TEST_EQUAL(GetRoutePointIds(bookmarks), (std::vector<kml::MarkId>{ids[1], ids[0]}), ());
   }
 }
 
-UNIT_TEST(RoutingManager_SelectFinishAsStartMakesReturnTrip)
+UNIT_TEST(RoutingManager_SelectOppositeEndpointMakesReturnTrip)
 {
-  TestFramework framework(false /* loadMaps */);
-  auto & manager = framework.GetRoutingManager();
-  AddTestRoute(manager, {2.0});
-  auto const ids = GetRoutePointIds(framework.GetBookmarkManager());
-  auto expected = manager.GetRoutePoints();
-  expected.front().m_position = expected.back().m_position;
-  TEST(manager.SelectRouteEndpoint(MakeRoutePointOnXAxis(RouteMarkType::Start, 0, 10.0)), ());
-  auto const after = manager.GetRoutePoints();
-  TEST_EQUAL(after.size(), expected.size(), ());
-  TEST_EQUAL(GetRoutePointIds(framework.GetBookmarkManager()), ids, ());
-  for (size_t i = 0; i < after.size(); ++i)
-    ExpectSameData(after[i], expected[i]);
+  for (auto const type : {RouteMarkType::Start, RouteMarkType::Finish})
+  {
+    TestFramework framework(false /* loadMaps */);
+    auto & manager = framework.GetRoutingManager();
+    AddTestRoute(manager, {2.0});
+    auto const ids = GetRoutePointIds(framework.GetBookmarkManager());
+    auto expected = manager.GetRoutePoints();
+    auto & selected = type == RouteMarkType::Start ? expected.front() : expected.back();
+    selected.m_position = type == RouteMarkType::Start ? expected.back().m_position : expected.front().m_position;
+
+    TEST(manager.SelectRouteEndpoint(MakeRoutePointOnXAxis(type, 0, selected.m_position.x)), ());
+    auto const after = manager.GetRoutePoints();
+    TEST_EQUAL(after.size(), expected.size(), ());
+    TEST_EQUAL(GetRoutePointIds(framework.GetBookmarkManager()), ids, ());
+    for (size_t i = 0; i < after.size(); ++i)
+      ExpectSameData(after[i], expected[i]);
+  }
 }
 
 UNIT_TEST(RoutingManager_SelectLiveStartKeepsLiveStopAtItsPlannedPosition)
@@ -741,6 +761,36 @@ UNIT_TEST(RoutingManager_SelectLiveStartKeepsLiveStopAtItsPlannedPosition)
   auto const afterIds = GetRoutePointIds(framework.GetBookmarkManager());
   TEST_EQUAL(afterIds[1], ids[0], ());
   TEST_EQUAL(afterIds[2], ids[1], ());
+}
+
+UNIT_TEST(RoutingManager_SelectLiveFinishKeepsLiveStopAtItsPlannedPosition)
+{
+  TestFramework framework(false /* loadMaps */);
+  auto & manager = framework.GetRoutingManager();
+  AddTestRoute(manager, {});
+  auto stop = MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 2);
+  stop.m_title = "My Position";
+  stop.m_subTitle = "Live subtitle";
+  stop.m_isMyPosition = true;
+  TEST(manager.AddRoutePoint(std::move(stop), false), ());
+  auto const ids = GetRoutePointIds(framework.GetBookmarkManager());
+  auto expected = manager.GetRoutePoints();
+  auto finish = MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 3);
+  finish.m_title = "New fix";
+  finish.m_isMyPosition = true;
+  expected[1].m_isMyPosition = false;
+  expected[1].m_isVisible = true;
+  expected[1].m_title = "0, 2";
+  expected[1].m_subTitle.clear();
+  expected.back() = finish;
+  expected.back().m_isVisible = false;
+
+  TEST(manager.SelectRouteEndpoint(std::move(finish)), ());
+  auto const points = manager.GetRoutePoints();
+  TEST_EQUAL(points.size(), expected.size(), ());
+  TEST_EQUAL(GetRoutePointIds(framework.GetBookmarkManager()), ids, ());
+  for (size_t i = 0; i < points.size(); ++i)
+    ExpectSameData(points[i], expected[i]);
 }
 
 UNIT_TEST(RoutingManager_SwapLoneEndpoint)

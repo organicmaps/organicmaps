@@ -1424,14 +1424,11 @@ public class RoutingController
   }
 
   /**
-   * Sets ending point.
-   * <ul>
-   *   <li>If {@code point} is the same as starting point &mdash; swap points if ending point is set, skip otherwise.
-   *   <li>The same as the currently set ending point or a null point is skipped.
-   * </ul>
-   * Route starts to build if both points were set.
+   * Sets the finish and preserves the itinerary. Selecting the origin swaps endpoints on a route without stops.
+   * When replacing the finish with My Position, any other live point is fixed at its planned coordinates.
+   * Rebuilds when both endpoints are present.
    *
-   * @return {@code true} if the point was set.
+   * @return whether the selection changed the plan
    */
   public boolean setEndPoint(@Nullable MapObject point)
   {

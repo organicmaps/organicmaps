@@ -500,17 +500,21 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
     return;
   [self leaveTrackFollowIfNeeded];
   auto & manager = GetFramework().GetRoutingManager();
-  if (!manager.ReplaceRoutePoint(RouteMarkType::Finish, 0, finishPoint.routeMarkData))
-    return;
+  auto finish = finishPoint.routeMarkData;
+  finish.m_pointType = RouteMarkType::Finish;
+  BOOL changed = manager.SelectRouteEndpoint(std::move(finish));
   BOOL hasStart = [self startPoint] != nil;
   if (!hasStart && !finishPoint.isMyPosition && self.router.canAutoAddLastLocation)
   {
     MWMRoutePoint * start = [[MWMRoutePoint alloc] initWithLastLocationAndType:MWMRoutePointTypeStart
                                                              intermediateIndex:0];
     hasStart = start && [[MWMRoutingManager routingManager] selectStartPoint:start];
+    changed = changed || hasStart;
   }
-  [[MWMNavigationDashboardManager sharedManager] onRoutePointsUpdated];
-  if (hasStart)
+  if (changed)
+    [[MWMNavigationDashboardManager sharedManager] onRoutePointsUpdated];
+  // Selecting the same destination can retry an existing route.
+  if (hasStart && (changed || [self finishPoint]))
     [self rebuildWithBestRouter:bestRouter];
 }
 

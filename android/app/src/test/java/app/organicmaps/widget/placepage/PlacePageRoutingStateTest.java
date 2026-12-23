@@ -66,7 +66,7 @@ public class PlacePageRoutingStateTest
 
       when(routing.isNavigating()).thenReturn(false);
       when(routing.isPlanning()).thenReturn(true);
-      when(routing.isStopPointAllowed()).thenReturn(true);
+      when(routing.isStopPointAllowed(track)).thenReturn(true);
       assertEquals(List.of(ButtonType.ROUTE_FROM, ButtonType.ROUTE_ADD, ButtonType.BOOKMARK_SAVE,
                            ButtonType.TRACK_NAVIGATE, ButtonType.ROUTE_TO),
                    buttons(track));

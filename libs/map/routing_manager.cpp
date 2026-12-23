@@ -29,6 +29,7 @@
 #include "platform/country_file.hpp"
 #include "platform/distance.hpp"
 #include "platform/duration.hpp"
+#include "platform/measurement_utils.hpp"
 #include "platform/platform.hpp"
 
 #include "geometry/algorithm.hpp"
@@ -127,6 +128,9 @@ void FillTrafficForRendering(std::vector<RouteSegment> const & segments, std::ve
 void FreezeMyPosition(RoutePointsLayout & layout, RouteMarkPoint const & live)
 {
   auto fixed = live.GetMarkData();
+  auto const coordinates = mercator::ToLatLon(fixed.m_position);
+  fixed.m_title = measurement_utils::FormatLatLon(coordinates.m_lat, coordinates.m_lon, true /* withComma */);
+  fixed.m_subTitle.clear();
   fixed.m_isMyPosition = false;
   fixed.m_replaceWithMyPositionAfterRestart = false;
   fixed.m_isVisible = !fixed.m_isPassed;
@@ -1419,49 +1423,32 @@ bool RoutingManager::AddRoutePoint(RouteMarkData && markData, bool optimize)
 
 bool RoutingManager::SelectRouteEndpoint(RouteMarkData && selection)
 {
+  CHECK(!IsFollowingTrack(), ("Leave track following before editing route points"));
   auto const type = selection.m_pointType;
   ASSERT(type == RouteMarkType::Start || type == RouteMarkType::Finish, ());
+
   RoutePointsLayout layout(*m_bmManager);
   auto const * current = layout.GetRoutePoint(type);
   auto const * opposite =
       layout.GetRoutePoint(type == RouteMarkType::Start ? RouteMarkType::Finish : RouteMarkType::Start);
-  auto const samePosition = [&](RouteMarkPoint const & mark)
-  {
-    return selection.m_isMyPosition == mark.IsMyPosition() &&
-           selection.m_position.EqualDxDy(mark.GetPivot(), mercator::kPointEqualityEps);
-  };
-  auto const sameLabel = [&](RouteMarkPoint const & mark)
-  {
-    auto const & data = mark.GetMarkData();
-    return selection.m_title == data.m_title && selection.m_subTitle == data.m_subTitle;
-  };
-  if (current && samePosition(*current) && sameLabel(*current))
+  auto const sameCoordinates = [&](RouteMarkPoint const & mark)
+  { return selection.m_position.EqualDxDy(mark.GetPivot(), mercator::kPointEqualityEps); };
+  if (current && selection.m_isMyPosition == current->IsMyPosition() && sameCoordinates(*current) &&
+      selection.m_title == current->GetMarkData().m_title && selection.m_subTitle == current->GetMarkData().m_subTitle)
     return false;
 
-  if (type == RouteMarkType::Start)
+  auto const count = layout.GetRoutePointsCount();
+  // Without a stop, choosing the opposite endpoint would otherwise create a zero-length leg.
+  if (opposite && count == (current ? 2u : 1u) &&
+      ((selection.m_isMyPosition && opposite->IsMyPosition()) || sameCoordinates(*opposite)))
+    return current && SwapRoutePointEndpoints();
+  if (!current && count >= RoutePointsLayout::kMaxRoutePointsCount)
+    return false;
+
+  if (selection.m_isMyPosition)
   {
-    auto const count = layout.GetRoutePointsCount();
-    if (opposite && count == (current ? 2u : 1u) &&
-        ((selection.m_isMyPosition && opposite->IsMyPosition()) ||
-         selection.m_position.EqualDxDy(opposite->GetPivot(), mercator::kPointEqualityEps)))
-      return current && SwapRoutePointEndpoints();
-    if (!current && count >= RoutePointsLayout::kMaxRoutePointsCount)
-      return false;
-    if (selection.m_isMyPosition && (!current || !current->IsMyPosition()))
-    {
-      if (auto const * live = layout.GetMyPositionPoint())
-        FreezeMyPosition(layout, *live);
-    }
-  }
-  else
-  {
-    if (selection.m_isMyPosition)
-    {
-      if (auto const * live = layout.GetMyPositionPoint(); live && live != current)
-        return current && live == opposite && SwapRoutePointEndpoints();
-    }
-    if (opposite && samePosition(*opposite) && (!current || sameLabel(*opposite)))
-      return current && SwapRoutePointEndpoints();
+    if (auto const * live = layout.GetMyPositionPoint(); live && live != current)
+      FreezeMyPosition(layout, *live);
   }
 
   return ReplaceRoutePoint(type, 0, std::move(selection));

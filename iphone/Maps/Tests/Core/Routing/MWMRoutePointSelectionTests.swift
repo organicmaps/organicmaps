@@ -183,6 +183,16 @@ final class MWMRoutePointSelectionTests: XCTestCase {
     waitUntilRouteReady()
   }
 
+  func testReplacingFinishWithStartSwapsTwoEndpoints() throws {
+    seedEndpoints()
+    let finish = try XCTUnwrap(MWMRouter.finishPoint())
+
+    select(type: .finish, title: "start", coordinate: 10, replacing: finish)
+
+    XCTAssertEqual(MWMRouter.points().map(\.title), ["finish", "start"])
+    waitUntilRouteReady()
+  }
+
   func testReplacingFinishWithStartCreatesReturnTrip() throws {
     seedRoute()
     let finish = try XCTUnwrap(MWMRouter.finishPoint())

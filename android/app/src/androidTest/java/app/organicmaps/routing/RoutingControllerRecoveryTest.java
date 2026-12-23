@@ -258,10 +258,28 @@ public class RoutingControllerRecoveryTest
       assertEquals("First stop", points[1].mTitle);
       assertEquals("Second stop", points[2].mTitle);
       assertEquals(RouteMarkType.Finish, points[3].mPointType);
-      assertEquals("My Position", points[3].mTitle);
+      assertEquals("0, 4", points[3].mTitle);
       assertFalse(points[3].mIsMyPosition);
       assertTrue(points[3].mIsVisible);
       assertEquals(4.0, points[3].mLon, 1e-9);
+    });
+  }
+
+  @Test
+  public void routeToTheOriginMakesAReturnTripWhenThereIsAStop() throws Exception
+  {
+    onMain(() -> {
+      mController.prepare(point("Origin", 1), point("Finish", 3), Router.Ruler);
+      assertTrue(Framework.nativeAddRoutePoint("Stop", "", RouteMarkType.Intermediate, false, 2, 2, false));
+
+      assertTrue(mController.setEndPoint(point("Origin", 1)));
+
+      final RouteMarkData[] points = Framework.nativeGetRoutePoints();
+      assertEquals(3, points.length);
+      assertEquals("Origin", points[0].mTitle);
+      assertEquals("Stop", points[1].mTitle);
+      assertEquals("Origin", points[2].mTitle);
+      assertEquals(points[0].mLon, points[2].mLon, 1e-9);
     });
   }
 
