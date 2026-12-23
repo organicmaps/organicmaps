@@ -200,6 +200,12 @@ set(SRC
 
 omim_add_library(${PROJECT_NAME} ${SRC})
 
+if (PLATFORM_LINUX AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+  # GCC's NEON header must precede unity sources that bring the <stdfloat> names into global lookup.
+  # The A* headers use unordered_dense, so this also applies to targets linking routing.
+  target_compile_options(${PROJECT_NAME} PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include arm_neon.h>")
+endif()
+
 target_link_libraries(${PROJECT_NAME}
   PUBLIC
     base

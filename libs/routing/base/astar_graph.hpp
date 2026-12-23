@@ -4,7 +4,11 @@
 #include "routing/base/astar_weight.hpp"
 #include "routing/base/small_list.hpp"
 
-#include "3party/skarupke/bytell_hash_map.hpp"
+#include "3party/unordered_dense/include/ankerl/unordered_dense.h"
+
+#include <functional>
+#include <memory>
+#include <utility>
 
 namespace routing
 {
@@ -15,6 +19,9 @@ template <typename Vertex, typename Weight>
 class SearchTree
 {
 public:
+  // Keep the lookup index dense. The labels stay in place when the index grows.
+  SearchTree() { m_labels.max_load_factor(0.9f); }
+
   void Reset(Vertex const & root)
   {
     m_labels.clear();
@@ -53,7 +60,14 @@ private:
     Vertex m_parent;
     Weight m_distance;
   };
-  ska::bytell_hash_map<Vertex, Label> m_labels;
+
+  // A long route can visit millions of vertices. Larger segments amortize
+  // allocations without copying all labels into a new table on rehash.
+  static size_t constexpr kMaxSegmentBytes = 128 * 1024;
+  using Labels = ankerl::unordered_dense::segmented_map<Vertex, Label, std::hash<Vertex>, std::equal_to<Vertex>,
+                                                        std::allocator<std::pair<Vertex, Label>>,
+                                                        ankerl::unordered_dense::bucket_type::group, kMaxSegmentBytes>;
+  Labels m_labels;
 };
 }  // namespace astar
 

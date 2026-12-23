@@ -88,6 +88,26 @@ UNIT_TEST(AStarAlgorithm_ImprovedPathAndContextReuse)
   TEST_EQUAL(path, (vector<unsigned>{4, 5}), ());
 }
 
+UNIT_TEST(AStarAlgorithm_ImprovePathAfterGrowth)
+{
+  // The direct edge queues the destination first. The cheaper path replaces
+  // its distance and parent after the search has visited thousands of vertices.
+  uint32_t constexpr finish = 10000;
+  UndirectedGraph graph;
+  graph.AddEdge(0, finish, finish + 1);
+  for (uint32_t i = 0; i < finish; ++i)
+    graph.AddEdge(i, i + 1, 1);
+
+  Algorithm::ParamsForTests<> params(graph, 0, finish);
+  RoutingResult<uint32_t, double> result;
+  auto const status = Algorithm().FindPath(params, result);
+  TEST_EQUAL(status, Algorithm::Result::OK, ());
+  TEST_EQUAL(result.m_distance, finish, ());
+  TEST_EQUAL(result.m_path.size(), finish + 1, ());
+  for (uint32_t i = 0; i <= finish; ++i)
+    TEST_EQUAL(result.m_path[i], i, ());
+}
+
 UNIT_TEST(RouteWeight_HalfSecondTransitTime)
 {
   RouteWeight const ride(3600.0, 0, 0, 3600.0);

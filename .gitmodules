@@ -89,3 +89,6 @@
 	path = 3party/boost_headers
 	url = https://github.com/organicmaps/boost_headers.git
 	branch = master
+[submodule "3party/unordered_dense"]
+	path = 3party/unordered_dense
+	url = https://github.com/martinus/unordered_dense.git
