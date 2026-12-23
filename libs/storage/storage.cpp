@@ -2926,20 +2926,7 @@ void Storage::UpdateNode(CountryId const & countryId)
     if (groupNode)
       return;
 
-    bool isDownload = m_localFiles.count(descendantId) > 0;
-
-    if (!isDownload)
-    {
-      auto it = m_countriesInfo.m_mwmToOld.find(descendantId);
-      if (it != m_countriesInfo.m_mwmToOld.end())
-      {
-        // Check that "old" file is present and OutOfDate. UpdateNode is called unconditionally.
-        auto const lf = GetLatestLocalFile(it->second);
-        isDownload = lf && lf->OnDisk(MapFileType::Map) && IsRealObsolete(lf);
-      }
-    }
-
-    if (isDownload)
+    if (m_localFiles.contains(descendantId) || GetObsoleteMap(descendantId))
       DownloadNode(descendantId, true /* isUpdate */);
   });
   CountriesSet regions;

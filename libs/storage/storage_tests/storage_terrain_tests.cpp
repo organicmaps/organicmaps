@@ -254,7 +254,7 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, SplitMapRetiresOnlyIdlePredecessor)
         std::move(downloader));
     storage.Init([](auto const &, auto const &) {}, [](auto const &, auto const &) { return false; });
     storage.RegisterAllLocalMaps();
-    storage.DownloadNode("Macau");
+    storage.UpdateNode("Macau");
     pending.Start();
     if (queued)
       storage.DownloadNode("China_Guangdong");
