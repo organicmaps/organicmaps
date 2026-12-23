@@ -65,6 +65,7 @@ import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -612,7 +613,58 @@ public class RoutingControllerRecoveryTest
 
   @Test
   @SdkSuppress(minSdkVersion = Build.VERSION_CODES.P)
-  public void routeErrorGuidanceAndReportSurviveActivityRecreation() throws Exception
+  public void startPointErrorKeepsGuidanceAndUsesOkWithOrWithoutAvoids() throws Exception
+  {
+    usePhoneController();
+    try (ActivityScenario<MwmActivity> scenario = ActivityScenario.launch(MwmActivity.class))
+    {
+      scenario.onActivity(activity -> {
+        mController.setRouterType(Router.Pedestrian);
+        final Set<RoadType> previousOptions = RoutingOptions.getActiveRoadTypes(Router.Pedestrian);
+        try
+        {
+          for (RoadType option : previousOptions)
+            RoutingOptions.removeOption(Router.Pedestrian, option);
+          checkStartPointError(activity, false);
+
+          RoutingOptions.addOption(Router.Pedestrian, RoadType.Steps);
+          checkStartPointError(activity, true);
+        }
+        finally
+        {
+          RoutingOptions.removeOption(Router.Pedestrian, RoadType.Steps);
+          for (RoadType option : previousOptions)
+            RoutingOptions.addOption(Router.Pedestrian, option);
+        }
+      });
+    }
+  }
+
+  private static void checkStartPointError(MwmActivity activity, boolean offersOptions)
+  {
+    activity.onRouteBuildError(ResultCodes.START_POINT_NOT_FOUND, new String[0], null);
+    final RoutingErrorDialogFragment fragment = routeErrorDialog(activity);
+    final AlertDialog dialog = (AlertDialog) fragment.requireDialog();
+    assertEquals(activity.getText(app.organicmaps.routing.R.string.ok),
+                 dialog.getButton(DialogInterface.BUTTON_NEGATIVE).getText());
+    if (offersOptions)
+    {
+      assertEquals(activity.getText(app.organicmaps.R.string.driving_options_title),
+                   dialog.getButton(DialogInterface.BUTTON_POSITIVE).getText());
+    }
+    else
+    {
+      assertEquals(View.GONE, dialog.getButton(DialogInterface.BUTTON_POSITIVE).getVisibility());
+    }
+    final TextView message = dialog.findViewById(app.organicmaps.R.id.tv__message);
+    assertTrue(message.getText().toString().contains(
+        activity.getString(app.organicmaps.routing.R.string.dialog_routing_select_closer_start)));
+    fragment.dismissNow();
+  }
+
+  @Test
+  @SdkSuppress(minSdkVersion = Build.VERSION_CODES.P)
+  public void internalErrorReportSurvivesActivityRecreation() throws Exception
   {
     usePhoneController();
     final AtomicBoolean hadSteps = new AtomicBoolean();
@@ -622,16 +674,6 @@ public class RoutingControllerRecoveryTest
         mController.setRouterType(Router.Pedestrian);
         hadSteps.set(RoutingOptions.hasOption(Router.Pedestrian, RoadType.Steps));
         RoutingOptions.addOption(Router.Pedestrian, RoadType.Steps);
-        activity.onRouteBuildError(ResultCodes.START_POINT_NOT_FOUND, new String[0], null);
-        final RoutingErrorDialogFragment fragment = routeErrorDialog(activity);
-        final AlertDialog dialog = (AlertDialog) fragment.requireDialog();
-        assertEquals(activity.getText(app.organicmaps.R.string.driving_options_title),
-                     dialog.getButton(DialogInterface.BUTTON_POSITIVE).getText());
-        final TextView message = dialog.findViewById(app.organicmaps.R.id.tv__message);
-        assertTrue(message.getText().toString().contains(
-            activity.getString(app.organicmaps.routing.R.string.dialog_routing_select_closer_start)));
-        fragment.dismissNow();
-
         // The map-region check fails for points in the open ocean before looking for a road.
         final MapObject start = MapObject.createMapObject(MapObject.API_POINT, "Start", "", 0, -140);
         final MapObject finish = MapObject.createMapObject(MapObject.API_POINT, "Finish", "", 0, -141);

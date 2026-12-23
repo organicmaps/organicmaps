@@ -86,8 +86,7 @@ public class RoutingControllerRestoreTest
   {
     final Controller controller = new Controller();
     final RoutingController.Container container = mock(RoutingController.Container.class);
-    try (MockedStatic<Logger> ignored = mockStatic(Logger.class);
-         MockedStatic<RoutingOptions> options = mockStatic(RoutingOptions.class))
+    try (MockedStatic<Logger> ignored = mockStatic(Logger.class))
     {
       controller.rebuildLastRoute();
       controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.ROUTE_NOT_FOUND, new String[0], null);

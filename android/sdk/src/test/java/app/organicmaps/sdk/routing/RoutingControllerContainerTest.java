@@ -1,5 +1,6 @@
 package app.organicmaps.sdk.routing;
 
+import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
@@ -92,19 +93,31 @@ public class RoutingControllerContainerTest
   }
 
   @Test
-  public void currentContainersSavedStateDefersResultsUntilRestore()
+  public void currentContainersSavedStateDefersItsLatestErrorAndReportUntilRestore()
   {
     final RoutingController controller = new TestRoutingController();
     final RoutingController.Container current = mock(RoutingController.Container.class);
+    final RoutingListener listener = controller.getRoutingListenerForTesting();
+    final String[] noMaps = new String[0];
+    final String report = "Routing error: InternalError";
     controller.attach(current);
+
     controller.onSaveState(current);
-    controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.NEED_MORE_MAPS, MISSING_MAPS, null);
-    verify(current, never()).onRouteBuildError(ResultCodes.NEED_MORE_MAPS, MISSING_MAPS, null);
-
+    listener.onRoutingEvent(ResultCodes.INTERNAL_ERROR, noMaps, report);
+    verify(current, never()).onRouteBuildError(ResultCodes.INTERNAL_ERROR, noMaps, report);
     controller.restore();
     controller.restore();
+    verify(current).onRouteBuildError(ResultCodes.INTERNAL_ERROR, noMaps, report);
+    assertEquals(RoutingController.BuildState.ERROR, controller.getBuildState());
 
-    verify(current, times(1)).onRouteBuildError(ResultCodes.NEED_MORE_MAPS, MISSING_MAPS, null);
+    controller.onSaveState(current);
+    listener.onRoutingEvent(ResultCodes.INTERNAL_ERROR, noMaps, report);
+    listener.onRoutingEvent(ResultCodes.START_POINT_NOT_FOUND, noMaps, null);
+    verify(current, never()).onRouteBuildError(ResultCodes.START_POINT_NOT_FOUND, noMaps, null);
+    controller.restore();
+    controller.restore();
+    verify(current).onRouteBuildError(ResultCodes.INTERNAL_ERROR, noMaps, report);
+    verify(current).onRouteBuildError(ResultCodes.START_POINT_NOT_FOUND, noMaps, null);
   }
 
   @Test

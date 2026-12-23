@@ -40,15 +40,18 @@ public class ResultCodesHelper
       titleRes = R.string.dialog_routing_change_start;
       messages.add(resources.getString(R.string.dialog_routing_start_not_determined));
       messages.add(resources.getString(R.string.dialog_routing_select_closer_start));
+      cancelBtnResId = R.string.ok;
       break;
     case ResultCodes.END_POINT_NOT_FOUND:
       titleRes = R.string.dialog_routing_change_end;
       messages.add(resources.getString(R.string.dialog_routing_end_not_determined));
       messages.add(resources.getString(R.string.dialog_routing_select_closer_end));
+      cancelBtnResId = R.string.ok;
       break;
     case ResultCodes.INTERMEDIATE_POINT_NOT_FOUND:
       titleRes = R.string.dialog_routing_change_intermediate;
       messages.add(resources.getString(R.string.dialog_routing_intermediate_not_determined));
+      cancelBtnResId = R.string.ok;
       break;
     case ResultCodes.DIFFERENT_MWM:
       messages.add(resources.getString(R.string.routing_failed_cross_mwm_building));
@@ -71,6 +74,7 @@ public class ResultCodesHelper
         titleRes = R.string.dialog_routing_unable_locate_route;
         messages.add(resources.getString(R.string.dialog_routing_cant_build_route));
         messages.add(resources.getString(R.string.dialog_routing_change_start_or_end));
+        cancelBtnResId = R.string.ok;
       }
       else
       {

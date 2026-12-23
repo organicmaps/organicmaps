@@ -34,6 +34,7 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
   private int mResultCode;
   private String mMessage;
   private boolean mNeedMoreMaps;
+  private boolean mCanDownloadMaps;
 
   @Override
   void beforeDialogCreated(AlertDialog.Builder builder)
@@ -58,6 +59,7 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
 
     mMessage = titleMessage.second;
     mNeedMoreMaps = ResultCodesHelper.isMoreMapsNeeded(mResultCode);
+    mCanDownloadMaps = ResultCodesHelper.isDownloadable(mResultCode, mMissingMaps.size());
     builder.setNegativeButton(mNeedMoreMaps ? R.string.later : resHolder.getCancelBtnResId(), null);
     final String report = requireArguments().getString(EXTRA_REPORT);
     if (report != null)
@@ -65,13 +67,12 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
       builder.setPositiveButton(R.string.report_a_bug,
                                 (dialog, which) -> ((MwmActivity) requireActivity()).reportRoutingError(report));
     }
-    else if (ResultCodesHelper.isDownloadable(mResultCode, mMissingMaps.size()))
+    else if (mCanDownloadMaps)
     {
       builder.setPositiveButton(R.string.download, null);
     }
     else if (offersRoutingOptions())
     {
-      builder.setNegativeButton(R.string.ok, null);
       builder.setPositiveButton(R.string.driving_options_title,
                                 (dialog, which) -> DrivingOptionsActivity.start(requireActivity()));
     }
@@ -141,7 +142,7 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
   {
     super.onStart();
 
-    if (ResultCodesHelper.isDownloadable(mResultCode, mMissingMaps.size()))
+    if (mCanDownloadMaps)
     {
       final AlertDialog dlg = (AlertDialog) requireDialog();
       dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> startDownload());

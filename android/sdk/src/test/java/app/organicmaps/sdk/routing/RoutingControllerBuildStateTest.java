@@ -7,7 +7,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.util.log.Logger;
 import java.lang.reflect.Field;
 import org.junit.Test;
@@ -27,54 +26,6 @@ public class RoutingControllerBuildStateTest
   public void needMoreMapsWithoutRouteIsBuildError() throws ReflectiveOperationException
   {
     assertEquals(RoutingController.BuildState.ERROR, onNeedMoreMaps(RoutingController.BuildState.BUILDING));
-  }
-
-  @Test
-  public void pendingFailureKeepsItsReportUntilTheHostRestores()
-  {
-    final RoutingController controller = new RoutingController() {
-      @Override
-      public boolean isFollowingTrack()
-      {
-        return false;
-      }
-    };
-    final RoutingController.Container container = mock(RoutingController.Container.class);
-    controller.attach(container);
-    controller.onSaveState(container);
-    final String[] noMaps = new String[0];
-    final String report = "Routing error: InternalError";
-
-    try (MockedStatic<Logger> ignored = mockStatic(Logger.class))
-    {
-      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.INTERNAL_ERROR, noMaps, report);
-      verify(container, never()).onRouteBuildError(ResultCodes.INTERNAL_ERROR, noMaps, report);
-      controller.restore();
-      controller.restore();
-    }
-    verify(container, times(1)).onRouteBuildError(ResultCodes.INTERNAL_ERROR, noMaps, report);
-    assertEquals(RoutingController.BuildState.ERROR, controller.getBuildState());
-  }
-
-  @Test
-  public void laterResultDoesNotReuseAnInternalErrorReport()
-  {
-    final RoutingController controller = new RoutingController();
-    final RoutingController.Container container = mock(RoutingController.Container.class);
-    controller.attach(container);
-    controller.onSaveState(container);
-    final String[] noMaps = new String[0];
-    final String report = "Routing error: InternalError";
-
-    try (MockedStatic<Logger> ignored = mockStatic(Logger.class))
-    {
-      final RoutingListener listener = controller.getRoutingListenerForTesting();
-      listener.onRoutingEvent(ResultCodes.INTERNAL_ERROR, noMaps, report);
-      listener.onRoutingEvent(ResultCodes.START_POINT_NOT_FOUND, noMaps, null);
-      controller.restore();
-    }
-    verify(container, never()).onRouteBuildError(ResultCodes.INTERNAL_ERROR, noMaps, report);
-    verify(container).onRouteBuildError(ResultCodes.START_POINT_NOT_FOUND, noMaps, null);
   }
 
   @Test
@@ -118,7 +69,6 @@ public class RoutingControllerBuildStateTest
       }
     };
     setField(controller, "mPendingResult", new RoutingController.BuildResult(code, new String[0], null));
-    setField(controller, "mLastRouterType", Router.Vehicle);
     return controller;
   }
 

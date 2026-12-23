@@ -357,13 +357,13 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   }
 
   @Override
-  public void onRouteBuildError(int lastResultCode, @NonNull String[] lastMissingMaps, @Nullable String report)
+  public void onRouteBuildError(int resultCode, @NonNull String[] missingMaps, @Nullable String report)
   {
-    if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
+    if (ResultCodesHelper.isDownloadable(resultCode, missingMaps.length))
       getScreenManager().pushForResult(new DownloadMapsScreenBuilder(getCarContext(), getOrganicMapsContext())
                                            .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.BuildRoute)
-                                           .setMissingMaps(lastMissingMaps)
-                                           .setResultCode(lastResultCode)
+                                           .setMissingMaps(missingMaps)
+                                           .setResultCode(resultCode)
                                            .build(),
                                        this::onDownloadMapsResult);
     else

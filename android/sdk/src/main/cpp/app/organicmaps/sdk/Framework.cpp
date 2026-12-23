@@ -39,6 +39,7 @@
 #include "indexer/validate_and_format_contacts.hpp"
 
 #include "routing/following_info.hpp"
+#include "routing/routing_callbacks.hpp"
 #include "routing/routing_options.hpp"
 #include "routing/speed_camera_manager.hpp"
 
@@ -770,9 +771,10 @@ void Framework::OnPowerSchemeChanged(power_management::Scheme const actualScheme
 
 extern "C"
 {
-void CallRoutingListener(std::shared_ptr<jobject> listener, int errorCode, storage::CountriesSet const & absentMaps,
-                         std::string const & report)
+void CallRoutingListener(std::shared_ptr<jobject> listener, routing::RouterResultCode resultCode,
+                         storage::CountriesSet const & absentMaps, std::string const & report)
 {
+  ASSERT_EQUAL(report.empty(), !routing::IsInternalRouteError(resultCode), (resultCode));
   JNIEnv * env = jni::GetEnv();
   jmethodID const method =
       jni::GetMethodID(env, *listener, "onRoutingEvent", "(I[Ljava/lang/String;Ljava/lang/String;)V");
@@ -782,7 +784,7 @@ void CallRoutingListener(std::shared_ptr<jobject> listener, int errorCode, stora
       env, report.empty() ? nullptr
                           : jni::ToJavaString(
                                 env, report + "\nMap data version: " + std::to_string(frm()->GetCurrentDataVersion())));
-  env->CallVoidMethod(*listener, method, errorCode,
+  env->CallVoidMethod(*listener, method, static_cast<int>(resultCode),
                       jni::TScopedLocalObjectArrayRef(env, jni::ToJavaStringArray(env, absentMaps)).get(),
                       diagnostic.get());
 }
@@ -1482,7 +1484,7 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRoutingListener(JNIEn
   frm()->GetRoutingManager().SetRouteBuildingListener(
       [rf = jni::make_global_ref(listener)](routing::RouterResultCode e, storage::CountriesSet const & countries,
                                             std::string const & report)
-  { CallRoutingListener(rf, static_cast<int>(e), countries, report); });
+  { CallRoutingListener(rf, e, countries, report); });
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRouteProgressListener(JNIEnv * env, jclass, jobject listener)
