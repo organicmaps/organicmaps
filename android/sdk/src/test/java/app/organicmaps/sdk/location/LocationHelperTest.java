@@ -7,6 +7,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -31,6 +33,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
@@ -749,6 +752,71 @@ public class LocationHelperTest
     assertEquals(1, mProviders.size());
     assertEquals(3000, mProviders.get(0).mInterval);
     assertTrue(mProviders.get(0).mStarted);
+  }
+
+  @Test
+  public void rejectedFixesDoNotUpdateTheCompass()
+  {
+    final Provider provider = mProviders.get(0);
+    final long elapsedMillis = SystemClock.elapsedRealtime();
+    final Location accepted = location(elapsedMillis, 10);
+    provider.emit(accepted);
+    verify(mSensors, never()).updateLocation(any());
+
+    mHelper.start();
+    final Location invalid = location(elapsedMillis, 0);
+    final Location older = location(elapsedMillis - 1, 1);
+    final Location worse = location(elapsedMillis + 1, 100);
+    provider.emit(invalid);
+    provider.emit(accepted);
+    provider.emit(older);
+    provider.emit(worse);
+
+    assertSame(accepted, mHelper.getSavedLocation());
+    verify(mSensors).updateLocation(accepted);
+    verify(mSensors).updateLocation(any());
+  }
+
+  @Test
+  public void acceptedFixUpdatesCompassBeforeNotifyingLocationObservers()
+  {
+    final LocationListener listener = mock(LocationListener.class);
+    mHelper.addListener(listener);
+    final Location accepted = freshLocation(10);
+    doAnswer(call -> {
+      assertSame(accepted, mHelper.getSavedLocation());
+      return null;
+    })
+        .when(mSensors)
+        .updateLocation(accepted);
+
+    mHelper.start();
+    mProviders.get(0).emit(accepted);
+
+    final InOrder order = inOrder(mSensors, listener);
+    order.verify(mSensors).updateLocation(accepted);
+    order.verify(listener).onLocationUpdated(accepted);
+  }
+
+  @Test
+  public void compassCallbackCanStopBeforeLocationDelivery()
+  {
+    final LocationListener listener = mock(LocationListener.class);
+    mHelper.addListener(listener);
+    final Location accepted = freshLocation(10);
+    doAnswer(call -> {
+      mHelper.stop();
+      return null;
+    })
+        .when(mSensors)
+        .updateLocation(accepted);
+
+    mHelper.start();
+    mProviders.get(0).emit(accepted);
+
+    assertFalse(mHelper.isActive());
+    verify(listener, never()).onLocationUpdated(any());
+    assertTrue(LocationStateShadow.sUpdateTimes.isEmpty());
   }
 
   @Test

@@ -458,7 +458,10 @@ public class LocationHelper
     mLocationForFiltering = location;
     mSavedLocation = location;
     mMyPosition = null;
-    notifyLocationUpdated();
+    final long locationRevision = mLocationRevision;
+    mSensorHelper.updateLocation(location);
+    if (locationRevision == mLocationRevision)
+      notifyLocationUpdated();
   }
 
   @UiThread
