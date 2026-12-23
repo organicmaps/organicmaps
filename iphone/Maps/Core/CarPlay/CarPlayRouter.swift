@@ -432,7 +432,6 @@ extension CarPlayRouter {
     if let laneManeuver = CarPlayLaneMapper.maneuver(for: routeInfo.lanes) {
       maneuvers.append(laneManeuver)
     }
-
     guard let imageName = routeInfo.nextTurnImageName,
           let symbol = UIImage(named: imageName)
     else {

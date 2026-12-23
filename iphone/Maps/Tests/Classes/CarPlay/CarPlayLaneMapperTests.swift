@@ -22,7 +22,6 @@ final class CarPlayLaneMapperTests: XCTestCase {
 
   func testLaneManeuver() throws {
     XCTAssertNil(CarPlayLaneMapper.maneuver(for: []))
-
     let lanes = [RouteLane(directions: [.left], recommendedDirection: .none),
                  RouteLane(directions: [.through, .right], recommendedDirection: .right)]
     let maneuver = try XCTUnwrap(CarPlayLaneMapper.maneuver(for: lanes))
@@ -36,7 +35,6 @@ final class CarPlayLaneMapperTests: XCTestCase {
     let lanes = [RouteLane(directions: [.slightLeft, .mergeToLeft], recommendedDirection: .none),
                  RouteLane(directions: [.through, .right], recommendedDirection: .right)]
     let guidance = CarPlayLaneMapper.guidance(for: lanes, instructionVariants: ["Main Street"])
-
     XCTAssertEqual(guidance.instructionVariants, ["Main Street"])
     XCTAssertEqual(guidance.lanes.count, 2)
     XCTAssertEqual(guidance.lanes[0].status, .notGood)

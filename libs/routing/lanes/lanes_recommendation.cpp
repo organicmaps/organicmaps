@@ -57,7 +57,6 @@ void SyncTurnWithLanes(RouteSegment & segment)
   // Highway exits, U-turns and so on say more than the markings.
   if (std::find(std::begin(kTurns), std::end(kTurns), turn.m_turn) == std::end(kTurns))
     return;
-
   auto way = LaneWay::None;
   for (auto const & lane : turn.m_lanes)
   {
@@ -97,10 +96,8 @@ void SelectPreferredLane(std::vector<RouteSegment> & routeSegments, size_t index
   auto & lanesInfo = segment.GetTurnLanes();
   if (CountRecommendedLanes(lanesInfo) < 2)
     return;
-
   if (direction == CarDirection::UTurnLeft || direction == CarDirection::UTurnRight)
     return impl::SetPreferredLane(direction == CarDirection::UTurnLeft, lanesInfo);
-
   double distance = 0.0;
   for (size_t i = index + 1; i < routeSegments.size(); ++i)
   {
@@ -108,11 +105,9 @@ void SelectPreferredLane(std::vector<RouteSegment> & routeSegments, size_t index
                                           routeSegments[i].GetJunction().GetPoint());
     if (distance > kCloseTurnDistM)
       return;
-
     auto const & next = routeSegments[i].GetTurn();
     if (next.IsTurnNone() || IsContinuing(next))
       continue;
-
     // With several lanes for the next turn it doesn't matter which lane to take now.
     if (CountRecommendedLanes(next.m_lanes) > 1)
       return;
@@ -152,10 +147,8 @@ void SelectRecommendedLanes(std::vector<RouteSegment> & routeSegments)
     // want to send the lane data any further.
     segment.ClearTurnLanes();
   }
-
   for (size_t i = 0; i < routeSegments.size(); ++i)
     SelectPreferredLane(routeSegments, i);
-
   for (auto & segment : routeSegments)
     SyncTurnWithLanes(segment);
 }
@@ -165,7 +158,6 @@ bool impl::SetRecommendedLaneWays(CarDirection const carDirection, LanesInfo & l
   auto const laneWay = GetLaneWay(carDirection);
   if (laneWay == LaneWay::None)
     return false;
-
   bool isLaneConformed = false;
   for (auto & [laneWays, recommendedWay, isPreferred] : lanesInfo)
   {

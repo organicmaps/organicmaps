@@ -32,11 +32,9 @@ LanesInfo const kLanes = {{{LaneWay::Left, LaneWay::Through}, LaneWay::Through},
   XCTAssertEqual(MakeRouteLanes({}).count, 0u);
   XCTAssertEqual(MakeRouteLanes(kLanes).count, 2u);
   XCTAssertEqualObjects(MakeRouteLanes(kLanes), MakeRouteLanes(kLanes));
-
   LanesInfo other = kLanes;
   other[0].recommendedWay = LaneWay::Left;
   XCTAssertNotEqualObjects(MakeRouteLanes(kLanes), MakeRouteLanes(other));
-
   LanesInfo preferred = kLanes;
   preferred[0].isPreferred = true;
   XCTAssertNotEqualObjects(MakeRouteLanes(kLanes), MakeRouteLanes(preferred));

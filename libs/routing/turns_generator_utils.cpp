@@ -39,11 +39,9 @@ bool IsLeavingRoad(TurnInfo const & turnInfo, double routeAngle, Segment const &
   // Lanes of a link describe its own fork.
   if (ingoing.m_isLink)
     return false;
-
   auto const & name = ingoing.m_roadNameInfo.m_name;
   if (!outgoing.m_isLink && !name.empty() && name == outgoing.m_roadNameInfo.m_name)
     return false;
-
   // Two similar roads need a clear difference to tell which of them goes on.
   double constexpr kMinAngleDiff = 10.0;
   double const minAngleDiff = outgoing.m_isLink ? 0.0 : kMinAngleDiff;

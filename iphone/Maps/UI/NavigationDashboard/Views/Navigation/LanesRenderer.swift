@@ -46,7 +46,6 @@ enum LanesRenderer {
     context.setFillColor(color.cgColor)
     context.setLineWidth(lineWidth)
     context.setLineJoin(.round)
-
     let others = lane.directions.filter { $0 != lane.recommendedDirection }
     if !others.isEmpty {
       // The layer keeps overlapping stems from adding up to a brighter color.
@@ -69,7 +68,6 @@ enum LanesRenderer {
       context.translateBy(x: canvasSize, y: 0)
       context.scaleBy(x: -1, y: 1)
     }
-
     // The right-hand shape, ending at the base of the arrowhead.
     let path = CGMutablePath()
     path.move(to: CGPoint(x: 12, y: 22))
@@ -98,7 +96,6 @@ enum LanesRenderer {
     }
     context.addPath(path)
     context.strokePath()
-
     context.translateBy(x: end.x, y: end.y)
     context.rotate(by: abs(angle) * .pi / 180)
     context.move(to: CGPoint(x: -4.5, y: 0.5))

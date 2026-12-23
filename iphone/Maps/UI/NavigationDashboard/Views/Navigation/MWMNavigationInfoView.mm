@@ -120,7 +120,6 @@ CGFloat ScaledTurnsWidth()
 
   self.distanceToNextTurnLabel.adjustsFontForContentSizeCategory = YES;
   self.turnsWidth.constant = ScaledTurnsWidth();
-
   [self configLanesView];
 }
 
@@ -129,7 +128,6 @@ CGFloat ScaledTurnsWidth()
   self.lanesView = [[MWMLanesView alloc] initWithFrame:CGRectZero];
   self.lanesView.translatesAutoresizingMaskIntoConstraints = NO;
   [self insertSubview:self.lanesView aboveSubview:self.streetNameView];
-
   // The hidden street name ends at the top edge, so stay level with the turn in this case.
   auto belowStreetName = [self.lanesView.topAnchor constraintEqualToAnchor:self.streetNameView.bottomAnchor
                                                                   constant:kLanesOffset];

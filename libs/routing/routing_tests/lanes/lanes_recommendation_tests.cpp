@@ -373,7 +373,6 @@ UNIT_TEST(SetContinuingLanesAsRecommended)
   using Ways = std::vector<LaneWay>;
   auto constexpr none = LaneWay::None;
   auto constexpr through = LaneWay::Through;
-
   // turn:lanes="|||slight_right", https://github.com/organicmaps/organicmaps/issues/5438
   LanesInfo const rightExit = {{{none}}, {{none}}, {{none}}, {{LaneWay::SlightRight}}};
   TEST_EQUAL(getRecommended(CarDirection::GoStraight, rightExit), Ways({through, through, through, none}), ());
@@ -381,25 +380,20 @@ UNIT_TEST(SetContinuingLanesAsRecommended)
   TEST_EQUAL(getRecommended(CarDirection::TurnSlightRight, rightExit), Ways(), ());
   TEST_EQUAL(getRecommended(CarDirection::TurnLeft, rightExit), Ways(), ());
   TEST_EQUAL(getRecommended(CarDirection::ExitHighwayToLeft, rightExit), Ways(), ());
-
   LanesInfo const leftExit = {{{LaneWay::Left}}, {{none}}};
   TEST_EQUAL(getRecommended(CarDirection::GoStraight, leftExit), Ways({none, through}), ());
   TEST_EQUAL(getRecommended(CarDirection::TurnSlightRight, leftExit), Ways({none, through}), ());
   TEST_EQUAL(getRecommended(CarDirection::TurnSlightLeft, leftExit), Ways(), ());
-
   LanesInfo const tagged = {{{through}}, {{LaneWay::SlightRight}}};
   TEST_EQUAL(getRecommended(CarDirection::TurnSlightLeft, tagged), Ways({through, none}), ());
-
   // Both sides are marked, so a slight turn may leave the road.
   LanesInfo const bothExits = {{{LaneWay::Left}}, {{none}}, {{LaneWay::Right}}};
   TEST_EQUAL(getRecommended(CarDirection::GoStraight, bothExits), Ways({none, through, none}), ());
   TEST_EQUAL(getRecommended(CarDirection::TurnSlightLeft, bothExits), Ways(), ());
-
   // A merging lane ends, but it is not an exit.
   LanesInfo const merging = {{{none}}, {{none}}, {{LaneWay::MergeToLeft}}};
   TEST_EQUAL(getRecommended(CarDirection::GoStraight, merging), Ways({through, through, none}), ());
   TEST_EQUAL(getRecommended(CarDirection::TurnSlightRight, merging), Ways(), ());
-
   // No marked lanes, nothing to recommend.
   TEST_EQUAL(getRecommended(CarDirection::GoStraight, {{{none}}, {{none}}}), Ways(), ());
 }
@@ -568,7 +562,6 @@ UNIT_TEST(SelectRecommendedLanes_UTurns)
       {"||", UTurnLeft, "ReverseLeft|-|-"},
       {"through|right", UTurnLeft, ""},
   });
-
   // Only the side of the recommended U-turn is kept.
   auto const left = SelectLanes("reverse|through", CarDirection::UTurnLeft);
   TEST_EQUAL(left[0].laneWays, LaneWays({LaneWay::ReverseLeft}), ());
@@ -677,7 +670,6 @@ UNIT_TEST(SelectRecommendedLanes_TurnMatchesLanes)
   };
   for (auto const & [tag, direction, expected] : cases)
     TEST_EQUAL(SelectTurn(tag, direction).m_turn, expected, (tag, direction));
-
   // The turn and its lanes never show different directions.
   std::vector<std::pair<CarDirection, LaneWay>> const same = {
       {GoStraight, LaneWay::Through},       {TurnLeft, LaneWay::Left},   {TurnSlightLeft, LaneWay::SlightLeft},
@@ -749,7 +741,6 @@ UNIT_TEST(SelectRecommendedLanes_CloseTurns)
     return result;
   };
   using enum CarDirection;
-
   // Two lanes turn right, then right again: keep to the right.
   TEST_EQUAL(getLanes({{TurnRight, "through|right|right"}, {TurnRight, "", 100}}), "-o+", ());
   // Right, then left: keep to the left one of the right-turn lanes.
@@ -757,12 +748,10 @@ UNIT_TEST(SelectRecommendedLanes_CloseTurns)
   TEST_EQUAL(getLanes({{TurnLeft, "left|left|through"}, {TurnLeft, "", 100}}), "+o-", ());
   TEST_EQUAL(getLanes({{TurnLeft, "left|left|through"}, {TurnRight, "", 100}}), "o+-", ());
   TEST_EQUAL(getLanes({{TurnLeft, "left|left|left|through"}, {TurnRight, "", 100}}), "oo+-", ());
-
   // The next turn is far enough to change lanes.
   TEST_EQUAL(getLanes({{TurnRight, "through|right|right"}, {TurnRight, "", 390}}), "-o+", ());
   TEST_EQUAL(getLanes({{TurnRight, "through|right|right"}, {TurnRight, "", 410}}), "-oo", ());
   TEST_EQUAL(getLanes({{TurnRight, "through|right|right"}, {TurnRight, "", 5000}}), "-oo", ());
-
   // A freeway exit with an immediate turn, and a ramp to the freeway after a turn.
   TEST_EQUAL(getLanes({{ExitHighwayToRight, "|||slight_right|slight_right"}, {TurnRight, "", 250}}), "---o+", ());
   TEST_EQUAL(getLanes({{ExitHighwayToRight, "||through;slight_right|slight_right"}, {TurnLeft, "left||right", 250}}),
@@ -770,26 +759,21 @@ UNIT_TEST(SelectRecommendedLanes_CloseTurns)
   TEST_EQUAL(getLanes({{TurnLeft, "left|left|through"}, {ExitHighwayToRight, "", 150}}), "o+-", ());
   TEST_EQUAL(getLanes({{GoStraight, "left|through|through|through"}, {ExitHighwayToRight, "", 300}}), "-oo+", ());
   TEST_EQUAL(getLanes({{GoStraight, "left|through|through|through"}, {TurnLeft, "left||", 300}}), "-+oo", ());
-
   // The next turn has several lanes too, so any lane is good. There is never more than one preferred lane.
   TEST_EQUAL(getLanes({{TurnRight, "through|right|right"}, {TurnRight, "through|right|right", 100}}), "-oo", ());
   TEST_EQUAL(getLanes({{TurnRight, "right|right|right"}, {TurnRight, "through|right|right", 100}}), "ooo", ());
   TEST_EQUAL(getLanes({{TurnRight, "right|right|right"}, {TurnLeft, "left|left|through", 100}}), "ooo", ());
-
   // Only one lane is recommended, there is no choice.
   TEST_EQUAL(getLanes({{TurnRight, "through|through|right"}, {TurnLeft, "", 50}}), "--o", ());
-
   // Look past the places where the route just follows the road.
   TEST_EQUAL(getLanes({{TurnRight, "right|right"}, {GoStraight, "", 100}, {TurnRight, "", 100}}), "o+", ());
   TEST_EQUAL(getLanes({{TurnRight, "right|right"}, {GoStraight, "", 300}, {TurnRight, "", 300}}), "oo", ());
   TEST_EQUAL(getLanes({{TurnRight, "right|right"}, {TurnSlightLeft, "||right", 100}, {TurnRight, "", 100}}), "o+", ());
   // Only the closest turn matters.
   TEST_EQUAL(getLanes({{TurnRight, "right|right"}, {TurnLeft, "", 100}, {TurnRight, "", 100}}), "+o", ());
-
   // The side is unknown.
   TEST_EQUAL(getLanes({{TurnRight, "right|right"}, {EnterRoundAbout, "", 100}, {TurnRight, "", 50}}), "oo", ());
   TEST_EQUAL(getLanes({{TurnRight, "right|right"}, {ReachedYourDestination, "", 50}}), "oo", ());
-
   // U-turns are made from the outermost lane.
   TEST_EQUAL(getLanes({{UTurnLeft, "left|left|through"}, {TurnRight, "", 100}}), "+o-", ());
   TEST_EQUAL(getLanes({{UTurnRight, "through|right|right"}, {TurnLeft, "", 3000}}), "-o+", ());
@@ -816,12 +800,10 @@ UNIT_TEST(SelectRecommendedLanes_Invariants)
       auto const direction = static_cast<CarDirection>(i);
       if (direction == CarDirection::None)
         continue;
-
       auto const tagged = ParseLanes(tag);
       auto const lanes = SelectLanes(tag, direction);
       if (lanes.empty())
         continue;
-
       // Lanes are kept only if there is something to recommend, and are never added or removed.
       TEST_EQUAL(lanes.size(), tagged.size(), (tag, direction));
       TEST(std::ranges::none_of(lanes, [](auto const & lane) { return lane.isPreferred; }) ||

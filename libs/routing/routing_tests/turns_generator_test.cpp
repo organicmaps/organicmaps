@@ -350,14 +350,12 @@ UNIT_TEST(IsLeavingRoad)
   Road const link{0, HighwayClass::Secondary, true};
   auto constexpr primary = HighwayClass::Primary;
   auto constexpr trunk = HighwayClass::Trunk;
-
   // Ramps, both ways: 39.379381, -76.717384 and -33.943533, 151.053715.
   TEST(isLeaving(road, {12, HighwayClass::Secondary, true}, {{0}}), ());
   TEST(isLeaving(road, {-12, trunk, true}, {{1}}), ());
   // Another road of the same class: 36.239714, -115.232602.
   TEST(isLeaving({0, primary, false, "West Craig Road"}, {47, primary, false, "North Rancho Drive"}, {{-2, primary}}),
        ());
-
   // The road becomes a link, the other way is not straighter.
   TEST(!isLeaving(road, {4, trunk, true}, {{16}}), ());
   TEST(!isLeaving(road, {26, trunk, true}, {{-106}}), ());
