@@ -209,17 +209,16 @@ TransitRouteInfo GetTransitRouteInfo(IRouterComponents const & routerComponents,
   static std::map<std::string, m2::PointF> const kNoSymbols;
   TransitRouteDisplay display(readManager, getMwmIdFn, []() -> StringsBundle const & { return kEmptyBundle; },
                               nullptr /* bmManager */, kNoSymbols);
+  display.SetRouteOrigin(route);
 
   vector<RouteSegment> segments;
-  for (size_t i = 0; i < route.GetSubrouteCount(); ++i)
+  for (size_t i = route.GetCurrentSubrouteIdx(); i < route.GetSubrouteCount(); ++i)
   {
     route.GetSubrouteInfo(i, segments);
     df::Subroute subroute;
-    // Geometry and marker progress share the subroute's route-relative origin.
-    subroute.m_polyline.Add(route.GetSubrouteAttrs(i).GetStart().GetPoint());
-    auto const begin = route.GetSubrouteAttrs(i).GetBeginSegmentIdx();
-    if (begin > 0)
-      subroute.m_baseDistance = route.GetRouteSegments()[begin - 1].GetDistFromBeginningMerc();
+    auto const & attrs = route.GetSubrouteAttrs(i);
+    subroute.m_polyline.Add(attrs.GetStart().GetPoint());
+    subroute.m_baseDistance = route.GetSegmentStartDistanceMerc(attrs.GetBeginSegmentIdx());
     display.ProcessSubroute(segments, subroute);
   }
 
