@@ -28,9 +28,9 @@ struct Environment
 {
   QOpenGLContext * root = QOpenGLContext::currentContext();
   QOffscreenSurface * surface = static_cast<QOffscreenSurface *>(root->surface());
-  QtRenderOGLContext context{root, surface};
+  QtRenderOGLContext context;
 
-  Environment()
+  explicit Environment(QSize const & size = QSize(1, 1)) : context(root, surface, size)
   {
     context.MakeCurrent();
     context.Init(dp::ApiVersion::OpenGLES3);
@@ -44,14 +44,21 @@ struct Environment
     context.Resize(width, height);
   }
 
-  void Present(bool red)
+  void Draw(bool red)
   {
     context.MakeCurrent();
+    TEST(context.BeginRendering(), ());
     context.SetFramebuffer(nullptr);
     auto * functions = QOpenGLContext::currentContext()->functions();
     functions->glDisable(GL_SCISSOR_TEST);
     functions->glClearColor(red ? 1.0f : 0.0f, 0.0f, red ? 0.0f : 1.0f, 1.0f);
     functions->glClear(GL_COLOR_BUFFER_BIT);
+    context.EndRendering();
+  }
+
+  void Present(bool red)
+  {
+    Draw(red);
     context.Present();
   }
 
@@ -85,6 +92,7 @@ struct Environment
     functions->glDeleteFramebuffers(1, &framebuffer);
     TEST_EQUAL(pixel[0], red ? 255 : 0, ());
     TEST_EQUAL(pixel[2], red ? 0 : 255, ());
+    TEST_EQUAL(functions->glGetError(), static_cast<GLenum>(GL_NO_ERROR), ());
   }
 };
 
@@ -129,6 +137,17 @@ UNIT_TEST(QtFrameBlit_PaintsAcquiredTextureAndClearsWithoutOne)
   });
 }
 
+UNIT_TEST(QtRenderContext_RendersBeforeFirstResize)
+{
+  RunTestInOpenGLOffscreenEnvironment("Initial frame", []
+  {
+    Environment env(QSize(13, 29));
+    TEST_EQUAL(env.Acquire(), 0u, ());
+    env.Present(true);
+    env.CheckFrame(env.Acquire(), 13, 29, true);
+  });
+}
+
 UNIT_TEST(QtRenderContext_KeepsAcquiredFrameUntilReplacementIsPresented)
 {
   RunTestInOpenGLOffscreenEnvironment("Keep acquired frame", []
@@ -142,13 +161,13 @@ UNIT_TEST(QtRenderContext_KeepsAcquiredFrameUntilReplacementIsPresented)
     env.CheckFrame(texture, 13, 29, true);
 
     env.Resize(31, 13);
-    // Allocate the replacement before checking that the acquired frame survives.
-    env.context.SetFramebuffer(nullptr);
+    env.Draw(false);
     GLuint const retainedTexture = env.Acquire();
     TEST_EQUAL(retainedTexture, texture, ());
     env.CheckFrame(retainedTexture, 13, 29, true);
 
-    env.Present(false);
+    env.context.MakeCurrent();
+    env.context.Present();
     env.CheckFrame(env.Acquire(), 31, 13, false);
   });
 }

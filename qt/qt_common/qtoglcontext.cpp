@@ -10,11 +10,13 @@ namespace qt
 {
 namespace common
 {
-QtRenderOGLContext::QtRenderOGLContext(QOpenGLContext * rootContext, QOffscreenSurface * surface)
+QtRenderOGLContext::QtRenderOGLContext(QOpenGLContext * rootContext, QOffscreenSurface * surface, QSize const & size)
   : m_surface(surface)
   , m_ctx(std::make_unique<QOpenGLContext>())
   , m_isContextAvailable(false)
+  , m_size(size)
 {
+  CHECK(!m_size.isEmpty(), (m_size.width(), m_size.height()));
   m_ctx->setFormat(rootContext->format());
   m_ctx->setShareContext(rootContext);
   m_ctx->create();

@@ -238,6 +238,7 @@ int main(int argc, char * argv[])
     qt::common::SetDefaultSurfaceFormat(QApplication::platformName());
 
     FrameworkParams frameworkParams;
+    frameworkParams.m_searchInVisibleViewport = screenshotParams == nullptr;
 
 #ifdef BUILD_DESIGNER
     QString mapcssFilePath;
