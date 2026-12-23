@@ -5,10 +5,8 @@
 #include "platform/localization.hpp"
 #include "platform/preferred_languages.hpp"
 
-#include "base/stl_helpers.hpp"
-#include "base/string_utils.hpp"
-
 #include <algorithm>
+#include <functional>
 
 namespace osm
 {
@@ -26,9 +24,8 @@ Cuisines::Cuisines()
     m_allCuisines.emplace_back(name, platform::GetLocalizedTypeName("cuisine-" + name));
   });
 
-  auto const collator = platform::CreateStringCollator(languages::GetCurrentOrig());
-  std::sort(m_allCuisines.begin(), m_allCuisines.end(),
-            [&collator](auto const & lhs, auto const & rhs) { return collator->Less(lhs.second, rhs.second); });
+  platform::StringCollator const collator(languages::GetCurrentOrig());
+  std::ranges::sort(m_allCuisines, std::cref(collator), &AllCuisines::value_type::second);
 }
 
 // static
