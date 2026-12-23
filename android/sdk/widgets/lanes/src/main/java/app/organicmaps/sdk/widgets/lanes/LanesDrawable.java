@@ -60,7 +60,8 @@ public class LanesDrawable extends Drawable
       final boolean isActive = laneInfo.mActiveLaneWay != LaneWay.None;
       @DrawableRes
       final int turnRes = isActive ? laneInfo.mActiveLaneWay.mTurnRes : laneInfo.mLaneWays[0].mTurnRes;
-      mDrawable = Objects.requireNonNull(AppCompatResources.getDrawable(context, turnRes));
+      // Other drawables of the same resource must keep their tint.
+      mDrawable = Objects.requireNonNull(AppCompatResources.getDrawable(context, turnRes)).mutate();
 
       final int width = mDrawable.getIntrinsicWidth();
       final int height = mDrawable.getIntrinsicHeight();
