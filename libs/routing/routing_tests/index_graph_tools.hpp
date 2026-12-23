@@ -39,7 +39,7 @@ using AlgorithmForWorldGraph = AStarAlgorithm<Segment, SegmentEdge, RouteWeight>
 class WorldGraphForAStar : public AStarGraph<Segment, SegmentEdge, RouteWeight>
 {
 public:
-  explicit WorldGraphForAStar(std::unique_ptr<SingleVehicleWorldGraph> graph) : m_graph(std::move(graph)) {}
+  explicit WorldGraphForAStar(std::unique_ptr<WorldGraph> graph) : m_graph(std::move(graph)) {}
   ~WorldGraphForAStar() override = default;
 
   // AStarGraph overrides:
@@ -70,7 +70,7 @@ public:
   WorldGraph & GetWorldGraph() { return *m_graph; }
 
 private:
-  std::unique_ptr<SingleVehicleWorldGraph> m_graph;
+  std::unique_ptr<WorldGraph> m_graph;
 };
 
 struct RestrictionTest

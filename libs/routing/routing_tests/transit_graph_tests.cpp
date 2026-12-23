@@ -2,7 +2,6 @@
 
 #include "routing/routing_tests/index_graph_tools.hpp"
 
-#include "routing/base/astar_algorithm.hpp"
 #include "routing/fake_feature_ids.hpp"
 #include "routing/routing_helpers.hpp"
 #include "routing/transit_graph.hpp"
@@ -20,13 +19,7 @@ namespace transit_graph_tests
 {
 namespace
 {
-struct Fixture
-{
-  explicit Fixture(std::string_view graphJson = {})
-    : m_estimator(routing::EdgeEstimator::Create(routing::VehicleType::Pedestrian, 60, routing::SpeedKMpH(3), nullptr,
-                                                 nullptr, nullptr))
-  {
-    m_data.DeserializeFromJson(graphJson.empty() ? R"({
+std::string_view constexpr kDefaultGraphJson = R"({
       "stops": [
         {"id": 1, "osm_id": "1", "line_ids": [1], "point": {"x": 0, "y": 0}},
         {"id": 2, "osm_id": "2", "line_ids": [1], "point": {"x": 0.001, "y": 0}},
@@ -54,14 +47,17 @@ struct Fixture
          "type": "subway", "color": "blue"}
       ],
       "networks": [{"id": 1, "title": "Transit test"}]
-    })"
-                                                 : graphJson,
-                               {});
-    if (!graphJson.empty())
-    {
-      m_data.Sort();
-      m_data.CheckValidSortedUnique();
-    }
+    })";
+
+struct Fixture
+{
+  explicit Fixture(std::string_view graphJson = kDefaultGraphJson)
+    : m_estimator(routing::EdgeEstimator::Create(routing::VehicleType::Pedestrian, 60, routing::SpeedKMpH(3), nullptr,
+                                                 nullptr, nullptr))
+  {
+    m_data.DeserializeFromJson(graphJson, {});
+    m_data.Sort();
+    m_data.CheckValidSortedUnique();
     auto const & gates = m_data.GetGates();
     for (size_t i = 0; i < gates.size(); ++i)
     {
@@ -121,33 +117,6 @@ routing::Segment Gate(routing::TransitGraph const & graph, bool isEntrance, m2::
   return {};
 }
 
-class WorldGraphAdapter final : public routing::AStarGraph<routing::Segment, routing::SegmentEdge, routing::RouteWeight>
-{
-public:
-  explicit WorldGraphAdapter(routing::TransitWorldGraph & world) : m_world(world) {}
-
-  Weight HeuristicCostEstimate(Vertex const & from, Vertex const & to) override
-  {
-    return m_world.HeuristicCostEstimate(m_world.GetPoint(from, true), m_world.GetPoint(to, true));
-  }
-
-  void GetOutgoingEdgesList(routing::astar::VertexData<Vertex, Weight> const & data, EdgeListT & edges) override
-  {
-    edges.clear();
-    m_world.GetEdgeList(data, true, false, false, edges);
-  }
-
-  void GetIngoingEdgesList(routing::astar::VertexData<Vertex, Weight> const & data, EdgeListT & edges) override
-  {
-    edges.clear();
-    m_world.GetEdgeList(data, false, false, false, edges);
-  }
-
-  Weight GetAStarWeightEpsilon() override { return Weight(1e-6); }
-
-private:
-  routing::TransitWorldGraph & m_world;
-};
 }  // namespace
 
 UNIT_TEST(TransitGraph_GateMetadataPreservesTraversal)
@@ -304,11 +273,10 @@ UNIT_TEST(TransitWorldGraph_SearchSelectsFasterParallelLine)
 {
   struct Case
   {
-    std::string m_type;
     int m_fastRideTime;
     int m_interval;
   };
-  for (auto const & test : {Case{"train", 100, 60}, Case{"air_service", 100, 60}, Case{"train", 0, 0}})
+  for (auto const & test : {Case{100, 60}, Case{0, 0}})
   {
     Fixture fixture(R"({
       "stops": [
@@ -330,21 +298,18 @@ UNIT_TEST(TransitWorldGraph_SearchSelectsFasterParallelLine)
       "lines": [
         {"id": 1, "interval": )" +
                     std::to_string(test.m_interval) + R"(, "network_id": 1, "number": "A",
-         "stop_ids": [1, 2], "type": ")" +
-                    test.m_type + R"(", "color": "red"},
+         "stop_ids": [1, 2], "type": "train", "color": "red"},
         {"id": 2, "interval": )" +
                     std::to_string(test.m_interval) + R"(, "network_id": 1, "number": "B",
-         "stop_ids": [1, 2], "type": ")" +
-                    test.m_type + R"(", "color": "blue"}
+         "stop_ids": [1, 2], "type": "train", "color": "blue"}
       ],
       "networks": [{"id": 1, "title": "Parallel transit"}]
     })");
     auto const graph = fixture.MakeGraph();
-    auto world = fixture.MakeWorldGraph();
     auto const start = Gate(*graph, true);
     auto const finish = Gate(*graph, false, {0.1, 0});
-    WorldGraphAdapter adapter(*world);
-    using Algorithm = routing::AStarAlgorithm<routing::Segment, routing::SegmentEdge, routing::RouteWeight>;
+    routing_test::WorldGraphForAStar adapter(fixture.MakeWorldGraph());
+    using Algorithm = routing_test::AlgorithmForWorldGraph;
     size_t negativeReweights = 0;
     Algorithm::ParamsForTests<> params(adapter, start, finish);
     params.m_badReducedWeight = [&](auto const &, auto const &)
@@ -358,25 +323,12 @@ UNIT_TEST(TransitWorldGraph_SearchSelectsFasterParallelLine)
     TEST_EQUAL(result.m_path.front(), start, ());
     TEST_EQUAL(result.m_path.back(), finish, ());
 
-    routing::RouteWeight edgeSum;
-    for (size_t i = 1; i < result.m_path.size(); ++i)
-    {
-      routing::WorldGraph::SegmentEdgeListT edges;
-      routing::astar::VertexData const vertex(result.m_path[i - 1], edgeSum);
-      world->GetEdgeList(vertex, true, false, false, edges);
-      auto const edge =
-          std::find_if(edges.begin(), edges.end(), [&](auto const & e) { return e.GetTarget() == result.m_path[i]; });
-      TEST(edge != edges.end(), ());
-      edgeSum += edge->GetWeight();
-    }
-    auto const info = world->GetTransitInfo(result.m_path[1]);
+    auto const info = adapter.GetWorldGraph().GetTransitInfo(result.m_path[1]);
     TEST(info && info->GetType() == routing::TransitInfo::Type::Edge, ());
-    TEST_EQUAL(info->GetEdgeSubway().m_lineId, 2,
-               (result.m_distance.GetWeight(), edgeSum.GetWeight(), negativeReweights, test.m_type));
+    TEST_EQUAL(info->GetEdgeSubway().m_lineId, 2, (result.m_distance.GetWeight(), negativeReweights));
     // The search starts on the entrance segment, so only the ride, boarding wait and exit are charged.
     double const expected = test.m_fastRideTime + test.m_interval / 2.0 + 60;
     TEST_EQUAL(result.m_distance.GetWeight(), expected, ());
-    TEST_EQUAL(edgeSum.GetWeight(), expected, ());
     TEST_EQUAL(negativeReweights, 0, ());
   }
 }

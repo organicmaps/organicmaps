@@ -71,8 +71,6 @@ uint32_t constexpr kVisitPeriod = 40;
 double constexpr kLeapsStageContribution = 0.15;
 double constexpr kCandidatesStageContribution = 0.55;
 double constexpr kAlmostZeroContribution = 1e-7;
-// The transit estimator uses this speed to price guide-track edges.
-double constexpr kTransitEstimatorSpeedKMpH = 60.0;
 
 // Distance-biased alternatives must not trade a small distance saving for an excessive ETA.
 // Transit alternatives are exempt because they intentionally trade time for less walking.
@@ -109,8 +107,9 @@ double constexpr kCloseMwmPointsDistanceM = 300000;
 double CalcMaxSpeed(NumMwmIds const & numMwmIds, VehicleModelFactoryInterface const & vehicleModelFactory,
                     VehicleType vehicleType)
 {
+  // All pedestrian models share the same maximum. Transit can be created with no local maps.
   if (vehicleType == VehicleType::Transit)
-    return kTransitEstimatorSpeedKMpH;
+    return vehicleModelFactory.GetVehicleModel()->GetMaxWeightSpeed();
 
   double maxSpeed = 0.0;
   numMwmIds.ForEachId([&](NumMwmId id)
