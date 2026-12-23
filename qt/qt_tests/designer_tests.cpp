@@ -31,6 +31,10 @@
 #include <QtWidgets/QApplication>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <future>
+#include <latch>
 #include <stdexcept>
 
 namespace designer_tests
@@ -489,6 +493,47 @@ UNIT_TEST(Designer_SkinRejectsMalformedSvgAndOversizedInitialPage)
   TEST(Throws([&] { tools::BuildSkin(sources, 18, 16, output); }), ());
   tools::BuildSkin(sources, 18, 4096, output);
   TEST(QFileInfo::exists(output + "/symbols.xml"), ());
+}
+
+UNIT_TEST(Designer_DrainsQueuedSearches)
+{
+  std::latch started(2);
+  std::promise<void> releaseWorkers;
+  auto const canFinish = releaseWorkers.get_future().share();
+  std::atomic<int> finished = 0;
+
+  FrameworkParams params;
+  params.m_numSearchAPIThreads = 2;
+  Framework framework(params, false);
+  auto & engine = framework.GetSearchAPI().GetEngine();
+
+  search::SearchParams query;
+  query.m_query = "51.5, 0.1";
+  query.m_inputLocale = "en";
+  query.m_viewport = m2::RectD(-1, -1, 1, 1);
+  query.m_onStarted = [&]
+  {
+    started.count_down();
+    canFinish.wait();
+  };
+  query.m_onResults = [&](search::Results const & results)
+  {
+    if (results.IsEndMarker())
+      ++finished;
+  };
+  engine.Search(query);
+  engine.Search(query);
+  started.wait();
+
+  query.m_onStarted = {};
+  engine.Search(std::move(query));
+  auto drain = std::async(std::launch::async, [&] { engine.WaitForPendingTasks(); });
+  auto const stayedBlocked = drain.wait_for(std::chrono::milliseconds(100)) == std::future_status::timeout;
+  releaseWorkers.set_value();
+  drain.get();
+
+  TEST(stayedBlocked, ());
+  TEST_EQUAL(finished.load(), 3, ());
 }
 
 UNIT_TEST(Designer_FixedStyleSurvivesDebugSearchCommands)

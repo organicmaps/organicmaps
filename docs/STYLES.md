@@ -127,9 +127,8 @@ change the pinned style. Debug search commands cannot change that
 style.  Edit any include file under
 `data/styles/<type>/include/` (e.g. `Roads.mapcss`) and click **Build style**
 to recompile and reapply the rules and symbol atlases live.
-The window stays open.  Reload waits for tile readers to finish and rebuilds
-renderer caches before returning to the GUI. Finish search requests before
-**Build style**; simultaneous search and reload are unsupported. Type identities
+The window stays open. Reload waits for pending searches and tile readers to
+finish, then rebuilds renderer caches before returning to the GUI. Type identities
 stay fixed for the session because maps and type checkers retain them. Overlay
 priority edits update rendering and preferred feature types immediately.
 Designer changes the appearance of existing types; `classificator.txt`

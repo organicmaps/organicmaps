@@ -702,6 +702,10 @@ void DrawWidget::SetRuler(bool enabled)
 
 void DrawWidget::RefreshDrawingRules()
 {
+  // Search starts on the GUI thread and reads overlay priorities on its workers. Drain those
+  // workers before the synchronous reload replaces their priorities.
+  m_framework.GetSearchAPI().GetEngine().WaitForPendingTasks();
+
   // Request a disk reload even when the style is unchanged: Build Style writes new drawing rules
   // and symbol atlases into the writable directory.
   m_framework.SetMapStyle(m_framework.GetMapStyle(), true /* reloadFromDisk */);
