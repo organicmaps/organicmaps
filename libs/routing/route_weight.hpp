@@ -20,9 +20,9 @@ public:
   constexpr RouteWeight(double weight, int8_t numAccessChanges, int8_t numAccessConditionalPenalties,
                         double transitTime)
     : m_weight(weight)
+    , m_transitTime(static_cast<float>(transitTime))
     , m_numAccessChanges(numAccessChanges)
     , m_numAccessConditionalPenalties(numAccessConditionalPenalties)
-    , m_transitTime(transitTime)
   {}
 
   static RouteWeight FromCrossMwmWeight(double weight) { return RouteWeight(weight); }
@@ -64,7 +64,8 @@ public:
   {
     return m_numAccessChanges == rhs.m_numAccessChanges &&
            m_numAccessConditionalPenalties == rhs.m_numAccessConditionalPenalties &&
-           AlmostEqualAbs(m_weight, rhs.m_weight, epsilon) && AlmostEqualAbs(m_transitTime, rhs.m_transitTime, epsilon);
+           AlmostEqualAbs(m_weight, rhs.m_weight, epsilon) &&
+           AlmostEqualAbs(GetTransitTime(), rhs.GetTransitTime(), epsilon);
   }
 
   friend std::ostream & operator<<(std::ostream & os, RouteWeight const & routeWeight);
@@ -81,14 +82,17 @@ public:
 private:
   // Regular weight (seconds).
   double m_weight = 0.0;
+  // Included in m_weight. TransitGraph::Fill uses half the line interval as the mean wait
+  // (e.g. 45.5 s for a 91 s interval). A float preserves half seconds up to 2^23 seconds
+  // (about 97 days) and allows signed differences between weights.
+  float m_transitTime = 0.0f;
   // Number of access=yes/access={private,destination} zone changes.
   int8_t m_numAccessChanges = 0;
   // Number of access:conditional dangerous zones (when RoadAccess::GetAccess() return
   // |Confidence::Maybe|).
   int8_t m_numAccessConditionalPenalties = 0;
-  // Transit time. It's already included in |m_weight| (m_transitTime <= m_weight).
-  double m_transitTime = 0.0;
 };
+static_assert(sizeof(RouteWeight) == 16);
 
 template <>
 constexpr RouteWeight GetAStarWeightMax<RouteWeight>()
