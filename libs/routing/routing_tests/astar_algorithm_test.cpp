@@ -2,11 +2,14 @@
 
 #include "routing/base/astar_algorithm.hpp"
 #include "routing/base/astar_graph.hpp"
+#include "routing/base/astar_search_tree.hpp"
 #include "routing/base/astar_spill_file.hpp"
 #include "routing/base/astar_spill_log.hpp"
 #include "routing/base/routing_result.hpp"
 
+#include "routing/joint_segment.hpp"
 #include "routing/route_weight.hpp"
+#include "routing/segment.hpp"
 
 #include "routing/routing_tests/routing_algorithm.hpp"
 
@@ -18,6 +21,7 @@
 #include <array>
 #include <csignal>
 #include <cstdint>
+#include <limits>
 #include <set>
 #include <utility>
 #include <vector>
@@ -105,13 +109,15 @@ UNIT_TEST(AStarAlgorithm_ImprovePathAfterGrowth)
 {
   // The direct edge queues the destination first. The cheaper path replaces
   // its distance and parent after the search has visited thousands of vertices.
-  uint32_t constexpr finish = 10000;
+  // Each wave has more labels than a chunk, so the oldest ones are read from a file.
+  uint32_t constexpr finish = 3 * astar::SpillLog<uint32_t>::kChunkSize;
   UndirectedGraph graph;
   graph.AddEdge(0, finish, finish + 1);
   for (uint32_t i = 0; i < finish; ++i)
     graph.AddEdge(i, i + 1, 1);
 
   Algorithm::ParamsForTests<> params(graph, 0, finish);
+  params.m_labelsMemoryLimit = 1;
   RoutingResult<uint32_t, double> result;
   auto const status = Algorithm().FindPath(params, result);
   TEST_EQUAL(status, Algorithm::Result::OK, ());
@@ -125,12 +131,111 @@ UNIT_TEST(AStarAlgorithm_ImprovePathAfterGrowth)
   auto visit = [&](uint32_t, uint32_t target) { targets.insert(target); };
   base::Cancellable cancellable;
   Algorithm::Params<decltype(visit)> bidirectional(graph, 0, finish, cancellable, std::move(visit));
+  bidirectional.m_labelsMemoryLimit = 1;
   RoutingResult<uint32_t, double> joined;
   auto const joinedStatus = Algorithm().FindPathBidirectional(bidirectional, joined);
   TEST_EQUAL(joinedStatus, Algorithm::Result::OK, ());
   TEST_EQUAL(targets, (set<uint32_t>{0, finish}), ());
   TEST_EQUAL(joined.m_path, result.m_path, ());
   TEST_EQUAL(joined.m_distance, result.m_distance, ());
+}
+
+UNIT_TEST(AStarAlgorithm_SearchTreeInFile)
+{
+  uint32_t constexpr kChunkSize = astar::SpillLog<uint32_t>::kChunkSize;
+  uint32_t constexpr kLast = 2 * kChunkSize;
+
+  // Two chunks of the expanded labels go to the file, the last label stays in memory.
+  astar::SearchTree<uint32_t, double> tree;
+  tree.SetMemoryLimit(1);
+  auto const relax = [&tree](uint32_t vertex, uint32_t parent, double distance)
+  { return tree.Relax(vertex, parent, distance, [distance](double best) { return distance >= best; }); };
+
+  tree.Reset(0);
+  TEST(tree.Close(0, 0.0), ());
+  for (uint32_t v = 1; v <= kLast; ++v)
+  {
+    TEST(relax(v, v - 1, v), ());
+    TEST(tree.Close(v, v), ());
+  }
+  TEST_EQUAL(tree.GetLabelsInFile(), kLast, ());
+
+  TEST(!tree.FindParent(0), ());
+  TEST_EQUAL(*tree.FindDistance(0), 0.0, ());
+  for (uint32_t const v : {1u, kChunkSize - 1, kChunkSize, kLast - 1, kLast})
+  {
+    // The label of an expanded vertex is final.
+    TEST(!relax(v, kLast, kLast + 1.0), (v));
+    TEST(!tree.Close(v, kLast + 1.0), (v));
+    TEST_EQUAL(*tree.FindParent(v), v - 1, ());
+    TEST_EQUAL(*tree.FindDistance(v), static_cast<double>(v), ());
+  }
+
+  // Vertices of the first search are forgotten.
+  tree.Reset(7);
+  TEST_EQUAL(tree.GetLabelsInFile(), 0, ());
+  TEST_EQUAL(*tree.FindDistance(7), 0.0, ());
+  TEST(!tree.FindDistance(0), ());
+  TEST(!tree.FindDistance(kLast), ());
+}
+
+UNIT_TEST(AStarAlgorithm_VertexCodes)
+{
+  // Vertices which differ in one field have different codes, the largest ids included.
+  set<uint64_t> codes;
+  uint64_t code;
+  for (NumMwmId mwm : {0, 1, 2047})
+    for (uint32_t feature : {0, 1, (1 << 24) - 1})
+      for (uint32_t start : {0, 1, (1 << 14) - 1})
+        for (uint32_t end : {0, 1, (1 << 14) - 1})
+          for (bool forward : {false, true})
+          {
+            JointSegment const joint({mwm, feature, start, forward}, {mwm, feature, end, forward});
+            TEST(joint.GetCode(code), (joint));
+            TEST(codes.insert(code).second, (joint));
+          }
+  // The largest ids take all the bits.
+  TEST(codes.contains(numeric_limits<uint64_t>::max()), ());
+  TEST(!JointSegment({2048, 0, 0, true}, {2048, 0, 1, true}).GetCode(code), ());
+  TEST(!JointSegment({0, 1 << 24, 0, true}, {0, 1 << 24, 1, true}).GetCode(code), ());
+  TEST(!JointSegment({0, 0, 1 << 14, true}, {0, 0, 1, true}).GetCode(code), ());
+  TEST(!JointSegment({0, 0, 1, true}, {0, 0, 1 << 14, true}).GetCode(code), ());
+  TEST(!JointSegment::MakeFake(0).GetCode(code), ());
+
+  codes.clear();
+  for (NumMwmId mwm : {0, 1, 65535})
+    for (uint32_t feature : {0u, 1u, 0xFFFFFFFFu})
+      for (uint32_t idx : {0, 1, (1 << 15) - 1})
+        for (bool forward : {false, true})
+        {
+          Segment const segment(mwm, feature, idx, forward);
+          TEST(segment.GetCode(code), (segment));
+          TEST(codes.insert(code).second, (segment));
+        }
+  TEST(codes.contains(numeric_limits<uint64_t>::max()), ());
+  TEST(!Segment(0, 0, 1 << 15, true).GetCode(code), ());
+}
+
+UNIT_TEST(AStarAlgorithm_SearchTreeWithFakeJoints)
+{
+  // Fake joints have no code and go to the other index.
+  JointSegment const real({0, 1, 0, true}, {0, 1, 2, true});
+  JointSegment const fake = JointSegment::MakeFake(0);
+  JointSegment const otherFake = JointSegment::MakeFake(1);
+  auto const never = [](RouteWeight const &) { return false; };
+
+  astar::SearchTree<JointSegment, RouteWeight> tree;
+  tree.Reset(fake);
+  TEST(tree.Close(fake, RouteWeight(0)), ());
+  TEST(tree.Relax(real, fake, RouteWeight(1), never), ());
+  TEST(tree.Close(real, RouteWeight(1)), ());
+  TEST(tree.Relax(otherFake, real, RouteWeight(2), never), ());
+
+  vector<JointSegment> path;
+  tree.ReconstructPath(otherFake, path);
+  TEST_EQUAL(path, (vector<JointSegment>{fake, real, otherFake}), ());
+  TEST_EQUAL(*tree.FindDistance(real), RouteWeight(1), ());
+  TEST(!tree.FindDistance(JointSegment::MakeFake(2)), ());
 }
 
 UNIT_TEST(AStarAlgorithm_SpillLogReadsBetweenWrites)

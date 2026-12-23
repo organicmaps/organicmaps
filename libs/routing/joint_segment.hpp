@@ -33,6 +33,21 @@ public:
 
   Segment GetSegment(bool start) const;
 
+  /// Exact code for the A* index of reached vertices, false if the ids don't fit (fake joints).
+  bool GetCode(uint64_t & code) const
+  {
+    if (m_numMwmId >= (1 << 11) || m_featureId >= (1 << 24) || m_startSegmentId >= (1 << 14) ||
+        m_endSegmentId >= (1 << 14))
+    {
+      return false;
+    }
+
+    code = (static_cast<uint64_t>(m_numMwmId) << 53) | (static_cast<uint64_t>(m_featureId) << 29) |
+           (static_cast<uint64_t>(m_startSegmentId) << 15) | (static_cast<uint64_t>(m_endSegmentId) << 1) |
+           static_cast<uint64_t>(m_forward);
+    return true;
+  }
+
   bool operator<(JointSegment const & rhs) const;
   bool operator==(JointSegment const & rhs) const;
   bool operator!=(JointSegment const & rhs) const { return !(*this == rhs); }

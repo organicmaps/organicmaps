@@ -268,7 +268,7 @@ bool SingleVehicleWorldGraph::AreWavesConnectibleImpl(Parents<VertexType> const 
   std::vector<VertexType> chain;
   auto const fillUntilNextFeatureId = [&](VertexType const & cur, auto const & parents)
   {
-    auto const * parent = parents.FindParent(cur);
+    auto parent = parents.FindParent(cur);
     while (parent)
     {
       chain.emplace_back(*parent);

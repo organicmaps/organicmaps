@@ -85,6 +85,9 @@ public:
     // Used for FindPathBidirectional. True if only the backward wave has the edges to |m_finalVertex|: the exhausted
     // forward wave doesn't prove that there is no path until the first step of the backward one.
     bool m_onlyBackwardReachesFinal = false;
+    // Memory for the labels of expanded vertices in one direction, the older ones go to a temporary file:
+    // a long route expands millions of vertices.
+    size_t m_labelsMemoryLimit = 32 << 20;
   };
 
   // |LengthChecker| callback used to check path length from start/finish to the edge (including the
@@ -130,11 +133,11 @@ public:
 
     Weight GetDistance(Vertex const & vertex) const
     {
-      auto const * distance = m_tree.FindDistance(vertex);
+      auto const distance = m_tree.FindDistance(vertex);
       return distance ? *distance : kInfiniteDistance;
     }
 
-    Vertex const * FindParent(Vertex const & vertex) const { return m_tree.FindParent(vertex); }
+    std::optional<Vertex> FindParent(Vertex const & vertex) const { return m_tree.FindParent(vertex); }
 
     void ReconstructPath(Vertex const & v, std::vector<Vertex> & path) const { m_tree.ReconstructPath(v, path); }
 
@@ -249,7 +252,9 @@ private:
     Weight TopDistance() const
     {
       ASSERT(!queue.empty(), ());
-      auto const * distance = tree.FindDistance(queue.top().vertex);
+      // Not the distance of the entry: a stale one is above the label of its vertex. This bound decides
+      // when the search stops, so it has an effect on the alternative routes of the leaps mode.
+      auto const distance = tree.FindDistance(queue.top().vertex);
       ASSERT(distance, ());
       return *distance;
     }
@@ -281,12 +286,6 @@ private:
         // return HeuristicCostEstimate(v, startVertex);
         return 0.5 * (piR - piF);
       }
-    }
-
-    bool ExistsStateWithBetterDistance(State const & state, Weight const & eps = Weight(0.0)) const
-    {
-      auto const * distance = tree.FindDistance(state.vertex);
-      return distance && state.distance > *distance - eps;
     }
 
     void GetAdjacencyList(State const & state, typename Graph::EdgeListT & adj)
@@ -343,7 +342,7 @@ void AStarAlgorithm<Vertex, Edge, Weight>::PropagateWave(Graph & graph, Vertex c
     State const stateV = queue.top();
     queue.pop();
 
-    if (stateV.distance > context.GetDistance(stateV.vertex))
+    if (!tree.Close(stateV.vertex, stateV.distance))
       continue;
 
     if (!visitVertex(stateV.vertex))
@@ -358,17 +357,17 @@ void AStarAlgorithm<Vertex, Edge, Weight>::PropagateWave(Graph & graph, Vertex c
         continue;
 
       auto const edgeWeight = adjustEdgeWeight(stateV.vertex, edge);
-      auto const newReducedDist = stateV.distance + edgeWeight;
-
-      if (newReducedDist >= context.GetDistance(stateW.vertex) - epsilon)
-        continue;
-
-      stateW.distance = newReducedDist;
+      stateW.distance = stateV.distance + edgeWeight;
 
       if (!filterStates(stateW))
         continue;
 
-      tree.Update(stateW.vertex, stateV.vertex, newReducedDist);
+      if (!tree.Relax(stateW.vertex, stateV.vertex, stateW.distance,
+                      [&](Weight const & best) { return stateW.distance >= best - epsilon; }))
+      {
+        continue;
+      }
+
       queue.push(stateW);
     }
   }
@@ -416,6 +415,7 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
   auto const & startVertex = params.m_startVertex;
 
   Context context(graph);
+  context.m_tree.SetMemoryLimit(params.m_labelsMemoryLimit);
   PeriodicPollCancellable periodicCancellable(params.m_cancellable);
   Result resultCode = Result::NoPath;
 
@@ -488,6 +488,8 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
 
   BidirectionalStepContext forward(true /* forward */, startVertex, finalVertex, graph);
   BidirectionalStepContext backward(false /* forward */, startVertex, finalVertex, graph);
+  forward.tree.SetMemoryLimit(params.m_labelsMemoryLimit);
+  backward.tree.SetMemoryLimit(params.m_labelsMemoryLimit);
 
   bool foundAnyPath = false;
   bool foundAnyPathEver = false;
@@ -572,7 +574,7 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
     State const stateV = cur->queue.top();
     cur->queue.pop();
 
-    if (cur->ExistsStateWithBetterDistance(stateV))
+    if (!cur->tree.Close(stateV.vertex, stateV.distance))
       continue;
 
     auto const & endV = cur->forward ? cur->finalVertex : cur->startVertex;
@@ -604,13 +606,15 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
       if (!params.m_checkLengthCallback(fullLength))
         continue;
 
-      if (cur->ExistsStateWithBetterDistance(stateW, epsilon))
+      if (!cur->tree.Relax(stateW.vertex, stateV.vertex, stateW.distance,
+                           [&](Weight const & best) { return stateW.distance > best - epsilon; }))
+      {
         continue;
+      }
 
       stateW.heuristic = pW;
-      cur->tree.Update(stateW.vertex, stateV.vertex, stateW.distance);
 
-      if (auto const * distance = nxt->tree.FindDistance(stateW.vertex))
+      if (auto const distance = nxt->tree.FindDistance(stateW.vertex))
       {
         Weight const distW = *distance;
         // Reduced length that the path we've just found has in the original graph:
@@ -672,6 +676,7 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
   }
 
   Context context(graph);
+  context.m_tree.SetMemoryLimit(params.m_labelsMemoryLimit);
   PeriodicPollCancellable periodicCancellable(params.m_cancellable);
 
   auto visitVertex = [&](Vertex const & vertex)
