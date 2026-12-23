@@ -156,16 +156,16 @@ public class Factory
     }
   }
 
-  public static class GoggleAssistanceIntentProcessor extends GoogleAssistantIntentHandler implements IntentProcessor
+  public static class GoogleAssistantIntentProcessor implements IntentProcessor
   {
     @Override
     public boolean process(@NonNull Intent intent, @NonNull MwmActivity activity)
     {
-      return handleIntent(intent, new SearchHandler() {
+      return GoogleAssistantIntentHandler.handleIntent(intent, new GoogleAssistantIntentHandler.Target() {
         @Override
-        public void handleSearch(@NonNull String query, boolean searchOnMap)
+        public void handleSearch(@NonNull String query)
         {
-          activity.showSearch(query, null, searchOnMap);
+          activity.showSearch(query, null, true);
         }
 
         @Override

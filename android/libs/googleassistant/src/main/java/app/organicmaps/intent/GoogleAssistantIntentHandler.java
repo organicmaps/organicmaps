@@ -16,13 +16,14 @@ import app.organicmaps.sdk.settings.RoadType;
 import app.organicmaps.sdk.sound.TtsPlayer;
 import app.organicmaps.sdk.util.log.Logger;
 
-public abstract class GoogleAssistantIntentHandler
+public final class GoogleAssistantIntentHandler
 {
-  private static final String TAG = "GAIntentHandler";
+  private GoogleAssistantIntentHandler() {}
+
+  private static final String TAG = GoogleAssistantIntentHandler.class.getSimpleName();
   private static final int SEARCH_IN_VIEWPORT_ZOOM = 16;
 
-  private static boolean handleNavigationIntent(@NonNull Uri uri, @NonNull Uri parameters,
-                                                @NonNull SearchHandler handler)
+  private static boolean handleNavigationIntent(@NonNull Uri uri, @NonNull Uri parameters, @NonNull Target handler)
   {
     final int type = Framework.parseAndSetApiUrl(uri);
     if (type != RequestType.MAP && type != RequestType.SEARCH)
@@ -44,7 +45,7 @@ public abstract class GoogleAssistantIntentHandler
           routing.setRouterType(router);
       }
       SearchEngine.INSTANCE.cancelInteractiveSearch();
-      handler.handleSearch(query, true);
+      handler.handleSearch(query);
       return true;
     }
 
@@ -92,8 +93,7 @@ public abstract class GoogleAssistantIntentHandler
       RoutingOptions.addOption(router, RoadType.Motorway);
   }
 
-  private static boolean handleAssistantSearch(@NonNull Uri uri, @NonNull Uri parameters,
-                                               @NonNull SearchHandler handler)
+  private static boolean handleAssistantSearch(@NonNull Uri uri, @NonNull Uri parameters, @NonNull Target handler)
   {
     final String query = parameters.getQueryParameter("q");
     if (!"assistant".equals(parameters.getQueryParameter("entry")) || query == null || query.trim().isEmpty())
@@ -108,7 +108,7 @@ public abstract class GoogleAssistantIntentHandler
       Framework.nativeSetViewportCenter(point[0], point[1], SEARCH_IN_VIEWPORT_ZOOM);
       Framework.nativeSetSearchViewport(point[0], point[1], SEARCH_IN_VIEWPORT_ZOOM);
     }
-    handler.handleSearch(query, true);
+    handler.handleSearch(query);
     return true;
   }
 
@@ -129,9 +129,7 @@ public abstract class GoogleAssistantIntentHandler
 
     case "show_directions_list":
       if (RoutingController.get().isBuilt())
-      {
         RoutingController.get().resetToPlanningStateIfNavigating();
-      }
       return true;
 
     case "mute": TtsPlayer.setEnabled(false); return true;
@@ -199,7 +197,7 @@ public abstract class GoogleAssistantIntentHandler
       controller.onRoutingOptionsChanged();
   }
 
-  public boolean handleIntent(@NonNull Intent intent, @NonNull SearchHandler handler)
+  public static boolean handleIntent(@NonNull Intent intent, @NonNull Target handler)
   {
     final Uri uri = intent.getData();
     final String action = intent.getAction();
@@ -216,9 +214,9 @@ public abstract class GoogleAssistantIntentHandler
     return Intent.ACTION_VIEW.equals(action) && handleAssistantSearch(uri, parameters, handler);
   }
 
-  public interface SearchHandler
+  public interface Target
   {
-    void handleSearch(@NonNull String query, boolean searchOnMap);
+    void handleSearch(@NonNull String query);
 
     default Router navigationRouter(@NonNull Router requested)
     {

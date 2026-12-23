@@ -199,7 +199,7 @@ public class RoutingControllerRecoveryTest
             new Intent("android.intent.action.NAVIGATE", Uri.parse("geo.offline:1.5,1.5?intent=add_a_stop"));
         mController.onExplicitMapRequest(MapRequest.addressesCurrentRoute(command));
         assertTrue(Framework.nativeHasSavedRoutePoints());
-        assertTrue(new Factory.GoggleAssistanceIntentProcessor().process(command, activity));
+        assertTrue(new Factory.GoogleAssistantIntentProcessor().process(command, activity));
         assertTrue(mController.isPlanning());
         assertEquals(3, Framework.nativeGetRoutePoints().length);
         assertFalse(Framework.nativeHasSavedRoutePoints());
@@ -248,7 +248,7 @@ public class RoutingControllerRecoveryTest
       scenario.onActivity(activity -> {
         final Intent request = new Intent("android.intent.action.NAVIGATE",
                                           Uri.parse("geo.offline:48.1,11.5?q=Coffee&mode=w&intent=directions"));
-        assertTrue(new Factory.GoggleAssistanceIntentProcessor().process(request, activity));
+        assertTrue(new Factory.GoogleAssistantIntentProcessor().process(request, activity));
         assertTrue(mController.isPlanning());
         assertEquals(Router.Pedestrian, mController.getLastRouterType());
         assertEquals(48.1, mController.getEndPoint().getLat(), 1e-6);

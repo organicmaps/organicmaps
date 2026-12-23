@@ -32,12 +32,11 @@ public final class IntentUtils
 
   private static final int SEARCH_IN_VIEWPORT_ZOOM = 16;
 
-  private static final CarGoogleAssistantIntentProcessor ASSISTANT_PROCESSOR = new CarGoogleAssistantIntentProcessor();
-
   public static void processIntent(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                                    @NonNull Renderer surfaceRenderer, @NonNull Intent intent)
   {
-    if (ASSISTANT_PROCESSOR.processIntent(carContext, organicMapsContext, surfaceRenderer, intent))
+    if (GoogleAssistantIntentHandler.handleIntent(intent,
+                                                  new CarTarget(carContext, organicMapsContext, surfaceRenderer)))
       return;
 
     if (MapRequest.isNavigationAction(intent.getAction()) || isGeoView(intent))
@@ -61,26 +60,9 @@ public final class IntentUtils
     return "geo".equals(uri.getScheme()) || "geo.offline".equals(uri.getScheme());
   }
 
-  private static final class CarGoogleAssistantIntentProcessor extends GoogleAssistantIntentHandler
+  private record CarTarget(@NonNull CarContext mCarContext, @NonNull OrganicMaps mOrganicMapsContext,
+                           @NonNull Renderer mSurfaceRenderer) implements GoogleAssistantIntentHandler.Target
   {
-    boolean processIntent(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
-                          @NonNull Renderer surfaceRenderer, @NonNull Intent intent)
-    {
-      return handleIntent(intent, new CarSearchHandler(carContext, organicMapsContext, surfaceRenderer));
-    }
-  }
-
-  private record CarSearchHandler(CarContext mCarContext, OrganicMaps mOrganicMapsContext, Renderer mSurfaceRenderer)
-      implements GoogleAssistantIntentHandler.SearchHandler
-  {
-    private CarSearchHandler(@NonNull CarContext mCarContext, @NonNull OrganicMaps mOrganicMapsContext,
-                             @NonNull Renderer mSurfaceRenderer)
-    {
-      this.mCarContext = mCarContext;
-      this.mOrganicMapsContext = mOrganicMapsContext;
-      this.mSurfaceRenderer = mSurfaceRenderer;
-    }
-
     @Override
     public Router navigationRouter(@NonNull Router requested)
     {
@@ -109,7 +91,7 @@ public final class IntentUtils
     }
 
     @Override
-    public void handleSearch(@NonNull String query, boolean searchOnMap)
+    public void handleSearch(@NonNull String query)
     {
       final ScreenManager screenManager = mCarContext.getCarService(ScreenManager.class);
       final SearchScreen.Builder builder = new SearchScreen.Builder(mCarContext, mOrganicMapsContext, mSurfaceRenderer);
