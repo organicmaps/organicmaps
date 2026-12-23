@@ -19,10 +19,10 @@ inline void DebugRoutingState(...) {}
 class JointSegment;
 class RouteWeight;
 class Segment;
-void DebugRoutingState(Segment const & vertex, std::optional<Segment> const & parent, RouteWeight const & heuristic,
+void DebugRoutingState(Segment const & vertex, Segment const * parent, RouteWeight const & heuristic,
                        RouteWeight const & distance);
-void DebugRoutingState(JointSegment const & vertex, std::optional<JointSegment> const & parent,
-                       RouteWeight const & heuristic, RouteWeight const & distance);
+void DebugRoutingState(JointSegment const & vertex, JointSegment const * parent, RouteWeight const & heuristic,
+                       RouteWeight const & distance);
 #endif
 
 template <typename Graph>
@@ -50,7 +50,7 @@ public:
     auto const & state = p.first;
 #ifdef DEBUG
     // For Debug purpose.
-    DebugRoutingState(state.vertex, p.second->GetParent(state.vertex), state.heuristic, state.distance);
+    DebugRoutingState(state.vertex, p.second->tree.FindParent(state.vertex), state.heuristic, state.distance);
 #endif
     this->operator()(state.vertex, to);
   }

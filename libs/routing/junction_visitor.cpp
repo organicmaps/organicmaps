@@ -10,7 +10,7 @@ namespace routing
 
 #ifdef DEBUG
 // Leaps algorithm.
-void DebugRoutingState(Segment const & vertex, std::optional<Segment> const & parent, RouteWeight const & heuristic,
+void DebugRoutingState(Segment const & vertex, Segment const * parent, RouteWeight const & heuristic,
                        RouteWeight const & distance)
 {
   // 1. Dump current processing vertex.
@@ -24,8 +24,8 @@ void DebugRoutingState(Segment const & vertex, std::optional<Segment> const & pa
 }
 
 // Joints algorithm.
-void DebugRoutingState(JointSegment const & vertex, std::optional<JointSegment> const & parent,
-                       RouteWeight const & heuristic, RouteWeight const & distance)
+void DebugRoutingState(JointSegment const & vertex, JointSegment const * parent, RouteWeight const & heuristic,
+                       RouteWeight const & distance)
 {
   // 1. Dump current processing vertex.
   //  std::cout << DebugPrint(vertex);

@@ -53,6 +53,39 @@ UNIT_TEST(AStarAlgorithm_Sample)
   TestAStar(graph, expectedRoute, 23);
 }
 
+UNIT_TEST(AStarAlgorithm_ImprovedPathAndContextReuse)
+{
+  UndirectedGraph graph;
+  graph.AddEdge(0, 1, 10);
+  graph.AddEdge(0, 2, 1);
+  graph.AddEdge(2, 1, 2);
+  graph.AddEdge(1, 3, 1);
+  graph.AddEdge(4, 5, 1);
+
+  Algorithm algo;
+  Algorithm::Context context(graph);
+  vector<unsigned> visited;
+  auto const visit = [&](unsigned v)
+  {
+    visited.push_back(v);
+    return true;
+  };
+  algo.PropagateWave(graph, 0, visit, context);
+  // The stale entry for 1 must neither expand again nor overwrite its improved predecessor.
+  TEST_EQUAL(visited, (vector<unsigned>{0, 2, 1, 3}), ());
+  vector<unsigned> path;
+  context.ReconstructPath(3, path);
+  TEST_EQUAL(path, visited, ());
+  TEST_EQUAL(context.GetDistance(3), 4.0, ());
+  TEST(!context.FindParent(0), ());
+
+  algo.PropagateWave(graph, 4, visit, context);
+  TEST(!context.FindParent(3), ());
+  TEST_EQUAL(context.GetDistance(3), GetAStarWeightMax<double>(), ());
+  context.ReconstructPath(5, path);
+  TEST_EQUAL(path, (vector<unsigned>{4, 5}), ());
+}
+
 UNIT_TEST(AStarAlgorithm_BidirectionalMultipleRoutesAfterQueueExhaustion)
 {
   UndirectedGraph graph;

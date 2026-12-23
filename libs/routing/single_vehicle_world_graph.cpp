@@ -268,19 +268,15 @@ bool SingleVehicleWorldGraph::AreWavesConnectibleImpl(Parents<VertexType> const 
   std::vector<VertexType> chain;
   auto const fillUntilNextFeatureId = [&](VertexType const & cur, auto const & parents)
   {
-    auto startFeatureId = cur.GetFeatureId();
-    auto it = parents.find(cur);
-    while (it != parents.end() && it->second.GetFeatureId() == startFeatureId)
+    auto const * parent = parents.FindParent(cur);
+    while (parent)
     {
-      chain.emplace_back(it->second);
-      it = parents.find(it->second);
+      chain.emplace_back(*parent);
+      if (parent->GetFeatureId() != cur.GetFeatureId())
+        return true;
+      parent = parents.FindParent(*parent);
     }
-
-    if (it == parents.end())
-      return false;
-
-    chain.emplace_back(it->second);
-    return true;
+    return false;
   };
 
   auto const fillParents = [&](VertexType current, auto const & parents)
@@ -320,7 +316,7 @@ bool SingleVehicleWorldGraph::AreWavesConnectibleImpl(Parents<VertexType> const 
   /// @see India_Bangalore_ShortRoute test
   Parents<VertexType> parents;
   for (size_t i = 1; i < chain.size(); ++i)
-    if (chain[i] == chain.front() || !parents.emplace(chain[i], chain[i - 1]).second)
+    if (chain[i] == chain.front() || !parents.AddParent(chain[i], chain[i - 1]))
       break;
 
   auto & currentIndexGraph = GetIndexGraph(mwmId);

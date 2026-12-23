@@ -17,8 +17,6 @@
 #include <queue>
 #include <vector>
 
-#include "3party/skarupke/bytell_hash_map.hpp"
-
 namespace routing
 {
 namespace astar
@@ -122,48 +120,25 @@ public:
   class Context final
   {
   public:
-    Context(Graph & graph) : m_graph(graph) { m_graph.SetAStarParents(true /* forward */, m_parents); }
+    Context(Graph & graph) : m_graph(graph) { m_graph.SetAStarParents(true /* forward */, m_tree); }
 
     ~Context() { m_graph.DropAStarParents(); }
 
-    void Clear()
-    {
-      m_distanceMap.clear();
-      m_parents.clear();
-    }
-
-    bool HasDistance(Vertex const & vertex) const { return m_distanceMap.find(vertex) != m_distanceMap.cend(); }
-
     Weight GetDistance(Vertex const & vertex) const
     {
-      auto const & it = m_distanceMap.find(vertex);
-      if (it == m_distanceMap.cend())
-        return kInfiniteDistance;
-
-      return it->second;
+      auto const * distance = m_tree.FindDistance(vertex);
+      return distance ? *distance : kInfiniteDistance;
     }
 
-    void SetDistance(Vertex const & vertex, Weight const & distance) { m_distanceMap[vertex] = distance; }
+    Vertex const * FindParent(Vertex const & vertex) const { return m_tree.FindParent(vertex); }
 
-    void SetParent(Vertex const & parent, Vertex const & child) { m_parents[parent] = child; }
-
-    bool HasParent(Vertex const & child) const { return m_parents.count(child) != 0; }
-
-    Vertex const & GetParent(Vertex const & child) const
-    {
-      auto const it = m_parents.find(child);
-      CHECK(it != m_parents.cend(), ("Can not find parent of child:", child));
-      return it->second;
-    }
-
-    typename Graph::Parents & GetParents() { return m_parents; }
+    typename Graph::Parents & GetTree() { return m_tree; }
 
     void ReconstructPath(Vertex const & v, std::vector<Vertex> & path) const;
 
   private:
     Graph & m_graph;
-    ska::bytell_hash_map<Vertex, Weight> m_distanceMap;
-    typename Graph::Parents m_parents;
+    typename Graph::Parents m_tree;
   };
 
   // VisitVertex returns true: wave will continue
@@ -249,8 +224,6 @@ private:
   // purpose is to make the code that changes directions more readable.
   struct BidirectionalStepContext
   {
-    using Parents = typename Graph::Parents;
-
     BidirectionalStepContext(bool forward, Vertex const & startVertex, Vertex const & finalVertex, Graph & graph)
       : forward(forward)
       , startVertex(startVertex)
@@ -259,7 +232,9 @@ private:
     {
       bestVertex = forward ? startVertex : finalVertex;
       pS = ConsistentHeuristic(bestVertex);
-      graph.SetAStarParents(forward, parent);
+      tree.Reset(bestVertex);
+      queue.emplace(bestVertex, kZeroDistance, pS);
+      graph.SetAStarParents(forward, tree);
     }
 
     ~BidirectionalStepContext() { graph.DropAStarParents(); }
@@ -267,7 +242,9 @@ private:
     Weight TopDistance() const
     {
       ASSERT(!queue.empty(), ());
-      return bestDistance.at(queue.top().vertex);
+      auto const * distance = tree.FindDistance(queue.top().vertex);
+      ASSERT(distance, ());
+      return *distance;
     }
 
     // p_f(v) = 0.5*(π_f(v) - π_r(v))
@@ -301,19 +278,9 @@ private:
 
     bool ExistsStateWithBetterDistance(State const & state, Weight const & eps = Weight(0.0)) const
     {
-      auto const it = bestDistance.find(state.vertex);
-      return it != bestDistance.end() && state.distance > it->second - eps;
+      auto const * distance = tree.FindDistance(state.vertex);
+      return distance && state.distance > *distance - eps;
     }
-
-    void UpdateDistance(State const & state) { bestDistance.insert_or_assign(state.vertex, state.distance); }
-
-    std::optional<Weight> GetDistance(Vertex const & vertex) const
-    {
-      auto const it = bestDistance.find(vertex);
-      return it != bestDistance.cend() ? std::optional<Weight>(it->second) : std::nullopt;
-    }
-
-    void UpdateParent(Vertex const & to, Vertex const & from) { parent.insert_or_assign(to, from); }
 
     void GetAdjacencyList(State const & state, typename Graph::EdgeListT & adj)
     {
@@ -325,33 +292,21 @@ private:
         graph.GetIngoingEdgesList(data, adj);
     }
 
-    Parents & GetParents() { return parent; }
-
-    std::optional<Vertex> GetParent(Vertex const & vertex) const
-    {
-      auto const it = parent.find(vertex);
-      return it != parent.cend() ? std::optional<Vertex>(it->second) : std::nullopt;
-    }
-
     bool const forward;
     Vertex const & startVertex;
     Vertex const & finalVertex;
     Graph & graph;
 
     std::priority_queue<State, std::vector<State>, std::greater<State>> queue;
-    ska::bytell_hash_map<Vertex, Weight> bestDistance;
-    Parents parent;
+    typename Graph::Parents tree;
     Vertex bestVertex;
 
     Weight pS;
   };
 
-  static void ReconstructPath(Vertex const & v, typename BidirectionalStepContext::Parents const & parent,
-                              std::vector<Vertex> & path);
-  static void ReconstructPathBidirectional(Vertex const & v, Vertex const & w,
-                                           typename BidirectionalStepContext::Parents const & parentV,
-                                           typename BidirectionalStepContext::Parents const & parentW,
-                                           std::vector<Vertex> & path);
+  static void ReconstructPath(Vertex const & v, typename Graph::Parents const & parent, std::vector<Vertex> & path);
+  static void ReconstructPathBidirectional(Vertex const & v, Vertex const & w, typename Graph::Parents const & parentV,
+                                           typename Graph::Parents const & parentW, std::vector<Vertex> & path);
 };
 
 template <typename Vertex, typename Edge, typename Weight>
@@ -370,11 +325,11 @@ void AStarAlgorithm<Vertex, Edge, Weight>::PropagateWave(Graph & graph, Vertex c
 {
   auto const epsilon = graph.GetAStarWeightEpsilon();
 
-  context.Clear();
+  auto & tree = context.GetTree();
+  tree.Reset(startVertex);
 
   std::priority_queue<State, std::vector<State>, std::greater<State>> queue;
 
-  context.SetDistance(startVertex, kZeroDistance);
   queue.push(State(startVertex, kZeroDistance));
 
   typename Graph::EdgeListT adj;
@@ -409,8 +364,7 @@ void AStarAlgorithm<Vertex, Edge, Weight>::PropagateWave(Graph & graph, Vertex c
       if (!filterStates(stateW))
         continue;
 
-      context.SetDistance(stateW.vertex, newReducedDist);
-      context.SetParent(stateW.vertex, stateV.vertex);
+      tree.Update(stateW.vertex, stateV.vertex, newReducedDist);
       queue.push(stateW);
     }
   }
@@ -531,19 +485,10 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
   BidirectionalStepContext forward(true /* forward */, startVertex, finalVertex, graph);
   BidirectionalStepContext backward(false /* forward */, startVertex, finalVertex, graph);
 
-  auto & forwardParents = forward.GetParents();
-  auto & backwardParents = backward.GetParents();
-
   bool foundAnyPath = false;
   bool foundAnyPathEver = false;
   Weight bestPathReducedLength = kZeroDistance;
   Weight bestPathRealLength = kZeroDistance;
-
-  forward.UpdateDistance(State(startVertex, kZeroDistance));
-  forward.queue.push(State(startVertex, kZeroDistance, forward.ConsistentHeuristic(startVertex)));
-
-  backward.UpdateDistance(State(finalVertex, kZeroDistance));
-  backward.queue.push(State(finalVertex, kZeroDistance, backward.ConsistentHeuristic(finalVertex)));
 
   // To use the search code both for backward and forward directions
   // we keep the pointers to everything related to the search in the
@@ -559,8 +504,7 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
     // ASSERT(params.m_checkLengthCallback(bestPathRealLength), ());
 
     RoutingResult<Vertex, Weight> result;
-    ReconstructPathBidirectional(forward.bestVertex, backward.bestVertex, forward.parent, backward.parent,
-                                 result.m_path);
+    ReconstructPathBidirectional(forward.bestVertex, backward.bestVertex, forward.tree, backward.tree, result.m_path);
     result.m_distance = bestPathRealLength;
     return emitter(std::move(result));
   };
@@ -651,18 +595,17 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
         continue;
 
       stateW.heuristic = pW;
-      cur->UpdateDistance(stateW);
-      cur->UpdateParent(stateW.vertex, stateV.vertex);
+      cur->tree.Update(stateW.vertex, stateV.vertex, stateW.distance);
 
-      if (auto op = nxt->GetDistance(stateW.vertex); op)
+      if (auto const * distance = nxt->tree.FindDistance(stateW.vertex))
       {
-        auto const & distW = *op;
+        Weight const distW = *distance;
         // Reduced length that the path we've just found has in the original graph:
         // find the reduced length of the path's parts in the reduced forward and backward graphs.
         auto const curPathReducedLength = stateW.distance + distW;
         // No epsilon here: it is ok to overshoot slightly.
         if ((!foundAnyPath || bestPathReducedLength > curPathReducedLength) &&
-            graph.AreWavesConnectible(forwardParents, stateW.vertex, backwardParents))
+            graph.AreWavesConnectible(forward.tree, stateW.vertex, backward.tree))
         {
           bestPathReducedLength = curPathReducedLength;
 
@@ -777,29 +720,21 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
 
 // static
 template <typename Vertex, typename Edge, typename Weight>
-void AStarAlgorithm<Vertex, Edge, Weight>::ReconstructPath(Vertex const & v,
-                                                           typename BidirectionalStepContext::Parents const & parent,
+void AStarAlgorithm<Vertex, Edge, Weight>::ReconstructPath(Vertex const & v, typename Graph::Parents const & parent,
                                                            std::vector<Vertex> & path)
 {
   path.clear();
-  Vertex cur = v;
-  while (true)
-  {
-    path.push_back(cur);
-    auto const it = parent.find(cur);
-    if (it == parent.end())
-      break;
-    cur = it->second;
-  }
-
+  for (auto const * cur = &v; cur; cur = parent.FindParent(*cur))
+    path.push_back(*cur);
   std::reverse(path.begin(), path.end());
 }
 
 // static
 template <typename Vertex, typename Edge, typename Weight>
-void AStarAlgorithm<Vertex, Edge, Weight>::ReconstructPathBidirectional(
-    Vertex const & v, Vertex const & w, typename BidirectionalStepContext::Parents const & parentV,
-    typename BidirectionalStepContext::Parents const & parentW, std::vector<Vertex> & path)
+void AStarAlgorithm<Vertex, Edge, Weight>::ReconstructPathBidirectional(Vertex const & v, Vertex const & w,
+                                                                        typename Graph::Parents const & parentV,
+                                                                        typename Graph::Parents const & parentW,
+                                                                        std::vector<Vertex> & path)
 {
   std::vector<Vertex> pathV;
   ReconstructPath(v, parentV, pathV);
@@ -814,6 +749,6 @@ void AStarAlgorithm<Vertex, Edge, Weight>::ReconstructPathBidirectional(
 template <typename Vertex, typename Edge, typename Weight>
 void AStarAlgorithm<Vertex, Edge, Weight>::Context::ReconstructPath(Vertex const & v, std::vector<Vertex> & path) const
 {
-  AStarAlgorithm<Vertex, Edge, Weight>::ReconstructPath(v, m_parents, path);
+  AStarAlgorithm<Vertex, Edge, Weight>::ReconstructPath(v, m_tree, path);
 }
 }  // namespace routing
