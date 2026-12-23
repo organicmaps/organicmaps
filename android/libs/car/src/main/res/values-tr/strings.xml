@@ -63,6 +63,8 @@
     <string name="search_not_found">Tüh, sonuç bulunamadı.</string>
     <string name="search_history_text">Son aramalarınızı görüntüleyin.</string>
     <string name="p2p_start">Başla</string>
+    <!-- Action that adds a leg from the current location to the start of the planned route. -->
+    <string name="route_to_start">Başlangıç noktasına rota</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Tüm Gün (24 saat)</string>
     <string name="editor_time_open">Açık</string>
@@ -113,6 +115,8 @@
     <string name="aa_grant_permissions">İzinleri Verin</string>
 
     <!-- SECTION: gps strings -->
+    <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
+    <string name="routing_max_stops_reached">Maksimum ara nokta sayısına ulaşıldı</string>
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
     <string name="navigate_track_section_start">Etap başlangıcı</string>
     <!-- Destination when following a track forwards to the end of a section before a gap. -->
