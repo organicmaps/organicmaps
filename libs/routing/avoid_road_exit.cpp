@@ -146,7 +146,8 @@ RouterResultCode IndexRouter::FindRouteFromAvoidedRoad(IndexGraphStarter & start
       // an unbounded segment search across the allowed road network for a distant destination.
       auto const exit = reverseExit->GetReversed();
       double const toFinish = ms::DistanceOnEarth(starter.GetPoint(segment, true), starter.GetPoint(finish, true));
-      if ((segment == exit || retrySuffix) && toFinish > kAdjustRangeM && suffixBuilds < kMaxSuffixBuilds &&
+      // A nearby finish can still require a detour beyond the local search budget.
+      if ((segment == exit || retrySuffix) && suffixBuilds < kMaxSuffixBuilds &&
           std::ranges::any_of(edges, [&](auto const & edge) { return edge.GetTarget() != *reverseExit; }))
       {
         if (++suffixBuilds == kMaxSuffixBuilds)
