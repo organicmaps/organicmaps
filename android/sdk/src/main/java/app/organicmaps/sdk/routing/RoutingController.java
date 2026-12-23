@@ -1537,7 +1537,7 @@ public class RoutingController
    */
   public static boolean matchesRoutePoint(@NonNull MapObject place, @Nullable MapObject routePoint)
   {
-    if (place == routePoint)
+    if (place.sameAs(routePoint))
       return true;
     final double coordinateToleranceInDegrees = 1e-7;
     if (routePoint == null || place.isMyPosition() != routePoint.isMyPosition()
