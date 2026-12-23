@@ -82,9 +82,8 @@ public:
 private:
   // Regular weight (seconds).
   double m_weight = 0.0;
-  // Included in m_weight. TransitGraph::Fill uses half the line interval as the mean wait
-  // (e.g. 45.5 s for a 91 s interval). A float preserves half seconds up to 2^23 seconds
-  // (about 97 days) and allows signed differences between weights.
+  // Rides, waits and boarding penalties are included in m_weight but excluded from the walking budget.
+  // A float preserves half-second waits up to 2^23 seconds (about 97 days) and signed differences.
   float m_transitTime = 0.0f;
   // Number of access=yes/access={private,destination} zone changes.
   int8_t m_numAccessChanges = 0;

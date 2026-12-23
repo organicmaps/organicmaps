@@ -35,8 +35,9 @@ void TransitWorldGraph::GetEdgeList(astar::VertexData<Segment, RouteWeight> cons
     {
       auto const & from = isOutgoing ? segment : s;
       auto const & to = isOutgoing ? s : segment;
-      edges.emplace_back(s, CalcSegmentWeight(to, EdgeEstimator::Purpose::Weight) +
-                                transitGraph.GetTransferPenalty(transitGraph.GetRideLineId(from), to));
+      auto const penalty =
+          transitGraph.GetTransferPenalty(transitGraph.GetRideLineId(from), to, EdgeEstimator::Purpose::Weight);
+      edges.emplace_back(s, CalcSegmentWeight(to, EdgeEstimator::Purpose::Weight) + penalty);
     }
 
     Segment real;
@@ -176,8 +177,7 @@ double TransitWorldGraph::CalculateETA(Segment const & from, Segment const & to,
       auto const fromLineId = TransitGraph::IsTransitSegment(from)
                                 ? GetTransitGraph(from.GetMwmId()).GetRideLineId(from)
                                 : transit::kInvalidLineId;
-      // Only physical waiting time belongs in ETA; the alternative boarding bias does not.
-      eta += GetTransitGraph(to.GetMwmId()).GetTransferPenalty(fromLineId, to).GetTransitTime();
+      eta += GetTransitGraph(to.GetMwmId()).GetTransferPenalty(fromLineId, to, EdgeEstimator::Purpose::ETA).GetWeight();
     }
     return eta;
   }
