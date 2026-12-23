@@ -397,11 +397,11 @@ public class Framework
   public static native void nativeMoveRoutePoint(int currentIndex, int targetIndex);
 
   /**
-   * Exchanges endpoint slots, preserving stops and mark metadata. A lone endpoint moves to the other slot.
-   *
-   * @return {@code false} if neither endpoint exists.
+   * Adds an approach to a plan with a fixed start and a finish, or uses the planned start if already there.
+   * Keeps a former My Position stop or destination at its preview location.
+   * @return {@code false} without changing a plan that has no room for an approach leg.
    */
-  public static native boolean nativeSwapRoutePointEndpoints();
+  public static native boolean nativePrependMyPosition(double lat, double lon);
 
   /**
    * Reverses the complete route, including intermediate points.
