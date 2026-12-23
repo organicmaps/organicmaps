@@ -1830,18 +1830,20 @@ void FrontendRenderer::RenderFrame()
 
   bool modelViewChanged, viewportChanged, needActiveFrame;
   ScreenBase const & modelView = ProcessEvents(modelViewChanged, viewportChanged, needActiveFrame);
+  if (viewportChanged || m_needRestoreSize)
+    m_needRestoreSize = true;
+
   bool const zoomChanged = modelViewChanged && ResolveZoomLevel(modelView);
 
   if (!ValidateContext())
   {
-    // The event stream consumes resize events even while presentation is unavailable.
-    m_needRestoreSize |= viewportChanged;
     m_frameData.m_forceFullRedrawNextFrame = true;
     m_frameData.m_inactiveFramesCounter = 0;
     return;
   }
 
-  if (viewportChanged || m_needRestoreSize)
+  // A resize event may have been consumed while the surface was unavailable.
+  if (m_needRestoreSize)
     OnResize(modelView);
 
 #ifdef SCENARIO_ENABLE
