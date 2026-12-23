@@ -9,6 +9,7 @@
 #include "base/lru_cache.hpp"
 
 #include <map>
+#include <string>
 #include <unordered_map>
 #include <utility>
 
@@ -79,6 +80,17 @@ public:
     m_handles.clear();
     m_handles2.clear();
     m_cancellable = nullptr;
+  }
+
+  std::map<std::string, int64_t> GetLoadedMapVersions() const
+  {
+    std::map<std::string, int64_t> maps;
+    for (auto const & [numMwmId, handle] : m_handles)
+    {
+      auto const & info = *handle.GetId().GetInfo();
+      maps.emplace(info.GetCountryName(), info.GetVersion());
+    }
+    return maps;
   }
 
   bool IsLoaded(platform::CountryFile const & file) const { return m_dataSource.IsLoaded(file); }

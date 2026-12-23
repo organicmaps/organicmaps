@@ -93,7 +93,9 @@
   [super tearDown];
 }
 
-- (void)processRouteBuilderEvent:(routing::RouterResultCode)code countries:(storage::CountriesSet const &)countries
+- (void)processRouteBuilderEvent:(routing::RouterResultCode)code
+                       countries:(storage::CountriesSet const &)countries
+                          report:(std::string const &)report
 {
   XCTAssertTrue(code == m_expectedResult, @"%s", routing::ToString(code).c_str());
   [self.routeResult fulfill];
