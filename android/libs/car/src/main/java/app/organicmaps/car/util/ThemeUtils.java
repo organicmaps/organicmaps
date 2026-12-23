@@ -1,8 +1,8 @@
 package app.organicmaps.car.util;
 
+import static app.organicmaps.car.CarAppServiceBase.getCarPreferences;
+
 import android.annotation.SuppressLint;
-import android.content.Context;
-import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 import androidx.annotation.UiThread;
@@ -44,7 +44,6 @@ public final class ThemeUtils
     private final Config.UiTheme mConfig;
   }
 
-  private static final String ANDROID_AUTO_PREFERENCES_FILE_KEY = "ANDROID_AUTO_PREFERENCES_FILE_KEY";
   private static final String THEME_KEY = "ANDROID_AUTO_THEME_MODE";
 
   @UiThread
@@ -81,14 +80,14 @@ public final class ThemeUtils
   @UiThread
   public static void setThemeMode(@NonNull CarContext context, @NonNull ThemeMode themeMode, boolean isRenderingActive)
   {
-    getSharedPreferences(context).edit().putString(THEME_KEY, themeMode.getConfig().value).commit();
+    getCarPreferences(context).edit().putString(THEME_KEY, themeMode.getConfig().value).commit();
     update(context, themeMode, isRenderingActive);
   }
 
   @NonNull
   public static ThemeMode getThemeMode(@NonNull CarContext context)
   {
-    final var preferences = getSharedPreferences(context);
+    final var preferences = getCarPreferences(context);
     final var uiTheme = Config.UiTheme.ofValue(preferences.getString(THEME_KEY, Config.UiTheme.SYSTEM.value));
 
     return switch (uiTheme)
@@ -97,12 +96,6 @@ public final class ThemeUtils
       case LIGHT -> ThemeMode.LIGHT;
       case SYSTEM, SCHEDULED -> ThemeMode.AUTO;
     };
-  }
-
-  @NonNull
-  private static SharedPreferences getSharedPreferences(@NonNull CarContext context)
-  {
-    return context.getSharedPreferences(ANDROID_AUTO_PREFERENCES_FILE_KEY, Context.MODE_PRIVATE);
   }
 
   private ThemeUtils() {}
