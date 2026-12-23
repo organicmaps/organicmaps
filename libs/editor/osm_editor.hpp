@@ -1,6 +1,5 @@
 #pragma once
 
-#include "editor/config_loader.hpp"
 #include "editor/editor_config.hpp"
 #include "editor/editor_notes.hpp"
 #include "editor/editor_storage.hpp"
@@ -261,8 +260,7 @@ private:
   InvalidateFn m_invalidateFn;
 
   /// Contains information about what and how can be edited.
-  base::AtomicSharedPtr<editor::EditorConfig> m_config;
-  editor::ConfigLoader m_configLoader;
+  editor::EditorConfig const m_config;
 
   /// Notes to be sent to osm.
   std::unique_ptr<editor::Notes> m_notes;

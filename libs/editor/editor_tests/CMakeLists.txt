@@ -1,7 +1,6 @@
 project(editor_tests)
 
 set(SRC
-  config_loader_test.cpp
   editor_config_test.cpp
   editor_notes_test.cpp
   feature_matcher_test.cpp
