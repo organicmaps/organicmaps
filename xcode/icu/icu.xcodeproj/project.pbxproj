@@ -386,6 +386,39 @@
 		FACE051C276CA5DE006A197F /* uvectr32.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FACE0518276CA5DE006A197F /* uvectr32.cpp */; };
 		FACE051D276CA5DE006A197F /* ucharstrie.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FACE0519276CA5DE006A197F /* ucharstrie.cpp */; };
 		FACE051E276CA5DE006A197F /* uvectr32.h in Headers */ = {isa = PBXBuildFile; fileRef = FACE051A276CA5DE006A197F /* uvectr32.h */; };
+		86F26C91E8EEF0603612F5C6 /* utf8collationiterator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6F34589323BCBD69DE18CA9 /* utf8collationiterator.cpp */; };
+		6C834B02A3E82B546EAA1342 /* utf16collationiterator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 94044B118C0BBA415665A151 /* utf16collationiterator.cpp */; };
+		FBCADBD638284D3657342335 /* uitercollationiterator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E3AA9BCD3EF018D8D53FE009 /* uitercollationiterator.cpp */; };
+		CBDA89E7BB4674901126A538 /* ucol_res.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7FC63BAC74D837DC375CB4BE /* ucol_res.cpp */; };
+		6F016869B3958BBE4AC7511C /* ucol.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1C4B1BEB75189802546896E9 /* ucol.cpp */; };
+		99440B66DBAC3D652F9A4585 /* sortkey.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9E02B5D685B44256709D13A5 /* sortkey.cpp */; };
+		7E5FD487A0EDC2FB33CABFC0 /* rulebasedcollator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0BFA5ED76706A37007A070CD /* rulebasedcollator.cpp */; };
+		B81D9766F9FFBF1622914AF6 /* collationtailoring.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 087545EEF05397F5B79EB1A4 /* collationtailoring.cpp */; };
+		71DA1DCD22621B1485F37281 /* collationsettings.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A4143ED244F3B42ADA724FE2 /* collationsettings.cpp */; };
+		75D752F6AB58CE036FB486F7 /* collationsets.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3FAF3B67D8E1E13C8C45FC1F /* collationsets.cpp */; };
+		30FD8172A30A7F123CAF425F /* collationroot.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 002E197A7C145773CF842F82 /* collationroot.cpp */; };
+		79F9EDBBBFAB082F0DCCED19 /* collationkeys.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D3B74B0A685CA548C8BA0F0B /* collationkeys.cpp */; };
+		B1FE35955B3803B7DE7C2C8F /* collationiterator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 145DDBF8595534940CF14ED0 /* collationiterator.cpp */; };
+		F8B03BA45E67C95CBDA972F0 /* collationfcd.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E1957BFA47DA2734C587A675 /* collationfcd.cpp */; };
+		044F5BC8B67140593193907F /* collationfastlatin.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 58152CA4DEE76CE42B15525C /* collationfastlatin.cpp */; };
+		5BDC8353DF9BA1E751F383D3 /* collationdatawriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 91ED9228559124EA30F66A4D /* collationdatawriter.cpp */; };
+		565A5E89FA556FE40D53D914 /* collationdatareader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 126F9E2E8850071BA9C958C1 /* collationdatareader.cpp */; };
+		F93368894174AB429D571939 /* collationdata.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9621BB9BA7A60A413D1E341F /* collationdata.cpp */; };
+		407710EF41497D5672B4F1BB /* collationcompare.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5BDFF07D960F5507F54E0A09 /* collationcompare.cpp */; };
+		C50759D952BFC15E3E4C7744 /* collation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 78E5335858DC4EA292CBAA0A /* collation.cpp */; };
+		13B8D6A02231B52D6257DC15 /* coll.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D732A6FFE16596E455B9C372 /* coll.cpp */; };
+		4B74BEBB6AA3B8EA654F6012 /* coleitr.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E0F0D06D4C3EE85A4BDCF242 /* coleitr.cpp */; };
+		CA507D5A567C93B3EFEBA24F /* bocsu.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E8A712A77B5A2A19261776C /* bocsu.cpp */; };
+		C7A29D8862296144C5F171B5 /* uvectr64.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6AEB96DB9E65B2FAFB7AFCB5 /* uvectr64.cpp */; };
+		C9A84100F70739AEEED6366A /* utypes.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8D05EBEF72C9A6A66FFB814F /* utypes.cpp */; };
+		F319E92FDE42AA9B99988C67 /* usetiter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 89922C3C59BBD542677DD1CF /* usetiter.cpp */; };
+		222C6DF0BAC043B7EE94593C /* unifiedcache.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AA7BE2796829A39120A80300 /* unifiedcache.cpp */; };
+		2A8D2FDB5EEE9DA3F379782B /* ulist.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 23DBAEDCA250231B828525FF /* ulist.cpp */; };
+		A60F043A2A178B425FC87277 /* uiter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FABB1E2C38B3A86A3869ADE1 /* uiter.cpp */; };
+		CEB46109F5FC6C2BF610A562 /* ucol_swp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0403998AA972BC4C4881F507 /* ucol_swp.cpp */; };
+		74D78E6F25575E41EE31E3E5 /* sharedobject.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1E82FB2A735C0643410AEEC4 /* sharedobject.cpp */; };
+		0C290B00A17FEA510EEE2B04 /* locresdata.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BB63C874077536578A0BA717 /* locresdata.cpp */; };
+		C655149518689BD13835F2B4 /* locdispnames.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 89612DD1C7E85680E36D18C2 /* locdispnames.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -771,6 +804,39 @@
 		FACE0518276CA5DE006A197F /* uvectr32.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = uvectr32.cpp; sourceTree = "<group>"; };
 		FACE0519276CA5DE006A197F /* ucharstrie.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ucharstrie.cpp; sourceTree = "<group>"; };
 		FACE051A276CA5DE006A197F /* uvectr32.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = uvectr32.h; sourceTree = "<group>"; };
+		A6F34589323BCBD69DE18CA9 /* utf8collationiterator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = utf8collationiterator.cpp; sourceTree = "<group>"; };
+		94044B118C0BBA415665A151 /* utf16collationiterator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = utf16collationiterator.cpp; sourceTree = "<group>"; };
+		E3AA9BCD3EF018D8D53FE009 /* uitercollationiterator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = uitercollationiterator.cpp; sourceTree = "<group>"; };
+		7FC63BAC74D837DC375CB4BE /* ucol_res.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ucol_res.cpp; sourceTree = "<group>"; };
+		1C4B1BEB75189802546896E9 /* ucol.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ucol.cpp; sourceTree = "<group>"; };
+		9E02B5D685B44256709D13A5 /* sortkey.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = sortkey.cpp; sourceTree = "<group>"; };
+		0BFA5ED76706A37007A070CD /* rulebasedcollator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = rulebasedcollator.cpp; sourceTree = "<group>"; };
+		087545EEF05397F5B79EB1A4 /* collationtailoring.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collationtailoring.cpp; sourceTree = "<group>"; };
+		A4143ED244F3B42ADA724FE2 /* collationsettings.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collationsettings.cpp; sourceTree = "<group>"; };
+		3FAF3B67D8E1E13C8C45FC1F /* collationsets.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collationsets.cpp; sourceTree = "<group>"; };
+		002E197A7C145773CF842F82 /* collationroot.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collationroot.cpp; sourceTree = "<group>"; };
+		D3B74B0A685CA548C8BA0F0B /* collationkeys.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collationkeys.cpp; sourceTree = "<group>"; };
+		145DDBF8595534940CF14ED0 /* collationiterator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collationiterator.cpp; sourceTree = "<group>"; };
+		E1957BFA47DA2734C587A675 /* collationfcd.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collationfcd.cpp; sourceTree = "<group>"; };
+		58152CA4DEE76CE42B15525C /* collationfastlatin.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collationfastlatin.cpp; sourceTree = "<group>"; };
+		91ED9228559124EA30F66A4D /* collationdatawriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collationdatawriter.cpp; sourceTree = "<group>"; };
+		126F9E2E8850071BA9C958C1 /* collationdatareader.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collationdatareader.cpp; sourceTree = "<group>"; };
+		9621BB9BA7A60A413D1E341F /* collationdata.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collationdata.cpp; sourceTree = "<group>"; };
+		5BDFF07D960F5507F54E0A09 /* collationcompare.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collationcompare.cpp; sourceTree = "<group>"; };
+		78E5335858DC4EA292CBAA0A /* collation.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = collation.cpp; sourceTree = "<group>"; };
+		D732A6FFE16596E455B9C372 /* coll.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = coll.cpp; sourceTree = "<group>"; };
+		E0F0D06D4C3EE85A4BDCF242 /* coleitr.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = coleitr.cpp; sourceTree = "<group>"; };
+		8E8A712A77B5A2A19261776C /* bocsu.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = bocsu.cpp; sourceTree = "<group>"; };
+		6AEB96DB9E65B2FAFB7AFCB5 /* uvectr64.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = uvectr64.cpp; sourceTree = "<group>"; };
+		8D05EBEF72C9A6A66FFB814F /* utypes.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = utypes.cpp; sourceTree = "<group>"; };
+		89922C3C59BBD542677DD1CF /* usetiter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = usetiter.cpp; sourceTree = "<group>"; };
+		AA7BE2796829A39120A80300 /* unifiedcache.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = unifiedcache.cpp; sourceTree = "<group>"; };
+		23DBAEDCA250231B828525FF /* ulist.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ulist.cpp; sourceTree = "<group>"; };
+		FABB1E2C38B3A86A3869ADE1 /* uiter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = uiter.cpp; sourceTree = "<group>"; };
+		0403998AA972BC4C4881F507 /* ucol_swp.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ucol_swp.cpp; sourceTree = "<group>"; };
+		1E82FB2A735C0643410AEEC4 /* sharedobject.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = sharedobject.cpp; sourceTree = "<group>"; };
+		BB63C874077536578A0BA717 /* locresdata.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = locresdata.cpp; sourceTree = "<group>"; };
+		89612DD1C7E85680E36D18C2 /* locdispnames.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = locdispnames.cpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -816,6 +882,29 @@
 		FA525C02266AEA4900B5EBFD /* i18n */ = {
 			isa = PBXGroup;
 			children = (
+				8E8A712A77B5A2A19261776C /* bocsu.cpp */,
+				E0F0D06D4C3EE85A4BDCF242 /* coleitr.cpp */,
+				D732A6FFE16596E455B9C372 /* coll.cpp */,
+				78E5335858DC4EA292CBAA0A /* collation.cpp */,
+				5BDFF07D960F5507F54E0A09 /* collationcompare.cpp */,
+				9621BB9BA7A60A413D1E341F /* collationdata.cpp */,
+				126F9E2E8850071BA9C958C1 /* collationdatareader.cpp */,
+				91ED9228559124EA30F66A4D /* collationdatawriter.cpp */,
+				58152CA4DEE76CE42B15525C /* collationfastlatin.cpp */,
+				E1957BFA47DA2734C587A675 /* collationfcd.cpp */,
+				145DDBF8595534940CF14ED0 /* collationiterator.cpp */,
+				D3B74B0A685CA548C8BA0F0B /* collationkeys.cpp */,
+				002E197A7C145773CF842F82 /* collationroot.cpp */,
+				3FAF3B67D8E1E13C8C45FC1F /* collationsets.cpp */,
+				A4143ED244F3B42ADA724FE2 /* collationsettings.cpp */,
+				087545EEF05397F5B79EB1A4 /* collationtailoring.cpp */,
+				0BFA5ED76706A37007A070CD /* rulebasedcollator.cpp */,
+				9E02B5D685B44256709D13A5 /* sortkey.cpp */,
+				1C4B1BEB75189802546896E9 /* ucol.cpp */,
+				7FC63BAC74D837DC375CB4BE /* ucol_res.cpp */,
+				E3AA9BCD3EF018D8D53FE009 /* uitercollationiterator.cpp */,
+				94044B118C0BBA415665A151 /* utf16collationiterator.cpp */,
+				A6F34589323BCBD69DE18CA9 /* utf8collationiterator.cpp */,
 				FA525D70266AEA4A00B5EBFD /* anytrans.cpp */,
 				FA525C06266AEA4900B5EBFD /* anytrans.h */,
 				FA525C68266AEA4900B5EBFD /* casetrn.cpp */,
@@ -970,6 +1059,16 @@
 		FA525E03266AEA4B00B5EBFD /* common */ = {
 			isa = PBXGroup;
 			children = (
+				89612DD1C7E85680E36D18C2 /* locdispnames.cpp */,
+				BB63C874077536578A0BA717 /* locresdata.cpp */,
+				1E82FB2A735C0643410AEEC4 /* sharedobject.cpp */,
+				0403998AA972BC4C4881F507 /* ucol_swp.cpp */,
+				FABB1E2C38B3A86A3869ADE1 /* uiter.cpp */,
+				23DBAEDCA250231B828525FF /* ulist.cpp */,
+				AA7BE2796829A39120A80300 /* unifiedcache.cpp */,
+				89922C3C59BBD542677DD1CF /* usetiter.cpp */,
+				8D05EBEF72C9A6A66FFB814F /* utypes.cpp */,
+				6AEB96DB9E65B2FAFB7AFCB5 /* uvectr64.cpp */,
 				FA525F57266AEA4B00B5EBFD /* appendable.cpp */,
 				FA525F4A266AEA4B00B5EBFD /* bmpset.h */,
 				FA525EDE266AEA4B00B5EBFD /* bmpset.cpp */,
@@ -1554,6 +1653,39 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C655149518689BD13835F2B4 /* locdispnames.cpp in Sources */,
+				0C290B00A17FEA510EEE2B04 /* locresdata.cpp in Sources */,
+				74D78E6F25575E41EE31E3E5 /* sharedobject.cpp in Sources */,
+				CEB46109F5FC6C2BF610A562 /* ucol_swp.cpp in Sources */,
+				A60F043A2A178B425FC87277 /* uiter.cpp in Sources */,
+				2A8D2FDB5EEE9DA3F379782B /* ulist.cpp in Sources */,
+				222C6DF0BAC043B7EE94593C /* unifiedcache.cpp in Sources */,
+				F319E92FDE42AA9B99988C67 /* usetiter.cpp in Sources */,
+				C9A84100F70739AEEED6366A /* utypes.cpp in Sources */,
+				C7A29D8862296144C5F171B5 /* uvectr64.cpp in Sources */,
+				CA507D5A567C93B3EFEBA24F /* bocsu.cpp in Sources */,
+				4B74BEBB6AA3B8EA654F6012 /* coleitr.cpp in Sources */,
+				13B8D6A02231B52D6257DC15 /* coll.cpp in Sources */,
+				C50759D952BFC15E3E4C7744 /* collation.cpp in Sources */,
+				407710EF41497D5672B4F1BB /* collationcompare.cpp in Sources */,
+				F93368894174AB429D571939 /* collationdata.cpp in Sources */,
+				565A5E89FA556FE40D53D914 /* collationdatareader.cpp in Sources */,
+				5BDC8353DF9BA1E751F383D3 /* collationdatawriter.cpp in Sources */,
+				044F5BC8B67140593193907F /* collationfastlatin.cpp in Sources */,
+				F8B03BA45E67C95CBDA972F0 /* collationfcd.cpp in Sources */,
+				B1FE35955B3803B7DE7C2C8F /* collationiterator.cpp in Sources */,
+				79F9EDBBBFAB082F0DCCED19 /* collationkeys.cpp in Sources */,
+				30FD8172A30A7F123CAF425F /* collationroot.cpp in Sources */,
+				75D752F6AB58CE036FB486F7 /* collationsets.cpp in Sources */,
+				71DA1DCD22621B1485F37281 /* collationsettings.cpp in Sources */,
+				B81D9766F9FFBF1622914AF6 /* collationtailoring.cpp in Sources */,
+				7E5FD487A0EDC2FB33CABFC0 /* rulebasedcollator.cpp in Sources */,
+				99440B66DBAC3D652F9A4585 /* sortkey.cpp in Sources */,
+				6F016869B3958BBE4AC7511C /* ucol.cpp in Sources */,
+				CBDA89E7BB4674901126A538 /* ucol_res.cpp in Sources */,
+				FBCADBD638284D3657342335 /* uitercollationiterator.cpp in Sources */,
+				6C834B02A3E82B546EAA1342 /* utf16collationiterator.cpp in Sources */,
+				86F26C91E8EEF0603612F5C6 /* utf8collationiterator.cpp in Sources */,
 				FACE0515276CA365006A197F /* emojiprops.cpp in Sources */,
 				FA5262FB266AEA4D00B5EBFD /* ubidi_props.cpp in Sources */,
 				FA5260EA266AEA4C00B5EBFD /* titletrn.cpp in Sources */,

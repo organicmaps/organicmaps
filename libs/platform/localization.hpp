@@ -14,6 +14,8 @@ public:
   virtual bool Less(std::string const & lhs, std::string const & rhs) const = 0;
 };
 
+/// Compares numbers by value: "Day 2" < "Day 10".
+/// Needs the ICU data directory set by Transliteration::Init(), compares bytes without it.
 std::unique_ptr<StringCollator> CreateStringCollator(std::string const & locale);
 
 struct LocalizedUnits

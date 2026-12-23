@@ -48,6 +48,7 @@
 #include <ctime>
 #include <map>
 #include <numeric>  // std::reduce
+#include <ranges>
 #include <set>
 #include <string>
 #include <vector>
@@ -3143,43 +3144,43 @@ UNIT_TEST(Bookmarks_Sorting)
   }
 }
 
-UNIT_TEST(Bookmarks_NameSortUsesPolishLocale)
+void TestNameSort(std::string const & locale, std::vector<std::string> const & sortedNames)
 {
   ScopedBookmarksDir scopedDir;
   Framework fm({} /* params */, false /* loadMaps */);
-  fm.RegisterMap(platform::LocalCountryFile::MakeForTesting("World"));
 
   BookmarkManager & bmManager = fm.GetBookmarkManager();
   bmManager.EnableTestMode(true);
-  auto const categoryId = bmManager.CreateBookmarkCategory("Polish sort", false /* autoSave */);
+  auto const categoryId = bmManager.CreateBookmarkCategory("Name sort", false /* autoSave */);
 
-  std::array<kml::MarkId, 3> bookmarkIds;
-  std::array<kml::TrackId, 3> trackIds;
+  kml::MarkIdCollection bookmarkIds;
+  kml::TrackIdCollection trackIds;
   {
     auto session = bmManager.GetEditSession();
-    std::array<std::string, 3> const names = {"Łódź", "Mazury", "Lublin"};
-    for (size_t i = 0; i < names.size(); ++i)
+    // Bookmarks are iterated newest first and tracks oldest first, so sorting has to reorder both.
+    for (auto const & name : sortedNames)
     {
       kml::BookmarkData bookmark;
       bookmark.m_point = m2::PointD(0.0, 0.0);
-      kml::SetDefaultStr(bookmark.m_name, names[i]);
-      bookmarkIds[i] = session.CreateBookmark(std::move(bookmark))->GetId();
-      session.AttachBookmark(bookmarkIds[i], categoryId);
-
-      kml::TrackData track;
-      kml::SetDefaultStr(track.m_name, names[i]);
-      track.m_geometry.AddLine({{{0.0, 0.0}, 1}, {{1.0, 0.0}, 2}});
-      track.m_geometry.AddTimestamps({});
-      trackIds[i] = session.CreateTrack(std::move(track))->GetId();
-      session.AttachTrack(trackIds[i], categoryId);
+      kml::SetDefaultStr(bookmark.m_name, name);
+      bookmarkIds.push_back(session.CreateBookmark(std::move(bookmark))->GetId());
+      session.AttachBookmark(bookmarkIds.back(), categoryId);
+    }
+    for (auto const & name : sortedNames | std::views::reverse)
+    {
+      auto track = MakeLineTrackData();
+      kml::SetDefaultStr(track.m_name, name);
+      trackIds.push_back(session.CreateTrack(std::move(track))->GetId());
+      session.AttachTrack(trackIds.back(), categoryId);
     }
   }
+  std::ranges::reverse(trackIds);
 
   BookmarkManager::SortedBlocksCollection sortedBlocks;
   BookmarkManager::SortParams params;
   params.m_groupId = categoryId;
   params.m_sortingType = BookmarkManager::SortingType::ByName;
-  params.m_locale = "pl";
+  params.m_locale = locale;
   params.m_onResults =
       [&sortedBlocks](BookmarkManager::SortedBlocksCollection && results, BookmarkManager::SortParams::Status status)
   {
@@ -3189,9 +3190,22 @@ UNIT_TEST(Bookmarks_NameSortUsesPolishLocale)
   bmManager.GetSortedCategory(params);
 
   BookmarkManager::SortedBlocksCollection const expected = {
-      {BookmarkManager::GetTracksSortedBlockName(), {}, {trackIds[2], trackIds[0], trackIds[1]}},
-      {BookmarkManager::GetBookmarksSortedBlockName(), {bookmarkIds[2], bookmarkIds[0], bookmarkIds[1]}, {}}};
+      {BookmarkManager::GetTracksSortedBlockName(), {}, trackIds},
+      {BookmarkManager::GetBookmarksSortedBlockName(), bookmarkIds, {}}};
   TEST(sortedBlocks == expected, ());
+}
+
+UNIT_TEST(Bookmarks_NameSortUsesPolishLocale)
+{
+  TestNameSort("pl-PL", {"Lublin", "Łódź", "Mazury"});
+}
+
+UNIT_TEST(Bookmarks_NameSortComparesNumbersByValue)
+{
+  TestNameSort("en",
+               {"!Must see", "1. Day", "1.9", "1.10", "2. Day", "10. Day", "2024-01-05", "2024-02-01", "Alpha", "Day",
+                "Day 2", "day 3", "Day ٤", "Day 10", "Day 10, part 2", "Day 10, part 11", "v1.9.0", "v1.10.0"});
+  TestNameSort("fa", {"روز ۲", "روز ۱۰"});
 }
 
 UNIT_CLASS_TEST(Runner, Bookmarks_LastSortingTypeIsSavedAfterFailedWrite)

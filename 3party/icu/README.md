@@ -6,7 +6,7 @@ To use icu code, define UCONFIG_USE_LOCAL and add 3 include search paths:
 2. $(OMIM_ROOT)/3party/icu/icu/icu4c/source/common
 3. $(OMIM_ROOT)/3party/icu/icu/icu4c/source/i18n
 
-Only necessary sources are included for bidi and transliteration.
+Only necessary sources are included for bidi, transliteration and collation.
 Please add other sources if you need more functionality.
 
 # How to build and update icudtXXl.dat file
