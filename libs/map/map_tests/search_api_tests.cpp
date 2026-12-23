@@ -19,11 +19,12 @@
 
 #include "indexer/classificator.hpp"
 
-#include <atomic>
+#include <chrono>
 #include <functional>
 #include <future>
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace search_api_tests
 {
@@ -87,49 +88,29 @@ UNIT_CLASS_TEST(SearchAPITest, MultipleViewportsRequests)
     builder.Add(cafe4);
   });
 
-  atomic<int> stage{0};
-
-  promise<void> promise0;
-  auto future0 = promise0.get_future();
-
-  promise<void> promise1;
-  auto future1 = promise1.get_future();
-
   ViewportSearchParams params;
   params.m_query = "cafe ";
   params.m_inputLocale = "en";
 
-  params.m_onCompleted = [&](Results const & results)
-  {
-    TEST(!results.IsEndedCancelled(), ());
-
-    if (!results.IsEndMarker())
-      return;
-
-    if (stage == 0)
-    {
-      Rules const rules = {ExactMatch(id, cafe1), ExactMatch(id, cafe2)};
-      TEST(MatchResults(m_dataSource, rules, results), ());
-
-      promise0.set_value();
-    }
-    else
-    {
-      TEST_EQUAL(stage, 1, ());
-      Rules const rules = {ExactMatch(id, cafe3), ExactMatch(id, cafe4)};
-      TEST(MatchResults(m_dataSource, rules, results), ());
-
-      promise1.set_value();
-    }
-  };
-
+  auto const firstCompletion = make_shared<promise<Results>>();
+  auto first = firstCompletion->get_future();
+  params.m_onCompleted = [firstCompletion](Results results) { firstCompletion->set_value(std::move(results)); };
+  TEST(m_api.SearchInViewport(params), ());
   m_api.OnViewportChanged(m2::RectD(-1, -1, 1, 1));
-  m_api.SearchInViewport(params);
-  future0.wait();
+  TEST(first.wait_for(chrono::seconds(10)) == future_status::ready, ());
+  auto const firstResults = first.get();
+  TEST(firstResults.IsEndedNormal(), ());
+  TEST(MatchResults(m_dataSource, {ExactMatch(id, cafe1), ExactMatch(id, cafe2)}, firstResults), ());
 
-  ++stage;
+  auto const nextCompletion = make_shared<promise<Results>>();
+  auto next = nextCompletion->get_future();
+  params.m_onCompleted = [nextCompletion](Results results) { nextCompletion->set_value(std::move(results)); };
+  TEST(!m_api.SearchInViewport(params), ());
   m_api.OnViewportChanged(m2::RectD(9, 9, 11, 11));
-  future1.wait();
+  TEST(next.wait_for(chrono::seconds(10)) == future_status::ready, ());
+  auto const nextResults = next.get();
+  TEST(nextResults.IsEndedNormal(), ());
+  TEST(MatchResults(m_dataSource, {ExactMatch(id, cafe3), ExactMatch(id, cafe4)}, nextResults), ());
 }
 
 UNIT_CLASS_TEST(SearchAPITest, ViewportPastAntimeridian)
