@@ -110,10 +110,12 @@ final class CarPlayService: NSObject {
 
   func setup(window: CPWindow, interfaceController: CPInterfaceController) {
     let isNewSession = self.window !== window || self.interfaceController !== interfaceController
-    let replacesConnectedSession = isNewSession && self.interfaceController != nil
 
-    if replacesConnectedSession {
-      router?.cancelNavigationSession()
+    if isNewSession {
+      preparedToPreviewTrips = []
+      if self.interfaceController != nil {
+        router?.cancelNavigationSession()
+      }
     }
     if self.window !== window {
       carplayVC?.removeMapView()
@@ -367,6 +369,7 @@ final class CarPlayService: NSObject {
     switch destination {
     case .device:
       routingOwner = .device
+      preparedToPreviewTrips = []
       let hadCurrentTrip = router.currentTrip != nil
       let hadPreviewTrip = router.previewTrip != nil
       hideSpeedState()
@@ -432,7 +435,7 @@ final class CarPlayService: NSObject {
 
   private func restoreCarPlayRoutingStateIfNeeded() {
     guard needsCarPlayRoutingRestore,
-          MapViewController.shared()?.mapView.drapeEngineCreated == true,
+          MapsAppDelegate.theApp().mapViewController.mapView.drapeEngineReadyForActions,
           routingOwner == .carPlay,
           let router,
           let mapTemplate = rootMapTemplate
@@ -501,8 +504,11 @@ final class CarPlayService: NSObject {
     let controller = MapsAppDelegate.theApp().mapViewController
     // viewDidLoad queues the saved points first. Then recheck whether this session can show its preview.
     controller.loadViewIfNeeded()
-    if !controller.mapView.drapeEngineCreated {
-      controller.mapView.whenDrapeEngineCreated { [weak self] in self?.updatePhoneModeAlert() }
+    if !controller.mapView.drapeEngineReadyForActions {
+      controller.mapView.whenDrapeEngineCreated { [weak self, weak router] in
+        guard let self, let router, self.router === router else { return }
+        updatePhoneModeAlert()
+      }
     }
     return router
   }
@@ -606,6 +612,7 @@ final class CarPlayService: NSObject {
     bookmarkListObserver = nil
     window = nil
     interfaceController = nil
+    preparedToPreviewTrips = []
     searchService = nil
     phoneModeAlert = nil
     isTemplateOperationInProgress = false
@@ -1006,9 +1013,11 @@ extension CarPlayService: CPInterfaceControllerDelegate {
     else {
       return
     }
-    if !preparedToPreviewTrips.isEmpty, info.type == CPConstants.TemplateType.main {
-      preparePreview(trips: preparedToPreviewTrips)
+    if !preparedToPreviewTrips.isEmpty, info.type == CPConstants.TemplateType.main,
+       mapTemplate === rootMapTemplate {
+      let trips = preparedToPreviewTrips
       preparedToPreviewTrips = []
+      preparePreview(trips: trips)
       return
     }
 
@@ -1047,8 +1056,9 @@ extension CarPlayService: CPInterfaceControllerDelegate {
     else {
       return
     }
-    preparePreview(trips: preparedToPreviewTrips)
+    let trips = preparedToPreviewTrips
     preparedToPreviewTrips = []
+    preparePreview(trips: trips)
   }
 }
 

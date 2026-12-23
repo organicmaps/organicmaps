@@ -606,10 +606,14 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)viewDidAppear:(BOOL)animated
 {
   [super viewDidAppear:animated];
-  // Cold start deep links should be handled when the map is initialized.
-  // Otherwise PP container view is nil, or there is no animation/selection of the point.
+  // Handle the cold-start link after saved route points have been restored.
   if (DeepLinkHandler.shared.hasPendingColdLaunchDeepLink)
-    (void)[DeepLinkHandler.shared handlePendingDeepLink];
+  {
+    [self.mapView whenDrapeEngineCreated:^{
+      if (DeepLinkHandler.shared.hasPendingColdLaunchDeepLink)
+        (void)[DeepLinkHandler.shared handlePendingDeepLink];
+    }];
+  }
 }
 
 - (void)viewWillLayoutSubviews

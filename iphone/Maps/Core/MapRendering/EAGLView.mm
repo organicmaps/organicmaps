@@ -164,10 +164,15 @@ class GraphicsContextFactory;
   [self didCreateDrapeEngine];
 }
 
+- (BOOL)drapeEngineReadyForActions
+{
+  return self.drapeEngineCreated && !m_drapeCreationActions;
+}
+
 - (void)whenDrapeEngineCreated:(dispatch_block_t)action
 {
   ASSERT(NSThread.isMainThread, ());
-  if (self.drapeEngineCreated)
+  if (self.drapeEngineReadyForActions)
   {
     action();
     return;
@@ -182,9 +187,16 @@ class GraphicsContextFactory;
 {
   ASSERT(NSThread.isMainThread, ());
   _drapeEngineCreated = YES;
-  for (dispatch_block_t action in m_drapeCreationActions)
-    action();
-  m_drapeCreationActions = nil;
+  if (!m_drapeCreationActions)
+    return;
+
+  // Keep the queue open until layout completes so new callers follow the saved-point restore.
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSArray<dispatch_block_t> * actions = m_drapeCreationActions;
+    m_drapeCreationActions = nil;
+    for (dispatch_block_t action in actions)
+      action();
+  });
 }
 
 - (CGSize)pixelSize

@@ -76,6 +76,65 @@ final class CarPlayServiceTests: XCTestCase {
     XCTAssertEqual(phoneWindow.overrideUserInterfaceStyle, originalStyle)
   }
 
+  func testDeferredPreviewDoesNotSurviveMainCarPlayDisconnect() throws {
+    connectPhone()
+    let main = try makeMainWindow()
+    let reconnect = try makeMainWindow()
+    let interface = CarPlayInterfaceStub()
+    defer {
+      carPlayService.destroy(window: main)
+      carPlayService.destroy(window: reconnect)
+    }
+
+    main.connect(to: carPlayService, interface: interface)
+    carPlayService.openMainCarPlay()
+    XCTAssertTrue(carPlayService.isCarPlayRoutingActive)
+    let trip = makeDeferredTrip()
+    let previousRoot = try XCTUnwrap(interface.rootTemplate)
+    carPlayService.preparedToPreviewTrips = [trip]
+    carPlayService.destroy(window: main)
+
+    let newInterface = CarPlayInterfaceStub()
+    reconnect.connect(to: carPlayService, interface: newInterface)
+    carPlayService.openMainCarPlay()
+    XCTAssertTrue(carPlayService.isCarPlayRoutingActive)
+    let root = try XCTUnwrap(newInterface.rootTemplate)
+    carPlayService.templateDidAppear(root, animated: false)
+    XCTAssertEqual(newInterface.pushes, 0)
+
+    carPlayService.preparedToPreviewTrips = [trip]
+    carPlayService.templateDidAppear(previousRoot, animated: false)
+    XCTAssertEqual(newInterface.pushes, 0)
+    carPlayService.templateDidAppear(root, animated: false)
+    XCTAssertEqual(newInterface.pushes, 1)
+  }
+
+  func testDeferredPreviewDoesNotSurviveRoutingHandoffToPhone() throws {
+    connectPhone()
+    let main = try makeMainWindow()
+    let interface = CarPlayInterfaceStub()
+    defer { carPlayService.destroy(window: main) }
+
+    main.connect(to: carPlayService, interface: interface)
+    carPlayService.openMainCarPlay()
+    XCTAssertTrue(carPlayService.isCarPlayRoutingActive)
+    carPlayService.preparedToPreviewTrips = [makeDeferredTrip()]
+    carPlayService.showOnPhone()
+    XCTAssertFalse(carPlayService.isCarPlayRoutingActive)
+
+    carPlayService.openMainCarPlay()
+    XCTAssertTrue(carPlayService.isCarPlayRoutingActive)
+    let root = try XCTUnwrap(interface.rootTemplate)
+    carPlayService.templateDidAppear(root, animated: false)
+    XCTAssertEqual(interface.pushes, 0)
+  }
+
+  private func makeDeferredTrip() -> CPTrip {
+    let start = MWMRoutePoint(cgPoint: .zero, title: "Start", subtitle: nil, type: .start, intermediateIndex: 0)
+    let end = MWMRoutePoint(cgPoint: CGPoint(x: 1, y: 1), title: "Finish", subtitle: nil, type: .finish, intermediateIndex: 0)
+    return CarPlayRouter().createTrip(startPoint: start, endPoint: end)
+  }
+
   func testPhoneTrackWithoutCarDoesNotChangeTheNextMapSelection() throws {
     carPlayService.preservePhoneTrackSession()
     carPlayService.phoneTrackSessionDidEnd()
