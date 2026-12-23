@@ -125,7 +125,7 @@ bool IsObsolete(editor::XMLFeature const & xml, FeatureID const & fid)
 }
 }  // namespace
 
-Editor::Editor() : m_configLoader(m_config)
+Editor::Editor() : m_config(editor::EditorConfig::LoadFromLocal())
 {
   ResetNotes();
   SetDefaultStorage();
@@ -549,7 +549,7 @@ EditableProperties Editor::GetEditableProperties(FeatureType & feature) const
 EditableProperties Editor::GetEditablePropertiesForTypes(feature::TypesHolder const & types) const
 {
   editor::TypeAggregatedDescription desc;
-  if (m_config.Get()->GetTypeDescription(types.ToObjectNames(), desc))
+  if (m_config.GetTypeDescription(types.ToObjectNames(), desc))
   {
     return {std::move(desc.m_editableFields), desc.IsNameEditable(), desc.IsAddressEditable(),
             desc.IsCuisineEditable()};
@@ -963,7 +963,7 @@ Editor::Stats Editor::GetStats() const
 
 NewFeatureCategories Editor::GetNewFeatureCategories() const
 {
-  return NewFeatureCategories(*(m_config.Get()));
+  return NewFeatureCategories(m_config);
 }
 
 FeatureID Editor::GenerateNewFeatureId(FeaturesContainer const & features, MwmId const & id)

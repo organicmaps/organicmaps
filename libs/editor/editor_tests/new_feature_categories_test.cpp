@@ -1,6 +1,5 @@
 #include "testing/testing.hpp"
 
-#include "editor/config_loader.hpp"
 #include "editor/editor_config.hpp"
 #include "editor/new_feature_categories.hpp"
 
@@ -10,6 +9,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 
 // Regional translations cover only some categories. The index matches locale codes exactly,
 // so a regional locale must also keep the base language's names.
@@ -17,10 +17,7 @@ UNIT_TEST(NewFeatureCategories_RegionalLocaleKeepsBaseLanguage)
 {
   classificator::Load();
 
-  pugi::xml_document doc;
-  editor::ConfigLoader::LoadFromLocal(doc);
-  editor::EditorConfig config;
-  config.SetConfig(doc);
+  auto const config = editor::EditorConfig::LoadFromLocal();
 
   auto search = [&config](std::string const & lang, std::string const & query)
   {
@@ -52,9 +49,7 @@ UNIT_TEST(NewFeatureCategories_RepeatedTypeRecords)
     <omaps><editor><types><type id="shop-car_repair" /></types></editor></omaps>
   )"),
        ());
-  editor::EditorConfig config;
-  config.SetConfig(doc);
-  osm::NewFeatureCategories categories(config);
+  osm::NewFeatureCategories categories(editor::EditorConfig{std::move(doc)});
   categories.AddLanguage("en");
 
   osm::NewFeatureCategories::TypeNames const expected = {"shop-car_repair"};
@@ -68,12 +63,7 @@ UNIT_TEST(NewFeatureCategories_WelshTypeNames)
 {
   classificator::Load();
 
-  pugi::xml_document doc;
-  editor::ConfigLoader::LoadFromLocal(doc);
-  editor::EditorConfig config;
-  config.SetConfig(doc);
-
-  osm::NewFeatureCategories categories(config);
+  osm::NewFeatureCategories categories(editor::EditorConfig::LoadFromLocal());
   categories.AddLanguage("cy-GB");
   categories.AddLanguage("en");
 
@@ -110,11 +100,7 @@ UNIT_TEST(NewFeatureCategories_UniqueNames)
 {
   classificator::Load();
 
-  pugi::xml_document doc;
-  editor::ConfigLoader::LoadFromLocal(doc);
-  editor::EditorConfig config;
-  config.SetConfig(doc);
-  osm::NewFeatureCategories categories(config);
+  osm::NewFeatureCategories categories(editor::EditorConfig::LoadFromLocal());
 
   // Classifier identifiers are independent of the added search languages and are sorted by the constructor.
   auto const & names = categories.GetAllCreatableTypeNames();
