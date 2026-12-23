@@ -19,12 +19,12 @@ namespace transit_display_tests
 {
 namespace
 {
-routing::RouteSegment MakeSegment(size_t index, double time)
+routing::RouteSegment MakeSegment(size_t index, double time, double lengthMeters = 10.0)
 {
   routing::RouteSegment segment(routing::Segment(0, 0, index, true), routing::turns::TurnItem(),
                                 geometry::PointWithAltitude({(index + 1) * 0.00001, 0}, 0),
                                 routing::RouteSegment::RoadNameInfo());
-  segment.SetDistancesAndTime((index + 1) * 10, (index + 1) * 0.00001, time);
+  segment.SetDistancesAndTime((index + 1) * lengthMeters, (index + 1) * 0.00001, time);
   return segment;
 }
 
@@ -78,7 +78,8 @@ private:
   std::map<std::string, m2::PointF> const m_symbols;
 };
 
-std::vector<routing::RouteSegment> MakeMixedSegments(std::vector<double> const & times)
+std::vector<routing::RouteSegment> MakeMixedSegments(std::vector<double> const & times,
+                                                     bool withGatesAndTransfer = true)
 {
   TEST_EQUAL(times.size(), 7, ());
   std::vector<routing::RouteSegment> segments;
@@ -88,10 +89,13 @@ std::vector<routing::RouteSegment> MakeMixedSegments(std::vector<double> const &
   using namespace routing::transit;
   segments[2].SetTransitInfo(std::make_unique<routing::TransitInfo>(Edge(1, 2, 120, 1, false, std::vector<ShapeId>{})));
   segments[4].SetTransitInfo(std::make_unique<routing::TransitInfo>(Edge(3, 4, 120, 2, false, std::vector<ShapeId>{})));
-  segments[1].SetTransitInfo(std::make_unique<routing::TransitInfo>(Gate(), true));
-  segments[3].SetTransitInfo(
-      std::make_unique<routing::TransitInfo>(Edge(2, 3, 40, kInvalidLineId, true, std::vector<ShapeId>{})));
-  segments[5].SetTransitInfo(std::make_unique<routing::TransitInfo>(Gate(), false));
+  if (withGatesAndTransfer)
+  {
+    segments[1].SetTransitInfo(std::make_unique<routing::TransitInfo>(Gate(), true));
+    segments[3].SetTransitInfo(
+        std::make_unique<routing::TransitInfo>(Edge(2, 3, 40, kInvalidLineId, true, std::vector<ShapeId>{})));
+    segments[5].SetTransitInfo(std::make_unique<routing::TransitInfo>(Gate(), false));
+  }
   return segments;
 }
 
@@ -207,5 +211,106 @@ UNIT_CLASS_TEST(Fixture, TransitDisplay_TotalUsesRouteDuration)
     TEST_EQUAL(platform::Duration(info.m_totalTimeInSec).GetRoutingString(),
                platform::Duration(route.GetTotalTimeSec()).GetRoutingString(), ());
   }
+}
+
+UNIT_CLASS_TEST(Fixture, TransitDisplay_SegmentSplittingPreservesDuration)
+{
+  size_t constexpr kSegmentCount = 1000;
+  std::vector<routing::RouteSegment> segments;
+  segments.reserve(kSegmentCount);
+  for (size_t i = 0; i < kSegmentCount; ++i)
+    segments.push_back(MakeSegment(i, (i + 1) * 0.6, 1.0));
+
+  auto wholeDisplay = MakeDisplay();
+  auto const whole = ProcessSubroutes(wholeDisplay, segments, {segments.size()});
+  TEST_EQUAL(whole.m_totalTimeInSec, 600, ());
+  TEST_EQUAL(whole.m_totalPedestrianTimeInSec, 600, ());
+  TEST_EQUAL(whole.m_totalPedestrianDistInMeters, 1000, ());
+  TEST_EQUAL(whole.m_steps.size(), 1, ());
+  TEST_EQUAL(whole.m_steps.front().m_timeInSec, 600, ());
+
+  std::vector<size_t> ends(segments.size());
+  std::iota(ends.begin(), ends.end(), 1);
+  auto splitDisplay = MakeDisplay();
+  auto const split = ProcessSubroutes(splitDisplay, segments, ends);
+  TEST_EQUAL(split.m_totalTimeInSec, whole.m_totalTimeInSec, ());
+  TEST_EQUAL(split.m_totalPedestrianTimeInSec, whole.m_totalPedestrianTimeInSec, ());
+  TEST_EQUAL(split.m_totalPedestrianDistInMeters, whole.m_totalPedestrianDistInMeters, ());
+  TEST_EQUAL(split.m_steps.size(), 2 * segments.size() - 1, ());
+  for (auto const & step : split.m_steps)
+  {
+    TEST_GREATER_OR_EQUAL(step.m_timeInSec, 0, ());
+    if (step.m_type == TransitType::IntermediatePoint)
+      TEST_EQUAL(step.m_timeInSec, 0, ());
+  }
+  TEST_EQUAL(StepTimeSum(split), split.m_totalTimeInSec, ());
+}
+
+UNIT_CLASS_TEST(Fixture, TransitDisplay_FractionalSubrouteBoundaries)
+{
+  std::vector<routing::RouteSegment> const segments = {MakeSegment(0, 120.2), MakeSegment(1, 1649.5)};
+  auto splitDisplay = MakeDisplay();
+  auto const split = ProcessSubroutes(splitDisplay, segments, {1, 2});
+  TEST_EQUAL(split.m_totalTimeInSec, 1649, ());
+  TEST_EQUAL(split.m_totalPedestrianTimeInSec, 1649, ());
+  TEST_EQUAL(split.m_steps.size(), 3, ());
+  TEST_EQUAL(split.m_steps[0].m_timeInSec, 120, ());
+  TEST_EQUAL(split.m_steps[1].m_type, TransitType::IntermediatePoint, ());
+  TEST_EQUAL(split.m_steps[1].m_intermediateIndex, 0, ());
+  TEST_EQUAL(split.m_steps[1].m_timeInSec, 0, ());
+  TEST_EQUAL(split.m_steps[2].m_timeInSec, 1529, ());
+
+  auto wholeDisplay = MakeDisplay();
+  auto const whole = ProcessSubroutes(wholeDisplay, segments, {2});
+  TEST_EQUAL(whole.m_steps.size(), 1, ());
+  TEST_EQUAL(whole.m_steps.front().m_timeInSec, split.m_totalTimeInSec, ());
+  TEST_EQUAL(whole.m_totalPedestrianTimeInSec, split.m_totalPedestrianTimeInSec, ());
+}
+
+UNIT_CLASS_TEST(Fixture, TransitDisplay_MixedModesFractionalWaypoints)
+{
+  BuildTransitMap();
+  for (bool const withGatesAndTransfer : {false, true})
+  {
+    auto const segments = MakeMixedSegments({10.2, 20.4, 140.6, 180.8, 301.0, 311.2, 320.4}, withGatesAndTransfer);
+    auto wholeDisplay = MakeDisplay();
+    auto const whole = ProcessSubroutes(wholeDisplay, segments, {segments.size()});
+    auto splitDisplay = MakeDisplay();
+    auto const split = ProcessSubroutes(splitDisplay, segments, {2, 4, 5, segments.size()});
+
+    for (auto const * info : {&whole, &split})
+    {
+      TEST_EQUAL(info->m_totalTimeInSec, 320, ());
+      TEST_EQUAL(info->m_totalPedestrianTimeInSec, 79, ());
+      TEST_EQUAL(info->m_totalPedestrianDistInMeters, 50, ());
+      TEST_EQUAL(StepTimeSum(*info), info->m_totalTimeInSec, ());
+    }
+    TEST_EQUAL(whole.m_steps.size(), 5, ());
+    TEST_EQUAL(whole.m_steps[1].m_type, TransitType::Subway, ());
+    TEST_EQUAL(whole.m_steps[1].m_timeInSec, 120, ());
+    TEST_EQUAL(whole.m_steps[3].m_type, TransitType::Bus, ());
+    TEST_EQUAL(whole.m_steps[3].m_timeInSec, 121, ());
+  }
+}
+
+UNIT_CLASS_TEST(Fixture, TransitDisplay_FractionalBoardingWaitsStayWithRide)
+{
+  BuildTransitMap();
+  // Each boarding adds 45.5 seconds to the following ride's cumulative ETA.
+  auto const segments = MakeMixedSegments({10.2, 20.6, 186.1, 226.3, 391.8, 402.0, 411.2});
+  auto wholeDisplay = MakeDisplay();
+  auto const whole = ProcessSubroutes(wholeDisplay, segments, {segments.size()});
+  auto splitDisplay = MakeDisplay();
+  auto const split = ProcessSubroutes(splitDisplay, segments, {2, 4, 5, segments.size()});
+
+  for (auto const * info : {&whole, &split})
+  {
+    TEST_EQUAL(info->m_totalTimeInSec, 411, ());
+    TEST_EQUAL(info->m_totalPedestrianTimeInSec, 80, ());
+    TEST_EQUAL(StepTimeSum(*info), info->m_totalTimeInSec, ());
+  }
+  TEST_EQUAL(whole.m_steps.size(), 5, ());
+  TEST_EQUAL(whole.m_steps[1].m_timeInSec, 166, ());
+  TEST_EQUAL(whole.m_steps[3].m_timeInSec, 165, ());
 }
 }  // namespace transit_display_tests
