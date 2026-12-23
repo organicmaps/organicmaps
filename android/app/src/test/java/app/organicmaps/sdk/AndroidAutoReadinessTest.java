@@ -66,10 +66,10 @@ import org.robolectric.annotation.Implements;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class,
-        shadows = {CarAppSessionReadinessTest.Sdk.class, CarAppSessionReadinessTest.Formatting.class,
-                   CarAppSessionReadinessTest.Position.class, CarAppSessionReadinessTest.NativeFramework.class,
-                   CarAppSessionReadinessTest.MapStorage.class})
-public class CarAppSessionReadinessTest
+        shadows = {AndroidAutoReadinessTest.Sdk.class, AndroidAutoReadinessTest.Formatting.class,
+                   AndroidAutoReadinessTest.Position.class, AndroidAutoReadinessTest.NativeFramework.class,
+                   AndroidAutoReadinessTest.MapStorage.class})
+public class AndroidAutoReadinessTest
 {
   private final MapsReadiness mReadiness = new MapsReadiness();
   private final List<String> mDelivered = new ArrayList<>();

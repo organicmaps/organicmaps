@@ -14,8 +14,6 @@ import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.screens.ErrorScreen;
-import app.organicmaps.car.screens.FreeDriveScreen;
-import app.organicmaps.car.screens.MapScreen;
 import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.PlaceScreen;
 import app.organicmaps.car.screens.download.DownloadMapsScreen;
@@ -34,8 +32,6 @@ import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.renderer.RendererFactory;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
 import app.organicmaps.sdk.display.DisplayManager;
-import app.organicmaps.sdk.downloader.CountryItem;
-import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.location.LocationState;
 import app.organicmaps.sdk.location.LocationUtils;
@@ -80,11 +76,9 @@ public abstract class CarAppSessionBase
   @Nullable
   private MapObject mPendingPlace;
   private boolean mRestoreRoutePending;
-  private boolean mObservingViewport;
-  @Nullable
-  private String mPendingCountryId;
-  @Nullable
-  private String mLastOfferedCountryId;
+  @SuppressWarnings("NotNullFieldNotInitialized")
+  @NonNull
+  private CarRegionDownloadPrompt mRegionDownloadPrompt;
   @NonNull
   private final Runnable mCarDisplayWhenReady = this::onCarDisplayReady;
   @NonNull
@@ -120,6 +114,9 @@ public abstract class CarAppSessionBase
   {
     Logger.d(TAG);
     mScreenManager = getCarContext().getCarService(ScreenManager.class);
+    mRegionDownloadPrompt = new CarRegionDownloadPrompt(
+        getCarContext(), mScreenManager, mOrganicMapsContext, mDisplayManager,
+        () -> canShowCarScreen() && mMapsReadiness.isReady() && !mRestoreRoutePending, mScreenClosedObserver);
     // A car surface can report its first viewport before the host starts the session.
     setViewportObservationEnabled(mDisplayManager.isCarDisplayUsed());
     mSurfaceRenderer =
@@ -236,71 +233,7 @@ public abstract class CarAppSessionBase
 
   protected final void setViewportObservationEnabled(boolean enabled)
   {
-    if (enabled == mObservingViewport)
-      return;
-    if (enabled)
-    {
-      if (!mOrganicMapsContext.arePlatformAndCoreInitialized())
-        return;
-      MapManager.nativeSubscribeOnCountryChanged(this::onCurrentCountryChanged);
-    }
-    else
-    {
-      MapManager.nativeUnsubscribeOnCountryChanged();
-      mPendingCountryId = null;
-    }
-    mObservingViewport = enabled;
-  }
-
-  private void onCurrentCountryChanged(@NonNull String countryId)
-  {
-    if (!mDisplayManager.isCarDisplayUsed() || countryId.equals(mLastOfferedCountryId))
-      return;
-    mLastOfferedCountryId = null;
-    if (countryId.isEmpty())
-    {
-      mPendingCountryId = null;
-      return;
-    }
-    final boolean alreadyPending = mPendingCountryId != null;
-    mPendingCountryId = countryId;
-    // Installed regions look missing to CountryItem.fill() until registration completes.
-    if (!alreadyPending && canShowCarScreen() && mMapsReadiness.isReady())
-      UiThread.runLater(this::showPendingCountry);
-  }
-
-  private void showPendingCountry()
-  {
-    if (mPendingCountryId == null || !canShowCarScreen() || mRestoreRoutePending)
-      return;
-    final Screen top = mScreenManager.getTop();
-    if (top instanceof PlaceScreen || top instanceof NavigationScreen || RoutingController.get().isNavigating())
-    {
-      mPendingCountryId = null;
-      return;
-    }
-    if (!(top instanceof MapScreen || top instanceof FreeDriveScreen))
-    {
-      top.getLifecycle().addObserver(mScreenClosedObserver);
-      return;
-    }
-    final String countryId = mPendingCountryId;
-    mPendingCountryId = null;
-    if (CountryItem.fill(countryId).present)
-      return;
-    mLastOfferedCountryId = countryId;
-    final Screen offer = new DownloadMapsScreenBuilder(getCarContext(), mOrganicMapsContext)
-                             .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.View)
-                             .setMissingMaps(new String[] {countryId})
-                             .build();
-    mScreenManager.pushForResult(offer, ignored -> {
-      // Closing this offer also handles a return to the same region while it was open.
-      if (countryId.equals(mPendingCountryId))
-      {
-        mLastOfferedCountryId = countryId;
-        mPendingCountryId = null;
-      }
-    });
+    mRegionDownloadPrompt.setEnabled(enabled);
   }
 
   private boolean deferUntilSetupCloses()
@@ -324,7 +257,7 @@ public abstract class CarAppSessionBase
     if (mRestoreRoutePending)
       onCarDisplayReady();
     else
-      schedulePendingCountry();
+      mRegionDownloadPrompt.scheduleOffer();
     if (mPendingPlace != null)
       showPendingPlace();
     if (!mPendingIntents.isEmpty())
@@ -346,14 +279,7 @@ public abstract class CarAppSessionBase
     }
     mRestoreRoutePending = false;
     onRestoreRoute();
-    schedulePendingCountry();
-  }
-
-  private void schedulePendingCountry()
-  {
-    // Let queued destinations and viewport reports settle before offering the region.
-    if (mPendingCountryId != null)
-      UiThread.runLater(this::showPendingCountry);
+    mRegionDownloadPrompt.scheduleOffer();
   }
 
   private boolean isStarted()
@@ -539,5 +465,4 @@ public abstract class CarAppSessionBase
         screen.finish();
     }
   }
-
 }
