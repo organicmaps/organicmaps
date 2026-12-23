@@ -245,11 +245,8 @@ public:
     {
       if (m_doCleanOnCancel)
       {
-        // Delete temp files synchronously. Any still-in-flight transport writes will land
-        // on the unlinked inode (POSIX: data goes to limbo, inode reclaimed when last fd
-        // closes) or fail silently (Windows) — either way, no interaction with a potential
-        // new download that reuses the same path. A deferred-cleanup scheme here would
-        // introduce a cancel+retry race where the cleanup deletes the NEW download's file.
+        // Remove the temporary files synchronously. Deferred cleanup could delete files
+        // created by a retry at the same path. Transport I/O may still be in flight.
         Platform::RemoveFileIfExists(m_downloadingPath);
         Platform::RemoveFileIfExists(m_filePath + RESUME_FILE_EXTENSION);
       }
