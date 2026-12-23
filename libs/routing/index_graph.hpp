@@ -37,7 +37,7 @@ public:
   using Weight = RouteWeight;
 
   template <typename VertexType>
-  using Parents = typename AStarGraph<VertexType, void, void>::Parents;
+  using Parents = astar::SearchTree<VertexType, Weight>;
 
   using Restrictions = std::unordered_map<uint32_t, std::vector<std::vector<uint32_t>>>;
 
@@ -235,27 +235,15 @@ bool IndexGraph::IsRestricted(ParentVertex const & parent, uint32_t parentFeatur
     return false;
 
   buffer_vector<ParentVertex, 4> parentsFromCurrent;
-  // Finds the first featureId from parents, that differ from |p.GetFeatureId()|.
+  // Skip predecessors on the same road.
   auto const appendNextParent = [&parents](ParentVertex const & p, auto & parentsVector)
   {
-    uint32_t prevFeatureId = p.GetFeatureId();
-    uint32_t curFeatureId = prevFeatureId;
-
-    auto nextParent = parents.end();
-    auto * curParent = &p;
-    while (curFeatureId == prevFeatureId)
-    {
-      auto const parentIt = parents.find(*curParent);
-      if (parentIt == parents.cend())
-        return false;
-
-      curFeatureId = parentIt->second.GetFeatureId();
-      nextParent = parentIt;
-      curParent = &nextParent->second;
-    }
-
-    ASSERT(nextParent != parents.end(), ());
-    parentsVector.emplace_back(nextParent->second);
+    auto const * next = parents.FindParent(p);
+    while (next && next->GetFeatureId() == p.GetFeatureId())
+      next = parents.FindParent(*next);
+    if (!next)
+      return false;
+    parentsVector.emplace_back(*next);
     return true;
   };
 
@@ -267,10 +255,6 @@ bool IndexGraph::IsRestricted(ParentVertex const & parent, uint32_t parentFeatur
 
     if (restriction.size() == 1)
       return true;
-
-    // If parents are empty we process only two feature restrictions.
-    if (parents.empty())
-      continue;
 
     if (!appendNextParent(parent, parentsFromCurrent))
       continue;
