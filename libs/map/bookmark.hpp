@@ -5,7 +5,7 @@
 
 #include "kml/types.hpp"
 
-#include "search/reverse_geocoder.hpp"
+#include "search/region_address_getter.hpp"
 
 #include "drape/color.hpp"
 
@@ -25,8 +25,8 @@ public:
   void SetData(kml::BookmarkData const & data);
   kml::BookmarkData const & GetData() const;
 
-  search::ReverseGeocoder::RegionAddress const & GetAddress() const;
-  void SetAddress(search::ReverseGeocoder::RegionAddress const & address);
+  search::RegionAddress const & GetAddress() const;
+  void SetAddress(search::RegionAddress const & address);
 
   std::string GetPreferredName() const;
 
@@ -82,7 +82,7 @@ private:
 
   kml::BookmarkData m_data;
   kml::MarkGroupId m_groupId;
-  search::ReverseGeocoder::RegionAddress m_address;
+  search::RegionAddress m_address;
 };
 
 class BookmarkCategory : public UserMarkLayer

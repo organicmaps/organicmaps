@@ -708,7 +708,7 @@ private:
 
   struct SortBookmarkData
   {
-    SortBookmarkData(kml::BookmarkData const & bmData, search::ReverseGeocoder::RegionAddress const & address)
+    SortBookmarkData(kml::BookmarkData const & bmData, search::RegionAddress const & address)
       : m_id(bmData.m_id)
       , m_name(GetPreferredBookmarkName(bmData))
       , m_point(bmData.m_point)
@@ -722,7 +722,7 @@ private:
     m2::PointD m_point;
     BookmarkBaseType m_type;
     kml::Timestamp m_timestamp;
-    search::ReverseGeocoder::RegionAddress m_address;
+    search::RegionAddress m_address;
   };
 
   template <typename Data>
@@ -752,7 +752,7 @@ private:
   static void SortByName(std::vector<SortBookmarkData> const & bookmarksForSort,
                          platform::StringCollator const & collator, SortedBlocksCollection & sortedBlocks);
 
-  using AddressesCollection = std::vector<std::pair<kml::MarkId, search::ReverseGeocoder::RegionAddress>>;
+  using AddressesCollection = std::vector<std::pair<kml::MarkId, search::RegionAddress>>;
   void PrepareBookmarksAddresses(std::vector<SortBookmarkData> & bookmarksForSort, AddressesCollection & newAddresses);
   void FilterInvalidData(SortedBlocksCollection & sortedBlocks, AddressesCollection & newAddresses) const;
   void SetBookmarksAddresses(AddressesCollection const & addresses);
