@@ -57,10 +57,17 @@ public:
   JointSegment & GetTarget() { return m_target; }
   RouteWeight & GetWeight() { return m_weight; }
   RouteWeight const & GetWeight() const { return m_weight; }
+  RouteWeight const & GetDeferredWeight() const { return m_deferredWeight; }
+  void SetIngoingWeight(RouteWeight const & weight)
+  {
+    m_deferredWeight = m_weight;
+    m_weight = weight;
+  }
 
 private:
   JointSegment m_target;
   RouteWeight m_weight;
+  RouteWeight m_deferredWeight;
 };
 
 std::string DebugPrint(JointSegment const & jointSegment);
