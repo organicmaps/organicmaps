@@ -12,13 +12,16 @@ import app.organicmaps.api.Const;
 import app.organicmaps.api.MapRequest;
 import app.organicmaps.car.CarAppServiceBase;
 import app.organicmaps.car.screens.NavigationScreen;
+import app.organicmaps.car.screens.PlaceScreen;
 import app.organicmaps.car.screens.search.SearchScreen;
 import app.organicmaps.intent.GoogleAssistantIntentHandler;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.OrganicMaps;
+import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.api.ParsedSearchRequest;
 import app.organicmaps.sdk.api.RequestType;
+import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.log.Logger;
@@ -29,12 +32,11 @@ public final class IntentUtils
 
   private static final int SEARCH_IN_VIEWPORT_ZOOM = 16;
 
-  private static final CarGoogleAssistantIntentProcessor ASSISTANT_PROCESSOR = new CarGoogleAssistantIntentProcessor();
-
   public static void processIntent(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                                    @NonNull Renderer surfaceRenderer, @NonNull Intent intent)
   {
-    if (ASSISTANT_PROCESSOR.processIntent(carContext, organicMapsContext, surfaceRenderer, intent))
+    if (GoogleAssistantIntentHandler.handleIntent(intent,
+                                                  new CarTarget(carContext, organicMapsContext, surfaceRenderer)))
       return;
 
     if (MapRequest.isNavigationAction(intent.getAction()) || isGeoView(intent))
@@ -58,28 +60,38 @@ public final class IntentUtils
     return "geo".equals(uri.getScheme()) || "geo.offline".equals(uri.getScheme());
   }
 
-  private static final class CarGoogleAssistantIntentProcessor extends GoogleAssistantIntentHandler
+  private record CarTarget(@NonNull CarContext mCarContext, @NonNull OrganicMaps mOrganicMapsContext,
+                           @NonNull Renderer mSurfaceRenderer) implements GoogleAssistantIntentHandler.Target
   {
-    boolean processIntent(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
-                          @NonNull Renderer surfaceRenderer, @NonNull Intent intent)
+    @Override
+    public Router navigationRouter(@NonNull Router requested)
     {
-      return handleIntent(intent, new CarSearchHandler(carContext, organicMapsContext, surfaceRenderer));
-    }
-  }
-
-  private record CarSearchHandler(CarContext mCarContext, OrganicMaps mOrganicMapsContext, Renderer mSurfaceRenderer)
-      implements GoogleAssistantIntentHandler.SearchHandler
-  {
-    private CarSearchHandler(@NonNull CarContext mCarContext, @NonNull OrganicMaps mOrganicMapsContext,
-                             @NonNull Renderer mSurfaceRenderer)
-    {
-      this.mCarContext = mCarContext;
-      this.mOrganicMapsContext = mOrganicMapsContext;
-      this.mSurfaceRenderer = mSurfaceRenderer;
+      return PlaceScreen.ROUTER;
     }
 
     @Override
-    public void handleSearch(@NonNull String query, boolean searchOnMap)
+    public void handleDestination(@NonNull MapObject destination, @NonNull Router router, boolean parsedMap)
+    {
+      if (!parsedMap)
+      {
+        // A NAVIGATE URI can name a destination at its supplied coordinates. Materialize it as a place.
+        final Uri map = new Uri.Builder()
+                            .scheme(Const.API_SCHEME)
+                            .authority("map")
+                            .appendQueryParameter("ll", destination.getLat() + "," + destination.getLon())
+                            .appendQueryParameter("n", destination.getTitle())
+                            .build();
+        if (Framework.parseAndSetApiUrl(map) != RequestType.MAP)
+          throw new IllegalStateException("Invalid coordinate map request");
+      }
+      if (RoutingController.get().isNavigating())
+        RoutingController.get().cancel();
+      mCarContext.getCarService(ScreenManager.class).popToRoot();
+      Map.executeMapApiRequest();
+    }
+
+    @Override
+    public void handleSearch(@NonNull String query)
     {
       final ScreenManager screenManager = mCarContext.getCarService(ScreenManager.class);
       final SearchScreen.Builder builder = new SearchScreen.Builder(mCarContext, mOrganicMapsContext, mSurfaceRenderer);
@@ -107,7 +119,7 @@ public final class IntentUtils
       return;
 
     final ScreenManager screenManager = carContext.getCarService(ScreenManager.class);
-    switch (Framework.nativeParseAndSetApiUrl(uri.toString()))
+    switch (Framework.parseAndSetApiUrl(uri))
     {
     case RequestType.INCORRECT: return;
     case RequestType.MAP:

@@ -12,6 +12,7 @@ import app.organicmaps.MwmApplication;
 import app.organicmaps.editor.OsmLoginActivity;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Map;
+import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.api.ParsedRoutingData;
 import app.organicmaps.sdk.api.ParsedSearchRequest;
 import app.organicmaps.sdk.api.RequestType;
@@ -83,7 +84,7 @@ public class Factory
       if (uri == null)
         return false;
 
-      switch (Framework.nativeParseAndSetApiUrl(uri.toString()))
+      switch (Framework.parseAndSetApiUrl(uri))
       {
       case RequestType.INCORRECT: return false;
 
@@ -155,12 +156,25 @@ public class Factory
     }
   }
 
-  public static class GoggleAssistanceIntentProcessor extends GoogleAssistantIntentHandler implements IntentProcessor
+  public static class GoogleAssistantIntentProcessor implements IntentProcessor
   {
     @Override
     public boolean process(@NonNull Intent intent, @NonNull MwmActivity activity)
     {
-      return handleIntent(intent, (query, searchOnMap) -> activity.showSearch(query, null, searchOnMap));
+      return GoogleAssistantIntentHandler.handleIntent(intent, new GoogleAssistantIntentHandler.Target() {
+        @Override
+        public void handleSearch(@NonNull String query)
+        {
+          activity.showSearch(query, null, true);
+        }
+
+        @Override
+        public void handleDestination(@NonNull MapObject destination, @NonNull Router router, boolean parsedMap)
+        {
+          RoutingController.get().prepare(MwmApplication.from(activity).getLocationHelper().getMyPosition(),
+                                          destination, router);
+        }
+      });
     }
   }
 }
