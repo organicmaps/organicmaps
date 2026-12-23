@@ -10,9 +10,12 @@ final class SynchronizationManagerTests: XCTestCase {
   private var fingerprintProvider: FingerprintProviderMock!
   private var clock: ActiveSynchronizationClock!
   private var stateStore: SynchronizedStateStoreMock!
+  private var failureAlerts = 0
 
   override func setUp() {
     super.setUp()
+    EnabledSynchronizationSettings.enabled = true
+    failureAlerts = 0
     cloudMonitor = CloudMonitorStub()
     localMonitor = LocalMonitorStub()
     resolver = ResolverStub()
@@ -32,7 +35,8 @@ final class SynchronizationManagerTests: XCTestCase {
                                               stateResolver: stateResolver ?? resolver,
                                               stateStore: stateStore,
                                               fingerprintProvider: fingerprintProvider,
-                                              clock: clock)
+                                              clock: clock,
+                                              presentFailureAlert: { [weak self] in self?.failureAlerts += 1 })
     manager.start()
     return manager
   }
@@ -47,6 +51,7 @@ final class SynchronizationManagerTests: XCTestCase {
     fingerprintProvider = nil
     clock = nil
     stateStore = nil
+    EnabledSynchronizationSettings.enabled = true
     super.tearDown()
   }
 
@@ -182,6 +187,54 @@ final class SynchronizationManagerTests: XCTestCase {
     XCTAssertNil(states.last?.error)
   }
 
+  func testRepeatedStartupFailureAlertsOnceAndKeepsSyncEnabled() {
+    stateStore.setState(SynchronizedFileState(fingerprint: Fingerprint(hashing: Data("A".utf8))), for: "file.kml")
+    var states = [SynchronizationManagerState]()
+    manager.addObserver(self) { states.append($0) }
+
+    for _ in 0 ..< 2 {
+      post(UIApplication.didBecomeActiveNotification)
+      cloudMonitor.finishStart(withError: SynchronizationError.containerNotFound)
+    }
+
+    let observed = expectation(description: "Settings receives both failures")
+    DispatchQueue.main.async { observed.fulfill() }
+    wait(for: [observed], timeout: 1)
+    XCTAssertEqual(failureAlerts, 1)
+    XCTAssertEqual(cloudMonitor.startCount, 2)
+    XCTAssertEqual(states.compactMap { $0.error as? SynchronizationError }, [.containerNotFound, .containerNotFound])
+    XCTAssertTrue(states.allSatisfy(\.isOn))
+    XCTAssertNotNil(stateStore.state(for: "file.kml"))
+  }
+
+  func testDisablingSyncForgetsCommonContentBeforeReEnabling() {
+    let content = Fingerprint(hashing: Data("A".utf8))
+    stateStore.setState(SynchronizedFileState(fingerprint: content), for: "file.kml")
+    post(UIApplication.didBecomeActiveNotification)
+    cloudMonitor.finishStart()
+    post(UIApplication.didEnterBackgroundNotification)
+    XCTAssertEqual(stateStore.state(for: "file.kml")?.fingerprint, content)
+
+    EnabledSynchronizationSettings.enabled = false
+    post(.iCloudSynchronizationDidChangeEnabledStateNotification)
+    XCTAssertEqual(cloudMonitor.state, .stopped)
+    XCTAssertNil(stateStore.state(for: "file.kml"))
+
+    EnabledSynchronizationSettings.enabled = true
+    post(.iCloudSynchronizationDidChangeEnabledStateNotification)
+    cloudMonitor.finishStart()
+    let clock = SynchronizationClockMock()
+    let resolver = iCloudSynchronizationStateResolver(store: stateStore, fingerprintProvider: fingerprintProvider, clock: clock)
+    let cloud = CloudMetadataItem.stub(fileName: "file.kml", size: 1)
+    fingerprintProvider.contents[cloud.fileUrl] = "A"
+    XCTAssertTrue(resolver.resolveEvent(.didUpdateLocalContents(LocalSnapshot(items: []))).isEmpty)
+    let cloudSnapshot = CloudSnapshot(items: [cloud])
+    let first = resolver.resolveEvent(.didUpdateCloudContents(cloudSnapshot))
+    clock.advance(by: iCloudSynchronizationStateResolver.Constants.absenceConfirmationInterval + 1)
+    let confirmed = resolver.resolveEvent(.didUpdateLocalContents(LocalSnapshot(items: [])))
+    XCTAssertEqual(first + confirmed, [.createLocalItem(with: cloud)])
+  }
+
   func testNativeEditDuringReplacementKeepsBothVersionsAndCompletesTheTransfer() throws {
     try checkIncomingTransfer(edit: .duringReplacement)
   }
@@ -230,7 +283,7 @@ final class SynchronizationManagerTests: XCTestCase {
     }
     let item = CloudMetadataItem(fileName: cloudUrl.lastPathComponent, fileUrl: cloudUrl,
                                  lastModificationDate: 2, size: Int64(incoming.count), isDownloaded: true,
-                                 hasUnresolvedConflicts: false, downloadingError: nil, uploadingError: nil)
+                                 hasUnresolvedConflicts: false)
     let transfer = OutgoingSynchronizationEvent.updateLocalItem(with: item, replacing: base, preservingLocal: false)
     resolver.nextEvents = [transfer]
     let finished = expectation(description: "The raced transfer preserves the incoming version")
@@ -329,7 +382,9 @@ private final class EditingDuringReplacementFileManager: FileManager {
 }
 
 private final class EnabledSynchronizationSettings: Settings {
-  override class func iCLoudSynchronizationEnabled() -> Bool { true }
+  static var enabled = true
+
+  override class func iCLoudSynchronizationEnabled() -> Bool { enabled }
 }
 
 private final class CloudMonitorStub: CloudDirectoryMonitor {
@@ -347,10 +402,14 @@ private final class CloudMonitorStub: CloudDirectoryMonitor {
     startCompletion = completion
   }
 
-  func finishStart() {
-    state = .started
-    startCompletion?(.success(directory))
-    startCompletion = nil
+  func finishStart(withError error: Error? = nil) {
+    defer { startCompletion = nil }
+    if let error {
+      startCompletion?(.failure(error))
+    } else {
+      state = .started
+      startCompletion?(.success(directory))
+    }
   }
 
   func stop() { state = .stopped }

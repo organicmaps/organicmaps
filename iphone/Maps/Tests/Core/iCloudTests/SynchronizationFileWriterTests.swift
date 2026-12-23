@@ -478,9 +478,7 @@ final class SynchronizationFileWriterTests: XCTestCase {
                       lastModificationDate: 1,
                       size: 0,
                       isDownloaded: true,
-                      hasUnresolvedConflicts: false,
-                      downloadingError: nil,
-                      uploadingError: nil)
+                      hasUnresolvedConflicts: false)
   }
 
   private func localFile(_ fileName: String, content: String) throws -> LocalMetadataItem {

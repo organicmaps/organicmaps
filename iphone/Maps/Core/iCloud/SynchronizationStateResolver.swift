@@ -90,9 +90,16 @@ final class iCloudSynchronizationStateResolver: SynchronizationStateResolver {
   /// (a file that briefly disappears while it is being replaced) must not be mistaken for a user action.
   private struct OwnedWrite {
     let event: OutgoingSynchronizationEvent
-    var fingerprint: Fingerprint
     var startedAt: TimeInterval
     var isInFlight = true
+    var replacedContent: Fingerprint? {
+      switch event {
+      case .updateLocalItem(_, let replaced, _), .updateCloudItem(_, let replaced): return replaced
+      case .createLocalItem, .createCloudItem: return nil
+      default: preconditionFailure("Only transfers own a file")
+      }
+    }
+
     var writesLocalFile: Bool {
       switch event {
       case .createLocalItem, .updateLocalItem: return true
@@ -301,23 +308,19 @@ final class iCloudSynchronizationStateResolver: SynchronizationStateResolver {
                      for: fileName)
       return []
     }
-    // A transfer owns the file until its completion and the destination's observation agree. Starting a second
-    // transfer from stale metadata would queue an operation with the wrong replacement content.
+    // A completed transfer still blocks a snapshot of the content it replaced.
     guard state.ownedWrite == nil else { return [] }
     if synchronized?.fingerprint == localFingerprint {
       return write(.updateLocalItem(with: cloudItem, replacing: localFingerprint, preservingLocal: false),
-                   content: cloudFingerprint,
                    to: &state.ownedWrite)
     }
     if synchronized?.fingerprint == cloudFingerprint {
       return write(.updateCloudItem(with: localItem, replacing: cloudFingerprint),
-                   content: localFingerprint,
                    to: &state.ownedWrite)
     }
     // Both sides changed since they were synchronized, or they never were: the local version is the only copy of
     // its changes, so the same operation preserves it under a new name before overwriting it.
     let events = write(.updateLocalItem(with: cloudItem, replacing: localFingerprint, preservingLocal: true),
-                       content: cloudFingerprint,
                        to: &state.ownedWrite)
     if !events.isEmpty {
       LOG(.warning, """
@@ -343,7 +346,7 @@ final class iCloudSynchronizationStateResolver: SynchronizationStateResolver {
     guard store.state(for: fileName)?.fingerprint == localFingerprint else {
       // The file was never synchronized or was changed after that: it is a new version to upload, not a deletion.
       state.cloudAbsence = nil
-      return write(.createCloudItem(with: localItem), content: localFingerprint, to: &state.ownedWrite)
+      return write(.createCloudItem(with: localItem), to: &state.ownedWrite)
     }
     guard let absentSince = confirmAbsence(&state.cloudAbsence, observedIn: cloudSnapshotNumber),
           !state.deletionRequested
@@ -369,7 +372,7 @@ final class iCloudSynchronizationStateResolver: SynchronizationStateResolver {
     guard store.state(for: fileName)?.fingerprint == cloudFingerprint else {
       // The file is new or was changed in iCloud after the local one was deleted: it is restored, not deleted.
       state.localAbsence = nil
-      return write(.createLocalItem(with: cloudItem), content: cloudFingerprint, to: &state.ownedWrite)
+      return write(.createLocalItem(with: cloudItem), to: &state.ownedWrite)
     }
     guard let absentSince = confirmAbsence(&state.localAbsence, observedIn: localSnapshotNumber),
           !state.deletionRequested
@@ -417,18 +420,16 @@ final class iCloudSynchronizationStateResolver: SynchronizationStateResolver {
       && store.state(for: fileName)?.fingerprint == evidence.base
   }
 
-  /// Remembers the content the app is about to write, so that the same content is not written twice and the
-  /// churn it causes on the other side is not mistaken for a user action.
-  private func write(_ event: OutgoingSynchronizationEvent,
-                     content fingerprint: Fingerprint,
-                     to ownedWrite: inout OwnedWrite?) -> [OutgoingSynchronizationEvent] {
+  private func write(_ event: OutgoingSynchronizationEvent, to ownedWrite: inout OwnedWrite?) -> [OutgoingSynchronizationEvent] {
     assert(ownedWrite == nil)
-    ownedWrite = OwnedWrite(event: event, fingerprint: fingerprint, startedAt: clock.activeTime)
+    ownedWrite = OwnedWrite(event: event, startedAt: clock.activeTime)
     return [event]
   }
 
   private func settle(_ ownedWrite: inout OwnedWrite?, observed fingerprint: Fingerprint) {
-    if ownedWrite?.isInFlight == false, ownedWrite?.fingerprint == fingerprint {
+    guard let write = ownedWrite, !write.isInFlight else { return }
+    // The destination may have been edited before the installed bytes were observed.
+    if write.replacedContent != fingerprint {
       ownedWrite = nil
     }
   }
@@ -478,25 +479,19 @@ final class iCloudSynchronizationStateResolver: SynchronizationStateResolver {
                         isSuccessful: Bool,
                         writtenContent: Fingerprint?,
                         awaitingObservation: Bool) {
-    guard isSuccessful else {
-      // A failed write is forgotten so that the same content can be written again.
-      if ownedWrite?.event == event {
-        ownedWrite = nil
+    if isSuccessful {
+      guard let writtenContent else {
+        preconditionFailure("A completed file transfer must report its installed content")
       }
-      return
+      // Only the staged copy proves what reached the destination.
+      store.setState(SynchronizedFileState(fingerprint: writtenContent), for: event.fileName)
     }
-    guard let writtenContent else {
-      preconditionFailure("A completed file transfer must report its installed content")
-    }
-    // The source may have changed after the decision. Only the staged copy proves what reached the destination.
-    store.setState(SynchronizedFileState(fingerprint: writtenContent), for: event.fileName)
-    if ownedWrite?.event == event, !awaitingObservation {
-      ownedWrite = nil
-    }
-    if ownedWrite?.event == event {
-      ownedWrite?.fingerprint = writtenContent
+    guard ownedWrite?.event == event else { return }
+    if isSuccessful, awaitingObservation {
       ownedWrite?.isInFlight = false
       ownedWrite?.startedAt = clock.activeTime
+    } else {
+      ownedWrite = nil
     }
   }
 }

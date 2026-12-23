@@ -49,6 +49,7 @@ final class iCloudSynchronizaionManager: NSObject {
   private let stateStore: SynchronizedStateStore
   private let fingerprintProvider: FingerprintProvider
   private let clock: ActiveSynchronizationClock
+  private let presentFailureAlert: () -> Void
   private var fileWriter: SynchronizationFileWriter?
   private var confirmationTimer: Timer?
   /// Numbers the synchronizations: stopping ends the current one. A write outlives the session that requested
@@ -57,6 +58,7 @@ final class iCloudSynchronizaionManager: NSObject {
   /// knows nothing of that write, so accepting the result would confirm a write that has not happened.
   private var session = 0
   private var observers = [ObjectIdentifier: iCloudSynchronizaionManager.Observation]()
+  private var hasPresentedFailureAlert = false
   private var synchronizationError: Error? {
     didSet { notifyObserversOnSynchronizationError(synchronizationError) }
   }
@@ -97,7 +99,10 @@ final class iCloudSynchronizaionManager: NSObject {
        stateResolver: SynchronizationStateResolver,
        stateStore: SynchronizedStateStore,
        fingerprintProvider: FingerprintProvider,
-       clock: ActiveSynchronizationClock) {
+       clock: ActiveSynchronizationClock,
+       presentFailureAlert: @escaping () -> Void = {
+         MWMAlertViewController.activeAlert().presentBugReportAlert(withTitle: L("icloud_synchronization_error_alert_title"))
+       }) {
     self.fileManager = fileManager
     self.settings = settings
     self.bookmarksManager = bookmarksManager
@@ -107,6 +112,7 @@ final class iCloudSynchronizaionManager: NSObject {
     self.stateStore = stateStore
     self.fingerprintProvider = fingerprintProvider
     self.clock = clock
+    self.presentFailureAlert = presentFailureAlert
     super.init()
   }
 
@@ -193,8 +199,9 @@ private extension iCloudSynchronizaionManager {
     // Observers are told in both cases: an error that stopped the engine, or that nothing is wrong anymore.
     synchronizationError = error
 
-    guard error != nil else { return }
-    MWMAlertViewController.activeAlert().presentBugReportAlert(withTitle: L("icloud_synchronization_error_alert_title"))
+    guard error != nil, !hasPresentedFailureAlert else { return }
+    hasPresentedFailureAlert = true
+    presentFailureAlert()
   }
 
   func pauseSynchronization() {
@@ -278,7 +285,13 @@ private extension iCloudSynchronizaionManager {
   }
 
   @objc func didChangeEnabledState() {
-    settings.iCLoudSynchronizationEnabled() ? startSynchronization() : stopSynchronization()
+    if settings.iCLoudSynchronizationEnabled() {
+      startSynchronization()
+    } else {
+      stopSynchronization()
+      // Absence observed after a manual restart is not evidence of deletion.
+      stateStore.clearHistory()
+    }
   }
 }
 
@@ -460,7 +473,7 @@ private extension iCloudSynchronizaionManager {
         stopSynchronization()
       case .failedToOpenLocalDirectoryFileDescriptor,
            .containerNotFound:
-        LOG(.error, "Synchronization Error: \(error.localizedDescription)")
+        LOG(.warning, "Synchronization Error: \(error.localizedDescription)")
         stopSynchronization(withError: error)
       }
     default:
@@ -468,7 +481,7 @@ private extension iCloudSynchronizaionManager {
       if let ubiquitousError = error.ubiquitousError {
         return processError(ubiquitousError)
       }
-      LOG(.error, "System Error: \(error.localizedDescription)")
+      LOG(.warning, "System Error: \(error.localizedDescription)")
       stopSynchronization(withError: error)
     }
   }

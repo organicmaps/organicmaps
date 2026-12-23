@@ -655,6 +655,7 @@
 		EDCD96352F9BB4BE00B398FC /* PopoverListSelectorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDCD96342F9BB4BE00B398FC /* PopoverListSelectorViewController.swift */; };
 		EDF838BE2C00B9D0007E4E67 /* LocalDirectoryMonitorDelegateMock.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDF838AD2C00B9C7007E4E67 /* LocalDirectoryMonitorDelegateMock.swift */; };
 		EDF838BF2C00B9D0007E4E67 /* SynchronizationStateResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDF838AF2C00B9C7007E4E67 /* SynchronizationStateResolverTests.swift */; };
+		0B13975A0000000000000002 /* SynchronizedStateStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B13975A0000000000000001 /* SynchronizedStateStoreTests.swift */; };
 		EDF838C02C00B9D0007E4E67 /* DefaultLocalDirectoryMonitorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDF838AE2C00B9C7007E4E67 /* DefaultLocalDirectoryMonitorTests.swift */; };
 		EDF838C12C00B9D6007E4E67 /* iCloudDirectoryMonitorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDF838B22C00B9C7007E4E67 /* iCloudDirectoryMonitorTests.swift */; };
 		EDF838C22C00B9D6007E4E67 /* MetadataItemStubs.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDF838B42C00B9C7007E4E67 /* MetadataItemStubs.swift */; };
@@ -1774,6 +1775,7 @@
 		EDF838AD2C00B9C7007E4E67 /* LocalDirectoryMonitorDelegateMock.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LocalDirectoryMonitorDelegateMock.swift; sourceTree = "<group>"; };
 		EDF838AE2C00B9C7007E4E67 /* DefaultLocalDirectoryMonitorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DefaultLocalDirectoryMonitorTests.swift; sourceTree = "<group>"; };
 		EDF838AF2C00B9C7007E4E67 /* SynchronizationStateResolverTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SynchronizationStateResolverTests.swift; sourceTree = "<group>"; };
+		0B13975A0000000000000001 /* SynchronizedStateStoreTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SynchronizedStateStoreTests.swift; sourceTree = "<group>"; };
 		EDF838B12C00B9C7007E4E67 /* UbiquitousDirectoryMonitorDelegateMock.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UbiquitousDirectoryMonitorDelegateMock.swift; sourceTree = "<group>"; };
 		EDF838B22C00B9C7007E4E67 /* iCloudDirectoryMonitorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = iCloudDirectoryMonitorTests.swift; sourceTree = "<group>"; };
 		EDF838B32C00B9C7007E4E67 /* FileManagerMock.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FileManagerMock.swift; sourceTree = "<group>"; };
@@ -4232,6 +4234,7 @@
 			children = (
 				EDF838AC2C00B9C7007E4E67 /* DefaultLocalDirectoryMonitorTests */,
 				EDF838AF2C00B9C7007E4E67 /* SynchronizationStateResolverTests.swift */,
+				0B13975A0000000000000001 /* SynchronizedStateStoreTests.swift */,
 				ABF19E010000000000000C01 /* FileContentFingerprintProviderTests.swift */,
 				ABF19E020000000000000C01 /* SynchronizationFileWriterTests.swift */,
 				ABF19E030000000000000C01 /* SynchronizationManagerTests.swift */,
@@ -5178,6 +5181,7 @@
 				D48A5E31FA0C45748F11AD48 /* MWMRoutePointSelectionTests.swift in Sources */,
 				A14130000000000000000002 /* NavigationDashboardLifecycleTests.swift in Sources */,
 				EDF838BF2C00B9D0007E4E67 /* SynchronizationStateResolverTests.swift in Sources */,
+				0B13975A0000000000000002 /* SynchronizedStateStoreTests.swift in Sources */,
 				ED914330300168200081DF0B /* MainSceneDelegateTests.swift in Sources */,
 				ED91433B3001A0000081DF0B /* DeepLinkHandlerTests.swift in Sources */,
 				ABF19E010000000000000C02 /* FileContentFingerprintProviderTests.swift in Sources */,

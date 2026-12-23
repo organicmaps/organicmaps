@@ -27,8 +27,6 @@ struct CloudMetadataItem: MetadataItem {
   let size: Int64
   let isDownloaded: Bool
   let hasUnresolvedConflicts: Bool
-  let downloadingError: NSError?
-  let uploadingError: NSError?
 }
 
 extension LocalMetadataItem {
@@ -93,13 +91,7 @@ extension CloudMetadataItem {
                                          lastModificationDate: lastModificationDate,
                                          size: size.int64Value,
                                          isDownloaded: downloadingStatus == NSMetadataUbiquitousItemDownloadingStatusCurrent,
-                                         hasUnresolvedConflicts: hasUnresolvedConflicts ?? false,
-                                         downloadingError: metadataItem.value(forAttribute: NSMetadataUbiquitousItemDownloadingErrorKey) as? NSError,
-                                         uploadingError: metadataItem.value(forAttribute: NSMetadataUbiquitousItemUploadingErrorKey) as? NSError))
-  }
-
-  var synchronizationError: SynchronizationError? {
-    downloadingError?.ubiquitousError ?? uploadingError?.ubiquitousError
+                                         hasUnresolvedConflicts: hasUnresolvedConflicts ?? false))
   }
 
   func relatedLocalItemUrl(to localContainer: URL) -> URL {
@@ -128,15 +120,15 @@ struct DirectorySnapshot<Item: MetadataItem>: Equatable {
   /// False when some of the directory content could not be observed: absence proves nothing.
   let isComplete: Bool
   /// Errors remain observable even when the affected file lacks attributes needed for a transfer.
-  let observationError: SynchronizationError?
+  let synchronizationError: SynchronizationError?
 
   private let itemsByName: [String: Item]
 
   init(items: [Item], unavailableFileNames: Set<String> = [], isComplete: Bool = true,
-       observationError: SynchronizationError? = nil) {
+       synchronizationError: SynchronizationError? = nil) {
     self.unavailableFileNames = unavailableFileNames
     self.isComplete = isComplete
-    self.observationError = observationError
+    self.synchronizationError = synchronizationError
     // The same name may be reported more than once: keep the most recently modified file.
     itemsByName = Dictionary(items.map { ($0.fileName, $0) },
                              uniquingKeysWith: { $0.lastModificationDate >= $1.lastModificationDate ? $0 : $1 })
@@ -163,11 +155,5 @@ struct DirectorySnapshot<Item: MetadataItem>: Equatable {
       description += ", unavailable: \(unavailableFileNames.sorted().joined(separator: ", "))"
     }
     return items.reduce(into: description) { $0 += "\n\($1.shortDebugDescription)" }
-  }
-}
-
-extension DirectorySnapshot where Item == CloudMetadataItem {
-  var synchronizationError: SynchronizationError? {
-    observationError ?? itemsByName.values.lazy.compactMap(\.synchronizationError).first
   }
 }

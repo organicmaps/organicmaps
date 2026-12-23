@@ -22,9 +22,7 @@ extension CloudMetadataItem {
                       lastModificationDate: lastModificationDate,
                       size: size,
                       isDownloaded: isDownloaded,
-                      hasUnresolvedConflicts: hasUnresolvedConflicts,
-                      downloadingError: nil,
-                      uploadingError: nil)
+                      hasUnresolvedConflicts: hasUnresolvedConflicts)
   }
 }
 
@@ -81,5 +79,7 @@ final class SynchronizedStateStoreMock: SynchronizedStateStore {
 
   func setState(_ state: SynchronizedFileState?, for fileName: String) { states[fileName] = state }
 
-  func resetIfCloudIdentityChanged(_: Data) { states.removeAll() }
+  func clearHistory() { states.removeAll() }
+
+  func resetIfCloudIdentityChanged(_: Data) { clearHistory() }
 }

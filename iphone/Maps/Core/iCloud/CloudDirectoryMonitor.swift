@@ -223,7 +223,7 @@ extension iCloudDocumentsMonitor {
   static func snapshot(of metadataQuery: NSMetadataQuery, in directory: URL) -> CloudSnapshot {
     var items = CloudContents()
     var unavailableFileNames = Set<String>()
-    var observationError: SynchronizationError?
+    var synchronizationError: SynchronizationError?
     // Initial gathering has only a partial inventory, even when every returned item has complete attributes.
     var isComplete = !metadataQuery.isGathering
     for case let metadataItem as NSMetadataItem in metadataQuery.results {
@@ -245,10 +245,10 @@ extension iCloudDocumentsMonitor {
       }
       let downloadingError = metadataItem.value(forAttribute: NSMetadataUbiquitousItemDownloadingErrorKey) as? NSError
       let uploadingError = metadataItem.value(forAttribute: NSMetadataUbiquitousItemUploadingErrorKey) as? NSError
-      observationError = observationError ?? downloadingError?.ubiquitousError ?? uploadingError?.ubiquitousError
+      synchronizationError = synchronizationError ?? downloadingError?.ubiquitousError ?? uploadingError?.ubiquitousError
     }
     return CloudSnapshot(items: items, unavailableFileNames: unavailableFileNames, isComplete: isComplete,
-                         observationError: observationError)
+                         synchronizationError: synchronizationError)
   }
 }
 

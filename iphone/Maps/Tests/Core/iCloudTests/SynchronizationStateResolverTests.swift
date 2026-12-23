@@ -147,6 +147,17 @@ final class SynchronizationStateResolverTests: XCTestCase {
                    [.updateCloudItem(with: latestEdit, replacing: fingerprint("C"))])
   }
 
+  func testLocalEditAfterIncomingTransferIsUploadedBeforeWriteExpires() throws {
+    synchronize("file.kml", content: "A")
+    let remote = cloud("file.kml", "B", modified: 2)
+    let download = try XCTUnwrap(update(cloud: [remote]).first)
+    resolver.resolveEvent(.didFinishWriting(download, writtenContent: fingerprint("B")))
+
+    XCTAssertTrue(update(local: [local("file.kml", "A")]).isEmpty)
+    let edited = local("file.kml", "C", modified: 3)
+    XCTAssertEqual(update(local: [edited]), [.updateCloudItem(with: edited, replacing: fingerprint("B"))])
+  }
+
   func testPreservedIncomingVersionDoesNotBlockANewerLocalEdit() throws {
     synchronize("file.kml", content: "A")
     let remote = cloud("file.kml", "R", modified: 2)
@@ -407,121 +418,6 @@ final class SynchronizationStateResolverTests: XCTestCase {
     XCTAssertFalse(resolver.hasPendingConfirmations)
   }
 
-  // MARK: - Metadata observations
-
-  func testItemWithoutUrlIsPresentButNotActionable() {
-    let observation = CloudMetadataItem.observation(from: MetadataItemMock([NSMetadataItemFSNameKey: "file.kml"]))
-    guard case .unusable(let fileName, let fileUrl, let missingAttributes) = observation else {
-      return XCTFail("A named item without other attributes must be observed as unusable")
-    }
-    XCTAssertEqual(fileName, "file.kml")
-    XCTAssertNil(fileUrl)
-    XCTAssertTrue(missingAttributes.contains(NSMetadataItemURLKey))
-  }
-
-  func testItemWithoutNameIsIdentifiedByUrl() {
-    let observation = CloudMetadataItem.observation(from: MetadataItemMock([
-      NSMetadataItemURLKey: URL(fileURLWithPath: "/cloud/file.kml"),
-    ]))
-    guard case .unusable(let fileName, _, _) = observation else {
-      return XCTFail("An item with a URL must be observed as unusable and not as unidentifiable")
-    }
-    XCTAssertEqual(fileName, "file.kml")
-  }
-
-  func testUnusableItemOutsideOfTheDirectoryDoesNotStandForTheFileInIt() {
-    let directory = URL(fileURLWithPath: "/cloud")
-    // A copy iCloud is moving to the trash: its attributes are already gone, but its URL is not the directory.
-    let query = MetadataQueryMock([MetadataItemMock([
-      NSMetadataItemFSNameKey: "file.kml",
-      NSMetadataItemURLKey: URL(fileURLWithPath: "/cloud/.Trash/file.kml"),
-    ])])
-
-    let snapshot = iCloudDocumentsMonitor.snapshot(of: query, in: directory)
-    XCTAssertTrue(snapshot.unavailableFileNames.isEmpty)
-    XCTAssertTrue(snapshot.isComplete)
-    guard case .absent = snapshot.state(of: "file.kml") else {
-      return XCTFail("A file that is only in the trash is absent from the directory")
-    }
-  }
-
-  func testUnusableItemInTheDirectoryProvesThatTheFileIsThere() {
-    let directory = URL(fileURLWithPath: "/cloud")
-    let query = MetadataQueryMock([MetadataItemMock([
-      NSMetadataItemFSNameKey: "file.kml",
-      NSMetadataItemURLKey: URL(fileURLWithPath: "/cloud/file.kml"),
-    ])])
-
-    let snapshot = iCloudDocumentsMonitor.snapshot(of: query, in: directory)
-    XCTAssertEqual(snapshot.unavailableFileNames, ["file.kml"])
-    guard case .unavailable = snapshot.state(of: "file.kml") else {
-      return XCTFail("The file exists but cannot be used yet")
-    }
-  }
-
-  func testItemWithoutNameAndUrlIsUnidentifiable() {
-    let observation = CloudMetadataItem.observation(from: MetadataItemMock([:]))
-    guard case .unidentifiable = observation else {
-      return XCTFail("An item that cannot be identified must not be attributed to any file")
-    }
-  }
-
-  /// iCloud reports a file and its trashed copy under the same name until the trashed one is indexed away.
-  func testTheMostRecentFileWinsWhenTheSameNameIsObservedTwice() {
-    let older = CloudMetadataItem.stub(fileName: "file.kml", lastModificationDate: 1)
-    let newer = CloudMetadataItem.stub(fileName: "file.kml", lastModificationDate: 2)
-
-    let snapshot = CloudSnapshot(items: [newer, older])
-    XCTAssertEqual(snapshot.items, [newer])
-    guard case .present(let item) = snapshot.state(of: "file.kml") else {
-      return XCTFail("The file must be present in the snapshot")
-    }
-    XCTAssertEqual(item, newer)
-  }
-
-  func testCompleteItemIsActionable() {
-    let observation = CloudMetadataItem.observation(from: MetadataItemMock([
-      NSMetadataItemFSNameKey: "file.kml",
-      NSMetadataItemURLKey: URL(fileURLWithPath: "/cloud/file.kml"),
-      NSMetadataItemFSContentChangeDateKey: Date(timeIntervalSince1970: 100.7),
-      NSMetadataItemFSSizeKey: NSNumber(value: 42),
-      NSMetadataUbiquitousItemDownloadingStatusKey: NSMetadataUbiquitousItemDownloadingStatusCurrent,
-    ]))
-    guard case .actionable(let item) = observation else {
-      return XCTFail("An item with all the required attributes must be actionable")
-    }
-    XCTAssertEqual(item.fileName, "file.kml")
-    // Not truncated to a whole second: two changes within the same second would look like one.
-    XCTAssertEqual(item.lastModificationDate, 100.7, accuracy: 0.000001)
-    XCTAssertEqual(item.size, 42)
-    XCTAssertTrue(item.isDownloaded)
-    XCTAssertFalse(item.hasUnresolvedConflicts)
-  }
-
-  func testItemWithoutSizeIsPresentButNotActionable() {
-    let observation = CloudMetadataItem.observation(from: MetadataItemMock([
-      NSMetadataItemFSNameKey: "file.kml",
-      NSMetadataItemURLKey: URL(fileURLWithPath: "/cloud/file.kml"),
-      NSMetadataItemFSContentChangeDateKey: Date(timeIntervalSince1970: 100),
-      NSMetadataUbiquitousItemDownloadingStatusKey: NSMetadataUbiquitousItemDownloadingStatusCurrent,
-    ]))
-    guard case .unusable(_, _, let missingAttributes) = observation else {
-      return XCTFail("A missing size cannot form a reliable content identity")
-    }
-    XCTAssertTrue(missingAttributes.contains(NSMetadataItemFSSizeKey))
-  }
-
-  func testGatheringQueryCannotConfirmAbsence() {
-    let query = MetadataQueryMock([])
-    query.stubIsGathering = true
-    let snapshot = iCloudDocumentsMonitor.snapshot(of: query, in: URL(fileURLWithPath: "/cloud"))
-
-    XCTAssertFalse(snapshot.isComplete)
-    guard case .unknown = snapshot.state(of: "file.kml") else {
-      return XCTFail("Initial gathering has not observed the whole directory")
-    }
-  }
-
   // MARK: - Helpers
 
   private func local(_ fileName: String, _ content: String, modified: TimeInterval = 1) -> LocalMetadataItem {
@@ -577,61 +473,5 @@ final class SynchronizationStateResolverTests: XCTestCase {
     XCTAssertTrue(update(local: [local(fileName, content)]).isEmpty)
     XCTAssertTrue(update(cloud: [cloud(fileName, content)]).isEmpty)
     XCTAssertEqual(store.state(for: fileName)?.fingerprint, fingerprint(content))
-  }
-}
-
-final class SynchronizedStateStoreTests: XCTestCase {
-  func testPersistedHistoryIsClearedBeforeRestoringAnAbsentFile() throws {
-    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    defer { try? FileManager.default.removeItem(at: directory) }
-    let fileManager = StateStoreFileManager(directory: directory)
-    let first = FileSynchronizedStateStore(fileManager: fileManager)
-    let content = Fingerprint(hashing: Data("A".utf8))
-    let identity = try NSKeyedArchiver.archivedData(withRootObject: "account" as NSString, requiringSecureCoding: true)
-    first.resetIfCloudIdentityChanged(identity)
-    first.setState(SynchronizedFileState(fingerprint: content), for: "restored.kml")
-    let saved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-      guard let data = try? Data(contentsOf: directory.appendingPathComponent("iCloudSynchronizationState.json")),
-            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let files = json["files"] as? [String: Any] else { return false }
-      return files["restored.kml"] != nil
-    }, object: nil)
-    wait(for: [saved], timeout: 5)
-
-    let restarted = FileSynchronizedStateStore(fileManager: fileManager)
-    restarted.resetIfCloudIdentityChanged(identity)
-    XCTAssertEqual(restarted.state(for: "restored.kml")?.fingerprint, content)
-    let provider = FingerprintProviderMock()
-    let resolver = iCloudSynchronizationStateResolver(store: restarted, fingerprintProvider: provider,
-                                                      clock: SynchronizationClockMock())
-    resolver.resolveEvent(.didUpdateLocalContents(LocalSnapshot(items: [])))
-    resolver.resolveEvent(.didUpdateCloudContents(CloudSnapshot(items: [])))
-    XCTAssertTrue(restarted.fileNames.isEmpty)
-    let cleared = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-      guard let data = try? Data(contentsOf: directory.appendingPathComponent("iCloudSynchronizationState.json")),
-            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let files = json["files"] as? [String: Any] else { return false }
-      return files.isEmpty
-    }, object: nil)
-    wait(for: [cleared], timeout: 5)
-    XCTAssertTrue(FileSynchronizedStateStore(fileManager: fileManager).fileNames.isEmpty)
-    let restored = LocalMetadataItem.stub(fileName: "restored.kml", size: 1)
-    provider.contents[restored.fileUrl] = "A"
-    XCTAssertEqual(resolver.resolveEvent(.didUpdateLocalContents(LocalSnapshot(items: [restored]))),
-                   [.createCloudItem(with: restored)])
-  }
-}
-
-private final class StateStoreFileManager: FileManager {
-  let directory: URL
-
-  init(directory: URL) {
-    self.directory = directory
-    super.init()
-  }
-
-  override func urls(for _: FileManager.SearchPathDirectory, in _: FileManager.SearchPathDomainMask) -> [URL] {
-    [directory]
   }
 }

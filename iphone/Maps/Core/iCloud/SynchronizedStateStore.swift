@@ -12,6 +12,7 @@ protocol SynchronizedStateStore: AnyObject {
   var fileNames: Set<String> { get }
   func state(for fileName: String) -> SynchronizedFileState?
   func setState(_ state: SynchronizedFileState?, for fileName: String)
+  func clearHistory()
   /// Forgets everything when the iCloud account has changed: files of another account share no history. An
   /// account that is momentarily unknown is not another one, so the identity is never optional here.
   func resetIfCloudIdentityChanged(_ identity: Data)
@@ -59,6 +60,27 @@ final class FileSynchronizedStateStore: SynchronizedStateStore {
     scheduleSave()
   }
 
+  func clearHistory() {
+    contents.files.removeAll()
+    // Drain queued saves so re-enabling after a restart cannot restore an older common base.
+    let removed = saveQueue.sync {
+      do {
+        try FileManager.default.removeItem(at: fileUrl)
+        return true
+      } catch {
+        let fileError = error as NSError
+        if fileError.domain == NSCocoaErrorDomain, fileError.code == NSFileNoSuchFileError {
+          return true
+        }
+        LOG(.warning, "Failed to remove the synchronized state: \(error)")
+        return false
+      }
+    }
+    if !removed {
+      scheduleSave()
+    }
+  }
+
   func resetIfCloudIdentityChanged(_ identity: Data) {
     guard let storedIdentity = contents.cloudIdentity else {
       contents.cloudIdentity = identity
@@ -76,7 +98,10 @@ final class FileSynchronizedStateStore: SynchronizedStateStore {
   private static func isSameIdentity(_ lhs: Data, _ rhs: Data) -> Bool {
     guard let lhsToken = try? NSKeyedUnarchiver.unarchivedObject(ofClasses: [NSObject.self], from: lhs),
           let rhsToken = try? NSKeyedUnarchiver.unarchivedObject(ofClasses: [NSObject.self], from: rhs)
-    else { return lhs == rhs }
+    else {
+      LOG(.warning, "Failed to decode an iCloud identity token, comparing its archived bytes")
+      return lhs == rhs
+    }
     return (lhsToken as AnyObject).isEqual(rhsToken)
   }
 
@@ -93,7 +118,7 @@ final class FileSynchronizedStateStore: SynchronizedStateStore {
         do {
           try JSONEncoder().encode(contents).write(to: fileUrl, options: .atomic)
         } catch {
-          LOG(.error, "Failed to save the synchronized state: \(error)")
+          LOG(.warning, "Failed to save the synchronized state: \(error)")
         }
       }
     }
