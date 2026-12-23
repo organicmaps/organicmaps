@@ -314,6 +314,18 @@ UNIT_CLASS_TEST(VisualParamsFixture, Framework_SaveRecordingFinalizesBeforeCheck
   TEST(!framework.CanSaveTrackRecording(), ("A repeated final fix does not make a valid track"));
   TEST(!framework.SaveTrackRecordingWithName("Stationary"), ());
 
+  auto coarse = MakePoint(101.0, 15.0);
+  coarse.m_horizontalAccuracy = 400.0;
+  for (auto const & rejected : {coarse, MakePoint(101.0, 500.0)})
+  {
+    framework.StartTrackRecording();
+    tracker.OnLocationUpdated(MakePoint(100.0, 0.0));
+    tracker.OnLocationUpdated(rejected);
+    auto const canSave = framework.CanSaveTrackRecording();
+    auto const saved = framework.SaveTrackRecordingWithName("Rejected fix");
+    TEST(!canSave && !saved, (rejected.m_horizontalAccuracy, rejected.m_longitude, canSave, saved));
+  }
+
   finish.m_longitude = -179.99998;
   finish.m_altitude = 102.0;
   auto missingAltitude = finish;

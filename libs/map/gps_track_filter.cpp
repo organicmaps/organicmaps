@@ -105,7 +105,11 @@ location::GpsInfo const * GpsTrackFilter::GetDeferredPoint() const
     return nullptr;
 
   auto const & info = GetLastInfo();
-  return info.m_timestamp > GetLastAcceptedInfo().m_timestamp ? &info : nullptr;
+  auto const & lastAccepted = GetLastAcceptedInfo();
+  // Only close fixes skipped by sampling can become the endpoint.
+  return info.m_timestamp > lastAccepted.m_timestamp && GetDistance(lastAccepted, info) < kClosePointDistanceMeters
+           ? &info
+           : nullptr;
 }
 
 bool GpsTrackFilter::IsGoodVector(location::GpsInfo const & info) const
