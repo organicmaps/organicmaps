@@ -7,7 +7,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.util.log.Logger;
 import java.lang.reflect.Field;
 import org.junit.Test;
@@ -30,46 +29,6 @@ public class RoutingControllerBuildStateTest
   }
 
   @Test
-  public void carAvoidancesDoNotCauseBicycleOptionsError() throws ReflectiveOperationException
-  {
-    verifyModeOptionsError(false);
-  }
-
-  @Test
-  public void bicycleAvoidancesCauseBicycleOptionsError() throws ReflectiveOperationException
-  {
-    verifyModeOptionsError(true);
-  }
-
-  private static void verifyModeOptionsError(boolean bicycleOptions) throws ReflectiveOperationException
-  {
-    final RoutingController controller = new RoutingController() {
-      @Override
-      public boolean isFollowingTrack()
-      {
-        return false;
-      }
-    };
-    final RoutingController.Container container = mock(RoutingController.Container.class);
-    controller.attach(container);
-    final Field router = RoutingController.class.getDeclaredField("mLastRouterType");
-    router.setAccessible(true);
-    router.set(controller, Router.Bicycle);
-    try (MockedStatic<Logger> ignored = mockStatic(Logger.class);
-         MockedStatic<RoutingOptions> options = mockStatic(RoutingOptions.class))
-    {
-      options.when(() -> RoutingOptions.hasAnyOptions(Router.Vehicle)).thenReturn(true);
-      options.when(() -> RoutingOptions.hasAnyOptions(Router.Bicycle)).thenReturn(bicycleOptions);
-      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.ROUTE_NOT_FOUND, new String[0]);
-      options.verify(() -> RoutingOptions.hasAnyOptions(Router.Vehicle), never());
-    }
-    if (bicycleOptions)
-      verify(container).onDrivingOptionsBuildError();
-    else
-      verify(container).onCommonBuildError(ResultCodes.ROUTE_NOT_FOUND, new String[0]);
-  }
-
-  @Test
   public void cancelledAndSuccessfulResultsDoNotProduceDrivingWarnings() throws ReflectiveOperationException
   {
     for (int code : new int[] {ResultCodes.CANCELLED, ResultCodes.NO_ERROR})
@@ -77,10 +36,8 @@ public class RoutingControllerBuildStateTest
       final RoutingController controller = cachedResult(code);
       final RoutingController.Container container = mock(RoutingController.Container.class);
       controller.attach(container);
-      try (MockedStatic<Logger> ignored = mockStatic(Logger.class);
-           MockedStatic<RoutingOptions> options = mockStatic(RoutingOptions.class))
+      try (MockedStatic<Logger> ignored = mockStatic(Logger.class))
       {
-        options.when(() -> RoutingOptions.hasAnyOptions(Router.Vehicle)).thenReturn(true);
         controller.restore();
       }
       verify(container, never()).onDrivingOptionsWarning();
@@ -111,9 +68,7 @@ public class RoutingControllerBuildStateTest
         return false;
       }
     };
-    setField(controller, "mLastResultCode", code);
-    setField(controller, "mContainsCachedResult", true);
-    setField(controller, "mLastRouterType", Router.Vehicle);
+    setField(controller, "mPendingResult", new RoutingController.BuildResult(code, new String[0], null));
     return controller;
   }
 
@@ -143,10 +98,10 @@ public class RoutingControllerBuildStateTest
 
     try (MockedStatic<Logger> ignored = mockStatic(Logger.class))
     {
-      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.NEED_MORE_MAPS, MISSING_MAPS);
+      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.NEED_MORE_MAPS, MISSING_MAPS, null);
     }
 
-    verify(container).onCommonBuildError(ResultCodes.NEED_MORE_MAPS, MISSING_MAPS);
+    verify(container).onRouteBuildError(ResultCodes.NEED_MORE_MAPS, MISSING_MAPS, null);
     return controller.getBuildState();
   }
 }

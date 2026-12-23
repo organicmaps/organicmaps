@@ -155,9 +155,10 @@ state. Use `prepare(origin, destination, profile)` to build a plan asynchronousl
 Implement `showRoutePlan(show)` to display the planning UI. Route calculation
 starts independently of UI attachment; `restore()` replays deferred results
 when the host returns.
-Implement progress, build success, and `onCommonBuildError()` callbacks. A failed
-build can return region IDs that must be downloaded before rebuilding. World
-overview maps alone do not contain the road graph for detailed routing.
+Implement progress, build success, and `onRouteBuildError()` callbacks. A failed
+build can return region IDs that must be downloaded before rebuilding. Internal
+failures also carry a diagnostic report. World overview maps alone do not
+contain the road graph for detailed routing.
 
 Enable the start action only after a successful build in planning mode. Starting
 navigation requires a created map engine (`Map.isEngineCreated()`), a usable current

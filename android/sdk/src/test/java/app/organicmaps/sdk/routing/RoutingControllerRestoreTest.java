@@ -86,18 +86,17 @@ public class RoutingControllerRestoreTest
   {
     final Controller controller = new Controller();
     final RoutingController.Container container = mock(RoutingController.Container.class);
-    try (MockedStatic<Logger> ignored = mockStatic(Logger.class);
-         MockedStatic<RoutingOptions> options = mockStatic(RoutingOptions.class))
+    try (MockedStatic<Logger> ignored = mockStatic(Logger.class))
     {
       controller.rebuildLastRoute();
-      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.ROUTE_NOT_FOUND, new String[0]);
+      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.ROUTE_NOT_FOUND, new String[0], null);
       controller.attach(container);
       controller.restore();
     }
     assertTrue(controller.isPlanning());
     assertTrue(controller.isErrorEncountered());
     assertEquals(1, controller.builds);
-    verify(container).onCommonBuildError(ResultCodes.ROUTE_NOT_FOUND, new String[0]);
+    verify(container).onRouteBuildError(ResultCodes.ROUTE_NOT_FOUND, new String[0], null);
   }
 
   @Test
@@ -135,11 +134,11 @@ public class RoutingControllerRestoreTest
     {
       controller.rebuildLastRoute();
       controller.attach(container);
-      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.NO_ERROR, null);
+      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.NO_ERROR, new String[0], null);
       assertTrue(controller.isBuilt());
 
       controller.detach(container);
-      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.CANCELLED, null);
+      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.CANCELLED, new String[0], null);
       controller.attach(container);
       controller.start();
       assertFalse(controller.isNavigating());

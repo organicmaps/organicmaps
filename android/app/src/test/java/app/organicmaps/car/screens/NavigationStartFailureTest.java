@@ -167,7 +167,7 @@ public class NavigationStartFailureTest
     ShadowFramework.sRestorations = 0;
     mController.initialize(mMaps.getLocationHelper());
     mController.prepare(mController.getStartPoint(), mController.getEndPoint(), Router.Vehicle);
-    ShadowFramework.sResult.onRoutingEvent(ResultCodes.NO_ERROR, null);
+    ShadowFramework.sResult.onRoutingEvent(ResultCodes.NO_ERROR, new String[0], null);
     mController.start();
     assertTrue(mController.isNavigating());
   }

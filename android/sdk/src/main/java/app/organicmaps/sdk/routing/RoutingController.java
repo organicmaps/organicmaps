@@ -106,8 +106,7 @@ public class RoutingController
     default void onBuiltRoute() {}
     default void onDrivingOptionsWarning() {}
 
-    default void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps) {}
-    default void onDrivingOptionsBuildError() {}
+    default void onRouteBuildError(int resultCode, @NonNull String[] missingMaps, @Nullable String report) {}
 
     /**
      * Reports build progress. A final progress update may arrive after a build result; read
@@ -158,10 +157,9 @@ public class RoutingController
   // Navigation started while no host could present it; restore() hands it over.
   private boolean mNavigationStartUnpresented;
   private boolean mHasContainerSavedState;
-  private boolean mContainsCachedResult;
   private boolean mPendingNavigationStartFailure;
-  private int mLastResultCode;
-  private String[] mLastMissingMaps;
+  @Nullable
+  private BuildResult mPendingResult;
   @Nullable
   private RoutingInfo mCachedRoutingInfo;
   @Nullable
@@ -169,21 +167,23 @@ public class RoutingController
 
   private boolean mRouteSaved;
 
+  record BuildResult(int code, @NonNull String[] missingMaps, @Nullable String report)
+  {
+  }
+
   @SuppressWarnings("FieldCanBeLocal")
   private final RoutingListener mRoutingListener = new RoutingListener() {
     @MainThread
     @Override
-    public void onRoutingEvent(final int resultCode, @Nullable final String[] missingMaps)
+    public void onRoutingEvent(int resultCode, @NonNull String[] missingMaps, @Nullable String report)
     {
       Logger.d(TAG, "onRoutingEvent(resultCode: " + resultCode + ")");
-      mLastResultCode = resultCode;
-      mLastMissingMaps = missingMaps;
-      mContainsCachedResult = true;
+      mPendingResult = new BuildResult(resultCode, missingMaps, report);
 
-      final boolean built = mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS;
+      final boolean built = resultCode == ResultCodes.NO_ERROR || resultCode == ResultCodes.HAS_WARNINGS;
       if (built)
         onBuiltRoute();
-      else if (mLastResultCode == ResultCodes.CANCELLED)
+      else if (resultCode == ResultCodes.CANCELLED)
         onRouteCancelled();
 
       // The core follows a track once a pending Start's approach is ready. Navigation observers must see it even
@@ -274,42 +274,35 @@ public class RoutingController
 
   private void processRoutingEvent()
   {
-    if (!mContainsCachedResult || mContainer == null || mHasContainerSavedState)
+    final BuildResult result = mPendingResult;
+    if (result == null || mContainer == null || mHasContainerSavedState)
       return;
 
-    mContainsCachedResult = false;
-
-    if (mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS)
+    mPendingResult = null;
+    final int code = result.code();
+    if (code == ResultCodes.NO_ERROR || code == ResultCodes.HAS_WARNINGS)
     {
-      if (mLastResultCode == ResultCodes.HAS_WARNINGS)
+      if (code == ResultCodes.HAS_WARNINGS)
         mContainer.onDrivingOptionsWarning();
       updatePlan();
       return;
     }
 
-    if (mLastResultCode == ResultCodes.CANCELLED)
+    if (code == ResultCodes.CANCELLED)
     {
       updatePlan();
       return;
     }
 
     // NEED_MORE_MAPS comes after a found route when the missing maps may give a better one, or instead of it.
-    if (mLastResultCode != ResultCodes.NEED_MORE_MAPS || !isBuilt())
+    if (code != ResultCodes.NEED_MORE_MAPS || !isBuilt())
     {
       setBuildState(BuildState.ERROR);
       mLastBuildProgress = 0;
       updateProgress();
     }
 
-    if (isDrivingOptionsBuildError())
-      mContainer.onDrivingOptionsBuildError();
-    else
-      mContainer.onCommonBuildError(mLastResultCode, mLastMissingMaps);
-  }
-
-  private boolean isDrivingOptionsBuildError()
-  {
-    return mLastResultCode != ResultCodes.NEED_MORE_MAPS && RoutingOptions.hasAnyOptions(mLastRouterType);
+    mContainer.onRouteBuildError(code, result.missingMaps(), result.report());
   }
 
   private void setState(State newState)
@@ -492,7 +485,7 @@ public class RoutingController
   @VisibleForTesting
   void build()
   {
-    mContainsCachedResult = false;
+    mPendingResult = null;
     Logger.d(TAG, "build");
     mLastBuildProgress = 0;
     mRouteSaved = false;
@@ -613,7 +606,7 @@ public class RoutingController
     checkMapsReady();
     if (isFollowingTrack())
       return;
-    mContainsCachedResult = false;
+    mPendingResult = null;
     setState(State.PREPARE);
     setBuildState(BuildState.NONE);
     startPlanning(getStartPoint(), getEndPoint());
@@ -843,7 +836,7 @@ public class RoutingController
 
   private void resetForTrackBuild()
   {
-    mContainsCachedResult = false;
+    mPendingResult = null;
     mCachedRoutingInfo = null;
     mCachedTransitRouteInfo = null;
     mLastBuildProgress = 0;
@@ -1088,7 +1081,7 @@ public class RoutingController
 
   private void cancelInternal(boolean deleteSavedRoute)
   {
-    mContainsCachedResult = false;
+    mPendingResult = null;
     Logger.d(TAG, "cancelInternal");
 
     resetPoiPickState();
