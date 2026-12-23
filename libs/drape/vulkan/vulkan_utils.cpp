@@ -35,13 +35,15 @@ VkExtent2D ChooseSurfaceExtent(VkSurfaceCapabilitiesKHR const & capabilities, Vk
           std::clamp(framebufferSize.height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height)};
 }
 
-std::optional<VkCompositeAlphaFlagBitsKHR> ChooseCompositeAlpha(VkCompositeAlphaFlagsKHR supported)
+VkCompositeAlphaFlagBitsKHR ChooseCompositeAlpha(VkCompositeAlphaFlagsKHR supported)
 {
   for (auto const alpha : {VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR, VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
-                           VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR, VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR})
+                           VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR})
     if (supported & alpha)
       return alpha;
-  return {};
+  CHECK(supported & VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR,
+        ("Surface has no supported composite alpha mode", supported));
+  return VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR;
 }
 
 void DebugName::Init(VkInstance instance, VkDevice device)

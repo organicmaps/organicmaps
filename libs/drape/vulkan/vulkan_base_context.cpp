@@ -880,9 +880,7 @@ void VulkanBaseContext::RecreateSwapchain()
   swapchainCI.queueFamilyIndexCount = 0;
   swapchainCI.pQueueFamilyIndices = nullptr;
 
-  auto const alpha = ChooseCompositeAlpha(m_surfaceCapabilities.supportedCompositeAlpha);
-  CHECK(alpha, ("Surface has no supported composite alpha mode", m_surfaceCapabilities.supportedCompositeAlpha));
-  swapchainCI.compositeAlpha = *alpha;
+  swapchainCI.compositeAlpha = ChooseCompositeAlpha(m_surfaceCapabilities.supportedCompositeAlpha);
   swapchainCI.presentMode = m_presentMode;
   swapchainCI.oldSwapchain = VK_NULL_HANDLE;
   swapchainCI.clipped = VK_TRUE;
