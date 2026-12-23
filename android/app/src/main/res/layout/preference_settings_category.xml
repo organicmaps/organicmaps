@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:paddingStart="@dimen/margin_double"
+  android:paddingTop="@dimen/margin_base"
+  android:paddingEnd="@dimen/margin_double">
+  <TextView
+    android:id="@android:id/title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="@dimen/margin_half"
+    android:paddingBottom="@dimen/margin_half"
+    android:textAppearance="@style/MwmTextAppearance.SettingsTitle"/>
+</FrameLayout>

@@ -6,143 +6,125 @@
   android:layout_width="match_parent"
   android:layout_height="match_parent"
   android:orientation="vertical">
-  <androidx.appcompat.widget.Toolbar
+  <app.organicmaps.widget.LiftOnScrollToolbar
     android:id="@+id/toolbar"
-    style="@style/MwmWidget.ToolbarStyle"
+    style="@style/MwmWidget.Toolbar.Settings"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?colorPrimary"
-    android:gravity="end|center_vertical"
-    android:theme="@style/MwmWidget.ToolbarTheme"
-    tools:ignore="UnusedAttribute">
+    android:theme="@style/ThemeOverlay.Mwm.Toolbar.Card">
     <ImageView
       android:id="@+id/logout"
       android:layout_width="?actionBarSize"
       android:layout_height="?actionBarSize"
       android:layout_gravity="end|center_vertical"
       android:background="?selectableItemBackgroundBorderless"
+      android:contentDescription="@string/logout"
       android:scaleType="center"
       app:srcCompat="@drawable/ic_logout"
-      android:contentDescription="@string/logout" />
-    </androidx.appcompat.widget.Toolbar>
-  <FrameLayout
+      app:tint="?colorControlNormal"/>
+  </app.organicmaps.widget.LiftOnScrollToolbar>
+  <androidx.core.widget.NestedScrollView
+    android:id="@+id/buttons_container"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:clipToPadding="false">
+    <LinearLayout
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:padding="@dimen/margin_base"
-      android:background="?colorPrimary">
-    <ProgressBar
-        android:id="@+id/user_profile_loading"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:indeterminateTint="@color/text_light"
-        android:visibility="invisible"
-        tools:visibility="visible" />
-    <LinearLayout
-        android:id="@+id/block_user_info"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:orientation="horizontal">
-      <ImageView
-          android:id="@+id/user_profile_image"
-          android:layout_width="100dp"
-          android:layout_height="match_parent"
-          android:importantForAccessibility="no"
-          app:srcCompat="@drawable/profile_generic" />
-      <LinearLayout
-          android:id="@+id/text"
-          android:layout_marginStart="@dimen/margin_base"
-          android:layout_width="0dp"
-          android:layout_weight="1"
+      android:orientation="vertical"
+      android:paddingStart="@dimen/margin_base"
+      android:paddingTop="@dimen/margin_base"
+      android:paddingEnd="@dimen/margin_base">
+      <com.google.android.material.card.MaterialCardView
+        style="@style/MwmWidget.SettingsCard">
+        <FrameLayout
+          android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:orientation="vertical">
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/user_profile_name"
+          android:padding="@dimen/margin_base">
+          <ProgressBar
+            android:id="@+id/user_profile_loading"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_gravity="center"
+            android:padding="@dimen/margin_half"
+            android:visibility="invisible"
+            tools:visibility="visible"/>
+          <LinearLayout
+            android:id="@+id/block_user_info"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:textColor="@color/text_light"
-            tools:ignore="UnusedAttribute"
-            android:breakStrategy="balanced"
-            android:autoSizeMinTextSize="@dimen/text_size_body_3"
-            android:autoSizeTextType="uniform"
-            android:textSize="25sp"
-            tools:text="Long Username" />
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/user_sent_edits"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:textColor="@color/text_light"
-            android:textSize="35sp"
-            android:textStyle="bold"
-            tools:text="2,000,000" />
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/verified_changes_text"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:textSize="@dimen/text_size_body_1"
-            android:text="@string/editor_profile_changes"
-            android:textColor="@color/white_primary" />
-      </LinearLayout>
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <com.google.android.material.imageview.ShapeableImageView
+              android:id="@+id/user_profile_image"
+              android:layout_width="56dp"
+              android:layout_height="56dp"
+              android:background="?windowBackgroundForced"
+              android:importantForAccessibility="no"
+              android:scaleType="centerCrop"
+              app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Button.Round"
+              app:srcCompat="@drawable/profile_generic"/>
+            <LinearLayout
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_marginStart="@dimen/margin_base"
+              android:layout_weight="1"
+              android:orientation="vertical">
+              <TextView
+                android:id="@+id/user_profile_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@string/robotoMedium"
+                android:maxLines="2"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/MwmTextAppearance.Body1"
+                tools:text="Long Username"/>
+              <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <TextView
+                  android:id="@+id/user_sent_edits"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:textAppearance="@style/MwmTextAppearance.Body3"
+                  tools:text="2,000,000"/>
+                <TextView
+                  android:layout_width="0dp"
+                  android:layout_height="wrap_content"
+                  android:layout_marginStart="@dimen/margin_quarter"
+                  android:layout_weight="1"
+                  android:text="@string/editor_profile_changes"
+                  android:textAlignment="viewStart"
+                  android:textAppearance="@style/MwmTextAppearance.Body3"/>
+              </LinearLayout>
+            </LinearLayout>
+          </LinearLayout>
+        </FrameLayout>
+      </com.google.android.material.card.MaterialCardView>
+      <com.google.android.material.card.MaterialCardView
+        style="@style/MwmWidget.SettingsCard">
+        <LinearLayout
+          style="@style/MwmWidget.SettingsCardContent">
+          <TextView
+            android:id="@+id/osm_history"
+            style="@style/MwmWidget.TextView.Item.Multiline"
+            android:text="@string/editor_osm_history"
+            android:textAlignment="viewStart"/>
+          <TextView
+            android:id="@+id/osm_notes"
+            style="@style/MwmWidget.TextView.Item.Multiline"
+            android:text="@string/editor_osm_notes"
+            android:textAlignment="viewStart"/>
+          <TextView
+            android:id="@+id/about_osm"
+            style="@style/MwmWidget.TextView.Item.Multiline"
+            android:text="@string/editor_more_about_osm"
+            android:textAlignment="viewStart"/>
+        </LinearLayout>
+      </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
-  </FrameLayout>
-
-  <androidx.constraintlayout.widget.ConstraintLayout
-      android:id="@+id/buttons_container"
-      android:layout_width="match_parent"
-      android:layout_height="0dp"
-      android:layout_weight="1">
-
-    <TextView
-        android:id="@+id/osm_history"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
-        android:background="?clickableBackground"
-        android:gravity="center"
-        android:layout_marginTop="@dimen/margin_base"
-        android:layout_marginStart="@dimen/margin_base"
-        android:layout_marginEnd="@dimen/margin_base"
-        android:paddingTop="@dimen/margin_half"
-        android:paddingBottom="@dimen/margin_half"
-        android:text="@string/editor_osm_history"
-        android:textAppearance="@style/MwmTextAppearance.Body2"
-        android:textColor="?colorAccent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <TextView
-        android:id="@+id/osm_notes"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
-        android:background="?clickableBackground"
-        android:gravity="center"
-        android:layout_marginStart="@dimen/margin_base"
-        android:layout_marginEnd="@dimen/margin_base"
-        android:paddingTop="@dimen/margin_half"
-        android:paddingBottom="@dimen/margin_half"
-        android:text="@string/editor_osm_notes"
-        android:textAppearance="@style/MwmTextAppearance.Body2"
-        android:textColor="?colorAccent"
-        app:layout_constraintTop_toBottomOf="@id/osm_history" />
-
-    <TextView
-        android:id="@+id/about_osm"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
-        android:background="?clickableBackground"
-        android:gravity="center"
-        android:layout_marginStart="@dimen/margin_base"
-        android:layout_marginEnd="@dimen/margin_base"
-        android:layout_marginBottom="@dimen/margin_base"
-        android:paddingTop="@dimen/margin_half"
-        android:paddingBottom="@dimen/margin_half"
-        android:text="@string/editor_more_about_osm"
-        android:textAppearance="@style/MwmTextAppearance.Body3"
-        android:textColor="?colorAccent"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/osm_notes"
-        app:layout_constraintVertical_bias="1" />
-  </androidx.constraintlayout.widget.ConstraintLayout>
+  </androidx.core.widget.NestedScrollView>
 </LinearLayout>

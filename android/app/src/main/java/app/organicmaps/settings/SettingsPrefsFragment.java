@@ -10,7 +10,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
-import androidx.preference.PreferenceCategory;
 import androidx.preference.TwoStatePreference;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
@@ -36,8 +35,6 @@ import app.organicmaps.sdk.util.log.LogsManager;
 import app.organicmaps.util.ThemeSwitcher;
 import app.organicmaps.util.Utils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements LanguagesFragment.Listener
@@ -267,14 +264,9 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
 
   private void initEmulationBadStorage()
   {
-    final Preference pref = findPreference(getString(R.string.pref_emulate_bad_external_storage));
-    if (pref == null)
-      return;
+    final Preference pref = getPreference(getString(R.string.pref_emulate_bad_external_storage));
 
-    if (!SharedPropertiesUtils.shouldShowEmulateBadStorageSetting())
-      removePreference(getString(R.string.pref_settings_general), pref);
-    else
-      pref.setVisible(true);
+    pref.setVisible(SharedPropertiesUtils.shouldShowEmulateBadStorageSetting());
   }
 
   private void initAutoZoomPrefsCallbacks()
@@ -291,12 +283,10 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
 
   private void initPlayServicesPrefsCallbacks()
   {
-    final Preference pref = findPreference(getString(R.string.pref_play_services));
-    if (pref == null)
-      return;
+    final Preference pref = getPreference(getString(R.string.pref_play_services));
 
     if (!MwmApplication.from(requireContext()).getLocationHelper().isGmsLocationProviderAvailable())
-      removePreference(getString(R.string.pref_privacy), pref);
+      pref.setVisible(false);
     else
     {
       ((TwoStatePreference) pref).setChecked(Config.useGoogleServices());
@@ -435,64 +425,13 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
 
   private void initMapStylePrefsCallbacks()
   {
-    final ListPreference pref = getPreference(getString(R.string.pref_map_appearance));
-    final List<Config.UiTheme> availableThemes = getAvailableUiThemes();
-    pref.setEntries(getThemeEntries(availableThemes));
-    pref.setEntryValues(getThemeEntryValues(availableThemes));
-
-    final Config.UiTheme currentTheme = Config.UiTheme.getUiThemePreference();
-    pref.setValue(currentTheme.value);
-    pref.setSummary(getString(getThemeTitle(currentTheme)));
+    final ThemePreference pref = getPreference(getString(R.string.pref_map_appearance));
+    pref.setTheme(Config.UiTheme.getUiThemePreference());
     pref.setOnPreferenceChangeListener((preference, newValue) -> {
-      final var newTheme = Config.UiTheme.ofValue((String) newValue);
-      if (!Config.UiTheme.setUiThemePreference(newTheme))
-        return true;
-
-      ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
-      pref.setSummary(getString(getThemeTitle(newTheme)));
+      if (Config.UiTheme.setUiThemePreference((Config.UiTheme) newValue))
+        ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
       return true;
     });
-  }
-
-  @NonNull
-  private List<Config.UiTheme> getAvailableUiThemes()
-  {
-    final List<Config.UiTheme> themes = new ArrayList<>(4);
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-      themes.add(Config.UiTheme.SYSTEM);
-    themes.add(Config.UiTheme.LIGHT);
-    themes.add(Config.UiTheme.DARK);
-    themes.add(Config.UiTheme.SCHEDULED);
-    return themes;
-  }
-
-  @NonNull
-  private CharSequence[] getThemeEntries(@NonNull List<Config.UiTheme> themes)
-  {
-    final CharSequence[] entries = new CharSequence[themes.size()];
-    for (int i = 0; i < themes.size(); i++)
-      entries[i] = getString(getThemeTitle(themes.get(i)));
-    return entries;
-  }
-
-  @NonNull
-  private CharSequence[] getThemeEntryValues(@NonNull List<Config.UiTheme> themes)
-  {
-    final CharSequence[] entryValues = new CharSequence[themes.size()];
-    for (int i = 0; i < themes.size(); i++)
-      entryValues[i] = themes.get(i).value;
-    return entryValues;
-  }
-
-  private int getThemeTitle(@NonNull Config.UiTheme theme)
-  {
-    return switch (theme)
-    {
-      case SYSTEM -> R.string.follow_system;
-      case LIGHT -> R.string.pref_appearance_light;
-      case DARK -> R.string.pref_appearance_dark;
-      case SCHEDULED -> R.string.pref_appearance_scheduled;
-    };
   }
 
   private void initZoomPrefsCallbacks()
@@ -542,15 +481,10 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
   {
     final Preference pref = getPreference(getString(R.string.pref_keep_screen_on));
 
-    final boolean isKeepScreenOnEnabled = Config.isKeepScreenOnEnabled();
-    ((TwoStatePreference) pref).setChecked(isKeepScreenOnEnabled);
+    ((TwoStatePreference) pref).setChecked(Config.isKeepScreenOnEnabled());
     pref.setOnPreferenceChangeListener((preference, newValue) -> {
-      boolean newVal = (Boolean) newValue;
-      if (isKeepScreenOnEnabled != newVal)
-      {
-        Config.setKeepScreenOnEnabled(newVal);
-        // No need to call Utils.keepScreenOn() here, as relevant activities do it when starting / stopping.
-      }
+      // No need to call Utils.keepScreenOn() here, as relevant activities do it when starting / stopping.
+      Config.setKeepScreenOnEnabled((Boolean) newValue);
       return true;
     });
   }
@@ -559,15 +493,11 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
   {
     final Preference pref = getPreference(getString(R.string.pref_show_on_lock_screen));
 
-    final boolean isShowOnLockScreenEnabled = Config.isShowOnLockScreenEnabled();
-    ((TwoStatePreference) pref).setChecked(isShowOnLockScreenEnabled);
+    ((TwoStatePreference) pref).setChecked(Config.isShowOnLockScreenEnabled());
     pref.setOnPreferenceChangeListener((preference, newValue) -> {
-      boolean newVal = (Boolean) newValue;
-      if (isShowOnLockScreenEnabled != newVal)
-      {
-        Config.setShowOnLockScreenEnabled(newVal);
-        Utils.showOnLockScreen(newVal, requireActivity());
-      }
+      final boolean newVal = (Boolean) newValue;
+      Config.setShowOnLockScreenEnabled(newVal);
+      Utils.showOnLockScreen(newVal, requireActivity());
       return true;
     });
   }
@@ -611,13 +541,6 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
       Framework.nativeSetShowDownloadedRegions((boolean) newValue);
       return true;
     });
-  }
-
-  private void removePreference(@NonNull String categoryKey, @NonNull Preference preference)
-  {
-    final PreferenceCategory category = getPreference(categoryKey);
-
-    category.removePreference(preference);
   }
 
   @Override

@@ -1,23 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout
+<LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
   android:orientation="vertical">
 
-  <include
-    layout="@layout/toolbar_extended"/>
+  <app.organicmaps.widget.LiftOnScrollToolbar
+    android:id="@+id/toolbar"
+    style="@style/MwmWidget.Toolbar.Settings"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:theme="@style/ThemeOverlay.Mwm.Toolbar.Card"/>
 
-  <androidx.cardview.widget.CardView
+  <FrameLayout
+    android:id="@+id/fragment_container"
     android:layout_width="@dimen/settings_width"
     android:layout_height="match_parent"
-    android:layout_marginTop="?actionBarSize"
-    android:layout_gravity="center_horizontal">
-    <FrameLayout
-      android:id="@+id/fragment_container"
-      style="@style/MwmWidget.FrameLayout.Elevation"
-      android:layout_width="match_parent"
-      android:layout_height="match_parent"/>
-  </androidx.cardview.widget.CardView>
+    android:layout_gravity="center_horizontal"/>
 
-</FrameLayout>
+</LinearLayout>
