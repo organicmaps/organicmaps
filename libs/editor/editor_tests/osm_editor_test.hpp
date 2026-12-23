@@ -40,6 +40,8 @@ public:
   void HaveMapEditsOrNotesToUploadTest();
   void HaveMapEditsToUploadTest();
   void UploadChangesStartResultTest();
+  void ReplayCreatedJournalTest();
+  void ReplayModifiedJournalTest();
   void GetStatsTest();
   void IsCreatedFeatureTest();
   void ForEachFeatureInMwmRectAndScaleTest();

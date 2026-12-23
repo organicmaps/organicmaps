@@ -12,6 +12,7 @@
 #include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
+#include <algorithm>
 #include <span>
 #include <vector>
 
@@ -19,7 +20,6 @@ namespace editor
 {
 namespace
 {
-std::string_view constexpr kOpeningHoursKey = "opening_hours";
 std::string_view constexpr kCuisineKey = "cuisine";
 std::string_view constexpr kHouseNumberKey = "addr:housenumber";
 std::string_view constexpr kLocalNamePrefix = "name:";
@@ -31,6 +31,7 @@ constexpr char const * kTokenSeparators = ";";
 constexpr char const * kCuisineTokenSeparators = ",;";
 
 using Canonicalizer = std::string (*)(std::string);
+using Comparator = bool (*)(std::string_view, std::string_view);
 
 template <auto Formatter>
 std::string FormatReadOnly(std::string value)
@@ -49,6 +50,32 @@ std::string Identity(std::string v)
   return v;
 }
 
+std::string CanonicalizeWifi(std::string value)
+{
+  if (value == "yes" || value == "free")
+    return "wlan";
+  return value == "no" ? "no" : "";
+}
+
+std::string CanonicalizeDiet(std::string value)
+{
+  return value == "yes" || value == "only" ? "yes" : "";
+}
+
+std::string CanonicalizeDenomination(std::string value)
+{
+  if (value == "latter_day_saints")
+    return "mormon";
+  return value;
+}
+
+bool OpeningHoursEquivalent(std::string_view a, std::string_view b)
+{
+  osmoh::OpeningHours const lhs{a}, rhs{b};
+  // Rule order is significant in the OSM grammar.
+  return lhs.IsValid() && rhs.IsValid() && lhs == rhs;
+}
+
 // The generator normalizes every cuisine token (osm::NormalizeCuisineToken) and OM keeps the ones it
 // has a classifier type for, losing the rest, so the MWM value is a set rather than a string. Sorted
 // instead of following the classifier's type order: reproducing that order is not needed to tell an
@@ -60,7 +87,9 @@ std::string CanonicalizeCuisines(std::string const & v)
   for (std::string_view const token : strings::Tokenize(v, kCuisineTokenSeparators))
   {
     auto normalized = osm::NormalizeCuisineToken(token);
-    if (!normalized.empty() && cl.GetTypeByPathSafe({kCuisineKey, normalized}) != Classificator::INVALID_TYPE)
+    // The journal represents these types as separate diet:* fields.
+    if (!normalized.empty() && normalized != "vegetarian" && normalized != "vegan" &&
+        cl.GetTypeByPathSafe({kCuisineKey, normalized}) != Classificator::INVALID_TYPE)
       known.push_back(std::move(normalized));
   }
   base::SortUnique(known);
@@ -71,6 +100,7 @@ std::string CanonicalizeCuisines(std::string const & v)
 struct FieldAlias
 {
   std::string_view m_key;
+  Canonicalizer m_canonicalize = nullptr;
 
   // OM never writes back into this key, because its value vocabulary is not the field's: "wifi=wired"
   // is nonsense, and data/replaced_tags.txt rewrites "wifi=yes|free|no" into "internet_access" before
@@ -111,8 +141,13 @@ struct FieldPolicy
 
   // The MWM value is not what one OSM tag holds - a composed housenumber, a street name taken from
   // OM's street matching, a validator gated on the feature type. There is nothing to match an edit
-  // against, so the writer falls back to the journal key, see HasCanonicalForm().
+  // against, so the writer falls back to the journal key or the sole existing alias.
   bool m_noCanonicalForm = false;
+
+  // A raw value that explicitly negates a field the map represents only as present or absent.
+  std::string_view m_negativeValue;
+
+  Comparator m_equivalent = nullptr;
 };
 
 // These aliases come from the generator (osm2type.cpp), not from Metadata::TypeFromString, which
@@ -129,7 +164,7 @@ FieldAlias constexpr kFacebookAliases[] = {{"contact:facebook"}, {"facebook"}};
 FieldAlias constexpr kInstagramAliases[] = {{"contact:instagram"}, {"instagram"}};
 FieldAlias constexpr kTwitterAliases[] = {{"contact:twitter"}, {"twitter"}};
 FieldAlias constexpr kVkAliases[] = {{"contact:vk"}, {"vk"}};
-FieldAlias constexpr kInternetAliases[] = {{"internet_access"}, {.m_key = "wifi", .m_migrateOnWrite = true}};
+FieldAlias constexpr kInternetAliases[] = {{"internet_access"}, {"wifi", &CanonicalizeWifi, true}};
 
 // The generator composes a housenumber from these (osm2type.cpp): with both a conscription (or
 // provisional) number and a street number present it overrides an addr:housenumber that holds no
@@ -173,8 +208,7 @@ FieldEntry constexpr kFieldPolicies[] = {
     {"addr:postcode", {.m_aliases = kPostcodeAliases}},
     {"addr:flats", {}},
 
-    // Verbatim on import, but compared semantically by ValuesEquivalent().
-    {kOpeningHoursKey, {}},
+    {"opening_hours", {.m_equivalent = &OpeningHoursEquivalent}},
 
     // OSM lists several numbers or addresses in one tag, separated by ';', and each of them is a
     // value in its own right: the editor changes the one the user changed and leaves the rest alone.
@@ -185,7 +219,7 @@ FieldEntry constexpr kFieldPolicies[] = {
     {"fax", {.m_canonicalizeToken = &Identity, .m_aliases = kFaxAliases}},
     {"email", {.m_canonicalizeToken = &Identity, .m_aliases = kEmailAliases}},
 
-    {"denomination", {}},
+    {"denomination", {.m_canonicalize = &CanonicalizeDenomination}},
     // The generator's validator for these two is gated on the feature type (osm2meta.cpp), so there
     // is no canonical form a pure function can produce.
     {"operator", {.m_noCanonicalForm = true}},
@@ -232,8 +266,8 @@ FieldEntry constexpr kFieldPolicies[] = {
       .m_tokenSeparators = kCuisineTokenSeparators,
       .m_additive = true}},
     // Derived from the vegetarian/vegan cuisine types, so the value is "yes" or nothing.
-    {"diet:vegetarian", {}},
-    {"diet:vegan", {}},
+    {"diet:vegetarian", {.m_canonicalize = &CanonicalizeDiet, .m_negativeValue = "no"}},
+    {"diet:vegan", {.m_canonicalize = &CanonicalizeDiet, .m_negativeValue = "no"}},
 };
 
 FieldPolicy const * FindFieldPolicy(std::string_view journalKey)
@@ -265,6 +299,24 @@ std::vector<std::string_view> SplitAndTrim(FieldPolicy const & policy, std::stri
       tokens.push_back(token);
   }
   return tokens;
+}
+
+bool EquivalentCanonicalValues(FieldPolicy const & policy, std::string_view a, std::string_view b)
+{
+  if (a.empty() || b.empty())
+    return false;
+  if (a == b)
+    return true;
+  if (policy.m_equivalent)
+    return policy.m_equivalent(a, b);
+  if (!policy.m_canonicalizeToken)
+    return false;
+
+  auto tokensA = SplitAndTrim(policy, a);
+  auto tokensB = SplitAndTrim(policy, b);
+  base::SortUnique(tokensA);
+  base::SortUnique(tokensB);
+  return tokensA == tokensB;
 }
 
 /// @returns the canonical form of one token, or the token itself where OM has no vocabulary for it.
@@ -372,33 +424,35 @@ FieldWriteResult ApplyNorwegianNameEdit(XMLFeature & feature, std::string_view b
   return {FieldWriteStatus::Written, std::move(serverValue)};
 }
 
-/// Writes @a value into the tag @a source, or migrates it to the field's first key for an alias OM
-/// must not write back into (FieldAlias::m_migrateOnWrite). @returns true if the feature changed.
-bool WriteToSource(XMLFeature & feature, std::span<FieldAlias const> aliases, FieldAlias const & source,
-                   std::string_view value)
+struct FieldSource
 {
-  if (!source.m_migrateOnWrite)
-    return WriteTag(feature, source.m_key, value);
+  FieldAlias const & m_alias;
+  std::string m_raw;
+  std::string m_canonical;
+};
 
-  bool changed = WriteTag(feature, source.m_key, {});
-  changed |= WriteTag(feature, aliases.front().m_key, value);
-  return changed;
-}
-
-/// @returns a value the object still states for the field - what the map can show for it after the
-/// write. Empty when no tag holds the field any more, or when what is left is not something OM can
-/// read and therefore never appears on the map.
-std::string StatedValue(XMLFeature const & feature, std::span<FieldAlias const> aliases, std::string_view journalKey)
+std::vector<FieldSource> ReadSources(XMLFeature const & feature, FieldPolicy const & policy,
+                                     std::span<FieldAlias const> aliases)
 {
+  std::vector<FieldSource> sources;
   for (auto const & alias : aliases)
   {
-    if (!feature.HasTag(alias.m_key))
-      continue;
-
-    auto canonical = Canonicalize(journalKey, feature.GetTagValue(alias.m_key));
-    if (!canonical.empty())
-      return canonical;
+    if (feature.HasTag(alias.m_key))
+    {
+      auto raw = feature.GetTagValue(alias.m_key);
+      auto const canonicalize = alias.m_canonicalize ? alias.m_canonicalize : policy.m_canonicalize;
+      auto canonical = canonicalize(raw);
+      sources.push_back({alias, std::move(raw), std::move(canonical)});
+    }
   }
+  return sources;
+}
+
+std::string_view FirstStatedValue(std::vector<FieldSource> const & sources)
+{
+  for (auto const & source : sources)
+    if (!source.m_canonical.empty())
+      return source.m_canonical;
   return {};
 }
 
@@ -406,7 +460,13 @@ std::string StatedValue(XMLFeature const & feature, std::span<FieldAlias const> 
 // components it composes from.
 struct HouseNumberWrite
 {
-  bool m_refuse = false;
+  enum class Action
+  {
+    Write,
+    Refuse,
+    NothingToDo,
+  };
+  Action m_action = Action::Write;
   // The halves the new value is split back into, empty unless the object states both components.
   std::string_view m_conscriptionNumber;
   std::string_view m_streetNumber;
@@ -427,11 +487,14 @@ struct HouseNumberWrite
 /// "addr:provisionalnumber" holds a conscription number that has not been assigned yet. OM neither
 /// invents nor changes one, and writing "addr:conscriptionnumber" next to it would leave the two
 /// racing for the same half of the value, so such an object is refused.
-HouseNumberWrite ClassifyHouseNumberWrite(XMLFeature const & feature, std::string_view newValue)
+HouseNumberWrite ClassifyHouseNumberWrite(XMLFeature const & feature, std::string_view base, std::string_view newValue)
 {
-  bool const hasProvisionalNumber = feature.HasTag(kProvisionalNumberKey);
-  bool const hasConscriptionNumber = feature.HasTag(kConscriptionNumberKey) || hasProvisionalNumber;
-  bool const hasStreetNumber = feature.HasTag(kStreetNumberKey);
+  using Action = HouseNumberWrite::Action;
+  auto const provisionalNumber = feature.GetTagValue(kProvisionalNumberKey);
+  auto const conscriptionNumber = feature.GetTagValue(kConscriptionNumberKey);
+  auto const streetNumber = feature.GetTagValue(kStreetNumberKey);
+  bool const hasConscriptionNumber = !conscriptionNumber.empty() || !provisionalNumber.empty();
+  bool const hasStreetNumber = !streetNumber.empty();
 
   if (!hasConscriptionNumber && !hasStreetNumber)
     return {};
@@ -441,25 +504,39 @@ HouseNumberWrite ClassifyHouseNumberWrite(XMLFeature const & feature, std::strin
     // One component fills an empty housenumber, so a cleared value comes straight back. The value
     // itself is not composed, so everything else is an ordinary write, and the lone component is not
     // OM's to complete.
-    return {.m_refuse = newValue.empty()};
+    return {.m_action = newValue.empty() ? Action::Refuse : Action::Write};
   }
 
-  if (hasProvisionalNumber)
-    return {.m_refuse = true};
+  auto rawNumber = feature.GetTagValue(kHouseNumberKey);
+  if (rawNumber.empty())
+    rawNumber = feature.GetTagValue("contact:housenumber");
+  auto const composed = (provisionalNumber.empty() ? conscriptionNumber : provisionalNumber) + "/" + streetNumber;
 
-  // Anything that is not two halves is overridden by the composition on the next import.
   auto const slash = newValue.find('/');
-  if (slash == std::string_view::npos || newValue.find('/', slash + 1) != std::string_view::npos)
-    return {.m_refuse = true};
+  if (rawNumber.find('/') != std::string::npos && rawNumber != composed)
+  {
+    if (newValue == rawNumber)
+      return {.m_action = Action::NothingToDo};
+    return {.m_action = base == rawNumber && slash != std::string_view::npos ? Action::Write : Action::Refuse};
+  }
 
-  auto conscriptionNumber = newValue.substr(0, slash);
-  auto streetNumber = newValue.substr(slash + 1);
-  strings::Trim(conscriptionNumber);
-  strings::Trim(streetNumber);
-  if (conscriptionNumber.empty() || streetNumber.empty())
-    return {.m_refuse = true};
+  if (!provisionalNumber.empty())
+    return {.m_action = Action::Refuse};
 
-  return {.m_conscriptionNumber = conscriptionNumber, .m_streetNumber = streetNumber};
+  if (newValue == composed)
+    return {.m_action = Action::NothingToDo};
+
+  if (base != composed || slash == std::string_view::npos || newValue.find('/', slash + 1) != std::string_view::npos)
+    return {.m_action = Action::Refuse};
+
+  auto newConscriptionNumber = newValue.substr(0, slash);
+  auto newStreetNumber = newValue.substr(slash + 1);
+  strings::Trim(newConscriptionNumber);
+  strings::Trim(newStreetNumber);
+  if (newConscriptionNumber.empty() || newStreetNumber.empty())
+    return {.m_action = Action::Refuse};
+
+  return {.m_conscriptionNumber = newConscriptionNumber, .m_streetNumber = newStreetNumber};
 }
 }  // namespace
 
@@ -470,31 +547,9 @@ std::string Canonicalize(std::string_view journalKey, std::string_view rawValue)
 
 bool ValuesEquivalent(std::string_view journalKey, std::string_view a, std::string_view b)
 {
-  if (journalKey == kOpeningHoursKey)
-  {
-    osmoh::OpeningHours const lhs{a}, rhs{b};
-    // Rule order is significant in the OSM grammar, so "Sa off; Mo-Fr 8-17" is not equal to
-    // "Mo-Fr 8-17; Sa off". Reporting such a rewrite as a change is conservative and intended.
-    if (lhs.IsValid() && rhs.IsValid())
-      return lhs == rhs;
-    return a == b;
-  }
-
-  auto const canonicalA = Canonicalize(journalKey, a);
-  auto const canonicalB = Canonicalize(journalKey, b);
-  if (canonicalA == canonicalB)
-    return true;
-
-  // The value is a set of independent values, so the order the server lists them in is not a change.
   auto const & policy = GetFieldPolicy(journalKey);
-  if (!policy.m_canonicalizeToken)
-    return false;
-
-  auto tokensA = SplitAndTrim(policy, canonicalA);
-  auto tokensB = SplitAndTrim(policy, canonicalB);
-  base::SortUnique(tokensA);
-  base::SortUnique(tokensB);
-  return tokensA == tokensB;
+  return a == b || EquivalentCanonicalValues(policy, policy.m_canonicalize(std::string{a}),
+                                             policy.m_canonicalize(std::string{b}));
 }
 
 bool HasFieldPolicy(std::string_view journalKey)
@@ -502,13 +557,8 @@ bool HasFieldPolicy(std::string_view journalKey)
   return FindFieldPolicy(journalKey) != nullptr;
 }
 
-bool HasCanonicalForm(std::string_view journalKey)
-{
-  return !GetFieldPolicy(journalKey).m_noCanonicalForm;
-}
-
 FieldWriteResult ApplyFieldEdit(XMLFeature & feature, std::string_view journalKey, std::string_view base,
-                                std::string_view newValue)
+                                std::string_view newValue, bool hasOriginal)
 {
   ASSERT(!journalKey.empty(), ());
 
@@ -525,26 +575,8 @@ FieldWriteResult ApplyFieldEdit(XMLFeature & feature, std::string_view journalKe
     aliases = policy.m_aliases;
   }
 
-  // Where this object states the field, and what it states, for the upload guard to reconcile
-  // against. Two aliases holding different values leave the guard nothing to reconcile to.
-  std::vector<FieldAlias> sources;
-  std::string serverValue;
-  bool sourcesDisagree = false;
-  for (auto const & alias : aliases)
-  {
-    if (!feature.HasTag(alias.m_key))
-      continue;
-    sources.push_back(alias);
-
-    auto canonical = Canonicalize(journalKey, feature.GetTagValue(alias.m_key));
-    if (canonical.empty())
-      continue;
-
-    if (serverValue.empty())
-      serverValue = std::move(canonical);
-    else if (!ValuesEquivalent(journalKey, serverValue, canonical))
-      sourcesDisagree = true;
-  }
+  auto const sources = ReadSources(feature, policy, aliases);
+  auto const serverValue = FirstStatedValue(sources);
 
   // A housenumber the object composes from tags of its own is written as those tags too, or refused
   // where the composition would take the write back. This is a fact read off the generator, not
@@ -552,9 +584,13 @@ FieldWriteResult ApplyFieldEdit(XMLFeature & feature, std::string_view journalKe
   HouseNumberWrite composition;
   if (journalKey == kHouseNumberKey)
   {
-    composition = ClassifyHouseNumberWrite(feature, newValue);
-    if (composition.m_refuse)
-      return {FieldWriteStatus::Unrepresentable, std::move(serverValue)};
+    composition = ClassifyHouseNumberWrite(feature, base, newValue);
+    switch (composition.m_action)
+    {
+    case HouseNumberWrite::Action::Write: break;
+    case HouseNumberWrite::Action::Refuse: return {FieldWriteStatus::Unrepresentable, std::string{serverValue}};
+    case HouseNumberWrite::Action::NothingToDo: return {FieldWriteStatus::NothingToDo, std::string{newValue}};
+    }
   }
 
   // The components are written with the value they were split from: leaving them behind would keep
@@ -580,42 +616,44 @@ FieldWriteResult ApplyFieldEdit(XMLFeature & feature, std::string_view journalKe
   auto const finish = [&](bool changed) -> FieldWriteResult
   {
     if (!changed)
-      return {FieldWriteStatus::NothingToDo, std::move(serverValue)};
+      return {FieldWriteStatus::NothingToDo, std::string{serverValue}};
 
     if (newValue.empty())
-      if (auto stated = StatedValue(feature, aliases, journalKey); !stated.empty())
-        return {FieldWriteStatus::ClearedButStillStated, std::move(stated)};
+    {
+      auto const remaining = ReadSources(feature, policy, aliases);
+      if (auto stated = FirstStatedValue(remaining); !stated.empty())
+        return {FieldWriteStatus::ClearedButStillStated, std::string{stated}};
+    }
 
-    return {FieldWriteStatus::Written, std::move(serverValue)};
+    return {FieldWriteStatus::Written, std::string{serverValue}};
   };
 
-  // A replay of our own upload, or somebody who made the same edit: the object already says it.
-  // Checked before the source is located, because after a successful upload nothing holds `base` any
-  // more and the field would look like a third-party conflict forever.
-  if (!newValue.empty())
+  auto const canonicalBase = policy.m_canonicalize(std::string{base});
+  auto const canonicalNew = policy.m_canonicalize(std::string{newValue});
+  auto const matchesValue = [&](FieldSource const & source, std::string_view value, std::string_view canonical)
   {
-    for (auto const & source : sources)
-      if (ValuesEquivalent(journalKey, feature.GetTagValue(source.m_key), newValue))
-        return {FieldWriteStatus::NothingToDo, std::move(serverValue)};
-  }
-  else if (sources.empty())
-  {
-    // Clearing a field the object does not state: the end state the user asked for already holds.
-    return {FieldWriteStatus::NothingToDo, {}};
-  }
+    // The first journal entry can come from an imported MWM, such as a height rounded to "0",
+    // or from the editor after a previous upload, such as a website ending in '/'.
+    return (!source.m_alias.m_canonicalize && source.m_raw == value) ||
+           EquivalentCanonicalValues(policy, source.m_canonical, value) ||
+           (value != canonical && EquivalentCanonicalValues(policy, source.m_canonical, canonical));
+  };
+  auto const hasNewValue = [&](FieldSource const & source) { return matchesValue(source, newValue, canonicalNew); };
 
-  // The tags that hold the value OM showed the user - the ones the generator picked, since that is
-  // where `base` came from. Empty when the user is adding where the map showed them nothing.
-  std::vector<FieldAlias> matched;
-  if (!base.empty())
-    for (auto const & source : sources)
-      if (ValuesEquivalent(journalKey, feature.GetTagValue(source.m_key), base))
-        matched.push_back(source);
+  // Match the edited source before recognizing a replay. An unrelated alias may already have the
+  // new value while the tag the user saw still holds the old one.
+  std::vector<FieldSource const *> matched;
+  for (auto const & source : sources)
+    if (base.empty() ? !policy.m_negativeValue.empty() && source.m_raw == policy.m_negativeValue
+                     : matchesValue(source, base, canonicalBase))
+      matched.push_back(&source);
 
   if (matched.empty())
   {
-    // Nothing holds the field: the one place where the order of the aliases decides anything.
-    if (base.empty() && sources.empty())
+    if ((newValue.empty() && sources.empty()) || (!newValue.empty() && std::ranges::any_of(sources, hasNewValue)))
+      return finish(false);
+
+    if (sources.empty() && base.empty())
     {
       bool changed = WriteTag(feature, aliases.front().m_key, newValue);
       changed |= writeComponents();
@@ -625,38 +663,62 @@ FieldWriteResult ApplyFieldEdit(XMLFeature & feature, std::string_view journalKe
     // Something holds the field and the map did not show it: OM cannot read it, or it appeared after
     // the user's map snapshot. Where the field's values add up, a token joins the claims instead of
     // overwriting one that was never seen; where it states one fact, the two claims are a conflict.
-    if (base.empty() && policy.m_canonicalizeToken && policy.m_additive)
+    if (base.empty() && policy.m_additive && !sources.front().m_alias.m_migrateOnWrite)
     {
       auto const & source = sources.front();
-      auto const out = ApplyTokenDelta(policy, feature.GetTagValue(source.m_key), base, newValue);
-      return finish(WriteToSource(feature, aliases, source, out));
+      if (journalKey == "internet_access")
+      {
+        // A denial cannot be joined to a list of access methods. Apply a denial to a list that
+        // import did not show, or treat a newer, explicit denial as a conflict.
+        if (canonicalNew == "no" && source.m_canonical.empty())
+          return finish(WriteTag(feature, source.m_alias.m_key, newValue));
+        if (canonicalNew == "no" || base::IsExist(TokenKeys(policy, source.m_raw), "no"))
+          return {FieldWriteStatus::Unrepresentable, std::string{serverValue}};
+      }
+      return finish(WriteTag(feature, source.m_alias.m_key, ApplyTokenDelta(policy, source.m_raw, base, newValue)));
     }
 
-    // The MWM value is not what a tag holds, so a missing source classifies nothing: apply the edit
-    // to the journal key, which is what the editor did for every field before source matching.
-    if (policy.m_noCanonicalForm)
+    // A derived value may differ from every tag. Update the sole alias where it exists, or use the
+    // journal key when the field has no tag or already has a primary tag.
+    if (policy.m_noCanonicalForm && (hasOriginal || sources.empty()))
     {
-      bool changed = WriteTag(feature, journalKey, newValue);
+      bool changed = WriteTag(feature, sources.size() == 1 ? sources.front().m_alias.m_key : journalKey, newValue);
       changed |= writeComponents();
       return finish(changed);
     }
 
-    // Neither the value the user saw nor a single server value to reconcile it with.
-    if (sourcesDisagree)
-      return {FieldWriteStatus::Ambiguous, {}};
+    // Distinguish aliases with incompatible values from a single newer value in the upload error.
+    for (auto const & source : sources)
+      if (!source.m_canonical.empty() && !EquivalentCanonicalValues(policy, source.m_canonical, serverValue))
+        return {FieldWriteStatus::Ambiguous, {}};
 
-    return {FieldWriteStatus::Unrepresentable, std::move(serverValue)};
+    return {FieldWriteStatus::Unrepresentable, std::string{serverValue}};
   }
+
+  auto const * primary = sources.front().m_alias.m_key == journalKey ? &sources.front() : nullptr;
+  if (!newValue.empty() && primary && !base::IsExist(matched, primary) && !hasNewValue(*primary) &&
+      std::ranges::any_of(matched, [](auto const * source) { return source->m_alias.m_migrateOnWrite; }))
+    return {FieldWriteStatus::Unrepresentable, std::string{serverValue}};
 
   // Every matching source holds exactly the value the user was editing, so the same delta applies to
   // each of them. Updating only one would leave a stale copy that can win the next import race.
   bool changed = writeComponents();
-  for (auto const & source : matched)
+  for (auto const * source : matched)
   {
-    auto const out = policy.m_canonicalizeToken
-                       ? ApplyTokenDelta(policy, feature.GetTagValue(source.m_key), base, newValue)
-                       : std::string{newValue};
-    changed |= WriteToSource(feature, aliases, source, out);
+    if (!newValue.empty() && hasNewValue(*source))
+      continue;
+
+    if (source->m_alias.m_migrateOnWrite)
+    {
+      changed |= WriteTag(feature, source->m_alias.m_key, {});
+      if (!newValue.empty() && (!primary || !hasNewValue(*primary)))
+        changed |= WriteTag(feature, journalKey, newValue);
+      continue;
+    }
+
+    auto const out =
+        policy.m_canonicalizeToken ? ApplyTokenDelta(policy, source->m_raw, base, newValue) : std::string{newValue};
+    changed |= WriteTag(feature, source->m_alias.m_key, out);
   }
 
   return finish(changed);

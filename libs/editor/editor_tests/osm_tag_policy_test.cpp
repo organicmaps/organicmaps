@@ -12,7 +12,6 @@
 
 #include "coding/string_utf8_multilang.hpp"
 
-#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -22,7 +21,6 @@ namespace osm_tag_policy_test
 using editor::ApplyFieldEdit;
 using editor::Canonicalize;
 using editor::FieldWriteStatus;
-using editor::HasCanonicalForm;
 using editor::HasFieldPolicy;
 using editor::ValuesEquivalent;
 using editor::XMLFeature;
@@ -93,7 +91,7 @@ UNIT_TEST(OsmTagPolicy_CanonicalizeInternet)
   TEST_EQUAL(Canonicalize("internet_access", "wifi"), "wlan", ());
   TEST_EQUAL(Canonicalize("internet_access", "public"), "wlan", ());
   TEST_EQUAL(Canonicalize("internet_access", "terminal"), "terminal", ());
-  // The generator drops what it cannot parse, so the MWM holds nothing and the two compare equal.
+  // The generator drops what it cannot parse, so the MWM holds neither value.
   TEST_EQUAL(Canonicalize("internet_access", "terminal;wlan"), "", ());
   TEST_EQUAL(Canonicalize("internet_access", "customers"), "", ());
 }
@@ -262,7 +260,7 @@ UNIT_TEST(OsmTagPolicy_CanonicalizeRealWorldValues)
   for (auto const & [key, raw, canonical] : kKept)
   {
     TEST_EQUAL(Canonicalize(key, raw), canonical, (key, raw));
-    TEST_EQUAL(Canonicalize(key, canonical), canonical, ("Canonicalization must be idempotent", key, raw));
+    TEST_EQUAL(Canonicalize(key, canonical), canonical, (key, raw));
   }
 
   // Values the generator drops as well, so the map shows nothing for them. The field is then not
@@ -297,8 +295,14 @@ UNIT_TEST(OsmTagPolicy_CanonicalizeRealWorldValues)
   // the user can pick has to survive canonicalization, or the edit could not be matched to the tag it
   // came from.
   std::vector<std::string_view> const kCuisinePath = {"cuisine"};
-  classif().GetObject(classif().GetTypeByPath(kCuisinePath))->ForEachObject([](ClassifObject const & o) {
-    TEST_EQUAL(Canonicalize("cuisine", o.GetName()), o.GetName(), ());
+  classif()
+      .GetObject(classif().GetTypeByPath(kCuisinePath))
+      ->ForEachObject([](ClassifObject const & o)
+  {
+    if (o.GetName() == "vegetarian" || o.GetName() == "vegan")
+      TEST(Canonicalize("cuisine", o.GetName()).empty(), (o.GetName(), "Recorded as a diet preference"));
+    else
+      TEST_EQUAL(Canonicalize("cuisine", o.GetName()), o.GetName(), ());
   });
 
   // opening_hours is stored verbatim, so what matters is that a real value parses: an unparseable one
@@ -319,12 +323,11 @@ UNIT_TEST(OsmTagPolicy_CanonicalizeRealWorldValues)
   TEST(!ValuesEquivalent("opening_hours", "Mo-Su 00:00-24:00", "24/7"), ());
 }
 
-UNIT_TEST(OsmTagPolicy_Idempotent)
+UNIT_TEST(OsmTagPolicy_CanonicalizeAlreadyNormalizedExamples)
 {
   classificator::Load();
 
-  // The upload guard compares an already canonical old_value against a canonicalized server value,
-  // so applying the canonicalizer twice must not change anything.
+  // These editor and map values share a stable canonical representation.
   std::pair<char const *, char const *> const kValues[] = {
       {"name", "Café"},
       {"addr:housenumber", "12 a"},
@@ -409,18 +412,6 @@ UNIT_TEST(OsmTagPolicy_Completeness)
     TEST(HasFieldPolicy(key), ("No policy for the editable field", key));
 }
 
-UNIT_TEST(OsmTagPolicy_NoCanonicalForm)
-{
-  // Exactly these fields hold an MWM value that no single OSM tag carries: a housenumber composed
-  // from addr:conscriptionnumber/addr:streetnumber, a street name taken from OM's street matching,
-  // and two fields whose generator validator is gated on the feature type. For them the writer has
-  // nothing to match an edit against and applies it to the journal key.
-  std::set<std::string_view> const kNoCanonicalForm = {"addr:housenumber", "addr:street", "operator", "ele"};
-
-  for (auto const & key : EditableFields())
-    TEST_EQUAL(HasCanonicalForm(key), !kNoCanonicalForm.contains(key), (key));
-}
-
 UNIT_TEST(OsmTagPolicy_WriteUpdatesTheAliasThatHeldTheValue)
 {
   // The tag that holds the value the user saw is the tag the generator picked, so updating it in
@@ -469,7 +460,7 @@ UNIT_TEST(OsmTagPolicy_WriteAliasWifi)
   TEST_EQUAL(TagOrNone(feature, "wifi"), "-", ());
 
   // The same migration when "wifi" is the only key that holds the field.
-  auto bare = MakeNode({{"wifi", "wlan"}});
+  auto bare = MakeNode({{"wifi", "yes"}});
   TEST_EQUAL(ApplyFieldEdit(bare, "internet_access", "wlan", "wired").m_status, FieldWriteStatus::Written, ());
   TEST_EQUAL(TagOrNone(bare, "internet_access"), "wired", ());
   TEST_EQUAL(TagOrNone(bare, "wifi"), "-", ());
@@ -721,6 +712,9 @@ UNIT_TEST(OsmTagPolicy_WriteHouseNumberUpdatesItsComponents)
   // leaving the components as they were would keep the object stating the old address, and would put
   // it back on the map as soon as the new housenumber lost its '/'.
   auto composed = MakeNode({{"addr:conscriptionnumber", "223"}, {"addr:streetnumber", "5"}});
+  TEST_EQUAL(ApplyFieldEdit(composed, "addr:housenumber", "123/6", "223/5").m_status, FieldWriteStatus::NothingToDo,
+             ());
+  TEST_EQUAL(TagOrNone(composed, "addr:housenumber"), "-", ());
   TEST_EQUAL(ApplyFieldEdit(composed, "addr:housenumber", "223/5", "123/6").m_status, FieldWriteStatus::Written, ());
   TEST_EQUAL(TagOrNone(composed, "addr:housenumber"), "123/6", ());
   TEST_EQUAL(TagOrNone(composed, "addr:conscriptionnumber"), "123", ());
@@ -1063,5 +1057,103 @@ UNIT_TEST(OsmTagPolicy_WriteAgreesWithTheGenerator)
     TEST_EQUAL(ApplyFieldEdit(feature, key, base, newValue).m_status, FieldWriteStatus::Written, (key, raw));
     TEST(ValuesEquivalent(key, TagOrNone(feature, key), newValue), (key, raw, TagOrNone(feature, key)));
   }
+}
+
+UNIT_TEST(OsmTagPolicy_WriteUsesTheWifiReplacementRules)
+{
+  for (auto const & [raw, base] : {std::pair{"yes", "wlan"}, {"free", "wlan"}, {"no", "no"}})
+  {
+    auto feature = MakeNode({{"wifi", raw}});
+    TEST_EQUAL(ApplyFieldEdit(feature, "internet_access", base, "wired").m_status, FieldWriteStatus::Written, (raw));
+    TEST_EQUAL(TagOrNone(feature, "internet_access"), "wired", (raw));
+    TEST_EQUAL(TagOrNone(feature, "wifi"), "-", (raw));
+  }
+
+  auto newer = MakeNode({{"internet_access", "terminal"}, {"wifi", "yes"}});
+  TEST_EQUAL(ApplyFieldEdit(newer, "internet_access", "wlan", "wired").m_status, FieldWriteStatus::Unrepresentable, ());
+  TEST_EQUAL(TagOrNone(newer, "internet_access"), "terminal", ());
+  TEST_EQUAL(TagOrNone(newer, "wifi"), "yes", ());
+}
+
+UNIT_TEST(OsmTagPolicy_WriteDenominationAndDietReplacements)
+{
+  auto denomination = MakeNode({{"denomination", "latter_day_saints"}});
+  TEST_EQUAL(ApplyFieldEdit(denomination, "denomination", "mormon", "catholic").m_status, FieldWriteStatus::Written,
+             ());
+  TEST_EQUAL(TagOrNone(denomination, "denomination"), "catholic", ());
+
+  for (auto const * key : {"diet:vegetarian", "diet:vegan"})
+  {
+    auto cleared = MakeNode({{key, "only"}});
+    TEST_EQUAL(ApplyFieldEdit(cleared, key, "yes", "").m_status, FieldWriteStatus::Written, (key));
+    TEST_EQUAL(TagOrNone(cleared, key), "-", (key));
+
+    auto checked = MakeNode({{key, "no"}});
+    TEST_EQUAL(ApplyFieldEdit(checked, key, "", "yes").m_status, FieldWriteStatus::Written, (key));
+    TEST_EQUAL(TagOrNone(checked, key), "yes", (key));
+  }
+}
+
+UNIT_TEST(OsmTagPolicy_WriteCuisinePreservesDiet)
+{
+  classificator::Load();
+  auto feature = MakeNode({{"cuisine", "pizza;vegetarian"}, {"diet:vegetarian", "only"}});
+  TEST_EQUAL(ApplyFieldEdit(feature, "cuisine", "pizza", "burger").m_status, FieldWriteStatus::Written, ());
+  TEST_EQUAL(TagOrNone(feature, "cuisine"), "vegetarian;burger", ());
+  TEST_EQUAL(TagOrNone(feature, "diet:vegetarian"), "only", ());
+}
+
+UNIT_TEST(OsmTagPolicy_WriteDoesNotConfuseAnAliasWithAReplay)
+{
+  auto feature = MakeNode({{"phone", "+1 5551111"}, {"mobile", "+1 5559999"}});
+  TEST_EQUAL(ApplyFieldEdit(feature, "phone", "+1 5551111", "+1 5559999").m_status, FieldWriteStatus::Written, ());
+  TEST_EQUAL(TagOrNone(feature, "phone"), "+1 5559999", ());
+  TEST_EQUAL(TagOrNone(feature, "mobile"), "+1 5559999", ());
+  TEST_EQUAL(ApplyFieldEdit(feature, "phone", "+1 5551111", "+1 5559999").m_status, FieldWriteStatus::NothingToDo, ());
+}
+
+UNIT_TEST(OsmTagPolicy_WriteAnExplicitHouseNumberKeepsUnrelatedComponents)
+{
+  auto feature =
+      MakeNode({{"addr:housenumber", "10/2"}, {"addr:conscriptionnumber", "223"}, {"addr:streetnumber", "5"}});
+  TEST_EQUAL(ApplyFieldEdit(feature, "addr:housenumber", "10/2", "11/3").m_status, FieldWriteStatus::Written, ());
+  TEST_EQUAL(TagOrNone(feature, "addr:housenumber"), "11/3", ());
+  TEST_EQUAL(TagOrNone(feature, "addr:conscriptionnumber"), "223", ());
+  TEST_EQUAL(TagOrNone(feature, "addr:streetnumber"), "5", ());
+  TEST_EQUAL(ApplyFieldEdit(feature, "addr:housenumber", "10/2", "12/4").m_status, FieldWriteStatus::Unrepresentable,
+             ());
+  TEST_EQUAL(TagOrNone(feature, "addr:housenumber"), "11/3", ());
+}
+
+UNIT_TEST(OsmTagPolicy_WriteChangesInternetAccessToNo)
+{
+  auto feature = MakeNode({{"internet_access", "terminal;wlan"}});
+  TEST_EQUAL(ApplyFieldEdit(feature, "internet_access", "", "no").m_status, FieldWriteStatus::Written, ());
+  TEST_EQUAL(TagOrNone(feature, "internet_access"), "no", ());
+}
+
+UNIT_TEST(OsmTagPolicy_WriteUsesTheOnlyStreetAlias)
+{
+  auto feature = MakeNode({{"contact:street", "Hauptstr."}});
+  TEST_EQUAL(ApplyFieldEdit(feature, "addr:street", "Hauptstraße", "Nebenstraße").m_status, FieldWriteStatus::Written,
+             ());
+  TEST_EQUAL(TagOrNone(feature, "contact:street"), "Nebenstraße", ());
+  TEST_EQUAL(TagOrNone(feature, "addr:street"), "-", ());
+}
+
+UNIT_TEST(OsmTagPolicy_DifferentUnreadableValuesAreNotEquivalent)
+{
+  TEST(!ValuesEquivalent("internet_access", "customers", "limited"), ());
+  TEST(ValuesEquivalent("internet_access", "customers", "customers"), ());
+
+  classificator::Load();
+  TEST(!ValuesEquivalent("cuisine", "klingon", "romulan"), ());
+}
+
+UNIT_TEST(OsmTagPolicy_WriteMatchesTheStoredHeightBeforeRounding)
+{
+  auto feature = MakeNode({{"height", "0.01 m"}});
+  TEST_EQUAL(ApplyFieldEdit(feature, "height", "0", "2").m_status, FieldWriteStatus::Written, ());
+  TEST_EQUAL(TagOrNone(feature, "height"), "2", ());
 }
 }  // namespace osm_tag_policy_test

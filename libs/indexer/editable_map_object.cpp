@@ -633,13 +633,13 @@ void EditableMapObject::ApplyJournalEntry(JournalEntry const & entry)
       break;
     }
 
-    if (tagModData.key == "addr:street")
+    if (tagModData.key == kJournalKeyStreet)
       m_street.m_defaultName = tagModData.new_value;
 
-    else if (tagModData.key == "addr:housenumber")
+    else if (tagModData.key == kJournalKeyHouseNumber)
       m_houseNumber = tagModData.new_value;
 
-    else if (tagModData.key == kTagCuisine)
+    else if (tagModData.key == kJournalKeyCuisine)
     {
       Classificator const & cl = classif();
       // Remove old cuisine values
@@ -651,7 +651,7 @@ void EditableMapObject::ApplyJournalEntry(JournalEntry const & entry)
       for (std::string_view const cuisine : newCuisines)
         m_types.SafeAdd(cl.GetTypeByPathSafe({kTagCuisine, cuisine}));
     }
-    else if (tagModData.key == "diet:vegetarian")
+    else if (tagModData.key == kJournalKeyVegetarian)
     {
       Classificator const & cl = classif();
       uint32_t const vegetarianType = cl.GetTypeByPathSafe({kTagCuisine, "vegetarian"});
@@ -660,7 +660,7 @@ void EditableMapObject::ApplyJournalEntry(JournalEntry const & entry)
       else
         m_types.Remove(vegetarianType);
     }
-    else if (tagModData.key == "diet:vegan")
+    else if (tagModData.key == kJournalKeyVegan)
     {
       Classificator const & cl = classif();
       uint32_t const veganType = cl.GetTypeByPathSafe({kTagCuisine, "vegan"});

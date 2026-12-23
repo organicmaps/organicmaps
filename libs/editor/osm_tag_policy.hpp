@@ -17,9 +17,8 @@ class XMLFeature;
 // third-party conflicts, so everything that has to compare them goes through Canonicalize() here.
 
 /// Maps a raw OSM value of the field named by @a journalKey into the MWM value domain: the value the
-/// map ends up showing, not the output of any single stage of the import. Idempotent. Returns an
-/// empty string for a value the map does not keep, and the value verbatim for a key with no policy
-/// entry.
+/// map ends up showing. Returns an empty string for a value the map drops, and the raw value for a
+/// key with no policy entry.
 std::string Canonicalize(std::string_view journalKey, std::string_view rawValue);
 
 /// True if two raw OSM values mean the same thing for this field. opening_hours is compared
@@ -31,13 +30,6 @@ bool ValuesEquivalent(std::string_view journalKey, std::string_view a, std::stri
 /// True if the field has an explicit policy entry. Every editable field must have one, otherwise
 /// its values are compared in the wrong domain - see the completeness test in editor_tests.
 bool HasFieldPolicy(std::string_view journalKey);
-
-/// True if the MWM value of the field is what a single OSM tag holds, so that Canonicalize() can map
-/// a server value into the same domain. Where it is not - a composed housenumber, a street name that
-/// comes from OM's street matching, a validator gated on the feature type - there is nothing to match
-/// an edit against, so ApplyFieldEdit() applies it instead of refusing: a difference it cannot
-/// classify is far more likely to be a formatting variant than a third-party edit.
-bool HasCanonicalForm(std::string_view journalKey);
 
 enum class FieldWriteStatus
 {
@@ -55,10 +47,8 @@ enum class FieldWriteStatus
 struct FieldWriteResult
 {
   FieldWriteStatus m_status = FieldWriteStatus::NothingToDo;
-  /// Canonical value of the field as the feature holds it, for the upload guard to reconcile a
-  /// conflict against - and, for ClearedButStillStated, the value the clear left behind. Empty when
-  /// the field is absent, when the sources disagree (Ambiguous), and when the value is composed
-  /// rather than held by a tag.
+  /// Canonical server value for upload diagnostics. For ClearedButStillStated, this is the value
+  /// remaining after the edit. For Ambiguous, a single server value is unavailable.
   std::string m_serverValue;
 };
 
@@ -69,8 +59,9 @@ struct FieldWriteResult
 /// shared Norwegian name slot. An empty @a newValue clears the field, taking away what the user
 /// saw and leaving whatever OM's canonical view does not represent. Writes nothing and reports
 /// why when the source cannot be located, see FieldWriteStatus.
+/// A creation journal has no original map value, so @a hasOriginal is false during its replay.
 FieldWriteResult ApplyFieldEdit(XMLFeature & feature, std::string_view journalKey, std::string_view base,
-                                std::string_view newValue);
+                                std::string_view newValue, bool hasOriginal = true);
 
 std::string DebugPrint(FieldWriteStatus status);
 }  // namespace editor
