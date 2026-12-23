@@ -9,7 +9,6 @@ import androidx.lifecycle.DefaultLifecycleObserver;
 import app.organicmaps.car.screens.FreeDriveScreen;
 import app.organicmaps.car.screens.MapScreen;
 import app.organicmaps.car.screens.NavigationScreen;
-import app.organicmaps.car.screens.PlaceScreen;
 import app.organicmaps.car.screens.download.DownloadMapsScreenBuilder;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.display.DisplayManager;
@@ -75,15 +74,9 @@ final class CarRegionDownloadPrompt
     if (!mDisplayManager.isCarDisplayUsed() || countryId.equals(mLastOfferedCountryId))
       return;
     mLastOfferedCountryId = null;
-    if (countryId.isEmpty())
-    {
-      mPendingCountryId = null;
-      return;
-    }
-    final boolean alreadyPending = mPendingCountryId != null;
-    mPendingCountryId = countryId;
+    mPendingCountryId = countryId.isEmpty() ? null : countryId;
     // Installed regions look missing to CountryItem.fill() until registration completes.
-    if (!alreadyPending && mCanOffer.getAsBoolean())
+    if (mCanOffer.getAsBoolean())
       scheduleOffer();
   }
 
@@ -92,7 +85,7 @@ final class CarRegionDownloadPrompt
     if (mPendingCountryId == null || !mCanOffer.getAsBoolean())
       return;
     final Screen top = mScreenManager.getTop();
-    if (top instanceof PlaceScreen || top instanceof NavigationScreen || RoutingController.get().isNavigating())
+    if (top instanceof NavigationScreen || RoutingController.get().isNavigating())
     {
       mPendingCountryId = null;
       return;

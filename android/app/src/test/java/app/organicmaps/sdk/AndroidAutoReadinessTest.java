@@ -205,11 +205,14 @@ public class AndroidAutoReadinessTest
   }
 
   @Test
-  public void viewportReportedBeforeStartWaitsForTheHost()
+  public void viewportReportedDuringRendererCreationWaitsForTheHost()
   {
-    createSession();
+    mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenAnswer(call -> {
+      MapStorage.reportCountry("Missing");
+      return mRenderer;
+    });
     mReadiness.complete();
-    MapStorage.reportCountry("Missing");
+    createSession();
     idle();
     assertSame(mRoot, mScreens.getTop());
     moveTo(Lifecycle.State.STARTED);
@@ -358,7 +361,7 @@ public class AndroidAutoReadinessTest
   }
 
   @Test
-  public void countryReportsDuringRestorationLeaveTheRoutePreviewVisible()
+  public void missingRegionIsOfferedOnlyAfterTheRestoredPreviewCloses()
   {
     saveRoute();
     startSession();
@@ -369,6 +372,9 @@ public class AndroidAutoReadinessTest
     MapStorage.reportCountry("Second region");
     idle();
     assertSame(route, mScreens.getTop());
+    route.finish();
+    idle();
+    assertTrue(mScreens.getTop() instanceof DownloadMapsScreen);
   }
 
   @Test

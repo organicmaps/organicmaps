@@ -5,20 +5,28 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Application;
+import android.content.Intent;
+import androidx.car.app.AppManager;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
+import androidx.car.app.HandshakeInfo;
 import androidx.car.app.Screen;
 import androidx.car.app.ScreenManager;
 import androidx.car.app.SessionInfo;
 import androidx.car.app.navigation.NavigationManager;
+import androidx.car.app.testing.SessionController;
+import androidx.car.app.testing.TestCarContext;
+import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LifecycleRegistry;
@@ -28,7 +36,9 @@ import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.MapsReadiness;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.Router;
+import app.organicmaps.sdk.car.CarSensorsManager;
 import app.organicmaps.sdk.car.renderer.Renderer;
+import app.organicmaps.sdk.car.renderer.RendererFactory;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.location.LocationHelper;
@@ -46,8 +56,10 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
@@ -133,6 +145,7 @@ public class NavigationStartFailureTest
   private CarContext mCar;
   private ScreenManager mScreens;
   private ScreenManager mRestoredScreens;
+  private SessionController mCarSession;
   private OrganicMaps mMaps;
   private Renderer mRenderer;
   private CarToast mToast;
@@ -156,7 +169,9 @@ public class NavigationStartFailureTest
     mToast = mock(CarToast.class);
     mToasts = mockStatic(CarToast.class);
     mToasts
-        .when(() -> CarToast.makeText(mCar, app.organicmaps.car.R.string.navigation_start_error, CarToast.LENGTH_LONG))
+        .when(()
+                  -> CarToast.makeText(any(CarContext.class), eq(app.organicmaps.car.R.string.navigation_start_error),
+                                       eq(CarToast.LENGTH_LONG)))
         .thenReturn(mToast);
 
     ShadowFramework.sPoints = new RouteMarkData[] {
@@ -175,6 +190,8 @@ public class NavigationStartFailureTest
   @After
   public void tearDown()
   {
+    if (mCarSession != null)
+      mCarSession.moveToState(Lifecycle.State.DESTROYED);
     mToasts.close();
     mControllers.close();
     mRouter.close();
@@ -243,34 +260,34 @@ public class NavigationStartFailureTest
     when(display.isCarDisplayUsed()).thenReturn(true);
     final MapsReadiness readiness = mock(MapsReadiness.class);
     when(mMaps.getMapsReadiness()).thenReturn(readiness);
+    when(readiness.isReady()).thenReturn(true);
     doAnswer(invocation -> {
       invocation.<Runnable>getArgument(0).run();
       return null;
     })
         .when(readiness)
         .runWhenReady(any());
+    when(mRenderer.isRenderingActive()).thenReturn(true);
     final CarAppSessionBase session = new CarAppSessionBase(mMaps, display, mock(SessionInfo.class), false) {
-      {
-        mSurfaceRenderer = mRenderer;
-      }
-
-      @Override
-      public void onCreate(LifecycleOwner owner)
-      {}
-
       @Override
       protected Screen prepareScreens()
       {
         return new MapScreen(getCarContext(), mMaps, mRenderer);
       }
     };
-    mRestoredScreens = session.getCarContext().getCarService(ScreenManager.class);
-    mRestoredScreens.push(new MapScreen(mCar, mMaps, mRenderer));
-    session.setCarContextInternal(mCar);
+    final TestCarContext context = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
+    context.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.getLatest()));
+    context.overrideCarService(AppManager.class, mock(AppManager.class));
+    mRestoredScreens = context.getCarService(ScreenManager.class);
+    mCarSession = new SessionController(session, context, new Intent(Intent.ACTION_MAIN));
     try (MockedStatic<LocationUtils> permissions = mockStatic(LocationUtils.class);
-         MockedStatic<ThemeUtils> theme = mockStatic(ThemeUtils.class))
+         MockedStatic<ThemeUtils> theme = mockStatic(ThemeUtils.class);
+         MockedStatic<RendererFactory> renderers = mockStatic(RendererFactory.class);
+         MockedConstruction<CarSensorsManager> sensors = mockConstruction(CarSensorsManager.class))
     {
-      ((LifecycleRegistry) session.getLifecycle()).setCurrentState(Lifecycle.State.STARTED);
+      renderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(mRenderer);
+      mCarSession.moveToState(Lifecycle.State.CREATED);
+      mCarSession.moveToState(Lifecycle.State.STARTED);
     }
     return session;
   }
