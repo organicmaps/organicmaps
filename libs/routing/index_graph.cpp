@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <iterator>
-#include <limits>
+#include <utility>
 
 namespace routing
 {
@@ -178,16 +178,20 @@ std::optional<JointEdge> IndexGraph::GetJointEdgeByLastPoint(Segment const & par
   return {};
 }
 
-void IndexGraph::Build(uint32_t numJoints)
+void IndexGraph::Build(uint32_t numJoints, RoadIndex::Entries && entries)
 {
-  m_jointIndex.Build(m_roadIndex, numJoints);
+  auto const order = m_roadIndex.Build(std::move(entries));
+  m_jointIndex.Build(m_roadIndex, order, numJoints);
 }
 
 void IndexGraph::Import(std::vector<Joint> const & joints)
 {
-  m_roadIndex.Import(joints);
-  CHECK_LESS_OR_EQUAL(joints.size(), std::numeric_limits<uint32_t>::max(), ());
-  Build(checked_cast<uint32_t>(joints.size()));
+  auto const count = checked_cast<uint32_t>(joints.size());
+  RoadIndex::Entries entries;
+  for (Joint::Id id = 0; id < count; ++id)
+    for (size_t i = 0; i < joints[id].GetSize(); ++i)
+      entries.push_back({joints[id].GetEntry(i), id});
+  Build(count, std::move(entries));
 }
 
 void IndexGraph::SetRestrictions(RestrictionVec && restrictions)

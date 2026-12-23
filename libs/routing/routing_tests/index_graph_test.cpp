@@ -502,6 +502,35 @@ UNIT_TEST(FakeEndingAStarInvariant)
   TestRoute(start, finish, expectedRoute.size(), &expectedRoute, expectedWeight, *worldGraph);
 }
 
+UNIT_TEST(RoadIndex_SparseRoadsAndUnorderedPoints)
+{
+  // The same road can contribute points out of order when a joint's second road is decoded.
+  IndexGraph graph;
+  uint32_t constexpr far = 1000003;
+  graph.Import({MakeJoint({{0, 1000}, {far, 1}}), MakeJoint({{0, 0}, {63, 1}}), MakeJoint({{0, 500}, {64, 0}})});
+
+  TEST(!graph.IsRoad(far - 1), ());
+  TEST(!graph.IsRoad(far + 1), ());
+  TEST_EQUAL(graph.GetJointId({far, 1}), 0, ());
+  TEST_EQUAL(graph.GetJointId({far, 2}), Joint::kInvalidId, ());
+  auto const road = graph.GetRoad(0);
+  TEST_EQUAL(road.GetJointId(0), 1, ());
+  TEST_EQUAL(road.GetJointId(499), Joint::kInvalidId, ());
+  TEST_EQUAL(road.GetEndingJointId(), 0, ());
+  TEST_EQUAL(road.FindNeighbor(0, true, 1002).second, 500, ());
+  TEST_EQUAL(road.FindNeighbor(1000, false, 1002).second, 500, ());
+  TEST_EQUAL(road.FindNeighbor(1000, true, 1002).first, Joint::kInvalidId, ());
+
+  vector<uint32_t> features;
+  graph.ForEachRoad([&](uint32_t id, RoadJointIds const & joints)
+  {
+    features.push_back(id);
+    joints.ForEachJoint([&](uint32_t point, Joint::Id joint)
+    { TEST_EQUAL(graph.GetJointId({id, point}), joint, (id, point)); });
+  });
+  TEST_EQUAL(features, (vector<uint32_t>{0, 63, 64, far}), ());
+}
+
 //
 //  Road       R0 (ped)       R1 (car)       R2 (car)
 //           0----------1 * 0----------1 * 0----------1
@@ -560,6 +589,18 @@ UNIT_TEST(SerializeSimpleGraph)
     TEST_EQUAL(graph.GetJointId({1, 1}), 0, ());
     TEST_EQUAL(graph.GetJointId({2, 0}), 0, ());
     TEST_EQUAL(graph.GetJointId({2, 1}), Joint::kInvalidId, ());
+  }
+
+  {
+    // Neither joint survives the pedestrian filter.
+    IndexGraph graph;
+    MemReader reader(buffer.data(), buffer.size());
+    ReaderSource<MemReader> source(reader);
+    IndexGraphSerializer::Deserialize(graph, source, kPedestrianMask);
+    TEST_EQUAL(graph.GetNumRoads(), 0, ());
+    TEST_EQUAL(graph.GetNumJoints(), 0, ());
+    TEST_EQUAL(graph.GetNumPoints(), 0, ());
+    TEST_EQUAL(graph.GetJointId({0, 1}), Joint::kInvalidId, ());
   }
 }
 
