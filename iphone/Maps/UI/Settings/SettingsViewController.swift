@@ -251,6 +251,12 @@ final class SettingsViewController<Section: Hashable, Item: Hashable>: BaseSetti
   }
 }
 
+extension SettingsViewController where Section == RoutingOptionsSettingsSection, Item == RoutingOption {
+  var routerType: MWMRouterType? {
+    (interactor as? RoutingOptionsSettingsInteractor)?.routerType
+  }
+}
+
 extension SettingsViewController where Section == RootSettingsSection, Item == RootSettings {
   func display(_ screen: SettingsScreen) {
     navigationController?.pushViewController(SettingsBuilder.build(screen), animated: true)

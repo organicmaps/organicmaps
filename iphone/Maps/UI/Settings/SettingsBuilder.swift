@@ -94,6 +94,15 @@ final class SettingsBuilder: NSObject {
     return viewController
   }
 
+  @objc(showRoutingOptionsForRouterType:inNavigationController:)
+  static func showRoutingOptions(routerType: MWMRouterType, in navigationController: UINavigationController) {
+    if let current = navigationController.topViewController as? RoutingOptionsSettingsViewController,
+       current.routerType == routerType {
+      return
+    }
+    navigationController.pushViewController(buildRoutingOptions(routerType: routerType), animated: true)
+  }
+
   static func buildRoutingOptions(routerType: MWMRouterType) -> UIViewController {
     let viewController = RoutingOptionsSettingsViewController()
     let presenter = RoutingOptionsSettingsPresenter(viewController: viewController)
