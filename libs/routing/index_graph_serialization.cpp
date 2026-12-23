@@ -3,9 +3,7 @@
 namespace routing
 {
 // IndexGraphSerializer::SectionSerializer ---------------------------------------------------------
-void IndexGraphSerializer::SectionSerializer::PreSerialize(IndexGraph const & graph,
-                                                           std::unordered_map<uint32_t, VehicleMask> const & masks,
-                                                           JointIdEncoder & jointEncoder)
+void IndexGraphSerializer::SectionSerializer::PreSerialize(IndexGraph const & graph, JointIdEncoder & jointEncoder)
 {
   m_buffer.clear();
   MemWriter<std::vector<uint8_t>> memWriter(m_buffer);
@@ -18,7 +16,7 @@ void IndexGraphSerializer::SectionSerializer::PreSerialize(IndexGraph const & gr
 
   for (uint32_t const featureId : m_featureIds)
   {
-    RoadJointIds const & road = graph.GetRoad(featureId);
+    auto const road = graph.GetRoad(featureId);
     WriteGamma(writer, featureId - prevFeatureId);
     WriteGamma(writer, ConvertJointsNumber(road.GetJointsNumber()));
 
@@ -48,10 +46,10 @@ void IndexGraphSerializer::JointsFilter::Push(Joint::Id jointIdInFile, RoadPoint
     entry.first = rp.GetFeatureId();
     entry.second.pointId = rp.GetPointId();
     break;
-  case kPushedEntry: m_graph.PushFromSerializer(entry.second.jointId, rp); break;
+  case kPushedEntry: m_points.push_back({rp, entry.second.jointId}); break;
   default:
-    m_graph.PushFromSerializer(m_count, RoadPoint(entry.first /* featureId */, entry.second.pointId));
-    m_graph.PushFromSerializer(m_count, rp);
+    m_points.push_back({{entry.first, entry.second.pointId}, m_count});
+    m_points.push_back({rp, m_count});
     entry.first = kPushedEntry;
     entry.second.jointId = m_count;
     ++m_count;
@@ -105,6 +103,7 @@ void IndexGraphSerializer::PrepareSectionSerializers(IndexGraph const & graph,
     }
   }
 
+  // ForEachRoad already supplies the increasing feature IDs needed for delta coding.
   graph.ForEachRoad([&](uint32_t featureId, RoadJointIds const & /* road */)
   {
     VehicleMask const mask = GetRoadMask(masks, featureId);
@@ -112,8 +111,5 @@ void IndexGraphSerializer::PrepareSectionSerializers(IndexGraph const & graph,
     CHECK_EQUAL(serializer.GetMask(), mask, ());
     serializer.AddRoad(featureId);
   });
-
-  for (SectionSerializer & serializer : serializers)
-    serializer.SortRoads();
 }
 }  // namespace routing
