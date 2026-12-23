@@ -1,14 +1,10 @@
 #include "dev_sandbox/glfw_window.hpp"
 
+#include "dev_sandbox/glfw.hpp"
+
 #include "base/assert.hpp"
 
 #include "std/target_os.hpp"
-
-// Vulkan types must precede GLFW when this source starts a unity translation unit.
-#include <vulkan_wrapper.h>
-
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
 
 GlfwWindow::GlfwWindow(int width, int height) : m_width(width), m_height(height) {}
 

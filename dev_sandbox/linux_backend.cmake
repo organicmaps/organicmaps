@@ -11,7 +11,7 @@ endforeach()
 find_package(PkgConfig QUIET)
 if (PKG_CONFIG_FOUND)
   # Share GLFW's discovery results, refreshing them on every configure.
-  unset(__pkg_config_checked_Wayland CACHE)
+  unset(Wayland_FOUND CACHE)
   pkg_check_modules(Wayland QUIET
     wayland-client>=0.2.7
     wayland-cursor>=0.2.7

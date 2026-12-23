@@ -1,4 +1,5 @@
 #include "dev_sandbox/context_factory.hpp"
+#include "dev_sandbox/glfw.hpp"
 
 #include "drape/gl_functions.hpp"
 #include "drape/oglcontext.hpp"
@@ -8,10 +9,6 @@
 #if !defined(OMIM_OS_LINUX)
 #error Unsupported OS
 #endif
-
-// Vulkan types must precede GLFW's surface declarations.
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
 
 #include <atomic>
 #include <span>

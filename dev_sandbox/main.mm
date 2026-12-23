@@ -1,4 +1,5 @@
 #include "dev_sandbox/context_factory.hpp"
+#include "dev_sandbox/glfw.hpp"
 
 #include "iphone/Maps/Core/MapRendering/MetalContextFactory.h"
 
@@ -6,9 +7,6 @@
 #include "drape/metal/metal_base_context.hpp"
 #include "drape/oglcontext.hpp"
 #include "drape/vulkan/vulkan_context_factory.hpp"
-
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
 
 #if __APPLE__
 #define GLFW_EXPOSE_NATIVE_COCOA

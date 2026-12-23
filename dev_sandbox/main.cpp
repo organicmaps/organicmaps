@@ -1,4 +1,5 @@
 #include "dev_sandbox/context_factory.hpp"
+#include "dev_sandbox/glfw.hpp"
 #include "dev_sandbox/imgui_renderer.hpp"
 
 #include "map/framework.hpp"
@@ -28,10 +29,6 @@
 
 #include <gflags/gflags.h>
 
-#include <vulkan_wrapper.h>
-
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
 #include <imgui/backends/imgui_impl_glfw.h>
 #include <imgui/imgui.h>
 
@@ -717,7 +714,8 @@ int main(int argc, char * argv[])
   while (!glfwWindowShouldClose(window))
   {
 #if defined(OMIM_OS_LINUX)
-    // Wayland configure acknowledgements and surface commits must not overlap GPU frames.
+    // GLFW resizes the wl_egl_window during configure callbacks. Drape's two-worker pause
+    // serializes EGL resize and buffer swaps and keeps deferred resource changes on the same path.
     framework.SetRenderingDisabled(false);
     contextFactory->SetPresentAvailable(false);
 #endif

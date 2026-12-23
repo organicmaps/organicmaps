@@ -9,6 +9,7 @@ endif()
 
 set(SRC
   context_factory.hpp
+  glfw.hpp
   glfw_window.cpp
   glfw_window.hpp
   main.cpp
