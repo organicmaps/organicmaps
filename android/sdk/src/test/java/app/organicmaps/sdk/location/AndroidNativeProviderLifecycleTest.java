@@ -1,6 +1,7 @@
 package app.organicmaps.sdk.location;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.atLeastOnce;
@@ -14,10 +15,12 @@ import android.content.Context;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Looper;
+import android.os.SystemClock;
 import androidx.core.location.LocationListenerCompat;
 import androidx.core.location.LocationManagerCompat;
 import androidx.core.location.LocationRequestCompat;
 import app.organicmaps.sdk.util.log.Logger;
+import java.time.Duration;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -26,11 +29,20 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowSystemClock;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest = Config.NONE, sdk = 28)
 public class AndroidNativeProviderLifecycleTest
 {
+  private static Location freshGpsFix()
+  {
+    ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
+    final Location location = new Location(LocationManager.GPS_PROVIDER);
+    location.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+    return location;
+  }
+
   @Test
   public void queuedUnavailableReportCannotDisableARestartedRequest()
   {
@@ -50,10 +62,9 @@ public class AndroidNativeProviderLifecycleTest
       Shadows.shadowOf(Looper.getMainLooper()).idle();
 
       verify(listener, never()).onLocationDisabled();
-      final Location location = new Location(LocationManager.GPS_PROVIDER);
-      shadowManager.simulateLocation(location);
+      shadowManager.simulateLocation(freshGpsFix());
       Shadows.shadowOf(Looper.getMainLooper()).idle();
-      verify(listener).onLocationChanged(any(Location.class));
+      verify(listener).onLocationChanged(any(Location.class), eq(true));
       provider.stop();
     }
   }
@@ -83,6 +94,7 @@ public class AndroidNativeProviderLifecycleTest
 
       provider.start(3000);
       verifyNoInteractions(listener);
+      provider.stop();
     }
   }
 
@@ -99,15 +111,17 @@ public class AndroidNativeProviderLifecycleTest
       provider.start(3000);
       final LocationListenerCompat current = lastGpsRequestListener(compat);
 
-      stopped.onLocationChanged(new Location(LocationManager.GPS_PROVIDER));
+      final Location location = freshGpsFix();
+      stopped.onLocationChanged(location);
       stopped.onProviderDisabled(LocationManager.GPS_PROVIDER);
       stopped.onProviderDisabled(LocationManager.NETWORK_PROVIDER);
       verifyNoInteractions(listener);
 
-      final Location location = new Location(LocationManager.GPS_PROVIDER);
       current.onLocationChanged(location);
-      verify(listener).onLocationChanged(location);
+      verify(listener).onLocationChanged(
+          argThat(delivered -> delivered.getElapsedRealtimeNanos() == location.getElapsedRealtimeNanos()), eq(true));
       verify(listener, never()).onLocationDisabled();
+      provider.stop();
     }
   }
 }

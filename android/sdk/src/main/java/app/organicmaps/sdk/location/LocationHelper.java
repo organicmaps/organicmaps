@@ -52,10 +52,6 @@ public class LocationHelper
   private static final long INTERVAL_NAVIGATION_MS = 100;
   private static final long INTERVAL_TRACK_RECORDING = 100;
 
-  // A live measurement should survive a few polling intervals. The separate update timeout reports acquisition loss.
-  private static final long MIN_LIVE_MEASUREMENT_AGE_MS = 5000;
-  private static final long LIVE_MEASUREMENT_INTERVALS = 3;
-
   private static final long AGPS_EXPIRATION_TIME_MS = 16 * 60 * 60 * 1000; // 16 hours
   static final long LOCATION_UPDATE_TIMEOUT_MS = 30 * 1000; // 30 seconds
   static final long FUSED_TASK_TIMEOUT_MS = 5000;
@@ -172,11 +168,17 @@ public class LocationHelper
       @Override
       public void onLocationChanged(@NonNull Location location)
       {
+        onLocationChanged(location, false);
+      }
+
+      @Override
+      public void onLocationChanged(@NonNull Location location, boolean sourceChanged)
+      {
         if (!isCurrent())
           return;
         // Usable output keeps acquisition alive when the display retains a more accurate fix.
         updateFusedHealth(location);
-        LocationHelper.this.onLocationChanged(location);
+        LocationHelper.this.onLocationChanged(location, sourceChanged);
       }
 
       @Override
@@ -460,6 +462,11 @@ public class LocationHelper
   @UiThread
   public void onLocationChanged(@NonNull Location location)
   {
+    onLocationChanged(location, false);
+  }
+
+  private void onLocationChanged(@NonNull Location location, boolean sourceChanged)
+  {
     Logger.d(TAG, "provider = " + mLocationProvider.getClass().getSimpleName() + " location = " + location);
 
     if (!isActive())
@@ -481,16 +488,20 @@ public class LocationHelper
       Logger.w(TAG, "Invalid elapsed measurement time");
       return;
     }
-    final long maxAgeNanos =
-        TimeUnit.MILLISECONDS.toNanos(Math.max(MIN_LIVE_MEASUREMENT_AGE_MS, LIVE_MEASUREMENT_INTERVALS * mInterval));
-    final long liveUntilNanos = observedAt + maxAgeNanos;
+    final long liveUntilNanos = observedAt + LocationUtils.liveMeasurementAgeNanos(mInterval);
     final boolean fresh = LocationUtils.isLocationFresh(location, nowNanos, liveUntilNanos);
-    final Source source =
-        new Source(mSourceSession, location.getProvider(), LocationCompat.isMock(location), mSimulating);
-    final Long lastObservedAt = mLastSourceTimes.get(source);
-    if (lastObservedAt != null && observedAt < lastObservedAt)
+    if (sourceChanged && !fresh)
       return;
-    mLastSourceTimes.put(source, observedAt);
+    // The native selector orders measurements by registered provider, even if payload names match.
+    final Source source = new Source(sourceChanged ? mSourceSession + 1 : mSourceSession, location.getProvider(),
+                                     LocationCompat.isMock(location), mSimulating);
+    if (!sourceChanged)
+    {
+      final Long lastObservedAt = mLastSourceTimes.get(source);
+      if (lastObservedAt != null && observedAt < lastObservedAt)
+        return;
+      mLastSourceTimes.put(source, observedAt);
+    }
 
     if (mSavedLocation != null)
     {
@@ -503,7 +514,7 @@ public class LocationHelper
       if (!fresh && previousFresh)
         return;
       final boolean compareAccuracy = !fresh || previousFresh;
-      if (compareAccuracy && mLocationForFiltering != null
+      if (compareAccuracy && !sourceChanged && mLocationForFiltering != null
           && !LocationUtils.isLocationBetterThanLast(location, mLocationForFiltering, source.equals(mSavedSource)))
       {
         Logger.d(TAG, "The new " + location + " is worse than the last " + mLocationForFiltering);
@@ -511,6 +522,12 @@ public class LocationHelper
       }
     }
 
+    if (sourceChanged)
+    {
+      mSourceSession = source.session();
+      mLastSourceTimes.clear();
+      mLastSourceTimes.put(source, observedAt);
+    }
     MslAltitudeConverter.addMslAltitude(mContext, location);
     mLocationForFiltering = location;
     mSavedLocation = location;
@@ -667,9 +684,8 @@ public class LocationHelper
       return;
 
     Logger.i(TAG, "update refresh interval: old = " + mInterval + " new = " + newInterval);
-    mLocationProvider.stop();
     mInterval = newInterval;
-    mLocationProvider.start(newInterval);
+    mLocationProvider.updateInterval(newInterval);
   }
 
   /**
@@ -728,8 +744,8 @@ public class LocationHelper
 
   /**
    * Resumes polling when the renderer exists, permission is granted, and the position mode allows it.
-   * If polling is already active, rechecks the Google-compatible backend deadlines that deep sleep may have delayed
-   * or coarse-only tracking suspended. Call when entering the foreground and after precise permission is granted.
+   * If polling is already active, rechecks acquisition deadlines and provider availability.
+   * Call when entering the foreground and after precise permission is granted.
    */
   public void resumeLocationInForeground()
   {
@@ -739,6 +755,7 @@ public class LocationHelper
       if (mFusedDeadlineNanos < 0 && mLastUsableFusedFixNanos >= 0)
         watchTrackingDeadline();
       checkFusedDeadline();
+      mLocationProvider.onForeground();
       return;
     }
     else if (!Map.isEngineCreated())
