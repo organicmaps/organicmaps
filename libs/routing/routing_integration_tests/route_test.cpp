@@ -732,6 +732,29 @@ UNIT_TEST(USA_Birmingham_AL_KeyWest_FL_NoMotorway)
   CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), start, {0., 0.}, finish, 1'531'210);
 }
 
+// The destination is close to the motorway exit, but reaching it crosses a dense street network.
+UNIT_TEST(Germany_Dresden_A4EscapeToNearbyDestination)
+{
+  std::vector<LocalCountryFile> files;
+  GetAllLocalFiles(files);
+  std::erase_if(files, [](auto const & file) { return file.GetCountryName() != "Germany_Saxony_Dresden"; });
+  TEST_EQUAL(files.size(), 1, ());
+  VehicleRouterComponents components(files, VehicleType::Car);
+  components.SetCurrentTimeGetter([] { return time_t{1798027200}; });
+
+  auto const start = FromLatLon(51.071654, 13.659792);
+  Checkpoints checkpoints(start, FromLatLon(51.075, 13.719));
+  checkpoints.SetPointFrom(start, 5 /* meters accuracy */);
+  RouterDelegate const delegate{RoutingOptions(RoutingOptions::Motorway)};
+  RoutesResult result;
+  TEST_EQUAL(components.GetRouter().CalculateRoute(checkpoints, {1, 0}, true /* adjustToPrevRoute */,
+                                                   false /* needAlternatives */, delegate, result),
+             RouterResultCode::NoError, ());
+  TEST(std::ranges::any_of(result.GetActive().GetRouteSegments(),
+                           [](auto const & segment) { return segment.GetRoadTypes().Has(RoutingOptions::Motorway); }),
+       ());
+}
+
 UNIT_TEST(Turkey_Salarialaca_Sanliurfa)
 {
   TRouteResult const routeResult =

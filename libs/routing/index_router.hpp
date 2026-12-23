@@ -103,6 +103,9 @@ public:
   }
 
 private:
+  static constexpr uint32_t kVisitPeriod = 40;
+  static constexpr double kAdjustRangeM = 5000.0;
+
   // Lightweight cleanup run at the end of every CalculateRoute invocation. Frees the road-graph,
   // directions engine and data-source handles; does NOT touch m_lastRoute/m_lastAltRoute so the
   // adjust-cache survives between a successful build and a later off-route rebuild.
@@ -115,15 +118,17 @@ private:
   RouterResultCode CalculateSubrouteNoLeapsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
                                                 std::shared_ptr<AStarProgress> const & progress,
                                                 std::vector<Segment> & subroute);
-  RouterResultCode CalculateSubrouteLeapsOnlyMode(Checkpoints const & checkpoints, size_t subrouteIdx,
-                                                  IndexGraphStarter & starter, RouterDelegate const & delegate,
+  RouterResultCode CalculateSubrouteLeapsOnlyMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
                                                   std::shared_ptr<AStarProgress> const & progress,
                                                   std::vector<Segment> & subroute);
 
+  RouterResultCode FindRouteFromAvoidedRoad(IndexGraphStarter & starter, RouterDelegate const & delegate,
+                                            std::shared_ptr<AStarProgress> const & progress,
+                                            std::vector<Segment> & path);
+  std::optional<Segment> FindAvoidedStart(Checkpoints const & checkpoints, m2::PointD const & direction);
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                    RouterDelegate const & delegate, Route & route);
-  RouterResultCode CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
-                                     RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
+                                    RouterDelegate const & delegate, Route & route, Segment const * avoidedStart);
+  RouterResultCode CalculateSubroute(RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
                                      IndexGraphStarter & graph, std::vector<Segment> & subroute,
                                      bool guidesActive = false);
 
@@ -160,6 +165,7 @@ private:
     // FindBestEdges() found roads, but all of them are dead ends.
     bool m_hasOnlyDeadEnds = false;
     std::vector<Segment> m_startSegments;
+    bool m_escapingAvoidedRoad = false;
 
     static uint32_t constexpr kFirstSearchDistanceM = 40;
 
@@ -171,11 +177,12 @@ private:
     int Snap(m2::PointD const & start, m2::PointD const & finish, m2::PointD const & direction,
              FakeEnding & startEnding, FakeEnding & finishEnding, bool & startIsCodirectional);
 
-    /// \brief Starts the next subroute from |seg|, the last segment of the built one.
-    void SetNextStartSegment(Segment const & seg)
+    /// \brief Uses the occupied road for an escape or the last segment of the preceding subroute.
+    void SetNextStartSegment(Segment const & seg, bool escapingAvoidedRoad = false)
     {
       m_startSegments = {seg};
       m_startSegmentsNear = {seg};
+      m_escapingAvoidedRoad = escapingAvoidedRoad;
       // The clusters are proved to be isolated for the endings of the built subroute only.
       m_isolated.clear();
       m_isStartIsolated = m_isFinishIsolated = false;
@@ -269,7 +276,7 @@ private:
                                       RoutingResultT & result);
 
   RouterResultCode RedressRoute(std::vector<Segment> const & segments, base::Cancellable const & cancellable,
-                                IndexGraphStarter & starter, Route & route);
+                                IndexGraphStarter & starter, Route & route, size_t firstFilteredJunction);
 
   bool AreSpeedCamerasProhibited(NumMwmId mwmID) const;
   bool AreMwmsNear(IndexGraphStarter const & starter) const;
