@@ -50,8 +50,15 @@ public:
     df::VisualParams::Init(1.0, 256);
     m_strings.SetString("core_entrance", "Entrance");
     m_strings.SetString("core_exit", "Exit");
-    m_id =
-        BuildCountry("TransitRenderingTest", [&graphJson, &stopPois](generator::tests_support::TestMwmBuilder & builder)
+    routing::transit::GraphData graph;
+    graph.DeserializeFromJson(graphJson, {});
+    AddRegion(graph, stopPois);
+  }
+
+  void AddRegion(routing::transit::GraphData & graph, std::vector<StopPoi> const & stopPois)
+  {
+    auto const name = "TransitRenderingTest" + std::to_string(m_ids.size());
+    m_ids.push_back(BuildCountry(name, [&](generator::tests_support::TestMwmBuilder & builder)
     {
       generator::tests_support::TestPOI poi({0.00001, 0}, "Gate", "en");
       poi.SetTypes({{"railway", "subway_entrance"}});
@@ -64,18 +71,15 @@ public:
       }
       builder.Finish();
 
-      routing::transit::GraphData graph;
-      graph.DeserializeFromJson(graphJson, {});
-      FilesContainerW container(GetPlatform().WritableDir() + "TransitRenderingTest.mwm",
-                                FileWriter::OP_WRITE_EXISTING);
+      FilesContainerW container(GetPlatform().WritableDir() + name + ".mwm", FileWriter::OP_WRITE_EXISTING);
       auto writer = container.GetWriter(TRANSIT_FILE_TAG);
       graph.Serialize(*writer);
-    });
+    }));
   }
 
   TransitRouteDisplay MakeDisplay()
   {
-    return TransitRouteDisplay(m_reader, [this](routing::NumMwmId) { return m_id; },
+    return TransitRouteDisplay(m_reader, [this](routing::NumMwmId id) { return m_ids.at(id); },
                                [this]() -> StringsBundle const & { return m_strings; }, &m_bookmarks, m_symbols);
   }
 
@@ -91,7 +95,7 @@ public:
   }
 
 private:
-  MwmSet::MwmId m_id;
+  std::vector<MwmSet::MwmId> m_ids;
   TransitReadManager m_reader;
   StringsBundle m_strings;
   BookmarkManager m_bookmarks;
@@ -343,47 +347,72 @@ UNIT_TEST(TransitDisplay_LineIdentitySeparatesMatchingBadges)
 
 UNIT_TEST(TransitDisplay_ParallelLinesKeepSelectedLineStops)
 {
-  // The route rides line 1 through A-B-C-D; line 2 also serves A and D, but via X.
+  // Line 1 serves A-B-C-D, line 2 serves A-X-D and line 3 only goes back from D to A.
   std::vector<m2::PointD> const points = {{0.001, 0.001}, {0.002, 0.001}, {0.003, 0.001}, {0.004, 0.001}};
-  Fixture fixture(R"({
+  std::string const graphJson = R"({
     "stops": [
-      {"id": 1, "osm_id": "1", "line_ids": [1, 2], "point": {"x": 0.001, "y": 0.001}},
+      {"id": 1, "osm_id": "1", "line_ids": [1, 2, 3], "point": {"x": 0.001, "y": 0.001}},
       {"id": 2, "osm_id": "2", "line_ids": [1], "point": {"x": 0.002, "y": 0.001}},
       {"id": 3, "osm_id": "3", "line_ids": [1], "point": {"x": 0.003, "y": 0.001}},
-      {"id": 4, "osm_id": "4", "line_ids": [1, 2], "point": {"x": 0.004, "y": 0.001}},
-      {"id": 5, "osm_id": "5", "line_ids": [2], "point": {"x": 0.0025, "y": 0.003}}
+      {"id": 4, "osm_id": "4", "line_ids": [1, 2, 3], "point": {"x": 0.004, "y": 0.001}},
+      {"id": 5, "osm_id": "5", "line_ids": [2, 3], "point": {"x": 0.0025, "y": 0.003}}
     ],
     "lines": [
       {"id": 1, "interval": 60, "network_id": 1, "number": "1", "stop_ids": [1, 2, 3, 4],
        "type": "bus", "color": "red"},
       {"id": 2, "interval": 60, "network_id": 1, "number": "2", "stop_ids": [1, 5, 4],
+       "type": "bus", "color": "red"},
+      {"id": 3, "interval": 60, "network_id": 1, "number": "3", "stop_ids": [4, 5, 1],
        "type": "bus", "color": "red"}
     ],
     "networks": [{"id": 1, "title": "Transit test"}]
-  })",
-                  {{points[0], "A"}, {points[1], "B"}, {points[2], "C"}, {points[3], "D"}, {{0.0025, 0.003}, "X"}});
+  })";
+  std::vector<StopPoi> const stops = {
+      {points[0], "A"}, {points[1], "B"}, {points[2], "C"}, {points[3], "D"}, {{0.0025, 0.003}, "X"}};
+  Fixture fixture(graphJson, stops);
 
-  std::vector<routing::RouteSegment> segments;
-  for (size_t i = 0; i + 1 < points.size(); ++i)
+  // #14668: one MWM lacks the alighting stop D, the other lacks the boarding stop A.
+  auto const addRegion = [&](double left, double right)
   {
-    segments.emplace_back(routing::Segment(0, routing::FakeFeatureIds::kTransitGraphFeaturesStart + i, 0, true),
-                          routing::turns::TurnItem(), geometry::PointWithAltitude(points[i + 1], 0),
-                          routing::RouteSegment::RoadNameInfo());
-    segments.back().SetDistancesAndTime((i + 1) * 100, points[i + 1].x, (i + 1) * 60);
-    segments.back().SetTransitInfo(std::make_unique<routing::TransitInfo>(
-        routing::transit::Edge(i + 1, i + 2, 60, 1, false, std::vector<routing::transit::ShapeId>{})));
-  }
-  auto display = fixture.MakeDisplay();
-  Process(display, segments, 0, segments.size());
+    routing::transit::GraphData graph;
+    graph.DeserializeFromJson(graphJson, {});
+    graph.ClipGraph({m2::RegionD(std::vector<m2::PointD>{{left, 0}, {right, 0}, {right, 0.004}, {left, 0.004}})});
+    fixture.AddRegion(graph, stops);
+  };
+  addRegion(0, 0.0035);
+  addRegion(0.0015, 0.005);
 
-  auto const & steps = display.GetRouteInfo().m_steps;
-  TEST_EQUAL(steps.size(), 1, ());
-  auto const & ride = steps.front();
-  TEST_EQUAL(ride.m_number, "1, 2", ());
-  TEST_EQUAL(ride.m_lineNumber, "1", ());
-  TEST_EQUAL(ride.m_startStopName, "A", ());
-  TEST_EQUAL(ride.m_endStopName, "D", ());
-  TEST_EQUAL(ride.m_intermediateStopNames, std::vector<std::string>({"B", "C"}), ());
-  TEST_EQUAL(ride.m_stopCount, 3, ());
+  auto const checkRide = [&](routing::NumMwmId firstMwm, routing::NumMwmId lastMwm, std::string const & numbers)
+  {
+    std::vector<routing::RouteSegment> segments;
+    for (size_t i = 0; i + 1 < points.size(); ++i)
+    {
+      routing::Segment const segment(i == 0 ? firstMwm : lastMwm,
+                                     routing::FakeFeatureIds::kTransitGraphFeaturesStart + i, 0, true);
+      segments.emplace_back(segment, routing::turns::TurnItem(), geometry::PointWithAltitude(points[i + 1], 0),
+                            routing::RouteSegment::RoadNameInfo());
+      segments.back().SetDistancesAndTime((i + 1) * 100, points[i + 1].x, (i + 1) * 60);
+      segments.back().SetTransitInfo(std::make_unique<routing::TransitInfo>(
+          routing::transit::Edge(i + 1, i + 2, 60, 1, false, std::vector<routing::transit::ShapeId>{})));
+    }
+    auto display = fixture.MakeDisplay();
+    Process(display, segments, 0, segments.size());
+
+    auto const & steps = display.GetRouteInfo().m_steps;
+    TEST_EQUAL(steps.size(), 1, (firstMwm, lastMwm, steps));
+    auto const & ride = steps.front();
+    TEST_EQUAL(ride.m_number, numbers, (firstMwm, lastMwm));
+    TEST_EQUAL(ride.m_lineNumber, "1", ());
+    TEST_EQUAL(ride.m_startStopName, "A", ());
+    TEST_EQUAL(ride.m_endStopName, "D", ());
+    TEST_EQUAL(ride.m_intermediateStopNames, std::vector<std::string>({"B", "C"}), ());
+    TEST_EQUAL(ride.m_stopCount, 3, ());
+    TEST_EQUAL(ride.m_timeInSec, 180, ());
+    TEST_EQUAL(ride.m_distanceInMeters, 300.0, ());
+  };
+  checkRide(0, 0, "1, 2");
+  checkRide(0, 2, "1, 2");
+  checkRide(1, 0, "1, 2");
+  checkRide(1, 2, "1");  // Neither MWM can confirm the parallel line for the full ride.
 }
 }  // namespace transit_rendering_tests

@@ -132,20 +132,31 @@ bool LineVisitsInOrder(Line const & line, StopId boardId, StopId alightId)
   return false;
 }
 
-// Numbers (e.g. "1, 5, 12") of all |type| lines a rider can take for the whole leg, i.e. lines that
-// go from the boarding stop |boardId| to the alighting stop |alightId| (in order). Computed per leg
-// rather than per edge so parallel lines with different intermediate stops still merge into one step.
-// Numbers are deduplicated and sorted by their leading integer.
-std::string GetSharedLineNumbers(TransitDisplayInfo const & info, StopId boardId, StopId alightId, TransitType type)
+// A line's stops are clipped per MWM. Always include the routed line, and list parallel lines
+// only when a single stop range in one of the maps confirms both endpoints in order.
+std::string GetSharedLineNumbers(TransitDisplayInfos const & infos, routing::transit::Stop const & board,
+                                 StopId alightId, Line const & ride, TransitType type)
 {
   std::vector<std::string> numbers;
-  for (auto const & [_, line] : info.m_linesSubway)
+  if (!ride.GetNumber().empty())
+    numbers.push_back(ride.GetNumber());
+  for (auto const id : board.GetLineIds())
   {
-    if (GetTransitType(line.GetType()) != type || !LineVisitsInOrder(line, boardId, alightId))
+    if (id == ride.GetId())
       continue;
-    auto const & number = line.GetNumber();
-    if (!number.empty() && std::find(numbers.cbegin(), numbers.cend(), number) == numbers.cend())
-      numbers.push_back(number);
+    for (auto const & [_, info] : infos)
+    {
+      auto const it = info->m_linesSubway.find(id);
+      if (it == info->m_linesSubway.end())
+        continue;
+      auto const & line = it->second;
+      if (GetTransitType(line.GetType()) != type || !LineVisitsInOrder(line, board.GetId(), alightId))
+        continue;
+      auto const & number = line.GetNumber();
+      if (!number.empty() && std::find(numbers.cbegin(), numbers.cend(), number) == numbers.cend())
+        numbers.push_back(number);
+      break;
+    }
   }
 
   std::sort(numbers.begin(), numbers.end(), [](std::string const & lhs, std::string const & rhs)
@@ -168,39 +179,19 @@ std::string GetSharedLineNumbers(TransitDisplayInfo const & info, StopId boardId
   return result;
 }
 
-// For every transit Edge segment in |segments|, the boarding and alighting stops of its leg (a maximal
-// run of consecutive edges on the same line). Non-edge segments get {kInvalidStopId, kInvalidStopId}.
-std::vector<std::pair<StopId, StopId>> ComputeTransitLegStops(std::vector<routing::RouteSegment> const & segments)
+// A continuous ride can cross MWM borders. Only a line change or a non-ride segment ends it.
+size_t FindLegEnd(std::vector<routing::RouteSegment> const & segments, size_t start)
 {
-  std::vector<std::pair<StopId, StopId>> legs(segments.size(),
-                                              {routing::transit::kInvalidStopId, routing::transit::kInvalidStopId});
-
-  auto const isTransitEdge = [](routing::RouteSegment const & s)
-  { return s.HasTransitInfo() && s.GetTransitInfo().GetType() == routing::TransitInfo::Type::Edge; };
-
-  for (size_t i = 0; i < segments.size();)
+  auto const lineId = segments[start].GetTransitInfo().GetEdgeSubway().m_lineId;
+  size_t end = start + 1;
+  for (; end < segments.size(); ++end)
   {
-    if (!isTransitEdge(segments[i]))
-    {
-      ++i;
-      continue;
-    }
-
-    auto const lineId = segments[i].GetTransitInfo().GetEdgeSubway().m_lineId;
-    StopId const board = segments[i].GetTransitInfo().GetEdgeSubway().m_stop1Id;
-    size_t j = i;
-    StopId alight = board;
-    while (j < segments.size() && isTransitEdge(segments[j]) &&
-           segments[j].GetTransitInfo().GetEdgeSubway().m_lineId == lineId)
-    {
-      alight = segments[j].GetTransitInfo().GetEdgeSubway().m_stop2Id;
-      ++j;
-    }
-    for (size_t k = i; k < j; ++k)
-      legs[k] = {board, alight};
-    i = j;
+    auto const & s = segments[end];
+    if (!s.HasTransitInfo() || s.GetTransitInfo().GetType() != routing::TransitInfo::Type::Edge ||
+        s.GetTransitInfo().GetEdgeSubway().m_lineId != lineId)
+      break;
   }
-  return legs;
+  return end;
 }
 }  // namespace helpers
 
@@ -358,8 +349,8 @@ std::string GetStopName(SubrouteSegmentParams const & ssp, routing::transit::Sto
 }  // namespace
 
 void TransitRouteDisplay::AddEdgeSubwayForSubroute(routing::RouteSegment const & segment, df::Subroute & subroute,
-                                                   SubrouteParams & sp, SubrouteSegmentParams & ssp, StopId legBoardId,
-                                                   StopId legAlightId)
+                                                   SubrouteParams & sp, SubrouteSegmentParams & ssp,
+                                                   std::string const & legNumber)
 {
   auto const & edge = ssp.m_transitInfo.GetEdgeSubway();
 
@@ -367,20 +358,11 @@ void TransitRouteDisplay::AddEdgeSubwayForSubroute(routing::RouteSegment const &
 
   auto const & line = ssp.m_displayInfo.m_linesSubway.at(currentLineId);
   auto const currentColor = df::GetTransitColorName(line.GetColor());
-  sp.m_transitType = GetTransitType(line.GetType());
-
-  // List all parallel lines a rider can take for this whole leg (same boarding and alighting stops),
-  // not just the one A* picked, so they can board whichever bus comes first. The leg's board/alight
-  // stops are used (not this edge's), so lines with different intermediate stops still merge into a
-  // single step.
-  std::string number = helpers::GetSharedLineNumbers(ssp.m_displayInfo, legBoardId, legAlightId, sp.m_transitType);
-  if (number.empty())
-    number = line.GetNumber();
 
   auto const & stop1 = ssp.m_displayInfo.m_stopsSubway.at(edge.m_stop1Id);
   auto const & stop2 = ssp.m_displayInfo.m_stopsSubway.at(edge.m_stop2Id);
 
-  TransitStepInfo step(sp.m_transitType, ssp.m_distance, ssp.m_time, number, ColorToARGB(currentColor));
+  TransitStepInfo step(sp.m_transitType, ssp.m_distance, ssp.m_time, legNumber, ColorToARGB(currentColor));
   step.m_lineNumber = line.GetNumber();
   step.m_startStopName = GetStopName(ssp, stop1);
   step.m_endStopName = GetStopName(ssp, stop2);
@@ -576,9 +558,8 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
   sp.m_prevDistance = m_routeInfo.m_totalDistInMeters;
   sp.m_prevTime = m_totalTimeSec;
 
-  // Boarding/alighting stops per transit leg, so parallel lines are enumerated for the whole leg.
-  auto const legStops = helpers::ComputeTransitLegStops(segments);
-
+  size_t legEnd = 0;
+  std::string legNumber;
   for (size_t i = 0; i < segments.size(); ++i)
   {
     auto const & s = segments[i];
@@ -609,7 +590,20 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
     ssp.m_mwmId = mwmId;
 
     if (ssp.m_transitInfo.GetType() == routing::TransitInfo::Type::Edge)
-      AddEdgeSubwayForSubroute(s, subroute, sp, ssp, legStops[i].first, legStops[i].second);
+    {
+      if (i >= legEnd)
+      {
+        // Keep one badge for the whole ride, even when it crosses a map border.
+        legEnd = helpers::FindLegEnd(segments, i);
+        auto const & edge = ssp.m_transitInfo.GetEdgeSubway();
+        auto const & line = displayInfo.m_linesSubway.at(edge.m_lineId);
+        sp.m_transitType = GetTransitType(line.GetType());
+        auto const & board = displayInfo.m_stopsSubway.at(edge.m_stop1Id);
+        auto const alight = segments[legEnd - 1].GetTransitInfo().GetEdgeSubway().m_stop2Id;
+        legNumber = helpers::GetSharedLineNumbers(transitDisplayInfos, board, alight, line, sp.m_transitType);
+      }
+      AddEdgeSubwayForSubroute(s, subroute, sp, ssp, legNumber);
+    }
     else if (ssp.m_transitInfo.GetType() == routing::TransitInfo::Type::Gate)
       AddGateSubwayForSubroute(s, subroute, sp, ssp);
   }

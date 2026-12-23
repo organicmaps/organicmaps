@@ -163,9 +163,8 @@ public:
   TransitRouteInfo const & GetRouteInfo();
 
 private:
-  using StopId = routing::transit::StopId;
   void AddEdgeSubwayForSubroute(routing::RouteSegment const & segment, df::Subroute & subroute, SubrouteParams & sp,
-                                SubrouteSegmentParams & ssp, StopId legBoardId, StopId legAlightId);
+                                SubrouteSegmentParams & ssp, std::string const & legNumber);
 
   void AddGateSubwayForSubroute(routing::RouteSegment const & segment, df::Subroute & subroute, SubrouteParams & sp,
                                 SubrouteSegmentParams & ssp);
