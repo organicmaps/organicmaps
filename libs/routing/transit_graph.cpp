@@ -78,24 +78,19 @@ transit::LineId TransitGraph::GetRideLineId(Segment const & segment) const
   return edge && !edge->GetTransfer() ? edge->GetLineId() : transit::kInvalidLineId;
 }
 
-RouteWeight TransitGraph::GetTransferPenalty(transit::LineId fromLineId, Segment const & to) const
+RouteWeight TransitGraph::GetTransferPenalty(transit::LineId fromLineId, Segment const & to,
+                                             EdgeEstimator::Purpose purpose) const
 {
-  auto const * edgeTo = FindEdge(to);
-  if (!edgeTo || edgeTo->GetTransfer())
+  auto const lineIdTo = GetRideLineId(to);
+  if (lineIdTo == transit::kInvalidLineId || fromLineId == lineIdTo)
     return GetAStarWeightZero<RouteWeight>();
 
-  auto const lineIdTo = edgeTo->GetLineId();
-  if (fromLineId == lineIdTo)
-    return GetAStarWeightZero<RouteWeight>();
-
-  // Boarding after a walking connection or a line change incurs the line's mean wait.
-  auto const it = m_transferPenaltiesSubway.find(lineIdTo);
-  CHECK(it != m_transferPenaltiesSubway.cend(), ("Segment", to, "belongs to unknown line:", lineIdTo));
-  // The alternative route adds a fixed penalty per boarding to the routing weight only (not to
-  // transitTime); it is zero for the primary route.
-  double const penalty = it->second + m_estimator->GetTransitAltBoardingPenaltyS();
-  return RouteWeight(penalty /* weight */, 0 /* numAccessChanges */, 0 /* numAccessConditionalPenalties */,
-                     it->second /* transitTime */);
+  auto const it = m_boardingWaits.find(lineIdTo);
+  CHECK(it != m_boardingWaits.cend(), ("Segment", to, "belongs to unknown line:", lineIdTo));
+  double cost = it->second;
+  if (purpose == EdgeEstimator::Purpose::Weight)
+    cost += m_estimator->GetTransitBoardingPenaltyS();
+  return RouteWeight(cost, 0, 0, cost);
 }
 
 std::set<Segment> const & TransitGraph::GetFake(Segment const & real) const
@@ -121,11 +116,9 @@ bool TransitGraph::FindReal(Segment const & fake, Segment & real) const
 
 void TransitGraph::Fill(transit::GraphData const & transitData, Endings const & gateEndings)
 {
-  // Line has information about transit interval.
-  // We assume arrival time has uniform distribution with min value |0| and max value |line.GetInterval()|.
-  // Expected value of time to wait transport for particular line is |line.GetInterval() / 2|.
+  // With uniformly distributed arrivals, the mean wait is half the service interval.
   for (auto const & line : transitData.GetLines())
-    m_transferPenaltiesSubway[line.GetId()] = line.GetInterval() / 2.0;
+    m_boardingWaits[line.GetId()] = line.GetInterval() / 2.0;
 
   std::map<transit::StopId, LatLonWithAltitude> stopCoords;
   for (auto const & stop : transitData.GetStops())

@@ -86,7 +86,7 @@ private:
   // Number of access:conditional dangerous zones (when RoadAccess::GetAccess() return
   // |Confidence::Maybe|).
   int8_t m_numAccessConditionalPenalties = 0;
-  // Transit time. It's already included in |m_weight| (m_transitTime <= m_weight).
+  // Part of m_weight excluded from the walking budget, including rides, waits and boarding penalties.
   double m_transitTime = 0.0;
 };
 
