@@ -1,8 +1,10 @@
 @testable import Organic_Maps__Debug_
+import WebKit
 import XCTest
 
 final class PlacePageUserDescriptionWebViewTests: XCTestCase {
   private let width: CGFloat = 320
+  private let webViewPool = PlacePageUserDescriptionWebView.WebViewPool()
   private var window: UIWindow!
   private var host: UIViewController { window.rootViewController! }
 
@@ -43,16 +45,12 @@ final class PlacePageUserDescriptionWebViewTests: XCTestCase {
   }
 
   func test_GivenAlternatingPooledDocuments_WhenHeightIsMeasured_ThenIgnoresPreviousDocument() {
-    var firstWebView: WKWebView?
+    let pooledWebView = webViewPool.getWebView()
+    webViewPool.release(pooledWebView)
     for height in [240, 20, 240] {
       let expectedHeight: (CGFloat) -> Bool = { height > 70 ? $0 > 200 : $0 > 0 && $0 < 70 }
-      let heights = loadHTML("<div style=\"height: \(height)px\"></div>", afterAttach: { description in
-        let embedded = description.subviews.compactMap { $0 as? WKWebView }.first!
-        if let firstWebView {
-          XCTAssertIdentical(embedded, firstWebView)
-        } else {
-          firstWebView = embedded
-        }
+      let heights = loadHTML("<div style=\"height: \(height)px\"></div>", afterLoad: { webView in
+        XCTAssertIdentical(webView, pooledWebView)
       }, until: expectedHeight)
       XCTAssertTrue(heights.allSatisfy(expectedHeight), "Measured heights: \(heights)")
     }
@@ -60,24 +58,26 @@ final class PlacePageUserDescriptionWebViewTests: XCTestCase {
 
   func test_GivenDifferentCreationAndHostAppearances_WhenHTMLIsLoaded_ThenUsesHostAppearance() {
     for hostStyle in [UIUserInterfaceStyle.light, .dark] {
-      withLoadedFragment(creationStyle: hostStyle == .light ? .dark : .light, hostStyle: hostStyle) { description in
-        self.assertRenderedBodyColor(in: description, style: hostStyle)
-      }
+      let creationStyle: UIUserInterfaceStyle = hostStyle == .light ? .dark : .light
+      host.overrideUserInterfaceStyle = hostStyle
+      loadHTML("Text<br>More text", creationStyle: creationStyle, afterLoad: { webView in
+        self.assertRenderedBodyColor(in: webView, style: hostStyle)
+      }) { $0 > 0 }
     }
   }
 
   func test_GivenLoadedFragment_WhenHostAppearanceChanges_ThenUpdatesColorWithoutReloading() {
     for initialStyle in [UIUserInterfaceStyle.light, .dark] {
-      withLoadedFragment(hostStyle: initialStyle) { description in
-        self.assertRenderedBodyColor(in: description, style: initialStyle)
-        self.evaluateJavaScript("document.body.dataset.token = 'original'", in: description)
+      host.overrideUserInterfaceStyle = initialStyle
+      loadHTML("Text<br>More text", afterLoad: { webView in
+        self.assertRenderedBodyColor(in: webView, style: initialStyle)
+        self.evaluateJavaScript("document.body.dataset.token = 'original'", in: webView)
         let style: UIUserInterfaceStyle = initialStyle == .light ? .dark : .light
         self.host.overrideUserInterfaceStyle = style
         self.host.view.layoutIfNeeded()
-        XCTAssertEqual(description.traitCollection.userInterfaceStyle, style)
-        self.assertRenderedBodyColor(in: description, style: style)
-        XCTAssertEqual(self.evaluateJavaScript("document.body.dataset.token", in: description) as? String, "original")
-      }
+        self.assertRenderedBodyColor(in: webView, style: style)
+        XCTAssertEqual(self.evaluateJavaScript("document.body.dataset.token", in: webView) as? String, "original")
+      }) { $0 > 0 }
     }
   }
 
@@ -85,74 +85,76 @@ final class PlacePageUserDescriptionWebViewTests: XCTestCase {
     loadHTML("First description", afterAttach: { descriptionView in
       descriptionView.configure(with: "Second description")
       descriptionView.configure(with: "Latest description")
-    }, afterLoad: { descriptionView in
-      XCTAssertEqual(self.evaluateJavaScript("document.body.textContent.trim()", in: descriptionView) as? String,
+    }, afterLoad: { webView in
+      XCTAssertEqual(self.evaluateJavaScript("document.body.textContent.trim()", in: webView) as? String,
                      "Latest description")
     }) { $0 > 0 }
   }
 
-  func test_GivenQueuedDescription_WhenNavigationFails_ThenLoadsLatestHTML() {
-    let failingDelegate = FailingNavigationDelegate()
-    loadHTML("First description", afterAttach: { descriptionView in
-      let webView = descriptionView.subviews.compactMap { $0 as? WKWebView }.first!
-      failingDelegate.originalDelegate = webView.navigationDelegate
-      webView.navigationDelegate = failingDelegate
-      descriptionView.configure(with: "Latest description")
-    }, afterLoad: { descriptionView in
-      XCTAssertTrue(failingDelegate.didFail)
-      XCTAssertEqual(self.evaluateJavaScript("document.body.textContent.trim()", in: descriptionView) as? String,
-                     "Latest description")
-    }) { $0 > 0 }
+  func test_GivenQueuedDescription_WhenNavigationFails_ThenLoadsLatestHTML() throws {
+    let (description, webView) = attachWithControlledNavigation("First description")
+    let first = try XCTUnwrap(webView.loads.first)
+    description.configure(with: "Latest description")
+    XCTAssertEqual(webView.loads.count, 1)
+    webView.fail(first.navigation)
+    XCTAssertEqual(webView.loads.count, 2)
+    let latest = try XCTUnwrap(webView.loads.last)
+    XCTAssertTrue(latest.html.contains("Latest description"))
+    webView.finish(latest.navigation)
+    XCTAssertEqual(description.expandedHeight(for: width), 40)
   }
 
-  func test_GivenFailedNavigation_WhenViewReattaches_ThenRetriesHTMLLoad() {
-    let failingDelegate = FailingNavigationDelegate()
-    loadHTML("Text", afterAttach: { descriptionView in
-      let webView = descriptionView.subviews.compactMap { $0 as? WKWebView }.first!
-      let container = descriptionView.superview!
-      failingDelegate.originalDelegate = webView.navigationDelegate
-      failingDelegate.onFailure = {
-        descriptionView.removeFromSuperview()
-        container.addSubview(descriptionView)
-      }
-      webView.navigationDelegate = failingDelegate
-    }, afterLoad: { descriptionView in
-      XCTAssertTrue(failingDelegate.didFail)
-      XCTAssertEqual(self.evaluateJavaScript("document.body.textContent.trim()", in: descriptionView) as? String, "Text")
-    }) { $0 > 0 }
+  func test_GivenFailedNavigation_WhenViewReattaches_ThenRetriesHTMLLoad() throws {
+    let (description, webView) = attachWithControlledNavigation("Text")
+    let first = try XCTUnwrap(webView.loads.first)
+    webView.fail(first.navigation)
+    XCTAssertEqual(webView.loads.count, 1)
+    description.removeFromSuperview()
+    attach(description)
+    XCTAssertEqual(webView.loads.count, 2)
+    let retry = try XCTUnwrap(webView.loads.last)
+    XCTAssertEqual(retry.html, first.html)
+    webView.finish(retry.navigation)
+    XCTAssertEqual(description.expandedHeight(for: width), 40)
   }
 
-  func test_GivenFinishedDocument_WhenNilFailureArrives_ThenKeepsMeasuringContent() {
-    loadHTML("Text", afterLoad: { descriptionView in
-      let webView = descriptionView.subviews.compactMap { $0 as? WKWebView }.first!
-      descriptionView.webView(webView, didFailProvisionalNavigation: nil, withError: NSError(domain: "Test", code: 1))
-      self.changeRenderedHeight(in: descriptionView)
-    }) { $0 > 0 }
+  func test_GivenFinishedDocument_WhenNilFailureArrives_ThenKeepsMeasuringContent() throws {
+    let (description, webView) = attachWithControlledNavigation("Text")
+    try webView.finish(XCTUnwrap(webView.loads.first).navigation)
+    XCTAssertEqual(description.expandedHeight(for: width), 40)
+    webView.fail(nil)
+    webView.renderedHeight = 240
+    description.updateContentHeight()
+    XCTAssertEqual(description.expandedHeight(for: width), 240)
+    XCTAssertEqual(webView.loads.count, 1)
   }
 
-  func test_GivenWebContentProcessTerminates_WhenViewIsVisible_ThenReloadsCurrentHTML() {
-    loadHTML("Text", afterLoad: { descriptionView in
-      self.evaluateJavaScript("document.body.dataset.token = 'original'", in: descriptionView)
-      self.changeRenderedHeight(in: descriptionView)
-      let reloaded = self.expectation(description: "Original HTML height restored")
-      descriptionView.onContentHeightChanged = { reloaded.fulfill() }
-      defer { descriptionView.onContentHeightChanged = nil }
-      let webView = descriptionView.subviews.compactMap { $0 as? WKWebView }.first!
-      descriptionView.webViewWebContentProcessDidTerminate(webView)
-      self.wait(for: [reloaded], timeout: 5)
-      XCTAssertLessThan(descriptionView.expandedHeight(for: self.width), 70)
-      XCTAssertEqual(self.evaluateJavaScript("document.body.dataset.token === undefined", in: descriptionView) as? Bool, true)
-      XCTAssertEqual(self.evaluateJavaScript("document.body.textContent.trim()", in: descriptionView) as? String, "Text")
-    }) { $0 > 0 }
+  func test_GivenWebContentProcessTerminates_WhenViewIsVisible_ThenReloadsCurrentHTML() throws {
+    let (description, webView) = attachWithControlledNavigation("Text")
+    let first = try XCTUnwrap(webView.loads.first)
+    webView.finish(first.navigation)
+    XCTAssertEqual(description.expandedHeight(for: width), 40)
+    webView.renderedHeight = 240
+    description.updateContentHeight()
+    XCTAssertEqual(description.expandedHeight(for: width), 240)
+    webView.terminate()
+    XCTAssertEqual(webView.loads.count, 2)
+    let reload = try XCTUnwrap(webView.loads.last)
+    XCTAssertEqual(reload.html, first.html)
+    webView.renderedHeight = 40
+    webView.finish(reload.navigation)
+    XCTAssertEqual(description.expandedHeight(for: width), 40)
   }
 
-  private func changeRenderedHeight(in descriptionView: PlacePageUserDescriptionWebView) {
-    let measured = expectation(description: "Changed HTML height measured")
-    descriptionView.onContentHeightChanged = { measured.fulfill() }
-    defer { descriptionView.onContentHeightChanged = nil }
-    evaluateJavaScript("document.body.style.height = '240px'", in: descriptionView)
-    wait(for: [measured], timeout: 5)
-    XCTAssertEqual(descriptionView.expandedHeight(for: width), 240)
+  private func attachWithControlledNavigation(_ html: String)
+    -> (PlacePageUserDescriptionWebView, ControlledNavigationWebView) {
+    let webView = ControlledNavigationWebView()
+    webView.translatesAutoresizingMaskIntoConstraints = false
+    webViewPool.release(webView)
+    let description = PlacePageUserDescriptionWebView(htmlString: html, webViewPool: webViewPool)
+    attach(description)
+    description.layoutIfNeeded()
+    return (description, webView)
   }
 
   private func attach(_ description: PlacePageUserDescriptionWebView) {
@@ -162,13 +164,19 @@ final class PlacePageUserDescriptionWebViewTests: XCTestCase {
 
   @discardableResult
   private func loadHTML(_ html: String,
+                        creationStyle: UIUserInterfaceStyle = .unspecified,
                         afterAttach: (PlacePageUserDescriptionWebView) -> Void = { _ in },
-                        afterLoad: (PlacePageUserDescriptionWebView) -> Void = { _ in },
+                        afterLoad: (WKWebView) -> Void = { _ in },
                         until isExpectedHeight: @escaping (CGFloat) -> Bool) -> [CGFloat] {
     // Drain UIKit's temporary references so the next document can take the same WKWebView from the pool.
     autoreleasepool {
       let measured = XCTestExpectation(description: "HTML height measured")
-      let description = PlacePageUserDescriptionWebView(htmlString: html)
+      let webView = webViewPool.getWebView()
+      webViewPool.release(webView)
+      var description: PlacePageUserDescriptionWebView!
+      UITraitCollection(userInterfaceStyle: creationStyle).performAsCurrent {
+        description = PlacePageUserDescriptionWebView(htmlString: html, webViewPool: webViewPool)
+      }
       var heights = [CGFloat]()
       var fulfilled = false
       description.onContentHeightChanged = { [weak description] in
@@ -189,39 +197,12 @@ final class PlacePageUserDescriptionWebViewTests: XCTestCase {
         return heights
       }
       description.onContentHeightChanged = nil
-      afterLoad(description)
+      afterLoad(webView)
       return heights
     }
   }
 
-  private func withLoadedFragment(creationStyle: UIUserInterfaceStyle = .unspecified,
-                                  hostStyle: UIUserInterfaceStyle,
-                                  check: (PlacePageUserDescriptionWebView) -> Void) {
-    autoreleasepool {
-      let marker = UUID().uuidString
-      var description: PlacePageUserDescriptionWebView!
-      UITraitCollection(userInterfaceStyle: creationStyle).performAsCurrent {
-        description = PlacePageUserDescriptionWebView(htmlString: "<span id='\(marker)'>Text</span><br>More text")
-      }
-      host.overrideUserInterfaceStyle = hostStyle
-      attach(description)
-      defer { description.removeFromSuperview() }
-      description.layoutIfNeeded()
-      let embedded = description.subviews.compactMap { $0 as? WKWebView }.first!
-      if embedded.isLoading {
-        let finished = XCTKVOExpectation(keyPath: #keyPath(WKWebView.isLoading), object: embedded, expectedValue: false)
-        guard XCTWaiter.wait(for: [finished], timeout: 30) == .completed else {
-          XCTFail("Fragment navigation did not finish")
-          return
-        }
-      }
-      // A pooled view may still contain an earlier document.
-      XCTAssertEqual(evaluateJavaScript("document.body.firstElementChild.id", in: description) as? String, marker)
-      check(description)
-    }
-  }
-
-  private func assertRenderedBodyColor(in descriptionView: PlacePageUserDescriptionWebView,
+  private func assertRenderedBodyColor(in webView: WKWebView,
                                        style: UIUserInterfaceStyle,
                                        file: StaticString = #filePath,
                                        line: UInt = #line) {
@@ -237,20 +218,16 @@ final class PlacePageUserDescriptionWebViewTests: XCTestCase {
       return [getComputedStyle(document.body).color, expected.style.color];
     })()
     """
-    let colors = evaluateJavaScript(script, in: descriptionView, file: file, line: line) as? [String]
+    let colors = evaluateJavaScript(script, in: webView, file: file, line: line) as? [String]
     XCTAssertEqual(colors?.count, 2, file: file, line: line)
     XCTAssertEqual(colors?.first, colors?.last, file: file, line: line)
   }
 
   @discardableResult
   private func evaluateJavaScript(_ script: String,
-                                  in descriptionView: PlacePageUserDescriptionWebView,
+                                  in webView: WKWebView,
                                   file: StaticString = #filePath,
                                   line: UInt = #line) -> Any? {
-    guard let webView = descriptionView.subviews.compactMap({ $0 as? WKWebView }).first else {
-      XCTFail("Missing embedded WKWebView", file: file, line: line)
-      return nil
-    }
     let expectation = expectation(description: "JavaScript evaluated")
     var value: Any?
     webView.callAsyncJavaScript("return \(script)", in: nil, in: .page) { result in
@@ -265,20 +242,30 @@ final class PlacePageUserDescriptionWebViewTests: XCTestCase {
   }
 }
 
-private final class FailingNavigationDelegate: NSObject, WKNavigationDelegate {
-  weak var originalDelegate: WKNavigationDelegate?
-  var didFail = false
-  var onFailure: (() -> Void)?
+private final class ControlledNavigationWebView: WKWebView {
+  private(set) var loads: [(html: String, navigation: WKNavigation)] = []
+  var renderedHeight: CGFloat = 40
 
-  func webView(_ webView: WKWebView,
-               decidePolicyFor _: WKNavigationAction,
-               preferences: WKWebpagePreferences,
-               decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void) {
-    didFail = true
-    webView.navigationDelegate = originalDelegate
-    decisionHandler(.cancel, preferences)
-    // Cancelling the policy alone does not reliably deliver a failure callback.
-    originalDelegate?.webView?(webView, didFailProvisionalNavigation: nil, withError: NSError(domain: "Test", code: 1))
-    onFailure?()
+  override func loadHTMLString(_ string: String, baseURL _: URL?) -> WKNavigation? {
+    let navigation = WKNavigation()
+    loads.append((string, navigation))
+    return navigation
+  }
+
+  override func evaluateJavaScript(_: String,
+                                   completionHandler: (@MainActor @Sendable (Any?, (any Error)?) -> Void)? = nil) {
+    completionHandler?(NSNumber(value: Double(renderedHeight / bounds.width)), nil)
+  }
+
+  func finish(_ navigation: WKNavigation) {
+    navigationDelegate?.webView?(self, didFinish: navigation)
+  }
+
+  func fail(_ navigation: WKNavigation?) {
+    navigationDelegate?.webView?(self, didFailProvisionalNavigation: navigation, withError: NSError(domain: "Test", code: 1))
+  }
+
+  func terminate() {
+    navigationDelegate?.webViewWebContentProcessDidTerminate?(self)
   }
 }
