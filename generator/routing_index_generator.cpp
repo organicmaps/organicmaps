@@ -445,7 +445,7 @@ void FillWeights(string const & path, string const & mwmFile, string const & cou
         {
           RouteWeight weight;
           Segment parentSegment;
-          if (auto const * parent = context.FindParent(jointSegment))
+          if (auto const parent = context.FindParent(jointSegment))
           {
             parentSegment = wrapper.GetSegmentFromJoint(*parent, false /* start */);
             weight = context.GetDistance(*parent);

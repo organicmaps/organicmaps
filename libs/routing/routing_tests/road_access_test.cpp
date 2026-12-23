@@ -325,6 +325,22 @@ UNIT_TEST(RoadAccess_BarrierBypassing)
   TestTopologyGraph(graph, 0, 5, false /* pathFound */, expectedWeight, expectedEdges);
 }
 
+UNIT_TEST(RoadAccess_EqualPenaltyAndTime)
+{
+  // Two ways to 3 -> 4 of the same integrated weight: 3 seconds with a private gate and 7203 seconds.
+  // The weights are equal for operator<, but not for operator==.
+  TestIndexGraphTopology graph(5 /* numVertices */);
+  graph.AddDirectedEdge(0, 1, 1.0);
+  graph.AddDirectedEdge(1, 3, 1.0);
+  graph.AddDirectedEdge(0, 2, 2.0);
+  graph.AddDirectedEdge(2, 3, RouteWeight::s_AccessPenaltyS);
+  graph.AddDirectedEdge(3, 4, 1.0);
+  graph.SetVertexAccess(1, RoadAccess::Type::Private);
+
+  // The first found way stays.
+  TestTopologyGraph(graph, 0 /* from */, 4 /* to */, true /* pathFound */, 3.0, {{0, 1}, {1, 3}, {3, 4}});
+}
+
 UNIT_TEST(RoadAccess_WayBlockedConditional)
 {
   uint32_t const numVertices = 4;

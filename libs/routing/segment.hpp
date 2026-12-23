@@ -58,6 +58,17 @@ public:
 
   void Next(bool forward) { forward ? ++m_segmentIdx : --m_segmentIdx; }
 
+  /// Exact code for the A* index of reached vertices, false if the ids don't fit.
+  bool GetCode(uint64_t & code) const
+  {
+    if (m_segmentIdx >= (1 << 15))
+      return false;
+
+    code = (static_cast<uint64_t>(m_mwmId) << 48) | (static_cast<uint64_t>(m_featureId) << 16) |
+           (static_cast<uint64_t>(m_segmentIdx) << 1) | static_cast<uint64_t>(m_forward);
+    return true;
+  }
+
 private:
   uint32_t m_featureId = 0;
   uint32_t m_segmentIdx = 0;

@@ -8,6 +8,7 @@ set(SRC
   base/astar_algorithm.hpp
   base/astar_progress.cpp
   base/astar_progress.hpp
+  base/astar_search_tree.hpp
   base/astar_spill_file.cpp
   base/astar_spill_file.hpp
   base/astar_spill_log.hpp

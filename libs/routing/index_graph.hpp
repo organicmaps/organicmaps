@@ -234,7 +234,7 @@ bool IndexGraph::IsRestricted(ParentVertex const & parent, uint32_t parentFeatur
 
   // Restrictions for this turn share a single parent chain. Cache one vertex per road
   // and compare each restriction from the beginning, regardless of its position in the list.
-  buffer_vector<ParentVertex const *, 4> chain = {&parent};
+  buffer_vector<std::optional<ParentVertex>, 4> chain = {parent};
   for (auto const & restriction : it->second)
   {
     if (restriction.front() != parentFeatureId)
@@ -245,9 +245,10 @@ bool IndexGraph::IsRestricted(ParentVertex const & parent, uint32_t parentFeatur
     {
       if (i == chain.size())
       {
-        auto const * prev = chain.back();
-        auto const * next = parents.FindParent(*prev);
-        while (next && next->GetFeatureId() == prev->GetFeatureId())
+        // The previous road matched, so it is not the end of the chain.
+        auto const & prev = *chain.back();
+        auto next = parents.FindParent(prev);
+        while (next && next->GetFeatureId() == prev.GetFeatureId())
           next = parents.FindParent(*next);
         chain.push_back(next);
       }
