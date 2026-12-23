@@ -37,12 +37,9 @@ BOOL HandleIOSDebugCommand(NSString * query)
 
 @interface MWMSearch () <MWMFrameworkDrapeObserver>
 
-@property(nonatomic) NSUInteger suggestionsCount;
 @property(nonatomic) SearchMode searchMode;
-@property(nonatomic) BOOL textChanged;
 @property(nonatomic) Observers * observers;
 @property(nonatomic) NSUInteger lastSearchTimestamp;
-@property(nonatomic) SearchIndex * itemsIndex;
 @property(nonatomic) NSInteger searchCount;
 
 @end
@@ -53,7 +50,6 @@ BOOL HandleIOSDebugCommand(NSString * query)
   std::string m_locale;
   bool m_isCategory;
   search::Results m_everywhereResults;
-  search::Results m_viewportResults;
 }
 
 #pragma mark - Instance
@@ -95,12 +91,7 @@ BOOL HandleIOSDebugCommand(NSString * query)
     bool const isEndMarker = results.IsEndMarker();
 
     if (timestamp == self.lastSearchTimestamp)
-    {
-      self.suggestionsCount = results.GetSuggestsCount();
-      self->m_everywhereResults = std::move(results);
-
-      [self onSearchResultsUpdated];
-    }
+      [self publishEverywhereResults:std::move(results)];
 
     if (isEndMarker && *isStarted)
       self.searchCount -= 1;
@@ -122,13 +113,7 @@ BOOL HandleIOSDebugCommand(NSString * query)
                                       // m_onStarted
                                       {},
                                       // m_onCompleted
-                                      [self](search::Results results)
-  {
-    if (!results.IsEndMarker())
-      return;
-    if (!results.IsEndedCancelled())
-      self->m_viewportResults = std::move(results);
-  }};
+                                      {}};
 
   return GetFramework().GetSearchAPI().SearchInViewport(std::move(params));
 }
@@ -192,7 +177,6 @@ BOOL HandleIOSDebugCommand(NSString * query)
   // Otherwise № -> No, and it's unexpectable for the search index.
   manager->m_query = query.text.UTF8String;
   manager->m_isCategory = (query.source == SearchTextSourceCategory);
-  manager.textChanged = YES;
 
   [manager reset];
   return [manager update];
@@ -209,35 +193,22 @@ BOOL HandleIOSDebugCommand(NSString * query)
   GetFramework().UpdateViewport([MWMSearch manager]->m_everywhereResults);
 }
 
-+ (SearchResult *)resultWithContainerIndex:(NSUInteger)index
++ (SearchResult *)regularResultAtIndex:(NSUInteger)index
 {
-  SearchResult * result = [[SearchResult alloc] initWithResult:[MWMSearch manager]->m_everywhereResults[index]
-                                                      itemType:[MWMSearch resultTypeWithRow:index]
-                                                         index:index];
-  return result;
+  auto const & result = [MWMSearch manager]->m_everywhereResults[index];
+  if (result.IsSuggest())
+    return nil;
+  return [[SearchResult alloc] initWithResult:result index:index];
 }
 
 + (NSArray<SearchResult *> *)getResults
 {
-  NSMutableArray<SearchResult *> * results = [[NSMutableArray alloc] initWithCapacity:MWMSearch.resultsCount];
-  for (NSUInteger i = 0; i < MWMSearch.resultsCount; ++i)
-  {
-    SearchResult * result = [MWMSearch resultWithContainerIndex:i];
-    [results addObject:result];
-  }
+  auto const & snapshot = [MWMSearch manager]->m_everywhereResults;
+  NSUInteger const count = snapshot.GetCount();
+  NSMutableArray<SearchResult *> * results = [[NSMutableArray alloc] initWithCapacity:count];
+  for (NSUInteger i = 0; i < count; ++i)
+    [results addObject:[[SearchResult alloc] initWithResult:snapshot[i] index:i]];
   return [results copy];
-}
-
-+ (SearchItemType)resultTypeWithRow:(NSUInteger)row
-{
-  auto itemsIndex = [MWMSearch manager].itemsIndex;
-  return [itemsIndex resultTypeWithRow:row];
-}
-
-+ (NSUInteger)containerIndexWithRow:(NSUInteger)row
-{
-  auto itemsIndex = [MWMSearch manager].itemsIndex;
-  return [itemsIndex resultContainerIndexWithRow:row];
 }
 
 - (void)reset
@@ -245,17 +216,13 @@ BOOL HandleIOSDebugCommand(NSString * query)
   self.lastSearchTimestamp += 1;
   GetFramework().GetSearchAPI().CancelAllSearches();
 
-  m_everywhereResults.Clear();
-  m_viewportResults.Clear();
-
-  [self onSearchResultsUpdated];
+  [self publishEverywhereResults:search::Results{}];
 }
 
 + (void)clear
 {
   auto manager = [MWMSearch manager];
   manager->m_query.clear();
-  manager.suggestionsCount = 0;
   [manager reset];
 }
 
@@ -273,28 +240,14 @@ BOOL HandleIOSDebugCommand(NSString * query)
   [manager update];
 }
 
-+ (NSUInteger)suggestionsCount
-{
-  return [MWMSearch manager].suggestionsCount;
-}
-
 + (NSUInteger)resultsCount
 {
-  return [MWMSearch manager].itemsIndex.count;
+  return [MWMSearch manager]->m_everywhereResults.GetCount();
 }
 
 + (NSString *)query
 {
   return @([MWMSearch manager]->m_query.c_str());
-}
-
-- (void)updateItemsIndexWithBannerReload:(BOOL)reloadBanner
-{
-  auto const resultsCount = self->m_everywhereResults.GetCount();
-  auto const itemsIndex = [[SearchIndex alloc] initWithSuggestionsCount:self.suggestionsCount
-                                                           resultsCount:resultsCount];
-  [itemsIndex build];
-  self.itemsIndex = itemsIndex;
 }
 
 #pragma mark - Notifications
@@ -308,15 +261,15 @@ BOOL HandleIOSDebugCommand(NSString * query)
 
 - (void)onSearchCompleted
 {
-  [self updateItemsIndexWithBannerReload:YES];
   for (Observer observer in self.observers)
     if ([observer respondsToSelector:@selector(onSearchCompleted)])
       [observer onSearchCompleted];
 }
 
-- (void)onSearchResultsUpdated
+- (void)publishEverywhereResults:(search::Results)results
 {
-  [self updateItemsIndexWithBannerReload:NO];
+  m_everywhereResults = std::move(results);
+
   for (Observer observer in self.observers)
     if ([observer respondsToSelector:@selector(onSearchResultsUpdated)])
       [observer onSearchResultsUpdated];

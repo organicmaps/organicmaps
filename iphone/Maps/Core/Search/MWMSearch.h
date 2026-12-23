@@ -1,5 +1,4 @@
 #import "MWMSearchObserver.h"
-#import "SearchItemType.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -43,11 +42,8 @@ typedef NS_ENUM(NSUInteger, SearchMode) {
 NS_SWIFT_NAME(Search)
 @interface MWMSearch : NSObject <SearchManager>
 
-+ (SearchItemType)resultTypeWithRow:(NSUInteger)row;
-+ (NSUInteger)containerIndexWithRow:(NSUInteger)row;
-+ (SearchResult *)resultWithContainerIndex:(NSUInteger)index;
++ (nullable SearchResult *)regularResultAtIndex:(NSUInteger)index;
 
-+ (NSUInteger)suggestionsCount;
 + (NSUInteger)resultsCount;
 + (NSString *)query;
 
