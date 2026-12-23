@@ -1,6 +1,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <XCTest/XCTest.h>
 #import "MWMTextToSpeech.h"
+#import "TestSpeechVoiceInventory.h"
 
 #include <CoreApi/Framework.h>
 
@@ -56,6 +57,11 @@
 
 @end
 
+void SetTestSpeechVoiceInventoryEnabled(BOOL enabled)
+{
+  [MWMTextToSpeech setVoiceSourceForTesting:enabled ? TTSVoiceMetadata.class : Nil];
+}
+
 @interface MWMTextToSpeechInitializationTests : XCTestCase
 @end
 
@@ -87,7 +93,7 @@
 - (void)setUp
 {
   [super setUp];
-  [MWMTextToSpeech setVoiceSourceForTesting:TTSVoiceMetadata.class];
+  SetTestSpeechVoiceInventoryEnabled(YES);
   (void)[MWMTextToSpeech tts];
   auto const locale = GetFramework().GetRoutingManager().GetTurnNotificationsLocale();
   NSUserDefaults * defaults = NSUserDefaults.standardUserDefaults;
@@ -101,7 +107,7 @@
     [defaults setObject:language forKey:languageKey];
     [defaults setObject:voice forKey:voiceKey];
     GetFramework().GetRoutingManager().SetTurnNotificationsLocale(locale);
-    [MWMTextToSpeech setVoiceSourceForTesting:Nil];
+    SetTestSpeechVoiceInventoryEnabled(NO);
   }];
 }
 

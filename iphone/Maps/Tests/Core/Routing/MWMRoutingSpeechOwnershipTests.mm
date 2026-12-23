@@ -6,6 +6,7 @@
 #import "MWMRoutingManager.h"
 #import "MWMTextToSpeech.h"
 #import "MapViewController.h"
+#import "TestSpeechVoiceInventory.h"
 
 #include <CoreApi/Framework.h>
 
@@ -156,6 +157,7 @@ static void DeliverStartFix()
 - (void)observePlayback:(void (^)(NSMutableArray<NSString *> *))body
 {
   BOOL const wasTTSEnabled = [MWMTextToSpeech isTTSEnabled];
+  SetTestSpeechVoiceInventoryEnabled(YES);
   [MWMTextToSpeech setTTSEnabled:YES];
   Method const play = class_getInstanceMethod(MWMTextToSpeech.class, @selector(playTurnNotifications:));
   auto played = [NSMutableArray<NSString *> array];
@@ -167,6 +169,7 @@ static void DeliverStartFix()
     method_setImplementation(play, originalPlay);
     imp_removeBlock(playReplacement);
     [MWMTextToSpeech setTTSEnabled:wasTTSEnabled];
+    SetTestSpeechVoiceInventoryEnabled(NO);
   });
   body(played);
 }

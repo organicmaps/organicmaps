@@ -1137,6 +1137,8 @@ extension CarPlayServiceTests {
   }
 
   func testPhoneMuteUpdatesTheCarSoundButton() throws {
+    SetTestSpeechVoiceInventoryEnabled(true)
+    defer { SetTestSpeechVoiceInventoryEnabled(false) }
     try XCTUnwrap(MapViewController.shared()).loadViewIfNeeded()
     let tts = try XCTUnwrap(MWMTextToSpeech.tts())
     let wasEnabled = MWMTextToSpeech.isTTSEnabled()
