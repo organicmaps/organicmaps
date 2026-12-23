@@ -33,6 +33,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <functional>
 #include <limits>
 #include <unordered_set>
 
@@ -1611,29 +1612,7 @@ void BookmarkManager::SortByType(std::vector<SortBookmarkData> const & bookmarks
   }
 }
 
-void BookmarkManager::SortByName(std::vector<SortBookmarkData> const & bookmarksForSort,
-                                 platform::StringCollator const & collator, SortedBlocksCollection & sortedBlocks)
-{
-  std::vector<SortBookmarkData const *> sortedMarks;
-  sortedMarks.reserve(bookmarksForSort.size());
-  for (auto const & mark : bookmarksForSort)
-    sortedMarks.push_back(&mark);
-
-  std::stable_sort(sortedMarks.begin(), sortedMarks.end(),
-                   [&collator](SortBookmarkData const * lhs, SortBookmarkData const * rhs)
-  { return collator.Less(lhs->m_name, rhs->m_name); });
-
-  // Put all bookmarks into one block
-  SortedBlock bookmarkBlock;
-  bookmarkBlock.m_blockName = GetBookmarksSortedBlockName();
-  for (auto mark : sortedMarks)
-    bookmarkBlock.m_markIds.push_back(mark->m_id);
-  if (!bookmarkBlock.m_markIds.empty())
-    sortedBlocks.push_back(std::move(bookmarkBlock));
-}
-
-void BookmarkManager::GetSortedCategoryImpl(SortParams const & params,
-                                            std::vector<SortBookmarkData> const & bookmarksForSort,
+void BookmarkManager::GetSortedCategoryImpl(SortParams const & params, std::vector<SortBookmarkData> & bookmarksForSort,
                                             std::vector<SortTrackData> & tracksForSort,
                                             std::vector<SortAreaData> & areasForSort,
                                             SortedBlocksCollection & sortedBlocks)
@@ -1652,13 +1631,17 @@ void BookmarkManager::GetSortedCategoryImpl(SortParams const & params,
   case SortingType::ByType: SortByType(bookmarksForSort, sortedBlocks); break;
   case SortingType::ByName:
   {
-    auto const collator =
-        platform::CreateStringCollator(params.m_locale.empty() ? languages::GetCurrentOrig() : params.m_locale);
+    platform::StringCollator const collator(params.m_locale.empty() ? languages::GetCurrentUiLocale()
+                                                                    : params.m_locale);
     auto const unnamedLast = [&collator](std::string const & lhs, std::string const & rhs)
-    { return !lhs.empty() && (rhs.empty() || collator->Less(lhs, rhs)); };
+    { return !lhs.empty() && (rhs.empty() || collator(lhs, rhs)); };
     std::ranges::stable_sort(tracksForSort, unnamedLast, &SortTrackData::m_name);
     std::ranges::stable_sort(areasForSort, unnamedLast, &SortAreaData::m_name);
-    SortByName(bookmarksForSort, *collator, sortedBlocks);
+    if (!bookmarksForSort.empty())
+    {
+      std::ranges::stable_sort(bookmarksForSort, std::cref(collator), &SortBookmarkData::m_name);
+      sortedBlocks.push_back({GetBookmarksSortedBlockName(), CollectIds(bookmarksForSort), {}});
+    }
     break;
   }
   default: UNREACHABLE();
