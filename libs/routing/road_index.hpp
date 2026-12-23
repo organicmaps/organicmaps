@@ -62,8 +62,7 @@ public:
 #endif
 
   // Consume the temporary entries before allocating the reverse index.
-  // Return the order of the roads which sets the order of turns at each joint.
-  std::vector<uint32_t> Build(Entries entries);
+  void Build(Entries entries);
 
   bool IsRoad(uint32_t featureId) const { return featureId < m_features.size() && m_features[featureId]; }
 

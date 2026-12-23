@@ -180,8 +180,8 @@ std::optional<JointEdge> IndexGraph::GetJointEdgeByLastPoint(Segment const & par
 
 void IndexGraph::Build(uint32_t numJoints, RoadIndex::Entries && entries)
 {
-  auto const order = m_roadIndex.Build(std::move(entries));
-  m_jointIndex.Build(m_roadIndex, order, numJoints);
+  m_roadIndex.Build(std::move(entries));
+  m_jointIndex.Build(m_roadIndex, numJoints);
 }
 
 void IndexGraph::Import(std::vector<Joint> const & joints)
