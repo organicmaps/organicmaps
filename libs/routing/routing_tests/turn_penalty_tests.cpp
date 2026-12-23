@@ -297,7 +297,6 @@ UNIT_TEST(RampPenalty_CarEstimator)
   auto const estimator = CreateEstimatorForCar(trafficCache);
   auto const penalty = [&](HighwayType from, HighwayType to, Purpose purpose = Purpose::Weight)
   { return estimator->GetRampPenalty(purpose, from, to); };
-
   auto constexpr link = HighwayType::HighwayMotorwayLink;
   for (auto const road : {HighwayType::HighwayTrunk, HighwayType::HighwayPrimary, HighwayType::HighwaySecondary,
                           HighwayType::HighwayResidential})
