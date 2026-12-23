@@ -30,7 +30,7 @@
 
 @implementation SearchResult (Core)
 
-- (instancetype)initWithResult:(search::Result const &)result itemType:(SearchItemType)itemType index:(NSUInteger)index
+- (instancetype)initWithResult:(search::Result const &)result index:(NSUInteger)index
 {
   self = [super init];
   if (self)
@@ -40,7 +40,9 @@
     _titleText = result.GetString().empty() ? @(localizedFeatureType.c_str()) : @(result.GetString().c_str());
     _addressText = @(result.GetAddress().c_str());
     _infoText = @(result.GetFeatureDescription(localizedFeatureType).c_str());
-    if (result.IsSuggest())
+    bool const isSuggest = result.IsSuggest();
+    _itemType = isSuggest ? SearchItemTypeSuggestion : SearchItemTypeRegular;
+    if (isSuggest)
       _suggestion = @(result.GetSuggestionString().c_str());
 
     _distanceText = nil;
@@ -113,8 +115,6 @@
       [ranges addObject:[NSValue valueWithRange:nsRange]];
     }
     _highlightRanges = [ranges copy];
-
-    _itemType = itemType;
 
     if (result.GetResultType() == search::Result::Type::Feature)
     {

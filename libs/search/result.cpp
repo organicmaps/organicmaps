@@ -294,17 +294,6 @@ void Results::Clear()
   m_status = Status::None;
 }
 
-size_t Results::GetSuggestsCount() const
-{
-  size_t i = 0;
-
-  // Suggests always go first, so we need to compute length of prefix
-  // of suggests.
-  while (i < m_results.size() && m_results[i].IsSuggest())
-    ++i;
-  return i;
-}
-
 bookmarks::Results const & Results::GetBookmarksResults() const
 {
   return m_bookmarksResults;
