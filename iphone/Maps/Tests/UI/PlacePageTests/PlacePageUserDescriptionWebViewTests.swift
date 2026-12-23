@@ -192,7 +192,8 @@ final class PlacePageUserDescriptionWebViewTests: XCTestCase {
       defer { description.removeFromSuperview() }
       afterAttach(description)
       description.layoutIfNeeded()
-      guard XCTWaiter.wait(for: [measured], timeout: 30) == .completed else {
+      // Launching a cold WebContent process on the hosted simulator can take over 30 seconds.
+      guard XCTWaiter.wait(for: [measured], timeout: 60) == .completed else {
         XCTFail("Expected HTML height was never measured. Received: \(heights)")
         return heights
       }
