@@ -15,6 +15,7 @@
 #include <map>
 #include <optional>
 #include <queue>
+#include <type_traits>
 #include <vector>
 
 namespace routing
@@ -201,23 +202,26 @@ private:
     uint32_t count = 0;
   };
 
-  // State is what is going to be put in the priority queue. See the
-  // comment for FindPath for more information.
+  // Only joint edges defer part of their cost until the next backward expansion.
+  static bool constexpr kHasDeferredWeight = requires(Edge const & edge) { edge.GetDeferredWeight(); };
+  struct NoDeferredWeight
+  {};
+
   struct State
   {
-    State(Vertex const & vertex, Weight const & distance, Weight const & heuristic)
-      : vertex(vertex)
-      , distance(distance)
-      , heuristic(heuristic)
-    {}
-    State(Vertex const & vertex, Weight const & distance) : State(vertex, distance, Weight()) {}
-
-    inline bool operator>(State const & rhs) const { return distance > rhs.distance; }
+    bool operator>(State const & rhs) const { return distance > rhs.distance; }
 
     Vertex vertex;
     Weight distance;
-    Weight heuristic;
+    Weight heuristic = {};
+#if __has_cpp_attribute(msvc::no_unique_address)
+    [[msvc::no_unique_address]]
+#else
+    [[no_unique_address]]
+#endif
+    std::conditional_t<kHasDeferredWeight, Weight, NoDeferredWeight> deferredWeight = {};
   };
+  using Queue = std::priority_queue<State, std::vector<State>, std::greater<State>>;
 
   // BidirectionalStepContext keeps all the information that is needed to
   // search starting from one of the two directions. Its main
@@ -285,7 +289,9 @@ private:
     void GetAdjacencyList(State const & state, typename Graph::EdgeListT & adj)
     {
       auto const realDistance = state.distance + pS - state.heuristic;
-      astar::VertexData const data(state.vertex, realDistance);
+      astar::VertexData data(state.vertex, realDistance);
+      if constexpr (kHasDeferredWeight)
+        data.m_deferredWeight = state.deferredWeight;
       if (forward)
         graph.GetOutgoingEdgesList(data, adj);
       else
@@ -297,7 +303,7 @@ private:
     Vertex const & finalVertex;
     Graph & graph;
 
-    std::priority_queue<State, std::vector<State>, std::greater<State>> queue;
+    Queue queue;
     typename Graph::Parents tree;
     Vertex bestVertex;
 
@@ -328,9 +334,8 @@ void AStarAlgorithm<Vertex, Edge, Weight>::PropagateWave(Graph & graph, Vertex c
   auto & tree = context.GetTree();
   tree.Reset(startVertex);
 
-  std::priority_queue<State, std::vector<State>, std::greater<State>> queue;
-
-  queue.push(State(startVertex, kZeroDistance));
+  Queue queue;
+  queue.emplace(startVertex, kZeroDistance);
 
   typename Graph::EdgeListT adj;
 
@@ -620,7 +625,11 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
       }
 
       if (stateW.vertex != endV)
+      {
+        if constexpr (kHasDeferredWeight)
+          stateW.deferredWeight = edge.GetDeferredWeight();
         cur->queue.push(stateW);
+      }
     }
   }
 

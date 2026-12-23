@@ -16,6 +16,8 @@
 
 #include "indexer/classificator_loader.hpp"
 
+#include "platform/platform_tests_support/helpers.hpp"
+
 #include "geometry/mercator.hpp"
 #include "geometry/point2d.hpp"
 
@@ -23,6 +25,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <memory>
 #include <vector>
 
@@ -315,6 +318,100 @@ double CalculateJointsRoute(IndexGraphStarter & starter, vector<Segment> & route
 
   graph.SetMode(mode);
   return result.m_distance.GetWeight();
+}
+
+UNIT_CLASS_TEST(RestrictionTest, BackwardSearch_RejectedBranchKeepsAcceptedCost)
+{
+  // The 150-joint approach takes 15 seconds and makes the backward wave reach
+  // the fork first. The branches take 100 + 20 and 100 + 70 seconds.
+  auto loader = make_unique<TestGeometryLoader>();
+  vector<Joint> joints;
+  map<Segment, double> weights;
+  auto const addRoad = [&](uint32_t id, RoadGeometry::Points const & points, double seconds)
+  {
+    loader->AddRoad(id, true /* oneWay */, 1.0, points);
+    for (uint32_t i = 0; i + 1 < points.size(); ++i)
+      weights.emplace(Segment(kTestNumMwmId, id, i, true), seconds);
+  };
+  RoadGeometry::Points approach;
+  for (uint32_t i = 0; i <= 150; ++i)
+  {
+    approach.emplace_back(i * 0.001, 0);
+    if (i != 150)
+      joints.push_back(MakeJoint({{0, i}}));
+  }
+  addRoad(0, approach, 0.1);
+  addRoad(1, {{0.150, 0}, {0.151, 0}, {0.152, 0}}, 1);
+  addRoad(2, {{0.152, 0}, {0.153, 0.001}, {0.154, 0}}, 100);
+  addRoad(3, {{0.152, 0}, {0.153, -0.001}, {0.154, 0}}, 100);
+  addRoad(4, {{0.154, 0}, {0.155, 0}}, 1);
+  weights.at(Segment(kTestNumMwmId, 2, 1, true)) = 20;
+  weights.at(Segment(kTestNumMwmId, 3, 1, true)) = 70;
+  joints.push_back(MakeJoint({{0, 150}, {1, 0}}));
+  joints.push_back(MakeJoint({{1, 2}, {2, 0}, {3, 0}}));
+  joints.push_back(MakeJoint({{2, 1}}));
+  joints.push_back(MakeJoint({{3, 1}}));
+  joints.push_back(MakeJoint({{2, 2}, {3, 2}, {4, 0}}));
+  Init(BuildWorldGraph(std::move(loader), make_shared<WeightedEdgeEstimator>(weights), joints));
+
+  // The backward wave evaluates road 1 at 08:59:21 and 09:00:11. Only the
+  // rejected branch is within an hour of the closure at the interior point.
+  RoadAccess access;
+  RoadAccess::PointToAccessConditional points;
+  points[{1, 1}].Insert(RoadAccess::Type::No, osmoh::OpeningHours("10:00-19:00"));
+  access.SetAccessConditional({}, std::move(points));
+  auto & index = m_graph->GetIndexGraphForTests(kTestNumMwmId);
+  using namespace platform::tests_support;
+  auto const start = GetUnixtimeByWeekday(2020, Month::Apr, Weekday::Monday, 8, 59);
+  index.SetCurrentTimeGetter([start] { return start; });
+  index.SetRoadAccess(std::move(access));
+  SetStarter(MakeFakeEnding(0, 0, {0, 0}, *m_graph), MakeFakeEnding(4, 0, {0.155, 0}, *m_graph));
+  m_starter->GetGraph().SetMode(WorldGraphMode::JointSingleMwm);
+  IndexGraphStarterJoints graph(*m_starter, m_starter->GetStartSegment(), m_starter->GetFinishSegment());
+  using Search = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+  Search::ParamsForTests<> params(graph, graph.GetStartJoint(), graph.GetFinishJoint());
+  RoutingResult<JointSegment, RouteWeight> result;
+  auto const status = Search().FindPathBidirectional(params, result);
+  TEST_EQUAL(status, Search::Result::OK, ());
+  double constexpr expected = 15 + 2 + 100 + 20 + 1;
+  TEST_ALMOST_EQUAL_ABS(result.m_distance.GetIntegratedWeight(), expected, kWeightEps, (result.m_distance));
+}
+
+UNIT_CLASS_TEST(RestrictionTest, BackwardSearch_NarrowGrid)
+{
+  // A long grid forces the waves to switch and gives the backward search alternative
+  // ways to reach the same joint.
+  uint32_t constexpr rows = 3;
+  uint32_t constexpr columns = 200;
+  auto const point = [](uint32_t x, uint32_t y) { return m2::PointD(x * 0.001, y * 0.001); };
+  auto loader = make_unique<TestGeometryLoader>();
+  vector<Joint> joints;
+  for (uint32_t y = 0; y < rows; ++y)
+  {
+    RoadGeometry::Points road;
+    for (uint32_t x = 0; x < columns; ++x)
+    {
+      road.push_back(point(x, y));
+      joints.push_back(MakeJoint({{y, x}, {rows + x, y}}));
+    }
+    loader->AddRoad(y, false /* oneWay */, 50.0, road);
+  }
+  for (uint32_t x = 0; x < columns; ++x)
+    loader->AddRoad(rows + x, false /* oneWay */, 50.0, {point(x, 0), point(x, 1), point(x, 2)});
+
+  traffic::TrafficCache const traffic;
+  Init(BuildWorldGraph(std::move(loader), CreateEstimatorForCar(traffic), joints));
+  SetStarter(MakeFakeEnding(0, 0, point(0, 0), *m_graph),
+             MakeFakeEnding(rows - 1, columns - 2, point(columns - 1, rows - 1), *m_graph));
+  m_starter->GetGraph().SetMode(WorldGraphMode::JointSingleMwm);
+  using Joints = IndexGraphStarterJoints<IndexGraphStarter>;
+  using Search = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+  Joints graph(*m_starter, m_starter->GetStartSegment(), m_starter->GetFinishSegment());
+  Search::ParamsForTests<> params(graph, graph.GetStartJoint(), graph.GetFinishJoint());
+  RoutingResult<JointSegment, RouteWeight> forward, bidirectional;
+  TEST_EQUAL(Search().FindPath(params, forward), Search::Result::OK, ());
+  TEST_EQUAL(Search().FindPathBidirectional(params, bidirectional), Search::Result::OK, ());
+  TEST_ALMOST_EQUAL_ABS(bidirectional.m_distance.GetWeight(), forward.m_distance.GetWeight(), kWeightEps, ());
 }
 
 UNIT_CLASS_TEST(RestrictionTest, TurnPenalty_ConditionalPartOfSegment)

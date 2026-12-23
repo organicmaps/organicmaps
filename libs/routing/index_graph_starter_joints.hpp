@@ -11,11 +11,10 @@
 
 #include "base/assert.hpp"
 
-#include "3party/skarupke/bytell_hash_map.hpp"  // needed despite of IDE warning
+#include "3party/skarupke/flat_hash_map.hpp"
 
 #include <algorithm>
 #include <map>
-#include <optional>
 #include <queue>
 #include <vector>
 
@@ -136,8 +135,6 @@ private:
   bool FillEdgesAndParentsWeights(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing,
                                   size_t & firstFakeId, EdgeListT & edges, WeightListT & parentWeights);
 
-  std::optional<Segment> GetParentSegment(JointSegment const & vertex, bool isOutgoing, EdgeListT & edges);
-
   /// \brief Makes BFS from |startSegment| in direction |fromStart| and find the closest segments
   /// which end RoadPoints are joints. Thus we build fake joint segments graph.
   EdgeListT FindFirstJoints(Segment const & startSegment, bool fromStart);
@@ -173,9 +170,6 @@ private:
 
   ms::LatLon m_startPoint;
   ms::LatLon m_endPoint;
-
-  // See comments in |GetEdgeList()| about |m_savedWeight|.
-  ska::bytell_hash_map<Vertex, Weight> m_savedWeight;
 
   // JointSegment consists of two segments of one feature.
   // FakeJointSegment consists of two segments of different features.
@@ -260,13 +254,6 @@ void IndexGraphStarterJoints<Graph>::InitEnding(Segment const & ending, bool sta
 
   auto & outEdges = start ? m_startOutEdges : m_endOutEdges;
   outEdges = FindFirstJoints(ending, start);
-
-  if (!start)
-  {
-    m_savedWeight[m_endJoint] = Weight(0.0);
-    for (auto const & edge : m_endOutEdges)
-      m_savedWeight[edge.GetTarget()] = edge.GetWeight();
-  }
 }
 
 template <typename Graph>
@@ -355,55 +342,6 @@ void IndexGraphStarterJoints<Graph>::AddFakeJoints(Segment const & segment, bool
 }
 
 template <typename Graph>
-std::optional<Segment> IndexGraphStarterJoints<Graph>::GetParentSegment(JointSegment const & vertex, bool isOutgoing,
-                                                                        EdgeListT & edges)
-{
-  std::optional<Segment> parentSegment;
-  bool const opposite = !isOutgoing;
-  if (vertex.IsFake())
-  {
-    FakeJointSegment const & fakeJointSegment = GetFakeSegmentSure(vertex);
-
-    auto const & endSegment = isOutgoing ? m_endSegment : m_startSegment;
-    parentSegment = fakeJointSegment.GetSegment(opposite /* start */);
-
-    // This is case when we can build route from start to finish without real segment, only fake.
-    // It happens when start and finish are close to each other.
-    // If we want A* stop, we should add |endJoint| to its queue, then A* will see the vertex: |endJoint|
-    // where it has already been and stop working.
-    if (parentSegment == endSegment)
-    {
-      auto const & endJoint = isOutgoing ? m_endJoint : m_startJoint;
-      if (isOutgoing)
-      {
-        static auto constexpr kZeroWeight = RouteWeight(0.0);
-        edges.emplace_back(endJoint, kZeroWeight);
-      }
-      else
-      {
-        auto const it = m_savedWeight.find(vertex);
-        CHECK(it != m_savedWeight.cend(), ("Can not find weight for:", vertex));
-
-        Weight const & weight = it->second;
-        edges.emplace_back(endJoint, weight);
-      }
-      return {};
-    }
-
-#ifdef DEBUG
-    auto const & startSegment = isOutgoing ? m_startSegment : m_endSegment;
-    ASSERT_EQUAL(fakeJointSegment.GetSegment(!opposite /* start */), startSegment, ());
-#endif  // DEBUG
-  }
-  else
-  {
-    parentSegment = vertex.GetSegment(opposite /* start */);
-  }
-
-  return parentSegment;
-}
-
-template <typename Graph>
 bool IndexGraphStarterJoints<Graph>::FillEdgesAndParentsWeights(astar::VertexData<Vertex, Weight> const & vertexData,
                                                                 bool isOutgoing, size_t & firstFakeId,
                                                                 EdgeListT & edges, WeightListT & parentWeights)
@@ -426,11 +364,19 @@ bool IndexGraphStarterJoints<Graph>::FillEdgesAndParentsWeights(astar::VertexDat
   }
   else
   {
-    auto const optional = GetParentSegment(vertex, isOutgoing, edges);
-    if (!optional)
-      return false;
+    auto const parentSegment = GetSegmentFromJoint(vertex, !isOutgoing /* start */);
+    if (vertex.IsFake())
+    {
+      // A fake joint can span the whole route. The forward search already paid
+      // for it on entry, while the backward search still owes its cost.
+      if (parentSegment == (isOutgoing ? m_endSegment : m_startSegment))
+      {
+        edges.emplace_back(isOutgoing ? m_endJoint : m_startJoint, vertexData.m_deferredWeight);
+        return false;
+      }
+      ASSERT_EQUAL(GetSegmentOfFakeJoint(vertex, isOutgoing), isOutgoing ? m_startSegment : m_endSegment, ());
+    }
 
-    Segment const & parentSegment = *optional;
     m_graph.GetEdgeList(vertexData, parentSegment, isOutgoing, edges, parentWeights);
 
     firstFakeId = edges.size();
@@ -460,11 +406,6 @@ void IndexGraphStarterJoints<Graph>::GetEdgeList(astar::VertexData<Vertex, Weigh
 
   edges.clear();
 
-  // This vector needs for backward A* search. Assume, we have parent and child_1, child_2.
-  // In this case we will save next weights:
-  // 1) from child_1 to parent.
-  // 2) from child_2 to parent.
-  // That needs for correct edges weights calculation.
   WeightListT parentWeights;
 
   size_t firstFakeId = 0;
@@ -474,34 +415,14 @@ void IndexGraphStarterJoints<Graph>::GetEdgeList(astar::VertexData<Vertex, Weigh
   auto const & vertex = vertexData.m_vertex;
   if (!isOutgoing)
   {
-    // |parentSegment| is parent-vertex from which we search children.
-    // For correct weight calculation we should get weight of JointSegment, that
-    // ends in |parentSegment| and add |parentWeight[i]| to the saved value.
-    auto const it = m_savedWeight.find(vertex);
-    CHECK(it != m_savedWeight.cend(), ("Can not find weight for:", vertex));
-
-    Weight const weight = it->second;
+    // Pay for the current joint and the turn now. The preceding joint's internal cost
+    // depends on arrival time, so defer it with this candidate until A* expands it.
     double const finishFraction = vertex.IsFake() ? GetFakeSegmentSure(vertex).m_finishFraction : 1.0;
     for (size_t i = 0; i < edges.size(); ++i)
     {
-      // Saving weight of current edges for returning in the next iterations.
-      auto & w = edges[i].GetWeight();
-      auto const & t = edges[i].GetTarget();
-
-      // By VNG: Revert to the MM original code, since Cross-MWM borders penalty is assigned in the end of this
-      // function.
-      /// @todo I still have doubts on how we "fetch" weight for ingoing edges with m_savedWeight.
-      m_savedWeight[t] = w;
-
-      // For parent JointSegment we know its weight without last segment, because for each child
-      // it will differ (child_1 => parent != child_2 => parent), but (!) we save this weight in
-      // |parentWeights[]|. So the weight of an ith edge is a cached "weight of parent JointSegment" +
-      // "parentWeight[i]".
-      w = weight + parentWeights[i].ForSegmentFraction(finishFraction).GetTotal();
+      edges[i].SetIngoingWeight(vertexData.m_deferredWeight +
+                                parentWeights[i].ForSegmentFraction(finishFraction).GetTotal());
     }
-
-    // Delete useless weight of parent JointSegment.
-    m_savedWeight.erase(vertex);
   }
   else
   {
@@ -517,11 +438,7 @@ void IndexGraphStarterJoints<Graph>::GetEdgeList(astar::VertexData<Vertex, Weigh
   auto const vertexMwmId = vertex.GetMwmId();
   if (vertexMwmId != kFakeNumMwmId)
   {
-    /// @todo By VNG: Main problem with current (borders penalty) approach and bidirectional A* is that:
-    /// a weight of v1->v2 transition moving forward (v1 outgoing) should be the same as
-    /// a weight of v1->v2 transition moving backward (v2 ingoing). This is impossible in current (m_savedWeight)
-    /// logic, so I moved Cross-MWM penalty into separate block here after _all_ weights calculations.
-
+    // Charge border crossings on the same transition in both directions, outside the deferred joint cost.
     for (auto & e : edges)
     {
       auto const targetMwmId = e.GetTarget().GetMwmId();
@@ -653,7 +570,6 @@ void IndexGraphStarterJoints<Graph>::Reset()
   m_endJoint = JointSegment();
   m_startSegment = Segment();
   m_endSegment = Segment();
-  m_savedWeight.clear();
   m_fakeJointSegments.clear();
   m_reconstructedFakeJoints.clear();
   m_startOutEdges.clear();
