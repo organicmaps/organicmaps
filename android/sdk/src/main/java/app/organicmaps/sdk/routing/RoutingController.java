@@ -147,6 +147,8 @@ public class RoutingController
   private final ObserverList<NavigationStateListener> mNavigationStateListeners = new ObserverList<>();
   @NonNull
   private final ObserverList<RoutingInfoListener> mRoutingInfoListeners = new ObserverList<>();
+  // Accept snapshots only after a live observation from the bound helper. Listener registration can replay
+  // a saved fix, and a processed callback already on the stack can return after a stop or helper replacement.
   private boolean mHasObservedLocation;
   private final LocationListener mLocationLossListener = new LocationListener() {
     @Override
@@ -162,14 +164,9 @@ public class RoutingController
     }
 
     @Override
-    public void onLocationDisabled()
-    {
-      onRoutingInfoUpdated(null);
-    }
-
-    @Override
     public void onLocationStopped()
     {
+      // LocationHelper also stops before reporting disabled or resolution-required providers.
       onRoutingInfoUpdated(null);
     }
   };
@@ -670,6 +667,7 @@ public class RoutingController
     if (isFollowingTrack())
       return;
     mContainsCachedResult = false;
+    // Leaving navigation publishes a clear synchronously. Its observers must not be able to start the old route.
     setBuildState(BuildState.NONE);
     setState(State.PREPARE);
     startPlanning(getStartPoint(), getEndPoint());
@@ -1454,7 +1452,9 @@ public class RoutingController
   @Nullable
   public RoutingInfo getCachedRoutingInfo()
   {
-    return mCachedRoutingInfo == null ? null : mCachedRoutingInfo.withCurrentUnits();
+    if (mCachedRoutingInfo != null)
+      mCachedRoutingInfo = mCachedRoutingInfo.withCurrentUnits();
+    return mCachedRoutingInfo;
   }
 
   /** Registers for fresh guidance events. Read the cache separately to seed display without replaying alerts. */
@@ -1478,6 +1478,7 @@ public class RoutingController
       return;
     if (info != null && mLocationHelper != null && (!mLocationHelper.isActive() || !mHasObservedLocation))
       return;
+    // A native location error can follow the helper's stop on the same call stack.
     if (info == null && mCachedRoutingInfo == null)
       return;
     ++mRoutingInfoRevision;
@@ -1487,6 +1488,7 @@ public class RoutingController
 
   private void dispatchRoutingInfo(@Nullable RoutingInfo info)
   {
+    // A callback can synchronously close navigation or publish a newer snapshot.
     final long revision = mRoutingInfoRevision;
     for (final RoutingInfoListener listener : mRoutingInfoListeners)
     {

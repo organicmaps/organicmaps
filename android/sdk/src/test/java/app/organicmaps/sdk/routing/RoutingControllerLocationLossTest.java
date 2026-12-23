@@ -23,6 +23,7 @@ import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationState;
 import app.organicmaps.sdk.location.LocationUtils;
 import app.organicmaps.sdk.location.SensorHelper;
+import app.organicmaps.sdk.settings.UnitLocale;
 import app.organicmaps.sdk.util.Distance;
 import app.organicmaps.sdk.util.NetworkPolicy;
 import app.organicmaps.sdk.util.StringUtils;
@@ -49,6 +50,7 @@ import org.robolectric.annotation.LooperMode;
 @Config(application = Application.class, manifest = Config.NONE, sdk = 33,
         shadows = {RoutingControllerLocationLossTest.NativeRouting.class,
                    RoutingControllerLocationLossTest.NativeFormatting.class,
+                   RoutingControllerLocationLossTest.NativeUnits.class,
                    RoutingControllerLocationLossTest.NativeLocation.class})
 @LooperMode(LooperMode.Mode.PAUSED)
 public class RoutingControllerLocationLossTest
@@ -66,6 +68,8 @@ public class RoutingControllerLocationLossTest
   @Before
   public void setUp() throws ReflectiveOperationException
   {
+    NativeFormatting.formats = 0;
+    NativeUnits.units = UnitLocale.UNITS_METRIC;
     NativeLocation.resets = 0;
     NativeLocation.resetsWithFix = 0;
     NativeRouting.buildRequests = 0;
@@ -179,11 +183,16 @@ public class RoutingControllerLocationLossTest
         target, turn, "", "", null, "", null, 0.0, CarDirection.NoTurn, CarDirection.NoTurn, PedestrianDirection.NoTurn,
         0, 0, null, 14500.0, 499.0, 20.0, 10.0, true, true);
     NativeRouting.listener.onRoutingInfoUpdated(snapshot);
+    assertEquals(Distance.Units.Kilometers, mController.getCachedRoutingInfo().distToTarget.mUnits);
+    assertEquals(0, NativeFormatting.formats);
+
+    NativeUnits.units = UnitLocale.UNITS_FOOT;
     final RoutingInfo refreshed = mController.getCachedRoutingInfo();
     assertEquals(Distance.Units.Feet, refreshed.distToTurn.mUnits);
     assertEquals(14500 / 0.3048, refreshed.distToTarget.mDistance, 1e-8);
     assertEquals(499 / 0.3048, refreshed.distToTurn.mDistance, 1e-8);
-    assertEquals(refreshed.distToTurn.mDistance, mController.getCachedRoutingInfo().distToTurn.mDistance, 0);
+    assertSame(refreshed, mController.getCachedRoutingInfo());
+    assertEquals(2, NativeFormatting.formats);
     assertEquals(20, refreshed.currentSpeedMps, 0);
     assertEquals(10, refreshed.speedLimitMps, 0);
     assertFalse(refreshed.shouldPlayWarningSignal());
@@ -327,10 +336,25 @@ public class RoutingControllerLocationLossTest
   @Implements(value = StringUtils.class, isInAndroidSdk = false)
   public static class NativeFormatting
   {
+    static int formats;
+
     @Implementation
     public static Distance nativeFormatDistance(double meters)
     {
+      ++formats;
       return new Distance(meters / 0.3048, "feet", (byte) Distance.Units.Feet.ordinal());
+    }
+  }
+
+  @Implements(value = UnitLocale.class, isInAndroidSdk = false)
+  public static class NativeUnits
+  {
+    static int units;
+
+    @Implementation
+    public static int getCurrentUnits()
+    {
+      return units;
     }
   }
 

@@ -85,9 +85,11 @@ public:
   // Current speed limit in meters per second.
   // If no info about speed limit then m_speedLimitMps < 0.
   double m_speedLimitMps = -1.0;
-  // Present only on snapshots produced by a processed measurement.
+  // RoutingManager adds measured speed to snapshots. Negative means speed is unavailable.
   double m_currentSpeedMps = -1.0;
+  // RoutingManager supplies the current camera state for both polling and measurements.
   bool m_isSpeedCamLimitExceeded = false;
+  // Only a published measurement may consume and carry a warning event.
   bool m_shouldPlayWarningSignal = false;
 };
 }  // namespace routing

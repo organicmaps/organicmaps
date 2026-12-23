@@ -1479,14 +1479,15 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRoutingListener(JNIEn
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRoutingInfoListener(JNIEnv * env, jclass, jobject listener)
 {
+  auto const method =
+      jni::GetMethodID(env, listener, "onRoutingInfoUpdated", "(Lapp/organicmaps/sdk/routing/RoutingInfo;)V");
   frm()->GetRoutingManager().SetRouteFollowingListener(
-      [rf = jni::make_global_ref(listener)](routing::FollowingInfo const & info)
+      [rf = jni::make_global_ref(listener), method](routing::FollowingInfo const & info)
   {
     auto * env = jni::GetEnv();
-    auto const method =
-        jni::GetMethodID(env, *rf, "onRoutingInfoUpdated", "(Lapp/organicmaps/sdk/routing/RoutingInfo;)V");
     jni::TScopedLocalRef snapshot(env, info.IsValid() ? routing_jni::CreateRoutingInfo(env, info) : nullptr);
     env->CallVoidMethod(*rf, method, snapshot.get());
+    ASSERT(!env->ExceptionCheck(), (jni::DescribeException()));
   });
 }
 

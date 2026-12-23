@@ -17,7 +17,6 @@ import app.organicmaps.sdk.routing.FollowedTrackInfo;
 import app.organicmaps.sdk.routing.JunctionInfo;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
-import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.routing.RoutingInfoListener;
 import app.organicmaps.sdk.routing.RoutingListener;
@@ -303,7 +302,8 @@ public class Framework
 
   /**
    * Returns current guidance without consuming warning events. Measured speed and warning events are
-   * supplied through {@link RoutingController#addRoutingInfoListener} after location processing.
+   * supplied through {@link app.organicmaps.sdk.routing.RoutingController#addRoutingInfoListener} after location
+   * processing.
    */
   @FastNative
   @Nullable

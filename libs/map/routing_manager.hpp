@@ -206,7 +206,6 @@ public:
   // Publishes guidance after processing a measurement, not an extrapolated position.
   void SetRouteFollowingListener(RouteFollowingCallback listener) { m_routeFollowingCallback = std::move(listener); }
 
-  /// See warning above.
   void SetRouteProgressListener(routing::ProgressCallback const & progressCallback)
   {
     m_routingSession.SetProgressCallback(progressCallback);
@@ -264,7 +263,7 @@ public:
   {
     m_routingSession.GetRouteFollowingInfo(info);
     info.m_currentSpeedMps = -1.0;
-    info.m_isSpeedCamLimitExceeded = m_routingSession.IsSpeedCamLimitExceeded();
+    info.m_isSpeedCamLimitExceeded = IsSpeedCamLimitExceeded();
     info.m_shouldPlayWarningSignal = false;
   }
 
@@ -446,8 +445,7 @@ private:
   // balloons when rebuilding or entering navigation. The active route is left untouched.
   void ClearAlternativeRoutes();
 
-  /// \returns false if the location could not be matched to the route and should be matched to the
-  /// road graph. Otherwise returns true.
+  // Returns whether the active route matched. Ordinary car routes can fall back to road-graph snapping.
   bool MatchLocationToRoute(location::GpsInfo & info, location::RouteMatchingInfo & routeMatchingInfo);
   uint32_t GenerateRoutePointsTransactionId() const;
 
@@ -467,6 +465,7 @@ private:
   std::vector<RouteMarkData> ReadAndDeleteSavedRoutePoints() const;
   std::vector<RouteMarkData> GetRoutePointsToSave() const;
 
+  routing::FollowingInfo MakeMeasuredFollowingInfo(double speedMps, bool matchedToRoute);
   void OnExtrapolatedLocationUpdate(location::GpsInfo const & info, extrapolation::UpdateType type);
 
   RouteBuildingCallback m_routingBuildingCallback;

@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -162,6 +163,17 @@ public class NavigationScreenLifecycleTest
     final int trips = mNavigation.getTripsSent().size();
     publishGuidance(offTrack());
     assertEquals(trips + 1, mNavigation.getTripsSent().size());
+    final Trip active = mNavigation.getTripsSent().get(trips);
+    assertFalse(active.isLoading());
+    clearInvocations(mRenderer);
+
+    publishGuidance(null);
+
+    assertEquals(trips + 1, mNavigation.getTripsSent().size());
+    assertSame(active, mNavigation.getTripsSent().get(trips));
+    verify(mRenderer).setCurrentSpeed(0, "km/h");
+    verify(mRenderer).setSpeedLimit(null);
+    verify(mRenderer).setAlertForced(false);
   }
 
   @Test

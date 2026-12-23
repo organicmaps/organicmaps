@@ -325,7 +325,7 @@ public class NavigationService extends Service implements RoutingInfoListener
     // Voice the turn notification first.
     final String[] turnNotifications = Framework.nativeGenerateNotifications(Config.TTS.getAnnounceStreets());
     if (turnNotifications != null)
-      playTurnNotifications(turnNotifications);
+      TtsPlayer.INSTANCE.playTurnNotifications(turnNotifications);
 
     // TODO: consider to create callback mechanism to transfer 'ROUTE_IS_FINISHED' event from
     // the core to the platform code (https://github.com/organicmaps/organicmaps/issues/3589),
@@ -376,10 +376,5 @@ public class NavigationService extends Service implements RoutingInfoListener
 
     // The notification object must be re-created for every update.
     NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notificationBuilder.build());
-  }
-
-  void playTurnNotifications(@NonNull String[] notifications)
-  {
-    TtsPlayer.INSTANCE.playTurnNotifications(notifications);
   }
 }

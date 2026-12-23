@@ -62,7 +62,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   @NonNull
   private final NavigationManager mNavigationManager;
   @NonNull
-  private final RoutingInfoListener mRoutingInfoListener = this::updateTrip;
+  private final RoutingInfoListener mRoutingInfoListener = this::onRoutingInfoUpdated;
   @NonNull
   private final Runnable mTtsStateListener = this::invalidate;
 
@@ -362,6 +362,14 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       invalidate();
     });
     return simulateRouteActionBuilder.build();
+  }
+
+  private void onRoutingInfoUpdated(@Nullable RoutingInfo info)
+  {
+    if (info != null)
+      updateTrip(info);
+    else if (!isTrackLeftToPhone())
+      updateSpeedLimit(null); // Guidance stays visible during a temporary location outage.
   }
 
   private void updateTrip(@Nullable RoutingInfo info)

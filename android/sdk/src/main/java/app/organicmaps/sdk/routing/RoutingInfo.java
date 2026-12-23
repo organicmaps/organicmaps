@@ -4,6 +4,7 @@ import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import app.organicmaps.sdk.routing.roadshield.RoadShieldInfo;
+import app.organicmaps.sdk.settings.UnitLocale;
 import app.organicmaps.sdk.util.Distance;
 import app.organicmaps.sdk.util.StringUtils;
 
@@ -84,33 +85,43 @@ public final class RoutingInfo
 
   RoutingInfo withoutWarningSignal()
   {
-    if (!shouldPlayWarningSignal)
-      return this;
-    return copyWithDistances(distToTarget, distToTurn);
+    return shouldPlayWarningSignal ? copyWithDistances(distToTarget, distToTurn, false) : this;
   }
 
   RoutingInfo withCurrentUnits()
   {
-    final Distance target = reformatDistance(distToTarget, distToTargetMeters);
-    final Distance turn = reformatDistance(distToTurn, distToTurnMeters);
-    if (target == distToTarget && turn == distToTurn && !shouldPlayWarningSignal)
+    final boolean hasTarget = isFormatted(distToTarget);
+    final boolean hasTurn = isFormatted(distToTurn);
+    if (!hasTarget && !hasTurn)
       return this;
-    return copyWithDistances(target, turn);
+
+    final boolean metric = UnitLocale.getUnits() == UnitLocale.UNITS_METRIC;
+    final boolean refreshTarget = hasTarget && usesMetricUnits(distToTarget) != metric;
+    final boolean refreshTurn = hasTurn && usesMetricUnits(distToTurn) != metric;
+    if (!refreshTarget && !refreshTurn)
+      return this;
+
+    return copyWithDistances(refreshTarget ? StringUtils.nativeFormatDistance(distToTargetMeters) : distToTarget,
+                             refreshTurn ? StringUtils.nativeFormatDistance(distToTurnMeters) : distToTurn,
+                             shouldPlayWarningSignal);
   }
 
-  private static Distance reformatDistance(Distance distance, double meters)
+  private static boolean isFormatted(Distance distance)
   {
-    if (!distance.isValid() || distance.mDistanceStr.isEmpty())
-      return distance;
-    return StringUtils.nativeFormatDistance(meters);
+    return distance.isValid() && !distance.mDistanceStr.isEmpty();
   }
 
-  private RoutingInfo copyWithDistances(Distance target, Distance turn)
+  private static boolean usesMetricUnits(Distance distance)
+  {
+    return distance.mUnits == Distance.Units.Meters || distance.mUnits == Distance.Units.Kilometers;
+  }
+
+  private RoutingInfo copyWithDistances(Distance target, Distance turn, boolean warningSignal)
   {
     return new RoutingInfo(target, turn, currentStreet, nextStreet, nextStreetRoadShields, nextNextStreet,
                            nextNextStreetRoadShields, completionPercent, carDirection, nextCarDirection,
                            pedestrianDirection, exitNum, totalTimeInSeconds, lanes, distToTargetMeters,
-                           distToTurnMeters, currentSpeedMps, speedLimitMps, speedCamLimitExceeded, false);
+                           distToTurnMeters, currentSpeedMps, speedLimitMps, speedCamLimitExceeded, warningSignal);
   }
 
   public boolean isSpeedCamLimitExceeded()

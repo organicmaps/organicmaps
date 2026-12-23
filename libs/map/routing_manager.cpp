@@ -352,7 +352,7 @@ RoutingManager::RoutingManager(Callbacks && callbacks, Delegate & delegate)
   : m_callbacks(std::move(callbacks))
   , m_delegate(delegate)
   , m_extrapolator([this](location::GpsInfo const & gpsInfo, extrapolation::UpdateType type)
-{ this->OnExtrapolatedLocationUpdate(gpsInfo, type); })
+{ OnExtrapolatedLocationUpdate(gpsInfo, type); })
 {
   m_routingSession.Init(
 #ifdef SHOW_ROUTE_DEBUG_MARKS
@@ -2235,6 +2235,21 @@ std::vector<RouteMarkData> RoutingManager::GetRoutePointsToSave() const
   return result;
 }
 
+routing::FollowingInfo RoutingManager::MakeMeasuredFollowingInfo(double speedMps, bool matchedToRoute)
+{
+  routing::FollowingInfo info;
+  m_routingSession.GetRouteFollowingInfo(info);
+  info.m_currentSpeedMps = speedMps;
+  bool const matched = m_routingSession.IsOnRoute() && matchedToRoute;
+  if (!matched)
+    info.m_speedLimitMps = -1.0;
+  info.m_isSpeedCamLimitExceeded = matched && IsSpeedCamLimitExceeded();
+  // This consumes the pending beep, so keep it queued when a measurement misses the route.
+  if (info.IsValid() && (matched || m_routingSession.IsFinished()))
+    info.m_shouldPlayWarningSignal = m_routingSession.GetSpeedCamManager().ShouldPlayBeepSignal();
+  return info;
+}
+
 void RoutingManager::OnExtrapolatedLocationUpdate(location::GpsInfo const & info, extrapolation::UpdateType type)
 {
   location::GpsInfo gpsInfo(info);
@@ -2252,18 +2267,7 @@ void RoutingManager::OnExtrapolatedLocationUpdate(location::GpsInfo const & info
 
   if (type == extrapolation::UpdateType::Measurement && gpsInfo.IsFresh() && m_routingSession.IsFollowing() &&
       m_routeFollowingCallback)
-  {
-    routing::FollowingInfo followingInfo;
-    GetRouteFollowingInfo(followingInfo);
-    followingInfo.m_currentSpeedMps = info.m_speed;
-    bool const matched = m_routingSession.IsOnRoute() && matchedToRoute;
-    if (!matched)
-      followingInfo.m_speedLimitMps = -1.0;
-    followingInfo.m_isSpeedCamLimitExceeded = matched && followingInfo.m_isSpeedCamLimitExceeded;
-    if (followingInfo.IsValid() && (matched || m_routingSession.IsFinished()))
-      followingInfo.m_shouldPlayWarningSignal = m_routingSession.GetSpeedCamManager().ShouldPlayBeepSignal();
-    m_routeFollowingCallback(followingInfo);
-  }
+    m_routeFollowingCallback(MakeMeasuredFollowingInfo(info.m_speed, matchedToRoute));
 }
 
 void RoutingManager::DeleteSavedRoutePoints()
