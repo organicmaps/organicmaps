@@ -1080,7 +1080,7 @@
 "placepage_delete_track_button" = "Zmazať záznam trasy";
 
 /* Confirmation before deleting a saved track or discarding a track recording. */
-"placepage_delete_track_confirmation_alert_message" = "Ste si istí, že chcete túto skladbu odstrániť?";
+"placepage_delete_track_confirmation_alert_message" = "Ste si istí, že chcete túto trasu odstrániť?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "Zmazať tento záznam trasy?";

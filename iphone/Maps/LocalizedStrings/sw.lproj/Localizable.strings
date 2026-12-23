@@ -1080,7 +1080,7 @@
 "placepage_delete_track_button" = "Futa Njia";
 
 /* Confirmation before deleting a saved track or discarding a track recording. */
-"placepage_delete_track_confirmation_alert_message" = "Je, una uhakika unataka kufuta wimbo huu?";
+"placepage_delete_track_confirmation_alert_message" = "Je, una uhakika unataka kufuta njia hii?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "Ungependa kufuta rekodi hii ya njia?";

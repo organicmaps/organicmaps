@@ -1080,7 +1080,7 @@
 "placepage_delete_track_button" = "Elimină traseul";
 
 /* Confirmation before deleting a saved track or discarding a track recording. */
-"placepage_delete_track_confirmation_alert_message" = "Sunteți sigur că doriți să ștergeți această pistă?";
+"placepage_delete_track_confirmation_alert_message" = "Sunteți sigur că doriți să ștergeți acest traseu?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "Ștergeți această înregistrare a traseului?";

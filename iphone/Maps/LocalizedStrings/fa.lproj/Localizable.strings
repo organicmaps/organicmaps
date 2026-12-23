@@ -1080,7 +1080,7 @@
 "placepage_delete_track_button" = "حذف مسیر";
 
 /* Confirmation before deleting a saved track or discarding a track recording. */
-"placepage_delete_track_confirmation_alert_message" = "آیا مطمئن هستید که می خواهید این آهنگ را حذف کنید؟";
+"placepage_delete_track_confirmation_alert_message" = "آیا مطمئن هستید که می‌خواهید این مسیر را حذف کنید؟";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "این مسیر ضبط‌شده حذف شود؟";

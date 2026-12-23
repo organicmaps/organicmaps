@@ -1080,7 +1080,7 @@
 "placepage_delete_track_button" = "Διαγραφή διαδρομής";
 
 /* Confirmation before deleting a saved track or discarding a track recording. */
-"placepage_delete_track_confirmation_alert_message" = "Είστε σίγουροι ότι θέλετε να διαγράψετε αυτό το κομμάτι;";
+"placepage_delete_track_confirmation_alert_message" = "Είστε σίγουροι ότι θέλετε να διαγράψετε αυτή τη διαδρομή;";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "Να διαγραφεί αυτή η καταγραφή διαδρομής;";

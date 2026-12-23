@@ -1080,7 +1080,7 @@
 "placepage_delete_track_button" = "Skrap trajek";
 
 /* Confirmation before deleting a saved track or discarding a track recording. */
-"placepage_delete_track_confirmation_alert_message" = "Is jy seker jy wil hierdie snit uitvee?";
+"placepage_delete_track_confirmation_alert_message" = "Is jy seker jy wil hierdie spoor uitvee?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "Hierdie roete-opname skrap?";
