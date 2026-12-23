@@ -170,10 +170,13 @@ target_link_libraries(${PROJECT_NAME}
     openlocationcode
 )
 
-# The search quality tools link search_tests_support.
-if (PLATFORM_DESKTOP AND OMIM_TESTS_OR_TOOLS)
-  add_subdirectory(search_tests_support)
-  add_subdirectory(search_quality)
+if (PLATFORM_DESKTOP)
+  if (OMIM_TESTS_OR_TOOLS)
+    add_subdirectory(search_tests_support)
+  endif()
+  if (OMIM_INTEGRATION_TESTS_OR_TOOLS)
+    add_subdirectory(search_quality)
+  endif()
 endif()
 
 omim_add_test_subdirectory(search_tests)

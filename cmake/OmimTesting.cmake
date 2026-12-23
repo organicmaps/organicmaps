@@ -6,6 +6,9 @@ include(CTest)
 if (BUILD_TESTING OR (PLATFORM_DESKTOP AND NOT SKIP_TOOLS))
   set(OMIM_TESTS_OR_TOOLS ON)
 endif()
+if ((BUILD_TESTING AND BUILD_INTEGRATION_TESTS) OR (PLATFORM_DESKTOP AND NOT SKIP_TOOLS))
+  set(OMIM_INTEGRATION_TESTS_OR_TOOLS ON)
+endif()
 
 # Tests read files from a data directory.
 if (BUILD_TESTING)
@@ -62,9 +65,8 @@ function(omim_add_test_subdirectory subdir)
   endif()
 endfunction()
 
-# Suites that need real maps, real GTFS feeds or a live download server. CI
-# cannot run them, so the "ci" preset does not build them either -- except on
-# the one compile-only leg that keeps them from bit-rotting.
+# Suites that need real maps or a live download server. The "ci" preset
+# skips them, and the compile-only matrix leg explicitly opts in.
 function(omim_add_integration_test_subdirectory subdir)
   if (NOT BUILD_INTEGRATION_TESTS)
     message(STATUS "BUILD_INTEGRATION_TESTS is OFF: Skipping test subdirectory ${subdir}")
