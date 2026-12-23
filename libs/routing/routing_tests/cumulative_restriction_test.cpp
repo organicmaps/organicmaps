@@ -74,8 +74,32 @@ unique_ptr<SingleVehicleWorldGraph> BuildXYGraph()
 
 using Algorithm = AStarAlgorithm<Segment, SegmentEdge, RouteWeight>;
 
+UNIT_TEST(OverlappingViaWayRestrictions)
+{
+  // The two segments of road 2 count as one via way in the chain 1 -> 2 -> 3 -> 4.
+  Segment const first(kTestNumMwmId, 1, 0, true);
+  Segment const via(kTestNumMwmId, 2, 0, true);
+  Segment const next(kTestNumMwmId, 2, 1, true);
+  Segment const parent(kTestNumMwmId, 3, 0, true);
+  IndexGraph::Parents<Segment> parents;
+  parents.Reset(first);
+  parents.AddParent(via, first);
+  parents.AddParent(next, via);
+  parents.AddParent(parent, next);
+
+  IndexGraph graph;
+  graph.SetRestrictions({{9, 3, 4}, {1, 2, 3, 4}});
+  TEST(graph.IsRestricted(parent, 3, 4, true, parents), ());
+  graph.SetRestrictions({{4, 3, 9}, {4, 3, 2, 1}});
+  TEST(graph.IsRestricted(parent, 3, 4, false, parents), ());
+  graph.SetRestrictions({{9, 3, 4}, {8, 2, 3, 4}});
+  TEST(!graph.IsRestricted(parent, 3, 4, true, parents), ());
+  graph.SetRestrictions({{8, 2, 3, 4}, {2, 3, 4}});
+  TEST(graph.IsRestricted(parent, 3, 4, true, parents), ());
+}
+
 // Route through XY graph without any restrictions.
-UNIT_TEST(XYGraph)
+UNIT_CLASS_TEST(RestrictionTest, XYGraph)
 {
   unique_ptr<WorldGraph> graph = BuildXYGraph();
   auto const start = MakeFakeEnding(1 /* featureId */, 0 /* segmentIdx */, m2::PointD(2, 0), *graph);

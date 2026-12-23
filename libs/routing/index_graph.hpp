@@ -234,43 +234,30 @@ bool IndexGraph::IsRestricted(ParentVertex const & parent, uint32_t parentFeatur
   if (it == restrictions.cend())
     return false;
 
-  buffer_vector<ParentVertex, 4> parentsFromCurrent;
-  // Skip predecessors on the same road.
-  auto const appendNextParent = [&parents](ParentVertex const & p, auto & parentsVector)
+  // Restrictions for this turn share a single parent chain. Cache one vertex per road
+  // and compare each restriction from the beginning, regardless of its position in the list.
+  buffer_vector<ParentVertex const *, 4> chain = {&parent};
+  for (auto const & restriction : it->second)
   {
-    auto const * next = parents.FindParent(p);
-    while (next && next->GetFeatureId() == p.GetFeatureId())
-      next = parents.FindParent(*next);
-    if (!next)
-      return false;
-    parentsVector.emplace_back(*next);
-    return true;
-  };
-
-  for (std::vector<uint32_t> const & restriction : it->second)
-  {
-    bool const prevIsParent = restriction[0] == parentFeatureId;
-    if (!prevIsParent)
+    if (restriction.front() != parentFeatureId)
       continue;
 
-    if (restriction.size() == 1)
-      return true;
-
-    if (!appendNextParent(parent, parentsFromCurrent))
-      continue;
-
-    for (size_t i = 1; i < restriction.size(); ++i)
+    size_t i = 1;
+    for (; i < restriction.size(); ++i)
     {
-      ASSERT_GREATER_OR_EQUAL(i, 1, ("Unexpected overflow."));
-      if (i - 1 == parentsFromCurrent.size() && !appendNextParent(parentsFromCurrent.back(), parentsFromCurrent))
+      if (i == chain.size())
+      {
+        auto const * prev = chain.back();
+        auto const * next = parents.FindParent(*prev);
+        while (next && next->GetFeatureId() == prev->GetFeatureId())
+          next = parents.FindParent(*next);
+        chain.push_back(next);
+      }
+      if (!chain[i] || chain[i]->GetFeatureId() != restriction[i])
         break;
-
-      if (parentsFromCurrent.back().GetFeatureId() != restriction[i])
-        break;
-
-      if (i + 1 == restriction.size())
-        return true;
     }
+    if (i == restriction.size())
+      return true;
   }
 
   return false;
