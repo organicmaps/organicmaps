@@ -112,6 +112,8 @@ if [ "$APP" = OrganicMaps.app ]; then
   echo "Bundling Qt into $APP"
   "$MACDEPLOYQT" "$OUT_DIR/$APP" \
     -executable="$HELPER_DIR/generator_tool" -executable="$HELPER_DIR/style_tests"
+  # Locate the bundled plugins relative to Qt's default prefix, Contents/MacOS.
+  printf '[Paths]\nPlugins=../PlugIns\n' > "$OUT_DIR/$APP/Contents/Resources/qt.conf"
   # macdeployqt leaves the frameworks it rewrote with a stale signature and still exits with 0,
   # so re-sign and verify here: Gatekeeper refuses to open a downloaded app that fails to verify.
   codesign --force --sign - --deep "$OUT_DIR/$APP"

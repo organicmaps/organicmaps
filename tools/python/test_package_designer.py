@@ -24,6 +24,8 @@ class PackageDesignerTests(unittest.TestCase):
             else "OrganicMaps"
         )
         self.executable(self.build / self.app_binary)
+        if self.is_mac:
+            (self.build / "OrganicMaps.app/Contents/Resources").mkdir()
         for name in ("generator_tool", "style_tests"):
             self.executable(self.build / name)
         self.write(self.source / "data/styles/default/light/style.mapcss", "style")
@@ -100,6 +102,17 @@ class PackageDesignerTests(unittest.TestCase):
                 (package / "licenses" / relative).read_bytes(),
                 license_file.read_bytes(),
             )
+
+    def test_macos_package_uses_bundle_relative_qt_plugins(self):
+        if not self.is_mac:
+            self.skipTest("macOS app bundles")
+        result = self.run_package()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        bundle = self.build / "OrganicMaps-Designer/OrganicMaps.app"
+        self.assertEqual(
+            (bundle / "Contents/Resources/qt.conf").read_text(),
+            "[Paths]\nPlugins=../PlugIns\n",
+        )
 
     def test_missing_helper_preserves_existing_package(self):
         parent = self.root / "output"
