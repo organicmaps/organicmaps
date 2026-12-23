@@ -658,6 +658,7 @@ UNIT_TEST(RasterTileProvider_StoppedHttpCannotOverwriteReplacementCache)
   f.CheckDelivery();
 
   CompleteOnTransportThread(std::move(f.m_pending[0]));
+  DrainFile();
   f.m_gui.Drain();
   std::string cached;
   FileReader(f.CachePath()).ReadAsString(cached);
@@ -852,6 +853,7 @@ UNIT_TEST(RasterTileProvider_FrameworkRecreationDropsOldGuiDelivery)
   DrainFile();
   TEST_EQUAL(f.m_pending.size(), 1, ());
   CompleteOnTransportThread(std::move(f.m_pending[0]));
+  DrainFile();
 
   framework.DestroyDrapeEngine();
   auto replacement = f.MakeProvider();
@@ -884,10 +886,12 @@ UNIT_TEST(RasterTileProvider_SourceChangeRejectsOldHttpAndCacheWrite)
     TEST_EQUAL(f.m_urls[1], "https://other.test/9/257/254.png?key=test-key", ());
 
     CompleteOnTransportThread(std::move(f.m_pending[0]));
+    DrainFile();
     f.m_gui.Drain();
     TEST(f.m_deliveries.empty(), ());
     TEST(f.CacheFiles().empty(), ("The obsolete success must not populate the disk cache"));
     CompleteOnTransportThread(std::move(f.m_pending[1]), true /* green */);
+    DrainFile();
     f.m_gui.Drain();
     TEST_EQUAL(f.m_deliveries.size(), 1, ());
     f.CheckDelivery(0, true /* green */);
@@ -909,6 +913,7 @@ UNIT_TEST(RasterTileProvider_SourceChangeRejectsQueuedGuiDelivery)
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
   CompleteOnTransportThread(std::move(f.m_pending[0]));
+  DrainFile();
   TEST(f.m_deliveries.empty(), ());
 
   TEST(provider->Reconfigure(kUrlB, 1024), ());
@@ -939,6 +944,7 @@ UNIT_TEST(RasterTileProvider_ReconstructionUsesStableSourceIdentity)
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
   CompleteOnTransportThread(std::move(f.m_pending[0]));
+  DrainFile();
   f.m_gui.Drain();
   f.CheckDelivery();
   auto const uidA = f.m_deliveries[0].m_uid;
@@ -951,6 +957,7 @@ UNIT_TEST(RasterTileProvider_ReconstructionUsesStableSourceIdentity)
   TEST_EQUAL(f.m_deliveries.size(), 1, ("A's persistent cache must not satisfy a new B provider"));
   TEST_EQUAL(f.m_pending.size(), 2, ());
   CompleteOnTransportThread(std::move(f.m_pending[1]), true /* green */);
+  DrainFile();
   f.m_gui.Drain();
   f.CheckDelivery(1, true /* green */);
   TEST_NOT_EQUAL(f.m_deliveries[1].m_uid, uidA, ());
@@ -984,6 +991,7 @@ UNIT_TEST(RasterTileProvider_RapidSourceChangesRejectEarlierRequests)
   CompleteOnTransportThread(std::move(f.m_pending[2]));
   CompleteOnTransportThread(std::move(f.m_pending[1]), true /* green */);
   CompleteOnTransportThread(std::move(f.m_pending[0]), true /* green */);
+  DrainFile();
   f.m_gui.Drain();
   TEST_EQUAL(f.m_deliveries.size(), 1, ());
   f.CheckDelivery();
@@ -996,6 +1004,33 @@ UNIT_TEST(RasterTileProvider_RapidSourceChangesRejectEarlierRequests)
   TEST_EQUAL(f.m_pending.size(), 3, ());
   TEST_EQUAL(f.m_deliveries.size(), 2, ());
   f.CheckDelivery(1);
+}
+
+UNIT_TEST(RasterTileProvider_RoundTripSourceChangeRejectsQueuedCacheCommit)
+{
+  Fixture f("source_file_commit");
+  Platform::ThreadRunner runner;
+  auto provider = f.MakeProvider();
+  TEST(provider->RequestTile(kTile, kMode), ());
+  DrainFile();
+  TEST_EQUAL(f.m_pending.size(), 1, ());
+
+  auto release = std::make_shared<std::promise<void>>();
+  auto released = release->get_future().share();
+  TEST(GetPlatform().RunTask(Platform::Thread::File, [released] { released.wait(); }).m_isSuccess, ());
+  SCOPE_GUARD(unblock, [release] { release->set_value(); });
+  CompleteOnTransportThread(std::move(f.m_pending[0]));
+  TEST(provider->Reconfigure(kUrlB, 1024), ());
+  TEST(provider->Reconfigure(kUrlA, 1024), ());
+  TEST(provider->RequestTile(kTile, kMode), ());
+  release->set_value();
+  unblock.release();
+  DrainFile();
+  f.m_gui.Drain();
+
+  TEST(f.CacheFiles().empty(), ("The obsolete A response must not be cached after the source round trip"));
+  TEST(f.m_deliveries.empty(), ());
+  TEST_EQUAL(f.m_pending.size(), 2, ());
 }
 
 UNIT_TEST(RasterTileProvider_SourceChangeRejectsQueuedFileRead)
@@ -1050,10 +1085,17 @@ UNIT_TEST(RasterTileProvider_SameUrlAndCapChangesKeepRequestsAndCache)
   TEST_EQUAL(f.m_deliveries[0].m_uid, f.m_deliveries[1].m_uid, ());
   f.CheckDelivery(1);
 
+  auto release = std::make_shared<std::promise<void>>();
+  auto released = release->get_future().share();
+  TEST(GetPlatform().RunTask(Platform::Thread::File, [released] { released.wait(); }).m_isSuccess, ());
+  SCOPE_GUARD(unblock, [release] { release->set_value(); });
   TEST(!provider->Reconfigure(kUrlA, 0), ());
-  TEST(f.CacheFiles().empty(), ("A cap-only change must still evict disk files"));
+  TEST_EQUAL(f.CacheFiles().size(), 1, ("Reconfiguration must leave deletion to the File queue"));
   TEST(provider->RequestTile(kTile, kMode), ());
+  release->set_value();
+  unblock.release();
   DrainFile();
+  TEST(f.CacheFiles().empty(), ("A cap-only change must still evict disk files"));
   TEST_EQUAL(f.m_pending.size(), 2, ());
 }
 
@@ -1068,6 +1110,7 @@ UNIT_TEST(RasterTileProvider_FailedCacheCommitDoesNotIndexOrLeak)
   TEST_EQUAL(Platform::MkDir(f.CachePath()), Platform::ERR_OK, ());
 
   CompleteOnTransportThread(std::move(f.m_pending[0]));
+  DrainFile();
   f.m_gui.Drain();
   TEST_EQUAL(f.m_deliveries.size(), 1, ());
   f.CheckDelivery();
@@ -1076,6 +1119,7 @@ UNIT_TEST(RasterTileProvider_FailedCacheCommitDoesNotIndexOrLeak)
     // Eviction must not try to remove a destination that was never cached.
     base::ScopedLogAbortLevelChanger const noWarnings(LWARNING);
     TEST(!provider->Reconfigure(kUrlA, 0), ());
+    DrainFile();
   }
   TEST(Platform::IsDirectory(f.CachePath()), ("A failed cache commit must not index its destination"));
   Platform::FilesList temporaryFiles;
@@ -1098,6 +1142,7 @@ UNIT_TEST(RasterTileProvider_GlobalCapIncludesLegacyAndOtherSources)
   DrainFile();
   TEST_EQUAL(f.m_pending.size(), 1, ("Legacy coordinates cannot identify A's source"));
   CompleteOnTransportThread(std::move(f.m_pending[0]));
+  DrainFile();
   f.m_gui.Drain();
   TEST_EQUAL(f.CacheBytes(), 3 * sizeof(kPng), ());
 
@@ -1105,9 +1150,11 @@ UNIT_TEST(RasterTileProvider_GlobalCapIncludesLegacyAndOtherSources)
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
   CompleteOnTransportThread(std::move(f.m_pending[1]), true /* green */);
+  DrainFile();
   f.m_gui.Drain();
   TEST_EQUAL(f.CacheBytes(), 4 * sizeof(kPng), ());
   TEST(!provider->Reconfigure(kUrlB, sizeof(kPng)), ());
+  DrainFile();
   TEST_EQUAL(f.CacheBytes(), sizeof(kPng), ());
   TEST_EQUAL(f.CacheFiles().size(), 1, ());
 
@@ -1130,6 +1177,7 @@ UNIT_TEST(RasterTileProvider_SourceChangeBeforeInitialScanKeepsGlobalCap)
   TEST(provider->RequestTile(kTile, kMode), ());
   DrainFile();
   CompleteOnTransportThread(std::move(f.m_pending[0]));
+  DrainFile();
   f.m_gui.Drain();
   provider.reset();
   {
@@ -1153,6 +1201,7 @@ UNIT_TEST(RasterTileProvider_SourceChangeBeforeInitialScanKeepsGlobalCap)
   TEST_EQUAL(f.m_deliveries.size(), 1, ());
   TEST_EQUAL(f.m_pending.size(), 2, ());
   CompleteOnTransportThread(std::move(f.m_pending[1]), true /* green */);
+  DrainFile();
   f.m_gui.Drain();
   TEST_EQUAL(f.CacheFiles().size(), 1, ("No pre-scan entry may escape the shared LRU cap"));
   TEST_EQUAL(f.CacheBytes(), sizeof(kPng), ());

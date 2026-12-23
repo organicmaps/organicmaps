@@ -66,7 +66,7 @@ public:
   void CancelTile(df::TileKey const & tileKey, dp::BackgroundMode mode);
 
   // Called on the GUI thread. A URL change invalidates pending requests and returns true so the
-  // caller can reset renderer bindings. Source-specific disk entries share the same cache cap.
+  // caller can reset renderer bindings. The File queue enforces one cache cap across sources.
   bool Reconfigure(std::string urlTemplate, uint64_t maxCacheBytes);
 
   // Source web-mercator XYZ tile plus the UV sub-rect within it that the given OM tile maps to.
