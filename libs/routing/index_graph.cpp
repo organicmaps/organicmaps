@@ -111,7 +111,7 @@ void IndexGraph::GetLastPointsForJoint(SegmentListT const & children, bool isOut
     bool forward = child.IsForward() == isOutgoing;
     if (IsRoad(child.GetFeatureId()))
     {
-      endPointId = GetRoad(child.GetFeatureId()).FindNeighbor(startPointId, forward, pointsNumber).second;
+      endPointId = GetRoad(child.GetFeatureId()).FindNeighbor(startPointId, forward, pointsNumber);
     }
     else
     {

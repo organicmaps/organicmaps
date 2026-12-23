@@ -517,9 +517,15 @@ UNIT_TEST(RoadIndex_SparseRoadsAndUnorderedPoints)
   TEST_EQUAL(road.GetJointId(0), 1, ());
   TEST_EQUAL(road.GetJointId(499), Joint::kInvalidId, ());
   TEST_EQUAL(road.GetEndingJointId(), 0, ());
-  TEST_EQUAL(road.FindNeighbor(0, true, 1002).second, 500, ());
-  TEST_EQUAL(road.FindNeighbor(1000, false, 1002).second, 500, ());
-  TEST_EQUAL(road.FindNeighbor(1000, true, 1002).first, Joint::kInvalidId, ());
+  TEST_EQUAL(road.FindNeighbor(0, true, 1002), 500, ());
+  TEST_EQUAL(road.FindNeighbor(1000, false, 1002), 500, ());
+  // After the last joint.
+  TEST_EQUAL(road.FindNeighbor(1001, false, 1002), 1000, ());
+  TEST_EQUAL(road.FindNeighbor(1000, true, 1002), 1001, ());
+  // No joint before the point.
+  TEST_EQUAL(graph.GetRoad(far).FindNeighbor(1, false, 3), 0, ());
+  TEST_EQUAL(road.GetJointsNumber(), 3, ());
+  TEST_EQUAL(graph.GetRoad(far).GetJointsNumber(), 1, ());
 
   vector<uint32_t> features;
   graph.ForEachRoad([&](uint32_t id, RoadJointIds const & joints)
