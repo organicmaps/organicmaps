@@ -4,6 +4,8 @@
 #include "routing/base/astar_graph.hpp"
 #include "routing/base/routing_result.hpp"
 
+#include "routing/route_weight.hpp"
+
 #include "routing/routing_tests/routing_algorithm.hpp"
 
 #include <cstdint>
@@ -84,6 +86,15 @@ UNIT_TEST(AStarAlgorithm_ImprovedPathAndContextReuse)
   TEST_EQUAL(context.GetDistance(3), GetAStarWeightMax<double>(), ());
   context.ReconstructPath(5, path);
   TEST_EQUAL(path, (vector<unsigned>{4, 5}), ());
+}
+
+UNIT_TEST(RouteWeight_HalfSecondTransitTime)
+{
+  RouteWeight const ride(3600.0, 0, 0, 3600.0);
+  RouteWeight const wait(45.5, 0, 0, 45.5);
+  auto const total = ride + wait;
+  TEST_EQUAL(total.GetTransitTime(), 3645.5, ());
+  TEST_LESS(total, RouteWeight(3645.5, 0, 0, 3645.0), ());
 }
 
 UNIT_TEST(AStarAlgorithm_BidirectionalMultipleRoutesAfterQueueExhaustion)
