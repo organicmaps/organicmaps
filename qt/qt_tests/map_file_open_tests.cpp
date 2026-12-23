@@ -3,9 +3,11 @@
 #include "qt/map_file_open.hpp"
 
 #include <QtCore/QCoreApplication>
+#include <QtCore/QEventLoop>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QtCore/QTemporaryDir>
+#include <QtCore/QTimer>
 #include <QtGui/QFileOpenEvent>
 
 #include <chrono>
@@ -97,15 +99,22 @@ UNIT_TEST(MapFileOpen_ForwardToOwningProfile)
   TEST(delayed.get() == Startup::Failed, ());
 
   QStringList const paths{dir.filePath(QString::fromUtf8("日本.mwm")), dir.filePath("a copy.twm")};
+  QList<QStringList> batches;
+  QEventLoop loop;
+  primary.SetHandler([&](QStringList const & files)
+  {
+    batches.append(files);
+    if (files == paths)
+      loop.quit();
+  });
+
   // The second launch waits for the original GUI's acknowledgement.
   auto delivery = std::async(std::launch::async, [&] { return MapFileOpen().Start(paths, dir.path()); });
-  while (delivery.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready)
-    QCoreApplication::processEvents();
+  // The sender can finish before the GUI receives its confirmation.
+  QTimer::singleShot(std::chrono::seconds(5), &loop, &QEventLoop::quit);
+  loop.exec();
   TEST(delivery.get() == Startup::Forwarded, ());
-  QCoreApplication::processEvents();
   TEST(!independent.HasPendingFiles(), ());
-  QList<QStringList> batches;
-  primary.SetHandler([&](QStringList const & files) { batches.append(files); });
   TEST((batches == QList<QStringList>{paths}), ());
 }
 }  // namespace map_file_open_tests
