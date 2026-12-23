@@ -1804,6 +1804,14 @@ void FrontendRenderer::RenderUserMarksLayer(ScreenBase const & modelView, DepthL
   if (renderGroups.empty())
     return;
 
+  if (layerId == DepthLayer::SelectedUserLineLayer)
+  {
+    for (auto const & group : renderGroups)
+      if (group->GetState().GetProgram<gpu::Program>() == gpu::Program::PathSymbol)
+        group->ForEachOverlay([this](auto handle) { m_trackArrowPlacement.Add(handle); });
+    m_trackArrowPlacement.Place(modelView);
+  }
+
   CHECK(m_context != nullptr, ());
   DEBUG_LABEL(m_context, "User Marks: " + DebugPrint(layerId));
   m_context->Clear(dp::ClearBits::DepthBit, dp::kClearBitsStoreAll);

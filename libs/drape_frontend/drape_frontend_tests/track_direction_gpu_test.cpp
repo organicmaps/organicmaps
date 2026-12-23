@@ -68,6 +68,8 @@ struct RenderOptions
   dp::Color m_background = dp::Color::White();
   bool m_wrapped = false;
   bool m_groupVisible = true;
+  bool m_eastNeighbor = false;
+  int m_panX = 0;
 };
 
 QImage RenderTracks(char const * title, uint32_t width, uint32_t height, std::vector<TestTrack> const & tracks,
@@ -91,7 +93,11 @@ QImage RenderTracks(char const * title, uint32_t width, uint32_t height, std::ve
     df::MarksIDGroups groups;
     auto ids = make_unique_dp<df::IDCollections>();
     df::UserLinesRenderCollection renderParams;
-    auto const center = tileKey.GetWrappedDataRect().Center();
+    auto const rect = tileKey.GetWrappedDataRect();
+    auto center = rect.Center();
+    if (options.m_eastNeighbor)
+      center.x = rect.maxX();
+    f.SetViewCenter(center + m2::PointD(tileKey.GetTileXOffset() + options.m_panX * scale, 0));
 
     for (size_t i = 0; i < tracks.size(); ++i)
     {
@@ -120,6 +126,8 @@ QImage RenderTracks(char const * title, uint32_t width, uint32_t height, std::ve
     df::TracksSource source(&visibility);
     source.AddGroup(make_ref(&groups));
     f.AddUserLines(tileKey, source, renderParams);
+    if (options.m_eastNeighbor)
+      f.AddUserLines({tileKey.m_x + 1, tileKey.m_y, tileKey.m_zoomLevel}, source, renderParams);
   });
   return fixture.GetLastImage();
 }
@@ -130,15 +138,16 @@ UNIT_TEST(TrackDecorationsFollowSelectionGpuTest)
   using namespace track_direction_gpu_test;
   uint32_t constexpr kWidth = 360;
   uint32_t constexpr kHeight = 160;
-  TestTrack track{.m_pathInPixels = {{-120, 20}, {120, 20}},
+  // Separate the sections so this test isolates selection from arrow spacing.
+  TestTrack track{.m_pathInPixels = {{-120, 30}, {120, 30}},
                   .m_layers = {{dp::Color::Blue(), 5.0f, 0.0f}},
-                  .m_otherPathsInPixels = {{{-120, -20}, {120, -20}}}};
+                  .m_otherPathsInPixels = {{{-120, -30}, {120, -30}}}};
   for (bool const selected : {false, true})
   {
     track.m_selected = selected;
     auto const image = RenderTracks("Track decorations follow selection", kWidth, kHeight, {track});
-    int constexpr y1 = kHeight / 2 - 20;
-    int constexpr y2 = kHeight / 2 + 20;
+    int constexpr y1 = kHeight / 2 - 30;
+    int constexpr y2 = kHeight / 2 + 30;
     // Swapping the two sections changes which endpoints belong to the whole track.
     // Every stroke and its direction on screen stay the same.
     auto swappedTrack = track;
@@ -267,6 +276,62 @@ UNIT_TEST(TrackDirectionArrowVisibleOnGentleCurveGpuTest)
   for (int x = -300; x <= 300; x += 4)
     path.emplace_back(x, 20.0 * std::sin(x / 120.0));
   track_direction_gpu_test::TestArrowsOnCurve("Track arrows visible on gentle curve", path);
+}
+
+UNIT_TEST(SelectedTrackSwitchbackArrowSpacingGpuTest)
+{
+  using namespace track_direction_gpu_test;
+  int constexpr kWidth = 480;
+  int constexpr kHeight = 240;
+  // Both passes of this selected track have arrows at the same x coordinates, 16 dp apart.
+  TestTrack const track{.m_pathInPixels = {{-160, 0}, {168, 0}, {168, 16}, {-160, 16}},
+                        .m_layers = {{dp::Color::Blue(), 5.0f, 0.0f}},
+                        .m_selected = true};
+  auto const image = RenderTracks("Arrow spacing on a selected switchback", kWidth, kHeight, {track});
+  auto const hasArrow = [&](int x, int y)
+  {
+    for (int dy = -1; dy <= 1; ++dy)
+      for (int dx = -6; dx <= 6; ++dx)
+        if (image.pixelColor(kWidth / 2 + x + dx, kHeight / 2 - y + dy).green() > 100)
+          return true;
+    return false;
+  };
+  for (int x : {-112, -16, 80})
+    TEST_NOT_EQUAL(hasArrow(x, 0), hasArrow(x, 16), ("Expected one arrow on the selected switchback", x));
+}
+
+UNIT_TEST(SelectedTrackArrowSpacingAcrossTilesGpuTest)
+{
+  using namespace track_direction_gpu_test;
+  int constexpr kWidth = 320;
+  int constexpr kHeight = 300;
+  // The selected track has one section on either side of the tile edge.
+  for (int const distance : {47, 49})
+  {
+    int const westX = 10 - distance;
+    TestTrack const track{.m_pathInPixels = {{10, -130}, {10, 130}},
+                          .m_layers = {{dp::Color::Blue(), 5.0f, 0.0f}},
+                          .m_selected = true,
+                          .m_otherPathsInPixels = {{{double(westX), -130}, {double(westX), 130}}}};
+    for (int const pan : {0, 23})
+    {
+      auto const image = RenderTracks("Arrow spacing across tile edges while panning", kWidth, kHeight, {track},
+                                      {.m_eastNeighbor = true, .m_panX = pan});
+      auto const hasArrow = [&](int x, int y)
+      {
+        for (int dx = -1; dx <= 1; ++dx)
+          for (int dy = -5; dy <= 5; ++dy)
+            if (image.pixelColor(kWidth / 2 + x - pan + dx, kHeight / 2 - y + dy).red() > 100)
+              return true;
+        return false;
+      };
+      for (int const y : {-82, 14, 110})
+      {
+        int const arrowCount = static_cast<int>(hasArrow(10, y)) + static_cast<int>(hasArrow(westX, y));
+        TEST_EQUAL(arrowCount, distance < 48 ? 1 : 2, (distance, y, pan));
+      }
+    }
+  }
 }
 
 UNIT_TEST(SelectedTrackAboveOverlappingTracksGpuTest)
