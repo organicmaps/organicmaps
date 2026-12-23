@@ -1109,7 +1109,7 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "نمایش ناحیه";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "نقشه";
 
 /* Message for the bug report alert. */

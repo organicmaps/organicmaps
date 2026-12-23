@@ -1109,8 +1109,8 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "Паказаць зону";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
-"map" = "Карта";
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
+"map" = "Мапа";
 
 /* Message for the bug report alert. */
 "bugreport_alert_message" = "Хочаце адправіць справаздачу пра памылку распрацоўшчыкам?\nМы разлічваем на нашых карыстальнікаў, бо Organic Maps не збірае ніякай інфармацыі пра памылкі аўтаматычна. Загадзя дзякуем за падтрымку Organic Maps!";

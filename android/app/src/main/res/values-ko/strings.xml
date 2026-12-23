@@ -196,11 +196,13 @@
     <!-- Length of track in cell that describes route -->
     <string name="length">길이</string>
     <string name="share_my_location">내 위치 공유</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">일반 설정</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">정보</string>
     <string name="prefs_group_route">내비게이션</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">지도 및 데이터</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">고급</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">지도에서 + 및 - 버튼</string>
     <string name="pref_zoom_summary">화면에 표시</string>
@@ -886,6 +888,8 @@
     <string name="hide_area">구역 숨기기</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">구역 표시</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">지도</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

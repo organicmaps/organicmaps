@@ -196,11 +196,13 @@
     <!-- Length of track in cell that describes route -->
     <string name="length">Dĺžka</string>
     <string name="share_my_location">Zdieľať moju polohu</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">Všeobecné nastavenia</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">Informácie</string>
     <string name="prefs_group_route">Navigácia</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">Mapy a dáta</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">Rozšírené</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">Tlačidlá „+“ a „-“ na mape</string>
     <string name="pref_zoom_summary">Zobraziť na obrazovke</string>
@@ -894,6 +896,8 @@
     <string name="hide_area">Skryť oblasť</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">Zobraziť oblasť</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Mapa</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
