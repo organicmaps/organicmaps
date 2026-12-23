@@ -2,6 +2,8 @@
 
 #import "platform/background_downloader_ios.h"
 
+#include <cerrno>
+
 #include "storage/downloader.hpp"
 
 #include "platform/platform.hpp"
@@ -26,6 +28,11 @@
   if (([self.domain isEqualToString:NSURLErrorDomain] && self.code == NSURLErrorFileDoesNotExist) ||
       ([self.domain isEqualToString:BackgroundDownloaderHttpErrorDomain] && self.code == 404))
     return downloader::DownloadStatus::FileNotFound;
+  // NSURLSession can wrap ENOSPC in a generic file write error.
+  for (NSError * error = self; error; error = error.userInfo[NSUnderlyingErrorKey])
+    if (([error.domain isEqualToString:NSCocoaErrorDomain] && error.code == NSFileWriteOutOfSpaceError) ||
+        ([error.domain isEqualToString:NSPOSIXErrorDomain] && error.code == ENOSPC))
+      return downloader::DownloadStatus::NotEnoughSpace;
   return downloader::DownloadStatus::Failed;
 }
 
@@ -106,36 +113,51 @@ void BackgroundDownloaderAdapter::Download(QueuedCountry && queuedCountry)
 }
 
 void BackgroundDownloaderAdapter::DownloadFromLastUrl(CountryId const & countryId, std::string const & downloadPath,
-                                                      std::vector<std::string> && urls, std::weak_ptr<int> lifetime)
+                                                      std::vector<std::string> && urls, std::weak_ptr<int> lifetime,
+                                                      bool hadTransientFailure)
 {
-  if (urls.empty())
+  ASSERT(!urls.empty(), (countryId));
+  auto const & queued = m_queue.GetCountryById(countryId);
+  auto const space = GetPlatform().GetWritableStorageStatus(queued.GetDownloadSize());
+  if (space != Platform::STORAGE_OK)
+  {
+    auto const country = queued;
+    m_queue.Remove(countryId);
+    country.OnDownloadFinished(space == Platform::NOT_ENOUGH_SPACE ? downloader::DownloadStatus::NotEnoughSpace
+                                                                   : downloader::DownloadStatus::Failed);
     return;
+  }
 
   NSURL * url = [NSURL URLWithString:@(urls.back().c_str())];
   assert(url != nil);
   urls.pop_back();
 
-  auto onFinish = [this, countryId, downloadPath, urls = std::move(urls), lifetime](NSError * error) mutable
+  auto onFinish =
+      [this, countryId, downloadPath, urls = std::move(urls), lifetime, hadTransientFailure](NSError * error) mutable
   {
     downloader::DownloadStatus status = error ? [error toDownloaderError] : downloader::DownloadStatus::Completed;
 
     if (lifetime.expired())
       return;
 
-    if ((status == downloader::DownloadStatus::Failed || status == downloader::DownloadStatus::FileNotFound) &&
-        !urls.empty())
+    if (status == downloader::DownloadStatus::Failed || status == downloader::DownloadStatus::FileNotFound)
     {
-      DownloadFromLastUrl(countryId, downloadPath, std::move(urls), lifetime);
+      hadTransientFailure |= status == downloader::DownloadStatus::Failed;
+      if (!urls.empty())
+      {
+        DownloadFromLastUrl(countryId, downloadPath, std::move(urls), lifetime, hadTransientFailure);
+        return;
+      }
+      if (hadTransientFailure)
+        status = downloader::DownloadStatus::Failed;
     }
-    else
-    {
-      auto const country = m_queue.GetCountryById(countryId);
-      m_queue.Remove(countryId);
-      country.OnDownloadFinished(status);
-    }
+
+    auto const country = m_queue.GetCountryById(countryId);
+    m_queue.Remove(countryId);
+    country.OnDownloadFinished(status);
   };
 
-  auto onProgress = [country = m_queue.GetCountryById(countryId), lifetime](int64_t totalWritten, int64_t totalExpected)
+  auto onProgress = [country = queued, lifetime](int64_t totalWritten, int64_t totalExpected)
   {
     if (!lifetime.expired())
       country.OnDownloadProgress({totalWritten, totalExpected});

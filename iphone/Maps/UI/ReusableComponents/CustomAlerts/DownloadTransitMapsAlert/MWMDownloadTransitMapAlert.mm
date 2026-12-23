@@ -142,7 +142,7 @@ CGFloat const kAnimationDuration = .05;
     auto const & p = GetFramework().GetDownloadingPolicy();
     if (s.CheckFailedCountries(m_countries))
     {
-      if (p.IsAutoRetryDownloadFailed())
+      if (s.CountryStatusEx(countryId.UTF8String) == storage::Status::OutOfMemFailed || p.IsAutoRetryDownloadFailed())
         [self close:nil];
       return;
     }

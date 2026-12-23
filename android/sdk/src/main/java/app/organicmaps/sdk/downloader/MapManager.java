@@ -40,6 +40,12 @@ public final class MapManager
       this.errorCode = errorCode;
       this.isLeafNode = isLeafNode;
     }
+
+    /** Returns true when this download needs user action because storage is full or retries are exhausted. */
+    public boolean isTerminalFailure()
+    {
+      return newStatus == CountryItem.STATUS_FAILED && (errorCode == CountryItem.ERROR_OOM || isAutoRetryFailed());
+    }
   }
 
   // Used by JNI. Completed parts remain in the snapshot until the country/group batch finishes.

@@ -107,22 +107,13 @@ bool Platform::GetFileSizeByFullPath(std::string const & filePath, uint64_t & si
 Platform::TStorageStatus Platform::GetWritableStorageStatus(uint64_t neededSize) const
 {
   struct statfs st;
-  int const ret = statfs(m_writableDir.c_str(), &st);
-
-  LOG(LINFO, ("statfs return =", ret, "; block size =", st.f_bsize, "; blocks available =", st.f_bavail));
-
-  if (ret != 0)
+  if (statfs(m_writableDir.c_str(), &st) != 0)
   {
-    LOG(LERROR, ("Path:", m_writableDir, "statfs error:", ErrnoToError()));
+    LOG(LWARNING, ("Cannot check free space for", m_writableDir, ErrnoToError()));
     return STORAGE_DISCONNECTED;
   }
 
-  auto const availableBytes = st.f_bsize * st.f_bavail;
-  LOG(LINFO, ("Free space check: requested =", neededSize, "; available =", availableBytes));
-  if (availableBytes < neededSize)
-    return NOT_ENOUGH_SPACE;
-
-  return STORAGE_OK;
+  return static_cast<uint64_t>(st.f_bsize) * st.f_bavail < neededSize ? NOT_ENOUGH_SPACE : STORAGE_OK;
 }
 
 namespace pl

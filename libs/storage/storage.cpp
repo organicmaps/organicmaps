@@ -570,7 +570,7 @@ void Storage::DownloadTerrain(CountryId const & countryId)
   DownloadTerrain(CountriesSet{countryId});
 }
 
-void Storage::DownloadTerrain(CountriesSet const & countryIds)
+void Storage::DownloadTerrain(CountriesSet const & countryIds, bool autoRetry)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
@@ -578,7 +578,7 @@ void Storage::DownloadTerrain(CountriesSet const & countryIds)
   CountriesSet changedRegions;
   bool failed = false;
   for (auto const & countryId : countryIds)
-    if (EnqueueTerrain(countryId, changedRegions, failed))
+    if (EnqueueTerrain(countryId, autoRetry, changedRegions, failed))
       changedRegions.insert(countryId);
   if (changedRegions.empty())
     return;
@@ -590,7 +590,7 @@ void Storage::DownloadTerrain(CountriesSet const & countryIds)
     OnFinishDownloading();
 }
 
-bool Storage::EnqueueTerrain(CountryId const & countryId, CountriesSet & changedRegions, bool & failed)
+bool Storage::EnqueueTerrain(CountryId const & countryId, bool autoRetry, CountriesSet & changedRegions, bool & failed)
 {
   ASSERT(IsLeaf(countryId), (countryId));
   auto const * covering = m_terrainGrid.FindCoverage(countryId);
@@ -602,6 +602,14 @@ bool Storage::EnqueueTerrain(CountryId const & countryId, CountriesSet & changed
     if (IsTerrainOnDisk(index))
       continue;
 
+    // A region can own both network and disk failures, or lose a shared block before the timer fires.
+    if (autoRetry)
+    {
+      auto const it = m_terrainRequests.find(index);
+      if (it == m_terrainRequests.end() || it->second.m_state != TerrainRequest::State::Failed ||
+          !it->second.m_owners.contains(countryId))
+        continue;
+    }
     auto const & block = m_terrainGrid.GetBlock(index);
     bool const inFlight = IsTerrainQueued(index);
     auto & request = m_terrainRequests[index];
@@ -647,7 +655,7 @@ bool Storage::EnqueueTerrain(CountryId const & countryId, CountriesSet & changed
   }
   if (scheduled > 0)
     LOG(LINFO, ("Terrain:", scheduled, "block downloads scheduled for", countryId));
-  return true;
+  return !autoRetry || scheduled > 0;
 }
 
 void Storage::SweepTerrainArtifacts()
@@ -697,7 +705,7 @@ downloader::Progress Storage::GetTerrainDownloadingProgress(CountryId const & co
   auto const add = [&](uint32_t index, TerrainRequest const & request)
   {
     ASSERT(!request.m_owners.empty(), (index));
-    if (request.m_state == TerrainRequest::State::Failed ||
+    if (request.HasFailed() ||
         (!isRoot && !base::AnyOf(request.m_owners, [&](CountryId const & id) { return leafs.contains(id); })))
       return;
     bool const isQueued = request.m_state == TerrainRequest::State::Queued;
@@ -768,7 +776,12 @@ Storage::TerrainAttrs Storage::GetTerrainAttrs(CountryId const & countryId) cons
       continue;
     }
     attrs.m_remainingSize += block.m_size;
-    hasFailure |= requested && it->second.m_state == TerrainRequest::State::Failed;
+    if (requested && it->second.HasFailed())
+    {
+      hasFailure = true;
+      if (it->second.m_state == TerrainRequest::State::OutOfSpace)
+        attrs.m_error = NodeErrorCode::OutOfMemFailed;
+    }
   }
   if (hasOlder)
   {
@@ -809,7 +822,7 @@ StatusAndError Storage::GetEffectiveStatus(StatusAndError mapStatus, TerrainAttr
   // the whole batch on an Error): the region reads updatable, Update retries the terrain.
   if (terrain.m_status == TerrainStatus::Failed ||
       (terrain.m_remainingSize > 0 && mapStatus.status > NodeStatus::OnDiskOutOfDate))
-    return {NodeStatus::OnDiskOutOfDate, NodeErrorCode::NoError};
+    return {NodeStatus::OnDiskOutOfDate, terrain.m_error};
   return mapStatus;
 }
 
@@ -891,7 +904,8 @@ void Storage::OnTerrainBlockDownloaded(QueuedCountry const & queuedCountry, down
   if (status != downloader::DownloadStatus::Completed)
   {
     LOG(LWARNING, ("Terrain block download failed:", name, status));
-    request.m_state = TerrainRequest::State::Failed;
+    request.m_state = status == downloader::DownloadStatus::NotEnoughSpace ? TerrainRequest::State::OutOfSpace
+                                                                           : TerrainRequest::State::Failed;
     SaveDownloadQueue();
     NotifyTerrainRegions(index);
     OnFinishDownloading();
@@ -991,11 +1005,11 @@ std::set<uint32_t> Storage::GetWantedTerrainBlocks(CountriesSet const & excluded
   return wanted;
 }
 
-CountriesSet Storage::GetFailedTerrainRegions() const
+CountriesSet Storage::GetFailedTerrainRegions(bool autoRetry) const
 {
   CountriesSet regions;
   for (auto const & [index, request] : m_terrainRequests)
-    if (request.m_state == TerrainRequest::State::Failed)
+    if (autoRetry ? request.m_state == TerrainRequest::State::Failed : request.HasFailed())
       regions.insert(request.m_owners.begin(), request.m_owners.end());
   return regions;
 }
@@ -1342,8 +1356,8 @@ Status Storage::CountryStatus(CountryId const & countryId) const
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
   // Check if this country has failed while downloading.
-  if (m_failedCountries.count(countryId) > 0)
-    return Status::DownloadFailed;
+  if (auto const failed = m_failedCountries.find(countryId); failed != m_failedCountries.end())
+    return failed->second;
 
   if (m_downloadingCountries.contains(countryId))
     return Status::Downloading;
@@ -1951,7 +1965,8 @@ void Storage::OnMapDownloadFinished(CountryId const & countryId, DownloadStatus 
       NotifyStatusChanged(GetRootId());
     }
 
-    OnMapDownloadFailed(countryId);
+    OnMapDownloadFailed(countryId,
+                        status == DownloadStatus::NotEnoughSpace ? Status::OutOfMemFailed : Status::DownloadFailed);
     return;
   }
 
@@ -2658,15 +2673,17 @@ void Storage::OnFinishDownloading()
                 [](auto const & entry) { return entry.second.m_state == TerrainRequest::State::Landed; });
 
   // The failed maps and terrain blocks share one auto-retry and its budget.
-  auto failed = m_failedCountries;
-  auto const failedTerrain = GetFailedTerrainRegions();
-  failed.insert(failedTerrain.begin(), failedTerrain.end());
+  auto failed = GetFailedTerrainRegions(true /* autoRetry */);
+  for (auto const & [country, status] : m_failedCountries)
+    if (status == Status::DownloadFailed)
+      failed.insert(country);
   m_downloadingPolicy->ScheduleRetry(failed, [this](CountriesSet const & needReload)
   {
     for (auto const & country : needReload)
-      if (m_failedCountries.contains(country))
+      if (auto const it = m_failedCountries.find(country);
+          it != m_failedCountries.end() && it->second == Status::DownloadFailed)
         DownloadNode(country, m_diffsDataSource->HasDiffFor(country), false /* withTerrain */);
-    DownloadTerrain(GetFailedTerrainRegions());
+    DownloadTerrain(needReload, true /* autoRetry */);
   });
 }
 
@@ -3225,9 +3242,9 @@ MwmSize Storage::GetRemoteSize(CountryFile const & file) const
   return storage::GetRemoteSize(*m_diffsDataSource, file);
 }
 
-void Storage::OnMapDownloadFailed(CountryId const & countryId)
+void Storage::OnMapDownloadFailed(CountryId const & countryId, Status status)
 {
-  m_failedCountries.insert(countryId);
+  m_failedCountries.insert_or_assign(countryId, status);
   NotifyStatusChangedForHierarchy(countryId);
 }
 }  // namespace storage

@@ -106,6 +106,8 @@ static void DownloadFileFinished(std::shared_ptr<jobject> obj, downloader::HttpR
   int errorCode = ERR_DOWNLOAD_ERROR;
   if (status == DownloadStatus::Completed)
     errorCode = ERR_DOWNLOAD_SUCCESS;
+  else if (status == DownloadStatus::NotEnoughSpace)
+    errorCode = ERR_NOT_ENOUGH_FREE_SPACE;
 
   g_currentRequest.reset();
 

@@ -15,6 +15,7 @@ enum class DownloadStatus
   Failed,
   FileNotFound,
   FailedIntegrityCheck,
+  NotEnoughSpace,
 };
 
 inline std::string DebugPrint(DownloadStatus status)
@@ -26,6 +27,7 @@ inline std::string DebugPrint(DownloadStatus status)
   case DownloadStatus::Failed: return "Failed";
   case DownloadStatus::FileNotFound: return "File not found";
   case DownloadStatus::FailedIntegrityCheck: return "Failed integrity check";
+  case DownloadStatus::NotEnoughSpace: return "Not enough free space";
   }
   UNREACHABLE();
 }
