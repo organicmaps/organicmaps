@@ -1784,6 +1784,8 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
   {
     LOG(LDEBUG, ("Calculating sub-route:", beg, end));
     progress->AppendSubProgress({m_starter.GetPoint(beg, true), m_starter.GetPoint(end, true), progressCoef});
+    // The calculation can throw, e.g. MwmDataSource does it when the route build is cancelled.
+    SCOPE_GUARD(dropProgress, [&progress]() { progress->DropLastSubProgress(); });
 
     using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
     JointsStarter jointStarter(m_starter);
@@ -1808,12 +1810,11 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
       res->m_path = ProcessJoints(route.m_path, jointStarter);
       res->m_distance = route.m_distance;
 
+      dropProgress.release();
       progress->PushAndDropLastSubProgress();
     }
     else
     {
-      progress->DropLastSubProgress();
-
       m_cache.erase(itCache.first);
       return nullptr;
     }
