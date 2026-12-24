@@ -6,9 +6,11 @@
 
 #include "3party/unordered_dense/include/ankerl/unordered_dense.h"
 
+#include <algorithm>
 #include <functional>
 #include <memory>
 #include <utility>
+#include <vector>
 
 namespace routing
 {
@@ -52,6 +54,19 @@ public:
   {
     auto const it = m_labels.find(vertex);
     return it == m_labels.end() ? nullptr : &it->second.m_distance;
+  }
+
+  void AppendPathToRoot(Vertex const & vertex, std::vector<Vertex> & path) const
+  {
+    for (auto const * cur = &vertex; cur; cur = FindParent(*cur))
+      path.push_back(*cur);
+  }
+
+  void ReconstructPath(Vertex const & vertex, std::vector<Vertex> & path) const
+  {
+    path.clear();
+    AppendPathToRoot(vertex, path);
+    std::reverse(path.begin(), path.end());
   }
 
 private:
