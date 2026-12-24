@@ -166,6 +166,39 @@ UNIT_TEST(AStarAlgorithm_BidirectionalMultipleRoutesAfterQueueExhaustion)
   TEST_EQUAL(routes, (set<vector<unsigned>>{{0, 1, 4}, {0, 2, 3, 4}}), ());
 }
 
+UNIT_TEST(AStarAlgorithm_OnlyBackwardReachesFinal)
+{
+  uint32_t constexpr kFinish = 4;
+
+  // Like in LeapsGraph, only the backward wave has the edges to the finish.
+  struct Graph : public UndirectedGraph
+  {
+    void GetOutgoingEdgesList(astar::VertexData<Vertex, Weight> const & data, EdgeListT & adj) override
+    {
+      UndirectedGraph::GetOutgoingEdgesList(data, adj);
+      adj.erase_if([](auto const & edge) { return edge.GetTarget() == kFinish; });
+    }
+  };
+
+  Graph graph;
+  graph.AddEdge(0, 1, 1);
+  graph.AddEdge(1, 2, 1);
+  graph.AddEdge(3, kFinish, 1);
+
+  Algorithm::ParamsForTests<> params(graph, 0u /* startVertex */, kFinish);
+  params.m_onlyBackwardReachesFinal = true;
+
+  RoutingResult<uint32_t, double> result;
+  TEST_EQUAL(Algorithm().FindPathBidirectional(params, result), Algorithm::Result::NoPath, ());
+
+  // Both edges to the finish are added in the same backward step: the best one is taken.
+  graph.AddEdge(1, kFinish, 5);
+  graph.AddEdge(2, kFinish, 1);
+  TEST_EQUAL(Algorithm().FindPathBidirectional(params, result), Algorithm::Result::OK, ());
+  TEST_EQUAL(result.m_path, (vector<uint32_t>{0, 1, 2, kFinish}), ());
+  TEST_EQUAL(result.m_distance, 3.0, ());
+}
+
 UNIT_TEST(AStarAlgorithm_CheckLength)
 {
   UndirectedGraph graph;

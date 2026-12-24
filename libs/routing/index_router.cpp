@@ -1089,15 +1089,10 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
     progress->AppendSubProgress(leapsProgress);
 
     // No need to call CheckLength in cross-mwm routine, thus we avoid calling GetRoadGeometry().
-    struct AlwaysTrue
-    {
-      bool operator()(Weight const &) const { return true; }
-    };
-
     using Visitor = JunctionVisitor<LeapsGraph>;
-    AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor, AlwaysTrue> params(
+    AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor> params(
         leapsGraph, leapsGraph.GetStartSegment(), leapsGraph.GetFinishSegment(), delegate.GetCancellable(),
-        Visitor(leapsGraph, delegate, kVisitPeriodForLeaps, progress), AlwaysTrue());
+        Visitor(leapsGraph, delegate, kVisitPeriodForLeaps, progress));
 
     params.m_badReducedWeight = [](Weight const &, Weight const &)
     {
@@ -1105,6 +1100,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
       /// Unfortunately, reduced weight invariant in LeapsOnly mode doesn't work with the workaround above.
       return false;
     };
+    // LeapsGraph connects the finish with the enters of its map in the ingoing edges only.
+    params.m_onlyBackwardReachesFinal = true;
 
     // Use Feature's index as a key to avoid multiple vertices with the same feature but a bit different segment.
     using EdgeKeyT = std::array<uint32_t, 2>;

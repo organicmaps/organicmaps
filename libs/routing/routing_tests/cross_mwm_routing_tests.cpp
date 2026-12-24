@@ -114,7 +114,7 @@ public:
   /// Called when the router looks for the neighbors of a map.
   std::function<void()> m_onNeighborsLookup;
 
-  CrossMwmFixture()
+  explicit CrossMwmFixture(uint64_t borderRoadsCount = 2)
   {
     AddCountry("West", 0, 2);
     AddCountry("Middle", 2, 4);
@@ -122,15 +122,11 @@ public:
     // A neighbor of all the maps, which is not downloaded.
     AddCountry("Absent", 0, 6);
 
-    // The bidirectional search switches the waves every 128 steps and stops if one of them is exhausted.
-    // The forward wave has no edges to the finish in the LeapsOnly mode, so it needs enough border roads.
-    uint64_t constexpr kBorderRoads = 40;
-
     // The border roads are in both maps, the others are in one map only.
     std::vector<Way> west, middle;
     std::map<uint64_t, bool> westCrossings, middleCrossings;
     Way connector{100, {{1, 3.8}}};
-    for (uint64_t id = 1; id <= kBorderRoads; ++id)
+    for (uint64_t id = 1; id <= borderRoadsCount; ++id)
     {
       double const lat = 1 - 0.01 * (id - 1);
       Way const border{id, {{lat, 1.8}, {lat, 1.9}, {lat, 2.1}, {lat, 2.2}}};
@@ -193,11 +189,9 @@ UNIT_CLASS_TEST(CrossMwmFixture, CancelOnNeighborsLookup)
   m_onNeighborsLookup = [&lookups] { ++lookups; };
   TEST_EQUAL(Calculate(RouterDelegate(options)), RouterResultCode::NoError, ());
 
-  // About a half of the lookups is in snapping of the route endings, the others are in the search of the leaps and
-  // in their calculation. Check evenly distributed ones to be fast and to have all these stages covered.
-  size_t constexpr kChecksCount = 20;
-  TEST_GREATER(lookups, kChecksCount, ());
-  for (size_t i = lookups / kChecksCount; i <= lookups; i += lookups / kChecksCount)
+  TEST_GREATER(lookups, 0, ());
+
+  for (size_t i = 1; i <= lookups; ++i)
   {
     RouterDelegate delegate(options);
     size_t count = 0;
@@ -208,6 +202,17 @@ UNIT_CLASS_TEST(CrossMwmFixture, CancelOnNeighborsLookup)
     };
 
     TEST_EQUAL(Calculate(delegate), RouterResultCode::Cancelled, (i, lookups));
+  }
+}
+
+// The forward wave of the leaps search is exhausted before the backward one is started, if there are few border roads.
+// 2 roads are checked in the test above. With 40 roads the backward wave is started by the periodic switch.
+UNIT_TEST(CrossMwm_FewBorderRoads)
+{
+  for (uint64_t const borderRoadsCount : {1, 40})
+  {
+    CrossMwmFixture fixture(borderRoadsCount);
+    TEST_EQUAL(fixture.Calculate(RouterDelegate(RoutingOptions())), RouterResultCode::NoError, (borderRoadsCount));
   }
 }
 }  // namespace cross_mwm_routing_tests
