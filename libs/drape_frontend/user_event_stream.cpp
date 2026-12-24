@@ -9,6 +9,7 @@
 #include "platform/platform.hpp"
 
 #include "base/macros.hpp"
+#include "base/math.hpp"
 
 #include <cmath>
 
@@ -326,20 +327,46 @@ void UserEventStream::OnSetScale(ref_ptr<ScaleEvent> scaleEvent)
     m_listener->CorrectGlobalScalePoint(anchor);
   anchor = AdjustPointForViewport(anchor, current);
 
+  // A step adds to the target scale of the running zoom. It takes the scale only: a follow that inherited a zoom also
+  // turns the map, but the step keeps the displayed angle, and the world bounds are checked for it. The zoom goes on
+  // from its scale at the request time. The last frame is older, and frequent steps that restarted from it would fall
+  // behind.
   ScreenBase target = current;
-  if (m_animationSystem.HasMapAnimation(MapAnimation::Type::Zoom))
-    target = GetTargetScreen();
+  double startScale = current.GetScale();
+  if (auto const * animation = m_animationSystem.GetMapAnimation(); animation && animation->IsZooming())
+  {
+    target.SetScale(animation->GetEndScale());
+    startScale = animation->GetZoomScale(m_eventTime);
+  }
+  double const stepStartScale = target.GetScale();
   target.MatchGandP3d(anchor, scaleCenter);
-  if (!ApplyScale(scaleCenter, factor, target))
+  if (!ApplyScale(scaleCenter, factor, target) || target.GetScale() == stepStartScale)
     return;
 
-  if (target.GetScale() == current.GetScale())
+  // Opposite steps cancel each other, but not a recenter that came between them. As for any animation, the screens
+  // match when the move between them takes no time. The scales match up to the rounding error that a factor and its
+  // reciprocal leave.
+  double constexpr kScaleEps = 1e-12;
+  if (AlmostEqualRel(target.GetScale(), current.GetScale(), kScaleEps) &&
+      GetMoveDuration(current.GetOrg(), target.GetOrg(), current) == 0.0)
   {
     m_animationSystem.CancelMapAnimation();
     return;
   }
 
-  m_animationSystem.StartMapAnimation(GetScaleAnimation(current, target, scaleCenter, m_eventTime));
+  // Accumulated steps end in the time of the last one. Otherwise, each step would restart a longer and slower zoom.
+  double const duration = GetScaleDuration(stepStartScale, target.GetScale(), false /* isAutoZoom */);
+  m_animationSystem.StartMapAnimation(GetScaleAnimation(current, startScale, target, anchor, scaleCenter, duration,
+                                                        GetArrowShift(anchor),
+                                                        m_animationSystem.GetArrowMoveTime(m_eventTime), m_eventTime));
+}
+
+m2::PointD UserEventStream::GetArrowShift(m2::PointD const & position) const
+{
+  auto const pose = m_animationSystem.GetArrowPose();
+  if (!pose)
+    return m2::PointD::Zero();
+  return position - m2::PointD(mercator::NearestWrapX(pose->m_position.x, position.x), pose->m_position.y);
 }
 
 void UserEventStream::OnMove(ref_ptr<MoveEvent> moveEvent)
@@ -393,7 +420,7 @@ void UserEventStream::OnSetCenter(ref_ptr<SetCenterEvent> centerEvent)
   ScreenBase screen = GetTargetScreen();
   screen.MatchGandP3d(center, m_visibleViewport.Center());
   SetScreen(screen, centerEvent->IsAnim(), centerEvent->GetArrowTarget(), MapAnimation::Type::Camera,
-            GetInheritedScaleTime(screen.GetScale()));
+            GetInheritedAnimation(screen.GetScale()));
 }
 
 void UserEventStream::OnRotate(ref_ptr<RotateEvent> rotateEvent)
@@ -483,19 +510,19 @@ void UserEventStream::SetRect(m2::AnyRectD const & rect, bool isAnim, bool fitIn
 }
 
 void UserEventStream::SetScreen(ScreenBase const & target, bool isAnim, std::optional<ArrowPose> const & arrowTarget,
-                                MapAnimation::Type type, std::optional<double> inheritedScaleTime)
+                                MapAnimation::Type type, MapAnimation const * inherited)
 {
   if (isAnim && RetargetMove(target, arrowTarget, type))
     return;
   // The camera keeps up with the arrow it carries, as in the follow-and-rotate mode. A request that inherits a running
   // zoom follows its target center the same way, so the zoom ends on its deadline.
   auto const & current = GetCurrentScreen();
-  bool const follow = arrowTarget || inheritedScaleTime;
+  bool const follow = arrowTarget || inherited;
   m2::PointD const position = arrowTarget ? arrowTarget->m_position : target.GetOrg();
   auto animation = !isAnim ? std::optional<MapAnimation>()
                  : follow  ? GetFollowAnimation(current, target, position, target.PtoP3d(target.GtoP(position)),
-                                                false /* isAutoZoom */, m_eventTime,
-                                                inheritedScaleTime.value_or(kMaxAnimationTimeSec))
+                                                false /* isAutoZoom */, m_eventTime, inherited,
+                                                arrowTarget ? GetArrowShift(position) : m2::PointD::Zero())
                            : GetScreenAnimation(type, current, target, m_eventTime);
   SetScreen(target, std::move(animation), arrowTarget);
 }
@@ -536,7 +563,7 @@ void UserEventStream::AnimateArrow(ArrowPose const & target, MapAnimation const 
     m2::PointD const position(mercator::NearestWrapX(start->m_position.x, target.m_position.x), start->m_position.y);
     moveDuration = GetMoveDuration(position, target.m_position, GetCurrentScreen());
     rotateDuration = GetRotateDuration(start->m_azimuth, target.m_azimuth);
-    animation->SyncArrow(moveDuration, rotateDuration);
+    animation->SyncArrow(moveDuration, rotateDuration, m_eventTime);
   }
   m_animationSystem.AnimateArrowTo(target, m_eventTime, moveDuration, rotateDuration);
 }
@@ -557,20 +584,18 @@ void UserEventStream::SetFollowAndRotate(m2::PointD const & userPos, m2::PointD 
 
   if (isAnim && RetargetMove(target, arrowTarget, MapAnimation::Type::Camera))
     return;
-  auto const inheritedScaleTime = keepZoom ? GetInheritedScaleTime(scale) : std::nullopt;
+  auto const * inherited = keepZoom ? GetInheritedAnimation(scale) : nullptr;
   SetScreen(target,
             isAnim ? GetFollowAnimation(current, target, position, pixelPos, autoScale.has_value(), m_eventTime,
-                                        inheritedScaleTime.value_or(kMaxAnimationTimeSec))
+                                        inherited, arrowTarget ? GetArrowShift(position) : m2::PointD::Zero())
                    : std::nullopt,
             arrowTarget);
 }
 
-std::optional<double> UserEventStream::GetInheritedScaleTime(double targetScale) const
+MapAnimation const * UserEventStream::GetInheritedAnimation(double targetScale) const
 {
-  // A recenter or a heading update that inherits the scale of a running zoom ends the zoom on its deadline.
-  if (targetScale == GetCurrentScreen().GetScale())
-    return {};
-  return std::min(kMaxAnimationTimeSec, m_animationSystem.GetRemainingScaleTime(m_eventTime));
+  // A recenter or a heading update that inherits the scale of a running animation ends the scale by its deadline.
+  return targetScale == GetCurrentScreen().GetScale() ? nullptr : m_animationSystem.GetMapAnimation();
 }
 
 void UserEventStream::SetAutoPerspective(bool isAutoPerspective)

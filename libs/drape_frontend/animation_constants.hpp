@@ -9,14 +9,16 @@ namespace df
 using AnimationClock = std::chrono::steady_clock;
 
 /// @name Camera. A follow, a zoom and a rotation change the position, the scale and the angle linearly, each for its
-/// own time up to kMaxAnimationTimeSec.
+/// own time up to kMaxAnimationTimeSec. A manual zoom by more than a level changes the zoom level linearly instead of
+/// the scale, also when a follow inherits it.
 /// @{
 double constexpr kMaxAnimationTimeSec = 1.5;
 // A move covers kMoveViewportsPerSec lengths of the shorter viewport side per second and takes at least
 // kShortMoveTimeSec.
 double constexpr kShortMoveTimeSec = 0.2;
 double constexpr kMoveViewportsPerSec = 7.0;
-// A zoom takes this time per unit of the ratio between the scales: x2 and x4 take 2 and 4 times as long.
+// A zoom takes this time per unit of the ratio between the scales: x2 and x4 take 2 and 4 times as long. A zoom step
+// during a zoom adds to it, and the whole zoom ends in the time of the step's own ratio.
 double constexpr kZoomTimeSecPerScaleRatio = 0.1;
 double constexpr kAutoZoomTimeSecPerScaleRatio = 0.6;
 // Time to turn by 180 degrees.
@@ -29,6 +31,9 @@ double constexpr kHalfTurnTimeSec = 0.75;
 // level, up to kMaxMoveTimeSec.
 double constexpr kMoveTimeSecPerZoomLevel = 0.3;
 double constexpr kMaxMoveTimeSec = 1.0;
+// A position update joins the zoom of a move or a flight unless less than this time is left. Then the zoom has almost
+// ended, and the pan would jump.
+double constexpr kMinRetargetTimeSec = 0.04;
 // The destination moves to its place on the screen with kMovePanEasing while the scale changes to the end scale with
 // kMoveZoomEasing, see kFlyPanEasing.
 std::array<double, 4> constexpr kMovePanEasing = {0.25, 1.0, 0.5, 1.0};

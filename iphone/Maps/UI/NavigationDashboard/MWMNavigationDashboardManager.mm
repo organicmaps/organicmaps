@@ -120,6 +120,19 @@
   [self.navigationDashboardView setDrivingOptionState:MWMDrivingOptionsStateNone];
 }
 
+- (void)onRouteCancelled
+{
+  // An open place page hides the plan until it is closed.
+  if (self.state != MWMNavigationDashboardStateHidden)
+  {
+    [self onRoutePrepare];
+    [self onRoutePointsUpdated];
+  }
+  // Nothing is being built and there is no route: finish the loading state and clear the old estimates.
+  [self setRouteBuilderProgress:100.];
+  [self onNavigationInfoUpdated:[[MWMNavigationDashboardEntity alloc] init]];
+}
+
 - (void)onRouteError:(NSString *)error
 {
   self.errorMessage = error;

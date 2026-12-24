@@ -23,9 +23,9 @@ public:
                       std::shared_ptr<NumMwmIds> numMwmIds, DataSource & dataSource);
   // Check checkpoint maps only, without inferring a route through the road network.
   AbsentRegionsFinder(CountryFileGetterFn countryFileGetter, LocalFileCheckerFn localFileChecker);
-  ~AbsentRegionsFinder();
 
-  // Checks checkpoints and, when configured, starts a road-region search.
+  // Checks checkpoints and, for road routing across regions, starts a worker that borrows |delegate|.
+  // Call GetAllRegions() or GetAbsentRegions() before releasing it.
   RouterResultCode GenerateAbsentRegions(Checkpoints const & checkpoints, RouterDelegate const & delegate);
 
   using RegionsSetT = std::set<std::string>;

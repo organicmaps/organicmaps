@@ -219,8 +219,6 @@ private:
     static void RoadsToNearestEdges(m2::PointD const & point, std::vector<RoadInfoT> const & roads,
                                     IsEdgeProjGood const & isGood, std::vector<EdgeProjectionT> & edgeProj);
 
-    Segment GetSegmentByEdge(Edge const & edge) const;
-
   public:
     /// \brief Fills |closestCodirectionalEdge| with a codirectional edge which is closest to
     /// |point| and returns true if there's any. If not returns false.

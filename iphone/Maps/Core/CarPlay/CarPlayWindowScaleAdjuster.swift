@@ -1,40 +1,31 @@
 import CarPlay
 
-/// Drape derives its visual scale from the phone screen. While the map is shown on a CarPlay display
-/// (the main screen or the dashboard) with a different pixel density it must use that display's scale,
-/// and get the phone scale back when the map returns to the phone.
+/// Match Drape's visual scale to the current display and restore the phone scale on return.
 enum CarPlayWindowScaleAdjuster {
-  /// The phone scale to return to, set while the CarPlay scale is applied.
-  private static var phoneScale: CGFloat?
+  private static var appliedCarPlayScale: CGFloat?
 
   static func applyCarPlayScale(_ window: UIWindow) {
     guard let mapView else { return }
-    // displayScale is 0 until the trait collection is resolved. There is no retry, so log it: the map
-    // would silently stay at the phone scale for the whole CarPlay session.
+    // An unresolved trait collection reports zero. There is no retry for this window.
     let carPlayScale = window.traitCollection.displayScale
     guard carPlayScale >= 1.0 else {
       LOG(.warning, "Unresolved CarPlay display scale, the map is left at the phone scale.")
       return
     }
-    // Not mapView.contentScaleFactor: the map view is already hosted by the CarPlay window here, while
-    // the engine was created with the scale EAGLView takes from the main screen.
-    let phoneContentScale = UIScreen.main.nativeScale
-    guard abs(carPlayScale - phoneContentScale) > 0.1 else {
-      // The map may be moving between CarPlay displays: this one matches the phone density, so drop
-      // the scale applied for the previous one.
+    // EAGLView creates the engine with the phone's native scale. The view already belongs to CarPlay here.
+    guard abs(carPlayScale - UIScreen.main.nativeScale) > 0.1 else {
+      // The previous car display may have required a different scale.
       restorePhoneScale()
       return
     }
 
-    // The map may still be creating its Drape engine (e.g. on a CarPlay-first launch): defer the update
-    // until the graphics context exists.
+    // CarPlay can connect before Drape creates its graphics context.
     if mapView.graphicContextInitialized {
-      apply(carPlayScale, phoneScale: phoneContentScale, to: mapView)
+      apply(carPlayScale, to: mapView)
     } else {
       mapView.graphicContextDidInitializeHandler = { [weak mapView] in
-        if let mapView {
-          apply(carPlayScale, phoneScale: phoneContentScale, to: mapView)
-        }
+        guard let mapView else { return }
+        apply(carPlayScale, to: mapView)
       }
     }
   }
@@ -43,13 +34,15 @@ enum CarPlayWindowScaleAdjuster {
     guard let mapView else { return }
     // Cancel a CarPlay-scale update that is still waiting for the graphics context.
     mapView.graphicContextDidInitializeHandler = nil
-    guard let scale = phoneScale else { return }
-    phoneScale = nil
-    mapView.updateVisualScale(withContentScaleFactor: scale)
+    guard appliedCarPlayScale != nil else { return }
+    appliedCarPlayScale = nil
+    mapView.updateVisualScale(withContentScaleFactor: UIScreen.main.nativeScale)
   }
 
-  private static func apply(_ carPlayScale: CGFloat, phoneScale: CGFloat, to mapView: EAGLView) {
-    self.phoneScale = phoneScale
+  private static func apply(_ carPlayScale: CGFloat, to mapView: EAGLView) {
+    // Updating the visual scale restarts rendering, even when both car displays have the same density.
+    guard appliedCarPlayScale != carPlayScale else { return }
+    appliedCarPlayScale = carPlayScale
     mapView.updateVisualScale(withContentScaleFactor: carPlayScale)
   }
 

@@ -2,6 +2,8 @@
 
 #import "MWMFrameworkListener.h"
 #import "MWMFrameworkObservers.h"
+#import "MWMLocationManager.h"
+#import "MWMMapViewControlsManager.h"
 #import "MWMNavigationDashboardManager.h"
 #import "MWMRouter.h"
 #import "MWMRoutingManager.h"
@@ -12,6 +14,8 @@
 #include <CoreApi/Framework.h>
 
 #include "routing/ruler_router.hpp"
+
+#include "platform/settings.hpp"
 
 #include <memory>
 #include <utility>
@@ -125,6 +129,35 @@
   [MWMRouter addPointAndRebuild:stop];
 }
 
+- (void)checkRouteActionsEnabled:(BOOL)enabled
+{
+  UIViewController * dashboard;
+  for (UIViewController * child in MapViewController.sharedController.childViewControllers)
+    if ([NSStringFromClass(child.class) hasSuffix:@"NavigationDashboardViewController"])
+      dashboard = child;
+  XCTAssertNotNil(dashboard);
+
+  NSMutableSet<NSString *> * found = [NSMutableSet set];
+  NSMutableArray<UIView *> * views = [NSMutableArray arrayWithObject:dashboard.view];
+  while (views.count > 0)
+  {
+    UIView * view = views.lastObject;
+    [views removeLastObject];
+    [views addObjectsFromArray:view.subviews];
+    if (![view isKindOfClass:UIButton.class])
+      continue;
+    UIButton * button = (UIButton *)view;
+    for (NSString * action in [button actionsForTarget:dashboard forControlEvent:UIControlEventTouchUpInside])
+    {
+      if (![@[@"didTapStartRouteButton", @"didTapSaveRouteAsTrackButton"] containsObject:action])
+        continue;
+      [found addObject:action];
+      XCTAssertEqual(button.isEnabled, enabled, @"%@", action);
+    }
+  }
+  XCTAssertEqual(found.count, 2U);
+}
+
 - (void)testAddingStopsResumesNavigationAndSavesTheUpdatedItinerary
 {
   [self startNavigation];
@@ -211,6 +244,9 @@
                      after:^{ [self addStopAt:CGPointMake(1, 1) title:@"Duplicate start"]; }];
   XCTAssertFalse(MWMRouter.isOnRoute);
   XCTAssertEqual(MWMNavigationDashboardManager.sharedManager.state, MWMNavigationDashboardStatePrepare);
+  MWMMapViewControlsManager * controls = MWMMapViewControlsManager.manager;
+  XCTAssertFalse([[controls valueForKey:@"disableStandbyOnRouteFollowing"] boolValue]);
+  XCTAssertFalse(controls.trafficButtonHidden);
 
   [self waitForRouteReadyAfter:^{ [MWMRouter removePointAndRebuild:MWMRouter.points[1]]; }];
   XCTAssertFalse(MWMRouter.isOnRoute);
@@ -220,13 +256,80 @@
 - (void)testMapResetDuringAnEditLeavesTheNextBuildInPreview
 {
   [self startNavigation];
-  [self waitForRouteReadyAfter:^{
-    [self addStopAt:CGPointMake(1.25, 1.25) title:@"First stop"];
-    GetFramework().GetRoutingManager().ResetRoutingSession();
-    [self addStopAt:CGPointMake(1.75, 1.75) title:@"Second stop"];
-  }];
+  [self waitForRouteResult:routing::RouterResultCode::Cancelled
+                     after:^{
+                       [self addStopAt:CGPointMake(1.25, 1.25) title:@"First stop"];
+                       GetFramework().GetRoutingManager().ResetRoutingSession();
+                     }];
+  [self waitForRouteReadyAfter:^{ [self addStopAt:CGPointMake(1.75, 1.75) title:@"Second stop"]; }];
   XCTAssertFalse(MWMRouter.isOnRoute);
   XCTAssertEqual(MWMNavigationDashboardManager.sharedManager.state, MWMNavigationDashboardStateReady);
+}
+
+- (void)testMapResetOfAPreviewKeepsTheBookmarksOpen
+{
+  UINavigationController * navigation = MapViewController.sharedController.navigationController;
+  [navigation setViewControllers:@[MapViewController.sharedController, [MWMViewController new]] animated:NO];
+  [self waitForRouteResult:routing::RouterResultCode::Cancelled
+                     after:^{ GetFramework().GetRoutingManager().ResetRoutingSession(); }];
+  XCTAssertEqual(navigation.viewControllers.count, 2U);
+  XCTAssertEqual(MWMNavigationDashboardManager.sharedManager.state, MWMNavigationDashboardStatePrepare);
+  [navigation popToRootViewControllerAnimated:NO];
+}
+
+- (void)testMapResetKeepsThePlanHiddenByAPlacePage
+{
+  MWMNavigationDashboardManager * manager = MWMNavigationDashboardManager.sharedManager;
+  [manager onSelectPlacePage:YES];
+  [self waitForRouteResult:routing::RouterResultCode::Cancelled
+                     after:^{ GetFramework().GetRoutingManager().ResetRoutingSession(); }];
+  XCTAssertEqual(manager.state, MWMNavigationDashboardStateHidden);
+
+  [manager onSelectPlacePage:NO];
+  XCTAssertEqual(manager.state, MWMNavigationDashboardStateReady);
+  [self checkRouteActionsEnabled:NO];
+}
+
+- (void)testMapResetDisablesTheActionsOfAReadyAndAPendingPreview
+{
+  [self checkRouteActionsEnabled:YES];
+  [self waitForRouteResult:routing::RouterResultCode::Cancelled
+                     after:^{ GetFramework().GetRoutingManager().ResetRoutingSession(); }];
+  [self checkRouteActionsEnabled:NO];
+
+  [self waitForRouteResult:routing::RouterResultCode::Cancelled
+                     after:^{
+                       [MWMRouter rebuildWithBestRouter:NO];
+                       GetFramework().GetRoutingManager().ResetRoutingSession();
+                     }];
+  [self checkRouteActionsEnabled:NO];
+
+  [self waitForRouteReadyAfter:^{ [MWMRouter rebuildWithBestRouter:NO]; }];
+  [self checkRouteActionsEnabled:YES];
+}
+
+- (void)testStartIsIgnoredWhenAMapResetCancelsTheRoute
+{
+  // Start follows the route from My Position only with a known location.
+  Method const lastLocation = class_getClassMethod(MWMLocationManager.class, @selector(lastLocation));
+  IMP const replacement =
+      imp_implementationWithBlock(^(id) { return [[CLLocation alloc] initWithLatitude:1 longitude:1]; });
+  IMP const original = method_setImplementation(lastLocation, replacement);
+  [self addTeardownBlock:^{
+    method_setImplementation(lastLocation, original);
+    imp_removeBlock(replacement);
+  }];
+  // Start without the disclaimer alert.
+  char const * const disclaimerKey = "IsDisclaimerApproved";
+  bool wasApproved = false;
+  UNUSED_VALUE(settings::Get(disclaimerKey, wasApproved));
+  settings::Set(disclaimerKey, true);
+  [self waitForRouteResult:routing::RouterResultCode::Cancelled
+                     after:^{ GetFramework().GetRoutingManager().ResetRoutingSession(); }];
+  [MWMRouter startRouting];
+  XCTAssertFalse(MWMRouter.isOnRoute);
+  XCTAssertEqual(MWMNavigationDashboardManager.sharedManager.state, MWMNavigationDashboardStatePrepare);
+  settings::Set(disclaimerKey, wasApproved);
 }
 
 - (void)testReversingToAFixedOriginLeavesTheRouteInPreview

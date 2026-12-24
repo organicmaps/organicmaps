@@ -1168,9 +1168,15 @@ bool RoutingManager::TryTapOnAlternativeRoute(m2::PointD const & mercator, doubl
 
 void RoutingManager::ResetRoutingSession()
 {
-  // Track following is geometric and independent of downloaded map data.
-  if (!IsFollowingTrack())
-    m_routingSession.Reset();
+  // Track following and Ruler are geometric and independent of downloaded map data.
+  if (IsFollowingTrack() || m_currentRouterType == RouterType::Ruler)
+    return;
+
+  // The reset cancels a pending build with its callbacks: clear the preview, even a failed one, and tell the planner.
+  bool const isPreview = IsRoutingActive() && !IsRoutingFollowing();
+  m_routingSession.Reset();
+  if (isPreview)
+    OnRemoveRoute(RouterResultCode::Cancelled);
 }
 
 void RoutingManager::CloseRouting(bool removeRoutePoints)

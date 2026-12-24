@@ -66,13 +66,7 @@ UNIT_TEST(BufferReaderEmptyTest)
 
 UNIT_TEST(FileReaderNonExistentFileTest)
 {
-  try
-  {
-    FileReader reader("skjhfaxniauiuq2bmnszmn093sklsd");
-    TEST(false, ("Exception should be thrown!"));
-  }
-  catch (FileReader::OpenException &)
-  {}
+  TEST_THROW(FileReader reader("skjhfaxniauiuq2bmnszmn093sklsd"), FileReader::OpenException, ());
 }
 
 UNIT_TEST(FileReaderReadAsText)
