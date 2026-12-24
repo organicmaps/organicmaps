@@ -2,6 +2,7 @@
 
 #include "generator/routing_helpers.hpp"
 
+#include "routing/joint.hpp"
 #include "routing/restriction_loader.hpp"
 #include "routing/road_graph.hpp"
 
@@ -19,7 +20,6 @@
 #include <algorithm>
 #include <fstream>
 #include <sstream>
-#include <unordered_set>
 
 namespace routing_builder
 {
@@ -117,26 +117,6 @@ bool RestrictionCollector::ParseRestrictions(std::string const & path)
   return true;
 }
 
-Joint::Id RestrictionCollector::GetFirstCommonJoint(uint32_t firstFeatureId, uint32_t secondFeatureId) const
-{
-  uint32_t const firstLen = m_indexGraph.GetRoadGeometry(firstFeatureId).GetPointsCount();
-  uint32_t const secondLen = m_indexGraph.GetRoadGeometry(secondFeatureId).GetPointsCount();
-
-  auto const firstRoad = m_indexGraph.GetRoad(firstFeatureId);
-  auto const secondRoad = m_indexGraph.GetRoad(secondFeatureId);
-
-  std::unordered_set<Joint::Id> used;
-  for (uint32_t i = 0; i < firstLen; ++i)
-    if (firstRoad.GetJointId(i) != Joint::kInvalidId)
-      used.emplace(firstRoad.GetJointId(i));
-
-  for (uint32_t i = 0; i < secondLen; ++i)
-    if (used.count(secondRoad.GetJointId(i)) != 0)
-      return secondRoad.GetJointId(i);
-
-  return Joint::kInvalidId;
-}
-
 bool RestrictionCollector::FeatureHasPointWithCoords(uint32_t featureId, m2::PointD const & coords) const
 {
   auto const & roadGeometry = m_indexGraph.GetRoadGeometry(featureId);
@@ -154,7 +134,15 @@ bool RestrictionCollector::FeatureHasPointWithCoords(uint32_t featureId, m2::Poi
 bool RestrictionCollector::FeaturesAreCross(m2::PointD const & coords, uint32_t prev, uint32_t cur) const
 {
   if (coords == kNoCoords)
-    return GetFirstCommonJoint(prev, cur) != Joint::kInvalidId;
+  {
+    bool hasCommon = false;
+    m_indexGraph.GetRoad(prev).ForEachJoint([&](uint32_t, Joint::Id id)
+    {
+      if (!hasCommon)
+        m_indexGraph.ForEachPoint(id, [&](RoadPoint const & rp) { hasCommon |= rp.GetFeatureId() == cur; });
+    });
+    return hasCommon;
+  }
 
   return FeatureHasPointWithCoords(prev, coords) && FeatureHasPointWithCoords(cur, coords);
 }

@@ -5,7 +5,6 @@
 #include "generator/routing_index_generator.hpp"
 
 #include "routing/index_graph.hpp"
-#include "routing/joint.hpp"
 #include "routing/restrictions_serialization.hpp"
 
 #include "base/geo_object_id.hpp"
@@ -78,8 +77,6 @@ private:
 
   bool CheckAndProcessUTurn(Restriction::Type & restrictionType, m2::PointD const & coords,
                             std::vector<uint32_t> & featureIds) const;
-
-  routing::Joint::Id GetFirstCommonJoint(uint32_t firstFeatureId, uint32_t secondFeatureId) const;
 
   bool FeatureHasPointWithCoords(uint32_t featureId, m2::PointD const & coords) const;
   /// \brief Adds a restriction (vector of osm id).
