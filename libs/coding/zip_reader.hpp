@@ -42,6 +42,9 @@ public:
   /// @note Size() returns compressed file size inside zip
   uint64_t UncompressedSize() const { return m_uncompressedFileSize; }
 
+  /// CRC of the uncompressed entry as recorded in the ZIP directory.
+  uint32_t Crc32() const { return m_crc32; }
+
   /// @returns true for a deflated entry, false for a stored (method 0, readable in place) one.
   bool IsCompressed() const { return m_isCompressed; }
 
@@ -63,5 +66,6 @@ public:
 
 private:
   uint64_t m_uncompressedFileSize;
+  uint32_t m_crc32;
   bool m_isCompressed;
 };

@@ -98,8 +98,6 @@ private:
 ZipFileReader::ZipFileReader(std::string const & container, std::string const & file, uint32_t logPageSize,
                              uint32_t logPageCount)
   : FileReader(container, logPageSize, logPageCount)
-  , m_uncompressedFileSize(0)
-  , m_isCompressed(false)
 {
   auto zip = unzip::Open(container.c_str());
   if (!zip)
@@ -125,6 +123,7 @@ ZipFileReader::ZipFileReader(std::string const & container, std::string const & 
 
   SetOffsetAndSize(offset, fileInfo.m_info.compressed_size);
   m_uncompressedFileSize = fileInfo.m_info.uncompressed_size;
+  m_crc32 = static_cast<uint32_t>(fileInfo.m_info.crc);
   m_isCompressed = fileInfo.m_info.compression_method != 0;
 }
 

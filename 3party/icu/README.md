@@ -34,4 +34,6 @@ cd ..
 When the major version changes, remove the old archive from `data/`, replace
 the symlink in `android/sdk/src/main/assets/` and update the resource in
 `iphone/Maps/Maps.xcodeproj`. CMake derives the macOS and Windows archive
-name from ICU's `U_ICU_VERSION_SHORT`. Android uses `U_ICUDATA_NAME`.
+name from ICU's `U_ICU_VERSION_SHORT`. Android uses `U_ICUDATA_NAME` and
+caches the archive by the APK entry's CRC so filter changes within the
+same major version reach existing installs.
