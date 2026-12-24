@@ -53,6 +53,8 @@ bool SpillFile::Append(void const * data, size_t size)
 
 void SpillFile::Read(uint64_t pos, void * data, size_t size)
 {
+  // A read moves the position of the file. The reads are rare.
+  std::lock_guard lock(m_readMutex);
   m_reader->Read(pos, data, size);
 }
 

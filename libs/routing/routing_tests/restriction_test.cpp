@@ -18,6 +18,7 @@
 #include "geometry/point2d.hpp"
 
 #include <algorithm>
+#include <list>
 #include <memory>
 #include <random>
 #include <utility>
@@ -31,7 +32,7 @@ using namespace std;
 
 using Algorithm = AStarAlgorithm<Segment, SegmentEdge, RouteWeight>;
 
-// The search by joints in two threads, as IndexRouter runs it: the backward wave has its own world graph and
+// The search by joints in several threads, as IndexRouter runs it: each thread has its own world graph and
 // its own copies of the starters.
 UNIT_TEST(JointsSearchInThreads_TurnRestrictions)
 {
@@ -94,7 +95,8 @@ UNIT_TEST(JointsSearchInThreads_TurnRestrictions)
     uint32_t const finishRow = rng() % kSize;
 
     using Result = RoutingResult<JointSegment, RouteWeight>;
-    auto const calculate = [&](RestrictionVec const & noTurns, bool inThreads, Result & result)
+    // Calculates a route with |threadsPerWave| threads for each wave, 0 is the search in one thread.
+    auto const calculate = [&](RestrictionVec const & noTurns, size_t threadsPerWave, Result & result)
     {
       auto const graph = buildGraph(noTurns);
       auto const starter =
@@ -104,11 +106,18 @@ UNIT_TEST(JointsSearchInThreads_TurnRestrictions)
       JointsAlgorithm::ParamsForTests<AStarLengthChecker> params(
           jointsStarter, jointsStarter.GetStartJoint(), jointsStarter.GetFinishJoint(), AStarLengthChecker(*starter));
 
-      auto const backwardGraph = buildGraph(noTurns);
-      IndexGraphStarter backwardStarter(*starter, *backwardGraph);
-      JointsStarter backwardJointsStarter(jointsStarter, backwardStarter);
-      if (inThreads)
-        params.m_backwardGraph = &backwardJointsStarter;
+      vector<unique_ptr<SingleVehicleWorldGraph>> threadGraphs;
+      list<IndexGraphStarter> threadStarters;
+      list<JointsStarter> threadJointsStarters;
+      if (threadsPerWave != 0)
+        params.m_forwardGraphs = {&jointsStarter};
+      for (size_t i = 1; i < 2 * threadsPerWave; ++i)
+      {
+        threadGraphs.push_back(buildGraph(noTurns));
+        auto & threadStarter = threadJointsStarters.emplace_back(
+            jointsStarter, threadStarters.emplace_back(*starter, *threadGraphs.back()));
+        (i <= threadsPerWave ? params.m_backwardGraphs : params.m_forwardGraphs).push_back(&threadStarter);
+      }
 
       auto const code = JointsAlgorithm().FindPathBidirectional(params, result);
       vector<uint32_t> roads;
@@ -122,21 +131,25 @@ UNIT_TEST(JointsSearchInThreads_TurnRestrictions)
     };
 
     Result unrestricted, expected;
-    auto const freeRoads = calculate({}, false /* inThreads */, unrestricted).second;
+    auto const freeRoads = calculate({}, 0 /* threadsPerWave */, unrestricted).second;
     restrictedRoutes += hasRestrictedTurn(freeRoads, restrictions);
 
-    auto const [expectedCode, expectedRoads] = calculate(restrictions, false /* inThreads */, expected);
+    auto const [expectedCode, expectedRoads] = calculate(restrictions, 0 /* threadsPerWave */, expected);
     TEST(!hasRestrictedTurn(expectedRoads, restrictions), (seed, expectedRoads));
     foundRoutes += expectedCode == JointsAlgorithm::Result::OK;
 
-    Result actual;
-    auto const [code, roads] = calculate(restrictions, true /* inThreads */, actual);
-    TEST_EQUAL(code, expectedCode, (seed));
-    TEST(!hasRestrictedTurn(roads, restrictions), (seed, roads));
-    if (code != JointsAlgorithm::Result::OK)
-      continue;
-    // The path can be another one of the same weight.
-    TEST_ALMOST_EQUAL_ABS(actual.m_distance.GetWeight(), expected.m_distance.GetWeight(), 1e-6, (seed));
+    for (size_t const threadsPerWave : {1, 2})
+    {
+      Result actual;
+      auto const [code, roads] = calculate(restrictions, threadsPerWave, actual);
+      TEST_EQUAL(code, expectedCode, (seed, threadsPerWave));
+      TEST(!hasRestrictedTurn(roads, restrictions), (seed, threadsPerWave, roads));
+      if (code != JointsAlgorithm::Result::OK)
+        continue;
+      // The path can be another one of the same weight.
+      TEST_ALMOST_EQUAL_ABS(actual.m_distance.GetWeight(), expected.m_distance.GetWeight(), 1e-6,
+                            (seed, threadsPerWave));
+    }
   }
 
   // The test has no sense if the restrictions don't change the routes, or if most of the routes are not found.
