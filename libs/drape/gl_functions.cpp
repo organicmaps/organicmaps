@@ -9,7 +9,6 @@
 
 #include "std/target_os.hpp"
 
-#include <algorithm>
 #include <cstdint>
 #include <cstring>  // strlen
 #include <limits>
@@ -495,14 +494,14 @@ std::string GLFunctions::glGetString(glConst pname)
   return std::string(str);
 }
 
-int32_t GLFunctions::glGetMaxLineWidth()
+int32_t GLFunctions::glGetMaxLineWidth(std::string_view rendererVersion)
 {
   ASSERT_EQUAL(CurrentApiVersion, dp::ApiVersion::OpenGLES3, ());
 
-// In desktop GL, the only supported value in core profile is 1.
+// Cap desktop core profiles at 1 because forward-compatible contexts reject wider lines.
 // OpenGL ES has no profiles and rejects this query with GL_INVALID_ENUM.
 #if defined(GL_CONTEXT_PROFILE_MASK)
-  if (!glGetString(gl_const::GLVersion).starts_with("OpenGL ES"))
+  if (!rendererVersion.starts_with("OpenGL ES"))
   {
     GLint profile = 0;
     GLCHECK(::glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile));
@@ -513,7 +512,7 @@ int32_t GLFunctions::glGetMaxLineWidth()
 
   GLint range[2];
   GLCHECK(::glGetIntegerv(GL_ALIASED_LINE_WIDTH_RANGE, range));
-  return std::max(range[0], range[1]);
+  return range[1];
 }
 
 int32_t GLFunctions::glGetBufferParameter(glConst target, glConst name)
