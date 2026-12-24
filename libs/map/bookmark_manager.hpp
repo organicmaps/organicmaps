@@ -708,9 +708,10 @@ private:
 
   struct SortBookmarkData
   {
-    SortBookmarkData(kml::BookmarkData const & bmData, search::ReverseGeocoder::RegionAddress const & address)
+    SortBookmarkData(kml::BookmarkData const & bmData, search::ReverseGeocoder::RegionAddress const & address,
+                     std::string const * languageNorm)
       : m_id(bmData.m_id)
-      , m_name(GetPreferredBookmarkName(bmData))
+      , m_name(languageNorm ? kml::GetPreferredBookmarkName(bmData, *languageNorm) : std::string{})
       , m_point(bmData.m_point)
       , m_type(GetBookmarkMatchInfo(bmData.m_featureTypes).m_type)
       , m_timestamp(bmData.m_timestamp)
