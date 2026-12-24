@@ -1,41 +1,37 @@
-# Building and using icu
+# Bundled ICU
 
-To use icu code, define UCONFIG_USE_LOCAL and add 3 include search paths:
+Organic Maps builds the ICU sources needed for bidirectional text, transliteration
+and locale-aware collation. Keep the CMake and Xcode source lists in sync when
+adding functionality. CMake targets `ICU::uc` and `ICU::i18n` supply
+`UCONFIG_USE_LOCAL` and the include paths for the bundled build.
 
-1. $(OMIM_ROOT)/3party/icu
-2. $(OMIM_ROOT)/3party/icu/icu/icu4c/source/common
-3. $(OMIM_ROOT)/3party/icu/icu/icu4c/source/i18n
+`icu_filter.json` keeps locale defaults, including Chinese pinyin and stroke
+order. It omits the text rules already compiled into the data and the optional
+search, searchjl, unihan and zhuyin collations. `implicithan` uses code point
+order for Han characters in locales without their own Han ordering.
 
-Only necessary sources are included for bidi and transliteration.
-Please add other sources if you need more functionality.
+ICU's collation builder needs `keyTypeData`, which references `timezoneTypes`.
+These tables also map BCP 47 locale extensions such as `de-u-co-phonebk`.
+Use `icu::Locale(tag)` for sorting. The filtered archive omits the alias
+metadata that `Locale::createCanonical()` needs for some tags.
 
-# How to build and update icudtXXl.dat file
+## Rebuild the data
 
-After updating ICU submodule, please also update the data/icudtXXl.dat file (XX is an ICU version).
+After updating the ICU submodule or changing the filter, run these commands
+from the repository root with a fresh build directory.
 
 ```bash
-mkdir build && cd build
-ICU_DATA_FILTER_FILE=../icu_filter.json ../icu/icu4c/source/./configure --disable-shared --enable-static --disable-renaming --disable-extras --disable-icuio --disable-tests --disable-samples --with-data-packaging=archive
-make -j$(nproc)
-cp data/out/icudt??l.dat ../../../data/
+mkdir build-icu-data
+cd build-icu-data
+ICU_DATA_FILTER_FILE=../3party/icu/icu_filter.json ../3party/icu/icu/icu4c/source/configure \
+  --disable-shared --enable-static --disable-renaming --disable-extras \
+  --disable-icuio --disable-tests --disable-samples --with-data-packaging=archive
+make -j 4
+cp data/out/icudt*l.dat ../data/
+cd ..
 ```
 
-Don't forget to delete an old .dat file in the $(OMIM_ROOT)/data and update symlink in `android/assets/`
-and all references in the code:
-
-```
-indexer/transliteration_loader.cpp
-16:  char const kICUDataFile[] = "icudt69l.dat";
-
-android/script/replace_links.bat
-42:cp -r ../data/icudt69l.dat assets/
-
-iphone/Maps/Maps.xcodeproj/project.pbxproj
-453:		BB7626B61E85599C0031D71C /* icudt69l.dat in Resources */ = {isa = PBXBuildFile; fileRef = BB7626B41E8559980031D71C /* icudt69l.dat */; };
-1316:		BB7626B41E8559980031D71C /* icudt69l.dat */ = {isa = PBXFileReference; lastKnownFileType = file; name = icudt69l.dat; path = ../../data/icudt69l.dat; sourceTree = "<group>"; };
-3557:				BB7626B41E8559980031D71C /* icudt69l.dat */,
-3841:				BB7626B61E85599C0031D71C /* icudt69l.dat in Resources */,
-
-qt/CMakeLists.txt
-132:  icudt69l.dat
-```
+When the major version changes, remove the old archive from `data/`, replace
+the symlink in `android/sdk/src/main/assets/` and update the resource in
+`iphone/Maps/Maps.xcodeproj`. CMake derives the macOS and Windows archive
+name from ICU's `U_ICU_VERSION_SHORT`. Android uses `U_ICUDATA_NAME`.

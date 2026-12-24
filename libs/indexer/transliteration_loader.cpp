@@ -11,22 +11,26 @@
 
 #include <string>
 
+#if defined(OMIM_OS_ANDROID)
+#include <unicode/utypes.h>
+#endif
+
 void InitTransliterationInstanceWithDefaultDirs()
 {
   Platform const & pl = GetPlatform();
 
 #if defined(OMIM_OS_ANDROID)
-  char const kICUDataFile[] = "icudt78l.dat";
-  if (!pl.IsFileExistsByFullPath(base::JoinPath(pl.WritableDir(), kICUDataFile)))
+  char constexpr kICUDataFile[] = U_ICUDATA_NAME ".dat";
+  auto const dataPath = base::JoinPath(pl.WritableDir(), kICUDataFile);
+  if (!pl.IsFileExistsByFullPath(dataPath))
   {
     try
     {
-      ZipFileReader::UnzipFile(pl.ResourcesDir(), std::string("assets/") + kICUDataFile,
-                               pl.WritableDir() + kICUDataFile);
+      ZipFileReader::UnzipFile(pl.ResourcesDir(), std::string("assets/") + kICUDataFile, dataPath);
     }
     catch (RootException const & e)
     {
-      LOG(LWARNING, ("Can't get transliteration data file \"", kICUDataFile, "\", reason:", e.Msg()));
+      LOG(LWARNING, ("Cannot unpack ICU data", dataPath, e.Msg()));
     }
   }
   Transliteration::Instance().Init(pl.WritableDir());
