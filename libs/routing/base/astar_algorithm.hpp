@@ -25,8 +25,8 @@ namespace astar
 
 struct DefaultVisitor
 {
-  template <class State, class Vertex>
-  void operator()(State const &, Vertex const &) const
+  template <class Vertex>
+  void operator()(Vertex const &, Vertex const &) const
   {}
 };
 
@@ -133,11 +133,11 @@ public:
 
     Vertex const * FindParent(Vertex const & vertex) const { return m_tree.FindParent(vertex); }
 
-    typename Graph::Parents & GetTree() { return m_tree; }
-
-    void ReconstructPath(Vertex const & v, std::vector<Vertex> & path) const;
+    void ReconstructPath(Vertex const & v, std::vector<Vertex> & path) const { m_tree.ReconstructPath(v, path); }
 
   private:
+    friend class AStarAlgorithm;
+
     Graph & m_graph;
     typename Graph::Parents m_tree;
   };
@@ -309,10 +309,6 @@ private:
 
     Weight pS;
   };
-
-  static void ReconstructPath(Vertex const & v, typename Graph::Parents const & parent, std::vector<Vertex> & path);
-  static void ReconstructPathBidirectional(Vertex const & v, Vertex const & w, typename Graph::Parents const & parentV,
-                                           typename Graph::Parents const & parentW, std::vector<Vertex> & path);
 };
 
 template <typename Vertex, typename Edge, typename Weight>
@@ -331,7 +327,7 @@ void AStarAlgorithm<Vertex, Edge, Weight>::PropagateWave(Graph & graph, Vertex c
 {
   auto const epsilon = graph.GetAStarWeightEpsilon();
 
-  auto & tree = context.GetTree();
+  auto & tree = context.m_tree;
   tree.Reset(startVertex);
 
   Queue queue;
@@ -509,7 +505,8 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
     // ASSERT(params.m_checkLengthCallback(bestPathRealLength), ());
 
     RoutingResult<Vertex, Weight> result;
-    ReconstructPathBidirectional(forward.bestVertex, backward.bestVertex, forward.tree, backward.tree, result.m_path);
+    forward.tree.ReconstructPath(forward.bestVertex, result.m_path);
+    backward.tree.AppendPathToRoot(backward.bestVertex, result.m_path);
     result.m_distance = bestPathRealLength;
     return emitter(std::move(result));
   };
@@ -567,8 +564,8 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
     if (cur->ExistsStateWithBetterDistance(stateV))
       continue;
 
-    auto const endV = cur->forward ? cur->finalVertex : cur->startVertex;
-    params.m_onVisitedVertexCallback(std::make_pair(stateV, cur), endV);
+    auto const & endV = cur->forward ? cur->finalVertex : cur->startVertex;
+    params.m_onVisitedVertexCallback(stateV.vertex, endV);
 
     cur->GetAdjacencyList(stateV, adj);
     auto const & pV = stateV.heuristic;
@@ -725,39 +722,5 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
   CHECK(it != remainingDistances.end(), ());
   result.m_distance = context.GetDistance(returnVertex) + it->second;
   return Result::OK;
-}
-
-// static
-template <typename Vertex, typename Edge, typename Weight>
-void AStarAlgorithm<Vertex, Edge, Weight>::ReconstructPath(Vertex const & v, typename Graph::Parents const & parent,
-                                                           std::vector<Vertex> & path)
-{
-  path.clear();
-  for (auto const * cur = &v; cur; cur = parent.FindParent(*cur))
-    path.push_back(*cur);
-  std::reverse(path.begin(), path.end());
-}
-
-// static
-template <typename Vertex, typename Edge, typename Weight>
-void AStarAlgorithm<Vertex, Edge, Weight>::ReconstructPathBidirectional(Vertex const & v, Vertex const & w,
-                                                                        typename Graph::Parents const & parentV,
-                                                                        typename Graph::Parents const & parentW,
-                                                                        std::vector<Vertex> & path)
-{
-  std::vector<Vertex> pathV;
-  ReconstructPath(v, parentV, pathV);
-  std::vector<Vertex> pathW;
-  ReconstructPath(w, parentW, pathW);
-  path.clear();
-  path.reserve(pathV.size() + pathW.size());
-  path.insert(path.end(), pathV.begin(), pathV.end());
-  path.insert(path.end(), pathW.rbegin(), pathW.rend());
-}
-
-template <typename Vertex, typename Edge, typename Weight>
-void AStarAlgorithm<Vertex, Edge, Weight>::Context::ReconstructPath(Vertex const & v, std::vector<Vertex> & path) const
-{
-  AStarAlgorithm<Vertex, Edge, Weight>::ReconstructPath(v, m_tree, path);
 }
 }  // namespace routing

@@ -8,8 +8,9 @@
 
 #include "routing/routing_tests/routing_algorithm.hpp"
 
+#include "base/cancellable.hpp"
+
 #include <cstdint>
-#include <map>
 #include <set>
 #include <utility>
 #include <vector>
@@ -106,6 +107,18 @@ UNIT_TEST(AStarAlgorithm_ImprovePathAfterGrowth)
   TEST_EQUAL(result.m_path.size(), finish + 1, ());
   for (uint32_t i = 0; i <= finish; ++i)
     TEST_EQUAL(result.m_path[i], i, ());
+
+  // Both waves must contribute to the same path when they meet in the middle.
+  set<uint32_t> targets;
+  auto visit = [&](uint32_t, uint32_t target) { targets.insert(target); };
+  base::Cancellable cancellable;
+  Algorithm::Params<decltype(visit)> bidirectional(graph, 0, finish, cancellable, std::move(visit));
+  RoutingResult<uint32_t, double> joined;
+  auto const joinedStatus = Algorithm().FindPathBidirectional(bidirectional, joined);
+  TEST_EQUAL(joinedStatus, Algorithm::Result::OK, ());
+  TEST_EQUAL(targets, (set<uint32_t>{0, finish}), ());
+  TEST_EQUAL(joined.m_path, result.m_path, ());
+  TEST_EQUAL(joined.m_distance, result.m_distance, ());
 }
 
 UNIT_TEST(RouteWeight_HalfSecondTransitTime)
