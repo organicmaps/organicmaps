@@ -25,6 +25,10 @@ struct MetalineData
 
 std::vector<MetalineData> ReadMetalinesFromMap(MapDataProvider const & model, MwmSet::MwmId const & mwmId)
 {
+  // Existing readers can keep a deregistering map alive. Do not start a new metaline scan for it.
+  if (mwmId.IsNull() || !mwmId.GetInfo()->IsRegistered())
+    return {};
+
   auto const handle = model.GetMwmHandle(mwmId);
   if (!handle.IsAlive())
     return {};

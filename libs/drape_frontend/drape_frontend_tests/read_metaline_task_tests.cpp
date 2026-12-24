@@ -36,6 +36,28 @@ UNIT_TEST(ReadMetalineTask_DeadHandleIsNoOp)
   TEST(cache.empty(), ());
 }
 
+UNIT_TEST(ReadMetalineTask_RetiredMapIsNoOp)
+{
+  classificator::Load();
+  auto const file = platform::LocalCountryFile::MakeForTesting("minsk-pass");
+  FrozenDataSource dataSource;
+  auto const [mwmId, result] = dataSource.RegisterMap(file);
+  TEST_EQUAL(result, MwmSet::RegResult::Success, ());
+
+  auto const existingReader = dataSource.GetMwmHandleById(mwmId);
+  TEST(existingReader.IsAlive(), ());
+  TEST(!dataSource.DeregisterMap(file.GetCountryFile()), ());
+  TEST(mwmId.IsAlive() && !mwmId.GetInfo()->IsRegistered(), ());
+
+  auto model = MakeProvider(dataSource, [](auto const &, auto const &) { TEST(false, ("Map is already retiring")); });
+  df::ReadMetalineTask task(model, mwmId);
+  task.Run();
+
+  df::MetalineCache cache;
+  TEST(!task.UpdateCache(cache), ());
+  TEST(cache.empty(), ());
+}
+
 // Reads the metalines of the test map, which is deregistered (like on its update or deletion)
 // before the features reading number |deregisterOnRead|.
 // Returns the numbers of the features readings and of the features with a metaline.
