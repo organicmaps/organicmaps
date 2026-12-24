@@ -307,6 +307,27 @@ bool TestIndexGraphTopology::FindPath(Vertex start, Vertex finish, double & path
           ("Distances differ:", routingResult.m_distance, unidirectionalRoutingResult.m_distance));
   }
 
+  // Check that the search in two threads returns the same result. The backward wave has its own graph.
+  /// @todo Check the tests with the current time too, when the backward wave takes the arrival time into account
+  /// for conditional access and speed limits. The search in one thread finds these short routes by the forward
+  /// wave only, the threads start both waves at once.
+  if (!m_currentTimeGetter)
+  {
+    Builder backwardBuilder(m_numVertices);
+    backwardBuilder.BuildGraphFromRequests(edgeRequests);
+    WorldGraphForAStar backwardGraph(backwardBuilder.PrepareIndexGraph());
+
+    AlgorithmForWorldGraph::ParamsForTests<> threadsParams(graphForAStar, startSegment, finishSegment);
+    threadsParams.m_backwardGraph = &backwardGraph;
+    RoutingResult<Segment, RouteWeight> threadsRoutingResult;
+    auto const threadsResultCode = algorithm.FindPathBidirectional(threadsParams, threadsRoutingResult);
+    CHECK_EQUAL(resultCode, threadsResultCode, ());
+    // The threads can find another route of the same weight, e.g. with an access penalty instead of a longer way.
+    CHECK(AlmostEqualAbs(routingResult.m_distance.GetIntegratedWeight(),
+                         threadsRoutingResult.m_distance.GetIntegratedWeight(), kEpsilon),
+          ("Weights differ:", routingResult.m_distance, threadsRoutingResult.m_distance));
+  }
+
   if (resultCode == AlgorithmForWorldGraph::Result::NoPath)
     return false;
 

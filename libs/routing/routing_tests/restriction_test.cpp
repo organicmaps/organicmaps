@@ -7,13 +7,19 @@
 #include "routing/routing_tests/index_graph_tools.hpp"
 #include "routing/routing_tests/world_graph_builder.hpp"
 
+#include "routing/base/astar_algorithm.hpp"
 #include "routing/fake_ending.hpp"
 #include "routing/geometry.hpp"
+#include "routing/index_graph_starter.hpp"
+#include "routing/index_graph_starter_joints.hpp"
 #include "routing/restriction_loader.hpp"
+#include "routing/routing_helpers.hpp"
 
 #include "geometry/point2d.hpp"
 
+#include <algorithm>
 #include <memory>
+#include <random>
 #include <utility>
 #include <vector>
 
@@ -24,6 +30,119 @@ using namespace routing_test;
 using namespace std;
 
 using Algorithm = AStarAlgorithm<Segment, SegmentEdge, RouteWeight>;
+
+// The search by joints in two threads, as IndexRouter runs it: the backward wave has its own world graph and
+// its own copies of the starters.
+UNIT_TEST(JointsSearchInThreads_TurnRestrictions)
+{
+  classificator::Load();
+
+  using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
+  using JointsAlgorithm = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+
+  // A grid of two-way roads: the rows are the features [0, kSize), the columns are the next ones.
+  uint32_t constexpr kSize = 10;
+  auto const point = [](double x, double y) { return m2::PointD(x * 0.001, y * 0.001); };
+  auto const buildGraph = [&](RestrictionVec restrictions)
+  {
+    auto loader = make_unique<TestGeometryLoader>();
+    vector<Joint> joints;
+    for (uint32_t i = 0; i < kSize; ++i)
+    {
+      RoadGeometry::Points row, column;
+      for (uint32_t j = 0; j < kSize; ++j)
+      {
+        row.push_back(point(j, i));
+        column.push_back(point(i, j));
+        joints.push_back(MakeJoint({{i, j}, {kSize + j, i}}));
+      }
+      loader->AddRoad(i, false /* oneWay */, 50.0 /* speed */, row);
+      loader->AddRoad(kSize + i, false /* oneWay */, 50.0 /* speed */, column);
+    }
+
+    traffic::TrafficCache const trafficCache;
+    auto graph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(trafficCache), joints);
+    graph->GetIndexGraphForTests(kTestNumMwmId).SetRestrictions(std::move(restrictions));
+    // The test graph has no cross-mwm section.
+    graph->SetMode(WorldGraphMode::JointSingleMwm);
+    return graph;
+  };
+
+  // |roads| are the features of a route, one after another.
+  auto const hasRestrictedTurn = [](vector<uint32_t> const & roads, RestrictionVec const & restrictions)
+  {
+    return ranges::any_of(restrictions, [&roads](vector<uint32_t> const & restriction)
+    { return search(roads.begin(), roads.end(), restriction.begin(), restriction.end()) != roads.end(); });
+  };
+
+  uint32_t constexpr kSeeds = 20;
+  uint32_t restrictedRoutes = 0, foundRoutes = 0;
+  for (uint32_t seed = 0; seed < kSeeds; ++seed)
+  {
+    mt19937 rng(seed);
+    // Forbidden turns between a row and a column, and some of three roads.
+    RestrictionVec restrictions;
+    for (uint32_t i = 0; i < 100; ++i)
+    {
+      uint32_t const row = rng() % kSize;
+      uint32_t const column = kSize + rng() % kSize;
+      restrictions.push_back(i % 2 == 0 ? vector<uint32_t>{row, column} : vector<uint32_t>{column, row});
+      if (i % 6 == 0)
+        restrictions.push_back({row, column, static_cast<uint32_t>(rng() % kSize)});
+    }
+    uint32_t const startRow = rng() % kSize;
+    uint32_t const finishRow = rng() % kSize;
+
+    using Result = RoutingResult<JointSegment, RouteWeight>;
+    auto const calculate = [&](RestrictionVec const & noTurns, bool inThreads, Result & result)
+    {
+      auto const graph = buildGraph(noTurns);
+      auto const starter =
+          MakeStarter(MakeFakeEnding(startRow, 0 /* segmentIdx */, point(0.5, startRow), *graph),
+                      MakeFakeEnding(finishRow, kSize - 2, point(kSize - 1.5, finishRow), *graph), *graph);
+      JointsStarter jointsStarter(*starter, starter->GetStartSegment(), starter->GetFinishSegment());
+      JointsAlgorithm::ParamsForTests<AStarLengthChecker> params(
+          jointsStarter, jointsStarter.GetStartJoint(), jointsStarter.GetFinishJoint(), AStarLengthChecker(*starter));
+
+      auto const backwardGraph = buildGraph(noTurns);
+      IndexGraphStarter backwardStarter(*starter, *backwardGraph);
+      JointsStarter backwardJointsStarter(jointsStarter, backwardStarter);
+      if (inThreads)
+        params.m_backwardGraph = &backwardJointsStarter;
+
+      auto const code = JointsAlgorithm().FindPathBidirectional(params, result);
+      vector<uint32_t> roads;
+      if (code == JointsAlgorithm::Result::OK)
+      {
+        for (auto segment : jointsStarter.ReconstructPath(result.m_path))
+          if (starter->ConvertToReal(segment) && (roads.empty() || roads.back() != segment.GetFeatureId()))
+            roads.push_back(segment.GetFeatureId());
+      }
+      return make_pair(code, std::move(roads));
+    };
+
+    Result unrestricted, expected;
+    auto const freeRoads = calculate({}, false /* inThreads */, unrestricted).second;
+    restrictedRoutes += hasRestrictedTurn(freeRoads, restrictions);
+
+    auto const [expectedCode, expectedRoads] = calculate(restrictions, false /* inThreads */, expected);
+    TEST(!hasRestrictedTurn(expectedRoads, restrictions), (seed, expectedRoads));
+    foundRoutes += expectedCode == JointsAlgorithm::Result::OK;
+
+    Result actual;
+    auto const [code, roads] = calculate(restrictions, true /* inThreads */, actual);
+    TEST_EQUAL(code, expectedCode, (seed));
+    TEST(!hasRestrictedTurn(roads, restrictions), (seed, roads));
+    if (code != JointsAlgorithm::Result::OK)
+      continue;
+    // The path can be another one of the same weight.
+    TEST_ALMOST_EQUAL_ABS(actual.m_distance.GetWeight(), expected.m_distance.GetWeight(), 1e-6, (seed));
+  }
+
+  // The test has no sense if the restrictions don't change the routes, or if most of the routes are not found.
+  TEST_GREATER(restrictedRoutes, kSeeds / 4, ());
+  TEST_GREATER(foundRoutes, kSeeds / 2, ());
+}
 
 UNIT_CLASS_TEST(RestrictionTest, CrossGraph_NoUTurn)
 {

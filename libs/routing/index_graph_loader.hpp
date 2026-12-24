@@ -9,7 +9,10 @@
 #include "routing_common/num_mwm_id.hpp"
 #include "routing_common/vehicle_model.hpp"
 
+#include <functional>
 #include <memory>
+#include <mutex>
+#include <unordered_map>
 #include <vector>
 
 class MwmValue;
@@ -17,6 +20,34 @@ class MwmValue;
 namespace routing
 {
 class MwmDataSource;
+
+/// Owns the loaded data of the graphs for the loaders which work in different threads: a map is loaded once.
+/// It must outlive these loaders.
+class SharedIndexGraphData
+{
+public:
+  using LoadFn = std::function<std::unique_ptr<IndexGraph::Data const>()>;
+  /// @param[in]  load  It's called if |numMwmId| is not loaded yet.
+  IndexGraph::Data const & Get(NumMwmId numMwmId, LoadFn const & load);
+
+  /// The current time for conditional access and speeds is the same in all threads.
+  time_t GetTime() const { return m_time; }
+
+private:
+  time_t const m_time = GetCurrentTimestamp();
+
+  struct Item
+  {
+    std::mutex m_mutex;
+    std::unique_ptr<IndexGraph::Data const> m_data;
+  };
+
+  Item & GetItem(NumMwmId numMwmId);
+
+  std::mutex m_mutex;
+  // References to the items stay valid.
+  std::unordered_map<NumMwmId, Item> m_items;
+};
 
 class IndexGraphLoader
 {
@@ -33,7 +64,8 @@ public:
   static std::unique_ptr<IndexGraphLoader> Create(VehicleType vehicleType, bool loadAltitudes,
                                                   std::shared_ptr<VehicleModelFactoryInterface> vehicleModelFactory,
                                                   std::shared_ptr<EdgeEstimator> estimator, MwmDataSource & dataSource,
-                                                  RoutingOptions routingOptions = {}, TimeGetterT timeGetter = {});
+                                                  RoutingOptions routingOptions = {}, TimeGetterT timeGetter = {},
+                                                  SharedIndexGraphData * sharedData = nullptr);
 };
 
 void DeserializeIndexGraph(MwmValue const & mwmValue, VehicleType vehicleType, IndexGraph & graph);

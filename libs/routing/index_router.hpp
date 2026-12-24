@@ -41,6 +41,7 @@ namespace routing
 {
 class IndexGraph;
 class IndexGraphStarter;
+class SharedIndexGraphData;
 
 class IndexRouter : public IRouter
 {
@@ -110,14 +111,18 @@ private:
   void ClearRouteCalculationState();
   void ClearCachedRoutes();
 
-  RouterResultCode CalculateSubrouteJointsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
+  /// @param[in] backwardGraph The graph for the backward wave, which works in its own thread. It has its own map
+  /// handles, readers and caches, the threads share only the loaded road graphs.
+  RouterResultCode CalculateSubrouteJointsMode(IndexGraphStarter & starter, WorldGraph & backwardGraph,
+                                               RouterDelegate const & delegate,
                                                std::shared_ptr<AStarProgress> const & progress,
                                                std::vector<Segment> & subroute);
   RouterResultCode CalculateSubrouteNoLeapsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
                                                 std::shared_ptr<AStarProgress> const & progress,
                                                 std::vector<Segment> & subroute);
   RouterResultCode CalculateSubrouteLeapsOnlyMode(Checkpoints const & checkpoints, size_t subrouteIdx,
-                                                  IndexGraphStarter & starter, RouterDelegate const & delegate,
+                                                  IndexGraphStarter & starter, WorldGraph & backwardGraph,
+                                                  RouterDelegate const & delegate,
                                                   std::shared_ptr<AStarProgress> const & progress,
                                                   std::vector<Segment> & subroute);
 
@@ -126,8 +131,8 @@ private:
                                     Route & route);
   RouterResultCode CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
                                      RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
-                                     IndexGraphStarter & graph, std::vector<Segment> & subroute,
-                                     bool guidesActive = false);
+                                     IndexGraphStarter & graph, WorldGraph & backwardGraph,
+                                     std::vector<Segment> & subroute, bool guidesActive = false);
 
   RouterResultCode AdjustRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                RouterDelegate const & delegate, Route & route);
@@ -135,6 +140,8 @@ private:
   void SetServiceEndings(FakeEnding const & start, FakeEnding const * finish, WorldGraph & graph);
 
   std::unique_ptr<WorldGraph> MakeWorldGraph(RoutingOptions graphAvoids);
+  std::unique_ptr<WorldGraph> MakeWorldGraph(RoutingOptions graphAvoids, MwmDataSource & dataSource,
+                                             SharedIndexGraphData * sharedData);
 
   using EdgeProjectionT = IRoadGraph::EdgeProjectionT;
   class PointsOnEdgesSnapping
@@ -250,13 +257,16 @@ private:
     /// The not found legs. The mode is here, because a leg can be found in Joints after JointSingleMwm.
     std::set<std::tuple<Segment, Segment, WorldGraphMode>> m_failed;
     IndexGraphStarter & m_starter;
+    // The graph for the backward wave of a search.
+    WorldGraph & m_backwardGraph;
     RouterDelegate const & m_delegate;
 
   public:
     using ProgressPtrT = std::shared_ptr<AStarProgress>;
 
-    RoutesCalculator(IndexGraphStarter & starter, RouterDelegate const & delegate)
+    RoutesCalculator(IndexGraphStarter & starter, WorldGraph & backwardGraph, RouterDelegate const & delegate)
       : m_starter(starter)
+      , m_backwardGraph(backwardGraph)
       , m_delegate(delegate)
     {}
 
