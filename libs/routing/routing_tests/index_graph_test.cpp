@@ -5,10 +5,12 @@
 #include "traffic/traffic_cache.hpp"
 
 #include "routing/base/astar_algorithm.hpp"
+#include "routing/base/thread_team.hpp"
 
 #include "routing/edge_estimator.hpp"
 #include "routing/fake_ending.hpp"
 #include "routing/index_graph.hpp"
+#include "routing/index_graph_loader.hpp"
 #include "routing/index_graph_serialization.hpp"
 #include "routing/index_graph_starter.hpp"
 #include "routing/index_router.hpp"
@@ -23,9 +25,11 @@
 #include "coding/writer.hpp"
 
 #include "base/assert.hpp"
+#include "base/exception.hpp"
 #include "base/math.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -867,6 +871,37 @@ UNIT_TEST(BestEdgeComparator_TwoEdgesOfOneFeature)
 
   TEST_EQUAL(bestEdgeComparator.Compare(edge1, edge2), -1, ());
   TEST_EQUAL(bestEdgeComparator.Compare(edge2, edge1), 1, ());
+}
+
+UNIT_TEST(SharedIndexGraphData_LoadsMapOnce)
+{
+  SharedIndexGraphData sharedData;
+  atomic<int> loads = 0;
+  auto const load = [&loads]
+  {
+    ++loads;
+    return make_unique<IndexGraph::Data const>();
+  };
+
+  NumMwmId constexpr kMapsCount = 3;
+  ThreadTeam team(4);
+  vector<vector<IndexGraph::Data const *>> data(team.Size(), vector<IndexGraph::Data const *>(kMapsCount));
+  team.Run([&](size_t idx)
+  {
+    for (NumMwmId mwmId = 0; mwmId < kMapsCount; ++mwmId)
+      data[idx][mwmId] = &sharedData.Get(mwmId, load);
+  });
+
+  TEST_EQUAL(loads.load(), kMapsCount, ());
+  for (auto const & threadData : data)
+    TEST(threadData == data[0], ());
+  TEST(data[0][0] != data[0][1], ());
+
+  // A failed loading is repeated for the next request.
+  auto const failedLoad = []() -> unique_ptr<IndexGraph::Data const> { MYTHROW(RootException, ("Test")); };
+  TEST_THROW(sharedData.Get(kMapsCount, failedLoad), RootException, ());
+  sharedData.Get(kMapsCount, load);
+  TEST_EQUAL(loads.load(), kMapsCount + 1, ());
 }
 
 // Roads

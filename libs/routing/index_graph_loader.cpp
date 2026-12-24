@@ -19,6 +19,22 @@
 
 namespace routing
 {
+IndexGraph::Data const & SharedIndexGraphData::Get(NumMwmId numMwmId, LoadFn const & load)
+{
+  Item & item = GetItem(numMwmId);
+  // Other threads wait only if they need the same map.
+  std::lock_guard lock(item.m_mutex);
+  if (!item.m_data)
+    item.m_data = load();
+  return *item.m_data;
+}
+
+SharedIndexGraphData::Item & SharedIndexGraphData::GetItem(NumMwmId numMwmId)
+{
+  std::lock_guard lock(m_mutex);
+  return m_items[numMwmId];
+}
+
 namespace
 {
 class IndexGraphLoaderImpl final : public IndexGraphLoader
@@ -27,12 +43,13 @@ public:
   IndexGraphLoaderImpl(VehicleType vehicleType, bool loadAltitudes,
                        std::shared_ptr<VehicleModelFactoryInterface> vehicleModelFactory,
                        std::shared_ptr<EdgeEstimator> estimator, MwmDataSource & dataSource,
-                       RoutingOptions routingOptions, TimeGetterT timeGetter)
+                       RoutingOptions routingOptions, TimeGetterT timeGetter, SharedIndexGraphData * sharedData)
     : m_vehicleType(vehicleType)
     , m_loadAltitudes(loadAltitudes)
     , m_dataSource(dataSource)
     , m_vehicleModelFactory(std::move(vehicleModelFactory))
     , m_estimator(std::move(estimator))
+    , m_sharedData(sharedData)
     , m_avoidRoutingOptions(routingOptions)
   {
     CHECK(m_vehicleModelFactory, ());
@@ -40,6 +57,8 @@ public:
 
     if (timeGetter)
       m_currentTimeGetter = std::move(timeGetter);
+    else
+      m_currentTimeGetter = [time = sharedData ? sharedData->GetTime() : GetCurrentTimestamp()]() { return time; };
   }
 
   // IndexGraphLoader overrides:
@@ -67,12 +86,14 @@ private:
     GraphPtrT m_graph;
   };
   std::unordered_map<NumMwmId, GraphAttrs> m_graphs;
+  // May be nullptr if the graphs are used in one thread.
+  SharedIndexGraphData * m_sharedData;
 
   std::unordered_map<NumMwmId, SpeedCamerasMapT> m_cachedCameras;
   SpeedCamerasMapT const & ReceiveSpeedCamsFromMwm(NumMwmId numMwmId);
 
   RoutingOptions m_avoidRoutingOptions;
-  std::function<time_t()> m_currentTimeGetter = [time = GetCurrentTimestamp()]() { return time; };
+  std::function<time_t()> m_currentTimeGetter;
 };
 
 IndexGraph & IndexGraphLoaderImpl::GetIndexGraph(NumMwmId numMwmId)
@@ -136,13 +157,32 @@ IndexGraphLoaderImpl::GraphPtrT IndexGraphLoaderImpl::CreateIndexGraph(NumMwmId 
     if (!geometry)
       geometry = CreateGeometry(handle);
 
-    LOG(LINFO, ("Loading route graph for", value->GetCountryFileName()));
+    auto const load = [&]
+    {
+      LOG(LINFO, ("Loading route graph for", value->GetCountryFileName()));
 
-    auto graph = std::make_unique<IndexGraph>(geometry, m_estimator, m_avoidRoutingOptions);
-    graph->SetCurrentTimeGetter(m_currentTimeGetter);
-    DeserializeIndexGraph(*value, m_vehicleType, *graph);
+      auto graph = std::make_unique<IndexGraph>(geometry, m_estimator, m_avoidRoutingOptions);
+      graph->SetCurrentTimeGetter(m_currentTimeGetter);
+      DeserializeIndexGraph(*value, m_vehicleType, *graph);
 
-    LOG(LINFO, ("Graph loaded in", timer.ElapsedSeconds(), "seconds"));
+      LOG(LINFO, ("Graph loaded in", timer.ElapsedSeconds(), "seconds"));
+      return graph;
+    };
+
+    if (!m_sharedData)
+      return load();
+
+    GraphPtrT graph;
+    auto const & data = m_sharedData->Get(numMwmId, [&]
+    {
+      graph = load();
+      return graph->ReleaseData();
+    });
+    if (!graph)
+    {
+      graph = std::make_unique<IndexGraph>(data, geometry, m_estimator, m_avoidRoutingOptions);
+      graph->SetCurrentTimeGetter(m_currentTimeGetter);
+    }
     return graph;
   }
   catch (RootException const & ex)
@@ -211,10 +251,10 @@ bool ReadRoadAccessFromMwm(MwmValue const & mwmValue, VehicleType vehicleType, R
 std::unique_ptr<IndexGraphLoader> IndexGraphLoader::Create(
     VehicleType vehicleType, bool loadAltitudes, std::shared_ptr<VehicleModelFactoryInterface> vehicleModelFactory,
     std::shared_ptr<EdgeEstimator> estimator, MwmDataSource & dataSource, RoutingOptions routingOptions,
-    TimeGetterT timeGetter)
+    TimeGetterT timeGetter, SharedIndexGraphData * sharedData)
 {
   return std::make_unique<IndexGraphLoaderImpl>(vehicleType, loadAltitudes, vehicleModelFactory, estimator, dataSource,
-                                                routingOptions, std::move(timeGetter));
+                                                routingOptions, std::move(timeGetter), sharedData);
 }
 
 void DeserializeIndexGraph(MwmValue const & mwmValue, VehicleType vehicleType, IndexGraph & graph)

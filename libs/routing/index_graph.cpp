@@ -39,9 +39,21 @@ IndexGraph::IndexGraph(std::shared_ptr<Geometry> geometry, std::shared_ptr<EdgeE
   CHECK(m_estimator, ());
 }
 
+IndexGraph::IndexGraph(Data const & data, std::shared_ptr<Geometry> geometry, std::shared_ptr<EdgeEstimator> estimator,
+                       RoutingOptions routingOptions)
+  : m_geometry(std::move(geometry))
+  , m_estimator(std::move(estimator))
+  , m_ownData(nullptr)
+  , m_data(&data)
+  , m_avoidRoutingOptions(routingOptions)
+{
+  CHECK(m_geometry, ());
+  CHECK(m_estimator, ());
+}
+
 bool IndexGraph::IsJoint(RoadPoint const & roadPoint) const
 {
-  return m_roadIndex.GetJointId(roadPoint) != Joint::kInvalidId;
+  return m_data->m_roadIndex.GetJointId(roadPoint) != Joint::kInvalidId;
 }
 
 bool IndexGraph::IsJointOrEnd(Segment const & segment, bool fromStart) const
@@ -79,11 +91,11 @@ void IndexGraph::GetEdgeListImpl(astar::VertexData<Segment, RouteWeight> const &
   auto const & segment = vertexData.m_vertex;
 
   RoadPoint const roadPoint = segment.GetRoadPoint(isOutgoing);
-  Joint::Id const jointId = m_roadIndex.GetJointId(roadPoint);
+  Joint::Id const jointId = m_data->m_roadIndex.GetJointId(roadPoint);
 
   if (jointId != Joint::kInvalidId)
   {
-    m_jointIndex.ForEachPoint(jointId, [&](RoadPoint const & rp)
+    m_data->m_jointIndex.ForEachPoint(jointId, [&](RoadPoint const & rp)
     { GetNeighboringEdges(vertexData, rp, isOutgoing, useRoutingOptions, edges, parents, useAccessConditional); });
   }
   else
@@ -180,8 +192,9 @@ std::optional<JointEdge> IndexGraph::GetJointEdgeByLastPoint(Segment const & par
 
 void IndexGraph::Build(uint32_t numJoints, RoadIndex::Entries && entries)
 {
-  auto const order = m_roadIndex.Build(std::move(entries));
-  m_jointIndex.Build(m_roadIndex, order, numJoints);
+  Data & data = GetOwnData();
+  auto const order = data.m_roadIndex.Build(std::move(entries));
+  data.m_jointIndex.Build(data.m_roadIndex, order, numJoints);
 }
 
 void IndexGraph::Import(std::vector<Joint> const & joints)
@@ -196,34 +209,37 @@ void IndexGraph::Import(std::vector<Joint> const & joints)
 
 void IndexGraph::SetRestrictions(RestrictionVec && restrictions)
 {
-  m_restrictionsForward.clear();
-  m_restrictionsBackward.clear();
+  Data & data = GetOwnData();
+  data.m_restrictionsForward.clear();
+  data.m_restrictionsBackward.clear();
 
   for (auto const & restriction : restrictions)
   {
     ASSERT(!restriction.empty(), ());
 
-    auto & forward = m_restrictionsForward[restriction.back()];
+    auto & forward = data.m_restrictionsForward[restriction.back()];
     forward.emplace_back(restriction.begin(), prev(restriction.end()));
     reverse(forward.back().begin(), forward.back().end());
 
-    m_restrictionsBackward[restriction.front()].emplace_back(next(restriction.begin()), restriction.end());
+    data.m_restrictionsBackward[restriction.front()].emplace_back(next(restriction.begin()), restriction.end());
   }
 }
 
 void IndexGraph::SetUTurnRestrictions(std::vector<RestrictionUTurn> && noUTurnRestrictions)
 {
+  Data & data = GetOwnData();
   for (auto const & noUTurn : noUTurnRestrictions)
     if (noUTurn.m_viaIsFirstPoint)
-      m_noUTurnRestrictions[noUTurn.m_featureId].m_atTheBegin = true;
+      data.m_noUTurnRestrictions[noUTurn.m_featureId].m_atTheBegin = true;
     else
-      m_noUTurnRestrictions[noUTurn.m_featureId].m_atTheEnd = true;
+      data.m_noUTurnRestrictions[noUTurn.m_featureId].m_atTheEnd = true;
 }
 
 void IndexGraph::SetRoadAccess(RoadAccess && roadAccess)
 {
-  m_roadAccess = std::move(roadAccess);
-  m_roadAccess.SetCurrentTimeGetter(m_currentTimeGetter);
+  Data & data = GetOwnData();
+  data.m_roadAccess = std::move(roadAccess);
+  data.m_roadAccess.SetCurrentTimeGetter(m_currentTimeGetter);
 }
 
 void IndexGraph::GetNeighboringEdges(astar::VertexData<Segment, RouteWeight> const & fromVertexData,
@@ -277,12 +293,12 @@ void IndexGraph::GetSegmentCandidateForRoadPoint(RoadPoint const & rp, NumMwmId 
 void IndexGraph::GetSegmentCandidateForJoint(Segment const & parent, bool isOutgoing, SegmentListT & children) const
 {
   RoadPoint const roadPoint = parent.GetRoadPoint(isOutgoing);
-  Joint::Id const jointId = m_roadIndex.GetJointId(roadPoint);
+  Joint::Id const jointId = m_data->m_roadIndex.GetJointId(roadPoint);
 
   if (jointId == Joint::kInvalidId)
     return;
 
-  m_jointIndex.ForEachPoint(jointId, [&](RoadPoint const & rp)
+  m_data->m_jointIndex.ForEachPoint(jointId, [&](RoadPoint const & rp)
   { GetSegmentCandidateForRoadPoint(rp, parent.GetMwmId(), isOutgoing, children); });
 }
 
@@ -425,11 +441,13 @@ RouteWeight IndexGraph::GetPenalties(EdgeEstimator::Purpose purpose, Segment con
   {
     // We do not distinguish between RoadAccess::Type::Private and RoadAccess::Type::Destination for
     // now.
-    auto const [fromAccess, fromConfidence] = prevWeight ? m_roadAccess.GetAccess(u.GetFeatureId(), *prevWeight)
-                                                         : m_roadAccess.GetAccessWithoutConditional(u.GetFeatureId());
+    auto const [fromAccess, fromConfidence] = prevWeight
+                                                ? m_data->m_roadAccess.GetAccess(u.GetFeatureId(), *prevWeight)
+                                                : m_data->m_roadAccess.GetAccessWithoutConditional(u.GetFeatureId());
 
-    auto const [toAccess, toConfidence] = prevWeight ? m_roadAccess.GetAccess(v.GetFeatureId(), *prevWeight)
-                                                     : m_roadAccess.GetAccessWithoutConditional(v.GetFeatureId());
+    auto const [toAccess, toConfidence] = prevWeight
+                                            ? m_data->m_roadAccess.GetAccess(v.GetFeatureId(), *prevWeight)
+                                            : m_data->m_roadAccess.GetAccessWithoutConditional(v.GetFeatureId());
 
     if (fromConfidence == RoadAccess::Confidence::Sure && toConfidence == RoadAccess::Confidence::Sure)
     {
@@ -447,8 +465,8 @@ RouteWeight IndexGraph::GetPenalties(EdgeEstimator::Purpose purpose, Segment con
 
   // RoadPoint between u and v is front of u.
   auto const rp = u.GetRoadPoint(true /* front */);
-  auto const [rpAccessType, rpConfidence] =
-      prevWeight ? m_roadAccess.GetAccess(rp, *prevWeight) : m_roadAccess.GetAccessWithoutConditional(rp);
+  auto const [rpAccessType, rpConfidence] = prevWeight ? m_data->m_roadAccess.GetAccess(rp, *prevWeight)
+                                                       : m_data->m_roadAccess.GetAccessWithoutConditional(rp);
   switch (rpConfidence)
   {
   case RoadAccess::Confidence::Sure:
@@ -532,11 +550,11 @@ bool IndexGraph::IsUTurnAndRestricted(Segment const & parent, Segment const & ch
   auto const & roadGeometry = GetRoadGeometry(featureId);
 
   RoadPoint const rp = parent.GetRoadPoint(isOutgoing);
-  if (m_roadIndex.GetJointId(rp) == Joint::kInvalidId && !roadGeometry.IsEndPointId(turnPoint))
+  if (m_data->m_roadIndex.GetJointId(rp) == Joint::kInvalidId && !roadGeometry.IsEndPointId(turnPoint))
     return true;
 
-  auto const it = m_noUTurnRestrictions.find(featureId);
-  if (it == m_noUTurnRestrictions.cend())
+  auto const it = m_data->m_noUTurnRestrictions.find(featureId);
+  if (it == m_data->m_noUTurnRestrictions.cend())
     return false;
 
   auto const & uTurn = it->second;

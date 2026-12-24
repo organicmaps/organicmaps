@@ -63,6 +63,8 @@ public:
   // place two fake edges to the m_segment with both directions.
   IndexGraphStarter(FakeEnding const & startEnding, FakeEnding const & finishEnding, uint32_t fakeNumerationStart,
                     bool strictForward, WorldGraph & graph);
+  /// The same starter for another thread, |graph| is the world graph of this thread.
+  IndexGraphStarter(IndexGraphStarter const & other, WorldGraph & graph);
 
   void Append(FakeEdgesContainer const & container);
 
