@@ -1678,6 +1678,7 @@ void BookmarkManager::GetSortedCategory(SortParams const & params)
   auto const * group = GetGroup(params.m_groupId);
 
   bool const byName = params.m_sortingType == SortingType::ByName;
+  bool const byType = params.m_sortingType == SortingType::ByType;
   auto const languageNorm = byName ? languages::Normalize(languages::GetCurrentMapLanguage()) : std::string{};
   auto const * nameLanguage = byName ? &languageNorm : nullptr;
 
@@ -1686,7 +1687,7 @@ void BookmarkManager::GetSortedCategory(SortParams const & params)
   for (auto markId : group->GetUserMarks())
   {
     auto const * bm = GetBookmark(markId);
-    bookmarksForSort.emplace_back(bm->GetData(), bm->GetAddress(), nameLanguage);
+    bookmarksForSort.emplace_back(bm->GetData(), bm->GetAddress(), nameLanguage, byType);
   }
 
   std::vector<SortTrackData> tracksForSort;
