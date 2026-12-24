@@ -559,7 +559,6 @@ RouterType RoutingManager::GetLastUsedRouter() const
 void RoutingManager::Init(std::shared_ptr<routing::NumMwmIds> ptr)
 {
   m_numMwmIDs = std::move(ptr);
-  m_numMwmTree = MakeNumMwmTree(*m_numMwmIDs, m_callbacks.m_countryInfoGetter());
 
   SetRouterImpl(GetLastUsedRouter());
 }
@@ -601,9 +600,9 @@ void RoutingManager::SetRouterImpl(RouterType type)
     auto const getMwmRectByName = [this](std::string const & countryId)
     { return m_callbacks.m_countryInfoGetter().GetLimitRectForLeaf(countryId); };
 
-    router = std::make_unique<IndexRouter>(vehicleType, loadAltitudes, m_callbacks.m_countryParentNameGetterFn,
-                                           countryFileGetter, getMwmRectByName, m_numMwmIDs, m_numMwmTree,
-                                           m_routingSession, dataSource);
+    router = std::make_unique<IndexRouter>(
+        vehicleType, loadAltitudes, m_callbacks.m_countryParentNameGetterFn, countryFileGetter, getMwmRectByName,
+        m_numMwmIDs, MakeNumMwmTree(*m_numMwmIDs, m_callbacks.m_countryInfoGetter()), m_routingSession, dataSource);
     absentFinder = std::make_unique<AbsentRegionsFinder>(countryFileGetter, localFileChecker, m_numMwmIDs, dataSource);
   }
 

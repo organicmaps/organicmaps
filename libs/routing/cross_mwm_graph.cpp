@@ -12,7 +12,7 @@
 
 namespace routing
 {
-CrossMwmGraph::CrossMwmGraph(std::shared_ptr<NumMwmIds> numMwmIds, std::shared_ptr<m4::Tree<NumMwmId>> numMwmTree,
+CrossMwmGraph::CrossMwmGraph(std::shared_ptr<NumMwmIds> numMwmIds, m4::Tree<NumMwmId> const & numMwmTree,
                              VehicleType vehicleType, CountryRectFn const & countryRectFn, MwmDataSource & dataSource)
   : m_dataSource(dataSource)
   , m_numMwmIds(numMwmIds)
@@ -35,11 +35,10 @@ bool CrossMwmGraph::IsTransition(Segment const & s, bool isOutgoing)
 
 bool CrossMwmGraph::GetAllLoadedNeighbors(NumMwmId numMwmId, std::vector<NumMwmId> & neighbors)
 {
-  CHECK(m_numMwmTree, ());
   m2::RectD const rect = m_countryRectFn(m_numMwmIds->GetFile(numMwmId).GetName());
 
   bool allNeighborsHaveCrossMwmSection = true;
-  ForEachNumMwmInRect(*m_numMwmTree, rect, [&](NumMwmId id)
+  ForEachNumMwmInRect(m_numMwmTree, rect, [&](NumMwmId id)
   {
     if (id == numMwmId)
       return;

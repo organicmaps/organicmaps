@@ -80,9 +80,9 @@ void IndexGraphStarter::SetGuides(GuidesGraph const & guides)
   m_guides = guides;
 }
 
-void IndexGraphStarter::SetRegionsGraphMode(std::shared_ptr<RegionsSparseGraph> regionsSparseGraph)
+void IndexGraphStarter::SetRegionsGraphMode(RegionsSparseGraph const & regionsSparseGraph)
 {
-  m_regionsGraph = std::move(regionsSparseGraph);
+  m_regionsGraph = &regionsSparseGraph;
   m_graph.SetRegionsGraphMode(true);
 }
 

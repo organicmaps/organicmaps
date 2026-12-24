@@ -378,7 +378,7 @@ double IndexRouter::BestEdgeComparator::GetSquaredDist(Edge const & edge) const
 IndexRouter::IndexRouter(VehicleType vehicleType, bool loadAltitudes,
                          CountryParentNameGetterFn const & countryParentNameGetterFn,
                          TCountryFileFn const & countryFileFn, CountryRectFn const & countryRectFn,
-                         std::shared_ptr<NumMwmIds> numMwmIds, std::shared_ptr<m4::Tree<NumMwmId>> numMwmTree,
+                         std::shared_ptr<NumMwmIds> numMwmIds, std::unique_ptr<m4::Tree<NumMwmId>> numMwmTree,
                          traffic::TrafficCache const & trafficCache, DataSource & dataSource)
   : m_vehicleType(vehicleType)
   , m_loadAltitudes(loadAltitudes)
@@ -565,8 +565,8 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
       // Both routes share the progress.
       double const activeEnd = needAlternatives ? AStarProgress::kMaxPercent / 2 : AStarProgress::kMaxPercent;
-      code = DoCalculateRoute(checkpoints, startDirection, delegate,
-                              std::make_shared<AStarProgress>(0.0 /* begin */, activeEnd), route);
+      AStarProgress progress(0.0 /* begin */, activeEnd);
+      code = DoCalculateRoute(checkpoints, startDirection, delegate, progress, route);
 
       if (needAlternatives && (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings) &&
           !delegate.IsCancelled())
@@ -597,8 +597,8 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
           // DistanceBiased cap, so the tighter heuristic is only valid without attached guides.
           m_estimator->SetStrategy(OtherStrategy(m_activeStrategy), !m_guides.IsAttached() /* tightHeuristicAllowed */);
         }
-        altCode = DoCalculateRoute(checkpoints, startDirection, delegate,
-                                   std::make_shared<AStarProgress>(activeEnd /* begin */), altRoute);
+        AStarProgress altProgress(activeEnd /* begin */);
+        altCode = DoCalculateRoute(checkpoints, startDirection, delegate, altProgress, altRoute);
       }
     }
   }
@@ -793,8 +793,7 @@ void IndexRouter::AddGuidesOsmConnectionsToGraphStarter(size_t checkpointIdxFrom
 }
 
 RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                               RouterDelegate const & delegate,
-                                               std::shared_ptr<AStarProgress> const & progress, Route & route)
+                                               RouterDelegate const & delegate, AStarProgress & progress, Route & route)
 {
   m_lastRoute.reset();
 
@@ -920,9 +919,9 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
     AStarSubProgress subProgress(mercator::ToLatLon(startCheckpoint), mercator::ToLatLon(finishCheckpoint),
                                  contributionCoef);
-    AStarProgress const progressBefore = *progress;
-    progress->AppendSubProgress(subProgress);
-    SCOPE_GUARD(eraseProgress, [&progress]() { progress->PushAndDropLastSubProgress(); });
+    AStarProgress const progressBefore = progress;
+    progress.AppendSubProgress(subProgress);
+    SCOPE_GUARD(eraseProgress, [&progress]() { progress.PushAndDropLastSubProgress(); });
 
     auto const result = CalculateSubroute(checkpoints, i, delegate, progress, subrouteStarter, threadGraphs, subroute,
                                           m_guides.IsAttached());
@@ -944,7 +943,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
       LOG(LINFO, ("Route not found from/to an isolated graph cluster, snapping variant", snappingVariants));
       // The subroute is not passed, so don't count its progress. The next variant starts it again.
       eraseProgress.release();
-      *progress = progressBefore;
+      progress = progressBefore;
       continue;
     }
 
@@ -1002,8 +1001,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 }
 
 RouterResultCode IndexRouter::CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
-                                                RouterDelegate const & delegate,
-                                                std::shared_ptr<AStarProgress> const & progress,
+                                                RouterDelegate const & delegate, AStarProgress & progress,
                                                 IndexGraphStarter & starter, ThreadGraphsT const & threadGraphs,
                                                 std::vector<Segment> & subroute, bool guidesActive /* = false */)
 {
@@ -1040,8 +1038,7 @@ using JointsAlgorithm = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
 /// caches, the threads share only the loaded road graphs.
 JointsAlgorithm::Result FindJointPath(IndexGraphStarter & starter, Segment const & beg, Segment const & end,
                                       std::span<WorldGraph * const> threadGraphs, RouterDelegate const & delegate,
-                                      std::shared_ptr<AStarProgress> const & progress,
-                                      RoutingResult<Segment, RouteWeight> & result)
+                                      AStarProgress & progress, RoutingResult<Segment, RouteWeight> & result)
 {
   using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
   JointsStarter jointStarter(starter, beg, end);
@@ -1059,7 +1056,7 @@ JointsAlgorithm::Result FindJointPath(IndexGraphStarter & starter, Segment const
   using Visitor = JunctionVisitor<JointsStarter>;
   JointsAlgorithm::Params<Visitor> params(jointStarter, jointStarter.GetStartJoint(), jointStarter.GetFinishJoint(),
                                           delegate.GetCancellable(),
-                                          Visitor(jointStarter, delegate, 1 /* visitPeriod */, progress));
+                                          Visitor(jointStarter, delegate, 1 /* visitPeriod */, &progress));
   params.m_forwardGraphs = {&jointStarter};
   for (auto & threadStarter : threadJointStarters)
   {
@@ -1080,8 +1077,7 @@ JointsAlgorithm::Result FindJointPath(IndexGraphStarter & starter, Segment const
 
 RouterResultCode IndexRouter::CalculateSubrouteJointsMode(IndexGraphStarter & starter,
                                                           std::span<WorldGraph * const> threadGraphs,
-                                                          RouterDelegate const & delegate,
-                                                          std::shared_ptr<AStarProgress> const & progress,
+                                                          RouterDelegate const & delegate, AStarProgress & progress,
                                                           std::vector<Segment> & subroute)
 {
   RoutingResultT routingResult;
@@ -1096,15 +1092,14 @@ RouterResultCode IndexRouter::CalculateSubrouteJointsMode(IndexGraphStarter & st
 }
 
 RouterResultCode IndexRouter::CalculateSubrouteNoLeapsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
-                                                           std::shared_ptr<AStarProgress> const & progress,
-                                                           std::vector<Segment> & subroute)
+                                                           AStarProgress & progress, std::vector<Segment> & subroute)
 {
   using Vertex = IndexGraphStarter::Vertex;
   using Edge = IndexGraphStarter::Edge;
   using Weight = IndexGraphStarter::Weight;
 
   using Visitor = JunctionVisitor<IndexGraphStarter>;
-  Visitor visitor(starter, delegate, kVisitPeriod, progress);
+  Visitor visitor(starter, delegate, kVisitPeriod, &progress);
 
   AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor, AStarLengthChecker> params(
       starter, starter.GetStartSegment(), starter.GetFinishSegment(), delegate.GetCancellable(), std::move(visitor),
@@ -1183,8 +1178,7 @@ std::vector<LeapsCandidate> TakeCandidates(IndexGraphStarter const & starter, st
 RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const & checkpoints, size_t subrouteIdx,
                                                              IndexGraphStarter & starter,
                                                              std::span<WorldGraph * const> threadGraphs,
-                                                             RouterDelegate const & delegate,
-                                                             std::shared_ptr<AStarProgress> const & progress,
+                                                             RouterDelegate const & delegate, AStarProgress & progress,
                                                              std::vector<Segment> & subroute)
 {
   using Vertex = LeapsGraph::Vertex;
@@ -1200,13 +1194,13 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
 
     AStarSubProgress leapsProgress(mercator::ToLatLon(checkpoints.GetPoint(subrouteIdx)),
                                    mercator::ToLatLon(checkpoints.GetPoint(subrouteIdx + 1)), kLeapsStageContribution);
-    SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
-    progress->AppendSubProgress(leapsProgress);
+    SCOPE_GUARD(progressGuard, [&progress]() { progress.PushAndDropLastSubProgress(); });
+    progress.AppendSubProgress(leapsProgress);
 
     using Visitor = JunctionVisitor<LeapsGraph>;
     AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor> params(
         leapsGraph, leapsGraph.GetStartSegment(), leapsGraph.GetFinishSegment(), delegate.GetCancellable(),
-        Visitor(leapsGraph, delegate, kVisitPeriodForLeaps, progress));
+        Visitor(leapsGraph, delegate, kVisitPeriodForLeaps, &progress));
 
     params.m_badReducedWeight = [](Weight const &, Weight const &)
     {
@@ -1275,7 +1269,7 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   starter.GetGraph().GetCrossMwmGraph().Purge();
 
   // The visitor of a short leaps search reports nothing, e.g. when a few roads cross the borders.
-  if (auto const percent = progress->GetPercentToReport())
+  if (auto const percent = progress.GetPercentToReport())
     delegate.OnProgress(*percent);
 
   RoutesCalculator calculator(starter, threadGraphs, delegate);
@@ -1293,14 +1287,14 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
 
     {
       // The first batch takes the whole share of the stage, so the next ones don't count their progress.
-      progress->AppendSubProgress(
+      progress.AppendSubProgress(
           AStarSubProgress(isFirstBatch ? kCandidatesStageContribution : kAlmostZeroContribution));
       SCOPE_GUARD(progressGuard, [&]()
       {
         if (isFirstBatch)
-          progress->PushAndDropLastSubProgress();
+          progress.PushAndDropLastSubProgress();
         else
-          progress->DropLastSubProgress();
+          progress.DropLastSubProgress();
       });
       // Relative to the stage: 2 legs (from the start and to the finish) for each candidate.
       double const legContribution = 0.5 / candidates.size();
@@ -1349,8 +1343,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
     for (auto const & [weight, candidate] : connected)
     {
       // A failed candidate doesn't take the share of the stage, the next one starts it again.
-      progress->AppendSubProgress(AStarSubProgress(1 - kLeapsStageContribution - kCandidatesStageContribution));
-      SCOPE_GUARD(dropProgress, [&progress]() { progress->DropLastSubProgress(); });
+      progress.AppendSubProgress(AStarSubProgress(1 - kLeapsStageContribution - kCandidatesStageContribution));
+      SCOPE_GUARD(dropProgress, [&progress]() { progress.DropLastSubProgress(); });
 
       RoutingResultT result;
       auto const code = ProcessLeapsJoints(candidate->m_path, starter, progress, calculator, result);
@@ -1360,7 +1354,7 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
       if (code == RouterResultCode::NoError)
       {
         dropProgress.release();
-        progress->PushAndDropLastSubProgress();
+        progress.PushAndDropLastSubProgress();
 
         LOG(LDEBUG, ("Result route weight:", result.m_distance));
         subroute = std::move(result.m_path);
@@ -1519,7 +1513,7 @@ std::unique_ptr<WorldGraph> IndexRouter::MakeWorldGraph(RoutingOptions graphAvoi
     LOG(LINFO, ("Avoid next roads:", graphAvoids));
 
   auto crossMwmGraph = std::make_unique<CrossMwmGraph>(
-      m_numMwmIds, m_numMwmTree, m_vehicleType == VehicleType::Transit ? VehicleType::Pedestrian : m_vehicleType,
+      m_numMwmIds, *m_numMwmTree, m_vehicleType == VehicleType::Transit ? VehicleType::Pedestrian : m_vehicleType,
       m_countryRectFn, dataSource);
 
   auto indexGraphLoader = IndexGraphLoader::Create(
@@ -1857,22 +1851,21 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
   return true;
 }
 
-void IndexRouter::RoutesCalculator::PushAndReportProgress(ProgressPtrT const & progress) const
+void IndexRouter::RoutesCalculator::PushAndReportProgress(AStarProgress & progress) const
 {
-  progress->PushAndDropLastSubProgress();
-  if (auto const percent = progress->GetPercentToReport())
+  progress.PushAndDropLastSubProgress();
+  if (auto const percent = progress.GetPercentToReport())
     m_delegate.OnProgress(*percent);
 }
 
-void IndexRouter::RoutesCalculator::TakeProgressShare(ProgressPtrT const & progress, double progressCoef) const
+void IndexRouter::RoutesCalculator::TakeProgressShare(AStarProgress & progress, double progressCoef) const
 {
-  progress->AppendSubProgress(AStarSubProgress(progressCoef));
+  progress.AppendSubProgress(AStarSubProgress(progressCoef));
   PushAndReportProgress(progress);
 }
 
 IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment const & beg, Segment const & end,
-                                                                        ProgressPtrT const & progress,
-                                                                        double progressCoef)
+                                                                        AStarProgress & progress, double progressCoef)
 {
   // Don't start a new search after the cancellation. The callers tell it from a not found route by IsCancelled().
   if (m_delegate.IsCancelled())
@@ -1892,9 +1885,9 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
   if (m_failed.contains(failedKey))
     return nullptr;
 
-  progress->AppendSubProgress({m_starter.GetPoint(beg, true), m_starter.GetPoint(end, true), progressCoef});
+  progress.AppendSubProgress({m_starter.GetPoint(beg, true), m_starter.GetPoint(end, true), progressCoef});
   // The calculation can throw, e.g. MwmDataSource does it when the route build is cancelled.
-  SCOPE_GUARD(dropProgress, [&progress]() { progress->DropLastSubProgress(); });
+  SCOPE_GUARD(dropProgress, [&progress]() { progress.DropLastSubProgress(); });
 
   LOG(LDEBUG, ("Calculating sub-route:", beg, end));
   RoutingResultT res;
@@ -1915,7 +1908,7 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
 }
 
 IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc2Times(Segment const & beg, Segment const & end,
-                                                                              ProgressPtrT const & progress,
+                                                                              AStarProgress & progress,
                                                                               double progressCoef)
 {
   /// @see RussiaMoscow_ItalySienaCenter_SplittedMotorway
@@ -1934,8 +1927,8 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc2Times(Se
 }
 
 RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & input, IndexGraphStarter & starter,
-                                                 std::shared_ptr<AStarProgress> const & progress,
-                                                 RoutesCalculator & calculator, RoutingResultT & result)
+                                                 AStarProgress & progress, RoutesCalculator & calculator,
+                                                 RoutingResultT & result)
 {
   LOG(LDEBUG, ("Process input:", input));
 
