@@ -30,7 +30,8 @@ Joint::Id GetCommonEndJoint(RoadJointIds const & r1, RoadJointIds const & r2)
   auto const & j21 = r2.GetJointId(0 /* point id */);
   auto const & j22 = r2.GetEndingJointId();
 
-  if (j11 == j21 || j11 == j22)
+  // Two missing starts compare equal. The last stored joint of each road is always valid.
+  if (j11 != Joint::kInvalidId && (j11 == j21 || j11 == j22))
     return j11;
 
   if (j12 == j21 || j12 == j22)
