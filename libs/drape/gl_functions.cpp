@@ -578,6 +578,10 @@ bool GLFunctions::CanEnableDebugMessages()
     return false;
   if (glDebugMessageControlFn == nullptr)
     return false;
+  // OpenGL ES has no GL_CONTEXT_FLAGS before 3.2 and rejects this query with GL_INVALID_ENUM.
+  auto const version = glGetString(gl_const::GLVersion);
+  if (version.starts_with("OpenGL ES 3.0") || version.starts_with("OpenGL ES 3.1"))
+    return false;
   if ((GLFunctions::glGetInteger(gl_const::glContextFlags) & gl_const::glContextFlagDebugBit) == 0)
     return false;
   return true;
