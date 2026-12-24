@@ -967,33 +967,6 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   return RouterResultCode::NoError;
 }
 
-std::vector<Segment> ProcessJoints(std::vector<JointSegment> const & jointsPath,
-                                   IndexGraphStarterJoints<IndexGraphStarter> & jointStarter)
-{
-  CHECK(!jointsPath.empty(), ());
-
-  std::vector<Segment> path;
-  for (auto const & joint : jointsPath)
-  {
-    std::vector<Segment> jointPath = jointStarter.ReconstructJoint(joint);
-    if (jointPath.empty())
-      continue;
-
-    if (path.empty())
-    {
-      path = std::move(jointPath);
-      continue;
-    }
-
-    auto begIter = jointPath.begin();
-    if (path.back() == jointPath.front())
-      ++begIter;
-    path.insert(path.end(), begIter, jointPath.end());
-  }
-
-  return path;
-}
-
 RouterResultCode IndexRouter::CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
                                                 RouterDelegate const & delegate,
                                                 std::shared_ptr<AStarProgress> const & progress,
@@ -1044,7 +1017,7 @@ RouterResultCode IndexRouter::CalculateSubrouteJointsMode(IndexGraphStarter & st
     return result;
 
   LOG(LINFO, ("Result route weight:", routingResult.m_distance));
-  subroute = ProcessJoints(routingResult.m_path, jointStarter);
+  subroute = jointStarter.ReconstructPath(routingResult.m_path);
   return result;
 }
 
@@ -1805,7 +1778,7 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
     {
       LOG(LDEBUG, ("Sub-route weight:", route.m_distance));
 
-      res->m_path = ProcessJoints(route.m_path, jointStarter);
+      res->m_path = jointStarter.ReconstructPath(route.m_path);
       res->m_distance = route.m_distance;
 
       progress->PushAndDropLastSubProgress();

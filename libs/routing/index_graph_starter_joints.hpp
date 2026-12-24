@@ -20,8 +20,6 @@
 
 namespace routing
 {
-enum class WorldGraphMode;
-
 template <typename Graph>
 class IndexGraphStarterJoints : public AStarGraph<JointSegment, JointEdge, RouteWeight>
 {
@@ -79,14 +77,7 @@ public:
   RouteWeight GetAStarWeightEpsilon() override { return m_graph.GetAStarWeightEpsilon(); }
   // @}
 
-  WorldGraphMode GetMode() const { return m_graph.GetMode(); }
-
-  /// \brief Reconstructs JointSegment by segment after building the route.
-  std::vector<Segment> ReconstructJoint(JointSegment const & joint);
-
-  void Reset();
-
-  static bool IsRealSegment(Segment const & segment) { return !segment.IsFakeCreated(); }
+  std::vector<Segment> ReconstructPath(std::vector<JointSegment> const & joints) const;
 
   Segment const & GetSegmentOfFakeJoint(JointSegment const & joint, bool start) const
   {
@@ -104,53 +95,23 @@ private:
 
   struct FakeJointSegment
   {
-    FakeJointSegment() = default;
-    FakeJointSegment(Segment const & start, Segment const & end, double finishFraction = 1.0)
-      : m_start(start)
-      , m_end(end)
-      , m_finishFraction(finishFraction)
-    {}
-
     Segment const & GetSegment(bool start) const { return start ? m_start : m_end; }
 
     Segment m_start;
     Segment m_end;
+    std::vector<Segment> m_path;
     double m_finishFraction = 1.0;
   };
 
   void InitEnding(Segment const & ending, bool start);
 
-  void AddFakeJoints(Segment const & segment, bool isOutgoing, EdgeListT & edges);
+  JointEdge const * FindEndingEdge(Segment const & segment, bool isOutgoing) const;
 
   void GetEdgeList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing, EdgeListT & edges);
-
-  JointSegment CreateFakeJoint(Segment const & from, Segment const & to, uint32_t featureId = kInvalidFeatureId,
-                               double finishFraction = 1.0);
-
-  bool IsJoint(Segment const & segment, bool fromStart) const { return m_graph.IsJoint(segment, fromStart); }
-
-  bool IsJointOrEnd(Segment const & segment, bool fromStart) const { return m_graph.IsJointOrEnd(segment, fromStart); }
-
-  using WeightListT = typename Graph::WeightListT;
-  bool FillEdgesAndParentsWeights(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing,
-                                  size_t & firstFakeId, EdgeListT & edges, WeightListT & parentWeights);
 
   /// \brief Makes BFS from |startSegment| in direction |fromStart| and find the closest segments
   /// which end RoadPoints are joints. Thus we build fake joint segments graph.
   EdgeListT FindFirstJoints(Segment const & startSegment, bool fromStart);
-
-  JointSegment CreateInvisibleJoint(Segment const & segment, bool start);
-
-  bool IsInvisible(JointSegment const & jointSegment) const
-  {
-    static_assert(kInvisibleStartId < kInvisibleEndId && kInvisibleEndId != kInvalidId,
-                  "FakeID's are crossing in JointSegment.");
-
-    return jointSegment.GetStartSegmentId() == jointSegment.GetEndSegmentId() &&
-           (jointSegment.GetStartSegmentId() == kInvisibleStartId ||
-            jointSegment.GetStartSegmentId() == kInvisibleEndId) &&
-           jointSegment.GetStartSegmentId() != kInvalidId;
-  }
 
   FakeJointSegment const & GetFakeSegmentSure(JointSegment const & key) const
   {
@@ -171,22 +132,9 @@ private:
   ms::LatLon m_startPoint;
   ms::LatLon m_endPoint;
 
-  // JointSegment consists of two segments of one feature.
-  // FakeJointSegment consists of two segments of different features.
-  // So we create an invalid JointSegment (see |ToFake()| method), that
-  // converts to FakeJointSegments. This std::map is converter.
+  // A fake joint can span several features. Keep the original path alongside
+  // its real endpoints, which are used to connect it to the routing graph.
   ska::flat_hash_map<JointSegment, FakeJointSegment> m_fakeJointSegments;
-
-  struct ReconstructedPath
-  {
-    ReconstructedPath() = default;
-    ReconstructedPath(std::vector<Segment> && path, bool fromStart) : m_fromStart(fromStart), m_path(std::move(path)) {}
-
-    bool m_fromStart = true;
-    std::vector<Segment> m_path;
-  };
-
-  std::map<JointSegment, ReconstructedPath> m_reconstructedFakeJoints;
 
   // List of JointEdges that are outgoing from start.
   EdgeListT m_startOutEdges;
@@ -214,10 +162,6 @@ IndexGraphStarterJoints<Graph>::IndexGraphStarterJoints(Graph & graph, Segment c
 {
   InitEnding(startSegment, true /* start */);
 
-  m_endSegment = Segment();
-  m_endJoint = JointSegment();
-  m_endPoint = ms::LatLon();
-
   m_init = true;
 }
 
@@ -240,17 +184,17 @@ void IndexGraphStarterJoints<Graph>::InitEnding(Segment const & ending, bool sta
   point = m_graph.GetPoint(ending, true /* front */);
 
   auto & endingJoint = start ? m_startJoint : m_endJoint;
-  if (IsRealSegment(ending))
+  Segment loop = ending;
+  if (!ending.IsFakeCreated())
   {
-    endingJoint = CreateInvisibleJoint(ending, start);
+    endingJoint = JointSegment::MakeFake(start ? kInvisibleStartId : kInvisibleEndId);
   }
   else
   {
-    auto const & loopSegment = start ? m_graph.GetStartSegment() : m_graph.GetFinishSegment();
-    endingJoint = CreateFakeJoint(loopSegment, loopSegment);
+    loop = start ? m_graph.GetStartSegment() : m_graph.GetFinishSegment();
+    endingJoint = JointSegment::MakeFake(m_fakeId++);
   }
-
-  m_reconstructedFakeJoints[endingJoint] = ReconstructedPath({ending}, start);
+  m_fakeJointSegments.emplace(endingJoint, FakeJointSegment{loop, loop, {ending}});
 
   auto & outEdges = start ? m_startOutEdges : m_endOutEdges;
   outEdges = FindFirstJoints(ending, start);
@@ -261,141 +205,63 @@ RouteWeight IndexGraphStarterJoints<Graph>::HeuristicCostEstimate(JointSegment c
 {
   ASSERT(to == m_startJoint || to == m_endJoint, ("Invariant violated."));
 
-  Segment fromSegment;
-  if (from.IsFake() || IsInvisible(from))
-  {
-    auto const it = m_reconstructedFakeJoints.find(from);
-    CHECK(it != m_reconstructedFakeJoints.end(), ("No such fake joint:", from));
-    fromSegment = it->second.m_path.back();
-  }
-  else
-  {
-    fromSegment = from.GetSegment(false /* start */);
-  }
+  auto const fromSegment = from.IsFake() ? GetFakeSegmentSure(from).m_path.back() : from.GetSegment(false /* start */);
 
   return (to == m_endJoint) ? m_graph.HeuristicCostEstimate(fromSegment, m_endPoint)
                             : m_graph.HeuristicCostEstimate(fromSegment, m_startPoint);
 }
 
 template <typename Graph>
-std::vector<Segment> IndexGraphStarterJoints<Graph>::ReconstructJoint(JointSegment const & joint)
+std::vector<Segment> IndexGraphStarterJoints<Graph>::ReconstructPath(std::vector<JointSegment> const & joints) const
 {
-  // We have invisible JointSegments, which are come from start to start or end to end.
-  // They need just for generic algorithm working. So we skip such objects.
-  if (IsInvisible(joint))
-    return {};
+  CHECK(!joints.empty(), ());
+  std::vector<Segment> path;
+  path.reserve(joints.size());
 
-  // In case of a fake vertex we return its prebuilt path.
-  if (joint.IsFake())
+  for (auto const & joint : joints)
   {
-    auto const it = m_reconstructedFakeJoints.find(joint);
-    CHECK(it != m_reconstructedFakeJoints.cend(), ("No such fake joint:", joint));
+    if (joint.IsFake())
+    {
+      // The zero-length loops at real endpoints exist only for the search.
+      auto const id = joint.GetStartSegmentId();
+      if (id == kInvisibleStartId || id == kInvisibleEndId)
+        continue;
 
-    auto path = it->second.m_path;
-    ASSERT(!path.empty(), ());
-    if (path.front() == m_startSegment && path.back() == m_endSegment)
-      path.pop_back();
-
-    return path;
-  }
-
-  // Otherwise just reconstruct segment consequently.
-  std::vector<Segment> subpath;
-
-  Segment currentSegment = joint.GetSegment(true /* start */);
-  Segment lastSegment = joint.GetSegment(false /* start */);
-
-  bool const forward = currentSegment.GetSegmentIdx() < lastSegment.GetSegmentIdx();
-  while (currentSegment != lastSegment)
-  {
-    subpath.emplace_back(currentSegment);
-    currentSegment.Next(forward);
-  }
-
-  subpath.emplace_back(lastSegment);
-  return subpath;
-}
-
-template <typename Graph>
-void IndexGraphStarterJoints<Graph>::AddFakeJoints(Segment const & segment, bool isOutgoing, EdgeListT & edges)
-{
-  // If |isOutgoing| is true, we need real segments, that are real parts
-  // of fake joints, entered to finish and vice versa.
-  EdgeListT const & endings = isOutgoing ? m_endOutEdges : m_startOutEdges;
-
-  for (auto const & edge : endings)
-  {
-    // The one end of FakeJointSegment is start/finish and the opposite end is real segment.
-    // So we check, whether |segment| is equal to the real segment of FakeJointSegment.
-    // If yes, that means, that we can go from |segment| to start/finish.
-    auto const it = m_fakeJointSegments.find(edge.GetTarget());
-    if (it == m_fakeJointSegments.end())
+      auto const & part = GetFakeSegmentSure(joint).m_path;
+      auto begin = part.begin();
+      auto end = part.end();
+      // A joint spanning the whole route is followed by the finish loop.
+      if (part.front() == m_startSegment && part.back() == m_endSegment)
+        --end;
+      if (begin != end && !path.empty() && path.back() == *begin)
+        ++begin;
+      path.insert(path.end(), begin, end);
       continue;
+    }
 
-    Segment const & firstSegment = it->second.GetSegment(isOutgoing /* start */);
-    if (firstSegment == segment)
+    auto segment = joint.GetSegment(true /* start */);
+    auto const last = joint.GetSegment(false /* start */);
+    bool const forward = segment.GetSegmentIdx() < last.GetSegmentIdx();
+    if (path.empty() || path.back() != segment)
+      path.push_back(segment);
+    while (segment != last)
     {
-      edges.emplace_back(edge);
-      return;
+      segment.Next(forward);
+      path.push_back(segment);
     }
   }
+  return path;
 }
 
 template <typename Graph>
-bool IndexGraphStarterJoints<Graph>::FillEdgesAndParentsWeights(astar::VertexData<Vertex, Weight> const & vertexData,
-                                                                bool isOutgoing, size_t & firstFakeId,
-                                                                EdgeListT & edges, WeightListT & parentWeights)
+JointEdge const * IndexGraphStarterJoints<Graph>::FindEndingEdge(Segment const & segment, bool isOutgoing) const
 {
-  auto const & vertex = vertexData.m_vertex;
-  // Case of fake start or finish joints.
-  // Note: startJoint and finishJoint are just loops
-  //       from start to start or end to end vertex.
-  if (vertex == GetStartJoint())
-  {
-    edges.append(m_startOutEdges.begin(), m_startOutEdges.end());
-    parentWeights.append(edges.size(), SegmentEdgeWeight{});
-    firstFakeId = edges.size();
-  }
-  else if (vertex == GetFinishJoint())
-  {
-    edges.append(m_endOutEdges.begin(), m_endOutEdges.end());
-    // If vertex is FinishJoint, parentWeight is equal to zero, because the first vertex is zero-weight loop.
-    parentWeights.append(edges.size(), SegmentEdgeWeight{});
-  }
-  else
-  {
-    auto const parentSegment = GetSegmentFromJoint(vertex, !isOutgoing /* start */);
-    if (vertex.IsFake())
-    {
-      // A fake joint can span the whole route. The forward search already paid
-      // for it on entry, while the backward search still owes its cost.
-      if (parentSegment == (isOutgoing ? m_endSegment : m_startSegment))
-      {
-        edges.emplace_back(isOutgoing ? m_endJoint : m_startJoint, vertexData.m_deferredWeight);
-        return false;
-      }
-      ASSERT_EQUAL(GetSegmentOfFakeJoint(vertex, isOutgoing), isOutgoing ? m_startSegment : m_endSegment, ());
-    }
-
-    m_graph.GetEdgeList(vertexData, parentSegment, isOutgoing, edges, parentWeights);
-
-    firstFakeId = edges.size();
-    for (size_t i = 0; i < firstFakeId; ++i)
-    {
-      size_t const prevSize = edges.size();
-
-      AddFakeJoints(GetSegmentFromJoint(edges[i].GetTarget(), isOutgoing), isOutgoing, edges);
-
-      // If we add fake edge, we should add new parentWeight as "child[i] -> parent".
-      // Because fake edge and current edge (jointEdges[i]) have the same first
-      // segments (differ only the ends), so we add to |parentWeights| the same
-      // value: parentWeights[i].
-      if (edges.size() != prevSize)
-        parentWeights.push_back(parentWeights[i]);
-    }
-  }
-
-  return true;
+  // Match the real end of a precomputed path to the opposite endpoint.
+  auto const & endings = isOutgoing ? m_endOutEdges : m_startOutEdges;
+  for (auto const & edge : endings)
+    if (GetSegmentOfFakeJoint(edge.GetTarget(), isOutgoing) == segment)
+      return &edge;
+  return nullptr;
 }
 
 template <typename Graph>
@@ -403,35 +269,55 @@ void IndexGraphStarterJoints<Graph>::GetEdgeList(astar::VertexData<Vertex, Weigh
                                                  EdgeListT & edges)
 {
   CHECK(m_init, ("IndexGraphStarterJoints was not initialized."));
-
   edges.clear();
 
-  WeightListT parentWeights;
-
-  size_t firstFakeId = 0;
-  if (!FillEdgesAndParentsWeights(vertexData, isOutgoing, firstFakeId, edges, parentWeights))
-    return;
-
   auto const & vertex = vertexData.m_vertex;
-  if (!isOutgoing)
+  if (vertex == m_startJoint || vertex == m_endJoint)
   {
-    // Pay for the current joint and the turn now. The preceding joint's internal cost
-    // depends on arrival time, so defer it with this candidate until A* expands it.
-    double const finishFraction = vertex.IsFake() ? GetFakeSegmentSure(vertex).m_finishFraction : 1.0;
-    for (size_t i = 0; i < edges.size(); ++i)
+    // The root is a zero-weight loop. The backward wave owes the first joint's cost on expansion.
+    edges.append(vertex == m_startJoint ? m_startOutEdges : m_endOutEdges);
+    if (!isOutgoing)
+      for (auto & edge : edges)
+        edge.SetIngoingWeight({});
+    return;
+  }
+
+  auto const parentSegment = GetSegmentFromJoint(vertex, !isOutgoing /* start */);
+  if (vertex.IsFake())
+  {
+    if (parentSegment == (isOutgoing ? m_endSegment : m_startSegment))
     {
+      // This joint reaches the opposite endpoint. Only the backward wave still owes its cost.
+      edges.emplace_back(isOutgoing ? m_endJoint : m_startJoint, vertexData.m_deferredWeight);
+      return;
+    }
+    ASSERT_EQUAL(GetSegmentOfFakeJoint(vertex, isOutgoing), isOutgoing ? m_startSegment : m_endSegment, ());
+  }
+
+  typename Graph::WeightListT parentWeights;
+  m_graph.GetEdgeList(vertexData, parentSegment, isOutgoing, edges, parentWeights);
+
+  double const finishFraction = !isOutgoing && vertex.IsFake() ? GetFakeSegmentSure(vertex).m_finishFraction : 1.0;
+  size_t const numEdges = edges.size();
+  for (size_t i = 0; i < numEdges; ++i)
+  {
+    // Pay for the current joint and the turn. Defer the preceding joint's internal cost.
+    if (!isOutgoing)
       edges[i].SetIngoingWeight(vertexData.m_deferredWeight +
                                 parentWeights[i].ForSegmentFraction(finishFraction).GetTotal());
-    }
-  }
-  else
-  {
-    // This needs for correct weights calculation of FakeJointSegments during forward A* search.
-    for (size_t i = firstFakeId; i < edges.size(); ++i)
+
+    auto const segment = GetSegmentFromJoint(edges[i].GetTarget(), isOutgoing);
+    if (auto const * ending = FindEndingEdge(segment, isOutgoing))
     {
-      auto & edge = edges[i];
-      double const finishFraction = GetFakeSegmentSure(edge.GetTarget()).m_finishFraction;
-      edge.GetWeight() += parentWeights[i].ForSegmentFraction(finishFraction).GetTotal();
+      // The two edges share their first segment and turn, but may end at different points.
+      edges.push_back(*ending);
+      if (isOutgoing)
+      {
+        auto const fraction = GetFakeSegmentSure(ending->GetTarget()).m_finishFraction;
+        edges.back().GetWeight() += parentWeights[i].ForSegmentFraction(fraction).GetTotal();
+      }
+      else
+        edges.back().SetIngoingWeight(edges[i].GetWeight());
     }
   }
 
@@ -449,15 +335,6 @@ void IndexGraphStarterJoints<Graph>::GetEdgeList(astar::VertexData<Vertex, Weigh
 }
 
 template <typename Graph>
-JointSegment IndexGraphStarterJoints<Graph>::CreateFakeJoint(Segment const & from, Segment const & to,
-                                                             uint32_t featureId, double finishFraction)
-{
-  JointSegment const result = JointSegment::MakeFake(m_fakeId++, featureId);
-  m_fakeJointSegments.emplace(result, FakeJointSegment(from, to, finishFraction));
-  return result;
-}
-
-template <typename Graph>
 typename IndexGraphStarterJoints<Graph>::EdgeListT IndexGraphStarterJoints<Graph>::FindFirstJoints(
     Segment const & startSegment, bool fromStart)
 {
@@ -470,7 +347,7 @@ typename IndexGraphStarterJoints<Graph>::EdgeListT IndexGraphStarterJoints<Graph
   std::map<Segment, RouteWeight> weight;
   EdgeListT result;
 
-  auto const reconstructPath = [&parent, &startSegment](Segment current, bool forward)
+  auto const reconstructPath = [&parent, &startSegment, fromStart](Segment current)
   {
     std::vector<Segment> path;
     path.emplace_back(current);
@@ -481,7 +358,7 @@ typename IndexGraphStarterJoints<Graph>::EdgeListT IndexGraphStarterJoints<Graph
       path.emplace_back(current);
     }
 
-    if (forward)
+    if (fromStart)
       std::reverse(path.begin(), path.end());
     return path;
   };
@@ -491,46 +368,29 @@ typename IndexGraphStarterJoints<Graph>::EdgeListT IndexGraphStarterJoints<Graph
   {
     double const finishFraction =
         !fromStart && beforeConvert != segment ? GetSegmentLengthFraction(m_graph, beforeConvert, segment) : 1.0;
-    auto const fakeJoint = fromStart ? CreateFakeJoint(startSegment, segment, firstFeatureId)
-                                     : CreateFakeJoint(segment, startSegment, kInvalidFeatureId, finishFraction);
+    auto const fakeJoint = JointSegment::MakeFake(m_fakeId++, fromStart ? firstFeatureId : kInvalidFeatureId);
+    auto const & from = fromStart ? startSegment : segment;
+    auto const & to = fromStart ? segment : startSegment;
+    m_fakeJointSegments.emplace(fakeJoint, FakeJointSegment{from, to, reconstructPath(beforeConvert), finishFraction});
     result.emplace_back(fakeJoint, weight[beforeConvert]);
-
-    std::vector<Segment> path = reconstructPath(beforeConvert, fromStart);
-    m_reconstructedFakeJoints.emplace(fakeJoint, ReconstructedPath(std::move(path), fromStart));
-  };
-
-  auto const isEndOfSegment = [&](Segment const & fake, Segment const & segment, bool fromStart)
-  {
-    bool const hasSameFront = m_graph.GetPoint(fake, true /* front */) == m_graph.GetPoint(segment, true);
-
-    bool const hasSameBack = m_graph.GetPoint(fake, false /* front */) == m_graph.GetPoint(segment, false);
-
-    return (fromStart && hasSameFront) || (!fromStart && hasSameBack);
   };
 
   while (!queue.empty())
   {
     Segment segment = queue.front();
     queue.pop();
-    Segment beforeConvert = segment;
+    Segment const beforeConvert = segment;
 
-    bool const isRealPart =
-        !IsRealSegment(segment) && m_graph.ConvertToReal(segment) && isEndOfSegment(beforeConvert, segment, fromStart);
+    bool const isRealPart = segment.IsFakeCreated() && m_graph.ConvertToReal(segment) &&
+                            m_graph.GetPoint(beforeConvert, fromStart) == m_graph.GetPoint(segment, fromStart);
 
     // Get first real feature id and assign it below into future fake joint, that will pass over this feature.
     // Its important for IndexGraph::IsRestricted. See https://github.com/organicmaps/organicmaps/issues/1565.
     if (isRealPart && firstFeatureId == kInvalidFeatureId)
       firstFeatureId = segment.GetFeatureId();
 
-    // Either the segment is fake and it can be converted to real one with |Joint| end (RoadPoint),
-    // or it's the real one and its end (RoadPoint) is |Joint|.
-    if ((isRealPart || IsRealSegment(beforeConvert)) && IsJoint(segment, fromStart))
-    {
-      addFake(segment, beforeConvert);
-      continue;
-    }
-
-    if (beforeConvert == endSegment)
+    if (beforeConvert == endSegment ||
+        ((isRealPart || !beforeConvert.IsFakeCreated()) && m_graph.IsJoint(segment, fromStart)))
     {
       addFake(segment, beforeConvert);
       continue;
@@ -553,28 +413,5 @@ typename IndexGraphStarterJoints<Graph>::EdgeListT IndexGraphStarterJoints<Graph
   }
 
   return result;
-}
-
-template <typename Graph>
-JointSegment IndexGraphStarterJoints<Graph>::CreateInvisibleJoint(Segment const & segment, bool start)
-{
-  JointSegment const result = JointSegment::MakeFake(start ? kInvisibleStartId : kInvisibleEndId);
-  m_fakeJointSegments.emplace(result, FakeJointSegment(segment, segment));
-  return result;
-}
-
-template <typename Graph>
-void IndexGraphStarterJoints<Graph>::Reset()
-{
-  m_startJoint = JointSegment();
-  m_endJoint = JointSegment();
-  m_startSegment = Segment();
-  m_endSegment = Segment();
-  m_fakeJointSegments.clear();
-  m_reconstructedFakeJoints.clear();
-  m_startOutEdges.clear();
-  m_endOutEdges.clear();
-  m_fakeId = 0;
-  m_init = false;
 }
 }  // namespace routing

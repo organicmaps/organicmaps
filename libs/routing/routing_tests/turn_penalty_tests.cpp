@@ -310,11 +310,7 @@ double CalculateJointsRoute(IndexGraphStarter & starter, vector<Segment> & route
   RoutingResult<JointSegment, RouteWeight> result;
   TEST_EQUAL(JointsAlgorithm().FindPathBidirectional(params, result), JointsAlgorithm::Result::OK, ());
 
-  route.clear();
-  for (auto const & joint : result.m_path)
-    for (auto const & segment : jointsStarter.ReconstructJoint(joint))
-      if (route.empty() || route.back() != segment)
-        route.push_back(segment);
+  route = jointsStarter.ReconstructPath(result.m_path);
 
   graph.SetMode(mode);
   return result.m_distance.GetWeight();
