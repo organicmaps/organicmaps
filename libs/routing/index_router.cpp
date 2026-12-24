@@ -53,6 +53,7 @@
 #include <algorithm>
 #include <deque>
 #include <iterator>
+#include <list>
 #include <map>
 #include <optional>
 #include <span>
@@ -72,6 +73,10 @@ size_t constexpr kMinRoadCandidates = 2;
 size_t constexpr kMaxSnappingVariants = 3;
 uint32_t constexpr kVisitPeriodForLeaps = 10;
 uint32_t constexpr kVisitPeriod = 40;
+// The search by joints has two waves, each one works in so many threads. More than one thread takes the vertices
+// with equal distances in another order than one thread, so it can give another route if there are several ones
+// with exactly the same weight. All numbers above 1 give the same route.
+size_t constexpr kThreadsPerWave = 2;
 
 double constexpr kLeapsStageContribution = 0.15;
 double constexpr kCandidatesStageContribution = 0.55;
@@ -402,6 +407,17 @@ IndexRouter::IndexRouter(VehicleType vehicleType, bool loadAltitudes,
   CHECK(m_estimator, ());
   CHECK(m_directionsEngine, ());
 }
+
+struct IndexRouter::ThreadGraph
+{
+  ThreadGraph(IndexRouter & router, SharedIndexGraphData & sharedData)
+    : m_dataSource(router.m_dataSource.MakeForThread())
+    , m_graph(router.MakeWorldGraph(router.m_routingOptions, m_dataSource, &sharedData))
+  {}
+
+  MwmDataSource m_dataSource;
+  std::unique_ptr<WorldGraph> m_graph;
+};
 
 std::unique_ptr<WorldGraph> IndexRouter::MakeSingleMwmWorldGraph(RoutingOptions routingOptions)
 {
@@ -786,8 +802,9 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   // It is declared before the graphs, because they use its data.
   SharedIndexGraphData sharedData;
   auto graph = MakeWorldGraph(m_routingOptions, m_dataSource, &sharedData);
-  auto backwardDataSource = m_dataSource.MakeForThread();
-  auto const backwardGraph = MakeWorldGraph(m_routingOptions, backwardDataSource, &sharedData);
+  ThreadGraphsT threadGraphs;
+  for (size_t i = 1; i < 2 * kThreadsPerWave; ++i)
+    threadGraphs.push_back(std::make_unique<ThreadGraph>(*this, sharedData));
 
   std::vector<Segment> segments;
 
@@ -907,7 +924,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
     progress->AppendSubProgress(subProgress);
     SCOPE_GUARD(eraseProgress, [&progress]() { progress->PushAndDropLastSubProgress(); });
 
-    auto const result = CalculateSubroute(checkpoints, i, delegate, progress, subrouteStarter, *backwardGraph, subroute,
+    auto const result = CalculateSubroute(checkpoints, i, delegate, progress, subrouteStarter, threadGraphs, subroute,
                                           m_guides.IsAttached());
 
     // An ending may be snapped into an isolated graph cluster (island) which is too big for the dead-end check.
@@ -987,7 +1004,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 RouterResultCode IndexRouter::CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
                                                 RouterDelegate const & delegate,
                                                 std::shared_ptr<AStarProgress> const & progress,
-                                                IndexGraphStarter & starter, WorldGraph & backwardGraph,
+                                                IndexGraphStarter & starter, ThreadGraphsT const & threadGraphs,
                                                 std::vector<Segment> & subroute, bool guidesActive /* = false */)
 {
   subroute.clear();
@@ -997,14 +1014,18 @@ RouterResultCode IndexRouter::CalculateSubroute(Checkpoints const & checkpoints,
   WorldGraphMode const mode = starter.GetGraph().GetMode();
   LOG(LINFO, ("Routing in mode:", mode));
 
+  // The graphs of the other search threads.
+  std::vector<WorldGraph *> graphs;
+  for (auto const & graph : threadGraphs)
+    graphs.push_back(graph->m_graph.get());
+
   base::ScopedTimerWithLog timer("Route build");
   switch (mode)
   {
-  case WorldGraphMode::Joints: return CalculateSubrouteJointsMode(starter, backwardGraph, delegate, progress, subroute);
+  case WorldGraphMode::Joints: return CalculateSubrouteJointsMode(starter, graphs, delegate, progress, subroute);
   case WorldGraphMode::NoLeaps: return CalculateSubrouteNoLeapsMode(starter, delegate, progress, subroute);
   case WorldGraphMode::LeapsOnly:
-    return CalculateSubrouteLeapsOnlyMode(checkpoints, subrouteIdx, starter, backwardGraph, delegate, progress,
-                                          subroute);
+    return CalculateSubrouteLeapsOnlyMode(checkpoints, subrouteIdx, starter, graphs, delegate, progress, subroute);
   default: CHECK(false, ("Wrong WorldGraphMode here:", mode));
   }
   UNREACHABLE();
@@ -1015,26 +1036,36 @@ namespace
 using JointsAlgorithm = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
 
 /// \note There is no length limit, because only the transit has it, see SetupAlgorithmMode().
-/// @param[in] backwardGraph The graph for the backward wave, which works in its own thread. It has its own map
-/// handles, readers and caches, the threads share only the loaded road graphs.
+/// @param[in] threadGraphs The graphs of the other search threads: each one has its own map handles, readers and
+/// caches, the threads share only the loaded road graphs.
 JointsAlgorithm::Result FindJointPath(IndexGraphStarter & starter, Segment const & beg, Segment const & end,
-                                      WorldGraph & backwardGraph, RouterDelegate const & delegate,
+                                      std::span<WorldGraph * const> threadGraphs, RouterDelegate const & delegate,
                                       std::shared_ptr<AStarProgress> const & progress,
                                       RoutingResult<Segment, RouteWeight> & result)
 {
   using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
   JointsStarter jointStarter(starter, beg, end);
 
-  backwardGraph.SetMode(starter.GetMode());
-  IndexGraphStarter backwardStarter(starter, backwardGraph);
-  JointsStarter backwardJointStarter(jointStarter, backwardStarter);
+  // The starters of the other threads.
+  std::list<IndexGraphStarter> threadStarters;
+  std::list<JointsStarter> threadJointStarters;
+  for (auto * graph : threadGraphs)
+  {
+    graph->SetMode(starter.GetMode());
+    threadJointStarters.emplace_back(jointStarter, threadStarters.emplace_back(starter, *graph));
+  }
 
-  // The search in two threads calls the visitor once in many steps.
+  // The search in several threads calls the visitor once in many steps.
   using Visitor = JunctionVisitor<JointsStarter>;
   JointsAlgorithm::Params<Visitor> params(jointStarter, jointStarter.GetStartJoint(), jointStarter.GetFinishJoint(),
                                           delegate.GetCancellable(),
                                           Visitor(jointStarter, delegate, 1 /* visitPeriod */, progress));
-  params.m_backwardGraph = &backwardJointStarter;
+  params.m_forwardGraphs = {&jointStarter};
+  for (auto & threadStarter : threadJointStarters)
+  {
+    bool const isForward = params.m_forwardGraphs.size() < params.m_backwardGraphs.size();
+    (isForward ? params.m_forwardGraphs : params.m_backwardGraphs).push_back(&threadStarter);
+  }
 
   RoutingResult<JointSegment, RouteWeight> route;
   auto const code = JointsAlgorithm().FindPathBidirectional(params, route);
@@ -1047,15 +1078,15 @@ JointsAlgorithm::Result FindJointPath(IndexGraphStarter & starter, Segment const
 }
 }  // namespace
 
-RouterResultCode IndexRouter::CalculateSubrouteJointsMode(IndexGraphStarter & starter, WorldGraph & backwardGraph,
+RouterResultCode IndexRouter::CalculateSubrouteJointsMode(IndexGraphStarter & starter,
+                                                          std::span<WorldGraph * const> threadGraphs,
                                                           RouterDelegate const & delegate,
                                                           std::shared_ptr<AStarProgress> const & progress,
                                                           std::vector<Segment> & subroute)
 {
   RoutingResultT routingResult;
-  auto const result = ConvertResult<JointSegment, JointEdge, RouteWeight>(
-      FindJointPath(starter, starter.GetStartSegment(), starter.GetFinishSegment(), backwardGraph, delegate, progress,
-                    routingResult));
+  auto const result = ConvertResult<JointSegment, JointEdge, RouteWeight>(FindJointPath(
+      starter, starter.GetStartSegment(), starter.GetFinishSegment(), threadGraphs, delegate, progress, routingResult));
   if (result != RouterResultCode::NoError)
     return result;
 
@@ -1150,7 +1181,8 @@ std::vector<LeapsCandidate> TakeCandidates(IndexGraphStarter const & starter, st
 }  // namespace
 
 RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const & checkpoints, size_t subrouteIdx,
-                                                             IndexGraphStarter & starter, WorldGraph & backwardGraph,
+                                                             IndexGraphStarter & starter,
+                                                             std::span<WorldGraph * const> threadGraphs,
                                                              RouterDelegate const & delegate,
                                                              std::shared_ptr<AStarProgress> const & progress,
                                                              std::vector<Segment> & subroute)
@@ -1246,7 +1278,7 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   if (auto const percent = progress->GetPercentToReport())
     delegate.OnProgress(*percent);
 
-  RoutesCalculator calculator(starter, backwardGraph, delegate);
+  RoutesCalculator calculator(starter, threadGraphs, delegate);
 
   // The border segments, which are not connected with the start or with the finish.
   std::set<Segment> unreachable;
@@ -1866,7 +1898,7 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
 
   LOG(LDEBUG, ("Calculating sub-route:", beg, end));
   RoutingResultT res;
-  auto const code = FindJointPath(m_starter, beg, end, m_backwardGraph, m_delegate, progress, res);
+  auto const code = FindJointPath(m_starter, beg, end, m_threadGraphs, m_delegate, progress, res);
   if (code != JointsAlgorithm::Result::OK)
   {
     // A cancelled search says nothing about the leg.

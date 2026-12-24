@@ -318,7 +318,8 @@ bool TestIndexGraphTopology::FindPath(Vertex start, Vertex finish, double & path
     WorldGraphForAStar backwardGraph(backwardBuilder.PrepareIndexGraph());
 
     AlgorithmForWorldGraph::ParamsForTests<> threadsParams(graphForAStar, startSegment, finishSegment);
-    threadsParams.m_backwardGraph = &backwardGraph;
+    threadsParams.m_forwardGraphs = {&graphForAStar};
+    threadsParams.m_backwardGraphs = {&backwardGraph};
     RoutingResult<Segment, RouteWeight> threadsRoutingResult;
     auto const threadsResultCode = algorithm.FindPathBidirectional(threadsParams, threadsRoutingResult);
     CHECK_EQUAL(resultCode, threadsResultCode, ());

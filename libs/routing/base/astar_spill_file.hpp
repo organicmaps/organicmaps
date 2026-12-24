@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <string>
 
 namespace base
@@ -24,12 +25,14 @@ public:
 
   /// @return false if there is no place to write to, the caller keeps the data in memory.
   bool Append(void const * data, size_t size);
+  /// Can be called from several threads.
   void Read(uint64_t pos, void * data, size_t size);
   void Clear();
 
 private:
   std::unique_ptr<base::FileData> m_writer;
   std::unique_ptr<base::FileData> m_reader;
+  std::mutex m_readMutex;
   std::string m_path;
   bool m_failed = false;
 };
