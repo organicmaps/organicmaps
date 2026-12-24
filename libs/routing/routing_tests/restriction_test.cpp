@@ -895,4 +895,26 @@ UNIT_CLASS_TEST(RestrictionTest, RestrictionOnlyWithWayAsVia_1)
   test({start, {0, 0}, {1, 0}, {2, 0}, {2, 1}, {3, 1}, finish}, std::move(restrictionsNo));
   test({start, {0, 0}, {1, 0}, {2, 0}, {3, 1}, finish}, RestrictionVec());
 }
+
+//  Roads F0 and F1 end at the same joint, F2 is the third exit. Dead ends are not joints.
+//
+//  0---F0---1 * 1---F1---0
+//             0
+//             F2
+//             1
+UNIT_TEST(RestrictionOnly_RoadsWithoutJointsAtStarts)
+{
+  IndexGraph graph;
+  graph.Import({MakeJoint({{0 /* feature id */, 1 /* point id */}, {1, 1}, {2, 0}})});
+
+  // Can go from |0| only to |1|.
+  RestrictionVec restrictionsNo;
+  ConvertRestrictionsOnlyToNo(graph, {{0, 1}}, restrictionsNo);
+
+  graph.SetRestrictions(std::move(restrictionsNo));
+
+  Segment const from(kTestNumMwmId, 0 /* featureId */, 0 /* segmentIdx */, true /* forward */);
+  TEST(graph.IsRestricted(from, 0, 2, true /* isOutgoing */, {}), ());
+  TEST(!graph.IsRestricted(from, 0, 1, true /* isOutgoing */, {}), ());
+}
 }  // namespace restriction_test
