@@ -7,8 +7,11 @@
 #include "base/macros.hpp"
 #include "base/scope_guard.hpp"
 
+#include "std/target_os.hpp"
+
 #include "3party/minizip/minizip.hpp"
 
+#include <filesystem>
 #include <string>
 
 namespace zip_reader_test
@@ -243,6 +246,13 @@ UNIT_TEST(ZipExtract)
   }
   TEST_EQUAL(s, "Holalala\x0A", ());
   FileWriter::DeleteFileX(OUTFILE);
+
+#ifdef OMIM_OS_LINUX
+  // This small entry stays buffered until the final flush, when /dev/full reports ENOSPC.
+  std::filesystem::create_symlink("/dev/full", OUTFILE);
+  TEST_THROW(ZipFileReader::UnzipFile(ZIPFILE, files[0].first, OUTFILE), Writer::WriteException, ());
+  TEST(!std::filesystem::exists(OUTFILE), ());
+#endif
 
   FileWriter::DeleteFileX(ZIPFILE);
 }
