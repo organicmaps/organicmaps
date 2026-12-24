@@ -5,16 +5,14 @@ import hashlib
 import json
 import shutil
 import subprocess
+from collections.abc import Sequence
 from pathlib import Path
 
 
 LICENSE_FILES = ("LICENSE", "NOTICE", "DATA_LICENSE.txt", "LEGAL", "CONTRIBUTORS")
 
 
-def copy_inputs(source: Path, stage: Path, resources=None) -> None:
-    if resources is None:
-        resources = (source / "qt" / "runtime_resources.txt").read_text(
-            encoding="utf-8").splitlines() + ["icudt78l.dat"]
+def copy_inputs(source: Path, stage: Path, resources: Sequence[str]) -> None:
     data_source = source / "data"
     missing = [name for name in resources if not (data_source / name).exists()]
     if missing:
@@ -57,7 +55,7 @@ def file_hashes(stage: Path) -> dict:
 
 
 def stage_runtime(source: Path, stage: Path, windeployqt: Path, channel: str,
-                  version: str, qt_version: str) -> None:
+                  version: str, qt_version: str, resources: Sequence[str]) -> None:
     source = source.resolve()
     stage = stage.resolve()
     exe = stage / "OrganicMaps.exe"
@@ -66,7 +64,7 @@ def stage_runtime(source: Path, stage: Path, windeployqt: Path, channel: str,
     if not windeployqt.is_file():
         raise ValueError(f"Missing windeployqt: {windeployqt}")
 
-    copy_inputs(source, stage)
+    copy_inputs(source, stage, resources)
     subprocess.run(
         [str(windeployqt), "--release", "--no-compiler-runtime", "--no-translations",
          "--dir", str(stage), str(exe)],
@@ -103,9 +101,10 @@ def main() -> None:
     parser.add_argument("--channel", choices=("direct", "store"), required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--qt-version", required=True)
+    parser.add_argument("--resources", nargs="+", required=True)
     args = parser.parse_args()
     stage_runtime(args.source, args.stage, args.windeployqt, args.channel,
-                  args.version, args.qt_version)
+                  args.version, args.qt_version, args.resources)
 
 
 if __name__ == "__main__":

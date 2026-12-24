@@ -98,7 +98,7 @@ target_link_libraries(${PROJECT_NAME}
     succinct
     expat::expat
     ICU::uc
-    ICU::i18n # For transliteration.
+    ICU::i18n
     minizip
     ZLIB::ZLIB
   PRIVATE

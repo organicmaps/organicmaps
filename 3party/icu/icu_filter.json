@@ -1,7 +1,22 @@
 {
   "strategy": "additive",
   "featureFilters": {
+    "coll_tree": "include",
+    "coll_ucadata": "include",
+    "misc": {
+      "includelist": ["keyTypeData", "timezoneTypes"]
+    },
     "translit": "include",
     "normalization": "include"
-  }
+  },
+  "collationUCAData": "implicithan",
+  "resourceFilters": [
+    {
+      "categories": ["coll_tree"],
+      "rules": [
+        "+/*", "-/UCARules", "-/collations/*/Sequence",
+        "-/collations/search", "-/collations/searchjl", "-/collations/unihan", "-/collations/zhuyin"
+      ]
+    }
+  ]
 }

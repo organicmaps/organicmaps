@@ -160,8 +160,6 @@ if (PLATFORM_MAC)
     types.txt
     World.mwm
     WorldCoasts.mwm
+    ${OMIM_ICU_DATA_FILE}
   )
-  if (NOT WITH_SYSTEM_PROVIDED_3PARTY)
-    copy_resources(icudt78l.dat)
-  endif()
 endif()

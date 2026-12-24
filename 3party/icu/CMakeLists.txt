@@ -32,15 +32,17 @@ add_library(icuuc
   icu/icu4c/source/common/localebuilder.cpp
   icu/icu4c/source/common/localsvc.h
   icu/icu4c/source/common/locbased.h
+  icu/icu4c/source/common/locdispnames.cpp
   icu/icu4c/source/common/locid.cpp
   icu/icu4c/source/common/loclikely.cpp
   icu/icu4c/source/common/loclikelysubtags.cpp
   icu/icu4c/source/common/loclikelysubtags.h
   icu/icu4c/source/common/locmap.cpp
+  icu/icu4c/source/common/locresdata.cpp
   icu/icu4c/source/common/locutil.cpp
   icu/icu4c/source/common/locutil.h
-  icu/icu4c/source/common/lsr.h
   icu/icu4c/source/common/lsr.cpp
+  icu/icu4c/source/common/lsr.h
   icu/icu4c/source/common/messageimpl.h
   icu/icu4c/source/common/msvcres.h
   icu/icu4c/source/common/mutex.h
@@ -71,6 +73,7 @@ add_library(icuuc
   icu/icu4c/source/common/ruleiter.cpp
   icu/icu4c/source/common/ruleiter.h
   icu/icu4c/source/common/serv.h
+  icu/icu4c/source/common/sharedobject.cpp
   icu/icu4c/source/common/sharedobject.h
   icu/icu4c/source/common/sprpimpl.h
   icu/icu4c/source/common/static_unicode_sets.h
@@ -104,6 +107,7 @@ add_library(icuuc
   icu/icu4c/source/common/ucnv_io.h
   icu/icu4c/source/common/ucnvmbcs.h
   icu/icu4c/source/common/ucol_data.h
+  icu/icu4c/source/common/ucol_swp.cpp
   icu/icu4c/source/common/ucptrie.cpp
   icu/icu4c/source/common/ucptrie_impl.h
   icu/icu4c/source/common/ucurrimp.h
@@ -118,7 +122,9 @@ add_library(icuuc
   icu/icu4c/source/common/uhash_us.cpp
   icu/icu4c/source/common/uinvchar.cpp
   icu/icu4c/source/common/uinvchar.h
+  icu/icu4c/source/common/uiter.cpp
   icu/icu4c/source/common/ulayout_props.h
+  icu/icu4c/source/common/ulist.cpp
   icu/icu4c/source/common/ulist.h
   icu/icu4c/source/common/uloc.cpp
   icu/icu4c/source/common/uloc_keytype.cpp
@@ -130,6 +136,7 @@ add_library(icuuc
   icu/icu4c/source/common/umutablecptrie.cpp
   icu/icu4c/source/common/umutex.cpp
   icu/icu4c/source/common/unames.cpp
+  icu/icu4c/source/common/unifiedcache.cpp
   icu/icu4c/source/common/unifilt.cpp
   icu/icu4c/source/common/unifunct.cpp
   icu/icu4c/source/common/uniset.cpp
@@ -151,6 +158,7 @@ add_library(icuuc
   icu/icu4c/source/common/uscript_props.cpp
   icu/icu4c/source/common/uset.cpp
   icu/icu4c/source/common/uset_imp.h
+  icu/icu4c/source/common/usetiter.cpp
   icu/icu4c/source/common/ushape.cpp
   icu/icu4c/source/common/ustr_cnv.h
   icu/icu4c/source/common/ustrcase.cpp
@@ -171,8 +179,10 @@ add_library(icuuc
   icu/icu4c/source/common/utrie2_impl.h
   icu/icu4c/source/common/utrie_swap.cpp
   icu/icu4c/source/common/utypeinfo.h
+  icu/icu4c/source/common/utypes.cpp
   icu/icu4c/source/common/uvector.cpp
   icu/icu4c/source/common/uvectr32.cpp
+  icu/icu4c/source/common/uvectr64.cpp
   icu/icu4c/source/common/uvectr64.h
   icu/icu4c/source/common/wintz.h
   icu/icu4c/source/stubdata/stubdata.cpp
@@ -200,6 +210,7 @@ add_library(icui18n
   icu/icu4c/source/i18n/anytrans.cpp
   icu/icu4c/source/i18n/anytrans.h
   icu/icu4c/source/i18n/astro.h
+  icu/icu4c/source/i18n/bocsu.cpp
   icu/icu4c/source/i18n/bocsu.h
   icu/icu4c/source/i18n/brktrans.h
   icu/icu4c/source/i18n/buddhcal.h
@@ -207,23 +218,38 @@ add_library(icui18n
   icu/icu4c/source/i18n/casetrn.h
   icu/icu4c/source/i18n/cecal.h
   icu/icu4c/source/i18n/chnsecal.h
+  icu/icu4c/source/i18n/coleitr.cpp
+  icu/icu4c/source/i18n/coll.cpp
+  icu/icu4c/source/i18n/collation.cpp
   icu/icu4c/source/i18n/collation.h
   icu/icu4c/source/i18n/collationbuilder.h
+  icu/icu4c/source/i18n/collationcompare.cpp
   icu/icu4c/source/i18n/collationcompare.h
+  icu/icu4c/source/i18n/collationdata.cpp
   icu/icu4c/source/i18n/collationdata.h
   icu/icu4c/source/i18n/collationdatabuilder.h
+  icu/icu4c/source/i18n/collationdatareader.cpp
   icu/icu4c/source/i18n/collationdatareader.h
+  icu/icu4c/source/i18n/collationdatawriter.cpp
   icu/icu4c/source/i18n/collationdatawriter.h
+  icu/icu4c/source/i18n/collationfastlatin.cpp
   icu/icu4c/source/i18n/collationfastlatin.h
   icu/icu4c/source/i18n/collationfastlatinbuilder.h
+  icu/icu4c/source/i18n/collationfcd.cpp
   icu/icu4c/source/i18n/collationfcd.h
+  icu/icu4c/source/i18n/collationiterator.cpp
   icu/icu4c/source/i18n/collationiterator.h
+  icu/icu4c/source/i18n/collationkeys.cpp
   icu/icu4c/source/i18n/collationkeys.h
+  icu/icu4c/source/i18n/collationroot.cpp
   icu/icu4c/source/i18n/collationroot.h
   icu/icu4c/source/i18n/collationrootelements.h
   icu/icu4c/source/i18n/collationruleparser.h
+  icu/icu4c/source/i18n/collationsets.cpp
   icu/icu4c/source/i18n/collationsets.h
+  icu/icu4c/source/i18n/collationsettings.cpp
   icu/icu4c/source/i18n/collationsettings.h
+  icu/icu4c/source/i18n/collationtailoring.cpp
   icu/icu4c/source/i18n/collationtailoring.h
   icu/icu4c/source/i18n/collationweights.h
   icu/icu4c/source/i18n/collunsafe.h
@@ -346,6 +372,7 @@ add_library(icui18n
   icu/icu4c/source/i18n/reldtfmt.h
   icu/icu4c/source/i18n/remtrans.cpp
   icu/icu4c/source/i18n/remtrans.h
+  icu/icu4c/source/i18n/rulebasedcollator.cpp
   icu/icu4c/source/i18n/scriptset.h
   icu/icu4c/source/i18n/selfmtimpl.h
   icu/icu4c/source/i18n/sharedbreakiterator.h
@@ -354,6 +381,7 @@ add_library(icui18n
   icu/icu4c/source/i18n/sharednumberformat.h
   icu/icu4c/source/i18n/sharedpluralrules.h
   icu/icu4c/source/i18n/smpdtfst.h
+  icu/icu4c/source/i18n/sortkey.cpp
   icu/icu4c/source/i18n/standardplural.h
   icu/icu4c/source/i18n/string_segment.h
   icu/icu4c/source/i18n/strmatch.cpp
@@ -376,7 +404,10 @@ add_library(icui18n
   icu/icu4c/source/i18n/tznames_impl.h
   icu/icu4c/source/i18n/ucln_in.cpp
   icu/icu4c/source/i18n/ucln_in.h
+  icu/icu4c/source/i18n/ucol.cpp
   icu/icu4c/source/i18n/ucol_imp.h
+  icu/icu4c/source/i18n/ucol_res.cpp
+  icu/icu4c/source/i18n/uitercollationiterator.cpp
   icu/icu4c/source/i18n/uitercollationiterator.h
   icu/icu4c/source/i18n/umsg_imp.h
   icu/icu4c/source/i18n/unesctrn.cpp
@@ -390,7 +421,9 @@ add_library(icui18n
   icu/icu4c/source/i18n/uspoof_conf.h
   icu/icu4c/source/i18n/uspoof_impl.h
   icu/icu4c/source/i18n/usrchimp.h
+  icu/icu4c/source/i18n/utf16collationiterator.cpp
   icu/icu4c/source/i18n/utf16collationiterator.h
+  icu/icu4c/source/i18n/utf8collationiterator.cpp
   icu/icu4c/source/i18n/utf8collationiterator.h
   icu/icu4c/source/i18n/vzone.h
   icu/icu4c/source/i18n/windtfmt.h
