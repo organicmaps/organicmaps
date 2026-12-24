@@ -235,19 +235,12 @@ TransitStepInfo::TransitStepInfo(TransitType type, double distance, int time, st
   , m_intermediateIndex(intermediateIndex)
 {}
 
-bool TransitStepInfo::IsEqualType(TransitStepInfo const & ts) const
-{
-  if (m_type != ts.m_type)
-    return false;
-
-  if (m_type != TransitType::Pedestrian && m_type != TransitType::IntermediatePoint)
-    return m_number == ts.m_number && m_colorARGB == ts.m_colorARGB;
-  return true;
-}
-
 void TransitRouteInfo::AddStep(TransitStepInfo const & step, bool allowMerge)
 {
-  if (allowMerge && !m_steps.empty() && m_steps.back().IsEqualType(step))
+  bool const isRide = step.m_type != TransitType::Pedestrian && step.m_type != TransitType::IntermediatePoint;
+  // The same line can have different parallel services across map boundaries.
+  if (allowMerge && !m_steps.empty() && m_steps.back().m_type == step.m_type &&
+      (!isRide || (m_steps.back().m_number == step.m_number && m_steps.back().m_colorARGB == step.m_colorARGB)))
   {
     m_steps.back().m_distanceInMeters += step.m_distanceInMeters;
     m_steps.back().m_timeInSec += step.m_timeInSec;
@@ -559,7 +552,7 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
     TransitStepInfo step;
     step.m_type = TransitType::IntermediatePoint;
     step.m_intermediateIndex = m_intermediateIndexOffset + m_subrouteIndex - 1;
-    m_routeInfo.AddStep(step);
+    m_routeInfo.AddStep(step, true /* allowMerge */);
   }
 
   ++m_subrouteIndex;
@@ -597,7 +590,7 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
     if (!s.HasTransitInfo())
     {
       m_pendingStopIndex.reset();
-      m_routeInfo.AddStep(TransitStepInfo(TransitType::Pedestrian, distance, time));
+      m_routeInfo.AddStep(TransitStepInfo(TransitType::Pedestrian, distance, time), true /* allowMerge */);
 
       AddTransitPedestrianSegment(s.GetJunction().GetPoint(), subroute);
       sp.m_lastColor = "";
@@ -622,7 +615,7 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
       break;
     case routing::TransitInfo::Type::Gate:
     case routing::TransitInfo::Type::Transfer:
-      m_routeInfo.AddStep(TransitStepInfo(TransitType::Pedestrian, distance, time));
+      m_routeInfo.AddStep(TransitStepInfo(TransitType::Pedestrian, distance, time), true /* allowMerge */);
       if (ssp.m_transitInfo.GetType() == routing::TransitInfo::Type::Gate)
         AddGateSubwayForSubroute(s, subroute, sp, ssp);
       break;

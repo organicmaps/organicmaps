@@ -38,7 +38,12 @@ public:
   {
     m_strings.SetString("core_entrance", "Entrance");
     m_strings.SetString("core_exit", "Exit");
-    m_id = BuildCountry("TransitRenderingTest", [&graphJson](generator::tests_support::TestMwmBuilder & builder)
+    AddMap("TransitRenderingTest", graphJson);
+  }
+
+  void AddMap(std::string const & name, std::string const & graphJson)
+  {
+    m_ids.push_back(BuildCountry(name, [&name, &graphJson](generator::tests_support::TestMwmBuilder & builder)
     {
       generator::tests_support::TestPOI poi({0.00001, 0}, "Gate", "en");
       poi.SetTypes({{"railway", "subway_entrance"}});
@@ -47,21 +52,20 @@ public:
 
       routing::transit::GraphData graph;
       graph.DeserializeFromJson(graphJson, {});
-      FilesContainerW container(GetPlatform().WritableDir() + "TransitRenderingTest.mwm",
-                                FileWriter::OP_WRITE_EXISTING);
+      FilesContainerW container(GetPlatform().WritableDir() + name + ".mwm", FileWriter::OP_WRITE_EXISTING);
       auto writer = container.GetWriter(TRANSIT_FILE_TAG);
       graph.Serialize(*writer);
-    });
+    }));
   }
 
   TransitRouteDisplay MakeDisplay()
   {
-    return TransitRouteDisplay(m_reader, [this](routing::NumMwmId) { return m_id; },
+    return TransitRouteDisplay(m_reader, [this](routing::NumMwmId id) { return m_ids.at(id); },
                                [this]() -> StringsBundle const & { return m_strings; }, nullptr, m_symbols);
   }
 
 private:
-  MwmSet::MwmId m_id;
+  std::vector<MwmSet::MwmId> m_ids;
   TransitReadManager m_reader;
   StringsBundle m_strings;
   std::map<std::string, m2::PointF> const m_symbols;
@@ -238,6 +242,53 @@ UNIT_TEST(TransitDisplay_WaypointDoesNotDuplicateStopMarks)
   TEST_EQUAL(std::count_if(splitDisplay.m_transitMarks.begin(), splitDisplay.m_transitMarks.end(),
                            [&](auto const & mark) { return mark.m_point == boardingPoint; }),
              1, ());
+}
+
+UNIT_TEST(TransitDisplay_SameLinePreservesBadgesAcrossMaps)
+{
+  Fixture fixture(R"({
+    "stops": [
+      {"id": 1, "osm_id": "1", "line_ids": [1, 2], "point": {"x": 0, "y": 0}},
+      {"id": 2, "osm_id": "2", "line_ids": [1, 2], "point": {"x": 0.00001, "y": 0}},
+      {"id": 3, "osm_id": "3", "line_ids": [1, 2], "point": {"x": 0.00002, "y": 0}}
+    ],
+    "lines": [
+      {"id": 1, "interval": 60, "network_id": 1, "number": "7", "stop_ids": [1, 2, 3],
+       "type": "bus", "color": "red"},
+      {"id": 2, "interval": 60, "network_id": 1, "number": "9", "stop_ids": [1, 2, 3],
+       "type": "bus", "color": "red"}
+    ],
+    "networks": [{"id": 1, "title": "Transit test"}]
+  })");
+  // The neighboring map stores only the end of the routed line.
+  fixture.AddMap("TransitRenderingNeighbor", R"({
+    "stops": [
+      {"id": 2, "osm_id": "2", "line_ids": [1], "point": {"x": 0.00001, "y": 0}},
+      {"id": 3, "osm_id": "3", "line_ids": [1], "point": {"x": 0.00002, "y": 0}}
+    ],
+    "lines": [
+      {"id": 1, "interval": 60, "network_id": 1, "number": "7", "stop_ids": [2, 3],
+       "type": "bus", "color": "red"}
+    ],
+    "networks": [{"id": 1, "title": "Transit test"}]
+  })");
+  std::vector<routing::RouteSegment> segments;
+  for (routing::NumMwmId const mwm : {0, 1})
+  {
+    m2::PointD const point((mwm + 1) * 0.00001, 0);
+    segments.emplace_back(routing::Segment(mwm, routing::FakeFeatureIds::kTransitGraphFeaturesStart, 0, true),
+                          routing::turns::TurnItem(), geometry::PointWithAltitude(point, 0),
+                          routing::RouteSegment::RoadNameInfo());
+    segments.back().SetDistancesAndTime((mwm + 1) * 10, point.x, (mwm + 1) * 120);
+    segments.back().SetTransitInfo(std::make_unique<routing::TransitInfo>(
+        routing::transit::Edge(mwm + 1, mwm + 2, 120, 1, false, std::vector<routing::transit::ShapeId>{})));
+  }
+  auto display = fixture.MakeDisplay();
+  Process(display, segments, 0, segments.size());
+  auto const & info = display.GetRouteInfo();
+  TEST_EQUAL(info.m_steps.size(), 2, ());
+  TEST_EQUAL(info.m_steps[0].m_number, "7, 9", ());
+  TEST_EQUAL(info.m_steps[1].m_number, "7", ());
 }
 
 UNIT_TEST(TransitDisplay_LineIdentitySeparatesMatchingBadges)

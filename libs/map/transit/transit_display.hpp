@@ -54,8 +54,6 @@ struct TransitStepInfo
   TransitStepInfo(TransitType type, double distance, int time, std::string const & number = "", uint32_t color = 0,
                   int intermediateIndex = 0);
 
-  bool IsEqualType(TransitStepInfo const & ts) const;
-
   TransitType m_type = TransitType::Pedestrian;
 
   double m_distanceInMeters = 0.0;
@@ -76,7 +74,7 @@ std::string DebugPrint(TransitStepInfo const & info);
 
 struct TransitRouteInfo
 {
-  void AddStep(TransitStepInfo const & step, bool allowMerge = true);
+  void AddStep(TransitStepInfo const & step, bool allowMerge);
   void UpdateDistanceStrings();
 
   double m_totalDistInMeters = 0.0;
