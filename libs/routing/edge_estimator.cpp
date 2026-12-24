@@ -2,7 +2,6 @@
 
 #include "routing/geometry.hpp"
 #include "routing/latlon_with_altitude.hpp"
-#include "routing/routing_helpers.hpp"
 #include "routing/traffic_stash.hpp"
 
 #include "traffic/speed_groups.hpp"

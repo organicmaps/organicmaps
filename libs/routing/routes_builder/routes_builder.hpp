@@ -125,8 +125,6 @@ private:
     std::unique_ptr<FrozenDataSource> m_dataSource;
   };
 
-  base::ComputationalThreadPool m_threadPool;
-
   std::shared_ptr<storage::CountryParentGetter> m_cpg = std::make_shared<storage::CountryParentGetter>();
 
   std::shared_ptr<storage::CountryInfoGetter> m_cig =
@@ -135,6 +133,9 @@ private:
   std::shared_ptr<NumMwmIds> m_numMwmIds = std::make_shared<NumMwmIds>();
 
   DataSourceStorage m_dataSourcesStorage;
+
+  // It is the last one: its destructor waits for the tasks, which use the members above.
+  base::ComputationalThreadPool m_threadPool;
 };
 }  // namespace routes_builder
 }  // namespace routing

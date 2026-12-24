@@ -507,7 +507,6 @@ private:
   std::map<std::string, m2::PointF> m_transitSymbolSizes;
 
   std::shared_ptr<routing::NumMwmIds> m_numMwmIDs;
-  std::shared_ptr<m4::Tree<routing::NumMwmId>> m_numMwmTree;
 
   TransitReadManager * m_transitReadManager = nullptr;
 

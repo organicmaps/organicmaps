@@ -59,7 +59,7 @@ class CrossMwmFixture : public generator::tests_support::TestRawGenerator
   FrozenDataSource m_dataSource;
   traffic::TrafficCache m_traffic;
   std::shared_ptr<NumMwmIds> m_ids = std::make_shared<NumMwmIds>();
-  std::shared_ptr<m4::Tree<NumMwmId>> m_tree = std::make_shared<m4::Tree<NumMwmId>>();
+  m4::Tree<NumMwmId> m_tree;
   std::map<std::string, m2::RectD> m_rects;
 
   void AddCountry(std::string const & name, double minLon, double maxLon)
@@ -67,7 +67,7 @@ class CrossMwmFixture : public generator::tests_support::TestRawGenerator
     platform::CountryFile const file(name);
     m_ids->RegisterFile(file);
     m_rects[name] = {mercator::FromLatLon(0, minLon), mercator::FromLatLon(2, maxLon)};
-    m_tree->Add(m_ids->GetId(file), m_rects[name]);
+    m_tree.Add(m_ids->GetId(file), m_rects[name]);
   }
 
   /// The 2nd segment of each |crossings| way crosses the border: true if its forward direction enters the map.
@@ -164,7 +164,7 @@ public:
       if (m_onNeighborsLookup)
         m_onNeighborsLookup();
       return m_rects.at(name);
-    }, m_ids, m_tree, m_traffic, m_dataSource);
+    }, m_ids, std::make_unique<m4::Tree<NumMwmId>>(m_tree), m_traffic, m_dataSource);
 
     RoutesResult result;
     auto const code =
