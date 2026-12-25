@@ -55,7 +55,7 @@ double AStarSubProgress::UpdateProgress(ms::LatLon const & current, ms::LatLon c
   return m_currentProgress;
 }
 
-double AStarSubProgress::UpdateProgress(double subSubProgressValue)
+double AStarSubProgress::UpdateProgress(double subSubProgressValue) const
 {
   return m_currentProgress + m_contributionCoef * subSubProgressValue;
 }
@@ -103,30 +103,36 @@ void AStarProgress::PushAndDropLastSubProgress()
 
   prevLast->Flush(m_subProgresses.back().GetMaxContribution());
   DropLastSubProgress();
+  UpdateLastPercent(m_subProgresses.back().GetProgress());
 }
 
 double AStarProgress::UpdateProgress(ms::LatLon const & current, ms::LatLon const & end)
 {
-  double const newProgress = UpdateProgressImpl(m_subProgresses.begin(), current, end) * 100.0;
-  m_lastPercentValue = std::max(m_lastPercentValue, newProgress);
+  UpdateLastPercent(m_subProgresses.back().UpdateProgress(current, end));
+  return m_lastPercentValue;
+}
+
+void AStarProgress::UpdateLastPercent(double lastSubProgressValue)
+{
+  double newProgress = lastSubProgressValue;
+  for (auto it = std::next(m_subProgresses.rbegin()); it != m_subProgresses.rend(); ++it)
+    newProgress = it->UpdateProgress(newProgress);
+
+  m_lastPercentValue = std::max(m_lastPercentValue, newProgress * 100.0);
 
   ASSERT(m_lastPercentValue < kMaxPercent || AlmostEqualAbs(m_lastPercentValue, kMaxPercent, 1e-5 /* eps */),
          (m_lastPercentValue, kMaxPercent));
 
   m_lastPercentValue = std::min(m_lastPercentValue, kMaxPercent);
-  return m_lastPercentValue;
 }
 
-double AStarProgress::GetLastPercent() const
+std::optional<double> AStarProgress::GetPercentToReport()
 {
-  return m_lastPercentValue;
-}
+  double constexpr kReportInterval = 0.5;
+  if (m_lastPercentValue - m_reportedPercentValue <= kReportInterval)
+    return {};
 
-double AStarProgress::UpdateProgressImpl(ListItem subProgress, ms::LatLon const & current, ms::LatLon const & end)
-{
-  if (std::next(subProgress) != m_subProgresses.end())
-    return subProgress->UpdateProgress(UpdateProgressImpl(std::next(subProgress), current, end));
-
-  return subProgress->UpdateProgress(current, end);
+  m_reportedPercentValue = m_lastPercentValue;
+  return m_reportedPercentValue;
 }
 }  // namespace routing
