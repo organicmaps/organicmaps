@@ -40,6 +40,7 @@ namespace cross_mwm_routing_tests
 using namespace routing;
 
 /// Three maps in a row (West, Middle, East), so a car route from West to East is built in the LeapsOnly mode.
+/// FarEast is the 4th one for the tests which need it.
 class CrossMwmMaps : public generator::tests_support::TestRawGenerator
 {
   FrozenDataSource m_dataSource;
@@ -89,6 +90,7 @@ public:
     AddCountry("West", 0, 2);
     AddCountry("Middle", 2, 4);
     AddCountry("East", 4, 6);
+    AddCountry("FarEast", 6, 8);
     // A neighbor of all the maps, which is not downloaded.
     AddCountry("Absent", 0, 6);
   }
@@ -153,7 +155,7 @@ public:
     IndexRouter router(VehicleType::Car, false /* loadAltitudes */, parentCountry,
                        [this](m2::PointD const & pt)
     {
-      for (auto const * name : {"West", "Middle", "East"})
+      for (auto const * name : {"West", "Middle", "East", "FarEast"})
         if (m_rects.at(name).IsPointInside(pt))
           return std::string(name);
       return std::string();
@@ -240,8 +242,8 @@ public:
 
   RouterResultCode Calculate(RouterDelegate const & delegate)
   {
-    // The straight way from the start to the finish.
-    return CrossMwmMaps::Calculate({m_startLat, 0.6}, {1, 5.4}, delegate, 534'000.0);
+    // The straight way from the start to the finish and the connector of the border roads.
+    return CrossMwmMaps::Calculate({m_startLat, 0.6}, {1, 5.4}, delegate, 534'000.0 + (1 - m_startLat) * 111'000.0);
   }
 };
 
@@ -345,6 +347,50 @@ UNIT_CLASS_TEST(CrossMwmFixture, CancelOnProgress)
   }
 }
 
+// The first two candidates are rejected: the start is connected with the last border road only.
+UNIT_TEST(CrossMwm_OnlyLastBorderRoadIsReachable)
+{
+  uint64_t constexpr kRoadsCount = 5;
+  CrossMwmFixture fixture({.m_borderRoadsCount = kRoadsCount,
+                           .m_startRoad = kRoadsCount,
+                           .m_borderTags = {{"highway", "primary"}, {"oneway", "yes"}}});
+  TEST_EQUAL(fixture.Calculate(RouterDelegate(RoutingOptions())), RouterResultCode::NoError, ());
+}
+
+// The one-way road leaves the map twice, and the start is connected with the last crossing only.
+UNIT_CLASS_TEST(CrossMwmMaps, OnlyLastCrossingOfRoadIsReachable)
+{
+  Way const border1{
+      1,
+      {{1, 1.8}, {1, 1.9}, {1, 2.1}, {0.9, 2.1}, {0.85, 2.1}, {0.85, 1.9}, {0.8, 1.9}, {0.8, 2.1}, {0.8, 2.2}},
+      {{"highway", "primary"}, {"oneway", "yes"}}};
+  Way const border2{2, {{1, 3.8}, {1, 3.9}, {1, 4.1}, {1, 4.2}}};
+
+  BuildMap("West", {border1, {10, {{1, 0.5}, {1, 1.7}, {0.8, 1.9}}}}, {{1, {{false, 1}, {true, 4}, {false, 6}}}});
+  BuildMap("Middle", {border1, border2, {11, {{1, 2.1}, {1, 3.8}}}, {12, {{0.8, 2.2}, {1, 3.8}}}},
+           {{1, {{true, 1}, {false, 4}, {true, 6}}}, {2, {false}}});
+  BuildMap("East", {border2, {13, {{1, 4.2}, {1, 5.5}}}}, {{2, {true}}});
+
+  TEST_EQUAL(Calculate({1, 0.6}, {1, 5.4}, RouterDelegate(RoutingOptions()), 545'000.0), RouterResultCode::NoError, ());
+}
+
+// The same for the finish: the one-way road enters its map twice, and only the first crossing is connected with it.
+UNIT_CLASS_TEST(CrossMwmMaps, OnlyFirstCrossingOfRoadReachesFinish)
+{
+  Way const border1{
+      1,
+      {{0.8, 2.2}, {0.8, 2.1}, {0.8, 1.9}, {0.85, 1.9}, {0.85, 2.1}, {0.9, 2.1}, {1, 2.1}, {1, 1.9}, {1, 1.8}},
+      {{"highway", "primary"}, {"oneway", "yes"}}};
+  Way const border2{2, {{1, 3.8}, {1, 3.9}, {1, 4.1}, {1, 4.2}}};
+
+  BuildMap("West", {border1, {10, {{1, 0.5}, {1, 1.7}, {0.8, 1.9}}}}, {{1, {{true, 1}, {false, 3}, {true, 6}}}});
+  BuildMap("Middle", {border1, border2, {11, {{1, 2.1}, {1, 3.8}}}, {12, {{0.8, 2.2}, {1, 3.8}}}},
+           {{1, {{false, 1}, {true, 3}, {false, 6}}}, {2, {false}}});
+  BuildMap("East", {border2, {13, {{1, 4.2}, {1, 5.5}}}}, {{2, {true}}});
+
+  TEST_EQUAL(Calculate({1, 5.4}, {1, 0.6}, RouterDelegate(RoutingOptions()), 545'000.0), RouterResultCode::NoError, ());
+}
+
 // The exit from West is the 2nd segment of the road, and the enter to Middle is the 3rd one, because the borders are
 // not precise. Both segments are in the route. See CrossMwmConnector::GetTransition().
 UNIT_CLASS_TEST(CrossMwmMaps, AdjacentBorderSegments)
@@ -385,6 +431,120 @@ UNIT_CLASS_TEST(CrossMwmMaps, TurnInOverlappedBorderSegments)
   BuildMap("East", {border2, {12, {{1, 4.2}, {1, 5.5}}}}, {{2, {true}}});
 
   TEST_EQUAL(Calculate({1, 5.4}, {1, 0.6}, RouterDelegate(RoutingOptions()), 540'000.0), RouterResultCode::NoError, ());
+}
+
+// Three one-way roads from West to FarEast, which are connected in the end maps only. The two better ones have toll
+// parts. The start and the finish are connected with all of them, and the leaps search doesn't know about these parts.
+void TestAvoidTollInMiddle(CrossMwmMaps & maps, std::string const & freeHighway)
+{
+  using Way = CrossMwmMaps::Way;
+  auto const border = [](uint64_t id, double lat, double lon, std::string const & highway = "primary")
+  {
+    return Way{id,
+               {{lat, lon - 0.2}, {lat, lon - 0.1}, {lat, lon + 0.1}, {lat, lon + 0.2}},
+               {{"highway", highway}, {"oneway", "yes"}}};
+  };
+  auto const inner = [](uint64_t id, double lat, double lon, bool isToll = false)
+  {
+    Way way{id, {{lat, lon - 0.8}, {lat, lon + 0.8}}};
+    if (isToll)
+      way.m_tags["toll"] = "yes";
+    return way;
+  };
+
+  double constexpr kLat1 = 1, kLat2 = 0.9, kFreeLat = 0.8;
+  Way const toll11 = border(1, kLat1, 2), toll12 = border(2, kLat1, 4), toll13 = border(3, kLat1, 6);
+  Way const toll21 = border(4, kLat2, 2), toll22 = border(5, kLat2, 4), toll23 = border(6, kLat2, 6);
+  Way const free1 = border(7, kFreeLat, 2, freeHighway), free2 = border(8, kFreeLat, 4, freeHighway),
+            free3 = border(9, kFreeLat, 6, freeHighway);
+
+  maps.BuildMap("West",
+                {toll11,
+                 toll21,
+                 free1,
+                 {20, {{1, 0.5}, {1, 1.7}, {1, 1.8}}},
+                 {21, {{1, 1.7}, {0.9, 1.8}}},
+                 {22, {{1, 1.7}, {0.8, 1.8}}}},
+                {{1, {false}}, {4, {false}}, {7, {false}}});
+  maps.BuildMap("Middle",
+                {toll11, toll12, toll21, toll22, free1, free2, inner(10, kLat1, 3, true /* isToll */),
+                 inner(11, kLat2, 3, true /* isToll */), inner(12, kFreeLat, 3)},
+                {{1, {true}}, {2, {false}}, {4, {true}}, {5, {false}}, {7, {true}}, {8, {false}}});
+  maps.BuildMap(
+      "East",
+      {toll12, toll13, toll22, toll23, free2, free3, inner(13, kLat1, 5), inner(14, kLat2, 5), inner(15, kFreeLat, 5)},
+      {{2, {true}}, {3, {false}}, {5, {true}}, {6, {false}}, {8, {true}}, {9, {false}}});
+  maps.BuildMap("FarEast",
+                {toll13,
+                 toll23,
+                 free3,
+                 {23, {{1, 6.2}, {1, 6.3}, {1, 7.5}}},
+                 {24, {{0.9, 6.2}, {1, 6.3}}},
+                 {25, {{0.8, 6.2}, {1, 6.3}}}},
+                {{3, {true}}, {6, {true}}, {9, {true}}});
+
+  ms::LatLon const start(1, 0.6), finish(1, 7.4);
+  TEST_EQUAL(maps.Calculate(start, finish, RouterDelegate(RoutingOptions()), 757'000.0), RouterResultCode::NoError, ());
+
+  // The first two candidates are rejected.
+  RoutingOptions options;
+  options.Add(RoutingOptions::Toll);
+  TEST_EQUAL(maps.Calculate(start, finish, RouterDelegate(options), 784'000.0), RouterResultCode::NoError, ());
+}
+
+// The free road has another highway category, so it's among the first candidates: 2 per category.
+UNIT_CLASS_TEST(CrossMwmMaps, AvoidTollInMiddle)
+{
+  TestAvoidTollInMiddle(*this, "secondary");
+}
+
+// The free road is the 3rd one of its category: it's taken with the next candidates, when the first ones are rejected.
+UNIT_CLASS_TEST(CrossMwmMaps, AvoidTollInMiddle_NextCandidates)
+{
+  TestAvoidTollInMiddle(*this, "primary");
+}
+
+// Four one-way roads from West to East, which are connected in the end maps only. All of them have toll parts in
+// Middle, so every candidate is rejected there.
+UNIT_CLASS_TEST(CrossMwmMaps, AvoidTollInMiddle_NoRoute)
+{
+  // These roads are long enough to be not dead ends without the toll roads, see IsDeadEnd() in index_router.cpp.
+  Way startRoad{100, {}}, finishRoad{101, {}};
+  for (int i = 0; i <= 300; ++i)
+  {
+    startRoad.m_points.push_back({1, 0.5 + 0.004 * i});
+    finishRoad.m_points.push_back({1, 4.3 + 0.004 * i});
+  }
+
+  std::vector<Way> west{startRoad}, middle, east{finishRoad};
+  Crossings westCrossings, middleCrossings, eastCrossings;
+  for (uint64_t i = 0; i < 4; ++i)
+  {
+    double const lat = 1 - 0.1 * i;
+    // Two highway categories, otherwise only 2 roads are among the first candidates.
+    Tags const tags{{"highway", i < 2 ? "primary" : "secondary"}, {"oneway", "yes"}};
+    Way const border1{2 * i + 1, {{lat, 1.8}, {lat, 1.9}, {lat, 2.1}, {lat, 2.2}}, tags};
+    Way const border2{2 * i + 2, {{lat, 3.8}, {lat, 3.9}, {lat, 4.1}, {lat, 4.2}}, tags};
+
+    west.insert(west.end(), {border1, {10 + i, {{1, 1.7}, {lat, 1.8}}}});
+    westCrossings[border1.m_id] = {false};
+    middle.insert(middle.end(),
+                  {border1, border2, {20 + i, {{lat, 2.2}, {lat, 3.8}}, {{"highway", "primary"}, {"toll", "yes"}}}});
+    middleCrossings[border1.m_id] = {true};
+    middleCrossings[border2.m_id] = {false};
+    east.insert(east.end(), {border2, {30 + i, {{lat, 4.2}, {1, 4.3}}}});
+    eastCrossings[border2.m_id] = {true};
+  }
+  BuildMap("West", west, westCrossings);
+  BuildMap("Middle", middle, middleCrossings);
+  BuildMap("East", east, eastCrossings);
+
+  ms::LatLon const start(1, 0.6), finish(1, 5.4);
+  TEST_EQUAL(Calculate(start, finish, RouterDelegate(RoutingOptions()), 534'000.0), RouterResultCode::NoError, ());
+
+  RoutingOptions options;
+  options.Add(RoutingOptions::Toll);
+  TEST_EQUAL(Calculate(start, finish, RouterDelegate(options), 0.0), RouterResultCode::RouteNotFound, ());
 }
 
 // The start is on the segment, which crosses the border. This segment is in both maps, but only one of them is taken

@@ -29,6 +29,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace traffic
@@ -245,6 +246,8 @@ private:
   class RoutesCalculator
   {
     std::map<std::pair<Segment, Segment>, RoutingResultT> m_cache;
+    /// The not found legs. The mode is here, because a leg can be found in Joints after JointSingleMwm.
+    std::set<std::tuple<Segment, Segment, WorldGraphMode>> m_failed;
     IndexGraphStarter & m_starter;
     RouterDelegate const & m_delegate;
 
