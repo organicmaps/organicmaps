@@ -170,4 +170,14 @@ std::string_view GetStringForExport(LocalizableString const & lstr);
 
 #define SKIP_VISITING(Type)                        \
   void operator()(Type, char const * = nullptr) {}
+
+inline constexpr char const * kSyncIdKey = "syncId";
+inline constexpr char const * kSyncLastChangedKey = "syncLastChanged";
+
+int64_t NowUtcMillis();
+std::string GenerateGuid();
+void TouchSyncProperties(Properties & props, bool updateTimestamp = true);
+std::string GetSyncId(Properties const & props);
+Timestamp GetSyncLastChanged(Properties const & props);
+
 }  // namespace kml

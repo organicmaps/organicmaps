@@ -64,6 +64,7 @@ set(SRC
   app/organicmaps/sdk/MapManager.cpp
   app/organicmaps/sdk/settings/UnitLocale.cpp
   app/organicmaps/sdk/settings/MapLanguageCode.cpp
+  app/organicmaps/sdk/settings/StorageProfilesJni.cpp
   app/organicmaps/sdk/sound/tts.cpp
   app/organicmaps/sdk/subway/SubwayManager.cpp
   app/organicmaps/sdk/TrackRecorder.cpp

@@ -81,6 +81,18 @@ set(SRC
   viewport_search_params.hpp
   viewport_search_callback.cpp
   viewport_search_callback.hpp
+  storage_profiles.cpp
+  storage_profiles.hpp
+  external_storage.cpp
+  external_storage.hpp
+  sftp_external_storage.cpp
+  sftp_external_storage.hpp
+  webdav_external_storage.cpp
+  webdav_external_storage.hpp
+  kml_sync_merger.cpp
+  kml_sync_merger.hpp
+  storage_sync_engine.cpp
+  storage_sync_engine.hpp
 )
 
 if (PLATFORM_DESKTOP)
@@ -90,6 +102,11 @@ if (PLATFORM_DESKTOP)
 endif()
 
 omim_add_library(${PROJECT_NAME} ${SRC})
+
+target_include_directories(${PROJECT_NAME} PRIVATE
+        "${OMIM_ROOT}/3party/minizip-ng"
+        "${CMAKE_BINARY_DIR}/3party/minizip"
+)
 
 target_link_libraries(${PROJECT_NAME}
   PUBLIC
@@ -106,6 +123,11 @@ target_link_libraries(${PROJECT_NAME}
     drape_frontend
   PRIVATE
     stb_image
+    minizip
+    libssh2
+    mbedtls
+    mbedx509
+    mbedcrypto
 )
 
 omim_add_test_subdirectory(map_integration_tests)

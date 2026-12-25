@@ -115,6 +115,12 @@ if (NOT WITH_SYSTEM_PROVIDED_3PARTY)
   set(MBEDTLS_LIBRARY "${CMAKE_CURRENT_BINARY_DIR}/mbedtls/library/${CMAKE_STATIC_LIBRARY_PREFIX}mbedtls${CMAKE_STATIC_LIBRARY_SUFFIX}")
   add_subdirectory(libssh2)
   add_dependencies(libssh2_static mbedtls mbedx509 mbedcrypto)
+
+  if (WIN32)
+    target_link_libraries(mbedcrypto PRIVATE bcrypt advapi32)
+    target_link_libraries(libssh2_static PRIVATE ws2_32)
+  endif()
+
   set(BUILD_SHARED_LIBS "${_om_saved_shared}")
   set(BUILD_TESTING "${_om_saved_testing}")
   set_target_properties(libssh2_static PROPERTIES UNITY_BUILD OFF)

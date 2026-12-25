@@ -139,6 +139,8 @@ public class MwmApplication extends Application implements Application.ActivityL
     getMapsReadiness().runWhenReady(() -> {
       ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
       ProcessLifecycleOwner.get().getLifecycle().addObserver(mProcessLifecycleObserver);
+      app.organicmaps.settings.StorageAutoSyncScheduler.getInstance().init(this);
+      app.organicmaps.settings.StorageProfilesManager.getInstance(this);
     });
 
     DownloaderNotifier.createNotificationChannel(this);
@@ -235,6 +237,7 @@ public class MwmApplication extends Application implements Application.ActivityL
     Logger.d(TAG);
 
     getLocationHelper().resumeLocationInForeground();
+    app.organicmaps.settings.StorageAutoSyncScheduler.getInstance().onForeground();
   }
 
   private void onBackground()
@@ -242,6 +245,7 @@ public class MwmApplication extends Application implements Application.ActivityL
     Logger.d(TAG);
 
     OsmUploadWork.startActionUploadOsmChanges(this);
+    app.organicmaps.settings.StorageAutoSyncScheduler.getInstance().onBackground();
     stopLocationInBackgroundIfUnused();
   }
 

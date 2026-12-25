@@ -984,4 +984,51 @@
     <string name="navigate_track_finish">Track Finish</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">No track remains in this direction. Select another point.</string>
+
+    <!-- SECTION: External Storages strings -->
+    <string name="prefs_group_external_storages">External Storages</string>
+    <string name="prefs_storage_profiles">Storage Profiles</string>
+    <string name="prefs_storage_profiles_description">View, create and modify existing profiles for external storages used to save bookmarks and tracks.</string>
+    <string name="add_storage_profile">Add storage profile</string>
+    <string name="no_storage_profiles">No storage profiles configured yet</string>
+    <string name="storage_type_sftp" translatable="false">SFTP</string>
+    <string name="storage_type_webdav" translatable="false">WebDAV</string>
+    <string name="delete_profile_confirmation">Delete this storage profile?</string>
+    <string name="storage_profile_name">Profile name</string>
+    <string name="storage_type">Storage type</string>
+    <string name="storage_host">Host</string>
+    <string name="storage_port">Port</string>
+    <string name="storage_username">Username</string>
+    <string name="storage_password">Password</string>
+    <string name="storage_remote_path">Start path</string>
+    <string name="storage_test_connection">Test connection</string>
+    <string name="storage_test">Test</string>
+    <string name="storage_testing_connection">Testing connection…</string>
+    <string name="storage_folder">Folder</string>
+    <string name="storage_folder_none">Not selected</string>
+    <string name="storage_sync">Sync</string>
+    <string name="storage_syncing">Syncing…</string>
+    <string name="storage_all_folders">Sync all folders</string>
+    <string name="storage_folders">Synchronized folders</string>
+    <string name="storage_error_no_folders_selected">Please select at least one folder or enable “Sync all folders”</string>
+    <string name="storage_last_sync">Last sync at</string>
+    <string name="storage_connection_success_title">Connection successful</string>
+    <string name="storage_connection_success_rw">Connected successfully. Read and write access verified.</string>
+    <string name="storage_connection_success_ro">Connected successfully (Read-only access).</string>
+    <string name="storage_connection_failed_title">Connection failed</string>
+    <string name="storage_sync_success_title">Sync completed</string>
+    <string name="storage_sync_success_ro_message">Synchronized folders: %d (Read-only storage)</string>
+    <string name="storage_sync_failed_title">Sync failed</string>
+    <string name="storage_sync_conflict_title">Folder name conflict</string>
+    <string name="storage_sync_conflict_message">The following local folders have the same name as folders on the server:\n\n%s\n\nHow would you like to proceed?</string>
+    <string name="storage_sync_conflict_merge">Merge into server folder</string>
+    <string name="storage_sync_conflict_replace">Replace with server folder</string>
+    <string name="storage_sync_success_no_changes">Checked folders: %d (no changes)</string>
+    <string name="storage_sync_success_message">Checked folders: %1$d, updated: %2$d</string>
+    <string name="storage_sync_success_ro_suffix"> (Read-only storage)</string>
+    <string name="storage_auto_sync_all">Auto-sync All</string>
+    <string name="storage_auto_sync_interval">Auto-sync interval (15–600 min)</string>
+    <string name="storage_error_invalid_sync_interval">Enter a value between 15 and 600 minutes</string>
+    <string name="storage_server_url">Server URL (https://…)</string>
+    <string name="storage_error_host_required">Host or Server URL is required</string>
 </resources>
