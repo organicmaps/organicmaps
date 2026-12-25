@@ -112,6 +112,7 @@ public:
       {"vi", 46},
       {"zh-Hans", kSimplifiedChineseCode},
       {"zh-Hant", kTraditionalChineseCode},
+      {"te", 49},
   });
 
   explicit CategoriesHolder(std::unique_ptr<Reader> && reader);

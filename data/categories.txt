@@ -6533,6 +6533,7 @@ sl:Bolnišnica
 sr:Болница|Bolnica
 sv:4Sjukhus
 sw:4Hospitali
+te:ఆసుపత్రి
 th:โรงพยาบาล|คลินิก
 tr:4Hastane
 uk:4Лікарня
@@ -7316,6 +7317,7 @@ sl:Lekarna
 sr:4Апотека|Апотеке|4Apoteka|Apoteke
 sv:3Apotek
 sw:Duka la dawa
+te:మందుల దుకాణం
 th:3ร้านขายยา
 tr:3Eczane
 uk:3Аптека
