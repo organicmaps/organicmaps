@@ -64,6 +64,20 @@ public:
     Tags m_tags = {{"highway", "primary"}};
   };
 
+  /// A segment of a way, which crosses the border.
+  struct Crossing
+  {
+    /// The crossing segment is the 2nd one of the way by default.
+    Crossing(bool forwardIsEnter, uint32_t segmentIdx = 1) : m_segmentIdx(segmentIdx), m_forwardIsEnter(forwardIsEnter)
+    {}
+
+    uint32_t m_segmentIdx;
+    /// True if the forward direction of the segment enters the map.
+    bool m_forwardIsEnter;
+  };
+  /// Way id -> its crossings.
+  using Crossings = std::map<uint64_t, std::vector<Crossing>>;
+
   /// Called when the router looks for the neighbors of a map.
   std::function<void()> m_onNeighborsLookup;
 
@@ -76,8 +90,7 @@ public:
     AddCountry("Absent", 0, 6);
   }
 
-  /// The 2nd segment of each |crossings| way crosses the border: true if its forward direction enters the map.
-  void BuildMap(std::string const & name, std::vector<Way> const & ways, std::map<uint64_t, bool> const & crossings)
+  void BuildMap(std::string const & name, std::vector<Way> const & ways, Crossings const & crossings)
   {
     auto const & info = GetGenInfo();
 
@@ -110,8 +123,13 @@ public:
     CHECK(Platform::MkDirChecked(crossingsDir), ());
     {
       std::ofstream file(base::JoinPath(crossingsDir, name));
-      for (auto const & [id, forwardIsEnter] : crossings)
-        generator::CrossMwmOsmWaysCollector::CrossMwmInfo::Dump({id, {{1 /* segment */, forwardIsEnter}}}, file);
+      for (auto const & [id, wayCrossings] : crossings)
+      {
+        generator::CrossMwmOsmWaysCollector::CrossMwmInfo info(id);
+        for (auto const & c : wayCrossings)
+          info.m_crossMwmSegments.emplace_back(c.m_segmentIdx, c.m_forwardIsEnter);
+        generator::CrossMwmOsmWaysCollector::CrossMwmInfo::Dump(info, file);
+      }
     }
     BuildCrossMwm(name, name);
 
@@ -187,7 +205,7 @@ public:
   {
     // The border roads are in both maps, the others are in one map only.
     std::vector<Way> west, middle;
-    std::map<uint64_t, bool> westCrossings, middleCrossings;
+    Crossings westCrossings, middleCrossings;
     Way connector{100, {{1, 3.8}}};
     for (uint64_t id = 1; id <= params.m_borderRoadsCount; ++id)
     {
@@ -195,8 +213,8 @@ public:
       Way const border{id, {{lat, 1.8}, {lat, 1.9}, {lat, 2.1}, {lat, 2.2}}, params.m_borderTags};
       west.push_back(border);
       middle.push_back(border);
-      westCrossings[id] = false;
-      middleCrossings[id] = true;
+      westCrossings[id] = {false};
+      middleCrossings[id] = {true};
       connector.m_points.push_back(border.m_points.back());
     }
 
@@ -205,11 +223,11 @@ public:
 
     west.push_back({102, {{m_startLat, 0.5}, {m_startLat, 1.8}}});
     middle.insert(middle.end(), {connector, eastBorder});
-    middleCrossings[kEastBorderId] = false;
+    middleCrossings[kEastBorderId] = {false};
 
     BuildMap("West", west, westCrossings);
     BuildMap("Middle", middle, middleCrossings);
-    BuildMap("East", {eastBorder, {103, {{1, 4.2}, {1, 5.5}}}}, {{kEastBorderId, true}});
+    BuildMap("East", {eastBorder, {103, {{1, 4.2}, {1, 5.5}}}}, {{kEastBorderId, {true}}});
   }
 
   RouterResultCode Calculate(RouterDelegate const & delegate)
@@ -259,6 +277,77 @@ UNIT_TEST(CrossMwm_BorderRoadsWithoutCategory)
 {
   CrossMwmFixture fixture({.m_borderTags = {{"highway", "path"}, {"motorcar", "yes"}}});
   TEST_EQUAL(fixture.Calculate(RouterDelegate(RoutingOptions())), RouterResultCode::NoError, ());
+}
+
+// The leap from the start is estimated by the straight line with a low speed, so the leaps search goes from the start
+// to the border road 2 through the roads 1 and 3. The direct road from the start is a better variant of this route.
+// The start is off the road: its connector must be in every variant.
+UNIT_CLASS_TEST(CrossMwmMaps, LoopAtStart)
+{
+  Tags const fast = {{"highway", "trunk"}, {"maxspeed", "120"}};
+  auto const border = [&fast](uint64_t id, double lat, double lon)
+  { return Way{id, {{lat, lon - 0.05}, {lat, lon - 0.02}, {lat, lon + 0.02}, {lat, lon + 0.05}}, fast}; };
+  Way const border1 = border(1, 1.8, 2), border2 = border(2, 0.2, 2), border3 = border(3, 1, 2),
+            border4 = border(4, 1, 4);
+
+  BuildMap("West",
+           {border1,
+            border2,
+            border3,
+            {10, {{1.8, 1.5}, {1.8, 1.95}}, fast},
+            {11, {{1.8, 1.95}, {1, 1.7}, {0.2, 1.95}}, fast},
+            {12, {{1, 1.95}, {0.2, 1.95}}, fast}},
+           {{1, {false}}, {2, {false}}, {3, {false}}});
+  BuildMap(
+      "Middle",
+      {border1, border2, border3, border4, {13, {{1.8, 2.05}, {1, 2.05}}, fast}, {14, {{0.2, 2.05}, {1, 3.95}}, fast}},
+      {{1, {true}}, {2, {true}}, {3, {true}}, {4, {false}}});
+  BuildMap("East", {border4, {15, {{1, 4.05}, {1, 5.5}}, fast}}, {{4, {true}}});
+
+  TEST_EQUAL(Calculate({1.802, 1.9}, {1, 5.4}, RouterDelegate(RoutingOptions()), 594'000.0), RouterResultCode::NoError,
+             ());
+}
+
+// The exit from West is the 2nd segment of the road, and the enter to Middle is the 3rd one, because the borders are
+// not precise. Both segments are in the route. See CrossMwmConnector::GetTransition().
+UNIT_CLASS_TEST(CrossMwmMaps, AdjacentBorderSegments)
+{
+  Way const border1{1, {{1, 1.8}, {1, 1.9}, {1.1, 2}, {1, 2.1}, {1, 2.2}}};
+  Way const border2{2, {{1, 3.8}, {1, 3.9}, {1, 4.1}, {1, 4.2}}};
+
+  BuildMap("West", {border1, {10, {{1, 0.5}, {1, 1.8}}}}, {{1, {{false, 1}}}});
+  BuildMap("Middle", {border1, border2, {11, {{1, 2.2}, {1, 3.8}}}}, {{1, {{true, 2}}}, {2, {false}}});
+  BuildMap("East", {border2, {12, {{1, 4.2}, {1, 5.5}}}}, {{2, {true}}});
+
+  TEST_EQUAL(Calculate({1, 0.6}, {1, 5.4}, RouterDelegate(RoutingOptions()), 543'000.0), RouterResultCode::NoError, ());
+}
+
+// The reverse trip, where the borders overlap: the exit from Middle is the 2nd segment of the road, and the enter to
+// West is the 3rd one, which is passed before it. The leg in West repeats both segments.
+UNIT_CLASS_TEST(CrossMwmMaps, OverlappedBorderSegments)
+{
+  Way const border1{1, {{1, 1.8}, {1, 1.9}, {1.1, 2}, {1, 2.1}, {1, 2.2}}};
+  Way const border2{2, {{1, 3.8}, {1, 3.9}, {1, 4.1}, {1, 4.2}}};
+
+  BuildMap("West", {border1, {10, {{1, 0.5}, {1, 1.8}}}}, {{1, {{false, 2}}}});
+  BuildMap("Middle", {border1, border2, {11, {{1, 2.2}, {1, 3.8}}}}, {{1, {{true, 1}}}, {2, {false}}});
+  BuildMap("East", {border2, {12, {{1, 4.2}, {1, 5.5}}}}, {{2, {true}}});
+
+  TEST_EQUAL(Calculate({1, 5.4}, {1, 0.6}, RouterDelegate(RoutingOptions()), 543'000.0), RouterResultCode::NoError, ());
+}
+
+// The same borders, but the route turns away from the border road between these two segments: only the enter is on
+// the way of the leg in West.
+UNIT_CLASS_TEST(CrossMwmMaps, TurnInOverlappedBorderSegments)
+{
+  Way const border1{1, {{1, 1.8}, {1, 1.9}, {1.1, 2}, {1, 2.1}, {1, 2.2}}};
+  Way const border2{2, {{1, 3.8}, {1, 3.9}, {1, 4.1}, {1, 4.2}}};
+
+  BuildMap("West", {border1, {10, {{1, 0.5}, {1, 1.5}, {1.1, 2}}}}, {{1, {{false, 2}}}});
+  BuildMap("Middle", {border1, border2, {11, {{1, 2.2}, {1, 3.8}}}}, {{1, {{true, 1}}}, {2, {false}}});
+  BuildMap("East", {border2, {12, {{1, 4.2}, {1, 5.5}}}}, {{2, {true}}});
+
+  TEST_EQUAL(Calculate({1, 5.4}, {1, 0.6}, RouterDelegate(RoutingOptions()), 540'000.0), RouterResultCode::NoError, ());
 }
 
 // The stages of the route build take 15%, 55% and 30% of the progress. Every leg must take its whole share of the
