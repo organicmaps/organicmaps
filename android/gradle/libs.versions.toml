@@ -30,6 +30,7 @@ androidx-media = "1.7.1"
 androidx-preference = "1.2.1"
 androidx-recyclerview = "1.4.0"
 androidx-test-runner = "1.7.0"
+androidx-wear-ongoing = "1.1.1"
 # Newer versions require minSdk 23
 # noinspection GradleDependency
 androidx-work = "2.10.5"
@@ -92,6 +93,7 @@ androidx-media = { module = "androidx.media:media", version.ref = "androidx-medi
 androidx-preference = { module = "androidx.preference:preference", version.ref = "androidx-preference" }
 androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "androidx-recyclerview" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
+androidx-wear-ongoing = { module = "androidx.wear:wear-ongoing", version.ref = "androidx-wear-ongoing" }
 androidx-work = { module = "androidx.work:work-runtime", version.ref = "androidx-work" }
 
 detekt-cli = { module = "io.gitlab.arturbosch.detekt:detekt-cli", version.ref = "detekt" }

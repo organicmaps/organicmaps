@@ -36,6 +36,8 @@ dependencies {
     implementation project(':libs:branding')
     implementation project(':libs:wear-protocol')
     implementation project(':libs:wear-protocol-gms')
+    implementation libs.androidx.core
+    implementation libs.androidx.wear.ongoing
     implementation libs.google.gms.wearable
 
     testImplementation libs.androidx.junit

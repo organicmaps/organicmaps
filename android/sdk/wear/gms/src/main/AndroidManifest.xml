@@ -2,9 +2,9 @@
 
   <!--
     Registers the Google Wear Data Layer publisher at process startup. This module is consumed by
-    Google debug and beta only, so the merger adds this provider to those two variants; every other
-    variant never sees it and falls back to the no-op in WearBridge. The provider is a manifest
-    component, so R8 keeps WearBridgeInitProvider automatically — no @Keep required.
+    Google debug and beta only, so the merger adds these components to those two variants; every
+    other variant never sees them and falls back to the no-op in WearBridge. The provider is a
+    manifest component, so R8 keeps WearBridgeInitProvider automatically — no @Keep required.
     ${applicationId} keeps the authority unique per install (debug/beta/release coexistence).
   -->
   <application>
@@ -12,6 +12,17 @@
       android:name="app.organicmaps.sdk.wear.gms.WearBridgeInitProvider"
       android:authorities="${applicationId}.wear-bridge-init"
       android:exported="false" />
+    <service
+      android:name="app.organicmaps.sdk.wear.gms.WearNavigationSyncService"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+        <data
+          android:host="*"
+          android:path="/organicmaps/navigation/sync"
+          android:scheme="wear" />
+      </intent-filter>
+    </service>
   </application>
 
 </manifest>
