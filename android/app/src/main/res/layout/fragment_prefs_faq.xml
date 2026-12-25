@@ -22,6 +22,4 @@
       android:layout_height="wrap_content"
       android:layout_gravity="bottom|end"
       android:layout_margin="@dimen/margin_base" />
-    <include layout="@layout/shadow_top" />
-    <include layout="@layout/shadow_bottom" />
   </FrameLayout>
