@@ -80,6 +80,7 @@ public:
 
   /// Called when the router looks for the neighbors of a map.
   std::function<void()> m_onNeighborsLookup;
+  bool m_needAlternatives = false;
 
   CrossMwmMaps()
   {
@@ -137,8 +138,7 @@ public:
     CHECK_EQUAL(res.second, MwmSet::RegResult::Success, (name));
   }
 
-  RouterResultCode Calculate(ms::LatLon const & start, ms::LatLon const & finish, RouterDelegate const & delegate,
-                             double expectedDistanceM)
+  RouterResultCode Calculate(Checkpoints const & checkpoints, RouterDelegate const & delegate, RoutesResult & result)
   {
     // Maps of one country: no penalty for crossing the borders.
     auto const parentCountry = [](std::string const & name) -> std::string
@@ -162,10 +162,15 @@ public:
       return m_rects.at(name);
     }, m_ids, m_tree, m_traffic, m_dataSource);
 
+    return router.CalculateRoute(checkpoints, {}, false /* adjustToPrevRoute */, m_needAlternatives, delegate, result);
+  }
+
+  RouterResultCode Calculate(ms::LatLon const & start, ms::LatLon const & finish, RouterDelegate const & delegate,
+                             double expectedDistanceM)
+  {
     RoutesResult result;
     auto const code =
-        router.CalculateRoute(Checkpoints(mercator::FromLatLon(start), mercator::FromLatLon(finish)), {},
-                              false /* adjustToPrevRoute */, false /* needAlternatives */, delegate, result);
+        Calculate(Checkpoints(mercator::FromLatLon(start), mercator::FromLatLon(finish)), delegate, result);
     if (code == RouterResultCode::NoError)
     {
       auto const & route = result.GetActive().GetRouteSegments();
@@ -306,6 +311,44 @@ UNIT_CLASS_TEST(CrossMwmMaps, LoopAtStart)
 
   TEST_EQUAL(Calculate({1.802, 1.9}, {1, 5.4}, RouterDelegate(RoutingOptions()), 594'000.0), RouterResultCode::NoError,
              ());
+}
+
+std::vector<float> CollectProgress(std::function<RouterResultCode(RouterDelegate const &)> const & calculate)
+{
+  std::vector<float> progress = {0};
+  RouterDelegate delegate{RoutingOptions()};
+  delegate.SetProgressCallback([&progress](float percent) { progress.push_back(percent); });
+  TEST_EQUAL(calculate(delegate), RouterResultCode::NoError, ());
+  return progress;
+}
+
+// The way from West to East and back, so an alternative route is calculated too.
+UNIT_CLASS_TEST(CrossMwmFixture, CancelOnProgress)
+{
+  auto const start = mercator::FromLatLon(1, 0.6), middle = mercator::FromLatLon(1, 5.4);
+  Checkpoints const checkpoints({start, middle, start});
+  m_needAlternatives = true;
+
+  auto const progress = CollectProgress([&](RouterDelegate const & delegate)
+  {
+    RoutesResult result;
+    return CrossMwmMaps::Calculate(checkpoints, delegate, result);
+  });
+
+  for (size_t i = 1; i < progress.size(); ++i)
+  {
+    RouterDelegate delegate{RoutingOptions()};
+    size_t count = 0;
+    delegate.SetProgressCallback([&](float)
+    {
+      if (++count == i)
+        delegate.Cancel();
+    });
+
+    RoutesResult result;
+    auto const code = CrossMwmMaps::Calculate(checkpoints, delegate, result);
+    TEST_EQUAL(code, RouterResultCode::Cancelled, (i, progress));
+  }
 }
 
 // The exit from West is the 2nd segment of the road, and the enter to Middle is the 3rd one, because the borders are
