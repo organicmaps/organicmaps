@@ -1218,7 +1218,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   {
     SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
     progress->AppendSubProgress(AStarSubProgress(kCandidatesStageContribution));
-    double const candidateContribution = kCandidatesStageContribution / (2 * candidates.size());
+    // Relative to the stage: 2 legs (from the start and to the finish) for each candidate.
+    double const legContribution = 0.5 / candidates.size();
 
     // Select best candidate by calculating start/end sub-routes and using candidateMidWeights.
     RouteWeight bestW = GetAStarWeightMax<RouteWeight>();
@@ -1228,8 +1229,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
       LOG(LDEBUG, ("Process leaps:", c.m_distance, c.m_path));
 
       size_t const sz = c.m_path.size();
-      auto const * r1 = calculator.Calc2Times(c.m_path[0], c.m_path[1], progress, candidateContribution);
-      auto const * r2 = calculator.Calc2Times(c.m_path[sz - 2], c.m_path[sz - 1], progress, candidateContribution);
+      auto const * r1 = calculator.Calc2Times(c.m_path[0], c.m_path[1], progress, legContribution);
+      auto const * r2 = calculator.Calc2Times(c.m_path[sz - 2], c.m_path[sz - 1], progress, legContribution);
 
       if (r1 && r2)
       {
@@ -1749,21 +1750,20 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
   if (m_delegate.IsCancelled())
     return nullptr;
 
-  auto itCache = m_cache.insert({{beg, end}, {}});
-  auto * res = &itCache.first->second;
+  auto const [it, inserted] = m_cache.try_emplace(std::pair{beg, end});
+  auto & res = it->second;
 
-  // Actually, we can (should?) append/push-drop progress even if the route is already in cache,
-  // but I'd like to avoid this unnecessary actions here.
-  if (itCache.second)
+  // The route from the cache takes its share of the progress too. The failed one doesn't, because it can be retried.
+  progress->AppendSubProgress({m_starter.GetPoint(beg, true), m_starter.GetPoint(end, true), progressCoef});
+  // The calculation can throw, e.g. MwmDataSource does it when the route build is cancelled.
+  SCOPE_GUARD(dropProgress, [&progress]() { progress->DropLastSubProgress(); });
+
+  if (inserted)
   {
     LOG(LDEBUG, ("Calculating sub-route:", beg, end));
-    progress->AppendSubProgress({m_starter.GetPoint(beg, true), m_starter.GetPoint(end, true), progressCoef});
-    // The calculation can throw, e.g. MwmDataSource does it when the route build is cancelled.
-    SCOPE_GUARD(dropProgress, [&progress]() { progress->DropLastSubProgress(); });
 
     using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
-    JointsStarter jointStarter(m_starter);
-    jointStarter.Init(beg, end);
+    JointsStarter jointStarter(m_starter, beg, end);
 
     using Vertex = JointsStarter::Vertex;
     using Edge = JointsStarter::Edge;
@@ -1777,25 +1777,23 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
     RoutingResult<JointSegment, RouteWeight> route;
     using AlgoT = AStarAlgorithm<Vertex, Edge, Weight>;
 
-    if (AlgoT().FindPathBidirectional(params, route) == AlgoT::Result::OK)
+    if (AlgoT().FindPathBidirectional(params, route) != AlgoT::Result::OK)
     {
-      LOG(LDEBUG, ("Sub-route weight:", route.m_distance));
-
-      res->m_path = jointStarter.ReconstructPath(route.m_path);
-      res->m_distance = route.m_distance;
-
-      dropProgress.release();
-      progress->PushAndDropLastSubProgress();
-    }
-    else
-    {
-      m_cache.erase(itCache.first);
+      m_cache.erase(it);
       return nullptr;
     }
+
+    LOG(LDEBUG, ("Sub-route weight:", route.m_distance));
+
+    res.m_path = jointStarter.ReconstructPath(route.m_path);
+    res.m_distance = route.m_distance;
   }
 
-  CHECK(!res->Empty(), ());
-  return res;
+  dropProgress.release();
+  progress->PushAndDropLastSubProgress();
+
+  CHECK(!res.Empty(), ());
+  return &res;
 }
 
 IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc2Times(Segment const & beg, Segment const & end,

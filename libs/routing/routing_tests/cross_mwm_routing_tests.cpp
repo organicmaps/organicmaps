@@ -3,6 +3,7 @@
 #include "generator/cross_mwm_osm_ways_collector.hpp"
 #include "generator/generator_tests_support/test_generator.hpp"
 
+#include "routing/base/astar_progress.hpp"
 #include "routing/index_router.hpp"
 #include "routing/route.hpp"
 #include "routing/router_delegate.hpp"
@@ -206,13 +207,33 @@ UNIT_CLASS_TEST(CrossMwmFixture, CancelOnNeighborsLookup)
 }
 
 // The forward wave of the leaps search is exhausted before the backward one is started, if there are few border roads.
-// 2 roads are checked in the test above. With 40 roads the backward wave is started by the periodic switch.
+// 2 roads are checked in the test above. With 40 roads, see CrossMwm_Progress, the backward wave is started by
+// the periodic switch.
 UNIT_TEST(CrossMwm_FewBorderRoads)
 {
-  for (uint64_t const borderRoadsCount : {1, 40})
-  {
-    CrossMwmFixture fixture(borderRoadsCount);
-    TEST_EQUAL(fixture.Calculate(RouterDelegate(RoutingOptions())), RouterResultCode::NoError, (borderRoadsCount));
-  }
+  CrossMwmFixture fixture(1);
+  TEST_EQUAL(fixture.Calculate(RouterDelegate(RoutingOptions())), RouterResultCode::NoError, ());
+}
+
+// The stages of the route build take 15%, 55% and 30% of the progress. Every leg must take its whole share of the
+// stage, also when it's in the cache. Otherwise the progress is too low until the end of the stage, and jumps then.
+UNIT_TEST(CrossMwm_Progress)
+{
+  // Enough border roads for the progress updates in the calculation of the legs, see JunctionVisitor.
+  CrossMwmFixture fixture(40);
+
+  std::vector<float> progress;
+  RouterDelegate delegate{RoutingOptions()};
+  delegate.SetProgressCallback([&progress](float percent) { progress.push_back(percent); });
+  TEST_EQUAL(fixture.Calculate(delegate), RouterResultCode::NoError, ());
+
+  size_t const count = progress.size();
+  TEST_GREATER(count, 2, ());
+  // An update from the legs of the 2nd candidate, the last one. Both legs of the 1st candidate are done.
+  TEST_GREATER(progress[count - 2], AStarProgress::kMaxPercent * (0.15 + 0.55 / 2), (progress));
+  // An update from the 2nd leap of the best candidate. The 1st leap from 3 was in the cache.
+  // It can be exactly at the end of the 1st leap.
+  TEST_GREATER_OR_EQUAL(progress[count - 1], static_cast<float>(AStarProgress::kMaxPercent * (0.15 + 0.55 + 0.3 / 3)),
+                        (progress));
 }
 }  // namespace cross_mwm_routing_tests
