@@ -501,11 +501,9 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
   BidirectionalStepContext * cur = &forward;
   BidirectionalStepContext * nxt = &backward;
 
-  auto const EmitResult = [&forward, &backward, &bestPathRealLength, &emitter]()
+  auto const EmitResult = [&params, &forward, &backward, &bestPathRealLength, &emitter]()
   {
-    // No problem if length check fails, but we still emit the result.
-    // Happens with "transit" route because of length, haven't seen with regular car route.
-    // ASSERT(params.m_checkLengthCallback(bestPathRealLength), ());
+    ASSERT(params.m_checkLengthCallback(bestPathRealLength), ());
 
     RoutingResult<Vertex, Weight> result;
     forward.tree.ReconstructPath(forward.bestVertex, result.m_path);
@@ -518,9 +516,8 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
 
   // Before the first result, exhausting either queue proves that there is no path. The exception is the forward queue
   // with |m_onlyBackwardReachesFinal|: while |finalVertex| is in the backward queue, i.e. until the first backward
-  // step, this step can still connect it with the forward wave. This step isn't made for all searches: with a length
-  // limit, the joined waves can give a path over the limit. If the emitter requests more results, the remaining wave
-  // may still find alternatives by meeting vertices already visited by the exhausted wave, so continue until both
+  // step, this step can still connect it with the forward wave. If the emitter requests more results, the remaining
+  // wave may still find alternatives by meeting vertices already visited by the exhausted wave, so continue until both
   // queues are empty.
   uint32_t steps = 0;
   PeriodicPollCancellable periodicCancellable(params.m_cancellable);
@@ -617,18 +614,20 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
         // find the reduced length of the path's parts in the reduced forward and backward graphs.
         auto const curPathReducedLength = stateW.distance + distW;
         // No epsilon here: it is ok to overshoot slightly.
-        if ((!foundAnyPath || bestPathReducedLength > curPathReducedLength) &&
-            graph.AreWavesConnectible(forward.tree, stateW.vertex, backward.tree))
+        if (!foundAnyPath || bestPathReducedLength > curPathReducedLength)
         {
-          bestPathReducedLength = curPathReducedLength;
+          auto const curPathRealLength = fullLength + distW + nxt->pS - nxt->ConsistentHeuristic(stateW.vertex);
+          // Each wave is within the length limit, but the joined path can be over it.
+          if (params.m_checkLengthCallback(curPathRealLength) &&
+              graph.AreWavesConnectible(forward.tree, stateW.vertex, backward.tree))
+          {
+            bestPathReducedLength = curPathReducedLength;
+            bestPathRealLength = curPathRealLength;
 
-          bestPathRealLength = stateV.distance + weight + distW;
-          bestPathRealLength += cur->pS - pV;
-          bestPathRealLength += nxt->pS - nxt->ConsistentHeuristic(stateW.vertex);
-
-          foundAnyPath = foundAnyPathEver = true;
-          cur->bestVertex = stateV.vertex;
-          nxt->bestVertex = stateW.vertex;
+            foundAnyPath = foundAnyPathEver = true;
+            cur->bestVertex = stateV.vertex;
+            nxt->bestVertex = stateW.vertex;
+          }
         }
       }
 

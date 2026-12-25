@@ -438,7 +438,7 @@ void IndexRouter::SwapAltRouteToActive()
   std::swap(m_lastRoute, m_lastAltRoute);
   std::swap(m_lastFakeEdges, m_lastAltFakeEdges);
   // Keep rebuilding the variant the user follows instead of the fastest one (issue #13205). Transit
-  // keeps the default weights: its alternative also scales the walking weights that
+  // keeps the default weights: its alternative also adds the boarding penalties that
   // TransitWorldGraph::CheckLength budgets, so a rebuild with them could find no route at all.
   if (m_vehicleType != VehicleType::Transit)
     m_activeStrategy = OtherStrategy(m_activeStrategy);

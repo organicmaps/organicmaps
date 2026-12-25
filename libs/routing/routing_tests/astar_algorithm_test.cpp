@@ -226,6 +226,27 @@ UNIT_TEST(AStarAlgorithm_CheckLength)
   TEST_EQUAL(result, Algorithm::Result::NoPath, ());
 }
 
+// The waves meet after the periodic switch: each part of the path is within the limit, but not the whole path.
+UNIT_TEST(AStarAlgorithm_CheckLengthOfJoinedWaves)
+{
+  uint32_t constexpr kFinish = 200;
+  UndirectedGraph graph;
+  for (uint32_t i = 0; i < kFinish; ++i)
+    graph.AddEdge(i, i + 1, 1);
+
+  for (double const limit : {kFinish - 1, kFinish})
+  {
+    auto checkLength = [limit](double weight) { return weight <= limit; };
+    Algorithm::ParamsForTests<decltype(checkLength)> params(graph, 0u /* startVertex */, kFinish,
+                                                            std::move(checkLength));
+    auto const expected = limit < kFinish ? Algorithm::Result::NoPath : Algorithm::Result::OK;
+
+    RoutingResult<uint32_t, double> result;
+    TEST_EQUAL(Algorithm().FindPath(params, result), expected, (limit));
+    TEST_EQUAL(Algorithm().FindPathBidirectional(params, result), expected, (limit));
+  }
+}
+
 UNIT_TEST(AdjustRoute)
 {
   UndirectedGraph graph;
