@@ -78,10 +78,15 @@ final class MailComposer: NSObject {
   }
 
   private static func showMailComposingAlert(recipients: [String]) {
-    let text = String(format: L("email_error_body"), recipients.joined(separator: ";"))
+    let address = recipients.joined(separator: ";")
+    let text = String(format: L("email_error_body"), address)
     let alert = UIAlertController(title: L("email_error_title"), message: text, preferredStyle: .alert)
-    let action = UIAlertAction(title: L("ok"), style: .default, handler: nil)
-    alert.addAction(action)
+    // Users of web mail or apps that do not handle mailto: can paste the address themselves.
+    alert.addAction(UIAlertAction(title: L("email_copy_address"), style: .default) { _ in
+      UIPasteboard.general.string = address
+      Toast.show(withText: String(format: L("copied_to_clipboard"), address), alignment: .bottom, pinToSafeArea: false)
+    })
+    alert.addAction(UIAlertAction(title: L("ok"), style: .cancel, handler: nil))
     topViewController.present(alert, animated: true, completion: nil)
   }
 }
