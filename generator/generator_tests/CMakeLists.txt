@@ -51,6 +51,7 @@ set(SRC
   tag_admixer_test.cpp
   tesselator_test.cpp
   triangles_tree_coding_test.cpp
+  turn_restrictions_tests.cpp
   types_helper.hpp
 )
 
