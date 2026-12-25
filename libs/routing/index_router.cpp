@@ -994,32 +994,46 @@ RouterResultCode IndexRouter::CalculateSubroute(Checkpoints const & checkpoints,
   UNREACHABLE();
 }
 
+namespace
+{
+using JointsAlgorithm = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+
+/// \note There is no length limit, because only the transit has it, see SetupAlgorithmMode().
+JointsAlgorithm::Result FindJointPath(IndexGraphStarter & starter, Segment const & beg, Segment const & end,
+                                      RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
+                                      RoutingResult<Segment, RouteWeight> & result)
+{
+  using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
+  JointsStarter jointStarter(starter, beg, end);
+
+  using Visitor = JunctionVisitor<JointsStarter>;
+  JointsAlgorithm::Params<Visitor> params(jointStarter, jointStarter.GetStartJoint(), jointStarter.GetFinishJoint(),
+                                          delegate.GetCancellable(),
+                                          Visitor(jointStarter, delegate, kVisitPeriod, progress));
+
+  RoutingResult<JointSegment, RouteWeight> route;
+  auto const code = JointsAlgorithm().FindPathBidirectional(params, route);
+  if (code == JointsAlgorithm::Result::OK)
+  {
+    result.m_path = jointStarter.ReconstructPath(route.m_path);
+    result.m_distance = route.m_distance;
+  }
+  return code;
+}
+}  // namespace
+
 RouterResultCode IndexRouter::CalculateSubrouteJointsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
                                                           std::shared_ptr<AStarProgress> const & progress,
                                                           std::vector<Segment> & subroute)
 {
-  using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
-  JointsStarter jointStarter(starter, starter.GetStartSegment(), starter.GetFinishSegment());
-
-  using Visitor = JunctionVisitor<JointsStarter>;
-  Visitor visitor(jointStarter, delegate, kVisitPeriod, progress);
-
-  using Vertex = JointsStarter::Vertex;
-  using Edge = JointsStarter::Edge;
-  using Weight = JointsStarter::Weight;
-
-  AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor, AStarLengthChecker> params(
-      jointStarter, jointStarter.GetStartJoint(), jointStarter.GetFinishJoint(), delegate.GetCancellable(),
-      std::move(visitor), AStarLengthChecker(starter));
-
-  RoutingResult<Vertex, Weight> routingResult;
-  RouterResultCode const result = FindPath<Vertex, Edge, Weight>(params, {} /* mwmIds */, routingResult);
-
+  RoutingResultT routingResult;
+  auto const result = ConvertResult<JointSegment, JointEdge, RouteWeight>(
+      FindJointPath(starter, starter.GetStartSegment(), starter.GetFinishSegment(), delegate, progress, routingResult));
   if (result != RouterResultCode::NoError)
     return result;
 
   LOG(LINFO, ("Result route weight:", routingResult.m_distance));
-  subroute = jointStarter.ReconstructPath(routingResult.m_path);
+  subroute = std::move(routingResult.m_path);
   return result;
 }
 
@@ -1090,7 +1104,6 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
     SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
     progress->AppendSubProgress(leapsProgress);
 
-    // No need to call CheckLength in cross-mwm routine, thus we avoid calling GetRoadGeometry().
     using Visitor = JunctionVisitor<LeapsGraph>;
     AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor> params(
         leapsGraph, leapsGraph.GetStartSegment(), leapsGraph.GetFinishSegment(), delegate.GetCancellable(),
@@ -1785,46 +1798,28 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
   auto const [it, inserted] = m_cache.try_emplace(std::pair{beg, end});
   auto & res = it->second;
 
-  // The route from the cache takes its share of the progress too. The failed one doesn't, because it can be retried.
+  // The route from the cache takes its share of the progress too.
+  if (!inserted)
+  {
+    TakeProgressShare(progress, progressCoef);
+    return &res;
+  }
+
   progress->AppendSubProgress({m_starter.GetPoint(beg, true), m_starter.GetPoint(end, true), progressCoef});
   // The calculation can throw, e.g. MwmDataSource does it when the route build is cancelled.
   SCOPE_GUARD(dropProgress, [&progress]() { progress->DropLastSubProgress(); });
 
-  if (inserted)
+  LOG(LDEBUG, ("Calculating sub-route:", beg, end));
+  if (FindJointPath(m_starter, beg, end, m_delegate, progress, res) != JointsAlgorithm::Result::OK)
   {
-    LOG(LDEBUG, ("Calculating sub-route:", beg, end));
-
-    using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
-    JointsStarter jointStarter(m_starter, beg, end);
-
-    using Vertex = JointsStarter::Vertex;
-    using Edge = JointsStarter::Edge;
-    using Weight = JointsStarter::Weight;
-
-    using Visitor = JunctionVisitor<JointsStarter>;
-    AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor, AStarLengthChecker> params(
-        jointStarter, jointStarter.GetStartJoint(), jointStarter.GetFinishJoint(), m_delegate.GetCancellable(),
-        Visitor(jointStarter, m_delegate, kVisitPeriod, progress), AStarLengthChecker(m_starter));
-
-    RoutingResult<JointSegment, RouteWeight> route;
-    using AlgoT = AStarAlgorithm<Vertex, Edge, Weight>;
-
-    if (AlgoT().FindPathBidirectional(params, route) != AlgoT::Result::OK)
-    {
-      m_cache.erase(it);
-      return nullptr;
-    }
-
-    LOG(LDEBUG, ("Sub-route weight:", route.m_distance));
-
-    res.m_path = jointStarter.ReconstructPath(route.m_path);
-    res.m_distance = route.m_distance;
+    m_cache.erase(it);
+    return nullptr;
   }
+  LOG(LDEBUG, ("Sub-route weight:", res.m_distance));
+  CHECK(!res.Empty(), ());
 
   dropProgress.release();
   PushAndReportProgress(progress);
-
-  CHECK(!res.Empty(), ());
   return &res;
 }
 
