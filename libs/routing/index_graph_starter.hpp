@@ -101,11 +101,19 @@ public:
 
   bool CheckLength(RouteWeight const & weight);
 
+  /// @name The time in seconds from the departure to the start of the search, zero by default.
+  /// Conditional access and speed limits depend on it.
+  /// @{
+  void SetStartTime(double timeS) { m_startTimeS = timeS; }
+  double GetStartTime() const { return m_startTimeS; }
+  /// @}
+
   void GetEdgeList(astar::VertexData<JointSegment, Weight> const & parentVertexData, Segment const & segment,
                    bool isOutgoing, JointEdgeListT & edges, WeightListT & parentWeights) const
   {
-    return m_graph.GetEdgeList(parentVertexData, segment, isOutgoing, true /* useAccessConditional */, edges,
-                               parentWeights);
+    auto data = parentVertexData;
+    data.m_realDistance += Weight(m_startTimeS);
+    return m_graph.GetEdgeList(data, segment, isOutgoing, true /* useAccessConditional */, edges, parentWeights);
   }
 
   // AStarGraph overridings:
@@ -237,6 +245,7 @@ private:
   // Finish segment id
   Ending m_finish;
   double m_startToFinishDistanceM;
+  double m_startTimeS = 0.0;
   FakeGraph m_fake;
   GuidesGraph m_guides;
   uint32_t m_fakeNumerationStart;

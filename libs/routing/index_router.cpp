@@ -200,13 +200,13 @@ bool IsTheSameSegments(m2::PointD const & seg1From, m2::PointD const & seg1To, m
   return (seg1From == seg2From && seg1To == seg2To) || (seg1From == seg2To && seg1To == seg2From);
 }
 
-bool IsDeadEnd(Segment const & segment, bool isOutgoing, bool useRoutingOptions, WorldGraph & worldGraph,
-               std::set<Segment> & visitedSegments)
+bool IsDeadEnd(Segment const & segment, bool isOutgoing, bool useRoutingOptions, RouteWeight const & time,
+               WorldGraph & worldGraph, std::set<Segment> & visitedSegments)
 {
   // Maximum size (in Segment) of an island in road graph which may be found by the method.
   size_t constexpr kDeadEndTestLimit = 250;
 
-  return !CheckGraphConnectivity(segment, isOutgoing, useRoutingOptions, kDeadEndTestLimit, worldGraph,
+  return !CheckGraphConnectivity(segment, isOutgoing, useRoutingOptions, time, kDeadEndTestLimit, worldGraph,
                                  visitedSegments);
 }
 
@@ -214,14 +214,14 @@ bool IsDeadEnd(Segment const & segment, bool isOutgoing, bool useRoutingOptions,
 /// from (to) |segment| inside it: the cluster has no |otherEnding| segments.
 /// \param deadEnds the clusters without |otherEnding| found before: their segments are dead ends too, because the
 /// cluster of a segment in them is a part of them.
-bool IsDeadEndCached(Segment const & segment, bool isOutgoing, bool useRoutingOptions, WorldGraph & worldGraph,
-                     std::set<Segment> const & otherEnding, std::set<Segment> & deadEnds)
+bool IsDeadEndCached(Segment const & segment, bool isOutgoing, bool useRoutingOptions, RouteWeight const & time,
+                     WorldGraph & worldGraph, std::set<Segment> const & otherEnding, std::set<Segment> & deadEnds)
 {
   if (deadEnds.count(segment) != 0)
     return true;
 
   std::set<Segment> visitedSegments;
-  if (!IsDeadEnd(segment, isOutgoing, useRoutingOptions, worldGraph, visitedSegments))
+  if (!IsDeadEnd(segment, isOutgoing, useRoutingOptions, time, worldGraph, visitedSegments))
     return false;
 
   if (std::ranges::any_of(otherEnding, [&visitedSegments](Segment const & s) { return visitedSegments.contains(s); }))
@@ -238,8 +238,8 @@ bool IsDeadEndCached(Segment const & segment, bool isOutgoing, bool useRoutingOp
 /// \returns true if the |ending| segments belong to a graph cluster (island), which is smaller than
 /// kIsolatedClusterLimit and has no |other| ending segments, and fills |cluster| with it.
 /// \note Routing options are not used: an ending, which is isolated by them, is not moved, and the route is not found.
-bool IsIsolatedEnding(FakeEnding const & ending, FakeEnding const & other, bool isOutgoing, WorldGraph & worldGraph,
-                      std::set<Segment> & cluster)
+bool IsIsolatedEnding(FakeEnding const & ending, FakeEnding const & other, bool isOutgoing, RouteWeight const & time,
+                      WorldGraph & worldGraph, std::set<Segment> & cluster)
 {
   // Maximum size (in Segment) of a cluster to move a route ending out of. It bounds the time spent
   // on a route which is really not found.
@@ -248,8 +248,8 @@ bool IsIsolatedEnding(FakeEnding const & ending, FakeEnding const & other, bool 
   for (auto const & projection : ending.m_projections)
   {
     if (!cluster.contains(projection.m_segment) &&
-        CheckGraphConnectivity(projection.m_segment, isOutgoing, false /* useRoutingOptions */, kIsolatedClusterLimit,
-                               worldGraph, cluster))
+        CheckGraphConnectivity(projection.m_segment, isOutgoing, false /* useRoutingOptions */, time,
+                               kIsolatedClusterLimit, worldGraph, cluster))
     {
       return false;
     }
@@ -322,6 +322,24 @@ std::vector<RouteWarning> CollectRouteWarnings(std::vector<Segment> const & segm
   }
 
   return warnings;
+}
+
+/// @param[in] startTime The time in seconds from the departure to the start of the |segments|.
+/// @return The times from the departure to the end of each segment.
+std::vector<double> CalculateTimes(IndexGraphStarter const & starter, std::vector<Segment> const & segments,
+                                   double startTime)
+{
+  std::vector<double> times;
+  times.reserve(segments.size());
+
+  double time = startTime + starter.CalculateETAWithoutPenalty(segments.front());
+  times.push_back(time);
+  for (size_t i = 1; i < segments.size(); ++i)
+  {
+    time += starter.CalculateETA(segments[i - 1], segments[i], static_cast<time_t>(time));
+    times.push_back(time);
+  }
+  return times;
 }
 }  // namespace
 
@@ -800,6 +818,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   PointsOnEdgesSnapping snapping(*this, *graph);
   size_t snappingVariants = 1;
   size_t const subroutesCount = checkpoints.GetNumSubroutes();
+  double subrouteStartTime = 0.0;
   // |i| is incremented when the subroute is built, see the snapping variants below.
   for (size_t i = checkpoints.GetPassedIdx(); i < subroutesCount;)
   {
@@ -820,8 +839,8 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
       bool const isLastSubroute = (i == subroutesCount - 1);
 
       bool startIsCodirectional = false;
-      int const snapResult = snapping.Snap(startCheckpoint, finishCheckpoint, startDirection, startFakeEnding,
-                                           finishFakeEnding, startIsCodirectional);
+      int const snapResult = snapping.Snap(startCheckpoint, finishCheckpoint, subrouteStartTime, startDirection,
+                                           startFakeEnding, finishFakeEnding, startIsCodirectional);
       // Another snapping variant may find no ending, but the route is not found anyway.
       if (snapResult != 0 && snappingVariants > 1)
         return RouterResultCode::RouteNotFound;
@@ -868,6 +887,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
     uint32_t const fakeNumerationStart = starter ? starter->GetNumFakeSegments() + startIdx : startIdx;
     IndexGraphStarter subrouteStarter(startFakeEnding, finishFakeEnding, fakeNumerationStart,
                                       isStartSegmentStrictForward, *graph);
+    subrouteStarter.SetStartTime(subrouteStartTime);
 
     if (m_guides.IsAttached())
     {
@@ -918,6 +938,8 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
       return result;
 
     IndexGraphStarter::CheckValidRoute(subroute);
+    if (i + 1 < subroutesCount)
+      subrouteStartTime = CalculateTimes(subrouteStarter, subroute, subrouteStartTime).back();
 
     segments.insert(segments.end(), subroute.begin(), subroute.end());
 
@@ -1231,12 +1253,17 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
       LOG(LDEBUG, ("Process leaps:", c.m_distance, c.m_path));
 
       size_t const sz = c.m_path.size();
-      auto const * r1 = calculator.Calc2Times(c.m_path[0], c.m_path[1], progress, candidateContribution);
-      auto const * r2 = calculator.Calc2Times(c.m_path[sz - 2], c.m_path[sz - 1], progress, candidateContribution);
+      auto const * r1 =
+          calculator.Calc2Times(c.m_path[0], c.m_path[1], {} /* weightToBeg */, progress, candidateContribution);
+      if (!r1)
+        continue;
 
-      if (r1 && r2)
+      RouteWeight const weightToLast = r1->m_distance + candidateMidWeights[i];
+      auto const * r2 =
+          calculator.Calc2Times(c.m_path[sz - 2], c.m_path[sz - 1], weightToLast, progress, candidateContribution);
+      if (r2)
       {
-        RouteWeight const w = r1->m_distance + candidateMidWeights[i] + r2->m_distance;
+        RouteWeight const w = weightToLast + r2->m_distance;
         if (w < bestW)
         {
           bestW = w;
@@ -1427,7 +1454,7 @@ std::unique_ptr<WorldGraph> IndexRouter::MakeWorldGraph(RoutingOptions graphAvoi
                                              std::move(transitGraphLoader), m_estimator);
 }
 
-int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::PointD const & finish,
+int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::PointD const & finish, double startTime,
                                              m2::PointD const & direction, FakeEnding & startEnding,
                                              FakeEnding & finishEnding, bool & startIsCodirectional)
 {
@@ -1439,6 +1466,7 @@ int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::Point
       return m_hasOnlyDeadEnds ? 3 : 1;
   }
 
+  m_finishTime = RouteWeight(startTime);
   std::vector<Segment> finishSegments;
   bool dummy;
   if (!FindBestSegments(finish, {} /* direction */, false /* isOutgoing */, finishSegments, dummy))
@@ -1495,8 +1523,9 @@ void IndexRouter::PointsOnEdgesSnapping::EraseIfDeadEnd(m2::PointD const & check
     auto const & featureId = fullRoadInfo.m_featureId;
     Segment const segment(m_router.m_dataSource.GetNumMwmId(featureId.m_mwmId), featureId.m_index,
                           squaredDistAndIndex.second, true /* forward */);
-    return m_isolated.contains(segment) || IsDeadEndCached(segment, isOutgoing, false /* useRoutingOptions */, m_graph,
-                                                           GetOtherEnding(isOutgoing), deadEnds);
+    return m_isolated.contains(segment) ||
+           IsDeadEndCached(segment, isOutgoing, false /* useRoutingOptions */, GetTime(isOutgoing), m_graph,
+                           GetOtherEnding(isOutgoing), deadEnds);
   });
 }
 
@@ -1509,7 +1538,7 @@ bool IndexRouter::PointsOnEdgesSnapping::ExcludeIsolatedEndings(FakeEnding const
   auto const exclude = [&](FakeEnding const & ending, FakeEnding const & other, bool isOutgoing)
   {
     std::set<Segment> cluster;
-    if (!IsIsolatedEnding(ending, other, isOutgoing, m_graph, cluster))
+    if (!IsIsolatedEnding(ending, other, isOutgoing, GetTime(isOutgoing), m_graph, cluster))
       return false;
     m_isolated.merge(cluster);
     return true;
@@ -1708,8 +1737,8 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
   auto const isGood = [&](EdgeProjectionT const & edgeProj)
   {
     auto const segment = ConvertEdgeToSegment(*m_router.m_numMwmIds, edgeProj.first);
-    if (IsDeadEndCached(segment, isOutgoing, true /* useRoutingOptions */, m_graph, GetOtherEnding(isOutgoing),
-                        deadEnds[1]))
+    if (IsDeadEndCached(segment, isOutgoing, true /* useRoutingOptions */, GetTime(isOutgoing), m_graph,
+                        GetOtherEnding(isOutgoing), deadEnds[1]))
     {
       return false;
     }
@@ -1745,6 +1774,7 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
 }
 
 IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment const & beg, Segment const & end,
+                                                                        RouteWeight const & weightToBeg,
                                                                         ProgressPtrT const & progress,
                                                                         double progressCoef)
 {
@@ -1757,6 +1787,10 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
   {
     LOG(LDEBUG, ("Calculating sub-route:", beg, end));
     progress->AppendSubProgress({m_starter.GetPoint(beg, true), m_starter.GetPoint(end, true), progressCoef});
+
+    double const startTime = m_starter.GetStartTime();
+    m_starter.SetStartTime(startTime + weightToBeg.GetWeight());
+    SCOPE_GUARD(startTimeGuard, [&] { m_starter.SetStartTime(startTime); });
 
     using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
     JointsStarter jointStarter(m_starter);
@@ -1797,6 +1831,7 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
 }
 
 IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc2Times(Segment const & beg, Segment const & end,
+                                                                              RouteWeight const & weightToBeg,
                                                                               ProgressPtrT const & progress,
                                                                               double progressCoef)
 {
@@ -1804,11 +1839,11 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc2Times(Se
   /// Enter Tuscany motorway (43.5016115, 11.1872607) is splitted by MWM boundaries many times.
 
   m_starter.GetGraph().SetMode(WorldGraphMode::JointSingleMwm);
-  auto const * r = Calc(beg, end, progress, progressCoef);
+  auto const * r = Calc(beg, end, weightToBeg, progress, progressCoef);
   if (r == nullptr)
   {
     m_starter.GetGraph().SetMode(WorldGraphMode::Joints);
-    r = Calc(beg, end, progress, progressCoef);
+    r = Calc(beg, end, weightToBeg, progress, progressCoef);
   }
   return r;
 }
@@ -1862,6 +1897,7 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
     for (size_t finishLeapStart : arrEnd)
     {
       size_t maxStart = 0;
+      RouteWeight currentWeight = GetAStarWeightZero<RouteWeight>();
 
       auto const runAStarAlgorithm = [&](size_t start, size_t end, WorldGraphMode mode)
       {
@@ -1877,7 +1913,7 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
         // worldGraph.ClearCachedGraphs();
         worldGraph.SetMode(mode);
 
-        return calculator.Calc(input[start], input[end], progress, contribCoef);
+        return calculator.Calc(input[start], input[end], currentWeight, progress, contribCoef);
       };
 
       std::vector<std::vector<Segment>> paths;
@@ -1914,7 +1950,6 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
       };
 
       size_t lastPrev = 0;
-      RouteWeight currentWeight = GetAStarWeightZero<RouteWeight>();
       RouteWeight lastWeight = currentWeight;
 
       for (size_t i = startLeapEnd; i <= finishLeapStart; ++i)
@@ -2030,18 +2065,7 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
   IndexRoadGraph roadGraph(starter, segments, junctions, m_dataSource);
   starter.GetGraph().SetMode(WorldGraphMode::NoLeaps);
 
-  std::vector<double> times;
-  times.reserve(segments.size());
-
-  // Time at first route point - weight of first segment.
-  double time = starter.CalculateETAWithoutPenalty(segments.front());
-  times.emplace_back(time);
-
-  for (size_t i = 1; i < segments.size(); ++i)
-  {
-    time += starter.CalculateETA(segments[i - 1], segments[i], static_cast<time_t>(time));
-    times.emplace_back(time);
-  }
+  auto const times = CalculateTimes(starter, segments, 0.0 /* startTime */);
 
   m_directionsEngine->SetVehicleType(m_vehicleType);
   ReconstructRoute(*m_directionsEngine, roadGraph, cancellable, junctions, routeAltitudes, times, route);

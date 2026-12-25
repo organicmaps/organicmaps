@@ -120,8 +120,8 @@ bool RectCoversPolyline(IRoadGraph::PointWithAltitudeVec const & junctions, m2::
 }
 
 // TODO(AB): Consider using std::unordered_set instead of std::set for better performance.
-bool CheckGraphConnectivity(Segment const & start, bool isOutgoing, bool useRoutingOptions, size_t limit,
-                            WorldGraph & graph, std::set<Segment> & marked)
+bool CheckGraphConnectivity(Segment const & start, bool isOutgoing, bool useRoutingOptions, RouteWeight const & time,
+                            size_t limit, WorldGraph & graph, std::set<Segment> & marked)
 {
   std::queue<Segment> q;
   q.push(start);
@@ -138,7 +138,7 @@ bool CheckGraphConnectivity(Segment const & start, bool isOutgoing, bool useRout
 
     // Note. If |isOutgoing| == true outgoing edges are looked for.
     // If |isOutgoing| == false it's the finish. So ingoing edges are looked for.
-    graph.GetEdgeList(u, isOutgoing, useRoutingOptions, edges);
+    graph.GetEdgeList({u, time}, isOutgoing, useRoutingOptions, true /* useAccessConditional */, edges);
     for (auto const & edge : edges)
     {
       auto const & v = edge.GetTarget();

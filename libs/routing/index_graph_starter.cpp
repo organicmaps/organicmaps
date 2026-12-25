@@ -159,6 +159,7 @@ void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & v
   CHECK_NOT_EQUAL(m_graph.GetMode(), WorldGraphMode::LeapsOnly, ());
 
   auto const & segment = vertexData.m_vertex;
+  auto const realDistance = vertexData.m_realDistance + Weight(m_startTimeS);
   // Weight used only when isOutgoing = false for passing to m_guides and placing to |edges|.
   RouteWeight ingoingSegmentWeight;
   if (!isOutgoing)
@@ -183,7 +184,7 @@ void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & v
         }
         else
         {
-          astar::VertexData const replacedFakeSegment(real, vertexData.m_realDistance);
+          astar::VertexData const replacedFakeSegment(real, realDistance);
           m_graph.GetEdgeList(replacedFakeSegment, isOutgoing, true /* useRoutingOptions */, useAccessConditional,
                               edges);
           if (!isOutgoing)
@@ -210,7 +211,7 @@ void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & v
   }
   else
   {
-    m_graph.GetEdgeList(vertexData, isOutgoing, true /* useRoutingOptions */, useAccessConditional, edges);
+    m_graph.GetEdgeList({segment, realDistance}, isOutgoing, true /* useRoutingOptions */, useAccessConditional, edges);
   }
 
   AddFakeEdges(segment, isOutgoing, edges);
