@@ -591,6 +591,11 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     return RouterResultCode::InternalError;
   }
 
+  // A cancelled calculation can have another code, e.g. if only its alternative route or the next checkpoint is not
+  // found because of the cancellation.
+  if (delegate.IsCancelled())
+    return RouterResultCode::Cancelled;
+
   if (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings)
   {
     // Calculate middle point of the longest length-diff part. nullopt if routes are equal.
@@ -1241,12 +1246,17 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
   progress->AppendSubProgress(AStarSubProgress(1 - kLeapsStageContribution - kCandidatesStageContribution));
 
+  // The candidates may be not found because of the cancellation.
+  if (delegate.IsCancelled())
+    return RouterResultCode::Cancelled;
+
   if (bestC == nullptr)
     return RouterResultCode::RouteNotFound;
 
   // Calculate route for the best candidate.
   RoutingResultT result;
-  ProcessLeapsJoints(bestC->m_path, starter, progress, calculator, result);
+  if (ProcessLeapsJoints(bestC->m_path, starter, progress, calculator, result) == RouterResultCode::Cancelled)
+    return RouterResultCode::Cancelled;
 
   if (result.Empty())
     return RouterResultCode::RouteNotFound;
@@ -1740,7 +1750,7 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
                                                                         ProgressPtrT const & progress,
                                                                         double progressCoef)
 {
-  // The callers handle a cancelled search like a not found route, and go on with the next one.
+  // Don't start a new search after the cancellation. The callers tell it from a not found route by IsCancelled().
   if (m_delegate.IsCancelled())
     return nullptr;
 
@@ -1901,7 +1911,7 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
           }
           paths.push_back(path);
         }
-        else
+        else if (!calculator.IsCancelled())
         {
           // This may happen when "Avoid roads option" is enabled.
           // Cross-mwm LeapsGraph returns paths regardless of this option.
@@ -1938,6 +1948,9 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
         RoutingResultT const * res = nullptr;
         if (res = tryBuildRoute(prev, next, WorldGraphMode::JointSingleMwm); !res)
         {
+          if (calculator.IsCancelled())
+            return RouterResultCode::Cancelled;
+
           // As written above, it may happen when "Avoid option" is enabled.
           // Possibile recover here is to shift |prev| and |next| to skip this "bad" MWM, and build a new
           // (mode = Joints) route (via several MWMs).
@@ -1962,7 +1975,7 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
             next += 2;
 
           if (res = tryBuildRoute(prev, next, WorldGraphMode::Joints); !res)
-            return RouterResultCode::RouteNotFound;
+            return calculator.IsCancelled() ? RouterResultCode::Cancelled : RouterResultCode::RouteNotFound;
         }
 
         lastPrev = prev;
