@@ -261,6 +261,35 @@ UNIT_TEST(CrossMwm_BorderRoadsWithoutCategory)
   TEST_EQUAL(fixture.Calculate(RouterDelegate(RoutingOptions())), RouterResultCode::NoError, ());
 }
 
+// The leap from the start is estimated by the straight line with a low speed, so the leaps search goes from the start
+// to the border road 2 through the roads 1 and 3. The direct road from the start is a better variant of this route.
+// The start is off the road: its connector must be in every variant.
+UNIT_CLASS_TEST(CrossMwmMaps, LoopAtStart)
+{
+  Tags const fast = {{"highway", "trunk"}, {"maxspeed", "120"}};
+  auto const border = [&fast](uint64_t id, double lat, double lon)
+  { return Way{id, {{lat, lon - 0.05}, {lat, lon - 0.02}, {lat, lon + 0.02}, {lat, lon + 0.05}}, fast}; };
+  Way const border1 = border(1, 1.8, 2), border2 = border(2, 0.2, 2), border3 = border(3, 1, 2),
+            border4 = border(4, 1, 4);
+
+  BuildMap("West",
+           {border1,
+            border2,
+            border3,
+            {10, {{1.8, 1.5}, {1.8, 1.95}}, fast},
+            {11, {{1.8, 1.95}, {1, 1.7}, {0.2, 1.95}}, fast},
+            {12, {{1, 1.95}, {0.2, 1.95}}, fast}},
+           {{1, false}, {2, false}, {3, false}});
+  BuildMap(
+      "Middle",
+      {border1, border2, border3, border4, {13, {{1.8, 2.05}, {1, 2.05}}, fast}, {14, {{0.2, 2.05}, {1, 3.95}}, fast}},
+      {{1, true}, {2, true}, {3, true}, {4, false}});
+  BuildMap("East", {border4, {15, {{1, 4.05}, {1, 5.5}}, fast}}, {{4, true}});
+
+  TEST_EQUAL(Calculate({1.802, 1.9}, {1, 5.4}, RouterDelegate(RoutingOptions()), 594'000.0), RouterResultCode::NoError,
+             ());
+}
+
 // The stages of the route build take 15%, 55% and 30% of the progress. Every leg must take its whole share of the
 // stage, also when it's in the cache. Otherwise the progress is too low until the end of the stage, and jumps then.
 UNIT_TEST(CrossMwm_Progress)
