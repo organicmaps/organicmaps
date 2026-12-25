@@ -216,8 +216,8 @@ public:
 
   RouterResultCode Calculate(RouterDelegate const & delegate)
   {
-    // The straight way from the start to the finish.
-    return CrossMwmMaps::Calculate({m_startLat, 0.6}, {1, 5.4}, delegate, 534'000.0);
+    // The straight way from the start to the finish and the connector of the border roads.
+    return CrossMwmMaps::Calculate({m_startLat, 0.6}, {1, 5.4}, delegate, 534'000.0 + (1 - m_startLat) * 111'000.0);
   }
 };
 
@@ -299,6 +299,16 @@ std::vector<float> CollectProgress(std::function<RouterResultCode(RouterDelegate
   delegate.SetProgressCallback([&progress](float percent) { progress.push_back(percent); });
   TEST_EQUAL(calculate(delegate), RouterResultCode::NoError, ());
   return progress;
+}
+
+// The first two candidates are rejected: the start is connected with the last border road only.
+UNIT_TEST(CrossMwm_OnlyLastBorderRoadIsReachable)
+{
+  uint64_t constexpr kRoadsCount = 5;
+  CrossMwmFixture fixture({.m_borderRoadsCount = kRoadsCount,
+                           .m_startRoad = kRoadsCount,
+                           .m_borderTags = {{"highway", "primary"}, {"oneway", "yes"}}});
+  TEST_EQUAL(fixture.Calculate(RouterDelegate(RoutingOptions())), RouterResultCode::NoError, ());
 }
 
 // The start is on the segment, which crosses the border. This segment is in both maps, but only one of them is taken

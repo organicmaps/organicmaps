@@ -1080,6 +1080,74 @@ void CollapseForward_ReverseLoops(std::vector<Segment> & path)
       ++i;
   }
 }
+
+struct LeapsCandidate
+{
+  std::vector<Segment> m_path;
+  RouteWeight m_distance;
+  // Without the legs from the start and to the finish.
+  RouteWeight m_midWeight;
+};
+
+/// Heuristic to reduce the number of candidates: moves the best of |routes|, no more than *2* of each highway category.
+/// https://github.com/organicmaps/organicmaps/issues/2998
+/// https://github.com/organicmaps/organicmaps/issues/3625
+/// @param[in,out] routes Sorted by weight. The first one is always taken.
+std::vector<LeapsCandidate> TakeCandidates(IndexGraphStarter const & starter, std::vector<LeapsCandidate> & routes)
+{
+  class HighwayCategoryChecker
+  {
+    IndexGraphStarter const & m_starter;
+    std::array<uint8_t, static_cast<uint8_t>(HighwayCategory::Unknown)> m_curr, m_upper;
+
+  public:
+    HighwayCategoryChecker(IndexGraphStarter const & starter) : m_starter(starter)
+    {
+      // Check Germany_Italy_Malcesine test when changing this constants.
+      // 2 - max number of leaps candidates per highway category.
+      // Total number of candidates will be definitely less than 2 * size(HighwayCategory).
+      m_curr.fill(0);
+      m_upper.fill(2);
+    }
+    bool operator()(Segment const & seg)
+    {
+      HighwayCategory const cat = m_starter.GetHighwayCategory(seg);
+      // Only the fake segments have no category.
+      ASSERT(cat != HighwayCategory::Unknown, (seg));
+
+      uint8_t const idx = static_cast<uint8_t>(cat);
+      ASSERT_LESS(idx, m_curr.size(), ());
+      return ++m_curr[idx] <= m_upper[idx];
+    }
+  };
+
+  // Use Feature's index as a key: 0 - end vertex of the first edge; 1 - beg vertex of the last edge.
+  std::set<uint32_t> keys[2];
+  HighwayCategoryChecker checkers[2] = {starter, starter};
+
+  std::vector<LeapsCandidate> candidates, others;
+  for (auto & r : routes)
+  {
+    Segment const * be[] = {&r.m_path[1], &r.m_path[r.m_path.size() - 2]};
+    bool isCandidate = false;
+    for (uint8_t idx = 0; idx < 2 && !isCandidate; ++idx)
+    {
+      if (keys[idx].insert(be[idx]->GetFeatureId()).second && checkers[idx](*be[idx]))
+      {
+        uint8_t const nextIdx = (idx + 1) % 2;
+        keys[nextIdx].insert(be[nextIdx]->GetFeatureId());
+        checkers[nextIdx](*be[nextIdx]);
+
+        isCandidate = true;
+      }
+    }
+    (isCandidate ? candidates : others).push_back(std::move(r));
+  }
+  routes = std::move(others);
+
+  LOG(LINFO, ("Filtered candidates count =", candidates.size()));
+  return candidates;
+}
 }  // namespace
 
 RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const & checkpoints, size_t subrouteIdx,
@@ -1093,8 +1161,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   using Weight = LeapsGraph::Weight;
 
   // Get cross-mwm routes-candidates.
-  std::vector<RoutingResultT> candidates;
-  std::vector<RouteWeight> candidateMidWeights;
+  // |routes| are the other ones, in case all the candidates are rejected.
+  std::vector<LeapsCandidate> candidates, routes;
 
   {
     LeapsGraph leapsGraph(starter, MwmHierarchyHandler(m_numMwmIds, m_countryParentNameGetterFn));
@@ -1120,7 +1188,6 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
 
     // Use Feature's index as a key to avoid multiple vertices with the same feature but a bit different segment.
     using EdgeKeyT = std::array<uint32_t, 2>;
-    std::vector<RoutingResultT> routes;
     std::set<EdgeKeyT> edges;
     std::set<uint32_t> keys[2];  // 0 - end vertex of the first edge; 1 - beg vertex of the last edge
 
@@ -1146,7 +1213,7 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
       {
         keys[0].insert(be[0]);
         keys[1].insert(be[1]);
-        routes.push_back(std::move(route));
+        routes.push_back({std::move(route.m_path), route.m_distance, {}});
       }
 
       // Stop if got needed number of vertices.
@@ -1161,65 +1228,18 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
       return ConvertResult<Vertex, Edge, Weight>(result);
 
     std::sort(routes.begin(), routes.end(),
-              [](RoutingResultT const & l, RoutingResultT const & r) { return l.m_distance < r.m_distance; });
+              [](LeapsCandidate const & l, LeapsCandidate const & r) { return l.m_distance < r.m_distance; });
 
-    // Additional heuristic to reduce number of candidates.
-    // Group candidates by category and accept no more than *2* routes of each.
-    // https://github.com/organicmaps/organicmaps/issues/2998
-    // https://github.com/organicmaps/organicmaps/issues/3625
-    class HighwayCategoryChecker
+    candidates = TakeCandidates(starter, routes);
+
+    // The weights are taken from the cross-mwm graph before the purge below.
+    for (auto * container : {&candidates, &routes})
     {
-      IndexGraphStarter const & m_starter;
-      std::array<uint8_t, static_cast<uint8_t>(HighwayCategory::Unknown)> m_curr, m_upper;
-
-    public:
-      HighwayCategoryChecker(IndexGraphStarter const & starter) : m_starter(starter)
+      for (auto & c : *container)
       {
-        // Check Germany_Italy_Malcesine test when changing this constants.
-        // 2 - max number of leaps candidates per highway category.
-        // Total number of candidates will be definitely less than 2 * size(HighwayCategory).
-        m_curr.fill(0);
-        m_upper.fill(2);
+        CollapseForward_ReverseLoops(c.m_path);
+        c.m_midWeight = leapsGraph.CalcMiddleCrossMwmWeight(c.m_path);
       }
-      bool operator()(Segment const & seg)
-      {
-        HighwayCategory const cat = m_starter.GetHighwayCategory(seg);
-        // Only the fake segments have no category.
-        ASSERT(cat != HighwayCategory::Unknown, (seg));
-
-        uint8_t const idx = static_cast<uint8_t>(cat);
-        ASSERT_LESS(idx, m_curr.size(), ());
-        return ++m_curr[idx] <= m_upper[idx];
-      }
-    };
-
-    keys[0].clear();
-    keys[1].clear();
-    HighwayCategoryChecker checkers[2] = {starter, starter};
-
-    for (auto & r : routes)
-    {
-      Segment const * be[] = {&r.m_path[1], &r.m_path[r.m_path.size() - 2]};
-      for (uint8_t idx = 0; idx < 2; ++idx)
-      {
-        if (keys[idx].insert(be[idx]->GetFeatureId()).second && checkers[idx](*be[idx]))
-        {
-          uint8_t const nextIdx = (idx + 1) % 2;
-          keys[nextIdx].insert(be[nextIdx]->GetFeatureId());
-          checkers[nextIdx](*be[nextIdx]);
-
-          candidates.push_back(std::move(r));
-          break;
-        }
-      }
-    }
-
-    LOG(LINFO, ("Filtered candidates count =", candidates.size()));
-    candidateMidWeights.reserve(candidates.size());
-    for (auto & c : candidates)
-    {
-      CollapseForward_ReverseLoops(c.m_path);
-      candidateMidWeights.push_back(leapsGraph.CalcMiddleCrossMwmWeight(c.m_path));
     }
   }
 
@@ -1232,42 +1252,65 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
     delegate.OnProgress(*percent);
 
   RoutesCalculator calculator(starter, delegate);
-  RoutingResultT const * bestC = nullptr;
+  LeapsCandidate const * bestC = nullptr;
 
   {
     SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
     progress->AppendSubProgress(AStarSubProgress(kCandidatesStageContribution));
-    // The first route is always a candidate, see HighwayCategoryChecker.
     ASSERT(!candidates.empty(), ());
     // Relative to the stage: 2 legs (from the start and to the finish) for each candidate.
-    double const legContribution = 0.5 / candidates.size();
+    double legContribution = 0.5 / candidates.size();
 
-    // Select best candidate by calculating start/end sub-routes and using candidateMidWeights.
+    // The border segments, which are not connected with the start or with the finish.
+    std::set<Segment> unreachable;
+    auto const isUnreachable = [&unreachable](LeapsCandidate const & c)
+    { return unreachable.contains(c.m_path[1]) || unreachable.contains(c.m_path[c.m_path.size() - 2]); };
+    // Select best candidate by calculating start/end sub-routes and using their middle weights.
     RouteWeight bestW = GetAStarWeightMax<RouteWeight>();
-    for (size_t i = 0; i < candidates.size(); ++i)
+    while (!candidates.empty())
     {
-      auto const & c = candidates[i];
-      LOG(LDEBUG, ("Process leaps:", c.m_distance, c.m_path));
-
-      size_t const sz = c.m_path.size();
-      auto const * r1 = calculator.Calc2Times(c.m_path[0], c.m_path[1], progress, legContribution);
-      if (!r1)
+      for (auto const & c : candidates)
       {
-        calculator.TakeProgressShare(progress, legContribution);
-        continue;
-      }
+        LOG(LDEBUG, ("Process leaps:", c.m_distance, c.m_path));
 
-      auto const * r2 = calculator.Calc2Times(c.m_path[sz - 2], c.m_path[sz - 1], progress, legContribution);
+        // Several candidates of a batch can have the same border segment.
+        if (isUnreachable(c))
+        {
+          calculator.TakeProgressShare(progress, 2 * legContribution);
+          continue;
+        }
 
-      if (r2)
-      {
-        RouteWeight const w = r1->m_distance + candidateMidWeights[i] + r2->m_distance;
+        size_t const sz = c.m_path.size();
+        auto const * r1 = calculator.Calc2Times(c.m_path[0], c.m_path[1], progress, legContribution);
+        if (!r1)
+        {
+          unreachable.insert(c.m_path[1]);
+          calculator.TakeProgressShare(progress, legContribution);
+          continue;
+        }
+
+        auto const * r2 = calculator.Calc2Times(c.m_path[sz - 2], c.m_path[sz - 1], progress, legContribution);
+        if (!r2)
+        {
+          unreachable.insert(c.m_path[sz - 2]);
+          continue;
+        }
+
+        RouteWeight const w = r1->m_distance + c.m_midWeight + r2->m_distance;
         if (w < bestW)
         {
           bestW = w;
           bestC = &c;
         }
       }
+
+      if (bestC != nullptr || delegate.IsCancelled())
+        break;
+
+      // Try the next candidates through the other border segments. The stage has already taken its whole progress.
+      std::erase_if(routes, isUnreachable);
+      candidates = TakeCandidates(starter, routes);
+      legContribution = kAlmostZeroContribution;
     }
   }
 
