@@ -81,6 +81,7 @@ public:
 
   /// Called when the router looks for the neighbors of a map.
   std::function<void()> m_onNeighborsLookup;
+  m2::PointD m_startDirection = m2::PointD::Zero();
   bool m_needAlternatives = false;
 
   CrossMwmMaps()
@@ -163,7 +164,8 @@ public:
       return m_rects.at(name);
     }, m_ids, m_tree, m_traffic, m_dataSource);
 
-    return router.CalculateRoute(checkpoints, {}, false /* adjustToPrevRoute */, m_needAlternatives, delegate, result);
+    return router.CalculateRoute(checkpoints, m_startDirection, false /* adjustToPrevRoute */, m_needAlternatives,
+                                 delegate, result);
   }
 
   RouterResultCode Calculate(ms::LatLon const & start, ms::LatLon const & finish, RouterDelegate const & delegate,
@@ -383,6 +385,32 @@ UNIT_CLASS_TEST(CrossMwmMaps, TurnInOverlappedBorderSegments)
   BuildMap("East", {border2, {12, {{1, 4.2}, {1, 5.5}}}}, {{2, {true}}});
 
   TEST_EQUAL(Calculate({1, 5.4}, {1, 0.6}, RouterDelegate(RoutingOptions()), 540'000.0), RouterResultCode::NoError, ());
+}
+
+// The start is on the segment, which crosses the border. This segment is in both maps, but only one of them is taken
+// for the start with a direction.
+UNIT_CLASS_TEST(CrossMwmFixture, StartOnBorderSegment)
+{
+  m_startDirection = {-1, 0};
+  TEST_EQUAL(CrossMwmMaps::Calculate({1, 4.05}, {1, 0.6}, RouterDelegate(RoutingOptions()), 384'000.0),
+             RouterResultCode::NoError, ());
+}
+
+// The same start, and the borders overlap like in OverlappedBorderSegments: the exit from East is the 2nd segment of
+// the road, and the enter to Middle is the 3rd one. Only a part of the exit is passed from the start, and the leg in
+// Middle has the whole one after the enter.
+UNIT_CLASS_TEST(CrossMwmMaps, StartOnOverlappedBorderSegment)
+{
+  Way const border1{1, {{1, 1.8}, {1, 1.9}, {1, 2.1}, {1, 2.2}}};
+  Way const border2{2, {{1, 3.8}, {1, 3.95}, {1, 4.05}, {1.1, 4.1}, {1, 4.2}}};
+
+  BuildMap("West", {border1, {10, {{1, 0.5}, {1, 1.8}}}}, {{1, {false}}});
+  BuildMap("Middle", {border1, border2, {11, {{1, 2.2}, {1, 3.8}}}}, {{1, {true}}, {2, {{false, 2}}}});
+  BuildMap("East", {border2, {12, {{1, 4.2}, {1, 5.5}}}}, {{2, {{true, 1}}}});
+
+  m_startDirection = {-1, 0};
+  TEST_EQUAL(Calculate({1, 4.02}, {1, 0.6}, RouterDelegate(RoutingOptions()), 380'000.0), RouterResultCode::NoError,
+             ());
 }
 
 // The stages of the route build take 15%, 55% and 30% of the progress. The search of the leaps and every leg take
