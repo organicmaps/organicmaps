@@ -28,9 +28,15 @@ public:
 
   IndexGraphStarterJoints(Graph & graph, Segment const & startSegment);
 
-  ms::LatLon GetPoint(JointSegment const & jointSegment, bool start) const
+  ms::LatLon GetPoint(JointSegment const & jointSegment, bool front) const
   {
-    return m_graph.GetPoint(GetSegmentFromJoint(jointSegment, start), jointSegment.IsForward());
+    // The progress is measured between these points. The loops at real endings have no direction to choose the front.
+    if (jointSegment == m_startJoint)
+      return m_startPoint;
+    if (jointSegment == m_endJoint)
+      return m_endPoint;
+
+    return m_graph.GetPoint(GetSegmentFromJoint(jointSegment, !front /* start */), front);
   }
   JointSegment const & GetStartJoint() const { return m_startJoint; }
   JointSegment const & GetFinishJoint() const { return m_endJoint; }
