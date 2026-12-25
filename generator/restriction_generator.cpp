@@ -82,7 +82,6 @@ void SerializeRestrictions(RestrictionCollector & restrictionCollector, std::str
   auto w = cont.GetWriter(RESTRICTIONS_FILE_TAG);
   header.Serialize(*w);
 
-  base::SortUnique(restrictions);
   RestrictionSerializer::Serialize(header, restrictions.begin(), restrictions.end(), *w);
 }
 

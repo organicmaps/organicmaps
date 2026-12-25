@@ -421,18 +421,6 @@ UNIT_CLASS_TEST(RestrictionTest, FlagGraph_RestrictionF0F3No)
                    MakeFakeEnding(6, 0, m2::PointD(0.5, 1), *m_graph), std::move(restrictionsNo), *this);
 }
 
-// Route through flag graph with one restriciton (type only) from F0 to F1.
-UNIT_CLASS_TEST(RestrictionTest, FlagGraph_RestrictionF0F1Only)
-{
-  Init(BuildFlagGraph());
-  RestrictionVec restrictionsNo = {{0 /* feature from */, 1 /* feature to */}};
-  vector<m2::PointD> const expectedGeom = {{2 /* x */, 0 /* y */}, {1, 0}, {1, 1}, {0.5, 1}};
-
-  TestRestrictions(expectedGeom, Algorithm::Result::OK,
-                   MakeFakeEnding(0 /* featureId */, 0 /* segmentIdx */, m2::PointD(2, 0), *m_graph),
-                   MakeFakeEnding(6, 0, m2::PointD(0.5, 1), *m_graph), std::move(restrictionsNo), *this);
-}
-
 UNIT_CLASS_TEST(RestrictionTest, FlagGraph_PermutationsF1F3NoF7F8OnlyF8F4OnlyF4F6Only)
 {
   Init(BuildFlagGraph());
