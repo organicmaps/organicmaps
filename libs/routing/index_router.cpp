@@ -1233,9 +1233,12 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
 
       size_t const sz = c.m_path.size();
       auto const * r1 = calculator.Calc2Times(c.m_path[0], c.m_path[1], progress, legContribution);
+      if (!r1)
+        continue;
+
       auto const * r2 = calculator.Calc2Times(c.m_path[sz - 2], c.m_path[sz - 1], progress, legContribution);
 
-      if (r1 && r2)
+      if (r2)
       {
         RouteWeight const w = r1->m_distance + candidateMidWeights[i] + r2->m_distance;
         if (w < bestW)
