@@ -127,12 +127,16 @@ SpeedKMpH VehicleModel::GetTypeSpeedImpl(FeatureTypes const & types, SpeedParams
   std::optional<SpeedKMpH> additionalRoadSpeed;
   for (uint32_t t : types)
   {
+    // A road's third level, as how hard a path is, may slow it as a surface does.
+    uint32_t const full = t;
     ftype::TruncValue(t, 2);
 
     if (!hwType)
       hwType = GetHighwayType(t);
 
     GetSurfaceFactor(t, surfaceFactor);
+    if (full != t)
+      GetSurfaceFactor(full, surfaceFactor);
     GetAdditionalRoadSpeed(t, isCityRoad, additionalRoadSpeed);
   }
 
