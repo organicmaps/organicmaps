@@ -1918,9 +1918,18 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
               // The enter is passed before the exit, so the legs overlap. Join them at the point between these two
               // segments: the next leg can turn away there.
               ASSERT(!paths.empty(), ());
-              if (auto & prev = paths.back(); !prev.empty() && prev.back() == exit)
-                prev = prev.first(prev.size() - 1);
               path = path.subspan(1);
+              Segment const exitCopy(enter.GetMwmId(), enter.GetFeatureId(), exit.GetSegmentIdx(), exit.IsForward());
+              if (auto & prev = paths.back(); !prev.empty() && prev.back() == exit)
+              {
+                prev = prev.first(prev.size() - 1);
+              }
+              else if (!path.empty() && path[0] == exitCopy)
+              {
+                // The start is projected on the exit, so the previous leg ends with its part. Keep this part and drop
+                // the whole exit from the next leg.
+                path = path.subspan(1);
+              }
             }
             // Otherwise the enter is the next segment after the exit: nothing to drop.
           }
