@@ -6,6 +6,7 @@
 #include "editor/editor_tests/osm_editor_test.hpp"
 #include "editor/editor_tests_support/helpers.hpp"
 #include "editor/osm_editor.hpp"
+#include "editor/xml_feature.hpp"
 
 #include "search/editor_delegate.hpp"
 
@@ -18,6 +19,7 @@
 #include "platform/platform_tests_support/async_gui_thread.hpp"
 #include "platform/platform_tests_support/scoped_file.hpp"
 
+#include "base/exception.hpp"
 #include "base/logging.hpp"
 #include "base/scope_guard.hpp"
 
@@ -726,6 +728,53 @@ void EditorTest::UploadChangesStartResultTest()
   TEST_EQUAL(callbackCount, 0, ());
 }
 
+void EditorTest::ReplayCreatedJournalTest()
+{
+  osm::EditableMapObject created;
+  created.MarkAsCreated(classif().GetTypeByPath({"amenity", "cafe"}), feature::GeomType::Point, {1, 1});
+  created.SetMetadata(feature::Metadata::FMD_OPERATOR, "New operator");
+  created.LogDiffInJournal({});
+  auto const & journal = created.GetJournal().GetJournal();
+
+  XMLFeature node(XMLFeature::Type::Node);
+  node.SetTagValue("amenity", "cafe");
+  node.SetTagValue("name", "Existing name");
+  TEST(osm::Editor::UpdateXMLFeatureTags(node, journal), ());
+  TEST_EQUAL(node.GetTagValue("operator"), "New operator", ());
+  TEST_EQUAL(node.GetTagValue("name"), "Existing name", ());
+  auto const alreadyUploaded = node;
+  TEST(!osm::Editor::UpdateXMLFeatureTags(node, journal), ());
+  TEST_EQUAL(node, alreadyUploaded, ());
+
+  node.SetTagValue("operator", "Existing operator");
+  auto const existing = node;
+  TEST_THROW(osm::Editor::UpdateXMLFeatureTags(node, journal), RootException, ());
+  TEST_EQUAL(node, existing, ());
+  TEST_EQUAL(journal.size(), 2, ());
+}
+
+void EditorTest::ReplayModifiedJournalTest()
+{
+  osm::EditableMapObject original;
+  original.SetCuisines(std::vector<std::string_view>{"pizza", "vegetarian"});
+  auto edited = original;
+  edited.SetCuisines(std::vector<std::string_view>{"burger", "vegetarian"});
+  edited.LogDiffInJournal(original);
+  auto const & journal = edited.GetJournal().GetJournal();
+  TEST_EQUAL(journal.size(), 1, ());
+
+  XMLFeature node(XMLFeature::Type::Node);
+  node.SetTagValue("amenity", "restaurant");
+  node.SetTagValue("cuisine", "pizza;vegetarian");
+  TEST(osm::Editor::UpdateXMLFeatureTags(node, journal), ());
+  TEST_EQUAL(node.GetTagValue("cuisine"), "vegetarian;burger", ());
+  TEST(!osm::Editor::UpdateXMLFeatureTags(node, journal), ());
+
+  node.SetTagValue("cuisine", "chinese;vegetarian");
+  TEST_THROW(osm::Editor::UpdateXMLFeatureTags(node, journal), RootException, ());
+  TEST_EQUAL(node.GetTagValue("cuisine"), "chinese;vegetarian", ());
+}
+
 void EditorTest::GetStatsTest()
 {
   auto & editor = osm::Editor::Instance();
@@ -1386,6 +1435,16 @@ UNIT_CLASS_TEST(EditorTest, HaveMapEditsToUploadTest)
 UNIT_CLASS_TEST(EditorTest, UploadChangesStartResultTest)
 {
   EditorTest::UploadChangesStartResultTest();
+}
+
+UNIT_CLASS_TEST(EditorTest, ReplayCreatedJournalTest)
+{
+  EditorTest::ReplayCreatedJournalTest();
+}
+
+UNIT_CLASS_TEST(EditorTest, ReplayModifiedJournalTest)
+{
+  EditorTest::ReplayModifiedJournalTest();
 }
 
 UNIT_CLASS_TEST(EditorTest, GetStatsTest)

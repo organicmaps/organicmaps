@@ -3,6 +3,7 @@
 #include "editor/changeset_wrapper.hpp"
 #include "editor/edits_migration.hpp"
 #include "editor/osm_auth.hpp"
+#include "editor/osm_tag_policy.hpp"
 #include "editor/xml_feature.hpp"
 
 #include "opening_hours/opening_hours.hpp"
@@ -678,7 +679,6 @@ Editor::UploadStart Editor::UploadChanges(string const & oauthToken, ChangesetTa
                   XMLFeature osmFeature = changeset.GetMatchingNodeFeatureFromOSM(objCreateData.mercator);
                   if (objCreateData.mercator == osmFeature.GetMercatorCenter())
                   {
-                    changeset.AddChangesetTag("info:merged_same_location", "yes");
                     feature = osmFeature;
                     mergeSameLocation = true;
                   }
@@ -692,15 +692,18 @@ Editor::UploadStart Editor::UploadChanges(string const & oauthToken, ChangesetTa
                 catch (ChangesetWrapper::EmptyFeatureException const &)
                 {}
 
-                // Add tags to XMLFeature
-                UpdateXMLFeatureTags(feature, journal);
+                bool const changed = UpdateXMLFeatureTags(feature, journal);
 
-                // Upload XMLFeature to OSM
-                LOG(LDEBUG, ("CREATE Feature (newEditor)", feature));
                 if (!mergeSameLocation)
+                {
+                  LOG(LDEBUG, ("CREATE Feature (newEditor)", feature));
                   changeset.Create(feature);
-                else
+                }
+                else if (changed)
+                {
+                  changeset.AddChangesetTag("info:merged_same_location", "yes");
                   changeset.Modify(feature);
+                }
                 break;
               }
 
@@ -709,12 +712,11 @@ Editor::UploadStart Editor::UploadChanges(string const & oauthToken, ChangesetTa
                 // Load existing OSM object (Throws, see catch below)
                 XMLFeature feature = GetMatchingFeatureFromOSM(changeset, fti.m_object);
 
-                // Update tags of XMLFeature
-                UpdateXMLFeatureTags(feature, journal);
-
-                // Upload XMLFeature to OSM
-                LOG(LDEBUG, ("MODIFIED Feature (newEditor)", feature));
-                changeset.Modify(feature);
+                if (UpdateXMLFeatureTags(feature, journal))
+                {
+                  LOG(LDEBUG, ("MODIFIED Feature (newEditor)", feature));
+                  changeset.Modify(feature);
+                }
                 break;
               }
 
@@ -1217,22 +1219,38 @@ bool Editor::IsFeatureUploadedImpl(FeaturesContainer const & features, MwmId con
   return info && info->m_uploadStatus == kUploaded;
 }
 
-void Editor::UpdateXMLFeatureTags(editor::XMLFeature & feature, std::vector<JournalEntry> const & journal)
+bool Editor::UpdateXMLFeatureTags(editor::XMLFeature & feature, std::vector<JournalEntry> const & journal)
 {
-  for (JournalEntry const & entry : journal)
+  ASSERT(journal.empty() || journal.front().journalEntryType != JournalEntryType::LegacyObject,
+         ("Legacy Objects are not editable"));
+
+  bool const hasOriginal = journal.empty() || journal.front().journalEntryType != JournalEntryType::ObjectCreated;
+  bool changed = false;
+  // Apply the net change so a retry can recognize the final value of a field edited several times.
+  for (TagModData const & tagModData : CollapseTagChanges(journal))
   {
-    switch (entry.journalEntryType)
+    // Every journal key needs a tag policy, otherwise its values are compared in the wrong domain.
+    ASSERT(editor::HasFieldPolicy(tagModData.key), ("No tag policy for the edited field", tagModData.key));
+
+    auto const result =
+        editor::ApplyFieldEdit(feature, tagModData.key, tagModData.old_value, tagModData.new_value, hasOriginal);
+    switch (result.m_status)
     {
-    case JournalEntryType::TagModification:
-    {
-      TagModData const & tagModData = std::get<TagModData>(entry.data);
-      feature.UpdateOSMTag(tagModData.key, tagModData.new_value);
+    case editor::FieldWriteStatus::Ambiguous:
+    case editor::FieldWriteStatus::Unrepresentable:
+      // UploadChanges keeps the journal when a server edit prevents replay.
+      MYTHROW(RootException,
+              ("Edit of", tagModData.key, "not applied:", result.m_status, "server value:", result.m_serverValue));
+    case editor::FieldWriteStatus::ClearedButStillStated:
+      LOG(LWARNING, ("Edit of", tagModData.key, "cleared the value the user saw, but the object still states",
+                     result.m_serverValue));
+      changed = true;
       break;
-    }
-    case JournalEntryType::ObjectCreated: break;
-    case JournalEntryType::LegacyObject: ASSERT_FAIL(("Legacy Objects are not editable")); break;
+    case editor::FieldWriteStatus::Written: changed = true; break;
+    case editor::FieldWriteStatus::NothingToDo: break;
     }
   }
+  return changed;
 }
 
 string DebugPrint(Editor::UploadStart uploadStart)

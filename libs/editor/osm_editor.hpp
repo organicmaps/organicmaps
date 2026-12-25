@@ -250,7 +250,7 @@ private:
 
   static bool IsFeatureUploadedImpl(FeaturesContainer const & features, MwmId const & mwmId, uint32_t index);
 
-  void UpdateXMLFeatureTags(editor::XMLFeature & feature, std::vector<JournalEntry> const & journal);
+  static bool UpdateXMLFeatureTags(editor::XMLFeature & feature, std::vector<JournalEntry> const & journal);
 
   /// Deleted, edited and created features.
   base::AtomicSharedPtr<FeaturesContainer> m_features;
