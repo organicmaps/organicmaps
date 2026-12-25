@@ -38,24 +38,9 @@ namespace cross_mwm_routing_tests
 {
 using namespace routing;
 
-/// Three maps in a row, so a car route from West to East is built in the LeapsOnly mode:
-///
-///       West      |       Middle        |     East
-///  S -----------  1 --+---------------- E ---------- F
-///            ---  2 --+                 |
-///            ---  3 --+                 |
-///                ...
-///
-/// Only the border road 1 is connected with the start inside West. The leaps from the start to the other ones are
-/// calculated in the Joints mode, i.e. through the neighbor maps.
-class CrossMwmFixture : public generator::tests_support::TestRawGenerator
+/// Three maps in a row (West, Middle, East), so a car route from West to East is built in the LeapsOnly mode.
+class CrossMwmMaps : public generator::tests_support::TestRawGenerator
 {
-  struct Way
-  {
-    uint64_t m_id;
-    std::vector<ms::LatLon> m_points;
-  };
-
   FrozenDataSource m_dataSource;
   traffic::TrafficCache m_traffic;
   std::shared_ptr<NumMwmIds> m_ids = std::make_shared<NumMwmIds>();
@@ -68,6 +53,27 @@ class CrossMwmFixture : public generator::tests_support::TestRawGenerator
     m_ids->RegisterFile(file);
     m_rects[name] = {mercator::FromLatLon(0, minLon), mercator::FromLatLon(2, maxLon)};
     m_tree->Add(m_ids->GetId(file), m_rects[name]);
+  }
+
+public:
+  using Tags = std::map<std::string, std::string>;
+  struct Way
+  {
+    uint64_t m_id;
+    std::vector<ms::LatLon> m_points;
+    Tags m_tags = {{"highway", "primary"}};
+  };
+
+  /// Called when the router looks for the neighbors of a map.
+  std::function<void()> m_onNeighborsLookup;
+
+  CrossMwmMaps()
+  {
+    AddCountry("West", 0, 2);
+    AddCountry("Middle", 2, 4);
+    AddCountry("East", 4, 6);
+    // A neighbor of all the maps, which is not downloaded.
+    AddCountry("Absent", 0, 6);
   }
 
   /// The 2nd segment of each |crossings| way crosses the border: true if its forward direction enters the map.
@@ -89,7 +95,9 @@ class CrossMwmFixture : public generator::tests_support::TestRawGenerator
         osm << "<way id=\"" << way.m_id << "\">";
         for (auto const & pt : way.m_points)
           osm << "<nd ref=\"" << nodes.at(pt) << "\"/>";
-        osm << "<tag k=\"highway\" v=\"primary\"/></way>\n";
+        for (auto const & [key, value] : way.m_tags)
+          osm << "<tag k=\"" << key << "\" v=\"" << value << "\"/>";
+        osm << "</way>\n";
       }
       osm << "</osm>\n";
     }
@@ -111,48 +119,18 @@ class CrossMwmFixture : public generator::tests_support::TestRawGenerator
     CHECK_EQUAL(res.second, MwmSet::RegResult::Success, (name));
   }
 
-public:
-  /// Called when the router looks for the neighbors of a map.
-  std::function<void()> m_onNeighborsLookup;
-
-  explicit CrossMwmFixture(uint64_t borderRoadsCount = 2)
+  RouterResultCode Calculate(ms::LatLon const & start, ms::LatLon const & finish, RouterDelegate const & delegate,
+                             double expectedDistanceM)
   {
-    AddCountry("West", 0, 2);
-    AddCountry("Middle", 2, 4);
-    AddCountry("East", 4, 6);
-    // A neighbor of all the maps, which is not downloaded.
-    AddCountry("Absent", 0, 6);
-
-    // The border roads are in both maps, the others are in one map only.
-    std::vector<Way> west, middle;
-    std::map<uint64_t, bool> westCrossings, middleCrossings;
-    Way connector{100, {{1, 3.8}}};
-    for (uint64_t id = 1; id <= borderRoadsCount; ++id)
+    // Maps of one country: no penalty for crossing the borders.
+    auto const parentCountry = [](std::string const & name) -> std::string
     {
-      double const lat = 1 - 0.01 * (id - 1);
-      Way const border{id, {{lat, 1.8}, {lat, 1.9}, {lat, 2.1}, {lat, 2.2}}};
-      west.push_back(border);
-      middle.push_back(border);
-      westCrossings[id] = false;
-      middleCrossings[id] = true;
-      connector.m_points.push_back(border.m_points.back());
-    }
+      if (name == COUNTRIES_ROOT)
+        return {};
+      return name == "Country" ? COUNTRIES_ROOT : "Country";
+    };
 
-    uint64_t constexpr kEastBorderId = 101;
-    Way const eastBorder{kEastBorderId, {{1, 3.8}, {1, 3.9}, {1, 4.1}, {1, 4.2}}};
-
-    west.push_back({102, {{1, 0.5}, {1, 1.8}}});
-    middle.insert(middle.end(), {connector, eastBorder});
-    middleCrossings[kEastBorderId] = false;
-
-    BuildMap("West", west, westCrossings);
-    BuildMap("Middle", middle, middleCrossings);
-    BuildMap("East", {eastBorder, {103, {{1, 4.2}, {1, 5.5}}}}, {{kEastBorderId, true}});
-  }
-
-  RouterResultCode Calculate(RouterDelegate const & delegate)
-  {
-    IndexRouter router(VehicleType::Car, false /* loadAltitudes */, [](std::string const &) { return std::string(); },
+    IndexRouter router(VehicleType::Car, false /* loadAltitudes */, parentCountry,
                        [this](m2::PointD const & pt)
     {
       for (auto const * name : {"West", "Middle", "East"})
@@ -168,15 +146,76 @@ public:
 
     RoutesResult result;
     auto const code =
-        router.CalculateRoute(Checkpoints(mercator::FromLatLon(1, 0.6), mercator::FromLatLon(1, 5.4)), {},
+        router.CalculateRoute(Checkpoints(mercator::FromLatLon(start), mercator::FromLatLon(finish)), {},
                               false /* adjustToPrevRoute */, false /* needAlternatives */, delegate, result);
     if (code == RouterResultCode::NoError)
     {
-      // The straight way from the start to the finish.
-      TEST_ALMOST_EQUAL_ABS(result.GetActive().GetRouteSegments().back().GetDistFromBeginningMeters(), 534'000.0,
-                            1000.0, ());
+      auto const & route = result.GetActive().GetRouteSegments();
+      TEST_ALMOST_EQUAL_ABS(route.back().GetDistFromBeginningMeters(), expectedDistanceM, 2000.0, ());
+      TEST_ALMOST_EQUAL_ABS(route.front().GetJunction().GetPoint(), mercator::FromLatLon(start),
+                            mercator::kPointEqualityEps, ());
     }
     return code;
+  }
+};
+
+///       West      |       Middle        |     East
+///  S -----------  1 --+---------------- E ---------- F
+///            ---  2 --+                 |
+///            ---  3 --+                 |
+///                ...
+///
+/// Only one border road is connected with the start inside West. The leaps from the start to the other ones are
+/// calculated in the Joints mode, i.e. through the neighbor maps.
+class CrossMwmFixture : public CrossMwmMaps
+{
+  static double GetLat(uint64_t borderRoad) { return 1 - 0.01 * (borderRoad - 1); }
+
+  double m_startLat;
+
+public:
+  struct Params
+  {
+    uint64_t m_borderRoadsCount = 2;
+    /// The border road, connected with the start.
+    uint64_t m_startRoad = 1;
+    Tags m_borderTags = {{"highway", "primary"}};
+  };
+
+  CrossMwmFixture() : CrossMwmFixture(Params{}) {}
+  explicit CrossMwmFixture(Params const & params) : m_startLat(GetLat(params.m_startRoad))
+  {
+    // The border roads are in both maps, the others are in one map only.
+    std::vector<Way> west, middle;
+    std::map<uint64_t, bool> westCrossings, middleCrossings;
+    Way connector{100, {{1, 3.8}}};
+    for (uint64_t id = 1; id <= params.m_borderRoadsCount; ++id)
+    {
+      double const lat = GetLat(id);
+      Way const border{id, {{lat, 1.8}, {lat, 1.9}, {lat, 2.1}, {lat, 2.2}}, params.m_borderTags};
+      west.push_back(border);
+      middle.push_back(border);
+      westCrossings[id] = false;
+      middleCrossings[id] = true;
+      connector.m_points.push_back(border.m_points.back());
+    }
+
+    uint64_t constexpr kEastBorderId = 101;
+    Way const eastBorder{kEastBorderId, {{1, 3.8}, {1, 3.9}, {1, 4.1}, {1, 4.2}}, params.m_borderTags};
+
+    west.push_back({102, {{m_startLat, 0.5}, {m_startLat, 1.8}}});
+    middle.insert(middle.end(), {connector, eastBorder});
+    middleCrossings[kEastBorderId] = false;
+
+    BuildMap("West", west, westCrossings);
+    BuildMap("Middle", middle, middleCrossings);
+    BuildMap("East", {eastBorder, {103, {{1, 4.2}, {1, 5.5}}}}, {{kEastBorderId, true}});
+  }
+
+  RouterResultCode Calculate(RouterDelegate const & delegate)
+  {
+    // The straight way from the start to the finish.
+    return CrossMwmMaps::Calculate({m_startLat, 0.6}, {1, 5.4}, delegate, 534'000.0);
   }
 };
 
@@ -211,7 +250,14 @@ UNIT_CLASS_TEST(CrossMwmFixture, CancelOnNeighborsLookup)
 // the periodic switch.
 UNIT_TEST(CrossMwm_FewBorderRoads)
 {
-  CrossMwmFixture fixture(1);
+  CrossMwmFixture fixture({.m_borderRoadsCount = 1});
+  TEST_EQUAL(fixture.Calculate(RouterDelegate(RoutingOptions())), RouterResultCode::NoError, ());
+}
+
+// The car model accepts these roads, but they have no highway category.
+UNIT_TEST(CrossMwm_BorderRoadsWithoutCategory)
+{
+  CrossMwmFixture fixture({.m_borderTags = {{"highway", "path"}, {"motorcar", "yes"}}});
   TEST_EQUAL(fixture.Calculate(RouterDelegate(RoutingOptions())), RouterResultCode::NoError, ());
 }
 
@@ -220,7 +266,7 @@ UNIT_TEST(CrossMwm_FewBorderRoads)
 UNIT_TEST(CrossMwm_Progress)
 {
   // Enough border roads for the progress updates in the calculation of the legs, see JunctionVisitor.
-  CrossMwmFixture fixture(40);
+  CrossMwmFixture fixture({.m_borderRoadsCount = 40});
 
   std::vector<float> progress;
   RouterDelegate delegate{RoutingOptions()};

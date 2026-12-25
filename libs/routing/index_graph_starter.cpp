@@ -519,8 +519,9 @@ HighwayCategory IndexGraphStarter::GetHighwayCategory(Segment seg) const
   }
 
   auto const hwType = m_graph.GetIndexGraph(seg.GetMwmId()).GetRoadGeometry(seg.GetFeatureId()).GetHighwayType();
+  // E.g. highway=path with motorcar=yes.
   if (!hwType)
-    return HighwayCategory::Unknown;
+    return HighwayCategory::Minor;
 
   switch (*hwType)
   {

@@ -1169,8 +1169,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
       bool operator()(Segment const & seg)
       {
         HighwayCategory const cat = m_starter.GetHighwayCategory(seg);
-        if (cat == HighwayCategory::Unknown)
-          return false;
+        // Only the fake segments have no category.
+        ASSERT(cat != HighwayCategory::Unknown, (seg));
 
         uint8_t const idx = static_cast<uint8_t>(cat);
         ASSERT_LESS(idx, m_curr.size(), ());
@@ -1218,6 +1218,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   {
     SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
     progress->AppendSubProgress(AStarSubProgress(kCandidatesStageContribution));
+    // The first route is always a candidate, see HighwayCategoryChecker.
+    ASSERT(!candidates.empty(), ());
     // Relative to the stage: 2 legs (from the start and to the finish) for each candidate.
     double const legContribution = 0.5 / candidates.size();
 
