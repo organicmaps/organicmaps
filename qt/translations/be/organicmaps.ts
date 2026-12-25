@@ -52,7 +52,7 @@
 </message>
 <message id="close">
 <source>Close</source>
-<translation>Закрыць</translation>
+<translation>Зачыніць</translation>
 </message>
 <message id="download">
 <source>Download</source>
@@ -226,7 +226,7 @@
 <message id="open_in_app">
 <extracomment>Title for the &quot;Open in Another App&quot; button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app.</extracomment>
 <source>Open in Another App</source>
-<translation>Адкрыць у іншай праграме</translation>
+<translation>Адчыніць у іншай праграме</translation>
 </message>
 <message id="email">
 <extracomment>Share by email button text, also used in editor and About.</extracomment>
