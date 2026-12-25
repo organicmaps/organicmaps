@@ -9,10 +9,9 @@ namespace
 {
 uint16_t GetCurrentYear()
 {
-  auto const now = std::chrono::system_clock::now();
-  std::time_t nowCType = std::chrono::system_clock::to_time_t(now);
-  auto parts = std::localtime(&nowCType);
-  return 1900 + parts->tm_year;
+  // std::localtime() is not thread-safe.
+  auto const today = std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now());
+  return static_cast<uint16_t>(static_cast<int>(std::chrono::year_month_day(today).year()));
 }
 
 osmoh::RuleSequence GetTwentyFourHourRule()
