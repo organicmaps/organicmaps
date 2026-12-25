@@ -110,7 +110,8 @@ public:
     return true;
   }
 
-  // Used to assemble a temporary chain for turn restriction checks.
+  /// Adds a new |vertex| with its |parent|, to assemble a chain of parents by hand.
+  /// @note Used in tests only!
   bool AddParent(Vertex const & vertex, Vertex const & parent)
   {
     if (FindRef(vertex))

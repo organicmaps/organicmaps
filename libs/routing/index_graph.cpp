@@ -210,10 +210,12 @@ void IndexGraph::SetRestrictions(RestrictionVec && restrictions)
   Data & data = GetOwnData();
   data.m_restrictionsForward.clear();
   data.m_restrictionsBackward.clear();
+  data.m_maxRestrictionLength = 0;
 
   for (auto const & restriction : restrictions)
   {
     ASSERT(!restriction.empty(), ());
+    data.m_maxRestrictionLength = std::max(data.m_maxRestrictionLength, restriction.size());
 
     auto & forward = data.m_restrictionsForward[restriction.back()];
     forward.emplace_back(restriction.begin(), prev(restriction.end()));
@@ -221,6 +223,23 @@ void IndexGraph::SetRestrictions(RestrictionVec && restrictions)
 
     data.m_restrictionsBackward[restriction.front()].emplace_back(next(restriction.begin()), restriction.end());
   }
+}
+
+bool IndexGraph::HasRestriction(SmallList<uint32_t> const & roads) const
+{
+  for (size_t i = 1; i < roads.size(); ++i)
+  {
+    auto const it = m_data->m_restrictionsForward.find(roads[i]);
+    if (it == m_data->m_restrictionsForward.cend())
+      continue;
+
+    // The previous roads of a restriction, from the nearest one.
+    for (auto const & restriction : it->second)
+      if (restriction.size() <= i &&
+          std::equal(restriction.begin(), restriction.end(), std::make_reverse_iterator(roads.begin() + i)))
+        return true;
+  }
+  return false;
 }
 
 void IndexGraph::SetUTurnRestrictions(std::vector<RestrictionUTurn> && noUTurnRestrictions)

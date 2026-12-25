@@ -30,19 +30,134 @@ using namespace std;
 
 using Algorithm = AStarAlgorithm<Segment, SegmentEdge, RouteWeight>;
 
-// The search by joints in several threads, as IndexRouter runs it: each thread has its own world graph and
-// its own copies of the starters.
+UNIT_TEST(AreWavesConnectible_LongRestrictionsAndMaps)
+{
+  classificator::Load();
+
+  NumMwmId constexpr kFirstMwm = 1, kSecondMwm = 2;
+  uint32_t constexpr kRoadsCount = 12;
+
+  // The roads [0, 11] go one after another, the waves meet on the road |meeting|.
+  auto const isConnectible = [&](RestrictionVec restrictionsInFirstMwm, uint32_t firstRoadInSecondMwm, uint32_t meeting)
+  {
+    auto estimatorPtr = CreateEstimatorForCar();
+    auto const & estimator = *estimatorPtr;
+    auto loader = make_unique<TestIndexGraphLoader>(std::move(estimatorPtr));
+    for (auto const mwmId : {kFirstMwm, kSecondMwm})
+    {
+      auto graph = make_unique<IndexGraph>(make_unique<Geometry>(make_unique<TestGeometryLoader>()), estimator);
+      graph->SetRestrictions(mwmId == kFirstMwm ? std::move(restrictionsInFirstMwm) : RestrictionVec());
+      loader->AddGraph(mwmId, std::move(graph));
+    }
+    SingleVehicleWorldGraph graph(nullptr /* crossMwmGraph */, std::move(loader), estimator, MwmHierarchyHandler());
+
+    auto const road = [&](uint32_t id)
+    { return Segment(id < firstRoadInSecondMwm ? kFirstMwm : kSecondMwm, id, 0 /* segmentIdx */, true /* forward */); };
+    astar::SearchTree<Segment, RouteWeight> forward, backward;
+    for (uint32_t i = 1; i <= meeting; ++i)
+      forward.AddParent(road(i), road(i - 1));
+    for (uint32_t i = meeting; i + 1 < kRoadsCount; ++i)
+      backward.AddParent(road(i), road(i + 1));
+    return graph.AreWavesConnectible(forward, road(meeting), backward);
+  };
+
+  for (uint32_t meeting = 1; meeting + 1 < kRoadsCount; ++meeting)
+  {
+    TEST(isConnectible({}, kRoadsCount, meeting), (meeting));
+    TEST(isConnectible({{2, 4, 5}, {5, 4}}, kRoadsCount, meeting), (meeting));
+    // The last road of the restriction is not the road of the other map with the same id.
+    TEST(isConnectible({{3, 4, 5}}, 5 /* firstRoadInSecondMwm */, meeting), (meeting));
+  }
+
+  for (uint32_t last : {4, 7, 10})
+  {
+    vector<uint32_t> restriction;
+    for (uint32_t i = 2; i <= last; ++i)
+      restriction.push_back(i);
+    // The next roads can be from another map.
+    for (uint32_t meeting = 3; meeting < last; ++meeting)
+      for (uint32_t const firstRoadInSecondMwm : {kRoadsCount, last + 1})
+        TEST(!isConnectible({restriction}, firstRoadInSecondMwm, meeting), (last, meeting, firstRoadInSecondMwm));
+  }
+}
+
+using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
+using JointsAlgorithm = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+
+struct RoadPosition
+{
+  uint32_t m_featureId;
+  uint32_t m_segmentIdx;
+  m2::PointD m_point;
+};
+
+struct JointsRoute
+{
+  JointsAlgorithm::Result m_code;
+  RouteWeight m_distance;
+  // The features one after another.
+  vector<uint32_t> m_roads;
+};
+
+// The search by joints with |threadsPerWave| threads for each wave, as IndexRouter runs it: each thread has its own
+// world graph and its own copies of the starters. 0 is the search in one thread.
+template <typename BuildGraph>
+JointsRoute FindRouteByJoints(BuildGraph const & buildGraph, RoadPosition const & start, RoadPosition const & finish,
+                              size_t threadsPerWave)
+{
+  auto const graph = buildGraph();
+  auto const starter =
+      MakeStarter(MakeFakeEnding(start.m_featureId, start.m_segmentIdx, start.m_point, *graph),
+                  MakeFakeEnding(finish.m_featureId, finish.m_segmentIdx, finish.m_point, *graph), *graph);
+  JointsStarter jointsStarter(*starter, starter->GetStartSegment(), starter->GetFinishSegment());
+  JointsAlgorithm::ParamsForTests<AStarLengthChecker> params(
+      jointsStarter, jointsStarter.GetStartJoint(), jointsStarter.GetFinishJoint(), AStarLengthChecker(*starter));
+
+  vector<unique_ptr<SingleVehicleWorldGraph>> threadGraphs;
+  list<IndexGraphStarter> threadStarters;
+  list<JointsStarter> threadJointsStarters;
+  if (threadsPerWave != 0)
+    params.m_forwardGraphs = {&jointsStarter};
+  for (size_t i = 1; i < 2 * threadsPerWave; ++i)
+  {
+    threadGraphs.push_back(buildGraph());
+    auto & threadStarter =
+        threadJointsStarters.emplace_back(jointsStarter, threadStarters.emplace_back(*starter, *threadGraphs.back()));
+    (i <= threadsPerWave ? params.m_backwardGraphs : params.m_forwardGraphs).push_back(&threadStarter);
+  }
+
+  RoutingResult<JointSegment, RouteWeight> result;
+  JointsRoute route;
+  route.m_code = JointsAlgorithm().FindPathBidirectional(params, result);
+  route.m_distance = result.m_distance;
+  if (route.m_code == JointsAlgorithm::Result::OK)
+  {
+    auto & roads = route.m_roads;
+    for (auto segment : jointsStarter.ReconstructPath(result.m_path))
+      if (starter->ConvertToReal(segment) && (roads.empty() || roads.back() != segment.GetFeatureId()))
+        roads.push_back(segment.GetFeatureId());
+  }
+  return route;
+}
+
+unique_ptr<SingleVehicleWorldGraph> BuildJointsGraph(unique_ptr<TestGeometryLoader> loader,
+                                                     vector<Joint> const & joints, RestrictionVec restrictions)
+{
+  auto graph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
+  graph->GetIndexGraphForTests(kTestNumMwmId).SetRestrictions(std::move(restrictions));
+  // The test graph has no cross-mwm section.
+  graph->SetMode(WorldGraphMode::JointSingleMwm);
+  return graph;
+}
+
 UNIT_TEST(JointsSearchInThreads_TurnRestrictions)
 {
   classificator::Load();
 
-  using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
-  using JointsAlgorithm = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
-
   // A grid of two-way roads: the rows are the features [0, kSize), the columns are the next ones.
   uint32_t constexpr kSize = 10;
   auto const point = [](double x, double y) { return m2::PointD(x * 0.001, y * 0.001); };
-  auto const buildGraph = [&](RestrictionVec restrictions)
+  auto const buildGraph = [&](RestrictionVec const & restrictions)
   {
     auto loader = make_unique<TestGeometryLoader>();
     vector<Joint> joints;
@@ -58,12 +173,7 @@ UNIT_TEST(JointsSearchInThreads_TurnRestrictions)
       loader->AddRoad(i, false /* oneWay */, 50.0 /* speed */, row);
       loader->AddRoad(kSize + i, false /* oneWay */, 50.0 /* speed */, column);
     }
-
-    auto graph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
-    graph->GetIndexGraphForTests(kTestNumMwmId).SetRestrictions(std::move(restrictions));
-    // The test graph has no cross-mwm section.
-    graph->SetMode(WorldGraphMode::JointSingleMwm);
-    return graph;
+    return BuildJointsGraph(std::move(loader), joints, restrictions);
   };
 
   // |roads| are the features of a route, one after another.
@@ -78,71 +188,34 @@ UNIT_TEST(JointsSearchInThreads_TurnRestrictions)
   for (uint32_t seed = 0; seed < kSeeds; ++seed)
   {
     mt19937 rng(seed);
-    // Forbidden turns between a row and a column, and some of three roads.
+    // Forbidden turns between a row and a column.
     RestrictionVec restrictions;
     for (uint32_t i = 0; i < 100; ++i)
     {
       uint32_t const row = rng() % kSize;
       uint32_t const column = kSize + rng() % kSize;
       restrictions.push_back(i % 2 == 0 ? vector<uint32_t>{row, column} : vector<uint32_t>{column, row});
-      if (i % 6 == 0)
-        restrictions.push_back({row, column, static_cast<uint32_t>(rng() % kSize)});
     }
     uint32_t const startRow = rng() % kSize;
     uint32_t const finishRow = rng() % kSize;
 
-    using Result = RoutingResult<JointSegment, RouteWeight>;
-    // Calculates a route with |threadsPerWave| threads for each wave, 0 is the search in one thread.
-    auto const calculate = [&](RestrictionVec const & noTurns, size_t threadsPerWave, Result & result)
+    auto const calculate = [&](RestrictionVec const & noTurns, size_t threadsPerWave)
     {
-      auto const graph = buildGraph(noTurns);
-      auto const starter =
-          MakeStarter(MakeFakeEnding(startRow, 0 /* segmentIdx */, point(0.5, startRow), *graph),
-                      MakeFakeEnding(finishRow, kSize - 2, point(kSize - 1.5, finishRow), *graph), *graph);
-      JointsStarter jointsStarter(*starter, starter->GetStartSegment(), starter->GetFinishSegment());
-      JointsAlgorithm::ParamsForTests<AStarLengthChecker> params(
-          jointsStarter, jointsStarter.GetStartJoint(), jointsStarter.GetFinishJoint(), AStarLengthChecker(*starter));
-
-      vector<unique_ptr<SingleVehicleWorldGraph>> threadGraphs;
-      list<IndexGraphStarter> threadStarters;
-      list<JointsStarter> threadJointsStarters;
-      if (threadsPerWave != 0)
-        params.m_forwardGraphs = {&jointsStarter};
-      for (size_t i = 1; i < 2 * threadsPerWave; ++i)
-      {
-        threadGraphs.push_back(buildGraph(noTurns));
-        auto & threadStarter = threadJointsStarters.emplace_back(
-            jointsStarter, threadStarters.emplace_back(*starter, *threadGraphs.back()));
-        (i <= threadsPerWave ? params.m_backwardGraphs : params.m_forwardGraphs).push_back(&threadStarter);
-      }
-
-      auto const code = JointsAlgorithm().FindPathBidirectional(params, result);
-      vector<uint32_t> roads;
-      if (code == JointsAlgorithm::Result::OK)
-      {
-        for (auto segment : jointsStarter.ReconstructPath(result.m_path))
-          if (starter->ConvertToReal(segment) && (roads.empty() || roads.back() != segment.GetFeatureId()))
-            roads.push_back(segment.GetFeatureId());
-      }
-      return make_pair(code, std::move(roads));
+      return FindRouteByJoints([&]() { return buildGraph(noTurns); }, {startRow, 0, point(0.5, startRow)},
+                               {finishRow, kSize - 2, point(kSize - 1.5, finishRow)}, threadsPerWave);
     };
 
-    Result unrestricted, expected;
-    auto const freeRoads = calculate({}, 0 /* threadsPerWave */, unrestricted).second;
-    restrictedRoutes += hasRestrictedTurn(freeRoads, restrictions);
+    restrictedRoutes += hasRestrictedTurn(calculate({}, 0 /* threadsPerWave */).m_roads, restrictions);
 
-    auto const [expectedCode, expectedRoads] = calculate(restrictions, 0 /* threadsPerWave */, expected);
-    TEST(!hasRestrictedTurn(expectedRoads, restrictions), (seed, expectedRoads));
-    foundRoutes += expectedCode == JointsAlgorithm::Result::OK;
+    auto const expected = calculate(restrictions, 0 /* threadsPerWave */);
+    TEST(!hasRestrictedTurn(expected.m_roads, restrictions), (seed, expected.m_roads));
+    foundRoutes += expected.m_code == JointsAlgorithm::Result::OK;
 
     for (size_t const threadsPerWave : {1, 2})
     {
-      Result actual;
-      auto const [code, roads] = calculate(restrictions, threadsPerWave, actual);
-      TEST_EQUAL(code, expectedCode, (seed, threadsPerWave));
-      TEST(!hasRestrictedTurn(roads, restrictions), (seed, threadsPerWave, roads));
-      if (code != JointsAlgorithm::Result::OK)
-        continue;
+      auto const actual = calculate(restrictions, threadsPerWave);
+      TEST_EQUAL(actual.m_code, expected.m_code, (seed, threadsPerWave));
+      TEST(!hasRestrictedTurn(actual.m_roads, restrictions), (seed, threadsPerWave, actual.m_roads));
       // The path can be another one of the same weight.
       TEST_ALMOST_EQUAL_ABS(actual.m_distance.GetWeight(), expected.m_distance.GetWeight(), 1e-6,
                             (seed, threadsPerWave));
@@ -152,6 +225,119 @@ UNIT_TEST(JointsSearchInThreads_TurnRestrictions)
   // The test has no sense if the restrictions don't change the routes, or if most of the routes are not found.
   TEST_GREATER(restrictedRoutes, kSeeds / 4, ());
   TEST_GREATER(foundRoutes, kSeeds / 2, ());
+}
+
+// The turns of the restriction are allowed one by one, only the three roads together are not.
+UNIT_TEST(JointsSearchInThreads_ViaWayRestrictionAtEndings)
+{
+  classificator::Load();
+
+  // Start -0-> * -1-> * -2-> Finish, and the road 3 is a longer way around the road 1.
+  auto const point = [](double x, double y) { return m2::PointD(x * 0.001, y * 0.001); };
+  auto const buildGraph = [&](RestrictionVec const & restrictions)
+  {
+    auto loader = make_unique<TestGeometryLoader>();
+    loader->AddRoad(0, true /* oneWay */, 50.0 /* speed */, RoadGeometry::Points({point(0, 0), point(2, 0)}));
+    loader->AddRoad(1, true /* oneWay */, 50.0 /* speed */, RoadGeometry::Points({point(2, 0), point(4, 0)}));
+    loader->AddRoad(2, true /* oneWay */, 50.0 /* speed */, RoadGeometry::Points({point(4, 0), point(6, 0)}));
+    loader->AddRoad(3, true /* oneWay */, 50.0 /* speed */,
+                    RoadGeometry::Points({point(2, 0), point(3, 3), point(4, 0)}));
+    return BuildJointsGraph(std::move(loader),
+                            {MakeJoint({{0, 1}, {1, 0}, {3, 0}}), MakeJoint({{1, 1}, {3, 2}, {2, 0}})}, restrictions);
+  };
+
+  for (size_t const threadsPerWave : {0, 1, 2})
+  {
+    auto const calculate = [&](RestrictionVec const & restrictions)
+    {
+      return FindRouteByJoints([&]() { return buildGraph(restrictions); }, {0, 0, point(1, 0)}, {2, 0, point(5, 0)},
+                               threadsPerWave)
+          .m_roads;
+    };
+    TEST_EQUAL(calculate({}), (vector<uint32_t>{0, 1, 2}), (threadsPerWave));
+    TEST_EQUAL(calculate({{0, 1, 2}}), (vector<uint32_t>{0, 3, 2}), (threadsPerWave));
+    // No way is left: each meeting of the waves is rejected, and the search stops when both have no more vertices.
+    TEST(calculate({{0, 1, 2}, {0, 3, 2}}).empty(), (threadsPerWave));
+  }
+}
+
+UNIT_TEST(JointsSearchInThreads_RoadTwice)
+{
+  classificator::Load();
+
+  // Start -0-> * -1-> * -2-> Finish, and the roads 3, 4 go from the end of the road 1 back to its start.
+  auto const point = [](double x, double y) { return m2::PointD(x * 0.001, y * 0.001); };
+  auto const buildGraph = [&]()
+  {
+    auto loader = make_unique<TestGeometryLoader>();
+    auto const addRoad = [&loader](uint32_t featureId, RoadGeometry::Points const & points)
+    { loader->AddRoad(featureId, true /* oneWay */, 50.0 /* speed */, points); };
+    addRoad(0, {point(0, 0), point(2, 0)});
+    addRoad(1, {point(2, 0), point(4, 0)});
+    addRoad(2, {point(4, 0), point(6, 0)});
+    addRoad(3, {point(4, 0), point(3, 2)});
+    addRoad(4, {point(3, 2), point(2, 0)});
+    return BuildJointsGraph(
+        std::move(loader),
+        {MakeJoint({{0, 1}, {1, 0}, {4, 1}}), MakeJoint({{1, 1}, {2, 0}, {3, 0}}), MakeJoint({{3, 1}, {4, 0}})},
+        {{0, 1, 2}});
+  };
+
+  // Not in one thread: the forward wave has no more vertices in this small graph before the backward one starts.
+  for (size_t const threadsPerWave : {1, 2})
+  {
+    auto const route = FindRouteByJoints(buildGraph, {0, 0, point(1, 0)}, {2, 0, point(5, 0)}, threadsPerWave);
+    TEST_EQUAL(route.m_roads, (vector<uint32_t>{0, 1, 3, 4, 1, 2}), (threadsPerWave));
+  }
+}
+
+UNIT_TEST(JointsSearchInThreads_ExhaustedWave)
+{
+  classificator::Load();
+
+  // Start -0-> -1-> -2-> * -4-> * -5-> Finish, and the roads 3, 7 are a longer way around the road 4.
+  // The restriction 1, 2, 4: the backward wave reaches the road 2 from the road 4 and can't go to the road 1 then.
+  // The road 2 is long and the road 6 is a dead end with many joints: the forward wave is there when the backward one
+  // has no more vertices.
+  uint32_t constexpr kDeadEndPoints = 151;
+  auto const point = [](double x, double y) { return m2::PointD(x * 0.0001, y * 0.0001); };
+  auto const buildGraph = [&](RestrictionVec const & restrictions)
+  {
+    auto loader = make_unique<TestGeometryLoader>();
+    auto const addRoad = [&loader](uint32_t featureId, RoadGeometry::Points const & points)
+    { loader->AddRoad(featureId, true /* oneWay */, 50.0 /* speed */, points); };
+    addRoad(0, {point(0, 0), point(1, 0)});
+    addRoad(1, {point(1, 0), point(2, 0)});
+    addRoad(2, {point(2, 0), point(202, 0)});
+    addRoad(3, {point(202, 0), point(207, 8)});
+    addRoad(7, {point(207, 8), point(212, 0)});
+    addRoad(4, {point(202, 0), point(212, 0)});
+    addRoad(5, {point(212, 0), point(214, 0)});
+
+    vector<Joint> joints = {MakeJoint({{0, 1}, {1, 0}}), MakeJoint({{1, 1}, {2, 0}, {6, 0}}),
+                            MakeJoint({{2, 1}, {3, 0}, {4, 0}}), MakeJoint({{3, 1}, {7, 0}}),
+                            MakeJoint({{7, 1}, {4, 1}, {5, 0}})};
+    RoadGeometry::Points deadEnd = {point(2, 0)};
+    for (uint32_t i = 1; i < kDeadEndPoints; ++i)
+    {
+      deadEnd.push_back(point(2, -0.5 * i));
+      joints.push_back(MakeJoint({{6, i}}));
+    }
+    addRoad(6, deadEnd);
+    return BuildJointsGraph(std::move(loader), joints, restrictions);
+  };
+
+  for (size_t const threadsPerWave : {0, 1, 2})
+  {
+    auto const calculate = [&](RestrictionVec const & restrictions)
+    {
+      return FindRouteByJoints([&]() { return buildGraph(restrictions); }, {0, 0, point(0.5, 0)}, {5, 0, point(213, 0)},
+                               threadsPerWave)
+          .m_roads;
+    };
+    TEST_EQUAL(calculate({}), (vector<uint32_t>{0, 1, 2, 4, 5}), (threadsPerWave));
+    TEST_EQUAL(calculate({{1, 2, 4}}), (vector<uint32_t>{0, 1, 2, 3, 7, 5}), (threadsPerWave));
+  }
 }
 
 UNIT_CLASS_TEST(RestrictionTest, CrossGraph_NoUTurn)

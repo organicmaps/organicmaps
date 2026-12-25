@@ -252,10 +252,10 @@ private:
       , finalVertex(finalVertex)
       , graph(graph)
     {
-      bestVertex = forward ? startVertex : finalVertex;
-      pS = ConsistentHeuristic(bestVertex);
-      tree.Reset(bestVertex);
-      queue.emplace(bestVertex, kZeroDistance, pS);
+      Vertex const & root = forward ? startVertex : finalVertex;
+      pS = ConsistentHeuristic(root);
+      tree.Reset(root);
+      queue.emplace(root, kZeroDistance, pS);
       graph.SetAStarParents(forward, tree);
     }
 
@@ -325,10 +325,36 @@ private:
 
     Queue queue;
     typename Graph::Parents tree;
-    Vertex bestVertex;
 
     Weight pS;
     Vertex lastExpanded;
+  };
+
+  // The vertex where the waves have met with its parents in both trees. The parents are expanded, so their paths are
+  // final. But the vertex itself can get another parent later, and the turn to it was not checked.
+  struct Meeting
+  {
+    Meeting() = default;
+    Meeting(typename Graph::Parents const & forward, Vertex const & vertex, typename Graph::Parents const & backward)
+      : m_vertex(vertex)
+      , m_forwardParent(forward.FindParent(vertex))
+      , m_backwardParent(backward.FindParent(vertex))
+    {}
+
+    void ReconstructPath(typename Graph::Parents const & forward, typename Graph::Parents const & backward,
+                         std::vector<Vertex> & path) const
+    {
+      path.clear();
+      if (m_forwardParent)
+        forward.ReconstructPath(*m_forwardParent, path);
+      path.push_back(m_vertex);
+      if (m_backwardParent)
+        backward.AppendPathToRoot(*m_backwardParent, path);
+    }
+
+    Vertex m_vertex;
+    std::optional<Vertex> m_forwardParent;
+    std::optional<Vertex> m_backwardParent;
   };
 
   /// Expands the closest queued vertex of the |wave|.
@@ -600,8 +626,10 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
 
   bool foundAnyPath = false;
   bool foundAnyPathEver = false;
+  bool isMeetingRejected = false;
   Weight bestPathReducedLength = kZeroDistance;
   Weight bestPathRealLength = kZeroDistance;
+  Meeting bestMeeting;
 
   // To use the search code both for backward and forward directions
   // we keep the pointers to everything related to the search in the
@@ -610,33 +638,34 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
   BidirectionalStepContext * cur = &forward;
   BidirectionalStepContext * nxt = &backward;
 
-  auto const EmitResult = [&forward, &backward, &bestPathRealLength, &emitter]()
+  auto const EmitResult = [&forward, &backward, &bestPathRealLength, &bestMeeting, &emitter]()
   {
     // No problem if length check fails, but we still emit the result.
     // Happens with "transit" route because of length, haven't seen with regular car route.
     // ASSERT(params.m_checkLengthCallback(bestPathRealLength), ());
 
     RoutingResult<Vertex, Weight> result;
-    forward.tree.ReconstructPath(forward.bestVertex, result.m_path);
-    backward.tree.AppendPathToRoot(backward.bestVertex, result.m_path);
+    bestMeeting.ReconstructPath(forward.tree, backward.tree, result.m_path);
     result.m_distance = bestPathRealLength;
     return emitter(std::move(result));
   };
 
   typename Graph::EdgeListT adj;
 
-  // Before the first result, exhausting either queue proves that there is no path. The exception is the forward queue
-  // with |m_onlyBackwardReachesFinal|: while |finalVertex| is in the backward queue, i.e. until the first backward
-  // step, this step can still connect it with the forward wave. This step isn't made for all searches: with a length
-  // limit, the joined waves can give a path over the limit. If the emitter requests more results, the remaining wave
-  // may still find alternatives by meeting vertices already visited by the exhausted wave, so continue until both
-  // queues are empty.
+  // Before the first result, exhausting either queue proves that there is no path. The first exception is a meeting
+  // with a restricted turn: a tree has only the shortest path to a vertex, and the restriction can stop this path. The
+  // waves can still meet at another vertex of the exhausted tree. The second one is the forward queue with
+  // |m_onlyBackwardReachesFinal|: while |finalVertex| is in the backward queue, i.e. until the first backward step,
+  // this step can still connect it with the forward wave. This step isn't made for all searches: with a length limit,
+  // the joined waves can give a path over the limit. If the emitter requests more results, the remaining wave may still
+  // find alternatives by meeting vertices already visited by the exhausted wave, so continue until both queues are
+  // empty.
   uint32_t steps = 0;
   PeriodicPollCancellable periodicCancellable(params.m_cancellable);
 
   while (!forward.queue.empty() || !backward.queue.empty())
   {
-    if (!foundAnyPathEver)
+    if (!foundAnyPathEver && !isMeetingRejected)
     {
       if (backward.queue.empty())
         break;
@@ -689,8 +718,10 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
       // find the reduced length of the path's parts in the reduced forward and backward graphs.
       auto const curPathReducedLength = stateW.distance + distW;
       // No epsilon here: it is ok to overshoot slightly.
-      if ((!foundAnyPath || bestPathReducedLength > curPathReducedLength) &&
-          graph.AreWavesConnectible(forward.tree, stateW.vertex, backward.tree))
+      if (foundAnyPath && !(bestPathReducedLength > curPathReducedLength))
+        return;
+
+      if (graph.AreWavesConnectible(forward.tree, stateW.vertex, backward.tree))
       {
         bestPathReducedLength = curPathReducedLength;
 
@@ -699,9 +730,10 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
         bestPathRealLength += nxt->pS - nxt->ConsistentHeuristic(stateW.vertex);
 
         foundAnyPath = foundAnyPathEver = true;
-        cur->bestVertex = stateV.vertex;
-        nxt->bestVertex = stateW.vertex;
+        bestMeeting = Meeting(forward.tree, stateW.vertex, backward.tree);
       }
+      else
+        isMeetingRejected = true;
     };
 
     if (ExpandTop(params, *cur, adj, onRelaxed))
@@ -731,12 +763,11 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
   // A new label of a wave.
   struct Label
   {
-    Vertex m_from;
-    Vertex m_to;
+    Vertex m_vertex;
     Weight m_distance;
     // Not reduced length of the path in this wave.
     Weight m_fullLength;
-    // The distance of |m_to| in the other wave.
+    // The distance of |m_vertex| in the other wave.
     Weight m_otherDistance = {};
   };
 
@@ -782,8 +813,10 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
   Wave backward(false /* forward */, params, params.m_backwardGraphs);
 
   bool foundPath = false;
+  bool isMeetingRejected = false;
   Weight bestReducedLength = kZeroDistance;
   Weight bestRealLength = kZeroDistance;
+  Meeting bestMeeting;
 
   auto const expand = [&params](Wave & wave, uint32_t steps)
   {
@@ -791,7 +824,7 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
     auto const onRelaxed = [&](State const & stateV, Weight const & weight, State const & stateW)
     {
       wave.m_labels.push_back(
-          {stateV.vertex, stateW.vertex, stateW.distance, stateV.distance + weight + context.pS - stateV.heuristic});
+          {stateW.vertex, stateW.distance, stateV.distance + weight + context.pS - stateV.heuristic});
     };
 
     wave.m_labels.clear();
@@ -881,7 +914,7 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
     size_t count = 0;
     for (auto & label : wave.m_labels)
     {
-      auto const distance = other.m_context.tree.FindDistance(label.m_to);
+      auto const distance = other.m_context.tree.FindDistance(label.m_vertex);
       if (!distance || (foundPath && !(bestReducedLength > label.m_distance + *distance)))
         continue;
       label.m_otherDistance = *distance;
@@ -898,30 +931,39 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
       auto const reducedLength = label.m_distance + label.m_otherDistance;
       if (foundPath && !(bestReducedLength > reducedLength))
         continue;
-      // A shorter path to the vertex was found in the same round. It has its own label, and AreWavesConnectible()
-      // would check the parent of this path, not |m_from|.
-      if (wave.m_context.tree.FindDistance(label.m_to) != label.m_distance)
+      // A shorter path to the vertex was found in the same round. It has its own label and another parent.
+      if (wave.m_context.tree.FindDistance(label.m_vertex) != label.m_distance)
         continue;
-      if (!params.m_graph.AreWavesConnectible(forward.m_context.tree, label.m_to, backward.m_context.tree))
+      if (!params.m_graph.AreWavesConnectible(forward.m_context.tree, label.m_vertex, backward.m_context.tree))
+      {
+        isMeetingRejected = true;
         continue;
+      }
 
       foundPath = true;
       bestReducedLength = reducedLength;
       bestRealLength = label.m_fullLength + label.m_otherDistance;
-      bestRealLength += other.m_context.pS - other.m_context.ConsistentHeuristic(label.m_to);
-      wave.m_context.bestVertex = label.m_from;
-      other.m_context.bestVertex = label.m_to;
+      bestRealLength += other.m_context.pS - other.m_context.ConsistentHeuristic(label.m_vertex);
+      bestMeeting = Meeting(forward.m_context.tree, label.m_vertex, backward.m_context.tree);
     }
   };
 
   ThreadTeam waves(2);
-  for (uint64_t steps = 0; !forward.m_context.queue.empty() && !backward.m_context.queue.empty();)
+  for (uint64_t steps = 0;;)
   {
-    if (foundPath && forward.m_context.TopDistance() + backward.m_context.TopDistance() >=
-                         bestReducedLength - params.m_weightEpsilon)
+    bool const hasForward = !forward.m_context.queue.empty();
+    bool const hasBackward = !backward.m_context.queue.empty();
+    if (hasForward && hasBackward)
     {
-      break;
+      if (foundPath && forward.m_context.TopDistance() + backward.m_context.TopDistance() >=
+                           bestReducedLength - params.m_weightEpsilon)
+      {
+        break;
+      }
     }
+    // One wave goes on alone only after a rejected meeting, see FindPathBidirectionalEx.
+    else if (foundPath || !isMeetingRejected || (!hasForward && !hasBackward))
+      break;
 
     auto const roundSteps = static_cast<uint32_t>(std::clamp<uint64_t>(steps / 8, kMinRoundSteps, kMaxRoundSteps));
     steps += roundSteps;
@@ -935,15 +977,16 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
     takeBest(forward, backward);
     takeBest(backward, forward);
 
-    for (auto const * wave : {&forward, &backward})
-      params.m_onVisitedVertexCallback(wave->m_context.lastExpanded, wave->m_context.GetEndVertex());
+    if (hasForward)
+      params.m_onVisitedVertexCallback(forward.m_context.lastExpanded, forward.m_context.GetEndVertex());
+    if (hasBackward)
+      params.m_onVisitedVertexCallback(backward.m_context.lastExpanded, backward.m_context.GetEndVertex());
   }
 
   if (!foundPath)
     return Result::NoPath;
 
-  forward.m_context.tree.ReconstructPath(forward.m_context.bestVertex, result.m_path);
-  backward.m_context.tree.AppendPathToRoot(backward.m_context.bestVertex, result.m_path);
+  bestMeeting.ReconstructPath(forward.m_context.tree, backward.m_context.tree, result.m_path);
   result.m_distance = bestRealLength;
   return Result::OK;
 }
