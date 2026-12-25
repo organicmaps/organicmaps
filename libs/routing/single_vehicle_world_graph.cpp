@@ -237,34 +237,29 @@ void SingleVehicleWorldGraph::DropAStarParents()
   m_parentsForSegments.forward = &AStarParents<Segment>::kEmpty;
 }
 
-template <typename VertexType>
-NumMwmId GetCommonMwmInChain(std::vector<VertexType> const & chain)
-{
-  NumMwmId mwmId = kFakeNumMwmId;
-  for (size_t i = 0; i < chain.size(); ++i)
-  {
-    if (chain[i].GetMwmId() == kFakeNumMwmId)
-      continue;
-
-    if (mwmId != kFakeNumMwmId && mwmId != chain[i].GetMwmId())
-      return kFakeNumMwmId;
-
-    mwmId = chain[i].GetMwmId();
-  }
-
-  return mwmId;
-}
-
 template <typename VertexType, class ConverterT>
 bool SingleVehicleWorldGraph::AreWavesConnectibleImpl(Parents<VertexType> const & forwardParents,
                                                       VertexType const & commonVertex,
                                                       Parents<VertexType> const & backwardParents,
                                                       ConverterT const & fakeConverter)
 {
+  // The search by leaps has its own graph, which doesn't check the meeting: its vertices are not adjacent roads.
+  ASSERT_NOT_EQUAL(m_mode, WorldGraphMode::LeapsOnly, ());
   if (IsRegionsGraphMode())
     return true;
 
-  std::vector<VertexType> chain;
+  std::vector<VertexType> chain = {commonVertex};
+  fakeConverter(chain);
+  NumMwmId const mwmId = chain.front().GetMwmId();
+  if (mwmId == kFakeNumMwmId)
+    return true;
+
+  // Each wave has checked the restrictions inside its tree. The others contain |commonVertex| and roads of both waves,
+  // and all their roads are from one map.
+  auto & indexGraph = GetIndexGraph(mwmId);
+  size_t const maxRoadsOneSide = indexGraph.GetMaxRestrictionLength();
+  chain.clear();
+
   auto const fillUntilNextFeatureId = [&](VertexType const & cur, auto const & parents)
   {
     auto parent = parents.FindParent(cur);
@@ -280,10 +275,7 @@ bool SingleVehicleWorldGraph::AreWavesConnectibleImpl(Parents<VertexType> const 
 
   auto const fillParents = [&](VertexType current, auto const & parents)
   {
-    /// @todo Realize the meaning of this constant.
-    static uint32_t constexpr kStepCountOneSide = 3;
-
-    for (uint32_t i = 0; i < kStepCountOneSide; ++i)
+    for (size_t i = 0; i < maxRoadsOneSide; ++i)
     {
       if (!fillUntilNextFeatureId(current, parents))
         break;
@@ -295,15 +287,16 @@ bool SingleVehicleWorldGraph::AreWavesConnectibleImpl(Parents<VertexType> const 
   fillParents(commonVertex, forwardParents);
 
   std::reverse(chain.begin(), chain.end());
+  size_t const commonIdx = chain.size();
   chain.emplace_back(commonVertex);
 
   fillParents(commonVertex, backwardParents);
 
   fakeConverter(chain);
 
-  NumMwmId const mwmId = GetCommonMwmInChain(chain);
-  if (mwmId == kFakeNumMwmId)
-    return true;
+  auto const isOtherMap = [mwmId](VertexType const & vertex) { return vertex.GetMwmId() != mwmId; };
+  chain.erase(std::find_if(chain.begin() + commonIdx, chain.end(), isOtherMap), chain.end());
+  chain.erase(chain.begin(), std::find_if(chain.rend() - commonIdx, chain.rend(), isOtherMap).base());
 
   // Build the parent-of relation along the chain.
   // The chain may revisit a vertex: the forward and backward waves can meet on a two-way
@@ -318,7 +311,6 @@ bool SingleVehicleWorldGraph::AreWavesConnectibleImpl(Parents<VertexType> const 
     if (chain[i] == chain.front() || !parents.AddParent(chain[i], chain[i - 1]))
       break;
 
-  auto & currentIndexGraph = GetIndexGraph(mwmId);
   for (size_t i = 1; i < chain.size(); ++i)
   {
     auto const & parent = chain[i - 1];
@@ -326,7 +318,7 @@ bool SingleVehicleWorldGraph::AreWavesConnectibleImpl(Parents<VertexType> const 
     uint32_t const currentFeatureId = chain[i].GetFeatureId();
 
     if (parentFeatureId != currentFeatureId &&
-        currentIndexGraph.IsRestricted(parent, parentFeatureId, currentFeatureId, true /* isOutgoing */, parents))
+        indexGraph.IsRestricted(parent, parentFeatureId, currentFeatureId, true /* isOutgoing */, parents))
     {
       return false;
     }

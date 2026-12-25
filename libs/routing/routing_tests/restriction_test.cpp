@@ -30,6 +30,57 @@ using namespace std;
 
 using Algorithm = AStarAlgorithm<Segment, SegmentEdge, RouteWeight>;
 
+UNIT_TEST(AreWavesConnectible_LongRestrictionsAndMaps)
+{
+  classificator::Load();
+
+  NumMwmId constexpr kFirstMwm = 1, kSecondMwm = 2;
+  uint32_t constexpr kRoadsCount = 12;
+
+  // The roads [0, 11] go one after another, the waves meet on the road |meeting|.
+  auto const isConnectible = [&](RestrictionVec restrictionsInFirstMwm, uint32_t firstRoadInSecondMwm, uint32_t meeting)
+  {
+    auto estimatorPtr = CreateEstimatorForCar();
+    auto const & estimator = *estimatorPtr;
+    auto loader = make_unique<TestIndexGraphLoader>(std::move(estimatorPtr));
+    for (auto const mwmId : {kFirstMwm, kSecondMwm})
+    {
+      auto graph = make_unique<IndexGraph>(make_unique<Geometry>(make_unique<TestGeometryLoader>()), estimator);
+      graph->SetRestrictions(mwmId == kFirstMwm ? std::move(restrictionsInFirstMwm) : RestrictionVec());
+      loader->AddGraph(mwmId, std::move(graph));
+    }
+    SingleVehicleWorldGraph graph(nullptr /* crossMwmGraph */, std::move(loader), estimator, MwmHierarchyHandler());
+
+    auto const road = [&](uint32_t id)
+    { return Segment(id < firstRoadInSecondMwm ? kFirstMwm : kSecondMwm, id, 0 /* segmentIdx */, true /* forward */); };
+    astar::SearchTree<Segment, RouteWeight> forward, backward;
+    for (uint32_t i = 1; i <= meeting; ++i)
+      forward.AddParent(road(i), road(i - 1));
+    for (uint32_t i = meeting; i + 1 < kRoadsCount; ++i)
+      backward.AddParent(road(i), road(i + 1));
+    return graph.AreWavesConnectible(forward, road(meeting), backward);
+  };
+
+  for (uint32_t meeting = 1; meeting + 1 < kRoadsCount; ++meeting)
+  {
+    TEST(isConnectible({}, kRoadsCount, meeting), (meeting));
+    TEST(isConnectible({{2, 4, 5}, {5, 4}}, kRoadsCount, meeting), (meeting));
+    // The last road of the restriction is not the road of the other map with the same id.
+    TEST(isConnectible({{3, 4, 5}}, 5 /* firstRoadInSecondMwm */, meeting), (meeting));
+  }
+
+  for (uint32_t last : {4, 7, 10})
+  {
+    vector<uint32_t> restriction;
+    for (uint32_t i = 2; i <= last; ++i)
+      restriction.push_back(i);
+    // The next roads can be from another map.
+    for (uint32_t meeting = 3; meeting < last; ++meeting)
+      for (uint32_t const firstRoadInSecondMwm : {kRoadsCount, last + 1})
+        TEST(!isConnectible({restriction}, firstRoadInSecondMwm, meeting), (last, meeting, firstRoadInSecondMwm));
+  }
+}
+
 // The search by joints in several threads, as IndexRouter runs it: each thread has its own world graph and
 // its own copies of the starters.
 UNIT_TEST(JointsSearchInThreads_TurnRestrictions)

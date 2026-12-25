@@ -64,6 +64,8 @@ public:
 
     Restrictions m_restrictionsForward;
     Restrictions m_restrictionsBackward;
+    // The number of roads in the longest restriction.
+    size_t m_maxRestrictionLength = 0;
 
     // Stored featureId and it's UTurnEnding, which shows where is
     // u_turn restriction is placed - at the beginning or at the ending of feature.
@@ -153,6 +155,8 @@ public:
   template <typename ParentVertex>
   bool IsRestricted(ParentVertex const & parent, uint32_t parentFeatureId, uint32_t currentFeatureId, bool isOutgoing,
                     Parents<ParentVertex> const & parents) const;
+
+  size_t GetMaxRestrictionLength() const { return m_data->m_maxRestrictionLength; }
 
   bool IsUTurnAndRestricted(Segment const & parent, Segment const & child, bool isOutgoing) const;
 

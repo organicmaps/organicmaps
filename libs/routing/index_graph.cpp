@@ -210,10 +210,12 @@ void IndexGraph::SetRestrictions(RestrictionVec && restrictions)
   Data & data = GetOwnData();
   data.m_restrictionsForward.clear();
   data.m_restrictionsBackward.clear();
+  data.m_maxRestrictionLength = 0;
 
   for (auto const & restriction : restrictions)
   {
     ASSERT(!restriction.empty(), ());
+    data.m_maxRestrictionLength = std::max(data.m_maxRestrictionLength, restriction.size());
 
     auto & forward = data.m_restrictionsForward[restriction.back()];
     forward.emplace_back(restriction.begin(), prev(restriction.end()));
