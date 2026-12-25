@@ -1148,33 +1148,24 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
     std::sort(routes.begin(), routes.end(),
               [](RoutingResultT const & l, RoutingResultT const & r) { return l.m_distance < r.m_distance; });
 
-    // Additional heuristic to reduce number of candidates.
-    // Group candidates by category and accept no more than *2* routes of each.
+    // Additional heuristic to reduce number of candidates. A route is taken if it has a new border road at the start
+    // or at the finish, and this road is one of the first *2* ones of its highway category at this end.
     // https://github.com/organicmaps/organicmaps/issues/2998
     // https://github.com/organicmaps/organicmaps/issues/3625
+    // Check Germany_Italy_Malcesine test when changing this constant.
+    static size_t constexpr kMaxRoadsOfCategory = 2;
+
     class HighwayCategoryChecker
     {
       IndexGraphStarter const & m_starter;
-      std::array<uint8_t, static_cast<uint8_t>(HighwayCategory::Unknown)> m_curr, m_upper;
+      std::array<size_t, static_cast<size_t>(HighwayCategory::Count)> m_counts{};
 
     public:
-      HighwayCategoryChecker(IndexGraphStarter const & starter) : m_starter(starter)
-      {
-        // Check Germany_Italy_Malcesine test when changing this constants.
-        // 2 - max number of leaps candidates per highway category.
-        // Total number of candidates will be definitely less than 2 * size(HighwayCategory).
-        m_curr.fill(0);
-        m_upper.fill(2);
-      }
+      HighwayCategoryChecker(IndexGraphStarter const & starter) : m_starter(starter) {}
+
       bool operator()(Segment const & seg)
       {
-        HighwayCategory const cat = m_starter.GetHighwayCategory(seg);
-        if (cat == HighwayCategory::Unknown)
-          return false;
-
-        uint8_t const idx = static_cast<uint8_t>(cat);
-        ASSERT_LESS(idx, m_curr.size(), ());
-        return ++m_curr[idx] <= m_upper[idx];
+        return ++m_counts[static_cast<size_t>(m_starter.GetHighwayCategory(seg))] <= kMaxRoadsOfCategory;
       }
     };
 
@@ -1218,6 +1209,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   {
     SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
     progress->AppendSubProgress(AStarSubProgress(kCandidatesStageContribution));
+    // The first route is always a candidate, see HighwayCategoryChecker.
+    ASSERT(!candidates.empty(), ());
     // Relative to the stage: 2 legs (from the start and to the finish) for each candidate.
     double const legContribution = 0.5 / candidates.size();
 
