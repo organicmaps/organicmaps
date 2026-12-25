@@ -1183,8 +1183,6 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
       /// Unfortunately, reduced weight invariant in LeapsOnly mode doesn't work with the workaround above.
       return false;
     };
-    // LeapsGraph connects the finish with the enters of its map in the ingoing edges only.
-    params.m_onlyBackwardReachesFinal = true;
 
     // Use Feature's index as a key to avoid multiple vertices with the same feature but a bit different segment.
     using EdgeKeyT = std::array<uint32_t, 2>;

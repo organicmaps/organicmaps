@@ -186,7 +186,6 @@ UNIT_TEST(AStarAlgorithm_OnlyBackwardReachesFinal)
   graph.AddEdge(3, kFinish, 1);
 
   Algorithm::ParamsForTests<> params(graph, 0u /* startVertex */, kFinish);
-  params.m_onlyBackwardReachesFinal = true;
 
   RoutingResult<uint32_t, double> result;
   TEST_EQUAL(Algorithm().FindPathBidirectional(params, result), Algorithm::Result::NoPath, ());

@@ -82,9 +82,6 @@ public:
     // Used for AdjustRoute.
     base::Cancellable const & m_cancellable;
     std::function<bool(Weight, Weight)> m_badReducedWeight = [](Weight, Weight) { return true; };
-    // Used for FindPathBidirectional. True if only the backward wave has the edges to |m_finalVertex|: the exhausted
-    // forward wave doesn't prove that there is no path until the first step of the backward one.
-    bool m_onlyBackwardReachesFinal = false;
   };
 
   // |LengthChecker| callback used to check path length from start/finish to the edge (including the
@@ -514,22 +511,19 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
 
   typename Graph::EdgeListT adj;
 
-  // Before the first result, exhausting either queue proves that there is no path. The exception is the forward queue
-  // with |m_onlyBackwardReachesFinal|: while |finalVertex| is in the backward queue, i.e. until the first backward
-  // step, this step can still connect it with the forward wave. If the emitter requests more results, the remaining
-  // wave may still find alternatives by meeting vertices already visited by the exhausted wave, so continue until both
-  // queues are empty.
+  // Before the first result, exhausting either queue proves that there is no path. But make at least one backward step
+  // from |finalVertex|, because a graph can have its edges for the backward wave only, see LeapsGraph.
+  // If the emitter requests more results, the remaining wave may still find alternatives by meeting vertices already
+  // visited by the exhausted wave, so continue until both queues are empty.
   uint32_t steps = 0;
   PeriodicPollCancellable periodicCancellable(params.m_cancellable);
 
   while (!forward.queue.empty() || !backward.queue.empty())
   {
-    if (!foundAnyPathEver)
+    if (!foundAnyPathEver &&
+        (backward.queue.empty() || (forward.queue.empty() && backward.queue.top().vertex != finalVertex)))
     {
-      if (backward.queue.empty())
-        break;
-      if (forward.queue.empty() && (!params.m_onlyBackwardReachesFinal || backward.queue.top().vertex != finalVertex))
-        break;
+      break;
     }
 
     ++steps;
