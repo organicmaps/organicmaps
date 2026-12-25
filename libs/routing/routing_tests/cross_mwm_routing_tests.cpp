@@ -67,6 +67,7 @@ public:
 
   /// Called when the router looks for the neighbors of a map.
   std::function<void()> m_onNeighborsLookup;
+  m2::PointD m_startDirection = m2::PointD::Zero();
 
   CrossMwmMaps()
   {
@@ -147,7 +148,7 @@ public:
 
     RoutesResult result;
     auto const code =
-        router.CalculateRoute(Checkpoints(mercator::FromLatLon(start), mercator::FromLatLon(finish)), {},
+        router.CalculateRoute(Checkpoints(mercator::FromLatLon(start), mercator::FromLatLon(finish)), m_startDirection,
                               false /* adjustToPrevRoute */, false /* needAlternatives */, delegate, result);
     if (code == RouterResultCode::NoError)
     {
@@ -298,6 +299,15 @@ std::vector<float> CollectProgress(std::function<RouterResultCode(RouterDelegate
   delegate.SetProgressCallback([&progress](float percent) { progress.push_back(percent); });
   TEST_EQUAL(calculate(delegate), RouterResultCode::NoError, ());
   return progress;
+}
+
+// The start is on the segment, which crosses the border. This segment is in both maps, but only one of them is taken
+// for the start with a direction.
+UNIT_CLASS_TEST(CrossMwmFixture, StartOnBorderSegment)
+{
+  m_startDirection = {-1, 0};
+  TEST_EQUAL(CrossMwmMaps::Calculate({1, 4.05}, {1, 0.6}, RouterDelegate(RoutingOptions()), 384'000.0),
+             RouterResultCode::NoError, ());
 }
 
 // The stages of the route build take 15%, 55% and 30% of the progress. The search of the leaps and every leg take
