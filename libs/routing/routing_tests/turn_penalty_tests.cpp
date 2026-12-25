@@ -410,6 +410,30 @@ UNIT_CLASS_TEST(RestrictionTest, BackwardSearch_NarrowGrid)
   TEST_ALMOST_EQUAL_ABS(bidirectional.m_distance.GetWeight(), forward.m_distance.GetWeight(), kWeightEps, ());
 }
 
+// Like a leg of a cross-mwm route, which ends at a real border segment and has no joints before it.
+UNIT_CLASS_TEST(RestrictionTest, JointsStarter_RealFinishBeforeFirstJoint)
+{
+  auto loader = make_unique<TestGeometryLoader>();
+  loader->AddRoad(0, true /* oneWay */, 50.0, {{0, 0}, {0.001, 0}, {0.002, 0}, {0.003, 0}});
+
+  traffic::TrafficCache const traffic;
+  Init(BuildWorldGraph(std::move(loader), CreateEstimatorForCar(traffic), {MakeJoint({{0, 0}}), MakeJoint({{0, 3}})}));
+  SetStarter(MakeFakeEnding(0, 0, {0.0005, 0}, *m_graph), MakeFakeEnding(0, 2, {0.0025, 0}, *m_graph));
+  m_starter->GetGraph().SetMode(WorldGraphMode::JointSingleMwm);
+
+  using Joints = IndexGraphStarterJoints<IndexGraphStarter>;
+  using Search = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+  Segment const finish(kTestNumMwmId, 0, 1, true /* forward */);
+  Joints graph(*m_starter, m_starter->GetStartSegment(), finish);
+  Search::ParamsForTests<> params(graph, graph.GetStartJoint(), graph.GetFinishJoint());
+  RoutingResult<JointSegment, RouteWeight> result;
+  TEST_EQUAL(Search().FindPathBidirectional(params, result), Search::Result::OK, ());
+
+  auto const path = graph.ReconstructPath(result.m_path);
+  TEST_EQUAL(path.back(), finish, (path));
+  TEST_EQUAL(std::ranges::count(path, finish), 1, (path));
+}
+
 UNIT_CLASS_TEST(RestrictionTest, TurnPenalty_ConditionalPartOfSegment)
 {
   class ConditionalRoads : public TestGeometryLoader

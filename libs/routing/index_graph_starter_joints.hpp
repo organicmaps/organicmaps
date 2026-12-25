@@ -24,12 +24,9 @@ template <typename Graph>
 class IndexGraphStarterJoints : public AStarGraph<JointSegment, JointEdge, RouteWeight>
 {
 public:
-  explicit IndexGraphStarterJoints(Graph & graph) : m_graph(graph) {}
   IndexGraphStarterJoints(Graph & graph, Segment const & startSegment, Segment const & endSegment);
 
   IndexGraphStarterJoints(Graph & graph, Segment const & startSegment);
-
-  void Init(Segment const & startSegment, Segment const & endSegment);
 
   ms::LatLon const & GetPoint(JointSegment const & jointSegment, bool start) const
   {
@@ -142,7 +139,6 @@ private:
   EdgeListT m_endOutEdges;
 
   uint32_t m_fakeId = 0;
-  bool m_init = false;
 };
 
 template <typename Graph>
@@ -152,7 +148,8 @@ IndexGraphStarterJoints<Graph>::IndexGraphStarterJoints(Graph & graph, Segment c
   , m_startSegment(startSegment)
   , m_endSegment(endSegment)
 {
-  Init(m_startSegment, m_endSegment);
+  InitEnding(startSegment, true /* start */);
+  InitEnding(endSegment, false /* start */);
 }
 
 template <typename Graph>
@@ -161,25 +158,11 @@ IndexGraphStarterJoints<Graph>::IndexGraphStarterJoints(Graph & graph, Segment c
   , m_startSegment(startSegment)
 {
   InitEnding(startSegment, true /* start */);
-
-  m_init = true;
-}
-
-template <typename Graph>
-void IndexGraphStarterJoints<Graph>::Init(Segment const & startSegment, Segment const & endSegment)
-{
-  InitEnding(startSegment, true /* start */);
-  InitEnding(endSegment, false /* start */);
-
-  m_init = true;
 }
 
 template <typename Graph>
 void IndexGraphStarterJoints<Graph>::InitEnding(Segment const & ending, bool start)
 {
-  auto & segment = start ? m_startSegment : m_endSegment;
-  segment = ending;
-
   auto & point = start ? m_startPoint : m_endPoint;
   point = m_graph.GetPoint(ending, true /* front */);
 
@@ -227,15 +210,12 @@ std::vector<Segment> IndexGraphStarterJoints<Graph>::ReconstructPath(std::vector
       if (id == kInvisibleStartId || id == kInvisibleEndId)
         continue;
 
+      // The loops at fake endpoints repeat the first or the last segment of the adjacent joint.
       auto const & part = GetFakeSegmentSure(joint).m_path;
       auto begin = part.begin();
-      auto end = part.end();
-      // A joint spanning the whole route is followed by the finish loop.
-      if (part.front() == m_startSegment && part.back() == m_endSegment)
-        --end;
-      if (begin != end && !path.empty() && path.back() == *begin)
+      if (!path.empty() && path.back() == *begin)
         ++begin;
-      path.insert(path.end(), begin, end);
+      path.insert(path.end(), begin, part.end());
       continue;
     }
 
@@ -268,7 +248,6 @@ template <typename Graph>
 void IndexGraphStarterJoints<Graph>::GetEdgeList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing,
                                                  EdgeListT & edges)
 {
-  CHECK(m_init, ("IndexGraphStarterJoints was not initialized."));
   edges.clear();
 
   auto const & vertex = vertexData.m_vertex;
