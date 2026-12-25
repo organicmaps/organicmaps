@@ -48,6 +48,7 @@ IndexGraphStarter::IndexGraphStarter(FakeEnding const & startEnding, FakeEnding 
   auto const startPoint = GetPoint(GetStartSegment(), false /* front */);
   auto const finishPoint = GetPoint(GetFinishSegment(), true /* front */);
   m_startToFinishDistanceM = ms::DistanceOnEarth(startPoint, finishPoint);
+  m_searchStart.m_point = startPoint;
 }
 
 void IndexGraphStarter::Append(FakeEdgesContainer const & container)
@@ -152,6 +153,15 @@ bool IndexGraphStarter::CheckLength(RouteWeight const & weight)
   return m_graph.CheckLength(weight, m_startToFinishDistanceM);
 }
 
+RouteWeight IndexGraphStarter::GetArrivalTime(Segment const & segment, bool isOutgoing,
+                                              Weight const & realDistance) const
+{
+  double const timeS = isOutgoing
+                         ? realDistance.GetWeight()
+                         : m_graph.EstimateTravelTime(m_searchStart.m_point, GetPoint(segment, true /* front */));
+  return Weight(m_searchStart.m_timeS + timeS);
+}
+
 void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing,
                                      bool useAccessConditional, EdgeListT & edges) const
 {
@@ -159,7 +169,7 @@ void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & v
   CHECK_NOT_EQUAL(m_graph.GetMode(), WorldGraphMode::LeapsOnly, ());
 
   auto const & segment = vertexData.m_vertex;
-  auto const realDistance = vertexData.m_realDistance + Weight(m_startTimeS);
+  auto const arrivalTime = GetArrivalTime(segment, isOutgoing, vertexData.m_realDistance);
   // Weight used only when isOutgoing = false for passing to m_guides and placing to |edges|.
   RouteWeight ingoingSegmentWeight;
   if (!isOutgoing)
@@ -184,7 +194,7 @@ void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & v
         }
         else
         {
-          astar::VertexData const replacedFakeSegment(real, realDistance);
+          astar::VertexData const replacedFakeSegment(real, arrivalTime);
           m_graph.GetEdgeList(replacedFakeSegment, isOutgoing, true /* useRoutingOptions */, useAccessConditional,
                               edges);
           if (!isOutgoing)
@@ -211,7 +221,7 @@ void IndexGraphStarter::GetEdgesList(astar::VertexData<Vertex, Weight> const & v
   }
   else
   {
-    m_graph.GetEdgeList({segment, realDistance}, isOutgoing, true /* useRoutingOptions */, useAccessConditional, edges);
+    m_graph.GetEdgeList({segment, arrivalTime}, isOutgoing, true /* useRoutingOptions */, useAccessConditional, edges);
   }
 
   AddFakeEdges(segment, isOutgoing, edges);

@@ -690,15 +690,15 @@ bool IsRouteThroughClosedRoad(uint32_t count, uint32_t closed, string const & cl
 {
   classificator::Load();
 
-  double constexpr kLength = 0.0124;
+  double constexpr kLength = 0.005;
   auto loader = make_unique<TestGeometryLoader>();
   vector<Joint> joints = {MakeJoint({{0, 0}})};
   for (uint32_t i = 0; i < count; ++i)
   {
-    loader->AddRoad(i, true /* oneWay */, 100.0 /* speed */, {{i * kLength, 0.0}, {(i + 1) * kLength, 0.0}});
+    loader->AddRoad(i, true /* oneWay */, 40.0 /* speed */, {{i * kLength, 0.0}, {(i + 1) * kLength, 0.0}});
     joints.push_back(i + 1 < count ? MakeJoint({{i, 1}, {i + 1, 0}}) : MakeJoint({{i, 1}}));
   }
-  loader->AddRoad(count, true /* oneWay */, 100.0 /* speed */,
+  loader->AddRoad(count, true /* oneWay */, 40.0 /* speed */,
                   {{closed * kLength, 0.0}, {(closed + 0.5) * kLength, kLength}, {(closed + 1) * kLength, 0.0}});
   joints[closed].AddPoint({count, 0});
   joints[closed + 1].AddPoint({count, 2});
@@ -714,7 +714,7 @@ bool IsRouteThroughClosedRoad(uint32_t count, uint32_t closed, string const & cl
 
   auto const starter = MakeStarter(MakeFakeEnding(0, 0, {0.0, 0.0}, *graph),
                                    MakeFakeEnding(count - 1, 0, {count * kLength, 0.0}, *graph), *graph);
-  starter->SetStartTime(startTimeS);
+  starter->SetSearchStart({starter->GetStartJunction().GetLatLon(), startTimeS});
   auto const isThroughClosed = [closed](vector<Segment> const & route)
   { return base::AnyOf(route, [closed](Segment const & s) { return s.GetFeatureId() == closed; }); };
 
@@ -772,5 +772,12 @@ UNIT_TEST(RoadAccess_ConditionalDependsOnStartTime)
   TEST(!IsRouteThroughClosedRoad(10, 5, "10:00 - 14:00", k4Hours), ());
   TEST(!IsRouteThroughClosedRoad(10, 5, "06:00 - 10:00", 0 /* startTimeS */), ());
   TEST(IsRouteThroughClosedRoad(10, 5, "06:00 - 10:00", k4Hours), ());
+}
+
+UNIT_TEST(RoadAccess_ConditionalInBackwardWave)
+{
+  // We are at the road 290 at about 12:00. It is near the finish, so the backward wave gets there first.
+  TEST(!IsRouteThroughClosedRoad(300, 290, "10:00 - 14:00", 0 /* startTimeS */), ());
+  TEST(IsRouteThroughClosedRoad(300, 290, "06:00 - 10:00", 0 /* startTimeS */), ());
 }
 }  // namespace road_access_test

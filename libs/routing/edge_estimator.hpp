@@ -77,6 +77,10 @@ public:
   /// WorldGraphMode::LeapsOnly, guides edges — see SetStrategy), |tightAllowed| == true divides by
   /// the cap instead, keeping the heuristic admissible while much tighter.
   double CalcHeuristic(ms::LatLon const & from, ms::LatLon const & to, bool tightAllowed = false) const;
+  /// The time in seconds of a typical route from |from| to |to|, not a lower bound as CalcHeuristic().
+  /// The cap speeds (40, 12 and 4 km/h) are almost equal to the median straight-line speeds of car, bicycle and
+  /// pedestrian routes.
+  double EstimateTravelTime(ms::LatLon const & from, ms::LatLon const & to) const;
   // Estimates time in seconds it takes to go from point |from| to point |to| along a leap (fake)
   // edge |from|-|to| using real features.
   // Note 1. The result of the method should be used if it's necessary to add a leap (fake) edge

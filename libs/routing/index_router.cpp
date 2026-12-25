@@ -887,7 +887,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
     uint32_t const fakeNumerationStart = starter ? starter->GetNumFakeSegments() + startIdx : startIdx;
     IndexGraphStarter subrouteStarter(startFakeEnding, finishFakeEnding, fakeNumerationStart,
                                       isStartSegmentStrictForward, *graph);
-    subrouteStarter.SetStartTime(subrouteStartTime);
+    subrouteStarter.SetSearchStart({subrouteStarter.GetStartJunction().GetLatLon(), subrouteStartTime});
 
     if (m_guides.IsAttached())
     {
@@ -1466,7 +1466,8 @@ int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::Point
       return m_hasOnlyDeadEnds ? 3 : 1;
   }
 
-  m_finishTime = RouteWeight(startTime);
+  m_finishTime =
+      RouteWeight(startTime + m_graph.EstimateTravelTime(mercator::ToLatLon(start), mercator::ToLatLon(finish)));
   std::vector<Segment> finishSegments;
   bool dummy;
   if (!FindBestSegments(finish, {} /* direction */, false /* isOutgoing */, finishSegments, dummy))
@@ -1788,9 +1789,9 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
     LOG(LDEBUG, ("Calculating sub-route:", beg, end));
     progress->AppendSubProgress({m_starter.GetPoint(beg, true), m_starter.GetPoint(end, true), progressCoef});
 
-    double const startTime = m_starter.GetStartTime();
-    m_starter.SetStartTime(startTime + weightToBeg.GetWeight());
-    SCOPE_GUARD(startTimeGuard, [&] { m_starter.SetStartTime(startTime); });
+    auto const routeStart = m_starter.GetSearchStart();
+    m_starter.SetSearchStart({m_starter.GetPoint(beg, true /* front */), routeStart.m_timeS + weightToBeg.GetWeight()});
+    SCOPE_GUARD(searchStartGuard, [&] { m_starter.SetSearchStart(routeStart); });
 
     using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
     JointsStarter jointStarter(m_starter);
