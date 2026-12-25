@@ -1745,6 +1745,10 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
                                                                         ProgressPtrT const & progress,
                                                                         double progressCoef)
 {
+  // The callers handle a cancelled search like a not found route, and go on with the next one.
+  if (m_delegate.IsCancelled())
+    return nullptr;
+
   auto itCache = m_cache.insert({{beg, end}, {}});
   auto * res = &itCache.first->second;
 
