@@ -292,11 +292,6 @@ bool RestrictionCollector::AddRestriction(m2::PointD const & coords, Restriction
   return true;
 }
 
-void RestrictionCollector::AddFeatureId(uint32_t featureId, base::GeoObjectId osmId)
-{
-  ::routing::AddFeatureId(osmId, featureId, m_osmIdToFeatureIds);
-}
-
 void FromString(std::string_view str, Restriction::Type & type)
 {
   if (str == kNo)

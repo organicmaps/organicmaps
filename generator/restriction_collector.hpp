@@ -23,8 +23,7 @@ namespace routing_builder
 class TestRestrictionCollector;
 using Restriction = routing::Restriction;
 
-/// This class collects all relations with type restriction and save feature ids of
-/// their road feature in text file for using later.
+/// Reads OSM restriction records and maps their way IDs to road features.
 class RestrictionCollector
 {
 public:
@@ -62,9 +61,6 @@ private:
   /// \param path path to the text file with restrictions.
   bool ParseRestrictions(std::string const & path);
 
-  /// \brief Adds feature id and corresponding |osmId| to |m_osmIdToFeatureId|.
-  void AddFeatureId(uint32_t featureId, base::GeoObjectId osmId);
-
   /// \brief In case of |coords| not equal kNoCoords, searches point at |prev| with
   /// coords equals to |coords| and checks that the |cur| is outgoes from |prev| at
   /// this point.
@@ -82,8 +78,6 @@ private:
   /// \brief Adds a restriction (vector of osm id).
   /// \param type is a type of restriction
   /// \param osmIds is osm ids of restriction links
-  /// \note This method should be called to add a restriction when feature ids of the restriction
-  /// are unknown. The feature ids should be set later with a call of |SetFeatureId(...)| method.
   /// \returns true if restriction is add and false otherwise.
   bool AddRestriction(m2::PointD const & coords, Restriction::Type type, std::vector<base::GeoObjectId> const & osmIds);
 
@@ -91,8 +85,6 @@ private:
   routing::OsmIdToFeatureIds m_osmIdToFeatureIds;
 
   routing::IndexGraph & m_indexGraph;
-
-  std::string m_restrictionPath;
 };
 
 void FromString(std::string_view str, Restriction::Type & type);
