@@ -159,7 +159,8 @@ public:
   using RouteRecommendCallback = std::function<void(Recommendation)>;
 
   RoutingManager(Callbacks && callbacks, Delegate & delegate);
-  void Init(std::shared_ptr<routing::NumMwmIds> ptr);
+  /// Should be called once: the routers refer to |numMwmIds|.
+  void Init(std::unique_ptr<routing::NumMwmIds const> numMwmIds);
 
   void SetBookmarkManager(BookmarkManager * bmManager);
   void SetTransitManager(TransitReadManager * transitManager);
@@ -465,6 +466,8 @@ private:
   Callbacks m_callbacks;
   df::DrapeEngineSafePtr m_drapeEngine;
   routing::RouterType m_currentRouterType = routing::RouterType::Count;
+  // It is above the session, because the router and its thread refer to it.
+  std::unique_ptr<routing::NumMwmIds const> m_numMwmIDs;
   routing::RoutingSession m_routingSession;
   Delegate & m_delegate;
 
@@ -505,8 +508,6 @@ private:
   std::map<uint32_t, RoutePointsTransaction> m_routePointsTransactions;
   std::chrono::steady_clock::time_point m_loadRoutePointsTimestamp;
   std::map<std::string, m2::PointF> m_transitSymbolSizes;
-
-  std::shared_ptr<routing::NumMwmIds> m_numMwmIDs;
 
   TransitReadManager * m_transitReadManager = nullptr;
 

@@ -57,8 +57,8 @@ std::string GetCountryByMwmName(std::string const & mwmName, CountryParentNameGe
   return country;
 }
 
-MwmHierarchyHandler::MwmHierarchyHandler(std::shared_ptr<NumMwmIds> numMwmIds, CountryParentNameGetterFn parentGetterFn)
-  : m_numMwmIds(std::move(numMwmIds))
+MwmHierarchyHandler::MwmHierarchyHandler(NumMwmIds const & numMwmIds, CountryParentNameGetterFn parentGetterFn)
+  : m_numMwmIds(&numMwmIds)
   , m_countryParentNameGetterFn(std::move(parentGetterFn))
 {}
 

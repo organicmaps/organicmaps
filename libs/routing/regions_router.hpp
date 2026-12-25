@@ -19,8 +19,8 @@ class IndexGraphStarter;
 class RegionsRouter : public threads::IRoutine
 {
 public:
-  RegionsRouter(CountryFileGetterFn const & countryFileGetter, std::shared_ptr<NumMwmIds> numMwmIds,
-                DataSource & dataSource, RouterDelegate const & delegate, Checkpoints const & checkpoints);
+  RegionsRouter(CountryFileGetterFn const & countryFileGetter, NumMwmIds const & numMwmIds, DataSource & dataSource,
+                RouterDelegate const & delegate, Checkpoints const & checkpoints);
 
   void Do() override;
 
@@ -38,7 +38,7 @@ private:
   std::pair<m2::PointD, std::string> GetCheckpointRegion(size_t index) const;
 
   CountryFileGetterFn const m_countryFileGetterFn;
-  std::shared_ptr<NumMwmIds> m_numMwmIds;
+  NumMwmIds const & m_numMwmIds;
   DataSource & m_dataSource;
   Checkpoints const m_checkpoints;
   std::set<std::string> m_mwmNames;

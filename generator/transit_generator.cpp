@@ -69,8 +69,8 @@ void CalculateBestPedestrianSegments(std::string const & mwmPath, storage::Count
   CHECK_EQUAL(dataSource.GetMwmId().GetInfo()->GetType(), MwmInfo::COUNTRY, ());
   auto const & countryFile = dataSource.GetLocalCountryFile().GetCountryFile();
   auto const & countryId = countryFile.GetName();
-  auto numMwmIds = std::make_shared<NumMwmIds>();
-  numMwmIds->RegisterFile(countryFile);
+  NumMwmIds numMwmIds;
+  numMwmIds.RegisterFile(countryFile);
 
   auto const countryFileGetter = [&infoGetter](m2::PointD const & pt) { return infoGetter.GetRegionCountryId(pt); };
   auto const getMwmRectByName = [&](std::string const & name)
@@ -81,7 +81,7 @@ void CalculateBestPedestrianSegments(std::string const & mwmPath, storage::Count
 
   traffic::TrafficCache trafficCache;
   IndexRouter indexRouter(VehicleType::Pedestrian, false /* loadAltitudes */, {} /* countryParentNameGetterFn */,
-                          countryFileGetter, getMwmRectByName, numMwmIds, MakeNumMwmTree(*numMwmIds, infoGetter),
+                          countryFileGetter, getMwmRectByName, numMwmIds, MakeNumMwmTree(numMwmIds, infoGetter),
                           trafficCache, dataSource.GetDataSource());
   // All users share the same gate connections, regardless of the build host's walking preferences.
   auto worldGraph = indexRouter.MakeSingleMwmWorldGraph({} /* routingOptions */);

@@ -20,7 +20,7 @@ namespace routing
 class MwmDataSource
 {
   DataSource & m_dataSource;
-  std::shared_ptr<NumMwmIds> m_numMwmIDs;
+  NumMwmIds const * m_numMwmIDs;
   std::unordered_map<NumMwmId, MwmSet::MwmHandle> m_handles;
 
   // Used for FeaturesRoadGraph in openlr only.
@@ -63,17 +63,15 @@ class MwmDataSource
     return {numMwmId, handle};
   }
 
-  MwmDataSource(DataSource & dataSource, std::shared_ptr<NumMwmIds> numMwmIDs, base::Cancellable const * cancellable)
+  MwmDataSource(DataSource & dataSource, NumMwmIds const * numMwmIDs, base::Cancellable const * cancellable)
     : m_dataSource(dataSource)
-    , m_numMwmIDs(std::move(numMwmIDs))
+    , m_numMwmIDs(numMwmIDs)
     , m_cancellable(cancellable)
   {}
 
 public:
   /// @param[in]  numMwmIDs Can be null, if won't call NumMwmId functions.
-  MwmDataSource(DataSource & dataSource, std::shared_ptr<NumMwmIds> numMwmIDs)
-    : m_dataSource(dataSource)
-    , m_numMwmIDs(std::move(numMwmIDs))
+  MwmDataSource(DataSource & dataSource, NumMwmIds const * numMwmIDs) : m_dataSource(dataSource), m_numMwmIDs(numMwmIDs)
   {}
 
   /// @return The same source for another thread, which takes its own handles.

@@ -193,7 +193,7 @@ auto ResetCameraStateModeSetting()
   });
 }
 
-std::shared_ptr<Route> MakeCameraStateRoute(std::vector<RouteSegment::SpeedCamera> cameras)
+std::unique_ptr<Route> MakeCameraStateRoute(std::vector<RouteSegment::SpeedCamera> cameras)
 {
   std::vector<m2::PointD> const points = {{0, 0}, {0, 0}, {0.001, 0}, {0.02, 0}, {0.02, 0}};
   std::vector<RouteSegment> segments;
@@ -201,7 +201,7 @@ std::shared_ptr<Route> MakeCameraStateRoute(std::vector<RouteSegment::SpeedCamer
   FillSegmentInfo({0, 0, 0, 0}, segments);
   segments[2].SetSpeedCameraInfo(std::move(cameras));
 
-  auto route = std::make_shared<Route>();
+  auto route = std::make_unique<Route>();
   route->SetGeometry(points.begin(), points.end());
   route->SetRouteSegments(std::move(segments));
   route->SetSubroutes(std::vector<Route::SubrouteAttrs>{
@@ -209,7 +209,7 @@ std::shared_ptr<Route> MakeCameraStateRoute(std::vector<RouteSegment::SpeedCamer
   return route;
 }
 
-std::shared_ptr<Route> MakeCameraSignalRoute(bool voice)
+std::unique_ptr<Route> MakeCameraSignalRoute(bool voice)
 {
   // Cameras are about 492 m (beep) or 745 m (voice) ahead. At 180 km/h the beep zone is
   // [kInfluenceZoneMeters, kInfluenceZoneMeters + kBeepSignalTime * speed), i.e. [450 m, 550 m).
@@ -228,7 +228,7 @@ UNIT_TEST(SpeedCamera_DeliversUnconsumedSignals)
       SpeedCameraManager manager(notifications);
       manager.SetMode(mode);
       auto route = MakeCameraSignalRoute(voice);
-      manager.SetRoute(route);
+      manager.SetRoute(route.get());
       location::GpsInfo gps;
       gps.m_speed = measurement_utils::KmphToMps(180);
       manager.OnLocationPositionChanged(gps);
@@ -265,7 +265,7 @@ UNIT_TEST(SpeedCamera_ExpiresUnconsumedSignals)
       SpeedCameraManager manager(notifications);
       manager.SetMode(mode);
       auto route = MakeCameraSignalRoute(voice);
-      manager.SetRoute(route);
+      manager.SetRoute(route.get());
       location::GpsInfo gps;
       gps.m_speed = measurement_utils::KmphToMps(180);
       manager.OnLocationPositionChanged(gps);
@@ -305,7 +305,7 @@ UNIT_TEST(SpeedCamera_UpdatesSpeedLimitOnSelection)
         TEST(!manager.IsSpeedLimitExceeded(), (mode, limit, speedKmH));
         manager.SetMode(mode);
         auto route = MakeCameraStateRoute({{0.1, limit}});
-        manager.SetRoute(route);
+        manager.SetRoute(route.get());
         location::GpsInfo gps;
         gps.m_speed = measurement_utils::KmphToMps(speedKmH);
         manager.OnLocationPositionChanged(gps);
@@ -330,7 +330,7 @@ UNIT_TEST(SpeedCamera_UpdatesSpeedLimitAndRearmsBeepOnPromotion)
     SpeedCameraManager manager(notifications);
     manager.SetMode(mode);
     auto route = MakeCameraStateRoute({{0.1, 50}, {0.3, 30}});
-    manager.SetRoute(route);
+    manager.SetRoute(route.get());
     location::GpsInfo gps;
     gps.m_speed = measurement_utils::KmphToMps(90);
     manager.OnLocationPositionChanged(gps);

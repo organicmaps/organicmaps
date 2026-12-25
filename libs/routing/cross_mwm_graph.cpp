@@ -12,7 +12,7 @@
 
 namespace routing
 {
-CrossMwmGraph::CrossMwmGraph(std::shared_ptr<NumMwmIds> numMwmIds, m4::Tree<NumMwmId> const & numMwmTree,
+CrossMwmGraph::CrossMwmGraph(NumMwmIds const & numMwmIds, m4::Tree<NumMwmId> const & numMwmTree,
                              VehicleType vehicleType, CountryRectFn const & countryRectFn, MwmDataSource & dataSource)
   : m_dataSource(dataSource)
   , m_numMwmIds(numMwmIds)
@@ -21,7 +21,6 @@ CrossMwmGraph::CrossMwmGraph(std::shared_ptr<NumMwmIds> numMwmIds, m4::Tree<NumM
   , m_crossMwmIndexGraph(m_dataSource, vehicleType)
   , m_crossMwmTransitGraph(m_dataSource, VehicleType::Transit)
 {
-  CHECK(m_numMwmIds, ());
   CHECK_NOT_EQUAL(vehicleType, VehicleType::Transit, ());
 }
 
@@ -35,7 +34,7 @@ bool CrossMwmGraph::IsTransition(Segment const & s, bool isOutgoing)
 
 bool CrossMwmGraph::GetAllLoadedNeighbors(NumMwmId numMwmId, std::vector<NumMwmId> & neighbors)
 {
-  m2::RectD const rect = m_countryRectFn(m_numMwmIds->GetFile(numMwmId).GetName());
+  m2::RectD const rect = m_countryRectFn(m_numMwmIds.GetFile(numMwmId).GetName());
 
   bool allNeighborsHaveCrossMwmSection = true;
   ForEachNumMwmInRect(m_numMwmTree, rect, [&](NumMwmId id)
@@ -49,7 +48,7 @@ bool CrossMwmGraph::GetAllLoadedNeighbors(NumMwmId numMwmId, std::vector<NumMwmI
     if (status == MwmStatus::NoSection)
     {
       allNeighborsHaveCrossMwmSection = false;
-      LOG(LWARNING, ("No cross-mwm-section for", m_numMwmIds->GetFile(id)));
+      LOG(LWARNING, ("No cross-mwm-section for", m_numMwmIds.GetFile(id)));
     }
 
     neighbors.push_back(id);
@@ -89,7 +88,7 @@ void CrossMwmGraph::GetTwins(Segment const & s, bool isOutgoing, TwinSegmentsLis
   // country MWMs only, without World*, minsk-pass, or any other test MWMs.
   // This may happen with ill-formed routing integration tests.
 #ifdef DEBUG
-  auto const & file = m_numMwmIds->GetFile(s.GetMwmId());
+  auto const & file = m_numMwmIds.GetFile(s.GetMwmId());
 #endif
 
   std::vector<NumMwmId> neighbors;
@@ -223,7 +222,7 @@ bool CrossMwmGraph::CrossMwmSectionExists(NumMwmId numMwmId) const
 {
   CrossMwmGraph::MwmStatus const status = GetCrossMwmStatus(numMwmId);
   if (status == MwmStatus::NotLoaded)
-    MYTHROW(RoutingException, ("Mwm", m_numMwmIds->GetFile(numMwmId), "cannot be loaded."));
+    MYTHROW(RoutingException, ("Mwm", m_numMwmIds.GetFile(numMwmId), "cannot be loaded."));
 
   return status == MwmStatus::SectionExists;
 }
@@ -232,7 +231,7 @@ bool CrossMwmGraph::TransitCrossMwmSectionExists(NumMwmId numMwmId) const
 {
   CrossMwmGraph::MwmStatus const status = GetTransitCrossMwmStatus(numMwmId);
   if (status == MwmStatus::NotLoaded)
-    MYTHROW(RoutingException, ("Mwm", m_numMwmIds->GetFile(numMwmId), "cannot be loaded."));
+    MYTHROW(RoutingException, ("Mwm", m_numMwmIds.GetFile(numMwmId), "cannot be loaded."));
 
   return status == MwmStatus::SectionExists;
 }

@@ -43,9 +43,9 @@ protected:
   FrozenDataSource m_dataSource;
   traffic::TrafficCache m_trafficCache;
 
-  std::vector<platform::LocalCountryFile> m_localFiles;
   std::set<std::string> const & m_neededMaps;
-  std::shared_ptr<routing::NumMwmIds> m_numMwmIds;
+  // Of the needed maps.
+  routing::NumMwmIds m_numMwmIds;
   std::unique_ptr<storage::CountryInfoGetter> m_cig;
 };
 

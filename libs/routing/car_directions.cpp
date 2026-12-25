@@ -13,8 +13,8 @@ namespace routing
 using namespace turns;
 using namespace ftypes;
 
-CarDirectionsEngine::CarDirectionsEngine(MwmDataSource & dataSource, std::shared_ptr<NumMwmIds> numMwmIds)
-  : DirectionsEngine(dataSource, std::move(numMwmIds))
+CarDirectionsEngine::CarDirectionsEngine(MwmDataSource & dataSource, NumMwmIds const & numMwmIds)
+  : DirectionsEngine(dataSource, numMwmIds)
 {}
 
 void CarDirectionsEngine::FixupTurns(std::vector<RouteSegment> & routeSegments)

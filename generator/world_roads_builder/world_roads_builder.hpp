@@ -58,5 +58,5 @@ bool FillCrossBorderGraph(CrossBorderGraph & graph, RegionSegmentId & curSegment
 bool WriteGraphToFile(CrossBorderGraph const & graph, std::string const & path, bool overwrite);
 
 // Logs statistics about segments in |graph|.
-void ShowRegionsStats(CrossBorderGraph const & graph, std::shared_ptr<routing::NumMwmIds> numMwmIds);
+void ShowRegionsStats(CrossBorderGraph const & graph, routing::NumMwmIds const & numMwmIds);
 }  // namespace routing

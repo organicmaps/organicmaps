@@ -74,6 +74,8 @@ private:
   // Referenced by m_graph's geometry loader: declared after m_dataSource and before m_graph to outlive the graph.
   MwmSet::MwmHandle m_mwmHandle;
   std::shared_ptr<routing::VehicleModelInterface> m_vehicleModel;
+  // Referenced by m_graph.
+  std::unique_ptr<routing::EdgeEstimator> m_estimator;
   std::unique_ptr<routing::IndexGraph> m_graph;
   uint64_t m_tracksCount = 0;
   uint64_t m_pointsCount = 0;

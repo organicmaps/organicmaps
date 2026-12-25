@@ -71,9 +71,10 @@ public:
 
   using TCountryFileFn = std::function<std::string(m2::PointD const &)>;
   IndexRouter(VehicleType vehicleType, bool loadAltitudes, CountryParentNameGetterFn const & countryParentNameGetterFn,
-              TCountryFileFn const & countryFileFn, CountryRectFn const & countryRectFn,
-              std::shared_ptr<NumMwmIds> numMwmIds, std::unique_ptr<m4::Tree<NumMwmId>> numMwmTree,
-              traffic::TrafficCache const & trafficCache, DataSource & dataSource);
+              TCountryFileFn const & countryFileFn, CountryRectFn const & countryRectFn, NumMwmIds const & numMwmIds,
+              std::unique_ptr<m4::Tree<NumMwmId>> numMwmTree, traffic::TrafficCache const & trafficCache,
+              DataSource & dataSource);
+  ~IndexRouter() override;
 
   std::unique_ptr<WorldGraph> MakeSingleMwmWorldGraph(RoutingOptions routingOptions);
 
@@ -95,7 +96,7 @@ public:
   bool GetBestOutgoingEdges(m2::PointD const & checkpoint, WorldGraph & graph, std::vector<Edge> & edges);
 
   VehicleType GetVehicleType() const { return m_vehicleType; }
-  std::shared_ptr<NumMwmIds> const & GetNumMwmIds() const { return m_numMwmIds; }
+  NumMwmIds const & GetNumMwmIds() const { return m_numMwmIds; }
 
   template <class T>
   void SetCurrentTimeGetter(T && getter)
@@ -328,12 +329,12 @@ private:
 
   TCountryFileFn const m_countryFileFn;
   CountryRectFn const m_countryRectFn;
-  std::shared_ptr<NumMwmIds> m_numMwmIds;
+  NumMwmIds const & m_numMwmIds;
   std::unique_ptr<m4::Tree<NumMwmId> const> m_numMwmTree;
-  std::shared_ptr<TrafficStash> m_trafficStash;
+  std::unique_ptr<TrafficStash> m_trafficStash;
   FeaturesRoadGraphBase m_roadGraph;
 
-  std::shared_ptr<EdgeEstimator> m_estimator;
+  std::unique_ptr<EdgeEstimator> m_estimator;
   std::unique_ptr<DirectionsEngine> m_directionsEngine;
   std::unique_ptr<SegmentedRoute> m_lastRoute;
   std::unique_ptr<FakeEdgesContainer> m_lastFakeEdges;

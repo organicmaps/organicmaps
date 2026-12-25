@@ -30,21 +30,20 @@ namespace routing_builder
 {
 using namespace routing;
 
-std::unique_ptr<IndexGraph> CreateIndexGraph(std::string const & mwmPath, std::string const & country,
-                                             CountryParentNameGetterFn const & countryParentNameGetterFn)
+GraphWithEstimator CreateIndexGraph(std::string const & mwmPath, std::string const & country,
+                                    CountryParentNameGetterFn const & countryParentNameGetterFn)
 {
   std::shared_ptr<VehicleModelInterface> vehicleModel =
       CarModelFactory(countryParentNameGetterFn).GetVehicleModelForCountry(country);
 
   MwmValue mwmValue(platform::LocalCountryFile::MakeTemporary(mwmPath));
 
-  auto graph =
-      std::make_unique<IndexGraph>(std::make_shared<Geometry>(GeometryLoader::CreateFromFile(mwmPath, vehicleModel)),
-                                   EdgeEstimator::Create(VehicleType::Car, *vehicleModel, nullptr /* trafficStash */,
-                                                         nullptr /* dataSource */, nullptr /* numMvmIds */));
+  auto estimator = EdgeEstimator::Create(VehicleType::Car, *vehicleModel);
+  auto graph = std::make_unique<IndexGraph>(
+      std::make_unique<Geometry>(GeometryLoader::CreateFromFile(mwmPath, vehicleModel)), *estimator);
 
   DeserializeIndexGraph(mwmValue, VehicleType::Car, *graph);
-  return graph;
+  return {std::move(estimator), std::move(graph)};
 }
 
 void SerializeRestrictions(RestrictionCollector & restrictionCollector, std::string const & mwmPath)

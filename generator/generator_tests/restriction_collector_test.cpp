@@ -6,8 +6,6 @@
 
 #include "routing/restrictions_serialization.hpp"
 
-#include "traffic/traffic_cache.hpp"
-
 #include "indexer/classificator_loader.hpp"
 
 #include "platform/platform.hpp"
@@ -87,10 +85,9 @@ std::unique_ptr<IndexGraph> BuildTwoCubeGraph()
       MakeJoint({{10, 1}})                  /* joint at point (4, 1) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  std::shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
+  static auto const estimator = CreateEstimatorForCar();  // The graph refers to it.
 
-  return BuildIndexGraph(std::move(loader), estimator, joints);
+  return BuildIndexGraph(std::move(loader), *estimator, joints);
 }
 
 std::string const kosmIdsToFeatureIdsContentForTwoCubeGraph =

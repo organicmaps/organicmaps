@@ -15,8 +15,6 @@
 #include "routing/router.hpp"
 #include "routing/ruler_router.hpp"
 
-#include "storage/routing_helpers.hpp"
-
 #include "platform/gui_thread.hpp"
 #include "platform/platform.hpp"
 #include "platform/platform_tests_support/scoped_dir.hpp"
@@ -95,7 +93,6 @@ class TestFramework
 public:
   RoutingManager & GetRoutingManager() { return m_framework.GetRoutingManager(); }
   BookmarkManager & GetBookmarkManager() { return m_framework.GetBookmarkManager(); }
-  storage::Storage & GetStorage() { return m_framework.GetStorage(); }
 
 private:
   // Select the router before Framework reads it, and restore it after Framework is destroyed.
@@ -348,7 +345,6 @@ kml::TrackId SaveRouteGeometry(RoutingManager & manager, BookmarkManager & bookm
   SCOPE_GUARD(restoreTestMode, [&] { bookmarks.EnableTestMode(false); });
   // Saving is profile-independent; Ruler initializes without map regions.
   manager.SetRouter(routing::RouterType::Ruler);
-  manager.Init(std::make_shared<routing::NumMwmIds>());
   auto const & start = points.front();
   auto const & finish = points.back();
   manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Start, 0, start.GetPoint().x), false);
@@ -669,7 +665,6 @@ UNIT_TEST(RoutingManager_RulerPreservesMeasurementOrder)
   {
     TestFramework framework;
     auto & manager = framework.GetRoutingManager();
-    manager.Init(routing::CreateNumMwmIds(framework.GetStorage()));
 
     manager.SetRouter(routing::RouterType::Pedestrian);
     AddTestRoute(manager, {3, 1, 2});
@@ -1042,7 +1037,6 @@ UNIT_TEST(RoutingManager_BuildKeepsResolvedMyPosition)
     WithSavedRoute([type](RoutingManager & manager, BookmarkManager & bookmarks, TestGuiThread & guiThread)
     {
       manager.SetRouter(routing::RouterType::Ruler);
-      manager.Init(std::make_shared<routing::NumMwmIds>());
       size_t movingIndex = 0;
       for (size_t i = 0;
            auto const pointType : {RouteMarkType::Start, RouteMarkType::Intermediate, RouteMarkType::Finish})
@@ -2905,7 +2899,6 @@ UNIT_TEST(RoutingManager_SaveRouteKeepsStopNames)
 
     // The Ruler router builds a real route deterministically, with no map data at all.
     routingManager.SetRouter(routing::RouterType::Ruler);
-    routingManager.Init(std::make_shared<routing::NumMwmIds>());
 
     auto start = MakeRoutePoint(RouteMarkType::Start, 0, 0.0);
     start.m_title = "Dropped pin";  // An unnamed tapped spot: a placeholder title, no subtitle.

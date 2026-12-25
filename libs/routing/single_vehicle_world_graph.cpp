@@ -15,15 +15,14 @@ SingleVehicleWorldGraph::AStarParents<JointSegment>::ParentType
 
 SingleVehicleWorldGraph::SingleVehicleWorldGraph(std::unique_ptr<CrossMwmGraph> crossMwmGraph,
                                                  std::unique_ptr<IndexGraphLoader> loader,
-                                                 std::shared_ptr<EdgeEstimator> estimator,
+                                                 EdgeEstimator const & estimator,
                                                  MwmHierarchyHandler && hierarchyHandler)
   : m_crossMwmGraph(std::move(crossMwmGraph))
   , m_loader(std::move(loader))
-  , m_estimator(std::move(estimator))
+  , m_estimator(estimator)
   , m_hierarchyHandler(std::move(hierarchyHandler))
 {
   CHECK(m_loader, ());
-  CHECK(m_estimator, ());
 }
 
 void SingleVehicleWorldGraph::CheckAndProcessTransitFeatures(Segment const & parent, JointEdgeListT & jointEdges,
@@ -128,25 +127,25 @@ RouteWeight SingleVehicleWorldGraph::HeuristicCostEstimate(ms::LatLon const & fr
 {
   // In LeapsOnly mode the search sees leap edges and precomputed cross-mwm weights whose effective
   // speeds exceed the DistanceBiased cap, so the tighter heuristic is only valid without leaps.
-  return RouteWeight(m_estimator->CalcHeuristic(from, to, m_mode != WorldGraphMode::LeapsOnly /* tightAllowed */));
+  return RouteWeight(m_estimator.CalcHeuristic(from, to, m_mode != WorldGraphMode::LeapsOnly /* tightAllowed */));
 }
 
 RouteWeight SingleVehicleWorldGraph::CalcSegmentWeight(Segment const & segment, EdgeEstimator::Purpose purpose)
 {
   return RouteWeight(
-      m_estimator->CalcSegmentWeight(segment, GetRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()), purpose));
+      m_estimator.CalcSegmentWeight(segment, GetRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()), purpose));
 }
 
 RouteWeight SingleVehicleWorldGraph::CalcLeapWeight(ms::LatLon const & from, ms::LatLon const & to,
                                                     NumMwmId mwmId) const
 {
-  return RouteWeight(m_estimator->CalcLeapWeight(from, to, mwmId));
+  return RouteWeight(m_estimator.CalcLeapWeight(from, to, mwmId));
 }
 
 RouteWeight SingleVehicleWorldGraph::CalcOffroadWeight(ms::LatLon const & from, ms::LatLon const & to,
                                                        EdgeEstimator::Purpose purpose) const
 {
-  return RouteWeight(m_estimator->CalcOffroad(from, to, purpose));
+  return RouteWeight(m_estimator.CalcOffroad(from, to, purpose));
 }
 
 double SingleVehicleWorldGraph::CalculateETA(Segment const & from, Segment const & to, time_t arrivalTime)
@@ -163,8 +162,8 @@ double SingleVehicleWorldGraph::CalculateETA(Segment const & from, Segment const
 
 double SingleVehicleWorldGraph::CalculateETAWithoutPenalty(Segment const & segment)
 {
-  return m_estimator->CalcSegmentWeight(segment, GetRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()),
-                                        EdgeEstimator::Purpose::ETA);
+  return m_estimator.CalcSegmentWeight(segment, GetRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()),
+                                       EdgeEstimator::Purpose::ETA);
 }
 
 void SingleVehicleWorldGraph::ForEachTransition(NumMwmId numMwmId, bool isEnter, TransitionFnT const & fn)

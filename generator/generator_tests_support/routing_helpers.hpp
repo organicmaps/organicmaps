@@ -24,11 +24,6 @@ namespace generator
 void ReEncodeOsmIdsToFeatureIdsMapping(std::string const & mappingContent, std::string const & outputFilePath);
 }  // namespace generator
 
-namespace traffic
-{
-class TrafficCache;
-}
-
 namespace routing
 {
 class TestGeometryLoader : public GeometryLoader
@@ -45,12 +40,10 @@ private:
   std::unordered_map<uint32_t, RoadGeometry> m_roads;
 };
 
-std::shared_ptr<EdgeEstimator> CreateEstimatorForCar(traffic::TrafficCache const & trafficCache);
-std::shared_ptr<EdgeEstimator> CreateEstimatorForCar(std::shared_ptr<TrafficStash> trafficStash);
+std::unique_ptr<EdgeEstimator> CreateEstimatorForCar(TrafficStash const * trafficStash = nullptr);
 
 Joint MakeJoint(std::vector<routing::RoadPoint> const & points);
 
 std::unique_ptr<IndexGraph> BuildIndexGraph(std::unique_ptr<TestGeometryLoader> geometryLoader,
-                                            std::shared_ptr<EdgeEstimator> estimator,
-                                            std::vector<Joint> const & joints);
+                                            EdgeEstimator const & estimator, std::vector<Joint> const & joints);
 }  // namespace routing

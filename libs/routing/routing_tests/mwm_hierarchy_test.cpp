@@ -23,15 +23,16 @@ UNIT_TEST(CountryParentGetter_Smoke)
   TEST_EQUAL(getter("UK_England_West Midlands"), "United Kingdom", ());
 }
 
-uint16_t GetCountryID(std::shared_ptr<NumMwmIds> const & mwmIDs, std::string mwmName)
+uint16_t GetCountryID(NumMwmIds const & mwmIDs, std::string mwmName)
 {
-  return mwmIDs->GetId(platform::CountryFile(std::move(mwmName)));
+  return mwmIDs.GetId(platform::CountryFile(std::move(mwmName)));
 }
 
 UNIT_TEST(MwmHierarchyHandler_Smoke)
 {
   storage::CountryParentGetter getter;
-  auto mwmIDs = CreateNumMwmIds(getter.GetStorageForTesting());
+  auto const ids = CreateNumMwmIds(getter.GetStorageForTesting());
+  auto const & mwmIDs = *ids;
   routing::MwmHierarchyHandler handler(mwmIDs, getter);
 
   TEST(!handler.HasCrossBorderPenalty(GetCountryID(mwmIDs, "Belarus_Maglieu Region"),

@@ -2,8 +2,6 @@
 
 #include "routing/routing_tests/index_graph_tools.hpp"
 
-#include "traffic/traffic_cache.hpp"
-
 #include "routing/base/astar_algorithm.hpp"
 #include "routing/base/thread_team.hpp"
 
@@ -140,8 +138,8 @@ UNIT_TEST(EdgesTest)
   loader->AddRoad(4 /* featureId */, true, 1.0 /* speed */,
                   RoadGeometry::Points({{3.0, -1.0}, {3.0, 0.0}, {3.0, 1.0}}));
 
-  traffic::TrafficCache const trafficCache;
-  IndexGraph graph(make_shared<Geometry>(std::move(loader)), CreateEstimatorForCar(trafficCache));
+  auto const estimator = CreateEstimatorForCar();
+  IndexGraph graph(make_unique<Geometry>(std::move(loader)), *estimator);
 
   vector<Joint> joints;
   joints.emplace_back(MakeJoint({{0, 1}, {3, 1}}));  // J0
@@ -194,9 +192,8 @@ UNIT_TEST(FindPathCross)
   loader->AddRoad(1 /* featureId */, false, 1.0 /* speed */,
                   RoadGeometry::Points({{0.0, -2.0}, {0.0, -1.0}, {0.0, 0.0}, {0.0, 1.0}, {0.0, 2.0}}));
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), estimator, {MakeJoint({{0, 2}, {1, 2}})});
+  unique_ptr<WorldGraph> worldGraph =
+      BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), {MakeJoint({{0, 2}, {1, 2}})});
 
   vector<FakeEnding> endPoints;
   for (uint32_t i = 0; i < 4; ++i)
@@ -260,15 +257,12 @@ UNIT_TEST(FindPathManhattan)
     loader->AddRoad(i + kCitySize, false, 1.0 /* speed */, avenue);
   }
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-
   vector<Joint> joints;
   for (uint32_t i = 0; i < kCitySize; ++i)
     for (uint32_t j = 0; j < kCitySize; ++j)
       joints.emplace_back(MakeJoint({{i, j}, {j + kCitySize, i}}));
 
-  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), estimator, joints);
+  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 
   vector<FakeEnding> endPoints;
   for (uint32_t featureId = 0; featureId < kCitySize; ++featureId)
@@ -342,14 +336,11 @@ UNIT_TEST(RoadSpeed)
   loader->AddRoad(1 /* featureId */, false, 1.0 /* speed */,
                   RoadGeometry::Points({{0.0, 0.0}, {1.0, 0.0}, {3.0, 0.0}, {5.0, 0.0}, {6.0, 0.0}}));
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-
   vector<Joint> joints;
   joints.emplace_back(MakeJoint({{0, 0}, {1, 1}}));  // J0
   joints.emplace_back(MakeJoint({{0, 4}, {1, 3}}));  // J1
 
-  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), estimator, joints);
+  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 
   auto const start = MakeFakeEnding(1 /* featureId */, 0 /* segmentIdx */, m2::PointD(0.5, 0), *worldGraph);
   auto const finish = MakeFakeEnding(1, 3, m2::PointD(5.5, 0), *worldGraph);
@@ -382,9 +373,7 @@ UNIT_TEST(OneSegmentWay)
 
   loader->AddRoad(0 /* featureId */, false, 1.0 /* speed */, RoadGeometry::Points({{0.0, 0.0}, {3.0, 0.0}}));
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), estimator, vector<Joint>());
+  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), vector<Joint>());
   vector<Segment> const expectedRoute({{kTestNumMwmId, 0 /* featureId */, 0 /* seg id */, true /* forward */}});
 
   // Starter must match any combination of start and finish directions.
@@ -420,9 +409,7 @@ UNIT_TEST(OneSegmentWayBackward)
   loader->AddRoad(0 /* featureId */, true /* one way */, 1.0 /* speed */,
                   RoadGeometry::Points({{0.0, 0.0}, {3.0, 0.0}}));
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), estimator, vector<Joint>());
+  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), vector<Joint>());
 
   auto const start = MakeFakeEnding(0 /* featureId */, 0 /* segmentIdx */, m2::PointD(2, 0), *worldGraph);
   auto const finish = MakeFakeEnding(0, 0, m2::PointD(1, 0), *worldGraph);
@@ -452,9 +439,7 @@ UNIT_TEST(FakeSegmentCoordinates)
   vector<Joint> joints;
   joints.emplace_back(MakeJoint({{0 /* featureId */, 1 /* pointId */}, {1, 0}}));
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), estimator, joints);
+  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
   vector<m2::PointD> const expectedGeom = {{1.0 /* x */, 0.0 /* y */}, {2.0, 0.0}, {3.0, 0.0}};
 
   // Test fake segments have valid coordinates for any combination of start and finish directions
@@ -492,9 +477,8 @@ UNIT_TEST(FakeEndingAStarInvariant)
   vector<Joint> joints;
   joints.emplace_back(MakeJoint({{0 /* featureId */, 1 /* pointId */}, {1, 0}}));
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), estimator, joints);
+  auto const estimator = CreateEstimatorForCar();
+  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
   vector<Segment> const expectedRoute({{kTestNumMwmId, 0 /* featureId */, 0 /* seg id */, true /* forward */}});
 
   auto const start = MakeFakeEnding(0 /* featureId */, 0 /* segmentIdx */, m2::PointD(1.0, 1.0), *worldGraph);
@@ -720,9 +704,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildLoopGraph()
       MakeJoint({{2, 1}}),                                         /* joint at point (0.00005, 0.0004) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 // This test checks that the route from Start to Finish doesn't make an extra loop in F0.
@@ -922,9 +904,7 @@ UNIT_TEST(FinishNearZeroEdge)
   vector<Joint> joints;
   joints.emplace_back(MakeJoint({{0 /* featureId */, 1 /* pointId */}, {1, 0}}));
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), estimator, joints);
+  unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
   auto const start =
       MakeFakeEnding({Segment(kTestNumMwmId, 0, 0, true /* forward */)}, m2::PointD(1.0, 0.0), *worldGraph);
   auto const finish =

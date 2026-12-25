@@ -29,26 +29,24 @@ bool IsBoarding(bool prevIsFerry, bool nextIsFerry)
   return !prevIsFerry && nextIsFerry;
 }
 
-IndexGraph::IndexGraph(std::shared_ptr<Geometry> geometry, std::shared_ptr<EdgeEstimator> estimator,
+IndexGraph::IndexGraph(std::unique_ptr<Geometry> geometry, EdgeEstimator const & estimator,
                        RoutingOptions routingOptions)
   : m_geometry(std::move(geometry))
-  , m_estimator(std::move(estimator))
+  , m_estimator(&estimator)
   , m_avoidRoutingOptions(routingOptions)
 {
   CHECK(m_geometry, ());
-  CHECK(m_estimator, ());
 }
 
-IndexGraph::IndexGraph(Data const & data, std::shared_ptr<Geometry> geometry, std::shared_ptr<EdgeEstimator> estimator,
+IndexGraph::IndexGraph(Data const & data, std::unique_ptr<Geometry> geometry, EdgeEstimator const & estimator,
                        RoutingOptions routingOptions)
   : m_geometry(std::move(geometry))
-  , m_estimator(std::move(estimator))
+  , m_estimator(&estimator)
   , m_ownData(nullptr)
   , m_data(&data)
   , m_avoidRoutingOptions(routingOptions)
 {
   CHECK(m_geometry, ());
-  CHECK(m_estimator, ());
 }
 
 bool IndexGraph::IsJoint(RoadPoint const & roadPoint) const

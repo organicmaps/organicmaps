@@ -306,9 +306,9 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, CancelledCalculationKeepsDelegateForRegionsS
     return point.x < 3 ? "A" : "B";
   };
 
-  auto numMwmIds = make_shared<NumMwmIds>();
-  numMwmIds->RegisterFile(platform::CountryFile("A"));
-  numMwmIds->RegisterFile(platform::CountryFile("B"));
+  NumMwmIds numMwmIds;
+  numMwmIds.RegisterFile(platform::CountryFile("A"));
+  numMwmIds.RegisterFile(platform::CountryFile("B"));
   FrozenDataSource dataSource;
 
   auto router = make_unique<TestRouter>(vector{Outcome::Cancelled});

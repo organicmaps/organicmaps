@@ -104,7 +104,7 @@ bool TrackHasTrafficPoints(MatchedTrack const & track)
   return false;
 }
 
-double EstimateDuration(MatchedTrack const & track, shared_ptr<EdgeEstimator> estimator, Geometry & geometry)
+double EstimateDuration(MatchedTrack const & track, EdgeEstimator const & estimator, Geometry & geometry)
 {
   double result = 0.0;
   Segment segment;
@@ -116,7 +116,7 @@ double EstimateDuration(MatchedTrack const & track, shared_ptr<EdgeEstimator> es
 
     segment = point.GetSegment();
     result +=
-        estimator->CalcSegmentWeight(segment, geometry.GetRoad(segment.GetFeatureId()), EdgeEstimator::Purpose::ETA);
+        estimator.CalcSegmentWeight(segment, geometry.GetRoad(segment.GetFeatureId()), EdgeEstimator::Purpose::ETA);
   }
 
   return result;
@@ -143,8 +143,7 @@ void CmdTracks(string const & filepath, string const & trackExtension, StringFil
 
     Geometry geometry(GeometryLoader::CreateFromFile(GetCurrentVersionMwmFile(storage, mwmName), vehicleModel));
 
-    shared_ptr<EdgeEstimator> estimator = EdgeEstimator::Create(
-        VehicleType::Car, *vehicleModel, nullptr /* trafficStash */, nullptr /* dataSource */, nullptr /* numMwmIds */);
+    auto const estimator = EdgeEstimator::Create(VehicleType::Car, *vehicleModel);
 
     for (auto const & it : userToMatchedTracks)
     {
@@ -170,7 +169,7 @@ void CmdTracks(string const & filepath, string const & trackExtension, StringFil
         if (!filter.Passes(duration, length, speed, hasTrafficPoints))
           continue;
 
-        double const estimatedDuration = EstimateDuration(track, estimator, geometry);
+        double const estimatedDuration = EstimateDuration(track, *estimator, geometry);
         double const timeError = estimatedDuration - static_cast<double>(duration);
 
         if (!noTrackLogs)
@@ -203,7 +202,7 @@ void CmdTracks(string const & filepath, string const & trackExtension, StringFil
     ForTracksSortedByMwmName(mwmToMatchedTracks, *numMwmIds, processMwm);
   };
 
-  ForEachTrackFile(filepath, trackExtension, numMwmIds, processFile);
+  ForEachTrackFile(filepath, trackExtension, *numMwmIds, processFile);
 
   if (!noMwmLogs)
   {

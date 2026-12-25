@@ -76,10 +76,11 @@ public:
   };
 
   IndexGraph() = default;
-  IndexGraph(std::shared_ptr<Geometry> geometry, std::shared_ptr<EdgeEstimator> estimator,
+  /// |estimator| must outlive the graph.
+  IndexGraph(std::unique_ptr<Geometry> geometry, EdgeEstimator const & estimator,
              RoutingOptions routingOptions = RoutingOptions());
-  /// The graph with the data which is already loaded. |data| must outlive the graph.
-  IndexGraph(Data const & data, std::shared_ptr<Geometry> geometry, std::shared_ptr<EdgeEstimator> estimator,
+  /// The graph with the data which is already loaded. |data| and |estimator| must outlive the graph.
+  IndexGraph(Data const & data, std::unique_ptr<Geometry> geometry, EdgeEstimator const & estimator,
              RoutingOptions routingOptions);
 
   /// Gives the loaded data to a new owner, which must outlive the graph. The graph can't change the data after it.
@@ -224,8 +225,8 @@ private:
   bool IsAccessNoForSure(AccessPositionType const & accessPositionType, RouteWeight const & weight,
                          bool useAccessConditional) const;
 
-  std::shared_ptr<Geometry> m_geometry;
-  std::shared_ptr<EdgeEstimator> m_estimator;
+  std::unique_ptr<Geometry> m_geometry;
+  EdgeEstimator const * m_estimator = nullptr;
   // Null if the data belongs to another owner.
   std::unique_ptr<Data> m_ownData = std::make_unique<Data>();
   Data const * m_data = m_ownData.get();

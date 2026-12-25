@@ -12,10 +12,10 @@
 
 namespace routing
 {
-RegionsRouter::RegionsRouter(CountryFileGetterFn const & countryFileGetter, std::shared_ptr<NumMwmIds> numMwmIds,
+RegionsRouter::RegionsRouter(CountryFileGetterFn const & countryFileGetter, NumMwmIds const & numMwmIds,
                              DataSource & dataSource, RouterDelegate const & delegate, Checkpoints const & checkpoints)
   : m_countryFileGetterFn(countryFileGetter)
-  , m_numMwmIds(std::move(numMwmIds))
+  , m_numMwmIds(numMwmIds)
   , m_dataSource(dataSource)
   , m_checkpoints(checkpoints)
   , m_delegate(delegate)
@@ -127,7 +127,7 @@ void RegionsRouter::Do()
 
         std::string name = m_countryFileGetterFn(mercator::FromLatLon(ll));
         if (name.empty() && !IndexGraphStarter::IsFakeSegment(s))
-          name = m_numMwmIds->GetFile(s.GetMwmId()).GetName();
+          name = m_numMwmIds.GetFile(s.GetMwmId()).GetName();
 
         if (!name.empty())
           m_mwmNames.insert(std::move(name));

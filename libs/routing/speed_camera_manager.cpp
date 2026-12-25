@@ -38,10 +38,9 @@ SpeedCameraManager::Interval SpeedCameraManager::GetIntervalByDistToCam(double d
 void SpeedCameraManager::OnLocationPositionChanged(location::GpsInfo const & info)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
-  auto route = m_route.lock();
-  CHECK(route, ());
+  CHECK(m_route, ());
 
-  auto const passedDistanceMeters = route->GetCurrentDistanceFromBeginMeters();
+  auto const passedDistanceMeters = m_route->GetCurrentDistanceFromBeginMeters();
 
   // Step 1. Find new cameras and cache them.
   FindCamerasOnRouteAndCache(passedDistanceMeters);
@@ -165,10 +164,9 @@ std::string SpeedCameraManagerModeForStat(SpeedCameraManagerMode mode)
 
 void SpeedCameraManager::FindCamerasOnRouteAndCache(double passedDistanceMeters)
 {
-  auto route = m_route.lock();
-  CHECK(route, ());
+  CHECK(m_route, ());
 
-  auto const & segments = route->GetRouteSegments();
+  auto const & segments = m_route->GetRouteSegments();
   size_t firstNotChecked = m_firstNotCheckedSpeedCameraIndex;
   if (firstNotChecked == segments.size())
     return;
@@ -188,7 +186,7 @@ void SpeedCameraManager::FindCamerasOnRouteAndCache(double passedDistanceMeters)
     auto const & endPoint = lastSegment.GetJunction().GetPoint();
     auto const & startPoint = prevSegment.GetJunction().GetPoint();
     auto const direction = endPoint - startPoint;
-    double const segmentLength = route->GetSegLenMeters(firstNotChecked);
+    double const segmentLength = m_route->GetSegLenMeters(firstNotChecked);
 
     for (auto const & speedCam : lastSegment.GetSpeedCams())
       m_cachedSpeedCameras.emplace(distToPrevSegment + segmentLength * speedCam.m_coef, speedCam.m_maxSpeedKmPH,

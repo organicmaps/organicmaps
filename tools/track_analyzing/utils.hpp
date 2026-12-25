@@ -26,7 +26,7 @@ double CalcSubtrackLength(MatchedTrack::const_iterator begin, MatchedTrack::cons
                           routing::Geometry & geometry);
 double CalcTrackLength(MatchedTrack const & track, routing::Geometry & geometry);
 double CalcSpeedKMpH(double meters, uint64_t secondsElapsed);
-void ReadTracks(std::shared_ptr<routing::NumMwmIds> numMwmIds, std::string const & filename,
+void ReadTracks(routing::NumMwmIds const & numMwmIds, std::string const & filename,
                 MwmToMatchedTracks & mwmToMatchedTracks);
 MatchedTrack const & GetMatchedTrack(MwmToMatchedTracks const & mwmToMatchedTracks,
                                      routing::NumMwmIds const & numMwmIds, std::string const & mwmName,
@@ -51,7 +51,6 @@ void ForTracksSortedByMwmName(MwmToTracks const & mwmToTracks, routing::NumMwmId
   }
 }
 
-void ForEachTrackFile(std::string const & filepath, std::string const & extension,
-                      std::shared_ptr<routing::NumMwmIds> numMwmIds,
+void ForEachTrackFile(std::string const & filepath, std::string const & extension, routing::NumMwmIds const & numMwmIds,
                       std::function<void(std::string const & filename, MwmToMatchedTracks const &)> && toDo);
 }  // namespace track_analyzing

@@ -151,7 +151,7 @@ std::shared_ptr<VehicleModelFactoryInterface> CreateVehicleModelFactory(
   UNREACHABLE();
 }
 
-std::unique_ptr<DirectionsEngine> CreateDirectionsEngine(VehicleType vehicleType, std::shared_ptr<NumMwmIds> numMwmIds,
+std::unique_ptr<DirectionsEngine> CreateDirectionsEngine(VehicleType vehicleType, NumMwmIds const & numMwmIds,
                                                          MwmDataSource & dataSource)
 {
   switch (vehicleType)
@@ -165,10 +165,10 @@ std::unique_ptr<DirectionsEngine> CreateDirectionsEngine(VehicleType vehicleType
   UNREACHABLE();
 }
 
-std::shared_ptr<TrafficStash> CreateTrafficStash(VehicleType, std::shared_ptr<NumMwmIds>, traffic::TrafficCache const &)
+std::unique_ptr<TrafficStash> CreateTrafficStash(VehicleType, NumMwmIds const &, traffic::TrafficCache const &)
 {
   return nullptr;
-  // return (vehicleType == VehicleType::Car ? make_shared<TrafficStash>(trafficCache, numMwmIds) : nullptr);
+  // return (vehicleType == VehicleType::Car ? make_unique<TrafficStash>(trafficCache, numMwmIds) : nullptr);
 }
 
 void PushPassedSubroutes(Checkpoints const & checkpoints, std::vector<Route::SubrouteAttrs> & subroutes)
@@ -378,16 +378,16 @@ double IndexRouter::BestEdgeComparator::GetSquaredDist(Edge const & edge) const
 IndexRouter::IndexRouter(VehicleType vehicleType, bool loadAltitudes,
                          CountryParentNameGetterFn const & countryParentNameGetterFn,
                          TCountryFileFn const & countryFileFn, CountryRectFn const & countryRectFn,
-                         std::shared_ptr<NumMwmIds> numMwmIds, std::unique_ptr<m4::Tree<NumMwmId>> numMwmTree,
+                         NumMwmIds const & numMwmIds, std::unique_ptr<m4::Tree<NumMwmId>> numMwmTree,
                          traffic::TrafficCache const & trafficCache, DataSource & dataSource)
   : m_vehicleType(vehicleType)
   , m_loadAltitudes(loadAltitudes)
   , m_name("astar-bidirectional-" + ToString(m_vehicleType))
-  , m_dataSource(dataSource, numMwmIds)
+  , m_dataSource(dataSource, &numMwmIds)
   , m_vehicleModelFactory(CreateVehicleModelFactory(m_vehicleType, countryParentNameGetterFn))
   , m_countryFileFn(countryFileFn)
   , m_countryRectFn(countryRectFn)
-  , m_numMwmIds(std::move(numMwmIds))
+  , m_numMwmIds(numMwmIds)
   , m_numMwmTree(std::move(numMwmTree))
   , m_trafficStash(CreateTrafficStash(m_vehicleType, m_numMwmIds, trafficCache))
   , m_roadGraph(m_dataSource,
@@ -395,18 +395,18 @@ IndexRouter::IndexRouter(VehicleType vehicleType, bool loadAltitudes,
                     ? IRoadGraph::Mode::IgnoreOnewayTag
                     : IRoadGraph::Mode::ObeyOnewayTag,
                 m_vehicleModelFactory)
-  , m_estimator(EdgeEstimator::Create(m_vehicleType, CalcMaxSpeed(*m_numMwmIds, *m_vehicleModelFactory, m_vehicleType),
-                                      CalcOffroadSpeed(*m_vehicleModelFactory), m_trafficStash, &dataSource,
-                                      m_numMwmIds))
+  , m_estimator(EdgeEstimator::Create(m_vehicleType, CalcMaxSpeed(m_numMwmIds, *m_vehicleModelFactory, m_vehicleType),
+                                      CalcOffroadSpeed(*m_vehicleModelFactory), m_trafficStash.get()))
   , m_directionsEngine(CreateDirectionsEngine(m_vehicleType, m_numMwmIds, m_dataSource))
   , m_countryParentNameGetterFn(countryParentNameGetterFn)
 {
   CHECK(!m_name.empty(), ());
-  CHECK(m_numMwmIds, ());
   CHECK(m_numMwmTree, ());
   CHECK(m_estimator, ());
   CHECK(m_directionsEngine, ());
 }
+
+IndexRouter::~IndexRouter() = default;
 
 struct IndexRouter::ThreadGraph
 {
@@ -785,7 +785,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 {
   m_lastRoute.reset();
 
-  TrafficStash::Guard guard(m_trafficStash);
+  TrafficStash::Guard guard(m_trafficStash.get());
   // It is declared before the graphs, because they use its data.
   SharedIndexGraphData sharedData;
   auto graph = MakeWorldGraph(m_routingOptions, m_dataSource, &sharedData);
@@ -800,7 +800,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
     NumMwmId guidesMwmId = kFakeNumMwmId;
     platform::CountryFile const country(m_countryFileFn(checkpoints.GetStart()));
     if (!country.IsEmpty())
-      guidesMwmId = m_numMwmIds->GetId(country);
+      guidesMwmId = m_numMwmIds.GetId(country);
 
     m_guides.SetGuidesGraphParams(guidesMwmId, m_estimator->GetMaxWeightSpeedMpS());
     m_guides.ConnectToGuidesGraph(checkpoints.GetPoints());
@@ -1332,7 +1332,7 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
                                           RouterDelegate const & delegate, Route & route)
 {
   base::Timer timer;
-  TrafficStash::Guard guard(m_trafficStash);
+  TrafficStash::Guard guard(m_trafficStash.get());
   auto graph = MakeWorldGraph(m_routingOptions);
   graph->SetMode(WorldGraphMode::NoLeaps);
 
@@ -1452,20 +1452,20 @@ std::unique_ptr<WorldGraph> IndexRouter::MakeWorldGraph(RoutingOptions graphAvoi
 
   auto indexGraphLoader = IndexGraphLoader::Create(
       m_vehicleType == VehicleType::Transit ? VehicleType::Pedestrian : m_vehicleType, m_loadAltitudes,
-      m_vehicleModelFactory, m_estimator, dataSource, graphAvoids, m_currentTimeGetter, sharedData);
+      m_vehicleModelFactory, *m_estimator, dataSource, graphAvoids, m_currentTimeGetter, sharedData);
 
   if (m_vehicleType != VehicleType::Transit)
   {
     auto graph =
-        std::make_unique<SingleVehicleWorldGraph>(std::move(crossMwmGraph), std::move(indexGraphLoader), m_estimator,
+        std::make_unique<SingleVehicleWorldGraph>(std::move(crossMwmGraph), std::move(indexGraphLoader), *m_estimator,
                                                   MwmHierarchyHandler(m_numMwmIds, m_countryParentNameGetterFn));
     graph->SetRoutingOptions(graphAvoids);
     return graph;
   }
 
-  auto transitGraphLoader = TransitGraphLoader::Create(dataSource, m_estimator);
+  auto transitGraphLoader = TransitGraphLoader::Create(dataSource, *m_estimator);
   return std::make_unique<TransitWorldGraph>(std::move(crossMwmGraph), std::move(indexGraphLoader),
-                                             std::move(transitGraphLoader), m_estimator);
+                                             std::move(transitGraphLoader), *m_estimator);
 }
 
 int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::PointD const & finish,
@@ -1501,7 +1501,7 @@ void IndexRouter::PointsOnEdgesSnapping::FillFinishSegments(m2::PointD const & f
   auto const closestRoads = m_router.m_roadGraph.FindRoads(rect, [this](FeatureID const & fid)
   {
     auto const & info = fid.m_mwmId.GetInfo();
-    return m_router.m_numMwmIds->ContainsFile(info->GetLocalFile().GetCountryFile());
+    return m_router.m_numMwmIds.ContainsFile(info->GetLocalFile().GetCountryFile());
   });
 
   // These roads aren't checked for dead ends: take their handles before any Edge is made, see EraseIfDeadEnd().
@@ -1513,7 +1513,7 @@ void IndexRouter::PointsOnEdgesSnapping::FillFinishSegments(m2::PointD const & f
 
   m_finishSegments.clear();
   for (auto const & edge : edges)
-    m_finishSegments.insert(ConvertEdgeToSegment(*m_router.m_numMwmIds, edge.first));
+    m_finishSegments.insert(ConvertEdgeToSegment(m_router.m_numMwmIds, edge.first));
 }
 
 void IndexRouter::PointsOnEdgesSnapping::EraseIfDeadEnd(m2::PointD const & checkpoint, bool isOutgoing,
@@ -1690,7 +1690,7 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestSegments(m2::PointD const & che
 
   bestSegments.clear();
   for (auto const & edge : bestEdges)
-    bestSegments.emplace_back(ConvertEdgeToSegment(*m_router.m_numMwmIds, edge));
+    bestSegments.emplace_back(ConvertEdgeToSegment(m_router.m_numMwmIds, edge));
 
   if (isOutgoing)
   {
@@ -1713,7 +1713,7 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
   auto closestRoads = m_router.m_roadGraph.FindRoads(rect, [this](FeatureID const & fid)
   {
     auto const & info = fid.m_mwmId.GetInfo();
-    return m_router.m_numMwmIds->ContainsFile(info->GetLocalFile().GetCountryFile());
+    return m_router.m_numMwmIds.ContainsFile(info->GetLocalFile().GetCountryFile());
   });
 
   std::set<Segment> deadEnds[2];
@@ -1748,7 +1748,7 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
   // candidates that become dead ends with the routing options applied.
   auto const isGood = [&](EdgeProjectionT const & edgeProj)
   {
-    auto const segment = ConvertEdgeToSegment(*m_router.m_numMwmIds, edgeProj.first);
+    auto const segment = ConvertEdgeToSegment(m_router.m_numMwmIds, edgeProj.first);
     if (IsDeadEndCached(segment, isOutgoing, true /* useRoutingOptions */, m_graph, GetOtherEnding(isOutgoing),
                         deadEnds[1]))
     {
@@ -2154,7 +2154,7 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
 
 bool IndexRouter::AreSpeedCamerasProhibited(NumMwmId mwmID) const
 {
-  if (routing::AreSpeedCamerasProhibited(m_numMwmIds->GetFile(mwmID)))
+  if (routing::AreSpeedCamerasProhibited(m_numMwmIds.GetFile(mwmID)))
   {
     // Not a big overhead here, but can cache flag in IndexRouter and reset it via
     // Framework -> RoutingSession -> IndexRouter.
@@ -2171,7 +2171,7 @@ bool IndexRouter::AreMwmsNear(IndexGraphStarter const & starter) const
   auto const & finishMwmIds = starter.GetFinishMwms();
   for (auto const startMwmId : startMwmIds)
   {
-    m2::RectD const & rect = m_countryRectFn(m_numMwmIds->GetFile(startMwmId).GetName());
+    m2::RectD const & rect = m_countryRectFn(m_numMwmIds.GetFile(startMwmId).GetName());
     if (ForAnyNumMwmInRect(*m_numMwmTree, rect, [&finishMwmIds](NumMwmId id) { return finishMwmIds.contains(id); }))
       return true;
   }
@@ -2203,8 +2203,6 @@ RouterResultCode IndexRouter::ConvertTransitResult(std::set<NumMwmId> const & mw
 void IndexRouter::FillSpeedCamProhibitedMwms(std::vector<Segment> const & segments,
                                              std::vector<platform::CountryFile> & speedCamProhibitedMwms) const
 {
-  CHECK(m_numMwmIds, ());
-
   std::set<NumMwmId> mwmIds;
   for (auto const & s : segments)
     mwmIds.emplace(s.GetMwmId());
@@ -2214,7 +2212,7 @@ void IndexRouter::FillSpeedCamProhibitedMwms(std::vector<Segment> const & segmen
     if (id == kFakeNumMwmId)
       continue;
 
-    auto const & country = m_numMwmIds->GetFile(id);
+    auto const & country = m_numMwmIds.GetFile(id);
     if (AreSpeedCamerasPartlyProhibited(country))
       speedCamProhibitedMwms.emplace_back(country);
   }

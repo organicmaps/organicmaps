@@ -2,8 +2,6 @@
 
 #include "generator/generator_tests_support/routing_helpers.hpp"
 
-#include "traffic/traffic_cache.hpp"
-
 #include "routing/routing_tests/index_graph_tools.hpp"
 #include "routing/routing_tests/world_graph_builder.hpp"
 
@@ -61,8 +59,7 @@ UNIT_TEST(JointsSearchInThreads_TurnRestrictions)
       loader->AddRoad(kSize + i, false /* oneWay */, 50.0 /* speed */, column);
     }
 
-    traffic::TrafficCache const trafficCache;
-    auto graph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(trafficCache), joints);
+    auto graph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
     graph->GetIndexGraphForTests(kTestNumMwmId).SetRestrictions(std::move(restrictions));
     // The test graph has no cross-mwm section.
     graph->SetMode(WorldGraphMode::JointSingleMwm);
@@ -224,9 +221,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildTriangularGraph()
       MakeJoint({{4, 1}})                  /* joint at point (0, 3) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 // Route through triangular graph without any restrictions.
@@ -330,9 +325,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildTwowayCornerGraph()
       MakeJoint({{4, 1}}),                 /* joint at point (0, 3) */
       MakeJoint({{3, 0}}),                 /* joint at point (3, 0) */
   };
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 UNIT_CLASS_TEST(RestrictionTest, TwowayCornerGraph)
@@ -428,9 +421,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildTwoSquaresGraph()
       MakeJoint({{11, 1}}),                                      /* joint at point (0, 3) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 UNIT_CLASS_TEST(RestrictionTest, TwoSquaresGraph)
@@ -526,9 +517,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildFlagGraph()
       MakeJoint({{0, 0}}),                                         /* joint at point (2, 0) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 // Route through flag graph without any restrictions.
@@ -605,9 +594,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildPosterGraph()
       MakeJoint({{6, 1}}),                                         /* joint at point (2, 1) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 // Route through poster graph without any restrictions.
@@ -675,9 +662,7 @@ unique_ptr<WorldGraph> BuildTwoWayGraph()
       MakeJoint({{2 /* feature id */, 1 /* point id */}}),                 /* joint at point (4, 0) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 UNIT_TEST(TwoWayGraph)
@@ -724,9 +709,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildSquaresGraph()
       MakeJoint({{5, 1}})                                  /* joint at point (0, 0) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 UNIT_TEST(SquaresGraph)
@@ -773,9 +756,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildLineGraph()
       MakeJoint({{2, 1}}),                                 /* joint at point (5, 0) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 // This test checks that despite the fact uturn on F1 is prohibited (moving from F1 to F1 is
@@ -821,9 +802,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildFGraph()
       MakeJoint({{2, 1}}),                                 /* joint at point (1, 2) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 // This test checks that having a Only restriction from F0 to F2 it's still possible std::move
@@ -888,9 +867,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildTwoCubeGraph1()
       MakeJoint({{8, 1}}),                 /* joint at point (3, 1) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 // 2                 *
@@ -944,9 +921,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildTwoCubeGraph2()
       MakeJoint({{10, 1}})                  /* joint at point (4, 1) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 UNIT_CLASS_TEST(RestrictionTest, RestrictionNoWithWayAsVia_1)

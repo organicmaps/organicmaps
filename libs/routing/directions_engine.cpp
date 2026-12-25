@@ -36,15 +36,13 @@ void LoadLanes(LoadedPathSegment & pathSegment, FeatureType & ft, bool isForward
 }
 }  // namespace
 
-DirectionsEngine::DirectionsEngine(MwmDataSource & dataSource, std::shared_ptr<NumMwmIds> numMwmIds)
+DirectionsEngine::DirectionsEngine(MwmDataSource & dataSource, NumMwmIds const & numMwmIds)
   : m_dataSource(dataSource)
   , m_numMwmIds(numMwmIds)
   , m_linkChecker(IsLinkChecker::Instance())
   , m_roundAboutChecker(IsRoundAboutChecker::Instance())
   , m_onewayChecker(IsOneWayChecker::Instance())
-{
-  CHECK(m_numMwmIds, ());
-}
+{}
 
 void DirectionsEngine::Clear()
 {
@@ -138,7 +136,7 @@ void DirectionsEngine::GetSegmentRangeAndAdjacentEdges(IRoadGraph::EdgeListT con
       outgoingTurns.isCandidatesAngleValid = false;
     }
 
-    outgoingTurns.candidates.emplace_back(angle, ConvertEdgeToSegment(*m_numMwmIds, edge), highwayClass,
+    outgoingTurns.candidates.emplace_back(angle, ConvertEdgeToSegment(m_numMwmIds, edge), highwayClass,
                                           m_linkChecker(types));
   }
 
@@ -181,7 +179,7 @@ void DirectionsEngine::FillPathSegmentsAndAdjacentEdgesMap(IndexRoadGraph const 
       startSegId = inSegId;
 
     prevJunctions.push_back(path[i - 1]);
-    prevSegments.push_back(ConvertEdgeToSegment(*m_numMwmIds, inEdge));
+    prevSegments.push_back(ConvertEdgeToSegment(m_numMwmIds, inEdge));
 
     // inEdge.FeatureId may be invalid in case of adding fake features. It happens for example near starts and finishes.
     if (!isCurrJunctionFinish && inEdge.GetFeatureId().IsValid() &&
@@ -230,8 +228,6 @@ void DirectionsEngine::FillPathSegmentsAndAdjacentEdgesMap(IndexRoadGraph const 
 bool DirectionsEngine::Generate(IndexRoadGraph const & graph, RouteJunctions const & path,
                                 base::Cancellable const & cancellable, std::vector<RouteSegment> & routeSegments)
 {
-  CHECK(m_numMwmIds, ());
-
   m_adjacentEdges.clear();
   m_pathSegments.clear();
 
@@ -348,7 +344,7 @@ void DirectionsEngine::MakeTurnAnnotation(IndexRoadGraph::EdgeVector const & rou
     if (skipTurnSegments == 0)
     {
       turnItem.m_index = base::asserted_cast<uint32_t>(routeSegments.size() + 1);
-      skipTurnSegments = GetTurnDirection(result, idxLoadedSegment + 1, *m_numMwmIds, vehicleSettings, turnItem);
+      skipTurnSegments = GetTurnDirection(result, idxLoadedSegment + 1, m_numMwmIds, vehicleSettings, turnItem);
     }
     else
       --skipTurnSegments;

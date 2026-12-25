@@ -10,8 +10,8 @@ namespace routing
 {
 using namespace turns;
 
-PedestrianDirectionsEngine::PedestrianDirectionsEngine(MwmDataSource & dataSource, std::shared_ptr<NumMwmIds> numMwmIds)
-  : DirectionsEngine(dataSource, std::move(numMwmIds))
+PedestrianDirectionsEngine::PedestrianDirectionsEngine(MwmDataSource & dataSource, NumMwmIds const & numMwmIds)
+  : DirectionsEngine(dataSource, numMwmIds)
 {}
 
 // Angles in degrees for finding route segments with no actual forks.
