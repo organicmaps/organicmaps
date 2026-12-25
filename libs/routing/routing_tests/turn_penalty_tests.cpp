@@ -429,6 +429,8 @@ UNIT_CLASS_TEST(RestrictionTest, JointsStarter_RealFinishBeforeFirstJoint)
   RoutingResult<JointSegment, RouteWeight> result;
   TEST_EQUAL(Search().FindPathBidirectional(params, result), Search::Result::OK, ());
 
+  TEST_EQUAL(graph.GetPoint(graph.GetFinishJoint(), true), m_starter->GetPoint(finish, true /* front */), ());
+
   auto const path = graph.ReconstructPath(result.m_path);
   TEST_EQUAL(path.back(), finish, (path));
   TEST_EQUAL(std::ranges::count(path, finish), 1, (path));

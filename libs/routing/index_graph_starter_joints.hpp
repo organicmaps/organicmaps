@@ -30,6 +30,12 @@ public:
 
   ms::LatLon GetPoint(JointSegment const & jointSegment, bool start) const
   {
+    // The progress is measured between these points. The loops at real endings have no direction to choose the front.
+    if (jointSegment == m_startJoint)
+      return m_startPoint;
+    if (jointSegment == m_endJoint)
+      return m_endPoint;
+
     return m_graph.GetPoint(GetSegmentFromJoint(jointSegment, start), jointSegment.IsForward());
   }
   JointSegment const & GetStartJoint() const { return m_startJoint; }
