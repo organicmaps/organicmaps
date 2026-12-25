@@ -62,6 +62,37 @@ UNIT_TEST(ReverseFreeze_Smoke)
   TEST_EQUAL(0xefcdab8967452301, value, ());
 }
 
+UNIT_TEST(MappableVector_Move)
+{
+  // The elements must be POD, so the test counts the freed arrays.
+  static int frees = 0;
+  frees = 0;
+  struct Element
+  {
+    int value;
+    static void operator delete[](void * p) noexcept
+    {
+      ++frees;
+      ::operator delete[](p);
+    }
+  };
+  using Vector = succinct::mapper::mappable_vector<Element>;
+
+  {
+    Vector dst(std::vector<Element>{{1}});
+    Vector src(std::vector<Element>{{2}, {3}});
+    dst = std::move(src);
+    TEST_EQUAL(frees, 1, ());
+    TEST_EQUAL(src.size(), 0, ());
+
+    Vector const moved(std::move(dst));
+    TEST_EQUAL(dst.size(), 0, ());
+    TEST_EQUAL(moved.size(), 2, ());
+    TEST_EQUAL(moved[1].value, 3, ());
+  }
+  TEST_EQUAL(frees, 2, ());
+}
+
 namespace
 {
 // A frozen rs_bit_vector answers through |reader| what the mapped one does.
