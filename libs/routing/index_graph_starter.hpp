@@ -83,7 +83,7 @@ public:
   bool ConvertToReal(Segment & segment) const;
   LatLonWithAltitude const & GetJunction(Segment const & segment, bool front) const;
   LatLonWithAltitude const & GetRouteJunction(std::vector<Segment> const & route, size_t pointIndex) const;
-  ms::LatLon const & GetPoint(Segment const & segment, bool front) const;
+  ms::LatLon GetPoint(Segment const & segment, bool front) const;
 
   bool IsRoutingOptionsGood(Segment const & segment) const;
   RoutingOptions GetRoutingOptions(Segment const & segment) const;
