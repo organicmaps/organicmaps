@@ -4,6 +4,7 @@
 
 #include "routing/base/routing_result.hpp"
 #include "routing/geometry.hpp"
+#include "routing/restriction_loader.hpp"
 #include "routing/routing_helpers.hpp"
 #include "routing/transit_world_graph.hpp"
 
@@ -552,6 +553,13 @@ void TestRouteGeometry(IndexGraphStarter & starter, AlgorithmForWorldGraph::Resu
       TEST(false, ("Point with number:", i, "doesn't equal to expected."));
     }
   }
+}
+
+void ConvertRestrictionsOnlyToNo(IndexGraph const & graph, RestrictionVec const & restrictionsOnly,
+                                 RestrictionVec & restrictionsNo)
+{
+  vector<RestrictionUTurn> noUTurns;
+  routing::ConvertRestrictionsOnlyToNo(graph, restrictionsOnly, restrictionsNo, noUTurns);
 }
 
 void TestRestrictions(vector<m2::PointD> const & expectedRouteGeom, AlgorithmForWorldGraph::Result expectedRouteResult,

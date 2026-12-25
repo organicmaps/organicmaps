@@ -59,7 +59,7 @@ RestrictionLoader::RestrictionLoader(MwmValue const & mwmValue, IndexGraph & gra
     RestrictionSerializer::Deserialize(m_header, m_restrictions /* restriction No, without no_u_turn */,
                                        restrictionsOnly, m_noUTurnRestrictions, restrictionsOnlyUTurn, src);
 
-    ConvertRestrictionsOnlyToNo(graph, restrictionsOnly, m_restrictions);
+    ConvertRestrictionsOnlyToNo(graph, restrictionsOnly, m_restrictions, m_noUTurnRestrictions);
     ConvertRestrictionsOnlyUTurnToNo(graph, restrictionsOnlyUTurn, m_restrictions);
   }
   catch (Reader::OpenException const & e)
@@ -99,8 +99,9 @@ bool IsRestrictionFromRoads(IndexGraph const & graph, std::vector<uint32_t> cons
 /// We create restrictionNo from features:
 /// featureId_1, ... , featureId_(M - 1), featureId_K
 /// where featureId_K - has common joint with featureId_(M - 1) and featureId_M.
+/// U-turns (featureId_K == featureId_(M - 1)) can't be banned this way, restrictionNoUTurn is created for them.
 void ConvertRestrictionsOnlyToNo(IndexGraph const & graph, RestrictionVec const & restrictionsOnly,
-                                 RestrictionVec & restrictionsNo)
+                                 RestrictionVec & restrictionsNo, std::vector<RestrictionUTurn> & restrictionsNoUTurn)
 {
   for (std::vector<uint32_t> const & restriction : restrictionsOnly)
   {
@@ -122,7 +123,13 @@ void ConvertRestrictionsOnlyToNo(IndexGraph const & graph, RestrictionVec const 
 
       graph.ForEachPoint(common, [&](RoadPoint const & rp)
       {
-        if (rp.GetFeatureId() != curFeatureId)
+        if (rp.GetFeatureId() == prevFeatureId)
+        {
+          /// @todo U-turns at the next roads (i > 1) should be banned only after the previous roads.
+          if (i == 1)
+            restrictionsNoUTurn.emplace_back(prevFeatureId, rp.GetPointId() == 0 /* viaIsFirstPoint */);
+        }
+        else if (rp.GetFeatureId() != curFeatureId)
         {
           auto & ban = restrictionsNo.emplace_back(restriction.begin(), restriction.begin() + i + 1);
           ban.back() = rp.GetFeatureId();

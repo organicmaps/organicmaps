@@ -905,4 +905,26 @@ UNIT_TEST(RestrictionOnly_RoadsWithoutJointsAtStarts)
   TEST(graph.IsRestricted(from, 0, 2, true /* isOutgoing */, {}), ());
   TEST(!graph.IsRestricted(from, 0, 1, true /* isOutgoing */, {}), ());
 }
+
+//  0---F0---1 * 0---F1---1
+UNIT_TEST(RestrictionOnly_BansUTurn)
+{
+  IndexGraph graph;
+  graph.Import({MakeJoint({{0 /* feature id */, 1 /* point id */}, {1, 0}})});
+
+  auto const test = [&graph](uint32_t from, uint32_t to, bool viaIsFirstPoint)
+  {
+    RestrictionVec restrictionsNo;
+    vector<RestrictionUTurn> noUTurns;
+    ConvertRestrictionsOnlyToNo(graph, {{from, to}}, restrictionsNo, noUTurns);
+
+    TEST(restrictionsNo.empty(), (restrictionsNo));
+    TEST_EQUAL(noUTurns.size(), 1, ());
+    TEST_EQUAL(noUTurns[0].m_featureId, from, ());
+    TEST_EQUAL(noUTurns[0].m_viaIsFirstPoint, viaIsFirstPoint, ());
+  };
+
+  test(0, 1, false /* viaIsFirstPoint */);
+  test(1, 0, true /* viaIsFirstPoint */);
+}
 }  // namespace restriction_test
