@@ -11,8 +11,6 @@
 
 namespace routing
 {
-double constexpr kProgressInterval = 0.5;
-
 template <typename Graph>
 class JunctionVisitor
 {
@@ -25,10 +23,7 @@ public:
     , m_delegate(delegate)
     , m_visitPeriod(visitPeriod)
     , m_progress(progress)
-  {
-    if (progress)
-      m_lastProgressPercent = progress->GetLastPercent();
-  }
+  {}
 
   /// @param[in]  from  Current processing vertex.
   /// @param[in]  to    End vertex (final for forward and start for backward waves).
@@ -46,12 +41,9 @@ public:
       return;
 
     auto const pointTo = m_graph.GetPoint(to, true /* front */);
-    auto const currentPercent = progress->UpdateProgress(pointFrom, pointTo);
-    if (currentPercent - m_lastProgressPercent > kProgressInterval)
-    {
-      m_lastProgressPercent = currentPercent;
-      m_delegate.OnProgress(currentPercent);
-    }
+    progress->UpdateProgress(pointFrom, pointTo);
+    if (auto const percent = progress->GetPercentToReport())
+      m_delegate.OnProgress(*percent);
   }
 
 private:
@@ -60,6 +52,5 @@ private:
   uint32_t m_visitCounter = 0;
   uint32_t m_visitPeriod;
   std::weak_ptr<AStarProgress> m_progress;
-  double m_lastProgressPercent = 0.0;
 };
 }  // namespace routing

@@ -893,6 +893,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
     AStarSubProgress subProgress(mercator::ToLatLon(startCheckpoint), mercator::ToLatLon(finishCheckpoint),
                                  contributionCoef);
+    AStarProgress const progressBefore = *progress;
     progress->AppendSubProgress(subProgress);
     SCOPE_GUARD(eraseProgress, [&progress]() { progress->PushAndDropLastSubProgress(); });
 
@@ -914,9 +915,9 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
       ++snappingVariants;
       LOG(LINFO, ("Route not found from/to an isolated graph cluster, snapping variant", snappingVariants));
-      // The subroute is not passed, so don't count its progress.
+      // The subroute is not passed, so don't count its progress. The next variant starts it again.
       eraseProgress.release();
-      progress->DropLastSubProgress();
+      *progress = progressBefore;
       continue;
     }
 
@@ -1209,6 +1210,10 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   // CrossMwmConnector takes a lot of memory with its weights matrix now.
   starter.GetGraph().GetCrossMwmGraph().Purge();
 
+  // The visitor of a short leaps search reports nothing, e.g. when a few roads cross the borders.
+  if (auto const percent = progress->GetPercentToReport())
+    delegate.OnProgress(*percent);
+
   RoutesCalculator calculator(starter, delegate);
   RoutingResultT const * bestC = nullptr;
 
@@ -1243,15 +1248,15 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
     }
   }
 
-  SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
-  progress->AppendSubProgress(AStarSubProgress(1 - kLeapsStageContribution - kCandidatesStageContribution));
-
   // The candidates may be not found because of the cancellation.
   if (delegate.IsCancelled())
     return RouterResultCode::Cancelled;
 
   if (bestC == nullptr)
     return RouterResultCode::RouteNotFound;
+
+  SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
+  progress->AppendSubProgress(AStarSubProgress(1 - kLeapsStageContribution - kCandidatesStageContribution));
 
   // Calculate route for the best candidate.
   RoutingResultT result;
@@ -1746,6 +1751,19 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
   return true;
 }
 
+void IndexRouter::RoutesCalculator::PushAndReportProgress(ProgressPtrT const & progress) const
+{
+  progress->PushAndDropLastSubProgress();
+  if (auto const percent = progress->GetPercentToReport())
+    m_delegate.OnProgress(*percent);
+}
+
+void IndexRouter::RoutesCalculator::TakeProgressShare(ProgressPtrT const & progress, double progressCoef) const
+{
+  progress->AppendSubProgress(AStarSubProgress(progressCoef));
+  PushAndReportProgress(progress);
+}
+
 IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment const & beg, Segment const & end,
                                                                         ProgressPtrT const & progress,
                                                                         double progressCoef)
@@ -1794,7 +1812,7 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
   }
 
   dropProgress.release();
-  progress->PushAndDropLastSubProgress();
+  PushAndReportProgress(progress);
 
   CHECK(!res.Empty(), ());
   return &res;
@@ -1813,6 +1831,8 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc2Times(Se
   {
     m_starter.GetGraph().SetMode(WorldGraphMode::Joints);
     r = Calc(beg, end, progress, progressCoef);
+    if (r == nullptr)
+      TakeProgressShare(progress, progressCoef);
   }
   return r;
 }

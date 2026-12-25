@@ -249,6 +249,8 @@ private:
     RouterDelegate const & m_delegate;
 
   public:
+    using ProgressPtrT = std::shared_ptr<AStarProgress>;
+
     RoutesCalculator(IndexGraphStarter & starter, RouterDelegate const & delegate)
       : m_starter(starter)
       , m_delegate(delegate)
@@ -256,12 +258,18 @@ private:
 
     bool IsCancelled() const { return m_delegate.IsCancelled(); }
 
-    using ProgressPtrT = std::shared_ptr<AStarProgress>;
+    /// For a leg which doesn't need the calculation.
+    void TakeProgressShare(ProgressPtrT const & progress, double progressCoef) const;
+
+    /// The failed calculation doesn't take its share of the progress, because it can be retried.
     RoutingResultT const * Calc(Segment const & beg, Segment const & end, ProgressPtrT const & progress,
                                 double progressCoef);
-    // Makes JointSingleMwm first and Joints then, if first attempt was failed.
+    /// Makes JointSingleMwm first and Joints then, if first attempt was failed. Always takes its share of the progress.
     RoutingResultT const * Calc2Times(Segment const & beg, Segment const & end, ProgressPtrT const & progress,
                                       double progressCoef);
+
+  private:
+    void PushAndReportProgress(ProgressPtrT const & progress) const;
   };
 
   // Input route may contains 'leaps': shortcut edges from mwm border enter to exit.
