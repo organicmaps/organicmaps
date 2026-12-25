@@ -26,7 +26,8 @@ public class PlacePhoneAdapter extends RecyclerView.Adapter<PlacePhoneAdapter.Vi
       return;
 
     mPhoneData.clear();
-    for (String p : phones.split(";"))
+    // OSM uses ";" between numbers, but "," is also common in the data.
+    for (String p : phones.split("[;,]"))
     {
       p = p.trim();
       if (TextUtils.isEmpty(p))
