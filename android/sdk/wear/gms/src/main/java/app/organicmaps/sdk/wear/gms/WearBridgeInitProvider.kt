@@ -9,11 +9,8 @@ import app.organicmaps.sdk.wear.WearBridge
 /**
  * Registers the Google Wear Data Layer publisher at process startup.
  *
- * Declared in this module's manifest, which is merged into the app only for the variants that pull
- * in `:sdk:wear:gms` -- Google debug and beta -- so the publisher is absent everywhere else,
- * including Google release. Runs before `Application.onCreate()`, so the publisher is registered
- * before that method's initial publish and before any later navigation-state change -- no
- * startup-ordering race.
+ * Runs before `Application.onCreate()`, so the publisher is registered before that method's initial
+ * publish and before any later navigation-state change -- no startup-ordering race.
  */
 class WearBridgeInitProvider : ContentProvider() {
     override fun onCreate(): Boolean {
