@@ -3,12 +3,8 @@
 #include "base/assert.hpp"
 #include "base/gmtime.hpp"
 #include "base/logging.hpp"
-#include "base/macros.hpp"
 #include "base/timegm.hpp"
 
-#include "std/target_os.hpp"
-
-#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdio>
@@ -22,18 +18,6 @@ double Timer::LocalTime()
 {
   auto const now = std::chrono::system_clock::now();
   return std::chrono::duration<double>(now.time_since_epoch()).count();
-}
-
-std::string FormatCurrentTime()
-{
-  time_t t = time(NULL);
-  std::string s(ctime(&t));
-
-  replace(s.begin(), s.end(), ' ', '_');
-
-  ASSERT_GREATER(s.size(), 1, ());
-  s.resize(s.size() - 1);
-  return s;
 }
 
 uint32_t GenerateYYMMDD(int year, int month, int day)
@@ -82,19 +66,25 @@ uint64_t SecondsSinceEpoch()
 
 std::string TimestampToString(time_t time)
 {
-  if (time == INVALID_TIME_STAMP)
-    return std::string("INVALID_TIME_STAMP");
+  using namespace std::chrono;
 
-  tm * t = gmtime(&time);
-  char buf[100];
-#ifdef OMIM_OS_WINDOWS
-  sprintf_s(buf, ARRAY_SIZE(buf), "%04d-%02d-%02dT%02d:%02d:%02dZ", t->tm_year + 1900, t->tm_mon + 1, t->tm_mday,
-            t->tm_hour, t->tm_min, t->tm_sec);
-#else
-  ::snprintf(buf, ARRAY_SIZE(buf), "%04d-%02d-%02dT%02d:%02d:%02dZ", t->tm_year + 1900, t->tm_mon + 1, t->tm_mday,
-             t->tm_hour, t->tm_min, t->tm_sec);
-#endif
+  // The years of 4 digits.
+  sys_seconds constexpr kBegin = sys_days{year{1} / January / 1};
+  sys_seconds constexpr kEnd = sys_days{year{10000} / January / 1};
 
+  sys_seconds const timePoint{seconds{time}};
+  if (time == INVALID_TIME_STAMP || timePoint < kBegin || timePoint >= kEnd)
+    return "INVALID_TIME_STAMP";
+
+  // Not gmtime: the Windows CRT has no dates before 1970.
+  auto const midnight = floor<days>(timePoint);
+  year_month_day const date{midnight};
+  auto const daySeconds = static_cast<int>((timePoint - midnight).count());
+
+  char buf[32];
+  std::snprintf(buf, sizeof(buf), "%04d-%02u-%02uT%02d:%02d:%02dZ", static_cast<int>(date.year()),
+                static_cast<unsigned>(date.month()), static_cast<unsigned>(date.day()), daySeconds / 3600,
+                daySeconds / 60 % 60, daySeconds % 60);
   return buf;
 }
 

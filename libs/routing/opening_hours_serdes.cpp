@@ -1,20 +1,13 @@
 #include "routing/opening_hours_serdes.hpp"
 
 #include "base/assert.hpp"
+#include "base/gmtime.hpp"
 #include "base/stl_helpers.hpp"
 
-#include <chrono>
+#include <ctime>
 
 namespace
 {
-uint16_t GetCurrentYear()
-{
-  auto const now = std::chrono::system_clock::now();
-  std::time_t nowCType = std::chrono::system_clock::to_time_t(now);
-  auto parts = std::localtime(&nowCType);
-  return 1900 + parts->tm_year;
-}
-
 osmoh::RuleSequence GetTwentyFourHourRule()
 {
   osmoh::Timespan range;
@@ -77,7 +70,7 @@ bool OpeningHoursSerDes::Header::IsBinaryFeature(OpeningHoursSerDes::Header::Bit
 }
 
 // OpeningHoursSerDes ------------------------------------------------------------------------------
-OpeningHoursSerDes::OpeningHoursSerDes() : m_currentYear(GetCurrentYear())
+OpeningHoursSerDes::OpeningHoursSerDes()
 {
   uint32_t bit = 1;
   while (static_cast<Header::Bits>(bit) != Header::Bits::Max)
@@ -229,7 +222,7 @@ std::vector<osmoh::RuleSequence> OpeningHoursSerDes::DecomposeOh(osmoh::OpeningH
     bool badRule = false;
     apply(rules, rule.GetYears(), [&](osmoh::YearRange const & range, osmoh::RuleSequence & item)
     {
-      if (ShouldSkipYear(range, m_currentYear))
+      if (ShouldSkipYear(range, GetCurrentYear()))
         badRule = true;
 
       item.SetYears({range});
@@ -237,7 +230,7 @@ std::vector<osmoh::RuleSequence> OpeningHoursSerDes::DecomposeOh(osmoh::OpeningH
 
     apply(rules, rule.GetMonths(), [&](osmoh::MonthdayRange const & range, osmoh::RuleSequence & item)
     {
-      if (ShouldSkipYear(range, m_currentYear))
+      if (ShouldSkipYear(range, GetCurrentYear()))
         badRule = true;
 
       item.SetMonths({range});
@@ -321,8 +314,15 @@ bool OpeningHoursSerDes::CheckYearRange(osmoh::MonthDay::TYear start, osmoh::Mon
     return false;
 
   // Should be filtered after |DecomposeOh| method.
-  CHECK(start <= end && end >= m_currentYear, (start, end, m_currentYear));
+  CHECK(start <= end && end >= GetCurrentYear(), (start, end, GetCurrentYear()));
   return true;
+}
+
+uint16_t OpeningHoursSerDes::GetCurrentYear() const
+{
+  if (m_currentYear == 0)
+    m_currentYear = static_cast<uint16_t>(1900 + base::LocalTime(std::time(nullptr)).tm_year);
+  return m_currentYear;
 }
 
 bool OpeningHoursSerDes::IsTwentyFourHourRule(osmoh::RuleSequence const & rule) const
