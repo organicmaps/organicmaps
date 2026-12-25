@@ -110,7 +110,7 @@ LatLonWithAltitude const & TransitWorldGraph::GetJunction(Segment const & segmen
   return GetRealRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()).GetJunction(segment.GetPointId(front));
 }
 
-ms::LatLon const & TransitWorldGraph::GetPoint(Segment const & segment, bool front)
+ms::LatLon TransitWorldGraph::GetPoint(Segment const & segment, bool front)
 {
   return GetJunction(segment, front).GetLatLon();
 }

@@ -28,7 +28,7 @@ public:
 
   IndexGraphStarterJoints(Graph & graph, Segment const & startSegment);
 
-  ms::LatLon const & GetPoint(JointSegment const & jointSegment, bool start) const
+  ms::LatLon GetPoint(JointSegment const & jointSegment, bool start) const
   {
     return m_graph.GetPoint(GetSegmentFromJoint(jointSegment, start), jointSegment.IsForward());
   }

@@ -532,7 +532,7 @@ UNIT_TEST(TurnPenalty_UnequalBorderTwinPartOfSegment)
     {
       return m_inner.GetJunction(s, front);
     }
-    ms::LatLon const & GetPoint(Segment const & s, bool front) override { return m_inner.GetPoint(s, front); }
+    ms::LatLon GetPoint(Segment const & s, bool front) override { return m_inner.GetPoint(s, front); }
     bool IsOneWay(NumMwmId id, uint32_t f) override { return m_inner.IsOneWay(id, f); }
     void ClearCachedGraphs() override { m_inner.ClearCachedGraphs(); }
     void SetMode(WorldGraphMode mode) override { m_inner.SetMode(mode); }

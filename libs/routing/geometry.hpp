@@ -117,7 +117,7 @@ public:
 
 /// \brief This class supports loading geometry of roads for routing.
 /// \note Loaded information about road geometry is kept in a fixed-size cache |m_featureIdToRoad|.
-/// On the other hand methods GetRoad() and GetPoint() return geometry information by reference.
+/// On the other hand method GetRoad() returns geometry information by reference.
 /// The reference may be invalid after the next call of GetRoad() or GetPoint() because the cache
 /// item which is referred by returned reference may be evicted. It's done for performance reasons.
 /// \note The cache |m_featureIdToRoad| is used for road geometry for single-directional
@@ -135,9 +135,8 @@ public:
   /// of GetPoint() methods.
   RoadGeometry const & GetRoad(uint32_t featureId);
 
-  /// \note The reference returned by the method is valid until the next call of GetRoad()
-  /// of GetPoint() methods.
-  ms::LatLon const & GetPoint(RoadPoint const & rp) { return GetRoad(rp.GetFeatureId()).GetPoint(rp.GetPointId()); }
+  /// \note Returns by value, because the next call can evict the road from the cache.
+  ms::LatLon GetPoint(RoadPoint const & rp) { return GetRoad(rp.GetFeatureId()).GetPoint(rp.GetPointId()); }
 
   Maxspeed GetSavedMaxspeed(uint32_t featureId) { return m_loader->GetSavedMaxspeed(featureId); }
 

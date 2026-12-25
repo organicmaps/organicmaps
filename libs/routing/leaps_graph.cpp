@@ -83,7 +83,7 @@ void LeapsGraph::GetEdgesListFromStart(EdgeListT & edges) const
     // Connect start to all exits (|isEnter| == false).
     m_starter.GetGraph().ForEachTransition(mwmId, false /* isEnter */, [&](Segment const & exit)
     {
-      auto const & exitFrontPoint = m_starter.GetPoint(exit, true /* front */);
+      auto const exitFrontPoint = m_starter.GetPoint(exit, true /* front */);
       auto const weight = m_starter.GetGraph().CalcLeapWeight(m_startPoint, exitFrontPoint, mwmId);
 
       edges.emplace_back(exit, weight);
@@ -98,7 +98,7 @@ void LeapsGraph::GetEdgesListToFinish(EdgeListT & edges) const
     // Connect finish to all enters (|isEnter| == true).
     m_starter.GetGraph().ForEachTransition(mwmId, true /* isEnter */, [&](Segment const & enter)
     {
-      auto const & enterFrontPoint = m_starter.GetPoint(enter, true /* front */);
+      auto const enterFrontPoint = m_starter.GetPoint(enter, true /* front */);
       auto const weight = m_starter.GetGraph().CalcLeapWeight(enterFrontPoint, m_finishPoint, mwmId);
 
       edges.emplace_back(enter, weight);
@@ -106,7 +106,7 @@ void LeapsGraph::GetEdgesListToFinish(EdgeListT & edges) const
   }
 }
 
-ms::LatLon const & LeapsGraph::GetPoint(Segment const & segment, bool front) const
+ms::LatLon LeapsGraph::GetPoint(Segment const & segment, bool front) const
 {
   return m_starter.GetPoint(segment, front);
 }

@@ -40,7 +40,7 @@ public:
 
   LatLonWithAltitude const & GetJunction(Segment const & segment, bool front) override { UNREACHABLE(); }
 
-  ms::LatLon const & GetPoint(Segment const & segment, bool front) override { UNREACHABLE(); }
+  ms::LatLon GetPoint(Segment const & segment, bool front) override { UNREACHABLE(); }
 
   bool IsOneWay(NumMwmId mwmId, uint32_t featureId) override { UNREACHABLE(); }
 

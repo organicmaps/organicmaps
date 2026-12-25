@@ -117,7 +117,7 @@ LatLonWithAltitude const & IndexGraphStarter::GetRouteJunction(std::vector<Segme
   return GetJunction(segments[pointIndex], false);
 }
 
-ms::LatLon const & IndexGraphStarter::GetPoint(Segment const & segment, bool front) const
+ms::LatLon IndexGraphStarter::GetPoint(Segment const & segment, bool front) const
 {
   return GetJunction(segment, front).GetLatLon();
 }
