@@ -48,14 +48,9 @@ public:
   virtual void Start()
   {
     if (![CLLocationManager locationServicesEnabled])
-    {
-      // @TODO correctly handle situation in GUI when wifi is working and native is disabled
-      // m_observer.OnLocationStatusChanged(location::ENotSupported);
-    }
+      m_observer.OnLocationError(location::EGPSIsOff);
     else
-    {
       [m_locationManager startUpdatingLocation];
-    }
   }
 
   virtual void Stop() { [m_locationManager stopUpdatingLocation]; }
