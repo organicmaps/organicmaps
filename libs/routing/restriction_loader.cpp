@@ -70,11 +70,6 @@ RestrictionLoader::RestrictionLoader(MwmValue const & mwmValue, IndexGraph & gra
   }
 }
 
-bool RestrictionLoader::HasRestrictions() const
-{
-  return !m_restrictions.empty();
-}
-
 RestrictionVec && RestrictionLoader::StealRestrictions()
 {
   return std::move(m_restrictions);
