@@ -5,7 +5,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
 import app.organicmaps.R;
 import app.organicmaps.base.BaseMwmRecyclerFragment;
 import app.organicmaps.sdk.editor.Editor;
@@ -26,8 +25,6 @@ public class LanguagesFragment extends BaseMwmRecyclerFragment<LanguagesAdapter>
   {
     void onLanguageSelected(Language language);
   }
-
-  private Listener mListener;
 
   @NonNull
   @Override
@@ -62,17 +59,8 @@ public class LanguagesFragment extends BaseMwmRecyclerFragment<LanguagesAdapter>
     getRecyclerView().addItemDecoration(new SettingsCardDecoration(requireContext()));
   }
 
-  public void setListener(Listener listener)
-  {
-    this.mListener = listener;
-  }
-
   protected void onLanguageSelected(Language language)
   {
-    Fragment parent = getParentFragment();
-    if (parent instanceof Listener)
-      ((Listener) parent).onLanguageSelected(language);
-    if (mListener != null)
-      mListener.onLanguageSelected(language);
+    ((Listener) requireParentFragment()).onLanguageSelected(language);
   }
 }
