@@ -26,6 +26,7 @@
 
 #include "defines.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <fstream>
 #include <functional>
@@ -290,25 +291,79 @@ UNIT_CLASS_TEST(CrossMwmMaps, LoopAtStart)
              ());
 }
 
-// The stages of the route build take 15%, 55% and 30% of the progress. Every leg must take its whole share of the
-// stage, also when it's in the cache. Otherwise the progress is too low until the end of the stage, and jumps then.
-UNIT_TEST(CrossMwm_Progress)
+std::vector<float> CollectProgress(std::function<RouterResultCode(RouterDelegate const &)> const & calculate)
 {
-  // Enough border roads for the progress updates in the calculation of the legs, see JunctionVisitor.
-  CrossMwmFixture fixture({.m_borderRoadsCount = 40});
-
-  std::vector<float> progress;
+  std::vector<float> progress = {0};
   RouterDelegate delegate{RoutingOptions()};
   delegate.SetProgressCallback([&progress](float percent) { progress.push_back(percent); });
-  TEST_EQUAL(fixture.Calculate(delegate), RouterResultCode::NoError, ());
+  TEST_EQUAL(calculate(delegate), RouterResultCode::NoError, ());
+  return progress;
+}
 
-  size_t const count = progress.size();
-  TEST_GREATER(count, 2, ());
-  // An update from the legs of the 2nd candidate, the last one. Both legs of the 1st candidate are done.
-  TEST_GREATER(progress[count - 2], AStarProgress::kMaxPercent * (0.15 + 0.55 / 2), (progress));
-  // An update from the 2nd leap of the best candidate. The 1st leap from 3 was in the cache.
-  // It can be exactly at the end of the 1st leap.
-  TEST_GREATER_OR_EQUAL(progress[count - 1], static_cast<float>(AStarProgress::kMaxPercent * (0.15 + 0.55 + 0.3 / 3)),
-                        (progress));
+// The stages of the route build take 15%, 55% and 30% of the progress. The search of the leaps and every leg take
+// their whole shares when they are done, also if a leg is short, in the cache or its candidate is rejected. Otherwise
+// the progress jumps later.
+UNIT_TEST(CrossMwm_Progress)
+{
+  struct Case
+  {
+    CrossMwmFixture::Params m_params;
+    size_t m_candidatesCount;
+  };
+  // 40 roads are enough for the progress updates in the calculation of the legs, see JunctionVisitor.
+  // In the last case the start can't reach the road 1 of the first candidate.
+  std::vector<Case> const cases = {
+      {{.m_borderRoadsCount = 1}, 1},
+      {{.m_borderRoadsCount = 2}, 2},
+      {{.m_borderRoadsCount = 40}, 2},
+      {{.m_borderRoadsCount = 40, .m_startRoad = 2, .m_borderTags = {{"highway", "primary"}, {"oneway", "yes"}}}, 2}};
+
+  for (auto const & [params, candidatesCount] : cases)
+  {
+    CrossMwmFixture fixture(params);
+    auto const progress =
+        CollectProgress([&fixture](RouterDelegate const & delegate) { return fixture.Calculate(delegate); });
+
+    // The largest step is the search of the leaps or a leg of a candidate: from the start or to the finish.
+    // The smaller steps than 0.5 are not reported.
+    double const legStep = AStarProgress::kMaxPercent * 0.55 / 2 / candidatesCount;
+    double const maxStep = std::max(AStarProgress::kMaxPercent * 0.15, legStep) + 0.5;
+    for (size_t i = 1; i < progress.size(); ++i)
+      TEST_LESS(progress[i] - progress[i - 1], maxStep, (i, progress));
+    TEST_ALMOST_EQUAL_ABS(double(progress.back()), AStarProgress::kMaxPercent, 0.01, (progress));
+  }
+}
+
+// The route from the isolated road is not found, and it's built again from the other one: the progress starts again
+// too.
+UNIT_CLASS_TEST(CrossMwmMaps, ProgressOfSnappingVariants)
+{
+  // The road has enough segments for the snapping, see kDeadEndTestLimit and kIsolatedClusterLimit in the router.
+  auto const zigzag = [](uint64_t id, double lat, double lonFrom, double lonTo, int count)
+  {
+    Way way{id, {}};
+    for (int i = 0; i <= count; ++i)
+      way.m_points.push_back({lat + 0.00005 * (i % 2), lonFrom + (lonTo - lonFrom) / count * i});
+    return way;
+  };
+
+  Way const border1{1, {{1, 1.8}, {1, 1.9}, {1, 2.1}, {1, 2.2}}};
+  Way const border2{2, {{1, 3.8}, {1, 3.9}, {1, 4.1}, {1, 4.2}}};
+  // The isolated road is between the start and the connected one.
+  BuildMap("West", {border1, zigzag(10, 1.0001, 0.5, 0.8, 600), {11, {{1, 0.5}, {1, 1.8}}}}, {{1, false}});
+  BuildMap("Middle", {border1, border2, {12, {{1, 2.2}, {1, 3.8}}}}, {{1, true}, {2, false}});
+  std::vector<Way> east = {border2, {13, {{1, 4.2}, {1, 5.5}}}};
+  for (uint64_t i = 0; i < 20; ++i)
+    east.push_back(zigzag(20 + i, 1, 5.5 + 0.02 * i, 5.52 + 0.02 * i, 300));
+  BuildMap("East", east, {{2, true}});
+
+  auto const progress = CollectProgress([this](RouterDelegate const & delegate)
+  { return Calculate({1.00025, 0.6}, {1, 5.4}, delegate, 534'000.0); });
+
+  auto const restart = std::ranges::is_sorted_until(progress);
+  TEST(restart != progress.end(), (progress));
+  TEST_LESS(*restart, AStarProgress::kMaxPercent * (0.15 + 0.55 / 2) + 0.5, (progress));
+  TEST(std::is_sorted(restart, progress.end()), (progress));
+  TEST_ALMOST_EQUAL_ABS(double(progress.back()), AStarProgress::kMaxPercent, 0.01, (progress));
 }
 }  // namespace cross_mwm_routing_tests

@@ -3,6 +3,7 @@
 #include "geometry/latlon.hpp"
 
 #include <list>
+#include <optional>
 
 namespace routing
 {
@@ -18,7 +19,9 @@ public:
   /// AStarProgress::m_subProgresses after current), in order to return true progress
   /// back to the upper level of subProgresses, we should do progress backpropagation of
   /// subProgress of current subProgress - |subSubProgressValue|
-  double UpdateProgress(double subSubProgressValue);
+  double UpdateProgress(double subSubProgressValue) const;
+
+  double GetProgress() const { return m_currentProgress; }
 
   void Flush(double progress);
   double GetMaxContribution() const;
@@ -44,19 +47,21 @@ public:
   AStarProgress();
   ~AStarProgress();
 
-  double GetLastPercent() const;
+  /// \returns the last percent, if it has grown enough since the previous returned one to be shown to the user.
+  std::optional<double> GetPercentToReport();
+
+  /// The last sub-progress is done, so it takes its whole share.
   void PushAndDropLastSubProgress();
   void DropLastSubProgress();
   void AppendSubProgress(AStarSubProgress const & subProgress);
   double UpdateProgress(ms::LatLon const & current, ms::LatLon const & end);
 
 private:
-  using ListItem = std::list<AStarSubProgress>::iterator;
+  void UpdateLastPercent(double lastSubProgressValue);
 
-  double UpdateProgressImpl(ListItem subProgress, ms::LatLon const & current, ms::LatLon const & end);
-
-  // This value is in range: [0, 1].
+  // These values are in range: [0, kMaxPercent].
   double m_lastPercentValue = 0.0;
+  double m_reportedPercentValue = 0.0;
 
   std::list<AStarSubProgress> m_subProgresses;
 };
