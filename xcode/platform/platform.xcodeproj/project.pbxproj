@@ -142,6 +142,7 @@
 		FAB7A8902E3E635C009D238F /* placement_settings.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FAB7A88F2E3E635C009D238F /* placement_settings.hpp */; };
 		FADA4B2626F529BD000FF3CA /* languages.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FADA4B2426F529B5000FF3CA /* languages.hpp */; };
 		FADA4B2726F529BD000FF3CA /* locale.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FADA4B2526F529B9000FF3CA /* locale.hpp */; };
+		638D1908F58186E70AEFFAB3 /* string_collator_icu.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7D15411CBA94EFA72019F034 /* string_collator_icu.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -281,6 +282,7 @@
 		FAB7A88F2E3E635C009D238F /* placement_settings.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = placement_settings.hpp; sourceTree = "<group>"; };
 		FADA4B2426F529B5000FF3CA /* languages.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = languages.hpp; sourceTree = "<group>"; };
 		FADA4B2526F529B9000FF3CA /* locale.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = locale.hpp; sourceTree = "<group>"; };
+		7D15411CBA94EFA72019F034 /* string_collator_icu.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = string_collator_icu.cpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -442,6 +444,7 @@
 				3D15ACE0214A707800F725D5 /* localization.hpp */,
 				3DA587412550116C002E024C /* localization.cpp */,
 				3D15ACDF214A707800F725D5 /* localization.mm */,
+				7D15411CBA94EFA72019F034 /* string_collator_icu.cpp */,
 				675343971A3F5D5A00A0A8C3 /* location.hpp */,
 				675343861A3F5D5900A0A8C3 /* location_service/apple_location_service.mm */,
 				675343961A3F5D5A00A0A8C3 /* location_service/location_service.hpp */,
@@ -707,6 +710,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				638D1908F58186E70AEFFAB3 /* string_collator_icu.cpp in Sources */,
 				44486DC42A1F9AC800A5DD6C /* utm_mgrs_utils.cpp in Sources */,
 				3DEE1AE721F7091100054A91 /* battery_tracker.cpp in Sources */,
 				675343D11A3F5D5A00A0A8C3 /* servers_list.cpp in Sources */,
@@ -905,6 +909,16 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				EXECUTABLE_PREFIX = lib;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					UCONFIG_USE_LOCAL,
+				);
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(OMIM_ROOT)/3party/icu",
+					"$(OMIM_ROOT)/3party/icu/icu/icu4c/source/common",
+					"$(OMIM_ROOT)/3party/icu/icu/icu4c/source/i18n",
+				);
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -919,6 +933,16 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				EXECUTABLE_PREFIX = lib;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					UCONFIG_USE_LOCAL,
+				);
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(OMIM_ROOT)/3party/icu",
+					"$(OMIM_ROOT)/3party/icu/icu/icu4c/source/common",
+					"$(OMIM_ROOT)/3party/icu/icu/icu4c/source/i18n",
+				);
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

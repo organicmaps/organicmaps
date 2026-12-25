@@ -61,6 +61,7 @@ set(SRC
   settings.cpp
   settings.hpp
   socket.hpp
+  string_collator_icu.cpp
   trace.hpp
   string_storage_base.cpp
   string_storage_base.hpp
