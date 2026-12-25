@@ -368,11 +368,27 @@ extension TabView: UICollectionViewDelegateFlowLayout {
     lastSelectedIndex = selectedIndex
   }
 
+  func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+    guard scrollView == tabsContentCollectionView else {
+      return
+    }
+
+    // A slow drag that lands on a page without flinging never decelerates, so
+    // scrollViewDidEndDecelerating is not called; finalize the selection here instead.
+    if !decelerate {
+      finalizeTabSelection(in: scrollView)
+    }
+  }
+
   func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
     guard scrollView == tabsContentCollectionView else {
       return
     }
 
+    finalizeTabSelection(in: scrollView)
+  }
+
+  private func finalizeTabSelection(in scrollView: UIScrollView) {
     selectedIndex = Int(round(scrollView.contentOffset.x / scrollView.bounds.width))
     if let selectedIndex = selectedIndex, selectedIndex != lastSelectedIndex {
       delegate?.tabView(self, didSelectTabAt: selectedIndex)
