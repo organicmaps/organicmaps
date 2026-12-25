@@ -22,8 +22,6 @@ public class LanguagesFragment extends BaseMwmRecyclerFragment<LanguagesAdapter>
     void onLanguageSelected(Language language);
   }
 
-  private Listener mListener;
-
   @NonNull
   @Override
   protected LanguagesAdapter createAdapter()
@@ -46,17 +44,9 @@ public class LanguagesFragment extends BaseMwmRecyclerFragment<LanguagesAdapter>
     return new LanguagesAdapter(this, languages.toArray(new Language[languages.size()]));
   }
 
-  public void setListener(Listener listener)
-  {
-    this.mListener = listener;
-  }
-
   protected void onLanguageSelected(Language language)
   {
-    Fragment parent = getParentFragment();
-    if (parent instanceof Listener)
-      ((Listener) parent).onLanguageSelected(language);
-    if (mListener != null)
-      mListener.onLanguageSelected(language);
+    final Fragment parent = getParentFragment();
+    ((Listener) (parent != null ? parent : requireActivity())).onLanguageSelected(language);
   }
 }

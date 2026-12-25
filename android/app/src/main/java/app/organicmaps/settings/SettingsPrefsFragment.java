@@ -22,7 +22,6 @@ import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.editor.OsmOAuth;
-import app.organicmaps.sdk.editor.data.Language;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.search.SearchRecents;
@@ -40,7 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements LanguagesFragment.Listener
+public class SettingsPrefsFragment extends BaseXmlSettingsFragment
 {
   @Override
   protected int getXmlResources()
@@ -153,9 +152,7 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
       }
       else if (key.equals(getString(R.string.pref_map_locale)))
       {
-        LanguagesFragment langFragment = (LanguagesFragment) getSettingsActivity().stackFragment(
-            LanguagesFragment.class, getString(R.string.change_map_locale), null);
-        langFragment.setListener(this);
+        getSettingsActivity().stackFragment(LanguagesFragment.class, getString(R.string.change_map_locale), null);
       }
     }
     return super.onPreferenceTreeClick(preference);
@@ -618,12 +615,5 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     final PreferenceCategory category = getPreference(categoryKey);
 
     category.removePreference(preference);
-  }
-
-  @Override
-  public void onLanguageSelected(Language language)
-  {
-    MapLanguageCode.setMapLanguageCode(language.code);
-    getSettingsActivity().onBackPressed();
   }
 }
