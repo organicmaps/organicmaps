@@ -50,6 +50,8 @@ public class MultilineLayoutManager extends RecyclerView.LayoutManager
         {
           itemsCountOneLine = 0;
           heightUsed += lineHeight;
+          if (child instanceof SqueezingInterface)
+            ((SqueezingInterface) child).squeezeTo(getWidth());
           child.forceLayout();
           measureChildWithMargins(child, widthUsed, heightUsed);
           width = getDecoratedMeasuredWidth(child);
@@ -74,7 +76,7 @@ public class MultilineLayoutManager extends RecyclerView.LayoutManager
     if (!(child instanceof SqueezingInterface))
       return getDecoratedMeasuredWidth(child);
 
-    int availableWidth = getWidth() - widthUsed - getDecoratedRight(child);
+    int availableWidth = getWidth() - widthUsed;
     if (availableWidth > ((SqueezingInterface) child).getMinimumAcceptableSize())
     {
       ((SqueezingInterface) child).squeezeTo(availableWidth);
