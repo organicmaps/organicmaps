@@ -409,8 +409,9 @@ bool GeoJsonReader::Parse(std::string_view jsonContent)
       bookmark.m_color = ColorData{.m_predefinedColor = PredefinedColor::Red};
 
       std::string bookmark_name = {};
+      std::string bookmark_address = {};
 
-      // Parse "name" or "label"
+      // Parse "name", "address" or "label"
       if (auto const gmapLocation = propsJson.find("location");
           gmapLocation != propsJson.end() && gmapLocation->second.is_object())
       {
@@ -423,14 +424,27 @@ bool GeoJsonReader::Parse(std::string_view jsonContent)
             "name": "London Eye"
           }
         */
-        auto const name = getStringFromJsonMap(gmapLocation_object, "name");
-        if (name)
+        if (auto const name = getStringFromJsonMap(gmapLocation_object, "name"))
           bookmark_name = *name;
+        if (auto const address = getStringFromJsonMap(gmapLocation_object, "address"))
+          bookmark_address = *address;
       }
       else if (auto const name = getStringFromJsonMap(propsJson, "name"))
         bookmark_name = *name;
       else if (auto const label = getStringFromJsonMap(propsJson, "label"))
         bookmark_name = *label;
+
+      // Parse "date" or "time" (ISO-8601) for sorting by newest
+      if (auto const it = propsJson.find("date"); it != propsJson.end())
+      {
+        if (auto const stamp = GeoJsonParseTimestamp(it->second); stamp != base::INVALID_TIME_STAMP)
+          bookmark.m_timestamp = TimestampClock::from_time_t(stamp);
+      }
+      else if (auto const it = propsJson.find("time"); it != propsJson.end())
+      {
+        if (auto const stamp = GeoJsonParseTimestamp(it->second); stamp != base::INVALID_TIME_STAMP)
+          bookmark.m_timestamp = TimestampClock::from_time_t(stamp);
+      }
 
       // Parse Google Maps URL if present:
       auto google_maps_url = getStringFromJsonMap(propsJson, "google_maps_url");
@@ -456,13 +470,28 @@ bool GeoJsonReader::Parse(std::string_view jsonContent)
 
       // Parse description
       if (auto const descr = getStringFromJsonMap(propsJson, "description"))
-        SetDefaultStr(bookmark.m_description, *descr);
-      else if (google_maps_url)
       {
-        if (bookmark_name.empty())
-          SetDefaultStr(bookmark.m_description, *google_maps_url);
-        else
-          SetDefaultStr(bookmark.m_description, "<a href=\"" + (*google_maps_url) + "\">" + bookmark_name + "</a>");
+        SetDefaultStr(bookmark.m_description, *descr);
+      }
+      else
+      {
+        std::string full_descr;
+        if (!bookmark_address.empty())
+          full_descr = bookmark_address;
+
+        if (google_maps_url)
+        {
+          if (!full_descr.empty())
+            full_descr += "\n";
+
+          if (bookmark_name.empty())
+            full_descr += *google_maps_url;
+          else
+            full_descr += "<a href=\"" + (*google_maps_url) + "\">" + bookmark_name + "</a>";
+        }
+
+        if (!full_descr.empty())
+          SetDefaultStr(bookmark.m_description, full_descr);
       }
 
       // Parse color. A hex marker-color imports as an explicit custom color (predefined cleared,
