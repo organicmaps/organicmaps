@@ -29,6 +29,10 @@
 # Flavors distributed outside of Google Play disable both in proguard-rules-readable.pro.
 -keepnames,allowoptimization class app.organicmaps.** { *; }
 
+# Work around SIGSEGV in OkHttp's JIT-compiled toCanonicalHost during map downloads (Play 26122301).
+# Keep the IDNA table lookup separate from the hostname parser.
+-keep,allowobfuscation class okhttp3.internal.idn.IdnaMappingTable { *; }
+
 # Room: keep no-arg constructors for generated _Impl classes (room-runtime:2.6.1 rule is insufficient for R8 full mode)
 # WorkManager also opens its generated database in builds without Firebase.
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
