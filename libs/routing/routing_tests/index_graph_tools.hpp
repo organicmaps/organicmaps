@@ -281,6 +281,10 @@ void TestRouteGeometry(IndexGraphStarter & starter,
                        AStarAlgorithm<Segment, SegmentEdge, RouteWeight>::Result expectedRouteResult,
                        std::vector<m2::PointD> const & expectedRouteGeom);
 
+// For the tests that don't check U-turns.
+void ConvertRestrictionsOnlyToNo(IndexGraph const & graph, RestrictionVec const & restrictionsOnly,
+                                 RestrictionVec & restrictionsNo);
+
 /// \brief Applies |restrictions| to graph in |restrictionTest| and
 /// tests the resulting route.
 /// \note restrictionTest should have a valid |restrictionTest.m_graph|.

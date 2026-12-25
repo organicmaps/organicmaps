@@ -110,4 +110,17 @@ UNIT_TEST(TurnRestrictions_NoUTurnWithoutOtherRestrictions)
   TEST(!checker.CanTurn(1, 1, kWest), ());
   TEST(checker.CanTurn(1, 1, kEast), ());
 }
+
+// https://github.com/organicmaps/organicmaps/issues/14689
+UNIT_TEST(TurnRestrictions_OnlyBansUTurn)
+{
+  TurnsChecker const checker(MakeCrescent() + MakeRestriction("only_straight_on", 1, R"(type="node" ref="102")", 4));
+
+  TEST(checker.CanTurn(1, 4, kEast), ());
+  TEST(!checker.CanTurn(1, 2, kEast), ());
+  TEST(!checker.CanTurn(1, 1, kEast), ());
+
+  TEST(checker.CanTurn(1, 1, kWest), ());
+  TEST(checker.CanTurn(4, 4, kEast), ());
+}
 }  // namespace turn_restrictions_tests
