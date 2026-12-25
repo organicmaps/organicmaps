@@ -15,6 +15,7 @@ Track::Track(kml::TrackData && data)
   m_data.m_id = GetId();
   CHECK(m_data.m_geometry.HasLines(), (m_data.m_id));
   ASSERT(m_data.m_geometry.IsValid(), (m_data.m_id));
+  kml::TouchSyncProperties(m_data.m_properties, false);
 }
 
 void Track::CacheDataForInteraction() const
@@ -84,7 +85,7 @@ std::string Track::GetName() const
 
 void Track::SetName(std::string const & name)
 {
-  m_isDirty = true;
+  SetDirty();
   kml::SetDefaultStr(m_data.m_name, name);
 }
 
@@ -95,7 +96,7 @@ std::string Track::GetDescription() const
 
 void Track::SetDescription(std::string const & description)
 {
-  m_isDirty = true;
+  SetDirty();
   kml::SetDefaultStr(m_data.m_description, description);
 }
 
@@ -173,7 +174,7 @@ dp::Color Track::GetColor(size_t layerIndex) const
 
 void Track::SetColor(dp::Color color)
 {
-  m_isDirty = true;
+  SetDirty();
   m_data.m_layers[0].m_color.m_rgba = color.GetRGBA();
 }
 
@@ -190,7 +191,7 @@ bool Track::IsVisible() const
 
 void Track::SetVisibility(bool visible)
 {
-  m_isDirty = true;
+  SetDirty();
   m_data.m_visible = visible;
 }
 
@@ -215,13 +216,13 @@ void Track::ForEachGeometry(GeometryFnT && fn) const
 void Track::Attach(kml::MarkGroupId groupId)
 {
   ASSERT_EQUAL(m_groupID, kml::kInvalidMarkGroupId, ());
-  m_isDirty = true;
+  SetDirty(false);
   m_groupID = groupId;
 }
 
 void Track::Detach()
 {
-  m_isDirty = true;
+  SetDirty(false);
   m_groupID = kml::kInvalidMarkGroupId;
 }
 
@@ -315,4 +316,15 @@ double Track::GetDurationInSeconds() const
   TrackStatistics ts;
   ts.CalculateDuration(m_data.m_geometry);
   return ts.m_duration;
+}
+
+void Track::SetDirty()
+{
+  SetDirty(true);
+}
+
+void Track::SetDirty(bool updateTimestamp)
+{
+  m_isDirty = true;
+  kml::TouchSyncProperties(m_data.m_properties, updateTimestamp);
 }

@@ -192,9 +192,23 @@
       android:order="3" />
   </androidx.preference.PreferenceCategory>
   <androidx.preference.PreferenceCategory
+      android:key="@string/external_storages_category"
+      android:title="@string/prefs_group_external_storages"
+      app:singleLineTitle="false"
+      android:persistent="false"
+      android:order="7">
+    <Preference
+          android:key="@string/storage_profiles"
+          android:title="@string/prefs_storage_profiles"
+          android:summary="@string/prefs_storage_profiles_description"
+          app:singleLineTitle="false"
+          android:persistent="false"
+          android:order="1"/>
+    </androidx.preference.PreferenceCategory>
+  <androidx.preference.PreferenceCategory
     android:key="@string/pref_information"
     android:title="@string/prefs_group_information"
-    android:order="7">
+    android:order="8">
     <Preference
       android:key="@string/pref_help"
       android:title="@string/help"

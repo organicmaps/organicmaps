@@ -38,6 +38,7 @@
 
 namespace
 {
+std::string const kBookmarksLocalStateId = "BookmarksLocalStateId";
 std::string const kLastEditedBookmarkCategory = "LastBookmarkCategory";
 std::string const kLastEditedBookmarkColor = "LastBookmarkColor";
 // Custom last-edited color (RGBA). Separate from the legacy predefined key above so old/new
@@ -763,6 +764,17 @@ void BookmarkManager::NotifyChanges(bool saveChangesOnDisk)
           categoriesToSave.push_back(groupId);
 
       SaveBookmarks(categoriesToSave);
+
+      bool const hasActualCategoryChanges =
+          !categoriesToSave.empty() ||
+          MarksChangesTracker::HasBookmarkCategories(m_bookmarksChangesTracker.GetRemovedGroupIds());
+
+      if (m_remoteSyncApplyDepth == 0 && hasActualCategoryChanges)
+      {
+        BumpLocalStateId();
+        if (m_onStorageLocalChanged)
+          m_onStorageLocalChanged();
+      }
     }
 
     SendBookmarksChanges(m_bookmarksChangesTracker);
@@ -2076,6 +2088,17 @@ void BookmarkManager::LoadState()
   // Absent on first launch after upgrade => 0 => no custom color (correct fallback).
   settings::TryGet(kLastEditedBookmarkColorRGBA, color.m_rgba);
   m_lastColor = kml::NormalizeBookmarkColorData(color);
+
+  std::string savedStateId;
+  if (settings::Get(kBookmarksLocalStateId, savedStateId) && !savedStateId.empty())
+  {
+    std::lock_guard lock(m_localStateMutex);
+    m_localStateId = std::move(savedStateId);
+  }
+  else
+  {
+    BumpLocalStateId();
+  }
 }
 
 std::string BookmarkManager::GetMetadataEntryName(kml::MarkGroupId groupId) const
@@ -2384,6 +2407,11 @@ void BookmarkManager::NotifyAboutFinishAsyncLoading(KMLDataCollectionPtr && coll
       m_asyncLoadingInProgress = false;
       if (m_asyncLoadingCallbacks.m_onFinished != nullptr)
         m_asyncLoadingCallbacks.m_onFinished();
+      if (!m_storageStartupNotified && m_onStorageStartupReady != nullptr)
+      {
+        m_storageStartupNotified = true;
+        m_onStorageStartupReady();
+      }
     }
   });
 }
@@ -2698,7 +2726,7 @@ kml::MarkGroupId BookmarkManager::CreateBookmarkCategory(std::string const & nam
   return groupId;
 }
 
-void BookmarkManager::UpdateBookmarkCategory(kml::MarkGroupId groupId, kml::CategoryData && data)
+void BookmarkManager::UpdateBookmarkCategory(kml::MarkGroupId groupId, kml::CategoryData && data, bool autoSave)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   auto const it = m_categories.find(groupId);
@@ -2706,7 +2734,7 @@ void BookmarkManager::UpdateBookmarkCategory(kml::MarkGroupId groupId, kml::Cate
   // UI and search retain the group ID when a category is reloaded from its file.
   ClearGroup(groupId);
   data.m_id = groupId;
-  it->second = std::make_unique<BookmarkCategory>(std::move(data), false /* autoSave */);
+  it->second = std::make_unique<BookmarkCategory>(std::move(data), autoSave);
   m_changesTracker.OnAddGroup(groupId);
 }
 
@@ -3877,4 +3905,89 @@ bool BookmarkManager::EditSession::DeleteBmCategory(kml::MarkGroupId groupId, bo
 void BookmarkManager::EditSession::NotifyChanges()
 {
   m_bmManager.NotifyChanges(true /* saveChangesOnDisk */);
+}
+
+void BookmarkManager::SetStorageSyncCallbacks(StorageSyncCallback && onLocalChanged,
+                                              StorageSyncCallback && onStartupReady)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  m_onStorageLocalChanged = std::move(onLocalChanged);
+  m_onStorageStartupReady = std::move(onStartupReady);
+}
+
+std::string BookmarkManager::GetLocalStateId() const
+{
+  std::lock_guard lock(m_localStateMutex);
+  return m_localStateId;
+}
+
+void BookmarkManager::BumpLocalStateId()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  std::string newId = kml::GenerateGuid();
+  {
+    std::lock_guard lock(m_localStateMutex);
+    m_localStateId = newId;
+  }
+  settings::Set(kBookmarksLocalStateId, newId);
+}
+
+kml::MarkGroupId BookmarkManager::ApplySyncedCategory(kml::MarkGroupId existingGroupId, kml::FileData const & fileData)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+
+  auto session = GetEditSession();
+  UserMarkIdStorage::Instance().EnableSaving(false);
+
+  kml::CategoryData catData = fileData.m_categoryData;
+  kml::MarkGroupId targetGroupId = existingGroupId;
+
+  if (targetGroupId != kml::kInvalidMarkGroupId && HasBmCategory(targetGroupId))
+  {
+    auto * oldGroup = GetBmCategory(targetGroupId);
+    std::string const oldFileName = oldGroup->GetFileName();
+    bool const oldAutoSave = oldGroup->IsAutoSaveEnabled();
+    catData.m_visible = oldGroup->IsVisible();
+
+    UpdateBookmarkCategory(targetGroupId, std::move(catData), oldAutoSave);
+    GetBmCategory(targetGroupId)->SetFileName(oldFileName);
+  }
+  else
+  {
+    catData.m_id = kml::kInvalidMarkGroupId;
+    targetGroupId = CreateBookmarkCategory(std::move(catData), true /* autoSave */);
+  }
+
+  auto * group = GetBmCategory(targetGroupId);
+
+  for (auto bmData : fileData.m_bookmarksData)
+  {
+    bmData.m_id = kml::kInvalidMarkId;
+    auto * bm = CreateBookmark(std::move(bmData));
+    bm->Attach(targetGroupId);
+    group->m_userMarks.insert(bm->GetId());
+    m_changesTracker.OnAttachBookmark(bm->GetId(), targetGroupId);
+  }
+
+  for (auto trkData : fileData.m_tracksData)
+  {
+    trkData.m_id = kml::kInvalidTrackId;
+    auto track = std::make_unique<Track>(std::move(trkData));
+    auto * t = AddTrack(std::move(track));
+    t->Attach(targetGroupId);
+    group->m_tracks.insert(t->GetId());
+  }
+
+  for (auto area : fileData.m_areasData)
+  {
+    area.m_id = ++m_lastAreaId;
+    group->AttachArea(area.m_id);
+    m_changesTracker.OnAddArea(area.m_id);
+    m_areas.emplace(area.m_id, std::move(area));
+  }
+
+  UpdateTrackMarksVisibility(targetGroupId);
+  UserMarkIdStorage::Instance().EnableSaving(true);
+
+  return targetGroupId;
 }

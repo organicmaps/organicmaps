@@ -11,7 +11,11 @@
 
 #include "geometry/mercator.hpp"
 
+#include <chrono>
+#include <cstdio>
 #include <limits>
+#include <random>
+#include <string>
 
 namespace kml
 {
@@ -123,6 +127,65 @@ std::string_view GetStringForExport(LocalizableString const & lstr)
         bestRank = r, best = value;
 
   return best;
+}
+
+int64_t NowUtcMillis()
+{
+  auto const now = std::chrono::system_clock::now();
+  return std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
+}
+
+std::string GenerateGuid()
+{
+  static thread_local std::mt19937_64 rng([]
+  {
+    std::random_device rd;
+    return std::mt19937_64((static_cast<uint64_t>(rd()) << 32) ^ rd());
+  }());
+
+  uint64_t part1 = rng();
+  uint64_t part2 = rng();
+
+  part1 = (part1 & 0xFFFFFFFFFFFF0FFFULL) | 0x0000000000004000ULL;
+  part2 = (part2 & 0x3FFFFFFFFFFFFFFFULL) | 0x8000000000000000ULL;
+
+  char buf[37];
+  std::snprintf(buf, sizeof(buf), "%08x%04x%04x%04x%012llx", static_cast<uint32_t>(part1 >> 32),
+                static_cast<uint32_t>((part1 >> 16) & 0xFFFF), static_cast<uint32_t>(part1 & 0xFFFF),
+                static_cast<uint32_t>(part2 >> 48), static_cast<unsigned long long>(part2 & 0x0000FFFFFFFFFFFFULL));
+  return std::string(buf);
+}
+
+void TouchSyncProperties(Properties & props, bool updateTimestamp)
+{
+  if (props.find(kSyncIdKey) == props.end() || props[kSyncIdKey].empty())
+    props[kSyncIdKey] = GenerateGuid();
+
+  if (updateTimestamp || props.find(kSyncLastChangedKey) == props.end() || props[kSyncLastChangedKey].empty())
+    props[kSyncLastChangedKey] = std::to_string(NowUtcMillis());
+}
+
+std::string GetSyncId(Properties const & props)
+{
+  auto const it = props.find(kSyncIdKey);
+  return it != props.end() ? it->second : std::string();
+}
+
+Timestamp GetSyncLastChanged(Properties const & props)
+{
+  auto const it = props.find(kSyncLastChangedKey);
+  if (it == props.end() || it->second.empty())
+    return {};
+
+  try
+  {
+    long long const millis = std::stoll(it->second);
+    return Timestamp(std::chrono::duration_cast<Timestamp::duration>(std::chrono::milliseconds(millis)));
+  }
+  catch (...)
+  {
+    return {};
+  }
 }
 
 }  // namespace kml
