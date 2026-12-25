@@ -59,9 +59,31 @@ unique_ptr<storage::CountryInfoGetter> CreateCountryInfoGetter()
   return storage::CountryInfoReader::CreateCountryInfoGetter(platform);
 }
 
+NumMwmIds MakeNumMwmIds(DataSource const & dataSource, vector<LocalCountryFile> const & localFiles)
+{
+  storage::CountryParentGetter const countryParentGetter;
+
+  NumMwmIds numMwmIds;
+  for (auto const & f : localFiles)
+  {
+    auto const & countryFile = f.GetCountryFile();
+    auto const mwmId = dataSource.GetMwmIdByCountryFile(countryFile);
+
+    if (!mwmId.IsAlive())
+      continue;
+
+    if (countryParentGetter.GetStorageForTesting().IsLeaf(countryFile.GetName()))
+      numMwmIds.RegisterFile(countryFile);
+  }
+
+  // You should have at least one country file to make further tests.
+  TEST(!numMwmIds.IsEmpty(), ());
+  return numMwmIds;
+}
+
 unique_ptr<IndexRouter> CreateVehicleRouter(DataSource & dataSource, storage::CountryInfoGetter const & infoGetter,
-                                            traffic::TrafficCache const & trafficCache,
-                                            vector<LocalCountryFile> const & localFiles, VehicleType vehicleType)
+                                            traffic::TrafficCache const & trafficCache, NumMwmIds const & numMwmIds,
+                                            VehicleType vehicleType)
 {
   auto const countryFileGetter = [&infoGetter](m2::PointD const & pt) { return infoGetter.GetRegionCountryId(pt); };
 
@@ -71,26 +93,10 @@ unique_ptr<IndexRouter> CreateVehicleRouter(DataSource & dataSource, storage::Co
   auto countryParentGetter = std::make_unique<storage::CountryParentGetter>();
   CHECK(countryParentGetter, ());
 
-  auto numMwmIds = make_shared<NumMwmIds>();
-  for (auto const & f : localFiles)
-  {
-    auto const & countryFile = f.GetCountryFile();
-    auto const mwmId = dataSource.GetMwmIdByCountryFile(countryFile);
-
-    if (!mwmId.IsAlive())
-      continue;
-
-    if (countryParentGetter->GetStorageForTesting().IsLeaf(countryFile.GetName()))
-      numMwmIds->RegisterFile(countryFile);
-  }
-
-  // You should have at least one country file to make further tests.
-  TEST(!numMwmIds->IsEmpty(), ());
-
   bool const loadAltitudes = vehicleType != VehicleType::Car;
   auto indexRouter =
       make_unique<IndexRouter>(vehicleType, loadAltitudes, *countryParentGetter, countryFileGetter, getMwmRectByName,
-                               numMwmIds, MakeNumMwmTree(*numMwmIds, infoGetter), trafficCache, dataSource);
+                               numMwmIds, MakeNumMwmTree(numMwmIds, infoGetter), trafficCache, dataSource);
 
   return indexRouter;
 }
@@ -203,7 +209,7 @@ TransitRouteInfo GetTransitRouteInfo(IRouterComponents const & routerComponents,
 
   auto const & numMwmIds = static_cast<IndexRouter &>(routerComponents.GetRouter()).GetNumMwmIds();
   auto const getMwmIdFn = [&](NumMwmId numMwmId)
-  { return dataSource.GetMwmIdByCountryFile(numMwmIds->GetFile(numMwmId)); };
+  { return dataSource.GetMwmIdByCountryFile(numMwmIds.GetFile(numMwmId)); };
 
   static StringsBundle const kEmptyBundle;
   static std::map<std::string, m2::PointF> const kNoSymbols;

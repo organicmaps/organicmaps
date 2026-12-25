@@ -101,7 +101,7 @@ private:
   class Processor
   {
   public:
-    Processor(std::shared_ptr<NumMwmIds> numMwmIds, DataSourceStorage & dataSourceStorage,
+    Processor(NumMwmIds const & numMwmIds, DataSourceStorage & dataSourceStorage,
               std::weak_ptr<storage::CountryParentGetter> cpg, std::weak_ptr<storage::CountryInfoGetter> cig);
 
     Processor(Processor && rhs) noexcept;
@@ -117,7 +117,7 @@ private:
     std::unique_ptr<IndexRouter> m_router;
     std::shared_ptr<RouterDelegate> m_delegate = std::make_shared<RouterDelegate>();
 
-    std::shared_ptr<NumMwmIds> m_numMwmIds;
+    NumMwmIds const & m_numMwmIds;
     std::shared_ptr<traffic::TrafficCache> m_trafficCache = std::make_shared<traffic::TrafficCache>();
     DataSourceStorage & m_dataSourceStorage;
     std::weak_ptr<storage::CountryParentGetter> m_cpg;
@@ -130,7 +130,7 @@ private:
   std::shared_ptr<storage::CountryInfoGetter> m_cig =
       storage::CountryInfoReader::CreateCountryInfoGetter(GetPlatform());
 
-  std::shared_ptr<NumMwmIds> m_numMwmIds = std::make_shared<NumMwmIds>();
+  NumMwmIds m_numMwmIds;
 
   DataSourceStorage m_dataSourcesStorage;
 

@@ -349,12 +349,11 @@ void CmdTagsTable(string const & filepath, string const & trackExtension, String
     MatchedTrackPointToMoveType pointToMoveType(FilesContainerR(make_unique<FileReader>(mwmFile)), *vehicleModel);
     Geometry geometry(GeometryLoader::CreateFromFile(mwmFile, vehicleModel));
     auto const vehicleType = VehicleType::Car;
-    auto const edgeEstimator =
-        EdgeEstimator::Create(vehicleType, *vehicleModel, nullptr /* trafficStash */, &dataSource, numMwmIds);
+    auto const edgeEstimator = EdgeEstimator::Create(vehicleType, *vehicleModel);
 
-    MwmDataSource routingSource(dataSource, numMwmIds);
-    auto indexGraphLoader =
-        IndexGraphLoader::Create(vehicleType, false /* loadAltitudes */, carModelFactory, edgeEstimator, routingSource);
+    MwmDataSource routingSource(dataSource, numMwmIds.get());
+    auto indexGraphLoader = IndexGraphLoader::Create(vehicleType, false /* loadAltitudes */, carModelFactory,
+                                                     *edgeEstimator, routingSource);
 
     auto localCountryFile = storage.GetLatestLocalFile(mwmName);
     CHECK(localCountryFile, ("Can't find latest country file for", mwmName));
@@ -417,7 +416,7 @@ void CmdTagsTable(string const & filepath, string const & trackExtension, String
     ForTracksSortedByMwmName(mwmToMatchedTracks, *numMwmIds, processMwm);
   };
 
-  ForEachTrackFile(filepath, trackExtension, numMwmIds, processTrack);
+  ForEachTrackFile(filepath, trackExtension, *numMwmIds, processTrack);
 
   stats.Log();
 }

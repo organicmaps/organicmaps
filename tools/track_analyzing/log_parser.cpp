@@ -90,13 +90,12 @@ private:
 
 namespace track_analyzing
 {
-LogParser::LogParser(shared_ptr<routing::NumMwmIds> numMwmIds, unique_ptr<m4::Tree<routing::NumMwmId>> mwmTree,
+LogParser::LogParser(routing::NumMwmIds const & numMwmIds, unique_ptr<m4::Tree<routing::NumMwmId>> mwmTree,
                      string const & dataDir)
-  : m_numMwmIds(std::move(numMwmIds))
+  : m_numMwmIds(numMwmIds)
   , m_mwmTree(std::move(mwmTree))
   , m_dataDir(dataDir)
 {
-  CHECK(m_numMwmIds, ());
   CHECK(m_mwmTree, ());
 }
 
@@ -157,7 +156,7 @@ void LogParser::SplitIntoMwms(UserToTrack const & userToTrack, MwmToTracks & mwm
 {
   base::Timer timer;
 
-  PointToMwmId const pointToMwmId(m_mwmTree, *m_numMwmIds, m_dataDir);
+  PointToMwmId const pointToMwmId(m_mwmTree, m_numMwmIds, m_dataDir);
 
   for (auto const & kv : userToTrack)
   {

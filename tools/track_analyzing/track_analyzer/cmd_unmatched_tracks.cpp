@@ -21,9 +21,9 @@ void CmdUnmatchedTracks(string const & logFile, string const & trackFileCsv)
 {
   LOG(LINFO, ("Saving unmatched tracks", logFile));
   storage::Storage storage;
-  shared_ptr<NumMwmIds> numMwmIds = CreateNumMwmIds(storage);
+  auto const numMwmIds = CreateNumMwmIds(storage);
   MwmToTracks mwmToTracks;
-  ParseTracks(logFile, numMwmIds, mwmToTracks);
+  ParseTracks(logFile, *numMwmIds, mwmToTracks);
 
   string const sep = ",";
   ofstream ofs(trackFileCsv, std::ofstream::out);

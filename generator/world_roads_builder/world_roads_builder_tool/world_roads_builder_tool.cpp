@@ -52,7 +52,7 @@ int main(int argc, char ** argv)
   RoadsFromOsm const & roadsFromOsm = GetRoadsFromOsm(reader, mwmMatcher, highwayTypes);
 
   storage::Storage storage;
-  std::shared_ptr<NumMwmIds> numMwmIds = CreateNumMwmIds(storage);
+  auto const numMwmIds = CreateNumMwmIds(storage);
 
   std::unordered_map<std::string, NumMwmId> regionsToIds;
 
@@ -94,5 +94,5 @@ int main(int argc, char ** argv)
   }
 
   LOG(LINFO, ("Saved graph to file", FLAGS_path_res_file));
-  ShowRegionsStats(graph, numMwmIds);
+  ShowRegionsStats(graph, *numMwmIds);
 }

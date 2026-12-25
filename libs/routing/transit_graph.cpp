@@ -30,7 +30,7 @@ bool TransitGraph::IsTransitSegment(Segment const & segment)
   return IsTransitFeature(segment.GetFeatureId());
 }
 
-TransitGraph::TransitGraph(NumMwmId numMwmId, std::shared_ptr<EdgeEstimator> estimator)
+TransitGraph::TransitGraph(NumMwmId numMwmId, EdgeEstimator const & estimator)
   : m_mwmId(numMwmId)
   , m_estimator(estimator)
 {}
@@ -63,12 +63,12 @@ RouteWeight TransitGraph::CalcSegmentWeight(Segment const & segment, EdgeEstimat
     // time so a few metres of road width do not dominate station choice; apply walking bias separately.
     // Parts of real roads are priced by TransitWorldGraph as a fraction of the real segment weight.
     ASSERT(m_fake.GetVertex(segment).GetType() == FakeVertex::Type::PureFake, (segment));
-    time = m_estimator->CalcOffroad(GetJunction(segment, false /* front */).GetLatLon(),
-                                    GetJunction(segment, true /* front */).GetLatLon(), EdgeEstimator::Purpose::ETA);
+    time = m_estimator.CalcOffroad(GetJunction(segment, false /* front */).GetLatLon(),
+                                   GetJunction(segment, true /* front */).GetLatLon(), EdgeEstimator::Purpose::ETA);
   }
 
   double const weight =
-      purpose == EdgeEstimator::Purpose::Weight ? time * m_estimator->GetTransitWalkWeightFactor() : time;
+      purpose == EdgeEstimator::Purpose::Weight ? time * m_estimator.GetTransitWalkWeightFactor() : time;
   return RouteWeight(weight);
 }
 
@@ -93,7 +93,7 @@ RouteWeight TransitGraph::GetTransferPenalty(transit::LineId fromLineId, Segment
   CHECK(it != m_transferPenaltiesSubway.cend(), ("Segment", to, "belongs to unknown line:", lineIdTo));
   // The alternative route adds a fixed penalty per boarding to the routing weight only (not to
   // transitTime); it is zero for the primary route.
-  double const penalty = it->second + m_estimator->GetTransitAltBoardingPenaltyS();
+  double const penalty = it->second + m_estimator.GetTransitAltBoardingPenaltyS();
   return RouteWeight(penalty /* weight */, 0 /* numAccessChanges */, 0 /* numAccessConditionalPenalties */,
                      it->second /* transitTime */);
 }

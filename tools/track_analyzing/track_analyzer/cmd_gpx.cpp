@@ -28,9 +28,9 @@ void CmdGPX(string const & logFile, string const & outputDirName, string const &
   }
 
   storage::Storage storage;
-  shared_ptr<NumMwmIds> numMwmIds = CreateNumMwmIds(storage);
+  auto const numMwmIds = CreateNumMwmIds(storage);
   MwmToTracks mwmToTracks;
-  ParseTracks(logFile, numMwmIds, mwmToTracks);
+  ParseTracks(logFile, *numMwmIds, mwmToTracks);
   for (auto const & kv : mwmToTracks)
   {
     auto const & mwmName = numMwmIds->GetFile(kv.first).GetName();

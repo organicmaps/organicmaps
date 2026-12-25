@@ -48,7 +48,7 @@ double CalcSpeedKMpH(double meters, uint64_t secondsElapsed)
   return measurement_utils::MpsToKmph(meters / static_cast<double>(secondsElapsed));
 }
 
-void ReadTracks(shared_ptr<NumMwmIds> numMwmIds, string const & filename, MwmToMatchedTracks & mwmToMatchedTracks)
+void ReadTracks(NumMwmIds const & numMwmIds, string const & filename, MwmToMatchedTracks & mwmToMatchedTracks)
 {
   FileReader reader(filename);
   ReaderSource<FileReader> src(reader);
@@ -91,8 +91,7 @@ std::string GetCurrentVersionMwmFile(storage::Storage const & storage, std::stri
   return storage.GetFilePath(mwmName, MapFileType::Map);
 }
 
-void ForEachTrackFile(std::string const & filepath, std::string const & extension,
-                      shared_ptr<routing::NumMwmIds> numMwmIds,
+void ForEachTrackFile(std::string const & filepath, std::string const & extension, routing::NumMwmIds const & numMwmIds,
                       std::function<void(std::string const & filename, MwmToMatchedTracks const &)> && toDo)
 {
   Platform::EFileType fileType = Platform::EFileType::Unknown;

@@ -8,8 +8,15 @@
 
 namespace routing_builder
 {
-std::unique_ptr<routing::IndexGraph> CreateIndexGraph(std::string const & mwmPath, std::string const & country,
-                                                      CountryParentNameGetterFn const & countryParentNameGetterFn);
+struct GraphWithEstimator
+{
+  std::unique_ptr<routing::EdgeEstimator> m_estimator;
+  // It refers to the estimator.
+  std::unique_ptr<routing::IndexGraph> m_graph;
+};
+
+GraphWithEstimator CreateIndexGraph(std::string const & mwmPath, std::string const & country,
+                                    CountryParentNameGetterFn const & countryParentNameGetterFn);
 
 void SerializeRestrictions(RestrictionCollector & restrictionCollector, std::string const & mwmPath);
 // This function is the generator tool's interface to building the mwm

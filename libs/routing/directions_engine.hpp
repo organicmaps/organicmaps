@@ -26,7 +26,7 @@ class MwmDataSource;
 class DirectionsEngine
 {
 public:
-  DirectionsEngine(MwmDataSource & dataSource, std::shared_ptr<NumMwmIds> numMwmIds);
+  DirectionsEngine(MwmDataSource & dataSource, NumMwmIds const & numMwmIds);
   virtual ~DirectionsEngine() = default;
 
   // @TODO(bykoianko) Method Generate() should fill
@@ -65,7 +65,7 @@ protected:
   TUnpackedPathSegments m_pathSegments;
 
   MwmDataSource & m_dataSource;
-  std::shared_ptr<NumMwmIds> m_numMwmIds;
+  NumMwmIds const & m_numMwmIds;
   VehicleType m_vehicleType = VehicleType::Count;
 
 private:

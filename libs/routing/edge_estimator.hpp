@@ -14,8 +14,6 @@
 #include <memory>
 #include <optional>
 
-class DataSource;
-
 namespace routing
 {
 class RoadGeometry;
@@ -30,8 +28,7 @@ public:
     ETA
   };
 
-  EdgeEstimator(double maxWeightSpeedKMpH, double distanceBiasCapSpeedKMpH, SpeedKMpH const & offroadSpeedKMpH,
-                DataSource * dataSourcePtr = nullptr, std::shared_ptr<NumMwmIds> numMwmIds = nullptr);
+  EdgeEstimator(double maxWeightSpeedKMpH, double distanceBiasCapSpeedKMpH, SpeedKMpH const & offroadSpeedKMpH);
   virtual ~EdgeEstimator() = default;
 
   /// |tightHeuristicAllowed| == false keeps CalcHeuristic() on the loose max-speed bound even under
@@ -84,7 +81,7 @@ public:
   // Note 2. In WorldGraphMode::LeapsOnly, CalcHeuristic(|from|, |to|) must be less than or equal to
   // this result. The loose max-speed heuristic used in that mode provides this bound.
   // Note 3. It's assumed here that CalcLeapWeight(p1, p2) == CalcLeapWeight(p2, p1).
-  double CalcLeapWeight(ms::LatLon const & from, ms::LatLon const & to, NumMwmId mwmId = kFakeNumMwmId);
+  double CalcLeapWeight(ms::LatLon const & from, ms::LatLon const & to, NumMwmId mwmId = kFakeNumMwmId) const;
 
   double GetMaxWeightSpeedMpS() const;
 
@@ -99,14 +96,13 @@ public:
   /// Only the car routing penalizes such turns now.
   virtual double GetTurnPenalty(Purpose, std::optional<HighwayType>, std::optional<HighwayType>) const { return 0.0; }
 
-  static std::shared_ptr<EdgeEstimator> Create(VehicleType vehicleType, double maxWeighSpeedKMpH,
+  /// @param[in]  trafficStash  May be nullptr, otherwise it must outlive the estimator.
+  static std::unique_ptr<EdgeEstimator> Create(VehicleType vehicleType, double maxWeighSpeedKMpH,
                                                SpeedKMpH const & offroadSpeedKMpH,
-                                               std::shared_ptr<TrafficStash> trafficStash, DataSource * dataSourcePtr,
-                                               std::shared_ptr<NumMwmIds> numMwmIds);
+                                               TrafficStash const * trafficStash = nullptr);
 
-  static std::shared_ptr<EdgeEstimator> Create(VehicleType vehicleType, VehicleModelInterface const & vehicleModel,
-                                               std::shared_ptr<TrafficStash> trafficStash, DataSource * dataSourcePtr,
-                                               std::shared_ptr<NumMwmIds> numMwmIds);
+  static std::unique_ptr<EdgeEstimator> Create(VehicleType vehicleType, VehicleModelInterface const & vehicleModel,
+                                               TrafficStash const * trafficStash = nullptr);
 
 protected:
   /// Applies RoadRoutingStrategy::DistanceBiased to a Normal |weight|: roads not slower than the cap tie by
@@ -128,13 +124,8 @@ private:
   double m_transitAltBoardingPenaltyS = 0.0;
   ServiceEndings m_serviceEndings;
 
-  // DataSource * m_dataSourcePtr;
-  // std::shared_ptr<NumMwmIds> m_numMwmIds;
-  // std::unordered_map<NumMwmId, double> m_leapWeightSpeedMpS;
-
   double ComputeDefaultLeapWeightSpeed() const;
-  double GetLeapWeightSpeed(NumMwmId mwmId);
-  // double LoadLeapWeightSpeed(NumMwmId mwmId);
+  double GetLeapWeightSpeed(NumMwmId mwmId) const;
 };
 
 /// The car routing penalizes the turns onto and off these roads, see EdgeEstimator::GetTurnPenalty().

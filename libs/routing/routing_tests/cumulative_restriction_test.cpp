@@ -8,8 +8,6 @@
 #include "routing/geometry.hpp"
 #include "routing/restriction_loader.hpp"
 
-#include "traffic/traffic_cache.hpp"
-
 #include "routing_common/car_model.hpp"
 
 #include "geometry/point2d.hpp"
@@ -67,9 +65,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildXYGraph()
       MakeJoint({{5, 1}}),                                 /* joint at point (2, 3) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 using Algorithm = AStarAlgorithm<Segment, SegmentEdge, RouteWeight>;
@@ -243,9 +239,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildXXGraph()
       MakeJoint({{9, 0}}),                                 /* joint at point (2, -1) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 // 2 *              *
@@ -289,9 +283,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildCubeGraph()
       MakeJoint({{1, 1}, {3, 1}}),                         /* joint at point (3, 0) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 // Route through XY graph without any restrictions.

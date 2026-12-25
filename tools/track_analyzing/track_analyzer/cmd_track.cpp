@@ -28,7 +28,7 @@ void CmdTrack(string const & trackFile, string const & mwmName, string const & u
   storage::Storage storage;
   auto const numMwmIds = CreateNumMwmIds(storage);
   MwmToMatchedTracks mwmToMatchedTracks;
-  ReadTracks(numMwmIds, trackFile, mwmToMatchedTracks);
+  ReadTracks(*numMwmIds, trackFile, mwmToMatchedTracks);
 
   MatchedTrack const & track = GetMatchedTrack(mwmToMatchedTracks, *numMwmIds, mwmName, user, trackIdx);
 

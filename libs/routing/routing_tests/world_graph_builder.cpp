@@ -9,8 +9,6 @@
 #include "routing/joint.hpp"
 #include "routing/single_vehicle_world_graph.hpp"
 
-#include "traffic/traffic_cache.hpp"
-
 #include <utility>
 #include <vector>
 
@@ -60,10 +58,7 @@ std::unique_ptr<SingleVehicleWorldGraph> BuildCrossGraph()
                                      MakeJoint({{2, 1}, {3, 0}}), MakeJoint({{4, 1}, {5, 0}}),
                                      MakeJoint({{6, 1}, {7, 0}})};
 
-  traffic::TrafficCache const trafficCache;
-  std::shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 //
@@ -100,9 +95,6 @@ std::unique_ptr<SingleVehicleWorldGraph> BuildTestGraph()
                                      MakeJoint({{3, 1}, {2, 4}, {5, 0}}),   // (2, 2)
                                      MakeJoint({{1, 1}, {3, 0}, {4, 0}})};  // (1, 1)
 
-  traffic::TrafficCache const trafficCache;
-  std::shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
-
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 }  // namespace routing_test

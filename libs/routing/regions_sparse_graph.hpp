@@ -18,7 +18,7 @@ namespace routing
 class RegionsSparseGraph
 {
 public:
-  RegionsSparseGraph(CountryFileGetterFn const & countryFileGetter, std::shared_ptr<NumMwmIds> numMwmIds,
+  RegionsSparseGraph(CountryFileGetterFn const & countryFileGetter, NumMwmIds const & numMwmIds,
                      DataSource & dataSource);
 
   // Loads data from mwm section.
@@ -39,7 +39,7 @@ private:
   CrossBorderGraph m_graph;
 
   CountryFileGetterFn const m_countryFileGetterFn;
-  std::shared_ptr<NumMwmIds> m_numMwmIds = nullptr;
+  NumMwmIds const & m_numMwmIds;
   DataSource & m_dataSource;
 };
 }  // namespace routing

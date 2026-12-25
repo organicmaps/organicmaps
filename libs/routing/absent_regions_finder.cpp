@@ -8,10 +8,10 @@
 namespace routing
 {
 AbsentRegionsFinder::AbsentRegionsFinder(CountryFileGetterFn countryFileGetter, LocalFileCheckerFn localFileChecker,
-                                         std::shared_ptr<NumMwmIds> numMwmIds, DataSource & dataSource)
+                                         NumMwmIds const & numMwmIds, DataSource & dataSource)
   : m_countryFileGetterFn(std::move(countryFileGetter))
   , m_localFileCheckerFn(std::move(localFileChecker))
-  , m_numMwmIds(std::move(numMwmIds))
+  , m_numMwmIds(numMwmIds)
   , m_dataSource(dataSource)
 {
   CHECK(m_countryFileGetterFn, ());

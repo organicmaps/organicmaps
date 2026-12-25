@@ -93,9 +93,9 @@ bool BuildWorldRoads(std::string const & mwmFilePath, std::string const & roadsF
   /// @todo Default ctor loads countries.json from data folder.
   /// But this is a "previous build" countries list!
   storage::Storage storage;
-  std::shared_ptr<NumMwmIds> numMwmIds = CreateNumMwmIds(storage);
+  auto const numMwmIds = CreateNumMwmIds(storage);
 
-  CrossBorderGraphSerializer::Serialize(graph, writer, numMwmIds);
+  CrossBorderGraphSerializer::Serialize(graph, writer, *numMwmIds);
   LOG(LINFO, ("Serialized", graph.m_segments.size(), "roads for", graph.m_mwms.size(), "regions."));
 
   return true;

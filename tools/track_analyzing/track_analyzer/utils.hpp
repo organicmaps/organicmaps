@@ -63,8 +63,7 @@ void MappingToCsv(std::string const & keyName, Stats::NameToCountMapping const &
 void MappingFromCsv(std::basic_istream<char> & ss, Stats::NameToCountMapping & mapping);
 
 /// \brief Parses tracks from |logFile| and fills |mwmToTracks|.
-void ParseTracks(std::string const & logFile, std::shared_ptr<routing::NumMwmIds> const & numMwmIds,
-                 MwmToTracks & mwmToTracks);
+void ParseTracks(std::string const & logFile, routing::NumMwmIds const & numMwmIds, MwmToTracks & mwmToTracks);
 
 void WriteCsvTableHeader(std::basic_ostream<char> & stream);
 

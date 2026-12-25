@@ -31,7 +31,7 @@ public:
     NoSection,
   };
 
-  CrossMwmGraph(std::shared_ptr<NumMwmIds> numMwmIds, m4::Tree<NumMwmId> const & numMwmTree, VehicleType vehicleType,
+  CrossMwmGraph(NumMwmIds const & numMwmIds, m4::Tree<NumMwmId> const & numMwmTree, VehicleType vehicleType,
                 CountryRectFn const & countryRectFn, MwmDataSource & dataSource);
 
   /// \brief Transition segment is a segment which is crossed by mwm border. That means
@@ -118,7 +118,7 @@ private:
   void DeserializeTransitTransitions(std::vector<NumMwmId> const & mwmIds);
 
   MwmDataSource & m_dataSource;
-  std::shared_ptr<NumMwmIds> m_numMwmIds;
+  NumMwmIds const & m_numMwmIds;
   m4::Tree<NumMwmId> const & m_numMwmTree;
   CountryRectFn const & m_countryRectFn;
   CrossMwmIndexGraph<base::GeoObjectId> m_crossMwmIndexGraph;

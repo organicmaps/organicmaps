@@ -62,10 +62,10 @@ public:
   CrossBorderGraphSerializer() = delete;
 
   template <class Sink>
-  static void Serialize(CrossBorderGraph const & graph, Sink & sink, std::shared_ptr<NumMwmIds> numMwmIds);
+  static void Serialize(CrossBorderGraph const & graph, Sink & sink, NumMwmIds const & numMwmIds);
 
   template <class Source>
-  static void Deserialize(CrossBorderGraph & graph, Source & src, std::shared_ptr<NumMwmIds> numMwmIds);
+  static void Deserialize(CrossBorderGraph & graph, Source & src, NumMwmIds const & numMwmIds);
 
 private:
   static uint32_t constexpr kVersion = 1;
@@ -95,8 +95,7 @@ private:
 
 // static
 template <class Sink>
-void CrossBorderGraphSerializer::Serialize(CrossBorderGraph const & graph, Sink & sink,
-                                           std::shared_ptr<NumMwmIds> numMwmIds)
+void CrossBorderGraphSerializer::Serialize(CrossBorderGraph const & graph, Sink & sink, NumMwmIds const & numMwmIds)
 {
   Header header(graph);
   header.Serialize(sink);
@@ -106,7 +105,7 @@ void CrossBorderGraphSerializer::Serialize(CrossBorderGraph const & graph, Sink 
   for (auto it = graph.m_mwms.begin(); it != graph.m_mwms.end(); ++it)
   {
     auto const & mwmId = it->first;
-    std::string const & mwmName = numMwmIds->GetFile(mwmId).GetName();
+    std::string const & mwmName = numMwmIds.GetFile(mwmId).GetName();
     auto const hash = Hash(mwmName);
 
     // Triggering of this check during the maps build means that the mwm set has been changed and
@@ -123,7 +122,7 @@ void CrossBorderGraphSerializer::Serialize(CrossBorderGraph const & graph, Sink 
     WriteToSink(sink, DoubleToUint32(coord.m_lat, ms::LatLon::kMinLat, ms::LatLon::kMaxLat, kBitsForDouble));
     WriteToSink(sink, DoubleToUint32(coord.m_lon, ms::LatLon::kMinLon, ms::LatLon::kMaxLon, kBitsForDouble));
 
-    auto const & mwmNameHash = Hash(numMwmIds->GetFile(ending.m_numMwmId).GetName());
+    auto const & mwmNameHash = Hash(numMwmIds.GetFile(ending.m_numMwmId).GetName());
     auto it = mwmNameHashes.find(mwmNameHash);
     CHECK(it != mwmNameHashes.end(), (ending.m_numMwmId, mwmNameHash));
 
@@ -145,8 +144,7 @@ void CrossBorderGraphSerializer::Serialize(CrossBorderGraph const & graph, Sink 
 
 // static
 template <class Source>
-void CrossBorderGraphSerializer::Deserialize(CrossBorderGraph & graph, Source & src,
-                                             std::shared_ptr<NumMwmIds> numMwmIds)
+void CrossBorderGraphSerializer::Deserialize(CrossBorderGraph & graph, Source & src, NumMwmIds const & numMwmIds)
 {
   Header header;
   header.Deserialize(src);
@@ -156,9 +154,9 @@ void CrossBorderGraphSerializer::Deserialize(CrossBorderGraph & graph, Source & 
 
   std::map<uint32_t, NumMwmId> hashToMwmId;
 
-  numMwmIds->ForEachId([&](NumMwmId id)
+  numMwmIds.ForEachId([&](NumMwmId id)
   {
-    std::string const & region = numMwmIds->GetFile(id).GetName();
+    std::string const & region = numMwmIds.GetFile(id).GetName();
     uint32_t const mwmNameHash = Hash(region);
     // Triggering of this check in runtime means that we have 2 regions with equal Hash.
     CHECK(hashToMwmId.emplace(mwmNameHash, id).second, (region, mwmNameHash));

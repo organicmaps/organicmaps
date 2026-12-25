@@ -63,7 +63,7 @@ public:
 
   static std::unique_ptr<IndexGraphLoader> Create(VehicleType vehicleType, bool loadAltitudes,
                                                   std::shared_ptr<VehicleModelFactoryInterface> vehicleModelFactory,
-                                                  std::shared_ptr<EdgeEstimator> estimator, MwmDataSource & dataSource,
+                                                  EdgeEstimator const & estimator, MwmDataSource & dataSource,
                                                   RoutingOptions routingOptions = {}, TimeGetterT timeGetter = {},
                                                   SharedIndexGraphData * sharedData = nullptr);
 };

@@ -27,7 +27,7 @@ namespace track_analyzing
 class MwmToMatchedTracksSerializer final
 {
 public:
-  MwmToMatchedTracksSerializer(std::shared_ptr<routing::NumMwmIds> numMwmIds) : m_numMwmIds(std::move(numMwmIds)) {}
+  MwmToMatchedTracksSerializer(routing::NumMwmIds const & numMwmIds) : m_numMwmIds(numMwmIds) {}
 
   template <typename Sink>
   void Serialize(MwmToMatchedTracks const & mwmToMatchedTracks, Sink & sink)
@@ -36,7 +36,7 @@ public:
 
     for (auto const & mwmIt : mwmToMatchedTracks)
     {
-      rw::Write(sink, m_numMwmIds->GetFile(mwmIt.first).GetName());
+      rw::Write(sink, m_numMwmIds.GetFile(mwmIt.first).GetName());
 
       UserToMatchedTracks const & userToMatchedTracks = mwmIt.second;
       CHECK(!userToMatchedTracks.empty(), ());
@@ -86,7 +86,7 @@ public:
       std::string mwmName;
       rw::Read(src, mwmName);
 
-      auto const mwmId = m_numMwmIds->GetId(platform::CountryFile(mwmName));
+      auto const mwmId = m_numMwmIds.GetId(platform::CountryFile(mwmName));
       UserToMatchedTracks & userToMatchedTracks = mwmToMatchedTracks[mwmId];
 
       auto const numUsers = ReadSize(src);
@@ -168,6 +168,6 @@ private:
     segment = {numMwmId, featureId, segmentIdx, direction == kForward};
   }
 
-  std::shared_ptr<routing::NumMwmIds> m_numMwmIds;
+  routing::NumMwmIds const & m_numMwmIds;
 };
 }  // namespace track_analyzing

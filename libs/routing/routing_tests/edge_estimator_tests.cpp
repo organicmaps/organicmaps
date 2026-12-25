@@ -113,9 +113,7 @@ UNIT_TEST(DistanceBiasedStrategy_CapsFastRoadsKeepsSlowRoads)
   Segment const segment(0 /* mwmId */, 0 /* featureId */, 0 /* segmentIdx */, true /* forward */);
   for (auto const & c : cases)
   {
-    auto const estimator =
-        EdgeEstimator::Create(c.m_type, c.m_maxWeightSpeedKMpH, c.m_offroad, nullptr /* trafficStash */,
-                              nullptr /* dataSourcePtr */, nullptr /* numMwmIds */);
+    auto const estimator = EdgeEstimator::Create(c.m_type, c.m_maxWeightSpeedKMpH, c.m_offroad);
     auto const roadFast1 = makeRoad(c.m_fast1);
     auto const roadFast2 = makeRoad(c.m_fast2);
     auto const roadSlow = makeRoad(c.m_slow);
