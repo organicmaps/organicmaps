@@ -1,15 +1,25 @@
 #include "testing/testing.hpp"
 
+#include "generator/generator_tests_support/routing_helpers.hpp"
+
+#include "routing/index_graph_starter_joints.hpp"
 #include "routing/road_access.hpp"
 #include "routing/road_access_serialization.hpp"
+#include "routing/routing_helpers.hpp"
 
 #include "routing/routing_tests/index_graph_tools.hpp"
+
+#include "traffic/traffic_cache.hpp"
+
+#include "indexer/classificator_loader.hpp"
 
 #include "platform/platform_tests_support/helpers.hpp"
 
 #include "coding/reader.hpp"
 #include "coding/writer.hpp"
 
+#include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -672,5 +682,102 @@ UNIT_TEST(RoadAccess_WayBlockedWhenStartButOpenWhenReach)
   expectedWeight = 0.0;
   expectedEdges = {};
   TestTopologyGraph(graph, 0 /* from */, 5 /* to */, false /* pathFound */, expectedWeight, expectedEdges);
+}
+
+// The roads [0, count) go one after another, about 50 seconds each. The road |closed| has a longer detour.
+// Returns true if the route, which starts |startTimeS| seconds after 8:00, goes through the road |closed|.
+bool IsRouteThroughClosedRoad(uint32_t count, uint32_t closed, string const & closedHours, double startTimeS)
+{
+  classificator::Load();
+
+  double constexpr kLength = 0.005;
+  auto loader = make_unique<TestGeometryLoader>();
+  vector<Joint> joints = {MakeJoint({{0, 0}})};
+  for (uint32_t i = 0; i < count; ++i)
+  {
+    loader->AddRoad(i, true /* oneWay */, 40.0 /* speed */, {{i * kLength, 0.0}, {(i + 1) * kLength, 0.0}});
+    joints.push_back(i + 1 < count ? MakeJoint({{i, 1}, {i + 1, 0}}) : MakeJoint({{i, 1}}));
+  }
+  loader->AddRoad(count, true /* oneWay */, 40.0 /* speed */,
+                  {{closed * kLength, 0.0}, {(closed + 0.5) * kLength, kLength}, {(closed + 1) * kLength, 0.0}});
+  joints[closed].AddPoint({count, 0});
+  joints[closed + 1].AddPoint({count, 2});
+
+  auto graph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(traffic::TrafficCache()), joints);
+  RoadAccess::Conditional conditional;
+  conditional.Insert(RoadAccess::Type::No, ToOH(closedHours));
+  RoadAccess roadAccess;
+  roadAccess.SetAccessConditional({{closed, conditional}}, {});
+  auto & indexGraph = graph->GetIndexGraph(kTestNumMwmId);
+  indexGraph.SetCurrentTimeGetter([] { return GetUnixtimeByWeekday(2020, Month::Apr, Weekday::Monday, 8, 0); });
+  indexGraph.SetRoadAccess(std::move(roadAccess));
+
+  auto const starter = MakeStarter(MakeFakeEnding(0, 0, {0.0, 0.0}, *graph),
+                                   MakeFakeEnding(count - 1, 0, {count * kLength, 0.0}, *graph), *graph);
+  starter->SetSearchStart({starter->GetStartJunction().GetLatLon(), startTimeS});
+  auto const isThroughClosed = [closed](vector<Segment> const & route)
+  { return base::AnyOf(route, [closed](Segment const & s) { return s.GetFeatureId() == closed; }); };
+
+  RoutingResult<Segment, RouteWeight> result;
+  AlgorithmForWorldGraph::ParamsForTests<> params(*starter, starter->GetStartSegment(), starter->GetFinishSegment());
+  TEST_EQUAL(AlgorithmForWorldGraph().FindPathBidirectional(params, result), AlgorithmForWorldGraph::Result::OK, ());
+  bool const res = isThroughClosed(result.m_path);
+
+  // The same by joints.
+  graph->SetMode(WorldGraphMode::JointSingleMwm);
+  IndexGraphStarterJoints<IndexGraphStarter> joint(*starter, starter->GetStartSegment(), starter->GetFinishSegment());
+  using JointsAlgorithm = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+  RoutingResult<JointSegment, RouteWeight> jointsResult;
+  JointsAlgorithm::ParamsForTests<> jointsParams(joint, joint.GetStartJoint(), joint.GetFinishJoint());
+  TEST_EQUAL(JointsAlgorithm().FindPathBidirectional(jointsParams, jointsResult), JointsAlgorithm::Result::OK, ());
+  TEST_EQUAL(isThroughClosed(joint.ReconstructPath(jointsResult.m_path)), res, ());
+  return res;
+}
+
+UNIT_TEST(RoadAccess_ConditionalConnectivity)
+{
+  classificator::Load();
+
+  // The finish is on the road 2, and the only way there is closed from 10:00 to 14:00.
+  auto loader = make_unique<TestGeometryLoader>();
+  for (uint32_t i = 0; i < 3; ++i)
+    loader->AddRoad(i, true /* oneWay */, 40.0 /* speed */, {{i * 0.01, 0.0}, {(i + 1) * 0.01, 0.0}});
+  vector<Joint> const joints = {MakeJoint({{0, 1}, {1, 0}}), MakeJoint({{1, 1}, {2, 0}})};
+  auto graph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(traffic::TrafficCache()), joints);
+
+  RoadAccess::Conditional conditional;
+  conditional.Insert(RoadAccess::Type::No, ToOH("10:00 - 14:00"));
+  RoadAccess roadAccess;
+  roadAccess.SetAccessConditional({{1, conditional}}, {});
+  auto & indexGraph = graph->GetIndexGraph(kTestNumMwmId);
+  indexGraph.SetCurrentTimeGetter([] { return GetUnixtimeByWeekday(2020, Month::Apr, Weekday::Monday, 8, 0); });
+  indexGraph.SetRoadAccess(std::move(roadAccess));
+
+  auto const isConnected = [&graph](double timeS)
+  {
+    set<Segment> marked;
+    return CheckGraphConnectivity(Segment(kTestNumMwmId, 2, 0, true /* forward */), false /* isOutgoing */,
+                                  false /* useRoutingOptions */, RouteWeight(timeS), 3 /* limit */, *graph, marked);
+  };
+  TEST(isConnected(0.0), ());
+  TEST(!isConnected(4 * 3600), ());
+  TEST(isConnected(8 * 3600), ());
+}
+
+UNIT_TEST(RoadAccess_ConditionalDependsOnStartTime)
+{
+  // The route is a few minutes long.
+  double constexpr k4Hours = 4 * 3600;
+  TEST(IsRouteThroughClosedRoad(10, 5, "10:00 - 14:00", 0 /* startTimeS */), ());
+  TEST(!IsRouteThroughClosedRoad(10, 5, "10:00 - 14:00", k4Hours), ());
+  TEST(!IsRouteThroughClosedRoad(10, 5, "06:00 - 10:00", 0 /* startTimeS */), ());
+  TEST(IsRouteThroughClosedRoad(10, 5, "06:00 - 10:00", k4Hours), ());
+}
+
+UNIT_TEST(RoadAccess_ConditionalInBackwardWave)
+{
+  // We are at the road 290 at about 12:00. It is near the finish, so the backward wave gets there first.
+  TEST(!IsRouteThroughClosedRoad(300, 290, "10:00 - 14:00", 0 /* startTimeS */), ());
+  TEST(IsRouteThroughClosedRoad(300, 290, "06:00 - 10:00", 0 /* startTimeS */), ());
 }
 }  // namespace road_access_test

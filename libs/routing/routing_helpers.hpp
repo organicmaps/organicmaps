@@ -76,8 +76,9 @@ bool RectCoversPolyline(IRoadGraph::PointWithAltitudeVec const & junctions, m2::
 /// of edges,
 /// if graph ends before this number is reached then junction is assumed as not connected to the
 /// world graph.
-bool CheckGraphConnectivity(Segment const & start, bool isOutgoing, bool useRoutingOptions, size_t limit,
-                            WorldGraph & graph, std::set<Segment> & marked);
+/// \param time from the departure in seconds, conditional access is checked for it.
+bool CheckGraphConnectivity(Segment const & start, bool isOutgoing, bool useRoutingOptions, RouteWeight const & time,
+                            size_t limit, WorldGraph & graph, std::set<Segment> & marked);
 
 struct AStarLengthChecker
 {

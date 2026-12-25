@@ -160,6 +160,8 @@ private:
     // FindBestEdges() found roads, but all of them are dead ends.
     bool m_hasOnlyDeadEnds = false;
     std::vector<Segment> m_startSegments;
+    // The time from the departure to the finish of the current subroute.
+    RouteWeight m_finishTime;
 
     static uint32_t constexpr kFirstSearchDistanceM = 40;
 
@@ -168,7 +170,8 @@ private:
 
     /// @return 0 - ok, 1 - start not found, 2 - finish not found,
     /// 3 - the roads near an ending are dead ends only, i.e. the route is not found.
-    int Snap(m2::PointD const & start, m2::PointD const & finish, m2::PointD const & direction,
+    /// \param startTime from the departure to |start| in seconds.
+    int Snap(m2::PointD const & start, m2::PointD const & finish, double startTime, m2::PointD const & direction,
              FakeEnding & startEnding, FakeEnding & finishEnding, bool & startIsCodirectional);
 
     /// \brief Starts the next subroute from |seg|, the last segment of the built one.
@@ -198,6 +201,10 @@ private:
     {
       return isOutgoing ? m_finishSegments : m_startSegmentsNear;
     }
+
+    /// \returns The time to check conditional access near an ending. Only the start of the whole route is snapped, so
+    /// its time is zero.
+    RouteWeight GetTime(bool isOutgoing) const { return isOutgoing ? RouteWeight(0.0) : m_finishTime; }
 
     /// \brief Removes all roads from |roads| that go to dead ends and all roads that
     /// are not good according to |worldGraph|. For car routing there are roads with hwtag nocar as well.
@@ -255,11 +262,13 @@ private:
     {}
 
     using ProgressPtrT = std::shared_ptr<AStarProgress>;
-    RoutingResultT const * Calc(Segment const & beg, Segment const & end, ProgressPtrT const & progress,
-                                double progressCoef);
+    /// @param[in] weightToBeg The weight of the route before |beg|, the arrival time depends on it.
+    /// A cached route is not calculated again for another |weightToBeg|.
+    RoutingResultT const * Calc(Segment const & beg, Segment const & end, RouteWeight const & weightToBeg,
+                                ProgressPtrT const & progress, double progressCoef);
     // Makes JointSingleMwm first and Joints then, if first attempt was failed.
-    RoutingResultT const * Calc2Times(Segment const & beg, Segment const & end, ProgressPtrT const & progress,
-                                      double progressCoef);
+    RoutingResultT const * Calc2Times(Segment const & beg, Segment const & end, RouteWeight const & weightToBeg,
+                                      ProgressPtrT const & progress, double progressCoef);
   };
 
   // Input route may contains 'leaps': shortcut edges from mwm border enter to exit.

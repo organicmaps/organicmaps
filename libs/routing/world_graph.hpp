@@ -75,6 +75,12 @@ public:
 
   virtual RouteWeight HeuristicCostEstimate(ms::LatLon const & from, ms::LatLon const & to) = 0;
 
+  /// @return The estimated time in seconds, the lowest possible one if nothing better is known.
+  virtual double EstimateTravelTime(ms::LatLon const & from, ms::LatLon const & to)
+  {
+    return HeuristicCostEstimate(from, to).GetWeight();
+  }
+
   virtual RouteWeight CalcSegmentWeight(Segment const & segment, EdgeEstimator::Purpose purpose) = 0;
 
   virtual RouteWeight CalcLeapWeight(ms::LatLon const & from, ms::LatLon const & to, NumMwmId mwmId) const = 0;

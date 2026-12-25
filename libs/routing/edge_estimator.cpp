@@ -218,6 +218,11 @@ double EdgeEstimator::CalcHeuristic(ms::LatLon const & from, ms::LatLon const & 
   return tight ? (distanceM * m_distanceBiasSecPerM) : (distanceM / m_maxWeightSpeedMpS);
 }
 
+double EdgeEstimator::EstimateTravelTime(ms::LatLon const & from, ms::LatLon const & to) const
+{
+  return ms::DistanceOnEarth(from, to) * m_distanceBiasSecPerM;
+}
+
 double EdgeEstimator::ComputeDefaultLeapWeightSpeed() const
 {
   // 1.76 factor was computed as an average ratio of escape/enter speed to max MWM speed across all MWMs.

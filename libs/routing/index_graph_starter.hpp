@@ -101,11 +101,22 @@ public:
 
   bool CheckLength(RouteWeight const & weight);
 
+  /// The start of a search and the time in seconds from the departure to it. Conditional access and speed limits depend
+  /// on them. By default, it is the start of the route.
+  struct SearchStart
+  {
+    ms::LatLon m_point;
+    double m_timeS = 0.0;
+  };
+  void SetSearchStart(SearchStart const & start) { m_searchStart = start; }
+  SearchStart const & GetSearchStart() const { return m_searchStart; }
+
   void GetEdgeList(astar::VertexData<JointSegment, Weight> const & parentVertexData, Segment const & segment,
                    bool isOutgoing, JointEdgeListT & edges, WeightListT & parentWeights) const
   {
-    return m_graph.GetEdgeList(parentVertexData, segment, isOutgoing, true /* useAccessConditional */, edges,
-                               parentWeights);
+    auto data = parentVertexData;
+    data.m_realDistance = GetArrivalTime(segment, isOutgoing, data.m_realDistance);
+    return m_graph.GetEdgeList(data, segment, isOutgoing, true /* useAccessConditional */, edges, parentWeights);
   }
 
   // AStarGraph overridings:
@@ -224,6 +235,10 @@ private:
   void GetEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing, bool useAccessConditional,
                     EdgeListT & edges) const;
 
+  /// @param[in] realDistance The distance from the root of the wave to the |segment|.
+  /// @return The time from the departure to the |segment|, the backward wave can only estimate it.
+  Weight GetArrivalTime(Segment const & segment, bool isOutgoing, Weight const & realDistance) const;
+
   void AddStart(FakeEnding const & startEnding, FakeEnding const & finishEnding, bool strictForward);
   void AddFinish(FakeEnding const & finishEnding, FakeEnding const & startEnding);
 
@@ -237,6 +252,7 @@ private:
   // Finish segment id
   Ending m_finish;
   double m_startToFinishDistanceM;
+  SearchStart m_searchStart;
   FakeGraph m_fake;
   GuidesGraph m_guides;
   uint32_t m_fakeNumerationStart;

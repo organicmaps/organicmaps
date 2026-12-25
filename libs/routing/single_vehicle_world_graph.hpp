@@ -50,6 +50,10 @@ public:
   WorldGraphMode GetMode() const override { return m_mode; }
 
   RouteWeight HeuristicCostEstimate(ms::LatLon const & from, ms::LatLon const & to) override;
+  double EstimateTravelTime(ms::LatLon const & from, ms::LatLon const & to) override
+  {
+    return m_estimator->EstimateTravelTime(from, to);
+  }
 
   RouteWeight CalcSegmentWeight(Segment const & segment, EdgeEstimator::Purpose purpose) override;
   RouteWeight CalcLeapWeight(ms::LatLon const & from, ms::LatLon const & to, NumMwmId mwmId) const override;
