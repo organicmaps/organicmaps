@@ -6,6 +6,7 @@
 #include <gmock/gmock.h>
 
 #include <string>
+#include <string_view>
 
 namespace emul
 {
@@ -83,7 +84,7 @@ public:
 
   MOCK_METHOD1(glGetInteger, int32_t(glConst));
   MOCK_METHOD1(glGetString, std::string(glConst));
-  MOCK_METHOD0(glGetMaxLineWidth, int32_t());
+  MOCK_METHOD1(glGetMaxLineWidth, int32_t(std::string_view));
 
   MOCK_METHOD1(glLineWidth, void(uint32_t value));
   MOCK_METHOD4(glViewport, void(uint32_t x, uint32_t y, uint32_t w, uint32_t h));

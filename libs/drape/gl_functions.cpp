@@ -9,7 +9,6 @@
 
 #include "std/target_os.hpp"
 
-#include <algorithm>
 #include <cstdint>
 #include <cstring>  // strlen
 #include <limits>
@@ -495,21 +494,25 @@ std::string GLFunctions::glGetString(glConst pname)
   return std::string(str);
 }
 
-int32_t GLFunctions::glGetMaxLineWidth()
+int32_t GLFunctions::glGetMaxLineWidth(std::string_view rendererVersion)
 {
   ASSERT_EQUAL(CurrentApiVersion, dp::ApiVersion::OpenGLES3, ());
 
-// In desktop GL, the only supported value in core profile is 1
+// Cap desktop core profiles at 1 because forward-compatible contexts reject wider lines.
+// OpenGL ES has no profiles and rejects this query with GL_INVALID_ENUM.
 #if defined(GL_CONTEXT_PROFILE_MASK)
-  GLint profile = 0;
-  GLCHECK(::glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile));
-  if (profile & GL_CONTEXT_CORE_PROFILE_BIT)
-    return 1;
+  if (!rendererVersion.starts_with("OpenGL ES"))
+  {
+    GLint profile = 0;
+    GLCHECK(::glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile));
+    if (profile & GL_CONTEXT_CORE_PROFILE_BIT)
+      return 1;
+  }
 #endif
 
   GLint range[2];
   GLCHECK(::glGetIntegerv(GL_ALIASED_LINE_WIDTH_RANGE, range));
-  return std::max(range[0], range[1]);
+  return range[1];
 }
 
 int32_t GLFunctions::glGetBufferParameter(glConst target, glConst name)
@@ -574,6 +577,10 @@ bool GLFunctions::CanEnableDebugMessages()
   if (glDebugMessageCallbackFn == nullptr)
     return false;
   if (glDebugMessageControlFn == nullptr)
+    return false;
+  // OpenGL ES has no GL_CONTEXT_FLAGS before 3.2 and rejects this query with GL_INVALID_ENUM.
+  auto const version = glGetString(gl_const::GLVersion);
+  if (version.starts_with("OpenGL ES 3.0") || version.starts_with("OpenGL ES 3.1"))
     return false;
   if ((GLFunctions::glGetInteger(gl_const::glContextFlags) & gl_const::glContextFlagDebugBit) == 0)
     return false;
