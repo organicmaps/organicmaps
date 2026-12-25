@@ -177,8 +177,8 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   ]];
   [self.placePageVC didMoveToParentViewController:self];
   [self updatePlacePageContainerConstraints];
-  [self keepPlacePageBesideSearch];
   [self.view layoutIfNeeded];
+  [self updatePlacePageViewportInsets];
 }
 
 - (void)setupPlacePageContainer
@@ -190,8 +190,6 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
   self.placePageLeadingConstraint =
       [self.placePageContainer.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor];
-  if (IPAD)
-    self.placePageLeadingConstraint.priority = UILayoutPriorityDefaultLow;
 
   self.placePageWidthConstraint =
       [self.placePageContainer.widthAnchor constraintEqualToConstant:kPlacePageCompactWidth];
@@ -228,12 +226,27 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   BOOL const usesTabletLayout = self.view.usesTabletLayout;
   BOOL const isCompactHeight = self.traitCollection.verticalSizeClass == UIUserInterfaceSizeClassCompact;
   BOOL const isLimitedWidth = usesTabletLayout || isCompactHeight;
-  self.placePageLeadingConstraint.constant = usesTabletLayout ? kPlacePageLeadingOffset : 0;
-  // The iPad side panel yields to Search beside it. The sheet keeps the full width over the beside-Search constraint
-  // and content hugging. Never Required: an installed constraint can't switch to or from it.
-  if (IPAD)
-    self.placePageLeadingConstraint.priority =
-        usesTabletLayout ? UILayoutPriorityDefaultLow : UILayoutPriorityRequired - 1;
+  if (IPAD && usesTabletLayout && CGRectGetWidth(self.view.bounds) > 0)
+  {
+    CGFloat const width = CGRectGetWidth(self.view.bounds);
+    UIEdgeInsets const safeInsets = self.view.safeAreaInsets;
+    BOOL const isRTL = self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    CGFloat const leadingInset = isRTL ? safeInsets.right : safeInsets.left;
+    self.placePageWidthConstraint.constant = [VisibleArea sidePanelWidthIn:width
+                                                                     after:leadingInset + kPlacePageLeadingOffset
+                                                                 preferred:kPlacePageCompactWidth];
+
+    // Search reports where its panel will end before animating it into place.
+    CGFloat const searchRight = self.searchManager.viewController.sidePanelRightEdge;
+    CGFloat const searchOffset =
+        !isRTL && searchRight > 0 && self.placePageFitsBesideSearch ? MAX(0, searchRight - leadingInset) : 0;
+    self.placePageLeadingConstraint.constant = kPlacePageLeadingOffset + searchOffset;
+  }
+  else
+  {
+    self.placePageWidthConstraint.constant = kPlacePageCompactWidth;
+    self.placePageLeadingConstraint.constant = usesTabletLayout ? kPlacePageLeadingOffset : 0;
+  }
 
   CGFloat const safeTop = self.view.safeAreaInsets.top;
   // The status bar occupies the top-right corner on unfolded Duo in both landscape orientations.
@@ -260,32 +273,31 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   }
 }
 
-// Installed on the Place Page view, so UIKit removes the constraint together with it.
-- (void)keepPlacePageBesideSearch
-{
-  // Search always sits on the left, so in RTL it never shares the place page's leading edge.
-  if (IPAD && self.searchViewAvailableArea &&
-      self.view.effectiveUserInterfaceLayoutDirection != UIUserInterfaceLayoutDirectionRightToLeft)
-  {
-    NSLayoutConstraint * leadingToSearchConstraint = [self.placePageVC.view.leadingAnchor
-        constraintGreaterThanOrEqualToAnchor:self.searchViewAvailableArea.trailingAnchor
-                                    constant:kPlacePageLeadingOffset];
-    leadingToSearchConstraint.priority = UILayoutPriorityDefaultHigh;
-    leadingToSearchConstraint.active = YES;
-  }
-}
-
-// iPad keeps Search open beside the Place Page only while both panels fit, otherwise Search hides as on iPhone.
 - (BOOL)placePageFitsBesideSearch
 {
-  // The phone layout shows Search as a sheet that the Place Page always replaces.
   if (!IPAD || !self.view.usesTabletLayout)
     return NO;
-  // Search is on the physical left. In RTL the Place Page also keeps its leading offset from the right edge.
+
   BOOL const isRTL = self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
-  CGFloat const requiredWidth = CGRectGetWidth(self.searchViewAvailableArea.frame) + kPlacePageLeadingOffset +
-                                kPlacePageCompactWidth + (isRTL ? kPlacePageLeadingOffset : 0);
-  return CGRectGetMaxX(self.view.safeAreaLayoutGuide.layoutFrame) >= requiredWidth;
+  return [VisibleArea canFitPlacePage:kPlacePageLeadingOffset + kPlacePageCompactWidth
+                         besideSearch:CGRectGetWidth(self.searchViewAvailableArea.bounds)
+                                   in:CGRectGetWidth(self.view.bounds)
+                           safeInsets:self.view.safeAreaInsets
+                                isRTL:isRTL];
+}
+
+- (void)updatePlacePageViewportInsets
+{
+  if (!IPAD || !self.placePageContainer)
+    return;
+
+  CGRect const frame = self.placePageVC && self.view.usesTabletLayout ? self.placePageContainer.frame : CGRectZero;
+  BOOL const isRTL = self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+  UIEdgeInsets const insets = [VisibleArea panelInsetsFor:frame in:self.view.bounds onRight:isRTL];
+
+  NSValue * previous = [self.availableAreaInsetsMap objectForKey:self.placePageContainer];
+  if (!UIEdgeInsetsEqualToEdgeInsets(previous ? previous.UIEdgeInsetsValue : UIEdgeInsetsZero, insets))
+    [self updateVisibleAreaInsetsFor:self.placePageContainer insets:insets updatingViewport:YES];
 }
 
 - (void)updatePlacePageFitBesideSearch
@@ -323,6 +335,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
     [self.placePageVC removeFromParentViewController];
     self.placePageVC = nil;
     self.placePageContainer.hidden = YES;
+    [self updatePlacePageViewportInsets];
   }];
 }
 
@@ -622,6 +635,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 {
   [super viewDidLayoutSubviews];
   [self updatePlacePageFitBesideSearch];
+  [self updatePlacePageViewportInsets];
   if (!self.mapView.drapeEngineCreated && !MapsAppDelegate.isTestsEnvironment)
     [self.mapView createDrapeEngine];
 }
@@ -1014,6 +1028,9 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   if (object == nil)
     return;
   [self.availableAreaInsetsMap setObject:[NSValue valueWithUIEdgeInsets:insets] forKey:object];
+
+  if (IPAD && self.placePageVC && self.view.usesTabletLayout)
+    [self updatePlacePageContainerConstraints];
 
   UIEdgeInsets availableAreaInsets = [self availableAreaInsets];
 

@@ -1,6 +1,13 @@
 @testable import Organic_Maps__Debug_
 import XCTest
 
+/// Submits typed text through the app’s Swift SearchQuery initializer from the Objective-C++ test.
+final class SearchTestQuery: NSObject {
+  @objc static func submit(_ text: String) -> Bool {
+    Search.searchQuery(SearchQuery(text, locale: "en", source: .typedText))
+  }
+}
+
 final class SearchOnMapTests: XCTestCase {
   private var presenter: SearchOnMapPresenter!
   private var interactor: SearchOnMapInteractor!
@@ -419,6 +426,33 @@ final class SearchOnMapTests: XCTestCase {
 
     interactor.handle(.didChangePlacePageFit(fitsBesideSearch: true))
     XCTAssertEqual(view.viewModel.presentationStep, .expanded)
+  }
+
+  func testReopeningSearchDismissesOnlyAnObstructingPlacePage() {
+    var dismissals = 0
+    let search = SearchOnMapInteractor(presenter: presenter, searchManager: searchManager,
+                                       dismissPlacePage: { dismissals += 1 })
+    search.handle(.openSearch)
+    search.handle(.hideSearch)
+    search.handle(.didSelectPlaceOnMap(fitsBesideSearch: true))
+    search.handle(.openSearch)
+    XCTAssertEqual(dismissals, 0)
+
+    search.handle(.hideSearch)
+    search.handle(.didChangePlacePageFit(fitsBesideSearch: false))
+    search.handle(.openSearch)
+    XCTAssertEqual(dismissals, 1)
+    XCTAssertEqual(currentState, .searching)
+  }
+
+  func testExplicitlyHiddenSearchStaysHiddenWhenBothPanelsFitAgain() {
+    interactor.handle(.openSearch)
+    interactor.handle(.didSelectPlaceOnMap(fitsBesideSearch: false))
+    interactor.handle(.hideSearch)
+
+    interactor.handle(.didChangePlacePageFit(fitsBesideSearch: true))
+
+    XCTAssertEqual(view.viewModel.presentationStep, .hidden)
   }
 
   func test_GivenNoSelectedPlace_WhenWindowNarrows_ThenKeepsSearch() {

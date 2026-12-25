@@ -95,6 +95,12 @@ final class NavigationDashboardModalPresentationStepStrategy: ModalPresentationS
     }
   }
 
+  static func sidePanelFrame(in map: CGSize, top: CGFloat) -> CGRect {
+    let x = Constants.iPadLeadingOffset
+    let width = VisibleArea.sidePanelWidth(in: map.width, after: x, preferred: Constants.iPadWidth)
+    return CGRect(x: x, y: top, width: width, height: map.height)
+  }
+
   func frame(_ step: Step, for _: UIView, in containerViewController: UIViewController) -> CGRect {
     let isIPad = UIDevice.current.userInterfaceIdiom == .pad
     var containerSize = containerViewController.view.bounds.size
@@ -133,14 +139,6 @@ final class NavigationDashboardModalPresentationStepStrategy: ModalPresentationS
       }
     }
 
-    func tabletFrame() -> CGRect {
-      frame.size.width = Constants.iPadWidth
-      frame.origin.x = Constants.iPadLeadingOffset
-      frame.origin.y = verticalOrigin(for: expandsCompactStep && step == .compact ? .regular : step,
-                                      topLimit: Constants.tabletTopInset)
-      return frame
-    }
-
     func iPhoneFrame() -> CGRect {
       let isPortraitOrientation = traitCollection.verticalSizeClass == .regular
       if isPortraitOrientation {
@@ -166,7 +164,9 @@ final class NavigationDashboardModalPresentationStepStrategy: ModalPresentationS
     }
 
     if usesTabletLayout {
-      return tabletFrame()
+      let top = verticalOrigin(for: expandsCompactStep && step == .compact ? .regular : step,
+                               topLimit: Constants.tabletTopInset)
+      return Self.sidePanelFrame(in: containerSize, top: top)
     }
     return iPhoneFrame()
   }

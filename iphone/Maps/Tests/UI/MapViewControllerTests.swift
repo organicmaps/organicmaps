@@ -2,6 +2,47 @@
 @testable import Organic_Maps__Debug_
 import XCTest
 
+final class VisibleAreaTests: XCTestCase {
+  func testRoutePreviewLeavesUsableMapInNarrowWindows() {
+    for (width, expected) in [(540, 170), (494, 124), (493, 124), (480, 120), (320, 80)] {
+      let map = CGSize(width: width, height: 600)
+      let panel = NavigationDashboardModalPresentationStepStrategy.sidePanelFrame(in: map, top: 20)
+      let remaining = CGSize(width: map.width - panel.maxX, height: map.height)
+      XCTAssertEqual(remaining.width, CGFloat(expected), "Map width \(width)")
+      XCTAssertTrue(VisibleArea.isUsable(remaining, in: map))
+    }
+  }
+
+  func testViewportRequiresAQuarterOfEachContainerDimension() {
+    let map = CGSize(width: 540, height: 600)
+    XCTAssertTrue(VisibleArea.isUsable(CGSize(width: 135, height: 150), in: map))
+    XCTAssertFalse(VisibleArea.isUsable(CGSize(width: 134, height: 600), in: map))
+    XCTAssertFalse(VisibleArea.isUsable(CGSize(width: 540, height: 149), in: map))
+  }
+
+  func testPlacePageFitsOnlyWhenSearchLeavesEnoughMap() {
+    let insets = UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 12)
+    func fits(_ width: CGFloat, rtl: Bool) -> Bool {
+      VisibleArea.canFitPlacePage(370, besideSearch: 350, in: width, safeInsets: insets, isRTL: rtl)
+    }
+
+    XCTAssertTrue(fits(960, rtl: false))
+    XCTAssertFalse(fits(959, rtl: false))
+    XCTAssertFalse(fits(960, rtl: true))
+    XCTAssertTrue(fits(976, rtl: true))
+  }
+
+  func testViewportExcludesThePhysicalEdgeOfPlacePage() {
+    let bounds = CGRect(x: 10, y: 0, width: 1000, height: 600)
+    let panel = CGRect(x: 380, y: 20, width: 350, height: 500)
+    XCTAssertEqual(VisibleArea.panelInsets(for: panel, in: bounds, onRight: false),
+                   UIEdgeInsets(top: 0, left: 720, bottom: 0, right: 0))
+    XCTAssertEqual(VisibleArea.panelInsets(for: panel, in: bounds, onRight: true),
+                   UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 630))
+    XCTAssertEqual(VisibleArea.panelInsets(for: .zero, in: bounds, onRight: true), .zero)
+  }
+}
+
 final class MapViewControllerTests: XCTestCase {
   @MainActor
   func test_SynchronousSavedTrackSelectionHidesRecordingButton() throws {

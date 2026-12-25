@@ -106,7 +106,8 @@ private enum SearchOnMapViewControllerBuilder {
                                          didChangeState: didChangeState)
     let interactor = SearchOnMapInteractor(presenter: presenter,
                                            routePointSelector: routePointSelector,
-                                           mapViewController: MapViewController.shared())
+                                           mapViewController: MapViewController.shared(),
+                                           dismissPlacePage: isiPad ? FrameworkHelper.deactivateMapSelection : nil)
     presenter.view = viewController
     viewController.interactor = interactor
     viewController.show()

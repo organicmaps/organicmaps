@@ -270,6 +270,12 @@ BOOL HandleIOSDebugCommand(NSString * query)
   if (manager.searchMode == mode)
     return;
   manager.searchMode = mode;
+  if (mode == SearchModeEverywhere)
+  {
+    auto & searchAPI = GetFramework().GetSearchAPI();
+    if (searchAPI.IsViewportSearchActive())
+      searchAPI.CancelSearch(search::Mode::Viewport);
+  }
   [manager update];
 }
 
