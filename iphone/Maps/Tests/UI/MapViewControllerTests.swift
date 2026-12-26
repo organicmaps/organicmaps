@@ -24,7 +24,7 @@ final class MapViewControllerTests: XCTestCase {
     }
 
     MockTrackRecorder.trackRecordingIsEnabled = true
-    MockTrackRecorder.saveResult = true
+    MockTrackRecorder.saveResult = .success
     map.controlsManager.setTrackRecordingButtonVisible(true)
     XCTAssertGreaterThan(sideButtons.visibleTrackRecordingButtonHeight, 0)
     map.showTrackRecordingPlacePage()

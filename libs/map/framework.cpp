@@ -2214,21 +2214,28 @@ void Framework::DiscardTrackRecording()
   GpsTracker::Instance().Clear();
 }
 
-bool Framework::SaveTrackRecordingWithName(std::string const & name)
+Framework::TrackRecordingSaveResult Framework::SaveTrackRecordingWithName(std::string const & name, bool showTrack)
 {
-  auto const pointCount = StopTrackRecording();
   auto & tracker = GpsTracker::Instance();
+  auto const pointCount = tracker.Pause();
   if (pointCount < 2)
   {
-    tracker.Clear();
-    return false;
+    DiscardTrackRecording();
+    return TrackRecordingSaveResult::Empty;
   }
+
   auto const trackId = GetBookmarkManager().SaveTrackRecording(name, pointCount);
-  tracker.Clear();
+  if (trackId == kml::kInvalidTrackId)
+  {
+    tracker.Resume();
+    return TrackRecordingSaveResult::FileError;
+  }
+
+  DiscardTrackRecording();
   // The track preview would stop following the position and cover the navigation controls.
-  if (!m_routingManager.IsRoutingFollowing())
+  if (showTrack && !m_routingManager.IsRoutingFollowing())
     ShowTrack(trackId);
-  return true;
+  return TrackRecordingSaveResult::Success;
 }
 
 bool Framework::IsTrackRecordingEnabled() const
