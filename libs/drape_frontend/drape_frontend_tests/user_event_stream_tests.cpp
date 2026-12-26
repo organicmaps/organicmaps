@@ -19,7 +19,6 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
-#include <functional>
 #include <list>
 #include <thread>
 #include <utility>
@@ -27,7 +26,6 @@
 namespace user_event_stream_test
 {
 using df::test_support::VisualParamsFixture;
-using namespace std::placeholders;
 using namespace std::chrono_literals;
 
 namespace
@@ -91,6 +89,7 @@ struct ListenerStub : df::UserEventStream::Listener
   void OnScaleEnded() override {}
   void OnScaleRequested() override {}
   void OnTouchMapAction(df::TouchEvent::ETouchType, bool) override {}
+  bool OnNewVisibleViewport(m2::RectD const &, m2::RectD const &, bool, m2::PointD &) override { return false; }
 };
 
 // Zooms around the user position as MyPositionController does in the follow modes.
@@ -98,7 +97,6 @@ struct PositionListener : ListenerStub
 {
   void CorrectScalePoint(m2::PointD & pt) const override { pt = m_pixel; }
   void CorrectGlobalScalePoint(m2::PointD & pt) const override { pt = m_position; }
-  bool OnNewVisibleViewport(m2::RectD const &, m2::RectD const &, bool, m2::PointD &) override { return false; }
 
   m2::PointD m_position;
   m2::PointD m_pixel;
@@ -1552,36 +1550,22 @@ UNIT_TEST(OverlayFadeReachesEndpointAfterStalledFrame)
 
 namespace
 {
-class UserEventStreamTest : df::UserEventStream::Listener
+class UserEventStreamTest : public ListenerStub
 {
 public:
-  explicit UserEventStreamTest(bool filtrateTouches) : m_filtrate(filtrateTouches)
+  UserEventStreamTest()
   {
-    m_stream.SetTestBridge(std::bind(&UserEventStreamTest::TestBridge, this, _1));
+    m_stream.SetListener(make_ref(this));
+    m_stream.SetTestBridge([this](char const * action)
+    {
+      TEST(!m_expectation.empty(), ());
+      TEST_EQUAL(strcmp(action, m_expectation.front()), 0, ());
+      m_expectation.pop_front();
+    });
   }
 
-  void OnTap(m2::PointD const & pt, bool isLong) override {}
-  void OnForceTap(m2::PointD const & pt) override {}
-  void OnDoubleTap(m2::PointD const & pt) override {}
-  void OnTwoFingersTap() override {}
-  bool OnSingleTouchFiltrate(m2::PointD const & pt, df::TouchEvent::ETouchType type) override { return m_filtrate; }
-  void OnDragStarted() override {}
-  void OnDragEnded(m2::PointD const & /* distance */) override {}
-  void OnRotated() override {}
-  void OnScrolled(m2::PointD const & distance) override {}
-
-  void OnScaleStarted() override {}
-  void CorrectScalePoint(m2::PointD & pt) const override {}
-  void CorrectScalePoint(m2::PointD & pt1, m2::PointD & pt2) const override {}
-  void CorrectGlobalScalePoint(m2::PointD & pt) const override {}
-  void OnScaleEnded() override {}
-  void OnTouchMapAction(df::TouchEvent::ETouchType touchType, bool isMapTouch) override {}
-  void OnScaleRequested() override {}
-  bool OnNewVisibleViewport(m2::RectD const & oldViewport, m2::RectD const & newViewport, bool needOffset,
-                            m2::PointD & gOffset) override
-  {
-    return false;
-  }
+  void OnTap(m2::PointD const &, bool) override { ++m_tapCount; }
+  size_t GetTapCount() const { return m_tapCount; }
 
   void AddUserEvent(df::TouchEvent const & event) { m_stream.AddEvent(make_unique_dp<df::TouchEvent>(event)); }
 
@@ -1611,23 +1595,14 @@ public:
   {
     bool dummy1, dummy2, dummy3;
     m_stream.ProcessEvents(dummy1, dummy2, dummy3, df::AnimationClock::now());
-    TEST_EQUAL(m_expectation.empty(), true, ());
-  }
-
-private:
-  void TestBridge(char const * action)
-  {
-    TEST(!m_expectation.empty(), ());
-    char const * a = m_expectation.front();
-    TEST_EQUAL(strcmp(action, a), 0, ());
-    m_expectation.pop_front();
+    TEST(m_expectation.empty(), ());
   }
 
 private:
   df::AnimationSystem m_animations;
   df::UserEventStream m_stream{m_animations};
   std::list<char const *> m_expectation;
-  bool m_filtrate;
+  size_t m_tapCount = 0;
 };
 
 int touchTimeStamp = 1;
@@ -1672,7 +1647,7 @@ df::TouchEvent MakeTouchEvent(m2::PointD const & pt, df::TouchEvent::ETouchType 
 
 UNIT_CLASS_TEST(VisualParamsFixture, SimpleTap)
 {
-  UserEventStreamTest test(false);
+  UserEventStreamTest test;
   test.AddExpectation(df::UserEventStream::TRY_FILTER);
   test.AddExpectation(df::UserEventStream::BEGIN_TAP_DETECTOR);
   test.AddExpectation(df::UserEventStream::SHORT_TAP_DETECTED);
@@ -1685,7 +1660,7 @@ UNIT_CLASS_TEST(VisualParamsFixture, SimpleTap)
 
 UNIT_CLASS_TEST(VisualParamsFixture, SimpleLongTap)
 {
-  UserEventStreamTest test(false);
+  UserEventStreamTest test;
   test.AddExpectation(df::UserEventStream::TRY_FILTER);
   test.AddExpectation(df::UserEventStream::BEGIN_TAP_DETECTOR);
   test.AddUserEvent(MakeTouchEvent(m2::PointD::Zero(), df::TouchEvent::TOUCH_DOWN));
@@ -1697,12 +1672,13 @@ UNIT_CLASS_TEST(VisualParamsFixture, SimpleLongTap)
 
   test.AddUserEvent(MakeTouchEvent(m2::PointD::Zero(), df::TouchEvent::TOUCH_UP));
   test.RunTest();
+  TEST_EQUAL(test.GetTapCount(), 1, ());
 }
 
 UNIT_CLASS_TEST(VisualParamsFixture, SimpleDrag)
 {
   size_t const moveEventCount = 5;
-  UserEventStreamTest test(false);
+  UserEventStreamTest test;
   test.AddExpectation(df::UserEventStream::TRY_FILTER);
   test.AddExpectation(df::UserEventStream::BEGIN_TAP_DETECTOR);
   test.AddExpectation(df::UserEventStream::CANCEL_TAP_DETECTOR);
@@ -1725,7 +1701,7 @@ UNIT_CLASS_TEST(VisualParamsFixture, SimpleDrag)
 UNIT_CLASS_TEST(VisualParamsFixture, SimpleScale)
 {
   size_t const moveEventCount = 5;
-  UserEventStreamTest test(false);
+  UserEventStreamTest test;
   test.SetRect(m2::RectD(-250.0, -250.0, 250.0, 250.0));
 
   test.AddExpectation(df::UserEventStream::TWO_FINGERS_TAP);
@@ -1753,7 +1729,7 @@ UNIT_CLASS_TEST(VisualParamsFixture, DragThresholdFollowsVisualScale)
   for (auto const & scales : {std::pair{1.0, 2.0}, std::pair{2.0, 1.0}})
   {
     df::VisualParams::Instance().SetVisualScale(scales.first);
-    UserEventStreamTest test(false);
+    UserEventStreamTest test;
     test.AddExpectation(df::UserEventStream::TRY_FILTER);
     test.AddExpectation(df::UserEventStream::BEGIN_TAP_DETECTOR);
     test.AddUserEvent(MakeTouchEvent(m2::PointD::Zero(), df::TouchEvent::TOUCH_DOWN));
@@ -1782,7 +1758,7 @@ UNIT_CLASS_TEST(VisualParamsFixture, TwoFingerThresholdFollowsVisualScale)
   for (auto const & scales : {std::pair{1.0, 2.0}, std::pair{2.0, 1.0}})
   {
     df::VisualParams::Instance().SetVisualScale(scales.first);
-    UserEventStreamTest test(false);
+    UserEventStreamTest test;
     test.SetRect(m2::RectD(-250.0, -250.0, 250.0, 250.0));
     test.AddExpectation(df::UserEventStream::TWO_FINGERS_TAP);
     m2::PointD const second(100, 0);
@@ -1816,7 +1792,7 @@ UNIT_CLASS_TEST(VisualParamsFixture, SetCenter_AlignsToVisibleViewportCenter)
 
   for (bool trackVisibleViewport : {false, true})
   {
-    UserEventStreamTest test(false);
+    UserEventStreamTest test;
     test.AddResizeEvent(kW, kH);
     test.AddSetVisibleViewport(kVisibleViewport);
     test.SetRect(m2::RectD(-100.0, -100.0, 100.0, 100.0));
