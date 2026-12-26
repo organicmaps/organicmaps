@@ -85,6 +85,13 @@ double CalcClimbSegment(EdgeEstimator::Purpose purpose, Segment const & segment,
 
 // Turns onto and off service roads and living streets, see CarEstimator::GetTurnPenalty.
 double constexpr kServiceTurnPenaltyS = 30.0;
+// Getting on and off motorway links, see CarEstimator::GetRampPenalty.
+double constexpr kRampPenaltyS = 1.0;
+
+bool IsMotorwayOrLink(HighwayType type)
+{
+  return type == HighwayType::HighwayMotorway || type == HighwayType::HighwayMotorwayLink;
+}
 }  // namespace
 
 bool IsServiceOrLivingStreet(HighwayType type)
@@ -444,6 +451,18 @@ public:
     if (purpose != Purpose::Weight || !from || !to)
       return 0.0;
     return IsServiceOrLivingStreet(*from) != IsServiceOrLivingStreet(*to) ? kServiceTurnPenaltyS : 0.0;
+  }
+
+  double GetRampPenalty(Purpose purpose, std::optional<HighwayType> from, std::optional<HighwayType> to) const override
+  {
+    // Links are fast, so at an interchange it may look faster to leave a road onto a link and to return to the same
+    // road than to go straight. A route which really uses a motorway pays a small price at both ends.
+    // A route preference: the ETA is not changed.
+    if (purpose != Purpose::Weight || !from || !to)
+      return 0.0;
+    bool const isOn = *to == HighwayType::HighwayMotorwayLink && !IsMotorwayOrLink(*from);
+    bool const isOff = *from == HighwayType::HighwayMotorwayLink && !IsMotorwayOrLink(*to);
+    return isOn || isOff ? kRampPenaltyS : 0.0;
   }
 
 private:
