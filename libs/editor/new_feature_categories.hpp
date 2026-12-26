@@ -23,7 +23,7 @@ public:
   NewFeatureCategories() = default;
   explicit NewFeatureCategories(editor::EditorConfig const & config);
 
-  NewFeatureCategories(NewFeatureCategories && other) noexcept;
+  NewFeatureCategories(NewFeatureCategories &&) noexcept = default;
   NewFeatureCategories & operator=(NewFeatureCategories && other) = default;
 
   // Indexes synonyms in |lang| for creatable types, including the base language for regional locales.

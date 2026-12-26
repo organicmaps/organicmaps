@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 
 // Regional translations cover only some categories. The index matches locale codes exactly,
 // so a regional locale must also keep the base language's names.
@@ -35,6 +36,16 @@ UNIT_TEST(NewFeatureCategories_RegionalLocaleKeepsBaseLanguage)
 
   TEST_GREATER(search("pt", "Terminal bancário"), 0, ("Test premise: the base language must find it"));
   TEST_EQUAL(search("pt-BR", "Terminal bancário"), search("pt", "Terminal bancário"), ("pt-BR must keep the pt names"));
+
+  osm::NewFeatureCategories original(config);
+  original.AddLanguage("pt-BR");
+  auto moved = std::move(original);
+  auto const base = moved.Search("Terminal bancário");
+  auto const regional = moved.Search("Caixa eletrônico");
+  TEST(!base.empty() && !regional.empty(), ());
+  moved.AddLanguage("pt-BR");
+  TEST_EQUAL(moved.Search("Terminal bancário"), base, ());
+  TEST_EQUAL(moved.Search("Caixa eletrônico"), regional, ());
 
   // Chinese scripts have independent translations, so Traditional locales must not index Simplified names.
   TEST_GREATER(search("zh-Hans", "自动取款机"), 0, ("Test premise: Simplified must find it"));
