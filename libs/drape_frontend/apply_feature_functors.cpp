@@ -422,7 +422,6 @@ void ApplyPointFeature::ProcessPointRules(drule::SymbolRule const * symbolRule, 
         static_cast<uint32_t>(m_params.m_vparams.GetVisualScale() * symbolRule->min_distance * 0.1);
 
     params.m_posZ = m_posZ;
-    params.m_hasArea = HasArea();
     params.m_prioritized = createdByEditor;
     if (obsoleteInEditor)
       params.m_maskColor = kPoiDeletedMaskColor;
@@ -454,7 +453,6 @@ void ApplyPointFeature::ProcessPointRules(drule::SymbolRule const * symbolRule, 
 
     ExtractCaptionParams(capRule, auxRule, params);
     params.m_depth = PriorityToDepth(captionRule->priority, drule::caption, 0);
-    params.m_hasArea = HasArea();
     params.m_createdByEditor = createdByEditor;
 
     ASSERT(!(symbolRule && params.m_titleDecl.m_anchor == dp::Anchor::Center),
@@ -479,7 +477,6 @@ void ApplyPointFeature::ProcessPointRules(drule::SymbolRule const * symbolRule, 
 
     ExtractCaptionParams(capRule, nullptr, params);
     params.m_depth = PriorityToDepth(houseNumberRule->priority, drule::caption, 0);
-    params.m_hasArea = HasArea();
     params.m_createdByEditor = createdByEditor;
 
     // If icon or main text exists then put housenumber above them.
