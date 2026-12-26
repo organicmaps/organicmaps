@@ -40,8 +40,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property(nonatomic, readonly) MWMTrackID trackId;
 @property(copy, nonatomic, readonly) NSString * name;
-/// Captured distance along the full source, independent of the map selection.
-@property(nonatomic, readonly) double entryDistanceMeters;
 /// Travel runs toward the start of the recorded section.
 @property(nonatomic, readonly) BOOL isReversed;
 /// The selected entry supports travel in the opposite direction.
