@@ -1564,8 +1564,8 @@ public:
     });
   }
 
-  void OnTap(m2::PointD const &, bool) override { ++m_tapCount; }
-  size_t GetTapCount() const { return m_tapCount; }
+  void OnTap(m2::PointD const &, bool isLong) override { m_longTapCount += isLong; }
+  size_t GetLongTapCount() const { return m_longTapCount; }
 
   void AddUserEvent(df::TouchEvent const & event) { m_stream.AddEvent(make_unique_dp<df::TouchEvent>(event)); }
 
@@ -1602,7 +1602,7 @@ private:
   df::AnimationSystem m_animations;
   df::UserEventStream m_stream{m_animations};
   std::list<char const *> m_expectation;
-  size_t m_tapCount = 0;
+  size_t m_longTapCount = 0;
 };
 
 int touchTimeStamp = 1;
@@ -1672,7 +1672,7 @@ UNIT_CLASS_TEST(VisualParamsFixture, SimpleLongTap)
 
   test.AddUserEvent(MakeTouchEvent(m2::PointD::Zero(), df::TouchEvent::TOUCH_UP));
   test.RunTest();
-  TEST_EQUAL(test.GetTapCount(), 1, ());
+  TEST_EQUAL(test.GetLongTapCount(), 1, ());
 }
 
 UNIT_CLASS_TEST(VisualParamsFixture, SimpleDrag)
