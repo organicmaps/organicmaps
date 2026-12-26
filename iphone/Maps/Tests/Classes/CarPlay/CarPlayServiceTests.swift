@@ -1023,7 +1023,7 @@ private final class CarPlayWindowStub: CPWindow {
   }
 }
 
-private final class DashboardStub: NSObject {
+final class DashboardStub: NSObject {
   final class Window: UIWindow {
     var style: UIUserInterfaceStyle = .dark
 
