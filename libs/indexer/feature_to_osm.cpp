@@ -6,28 +6,25 @@
 
 #include "coding/reader.hpp"
 
-#include "base/macros.hpp"
-
 #include "defines.hpp"
+
+#include <utility>
 
 namespace indexer
 {
-// FeatureIdToGeoObjectIdOneWay --------------------------------------------------------------------
-FeatureIdToGeoObjectIdOneWay::FeatureIdToGeoObjectIdOneWay(DataSource const & dataSource)
-  : m_dataSource(dataSource)
-  , m_reader(std::unique_ptr<ModelReader>())
-{}
-
-bool FeatureIdToGeoObjectIdOneWay::Load()
+namespace
 {
-  auto const handle = indexer::FindWorld(m_dataSource);
+template <typename LoadFn>
+bool LoadWorldIds(DataSource const & dataSource, MwmSet::MwmId & loadedId, LoadFn && load)
+{
+  auto const handle = FindWorld(dataSource);
   if (!handle.IsAlive())
   {
     LOG(LWARNING, ("Can't find World map file."));
     return false;
   }
 
-  if (handle.GetId() == m_mwmId)
+  if (handle.GetId() == loadedId)
     return true;
 
   auto const & cont = handle.GetValue()->m_cont;
@@ -38,11 +35,10 @@ bool FeatureIdToGeoObjectIdOneWay::Load()
     return false;
   }
 
-  bool success = false;
   try
   {
-    m_reader = cont.GetReader(FEATURE_TO_OSM_FILE_TAG);
-    success = FeatureIdToGeoObjectIdSerDes::Deserialize(*m_reader.GetPtr(), *this);
+    if (!load(cont.GetReader(FEATURE_TO_OSM_FILE_TAG)))
+      return false;
   }
   catch (Reader::Exception const & e)
   {
@@ -50,13 +46,24 @@ bool FeatureIdToGeoObjectIdOneWay::Load()
     return false;
   }
 
-  if (success)
-  {
-    m_mwmId = handle.GetId();
-    return true;
-  }
+  loadedId = handle.GetId();
+  return true;
+}
+}  // namespace
 
-  return false;
+// FeatureIdToGeoObjectIdOneWay --------------------------------------------------------------------
+FeatureIdToGeoObjectIdOneWay::FeatureIdToGeoObjectIdOneWay(DataSource const & dataSource)
+  : m_dataSource(dataSource)
+  , m_reader(std::unique_ptr<ModelReader>())
+{}
+
+bool FeatureIdToGeoObjectIdOneWay::Load()
+{
+  return LoadWorldIds(m_dataSource, m_mwmId, [this](FilesContainerR::TReader reader)
+  {
+    m_reader = std::move(reader);
+    return FeatureIdToGeoObjectIdSerDes::Deserialize(*m_reader.GetPtr(), *this);
+  });
 }
 
 bool FeatureIdToGeoObjectIdOneWay::GetGeoObjectId(FeatureID const & fid, base::GeoObjectId & id)
@@ -97,43 +104,8 @@ FeatureIdToGeoObjectIdTwoWay::FeatureIdToGeoObjectIdTwoWay(DataSource const & da
 
 bool FeatureIdToGeoObjectIdTwoWay::Load()
 {
-  auto const handle = indexer::FindWorld(m_dataSource);
-  if (!handle.IsAlive())
-  {
-    LOG(LWARNING, ("Can't find World map file."));
-    return false;
-  }
-
-  if (handle.GetId() == m_mwmId)
-    return true;
-
-  auto const & cont = handle.GetValue()->m_cont;
-
-  if (!cont.IsExist(FEATURE_TO_OSM_FILE_TAG))
-  {
-    LOG(LWARNING, ("No cities fid bimap in the world map."));
-    return false;
-  }
-
-  bool success = false;
-  try
-  {
-    FilesContainerR::TReader const reader = cont.GetReader(FEATURE_TO_OSM_FILE_TAG);
-    success = FeatureIdToGeoObjectIdSerDes::Deserialize(*reader.GetPtr(), m_map);
-  }
-  catch (Reader::Exception const & e)
-  {
-    LOG(LERROR, ("Can't read cities fid bimap from the world map:", e.Msg()));
-    return false;
-  }
-
-  if (success)
-  {
-    m_mwmId = handle.GetId();
-    return true;
-  }
-
-  return false;
+  return LoadWorldIds(m_dataSource, m_mwmId, [this](FilesContainerR::TReader const & reader)
+  { return FeatureIdToGeoObjectIdSerDes::Deserialize(*reader.GetPtr(), m_map); });
 }
 
 bool FeatureIdToGeoObjectIdTwoWay::GetGeoObjectId(FeatureID const & fid, base::GeoObjectId & id)
