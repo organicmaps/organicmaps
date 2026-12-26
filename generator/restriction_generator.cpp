@@ -40,8 +40,7 @@ std::unique_ptr<IndexGraph> CreateIndexGraph(std::string const & mwmPath, std::s
 
   auto graph =
       std::make_unique<IndexGraph>(std::make_shared<Geometry>(GeometryLoader::CreateFromFile(mwmPath, vehicleModel)),
-                                   EdgeEstimator::Create(VehicleType::Car, *vehicleModel, nullptr /* trafficStash */,
-                                                         nullptr /* dataSource */, nullptr /* numMvmIds */));
+                                   EdgeEstimator::Create(VehicleType::Car, *vehicleModel, nullptr /* trafficStash */));
 
   DeserializeIndexGraph(mwmValue, VehicleType::Car, *graph);
   return graph;

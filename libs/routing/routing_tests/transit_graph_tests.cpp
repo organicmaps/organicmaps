@@ -30,8 +30,7 @@ namespace
 struct Fixture
 {
   Fixture()
-    : m_estimator(routing::EdgeEstimator::Create(routing::VehicleType::Pedestrian, 60, routing::SpeedKMpH(3), nullptr,
-                                                 nullptr, nullptr))
+    : m_estimator(routing::EdgeEstimator::Create(routing::VehicleType::Pedestrian, 60, routing::SpeedKMpH(3), nullptr))
   {
     m_data.DeserializeFromJson(R"({
       "stops": [
@@ -195,7 +194,7 @@ UNIT_TEST(TransitStarter_PartialFerryKeepsBoardingPenalty)
     addRoad(classif().GetTypeByPath({"route", "ferry"}), {{0, 0}, {0.001, 0}});
   }
 
-  auto estimator = EdgeEstimator::Create(VehicleType::Pedestrian, 60, SpeedKMpH(3), nullptr, nullptr, nullptr);
+  auto estimator = EdgeEstimator::Create(VehicleType::Pedestrian, 60, SpeedKMpH(3), nullptr);
   auto geometry = std::make_shared<Geometry>(
       GeometryLoader::CreateFromFile(mapFile.GetPath(MapFileType::Map), std::make_shared<PedestrianModel>()));
   auto index = std::make_unique<IndexGraph>(std::move(geometry), estimator);

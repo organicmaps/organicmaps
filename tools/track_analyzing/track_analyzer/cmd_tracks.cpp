@@ -143,8 +143,8 @@ void CmdTracks(string const & filepath, string const & trackExtension, StringFil
 
     Geometry geometry(GeometryLoader::CreateFromFile(GetCurrentVersionMwmFile(storage, mwmName), vehicleModel));
 
-    shared_ptr<EdgeEstimator> estimator = EdgeEstimator::Create(
-        VehicleType::Car, *vehicleModel, nullptr /* trafficStash */, nullptr /* dataSource */, nullptr /* numMwmIds */);
+    shared_ptr<EdgeEstimator> estimator =
+        EdgeEstimator::Create(VehicleType::Car, *vehicleModel, nullptr /* trafficStash */);
 
     for (auto const & it : userToMatchedTracks)
     {

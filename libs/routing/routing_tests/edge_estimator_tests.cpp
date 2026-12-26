@@ -9,6 +9,7 @@
 
 #include "platform/measurement_utils.hpp"
 
+#include "geometry/distance_on_sphere.hpp"
 #include "geometry/mercator.hpp"
 #include "geometry/point_with_altitude.hpp"
 
@@ -85,6 +86,19 @@ UNIT_TEST(ClimbPenalty_HighAboveSeaLevel)
   }
 }
 
+UNIT_TEST(EdgeEstimator_LeapWeight)
+{
+  ms::LatLon const start{55.75, 37.62};
+  ms::LatLon const border{55.79, 37.94};
+  double const seconds = ms::DistanceOnEarth(start, border) / 16.0;
+  for (auto const vehicle : {VehicleType::Car, VehicleType::Pedestrian})
+  {
+    auto const estimator = EdgeEstimator::Create(vehicle, 120.0, SpeedKMpH(3), nullptr);
+    TEST_ALMOST_EQUAL_ABS(estimator->CalcLeapWeight(start, border, 1), seconds, kAccuracyEps, (vehicle));
+    TEST_ALMOST_EQUAL_ABS(estimator->CalcLeapWeight(border, start, kFakeNumMwmId), seconds, kAccuracyEps, (vehicle));
+  }
+}
+
 // Distance-biased strategy: roads at/above the per-vehicle cap speed tie by pure distance, slower
 // roads keep their Normal weight, the weight never drops below distance / maxWeightSpeed (A*
 // heuristic admissibility) and ETA does not depend on the strategy.
@@ -114,8 +128,7 @@ UNIT_TEST(DistanceBiasedStrategy_CapsFastRoadsKeepsSlowRoads)
   for (auto const & c : cases)
   {
     auto const estimator =
-        EdgeEstimator::Create(c.m_type, c.m_maxWeightSpeedKMpH, c.m_offroad, nullptr /* trafficStash */,
-                              nullptr /* dataSourcePtr */, nullptr /* numMwmIds */);
+        EdgeEstimator::Create(c.m_type, c.m_maxWeightSpeedKMpH, c.m_offroad, nullptr /* trafficStash */);
     auto const roadFast1 = makeRoad(c.m_fast1);
     auto const roadFast2 = makeRoad(c.m_fast2);
     auto const roadSlow = makeRoad(c.m_slow);
