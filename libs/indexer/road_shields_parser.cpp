@@ -125,7 +125,7 @@ public:
 
   RoadShieldsSetT GetRoadShields() const
   {
-    RoadShieldsSetT result;
+    RoadShieldsSetT result, defaultShields;
 
     strings::Tokenize(m_baseRoadNumber, ";", [&](std::string_view rawText)
     {
@@ -147,25 +147,19 @@ public:
             shield.m_type = networkType;
         }
       }
-      if (shield.m_name.empty() || shield.m_type == RoadShieldType::Hidden)
-        return;
-
-      // A specific style supersedes defaults for the same road number and modifier in either order.
-      auto const sameRoad = [&](RoadShield const & other)
-      { return shield.m_name == other.m_name && shield.m_additionalText == other.m_additionalText; };
-      if (shield.m_type == RoadShieldType::Default)
+      if (!shield.m_name.empty() && shield.m_type != RoadShieldType::Hidden)
       {
-        if (std::ranges::any_of(result, [&](RoadShield const & other)
-        { return other.m_type != RoadShieldType::Default && sameRoad(other); }))
-          return;
+        if (shield.m_type != RoadShieldType::Default)
+        {
+          // Remove matching defaults after parsing so the order of the shields does not matter.
+          defaultShields.emplace_back(RoadShieldType::Default, shield.m_name, shield.m_additionalText);
+        }
+        result.push_back(std::move(shield));
       }
-      else
-      {
-        result.erase_if([&](RoadShield const & other)
-        { return other.m_type == RoadShieldType::Default && sameRoad(other); });
-      }
-      result.push_back(std::move(shield));
     });
+
+    result.erase_if([&defaultShields](RoadShield const & shield)
+    { return std::find(defaultShields.begin(), defaultShields.end(), shield) != defaultShields.end(); });
 
     return result;
   }
