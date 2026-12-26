@@ -726,7 +726,7 @@ UNIT_TEST(TrackRouter_ShortFinalEdgeDoesNotPreventArrival)
     for (double const x : {0, 100, 101, 101, 101})
     {
       TEST(route.MoveIterator(MakeFix(MeterPoint(x, 0), timestamp++)), (repeatEndpoint, x));
-      TEST_EQUAL(route.IsSubroutePassed(0), x >= 100, (repeatEndpoint, x));
+      TEST_EQUAL(route.IsSubroutePassed(0, MeterPoint(x, 0), 1), x >= 100, (repeatEndpoint, x));
     }
   }
 }
@@ -754,14 +754,15 @@ UNIT_TEST(TrackRouter_NoisyBacktrackDoesNotCompleteUnobservedLoop)
     feed(corner, 0);
     feed(last, 90);
     TEST_LESS(route.GetCurrentDistanceFromBeginMeters(), 5.0, (withBearing));
-    TEST(!route.IsSubroutePassed(0), ("A one metre GPS error cannot infer the unobserved half of a loop", withBearing));
+    TEST(!route.IsSubroutePassed(0, last, 1),
+         ("A one metre GPS error cannot infer the unobserved half of a loop", withBearing));
 
     // Observing the remaining corners on a later traversal still permits normal completion.
     feed(MeterPoint(-200, 0), 270);
     feed(corner, 0);
     feed(MeterPoint(1, 200), 90);
     feed(last, 180);
-    TEST(route.IsSubroutePassed(0), (withBearing));
+    TEST(route.IsSubroutePassed(0, last, 1), (withBearing));
   }
 }
 
@@ -786,7 +787,7 @@ void CheckDenseTailArrival(std::vector<PWA> const & points, std::vector<FixSampl
       auto const info =
           MakeFix(fix.m_point, 100.0 + (sample + 1) * 200.0, withBearing ? std::optional(fix.m_bearing) : std::nullopt);
       TEST(route.MoveIterator(info), (withBearing, sample));
-      TEST_EQUAL(route.IsSubroutePassed(0), sample >= arrivalSample, (withBearing, sample));
+      TEST_EQUAL(route.IsSubroutePassed(0, fix.m_point, info.m_speed), sample >= arrivalSample, (withBearing, sample));
     }
   }
 }
@@ -842,7 +843,7 @@ UNIT_TEST(TrackRouter_ShortDenseRemainderReachesFinish)
                      ("Identical fixes cannot advance", withBearing, end));
         if (x == end)
         {
-          TEST(route.IsSubroutePassed(0), (withBearing, end, sample));
+          TEST(route.IsSubroutePassed(0, MeterPoint(x, 0), info.m_speed), (withBearing, end, sample));
           TEST_ALMOST_EQUAL_ABS(route.GetCurrentDistanceFromBeginMeters(), route.GetTotalDistanceMeters(), 1.0E-6,
                                 (withBearing, end, sample));
         }
@@ -868,7 +869,8 @@ UNIT_TEST(TrackRouter_TinyLoopApproachCannotTriggerArrival)
       {
         auto const info = MakeFix(MeterPoint(0, y), timestamp++, withBearing ? std::optional(0.0) : std::nullopt);
         TEST(route.MoveIterator(info), (approach, withBearing, y));
-        TEST(!route.IsSubroutePassed(0), ("An approach or stationary fix cannot complete a loop", approach, y));
+        TEST(!route.IsSubroutePassed(0, MeterPoint(0, y), info.m_speed),
+             ("An approach or stationary fix cannot complete a loop", approach, y));
       };
       for (double y = -approach; y < 0; y += 2)
         feed(y);
@@ -936,7 +938,7 @@ UNIT_TEST(TrackRouter_NoisyRecordingMatchesWithoutBearing)
   for (double x = 200.0; x < 1000.0; x += 1.4)
     TEST(route.MoveIterator(MakeFix(MeterPoint(x, 0), timestamp++)), (x));
   TEST(route.MoveIterator(MakeFix(MeterPoint(1000, 0), timestamp)), ());
-  TEST(route.IsSubroutePassed(0), ("Accurate fixes at the finish must detect arrival"));
+  TEST(route.IsSubroutePassed(0, MeterPoint(1000, 0), 1), ("Accurate fixes at the finish must detect arrival"));
 }
 
 UNIT_TEST(TrackRouter_NearDuplicateAltitudeSamplesDoNotBlockProgress)
