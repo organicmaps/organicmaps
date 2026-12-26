@@ -7,7 +7,6 @@
 #include "app/organicmaps/sdk/platform/AndroidPlatform.hpp"
 #include "app/organicmaps/sdk/routing/RoutingJni.hpp"
 #include "app/organicmaps/sdk/util/Distance.hpp"
-#include "app/organicmaps/sdk/util/NetworkPolicy.hpp"
 #include "app/organicmaps/sdk/vulkan/android_vulkan_context_factory.hpp"
 
 #include "map/bookmark_helpers.hpp"
@@ -49,7 +48,6 @@
 #include "platform/localization.hpp"
 #include "platform/location.hpp"
 #include "platform/measurement_utils.hpp"
-#include "platform/network_policy.hpp"
 #include "platform/platform.hpp"
 #include "platform/preferred_languages.hpp"
 #include "platform/settings.hpp"
@@ -70,14 +68,6 @@
 #include <android/api-level.h>
 
 CheckedPtr<android::Framework> g_framework;
-
-namespace platform
-{
-NetworkPolicy ToNativeNetworkPolicy(JNIEnv * env, jobject obj)
-{
-  return NetworkPolicy(network_policy::GetNetworkPolicyStatus(env, obj));
-}
-}  // namespace platform
 
 static_assert(sizeof(int) >= 4, "Size of jint is less than 4 bytes.");
 
@@ -1364,11 +1354,6 @@ JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGenerateNotifica
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetSpeedCamManagerMode(JNIEnv * env, jclass, jint mode)
 {
   frm()->GetRoutingManager().GetSpeedCamManager().SetMode(static_cast<routing::SpeedCameraManagerMode>(mode));
-}
-
-JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeGetSpeedCamManagerMode(JNIEnv * env, jclass)
-{
-  return static_cast<jint>(frm()->GetRoutingManager().GetSpeedCamManager().GetMode());
 }
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteFollowingInfo(JNIEnv * env, jclass)
