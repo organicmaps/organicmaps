@@ -6,11 +6,14 @@
 
 #include "geometry/rect2d.hpp"
 #include "indexer/feature.hpp"
+#include "indexer/mwm_set.hpp"
 
 #include "base/cancellable.hpp"
 
 #include <functional>
 #include <vector>
+
+class DataSource;
 
 namespace terrain
 {
@@ -36,7 +39,7 @@ public:
   using TReadTerrainFn =
       std::function<void(m2::RectD const &, int, terrain::TerrainData &, base::SharedCancellable const &)>;
 
-  MapDataProvider(TReadIDsFn && idsReader, TReadFeaturesFn && featureReader,
+  MapDataProvider(TReadIDsFn && idsReader, TReadFeaturesFn && featureReader, DataSource const & dataSource,
                   TIsCountryLoadedByNameFn && isCountryLoadedByNameFn,
                   TUpdateCurrentCountryFn && updateCurrentCountryFn, TTileBackgroundReadFn && tileBackgroundReadFn,
                   TCancelTileBackgroundReadingFn && cancelTileBackgroundReadingFn, THasTerrainFn && hasTerrainFn,
@@ -49,6 +52,7 @@ public:
   bool HasTerrain(m2::RectD const & rect) const;
   void ReadTerrain(m2::RectD const & rect, int zoom, terrain::TerrainData & data,
                    base::SharedCancellable const & isCancellable) const;
+  MwmSet::MwmHandle GetMwmHandle(MwmSet::MwmId const & id) const;
 
   TTileBackgroundReadFn ReadTileBackgroundFn() const;
   TCancelTileBackgroundReadingFn CancelTileBackgroundReadingFn() const;
@@ -60,6 +64,7 @@ public:
 private:
   TReadFeaturesFn m_featureReader;
   TReadIDsFn m_idsReader;
+  DataSource const & m_dataSource;
   TUpdateCurrentCountryFn m_updateCurrentCountry;
   TTileBackgroundReadFn m_tileBackgroundReader;
   TCancelTileBackgroundReadingFn m_cancelTileBackgroundReading;
