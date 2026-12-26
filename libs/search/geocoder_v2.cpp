@@ -127,8 +127,8 @@ struct GeocoderV2::Candidate
   double m_score;
   // A partial interpretation which may stand in when there is no complete one.
   bool m_fallback = false;
-  // One reading of the result takes every query char without typos: not a complete reading of a typo next to a
-  // partial one without typos.
+  // One reading of the result takes every query char as it is, @see v2::SearchResult::Item::Reading: not a complete
+  // reading of a typo next to a partial one without typos.
   bool m_exact = false;
   // How the readings of the result read the query: 4 bits a token, its predicate + 1, 0 for a left out one, with the
   // chars which they leave out. The first one is of the rank.
@@ -138,6 +138,9 @@ struct GeocoderV2::Candidate
   uint32_t m_ownTokens = 0;
   // The default name of a street, or of the street of a complete result: the segments of a street share it.
   std::string m_streetName;
+  // The result lies on the street of its info, which does not stand in then. A house does by its address, @see
+  // Collect.
+  bool m_usesStreet = true;
   // The center of the city of the info, @see PreRankingInfo::m_cityId, when it has one: the streets are filtered
   // by it without reading the map of the city.
   m2::PointD m_cityCenter;
@@ -1060,6 +1063,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
                                        [](auto const & r) { return r.m_unconsumed == 0; });
 
     auto const streetRange = GetRange(parse, tokens, {Predicate::STREET});
+    bool usesStreet = true;
     if (type == v2::Type::POI && !streetRange.Empty())
     {
       // The street of the address when the query names it, else the nearest of the named ones.
@@ -1067,6 +1071,10 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
       auto street = ctx.GetPoiStreet(item.m_id);
       if (!v2::idset::Find(streets, street))
       {
+        // The house of another street around the corner is not the one of the query, and a house near the street
+        // which tells none is, by its whole number only: "10 46004" of a wrong postcode is no "10" around.
+        usesStreet = !base::IsExist(parse, Predicate::HOUSE) ||
+                     (street == v2::kInvalidStreetID && signals.m_errors.GetStructural() < v2::hn::kPartMatch);
         street = v2::kInvalidStreetID;
         double distance = std::numeric_limits<double>::max();
         for (auto const id : streets)
@@ -1096,6 +1104,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
     info.m_exactMatch = signals.m_errors.GetTypos() == 0;
 
     Candidate candidate(FeatureID(context.m_id, nativeId), info, signals, item.m_relevance);
+    candidate.m_usesStreet = usesStreet;
     if (cityCenter)
       candidate.m_cityCenter = *cityCenter;
     // Like the relaxed results of the geocoder, a street or a place stands in for an address which is not
@@ -1116,7 +1125,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
       auto const & reading = item.m_readings[k];
       if (reading.m_parse != item.m_parse)
         candidate.m_readings.emplace_back(GetReading(found.m_parses[reading.m_parse]), reading.m_unconsumed);
-      candidate.m_exact = candidate.m_exact || (reading.m_unconsumed == 0 && !reading.m_typos);
+      candidate.m_exact = candidate.m_exact || (reading.m_unconsumed == 0 && reading.m_exact);
     }
     // The names which the choice of the results needs when the map is not open any more.
     if (type == v2::Type::STREET)
@@ -1838,9 +1847,9 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     Emit(candidates, otherMaps, isComplete, false /* coreOrder */);
 
   // The far maps are searched when the country maps above have fewer than kEnoughExactResults exact results, complete
-  // ones without typos: the town "Marseillan" of a downloaded map far away, which World has not, before "Marseille" of
-  // World with a typo. Only the complete results of a far map are taken: its partial ones would stand in for the
-  // whole query. The segments of a street are one result.
+  // ones without typos and with the whole house number: the town "Marseillan" of a downloaded map far away, which World
+  // has not, before "Marseille" of World with a typo. Only the complete results of a far map are taken: its partial
+  // ones would stand in for the whole query. The segments of a street are one result.
   auto const isExact = [](Candidate const & candidate) { return candidate.m_exact; };
   // An exact result of any map, World too.
   bool exact = false;
@@ -1885,7 +1894,7 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   {
     // The fallbacks stand in for nothing complete of the searched maps: for the v1 ranker they wait for the last map.
     // A fallback street stays with the complete results unless one of them lies on it ("20 1st" is not the street
-    // "1st"), a fallback place does not, @see Geocoder::MatchCities.
+    // "1st") by its address, @see Candidate::m_usesStreet, a fallback place does not, @see Geocoder::MatchCities.
     bool complete = false;
     // How the fallbacks read the query, with the chars which they leave out.
     std::set<std::pair<uint64_t, uint16_t>> fallbacks;
@@ -1905,11 +1914,14 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
         complete = true;
         used.insert(candidate.m_id);
         auto const & info = candidate.m_info;
-        if (info.m_geoParts.m_street != IntersectionResult::kInvalidId)
-          used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_street);
-        // An edited POI tells the street which the editor keeps for it by the name only.
-        if (info.m_type != Model::TYPE_STREET && !candidate.m_streetName.empty())
-          usedStreets.insert(candidate.m_streetName);
+        if (candidate.m_usesStreet)
+        {
+          if (info.m_geoParts.m_street != IntersectionResult::kInvalidId)
+            used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_street);
+          // An edited POI tells the street which the editor keeps for it by the name only.
+          if (info.m_type != Model::TYPE_STREET && !candidate.m_streetName.empty())
+            usedStreets.insert(candidate.m_streetName);
+        }
         if (info.m_geoParts.m_suburb != IntersectionResult::kInvalidId)
           used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_suburb);
         if (info.m_cityId.IsValid())

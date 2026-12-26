@@ -419,13 +419,13 @@ uint8_t QueryParse::Match(SettingsHandle const & settings, std::string const & d
         return 0;
 
       // A house without the building part numbers of the query, like native search: "115к2" finds "115"
-      // when there is no "115к2". A letter is another house: "334а" is not "334". The +2 keeps the
+      // when there is no "115к2". A letter is another house: "334а" is not "334". Its errors keep the
       // interpretations above it.
-      if (best > 2 && !query.m_prefixIsAnchor && dg.m_nf.m_tail.empty() && dg.m_nf.m_anchor == query.m_anchor &&
-          (!query.m_tail.empty() || !query.m_prefix.empty()) &&
+      if (best > kPartMatch && !query.m_prefixIsAnchor && dg.m_nf.m_tail.empty() &&
+          dg.m_nf.m_anchor == query.m_anchor && (!query.m_tail.empty() || !query.m_prefix.empty()) &&
           base::AllOf(query.m_tail, [](QueryParse::Tok const & t) { return t.m_type == QueryParse::Type::Number; }) &&
           base::AllOf(query.m_prefix, strings::IsASCIIDigit<UniChar>))
-        best = 2;
+        best = kPartMatch;
 
       if (best > 1)
       {

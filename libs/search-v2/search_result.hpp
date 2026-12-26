@@ -115,12 +115,13 @@ struct SearchResult
     RankingSignals m_signals;
 
     /// A kept reading of the result: its index in SearchResult::m_parses, the chars of the query which it leaves
-    /// out, @see RankingSignals::m_unconsumed, and if it has typos.
+    /// out, @see RankingSignals::m_unconsumed, and if it takes the others as they are: no typos, and no house without
+    /// the building part numbers of the query, @see hn::kPartMatch, "33" of "33 50670".
     struct Reading
     {
       uint32_t m_parse;
       uint16_t m_unconsumed;
-      bool m_typos;
+      bool m_exact;
     };
     /// Every kept reading, the one of the final rank too: the others tell which parts of the query the result takes,
     /// not its rank.

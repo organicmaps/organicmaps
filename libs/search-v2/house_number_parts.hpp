@@ -18,6 +18,8 @@ namespace hn
 {
 
 uint8_t constexpr kNoMatch = 0xFF;
+/// The errors of a house without the building part numbers of the query, @see QueryParse::Match.
+uint8_t constexpr kPartMatch = 2;
 
 /// House numbers are matched via a canonical PARSE, not raw strings: both sides reduce to
 ///   [ anchor number | sorted multiset of secondary numbers and single letters ],
@@ -69,7 +71,8 @@ public:
   ///    "84-07" stays literal, and not in the blocks of Queens; a dash of any kind) containing the query anchor,
   ///    of the parity of A and B when they have one, or a conscription '/'-half ("63/17": query "17" matches the
   ///    second half).
-  ///    The +1 keeps any literal match ranked above interpretations.
+  ///    The +1 keeps any literal match ranked above interpretations;
+  ///  - kPartMatch: a house without the building part numbers of the query, "115" of "115к2".
   uint8_t Match(SettingsHandle const & settings, std::string const & dataHN,
                 std::function<bool()> const & isRange = {}) const;
 

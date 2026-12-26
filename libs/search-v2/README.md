@@ -160,7 +160,9 @@ has a set of its own: a set knows its position. Complete
 interpretations come first; a partial street stands with them unless a complete
 result uses a street of its name, and partial streets and places stand in when
 nothing is complete: every one of them unless another one reads all its tokens the same way
-and takes more of the query. The street of "springfield evergren drive 99" stands in for its
+and takes more of the query. A house uses the street by its address, or near it when it tells no street and
+has the whole number: "Avinguda de Peris i Valero 10, 46004 Valencia" is the avenue, which has no house 10, and
+not the houses 10 around it. The street of "springfield evergren drive 99" stands in for its
 city; a misspelled "Preston Road" of "opportunity way, reston, va" does not hide the city
 Reston, though it leaves out a char less. A categorial request takes the categories of the whole query,
 and the street filtering parameters apply.
@@ -299,7 +301,8 @@ goes before the other maps and serves four purposes:
   searched whatever the query names, and the maps of the cities go to the first batch
   with the maps of the viewport. A far map which no place of the query points at is
   searched only when the country maps among them have fewer than three exact results, complete ones without
-  typos (the segments of a street are one; World, of the big places only, does not count), and only its complete
+  typos and with the whole house number, not "33" of "Main Street 33 50670" which has another postcode
+  (the segments of a street are one; World, of the big places only, does not count), and only its complete
   results are taken: it has results for every word, which would take the time and the places of the near ones,
   and its partial ones would stand in for the whole query. The town "Marseillan" of a downloaded map far away,
   which World has not, is found so, before "Marseille" of World with a typo, and the cafe "Зерно" of a

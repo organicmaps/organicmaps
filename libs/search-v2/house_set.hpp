@@ -41,8 +41,8 @@ public:
 
   void Load() override {}
 
-  /// @return Match errors (0 = literal, 1 = range/conscription interpretation)
-  /// or hn::kNoMatch. @see hn::QueryParse::Match.
+  /// @return The errors of the match, from 0 of a literal one to hn::kPartMatch, or hn::kNoMatch, @see
+  /// hn::QueryParse::Match.
   uint8_t MatchErrors(std::string const & hn) const { return m_query.Match(m_ctx.m_settings, hn); }
   uint8_t MatchErrors(PoiID id) const { return m_ctx.MatchHouseNumber(id, m_query); }
   /// The match of the buildings around a POI, @see Intersect(PoiNameSet, HouseSet). It is kept for the query:

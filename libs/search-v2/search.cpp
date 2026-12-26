@@ -702,8 +702,9 @@ void Search::MakeItem(Type type, SearchResult::PreResult const & pre, SearchResu
   score(pre.GetBest(), data);
   auto const makeReading = [](Item const & item)
   {
+    auto const & errors = item.m_signals.m_errors;
     return SearchResult::Item::Reading{item.m_parse, item.m_signals.m_unconsumed,
-                                       item.m_signals.m_errors.GetTypos() != 0};
+                                       errors.GetTypos() == 0 && errors.GetStructural() < hn::kPartMatch};
   };
   data.m_readings[0] = makeReading(data);
   for (uint8_t k = 1; k < pre.m_matchesCount; ++k)
