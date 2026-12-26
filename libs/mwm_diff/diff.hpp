@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
 
 namespace base
@@ -11,6 +12,8 @@ namespace generator
 {
 namespace mwm_diff
 {
+inline constexpr size_t kMaxInflatedPatchSize = 64 * 1024 * 1024;
+
 enum class DiffApplicationResult
 {
   Ok,
@@ -24,14 +27,10 @@ enum class DiffApplicationResult
 // Returns true on success and false on failure.
 bool MakeDiff(std::string const & oldMwmPath, std::string const & newMwmPath, std::string const & diffPath);
 
-// Applies the diff at |diffPath| to the mwm at |oldMwmPath|. The resulting
-// mwm is stored at |newMwmPath|.
-// It is assumed that the file at |oldMwmPath| is a valid mwm and the file
-// at |diffPath| is a valid mwmdiff.
-// The application process can be stopped via |cancellable| in which case
-// it is up to the caller to clean the partially written file at |diffPath|.
+// The caller owns cleanup of the output on failure or cancellation.
 DiffApplicationResult ApplyDiff(std::string const & oldMwmPath, std::string const & newMwmPath,
-                                std::string const & diffPath, base::Cancellable const & cancellable);
+                                std::string const & diffPath, base::Cancellable const & cancellable,
+                                size_t maxInflatedSize = kMaxInflatedPatchSize);
 
 std::string DebugPrint(DiffApplicationResult result);
 }  // namespace mwm_diff
