@@ -4,6 +4,9 @@ import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.UiThread;
+import androidx.annotation.WorkerThread;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 
 /**
@@ -102,6 +105,79 @@ public final class MapManager
   }
 
   private MapManager() {}
+
+  /** A single import source. The provider must keep the URI grant until the completion callback. */
+  public interface ImportSource
+  {
+    /** Called once on the import worker. The importer closes the stream on every exit. */
+    @Keep
+    @WorkerThread
+    @Nullable
+    InputStream open() throws IOException;
+
+    /** Interrupt a pending open or read. Called on the UI thread and may race with open or close. */
+    @Keep
+    void cancel();
+  }
+
+  /** Outcome of importing one file, with the catalog ID when known and the expected data date for old maps. */
+  @Keep
+  public static final class ImportResult
+  {
+    @NonNull
+    public final String messageKey;
+    @NonNull
+    public final String id;
+    public final long version;
+
+    private ImportResult(@NonNull String messageKey, @NonNull String id, long version)
+    {
+      this.messageKey = messageKey;
+      this.id = id;
+      this.version = version;
+    }
+  }
+
+  /** Receives one result per submitted source, in order on the UI thread. */
+  public interface ImportCallback
+  {
+    @Keep
+    void onFinished(long requestId, @NonNull ImportResult[] results);
+  }
+
+  /**
+   * Imports a nonempty batch from local sources. Each file must match the current map or terrain catalog.
+   * Returns an ID for {@link #nativeCancelMapImport(long)}.
+   */
+  public static native long nativeImportMaps(@NonNull ImportSource[] sources, @NonNull ImportCallback callback);
+
+  /** Cancel the remaining files of this delivery. Completed installations stay available. */
+  public static native void nativeCancelMapImport(long requestId);
+
+  /** Stop outstanding imports before moving the maps directory. */
+  public static native void nativeCancelMapImports();
+
+  /** Snapshot for a cleanup confirmation. The entries are rechecked when deleted. */
+  @Keep
+  public static final class UnusedTerrain
+  {
+    public final long size;
+    @NonNull
+    public final String[] paths;
+
+    private UnusedTerrain(long size, @NonNull String[] paths)
+    {
+      this.size = size;
+      this.paths = paths;
+    }
+  }
+
+  /** Returns terrain files not needed by installed maps or pending work. */
+  @NonNull
+  public static native UnusedTerrain nativeGetUnusedTerrain();
+
+  /** Removes only the listed terrain files that are still unused. */
+  public static native void nativeDeleteUnusedTerrain(@NonNull String[] paths);
 
   /**
    * Requeues failed downloads under a catalogue node.
