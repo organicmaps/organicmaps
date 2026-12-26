@@ -208,12 +208,6 @@ string const kCountriesTxt = string(R"({
                }
             ]})");
 
-bool ParentOf(Storage const & storage, string const & parent, string const & country)
-{
-  Country const c = storage.CountryByCountryId(country);
-  return c.GetParent() == parent;
-}
-
 // This class checks steps Storage::DownloadMap() performs to download a map.
 class CountryDownloaderChecker
 {
@@ -877,10 +871,10 @@ UNIT_TEST(StorageTest_ParentSingleMwm)
 {
   Storage storage(kCountriesTxt, make_unique<TestMapFilesDownloader>());
 
-  TEST(ParentOf(storage, COUNTRIES_ROOT, "Abkhazia"), ());
-  TEST(ParentOf(storage, "Algeria", "Algeria_Central"), ());
-  TEST(ParentOf(storage, COUNTRIES_ROOT, "South Korea_South"), ());
-  TEST(ParentOf(storage, kInvalidCountryId, COUNTRIES_ROOT), ());
+  TEST_EQUAL(storage.GetParentIdFor("Abkhazia"), COUNTRIES_ROOT, ());
+  TEST_EQUAL(storage.GetParentIdFor("Algeria_Central"), "Algeria", ());
+  TEST_EQUAL(storage.GetParentIdFor("South Korea_South"), COUNTRIES_ROOT, ());
+  TEST_EQUAL(storage.GetParentIdFor(COUNTRIES_ROOT), kInvalidCountryId, ());
 }
 
 UNIT_TEST(StorageTest_GetNodeStatusesSingleMwm)
@@ -969,7 +963,7 @@ UNIT_TEST(StorageTest_GetNodeAttrsSingleMwm)
   TEST_EQUAL(nodeAttrs.m_mwmSize, 1234, ());
   TEST_EQUAL(nodeAttrs.m_status, NodeStatus::NotDownloaded, ());
   TEST_EQUAL(nodeAttrs.m_error, NodeErrorCode::NoError, ());
-  vector<CountryId> const expectedParents = {"Country1", "Country2"};
+  TEST_EQUAL(storage.GetParentIdFor("Disputable Territory"), kInvalidCountryId, ());
   TEST_EQUAL(nodeAttrs.m_parentInfo.size(), 2, ());
   TEST_EQUAL(nodeAttrs.m_parentInfo[0].m_id, "Country1", ());
   TEST_EQUAL(nodeAttrs.m_parentInfo[1].m_id, "Country2", ());

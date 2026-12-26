@@ -52,6 +52,7 @@ public:
     bool IsRoot() const { return !HasParent(); }
 
     Node const & Parent() const;
+    CountryId ParentId() const { return HasParent() ? m_parent->Value().Name() : kInvalidCountryId; }
 
     Node const & Child(size_t index) const;
 

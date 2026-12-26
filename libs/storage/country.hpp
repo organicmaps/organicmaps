@@ -23,10 +23,7 @@ class Country
 {
 public:
   Country() = default;
-  explicit Country(CountryId const & name, CountryId const & parent = kInvalidCountryId)
-    : m_name(name)
-    , m_parent(parent)
-  {}
+  explicit Country(CountryId const & name) : m_name(name) {}
 
   void SetFile(platform::CountryFile && file)
   {
@@ -43,13 +40,10 @@ public:
 
   platform::CountryFile const & GetFile() const { return m_file; }
   CountryId const & Name() const { return m_name; }
-  CountryId const & GetParent() const { return m_parent; }
 
 private:
   /// Name in the country node tree. In single mwm case it's a country id.
   CountryId m_name;
-  /// Country id of parent of m_name in country tree. m_parent == kInvalidCountryId for the root.
-  CountryId m_parent;
   /// |m_file| is a CountryFile of mwm with id == |m_name|.
   /// if |m_name| is node id of a group of mwms, |m_file| is empty.
   platform::CountryFile m_file;
