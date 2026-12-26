@@ -1,9 +1,10 @@
-• Velg hvor du vil starte en lagret spor på kartet eller høydekurven. Følg den i begge retninger
-• Bedre adressesøk i USA og Canada. Raskere søk overalt
-• OpenStreetMap-data per 2. desember
-• Unngå trapper til fots eller på sykkel, og grusveier på sykkel
-• Vandringsruter markerer vanskelige stier, slik at du kan unngå dem
-• Forbedret sporregistrering og GPS-gjenoppretting
-• Rettelser for Android Auto
-• Raskere og jevnere kartanimasjoner
+• Følg tur- og sykkelruter på kartet
+• Følg GPS-spor mens du kjører med Android Auto
+• Unngå uasfalterte veier til fots, på sykkel eller i bil
+• Rediger og sorter importerte områder sammen med bokmerker og spor
+• OSM-data per 22. desember
+• Finn bomberom på kartet
+• Kartet flytter seg raskere til posisjonen din
+• Rettet feil i ruteberegningen og lange omveier ved blindveier og veier uten forbindelse til veinettet
+• Feilrettinger og forbedringer
 Mer på omaps.org/news

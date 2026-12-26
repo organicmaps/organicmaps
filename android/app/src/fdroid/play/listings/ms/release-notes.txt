@@ -1,9 +1,10 @@
-• Pilih titik mula pada peta atau profil ketinggian dan ikuti jejak yang disimpan dalam mana-mana arah
-• Carian lebih pantas, hasil alamat lebih baik di AS dan Kanada
-• Data OSM: 2 Disember
-• Elak tangga jika berjalan atau berbasikal, dan jalan tidak berturap jika berbasikal
-• Laluan sukar semasa berjalan: amaran dan pilihan untuk mengelakkannya
-• Perekodan jejak yang lebih baik dan pemulihan GPS
-• Pembetulan Android Auto
-• Animasi peta yang lebih pantas dan lancar
+• Ikuti laluan mendaki dan berbasikal di peta
+• Ikuti jejak di Android Auto semasa memandu
+• Elak jalan tidak berturap ketika berjalan kaki, berbasikal atau memandu
+• Edit dan susun kawasan import, penanda buku dan jejak
+• Data OSM setakat 22 Disember
+• Cari tempat berlindung daripada bom di peta
+• Peta kembali ke lokasi anda lebih cepat
+• Ralat laluan dan lencongan jauh dekat jalan buntu dan jalan terputus telah dibetulkan
+• Pembaikan pepijat dan penambahbaikan
 Selanjutnya di omaps.org/news

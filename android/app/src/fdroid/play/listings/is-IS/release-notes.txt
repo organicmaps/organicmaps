@@ -1,9 +1,10 @@
-• Veldu upphafsstað á kortinu eða hæðarferlinum og fylgdu vistuðu ferli í hvora áttina sem er
-• Betri heimilisleit í Bandaríkjunum og Kanada. Fljótlegri leit alls staðar.
-• OpenStreetMap-gögn frá og með 2. desember
-• Hægt er að forðast stiga á göngu og hjóli og ómalbikaða vegi á hjóli
-• Gönguleiðir merkja erfiða stíga svo þú getir forðast þá
-• Bætt upptöku ferla og GPS-endurheimt
-• Android Auto-leiðréttingar
-• Fljótvirkari og mýkri kortanímatíon
+• Fylgdu göngu- og hjólaleiðum á kortinu
+• Fylgdu ferlum með Android Auto í akstri
+• Forðastu vegi með óbundnu slitlagi á göngu, á hjóli og í bíl
+• Breyttu og raðaðu innfluttum svæðum ásamt bókamerkjum og ferlum
+• OSM-gögn frá 22. desember
+• Finndu skjól gegn loftárásum á kortinu
+• Kortið færir sig nú hraðar að staðsetningu þinni
+• Villur í leiðarútreikningi og langar hjáleiðir við blindgötur og ótengda vegi hafa verið lagfærðar
+• Villuleiðréttingar og endurbætur
 Nánar á omaps.org/news

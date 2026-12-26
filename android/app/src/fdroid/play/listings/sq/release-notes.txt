@@ -1,9 +1,10 @@
-• Gjurma e ruajtur ndiqet në të dy drejtimet nga një pikë në hartë ose në profilin e lartësisë
-• Kërkim më i mirë i adresave në SHBA dhe Kanada. Kërkim më i shpejtë kudo
-• OSM: 2 dhjetor
-• Shmangni shkallët në këmbë e me biçikletë, si dhe rrugët e pashtruara me biçikletë
-• Shtigjet e vështira në rrugët për këmbësorë shënohen dhe mund të shmangen
-• Regjistrim gjurmësh dhe rikthim GPS më i mirë
-• Korrigjimet e Android Auto
-• Animacione më të shpejta e më të rrjedhshme
+• Ndiqni itineraret për ecje e çiklizëm në hartë
+• Në timon, ndiqni gjurmët GPS me Android Auto
+• Shmangni rrugët e pashtruara në këmbë, me biçikletë ose makinë
+• Redaktoni e renditni zonat e importuara, faqeshënuesit dhe gjurmët
+• OSM, 22 dhjetor
+• Gjeni vendstrehime kundër bombardimeve në hartë
+• Harta shkon më shpejt te vendndodhja juaj
+• U ndreqën gabimet e itinerarit e devijimet e gjata pranë rrugëve pa dalje ose të shkëputura
+• Ndreqje e përmirësime
 Më shumë në omaps.org/news

@@ -1,39 +1,36 @@
-## Jalur & penanda
-• BARU! Ikuti jalur yang telah disimpan. Ketuk “Navigasi” dan pilih titik awal Anda di peta atau grafik ketinggian
-• Balikkan arah di perencana dan lihat kenaikan serta penurunan ketinggian untuk bagian jalur di depan
-• Ketuk rute pendakian atau bersepeda yang ditampilkan di peta untuk mengikutinya tanpa menyimpannya terlebih dahulu
-• Panah arah hanya muncul pada jalur atau lintasan yang dipilih
-• Seret di sepanjang grafik ketinggian untuk menjaga titik yang dipilih tetap terlihat di peta, bahkan pada jalur dan rute yang panjang
-• Masalah terkait jalur yang direkam telah diperbaiki
-• Jalur yang diimpor tetap mempertahankan bagian yang dapat digunakan meskipun cap waktu tidak lengkap
-• Saat Anda menandai tempat yang dibuka dari tautan geo, penanda tersebut akan mempertahankan nama khusus dari tautan tersebut
+• BARU! Dukungan untuk iPhone Duo
 
-## Perencanaan rute & navigasi
-• BARU! Rute jalan kaki menandai jalur pendakian yang sulit dan jalan setapak yang sulit dilihat. Ketuk peringatan untuk melihat seberapa panjang bagian tersebut, atau aktifkan “Hindari jalur pendakian yang sulit”
-• Aktifkan “Hindari tangga” saat berjalan kaki atau bersepeda. Pengendara sepeda juga dapat menghindari jalan yang tidak beraspal
-• Grafik ketinggian tetap terlihat saat aplikasi menghitung ulang rute berjalan kaki atau bersepeda
-• Rute yang disimpan sebagai KML atau dibagikan sebagai KMZ tetap mempertahankan preferensi rute yang digunakan untuk menghitungnya
-• Memperbaiki masalah crash saat beralih ke CarPlay dengan peta yang diperbesar sepenuhnya
-• Panduan akan berakhir jika Anda menghapus jalur yang sedang Anda ikuti atau daftar penanda yang berisi jalur tersebut
-• Perhitungan rute telah diperbaiki ketika rute dimulai atau diakhiri di tengah jalan dengan batas kecepatan bersyarat
-• Menghapus permintaan yang tidak perlu untuk memperbarui garis kontur saat mengemudi
+## Perencanaan rute dan navigasi
+• BARU! Rute berjalan kaki kini dapat menghindari jalan berkerikil dan jalan tak beraspal lainnya. Aktifkan opsi “Hindari jalan tanah” secara terpisah untuk berjalan kaki, bersepeda, dan mengemudi
+• Panduan suara otomatis berlanjut setelah Anda menambahkan atau menghapus perhentian
+• Memperbaiki masalah saat rute tidak ditemukan atau memutar terlalu jauh di dekat jalan buntu dan jalan yang terputus
 
-## Peta, pencarian & unduhan
-• Data OpenStreetMap per 2 Desember
-• Pencarian alamat yang ditingkatkan di AS dan Kanada. Pencarian menjadi lebih cepat di mana saja
-• Animasi peta yang lebih cepat
-• Masalah pengguliran peta di dekat kutub dan saat menggesek segera setelah gerakan mencubit telah diperbaiki
-• Saat Anda memilih sebuah jalur di wilayah yang belum Anda unduh, sebuah tombol akan memungkinkan Anda mengunduh peta tersebut
-• Jika unduhan tidak dapat dilanjutkan, aplikasi akan menjelaskan alasannya dan menawarkan untuk mengaktifkan data seluler jika diperlukan
-• Memperbaiki masalah crash yang dapat terjadi saat memperbarui atau menghapus peta
-• Jika server berhenti merespons selama pengunduhan peta, aplikasi akan segera mencoba server berikutnya
-• Nama yang telah disempurnakan untuk gondola, kursi gantung, dan lift lainnya dalam bahasa Persia, Arab, Rusia, dan Ukraina
+## Jalur GPS, penanda, dan area
+• BARU! Ketuk area (poligon) yang diimpor dalam daftar penanda untuk melihatnya di peta. Anda dapat mengganti namanya, mengubah warnanya, menyembunyikannya, memindahkannya ke daftar lain, atau menghapusnya
+• Geser jari di sepanjang grafik ketinggian untuk memilih titik awal Anda di jalur. Bagian yang disorot dan panah arah bergerak mengikuti jari Anda
+• Urutkan area yang disimpan berdasarkan nama atau tanggal. Daftar yang diurutkan akan diperbarui secara otomatis saat Anda mengganti nama penanda, jalur, atau area
+• Saat Anda menyimpan rekaman jalur selama navigasi, peta akan terus mengikuti rute Anda dan petunjuk arah tetap terlihat
+• Peringatan yang muncul saat Anda kembali ke aplikasi selama perekaman jalur telah dihapus
+• Jika Anda mengetuk “Hapus” saat merekam jalur, Anda dapat memilih “Lanjutkan merekam” di kotak dialog konfirmasi
+• Masalah saat mengimpor berkas KML dari Google Earth Pro dan aplikasi lain telah diperbaiki, termasuk daftar kosong, penanda yang hilang, serta warna jalur atau lebar garis yang hilang
+• Memperbaiki bug yang dapat membuat daftar penanda hasil impor hilang setelah aplikasi dimulai ulang
+• Memperbaiki masalah aplikasi tertutup tiba-tiba dan tampilan yang meloncat saat Anda menggeser grafik ketinggian yang diperbesar ketika tata letak layar berubah
 
-## Tempat & pengeditan
-• Jam buka mingguan kini dimulai dari hari ini dan menampilkan rentang waktu terpisah untuk tempat-tempat yang tutup saat makan siang
-• Peta kini menampilkan nama-nama kompleks garasi
-• Nama tempat tetap terlihat di halaman detail setelah penanda diedit
-• Kolom “Tingkat” kini menjelaskan bahwa lantai dasar adalah 0
-• Telah diperbaiki masalah crash saat menambahkan lokasi yang memerlukan pengunduhan peta dan saat membuka menu setelah menutup Lapisan
+## Peta, pencarian, dan terjemahan
+• Data OpenStreetMap per 22 Desember
+• Peta kini bergerak lebih cepat ke lokasi Anda
+• Memperbaiki pemeriksaan ruang penyimpanan saat memperbarui peta dan mencoba mengunduh ulang
+• Masalah saat mengunggah hasil edit OpenStreetMap yang mengandung tanda & atau tanda kutip dalam komentar changeset telah diperbaiki
+• Cari pondok gunung dan tempat berlindung dalam bahasa Serbia dengan aksara Kiril atau Latin. “Tampilkan jalur” dan “Sembunyikan jalur” kini juga tersedia dalam bahasa Serbia
+• Memperbaiki terjemahan bahasa Belarus untuk peta, jam buka, dan bersepeda
+• Cari tempat berlindung dari bom di peta
+• Terjemahan bahasa Ukraina telah diperbarui
+
+## Antarmuka pengguna
+• Memperbaiki masalah tombol zum dan lokasi yang terkadang menutupi kompas atau tombol perekaman jalur
+• Hasil pencarian dan detail lokasi ditampilkan berdampingan di iPad jika jendela cukup lebar
+• Saran pencarian lebih mudah diketuk dan sejajar dengan hasil di bawahnya, bahkan dengan teks yang lebih besar
+• Jika unduhan peta gagal, satu peringatan muncul untuk wilayah terkait
+• Saat Anda mengetuk “Ulangi” di daftar peta, aplikasi akan meminta izin untuk menggunakan data seluler jika diperlukan
 
 Lihat catatan rilis terperinci di organicmaps.app/id/news

@@ -1,39 +1,36 @@
-## Trilhas e marcadores
-• NOVO! Siga um percurso salvo. Toque em “Navegar” e escolha seu ponto de partida no mapa ou no gráfico de elevação
-• Inverta a direção no planejador e veja o ganho e a perda de altitude para o trecho à frente
-• Toque em uma rota de caminhada ou ciclismo mapeada para segui-la sem precisar salvá-la primeiro
-• As setas de direção aparecem apenas na trilha ou percurso selecionado
-• Arraste ao longo do gráfico de elevação para manter o ponto selecionado visível no mapa, mesmo em trilhas e rotas longas
-• Corrigidos problemas com trilhas gravadas
-• Trilhas importadas mantêm seções utilizáveis mesmo quando os carimbos de data e hora estão incompletos
-• Quando você marca um local aberto a partir de um link geográfico, o marcador mantém o nome personalizado do link
+• NOVIDADE! Suporte ao iPhone Duo
 
-## Roteamento e navegação
-• NOVIDADE! As rotas de caminhada sinalizam trilhas difíceis e caminhos que são difíceis de enxergar. Toque em um aviso para ver a extensão do trecho ou ative “Evitar trilhas difíceis”
-• Ative “Evitar escadas” ao caminhar ou andar de bicicleta. Os ciclistas também podem evitar estradas não pavimentadas
-• O gráfico de elevação permanece visível enquanto o aplicativo recalcula uma rota para caminhada ou ciclismo
-• Rotas salvas como KML ou compartilhadas como KMZ mantêm as preferências de roteamento usadas para calculá-las
-• Corrigida uma falha ao alternar para o CarPlay com o mapa totalmente ampliado
-• A orientação é encerrada se você excluir a trilha que está seguindo ou a lista de marcadores que a contém
-• Corrigidos os cálculos de rota quando uma rota começa ou termina no meio de uma via com limite de velocidade condicional
-• Removida uma solicitação desnecessária para atualizar as linhas de contorno durante a condução
+## Cálculo de rotas e navegação
+• NOVIDADE! As rotas a pé podem evitar caminhos de cascalho e outras vias não pavimentadas. Ative “Evite estradas não pavimentadas” separadamente para os trajetos a pé, de bicicleta e de carro
+• A orientação por voz é retomada automaticamente depois que você adiciona ou remove uma parada
+• Corrigimos erros no cálculo de rotas e desvios longos perto de ruas sem saída e vias desconectadas
 
-## Mapa, pesquisa e downloads
-• Dados do OpenStreetMap em 2 de dezembro
-• Pesquisa de endereços aprimorada nos EUA e no Canadá. A pesquisa está mais rápida em todos os lugares
-• Animações de mapa mais rápidas
-• Corrigida a rolagem do mapa próximo aos pólos e ao deslizar imediatamente após um gesto de pinça
-• Quando você seleciona uma trilha em uma região que ainda não baixou, um botão permite baixar o mapa
-• Se um download não puder ser reiniciado, o aplicativo explica o motivo e sugere ativar os dados móveis quando necessário
-• Corrigimos uma falha que podia ocorrer ao atualizar ou excluir um mapa
-• Se um servidor parar de responder durante o download de um mapa, o aplicativo tentará o próximo servidor mais rapidamente
-• Nomes de telecabines, teleféricos de cadeiras e outros meios de elevação revisados em persa, árabe, russo e ucraniano
+## Trilhas, marcadores e áreas
+• NOVIDADE! Toque em uma área importada (polígono) em uma lista de marcadores para vê-la no mapa. Você pode renomeá-la, mudar a cor, ocultá-la, movê-la para outra lista ou excluí-la
+• Deslize o dedo pelo gráfico de elevação para escolher onde começar a seguir uma trilha. O trecho destacado e a seta de direção acompanham o movimento do dedo
+• Ordene as áreas salvas por nome ou data. As listas ordenadas são atualizadas automaticamente quando você renomeia um marcador, uma trilha ou uma área
+• Quando você salva uma trilha gravada durante a navegação, o mapa continua seguindo sua rota e as instruções permanecem visíveis
+• Removemos o aviso que aparecia quando você voltava ao app durante a gravação de uma trilha
+• Se você tocar em “Apagar” enquanto grava uma trilha, poderá escolher “Continuar gravando” na janela de confirmação
+• Corrigimos problemas ao importar arquivos KML do Google Earth Pro e de outros apps, como listas vazias, marcadores ausentes e perda das cores das trilhas ou da espessura das linhas
+• Corrigimos um erro que podia fazer as listas de marcadores importadas desaparecerem após a reinicialização do app
+• Corrigimos um fechamento inesperado do app e saltos bruscos que podiam ocorrer ao arrastar o gráfico de elevação ampliado enquanto o layout da tela mudava
 
-## Locais e edição
-• O horário de funcionamento semanal agora começa hoje e mostra intervalos de horário separados para locais que fecham para o almoço
-• O mapa agora mostra os nomes dos complexos de garagens
-• O nome do lugar continua visível nos detalhes depois que você edita um marcador
-• O campo “Piso” agora explica que o térreo é 0
-• Corrigidas falhas ao adicionar um local que requer download do mapa e ao abrir o menu após fechar as Camadas
+## Mapas, busca e traduções
+• Dados do OpenStreetMap de 22 de dezembro
+• Agora, o mapa se move mais rápido até a sua localização
+• Corrigimos a verificação de espaço de armazenamento para atualizações de mapas e novas tentativas de download
+• Corrigimos um problema ao enviar edições ao OpenStreetMap quando o comentário do conjunto de alterações continha o símbolo “&” ou aspas
+• Busque cabanas de montanha e abrigos em sérvio usando o alfabeto cirílico ou latino. As opções “Mostrar trilha” e “Ocultar trilha” agora estão traduzidas para o sérvio
+• Melhoramos as traduções para o bielorrusso de textos sobre mapas, horários de funcionamento e ciclismo
+• Encontre abrigos antiaéreos no mapa
+• Traduções em ucraniano atualizadas
+
+## Interface do usuário
+• Corrigimos um problema em que os botões de zoom e localização podiam cobrir a bússola ou o botão de gravação de trilha
+• Os resultados da busca e os detalhes dos locais aparecem lado a lado no iPad quando a janela é larga o suficiente
+• Agora é mais fácil tocar nas sugestões de busca. Elas ficam alinhadas com os resultados abaixo, mesmo com texto maior
+• Cada falha no download de mapas mostra um único alerta para a região afetada
+• Quando você toca em “Tentar novamente” na lista de mapas, o app pede permissão para usar dados móveis, se necessário
 
 Notas completas em organicmaps.app/pt-BR/news

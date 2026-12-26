@@ -1,39 +1,36 @@
-## Trayectos y marcadores
-• ¡NUEVO! Sigue un recorrido guardado. Toca «Navegar» y elige tu punto de partida en el mapa o en el gráfico de altitud
-• Invierte la dirección en el planificador y consulta el desnivel positivo y negativo del tramo que tienes por delante
-• Toca una ruta de senderismo o ciclismo en el mapa para seguirla sin guardarla primero
-• Las flechas de dirección solo aparecen en el recorrido o sendero seleccionado
-• Desliza el cursor por el gráfico de elevación para mantener el punto seleccionado a la vista en el mapa, incluso en trayectorias y rutas largas
-• Se han solucionado problemas con los trayectos grabados
-• Los recorridos importados conservan las secciones utilizables incluso cuando las marcas de tiempo están incompletas
-• Cuando añades a los marcadores un lugar abierto desde un enlace geolocalizado, el marcador conserva el nombre personalizado del enlace
+• ¡NUEVO! Compatibilidad con el iPhone Duo
 
-## Planificación de rutas y navegación
-• ¡NUEVO! Las rutas a pie señalan senderos difíciles y caminos que son difíciles de ver. Toca una advertencia para ver la longitud del tramo, o activa «Evitar senderos difíciles»
-• Activa «Evitar escaleras» cuando camines o vayas en bicicleta. Los ciclistas también pueden evitar las carreteras sin asfaltar
-• El gráfico de elevación permanece visible mientras la aplicación recalcula una ruta a pie o en bicicleta
-• Las rutas guardadas como KML o compartidas como KMZ conservan las preferencias de trazado utilizadas para calcularlas
-• Se ha corregido un fallo que provocaba un bloqueo al cambiar a CarPlay con el mapa totalmente ampliado
-• La guía finaliza si eliminas el recorrido que estás siguiendo o la lista de marcadores que lo contiene
-• Se han corregido los cálculos de ruta cuando una ruta comienza o termina a mitad de una carretera con un límite de velocidad condicional
-• Se ha eliminado un mensaje innecesario que solicitaba actualizar las curvas de nivel mientras se conducía
+## Cálculo de rutas y navegación
+• ¡NUEVO! Las rutas a pie pueden evitar caminos de grava y otras carreteras sin asfaltar. Activa la opción «Evitar caminos sin pavimentar» por separado para ir a pie, en bicicleta y en coche
+• La guía por voz se reanuda automáticamente después de añadir o eliminar una parada
+• Se han corregido errores en el cálculo de rutas y desvíos demasiado largos cerca de calles sin salida y carreteras desconectadas
 
-## Mapa, búsqueda y descargas
-• Datos de OpenStreetMap a fecha de diciembre de 2
-• Se ha mejorado la búsqueda de direcciones en EE. UU. y Canadá. La búsqueda es más rápida en todas partes
-• Animaciones de mapas más rápidas
-• Se ha corregido el desplazamiento del mapa cerca de los polos y al deslizar el dedo inmediatamente después de un gesto de pellizco
-• Cuando seleccionas un recorrido en una región que no has descargado, un botón te permite descargar el mapa
-• Si no se puede reanudar una descarga, la aplicación explica el motivo y ofrece la opción de activar los datos móviles cuando sea necesario
-• Se ha corregido un fallo que podía producirse al actualizar o eliminar un mapa
-• Si un servidor deja de responder durante la descarga de un mapa, la aplicación prueba con el siguiente servidor lo antes posible
-• Nombres mejorados para telecabinas, telesillas y otros remontes en persa, árabe, ruso y ucraniano
+## Trayectos, marcadores y áreas
+• ¡NUEVO! Toca un área importada (polígono) en una lista de marcadores para verla en el mapa. Puedes cambiarle el nombre, modificar su color, ocultarla, moverla a otra lista o eliminarla
+• Desliza el dedo por el perfil de elevación para elegir dónde incorporarte a un trayecto. El tramo resaltado y la flecha de dirección se mueven con el dedo
+• Ordena las áreas guardadas por nombre o fecha. Las listas ordenadas se actualizan automáticamente cuando cambias el nombre de un marcador, un trayecto o un área
+• Cuando guardas un trayecto grabado durante la navegación, el mapa sigue tu ruta y las indicaciones permanecen visibles
+• Se ha eliminado la alerta que aparecía al volver a la aplicación mientras se grababa un trayecto
+• Si pulsas «Eliminar» mientras grabas un trayecto, puedes elegir «Continuar grabando» en el diálogo de confirmación
+• Se han corregido problemas al importar archivos KML de Google Earth Pro y otras aplicaciones. Las listas podían aparecer vacías y se podían perder marcadores, colores de los trayectos o grosores de línea
+• Se ha corregido un error que podía provocar que las listas de marcadores importadas desaparecieran tras reiniciar la aplicación
+• Se han corregido un cierre inesperado y saltos bruscos al arrastrar el perfil de elevación ampliado mientras cambia la disposición de la pantalla
 
-## Lugares y edición
-• El horario semanal de apertura ahora comienza hoy y muestra franjas horarias separadas para los locales que cierran a la hora del almuerzo
-• El mapa muestra ahora los nombres de los complejos de aparcamientos
-• El nombre del lugar sigue visible en su ficha después de editar un marcador
-• El campo «Piso» ahora explica que la planta baja es el 0
-• Se han solucionado los fallos al añadir un lugar que requiere la descarga de un mapa y al abrir el menú tras cerrar «Capas»
+## Mapas, búsquedas y traducciones
+• Datos de OpenStreetMap del 22 de diciembre
+• Ahora el mapa se desplaza más rápido hasta tu ubicación
+• Se ha corregido la comprobación del espacio de almacenamiento para las actualizaciones de mapas y los reintentos de descarga
+• Se ha solucionado un problema al subir modificaciones de OpenStreetMap que contenían el símbolo «&» o comillas en el comentario del conjunto de cambios
+• Busca cabañas de montaña y refugios en serbio con el alfabeto cirílico o latino. «Mostrar trayecto» y «Ocultar trayecto» ya están traducidos al serbio
+• Se han mejorado las traducciones al bielorruso de los mapas, los horarios de apertura y la información sobre ciclismo
+• Busca refugios antiaéreos en el mapa
+• Traducciones al ucraniano actualizadas
+
+## Interfaz de usuario
+• Los botones de zoom y ubicación ya no tapan la brújula ni el botón de grabación de trayectos
+• Los resultados de la búsqueda y los detalles de los lugares aparecen uno al lado del otro en el iPad cuando la ventana es lo suficientemente ancha
+• Las sugerencias de búsqueda son más fáciles de pulsar y se alinean con los resultados que aparecen a continuación, incluso con un texto más grande
+• Si falla la descarga de un mapa, solo aparece una alerta para la región afectada
+• Al pulsar «Reintentar» en la lista de mapas, la aplicación solicita permiso para utilizar datos móviles si es necesario
 
 Notas completas de la versión en organicmaps.app/es/news

@@ -1,39 +1,36 @@
-## Rutes i marcadors
-• NOVETAT! Segueix un recorregut desat. Toca "Navega" i tria el teu punt de partida al mapa o al gràfic d'altituds.
-• Canvia el sentit al planificador i veu el desnivell positiu i negatiu del tram següent
-• Toca una ruta de senderisme o ciclisme cartografiada per seguir-la sense desar-la primer
-• Les fletxes de direcció apareixen només al recorregut o sender seleccionat
-• Arrossegueu pel gràfic d'altituds per mantenir el punt seleccionat a la vista al mapa, fins i tot en recorreguts i rutes llargues
-• S'han solucionat problemes amb els recorreguts enregistrats
-• Els recorreguts importats conserven les seccions útils fins i tot quan els segells de temps estan incomplets
-• Quan afegeixes un lloc a favorits des d'un enllaç geogràfic, el marcador conserva el nom personalitzat de l'enllaç
+• NOVETAT! Compatibilitat amb l’iPhone Duo
 
 ## Rutes i navegació
-• NOVETAT! Les rutes a peu indiquen els senders difícils o poc visibles. Toca un avís per veure la llargada del tram, o activa «Evita els senders difícils»
-• Activa "Evita escales" quan vagis a peu o en bicicleta. Els ciclistes també poden evitar les carreteres no asfaltades
-• El gràfic d'altitud es manté visible mentre l'aplicació recalcula una ruta a peu o en bicicleta
-• Les rutes desades com a KML o compartides com a KMZ conserven les preferències de ruteig utilitzades per calcular-les
-• S'ha corregit un bloqueig en canviar a CarPlay amb el mapa totalment zoomat
-• La guia finalitza si esborres el recorregut que estàs seguint o la llista de marcadors que el conté
-• S'han corregit els càlculs de ruta quan aquesta comença o acaba en un tram d'una carretera amb un límit de velocitat condicional.
-• S'ha eliminat una notificació innecessària per actualitzar les corbes de nivell mentre es condueix
+• NOVETAT! Les rutes a peu poden evitar camins de grava i altres vies sense pavimentar. Activa «Evita vies sense pavimentar» per separat per a les rutes a peu, amb bicicleta i amb cotxe
+• Les indicacions de veu es reprenen automàticament quan afegeixes o suprimeixes una parada
+• S’han corregit errors en el càlcul de rutes i desviacions massa llargues a prop de carrers sense sortida i vies desconnectades
 
-## Mapa, cerca i descàrregues
-• Dades d'OpenStreetMap a data de 2 de desembre
-• Millorada la cerca d'adreces als EUA i al Canadà. La cerca és més ràpida a tot arreu
-• Animacions del mapa més ràpides
-• S'ha corregit el desplaçament del mapa a prop dels pols i en lliscar immediatament després d'un gest de pinça
-• Quan seleccioneu un recorregut en una regió que no heu descarregat, un botó us permet descarregar el mapa
-• Si una descàrrega no es pot reprendre, l'aplicació explica el motiu i ofereix activar les dades mòbils quan calgui
-• S'ha corregit un bloqueig que podia produir-se en actualitzar o suprimir un mapa
-• Si un servidor deixa de respondre durant la descàrrega d'un mapa, l'aplicació prova el següent servidor abans
-• S’han millorat els noms dels telecabines, telecadires i altres remuntadors en persa, àrab, rus i ucraïnès
+## Recorreguts, marcadors i àrees
+• NOVETAT! Toca una àrea importada (polígon) en una llista de marcadors per veure-la al mapa. Pots canviar-ne el nom o el color, amagar-la, moure-la a una altra llista o suprimir-la
+• Fes lliscar el dit pel perfil d’altitud per triar en quin punt vols incorporar-te a un recorregut. El tram ressaltat i la fletxa de direcció es mouen amb el dit
+• Ordena les àrees desades per nom o data. Les llistes ordenades s’actualitzen automàticament quan canvies el nom d’un marcador, d’un recorregut o d’una àrea
+• Si deses un recorregut enregistrat durant la navegació, el mapa continua seguint la ruta i les indicacions es mantenen visibles
+• S’ha eliminat l’avís que apareixia en tornar a l’aplicació mentre s’enregistrava un recorregut
+• Si toques «Suprimeix» mentre enregistres un recorregut, pots triar «Continua enregistrant» al diàleg de confirmació
+• S’han corregit problemes en importar fitxers KML de Google Earth Pro i altres aplicacions. Les llistes podien aparèixer buides i es podien perdre marcadors, colors dels recorreguts o gruixos de línia
+• S’ha corregit un error que podia fer desaparèixer les llistes de marcadors importades en reiniciar l’aplicació
+• S’han corregit un tancament inesperat i salts sobtats que es podien produir en arrossegar el perfil d’altitud ampliat mentre canviava la disposició de la pantalla
 
-## Llocs i edició
-• L'horari setmanal ara comença avui i mostra franges horàries separades per als llocs que tanquen per dinar
-• El mapa ara mostra els noms dels conjunts de garatges
-• Els detalls del lloc mantenen el títol visible després d'editar un marcador
-• El camp "Planta" ara explica que la planta baixa és 0
-• S'han corregit els bloquejos en afegir un lloc que requereix la descàrrega d'un mapa i en obrir el menú després de tancar les capes
+## Mapes, cerca i traduccions
+• Dades d’OpenStreetMap del 22 de desembre
+• El mapa ara es mou més ràpidament cap a la teva ubicació
+• S’ha corregit la comprovació de l’espai disponible en actualitzar mapes i en tornar a intentar una baixada
+• S’ha corregit un problema en pujar edicions a OpenStreetMap quan el comentari del conjunt de canvis contenia el signe «&» o cometes
+• Cerca cabanes de muntanya i refugis en serbi amb l’alfabet ciríl·lic o llatí. «Mostra el recorregut» i «Amaga el recorregut» ja estan traduïts al serbi
+• S’han millorat les traduccions al bielorús dels textos sobre mapes, horaris d’obertura i ciclisme
+• Troba refugis antiaeris al mapa
+• S’han actualitzat les traduccions a l’ucraïnès
+
+## Interfície d’usuari
+• S’ha corregit un problema que feia que els botons de zoom i d’ubicació poguessin tapar la brúixola o el botó d’enregistrament de recorreguts
+• A l’iPad, els resultats de la cerca i els detalls dels llocs es mostren de costat quan la finestra és prou ampla
+• Els suggeriments de cerca són més fàcils de tocar i queden alineats amb els resultats de sota, fins i tot amb una mida de lletra més gran
+• Si falla la baixada d’un mapa, només es mostra un avís per a la regió afectada
+• Quan toques «Torna-hi» a la llista de mapes, l’aplicació et demana permís per utilitzar les dades mòbils si cal
 
 Notes completes de la versió a organicmaps.app/ca/news

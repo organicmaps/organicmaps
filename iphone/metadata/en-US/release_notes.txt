@@ -1,39 +1,36 @@
-## Tracks & bookmarks
-• NEW! Follow a saved track. Tap “Navigate” and pick your starting point on the map or elevation chart
-• Reverse direction in the planner and see the elevation gain and loss for the section ahead
-• Tap a mapped hiking or cycling route to follow it without saving it first
-• Direction arrows appear only on the selected track or trail
-• Drag along the elevation chart to keep the selected point in view on the map, even on long tracks and routes
-• Fixed issues with recorded tracks
-• Imported tracks keep usable sections even when timestamps are incomplete
-• When you bookmark a place opened from a geo link, the bookmark keeps the custom name from the link
+• NEW! Support for iPhone Duo
 
 ## Routing & navigation
-• NEW! Walking routes mark difficult trails and paths that are hard to see. Tap a warning to see how long the section is, or turn on “Avoid difficult trails”
-• Turn on “Avoid stairs” when walking or cycling. Cyclists can also avoid unpaved roads
-• The elevation chart stays visible while the app recalculates a walking or cycling route
-• Routes saved as KML or shared as KMZ keep the routing preferences used to calculate them
-• Fixed a crash when switching to CarPlay with the map fully zoomed in
-• Guidance ends if you delete the track you’re following or the bookmark list that contains it
-• Fixed route calculations when a route starts or ends partway along a road with a conditional speed limit
-• Removed an unnecessary prompt to update contour lines while driving
+• NEW! Walking routes can avoid gravel paths and other unpaved roads. Turn on “Avoid unpaved roads” separately for walking, cycling, and driving
+• Voice guidance resumes automatically after you add or remove a stop
+• Fixed routing failures and long detours near dead ends and disconnected roads
 
-## Map, search & downloads
-• OpenStreetMap data as of December 2
-• Improved address search in the US and Canada. Search is faster everywhere
-• Faster map animations
-• Fixed map scrolling near the poles and when swiping immediately after a pinch gesture
-• When you select a track in a region you haven’t downloaded, a button lets you download the map
-• If a download can’t restart, the app explains why and offers to enable mobile data when needed
-• Fixed a crash that could occur when updating or deleting a map
-• If a server stops responding during a map download, the app tries the next server sooner
-• Improved names for gondolas, chairlifts, and other lifts in Persian, Arabic, Russian, and Ukrainian
+## Tracks, bookmarks & areas
+• NEW! Tap an imported area (polygon) in a bookmark list to see it on the map. You can rename it, change its color, hide it, move it to another list, or delete it
+• Drag along the elevation chart to choose where to join a track. The highlighted section and direction arrow move as you drag
+• Sort saved areas by name or date. Sorted lists refresh automatically when you rename a bookmark, track, or area
+• When you save a track recording during navigation, the map keeps following your route and the directions stay visible
+• Removed the alert that appeared when you returned to the app during a track recording
+• If you tap “Delete” while recording a track, you can choose “Continue Recording” in the confirmation dialog
+• Fixed issues importing KML files from Google Earth Pro and other apps, including empty lists, missing bookmarks, and lost track colors or line widths
+• Fixed a bug that could make imported bookmark lists disappear after an app restart
+• Fixed a crash and sudden jumps when dragging a zoomed-in elevation chart as the screen layout changes
 
-## Places & editing
-• Weekly opening hours now start with today and show separate time ranges for places that close for lunch
-• The map now shows the names of garage complexes
-• Place details keep the title in view after you edit a bookmark
-• The “Floor” field now explains that the ground floor is 0
-• Fixed crashes when adding a place that needs a map download and when opening the menu after closing Layers
+## Maps, search & translations
+• OpenStreetMap data as of December 22
+• Fixed slow animations to the current position
+• Fixed the storage space check for map updates and download retries
+• Fixed an issue uploading OpenStreetMap edits with ampersands or quotation marks in the changeset comment
+• Search for mountain huts and shelters in Serbian using Cyrillic or Latin script. “Show track” and “Hide track” are now translated into Serbian
+• Improved Belarusian translations for maps, opening hours, and cycling
+• Find bomb shelters on the map
+• Updated Ukrainian translations
+
+## User interface
+• Fixed an issue where zoom and location buttons could cover the compass or the track recording button
+• Search results and place details appear side by side on iPad when the window is wide enough
+• Search suggestions are easier to tap and line up with the results below, even with larger text
+• Each failed map download shows a single alert for the affected region
+• When you tap “Retry” in the maps list, the app asks to use cellular data if needed
 
 See the detailed release notes at organicmaps.app/news

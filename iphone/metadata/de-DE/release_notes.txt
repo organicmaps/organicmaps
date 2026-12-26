@@ -1,39 +1,36 @@
-## Tracks & Lesezeichen
-• NEU! Folge einem gespeicherten Track. Tippe auf „Navigieren“ und wähle deinen Einstiegspunkt auf der Karte oder im Höhenprofil
-• Im Routenplaner kannst du die Richtung umkehren und sehen, wie viele Höhenmeter es auf dem Abschnitt vor dir bergauf und bergab geht
-• Tippe auf eine Wander- oder Radroute auf der Karte, um ihr zu folgen, ohne sie vorher zu speichern
-• Richtungspfeile erscheinen nur auf dem ausgewählten Track oder Wanderweg
-• Fahre mit dem Finger über das Höhenprofil. Der ausgewählte Punkt bleibt auch bei langen Tracks und Routen auf der Karte sichtbar
-• Probleme mit aufgezeichneten Tracks behoben
-• Importierte Tracks behalten nutzbare Abschnitte auch dann bei, wenn Zeitstempel unvollständig sind
-• Wenn du einen Ort über einen Geo-Link öffnest und als Lesezeichen speicherst, bleibt der Name aus dem Link erhalten
+• NEU! Unterstützung für das iPhone Duo
 
-## Routenplanung & Navigation
-• NEU! Auf Wanderrouten sind schwierige und schwer erkennbare Pfade markiert. Tippe auf eine Warnung, um die Länge des Abschnitts zu sehen, oder aktiviere „Schwierige Pfade vermeiden“
-• Zu Fuß und mit dem Rad kannst du „Treppen vermeiden“ aktivieren. Mit dem Rad kannst du auch unbefestigte Wege meiden
-• Das Höhenprofil bleibt sichtbar, während die App eine Wander- oder Fahrradroute neu berechnet
-• Routen, die als KML gespeichert oder als KMZ geteilt werden, behalten die bei ihrer Berechnung verwendeten Routeneinstellungen bei
-• Absturz beim Wechsel zu CarPlay bei maximalem Kartenzoom behoben
-• Die Navigation endet, wenn du den Track löschst, dem du folgst, oder die Liste, in der er gespeichert ist
-• Routenberechnungen wurden korrigiert, wenn eine Route auf einer Straße mit bedingter Geschwindigkeitsbegrenzung beginnt oder endet
-• Eine unnötige Aufforderung zur Aktualisierung der Höhenlinien während der Fahrt wurde entfernt
+## Routenplanung und Navigation
+• NEU! Bei Routen zu Fuß kannst du jetzt Schotterwege und andere unbefestigte Wege meiden. Aktiviere „Unbefest. Straßen vermeiden“ getrennt für Fuß-, Rad- und Autorouten
+• Die Sprachführung wird automatisch fortgesetzt, nachdem du einen Zwischenstopp hinzugefügt oder entfernt hast
+• Fehler bei der Routenberechnung und lange Umwege in der Nähe von Sackgassen und nicht verbundenen Straßen wurden behoben
 
-## Karte, Suche & Downloads
-• OpenStreetMap-Daten vom 2. Dezember
-• Verbesserte Adresssuche in den USA und Kanada. Die Suche ist überall schneller
-• Schnellere Kartenanimationen
-• Die Karte lässt sich in Polnähe und unmittelbar nach dem Zoomen mit zwei Fingern wieder richtig verschieben
-• Wählst du einen Track in einem Gebiet ohne heruntergeladene Karte aus, kannst du die fehlende Karte direkt herunterladen
-• Wenn ein Download nicht neu gestartet werden kann, erklärt die App den Grund dafür und bietet bei Bedarf an, mobile Daten zu aktivieren
-• Ein Absturz wurde behoben, der beim Aktualisieren oder Löschen einer Karte auftreten konnte
-• Wenn ein Server während eines Kartendownloads nicht mehr reagiert, versucht die App früher, den nächsten Server zu nutzen
-• Verbesserte Bezeichnungen für Gondeln, Sessellifte und andere Liftanlagen auf Persisch, Arabisch, Russisch und Ukrainisch
+## Tracks, Lesezeichen und Gebiete
+• NEU! Tippe auf ein importiertes Gebiet (Polygon) in einer Lesezeichenliste, um es auf der Karte anzuzeigen. Du kannst es umbenennen, seine Farbe ändern, es ausblenden, in eine andere Liste verschieben oder löschen
+• Ziehe den Finger über das Höhenprofil, um zu wählen, wo du in einen Track einsteigen möchtest. Der hervorgehobene Abschnitt und der Richtungspfeil bewegen sich dabei mit
+• Sortiere gespeicherte Gebiete nach Name oder Datum. Sortierte Listen werden automatisch aktualisiert, wenn du ein Lesezeichen, einen Track oder ein Gebiet umbenennst
+• Wenn du während der Navigation einen aufgezeichneten Track speicherst, folgt die Karte weiter deiner Route und die Navigationshinweise bleiben sichtbar
+• Der Hinweis, der bei der Rückkehr zur App während einer Track-Aufzeichnung erschien, wurde entfernt
+• Wenn du während einer Track-Aufzeichnung auf „Löschen“ tippst, kannst du im Bestätigungsdialog „Aufzeichnung fortsetzen“ wählen
+• Probleme beim Import von KML-Dateien aus Google Earth Pro und anderen Apps wurden behoben. Listen konnten leer sein oder Lesezeichen, Track-Farben und Linienbreiten verloren gehen
+• Ein Fehler wurde behoben, durch den importierte Lesezeichenlisten nach einem Neustart der App verschwinden konnten
+• Ein Absturz und plötzliche Sprünge wurden behoben, die auftreten konnten, wenn sich beim Verschieben des vergrößerten Höhenprofils das Bildschirmlayout änderte
 
-## Orte & Bearbeitung
-• Die Wochenübersicht der Öffnungszeiten beginnt mit dem heutigen Tag. Bei einer Mittagspause sind die Öffnungszeiten davor und danach getrennt aufgeführt
-• Die Karte zeigt jetzt die Namen von Garagenanlagen an
-• Der Ortsname bleibt in der Detailansicht sichtbar, nachdem du ein Lesezeichen bearbeitet hast
-• Das Feld „Stockwerk“ erklärt nun, dass das Erdgeschoss 0 ist
-• Abstürze beim Hinzufügen eines Ortes, für den ein Kartendownload erforderlich ist, sowie beim Öffnen des Menüs nach dem Schließen von „Ebenen“ wurden behoben
+## Karten, Suche und Übersetzungen
+• OpenStreetMap-Daten vom 22. Dezember
+• Die Karte bewegt sich jetzt schneller zu deinem Standort
+• Die Speicherplatzprüfung für Kartenaktualisierungen und erneute Download-Versuche wurde korrigiert
+• Ein Fehler beim Hochladen von Änderungen zu OpenStreetMap wurde behoben. Er trat auf, wenn der Kommentar zum Änderungssatz ein &-Zeichen oder Anführungszeichen enthielt
+• Suche auf Serbisch nach Berg- und Schutzhütten in kyrillischer oder lateinischer Schrift. „Track anzeigen“ und „Track ausblenden“ sind jetzt ins Serbische übersetzt
+• Verbesserte belarussische Übersetzungen für Karten, Öffnungszeiten und Radfahren
+• Finde Luftschutzräume auf der Karte
+• Aktualisierte ukrainische Übersetzungen
+
+## Benutzeroberfläche
+• Die Tasten für Zoom und Standort verdecken den Kompass und die Taste zur Track-Aufzeichnung nicht mehr
+• Suchergebnisse und Ortsdetails werden auf dem iPad nebeneinander angezeigt, wenn das Fenster breit genug ist
+• Suchvorschläge lassen sich leichter antippen und sind auch bei größerer Schrift bündig mit den Ergebnissen darunter ausgerichtet
+• Bei jedem fehlgeschlagenen Kartendownload wird eine einzelne Warnmeldung für die betroffene Region angezeigt
+• Wenn du in der Kartenliste auf „Wiederholen“ tippst, bittet die App bei Bedarf um Erlaubnis, mobile Daten zu verwenden
 
 Vollständige Versionshinweise unter organicmaps.app/de/news

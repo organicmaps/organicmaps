@@ -1,9 +1,10 @@
-• Xəritə və ya yüksəklik qrafikində başlanğıcı seçib saxlanmış treki hər iki istiqamətdə izləyin
-• ABŞ və Kanadada ünvan axtarışı təkmilləşdi. Axtarış hər yerdə sürətləndi
-• OSM məlumatları: 2 dekabr
-• Piyada və ya velosipedlə pilləkənlərdən, velosipedlə isə asfalt olunmamış yollardan yayın
-• Piyada marşrutlarında çətin cığırlar göstərilir və onlardan yan keçmək olur
-• Trek yazısı və GPS bərpası yaxşılaşdı
-• Android Auto düzəlişləri
-• Daha sürətli və axıcı animasiyalar
+• Xəritədə piyada və velosiped marşrutlarını izləyin
+• Sükan arxasında Android Auto ilə GPS izlərini izləyin
+• Piyada, velosipedlə və ya maşınla asfaltsız yollardan çəkinin
+• İdxal edilmiş sahələri, əlfəcinləri və izləri redaktə edin və sıralayın
+• OSM məlumatları, 22 dekabr
+• Xəritədə bomba sığınacaqlarını tapın
+• Xəritə yerinizə daha tez keçir
+• Dalanlar və kəsilən yollar yanında marşrut xətaları və uzun dolanmalar düzəldildi
+• Düzəlişlər və təkmilləşdirmələr
 Ətraflı: omaps.org/news

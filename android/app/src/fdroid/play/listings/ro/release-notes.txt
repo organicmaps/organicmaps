@@ -1,9 +1,10 @@
-• Alege punctul de pornire pe hartă sau pe profilul de altitudine și urmează traseul salvat în ambele sensuri
-• Căutare mai rapidă peste tot și adrese mai ușor de găsit în SUA și Canada
-• Date OSM: 2 decembrie
-• Evită scările pe jos sau cu bicicleta și drumurile neasfaltate cu bicicleta
-• Poți vedea și evita potecile dificile pe rutele pietonale
-• Înregistrare îmbunătățită a traseelor și recuperare GPS
-• Corecții pentru Android Auto
-• Animații mai rapide și mai fluide
+• Urmați rute de drumeție și ciclism de pe hartă
+• La volan, urmați trasee GPS cu Android Auto
+• Evitați drumurile neasfaltate pe jos, cu bicicleta sau cu mașina
+• Editați și sortați zonele importate, locurile preferate și traseele
+• Date OSM din 22 decembrie
+• Găsiți adăposturi antiaeriene pe hartă
+• Harta ajunge mai repede la poziția dvs.
+• Am corectat erorile de calcul al rutelor și ocolurile lungi lângă fundături și drumuri neconectate
+• Corecții și îmbunătățiri
 Mai multe pe omaps.org/news
