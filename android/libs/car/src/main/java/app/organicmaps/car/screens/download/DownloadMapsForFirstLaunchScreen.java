@@ -24,7 +24,8 @@ class DownloadMapsForFirstLaunchScreen extends DownloadMapsScreen implements Use
   public void onResume(@NonNull LifecycleOwner owner)
   {
     super.onResume(owner);
-    // Include the current region in the initial World download when a location is available.
+    // Only the optional region after the World maps follows the latest location.
+    getMissingMaps().subList(DownloaderHelpers.WORLD_MAPS.length, getMissingMaps().size()).clear();
     final Location location = getLocationHelper().getSavedLocation();
     if (location == null)
       return;
