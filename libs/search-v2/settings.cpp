@@ -44,6 +44,7 @@ constexpr char kBuiltInConfig[] = R"({
   "en" : {
     "query_synonyms": {
       "st": ["saint"],
+      "saint": ["st"],
       "dr": ["doctor"]
     },
     "ordinal_suffixes": ["st", "nd", "rd", "th"],
@@ -170,6 +171,11 @@ constexpr char kBuiltInConfig[] = R"({
     }
   },
   "de": {
+    "query_synonyms": {
+      "st": ["sankt"],
+      "sankt": ["st"],
+      "saint": ["sankt"]
+    },
     "unit_words": [
       "whg", "wohnung"
     ],

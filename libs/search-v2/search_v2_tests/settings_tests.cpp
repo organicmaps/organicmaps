@@ -152,7 +152,9 @@ UNIT_TEST(SearchV2_Settings_QuerySynonyms)
     std::sort(expected.begin(), expected.end());
     TEST_EQUAL(builtin.GetQuerySynonyms(normalize(token)), expected, (token));
   };
-  check("st", {"saint", "sint"});
+  check("st", {"saint", "sankt", "sint"});
+  check("saint", {"sankt", "st"});
+  check("sankt", {"st"});
   check("dr", {"doctor", "doutor"});
   check("ntra", {"nuestra"});
   check("sra", {"senora"});
