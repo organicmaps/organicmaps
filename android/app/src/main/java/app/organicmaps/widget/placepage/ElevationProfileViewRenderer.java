@@ -61,9 +61,9 @@ public class ElevationProfileViewRenderer
     mChartController.onElevationActivePointChanged(distance);
   }
 
-  public void onChartCurrentPositionChanged(double distance)
+  public void onChartCurrentPositionChanged()
   {
-    mChartController.onCurrentPositionChanged(distance);
+    mChartController.onCurrentPositionChanged();
   }
 
   private void setDifficulty(int level)
