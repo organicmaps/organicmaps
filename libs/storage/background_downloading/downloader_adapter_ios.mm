@@ -10,6 +10,7 @@
 #include "base/file_name_utils.hpp"
 #include "base/logging.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 
@@ -67,41 +68,50 @@ QueueInterface const & BackgroundDownloaderAdapter::GetQueue() const
 
 void BackgroundDownloaderAdapter::Download(QueuedCountry && queuedCountry)
 {
-  if (!IsDownloadingAllowed())
-  {
-    queuedCountry.OnDownloadFinished(downloader::DownloadStatus::Failed);
-    return;
-  }
-
   auto const path = queuedCountry.GetFileDownloadPath();
-  // A task of the previous session can land while the request waits for the servers list.
-  if (queuedCountry.GetFileType() == MapFileType::Terrain && Platform::IsFileExistsByFullPath(path))
-  {
-    queuedCountry.OnDownloadFinished(downloader::DownloadStatus::Completed);
-    return;
-  }
-
   auto const countryId = queuedCountry.GetCountryId();
-  auto urls = MakeUrlList(queuedCountry.GetRelativeUrl());
-  // Without a task nothing would ever finish a queued item.
-  if (urls.empty())
+  // A restored task can land while we wait for mirrors. Reusing its file needs no network permission.
+  bool const ready = Platform::IsFileExistsByFullPath(path);
+  std::vector<std::string> urls;
+  if (!ready)
   {
-    LOG(LWARNING, ("No servers for", countryId));
-    queuedCountry.OnDownloadFinished(downloader::DownloadStatus::Failed);
-    return;
+    if (!IsDownloadingAllowed())
+    {
+      queuedCountry.OnDownloadFinished(downloader::DownloadStatus::Failed);
+      return;
+    }
+    urls = MakeUrlList(queuedCountry.GetRelativeUrl());
+    if (urls.empty())
+    {
+      LOG(LWARNING, ("No servers for", countryId));
+      queuedCountry.OnDownloadFinished(downloader::DownloadStatus::Failed);
+      return;
+    }
+    // Ping order can change after relaunch. Keep a partial transfer only if its mirror is still allowed.
+    std::reverse(urls.begin(), urls.end());
+    NSURL * restored = [[BackgroundDownloader sharedBackgroundMapDownloader] restoredURLForFilePath:@(path.c_str())];
+    if (restored)
+    {
+      auto const it = std::find(urls.begin(), urls.end(), restored.absoluteString.UTF8String);
+      if (it != urls.end())
+        std::rotate(it, it + 1, urls.end());
+    }
   }
-  // Get urls order from worst to best.
-  std::reverse(urls.begin(), urls.end());
 
-  // MWMStorage delivers queue and start events inline, before a task ID exists. A retry can reuse the country ID.
+  // Storage needs a start event even for a ready map. Both callbacks can synchronously
+  // cancel this attempt and enqueue the same country again.
   auto const lifetime = m_queue.Append(queuedCountry);
   if (lifetime.expired())
     return;
-
   queuedCountry.OnStartDownloading();
   if (lifetime.expired())
     return;
-
+  if (ready)
+  {
+    m_queue.Remove(countryId);
+    queuedCountry.OnDownloadFinished(downloader::DownloadStatus::Completed);
+    return;
+  }
   DownloadFromLastUrl(countryId, path, std::move(urls), lifetime);
 }
 
