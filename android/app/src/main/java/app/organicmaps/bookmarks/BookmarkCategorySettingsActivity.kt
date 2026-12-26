@@ -1,7 +1,6 @@
 package app.organicmaps.bookmarks
 
 import android.content.Intent
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -14,7 +13,7 @@ import app.organicmaps.sdk.bookmarks.data.BookmarkCategory
 
 class BookmarkCategorySettingsActivity : BaseMwmFragmentActivity() {
 
-    override fun getStatusBarStyle(): SystemBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+    override fun getStatusBarStyle(): SystemBarStyle = statusBarStyleForSurfaceToolbar()
 
     /**
      * The manifest asks for adjustResize, which below API 30 is what makes WindowInsetsCompat report

@@ -83,6 +83,12 @@ public abstract class BaseMwmFragmentActivity extends AppCompatActivity
     return SystemBarStyle.dark(Color.TRANSPARENT);
   }
 
+  @NonNull
+  protected static SystemBarStyle statusBarStyleForSurfaceToolbar()
+  {
+    return SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT);
+  }
+
   /**
    * Use this safe method instead of {@link #onCreate(Bundle savedInstanceState)}.
    * When this method is called, the SDK is ready for this screen, see {@link #requiresMapsReady()}.

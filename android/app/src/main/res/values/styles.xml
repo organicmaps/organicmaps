@@ -94,6 +94,8 @@
     <item name="android:layout_width">0dp</item>
     <item name="android:layout_height">@dimen/routing_toolbar_cell_height</item>
     <item name="android:layout_weight">1</item>
+    <item name="android:clickable">true</item>
+    <item name="android:focusable">true</item>
   </style>
 
   <style name="MwmWidget.Button.Primary">
@@ -205,14 +207,6 @@
     <item name="windowActionBarOverlay">true</item>
   </style>
 
-  <style
-    name="MwmWidget.ToolbarTheme.DownButton"
-    parent="ThemeOverlay.MaterialComponents.Dark.ActionBar">
-    <item name="android:gravity">center_vertical</item>
-    <item name="colorAccent">@android:color/white</item>
-    <item name="android:homeAsUpIndicator">@drawable/ic_down</item>
-  </style>
-
   <!-- Cannot inherit MwmWidget.ToolbarStyle: that family is a Dark.ActionBar overlay, where
        ?android:textColorPrimary resolves to white and the light theme breaks. -->
   <style name="MwmWidget.Toolbar.Card" parent="">
@@ -278,8 +272,8 @@
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">@dimen/height_item_oneline</item>
     <item name="android:gravity">center_vertical</item>
-    <item name="android:paddingStart">@dimen/margin_base_plus</item>
-    <item name="android:paddingEnd">@dimen/margin_base_plus</item>
+    <item name="android:paddingStart">@dimen/margin_base</item>
+    <item name="android:paddingEnd">@dimen/margin_base</item>
     <item name="android:background">?clickableBackground</item>
     <item name="android:drawablePadding">@dimen/margin_base_plus</item>
     <item name="android:textAppearance">@style/MwmTextAppearance.Body1</item>

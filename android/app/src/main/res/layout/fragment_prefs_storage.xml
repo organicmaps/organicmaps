@@ -1,15 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:tools="http://schemas.android.com/tools"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent"
-              android:orientation="vertical">
-  <TextView android:id="@+id/header"
-            style="@style/MwmWidget.TextView.Item"
-            tools:text="/storage/mnt/"/>
-
-  <ListView android:id="@+id/list"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            tools:listitem="@layout/item_storage"/>
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="vertical"
+  android:paddingStart="@dimen/margin_base"
+  android:paddingTop="@dimen/margin_base"
+  android:paddingEnd="@dimen/margin_base">
+  <TextView
+    android:id="@+id/header"
+    style="@style/MwmWidget.SettingsCardLabel"
+    tools:text="/storage/mnt/"/>
+  <com.google.android.material.card.MaterialCardView
+    style="@style/MwmWidget.SettingsCard">
+    <ListView
+      android:id="@+id/list"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:divider="@drawable/settings_list_divider"
+      android:dividerHeight="@dimen/divider_height"
+      tools:listitem="@layout/item_storage"/>
+  </com.google.android.material.card.MaterialCardView>
 </LinearLayout>

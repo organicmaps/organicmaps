@@ -20,7 +20,6 @@ import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
-import androidx.preference.SeekBarPreference;
 import androidx.preference.TwoStatePreference;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
@@ -46,7 +45,7 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
   private ListPreference mTtsPrefLanguages;
   @NonNull
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private SeekBarPreference mTtsVolume;
+  private SliderPreference mTtsVolume;
   @NonNull
   @SuppressWarnings("NotNullFieldNotInitialized")
   private TwoStatePreference mTtsPrefStreetNames;
@@ -304,15 +303,14 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
   private void initVolume()
   {
     mTtsVolume = getPreference(getString(R.string.pref_tts_volume));
-    mTtsVolume.setMin((int) (Config.TTS.Defaults.VOLUME_MIN * 100));
-    mTtsVolume.setMax((int) (Config.TTS.Defaults.VOLUME_MAX * 100));
-    mTtsVolume.setUpdatesContinuously(true);
+    mTtsVolume.setValueFrom((int) (Config.TTS.Defaults.VOLUME_MIN * 100));
+    mTtsVolume.setValueTo((int) (Config.TTS.Defaults.VOLUME_MAX * 100));
     mTtsVolume.setOnPreferenceClickListener(preference -> {
       setTtsVolume(Config.TTS.Defaults.VOLUME);
       return true;
     });
     mTtsVolume.setOnPreferenceChangeListener((preference, newValue) -> {
-      setTtsVolume(((float) ((int) newValue)) / 100);
+      TtsPlayer.INSTANCE.setVolume((int) newValue / 100f);
       return true;
     });
     setTtsVolume(TtsPlayer.INSTANCE.getVolume());
@@ -320,9 +318,8 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
 
   private void setTtsVolume(final float volume)
   {
-    final int volumeInt = (int) (volume * 100);
+    final int volumeInt = Math.round(volume * 100);
     mTtsVolume.setValue(volumeInt);
-    mTtsVolume.setSummary(Integer.toString(volumeInt));
     TtsPlayer.INSTANCE.setVolume(volume);
   }
 

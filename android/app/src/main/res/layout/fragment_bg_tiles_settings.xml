@@ -5,158 +5,141 @@
   xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
-  android:background="?attr/cardBackground"
+  android:clipToPadding="false"
   android:fillViewport="true"
   android:scrollbars="none">
 
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:paddingStart="@dimen/margin_base"
+    android:paddingTop="@dimen/margin_base"
+    android:paddingEnd="@dimen/margin_base">
 
-    <LinearLayout
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:minHeight="@dimen/height_block_base"
-      android:orientation="horizontal"
-      android:paddingStart="@dimen/margin_base"
-      android:paddingEnd="@dimen/margin_base">
-      <TextView
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical"
-        android:layout_weight="1"
-        android:text="@string/pref_bg_tiles_title"
-        android:textAppearance="?android:attr/textAppearanceMedium"
-        android:textColor="?android:attr/textColorPrimary"/>
-      <androidx.appcompat.widget.SwitchCompat
+    <com.google.android.material.card.MaterialCardView
+      style="@style/MwmWidget.SettingsCard">
+      <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/bg_tiles_enabled"
-        android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:padding="@dimen/margin_half_double_plus"/>
-    </LinearLayout>
+        style="@style/MwmWidget.SettingsSwitch"
+        android:text="@string/pref_bg_tiles_title"/>
+    </com.google.android.material.card.MaterialCardView>
 
-    <include layout="@layout/list_divider"/>
-
-    <LinearLayout
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:orientation="vertical"
-      android:paddingStart="@dimen/margin_base"
-      android:paddingTop="@dimen/margin_half_plus"
-      android:paddingEnd="@dimen/margin_base"
-      android:paddingBottom="@dimen/margin_half">
-      <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/pref_bg_tiles_url_title"
-        android:textAppearance="?android:attr/textAppearanceMedium"
-        android:textColor="?android:attr/textColorPrimary"/>
-      <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/bg_tiles_url_input"
-        style="@style/MwmWidget.Editor.CustomTextInput"
-        android:textColorHint="?android:textColorSecondary"
-        app:hintAnimationEnabled="false">
-        <com.google.android.material.textfield.TextInputEditText
-          android:id="@+id/bg_tiles_url"
-          style="@style/MwmWidget.Editor.CustomTextInput"
-          android:hint="https://xxx.yyy/{z}/{x}/{y}.png"
-          tools:ignore="HardcodedText"
-          android:importantForAutofill="no"
-          android:inputType="textUri"
-          android:singleLine="true"/>
-      </com.google.android.material.textfield.TextInputLayout>
-    </LinearLayout>
-
-    <include layout="@layout/list_divider"/>
-
-    <LinearLayout
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:orientation="vertical"
-      android:paddingTop="@dimen/margin_half_plus"
-      android:paddingBottom="@dimen/margin_quarter">
+    <com.google.android.material.card.MaterialCardView
+      style="@style/MwmWidget.SettingsCard">
       <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/margin_base"
-        android:paddingEnd="@dimen/margin_base">
-        <TextView
-          android:layout_width="0dp"
+        style="@style/MwmWidget.SettingsCardContent">
+        <LinearLayout
+          android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:text="@string/pref_bg_tiles_size_title"
-          android:textAppearance="?android:attr/textAppearanceMedium"
-          android:textColor="?android:attr/textColorPrimary"/>
-        <TextView
-          android:id="@+id/bg_tiles_size_value"
-          android:layout_width="wrap_content"
+          android:orientation="vertical"
+          android:paddingStart="@dimen/margin_base"
+          android:paddingTop="@dimen/margin_half_plus"
+          android:paddingEnd="@dimen/margin_base"
+          android:paddingBottom="@dimen/margin_half">
+          <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/pref_bg_tiles_url_title"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textColor="?android:attr/textColorPrimary"/>
+          <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/bg_tiles_url_input"
+            style="@style/MwmWidget.Editor.CustomTextInput"
+            android:textColorHint="?android:textColorSecondary"
+            app:hintAnimationEnabled="false">
+            <com.google.android.material.textfield.TextInputEditText
+              android:id="@+id/bg_tiles_url"
+              style="@style/MwmWidget.Editor.CustomTextInput"
+              android:hint="https://xxx.yyy/{z}/{x}/{y}.png"
+              tools:ignore="HardcodedText"
+              android:importantForAutofill="no"
+              android:inputType="textUri"
+              android:singleLine="true"/>
+          </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <LinearLayout
+          android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:textAppearance="?android:attr/textAppearanceMedium"
-          android:textColor="?android:attr/textColorSecondary"/>
+          android:orientation="vertical"
+          android:paddingTop="@dimen/margin_half_plus"
+          android:paddingBottom="@dimen/margin_quarter">
+          <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/margin_base"
+            android:paddingEnd="@dimen/margin_base">
+            <TextView
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_weight="1"
+              android:text="@string/pref_bg_tiles_size_title"
+              android:textAppearance="?android:attr/textAppearanceMedium"
+              android:textColor="?android:attr/textColorPrimary"/>
+            <TextView
+              android:id="@+id/bg_tiles_size_value"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:textAppearance="?android:attr/textAppearanceMedium"
+              android:textColor="?android:attr/textColorSecondary"/>
+          </LinearLayout>
+          <com.google.android.material.slider.Slider
+            android:id="@+id/bg_tiles_size"
+            style="@style/MwmWidget.Slider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/margin_half"
+            android:layout_marginEnd="@dimen/margin_half"
+            android:stepSize="1"
+            android:valueFrom="1"
+            android:valueTo="1000"/>
+        </LinearLayout>
+
+        <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical"
+          android:paddingTop="@dimen/margin_half_plus"
+          android:paddingBottom="@dimen/margin_quarter">
+          <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/margin_base"
+            android:paddingEnd="@dimen/margin_base">
+            <TextView
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_weight="1"
+              android:text="@string/pref_bg_tiles_opacity_title"
+              android:textAppearance="?android:attr/textAppearanceMedium"
+              android:textColor="?android:attr/textColorPrimary"/>
+            <TextView
+              android:id="@+id/bg_tiles_opacity_value"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:textAppearance="?android:attr/textAppearanceMedium"
+              android:textColor="?android:attr/textColorSecondary"/>
+          </LinearLayout>
+          <com.google.android.material.slider.Slider
+            android:id="@+id/bg_tiles_opacity"
+            style="@style/MwmWidget.Slider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/margin_half"
+            android:layout_marginEnd="@dimen/margin_half"
+            android:stepSize="1"
+            android:valueFrom="0"
+            android:valueTo="100"/>
+        </LinearLayout>
       </LinearLayout>
-      <com.google.android.material.slider.Slider
-        android:id="@+id/bg_tiles_size"
-        style="@style/MwmWidget.Slider"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/margin_half"
-        android:layout_marginEnd="@dimen/margin_half"
-        android:stepSize="1"
-        android:valueFrom="1"
-        android:valueTo="1000"/>
-    </LinearLayout>
-
-    <include layout="@layout/list_divider"/>
-
-    <LinearLayout
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:orientation="vertical"
-      android:paddingTop="@dimen/margin_half_plus"
-      android:paddingBottom="@dimen/margin_quarter">
-      <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/margin_base"
-        android:paddingEnd="@dimen/margin_base">
-        <TextView
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:text="@string/pref_bg_tiles_opacity_title"
-          android:textAppearance="?android:attr/textAppearanceMedium"
-          android:textColor="?android:attr/textColorPrimary"/>
-        <TextView
-          android:id="@+id/bg_tiles_opacity_value"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:textAppearance="?android:attr/textAppearanceMedium"
-          android:textColor="?android:attr/textColorSecondary"/>
-      </LinearLayout>
-      <com.google.android.material.slider.Slider
-        android:id="@+id/bg_tiles_opacity"
-        style="@style/MwmWidget.Slider"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/margin_half"
-        android:layout_marginEnd="@dimen/margin_half"
-        android:stepSize="1"
-        android:valueFrom="0"
-        android:valueTo="100"/>
-    </LinearLayout>
-
-    <include layout="@layout/list_divider"/>
+    </com.google.android.material.card.MaterialCardView>
 
     <TextView
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:padding="@dimen/margin_base"
-      android:text="@string/pref_bg_tiles_disclaimer"
-      android:textAppearance="?android:attr/textAppearanceSmall"
-      android:textColor="?android:attr/textColorSecondary"/>
+      style="@style/MwmWidget.SettingsCardLabel"
+      android:text="@string/pref_bg_tiles_disclaimer"/>
 
   </LinearLayout>
 </androidx.core.widget.NestedScrollView>

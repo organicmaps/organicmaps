@@ -18,7 +18,7 @@
       app:isPreferenceVisible="false"
       tools:isPreferenceVisible="true"
       android:title="@string/pref_tts_language_title" />
-  <SeekBarPreference
+  <app.organicmaps.settings.SliderPreference
       android:key="@string/pref_tts_volume"
       app:isPreferenceVisible="false"
       tools:isPreferenceVisible="true"
@@ -46,7 +46,6 @@
   <ListPreference
       android:key="@string/pref_tts_speed_cameras"
       android:title="@string/speedcams_alert_title"
-      app:singleLineTitle="false"
       android:entries="@array/speed_cameras"
       android:entryValues="@array/speed_cameras_values"
       android:defaultValue="@string/auto_enum_value" />

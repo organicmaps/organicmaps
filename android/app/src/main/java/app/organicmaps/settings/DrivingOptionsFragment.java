@@ -5,9 +5,11 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.RadioButton;
+import android.widget.TextView;
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.view.ViewCompat;
 import app.organicmaps.R;
@@ -17,7 +19,7 @@ import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.settings.RoadType;
 import app.organicmaps.util.UiUtils;
-import app.organicmaps.util.WindowInsetUtils.PaddingInsetsListener;
+import app.organicmaps.util.WindowInsetUtils.BaselinePaddingInsetsListener;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -47,7 +49,7 @@ public class DrivingOptionsFragment extends BaseMwmToolbarFragment
     View root = inflater.inflate(R.layout.fragment_driving_options, container, false);
     mRouter = savedInstanceState != null ? Router.valueOf(savedInstanceState.getInt(BUNDLE_ROUTER)) : initialRouter();
     initViews(root);
-    ViewCompat.setOnApplyWindowInsetsListener(mContent, new PaddingInsetsListener(false, true, true, true));
+    ViewCompat.setOnApplyWindowInsetsListener(mContent, BaselinePaddingInsetsListener.excludeTop());
     for (Router router : Router.values())
     {
       final String key = roadTypesKey(router);
@@ -147,6 +149,7 @@ public class DrivingOptionsFragment extends BaseMwmToolbarFragment
 
   private void bindOptions(@NonNull View root)
   {
+    ((TextView) root.findViewById(R.id.router_title)).setText(routerTitle(mRouter));
     bindOption(root, R.id.avoid_tolls_btn, RoadType.Toll);
     bindOption(root, R.id.avoid_motorways_btn, RoadType.Motorway);
     bindOption(root, R.id.avoid_ferries_btn, RoadType.Ferry);
@@ -155,11 +158,23 @@ public class DrivingOptionsFragment extends BaseMwmToolbarFragment
     bindOption(root, R.id.avoid_difficult_trails_btn, RoadType.DifficultTrail);
   }
 
+  @StringRes
+  private static int routerTitle(@NonNull Router router)
+  {
+    return switch (router)
+    {
+      case Vehicle -> R.string.routing_options_driving;
+      case Pedestrian -> R.string.routing_options_walking;
+      case Bicycle -> R.string.routing_options_cycling;
+      default -> throw new IllegalStateException("No routing options for " + router);
+    };
+  }
+
   private void bindOption(@NonNull View root, @IdRes int buttonId, @NonNull RoadType roadType)
   {
     final Router router = mRouter;
     SwitchCompat button = root.findViewById(buttonId);
-    UiUtils.showIf(RoutingOptions.supportsOption(router, roadType), (View) button.getParent());
+    UiUtils.showIf(RoutingOptions.supportsOption(router, roadType), button);
     button.setOnCheckedChangeListener(null);
     button.setChecked(RoutingOptions.hasOption(router, roadType));
     // Another mode's settings are shown as they are, without animating the switches.

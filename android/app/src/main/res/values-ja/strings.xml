@@ -196,11 +196,13 @@
     <!-- Length of track in cell that describes route -->
     <string name="length">距離</string>
     <string name="share_my_location">現在地を共有する</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">一般</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">情報</string>
     <string name="prefs_group_route">ナビゲーション</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">地図とデータ</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">詳細設定</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">地図上の「+」と「-」ボタン</string>
     <string name="pref_zoom_summary">画面上に表示</string>
@@ -893,6 +895,8 @@
     <string name="hide_area">エリアを非表示</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">エリアを表示</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">地図</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

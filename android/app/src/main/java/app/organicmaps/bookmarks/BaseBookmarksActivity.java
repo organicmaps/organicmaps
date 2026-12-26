@@ -1,6 +1,5 @@
 package app.organicmaps.bookmarks;
 
-import android.graphics.Color;
 import androidx.activity.SystemBarStyle;
 import androidx.annotation.CallSuper;
 import androidx.annotation.NonNull;
@@ -21,7 +20,7 @@ public abstract class BaseBookmarksActivity extends BaseToolbarActivity
   @Override
   protected SystemBarStyle getStatusBarStyle()
   {
-    return SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT);
+    return statusBarStyleForSurfaceToolbar();
   }
 
   @CallSuper

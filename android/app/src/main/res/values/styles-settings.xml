@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="MwmTheme.Preferences" parent="PreferenceThemeOverlay">
+    <item name="dialogPreferenceStyle">@style/MwmPreference.Dialog</item>
+    <item name="switchPreferenceCompatStyle">@style/MwmPreference.Switch</item>
+    <item name="preferenceCategoryStyle">@style/MwmPreference.Category</item>
+  </style>
+
+  <style name="MwmPreference.Dialog" parent="Preference.DialogPreference.Material">
+    <item name="singleLineTitle">false</item>
+  </style>
+
+  <style name="MwmPreference.Switch" parent="Preference.SwitchPreferenceCompat.Material">
+    <item name="singleLineTitle">false</item>
+    <item name="android:widgetLayout">@layout/preference_widget_material_switch</item>
+  </style>
+
+  <style name="MwmPreference.Category" parent="Preference.Category.Material">
+    <item name="android:layout">@layout/preference_settings_category</item>
+  </style>
+
+  <!-- Material 3 colors which MaterialSwitch needs and the Material 2 app theme does not define. -->
+  <style name="ThemeOverlay.Settings.Switch" parent="">
+    <item name="colorPrimary">?colorAccent</item>
+    <item name="colorOnPrimary">@color/white_primary</item>
+    <item name="colorPrimaryContainer">@color/white_primary</item>
+    <item name="colorOnPrimaryContainer">?colorAccent</item>
+    <item name="colorOnSurface">?android:textColorPrimary</item>
+    <item name="colorOnSurfaceVariant">?android:textColorSecondary</item>
+    <item name="colorOutline">?iconTint</item>
+    <item name="colorSurface">?cardBackground</item>
+    <item name="colorSurfaceContainerHighest">?windowBackgroundForced</item>
+  </style>
+
+  <style name="ThemeOverlay.Settings.Segments" parent="">
+    <item name="routingTabActiveBg">@color/settings_segment_active_bg</item>
+  </style>
+
+  <style name="MwmWidget.Toolbar.Settings" parent="MwmWidget.Toolbar.Card">
+    <item name="android:background">?windowBackgroundForced</item>
+  </style>
+
+  <style name="MwmWidget.SettingsCard" parent="Widget.MaterialComponents.CardView">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginBottom">@dimen/margin_base</item>
+    <item name="cardBackgroundColor">?cardBackground</item>
+    <item name="cardCornerRadius">@dimen/settings_card_corner_radius</item>
+    <item name="cardElevation">0dp</item>
+  </style>
+
+  <style name="MwmWidget.SettingsCardContent">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:orientation">vertical</item>
+    <item name="android:divider">?android:attr/listDivider</item>
+    <item name="android:dividerPadding">@dimen/margin_base</item>
+    <item name="android:showDividers">middle</item>
+  </style>
+
+  <style name="MwmTextAppearance.SettingsTitle" parent="MwmTextAppearance.Body3">
+    <item name="android:fontFamily">@string/robotoMedium</item>
+    <item name="android:textColor">@color/settings_section_title</item>
+  </style>
+
+  <style name="MwmWidget.SettingsCardLabel">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:paddingStart">@dimen/margin_base</item>
+    <item name="android:paddingEnd">@dimen/margin_base</item>
+    <item name="android:paddingBottom">@dimen/margin_half</item>
+    <item name="android:textAppearance">@style/MwmTextAppearance.Body3</item>
+  </style>
+
+  <style name="MwmWidget.TextView.Item.Multiline">
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:minHeight">@dimen/height_item_oneline</item>
+    <item name="android:paddingTop">@dimen/margin_half</item>
+    <item name="android:paddingBottom">@dimen/margin_half</item>
+  </style>
+
+  <style name="MwmWidget.MaterialSwitch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+    <item name="materialThemeOverlay">@style/ThemeOverlay.Settings.Switch</item>
+  </style>
+
+  <style name="MwmWidget.SettingsSwitch" parent="MwmWidget.MaterialSwitch">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:minHeight">@dimen/height_item_oneline</item>
+    <item name="android:paddingStart">@dimen/margin_base</item>
+    <item name="android:paddingEnd">@dimen/margin_base</item>
+    <item name="android:background">?clickableBackground</item>
+    <item name="android:textAppearance">?android:attr/textAppearanceListItem</item>
+    <item name="android:textColor">?android:attr/textColorPrimary</item>
+  </style>
+</resources>

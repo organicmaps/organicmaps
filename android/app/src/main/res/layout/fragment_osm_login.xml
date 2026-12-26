@@ -6,9 +6,12 @@
   android:layout_width="match_parent"
   android:layout_height="match_parent"
   android:orientation="vertical">
-  <include
+  <androidx.appcompat.widget.Toolbar
     android:id="@+id/toolbar"
-    layout="@layout/toolbar_default" />
+    style="@style/MwmWidget.Toolbar.Card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:theme="@style/ThemeOverlay.Mwm.Toolbar.Card"/>
   <ScrollView
     android:id="@+id/scrollView"
     android:layout_width="match_parent"
