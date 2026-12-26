@@ -1503,59 +1503,44 @@ void BookmarkManager::SortByDistance(std::vector<SortBookmarkData> const & bookm
   }
 }
 
+std::vector<BookmarkManager::SortBookmarkData const *> BookmarkManager::GetBookmarksByTime(
+    std::vector<SortBookmarkData> const & bookmarks)
+{
+  std::vector<SortBookmarkData const *> sortedMarks;
+  sortedMarks.reserve(bookmarks.size());
+  for (auto const & mark : bookmarks)
+    sortedMarks.push_back(&mark);
+
+  std::ranges::stable_sort(sortedMarks, std::ranges::greater{},
+                           [](auto const * mark) { return TimestampSortKey(mark->m_timestamp); });
+  return sortedMarks;
+}
+
 void BookmarkManager::SortByTime(std::vector<SortBookmarkData> const & bookmarksForSort,
                                  SortedBlocksCollection & sortedBlocks)
 {
-  std::vector<SortBookmarkData const *> sortedMarks;
-  sortedMarks.reserve(bookmarksForSort.size());
-  for (auto const & mark : bookmarksForSort)
-    sortedMarks.push_back(&mark);
-
-  std::stable_sort(sortedMarks.begin(), sortedMarks.end(),
-                   [](SortBookmarkData const * lbm, SortBookmarkData const * rbm)
-  { return TimestampSortKey(lbm->m_timestamp) > TimestampSortKey(rbm->m_timestamp); });
-
+  auto const sortedMarks = GetBookmarksByTime(bookmarksForSort);
   auto const currentTime = kml::TimestampClock::now();
 
   std::optional<SortedByTimeBlockType> lastBlockType;
-  SortedBlock currentBlock;
-  for (auto mark : sortedMarks)
+  for (auto const * mark : sortedMarks)
   {
-    auto currentBlockType = SortedByTimeBlockType::Others;
-    if (mark->m_timestamp != kml::Timestamp{})
-      currentBlockType = GetSortedByTimeBlockType(currentTime - mark->m_timestamp);
-
-    if (!lastBlockType)
+    auto const blockType = mark->m_timestamp == kml::Timestamp{}
+                             ? SortedByTimeBlockType::Others
+                             : GetSortedByTimeBlockType(currentTime - mark->m_timestamp);
+    if (blockType != lastBlockType)
     {
-      lastBlockType = currentBlockType;
-      currentBlock.m_blockName = GetSortedByTimeBlockName(currentBlockType);
+      sortedBlocks.emplace_back().m_blockName = GetSortedByTimeBlockName(blockType);
+      lastBlockType = blockType;
     }
-
-    if (currentBlockType != *lastBlockType)
-    {
-      sortedBlocks.push_back(currentBlock);
-      currentBlock = SortedBlock();
-      currentBlock.m_blockName = GetSortedByTimeBlockName(currentBlockType);
-    }
-    lastBlockType = currentBlockType;
-    currentBlock.m_markIds.push_back(mark->m_id);
+    sortedBlocks.back().m_markIds.push_back(mark->m_id);
   }
-  if (!currentBlock.m_markIds.empty())
-    sortedBlocks.push_back(currentBlock);
 }
 
 void BookmarkManager::SortByType(std::vector<SortBookmarkData> const & bookmarksForSort,
                                  SortedBlocksCollection & sortedBlocks)
 {
-  std::vector<SortBookmarkData const *> sortedMarks;
-  sortedMarks.reserve(bookmarksForSort.size());
-  for (auto const & mark : bookmarksForSort)
-    sortedMarks.push_back(&mark);
-
-  std::stable_sort(sortedMarks.begin(), sortedMarks.end(),
-                   [](SortBookmarkData const * lbm, SortBookmarkData const * rbm)
-  { return TimestampSortKey(lbm->m_timestamp) > TimestampSortKey(rbm->m_timestamp); });
-
+  auto const sortedMarks = GetBookmarksByTime(bookmarksForSort);
   std::map<BookmarkBaseType, size_t> typesCount;
   size_t othersTypeMarksCount = 0;
   for (auto mark : sortedMarks)
@@ -1676,17 +1661,19 @@ void BookmarkManager::GetSortedCategory(SortParams const & params)
   CHECK(params.m_onResults != nullptr, ());
 
   auto const * group = GetGroup(params.m_groupId);
+  bool const byName = params.m_sortingType == SortingType::ByName;
+  auto const language = byName ? languages::GetCurrentMapLanguage() : std::string{};
 
   std::vector<SortBookmarkData> bookmarksForSort;
   bookmarksForSort.reserve(group->GetUserMarks().size());
   for (auto markId : group->GetUserMarks())
   {
     auto const * bm = GetBookmark(markId);
-    bookmarksForSort.emplace_back(bm->GetData(), bm->GetAddress());
+    bookmarksForSort.emplace_back(bm->GetData(), bm->GetAddress(), byName ? &language : nullptr);
   }
 
-  auto const languageNorm = languages::Normalize(languages::GetCurrentMapLanguage());
-  auto const * nameLanguage = params.m_sortingType == SortingType::ByName ? &languageNorm : nullptr;
+  auto const languageNorm = byName ? languages::Normalize(language) : std::string{};
+  auto const * nameLanguage = byName ? &languageNorm : nullptr;
 
   std::vector<SortTrackData> tracksForSort;
   tracksForSort.reserve(group->GetUserLines().size());

@@ -708,9 +708,10 @@ private:
 
   struct SortBookmarkData
   {
-    SortBookmarkData(kml::BookmarkData const & bmData, search::ReverseGeocoder::RegionAddress const & address)
+    SortBookmarkData(kml::BookmarkData const & bmData, search::ReverseGeocoder::RegionAddress const & address,
+                     std::string const * language)
       : m_id(bmData.m_id)
-      , m_name(GetPreferredBookmarkName(bmData))
+      , m_name(language ? kml::GetPreferredBookmarkName(bmData, *language) : std::string{})
       , m_point(bmData.m_point)
       , m_type(GetBookmarkMatchInfo(bmData.m_featureTypes).m_type)
       , m_timestamp(bmData.m_timestamp)
@@ -747,6 +748,7 @@ private:
 
   void SortByDistance(std::vector<SortBookmarkData> const & bookmarksForSort, m2::PointD const & myPosition,
                       SortedBlocksCollection & sortedBlocks);
+  static std::vector<SortBookmarkData const *> GetBookmarksByTime(std::vector<SortBookmarkData> const & bookmarks);
   static void SortByTime(std::vector<SortBookmarkData> const & bookmarksForSort, SortedBlocksCollection & sortedBlocks);
   static void SortByType(std::vector<SortBookmarkData> const & bookmarksForSort, SortedBlocksCollection & sortedBlocks);
   static void SortByName(std::vector<SortBookmarkData> const & bookmarksForSort,
