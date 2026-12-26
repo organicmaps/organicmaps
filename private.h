@@ -13,6 +13,4 @@
   R"({"servers":["https://cdn-nl1.organicmaps.app/","https://cdn-uk1.organicmaps.app/","https://cdn.organicmaps.app/"],"terrainServers":["https://cdn-nl1.organicmaps.app/","https://cdn-uk1.organicmaps.app/","https://cdn.organicmaps.app/"]})"
 #define DEFAULT_CONNECTION_CHECK_IP "162.55.100.169"  // For now the IP of cdn.organicmaps.app
 #define TRAFFIC_DATA_BASE_URL ""
-#define USER_BINDING_PKCS12 ""
-#define USER_BINDING_PKCS12_PASSWORD ""
 #define KAYAK_AFFILIATE_ID "kan_267335"
