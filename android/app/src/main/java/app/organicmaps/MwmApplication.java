@@ -12,7 +12,6 @@ import android.os.Build;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.UiThread;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleObserver;
@@ -42,7 +41,6 @@ import app.organicmaps.util.ThemeSwitcher;
 import app.organicmaps.util.Utils;
 import app.organicmaps.widget.TrackRecordingWidget;
 import java.io.IOException;
-import java.lang.ref.WeakReference;
 
 public class MwmApplication extends Application implements Application.ActivityLifecycleCallbacks
 {
@@ -57,19 +55,9 @@ public class MwmApplication extends Application implements Application.ActivityL
   @NonNull
   private DisplayManager mDisplayManager;
 
-  @Nullable
-  private WeakReference<Activity> mTopActivity;
-
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
   public static MwmApplication sInstance;
-
-  @UiThread
-  @Nullable
-  public Activity getTopActivity()
-  {
-    return mTopActivity != null ? mTopActivity.get() : null;
-  }
 
   @NonNull
   public SubwayManager getSubwayManager()
@@ -204,14 +192,12 @@ public class MwmApplication extends Application implements Application.ActivityL
     Logger.d(TAG, "activity = " + activity);
     Utils.showOnLockScreen(Config.isShowOnLockScreenEnabled(), activity);
     getSensorHelper().setRotation(activity.getWindowManager().getDefaultDisplay().getRotation());
-    mTopActivity = new WeakReference<>(activity);
   }
 
   @Override
   public void onActivityPaused(@NonNull Activity activity)
   {
     Logger.d(TAG, "activity = " + activity);
-    mTopActivity = null;
   }
 
   @Override
