@@ -72,21 +72,6 @@ public:
     return res;
   }
 
-  T Back(bool doPop)
-  {
-    std::unique_lock lock(m_condLock);
-
-    if (WaitNonEmpty(lock))
-      return T();
-
-    T res = m_list.back();
-
-    if (doPop)
-      m_list.pop_back();
-
-    return res;
-  }
-
   size_t Size() const
   {
     std::unique_lock lock(m_condLock);

@@ -741,12 +741,6 @@ UNIT_TEST(StorageTest_GetAffiliations)
     TEST_EQUAL(storage.GetAffiliations()->at(s), indisputableId, ());
 }
 
-UNIT_TEST(StorageTest_HasCountryId)
-{
-  CountriesVec middleEarthCountryIdVec = {"Arnor", "Mordor", "Rhovanion", "Rhun", "Gondor", "Eriador", "Rohan"};
-  sort(middleEarthCountryIdVec.begin(), middleEarthCountryIdVec.end());
-}
-
 UNIT_CLASS_TEST(StorageTest, DownloadedMap)
 {
   CountryId const algeriaCentralCountryId = storage.FindCountryIdByFile("Algeria_Central");
