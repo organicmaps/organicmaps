@@ -1,9 +1,5 @@
 #include "search/displayed_categories.hpp"
 
-#include "base/macros.hpp"
-
-#include <algorithm>
-
 namespace search
 {
 DisplayedCategories::DisplayedCategories(CategoriesHolder const & holder) : m_holder(holder)
@@ -16,12 +12,7 @@ DisplayedCategories::DisplayedCategories(CategoriesHolder const & holder) : m_ho
             "category_police",   "category_toilet",     "category_post"};
 }
 
-void DisplayedCategories::Modify(CategoriesModifier & modifier)
-{
-  modifier.Modify(m_keys);
-}
-
-std::vector<std::string> const & DisplayedCategories::GetKeys() const
+DisplayedCategories::Keys const & DisplayedCategories::GetKeys() const
 {
   return m_keys;
 }

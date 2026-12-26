@@ -20,7 +20,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <unordered_set>
 #include <vector>
 
 class DataSource;
@@ -156,14 +155,8 @@ private:
   m2::RectD m_viewport;
   bool m_isViewportInitialized = false;
 
-  // Viewport search callback should be changed every time when SearchAPI::PokeSearchInViewport
-  // is called and we need viewport search params to construct it.
-  search::ViewportSearchParams m_viewportParams;
-
-  // Same as the one in bookmarks::Processor. Duplicated here because
-  // it is easier than obtaining the information about a group asynchronously
-  // from |m_engine|.
-  std::unordered_set<kml::MarkGroupId> m_indexableGroups;
+  // Rebuild the results callback for each new viewport, keeping the latest completion handler.
+  search::ViewportSearchParams::OnCompleted m_onViewportSearchCompleted;
 };
 
 namespace search

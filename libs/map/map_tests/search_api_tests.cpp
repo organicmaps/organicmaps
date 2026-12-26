@@ -19,7 +19,6 @@
 
 #include "indexer/classificator.hpp"
 
-#include <atomic>
 #include <functional>
 #include <future>
 #include <memory>
@@ -87,49 +86,37 @@ UNIT_CLASS_TEST(SearchAPITest, MultipleViewportsRequests)
     builder.Add(cafe4);
   });
 
-  atomic<int> stage{0};
-
-  promise<void> promise0;
-  auto future0 = promise0.get_future();
-
-  promise<void> promise1;
-  auto future1 = promise1.get_future();
-
   ViewportSearchParams params;
   params.m_query = "cafe ";
   params.m_inputLocale = "en";
 
+  promise<void> first;
   params.m_onCompleted = [&](Results const & results)
   {
-    TEST(!results.IsEndedCancelled(), ());
-
-    if (!results.IsEndMarker())
-      return;
-
-    if (stage == 0)
-    {
-      Rules const rules = {ExactMatch(id, cafe1), ExactMatch(id, cafe2)};
-      TEST(MatchResults(m_dataSource, rules, results), ());
-
-      promise0.set_value();
-    }
-    else
-    {
-      TEST_EQUAL(stage, 1, ());
-      Rules const rules = {ExactMatch(id, cafe3), ExactMatch(id, cafe4)};
-      TEST(MatchResults(m_dataSource, rules, results), ());
-
-      promise1.set_value();
-    }
+    TEST(results.IsEndedNormal(), ());
+    Rules const rules = {ExactMatch(id, cafe1), ExactMatch(id, cafe2)};
+    TEST(MatchResults(m_dataSource, rules, results), ());
+    first.set_value();
   };
 
   m_api.OnViewportChanged(m2::RectD(-1, -1, 1, 1));
-  m_api.SearchInViewport(params);
-  future0.wait();
+  auto const started = m_api.SearchInViewport(params);
+  TEST(started, ());
+  first.get_future().wait();
 
-  ++stage;
+  // An identical request is skipped, but a subsequent pan should use the new callback.
+  promise<void> second;
+  params.m_onCompleted = [&](Results const & results)
+  {
+    TEST(results.IsEndedNormal(), ());
+    Rules const rules = {ExactMatch(id, cafe3), ExactMatch(id, cafe4)};
+    TEST(MatchResults(m_dataSource, rules, results), ());
+    second.set_value();
+  };
+  auto const repeated = m_api.SearchInViewport(params);
+  TEST(!repeated, ());
   m_api.OnViewportChanged(m2::RectD(9, 9, 11, 11));
-  future1.wait();
+  second.get_future().wait();
 }
 
 UNIT_CLASS_TEST(SearchAPITest, ViewportPastAntimeridian)

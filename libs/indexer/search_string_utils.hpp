@@ -108,12 +108,8 @@ bool IsStreetSynonymOrAffixOnly(strings::UniString const & s);
 /// Used in native platform code for search in localized strings (cuisines, categories, strings etc.).
 bool ContainsNormalized(std::string const & str, std::string const & substr);
 
-// This class can be used as a filter for street tokens.  As there can
-// be street synonyms in the street name, single street synonym is
-// skipped, but multiple synonyms are left as is. For example, when
-// applied to ["улица", "ленина"] the filter must emit only
-// ["ленина"], but when applied to ["улица", "набережная"] the filter
-// must emit both tokens as is, i.e. ["улица", "набережная"].
+// Skips each street type synonym (or matching prefix when isPrefix is true).
+// Passes every other token and its tag directly to the callback.
 class StreetTokensFilter
 {
 public:
@@ -125,11 +121,6 @@ public:
     , m_withMisprints(withMisprints)
   {}
 
-  // Puts token to the filter. Filter checks following cases:
-  // * when |token| is the first street synonym met so far, it's delayed
-  // * when |token| is the second street synonym met so far,
-  //   callback is called for the |token| and for the previously delayed token
-  // * otherwise, callback is called for the |token|
   void Put(strings::UniString const & token, bool isPrefix, size_t tag);
 
 private:
