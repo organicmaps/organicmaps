@@ -1,7 +1,8 @@
 #pragma once
 
-#include <string>
 #include "routing/router.hpp"
+
+#include <string>
 
 namespace routing
 {
@@ -14,8 +15,8 @@ class RulerRouter : public IRouter
   bool IsTrafficSensitive() const override { return false; }
 
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                  bool adjustToPrevRoute, bool needAlternatives, RouterDelegate const & delegate,
-                                  RoutesResult & result) override;
+                                  RouteAdjustmentContextPtr const & adjustmentContext, bool needAlternatives,
+                                  RouterDelegate const & delegate, RoutesResult & result) override;
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj) override;
 

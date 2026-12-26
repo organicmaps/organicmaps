@@ -15,6 +15,7 @@
 #include "routing/mwm_hierarchy_handler.hpp"
 #include "routing/pedestrian_directions.hpp"
 #include "routing/route.hpp"
+#include "routing/route_adjustment_context.hpp"
 #include "routing/routing_helpers.hpp"
 #include "routing/routing_options.hpp"
 #include "routing/single_vehicle_world_graph.hpp"
@@ -96,8 +97,7 @@ bool IsAlternativeEtaAcceptable(VehicleType vehicleType, double activeEtaSec, do
   return vehicleType == VehicleType::Transit || alternativeEtaSec <= kMaxAltEtaRatio * activeEtaSec;
 }
 
-// The route to follow is built with one strategy and its alternative with the other one. More
-// alternatives would need a list of strategies here and an adjust-cache per route in IndexRouter.
+// The route to follow is built with one strategy and its alternative with the other one.
 RoadRoutingStrategy OtherStrategy(RoadRoutingStrategy strategy)
 {
   return strategy == RoadRoutingStrategy::Normal ? RoadRoutingStrategy::DistanceBiased : RoadRoutingStrategy::Normal;
@@ -410,37 +410,11 @@ std::unique_ptr<WorldGraph> IndexRouter::MakeSingleMwmWorldGraph(RoutingOptions 
   return worldGraph;
 }
 
-void IndexRouter::ClearRouteCalculationState()
+void IndexRouter::ClearState()
 {
   m_roadGraph.ClearState();
   m_directionsEngine->Clear();
   m_dataSource.FreeHandles();
-}
-
-void IndexRouter::ClearCachedRoutes()
-{
-  m_lastRoute.reset();
-  m_lastFakeEdges.reset();
-  m_lastAltRoute.reset();
-  m_lastAltFakeEdges.reset();
-}
-
-void IndexRouter::ClearState()
-{
-  ClearRouteCalculationState();
-  ClearCachedRoutes();
-  m_activeStrategy = RoadRoutingStrategy::Normal;
-}
-
-void IndexRouter::SwapAltRouteToActive()
-{
-  std::swap(m_lastRoute, m_lastAltRoute);
-  std::swap(m_lastFakeEdges, m_lastAltFakeEdges);
-  // Keep rebuilding the variant the user follows instead of the fastest one (issue #13205). Transit
-  // keeps the default weights: its alternative also scales the walking weights that
-  // TransitWorldGraph::CheckLength budgets, so a rebuild with them could find no route at all.
-  if (m_vehicleType != VehicleType::Transit)
-    m_activeStrategy = OtherStrategy(m_activeStrategy);
 }
 
 bool IndexRouter::FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
@@ -487,7 +461,7 @@ void IndexRouter::SetGuides(GuidesTracks && guides)
 }
 
 RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                             bool adjustToPrevRoute, bool needAlternatives,
+                                             RouteAdjustmentContextPtr const & adjustmentContext, bool needAlternatives,
                                              RouterDelegate const & delegate, RoutesResult & result)
 {
   auto const & startPoint = checkpoints.GetStart();
@@ -495,49 +469,52 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
   Route route;
   Route altRoute;
+  RouteAdjustmentContextPtr routeAdjustmentContext;
+  RouteAdjustmentContextPtr altAdjustmentContext;
   RouterResultCode code;
   RouterResultCode altCode = RouterResultCode::RouteNotFound;
 
   try
   {
-    auto const submitted = delegate.GetRoutingOptions();
-    auto const options = submitted ? *submitted : RoutingOptions::LoadFromSettings(m_vehicleType);
-    if (m_routingOptions.GetOptions() != options.GetOptions())
-    {
-      ClearCachedRoutes();
-      m_routingOptions = options;
-    }
-    SCOPE_GUARD(clearCalculationState, [this] { ClearRouteCalculationState(); });
+    auto const options = delegate.GetRoutingOptions();
+    m_routingOptions = options ? *options : RoutingOptions::LoadFromSettings(m_vehicleType);
+    SCOPE_GUARD(clearCalculationState, [this] { ClearState(); });
     m_dataSource.SetCancellable(delegate.GetCancellable());
 
-    // Both the adjustment and the full build below keep the strategy of the route the user follows.
-    // Guides edges are priced at max speed (see SetGuidesGraphParams), above the DistanceBiased cap,
-    // so the tighter heuristic is only valid without them. They are not attached to the graph yet,
-    // hence IsActive() and not IsAttached().
-    m_estimator->SetStrategy(m_activeStrategy, !m_guides.IsActive() /* tightHeuristicAllowed */);
-
+    auto const previous = adjustmentContext.get();
+    // Both adjustment and full rebuilding keep the selected variant (issue #13205). Guides
+    // are not attached yet and may be priced above the DistanceBiased speed cap.
+    auto const activeStrategy = previous ? previous->m_strategy : RoadRoutingStrategy::Normal;
+    m_estimator->SetStrategy(activeStrategy, !m_guides.IsActive() /* tightHeuristicAllowed */);
     bool doCalculate = true;
-    if (adjustToPrevRoute && m_lastRoute && m_lastFakeEdges && finalPoint == m_lastRoute->GetFinish())
+    if (delegate.AllowAdjustment() && previous && previous->m_avoidances == m_routingOptions.GetOptions() &&
+        finalPoint == previous->m_route.GetFinish())
     {
-      double const distanceToRoute = m_lastRoute->CalcDistance(startPoint);
+      double const distanceToRoute = previous->m_route.CalcDistance(startPoint);
       double const distanceToFinish = mercator::DistanceOnEarth(startPoint, finalPoint);
       if (distanceToRoute <= kAdjustRangeM && distanceToFinish >= kMinDistanceToFinishM)
       {
-        // AdjustLengthChecker limits routing weight, not ETA. DistanceBiased weights cover less
-        // distance on fast roads within that budget, so adjustments can need a full rebuild sooner.
-        code = AdjustRoute(checkpoints, startDirection, delegate, route);
+        code = AdjustRoute(checkpoints, startDirection, *previous, delegate, route);
         if (code != RouterResultCode::RouteNotFound)
+        {
           doCalculate = false;
+          if (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings)
+          {
+            // AdjustRoute intentionally reuses the full build's state. Successive adjustments
+            // therefore keep a stable baseline instead of chaining from earlier adjustments.
+            routeAdjustmentContext = adjustmentContext;
+          }
+        }
         else
           LOG(LWARNING,
-              ("Can't adjust route, do full rebuild, prev start:", mercator::ToLatLon(m_lastRoute->GetStart()),
+              ("Can't adjust route, do full rebuild, prev start:", mercator::ToLatLon(previous->m_route.GetStart()),
                "start:", mercator::ToLatLon(startPoint), "finish:", mercator::ToLatLon(finalPoint)));
       }
     }
 
     if (doCalculate)
     {
-      code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
+      code = DoCalculateRoute(checkpoints, startDirection, delegate, route, routeAdjustmentContext);
 
       // Compute an alternative alongside the active route. Only on a full (non-adjust) build and only
       // within a reasonable distance budget — the alternative search costs about 0.5-1x of the
@@ -549,19 +526,10 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       if (needAlternatives && (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings) &&
           !delegate.IsCancelled() && mercator::DistanceOnEarth(startPoint, finalPoint) <= altMaxDistanceM)
       {
-        // Save the active route's adjust-cache; the alternative computation would overwrite it.
-        auto savedLastRoute = std::move(m_lastRoute);
-        auto savedLastFakeEdges = std::move(m_lastFakeEdges);
-        SCOPE_GUARD(restoreActive, [&]
+        SCOPE_GUARD(restoreNormal, [&]
         {
           m_estimator->SetStrategy(RoadRoutingStrategy::Normal);
           m_estimator->SetTransitAltFactors(1.0, 0.0);
-          // Save the alternative route's adjust-cache.
-          m_lastAltRoute = std::move(m_lastRoute);
-          m_lastAltFakeEdges = std::move(m_lastFakeEdges);
-          // Restore the active one.
-          m_lastRoute = std::move(savedLastRoute);
-          m_lastFakeEdges = std::move(savedLastFakeEdges);
         });
 
         if (m_vehicleType == VehicleType::Transit)
@@ -573,9 +541,9 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
         {
           // Guides edges are priced at max speed (see SetGuidesGraphParams call below), above the
           // DistanceBiased cap, so the tighter heuristic is only valid without attached guides.
-          m_estimator->SetStrategy(OtherStrategy(m_activeStrategy), !m_guides.IsAttached() /* tightHeuristicAllowed */);
+          m_estimator->SetStrategy(OtherStrategy(activeStrategy), !m_guides.IsAttached() /* tightHeuristicAllowed */);
         }
-        altCode = DoCalculateRoute(checkpoints, startDirection, delegate, altRoute);
+        altCode = DoCalculateRoute(checkpoints, startDirection, delegate, altRoute, altAdjustmentContext);
       }
     }
   }
@@ -592,6 +560,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
   if (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings)
   {
+    ASSERT(routeAdjustmentContext, ());
     // Calculate middle point of the longest length-diff part. nullopt if routes are equal.
     // Transit is distinguished by fake transit (subway/bus) segments, so compare by geometry;
     // road vehicles compare by real-road feature identity.
@@ -604,9 +573,10 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
                        : altRoute.FindMaxDiffMidpoint(route.GetRouteSegments());
     }
 
-    result.MakeFrom(GetName(), std::move(route));
+    result.MakeFrom(GetName(), std::move(route), std::move(routeAdjustmentContext));
     if (diffMidpoint)
     {
+      ASSERT(altAdjustmentContext, ());
       // Set mid-points for both routes.
       altRoute.SetDiffMidpoint(*diffMidpoint);
 
@@ -617,14 +587,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       if (diffMidpoint)
         active.SetDiffMidpoint(*diffMidpoint);
 
-      result.m_routes.emplace_back(std::move(static_cast<RouteBase &>(altRoute)));
-    }
-    else
-    {
-      // Alt isn't surfaced to the user — drop its adjust-cache so a stale state can't be
-      // promoted by a stray SwapAltRouteToActive.
-      m_lastAltRoute.reset();
-      m_lastAltFakeEdges.reset();
+      result.AddAlternative(std::move(altRoute), std::move(altAdjustmentContext));
     }
   }
 
@@ -765,10 +728,9 @@ void IndexRouter::AddGuidesOsmConnectionsToGraphStarter(size_t checkpointIdxFrom
 }
 
 RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                               RouterDelegate const & delegate, Route & route)
+                                               RouterDelegate const & delegate, Route & route,
+                                               RouteAdjustmentContextPtr & adjustmentContext)
 {
-  m_lastRoute.reset();
-
   TrafficStash::Guard guard(m_trafficStash);
   auto graph = MakeWorldGraph(m_routingOptions);
 
@@ -958,11 +920,12 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
   LOG(LINFO, ("Route length:", route.GetTotalDistanceMeters(), "meters. ETA:", route.GetTotalTimeSec(), "seconds."));
 
-  m_lastRoute = std::make_unique<SegmentedRoute>(checkpoints.GetStart(), checkpoints.GetFinish(), route.GetSubroutes());
+  SegmentedRoute segmentedRoute(checkpoints.GetStart(), checkpoints.GetFinish(), route.GetSubroutes());
   for (Segment const & segment : segments)
-    m_lastRoute->AddStep(segment, mercator::FromLatLon(starter->GetPoint(segment, true /* front */)));
+    segmentedRoute.AddStep(segment, mercator::FromLatLon(starter->GetPoint(segment, true /* front */)));
 
-  m_lastFakeEdges = std::make_unique<FakeEdgesContainer>(std::move(*starter));
+  adjustmentContext = std::make_shared<RouteAdjustmentContext const>(
+      std::move(segmentedRoute), std::move(*starter), m_estimator->GetStrategy(), m_routingOptions.GetOptions());
 
   return RouterResultCode::NoError;
 }
@@ -1294,6 +1257,7 @@ void IndexRouter::SetServiceEndings(FakeEnding const & start, FakeEnding const *
 }
 
 RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
+                                          RouteAdjustmentContext const & adjustmentContext,
                                           RouterDelegate const & delegate, Route & route)
 {
   base::Timer timer;
@@ -1311,20 +1275,22 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
     return RouterResultCode::StartPointNotFound;
   }
 
-  auto const & lastSubroutes = m_lastRoute->GetSubroutes();
+  auto const & previousRoute = adjustmentContext.m_route;
+  auto const & previousFakeEdges = adjustmentContext.m_fakeEdges;
+  auto const & lastSubroutes = previousRoute.GetSubroutes();
   CHECK(!lastSubroutes.empty(), ());
-  auto const & rebuiltSubroute = m_lastRoute->GetSubroute(checkpoints.GetPassedIdx());
+  auto const & rebuiltSubroute = previousRoute.GetSubroute(checkpoints.GetPassedIdx());
 
-  auto const & steps = m_lastRoute->GetSteps();
+  auto const & steps = previousRoute.GetSteps();
   CHECK(!steps.empty(), ());
 
   FakeEnding dummy{};
   auto const startEnding = MakeFakeEnding(startSegments, pointFrom, *graph);
   SetServiceEndings(startEnding, nullptr /* finish */, *graph);
-  IndexGraphStarter starter(startEnding, dummy, m_lastFakeEdges->GetNumFakeEdges(), bestSegmentIsAlmostCodirectional,
+  IndexGraphStarter starter(startEnding, dummy, previousFakeEdges.GetNumFakeEdges(), bestSegmentIsAlmostCodirectional,
                             *graph);
 
-  starter.Append(*m_lastFakeEdges);
+  starter.Append(previousFakeEdges);
 
   // The wave looks for a way to the previous route near the new start, and its edges have the transition
   // penalties. So the previous route edges get them too, but only in the mwm of the start: the wave doesn't
@@ -1365,7 +1331,7 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
   PushPassedSubroutes(checkpoints, subroutes);
 
   size_t subrouteOffset = result.m_path.size();
-  // Append() above copied starter's finish ending from m_lastFakeEdges: it is the whole route's final
+  // Append() above copied starter's finish ending from previousFakeEdges: it is the whole route's final
   // destination, which differs from this leg's finish while an intermediate checkpoint is pending.
   auto const & startProjection = starter.GetJunction(result.m_path[1], true /* front */);
   subroutes.emplace_back(WithProjectionAltitude(starter.GetStartJunction(), startProjection),

@@ -336,7 +336,7 @@ void AssignRouteGeometry(RoutingManager & manager, kml::TrackGeometry const & po
   route.SetRouteSegments(std::move(segments));
   route.SetSubroutes(std::vector<routing::Route::SubrouteAttrs>{{start, finish, 0, points.size() - 1}});
   routing::RoutesResult result;
-  result.MakeFrom("ruler", std::move(route));
+  result.MakeFrom("ruler", std::move(route), nullptr /* adjustmentContext */);
   manager.RoutingSession().AssignRouteForTesting(routing::Route(result.GetActive()),
                                                  routing::RouterResultCode::NoError);
   TEST(manager.IsRouteValid(), ());
@@ -1238,16 +1238,17 @@ UNIT_TEST(RoutingManager_RebuildClearsUnavailableAlternatives)
       return false;
     }
     routing::RouterResultCode CalculateRoute(routing::Checkpoints const & checkpoints, m2::PointD const & direction,
-                                             bool adjust, bool alternatives, routing::RouterDelegate const & delegate,
+                                             routing::RouteAdjustmentContextPtr const & adjustmentContext,
+                                             bool alternatives, routing::RouterDelegate const & delegate,
                                              routing::RoutesResult & result) override
     {
       if (++m_calls == 2)
         return routing::RouterResultCode::RouteNotFound;
-      auto const code = static_cast<routing::IRouter &>(m_ruler).CalculateRoute(checkpoints, direction, adjust,
-                                                                                alternatives, delegate, result);
+      auto const code = static_cast<routing::IRouter &>(m_ruler).CalculateRoute(
+          checkpoints, direction, adjustmentContext, alternatives, delegate, result);
       auto alternative = result.GetActive();
       alternative.SetDiffMidpoint({2, 5});
-      result.m_routes.emplace_back(std::move(alternative));
+      result.AddAlternative(std::move(alternative), nullptr /* adjustmentContext */);
       return code;
     }
 
@@ -2093,7 +2094,8 @@ UNIT_TEST(RoutingManager_MapChangesCancelFailedRoutePreview)
 {
   class NoRouteRouter : public routing::RulerRouter
   {
-    routing::RouterResultCode CalculateRoute(routing::Checkpoints const &, m2::PointD const &, bool, bool,
+    routing::RouterResultCode CalculateRoute(routing::Checkpoints const &, m2::PointD const &,
+                                             routing::RouteAdjustmentContextPtr const &, bool,
                                              routing::RouterDelegate const &, routing::RoutesResult &) override
     {
       return routing::RouterResultCode::RouteNotFound;
@@ -3034,11 +3036,16 @@ UNIT_TEST(RoutingManager_SaveSelectedRoadRoutePreferences)
   TEST_EQUAL(paths.size(), 1, ());
   checkSelectedFile(paths.front());
 
-  // Rebuilding from further along the road now puts the distance-biased route first.
+  // A full rebuild keeps the selected strategy and produces a new adjustment baseline.
   auto const advanced = mercator::FromLatLon(47.35, 8.525);
+  routing::RouteAdjustmentContextPtr selectedContext;
+  manager.RoutingSession().RouteCall([&](routing::RoutesResult const & result)
+  { selectedContext = result.GetActiveAdjustmentContext(); });
+  TEST(selectedContext, ());
   auto const ready = [&](routing::RoutesResult const & result, routing::RouterResultCode code)
   {
     TEST_EQUAL(result.m_routes.size(), 2, ());
+    TEST_NOT_EQUAL(result.GetActiveAdjustmentContext(), selectedContext, ());
     fixture.m_buildCode = code;
   };
   manager.RoutingSession().RebuildRoute(advanced, ready, nullptr, nullptr, routing::RouterDelegate::kNoTimeout,

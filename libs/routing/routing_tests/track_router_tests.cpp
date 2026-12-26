@@ -79,7 +79,7 @@ Route CalcRouteOnCheckpoints(TrackRouter & router, Checkpoints const & checkpoin
 {
   RouterDelegate delegate;
   RoutesResult result;
-  TEST_EQUAL(router.CalculateRoute(checkpoints, m2::PointD::Zero(), false /* adjustToPrevRoute */,
+  TEST_EQUAL(router.CalculateRoute(checkpoints, m2::PointD::Zero(), nullptr /* adjustmentContext */,
                                    false /* needAlternatives */, delegate, result),
              RouterResultCode::NoError, ());
   TEST(result.IsValid(), ());
@@ -599,7 +599,7 @@ UNIT_TEST(TrackRouter_CancelledBuild)
   delegate.Cancel();
   RoutesResult result;
   TEST_EQUAL(router.CalculateRoute(Checkpoints(track.front().GetPoint(), track.back().GetPoint()), m2::PointD::Zero(),
-                                   false, false, delegate, result),
+                                   nullptr, false, delegate, result),
              RouterResultCode::Cancelled, ());
 }
 
