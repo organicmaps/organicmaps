@@ -110,7 +110,8 @@ private:
   QImage m_lastImage;
 };
 
-/// Compares rendered images of the same size. On mismatch, logs difference statistics and saves
-/// <name>-actual.png, <name>-expected.png and <name>-difference-mask.png in the writable directory for CI upload.
-bool ImagesEqual(char const * name, QImage const & actual, QImage const & expected);
+/// Compares rendered images of the same size. blendedRgbTolerance applies only to pixels with equal, non-opaque alpha.
+/// On mismatch, logs difference statistics and saves <name>-actual.png, <name>-expected.png and
+/// <name>-difference-mask.png in the writable directory for CI upload.
+bool ImagesEqual(char const * name, QImage const & actual, QImage const & expected, int blendedRgbTolerance = 0);
 }  // namespace df::test_support

@@ -235,12 +235,12 @@ void ShapeTestFixture::Render()
   m_lastImage = img;
 }
 
-bool ImagesEqual(char const * name, QImage const & actual, QImage const & expected)
+bool ImagesEqual(char const * name, QImage const & actual, QImage const & expected, int blendedRgbTolerance)
 {
   if (actual == expected)
     return true;
 
-  ASSERT(actual.size() == expected.size(), (name));
+  CHECK(actual.size() == expected.size(), (name, actual.width(), actual.height(), expected.width(), expected.height()));
   QImage difference(actual.size(), QImage::Format_RGB32);
   difference.fill(Qt::black);
   uint32_t differentPixels = 0;
@@ -253,19 +253,25 @@ bool ImagesEqual(char const * name, QImage const & actual, QImage const & expect
       auto const expectedPixel = expected.pixel(x, y);
       if (actualPixel == expectedPixel)
         continue;
+      int const rgbDifference = std::max({std::abs(qRed(actualPixel) - qRed(expectedPixel)),
+                                          std::abs(qGreen(actualPixel) - qGreen(expectedPixel)),
+                                          std::abs(qBlue(actualPixel) - qBlue(expectedPixel))});
+      int const alphaDifference = std::abs(qAlpha(actualPixel) - qAlpha(expectedPixel));
+      if (alphaDifference == 0 && qAlpha(actualPixel) < 255 && rgbDifference <= blendedRgbTolerance)
+        continue;
       if (differentPixels == 0)
         LOG(LINFO, ("First image comparison difference", name, x, y, "actual RGBA", qRed(actualPixel),
                     qGreen(actualPixel), qBlue(actualPixel), qAlpha(actualPixel), "expected RGBA", qRed(expectedPixel),
                     qGreen(expectedPixel), qBlue(expectedPixel), qAlpha(expectedPixel)));
       ++differentPixels;
-      maxChannelDifference = std::max({maxChannelDifference, std::abs(qRed(actualPixel) - qRed(expectedPixel)),
-                                       std::abs(qGreen(actualPixel) - qGreen(expectedPixel)),
-                                       std::abs(qBlue(actualPixel) - qBlue(expectedPixel)),
-                                       std::abs(qAlpha(actualPixel) - qAlpha(expectedPixel))});
+      maxChannelDifference = std::max({maxChannelDifference, rgbDifference, alphaDifference});
       // Include alpha-only differences in the visible mask.
       difference.setPixel(x, y, qRgb(255, 0, 255));
     }
   }
+
+  if (differentPixels == 0)
+    return true;
 
   auto const prefix = GetPlatform().WritablePathForFile(name);
   LOG(LINFO, ("Image comparison", name, "different pixels", differentPixels, "maximum channel difference",
