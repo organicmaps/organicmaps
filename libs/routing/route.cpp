@@ -316,12 +316,14 @@ void Route::RebuildFollowedPolyline()
     FollowedPolyline().Swap(m_poly);
     return;
   }
+  ASSERT_LESS(m_currentSubrouteIdx, m_subrouteAttrs.size(), ());
 
   std::vector<m2::PointD> pts;
   pts.reserve(m_routeSegments.size() + 1);
   ForEachPoint([&pts](geometry::PointWithAltitude const & p) { pts.push_back(p.GetPoint()); });
 
-  FollowedPolyline(pts.begin(), pts.end()).Swap(m_poly);
+  // Start at the active leg while retaining geometry and segment indices used by distances and turns.
+  FollowedPolyline(pts.begin(), pts.end(), m_subrouteAttrs[m_currentSubrouteIdx].GetBeginSegmentIdx()).Swap(m_poly);
   UpdatePolySubrouteIdx();
   UpdatePolyFakeIdx();
 }
