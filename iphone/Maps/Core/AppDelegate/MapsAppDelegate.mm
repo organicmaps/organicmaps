@@ -100,7 +100,6 @@ using namespace osm_auth_ios;
 
 - (void)commonInit
 {
-  InitLocalizedStrings();
   GetFramework().SetupMeasurementSystem();
   [[MWMStorage sharedStorage] addObserver:self];
   [MapsAppDelegate customizeAppearance];

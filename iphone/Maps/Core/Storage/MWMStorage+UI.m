@@ -108,18 +108,9 @@
   [self deleteNode:countryId ignoreUnsavedEdits:force error:&error];
   if (error)
   {
-    __weak __typeof(self) ws = self;
-    if (error.code == kStorageCellularForbidden)
+    if (error.code == kStorageHaveUnsavedEdits)
     {
-      [[MWMAlertViewController activeAlertController]
-          presentNoWiFiAlertWithOkBlock:^{
-            [self enableCellularDownload:YES];
-            [ws deleteNode:countryId];
-          }
-                         andCancelBlock:nil];
-    }
-    else if (error.code == kStorageHaveUnsavedEdits)
-    {
+      __weak __typeof(self) ws = self;
       [[MWMAlertViewController activeAlertController]
           presentUnsavedEditsAlertWithOkBlock:^{ [ws deleteNode:countryId ignoreUnsavedEdits:YES]; }];
     }

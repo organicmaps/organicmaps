@@ -121,15 +121,7 @@ std::map<GeoMode, GeoModeSettings> const kGeoSettings{
 
 BOOL keepRunningInBackground()
 {
-  if (GpsTracker::Instance().IsEnabled())
-    return YES;
-
-  auto const isOnRoute = [MWMRouter isOnRoute];
-  auto const isRouteFinished = [MWMRouter isRouteFinished];
-  if (isOnRoute && !isRouteFinished)
-    return YES;
-
-  return NO;
+  return GpsTracker::Instance().IsEnabled() || ([MWMRouter isOnRoute] && ![MWMRouter isRouteFinished]);
 }
 
 NSString * const kLocationPermissionRequestedKey = @"kLocationPermissionRequestedKey";
@@ -237,9 +229,7 @@ void setShowLocationAlert(BOOL needShow)
 {
   BOOL const keepRunning = keepRunningInBackground();
   MWMLocationManager * manager = [self manager];
-  CLLocationManager * locationManager = manager.locationManager;
-  if ([locationManager respondsToSelector:@selector(setAllowsBackgroundLocationUpdates:)])
-    [locationManager setAllowsBackgroundLocationUpdates:keepRunning];
+  manager.locationManager.allowsBackgroundLocationUpdates = keepRunning;
   manager.started = keepRunning;
 }
 
