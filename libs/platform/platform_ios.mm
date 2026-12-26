@@ -11,7 +11,6 @@
 
 #include <utility>
 
-#include <fcntl.h>
 #include <ifaddrs.h>
 
 #include <net/if.h>
@@ -204,24 +203,6 @@ time_t Platform::GetFileCreationTime(std::string const & path)
   if (0 == stat(path.c_str(), &st))
     return st.st_birthtimespec.tv_sec;
   return 0;
-}
-
-// static
-time_t Platform::GetFileModificationTime(std::string const & path)
-{
-  struct stat st;
-  if (0 == stat(path.c_str(), &st))
-    return st.st_mtimespec.tv_sec;
-  return 0;
-}
-
-// static
-bool Platform::SetFileModificationTime(std::string const & path, time_t modTime)
-{
-  struct timespec times[2] = {};
-  times[0].tv_nsec = UTIME_OMIT;  // access time: unchanged
-  times[1].tv_sec = modTime;      // modification time
-  return utimensat(AT_FDCWD, path.c_str(), times, 0) == 0;
 }
 
 ////////////////////////////////////////////////////////////////////////
