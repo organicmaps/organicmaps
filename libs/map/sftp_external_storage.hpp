@@ -44,5 +44,6 @@ private:
   NativeSocket m_socket = kInvalidSocket;
   _LIBSSH2_SESSION * m_session = nullptr;
   _LIBSSH2_SFTP * m_sftpSession = nullptr;
+  std::string m_realRemotePath;
 };
 }  // namespace storage_sync
