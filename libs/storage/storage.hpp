@@ -773,6 +773,10 @@ private:
 
   void SaveDownloadQueue();
 
+  bool IsMapBusy(CountryId const & countryId) const;
+  LocalFilePtr GetObsoleteMap(CountryId const & countryId) const;
+  void RemoveObsoleteMap(CountryId const & countryId);
+
   // Returns true when country is in the downloader's queue.
   bool IsCountryInQueue(CountryId const & countryId) const;
 
