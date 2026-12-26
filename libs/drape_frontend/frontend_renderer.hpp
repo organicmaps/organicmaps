@@ -21,6 +21,7 @@
 #include "drape_frontend/traffic_renderer.hpp"
 #include "drape_frontend/transit_scheme_renderer.hpp"
 #include "drape_frontend/user_event_stream.hpp"
+#include "drape_frontend/user_mark_shapes.hpp"
 
 #include "kml/type_utils.hpp"
 
@@ -314,6 +315,7 @@ private:
   drape_ptr<gpu::ProgramManager> m_gpuProgramManager;
 
   std::array<RenderLayer, static_cast<size_t>(DepthLayer::LayersCount)> m_layers;
+  TrackArrowPlacement m_trackArrowPlacement;
 
   drape_ptr<gui::LayerRenderer> m_guiRenderer;
   gui::TWidgetsLayoutInfo m_lastWidgetsLayout;

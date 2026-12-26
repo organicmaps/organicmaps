@@ -71,7 +71,7 @@ public:
   /// Sets the scale from world coordinates to pixels. Must be called before Render().
   void SetWorldToPixelScale(float scale) { m_worldToPixelScale = scale; }
   void SetBackgroundColor(dp::Color color) { m_backgroundColor = color; }
-  /// Sets the world point in the image center for tiles of user areas, the center of the first one by default.
+  /// Sets the world point in the image center, the center of the first tile by default.
   void SetViewCenter(m2::PointD const & center) { m_viewCenter = center; }
 
   /// The last rendered frame; valid after Render() returns.
@@ -81,6 +81,7 @@ public:
   ref_ptr<dp::TextureManager> GetTextureManager() const { return make_ref(m_texMng); }
 
 private:
+  void CacheTile(TileKey const & tile, std::function<void(dp::Batcher &)> const & cache);
   void Init(uint32_t width, uint32_t height);
   void Flush();
   void Render();

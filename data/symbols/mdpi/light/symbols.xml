@@ -861,11 +861,11 @@
   <symbol maxX="990" maxY="477" minX="980" minY="467" name="power-tower-s"/>
   <symbol maxX="1010" maxY="477" minX="990" minY="467" name="arrow-m"/>
   <symbol maxX="1019" maxY="476" minX="1010" minY="467" name="zero-icon"/>
-  <symbol maxX="11" maxY="490" minX="0" minY="482" name="track-direction-arrow-white"/>
-  <symbol maxX="22" maxY="490" minX="11" minY="482" name="track-direction-arrow-black"/>
-  <symbol maxX="30" maxY="490" minX="22" minY="482" name="mast-s"/>
-  <symbol maxX="38" maxY="490" minX="30" minY="482" name="dot-m"/>
-  <symbol maxX="53" maxY="490" minX="38" minY="482" name="arrow-s"/>
-  <symbol maxX="64" maxY="488" minX="53" minY="482" name="arrow-xs"/>
+  <symbol maxX="8" maxY="490" minX="0" minY="482" name="track-direction-arrow-white"/>
+  <symbol maxX="16" maxY="490" minX="8" minY="482" name="track-direction-arrow-black"/>
+  <symbol maxX="24" maxY="490" minX="16" minY="482" name="mast-s"/>
+  <symbol maxX="32" maxY="490" minX="24" minY="482" name="dot-m"/>
+  <symbol maxX="47" maxY="490" minX="32" minY="482" name="arrow-s"/>
+  <symbol maxX="58" maxY="488" minX="47" minY="482" name="arrow-xs"/>
  </file>
 </root>
