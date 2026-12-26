@@ -347,7 +347,7 @@ MAIN_WITH_ERROR_HANDLING([](int argc, char ** argv)
       LOG(LINFO, ("Generating search index for", dataFile));
 
       /// @todo Make threads count according to environment (single mwm build or planet build).
-      if (!indexer::BuildSearchIndexFromDataFile(country, genInfo, true /* forceRebuild */, threadsCount))
+      if (!indexer::BuildSearchIndexFromDataFile(country, genInfo, threadsCount))
         LOG(LCRITICAL, ("Error generating search index."));
 
       if (!FLAGS_uk_postcodes_dataset.empty() || !FLAGS_us_postcodes_dataset.empty())
@@ -356,12 +356,12 @@ MAIN_WITH_ERROR_HANDLING([](int argc, char ** argv)
         if (!FLAGS_uk_postcodes_dataset.empty() && country.starts_with("UK_"))
         {
           res = indexer::BuildPostcodePoints(path, country, indexer::PostcodePointsDatasetType::UK,
-                                             FLAGS_uk_postcodes_dataset, true /*forceRebuild*/);
+                                             FLAGS_uk_postcodes_dataset);
         }
         else if (!FLAGS_us_postcodes_dataset.empty() && country.starts_with("US_"))
         {
           res = indexer::BuildPostcodePoints(path, country, indexer::PostcodePointsDatasetType::US,
-                                             FLAGS_us_postcodes_dataset, true /*forceRebuild*/);
+                                             FLAGS_us_postcodes_dataset);
         }
 
         if (!res)
@@ -373,7 +373,7 @@ MAIN_WITH_ERROR_HANDLING([](int argc, char ** argv)
         LOG(LCRITICAL, ("Error generating rank table."));
 
       LOG(LINFO, ("Generating centers table for", dataFile));
-      if (!indexer::BuildCentersTableFromDataFile(dataFile, true /* forceRebuild */))
+      if (!indexer::BuildCentersTableFromDataFile(dataFile))
         LOG(LCRITICAL, ("Error generating centers table."));
     }
 

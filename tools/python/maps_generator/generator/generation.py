@@ -1,5 +1,6 @@
 import os
 from typing import AnyStr
+from typing import Iterable
 from typing import List
 from typing import Optional
 from typing import Type
@@ -7,6 +8,7 @@ from typing import Union
 
 import filelock
 
+from maps_generator.generator import steps
 from maps_generator.generator.env import Env
 from maps_generator.generator.exceptions import ContinueError
 from maps_generator.generator.stages import Stage
@@ -68,7 +70,12 @@ class Generation:
 
         self.runnable_stages = [s for s in self.stages if self.env.is_accepted_stage(s)]
 
-    def run(self, from_stage: Optional[AnyStr] = None):
+    def run(self, from_stage: Optional[AnyStr] = None, delete_sections: Iterable[AnyStr] = ()):
+        """
+        delete_sections are the sections which the user asked to delete from the mwms of
+        the continued build (--delete_sections): no stage deletes a section on its own.
+        They are deleted under the build lock, when from_stage is checked.
+        """
         self.pre_run()
         if from_stage is not None:
             self.reset_to_stage(from_stage)
@@ -76,11 +83,13 @@ class Generation:
         if self.build_lock:
             lock_filename = f"{os.path.join(self.env.paths.build_path, 'lock')}.lock"
             with filelock.FileLock(lock_filename, timeout=1):
-                self.run_stages()
+                self.run_stages(delete_sections)
         else:
-            self.run_stages()
+            self.run_stages(delete_sections)
 
-    def run_stages(self):
+    def run_stages(self, delete_sections: Iterable[AnyStr] = ()):
+        if delete_sections:
+            steps.step_delete_sections(self.env, delete_sections)
         for stage in self.runnable_stages:
             stage(self.env)
 

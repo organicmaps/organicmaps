@@ -565,15 +565,16 @@ void BuildAddressTable(FilesContainerR & container, std::string const & addressD
 
 void BuildSearchIndex(FilesContainerR & container, Writer & indexWriter);
 
-bool BuildSearchIndexFromDataFile(std::string const & country, feature::GenerateInfo const & info, bool forceRebuild,
+bool BuildSearchIndexFromDataFile(std::string const & country, feature::GenerateInfo const & info,
                                   uint32_t threadsCount)
 {
   Platform & platform = GetPlatform();
 
   auto const filename = info.GetTargetFileName(country, DATA_FILE_EXTENSION);
   FilesContainerR readContainer(platform.GetReader(filename, "f"));
-  if (readContainer.IsExist(SEARCH_INDEX_FILE_TAG) && !forceRebuild)
-    return true;
+  // Before any write: the CHECK of GetWriter() after the first written section leaves the mwm without the service info.
+  for (auto const * tag : {SEARCH_INDEX_FILE_TAG, FEATURE2STREET_FILE_TAG, FEATURE2PLACE_FILE_TAG})
+    CHECK(!readContainer.IsExist(tag), ("The section exists in", filename, tag));
 
   auto const indexFilePath = filename + "." + SEARCH_INDEX_FILE_TAG EXTENSION_TMP;
   auto const streetsFilePath = filename + "." + FEATURE2STREET_FILE_TAG EXTENSION_TMP;
@@ -599,9 +600,9 @@ bool BuildSearchIndexFromDataFile(std::string const & country, feature::Generate
       LOG(LINFO, ("Streets table size:", streetsWriter.Size(), "; Places table size:", placesWriter.Size()));
     }
 
-    // Separate scopes because FilesContainerW can't write two sections at once.
+    FilesContainerW writeContainer(readContainer.GetFileName(), FileWriter::OP_WRITE_EXISTING);
+    // The writer of a section ends before the next section: FilesContainerW writes one section at once.
     {
-      FilesContainerW writeContainer(readContainer.GetFileName(), FileWriter::OP_WRITE_EXISTING);
       auto writer = writeContainer.GetWriter(SEARCH_INDEX_FILE_TAG);
       size_t const startOffset = writer->Pos();
       CHECK(coding::IsAlign8(startOffset), ());
@@ -622,16 +623,8 @@ bool BuildSearchIndexFromDataFile(std::string const & country, feature::Generate
       writer->Seek(endOffset);
     }
 
-    /// @todo FilesContainerW::Write with section overriding invalidates current container instance
-    /// (@see FilesContainerW::GetWriter), thus we can't make 2 consecutive Write calls.
-    {
-      FilesContainerW writeContainer(readContainer.GetFileName(), FileWriter::OP_WRITE_EXISTING);
-      writeContainer.Write(streetsFilePath, FEATURE2STREET_FILE_TAG);
-    }
-    {
-      FilesContainerW writeContainer(readContainer.GetFileName(), FileWriter::OP_WRITE_EXISTING);
-      writeContainer.Write(placesFilePath, FEATURE2PLACE_FILE_TAG);
-    }
+    writeContainer.Write(streetsFilePath, FEATURE2STREET_FILE_TAG);
+    writeContainer.Write(placesFilePath, FEATURE2PLACE_FILE_TAG);
   }
   catch (Reader::Exception const & e)
   {

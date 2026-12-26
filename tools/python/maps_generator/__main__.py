@@ -77,6 +77,17 @@ def parse_options():
         f"{', '.join([s.replace('stage_', '') for s in stages.stages.get_visible_stages_names()])}.",
     )
     parser.add_argument(
+        "--delete_sections",
+        type=str,
+        default="",
+        help="List of sections, separated by a comma or a semicolon, to delete from the "
+        "mwms of the continued build before its stages run again: generator_tool does "
+        "not overwrite a section, and nothing deletes one on its own. Needs --continue and "
+        "--from_stage; list only the sections which the stages from --from_stage on write. "
+        'E.g. the routing stages write "speedcams, city_roads, routing, restrictions, '
+        'roadaccess, maxspeeds, cross_mwm, transit, transit_cross_mwm".',
+    )
+    parser.add_argument(
         "--coasts",
         default=False,
         action="store_true",
@@ -127,6 +138,11 @@ def main():
                 "The build cannot continue: the last build directory was not found."
             )
         build_name = d
+    if options.delete_sections and (build_name is None or not options.from_stage):
+        raise ValidationError(
+            "--delete_sections needs the mwms of a previous build and the stages which write "
+            "the sections again: continue it with -c and --from_stage."
+        )
 
     countries_line = ""
     without_countries_line = ""
@@ -244,7 +260,8 @@ def main():
     if options.coasts:
         generate_coasts(env, from_stage)
     else:
-        generate_maps(env, from_stage)
+        sections = [s.strip() for s in options.delete_sections.replace(";", ",").split(",")]
+        generate_maps(env, from_stage, [s for s in sections if s])
     env.finish()
 
 

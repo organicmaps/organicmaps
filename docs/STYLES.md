@@ -84,9 +84,10 @@ not take effect until map's visibility/scale index is rebuilt:
 2. Put a map file, e.g. `Georgia.mwm` into the `data/` folder in the repository
 3. Run
 ```
-../omim-build-release/generator_tool --generate_index=true --output="Georgia"
+../omim-build-release/generator_tool --data_path=./data --delete_section=idx --output="Georgia"
+../omim-build-release/generator_tool --data_path=./data --generate_index=true --output="Georgia"
 ```
-4. The index of `Georgia.mwm` will be updated in place
+4. The index of `Georgia.mwm` will be rebuilt: `generator_tool` does not overwrite a section, so the old index is deleted first
 
 A whole map needs to be [regenerated](MAPS.md) for the changes to take effect if:
 * the visibility change crosses a geometry index boundary

@@ -1,5 +1,6 @@
 #include "testing/testing.hpp"
 
+#include "coding/file_reader.hpp"
 #include "coding/files_container.hpp"
 #include "coding/mmap_reader.hpp"
 #include "coding/varint.hpp"
@@ -109,8 +110,72 @@ UNIT_TEST(FilesContainer_DeleteSection)
   {
     FilesContainerR reader(fName);
     CheckInvariant(reader, "keep", kKept);
+    TEST_EQUAL(reader.GetReader("keep").Size(), sizeof(kKept), ());
     TEST(!reader.IsExist("remove"), ());
   }
+
+  FileWriter::DeleteFileX(fName);
+}
+
+UNIT_TEST(FilesContainer_OpenExistingWithoutWrites)
+{
+  string const fName = "files_container_no_writes.tmp";
+  FileWriter::DeleteFileX(fName);
+
+  int64_t constexpr kValue = 123;
+  {
+    FilesContainerW writer(fName);
+    writer.Write(&kValue, sizeof(kValue), "first");
+    writer.Write(&kValue, sizeof(kValue), "last");
+  }
+  string before;
+  FileReader(fName).ReadAsString(before);
+
+  {
+    FilesContainerW writer(fName, FileWriter::OP_WRITE_EXISTING);
+  }
+
+  string after;
+  FileReader(fName).ReadAsString(after);
+  TEST_EQUAL(after.size(), before.size(), ());
+  TEST(after == before, ());
+
+  FileWriter::DeleteFileX(fName);
+}
+
+UNIT_TEST(FilesContainer_WriterIsExist)
+{
+  string const fName = "files_container_is_exist.tmp";
+  FileWriter::DeleteFileX(fName);
+
+  // The order of the offsets is not the one of the tags.
+  char const * keys[] = {"3", "2", "1"};
+  {
+    FilesContainerW writer(fName);
+    for (auto const * key : keys)
+      writer.Write(key, strlen(key), key);
+  }
+  // A mark in the alignment padding after the first section: a rewrite of the file zeroes it.
+  {
+    FileWriter writer(fName, FileWriter::OP_WRITE_EXISTING);
+    writer.Seek(sizeof(uint64_t) + 1);
+    writer.Write("x", 1);
+  }
+  string before;
+  FileReader(fName).ReadAsString(before);
+
+  {
+    FilesContainerW writer(fName, FileWriter::OP_WRITE_EXISTING);
+    for (auto const * key : keys)
+      TEST(writer.IsExist(key), (key));
+    TEST(!writer.IsExist("0"), ());
+    // No rewrite for a missing section.
+    writer.DeleteSection("0");
+  }
+
+  string after;
+  FileReader(fName).ReadAsString(after);
+  TEST(after == before, ());
 
   FileWriter::DeleteFileX(fName);
 }
@@ -176,6 +241,7 @@ namespace
 void ReplaceInContainer(string const & fName, char const * key, char const * value)
 {
   FilesContainerW writer(fName, FileWriter::OP_WRITE_EXISTING);
+  writer.DeleteSection(key);
   auto w = writer.GetWriter(key);
   w->Write(value, strlen(value));
 }
@@ -264,6 +330,8 @@ UNIT_TEST(FilesContainer_ConsecutiveRewriteExisting)
   char const * buf1 = "yyy";
   {
     FilesContainerW writer(fName, FileWriter::OP_WRITE_EXISTING);
+    writer.DeleteSection(key[0]);
+    writer.DeleteSection(key[1]);
 
     {
       auto w = writer.GetWriter(key[0]);
