@@ -99,19 +99,17 @@ void GpsTrackFilter::Process(GpsVectorT const & inPoints, GpsVectorT & outPoints
   }
 }
 
-void GpsTrackFilter::Finalize(GpsVectorT & outPoints)
+location::GpsInfo const * GpsTrackFilter::GetDeferredPoint() const
 {
-  if (m_countLastInfo > 0)
-  {
-    // Offer the final fix even if sampling skipped it. The collection filters duplicate positions.
-    auto const & info = GetLastInfo();
-    auto const & lastAccepted = GetLastAcceptedInfo();
-    if (info.m_timestamp > lastAccepted.m_timestamp)
-    {
-      outPoints.push_back(info);
-      m_lastAcceptedInfo = info;
-    }
-  }
+  if (m_countLastInfo == 0)
+    return nullptr;
+
+  auto const & info = GetLastInfo();
+  auto const & lastAccepted = GetLastAcceptedInfo();
+  // Only close fixes skipped by sampling can become the endpoint.
+  return info.m_timestamp > lastAccepted.m_timestamp && GetDistance(lastAccepted, info) < kClosePointDistanceMeters
+           ? &info
+           : nullptr;
 }
 
 bool GpsTrackFilter::IsGoodVector(location::GpsInfo const & info) const

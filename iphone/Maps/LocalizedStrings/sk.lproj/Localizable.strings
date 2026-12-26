@@ -1054,6 +1054,9 @@
 /* Prompt for stopping a track recording. */
 "stop_track_recording" = "Zastaviť nahrávanie trasy";
 
+/* Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. */
+"track_recording_title" = "Záznam trasy";
+
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Trasa je prázdna - nie je čo ukladať";
 
@@ -1076,8 +1079,8 @@
 /* Delete track button on track edit screen */
 "placepage_delete_track_button" = "Zmazať záznam trasy";
 
-/* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "Ste si istí, že chcete túto skladbu odstrániť?";
+/* Confirmation before deleting a saved track or discarding a track recording. */
+"placepage_delete_track_confirmation_alert_message" = "Ste si istí, že chcete túto trasu odstrániť?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "Zmazať tento záznam trasy?";

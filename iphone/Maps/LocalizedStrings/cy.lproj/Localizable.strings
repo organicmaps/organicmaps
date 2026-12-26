@@ -1054,6 +1054,9 @@
 /* Prompt for stopping a track recording. */
 "stop_track_recording" = "Stopio recordio trac";
 
+/* Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. */
+"track_recording_title" = "Recordio trac";
+
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Mae'r trac yn wag - dim i'w gadw";
 
@@ -1076,7 +1079,7 @@
 /* Delete track button on track edit screen */
 "placepage_delete_track_button" = "Dileu trac";
 
-/* The track deletion confirmaion alert message. */
+/* Confirmation before deleting a saved track or discarding a track recording. */
 "placepage_delete_track_confirmation_alert_message" = "Ydych chi'n siŵr eich bod chi eisiau dileu'r trac hwn?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
