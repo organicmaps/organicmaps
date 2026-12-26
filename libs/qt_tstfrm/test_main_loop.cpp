@@ -45,6 +45,12 @@ void RunTestLoop(std::string testName, testing::RenderFunction && fn, bool autoE
   app.exec();
 }
 
+void RunTestPreview(std::string testName, testing::RenderFunction && fn)
+{
+  if (qEnvironmentVariableIntValue("OM_GPU_TEST_PREVIEW") == 1)
+    RunTestLoop(std::move(testName), std::move(fn));
+}
+
 void RunTestInOpenGLOffscreenEnvironment(std::string testName, testing::TestFunction const & fn)
 {
   char * argv[] = {testName.data(), nullptr};

@@ -62,10 +62,7 @@ void ShapeTestFixture::Render(char const * title, uint32_t width, uint32_t heigh
 
   CHECK(!m_lastImage.isNull(), ("OpenGL render produced no image", title));
 
-  if (qEnvironmentVariableIntValue("OM_GPU_TEST_PREVIEW") != 1)
-    return;
-
-  RunTestLoop(title, [this](QPaintDevice * device)
+  RunTestPreview(title, [this](QPaintDevice * device)
   {
     QPainter painter(device);
     painter.fillRect(QRectF(0, 0, device->width(), device->height()), Qt::darkGray);
