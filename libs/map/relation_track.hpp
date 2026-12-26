@@ -84,8 +84,9 @@ public:
   };
 
 public:
+  /// Pass a country getter to include members from neighboring maps, or nullptr for the seed map only.
   RelationTrackBuilder(DataSource const & dataSource, FeatureID const & fid,
-                       storage::CountryInfoGetter const * infoGetter = nullptr);
+                       storage::CountryInfoGetter const * infoGetter);
 
   /// Builds relation track candidates metadata.
   void ForEachMetadata(std::function<void(Metadata &&)> const & fn, df::RelationsDrawSettings const & sett);

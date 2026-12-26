@@ -328,12 +328,11 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
                      [this](FeatureCallback const & fn, std::vector<FeatureID> const & features)
 { return m_featuresFetcher.ReadFeatures(fn, features); },
                      std::bind(&Framework::GetMwmsByRect, this, _1, false /* rough */))
-  , m_routingManager(RoutingManager::Callbacks([this]() -> DataSource & { return m_featuresFetcher.GetDataSource(); },
-                                               [this]() -> storage::CountryInfoGetter const &
-{ return GetCountryInfoGetter(); }, [this](std::string const & id) -> std::string
-{ return m_storage.GetParentIdFor(id); }, [this]() -> StringsBundle const &
-{ return m_stringsBundle; }, [this]() -> power_management::PowerManager const & { return m_powerManager; }),
-                     static_cast<RoutingManager::Delegate &>(*this))
+  , m_routingManager({[this]() -> DataSource & { return m_featuresFetcher.GetDataSource(); },
+                      [this]() -> storage::CountryInfoGetter const & { return GetCountryInfoGetter(); },
+                      [this](std::string const & id) { return m_storage.GetParentIdFor(id); },
+                      [this]() -> StringsBundle const & { return m_stringsBundle; }},
+                     *this)
   , m_trafficManager(std::bind(&Framework::GetMwmsByRect, this, _1, false /* rough */), kMaxTrafficCacheSizeBytes,
                      m_routingManager.RoutingSession())
   , m_lastReportedCountry(kInvalidCountryId)
@@ -659,8 +658,7 @@ bool Framework::HasUnsavedEdits(storage::CountryId const & countryId)
   return hasUnsavedChanges;
 }
 
-// Small copy-paste with LoadMapsAsync, but I don't have a better solution.
-void Framework::LoadMapsSync()
+void Framework::LoadMapsAndInitSearchAndEditor()
 {
   RegisterAllMaps();
   LOG(LDEBUG, ("Maps initialized"));
@@ -672,27 +670,20 @@ void Framework::LoadMapsSync()
   editor.LoadEdits();
   m_featuresFetcher.GetDataSource().AddObserver(editor);
   LOG(LDEBUG, ("Editor initialized"));
+}
 
+void Framework::LoadMapsSync()
+{
+  LoadMapsAndInitSearchAndEditor();
   InitRouting();
-
   GetStorage().RestoreDownloadQueue();
 }
 
-// Small copy-paste with LoadMapsSync, but I don't have a better solution.
 void Framework::LoadMapsAsync(std::function<void()> && callback)
 {
   threads::SimpleThread([this, callback = std::move(callback)]()
   {
-    RegisterAllMaps();
-    LOG(LDEBUG, ("Maps initialized"));
-
-    GetSearchAPI().InitAfterWorldLoaded();
-    LOG(LDEBUG, ("Search API initialized, part 2, after World was loaded"));
-
-    osm::Editor & editor = osm::Editor::Instance();
-    editor.LoadEdits();
-    m_featuresFetcher.GetDataSource().AddObserver(editor);
-    LOG(LDEBUG, ("Editor initialized"));
+    LoadMapsAndInitSearchAndEditor();
 
     GetPlatform().RunTask(Platform::Thread::Gui, [this, callback = std::move(callback)]()
     {
@@ -1699,7 +1690,7 @@ void Framework::SelectRoute(uint32_t relID)
   if (!fid.IsValid())
     return;
 
-  RelationTrackBuilder builder(m_featuresFetcher.GetDataSource(), fid);
+  RelationTrackBuilder builder(m_featuresFetcher.GetDataSource(), fid, nullptr);
   auto info = builder.BuildSelectionInfo(relID);
   if (!info)
     return;

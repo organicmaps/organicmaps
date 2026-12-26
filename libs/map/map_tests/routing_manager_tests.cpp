@@ -1279,7 +1279,7 @@ UNIT_TEST(RoutingManager_RebuildClearsUnavailableAlternatives)
     static StringsBundle const bundle;
     return bundle;
   }, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr));
-  RoutingManager manager(RoutingManager::Callbacks(nullptr, nullptr, nullptr, nullptr, nullptr), delegate);
+  RoutingManager manager({}, delegate);
   manager.SetBookmarkManager(&bookmarks);
   auto & session = manager.RoutingSession();
   session.SetRouter(std::make_unique<Router>(), nullptr);
