@@ -21,6 +21,7 @@ set(SRC
   get_text_by_id.cpp
   get_text_by_id.hpp
   gui_thread.hpp
+  grid_reference.hpp
   http_client.cpp
   http_client.hpp
   http_payload.cpp
@@ -48,8 +49,6 @@ set(SRC
   placement_settings.hpp
   preferred_languages.cpp
   preferred_languages.hpp
-  remote_file.cpp
-  remote_file.hpp
   secure_storage.hpp
   servers_list.cpp
   servers_list.hpp

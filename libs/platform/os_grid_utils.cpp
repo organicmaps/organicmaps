@@ -1,5 +1,7 @@
 #include "platform/os_grid_utils.hpp"
 
+#include "platform/grid_reference.hpp"
+
 #include "geometry/geodesy.hpp"
 
 #include "base/math.hpp"
@@ -65,17 +67,7 @@ std::string ENToGridRef(geodesy::EN const & en, int figures)
 // "SW 740 421" / "SW740421" -> easting/northing. Nullopt if malformed or outside the grid.
 std::optional<geodesy::EN> GridRefToEN(std::string_view gridRef)
 {
-  std::string s;
-  s.reserve(gridRef.size());
-  for (char c : gridRef)
-  {
-    if (c == ' ' || c == '\t')
-      continue;
-    if (c >= 'a' && c <= 'z')
-      c -= 'a' - 'A';
-    s += c;
-  }
-
+  auto const s = grid_reference::Normalize(gridRef);
   if (s.size() < 2)
     return {};
 
@@ -96,25 +88,7 @@ std::optional<geodesy::EN> GridRefToEN(std::string_view gridRef)
   if (e100k < 0 || e100k * 100000 >= kMaxEasting || n100k < 0 || n100k * 100000 >= kMaxNorthing)
     return {};
 
-  std::string_view digits(s);
-  digits.remove_prefix(2);
-  if (digits.empty() || digits.size() % 2 != 0 || digits.size() > 10)
-    return {};
-
-  size_t const figures = digits.size() / 2;
-  long e = 0, nn = 0;
-  for (size_t i = 0; i < figures; ++i)
-  {
-    if (digits[i] < '0' || digits[i] > '9' || digits[figures + i] < '0' || digits[figures + i] > '9')
-      return {};
-    e = e * 10 + (digits[i] - '0');
-    nn = nn * 10 + (digits[figures + i] - '0');
-  }
-
-  // Scale the partial reference up to metres within the 100 km square (refers to its SW corner).
-  long const multiplier = math::PowUint(10L, static_cast<uint64_t>(5 - figures));
-  return geodesy::EN{static_cast<double>(e100k * 100000 + e * multiplier),
-                     static_cast<double>(n100k * 100000 + nn * multiplier)};
+  return grid_reference::ParseCoordinates(std::string_view(s).substr(2), e100k, n100k);
 }
 }  // namespace
 
