@@ -1,5 +1,5 @@
 // Run by the Sailfish OS CI job: the app must get the Qt provider from the shared factory,
-// not the silent UnavailableLocationService fallback.
+// not the UnavailableLocationService fallback.
 #include "platform/location_service/location_service.hpp"
 #include "platform/location_service/qt_location_service.hpp"
 
