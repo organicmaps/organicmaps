@@ -180,6 +180,8 @@ public:
   void BuildRoute(uint32_t timeoutSec = routing::RouterDelegate::kNoTimeout);
   bool HaveRoutePlanningOptionsChanged() const;
   void SetUserCurrentPosition(m2::PointD const & position);
+  // Track following and Ruler survive changes to the installed maps.
+  bool ShouldResetOnMapChange() const;
   void ResetRoutingSession();
   // FollowRoute has a bug where the router follows the route even if the method hads't been called.
   // This method was added because we do not want to break the behaviour that is familiar to our
