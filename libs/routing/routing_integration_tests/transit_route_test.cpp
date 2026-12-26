@@ -197,9 +197,9 @@ UNIT_TEST(Transit_NewYork_GrassmereToPleasantPlains)
 // walking for more in-transit time.
 UNIT_TEST(Transit_BuenosAires_SubwayVsBusAlternative)
 {
-  TRoutesResult const routesResult = integration::CalculateRoutes(
-      integration::GetVehicleComponents(VehicleType::Transit),
-      {mercator::FromLatLon(-34.5934571, -58.4051285), mercator::FromLatLon(-34.5592725, -58.4483561)});
+  auto & components = integration::GetVehicleComponents(VehicleType::Transit);
+  auto const routesResult = integration::CalculateRoutes(
+      components, {mercator::FromLatLon(-34.5934571, -58.4051285), mercator::FromLatLon(-34.5592725, -58.4483561)});
 
   TEST_EQUAL(routesResult.second, RouterResultCode::NoError, ());
 
@@ -209,15 +209,21 @@ UNIT_TEST(Transit_BuenosAires_SubwayVsBusAlternative)
 
   auto const & primary = *routes[0];
   auto const & alt = *routes[1];
+  auto const primaryWalk = integration::GetTransitRouteInfo(components, primary).m_totalPedestrianDistInMeters;
+  auto const altWalk = integration::GetTransitRouteInfo(components, alt).m_totalPedestrianDistInMeters;
 
-  for (size_t i = 0; i < routes.size(); ++i)
-    LOG(LINFO, ("Transit route", i, "- length:", routes[i]->GetTotalDistanceMeters(), "m, ETA:",
-                routes[i]->GetTotalTimeSec(), "s, pedestrian:", integration::GetWalkDistanceMeters(*routes[i]), "m"));
+  auto const logRoute = [](char const * name, Route const & route, double walk)
+  {
+    LOG(LINFO, (name, "- length:", route.GetTotalDistanceMeters(), "m, ETA:", route.GetTotalTimeSec(),
+                "s, pedestrian:", walk, "m"));
+  };
+  logRoute("Primary transit route", primary, primaryWalk);
+  logRoute("Alternative transit route", alt, altWalk);
 
   integration::CheckSubwayExistence(primary);
 
   // The alternative is the less-walking variant — it walks noticeably less than the primary.
-  TEST_LESS(integration::GetWalkDistanceMeters(alt), integration::GetWalkDistanceMeters(primary), ());
+  TEST_LESS(altWalk, primaryWalk, ());
 
   // Reference lengths from a Buenos Aires run; loose tolerance — exact geometry is data-dependent.
   integration::TestRouteLength(primary, 7435.59, 0.1);
@@ -263,9 +269,9 @@ UNIT_TEST(Transit_BuenosAires_ParallelBusNumbers)
 // stop point takes.
 UNIT_TEST(Transit_Minsk_PedestrianLegToGate)
 {
-  TRoutesResult const routesResult = integration::CalculateRoutes(
-      integration::GetVehicleComponents(VehicleType::Transit),
-      {mercator::FromLatLon(53.8880136, 27.4282779), mercator::FromLatLon(53.906727, 27.4542114)});
+  auto & components = integration::GetVehicleComponents(VehicleType::Transit);
+  auto const routesResult = integration::CalculateRoutes(
+      components, {mercator::FromLatLon(53.8880136, 27.4282779), mercator::FromLatLon(53.906727, 27.4542114)});
 
   TEST_EQUAL(routesResult.second, RouterResultCode::NoError, ());
   TEST(!routesResult.first.empty(), ());
@@ -290,7 +296,8 @@ UNIT_TEST(Transit_Minsk_PedestrianLegToGate)
   TEST_ALMOST_EQUAL_ABS(startWalk, 157.3, 10.0, ());
 
   // Total walking length of the transit route (first leg + the short hop off the bus at the end).
-  TEST_ALMOST_EQUAL_ABS(integration::GetWalkDistanceMeters(route), 195.4, 20.0, ());
+  auto const info = integration::GetTransitRouteInfo(components, route);
+  TEST_ALMOST_EQUAL_ABS(info.m_totalPedestrianDistInMeters, 195.4, 20.0, ());
 }
 
 namespace
@@ -363,12 +370,12 @@ UNIT_TEST(Transit_Singapore_Bus82To22Alternative)
   // A primary route plus exactly one alternative.
   TEST_EQUAL(routes.size(), 2, ());
 
-  TEST_LESS(integration::GetWalkDistanceMeters(*routes[1]), integration::GetWalkDistanceMeters(*routes[0]), ());
-
-  TransitRouteInfo const info = integration::GetTransitRouteInfo(components, *routes[1]);
+  auto const primary = integration::GetTransitRouteInfo(components, *routes[0]);
+  auto const alternative = integration::GetTransitRouteInfo(components, *routes[1]);
+  TEST_LESS(alternative.m_totalPedestrianDistInMeters, primary.m_totalPedestrianDistInMeters, ());
 
   std::vector<std::string> busNumbers;
-  for (auto const & step : info.m_steps)
+  for (auto const & step : alternative.m_steps)
     if (step.m_type == TransitType::Bus)
       busNumbers.push_back(step.m_number);
 
@@ -389,8 +396,9 @@ UNIT_TEST(Transit_Warsaw_TramVsSubway)
 
   auto const & route = *res.first[0];
   integration::TestRouteLength(route, 1816.39, 0.05);
-  TEST_LESS(integration::GetWalkDistanceMeters(route), 350.0, ());
-  TEST(HasTransitStep(integration::GetTransitRouteInfo(components, route), TransitType::Tram), ());
+  auto const info = integration::GetTransitRouteInfo(components, route);
+  TEST_LESS(info.m_totalPedestrianDistInMeters, 350.0, ());
+  TEST(HasTransitStep(info, TransitType::Tram), ());
 }
 
 }  // namespace transit_route_test

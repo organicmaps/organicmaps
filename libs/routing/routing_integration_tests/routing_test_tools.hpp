@@ -129,10 +129,6 @@ TRoutesResult CalculateRoutes(IRouterComponents const & routerComponents, Checkp
 // DataSource — same path the app uses to render the route summary.
 TransitRouteInfo GetTransitRouteInfo(IRouterComponents const & routerComponents, Route const & route);
 
-// Geodesic length in meters of the route's pedestrian (walking) legs — segments without transit
-// info. Useful to assert that a less-walking alternative actually walks less.
-double GetWalkDistanceMeters(Route const & route);
-
 void TestTurnCount(Route const & route, uint32_t expectedTurnCount);
 void TestTurns(Route const & route, std::vector<CarDirection> const & expectedTurns);
 
