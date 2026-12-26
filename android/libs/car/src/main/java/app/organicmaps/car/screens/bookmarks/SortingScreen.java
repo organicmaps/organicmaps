@@ -86,7 +86,9 @@ class SortingScreen extends BaseMapScreen
     final ListTemplate.Builder builder = new ListTemplate.Builder();
     builder.setHeader(createHeader());
 
-    builder.setSingleList(createSortingTypesList(getAvailableSortingTypes(), getLastAvailableSortingType()));
+    final int[] types = getAvailableSortingTypes();
+    builder.setSingleList(
+        createSortingTypesList(types, BookmarkCategory.availableSortingType(types, getLastSortingType())));
 
     return builder.build();
   }
@@ -146,19 +148,6 @@ class SortingScreen extends BaseMapScreen
   {
     if (mBookmarkCategory.hasLastSortingType())
       return mBookmarkCategory.getLastSortingType();
-    return DEFAULT_SORTING_TYPE;
-  }
-
-  private int getLastAvailableSortingType()
-  {
-    int currentType = getLastSortingType();
-    @BookmarkCategory.SortingType
-    int[] types = getAvailableSortingTypes();
-    for (@BookmarkCategory.SortingType int type : types)
-    {
-      if (type == currentType)
-        return currentType;
-    }
     return DEFAULT_SORTING_TYPE;
   }
 }

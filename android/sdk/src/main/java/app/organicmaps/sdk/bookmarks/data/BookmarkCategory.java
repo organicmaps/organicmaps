@@ -186,6 +186,15 @@ public final class BookmarkCategory implements Parcelable
     return nativeGetAreaIds(mId);
   }
 
+  /** Returns the requested sort if available for these rows, or -1 for the default order. */
+  public static int availableSortingType(@NonNull @SortingType int[] types, int requested)
+  {
+    for (int type : types)
+      if (type == requested)
+        return type;
+    return -1;
+  }
+
   public boolean hasLastSortingType()
   {
     return nativeHasLastSortingType(mId);
@@ -281,10 +290,6 @@ public final class BookmarkCategory implements Parcelable
   private static native void nativeSetDescription(long catId, @NonNull String desc);
   private static native boolean nativeIsVisible(long catId);
   private static native void nativeSetVisibility(long catId, boolean visible);
-  private static native void nativeSetTags(long catId, @NonNull String[] tagsIds);
-  private static native void nativeSetAccessRules(long catId, int accessRules);
-  private static native void nativeSetCustomProperty(long catId, String key, String value);
-  private static native boolean nativeIsEmpty(long catId);
 
   private static native void nativeSetCategoryBookmarksColor(long catId, @ColorInt int color);
   private static native void nativeSetCategoryTracksCustomColor(long catId, @ColorInt int color);
