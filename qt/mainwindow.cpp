@@ -6,7 +6,6 @@
 #include "qt/osm_auth_dialog.hpp"
 #include "qt/place_page_dialog_developer.hpp"
 #include "qt/place_page_dialog_user.hpp"
-#include "qt/popup_menu_holder.hpp"
 #include "qt/preferences_dialog.hpp"
 #include "qt/qt_common/helpers.hpp"
 #include "qt/qt_common/scale_slider.hpp"
@@ -24,7 +23,7 @@
 #include "base/assert.hpp"
 #include "base/logging.hpp"
 
-#include <functional>
+#include <optional>
 #include <string>
 
 #include "std/target_os.hpp"
@@ -52,6 +51,7 @@
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QStatusBar>
 #include <QtWidgets/QToolBar>
+#include <QtWidgets/QToolButton>
 
 #ifdef OMIM_OS_WINDOWS
 #include "std/windows.hpp"
@@ -276,35 +276,47 @@ void MainWindow::CreateNavigationBar()
   }
 
   {
-    m_layers = new PopupMenuHolder(this);
-
-    /// @todo Uncomment when we will integrate a traffic provider.
-    // m_layers->addAction(QIcon(":/navig64/traffic.png"), Tr("button_layer_traffic"),
-    //                     std::bind(&MainWindow::OnLayerEnabled, this, TRAFFIC), true);
-    // m_layers->setChecked(TRAFFIC, Framework::LoadTrafficEnabled());
-
-    m_layers->addAction(QIcon(":/navig64/subway.png"), Tr("button_layer_subway"),
-                        std::bind(&MainWindow::OnLayerEnabled, this, TRANSIT), true);
-    m_layers->setChecked(TRANSIT, Framework::LoadTransitSchemeEnabled());
-
-    m_layers->addAction(QIcon(":/navig64/isolines.png"), Tr("button_layer_terrain"),
-                        std::bind(&MainWindow::OnLayerEnabled, this, ISOLINES), true);
-    m_layers->setChecked(ISOLINES, Framework::LoadIsolinesEnabled());
-    // TODO(AB): Are icons drawable? Fix and make different icons for different layers.
-    m_layers->addAction(QIcon(":/navig64/isolines.png"), Tr("button_layer_outdoor"),
-                        std::bind(&MainWindow::OnLayerEnabled, this, OUTDOORS), true);
-    m_layers->setChecked(OUTDOORS, Framework::LoadOutdoorsEnabled());
-
-    m_layers->addAction(QIcon(":/navig64/isolines.png"), Tr("button_layer_hiking"),
-                        std::bind(&MainWindow::OnLayerEnabled, this, HIKING), true);
-    m_layers->setChecked(HIKING, Framework::IsHikingEnabled());
-
-    m_layers->addAction(QIcon(":/navig64/isolines.png"), Tr("button_layer_cycling"),
-                        std::bind(&MainWindow::OnLayerEnabled, this, CYCLING), true);
-    m_layers->setChecked(CYCLING, Framework::IsCyclingEnabled());
-
-    pToolBar->addWidget(m_layers->create());
-    m_layers->setMainIcon(QIcon(":/navig64/layers.png"));
+    auto const addMenu = [pToolBar]
+    {
+      auto * button = new QToolButton(pToolBar);
+      button->setPopupMode(QToolButton::MenuButtonPopup);
+      button->setMenu(new QMenu(button));
+      pToolBar->addWidget(button);
+      return button;
+    };
+    auto * layers = addMenu();
+    layers->setIcon(QIcon(":/navig64/layers.png"));
+    auto const addLayer = [this, layers](QIcon const & icon, QString const & name, bool enabled, auto toggle)
+    {
+      auto * action = layers->menu()->addAction(icon, name);
+      action->setCheckable(true);
+      action->setChecked(enabled);
+      connect(action, &QAction::triggered, this, toggle);
+    };
+    addLayer(QIcon(":/navig64/subway.png"), Tr("button_layer_subway"), Framework::LoadTransitSchemeEnabled(),
+             [this](bool enable)
+    {
+      GetFramework().GetTransitManager().EnableTransitSchemeMode(enable);
+      Framework::SaveTransitSchemeEnabled(enable);
+    });
+    QIcon const terrain(":/navig64/isolines.png");
+    addLayer(terrain, Tr("button_layer_terrain"), Framework::LoadIsolinesEnabled(), [this](bool enable)
+    {
+      GetFramework().SetIsolinesEnabled(enable);
+      Framework::SaveIsolinesEnabled(enable);
+    });
+    addLayer(terrain, Tr("button_layer_outdoor"), Framework::LoadOutdoorsEnabled(), [this](bool enable)
+    {
+      Framework::SaveOutdoorsEnabled(enable);
+      if (enable)
+        m_pDrawWidget->SetMapStyleToOutdoors();
+      else
+        m_pDrawWidget->SetMapStyleToDefault();
+    });
+    addLayer(terrain, Tr("button_layer_hiking"), Framework::IsHikingEnabled(),
+             [this](bool enable) { GetFramework().SetHikingEnabled(enable); });
+    addLayer(terrain, Tr("button_layer_cycling"), Framework::IsCyclingEnabled(),
+             [this](bool enable) { GetFramework().SetCyclingEnabled(enable); });
 
     pToolBar->addSeparator();
 
@@ -313,20 +325,23 @@ void MainWindow::CreateNavigationBar()
     pToolBar->addSeparator();
 
 #ifndef BUILD_DESIGNER
-    m_routing = new PopupMenuHolder(this);
-
-    // The order should be the same as in "enum class RouteMarkType".
-    m_routing->addAction(QIcon(":/navig64/point-start.png"), Tr("choose_start_location"),
-                         std::bind(&MainWindow::OnRoutePointSelected, this, RouteMarkType::Start), false);
-    m_routing->addAction(QIcon(":/navig64/point-intermediate.png"), Tr("intermediate_point"),
-                         std::bind(&MainWindow::OnRoutePointSelected, this, RouteMarkType::Intermediate), false);
-    m_routing->addAction(QIcon(":/navig64/point-finish.png"), Tr("choose_destination"),
-                         std::bind(&MainWindow::OnRoutePointSelected, this, RouteMarkType::Finish), false);
-
-    QToolButton * toolBtn = m_routing->create();
-    toolBtn->setToolTip(Tr("route_point_mouse_shortcut_tooltip"));
-    pToolBar->addWidget(toolBtn);
-    m_routing->setCurrent(m_pDrawWidget->GetRoutePointAddMode());
+    auto * routing = addMenu();
+    routing->setToolTip(Tr("route_point_mouse_shortcut_tooltip"));
+    auto const addPoint = [this, routing](RouteMarkType type, QIcon const & icon, QString const & name)
+    {
+      auto * action = routing->menu()->addAction(icon, name);
+      connect(action, &QAction::triggered, this, [this, type] { m_pDrawWidget->SetRoutePointAddMode(type); });
+      auto const updateIcon = [routing, type, icon](RouteMarkType mode)
+      {
+        if (type == mode)
+          routing->setIcon(icon);
+      };
+      connect(m_pDrawWidget, &DrawWidget::RoutePointAddModeChanged, routing, updateIcon);
+      updateIcon(m_pDrawWidget->GetRoutePointAddMode());
+    };
+    addPoint(RouteMarkType::Start, QIcon(":/navig64/point-start.png"), Tr("choose_start_location"));
+    addPoint(RouteMarkType::Intermediate, QIcon(":/navig64/point-intermediate.png"), Tr("intermediate_point"));
+    addPoint(RouteMarkType::Finish, QIcon(":/navig64/point-finish.png"), Tr("choose_destination"));
 
     QAction * act =
         pToolBar->addAction(QIcon(":/navig64/routing.png"), Tr("follow_route"), this, SLOT(OnFollowRoute()));
@@ -345,25 +360,52 @@ void MainWindow::CreateNavigationBar()
 
     pToolBar->addSeparator();
 
-    m_selection = new PopupMenuHolder(this);
+    auto * selection = addMenu();
+    selection->setToolTip(Tr("selection_mode_mouse_tooltip"));
+    auto const select = [this, selection](QAction * active, std::optional<SelectionMode> mode)
+    {
+      for (auto * action : selection->menu()->actions())
+        action->setChecked(action == active);
+      selection->setIcon(active ? active->icon() : QIcon());
+      m_pDrawWidget->SetSelectionMode(mode);
+    };
+    auto const clearSelection = [this, select]
+    {
+      GetFramework().GetDrapeApi().Clear();
+      select(nullptr, {});
+    };
+    auto const addMode =
+        [this, selection, select, clearSelection](SelectionMode mode, QIcon const & icon, QString const & name)
+    {
+      auto * action = selection->menu()->addAction(icon, name);
+      action->setCheckable(true);
+      connect(action, &QAction::triggered, this, [action, mode, select, clearSelection](bool checked)
+      {
+        if (checked)
+          select(action, mode);
+        else
+          clearSelection();
+      });
+    };
+    addMode(SelectionMode::Features, QIcon(":/navig64/selectmode.png"), Tr("roads_selection_mode"));
+    addMode(SelectionMode::CityBoundaries, QIcon(":/navig64/city_boundaries.png"),
+            Tr("city_boundaries_selection_mode"));
+    addMode(SelectionMode::CityRoads, QIcon(":/navig64/city_roads.png"), Tr("city_roads_selection_mode"));
+    addMode(SelectionMode::CrossMwmSegments, QIcon(":/navig64/test.png"), Tr("cross_mwm_segments_selection_mode"));
 
-    // The order should be the same as in "enum class SelectionMode".
-    m_selection->addAction(QIcon(":/navig64/selectmode.png"), Tr("roads_selection_mode"),
-                           std::bind(&MainWindow::OnSwitchSelectionMode, this, SelectionMode::Features), true);
-    m_selection->addAction(QIcon(":/navig64/city_boundaries.png"), Tr("city_boundaries_selection_mode"),
-                           std::bind(&MainWindow::OnSwitchSelectionMode, this, SelectionMode::CityBoundaries), true);
-    m_selection->addAction(QIcon(":/navig64/city_roads.png"), Tr("city_roads_selection_mode"),
-                           std::bind(&MainWindow::OnSwitchSelectionMode, this, SelectionMode::CityRoads), true);
-    m_selection->addAction(QIcon(":/navig64/test.png"), Tr("cross_mwm_segments_selection_mode"),
-                           std::bind(&MainWindow::OnSwitchSelectionMode, this, SelectionMode::CrossMwmSegments), true);
-    m_selection->addAction(QIcon(":/navig64/borders_selection.png"), Tr("mwms_borders_selection_mode"), this,
-                           SLOT(OnSwitchMwmsBordersSelectionMode()), true);
-
-    toolBtn = m_selection->create();
-    toolBtn->setToolTip(Tr("selection_mode_mouse_tooltip"));
-    pToolBar->addWidget(toolBtn);
-
-    pToolBar->addAction(QIcon(":/navig64/clear.png"), Tr("clear"), this, SLOT(OnClearSelection()));
+    auto * borders =
+        selection->menu()->addAction(QIcon(":/navig64/borders_selection.png"), Tr("mwms_borders_selection_mode"));
+    borders->setCheckable(true);
+    connect(borders, &QAction::triggered, this, [this, borders, select](bool checked)
+    {
+      if (auto mode = MwmsBordersSelection(this).ShowModal())
+        select(borders, mode);
+      else if (!checked)  // Borders were active before opening the dialog.
+        select(nullptr, {});
+      else
+        borders->setChecked(false);
+    });
+    pToolBar->addAction(QIcon(":/navig64/clear.png"), Tr("clear"), this, clearSelection);
 
     pToolBar->addSeparator();
 
@@ -572,39 +614,6 @@ void MainWindow::OnCreateFeatureClicked()
     m_pDrawWidget->ChoosePositionModeDisable();
     m_pDrawWidget->CreateFeature();
   }
-}
-
-void MainWindow::OnSwitchSelectionMode(SelectionMode mode)
-{
-  if (m_selection->isChecked(mode))
-  {
-    m_selection->setCurrent(mode);
-    m_pDrawWidget->SetSelectionMode(mode);
-  }
-  else
-    OnClearSelection();
-}
-
-void MainWindow::OnSwitchMwmsBordersSelectionMode()
-{
-  MwmsBordersSelection dlg(this);
-  auto const response = dlg.ShowModal();
-  if (response == SelectionMode::Cancelled)
-  {
-    m_pDrawWidget->DropSelectionIfMWMBordersMode();
-    return;
-  }
-
-  m_selection->setCurrent(SelectionMode::MWMBorders);
-  m_pDrawWidget->SetSelectionMode(response);
-}
-
-void MainWindow::OnClearSelection()
-{
-  m_pDrawWidget->GetFramework().GetDrapeApi().Clear();
-  m_pDrawWidget->SetSelectionMode({});
-
-  m_selection->setMainIcon({});
 }
 
 void MainWindow::OnSearchButtonClicked()
@@ -891,50 +900,9 @@ void MainWindow::OnRetryDownloadClicked()
   GetFramework().GetStorage().RetryDownloadNode(m_lastCountry);
 }
 
-void MainWindow::SetLayerEnabled(LayerType type, bool enable)
-{
-  auto & frm = m_pDrawWidget->GetFramework();
-  switch (type)
-  {
-  // @todo Uncomment when we will integrate a traffic provider.
-  // case TRAFFIC:
-  //   frm.GetTrafficManager().SetEnabled(enable);
-  //   frm.SaveTrafficEnabled(enable);
-  //   break;
-  case TRANSIT:
-    frm.GetTransitManager().EnableTransitSchemeMode(enable);
-    frm.SaveTransitSchemeEnabled(enable);
-    break;
-  case ISOLINES:
-    frm.SetIsolinesEnabled(enable);
-    frm.SaveIsolinesEnabled(enable);
-    break;
-  case OUTDOORS:
-    frm.SaveOutdoorsEnabled(enable);
-    if (enable)
-      m_pDrawWidget->SetMapStyleToOutdoors();
-    else
-      m_pDrawWidget->SetMapStyleToDefault();
-    break;
-  case HIKING: frm.SetHikingEnabled(enable); break;
-  case CYCLING: frm.SetCyclingEnabled(enable); break;
-  }
-}
-
-void MainWindow::OnLayerEnabled(LayerType layer)
-{
-  SetLayerEnabled(layer, m_layers->isChecked(layer));
-}
-
 void MainWindow::OnRulerEnabled()
 {
   m_pDrawWidget->SetRuler(m_rulerAction->isChecked());
-}
-
-void MainWindow::OnRoutePointSelected(RouteMarkType type)
-{
-  m_routing->setCurrent(type);
-  m_pDrawWidget->SetRoutePointAddMode(type);
 }
 
 void MainWindow::OnFollowRoute()
@@ -949,8 +917,8 @@ void MainWindow::OnClearRoute()
 
 void MainWindow::OnRoutingSettings()
 {
-  RoutingSettings dlg(this, m_pDrawWidget->GetFramework(), m_pDrawWidget->GetGuideTrackID());
-  dlg.ShowModal();
+  RoutingSettings dlg(this, m_pDrawWidget->GetFramework(), m_pDrawWidget->GetGuideTrackName());
+  dlg.exec();
 }
 
 void MainWindow::OnBookmarksAction()

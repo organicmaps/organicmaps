@@ -1,7 +1,5 @@
 #pragma once
 
-#include "kml/type_utils.hpp"
-
 #include "geometry/latlon.hpp"
 
 #include <QtWidgets/QCheckBox>
@@ -25,16 +23,12 @@ public:
   static bool UseDebugGuideTrack();
   static std::optional<ms::LatLon> GetCoords(bool start);
 
-  RoutingSettings(QWidget * parent, Framework & framework, kml::TrackId guideTrack);
-  void ShowModal();
+  RoutingSettings(QWidget * parent, Framework & framework, std::string const & guideTrackName);
 
 private:
   static std::optional<ms::LatLon> GetCoordsFromString(std::string const & input);
 
-  void ShowMessage(QString const & message);
-  bool ValidateAndSaveCoordsFromInput();
-  bool SaveSettings();
-  void LoadSettings();
+  void accept() override;
 
   Framework & m_framework;
 

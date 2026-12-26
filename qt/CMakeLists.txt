@@ -48,8 +48,6 @@ set(SRC
   place_page_dialog_user.hpp
   preferences_dialog.cpp
   preferences_dialog.hpp
-  popup_menu_holder.cpp
-  popup_menu_holder.hpp
   routing_settings_dialog.cpp
   routing_settings_dialog.hpp
   routing_turns_visualizer.cpp

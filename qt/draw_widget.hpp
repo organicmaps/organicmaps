@@ -36,6 +36,9 @@ class DrawWidget : public qt::common::MapWidget
 
   Q_OBJECT
 
+Q_SIGNALS:
+  void RoutePointAddModeChanged(RouteMarkType mode);
+
 public Q_SLOTS:
   void ShowAll();
 
@@ -57,17 +60,18 @@ public:
   void PrepareShutdown();
 
   Framework & GetFramework() { return m_framework; }
-  kml::TrackId GetGuideTrackID() const
-  {
-    return m_guideTracks.empty() ? kml::kInvalidTrackId : m_guideTracks.begin()->first;
-  }
+  std::string const & GetGuideTrackName() const { return m_guideTrackName; }
 
   void SetMapStyle(MapStyle mapStyle);
 
   void SetRuler(bool enabled);
 
   RouteMarkType GetRoutePointAddMode() const { return m_routePointAddMode; }
-  void SetRoutePointAddMode(RouteMarkType mode) { m_routePointAddMode = mode; }
+  void SetRoutePointAddMode(RouteMarkType mode)
+  {
+    m_routePointAddMode = mode;
+    emit RoutePointAddModeChanged(mode);
+  }
   void FollowRoute();
   void ClearRoute();
   void OnRouteRecommendation(RoutingManager::Recommendation recommendation);
@@ -121,18 +125,12 @@ public:
   /// Pass empty \a mode to drop selection.
   void SetSelectionMode(std::optional<SelectionMode> mode) { m_selectionMode = mode; }
 
-  void DropSelectionIfMWMBordersMode()
-  {
-    static_assert(SelectionMode::MWMBorders < SelectionMode::Cancelled, "");
-    if (m_selectionMode && *m_selectionMode > SelectionMode::MWMBorders && *m_selectionMode < SelectionMode::Cancelled)
-      m_selectionMode = {};
-  }
-
 private:
   void ProcessSelectionMode();
   std::optional<SelectionMode> m_selectionMode;
 
   routing::GuidesTracks m_guideTracks;
+  std::string m_guideTrackName;
   RouteMarkType m_routePointAddMode = RouteMarkType::Finish;
 
   std::unique_ptr<Screenshoter> m_screenshoter;

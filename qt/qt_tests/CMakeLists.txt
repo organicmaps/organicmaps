@@ -48,3 +48,7 @@ omim_add_test(create_feature_dialog_tests create_feature_dialog_tests.cpp ../cre
 target_link_libraries(create_feature_dialog_tests PRIVATE qt_common qt_translations)
 set_target_properties(create_feature_dialog_tests PROPERTIES AUTOMOC ON)
 set_tests_properties(create_feature_dialog_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+omim_add_test(routing_settings_dialog_tests routing_settings_dialog_tests.cpp ../routing_settings_dialog.cpp)
+target_link_libraries(routing_settings_dialog_tests PRIVATE qt_common qt_translations)
+set_tests_properties(routing_settings_dialog_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
