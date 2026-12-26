@@ -3,8 +3,6 @@
 #include "indexer/feature_decl.hpp"
 #include "indexer/house_to_street_iface.hpp"
 
-#include "storage/storage_defines.hpp"
-
 #include "coding/string_utf8_multilang.hpp"
 
 #include <optional>
@@ -13,11 +11,6 @@
 
 class FeatureType;
 class DataSource;
-
-namespace storage
-{
-class CountryInfoGetter;
-}  // namespace storage
 
 namespace osm
 {
@@ -36,8 +29,6 @@ namespace search
 {
 class MwmContextBase;
 class MwmContext;
-class CityFinder;
-class RegionInfoGetter;
 
 /// @note Thread-safe.
 class ReverseGeocoderBase
@@ -151,20 +142,6 @@ public:
     std::string FormatStreetHN(std::string const & street) const;
   };
 
-  struct RegionAddress
-  {
-    // CountryId is set in case when FeatureID is not found or belongs to World.wmw
-    // and we can't get country name from it.
-    storage::CountryId m_countryId;
-    FeatureID m_featureId;
-
-    bool IsValid() const;
-    std::string GetCountryName() const;
-    bool operator==(RegionAddress const & rhs) const;
-    bool operator!=(RegionAddress const & rhs) const;
-    bool operator<(RegionAddress const & rhs) const;
-  };
-
   friend std::string DebugPrint(Address const & addr);
 
   /// Returns a feature id of street from |streets| whose name best matches |keyName|
@@ -207,11 +184,6 @@ public:
   bool GetExactAddress(FeatureID const & fid, Address & addr) const;
 
   bool GetFeatureAddress(FeatureType & ft, Address & addr) const;
-
-  /// Returns the nearest region address where mwm or exact city is known.
-  static RegionAddress GetNearbyRegionAddress(m2::PointD const & center, storage::CountryInfoGetter const & infoGetter,
-                                              CityFinder & cityFinder);
-  std::string GetLocalizedRegionAddress(RegionAddress const & addr, RegionInfoGetter const & nameGetter) const;
 
 private:
   /// Helper class to incapsulate house 2 street table reloading.
