@@ -760,6 +760,13 @@ public enum BookmarkManager {
     void onCurrentPositionChanged(long trackId, double distance);
   }
 
+  @NonNull
+  public String getCategorySyncId(long catId)
+  {
+    return nativeGetCategorySyncId(catId);
+  }
+
+  private static native String nativeGetCategorySyncId(long catId);
   static class BookmarkCategoriesCache
   {
     @NonNull

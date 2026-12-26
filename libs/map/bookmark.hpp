@@ -77,6 +77,9 @@ public:
   void Attach(kml::MarkGroupId groupId);
   void Detach();
 
+  virtual void SetDirty() override;
+  virtual void SetDirty(bool updateTimestamp);
+
 private:
   drape_ptr<df::UserPointMark::SymbolNameZoomInfo> GetCustomSymbolNames() const;
 

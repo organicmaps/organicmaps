@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="0dp"
+        android:paddingBottom="16dp">
+
+        <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/sheet_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="20dp"
+            android:gravity="center"
+            android:paddingBottom="5dp"
+            android:textAppearance="?android:attr/textAppearanceLarge"
+            android:textColor="?android:attr/textColorPrimary"
+            tools:text="@null" />
+
+        <TextView
+            android:id="@+id/action_sync"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackground"
+            android:drawablePadding="20dp"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="20dp"
+            android:text="@string/storage_sync"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textColor="?android:attr/textColorPrimary"
+            app:drawableStartCompat="@drawable/ic_share"
+            app:drawableTint="?android:attr/textColorSecondary" />
+
+        <TextView
+            android:id="@+id/action_edit"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackground"
+            android:drawablePadding="20dp"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="20dp"
+            android:text="@string/edit"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textColor="?android:attr/textColorPrimary"
+            app:drawableStartCompat="@drawable/ic_settings"
+            app:drawableTint="?android:attr/textColorSecondary" />
+
+        <TextView
+            android:id="@+id/action_test"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackground"
+            android:drawablePadding="20dp"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="20dp"
+            android:text="@string/storage_test"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textColor="?android:attr/textColorPrimary"
+            app:drawableStartCompat="@drawable/ic_update"
+            app:drawableTint="?android:attr/textColorSecondary" />
+
+        <TextView
+            android:id="@+id/action_delete"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackground"
+            android:drawablePadding="20dp"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="20dp"
+            android:text="@string/delete"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textColor="?android:attr/textColorPrimary"
+            app:drawableStartCompat="@drawable/ic_delete"
+            app:drawableTint="?android:attr/textColorSecondary" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

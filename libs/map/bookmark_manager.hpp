@@ -415,6 +415,10 @@ public:
   // Preserves nonempty modification timestamps while loading, importing, or reloading categories.
   void CreateCategories(KMLDataCollection && dataCollection, bool autoSave = false);
 
+  // Atomically creates or replaces a category from synced remote/merged FileData,
+  // preserving exact category timestamps, syncId, syncLastChanged, fileName and autoSave state.
+  kml::MarkGroupId ApplySyncedCategory(kml::MarkGroupId existingGroupId, kml::FileData const & fileData);
+
   static std::string GetTracksSortedBlockName();
   static std::string GetAreasSortedBlockName();
   static std::string GetBookmarksSortedBlockName();
@@ -530,6 +534,8 @@ private:
     kml::AreaIdSet const & GetUpdatedAreaIds() const override { return m_updatedAreas; }
     kml::AreaData const * GetUserArea(kml::AreaId areaId) const override;
 
+    static bool HasBookmarkCategories(kml::GroupIdSet const & groupIds);
+
   private:
     void OnUpdateGroup(kml::MarkGroupId groupId);
     void OnBecomeVisibleGroup(kml::MarkGroupId groupId);
@@ -537,7 +543,6 @@ private:
 
     static void InsertBookmark(kml::MarkId markId, kml::MarkGroupId catId, GroupMarkIdSet & setToInsert,
                                GroupMarkIdSet & setToErase);
-    static bool HasBookmarkCategories(kml::GroupIdSet const & groupIds);
 
     BookmarkManager * m_bmManager;
 
@@ -634,7 +639,7 @@ private:
   void SetAreaVisibility(kml::AreaId areaId, bool visible);
 
   void ClearGroup(kml::MarkGroupId groupId);
-  void UpdateBookmarkCategory(kml::MarkGroupId groupId, kml::CategoryData && data);
+  void UpdateBookmarkCategory(kml::MarkGroupId groupId, kml::CategoryData && data, bool autoSave = false);
   void SetIsVisible(kml::MarkGroupId groupId, bool visible);
   void SetTrackVisibility(kml::TrackId trackId, bool visible);
 
@@ -869,6 +874,41 @@ private:
 
   // Switch some operations in bookmark manager to synchronous mode to simplify unit-testing.
   bool m_testModeEnabled = false;
+
+public:
+  using StorageSyncCallback = std::function<void()>;
+
+  class RemoteSyncApplyScope
+  {
+  public:
+    explicit RemoteSyncApplyScope(BookmarkManager & bmManager) : m_bmManager(bmManager)
+    {
+      ++m_bmManager.m_remoteSyncApplyDepth;
+    }
+    ~RemoteSyncApplyScope()
+    {
+      ASSERT_GREATER(m_bmManager.m_remoteSyncApplyDepth, 0, ());
+      --m_bmManager.m_remoteSyncApplyDepth;
+    }
+
+  private:
+    BookmarkManager & m_bmManager;
+    DISALLOW_COPY_AND_MOVE(RemoteSyncApplyScope);
+  };
+
+  void SetStorageSyncCallbacks(StorageSyncCallback && onLocalChanged, StorageSyncCallback && onStartupReady);
+  std::string GetLocalStateId() const;
+  bool IsBookmarksLoaded() const { return m_loadBookmarksFinished; }
+
+private:
+  void BumpLocalStateId();
+
+  mutable std::mutex m_localStateMutex;
+  std::string m_localStateId;
+  size_t m_remoteSyncApplyDepth = 0;
+  StorageSyncCallback m_onStorageLocalChanged;
+  StorageSyncCallback m_onStorageStartupReady;
+  bool m_storageStartupNotified = false;
 
   DISALLOW_COPY_AND_MOVE(BookmarkManager);
 };

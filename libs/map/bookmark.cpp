@@ -65,6 +65,7 @@ Bookmark::Bookmark(m2::PointD const & ptOrg) : Base(ptOrg, UserMark::BOOKMARK), 
   ASSERT(mercator::ValidX(ptOrg.x) && mercator::ValidY(ptOrg.y), (ptOrg));
   m_data.m_point = ptOrg;
   m_data.m_id = GetId();
+  kml::TouchSyncProperties(m_data.m_properties, false);
 }
 
 Bookmark::Bookmark(kml::BookmarkData && data)
@@ -75,13 +76,15 @@ Bookmark::Bookmark(kml::BookmarkData && data)
   ASSERT(mercator::ValidX(m_data.m_point.x) && mercator::ValidY(m_data.m_point.y), (m_data.m_point));
   m_data.m_id = GetId();
   m_data.m_color = kml::NormalizeBookmarkColorData(m_data.m_color);
+  kml::TouchSyncProperties(m_data.m_properties, false);
 }
 
 void Bookmark::SetData(kml::BookmarkData const & data)
 {
-  SetDirty();
   m_data = data;
   m_data.m_color = kml::NormalizeBookmarkColorData(m_data.m_color);
+  // SetDirty call MUST be here, after m_data assignment.
+  SetDirty();
 }
 
 kml::BookmarkData const & Bookmark::GetData() const
@@ -293,7 +296,7 @@ uint8_t Bookmark::GetScale() const
 
 void Bookmark::SetScale(uint8_t scale)
 {
-  SetDirty();
+  SetDirty(false);
   m_data.m_viewportScale = scale;
 }
 
@@ -315,7 +318,7 @@ void Bookmark::Attach(kml::MarkGroupId groupId)
   ASSERT_NOT_EQUAL(groupId, kml::kInvalidMarkGroupId, ());
   ASSERT_EQUAL(m_groupId, kml::kInvalidMarkGroupId, ());
   // A restored bookmark may have been rendered before, so re-attaching has to make it dirty again.
-  SetDirty();
+  SetDirty(false);
   m_groupId = groupId;
 }
 
@@ -324,12 +327,27 @@ void Bookmark::Detach()
   m_groupId = kml::kInvalidMarkGroupId;
 }
 
+void Bookmark::SetDirty()
+{
+  SetDirty(true);
+}
+
+void Bookmark::SetDirty(bool updateTimestamp)
+{
+  Base::SetDirty();
+  kml::TouchSyncProperties(m_data.m_properties, updateTimestamp);
+}
+
 BookmarkCategory::BookmarkCategory(std::string const & name, kml::MarkGroupId groupId, bool autoSave)
   : Base(UserMark::Type::BOOKMARK)
   , m_autoSave(autoSave)
 {
   m_data.m_id = groupId;
+  // ---
   SetName(name);
+  // REMINDER - The kml::TouchSyncProperties(m_data.m_properties, >> TRUE <<);
+  // called on previous line inside SetName(name);
+  // ---
 }
 
 BookmarkCategory::BookmarkCategory(kml::CategoryData && data, bool autoSave)
@@ -338,6 +356,7 @@ BookmarkCategory::BookmarkCategory(kml::CategoryData && data, bool autoSave)
   , m_data(std::move(data))
 {
   Base::SetIsVisible(m_data.m_visible);
+  kml::TouchSyncProperties(m_data.m_properties, false);
 }
 
 void BookmarkCategory::SetIsVisible(bool isVisible)
@@ -396,4 +415,6 @@ void BookmarkCategory::SetDirty(bool updateModificationDate)
   Base::SetDirty(updateModificationDate);
   if (updateModificationDate)
     m_data.m_lastModified = kml::TimestampClock::now();
+
+  kml::TouchSyncProperties(m_data.m_properties, updateModificationDate);
 }

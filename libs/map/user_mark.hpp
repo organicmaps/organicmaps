@@ -99,7 +99,7 @@ public:
   virtual bool IsAvailableForSearch() const { return true; }
 
 protected:
-  void SetDirty() { m_isDirty = true; }
+  virtual void SetDirty() { m_isDirty = true; }
 
   m2::PointD m_ptOrg;
 
