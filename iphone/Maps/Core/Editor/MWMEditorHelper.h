@@ -1,5 +1,7 @@
+#import <UIKit/UIKit.h>
+
 @interface MWMEditorHelper : NSObject
 
-+ (void)uploadEdits:(void (^)(UIBackgroundFetchResult))completionHandler;
++ (void)uploadEditsInBackground:(UIApplication *)application;
 
 @end
