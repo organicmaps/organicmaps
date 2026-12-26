@@ -63,6 +63,8 @@
     <string name="search_not_found">За съжаление не са намерени резултати.</string>
     <string name="search_history_text">Преглед на последните търсения.</string>
     <string name="p2p_start">Начало</string>
+    <!-- Action that adds a leg from the current location to the start of the planned route. -->
+    <string name="route_to_start">Маршрут до началната точка</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Цял ден (24 часа)</string>
     <string name="editor_time_open">Отворено</string>
@@ -113,6 +115,8 @@
     <string name="aa_grant_permissions">Предоставяне на разрешения</string>
 
     <!-- SECTION: gps strings -->
+    <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
+    <string name="routing_max_stops_reached">Достигнат е максималният брой спирки</string>
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
     <string name="navigate_track_section_start">Начало на участъка</string>
     <!-- Destination when following a track forwards to the end of a section before a gap. -->

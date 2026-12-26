@@ -328,6 +328,11 @@ public:
   /// Exchanges endpoint slots in place, keeping intermediate points and all mark metadata unchanged. A lone
   /// endpoint moves to the other slot. Returns false if neither endpoint exists.
   bool SwapRoutePointEndpoints();
+  /// Requires a plan with a fixed start and a finish. Adds the approach, or replaces the start in place
+  /// if already there. A previous My Position stop or finish stays fixed at its preview coordinates.
+  /// Uses the native position mark when available, otherwise the platform fix pending renderer delivery.
+  /// Returns false without modifying the plan if adding a leg would exceed capacity.
+  bool PrependMyPosition(m2::PointD const & lastFix);
   /// Reverses the complete route, including intermediate points. Returns false without changing points if either
   /// endpoint is missing.
   bool ReverseRoutePoints();

@@ -102,29 +102,19 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     {
       // Synchronous. Does nothing if the phone plans a route without a destination.
       mRoutingController.restoreRoute();
-      mMapObject = mRoutingController.getEndPoint();
+      updateDestination();
       if (mMapObject == null)
         finish();
+      return;
     }
-    else
-    {
-      final boolean isPlanningMode = mRoutingController.isPlanning();
-      final boolean hasIncorrectEndPoint =
-          isPlanningMode && (!MapObject.same(mMapObject, mRoutingController.getEndPoint()));
-      final boolean hasIncorrectRouterType = mRoutingController.getLastRouterType() != ROUTER;
-      if (hasIncorrectRouterType)
-      {
-        mRoutingController.setRouterType(ROUTER);
-        if (isPlanningMode)
-          mRoutingController.rebuildLastRoute();
-        else
-          mRoutingController.prepare(getLocationHelper().getMyPosition(), mMapObject);
-      }
-      else if (hasIncorrectEndPoint || !isPlanningMode)
-      {
-        mRoutingController.prepare(getLocationHelper().getMyPosition(), mMapObject);
-      }
-    }
+
+    final boolean isPlanningMode = mRoutingController.isPlanning();
+    final boolean hasIncorrectEndPoint =
+        isPlanningMode && !RoutingController.matchesRoutePoint(mMapObject, mRoutingController.getEndPoint());
+    if (hasIncorrectEndPoint || !isPlanningMode)
+      mRoutingController.prepare(getLocationHelper().getMyPosition(), mMapObject, ROUTER);
+    else if (mRoutingController.getLastRouterType() != ROUTER)
+      mRoutingController.setRouterType(ROUTER);
   }
 
   @Override
@@ -172,14 +162,15 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   Pane createPane()
   {
     final Pane.Builder builder = new Pane.Builder();
-    if (mRoutingController.isBuilding())
+    if (mMapObject == null || mRoutingController.isBuilding())
     {
       builder.setLoading(true);
       return builder.build();
     }
 
+    // The controller retains the last successful metrics across builds.
+    final RoutingInfo routingInfo = mRoutingController.isBuilt() ? mRoutingController.getCachedRoutingInfo() : null;
     builder.addRow(getPlaceDescription());
-    final RoutingInfo routingInfo = mRoutingController.isBuilt() ? Framework.nativeGetRouteFollowingInfo() : null;
     if (routingInfo != null)
       builder.addRow(getPlaceRouteInfo(routingInfo));
 
@@ -230,9 +221,9 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
 
   private void createPaneActions(@NonNull Pane.Builder builder)
   {
-    Objects.requireNonNull(mMapObject);
+    final MapObject destination = Objects.requireNonNull(mMapObject);
 
-    final String phones = mMapObject.getMetadata(Metadata.MetadataType.FMD_PHONE_NUMBER);
+    final String phones = destination.getMetadata(Metadata.MetadataType.FMD_PHONE_NUMBER);
     if (!TextUtils.isEmpty(phones))
     {
       final String phoneNumber = phones.split(";", 1)[0];
@@ -244,24 +235,40 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
       builder.addAction(openDialBuilder.build());
     }
 
-    if (!mRoutingController.isBuilt())
+    if (!mRoutingController.isPlanning() || !mRoutingController.isBuilt())
       return;
 
-    final Action.Builder startRouteBuilder = new Action.Builder();
-    startRouteBuilder.setBackgroundColor(Colors.START_NAVIGATION);
-    startRouteBuilder.setFlags(mAutoStart ? Action.FLAG_DEFAULT : Action.FLAG_PRIMARY);
-    startRouteBuilder.setTitle(getCarContext().getString(R.string.p2p_start));
-    startRouteBuilder.setIcon(
-        new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_follow_and_rotate)).build());
-    startRouteBuilder.setOnClickListener(() -> {
-      // The host can deliver a cached road Start after the phone has opened a track preview.
-      if (mRoutingController.isFollowingTrack())
+    final MapObject start = mRoutingController.getStartPoint();
+    if (start == null)
+      return;
+    final boolean canStart = start.isMyPosition();
+    if (!canStart && getLocationHelper().getMyPosition() == null)
+      return;
+
+    final Action.Builder routeAction = new Action.Builder();
+    routeAction.setBackgroundColor(Colors.START_NAVIGATION);
+    routeAction.setFlags(mAutoStart ? Action.FLAG_DEFAULT : Action.FLAG_PRIMARY);
+    routeAction.setTitle(getCarContext().getString(canStart ? R.string.p2p_start : R.string.route_to_start));
+    if (canStart)
+      routeAction.setIcon(
+          new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_follow_and_rotate)).build());
+    routeAction.setOnClickListener(() -> {
+      // The host can deliver clicks after the screen, preview, or phone route has changed.
+      if (mRoutingController.isFollowingTrack() || mMapObject != destination || isInactive()
+          || getScreenManager().getTop() != this)
         return;
-      Config.acceptRoutingDisclaimer();
-      mRoutingController.start();
+      if (canStart)
+      {
+        if (!mRoutingController.canStartNavigation())
+          return;
+        Config.acceptRoutingDisclaimer();
+        mRoutingController.start();
+      }
+      else
+        mRoutingController.planToRouteStart(start, getLocationHelper().getMyPosition());
     });
 
-    builder.addAction(startRouteBuilder.build());
+    builder.addAction(routeAction.build());
   }
 
   @NonNull
@@ -338,8 +345,22 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   public void onBuiltRoute()
   {
     Framework.nativeDeactivateMapSelectionCircle(true);
-    mMapObject = mRoutingController.getEndPoint();
+    updateDestination();
     invalidate();
+  }
+
+  @Override
+  public void onStartRouteBuilding()
+  {
+    updateDestination();
+    invalidate();
+  }
+
+  private void updateDestination()
+  {
+    final MapObject endPoint = mRoutingController.getEndPoint();
+    if (mMapObject == null || !RoutingController.matchesRoutePoint(mMapObject, endPoint))
+      mMapObject = endPoint;
   }
 
   @Override
@@ -348,6 +369,12 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     // A build cancelled by a map change has no other callback.
     if (mRoutingController.getBuildState() == RoutingController.BuildState.NONE)
       invalidate();
+  }
+
+  @Override
+  public void onStopPointLimitReached()
+  {
+    CarToast.makeText(getCarContext(), R.string.routing_max_stops_reached, CarToast.LENGTH_LONG).show();
   }
 
   @Override
