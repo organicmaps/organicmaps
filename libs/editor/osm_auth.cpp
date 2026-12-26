@@ -339,34 +339,6 @@ bool OsmOAuth::AuthorizePassword(string const & login, string const & password)
   return true;
 }
 
-/// @todo OSM API to reset password has changed and should be updated
-/*
-bool OsmOAuth::ResetPassword(string const & email) const
-{
-  string const kForgotPasswordUrlPart = "/user/forgot-password";
-
-  SessionID const sid = FetchSessionId(kForgotPasswordUrlPart);
-  auto params = BuildPostRequest({
-    {"email", email},
-    {"authenticity_token", sid.m_authenticityToken},
-    {"commit", "Reset password"},
-  });
-  HttpClient request(m_baseUrl + kForgotPasswordUrlPart);
-  request.SetBodyData(std::move(params), "application/x-www-form-urlencoded");
-  request.SetCookies(sid.m_cookies);
-  request.SetHandleRedirects(false);
-
-  if (!request.RunHttpRequest())
-    MYTHROW(NetworkError, ("ResetPassword Network error while connecting to", request.UrlRequested()));
-  if (request.ErrorCode() != HTTP::OK)
-    MYTHROW(ResetPasswordServerError, (DebugPrint(request)));
-
-  if (request.WasRedirected() && request.UrlReceived().find(m_baseUrl) != string::npos)
-    return true;
-  return false;
-}
-*/
-
 OsmOAuth::Response OsmOAuth::Request(string const & method, string const & httpMethod, string const & body) const
 {
   if (!IsValid(m_oauth2token))

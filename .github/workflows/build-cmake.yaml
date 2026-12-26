@@ -88,6 +88,7 @@ jobs:
           - os: ubuntu-26.04
             cc: gcc-15
             cxx: g++-15
+            osm-test-build-type: Release
 
           - os: ubuntu-26.04-arm
             cc: gcc-14
@@ -96,6 +97,7 @@ jobs:
           - os: xcode-27
             cc: clang
             cxx: clang++
+            osm-test-build-type: Release
 
           - os: windows-2025-vs2026
             cc: cl.exe
@@ -237,6 +239,7 @@ jobs:
         run: |
           cmake --preset $PRESET \
             -DCMAKE_BUILD_TYPE=${{ matrix.cmake-build-type }} \
+            -DBUILD_OSM_LIVE_TESTS=ON \
             -DCMAKE_UNITY_BUILD=${UNITY_BUILD}
 
       # Surface compiler warnings and errors as inline annotations on the PR diff.
@@ -268,18 +271,18 @@ jobs:
           sudo locale-gen ru_RU.UTF-8
           sudo update-locale
 
-      # The omim-test label filter and the exclude list live in CMakePresets.json
-      # (test preset "ci"). Excluded suites and why:
+      # The CI presets in CMakePresets.json select omim-test and exclude these suites:
       #   drape_tests, drape_frontend_tests, shaders_tests - need offscreen GL, run in the next step
       #   generator_integration_tests - https://github.com/organicmaps/organicmaps/issues/225
       #   routing_integration_tests - https://github.com/organicmaps/organicmaps/issues/221
       #   routing_benchmarks, routing_quality_tests, search_quality_tests - benchmarks, not pass/fail tests
       #   storage_integration_tests - downloads real maps from planet.organicmaps.app (~28 min, ~690 MB);
       #     the offline part of that coverage lives in storage_tests
+      # The command below also excludes osm_auth_tests by label. It needs the OSM dev server.
       - name: Run tests
         if: ${{ matrix.environment.run-tests != 'OFF' }}
         # CTest 3.29+ (provided by the CI images) selects the parallelism itself.
-        run: ctest --preset "$PRESET" --parallel
+        run: ctest --preset "$PRESET" -LE '^osm-live$' --parallel
 
       # Use Mesa/Xvfb on Linux and Cocoa on macOS for rendering tests.
       # Keep Qt platform selection local to this step; it affects network tests on macOS.
@@ -297,6 +300,12 @@ jobs:
           else
             ctest --preset "$PRESET_DRAPE" --verbose
           fi
+
+      # Run once per HTTP backend (Qt and Apple) on master. The shared dev server can be unavailable.
+      - name: Run OSM dev server tests
+        if: ${{ github.event_name == 'push' && matrix.cmake-build-type == matrix.environment.osm-test-build-type }}
+        continue-on-error: true
+        run: ctest --preset "$PRESET" -L '^osm-live$' --no-tests=error --timeout 180
 
       - name: Upload test failure diagnostics
         if: ${{ failure() && matrix.environment.run-tests != 'OFF' }}
