@@ -121,6 +121,7 @@ public:
   void RecoverSurface(int w, int h, bool recreateContextDependentResources);
 
   void Resize(int w, int h);
+  dp::Viewport const & GetViewport() const { return m_viewport; }
   void Invalidate();
 
   void SetVisibleViewport(m2::RectD const & rect) const;

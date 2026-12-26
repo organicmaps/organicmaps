@@ -2392,7 +2392,14 @@ bool FrontendRenderer::OnNewVisibleViewport(m2::RectD const & oldViewport, m2::R
     rect.Inflate(kOffset, kOffset);
   }
 
-  auto const pOffset = m_selectionTrackInfo->CalcOffset(oldViewport, newViewport, rect, *pos);
+#if defined(OMIM_OS_DESKTOP)
+  // Recheck selections already on the map surface when the dock stays in place.
+  auto const & selectionViewport =
+      oldViewport == newViewport && !m_selectionTrackInfo->m_keepInView ? screen.PixelRectIn3d() : oldViewport;
+#else
+  auto const & selectionViewport = oldViewport;
+#endif
+  auto const pOffset = m_selectionTrackInfo->CalcOffset(selectionViewport, newViewport, rect, *pos);
   if (pOffset == m2::PointD::Zero())
     return false;
 
