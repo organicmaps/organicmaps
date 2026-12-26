@@ -389,6 +389,31 @@ UNIT_TEST(TurnsSound_ComposedTurnTest)
   TEST_EQUAL(notificationManager.GetSecondTurnNotification(), CarDirection::None, ());
 }
 
+UNIT_TEST(SecondTurnNotification_DependsOnSpeed)
+{
+  auto const getSecondTurn = [](double speedMpS, double distBetweenTurnsM)
+  {
+    auto manager = NotificationManager::CreateNotificationManagerForTesting(
+        5 /* startBeforeSeconds */, 10 /* minStartBeforeMeters */, 100 /* maxStartBeforeMeters */,
+        100 /* minDistToSayNotificationMeters */, measurement_utils::Units::Metric, R"({"then":"Then."})",
+        30 /* notificationTimeSecond */, speedMpS);
+    vector<string> notifications;
+    double constexpr kFirstTurnM = 200;
+    vector<TurnItemDist> const turns = {{{5 /* idx */, CarDirection::ExitHighwayToLeft}, kFirstTurnM},
+                                        {{10 /* idx */, CarDirection::TurnRight}, kFirstTurnM + distBetweenTurnsM}};
+    manager.GenerateTurnNotifications(turns, notifications);
+    return manager.GetSecondTurnNotification();
+  };
+  // In a city.
+  TEST_EQUAL(getSecondTurn(10, 50), CarDirection::TurnRight, ());
+  TEST_EQUAL(getSecondTurn(10, 400), CarDirection::TurnRight, ());
+  TEST_EQUAL(getSecondTurn(10, 410), CarDirection::None, ());
+  // On a highway.
+  TEST_EQUAL(getSecondTurn(28, 410), CarDirection::TurnRight, ());
+  TEST_EQUAL(getSecondTurn(28, 830), CarDirection::TurnRight, ());
+  TEST_EQUAL(getSecondTurn(28, 850), CarDirection::None, ());
+}
+
 UNIT_TEST(TurnsSound_RoundaboutTurnTest)
 {
   string const engShortJson =

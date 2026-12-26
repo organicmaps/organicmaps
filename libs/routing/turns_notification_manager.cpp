@@ -18,6 +18,9 @@ namespace
 // the information about the second turn will be shown or pronounced
 // when the user is approaching to the first one with "Then.".
 double constexpr kSecondTurnThresholdDistM = 400.0;
+// The second turn is also shown if it is reached in this time after the first one, since at high speeds,
+// e.g. at a highway exit, the distance above is passed in a few seconds.
+double constexpr kSecondTurnThresholdTimeS = 30.0;
 // If the distance between two sequential turns is less than kDistanceNotifyThresholdM
 // the notification will *not* append second distance, (like "In 500 meters. Turn left. Then. Turn right.")
 double constexpr kDistanceNotifyThresholdM = 50.0;
@@ -304,7 +307,7 @@ CarDirection NotificationManager::GenerateSecondTurnNotification(std::vector<Tur
   double const distBetweenTurnsMeters = secondTurn.m_distMeters - firstTurn.m_distMeters;
   ASSERT_LESS_OR_EQUAL(0., distBetweenTurnsMeters, ());
 
-  if (distBetweenTurnsMeters > kSecondTurnThresholdDistM)
+  if (distBetweenTurnsMeters > std::max(kSecondTurnThresholdDistM, m_speedMetersPerSecond * kSecondTurnThresholdTimeS))
     return CarDirection::None;
 
   uint32_t const startPronounceDistMeters = m_settings.ComputeTurnDistanceM(m_speedMetersPerSecond) +
