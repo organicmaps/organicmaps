@@ -29,6 +29,7 @@
 #include "platform/country_file.hpp"
 #include "platform/distance.hpp"
 #include "platform/duration.hpp"
+#include "platform/measurement_utils.hpp"
 #include "platform/platform.hpp"
 
 #include "geometry/algorithm.hpp"
@@ -121,6 +122,19 @@ void FillTrafficForRendering(std::vector<RouteSegment> const & segments, std::ve
   traffic.reserve(segments.size());
   for (auto const & s : segments)
     traffic.push_back(s.GetTraffic());
+}
+
+// Keep the last planned coordinates when a different slot takes over the live GPS fix.
+void FreezeMyPosition(RoutePointsLayout & layout, RouteMarkPoint const & live)
+{
+  auto fixed = live.GetMarkData();
+  auto const coordinates = mercator::ToLatLon(fixed.m_position);
+  fixed.m_title = measurement_utils::FormatLatLon(coordinates.m_lat, coordinates.m_lon, true /* withComma */);
+  fixed.m_subTitle.clear();
+  fixed.m_isMyPosition = false;
+  fixed.m_replaceWithMyPositionAfterRestart = false;
+  fixed.m_isVisible = !fixed.m_isPassed;
+  layout.GetRoutePointForEdit(fixed.m_pointType, fixed.m_intermediateIndex)->SetMarkData(std::move(fixed));
 }
 
 RouteMarkData GetLastPassedPoint(BookmarkManager * bmManager, std::vector<RouteMarkData> const & points)
@@ -1407,7 +1421,40 @@ bool RoutingManager::AddRoutePoint(RouteMarkData && markData, bool optimize)
   return true;
 }
 
-void RoutingManager::ReplaceRoutePoint(RouteMarkType type, size_t intermediateIndex, RouteMarkData && markData)
+bool RoutingManager::SelectRouteEndpoint(RouteMarkData && selection)
+{
+  CHECK(!IsFollowingTrack(), ("Leave track following before editing route points"));
+  auto const type = selection.m_pointType;
+  ASSERT(type == RouteMarkType::Start || type == RouteMarkType::Finish, ());
+
+  RoutePointsLayout layout(*m_bmManager);
+  auto const * current = layout.GetRoutePoint(type);
+  auto const * opposite =
+      layout.GetRoutePoint(type == RouteMarkType::Start ? RouteMarkType::Finish : RouteMarkType::Start);
+  auto const sameCoordinates = [&](RouteMarkPoint const & mark)
+  { return selection.m_position.EqualDxDy(mark.GetPivot(), mercator::kPointEqualityEps); };
+  if (current && selection.m_isMyPosition == current->IsMyPosition() && sameCoordinates(*current) &&
+      selection.m_title == current->GetMarkData().m_title && selection.m_subTitle == current->GetMarkData().m_subTitle)
+    return false;
+
+  auto const count = layout.GetRoutePointsCount();
+  // Without a stop, choosing the opposite endpoint would otherwise create a zero-length leg.
+  if (opposite && count == (current ? 2u : 1u) &&
+      ((selection.m_isMyPosition && opposite->IsMyPosition()) || sameCoordinates(*opposite)))
+    return current && SwapRoutePointEndpoints();
+  if (!current && count >= RoutePointsLayout::kMaxRoutePointsCount)
+    return false;
+
+  if (selection.m_isMyPosition)
+  {
+    if (auto const * live = layout.GetMyPositionPoint(); live && live != current)
+      FreezeMyPosition(layout, *live);
+  }
+
+  return ReplaceRoutePoint(type, 0, std::move(selection));
+}
+
+bool RoutingManager::ReplaceRoutePoint(RouteMarkType type, size_t intermediateIndex, RouteMarkData && markData)
 {
   CHECK(!IsFollowingTrack(), ("Leave track following before editing route points"));
   ASSERT(m_bmManager != nullptr, ());
@@ -1416,8 +1463,7 @@ void RoutingManager::ReplaceRoutePoint(RouteMarkType type, size_t intermediateIn
   if (target == nullptr)
   {
     markData.m_pointType = type;
-    AddRoutePoint(std::move(markData), false /* optimize */);
-    return;
+    return AddRoutePoint(std::move(markData), false /* optimize */);
   }
 
   if (markData.m_isMyPosition)
@@ -1434,6 +1480,7 @@ void RoutingManager::ReplaceRoutePoint(RouteMarkType type, size_t intermediateIn
   markData.m_intermediateIndex = target->GetIntermediateIndex();
   markData.m_isVisible = !markData.m_isMyPosition;
   target->SetMarkData(std::move(markData));
+  return true;
 }
 
 bool RoutingManager::OptimizeRoutePoints()
@@ -1575,6 +1622,19 @@ void RoutingManager::MoveRoutePoint(size_t currentIndex, size_t targetIndex)
   convertIndex(targetType, targetIndex);
 
   routePoints.MoveRoutePoint(currentType, currentIndex, targetType, targetIndex);
+}
+
+bool RoutingManager::SwapRoutePointEndpoints()
+{
+  ASSERT(m_bmManager != nullptr, ());
+  RoutePointsLayout routePoints(*m_bmManager);
+  auto * start = routePoints.GetRoutePointForEdit(RouteMarkType::Start);
+  auto * finish = routePoints.GetRoutePointForEdit(RouteMarkType::Finish);
+  if (start != nullptr)
+    start->SetRoutePointFullType(RouteMarkType::Finish, 0);
+  if (finish != nullptr)
+    finish->SetRoutePointFullType(RouteMarkType::Start, 0);
+  return start != nullptr || finish != nullptr;
 }
 
 bool RoutingManager::ReverseRoutePoints()
@@ -1719,7 +1779,8 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
   RemovePassedRoutePoints();
 
   auto routePoints = GetRoutePoints();
-  if (routePoints.size() < 2)
+  if (routePoints.size() < 2 || routePoints.front().m_pointType != RouteMarkType::Start ||
+      routePoints.back().m_pointType != RouteMarkType::Finish)
   {
     CallRouteBuilded(RouterResultCode::Cancelled, storage::CountriesSet());
     return;
@@ -1745,16 +1806,13 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
     mark->SetPosition(p.m_position);
   }
 
-  // Check for equal points.
-  for (size_t i = 0; i < routePoints.size(); i++)
+  // Consecutive checkpoints must form a leg. Returning to a previous checkpoint forms a loop.
+  for (size_t i = 1; i < routePoints.size(); ++i)
   {
-    for (size_t j = i + 1; j < routePoints.size(); j++)
+    if (routePoints[i - 1].m_position.EqualDxDy(routePoints[i].m_position, mercator::kPointEqualityEps))
     {
-      if (routePoints[i].m_position.EqualDxDy(routePoints[j].m_position, mercator::kPointEqualityEps))
-      {
-        CallRouteBuilded(RouterResultCode::Cancelled, storage::CountriesSet());
-        return;
-      }
+      CallRouteBuilded(RouterResultCode::Cancelled, storage::CountriesSet());
+      return;
     }
   }
 
@@ -2202,7 +2260,8 @@ void RoutingManager::SaveRoutePoints()
 std::vector<RouteMarkData> RoutingManager::GetRoutePointsToSave() const
 {
   auto points = GetRoutePoints();
-  if (points.size() < 2 || points.back().m_isPassed)
+  if (points.size() < 2 || points.front().m_pointType != RouteMarkType::Start ||
+      points.back().m_pointType != RouteMarkType::Finish || points.back().m_isPassed)
     return {};
 
   std::vector<RouteMarkData> result;
