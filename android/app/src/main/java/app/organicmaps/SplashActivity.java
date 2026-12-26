@@ -88,7 +88,7 @@ public class SplashActivity extends AppCompatActivity
   {
     final DisplayManager displayManager = MwmApplication.from(this).getDisplayManager();
 
-    if (displayManager.isCarDisplayUsed() && MwmApplication.from(this).getOrganicMaps().arePlatformAndCoreInitialized())
+    if (displayManager.isCarDisplayUsed())
     {
       // Keep the original request, its URI grants and its result recipient in this activity.
       mDisplayChoice.launch(new Intent(this, MapPlaceholderActivity.class));

@@ -110,7 +110,7 @@ class AndroidAutoSessionTest {
 
         val context = TestCarContext.createCarContext(RuntimeEnvironment.getApplication())
         context.updateHandshakeInfo(HandshakeInfo("test", CarAppApiLevels.getLatest()))
-        val session = AndroidAutoSession(sdk, display, mock(SessionInfo::class.java), true, false)
+        val session = AndroidAutoSession(sdk, display, mock(SessionInfo::class.java), true)
         val manager = mock(TestScreenManager::class.java)
         context.overrideCarService(ScreenManager::class.java, manager)
         val lifecycle = SessionController(session, context, Intent(Intent.ACTION_MAIN))
