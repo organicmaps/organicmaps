@@ -594,28 +594,16 @@ struct WeekDayRange
         }
         s += "]";
       }
-      if (offset != 0)
-      {
-        s += " ";
-        if (offset > 0)
-          s += "+";
-        s += std::to_string(offset) + " day";
-        if (std::abs(offset) > 1)
-          s += "s";
-      }
       break;
-    case WeekDayRangeKind::Holiday:
-      s += holiday_kind_str(holiday_kind);
-      if (offset != 0)
-      {
-        s += " ";
-        if (offset > 0)
-          s += "+";
-        s += std::to_string(offset) + " day";
-        if (std::abs(offset) > 1)
-          s += "s";
-      }
-      break;
+    case WeekDayRangeKind::Holiday: s += holiday_kind_str(holiday_kind); break;
+    }
+    if (offset != 0)
+    {
+      s += offset > 0 ? " +" : " ";
+      s += std::to_string(offset) + " day";
+      // Rust always prints the plural unit for holiday offsets.
+      if (kind == WeekDayRangeKind::Holiday || std::abs(offset) > 1)
+        s += "s";
     }
     return s;
   }

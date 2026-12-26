@@ -12,9 +12,9 @@
 //   * next_change(dt)   -> optional<DateTime>
 //   * iter_range / iter_from  (interval iterator)
 //
-// Everything lives in `namespace oh`, depends only on the C++23
-// standard library, and mirrors the Rust reference 1:1 (file:line references
-// are given at the top of each section) so the two stay easy to keep in sync.
+// The evaluator lives in `namespace oh` and uses only the C++23 standard
+// library. It follows the structure of the Rust reference. Comments point
+// to the corresponding Rust code and explain deliberate differences.
 //
 // Tested by opening_hours_tests/oh_eval_tests.cpp (vectors transcribed from
 // the Rust suite).
@@ -258,7 +258,7 @@ struct NaiveDateTime
   bool operator==(NaiveDateTime const &) const = default;
 };
 
-// --- Global evaluation bounds (opening_hours.rs:22-33) ---
+// --- Global evaluation bounds (opening_hours.rs, `DATE_START` and `DATE_END`) ---
 
 inline NaiveDate const DATE_START_DATE = NaiveDate::ymd_unchecked(1900, 1, 1);
 inline NaiveDate const DATE_END_DATE = NaiveDate::ymd_unchecked(10000, 1, 1);
@@ -1143,7 +1143,7 @@ std::optional<ExtendedTime> time_as_naive(Time const & t, Context<L> const & ctx
   return et_add_minutes(*ev, t.variable.offset);
 }
 
-/// Project a `TimeSpan` onto a day as a naive interval (time_filter.rs:73-146).
+/// Project a `TimeSpan` onto a day as a naive interval (time_filter.rs, `TimeSpan::as_naive`).
 /// Handles the past-midnight wrap and the polar-day/night seasonal fallback.
 template <class L>
   requires Localize<L>
@@ -1197,16 +1197,10 @@ std::optional<ETRange> timespan_as_naive(TimeSpan const & span, Context<L> const
     }
   }
 
-  // If end <= start the span wraps into the next day. An end already past
-  // 24:00 cannot wrap again: a variable start resolving past a fixed extended
-  // end ("(sunset+07:00)-25:00") leaves the span empty, not the app crashed.
-  if (!(start < end))
-  {
-    auto const wrapped = et_add_minutes(end, 24 * 60);
-    if (!wrapped)
-      return std::nullopt;
-    end = *wrapped;
-  }
+  // An end at or before the start wraps into the next day. A solar offset
+  // can put the start past 24:00, so clip the wrapped end at 48:00.
+  if (end <= start)
+    end = et_add_minutes(end, 24 * 60).value_or(ExtendedTime::midnight_48());
   return ETRange{start, end};
 }
 
@@ -1807,27 +1801,24 @@ inline std::pair<RuleKind, std::string> rule_state(RuleSequence const & rs)
   return {rs.kind, rule_comment(rs)};
 }
 
-/// `OpeningHoursExpression::is_constant()` (rules/mod.rs:33-48).
+/// Based on `OpeningHoursExpression::is_constant()` (rules/mod.rs).
+/// `opening-hours-rs` 2.1.6 ignores the rule operator here. OM looks past full-day
+/// fallbacks (`||`) because earlier rules can still change the schedule.
 inline bool expr_is_constant(OpeningHoursExpression const & expr)
 {
   if (expr.rules.empty())
     return true;
-  auto state = rule_state(expr.rules.back());
+  auto const state = rule_state(expr.rules.back());
 
-  // Find, scanning from the end, the first "interesting" rule.
-  RuleSequence const * tail = nullptr;
   for (auto it = expr.rules.rbegin(); it != expr.rules.rend(); ++it)
   {
-    if (it->day_selector.is_empty() || !it->time_selector.is_00_24() || rule_state(*it) != state)
-    {
-      tail = &*it;
-      break;
-    }
+    if (!it->time_selector.is_00_24() || rule_state(*it) != state)
+      return false;
+    if (it->day_selector.is_empty() && it->op != RuleOperator::Fallback)
+      return true;
   }
 
-  if (tail == nullptr)
-    return state == std::pair<RuleKind, std::string>{RuleKind::Closed, std::string()};
-  return rule_state(*tail) == state && tail->is_constant();
+  return state == std::pair<RuleKind, std::string>{RuleKind::Closed, std::string()};
 }
 
 // ============================================================================
@@ -1835,7 +1826,7 @@ inline bool expr_is_constant(OpeningHoursExpression const & expr)
 // ============================================================================
 
 /// Build the schedule for a single rule sequence at a date, merging today's
-/// intervals with yesterday's past-midnight spill (opening_hours.rs:374-433).
+/// intervals with yesterday's past-midnight spill (opening_hours.rs, `rule_sequence_schedule_at`).
 template <class L>
   requires Localize<L>
 std::optional<Schedule> rule_sequence_schedule_at(RuleSequence const & rs, NaiveDate date, Context<L> const & ctx)
@@ -1862,7 +1853,7 @@ std::optional<Schedule> rule_sequence_schedule_at(RuleSequence const & rs, Naive
 }
 
 /// Fold all rule sequences into the day's schedule, applying operator/kind
-/// precedence (opening_hours.rs:159-210).
+/// precedence (opening_hours.rs, `schedule_at`).
 template <class L>
   requires Localize<L>
 Schedule compute_schedule_at(OpeningHoursExpression const & expr, Context<L> const & ctx, NaiveDate date)
@@ -1933,7 +1924,7 @@ Schedule compute_schedule_at(OpeningHoursExpression const & expr, Context<L> con
 }
 
 /// Lower bound on the next date where a different set of rules could match
-/// (a performance skip — opening_hours.rs:134-156).
+/// (opening_hours.rs, `next_change_hint`).
 template <class L>
   requires Localize<L>
 std::optional<NaiveDate> compute_next_change_hint(OpeningHoursExpression const & expr, Context<L> const & ctx,
@@ -1944,30 +1935,18 @@ std::optional<NaiveDate> compute_next_change_hint(OpeningHoursExpression const &
   if (expr_is_constant(expr))
     return DATE_END_DATE;
 
-  std::optional<NaiveDate> best;
-  bool first = true;
-  for (auto const & rs : expr.rules)
+  return vec_hint(expr.rules, [&](RuleSequence const & rs) -> std::optional<NaiveDate>
   {
-    std::optional<NaiveDate> h;
-    if (time_selector_is_immutable_full_day(rs.time_selector) || !day_selector_filter(ctx, rs.day_selector, date))
-      h = day_selector_next_change_hint(ctx, rs.day_selector, date);
-    else
-      h = date.succ();
-    if (first)
-    {
-      best = h;
-      first = false;
-    }
-    else
-    {
-      best = min_opt(best, h);
-    }
-  }
-  return best;
+    // Yesterday's rule can extend through today and expire at midnight.
+    if (!time_selector_is_immutable_full_day(rs.time_selector) &&
+        (day_selector_filter(ctx, rs.day_selector, date) || day_selector_filter(ctx, rs.day_selector, date.pred())))
+      return date.succ();
+    return day_selector_next_change_hint(ctx, rs.day_selector, date);
+  });
 }
 
 /// The lazy interval engine: yields maximal constant-state `DateTimeRange`s in
-/// naive local time (opening_hours.rs:437-566).
+/// naive local time (opening_hours.rs, `TimeDomainIterator`).
 template <class L>
   requires Localize<L>
 class TimeDomainIterator

@@ -851,6 +851,17 @@ UNIT_TEST(display_variable_time_offset)
   ASSERT_EQ(r->to_string(), "(sunrise-00:10)-(sunset+01:15)");
 }
 
+UNIT_TEST(display_holiday_offset)
+{
+  auto const r = parse("PH +1 day 17:00-02:00; PH -1 day closed");
+  ASSERT_TRUE(r.has_value());
+  auto const displayed = r->to_string();
+  ASSERT_EQ(displayed, "PH +1 days 17:00-02:00; PH -1 days closed");
+  auto const reparsed = parse(displayed);
+  ASSERT_TRUE(reparsed.has_value());
+  ASSERT_TRUE(reparsed->rules == r->rules);
+}
+
 UNIT_TEST(display_year_single_value_with_step)
 {
   // '/' step is invalid on a single year: drop both the "-end" and the step.
