@@ -3,9 +3,8 @@
 #import "SwiftBridge.h"
 #import "UIImageView+Coloring.h"
 
-@interface MWMEditorTextTableViewCell () <UITextFieldDelegate>
+@interface MWMEditorTextFieldCell ()
 
-@property(weak, nonatomic) IBOutlet UIImageView * icon;
 @property(weak, nonatomic, readwrite) IBOutlet UITextField * textField;
 @property(weak, nonatomic) IBOutlet UILabel * errorLabel;
 
@@ -15,53 +14,21 @@
 
 @end
 
-@implementation MWMEditorTextTableViewCell
+@implementation MWMEditorTextFieldCell
 
 - (void)configWithDelegate:(id<MWMEditorCellProtocol>)delegate
-                      icon:(UIImage *)icon
                       text:(NSString *)text
-               placeholder:(NSString *)placeholder
-              keyboardType:(UIKeyboardType)keyboardType
-            capitalization:(UITextAutocapitalizationType)capitalization
-{
-  [self configWithDelegate:delegate
-                      icon:icon
-                      text:text
-               placeholder:placeholder
-              errorMessage:nil
-                   isValid:YES
-              keyboardType:keyboardType
-            capitalization:capitalization];
-}
-
-- (void)configWithDelegate:(id<MWMEditorCellProtocol>)delegate
-                      icon:(UIImage *)icon
-                      text:(NSString *)text
-               placeholder:(NSString *)placeholder
               errorMessage:(NSString *)errorMessage
                    isValid:(BOOL)isValid
               keyboardType:(UIKeyboardType)keyboardType
-            capitalization:(UITextAutocapitalizationType)capitalization
 {
   self.delegate = delegate;
-  self.icon.image = icon;
-  [self.icon setStyleNameAndApply:@"MWMBlack"];
-  self.icon.hidden = (icon == nil);
-
   self.textField.text = text;
-  [self.textField setStyleNameAndApply:@"regular17:blackPrimaryText"];
-  self.textField.attributedPlaceholder =
-      [[NSAttributedString alloc] initWithString:placeholder
-                                      attributes:@{
-                                        NSForegroundColorAttributeName: [UIColor blackHintText],
-                                        NSFontAttributeName: self.textField.font ?: UIFont.regular17.dynamic
-                                      }];
-  self.errorLabel.text = errorMessage;
-  [self.errorLabel applyTheme];
   self.textField.keyboardType = keyboardType;
   self.textField.backgroundColor = UIColor.clearColor;
+  self.errorLabel.text = errorMessage;
+  [self.errorLabel applyTheme];
   self.isValid = isValid;
-  self.textField.autocapitalizationType = capitalization;
   [self processValidation];
 }
 
@@ -106,6 +73,57 @@
 {
   [textField resignFirstResponder];
   return YES;
+}
+
+@end
+
+@interface MWMEditorTextTableViewCell ()
+
+@property(weak, nonatomic) IBOutlet UIImageView * icon;
+
+@end
+
+@implementation MWMEditorTextTableViewCell
+
+- (void)configWithDelegate:(id<MWMEditorCellProtocol>)delegate
+                      icon:(UIImage *)icon
+                      text:(NSString *)text
+               placeholder:(NSString *)placeholder
+              keyboardType:(UIKeyboardType)keyboardType
+            capitalization:(UITextAutocapitalizationType)capitalization
+{
+  [self configWithDelegate:delegate
+                      icon:icon
+                      text:text
+               placeholder:placeholder
+              errorMessage:nil
+                   isValid:YES
+              keyboardType:keyboardType
+            capitalization:capitalization];
+}
+
+- (void)configWithDelegate:(id<MWMEditorCellProtocol>)delegate
+                      icon:(UIImage *)icon
+                      text:(NSString *)text
+               placeholder:(NSString *)placeholder
+              errorMessage:(NSString *)errorMessage
+                   isValid:(BOOL)isValid
+              keyboardType:(UIKeyboardType)keyboardType
+            capitalization:(UITextAutocapitalizationType)capitalization
+{
+  self.icon.image = icon;
+  [self.icon setStyleNameAndApply:@"MWMBlack"];
+  self.icon.hidden = (icon == nil);
+
+  [self.textField setStyleNameAndApply:@"regular17:blackPrimaryText"];
+  self.textField.attributedPlaceholder =
+      [[NSAttributedString alloc] initWithString:placeholder
+                                      attributes:@{
+                                        NSForegroundColorAttributeName: [UIColor blackHintText],
+                                        NSFontAttributeName: self.textField.font ?: UIFont.regular17.dynamic
+                                      }];
+  self.textField.autocapitalizationType = capitalization;
+  [super configWithDelegate:delegate text:text errorMessage:errorMessage isValid:isValid keyboardType:keyboardType];
 }
 
 @end

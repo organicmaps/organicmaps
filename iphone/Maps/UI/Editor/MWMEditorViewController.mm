@@ -134,7 +134,6 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
                                        MWMStreetEditorProtocol,
                                        MWMObjectsCategorySelectorDelegate,
                                        MWMNoteCellDelegate,
-                                       MWMEditorAdditionalName,
                                        MWMButtonCellDelegate,
                                        MWMEditorAdditionalNamesProtocol>
 
@@ -761,7 +760,7 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
 {
   [tableView deselectRowAtIndexPath:indexPath animated:YES];
   if ([self cellTypeForIndexPath:indexPath] == MWMEditorCellTypeAddAdditionalName)
-    [self editAdditionalNameLanguage:NSNotFound];
+    [self performSegueWithIdentifier:kAdditionalNamesEditorSegue sender:nil];
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
@@ -853,12 +852,6 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
 - (void)cell:(MWMNoteCell *)cell didFinishEditingWithText:(NSString *)text
 {
   self.note = text;
-}
-#pragma mark - MWMEditorAdditionalName
-
-- (void)editAdditionalNameLanguage:(NSInteger)selectedLangCode
-{
-  [self performSegueWithIdentifier:kAdditionalNamesEditorSegue sender:@(selectedLangCode)];
 }
 
 #pragma mark - MWMEditorAdditionalNamesProtocol
