@@ -438,7 +438,8 @@ query which it takes: "post balzers" is the office "Post Balzers" in full, a "Po
 by a half. The words of the name tokens (their span, with the stop words before and between
 them) begin a name or are it word for word (`name_start`): "Gässle" of "gässle",
 not "Im Gässle"; "Heide Park Resort" of "heide park" and of "heide pa" while the query is typed.
-A street type matches its synonyms in any word ("st" is "Street"). The words and
+A street type matches its synonyms in any word ("st" is "Street"), and an abbreviation is the word which it
+stands for: "st wendel" is "Sankt Wendel" word for word. The words and
 the numbers of a full name go in the order of the query: "tower london" names "Tower London" in
 full, not "London Tower". The whole query of two tokens or more is a run of the words of a longer
 name, while no name is the whole query and no category word tells the kind (`query_in_name`): "bad
@@ -635,7 +636,10 @@ a name of such a road, with the directions next to them: "us highway 1 south" is
 cut the roads of a route up to `StreetSet::kMaxCount`: the houses of the query may be at any of them.
 
 Generic `query_synonyms` cover name abbreviations (for example, `st` expands to
-`saint`, `dr` to `doctor`, and `св` to several forms of `святой`). The abbreviations of two parts
+`saint`, `sankt` and `sint`, `dr` to `doctor`, and `св` to several forms of `святой`), and back where the name
+may have the abbreviation: "sankt moritz" is "St. Moritz", a place or a POI. A street name has "St." as its street
+type and not as a word, so "sankt wendeler straße" does not find "St. Wendeler Straße", while "st johann straße" finds
+"Sankt-Johann-Straße". The abbreviations of two parts
 are the ones of the v1 search (`PreprocessBeforeTokenization`): "м-н" is "микрорайон", "пр-т" is
 "проспект", one token of the normalized word. Street types reuse
 `street_synonyms`; ambiguous abbreviations use `street_query_synonyms`, which
@@ -644,7 +648,8 @@ rules remain in `direction_aliases`. Russian, Belarusian and Ukrainian forms
 belong to their own language settings.
 
 POI, locality and street name queries retain the original token and expand exact
-name abbreviations, including the final prefix token. The signals of the names take a word
+name abbreviations, including the final prefix token, to whole words: "saint" in process is "St", not a start of
+"Station". The signals of the names take a word
 for the abbreviation of the query which stands for it too (`Tokenizer::MatchToken`): "ntra sra
 de asuncion" has four words of "Barrio Nuestra Señora de la Asunción". Generic query-only rules
 do not change stored names or street keys. Abbreviations with name expansions

@@ -51,13 +51,11 @@ public:
   {
     index.CorrectionsSearch(token, isToken, false, ctx.GetDFACache(),
                             [&ids](auto const & range, uint8_t errors) { ids.AddRangeWithErrors(range, errors); });
-    // Expand exact abbreviations for complete tokens and the trailing prefix.
+    // Expand exact abbreviations for complete tokens and the trailing prefix. An abbreviation stands for whole words,
+    // like in Tokenizer::MatchToken: "saint" in process is "St", not a start of "Station".
     for (auto const & synonym : ctx.m_settings.GetQuerySynonyms(token))
-    {
-      auto const utf8 = strings::ToUtf8(synonym);
-      auto const handle = isToken ? index.TokenSearch(utf8) : index.PrefixSearch(utf8);
-      index.ForEachData(handle.m_range, [&ids](auto const & range) { ids.AddRangeWithErrors(range, 0); });
-    }
+      index.ForEachData(index.TokenSearch(strings::ToUtf8(synonym)).m_range,
+                        [&ids](auto const & range) { ids.AddRangeWithErrors(range, 0); });
     ids.Normalize();
   }
 

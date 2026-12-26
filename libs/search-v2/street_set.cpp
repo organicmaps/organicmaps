@@ -212,8 +212,6 @@ void StreetSet::Load()
     // - Do not process errors in input "short" street tokens
     synonyms = ctx.m_settings.GetStreetSynonyms(GetToken());
   }
-  auto const querySynonyms = ctx.m_settings.GetQuerySynonyms(GetToken());
-  synonyms.insert(synonyms.end(), querySynonyms.begin(), querySynonyms.end());
   synonyms.push_back(GetToken());
   std::sort(synonyms.begin(), synonyms.end());
   synonyms.erase(std::unique(synonyms.begin(), synonyms.end()), synonyms.end());
@@ -232,10 +230,14 @@ void StreetSet::Load()
   auto ordinal = isToken ? ctx.m_settings.GetOrdinal(GetToken()) : std::nullopt;
   if (!ordinal)
     ordinal = ctx.m_settings.GetOrdinalNumber(GetToken());
+  // The words which an abbreviation stands for are such forms too: "ntra" of "Calle Nuestra Señora".
+  auto forms = ctx.m_settings.GetQuerySynonyms(GetToken());
   if (ordinal)
+    forms.push_back(*ordinal);
+  for (auto const & form : forms)
   {
     auto const & index = ctx.m_nameIndexes[Type::STREET];
-    index.ForEachData(index.TokenSearch(strings::ToUtf8(*ordinal)).m_range,
+    index.ForEachData(index.TokenSearch(strings::ToUtf8(form)).m_range,
                       [this](auto const & range) { m_IDs.AddRangeWithErrors(range, 0); });
   }
 

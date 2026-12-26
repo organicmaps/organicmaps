@@ -361,11 +361,15 @@ NameStart Tokenizer::GetNameStart(std::string_view name, TokensMask mask) const
   bool const prefix = m_lastWordPrefix && last + 1 == m_words.size();
 
   // A street type and its abbreviation are one word: "santa fe st" is "Santa Fe Street" word for word, like a word
-  // in process which is the whole word of the name. So are a number and its ordinal: "23 road" is "23rd Road".
+  // in process which is the whole word of the name. So are a number and its ordinal: "23 road" is "23rd Road", and
+  // an abbreviation with the words which it stands for: "st wendel" is "Sankt Wendel".
   auto const same = [this](TString const & word, TString const & queryWord)
   {
-    if (word == queryWord || m_settings.IsOrdinal(word, queryWord) || m_settings.IsOrdinal(queryWord, word))
+    if (word == queryWord || m_settings.IsOrdinal(word, queryWord) || m_settings.IsOrdinal(queryWord, word) ||
+        base::BinarySearch(m_settings.GetQuerySynonyms(queryWord), word))
+    {
       return true;
+    }
     if (!m_settings.IsStreetType(word) || !m_settings.IsStreetType(queryWord))
       return false;
     auto const keys = m_settings.GetStreetKeys(queryWord);

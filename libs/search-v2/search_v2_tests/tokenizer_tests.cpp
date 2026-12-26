@@ -658,6 +658,11 @@ UNIT_TEST(SearchV2_NameStart)
   TEST_EQUAL(start("main street ", "Main St"), NameStart::Whole, ());
   TEST_EQUAL(start("main str ", "Main Street"), NameStart::Whole, ());
   TEST_EQUAL(start("main st ", "Main Avenue"), NameStart::No, ());
+  // An abbreviation is the word which it stands for.
+  TEST_EQUAL(start("st. wendel", "Sankt Wendel"), NameStart::Whole, ());
+  TEST_EQUAL(start("st. wendel ", "Sankt Wendeler Straße"), NameStart::No, ());
+  TEST_EQUAL(start("sankt moritz ", "St. Moritz Bad"), NameStart::Start, ());
+  TEST_EQUAL(start("ntra sra ", "Nuestra Señora de la Asunción"), NameStart::Start, ());
   // A token of another role among them.
   TEST_EQUAL(start("main x street ", "Main Street", 0b101), NameStart::No, ());
   TEST_EQUAL(start("main ", "Main", 0), NameStart::No, ());
