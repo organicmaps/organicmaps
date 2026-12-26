@@ -51,17 +51,13 @@ public class RoutingControllerCarLifecycleTest
       }
 
       @Override
-      public Router getLastRouterType()
-      {
-        return PlaceScreen.ROUTER;
-      }
-
-      @Override
       public MapObject getEndPoint()
       {
         return destination;
       }
     };
+    controller.markInitializedForTesting();
+    setField(controller, RoutingController.class, "mLastRouterType", PlaceScreen.ROUTER);
     final RoutingController.Container previous = mock(RoutingController.Container.class);
     final PlaceScreen screen = mock(PlaceScreen.class);
     setField(screen, PlaceScreen.class, "mRoutingController", controller);

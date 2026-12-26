@@ -106,25 +106,10 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
       if (mMapObject == null)
         finish();
     }
+    else if (!mRoutingController.isPlanning() || !MapObject.same(mMapObject, mRoutingController.getEndPoint()))
+      mRoutingController.prepare(getLocationHelper().getMyPosition(), mMapObject, ROUTER);
     else
-    {
-      final boolean isPlanningMode = mRoutingController.isPlanning();
-      final boolean hasIncorrectEndPoint =
-          isPlanningMode && (!MapObject.same(mMapObject, mRoutingController.getEndPoint()));
-      final boolean hasIncorrectRouterType = mRoutingController.getLastRouterType() != ROUTER;
-      if (hasIncorrectRouterType)
-      {
-        mRoutingController.setRouterType(ROUTER);
-        if (isPlanningMode)
-          mRoutingController.rebuildLastRoute();
-        else
-          mRoutingController.prepare(getLocationHelper().getMyPosition(), mMapObject);
-      }
-      else if (hasIncorrectEndPoint || !isPlanningMode)
-      {
-        mRoutingController.prepare(getLocationHelper().getMyPosition(), mMapObject);
-      }
-    }
+      mRoutingController.setRouterType(ROUTER);
   }
 
   @Override
