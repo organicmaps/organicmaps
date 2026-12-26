@@ -185,6 +185,7 @@ bool ParentRegionID(TString & s)
 void ReadRegionData(std::string regionID, RegionData & data)
 {
   auto const regions = ReadJson<region_meta_json::Regions>(COUNTRIES_META_FILE);
+  // Legacy input for custom builds. The standard generator does not produce leap_speeds.json.
   region_meta_json::Leaps leaps;
   if (Platform::IsFileExistsByFullPath(LEAP_SPEEDS_FILE))
     leaps = ReadJson<region_meta_json::Leaps>(LEAP_SPEEDS_FILE);
