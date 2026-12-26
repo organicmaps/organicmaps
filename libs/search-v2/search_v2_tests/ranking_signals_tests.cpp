@@ -107,6 +107,53 @@ UNIT_TEST(SearchV2_RankingSignals_Features)
   TEST_EQUAL(GetFeatures(famous).at("far_fame"), 0, ());
 }
 
+// A house which stands in for a missing number goes by the gap between the numbers: a near one before the street
+// without the number, and the house with the number before both.
+UNIT_TEST(SearchV2_RankingSignals_HouseNeighbour)
+{
+  // "main street 1234".
+  RankingSignals house;
+  house.m_tokens = 3;
+  house.m_streetTokens = 2;
+  house.m_sampleRank = 5;
+  house.m_houseByStreet = true;
+  house.m_streetFull = true;
+  house.m_querySize = 14;
+  TEST_EQUAL(GetFeatures(house).at("house_near"), 0, ());
+
+  auto const neighbour = [&house](uint8_t gap)
+  {
+    auto res = house;
+    res.m_matchedTokens = 2;
+    res.m_unconsumed = 4;
+    res.m_errors.AddStructural(hn::kNeighbour);
+    res.m_houseGap = gap;
+    return res;
+  };
+  TEST(neighbour(2).m_errors.IsHouseNeighbour(), ());
+  TEST_EQUAL(neighbour(2).m_errors.GetTypos(), 0, ());
+  TEST_ALMOST_EQUAL_ABS(GetFeatures(neighbour(32)).at("house_near"), 0.5, 1e-6, ());
+  TEST_ALMOST_EQUAL_ABS(GetFeatures(neighbour(64)).at("house_near"), 0.25, 1e-6, ());
+
+  auto exact = house;
+  exact.m_matchedTokens = 3;
+  exact.m_exactHouseNumber = exact.m_addressFull = exact.m_queryInResult = true;
+  RankingSignals street;
+  street.m_type = STREET;
+  street.m_tokens = 3;
+  street.m_nameTokens = street.m_matchedTokens = 2;
+  street.m_sampleRank = 4;
+  street.m_fullName = FullName::OfParse;
+  street.m_nameStart = NameStart::Whole;
+  street.m_unconsumed = 4;
+  street.m_querySize = 14;
+
+  TEST_GREATER(exact.GetScore(), neighbour(1).GetScore(), ());
+  TEST_GREATER(neighbour(2).GetScore(), neighbour(5).GetScore(), ());
+  TEST_GREATER(neighbour(5).GetScore(), street.GetScore(), ());
+  TEST_GREATER(street.GetScore(), neighbour(hn::Gap::kMax).GetScore(), ());
+}
+
 // Close is better, exponentially, like the location bias of Photon: halved every radius of the viewport, 8 km at
 // least, and a far result as far as any other: the cafe "Зерно" of Minsk, 12808 km from Buenos Aires, and the plaque
 // "Зернов" of Grodno, 12584 km from it.

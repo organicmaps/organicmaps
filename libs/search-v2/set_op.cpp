@@ -12,7 +12,9 @@
 #include "base/buffer_vector.hpp"
 #include "base/stl_helpers.hpp"
 
+#include <map>
 #include <optional>
+#include <type_traits>
 #include <utility>
 
 namespace search::v2
@@ -301,6 +303,118 @@ SearchSetPtr Intersect(BasePlaceSet * a, PoiNameSet * b, SearchContextFull const
   return SearchSetPtr(copy);
 }
 
+bool IsBuilding(SearchContextFull const & ctx, PoiID id)
+{
+  return ftypes::IsBuildingChecker::Instance()(ctx.GetPoiBestType(id));
+}
+
+// A house which stands in for a missing number is told by as many structural errors as no match of a house number has,
+// @see idset::Errors::IsHouseNeighbour.
+static_assert(hn::kNeighbour == idset::kErrorKindMask);
+static_assert(hn::kPartMatch < hn::kNeighbour);
+
+/// Adds the errors of the match of a house number, @see hn::QueryParse::Match.
+void AddHouseNumberErrors(idset::IdValue<PoiID> & val, uint8_t hnErrors)
+{
+  val.AddStructural(hnErrors);
+  ASSERT(!val.GetErrorKinds().IsHouseNeighbour(), (hnErrors));
+}
+
+/// The houses which stand in for a missing number of a street or a place: the ones of the nearest lower number and of
+/// the nearest higher one, "1232" and "1236" of "1234 main street". Only the streets (the places) of the fewest errors
+/// have them: the number is missing on the street which the query names, not on the ones of its typos.
+template <class IdT>
+class HouseNeighbours
+{
+public:
+  HouseNeighbours(HouseSet const & query, SearchContextFull const & ctx) : m_query(query), m_ctx(ctx) {}
+
+  /// A street or a place of the query.
+  void AddHolder(idset::Errors errors)
+  {
+    if (!m_errors || errors < *m_errors)
+      m_errors = errors;
+  }
+
+  /// A house of a street or a place, after all of them.
+  /// @param[in] hnErrors  The match of its number with the query, or hn::kNoMatch.
+  void AddHouse(IdT holder, idset::Errors errors, PoiID house, uint8_t hnErrors)
+  {
+    if (errors != *m_errors)
+      return;
+    auto & nearest = m_holders[holder];
+    if (nearest.m_hasNumber)
+      return;
+    if (hnErrors != hn::kNoMatch && m_query.HasNumber(house))
+      nearest.m_hasNumber = true;
+    else if (auto const gap = m_query.GetGap(house))
+      Update(gap->m_lower ? nearest.m_lower : nearest.m_higher, {gap->m_value, house});
+  }
+
+  /// @param[in] getKey  The streets (the places) of one key are one street, @see SearchContext::AddressStreet.
+  template <class GetKeyFn>
+  void Get(PoiNameSet::Data & pois, GetKeyFn && getKey) const
+  {
+    std::map<std::invoke_result_t<GetKeyFn, IdT>, Nearest> merged;
+    for (auto const & [holder, nearest] : m_holders)
+    {
+      if (!nearest.m_hasNumber && !nearest.m_lower && !nearest.m_higher)
+        continue;
+      auto & to = merged[getKey(holder)];
+      to.m_hasNumber = to.m_hasNumber || nearest.m_hasNumber;
+      if (nearest.m_lower)
+        Update(to.m_lower, *nearest.m_lower);
+      if (nearest.m_higher)
+        Update(to.m_higher, *nearest.m_higher);
+    }
+    for (auto const & [key, nearest] : merged)
+    {
+      if (nearest.m_hasNumber)
+        continue;
+      for (auto const & house : {nearest.m_lower, nearest.m_higher})
+      {
+        if (!house)
+          continue;
+        idset::IdValue<PoiID> val(house->m_id, *m_errors);
+        val.AddStructural(hn::kNeighbour);
+        pois(val);
+      }
+    }
+  }
+
+private:
+  struct House
+  {
+    uint8_t m_gap;
+    PoiID m_id;
+  };
+  struct Nearest
+  {
+    std::optional<House> m_lower, m_higher;
+    bool m_hasNumber = false;
+  };
+
+  /// Of the POIs of one house the building is the house, then the first one.
+  void Update(std::optional<House> & nearest, House house) const
+  {
+    if (nearest && nearest->m_gap == house.m_gap)
+    {
+      bool const isBuilding = IsBuilding(m_ctx, house.m_id);
+      if (isBuilding != IsBuilding(m_ctx, nearest->m_id) ? isBuilding : house.m_id < nearest->m_id)
+        nearest = house;
+    }
+    else if (!nearest || house.m_gap < nearest->m_gap)
+    {
+      nearest = house;
+    }
+  }
+
+  HouseSet const & m_query;
+  SearchContextFull const & m_ctx;
+  std::optional<idset::Errors> m_errors;
+  std::map<IdT, Nearest> m_holders;
+};
+
 bool IsPlaceAncestor(PlaceID ancestor, PlaceID place, SearchContextFull const & ctx)
 {
   bool found = false;
@@ -317,7 +431,8 @@ bool IsPlaceAncestor(PlaceID ancestor, PlaceID place, SearchContextFull const & 
 /// out of it (SearchContextFull::ForEachFarPoi), filtered by the house number match. A house of a street is the house
 /// of its street, @see Intersect(StreetSet, HouseSet): "20 new york" is no house 20 of every street of the city, while
 /// "Brno Štýřice 54" is the house of the conscription number 54 of the city part. The link of a POI is read before its
-/// center and its house number. The result is a POI set.
+/// center and its house number. The result is a POI set. A place without the number has the houses of the nearest
+/// ones, @see HouseNeighbours.
 SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx)
 {
   // The areas of the places overlap ("new york" is the city, its boroughs and the state): one walk of the index over
@@ -335,6 +450,10 @@ SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx
     rects.push_back(area.m_rect);
     areas.push_back({std::move(area), {}, {}});
   });
+  HouseNeighbours<PlaceID> neighbours(*b, ctx);
+  for (auto const & area : areas)
+    if (area.m_area.m_place)
+      neighbours.AddHolder(area.m_area.m_errors);
 
   auto const process = [&](PoiID id)
   {
@@ -349,6 +468,8 @@ SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx
       return rect.IsPointInside(*center);
     };
     std::optional<uint8_t> hnErrors;
+    // Only the place which a house states is asked about a house without the number then.
+    auto const noMatch = [&hnErrors] { return hnErrors && *hnErrors == hn::kNoMatch; };
     for (auto & [area, linkedPois, nearPois] : areas)
     {
       // A house states the place when its place is that one or inside it. A parent region allows spatial
@@ -358,19 +479,23 @@ SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx
       if (area.m_place)
       {
         linked = IsPlaceAncestor(*area.m_place, parent, ctx);
-        if (!linked && (!IsPlaceAncestor(parent, *area.m_place, ctx) || !inside(area.m_rect)))
+        if (!linked && (noMatch() || !IsPlaceAncestor(parent, *area.m_place, ctx) || !inside(area.m_rect)))
           continue;
       }
-      else if (!inside(area.m_rect))
+      else if (noMatch() || !inside(area.m_rect))
       {
         continue;
       }
       if (!hnErrors)
         hnErrors = b->MatchErrors(id);
+      // The house with the number may be in the place by its location only, or in a place inside of it, which has the
+      // numbers of its own.
+      if (area.m_place && (parent == *area.m_place || !noMatch()))
+        neighbours.AddHouse(*area.m_place, area.m_errors, id, *hnErrors);
       if (*hnErrors == hn::kNoMatch)
-        return;
+        continue;
       idset::IdValue<PoiID> val(id, area.m_errors);
-      val.AddStructural(*hnErrors);
+      AddHouseNumberErrors(val, *hnErrors);
       // A house of the parent region is in the place by its location only, nearby, like a house near a street of
       // another address: "104 23rd" names the houses of Nukus, whose addresses state the city, around its
       // neighbourhood "23rd microdistrict".
@@ -393,6 +518,7 @@ SearchSetPtr Intersect(PlaceSet * a, HouseSet * b, SearchContextFull const & ctx
   // The houses which state the place: "Баравая 36" is the house of the village, not another "36" near it.
   for (auto const & [area, linkedPois, nearPois] : areas)
     pois.AddRange(linkedPois.empty() ? nearPois : linkedPois);
+  neighbours.Get(pois, [](PlaceID place) { return place; });
   pois.Normalize();
 
   return PoiNameSet::Make(b->GetTokenIdx(), ctx, pois);
@@ -434,21 +560,27 @@ SearchSetPtr Intersect(StreetSet * a, PoiNameSet * b, SearchContextFull const & 
   return SearchSetPtr(copy);
 }
 
+/// The houses of the streets with the number, @see hn::QueryParse::Match. A street without it has the ones of the
+/// nearest numbers, @see HouseNeighbours.
 SearchSetPtr Intersect(StreetSet * a, HouseSet * b, SearchContextFull const & ctx)
 {
   if (a->CanSkip() || a->IsWeak())
     return nullptr;
 
   PoiNameSet::Data pois;
+  HouseNeighbours<StreetID> neighbours(*b, ctx);
+  for (auto const street : a->Get())
+    neighbours.AddHolder(street.GetErrorKinds());
 
   auto const linked = [&](PoiID id, idset::IdValue<StreetID> street)
   {
     // Inherit street errors count to correspondent POIs.
     uint8_t const hnErrors = b->MatchErrors(id);
+    neighbours.AddHouse(street.Get(), street.GetErrorKinds(), id, hnErrors);
     if (hnErrors != hn::kNoMatch)
     {
       idset::IdValue<PoiID> val(id, street.GetErrorKinds());
-      val.AddStructural(hnErrors);
+      AddHouseNumberErrors(val, hnErrors);
       pois(val);
     }
   };
@@ -467,14 +599,16 @@ SearchSetPtr Intersect(StreetSet * a, HouseSet * b, SearchContextFull const & ct
       return;
     if (auto const street = around.Get(id))
     {
+      // It does not tell that the street has the number: "10" may be a parking machine around the corner.
       idset::IdValue<PoiID> val(id, street->GetErrorKinds());
       val.AddNearby(1);
-      val.AddStructural(hnErrors);
+      AddHouseNumberErrors(val, hnErrors);
       pois(val);
     }
   };
   a->ForEachAddressPoi(linked, unlinked);
 
+  neighbours.Get(pois, [&ctx](StreetID street) { return ctx.GetAddressStreet(street); });
   pois.Normalize();
 
   return PoiNameSet::Make(b->GetTokenIdx(), ctx, pois);
@@ -482,11 +616,6 @@ SearchSetPtr Intersect(StreetSet * a, HouseSet * b, SearchContextFull const & ct
 
 // Points are POIs of one building when they are this close.
 double constexpr kSamePlaceMeters = 10.0;
-
-bool IsBuilding(SearchContextFull const & ctx, PoiID id)
-{
-  return ftypes::IsBuildingChecker::Instance()(ctx.GetPoiBestType(id));
-}
 
 /// Two names of one POI, or a POI inside another one: the later word names the inner POI, "supervised cafe"
 /// is the cafe in the office "Supervised", "Telekom shop" also the shops of the "Telekom" area.
@@ -623,7 +752,7 @@ SearchSetPtr Intersect(PoiNameSet * a, HouseSet * b, SearchContextFull const & c
     if (hnErrors != hn::kNoMatch)
     {
       auto val = id;
-      val.AddStructural(hnErrors);
+      AddHouseNumberErrors(val, hnErrors);
       intersection(val);
     }
   }

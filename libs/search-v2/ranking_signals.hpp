@@ -126,6 +126,10 @@ struct RankingSignals
   bool m_streetWithoutType : 1 = false;
   /// The address of a house in full: its street, or its nearest place when it has no street, and its number.
   bool m_addressFull : 1 = false;
+  /// The gap between the house number of the query and the one of a house which stands in for it, @see hn::Gap, 0 for
+  /// the other results and for a street which the query does not name in full. The reading of such a house leaves the
+  /// number out, @see m_unconsumed.
+  uint8_t m_houseGap = 0;
   /// The reading is the category of a POI in its places which the query names in full: "Istanbul airport", "cafe
   /// лермонтов" of the cafes of the town Лермонтов.
   bool m_categoryPlace : 1 = false;

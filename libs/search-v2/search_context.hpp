@@ -149,6 +149,23 @@ public:
   /// @return The places which hold a feature by the links of the map: its parents, and a unit right after its seat
   /// which an address leaves out, "elmfield municipality" is the town in its municipality.
   virtual PlacesT GetHolderPlaces(Type type, CommonID id) const { return GetParentPlaces(type, id); }
+  /// The street of an address, whole: the segments of a street share its name and the first city, town or village of
+  /// their places. A house without a street has its place for it.
+  using AddressStreet = std::pair<PlaceID, std::string>;
+  AddressStreet GetAddressStreet(StreetID id) const
+  {
+    for (auto const place : GetParentPlaces(Type::STREET, id))
+      if (IsSettlement(place))
+        return {place, GetName(Type::STREET, id)};
+    return {kInvalidPlaceID, GetName(Type::STREET, id)};
+  }
+  AddressStreet GetHouseStreet(PoiID id) const
+  {
+    auto const street = GetPoiStreet(id);
+    return street != kInvalidStreetID ? GetAddressStreet(street) : AddressStreet(GetPlace(Type::POI, id), {});
+  }
+  /// @return true for a city, a town or a village.
+  virtual bool IsSettlement(PlaceID /* id */) const { return false; }
   /// @return The words of the query after its tokens, @see Tokenizer::GetCutTokens, which the address of a feature
   /// has, by their bits: a word of a name of a place which holds the feature, or its postcode. No sample takes these
   /// words, so a result is asked about them: the tail of a long address is its places, its postcode and its country.
@@ -182,6 +199,14 @@ public:
   {
     return MatchHN(id, query, GetNormalizedHN(id));
   }
+  /// The gap between the number of the query and a house without it, @see hn::QueryParse::GetGap. An interpolation line
+  /// is no house of a number.
+  std::optional<hn::Gap> GetHouseNumberGap(PoiID id, hn::QueryParse const & query) const
+  {
+    if (!query.IsValid() || IsAddressInterpolation(id))
+      return {};
+    return query.GetGap(GetPoiHN(id), [&] { return IsRangeHN(id); });
+  }
 
   /// The points of a street, [lon, lat], like the geometry of a feature: its line, the corners of the rect of a square
   /// mapped as an area, the point of a square mapped as a node. The lookup of the POIs around a street goes around
@@ -205,8 +230,11 @@ protected:
   /// @param[in] hn  The normalized house number of the POI: its dashes join no range in the blocks of Queens.
   uint8_t MatchHN(PoiID id, hn::QueryParse const & query, std::string const & hn) const
   {
-    return query.Match(m_settings, hn, [&] { return !hn::IsBlockNumbered(GetCenter(Type::POI, id)); });
+    return query.Match(m_settings, hn, [&] { return IsRangeHN(id); });
   }
+
+private:
+  bool IsRangeHN(PoiID id) const { return !hn::IsBlockNumbered(GetCenter(Type::POI, id)); }
 };
 
 class SearchContextFile : public SearchContext

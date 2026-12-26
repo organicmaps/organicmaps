@@ -120,6 +120,9 @@ struct GeocoderV2::Candidate
     return base::AnyOf(m_readings, [](auto const & r) { return r.second == 0; });
   }
 
+  // The house stands in for a missing number, @see v2::hn::Gap.
+  bool IsHouseNeighbour() const { return m_signals.m_errors.IsHouseNeighbour(); }
+
   FeatureID m_id;
   PreRankingInfo m_info;
   v2::RankingSignals m_signals;
@@ -129,6 +132,8 @@ struct GeocoderV2::Candidate
   bool m_fallback = false;
   // The reading of a house leaves out a postcode of the query only, @see v2::SearchResult::Item::m_withoutPostcode.
   bool m_withoutPostcode = false;
+  // A house whose number is longer than the one in process: "120" of "12".
+  bool m_numberCompletion = false;
   // One reading of the result takes every query char without typos: not a complete reading of a typo next to a
   // partial one without typos.
   bool m_exact = false;
@@ -140,9 +145,20 @@ struct GeocoderV2::Candidate
   uint32_t m_ownTokens = 0;
   // The default name of a street, or of the street of a complete result: the segments of a street share it.
   std::string m_streetName;
-  // The result lies on the street of its info, which does not stand in then. A house does by its address, @see
-  // Collect.
-  bool m_usesStreet = true;
+  // How the result lies on the street of its info, @see Collect.
+  enum class OnStreet : uint8_t
+  {
+    // By its address, like a result of a query without a house number.
+    ByAddress,
+    // A house near the street which tells no street and has the whole number of the query: the house of the street,
+    // which does not tell that the street has the number.
+    Around,
+    // A house of another street around the corner, or one near the street with a part of the number only.
+    Apart,
+  };
+  OnStreet m_onStreet = OnStreet::ByAddress;
+  // The street of a result which uses it does not stand in next to the result.
+  bool UsesStreet() const { return m_onStreet != OnStreet::Apart; }
   // The center of the city of the info, @see PreRankingInfo::m_cityId, when it has one: the streets are filtered
   // by it without reading the map of the city.
   m2::PointD m_cityCenter;
@@ -1059,7 +1075,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
                                        [](auto const & r) { return r.m_unconsumed == 0; });
 
     auto const streetRange = GetRange(parse, tokens, {Predicate::STREET});
-    bool usesStreet = true;
+    auto onStreet = Candidate::OnStreet::ByAddress;
     if (type == v2::Type::POI && !streetRange.Empty())
     {
       // The street of the address when the query names it, else the nearest of the named ones.
@@ -1069,8 +1085,11 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
       {
         // The house of another street around the corner is not the one of the query, and a house near the street
         // which tells none is, by its whole number only: "10 46004" of a wrong postcode is no "10" around.
-        usesStreet = !base::IsExist(parse, Predicate::HOUSE) ||
-                     (street == v2::kInvalidStreetID && signals.m_errors.GetStructural() < v2::hn::kPartMatch);
+        if (base::IsExist(parse, Predicate::HOUSE))
+        {
+          bool const whole = street == v2::kInvalidStreetID && signals.m_errors.GetStructural() < v2::hn::kPartMatch;
+          onStreet = whole ? Candidate::OnStreet::Around : Candidate::OnStreet::Apart;
+        }
         street = v2::kInvalidStreetID;
         double distance = std::numeric_limits<double>::max();
         for (auto const id : streets)
@@ -1100,7 +1119,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
     info.m_exactMatch = signals.m_errors.GetTypos() == 0;
 
     Candidate candidate(FeatureID(context.m_id, nativeId), info, signals, item.m_relevance);
-    candidate.m_usesStreet = usesStreet;
+    candidate.m_onStreet = onStreet;
     if (cityCenter)
       candidate.m_cityCenter = *cityCenter;
     // Like the relaxed results of the geocoder, a street or a place stands in for an address which is not
@@ -1116,7 +1135,11 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
           stopWords && (ctx.m_settings.IsStopWord(token) || ctx.m_settings.IsArticle(token) || IsStreetSynonym(token));
     }
     candidate.m_withoutPostcode = item.m_withoutPostcode;
-    candidate.m_fallback = (type != v2::Type::POI && !stopWords) || (candidate.m_withoutPostcode && usesStreet);
+    // The houses of the nearest numbers stand in for the one of a missing number.
+    candidate.m_fallback = (type != v2::Type::POI && !stopWords) || candidate.IsHouseNeighbour() ||
+                           (candidate.m_withoutPostcode && candidate.UsesStreet());
+    candidate.m_numberCompletion = parse.back() == Predicate::HOUSE && ctx.m_tokenizer.IsPrefix(parse.size() - 1) &&
+                                   !signals.m_exactHouseNumber && signals.m_errors.GetStructural() == 0;
     candidate.m_readings.emplace_back(GetReading(parse), signals.m_unconsumed);
     for (uint8_t k = 0; k < item.m_readingsCount; ++k)
     {
@@ -1880,7 +1903,7 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   {
     // The fallbacks stand in for nothing complete of the searched maps: for the v1 ranker they wait for the last map.
     // A fallback street stays with the complete results unless one of them lies on it ("20 1st" is not the street
-    // "1st") by its address, @see Candidate::m_usesStreet, a fallback place does not, @see Geocoder::MatchCities.
+    // "1st") by its address, @see Candidate::UsesStreet, a fallback place does not, @see Geocoder::MatchCities.
     bool complete = false;
     // How the fallback streets and places read the query, with the chars which they leave out, and the streets whose
     // name the query has, in full or its start.
@@ -1894,7 +1917,7 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
         if (candidate.IsComplete())
           bestComplete = std::max(bestComplete, candidate.m_score);
         // A house goes with its street and does not hide it as a reading.
-        else if (candidate.m_fallback && !candidate.m_withoutPostcode)
+        else if (candidate.m_fallback && !candidate.IsHouseNeighbour() && !candidate.m_withoutPostcode)
           fallbacks.insert(candidate.m_readings.begin(), candidate.m_readings.end());
         auto const & signals = candidate.m_signals;
         if (candidate.m_info.m_type == Model::TYPE_STREET &&
@@ -1928,17 +1951,29 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
     // the name only, the map and the place are not asked: a street of this name anywhere does not stay with the
     // complete results either.
     std::set<std::string> usedStreets;
+    // The best house which stands in for a missing number: a map has the ones of one street, and so have all the maps.
+    // None stands in after an answer: the number is on another street of the name, or it is no house number, "3" of
+    // "street 8 lane 3". A number in process may be missing next to its completions, and a house around the street
+    // does not tell that the street has the number.
+    Candidate const * bestNeighbour = nullptr;
+    auto bestAnswer = std::numeric_limits<double>::lowest();
     for (auto const & map : candidates)
     {
       for (auto const & candidate : map)
       {
         if (!isAnswer(candidate))
+        {
+          if (candidate.IsHouseNeighbour() && (!bestNeighbour || candidate.m_score > bestNeighbour->m_score))
+            bestNeighbour = &candidate;
           continue;
+        }
         complete = true;
+        if (!candidate.m_numberCompletion && candidate.m_onStreet == Candidate::OnStreet::ByAddress)
+          bestAnswer = std::max(bestAnswer, candidate.m_score);
         used.insert(candidate.m_id);
         auto const & info = candidate.m_info;
         // The street stays next to the house without the postcode.
-        if (candidate.m_usesStreet && candidate.IsComplete())
+        if (candidate.UsesStreet() && candidate.IsComplete())
         {
           if (info.m_geoParts.m_street != IntersectionResult::kInvalidId)
             used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_street);
@@ -1952,10 +1987,14 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
           used.insert(info.m_cityId);
       }
     }
+    if (bestNeighbour && bestNeighbour->m_score < bestAnswer)
+      bestNeighbour = nullptr;
 
     auto const standsIn = [&](Candidate const & candidate)
     {
       if (candidate.IsComplete() || !candidate.m_fallback || params.m_categorialRequest)
+        return false;
+      if (candidate.IsHouseNeighbour() && (!bestNeighbour || candidate.m_id.m_mwmId != bestNeighbour->m_id.m_mwmId))
         return false;
       if (candidate.m_withoutPostcode)
         return isAnswer(candidate);
@@ -1979,6 +2018,8 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
           { return other.second < reading.second && (other.first & tokens) == reading.first; });
         });
       }
+      if (candidate.IsHouseNeighbour())
+        return true;
       return candidate.m_info.m_type == Model::TYPE_STREET && used.count(candidate.m_id) == 0 &&
              usedStreets.count(candidate.m_streetName) == 0;
     };

@@ -4,6 +4,7 @@
 #include "search-v2/search_context.hpp"
 #include "search-v2/search_set.hpp"
 
+#include <optional>
 #include <unordered_map>
 
 namespace search::v2
@@ -13,12 +14,8 @@ class HouseSet final : public SearchSet
 {
 public:
   HouseSet(size_t tokenIdx, SearchContext const & ctx)
-    : SearchSet(tokenIdx, ctx)
-    , m_query(ctx.m_settings, {GetToken()}, !IsToken())
-  {
-    m_loaded = true;
-    m_predicateId = PredicateT::HOUSE;
-  }
+    : HouseSet(tokenIdx, ctx, {ctx.m_tokenizer.GetToken(tokenIdx)}, ctx.m_tokenizer.IsPrefix(tokenIdx))
+  {}
 
   /// Multi-token house number ("84 07", "63 17 литт", "16 к2"): adjacent HOUSE
   /// tokens are merged by SamplesGenerator into one set over the concatenated
@@ -28,6 +25,8 @@ public:
     : SearchSet(tokenIdx, ctx)
     , m_query(ctx.m_settings, tokens, isPrefix)
   {
+    if (isPrefix)
+      m_number.emplace(ctx.m_settings, tokens, false /* isPrefix */);
     m_loaded = true;
     m_predicateId = PredicateT::HOUSE;
   }
@@ -45,6 +44,10 @@ public:
   /// hn::QueryParse::Match.
   uint8_t MatchErrors(std::string const & hn) const { return m_query.Match(m_ctx.m_settings, hn); }
   uint8_t MatchErrors(PoiID id) const { return m_ctx.MatchHouseNumber(id, m_query); }
+  /// @return true when a POI which matches has the number as it is typed now: "12", not "120" of "12" in process.
+  bool HasNumber(PoiID id) const { return !m_number || m_ctx.MatchHouseNumber(id, *m_number) != hn::kNoMatch; }
+  /// The gap between the number as it is typed now and a house without it, @see hn::QueryParse::GetGap.
+  std::optional<hn::Gap> GetGap(PoiID id) const { return m_ctx.GetHouseNumberGap(id, m_number ? *m_number : m_query); }
   /// The match of the buildings around a POI, @see Intersect(PoiNameSet, HouseSet). It is kept for the query:
   /// the samples join the same POIs, in different sets, with the house number again and again.
   template <class FnT>
@@ -60,6 +63,8 @@ public:
 
 private:
   hn::QueryParse m_query;
+  /// The query with its last token taken for a whole one, when the token is in process: else m_query is that.
+  std::optional<hn::QueryParse> m_number;
   mutable std::unordered_map<PoiID, uint8_t> m_aroundErrors;
 };
 

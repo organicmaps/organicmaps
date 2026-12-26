@@ -200,7 +200,8 @@ uint8_t SearchResult::GetNameCategoryTokens(Parse const & parse, Type type, uint
 bool SearchResult::IsComplete(Item const & item) const
 {
   auto const & parse = GetParse(item);
-  return std::find(parse.begin(), parse.end(), PredicateT::COUNT) == parse.end();
+  return !item.m_matchErrors.IsHouseNeighbour() &&
+         std::find(parse.begin(), parse.end(), PredicateT::COUNT) == parse.end();
 }
 
 SearchResult::NamePart SearchResult::GetNamePart(SearchContext const & ctx, Type type, std::string const & name,

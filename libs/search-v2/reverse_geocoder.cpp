@@ -27,17 +27,6 @@ double constexpr kSamePointM = 1.0;
 // biggest cities farther.
 double constexpr kSettlementLookupsM[] = {12'000.0, 70'000.0};
 
-bool IsSettlement(SearchContextFull const & ctx, PlaceID id)
-{
-  switch (ftypes::IsLocalityChecker::Instance().GetType(ctx.GetFeatureTypes(Type::PLACE, id)))
-  {
-  case ftypes::LocalityType::City:
-  case ftypes::LocalityType::Town:
-  case ftypes::LocalityType::Village: return true;
-  default: return false;
-  }
-}
-
 // The administrative divisions: a country, a state, a region, a county.
 bool IsDivision(SearchContextFull const & ctx, PlaceID id)
 {
@@ -158,7 +147,7 @@ NearestAddress GetNearestAddress(SearchContextFull const & ctx, m2::PointD const
   // A settlement mapped as a point is no link of the streets which its boundary does not hold: the address of a
   // street of Húsavík has its municipality and its region only. The settlement goes after the parts of a city, before
   // the divisions, like the place of a link.
-  if (base::AnyOf(res.m_places, [&](PlaceID id) { return IsSettlement(ctx, id); }))
+  if (base::AnyOf(res.m_places, [&](PlaceID id) { return ctx.IsSettlement(id); }))
     return res;
   res.m_aroundPlace = GetSettlementAround(ctx, point);
   if (res.m_aroundPlace != kInvalidPlaceID)
@@ -187,7 +176,7 @@ PlaceID GetSettlementAround(SearchContextFull const & ctx, m2::PointD const & po
   {
     ctx.ForEach(Type::PLACE, mercator::MetersToLatLon(point.x, point.y, lookupM, lookupM), [&](PlaceID id)
     {
-      if (!ctx.IsFeatureAvailable(Type::PLACE, id) || !IsSettlement(ctx, id))
+      if (!ctx.IsFeatureAvailable(Type::PLACE, id) || !ctx.IsSettlement(id))
         return;
       double depth = std::numeric_limits<double>::max();
       if (auto const region = ctx.GetPlaceRegion(id); region != kInvalidRegionID)

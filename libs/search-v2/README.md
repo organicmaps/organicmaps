@@ -404,7 +404,7 @@ with the tests have it, an application does not.
 A match counts its errors by their kinds (`idset::Errors`), each a feature: the typos of the
 names and the categories (`typos`), a place nearby, which holds the match by the geometry only while a
 link tells it for sure (`nearby`), and the structural ones, an interpretation of a house number
-(`structural`). A state
+(`structural`), 3 of them for a house which stands in for a missing number. A state
 holds its places and streets by its boundary or the regions of its maps exactly: "springfield
 il" is the city of Illinois, no place nearby. Of the matches of an ID with as many errors a set
 keeps the one of fewer typos, then of fewer places nearby.
@@ -523,7 +523,11 @@ while a name of numbers goes with its type ("14 Street" and "Street 14" are two 
 from it, "48 к2" is "48к2") and the whole address (`address_full`): the number with
 its street, or with its nearest place when the house has no street. "Dąbie 14" is the house 14
 of the village Dąbie, and the tokens of the village match its address like the ones of a street
-(`matched_tokens`).
+(`matched_tokens`). A house which stands in for a missing number tells how near it is by the gap between the numbers
+(`house_near`, halved every 32 numbers) when the query names its street in full, and the number is among its left out
+chars: it is no complete result, the far maps are still searched for the number, and a house with the number on a
+street of the same name goes before it, if not in a town far away. A near house goes before the street, which is as
+far as its middle, and a far one after it.
 
 The whole query is in the string of a result which the user sees (`query_in_result`): every token of the query has a
 word of its own, without typos, among the names of the result but the old ones, its house number, the names of its
@@ -692,6 +696,22 @@ numbers ("12;16"), an interpolation line the numbers of its kind between its end
 number of the query only, not a dashed one: "10-02" is not the house 10 of them (`QueryParse::CanBeInRange`). Queens
 numbers its houses by the blocks of its cross streets, and Hawaii by the districts of an island: "14-33" is the house
 33 of the block 14, "94-1024" the house 1024 of the district 94 of Oahu, never a range (`hn::IsBlockNumbered`).
+A number which a street has not has the houses of its nearest lower and higher numbers for it (`HouseNeighbours`):
+"1234 main street" are the houses 1232 and 1236 of Main Street, and the street itself. They are the ones of all the
+segments of the street in its city, town or village (`SearchContext::GetAddressStreet`), of the streets of the fewest
+errors, up to 100 numbers away; a house with the number, a range or an interpolation line of it leaves none, by its
+address: a parking machine "10" near the avenue, which states no street, does not tell that the avenue has a house 10.
+A number of the other side of the street is 4 numbers farther than it is (`hn::Gap`, `QueryParse::GetGap`): 129 and
+133 go before 130 for a missing 131. "84-07" has the houses of the block 84 first, "16 к2" the other buildings of the
+house 16, which have no sides: "16 к1" and "16 к3" are both next to it. A range has both its ends, by a dash of any
+kind. The reading of such a house leaves the number out, and it takes the rest of the query: "2 main street" is
+none of "84-08 main street". A map gives the ones of its best street only and `GeocoderV2` the ones of the best map,
+two houses at most, and none after a complete result: the number is on another street of the name then, or it is no
+house number, "3" of "street 8 lane 3". Such a house around the street is no such result: "Avinguda de Peris i Valero
+10 Valencia" gives the machine, the house 23C of the lowest number and the avenue. The street itself stays next to
+them. A place without the number has them too, by the houses which state that place itself: the numbers of a village
+without streets go along its road (a house is 25 to 54 m from the nearer one in the median in Slovakia, Belarus,
+Austria and Poland, 133 m in Moravia, and 230 to 490 m from the center of its village).
 A house which has a place and no street, like a house whose address names its street another way than the map,
 is the house of a street of the query within 100 m (`StreetsAround::kHouseRadiusM`) with the error of a place
 nearby: "9 rue du 8 mai 1945 l'haÿ-les-roses" is the house of "Rue du Huit Mai 1945". A place and a house number

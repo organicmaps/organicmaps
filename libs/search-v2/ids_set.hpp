@@ -113,8 +113,9 @@ constexpr uint32_t kMaxId = (uint32_t{1} << (32 - kAllErrorBits)) - 2;
 /// for the ranking of the results:
 ///  - typos: the misspelled tokens of the names and the categories;
 ///  - nearby: a place which holds the match by the geometry only, while a link tells it for sure;
-///  - structural: an interpretation of a house number ("14" of "12-16").
-/// The count saturates at kErrorsMask, the nearby and the structural ones at kErrorKindMask, which no match
+///  - structural: an interpretation of a house number ("14" of "12-16"), or kErrorKindMask of them for a house which
+///    stands in for a missing number, @see IsHouseNeighbour.
+/// The count saturates at kErrorsMask, the nearby and the structural ones at kErrorKindMask, which no other match
 /// reaches: the typos are the rest of the count. Errors compare by the count, then by the typos, then by the
 /// places nearby, like the final rank weighs them: of the matches of an ID with as many errors, the one with
 /// fewer typos stays, @see IdValue::operator<.
@@ -136,6 +137,8 @@ public:
   uint8_t GetTypos() const { return GetCount() - GetNearby() - GetStructural(); }
   uint8_t GetNearby() const { return (m_bits >> kErrorKindBits) & kErrorKindMask; }
   uint8_t GetStructural() const { return m_bits & kErrorKindMask; }
+  /// The match has not the house number of the query but one of the nearest ones, @see hn::kNeighbour.
+  bool IsHouseNeighbour() const { return GetStructural() == kErrorKindMask; }
 
   void Add(Errors rhs)
   {

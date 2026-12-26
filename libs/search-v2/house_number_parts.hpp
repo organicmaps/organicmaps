@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,25 @@ namespace hn
 uint8_t constexpr kNoMatch = 0xFF;
 /// The errors of a house without the building part numbers of the query, @see QueryParse::Match.
 uint8_t constexpr kPartMatch = 2;
+/// The errors of a house which stands in for a missing number, after the ones of QueryParse::Match(): a neighbour of
+/// the number, @see QueryParse::GetGap.
+uint8_t constexpr kNeighbour = 3;
+
+/// How far a house is from a missing number along the street, by the numbers.
+struct Gap
+{
+  /// The biggest gap, the hundred of numbers of a US block: the houses over it are no nearer to the missing one than
+  /// the street is (the median of 300 m and more).
+  static uint8_t constexpr kMax = 100;
+  /// The number of the other side of the street costs as much more as its width: the next number, across the street, is
+  /// 42 m away in New York and 126 m in Saint Petersburg, the one after it 7 m and 53 m.
+  static uint8_t constexpr kOtherSide = 4;
+
+  /// From 1 to kMax.
+  uint8_t m_value;
+  /// The house has a lower number than the missing one.
+  bool m_lower;
+};
 
 /// House numbers are matched via a canonical PARSE, not raw strings: both sides reduce to
 ///   [ anchor number | sorted multiset of secondary numbers and single letters ],
@@ -77,8 +97,22 @@ public:
   uint8_t Match(SettingsHandle const & settings, std::string const & dataHN,
                 std::function<bool()> const & isRange = {}) const;
 
+  /// The gap between the number of the query and a data house number which does not match it, the least one of the
+  /// numbers of a list ("12;14"), of the ends of a range (a dash of any kind, like in Match) and of the '/'-halves (the
+  /// ones after the first number cost Gap::kOtherSide more: the second number of a corner house is of the other
+  /// street). A number with a part ("84-07", "16 к2") goes along the parts of its first number, @see m_part: the houses
+  /// of a block have the sides of the street like the numbers, the buildings of a house have none, and another building
+  /// is farther than the same one with another letter. The other first numbers cost Gap::kOtherSide more, also when the
+  /// part is an apartment or a postcode which no house has: "3958" is 6 from "3960 202".
+  /// @param[in] isRange  @see Match. A number with a part is of a block where it is no range.
+  /// @return Nothing over Gap::kMax. The letters are not compared: "12" and "12б" are both 1 over "12а".
+  std::optional<Gap> GetGap(std::string const & dataHN, std::function<bool()> const & isRange = {}) const;
+
   strings::UniString m_anchor;
   buffer_vector<Tok, 4> m_tail;  // sorted
+  /// The first number after the anchor, in the order of the query, which the sorted tail does not keep: the house of
+  /// a block ("07" of "84-07"), the building of a house ("2" of "16 к2 с10"). Empty if none.
+  strings::UniString m_part;
   /// The trailing query prefix, matched by StartsWith: against the anchor when the
   /// query has nothing else, against a tail token otherwise. Empty if none.
   strings::UniString m_prefix;
