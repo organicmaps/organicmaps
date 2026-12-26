@@ -57,60 +57,37 @@ MwmId MwmSet::GetMwmIdByCountryFileImpl(CountryFile const & countryFile) const
 std::pair<MwmId, MwmSet::RegResult> MwmSet::Register(LocalCountryFile const & localFile)
 {
   std::pair<MwmId, MwmSet::RegResult> result;
-  auto registerFile = [&](EventList & events)
+  WithEventLog([&](EventList & events)
   {
-    CountryFile const & countryFile = localFile.GetCountryFile();
-    MwmId const id = GetMwmIdByCountryFileImpl(countryFile);
-    if (!id.IsAlive())
+    auto const id = GetMwmIdByCountryFileImpl(localFile.GetCountryFile());
+    if (id.IsAlive())
     {
-      result = RegisterImpl(localFile, events);
-      return;
+      auto & info = *id.GetInfo();
+      if (info.GetVersion() == localFile.GetVersion())
+      {
+        SetStatus(info, MwmInfo::STATUS_REGISTERED, events);
+        info.m_file = localFile;
+        result = {id, RegResult::VersionAlreadyExists};
+        return;
+      }
+      if (info.GetVersion() > localFile.GetVersion())
+      {
+        LOG(LWARNING, ("Ignoring older map", localFile, "current version:", info.GetVersion()));
+        result = {MwmId(), RegResult::VersionTooOld};
+        return;
+      }
     }
 
-    std::shared_ptr<MwmInfo> info = id.GetInfo();
-
-    // Deregister old mwm for the country.
-    if (info->GetVersion() < localFile.GetVersion())
-    {
+    // Opening the replacement can throw. Keep the previous map registered until it succeeds.
+    std::shared_ptr<MwmInfo> info(CreateInfo(localFile));
+    info->m_file = localFile;
+    if (id.IsAlive())
       DeregisterImpl(id, events);
-      result = RegisterImpl(localFile, events);
-      return;
-    }
-
-    std::string const name = countryFile.GetName();
-    // Update the status of the mwm with the same version.
-    if (info->GetVersion() == localFile.GetVersion())
-    {
-      LOG(LINFO, ("Updating already registered mwm:", name));
-      SetStatus(*info, MwmInfo::STATUS_REGISTERED, events);
-      info->m_file = localFile;
-      result = std::make_pair(id, RegResult::VersionAlreadyExists);
-      return;
-    }
-
-    LOG(LWARNING, ("Trying to add too old (", localFile.GetVersion(), ") mwm (", name,
-                   "), current version:", info->GetVersion()));
-    result = std::make_pair(MwmId(), RegResult::VersionTooOld);
-    return;
-  };
-
-  WithEventLog(registerFile);
+    SetStatus(*info, MwmInfo::STATUS_REGISTERED, events);
+    AddToRegistryImpl(info);
+    result = {MwmId(info), RegResult::Success};
+  });
   return result;
-}
-
-std::pair<MwmId, MwmSet::RegResult> MwmSet::RegisterImpl(LocalCountryFile const & localFile, EventList & events)
-{
-  // This function can throw an exception for a bad mwm file.
-  std::shared_ptr<MwmInfo> info(CreateInfo(localFile));
-  if (!info)
-    return std::make_pair(MwmId(), RegResult::UnsupportedFileFormat);
-
-  info->m_file = localFile;
-  SetStatus(*info, MwmInfo::STATUS_REGISTERED, events);
-  // No unique key assert here: an old mwm with "STATUS_MARKED_TO_DEREGISTER" may coexist.
-  AddToRegistryImpl(info);
-
-  return std::make_pair(MwmId(info), RegResult::Success);
 }
 
 bool MwmSet::Deregister(CountryFile const & countryFile)
@@ -253,7 +230,6 @@ std::string DebugPrint(MwmSet::RegResult result)
   case MwmSet::RegResult::VersionAlreadyExists: return "VersionAlreadyExists";
   case MwmSet::RegResult::VersionTooOld: return "VersionTooOld";
   case MwmSet::RegResult::BadFile: return "BadFile";
-  case MwmSet::RegResult::UnsupportedFileFormat: return "UnsupportedFileFormat";
   }
   UNREACHABLE();
 }
