@@ -75,7 +75,7 @@ public:
   struct Callbacks
   {
     using GetStringsBundleFn = std::function<StringsBundle const &()>;
-    using GetSeacrhAPIFn = std::function<SearchAPI &()>;
+    using GetSearchAPIFn = std::function<SearchAPI &()>;
     using CreatedBookmarksCallback = std::function<void(std::vector<BookmarkInfo> const &)>;
     using UpdatedBookmarksCallback = std::function<void(std::vector<BookmarkInfo> const &)>;
     using DeletedBookmarksCallback = std::function<void(std::vector<kml::MarkId> const &)>;
@@ -97,7 +97,7 @@ public:
     {}
 
     GetStringsBundleFn m_getStringsBundle;
-    GetSeacrhAPIFn m_getSearchAPI;
+    GetSearchAPIFn m_getSearchAPI;
     CreatedBookmarksCallback m_createdBookmarksCallback;
     UpdatedBookmarksCallback m_updatedBookmarksCallback;
     DeletedBookmarksCallback m_deletedBookmarksCallback;
@@ -194,6 +194,8 @@ public:
 
   private:
     BookmarkManager & m_bmManager;
+
+    DISALLOW_COPY(EditSession);
   };
 
   explicit BookmarkManager(Callbacks && callbacks);
@@ -499,7 +501,6 @@ private:
     void AcceptDirtyItems();
     bool HasChanges() const;
     bool HasBookmarksChanges() const;
-    bool HasCategoriesChanges() const;
     void ResetChanges();
     void AddChanges(MarksChangesTracker const & changes);
 
@@ -661,6 +662,8 @@ private:
 
   Bookmark * AddBookmark(std::unique_ptr<Bookmark> && bookmark);
   Track * AddTrack(std::unique_ptr<Track> && track);
+
+  kml::TrackId SaveTrack(kml::TrackData && trackData);
 
   void OnEditSessionOpened();
   void OnEditSessionClosed();

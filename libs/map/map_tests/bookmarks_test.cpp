@@ -10,10 +10,13 @@
 #include "drape_frontend/drape_engine.hpp"
 #include "drape_frontend/drape_frontend_tests/visual_params_fixture.hpp"
 
+#include "storage/country_info_getter.hpp"
+
 #include "search/bookmarks/processor.hpp"
 #include "search/emitter.hpp"
 
 #include "indexer/classificator_loader.hpp"
+#include "indexer/data_source.hpp"
 #include "indexer/feature_utils.hpp"
 #include "indexer/mwm_set.hpp"
 
@@ -50,6 +53,7 @@
 #include <numeric>  // std::reduce
 #include <set>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace bookmarks_test
@@ -193,13 +197,16 @@ char const * kmlString =
     "</Document>"
     "</kml>";
 
+static_assert(!std::is_copy_constructible_v<BookmarkManager::EditSession>);
+static_assert(!std::is_move_constructible_v<BookmarkManager::EditSession>);
+
 #define BM_CALLBACKS                                                            \
   {[]() -> StringsBundle const &                                                \
   {                                                                             \
     static StringsBundle const dummyBundle;                                     \
     return dummyBundle;                                                         \
   },                                                                            \
-   static_cast<BookmarkManager::Callbacks::GetSeacrhAPIFn>(nullptr),            \
+   static_cast<BookmarkManager::Callbacks::GetSearchAPIFn>(nullptr),            \
    static_cast<BookmarkManager::Callbacks::CreatedBookmarksCallback>(nullptr),  \
    static_cast<BookmarkManager::Callbacks::UpdatedBookmarksCallback>(nullptr),  \
    static_cast<BookmarkManager::Callbacks::DeletedBookmarksCallback>(nullptr),  \
@@ -1844,6 +1851,58 @@ BookmarkManager::SortedBlocksCollection GetSortedBlocks(BookmarkManager & manage
   };
   manager.GetSortedCategory(params);
   return blocks;
+}
+
+UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_SortCompletion)
+{
+  using SortParams = BookmarkManager::SortParams;
+  classificator::Load();
+  FrozenDataSource dataSource;
+  auto const info = storage::CountryInfoReader::CreateCountryInfoGetter(GetPlatform());
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.InitRegionAddressGetter(dataSource, *info);
+  auto const group = manager.CreateBookmarkCategory("Sort completion", false /* autoSave */);
+  auto const point = mercator::FromLatLon(55.750441, 37.6175138);
+
+  SortParams params;
+  params.m_groupId = group;
+  params.m_sortingType = BookmarkManager::SortingType::ByDistance;
+  params.m_hasMyPosition = true;
+  params.m_myPosition = point;
+  std::vector<SortParams::Status> statuses;
+  params.m_onResults = [&](auto && blocks, SortParams::Status status)
+  {
+    TEST_EQUAL(blocks.empty(), status == SortParams::Status::Cancelled, ());
+    statuses.push_back(status);
+  };
+
+  manager.EnableTestMode(true);
+  manager.GetSortedCategory(params);
+  TEST(statuses == std::vector{SortParams::Status::Cancelled}, ());
+
+  kml::BookmarkData data;
+  data.m_point = point;
+  auto const id = manager.GetEditSession().CreateBookmark(std::move(data), group)->GetId();
+  TEST(!manager.GetBookmark(id)->GetAddress().IsValid(), ());
+  statuses.clear();
+  manager.GetSortedCategory(params);
+  TEST(statuses == std::vector{SortParams::Status::Completed}, ());
+  auto const address = manager.GetBookmark(id)->GetAddress();
+  TEST(address.IsValid(), ());
+
+  manager.EnableTestMode(false);
+  statuses.clear();
+  manager.GetSortedCategory(params);
+  RunNextGuiTask();
+  TEST(statuses == std::vector{SortParams::Status::Completed}, ());
+  TEST(manager.GetBookmark(id)->GetAddress() == address, ());
+
+  // The queued sort has taken its snapshot, but the result has not reached the GUI yet.
+  statuses.clear();
+  manager.GetSortedCategory(params);
+  manager.GetEditSession().DeleteBookmark(id);
+  RunNextGuiTask();
+  TEST(statuses == std::vector{SortParams::Status::Cancelled}, ());
 }
 
 UNIT_TEST(Bookmarks_AreasSorting)
@@ -3514,7 +3573,7 @@ UNIT_CLASS_TEST(Runner, Bookmarks_Listeners)
   {
     static StringsBundle const dummyBundle;
     return dummyBundle;
-  }, static_cast<BookmarkManager::Callbacks::GetSeacrhAPIFn>(nullptr), onCreate, onUpdate, onDelete, onAttach,
+  }, static_cast<BookmarkManager::Callbacks::GetSearchAPIFn>(nullptr), onCreate, onUpdate, onDelete, onAttach,
       onDetach);
 
   BookmarkManager bmManager(std::move(callbacks));
@@ -3540,7 +3599,8 @@ UNIT_CLASS_TEST(Runner, Bookmarks_Listeners)
     auto * bookmark1 = editSession.CreateBookmark(std::move(data1));
     editSession.AttachBookmark(bookmark1->GetId(), catId);
 
-    editSession.DeleteBookmark(bookmark1->GetId());
+    bmManager.GetEditSession().DeleteBookmark(bookmark1->GetId());
+    TEST(resultChanges.m_createdMarks.empty(), ());
   }
   checkNotifications(expectedChanges);
   checkBookmarksChanges(true);

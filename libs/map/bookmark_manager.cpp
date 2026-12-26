@@ -1304,15 +1304,7 @@ kml::TrackId BookmarkManager::SaveTrackRecording(std::string trackName, size_t p
     trackName = GenerateTrackRecordingName();
   kml::SetDefaultStr(trackData.m_name, trackName);
 
-  trackData.m_layers.emplace_back().m_color.m_rgba = GenerateTrackRecordingColor().GetRGBA();
-  trackData.m_timestamp = kml::TimestampClock::now();
-
-  auto editSession = GetEditSession();
-  auto const track = editSession.CreateTrack(std::move(trackData));
-  auto const groupId = LastEditedBMCategory();
-  auto const trackId = track->GetId();
-  AttachTrack(trackId, groupId);
-  return trackId;
+  return SaveTrack(std::move(trackData));
 }
 
 std::string BookmarkManager::GenerateTrackRecordingName() const
@@ -1353,8 +1345,12 @@ kml::TrackId BookmarkManager::SaveRoute(kml::TrackGeometry points, std::string c
 
   kml::SetDefaultStr(trackData.m_name, GenerateSavedRouteName(from, to));
 
-  trackData.m_layers.emplace_back().m_color.m_rgba = GenerateTrackRecordingColor().GetRGBA();
+  return SaveTrack(std::move(trackData));
+}
 
+kml::TrackId BookmarkManager::SaveTrack(kml::TrackData && trackData)
+{
+  trackData.m_layers.emplace_back().m_color.m_rgba = GenerateTrackRecordingColor().GetRGBA();
   trackData.m_timestamp = kml::TimestampClock::now();
 
   auto editSession = GetEditSession();
@@ -1686,59 +1682,44 @@ void BookmarkManager::GetSortedCategory(SortParams const & params)
   for (auto areaId : group->GetUserAreas())
     areasForSort.emplace_back(*GetArea(areaId), nameLanguage);
 
-  if (m_testModeEnabled)
+  auto const run = [synchronous = m_testModeEnabled](Platform::Thread thread, auto && task)
   {
-    // Sort bookmarks synchronously.
-    std::unique_lock const lock(m_regionAddressMutex);
-    if (m_regionAddressGetter == nullptr)
-    {
-      LOG(LWARNING, ("Region address getter is not set, bookmarks sorting failed."));
-      params.m_onResults({} /* sortedBlocks */, SortParams::Status::Cancelled);
-      return;
-    }
+    if (synchronous)
+      task();
+    else
+      GetPlatform().RunTask(thread, std::move(task));
+  };
+
+  run(Platform::Thread::Background,
+      [this, run, params = params, bookmarksForSort = std::move(bookmarksForSort),
+       tracksForSort = std::move(tracksForSort), areasForSort = std::move(areasForSort)]() mutable
+  {
     AddressesCollection newAddresses;
-    if (params.m_sortingType == SortingType::ByDistance)
-      PrepareBookmarksAddresses(bookmarksForSort, newAddresses);
-
     SortedBlocksCollection sortedBlocks;
-    GetSortedCategoryImpl(params, bookmarksForSort, tracksForSort, areasForSort, sortedBlocks);
-    params.m_onResults(std::move(sortedBlocks), SortParams::Status::Completed);
-    return;
-  }
-
-  GetPlatform().RunTask(Platform::Thread::Background,
-                        [this, params, bookmarksForSort = std::move(bookmarksForSort),
-                         tracksForSort = std::move(tracksForSort), areasForSort = std::move(areasForSort)]() mutable
-  {
-    std::unique_lock const lock(m_regionAddressMutex);
-    if (m_regionAddressGetter == nullptr)
     {
-      GetPlatform().RunTask(Platform::Thread::Gui, [params]
+      std::lock_guard const lock(m_regionAddressMutex);
+      if (m_regionAddressGetter)
       {
+        if (params.m_sortingType == SortingType::ByDistance)
+          PrepareBookmarksAddresses(bookmarksForSort, newAddresses);
+        GetSortedCategoryImpl(params, bookmarksForSort, tracksForSort, areasForSort, sortedBlocks);
+      }
+      else
         LOG(LWARNING, ("Region address getter is not set, bookmarks sorting failed."));
-        params.m_onResults({} /* sortedBlocks */, SortParams::Status::Cancelled);
-      });
-      return;
     }
 
-    AddressesCollection newAddresses;
-    if (params.m_sortingType == SortingType::ByDistance)
-      PrepareBookmarksAddresses(bookmarksForSort, newAddresses);
-
-    SortedBlocksCollection sortedBlocks;
-    GetSortedCategoryImpl(params, bookmarksForSort, tracksForSort, areasForSort, sortedBlocks);
-
-    GetPlatform().RunTask(Platform::Thread::Gui, [this, params, newAddresses = std::move(newAddresses),
-                                                  sortedBlocks = std::move(sortedBlocks)]() mutable
+    run(Platform::Thread::Gui, [this, onResults = std::move(params.m_onResults), newAddresses = std::move(newAddresses),
+                                sortedBlocks = std::move(sortedBlocks)]() mutable
     {
-      FilterInvalidData(sortedBlocks, newAddresses);
+      if (!sortedBlocks.empty())
+        FilterInvalidData(sortedBlocks, newAddresses);
       if (sortedBlocks.empty())
       {
-        params.m_onResults({} /* sortedBlocks */, SortParams::Status::Cancelled);
+        onResults({}, SortParams::Status::Cancelled);
         return;
       }
       SetBookmarksAddresses(newAddresses);
-      params.m_onResults(std::move(sortedBlocks), SortParams::Status::Completed);
+      onResults(std::move(sortedBlocks), SortParams::Status::Completed);
     });
   });
 }
@@ -3481,11 +3462,6 @@ bool BookmarkManager::MarksChangesTracker::HasChanges() const
 bool BookmarkManager::MarksChangesTracker::HasBookmarksChanges() const
 {
   return HasBookmarkCategories(m_updatedGroups) || HasBookmarkCategories(m_removedGroups);
-}
-
-bool BookmarkManager::MarksChangesTracker::HasCategoriesChanges() const
-{
-  return HasBookmarkCategories(m_createdGroups) || HasBookmarkCategories(m_removedGroups);
 }
 
 void BookmarkManager::MarksChangesTracker::ResetChanges()
