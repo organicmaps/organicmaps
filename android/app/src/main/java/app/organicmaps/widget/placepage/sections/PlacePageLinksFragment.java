@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
@@ -46,6 +47,8 @@ public class PlacePageLinksFragment extends Fragment implements Observer<MapObje
   private TextView mTvHeritageWebsite;
   private View mWebsiteMenu;
   private TextView mTvWebsiteMenuSubsite;
+  private RecyclerView mPhones;
+  private PlacePhoneAdapter mPhoneAdapter;
   private View mEmail;
   private TextView mTvEmail;
   private View mWikimedia;
@@ -115,6 +118,10 @@ public class PlacePageLinksFragment extends Fragment implements Observer<MapObje
     mTvWebsiteMenuSubsite = mFrame.findViewById(R.id.tv__place_website_menu_subtitle);
     mWebsiteMenu.setOnClickListener((v) -> openUrl(Metadata.MetadataType.FMD_WEBSITE_MENU));
     mWebsiteMenu.setOnLongClickListener((v) -> copyUrl(mWebsiteMenu, Metadata.MetadataType.FMD_WEBSITE_MENU));
+
+    mPhones = view.findViewById(R.id.rw__phone);
+    mPhoneAdapter = new PlacePhoneAdapter();
+    mPhones.setAdapter(mPhoneAdapter);
 
     mEmail = mFrame.findViewById(R.id.ll__place_email);
     mTvEmail = mFrame.findViewById(R.id.tv__place_email);
@@ -203,6 +210,8 @@ public class PlacePageLinksFragment extends Fragment implements Observer<MapObje
     String wikimedia_commons_text =
         TextUtils.isEmpty(wikimedia_commons) ? "" : getResources().getString(R.string.wikimedia_commons);
     refreshMetadataOrHide(wikimedia_commons_text, mWikimedia, mTvWikimedia);
+    mPhoneAdapter.refreshPhones(mMapObject.getMetadata(Metadata.MetadataType.FMD_PHONE_NUMBER));
+    mPhones.setVisibility(mPhoneAdapter.getItemCount() == 0 ? GONE : VISIBLE);
     refreshMetadataOrHide(mMapObject.getMetadata(Metadata.MetadataType.FMD_EMAIL), mEmail, mTvEmail);
 
     final String facebook = mMapObject.getMetadata(Metadata.MetadataType.FMD_CONTACT_FACEBOOK);

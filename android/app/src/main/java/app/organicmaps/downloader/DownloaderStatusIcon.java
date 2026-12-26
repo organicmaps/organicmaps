@@ -75,8 +75,7 @@ public class DownloaderStatusIcon
   public void update(CountryItem country)
   {
     boolean pending = (country.status == CountryItem.STATUS_ENQUEUED);
-    boolean inProgress =
-        (country.status == CountryItem.STATUS_PROGRESS || country.status == CountryItem.STATUS_APPLYING || pending);
+    boolean inProgress = country.isDownloadActive();
 
     UiUtils.showIf(inProgress, mProgress);
     UiUtils.showIf(!inProgress, mIcon);
