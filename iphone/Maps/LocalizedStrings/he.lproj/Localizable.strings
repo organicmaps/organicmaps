@@ -894,14 +894,8 @@
 "downloader_process" = "מוריד %@…";
 "downloader_applying" = "מחיל %@…";
 "bookmarks_error_title_list_name_too_long" = "השם הזה ארוך מדי";
-"bookmarks_detect_title" = "זוהו קבצים חדשים";
-"button_convert" = "המרה";
-"bookmarks_convert_error_title" = "שגיאה";
-"bookmarks_convert_error_message" = "חלק מהקבצים לא הומרו";
-"title_error_downloading_bookmarks" = "אירעה שגיאה";
 "popular_place" = "פופולארי";
 "hide_from_map" = "הסתר מהמפה";
-"tags_loading_error_subtitle" = "אירעה שגיאה בטעינת התגיות, נא לנסות שנית";
 "trip_start" = "נצא לדרך";
 "pick_destination" = "יעד";
 "search_results" = "תוצאות חיפוש";

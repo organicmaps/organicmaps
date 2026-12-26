@@ -80,6 +80,11 @@ UNIT_CLASS_TEST(FeatureIdToGeoObjectIdTest, Smoke)
   for (auto const & e : kEntries)
     origM.Add(e.first, e.second);
 
+  FeatureIdToGeoObjectIdOneWay deserOneWay(GetDataSource());
+  FeatureIdToGeoObjectIdTwoWay deserTwoWay(GetDataSource());
+  TEST(!deserOneWay.Load(), ());
+  TEST(!deserTwoWay.Load(), ());
+
   // TestMwmBuilder will create the section but we will rewrite it right away.
   auto testWorldId = BuildWorld([&](TestMwmBuilder & builder) {});
   auto const testWorldPath = testWorldId.GetInfo()->GetLocalFile().GetPath(MapFileType::Map);
@@ -101,10 +106,9 @@ UNIT_CLASS_TEST(FeatureIdToGeoObjectIdTest, Smoke)
     TEST(FeatureIdToGeoObjectIdSerDes::Deserialize(reader, deserMem), ());
   }
 
-  indexer::FeatureIdToGeoObjectIdOneWay deserOneWay(GetDataSource());
   TEST(deserOneWay.Load(), ());
-
-  indexer::FeatureIdToGeoObjectIdTwoWay deserTwoWay(GetDataSource());
+  TEST(deserTwoWay.Load(), ());
+  TEST(deserOneWay.Load(), ());
   TEST(deserTwoWay.Load(), ());
 
   Entries actualEntriesMem = GetEntries(deserMem);
@@ -130,5 +134,21 @@ UNIT_CLASS_TEST(FeatureIdToGeoObjectIdTest, Smoke)
     TEST(deserTwoWay.GetFeatureID(entry.second, fid), ());
     TEST_EQUAL(entry.first, fid.m_index, ());
   }
+
+  DeregisterMap("testWorld");
+  BuildMwm("replacementWorld", feature::DataHeader::MapType::World, [](TestMwmBuilder &) {});
+  TEST(deserOneWay.Load(), ());
+  TEST(deserTwoWay.Load(), ());
+  TEST(GetEntries(deserOneWay).empty(), ());
+  TEST(GetEntries(deserTwoWay).empty(), ());
+}
+
+UNIT_CLASS_TEST(FeatureIdToGeoObjectIdTest, MissingSection)
+{
+  auto const id = BuildWorld([](TestMwmBuilder &) {});
+  auto const path = id.GetInfo()->GetLocalFile().GetPath(MapFileType::Map);
+  FilesContainerW(path, FileWriter::OP_WRITE_EXISTING).DeleteSection(FEATURE_TO_OSM_FILE_TAG);
+  TEST(!FeatureIdToGeoObjectIdOneWay(GetDataSource()).Load(), ());
+  TEST(!FeatureIdToGeoObjectIdTwoWay(GetDataSource()).Load(), ());
 }
 }  // namespace feature_to_osm_tests

@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">Alamisho</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">Burudani</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">Maji</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">Niko hapa kwenye Organic Maps</string>
@@ -10,6 +20,50 @@
     <string name="share_get_om">Pata Organic Maps</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">Fungua Katika Programu Nyingine</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">Njia</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Maeneo</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">maili kwa saa</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">h</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">dak</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">d</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">s</string>
+    <string name="toll_road">Barabara ya kulipia</string>
+    <string name="unpaved_road">Barabara ya vumbi</string>
+    <string name="ferry_crossing">Kivuko cha feri</string>
+    <string name="week_ago_sorttype">Wiki moja iliyopita</string>
+    <string name="month_ago_sorttype">Mwezi mmoja uliopita</string>
+    <string name="moremonth_ago_sorttype">Zaidi ya mwezi mmoja uliopita</string>
+    <string name="moreyear_ago_sorttype">Zaidi ya mwaka mmoja uliopita</string>
+    <string name="near_me_sorttype">Karibu yangu</string>
+    <string name="others_sorttype">Nyingine</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">Chakula</string>
+    <string name="tourist_places">Vivutio</string>
+    <string name="museums">Makumbusho</string>
+    <string name="parks">Hifadhi</string>
+    <string name="swim_places">Kuogelea</string>
+    <string name="mountains">Milima</string>
+    <string name="animals">Wanyama</string>
+    <string name="hotels">Hoteli</string>
+    <string name="buildings">Majengo</string>
+    <string name="money">Fedha</string>
+    <string name="shops">Maduka</string>
+    <string name="parkings">Maegesho</string>
+    <string name="fuel_places">Kituo cha gesi</string>
+    <string name="medicine">Dawa</string>
+    <string name="religious_places">Sehemu za ibada</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

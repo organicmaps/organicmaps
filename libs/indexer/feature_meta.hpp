@@ -276,14 +276,6 @@ private:
   void LoadTimeZone();
 
   std::optional<om::tz::TimeZone> m_timeZone = std::nullopt;
-
-  /// @see EdgeEstimator::GetLeapWeightSpeed
-  //  double GetLeapWeightSpeed(double defaultValue) const
-  //  {
-  //    if (Has(Type::RD_LEAP_WEIGHT_SPEED))
-  //      return std::stod(Get(Type::RD_LEAP_WEIGHT_SPEED));
-  //    return defaultValue;
-  //  }
 };
 
 // Prints types in osm-friendly format.

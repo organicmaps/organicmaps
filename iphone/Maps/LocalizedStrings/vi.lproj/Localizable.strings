@@ -894,14 +894,8 @@
 "downloader_process" = "Tải về %@…";
 "downloader_applying" = "Áp dụng %@…";
 "bookmarks_error_title_list_name_too_long" = "Tên này quá dài";
-"bookmarks_detect_title" = "Đã phát hiện tệp mới";
-"button_convert" = "Chuyển đổi";
-"bookmarks_convert_error_title" = "Lỗi";
-"bookmarks_convert_error_message" = "Một số tệp không được chuyển đổi.";
-"title_error_downloading_bookmarks" = "Đã xảy ra lỗi";
 "popular_place" = "Phổ biến";
 "hide_from_map" = "Ẩn từ bản đồ";
-"tags_loading_error_subtitle" = "Đã xảy ra lỗi khi tải thẻ, vui lòng thử lại";
 "trip_start" = "Đi nào";
 "pick_destination" = "Mục đích";
 "search_results" = "Kết quả tìm kiếm";

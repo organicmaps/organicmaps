@@ -293,11 +293,6 @@ public class MapObject implements PlacePageData
     mMetadata.addMetadata(type, value);
   }
 
-  public boolean hasPhoneNumber()
-  {
-    return !TextUtils.isEmpty(getMetadata(Metadata.MetadataType.FMD_PHONE_NUMBER));
-  }
-
   public boolean hasAtm()
   {
     if (mRawTypes == null)

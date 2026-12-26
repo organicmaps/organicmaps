@@ -894,14 +894,8 @@
 "downloader_process" = "Ladda ned %@…";
 "downloader_applying" = "Tillämpar %@…";
 "bookmarks_error_title_list_name_too_long" = "Det här namnet är för långt";
-"bookmarks_detect_title" = "Nya filer upptäcktes";
-"button_convert" = "Konvertera";
-"bookmarks_convert_error_title" = "Fel";
-"bookmarks_convert_error_message" = "Vissa filer konverterades inte.";
-"title_error_downloading_bookmarks" = "Ett fel har uppstått";
 "popular_place" = "Populär";
 "hide_from_map" = "Dölj från karta";
-"tags_loading_error_subtitle" = "Ett fel uppstod när taggarna laddades, försök igen";
 "trip_start" = "Nu åker vi";
 "pick_destination" = "Destination";
 "search_results" = "Sökresultat";

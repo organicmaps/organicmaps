@@ -102,6 +102,6 @@ public class PlacePageTrackFragment
   {
     if (mTrack == null || mTrack.getTrackId() != trackId)
       return;
-    mElevationProfileViewRenderer.onChartCurrentPositionChanged(distance);
+    mElevationProfileViewRenderer.onChartCurrentPositionChanged();
   }
 }

@@ -894,14 +894,8 @@
 "downloader_process" = "Λήψη %@…";
 "downloader_applying" = "Εφαρμογή %@…";
 "bookmarks_error_title_list_name_too_long" = "Αυτό το όνομα είναι πολύ μεγάλο";
-"bookmarks_detect_title" = "Εντοπίστηκαν νέα αρχεία";
-"button_convert" = "Μετατροπή";
-"bookmarks_convert_error_title" = "Σφάλμα";
-"bookmarks_convert_error_message" = "Ορισμένα αρχεία δεν μετατράπηκαν.";
-"title_error_downloading_bookmarks" = "Συνέβη κάποιο σφάλμα";
 "popular_place" = "Δημοφιλή";
 "hide_from_map" = "Απόκρυψη από τον χάρτη";
-"tags_loading_error_subtitle" = "Ένα σφάλμα συνέβη κατά το φόρτωμα των ετικετών, παρακαλώ ξαναπροσπαθήστε";
 "trip_start" = "Φύγαμε";
 "pick_destination" = "Προορισμός";
 "search_results" = "Αποτελέσματα αναζήτησης";

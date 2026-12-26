@@ -135,11 +135,16 @@ public final class CountryItem implements Comparable<CountryItem>
     progress = bytesToDownload == 0 ? 0 : downloadedBytes * 95.0f / bytesToDownload;
   }
 
+  public boolean isDownloadActive()
+  {
+    return status == STATUS_ENQUEUED || status == STATUS_PROGRESS || status == STATUS_APPLYING;
+  }
+
   public long getDisplaySize(boolean downloadedMode)
   {
     if (status == STATUS_DONE || (status == STATUS_PARTLY && downloadedMode))
       return size;
-    if (status == STATUS_ENQUEUED || status == STATUS_PROGRESS || status == STATUS_APPLYING)
+    if (isDownloadActive())
       return bytesToDownload;
     return downloadSize;
   }

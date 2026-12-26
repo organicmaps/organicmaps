@@ -1304,15 +1304,7 @@ kml::TrackId BookmarkManager::SaveTrackRecording(std::string trackName, size_t p
     trackName = GenerateTrackRecordingName();
   kml::SetDefaultStr(trackData.m_name, trackName);
 
-  trackData.m_layers.emplace_back().m_color.m_rgba = GenerateTrackRecordingColor().GetRGBA();
-  trackData.m_timestamp = kml::TimestampClock::now();
-
-  auto editSession = GetEditSession();
-  auto const track = editSession.CreateTrack(std::move(trackData));
-  auto const groupId = LastEditedBMCategory();
-  auto const trackId = track->GetId();
-  AttachTrack(trackId, groupId);
-  return trackId;
+  return SaveTrack(std::move(trackData));
 }
 
 std::string BookmarkManager::GenerateTrackRecordingName() const
@@ -1353,8 +1345,12 @@ kml::TrackId BookmarkManager::SaveRoute(kml::TrackGeometry points, std::string c
 
   kml::SetDefaultStr(trackData.m_name, GenerateSavedRouteName(from, to));
 
-  trackData.m_layers.emplace_back().m_color.m_rgba = GenerateTrackRecordingColor().GetRGBA();
+  return SaveTrack(std::move(trackData));
+}
 
+kml::TrackId BookmarkManager::SaveTrack(kml::TrackData && trackData)
+{
+  trackData.m_layers.emplace_back().m_color.m_rgba = GenerateTrackRecordingColor().GetRGBA();
   trackData.m_timestamp = kml::TimestampClock::now();
 
   auto editSession = GetEditSession();
@@ -1503,59 +1499,44 @@ void BookmarkManager::SortByDistance(std::vector<SortBookmarkData> const & bookm
   }
 }
 
+std::vector<BookmarkManager::SortBookmarkData const *> BookmarkManager::GetBookmarksByTime(
+    std::vector<SortBookmarkData> const & bookmarks)
+{
+  std::vector<SortBookmarkData const *> sortedMarks;
+  sortedMarks.reserve(bookmarks.size());
+  for (auto const & mark : bookmarks)
+    sortedMarks.push_back(&mark);
+
+  std::ranges::stable_sort(sortedMarks, std::ranges::greater{},
+                           [](auto const * mark) { return TimestampSortKey(mark->m_timestamp); });
+  return sortedMarks;
+}
+
 void BookmarkManager::SortByTime(std::vector<SortBookmarkData> const & bookmarksForSort,
                                  SortedBlocksCollection & sortedBlocks)
 {
-  std::vector<SortBookmarkData const *> sortedMarks;
-  sortedMarks.reserve(bookmarksForSort.size());
-  for (auto const & mark : bookmarksForSort)
-    sortedMarks.push_back(&mark);
-
-  std::stable_sort(sortedMarks.begin(), sortedMarks.end(),
-                   [](SortBookmarkData const * lbm, SortBookmarkData const * rbm)
-  { return TimestampSortKey(lbm->m_timestamp) > TimestampSortKey(rbm->m_timestamp); });
-
+  auto const sortedMarks = GetBookmarksByTime(bookmarksForSort);
   auto const currentTime = kml::TimestampClock::now();
 
   std::optional<SortedByTimeBlockType> lastBlockType;
-  SortedBlock currentBlock;
-  for (auto mark : sortedMarks)
+  for (auto const * mark : sortedMarks)
   {
-    auto currentBlockType = SortedByTimeBlockType::Others;
-    if (mark->m_timestamp != kml::Timestamp{})
-      currentBlockType = GetSortedByTimeBlockType(currentTime - mark->m_timestamp);
-
-    if (!lastBlockType)
+    auto const blockType = mark->m_timestamp == kml::Timestamp{}
+                             ? SortedByTimeBlockType::Others
+                             : GetSortedByTimeBlockType(currentTime - mark->m_timestamp);
+    if (blockType != lastBlockType)
     {
-      lastBlockType = currentBlockType;
-      currentBlock.m_blockName = GetSortedByTimeBlockName(currentBlockType);
+      sortedBlocks.emplace_back().m_blockName = GetSortedByTimeBlockName(blockType);
+      lastBlockType = blockType;
     }
-
-    if (currentBlockType != *lastBlockType)
-    {
-      sortedBlocks.push_back(currentBlock);
-      currentBlock = SortedBlock();
-      currentBlock.m_blockName = GetSortedByTimeBlockName(currentBlockType);
-    }
-    lastBlockType = currentBlockType;
-    currentBlock.m_markIds.push_back(mark->m_id);
+    sortedBlocks.back().m_markIds.push_back(mark->m_id);
   }
-  if (!currentBlock.m_markIds.empty())
-    sortedBlocks.push_back(currentBlock);
 }
 
 void BookmarkManager::SortByType(std::vector<SortBookmarkData> const & bookmarksForSort,
                                  SortedBlocksCollection & sortedBlocks)
 {
-  std::vector<SortBookmarkData const *> sortedMarks;
-  sortedMarks.reserve(bookmarksForSort.size());
-  for (auto const & mark : bookmarksForSort)
-    sortedMarks.push_back(&mark);
-
-  std::stable_sort(sortedMarks.begin(), sortedMarks.end(),
-                   [](SortBookmarkData const * lbm, SortBookmarkData const * rbm)
-  { return TimestampSortKey(lbm->m_timestamp) > TimestampSortKey(rbm->m_timestamp); });
-
+  auto const sortedMarks = GetBookmarksByTime(bookmarksForSort);
   std::map<BookmarkBaseType, size_t> typesCount;
   size_t othersTypeMarksCount = 0;
   for (auto mark : sortedMarks)
@@ -1676,17 +1657,17 @@ void BookmarkManager::GetSortedCategory(SortParams const & params)
   CHECK(params.m_onResults != nullptr, ());
 
   auto const * group = GetGroup(params.m_groupId);
+  bool const byName = params.m_sortingType == SortingType::ByName;
+  auto const languageNorm = byName ? languages::Normalize(languages::GetCurrentMapLanguage()) : std::string{};
+  auto const * nameLanguage = byName ? &languageNorm : nullptr;
 
   std::vector<SortBookmarkData> bookmarksForSort;
   bookmarksForSort.reserve(group->GetUserMarks().size());
   for (auto markId : group->GetUserMarks())
   {
     auto const * bm = GetBookmark(markId);
-    bookmarksForSort.emplace_back(bm->GetData(), bm->GetAddress());
+    bookmarksForSort.emplace_back(bm->GetData(), bm->GetAddress(), nameLanguage);
   }
-
-  auto const languageNorm = languages::Normalize(languages::GetCurrentMapLanguage());
-  auto const * nameLanguage = params.m_sortingType == SortingType::ByName ? &languageNorm : nullptr;
 
   std::vector<SortTrackData> tracksForSort;
   tracksForSort.reserve(group->GetUserLines().size());
@@ -1701,59 +1682,44 @@ void BookmarkManager::GetSortedCategory(SortParams const & params)
   for (auto areaId : group->GetUserAreas())
     areasForSort.emplace_back(*GetArea(areaId), nameLanguage);
 
-  if (m_testModeEnabled)
+  auto const run = [synchronous = m_testModeEnabled](Platform::Thread thread, auto && task)
   {
-    // Sort bookmarks synchronously.
-    std::unique_lock const lock(m_regionAddressMutex);
-    if (m_regionAddressGetter == nullptr)
-    {
-      LOG(LWARNING, ("Region address getter is not set, bookmarks sorting failed."));
-      params.m_onResults({} /* sortedBlocks */, SortParams::Status::Cancelled);
-      return;
-    }
+    if (synchronous)
+      task();
+    else
+      GetPlatform().RunTask(thread, std::move(task));
+  };
+
+  run(Platform::Thread::Background,
+      [this, run, params = params, bookmarksForSort = std::move(bookmarksForSort),
+       tracksForSort = std::move(tracksForSort), areasForSort = std::move(areasForSort)]() mutable
+  {
     AddressesCollection newAddresses;
-    if (params.m_sortingType == SortingType::ByDistance)
-      PrepareBookmarksAddresses(bookmarksForSort, newAddresses);
-
     SortedBlocksCollection sortedBlocks;
-    GetSortedCategoryImpl(params, bookmarksForSort, tracksForSort, areasForSort, sortedBlocks);
-    params.m_onResults(std::move(sortedBlocks), SortParams::Status::Completed);
-    return;
-  }
-
-  GetPlatform().RunTask(Platform::Thread::Background,
-                        [this, params, bookmarksForSort = std::move(bookmarksForSort),
-                         tracksForSort = std::move(tracksForSort), areasForSort = std::move(areasForSort)]() mutable
-  {
-    std::unique_lock const lock(m_regionAddressMutex);
-    if (m_regionAddressGetter == nullptr)
     {
-      GetPlatform().RunTask(Platform::Thread::Gui, [params]
+      std::lock_guard const lock(m_regionAddressMutex);
+      if (m_regionAddressGetter)
       {
+        if (params.m_sortingType == SortingType::ByDistance)
+          PrepareBookmarksAddresses(bookmarksForSort, newAddresses);
+        GetSortedCategoryImpl(params, bookmarksForSort, tracksForSort, areasForSort, sortedBlocks);
+      }
+      else
         LOG(LWARNING, ("Region address getter is not set, bookmarks sorting failed."));
-        params.m_onResults({} /* sortedBlocks */, SortParams::Status::Cancelled);
-      });
-      return;
     }
 
-    AddressesCollection newAddresses;
-    if (params.m_sortingType == SortingType::ByDistance)
-      PrepareBookmarksAddresses(bookmarksForSort, newAddresses);
-
-    SortedBlocksCollection sortedBlocks;
-    GetSortedCategoryImpl(params, bookmarksForSort, tracksForSort, areasForSort, sortedBlocks);
-
-    GetPlatform().RunTask(Platform::Thread::Gui, [this, params, newAddresses = std::move(newAddresses),
-                                                  sortedBlocks = std::move(sortedBlocks)]() mutable
+    run(Platform::Thread::Gui, [this, onResults = std::move(params.m_onResults), newAddresses = std::move(newAddresses),
+                                sortedBlocks = std::move(sortedBlocks)]() mutable
     {
-      FilterInvalidData(sortedBlocks, newAddresses);
+      if (!sortedBlocks.empty())
+        FilterInvalidData(sortedBlocks, newAddresses);
       if (sortedBlocks.empty())
       {
-        params.m_onResults({} /* sortedBlocks */, SortParams::Status::Cancelled);
+        onResults({}, SortParams::Status::Cancelled);
         return;
       }
       SetBookmarksAddresses(newAddresses);
-      params.m_onResults(std::move(sortedBlocks), SortParams::Status::Completed);
+      onResults(std::move(sortedBlocks), SortParams::Status::Completed);
     });
   });
 }
@@ -3496,11 +3462,6 @@ bool BookmarkManager::MarksChangesTracker::HasChanges() const
 bool BookmarkManager::MarksChangesTracker::HasBookmarksChanges() const
 {
   return HasBookmarkCategories(m_updatedGroups) || HasBookmarkCategories(m_removedGroups);
-}
-
-bool BookmarkManager::MarksChangesTracker::HasCategoriesChanges() const
-{
-  return HasBookmarkCategories(m_createdGroups) || HasBookmarkCategories(m_removedGroups);
 }
 
 void BookmarkManager::MarksChangesTracker::ResetChanges()

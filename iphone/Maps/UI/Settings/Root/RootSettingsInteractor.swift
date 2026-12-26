@@ -3,10 +3,11 @@ final class RootSettingsInteractor {
 
   private let settings: Settings.Type
   private var iCloudSynchronizationState: SynchronizationManagerState?
-  private var isObserving = false
+  private var profileObserver: NSObjectProtocol?
 
   deinit {
     iCloudSynchronizaionManager.shared.removeObserver(self)
+    profileObserver.map(NotificationCenter.default.removeObserver(_:))
   }
 
   init(settings: Settings.Type = Settings.self) {
@@ -98,8 +99,12 @@ final class RootSettingsInteractor {
   }
 
   private func startObserving() {
-    guard !isObserving else { return }
-    isObserving = true
+    guard profileObserver == nil else { return }
+    profileObserver = NotificationCenter.default.addObserver(forName: .MWMOSMUserProfileDidChange,
+                                                             object: UserDefaults.standard,
+                                                             queue: .main) { [weak self] _ in
+      self?.updateSettings(reconfiguredItems: [.profile])
+    }
     iCloudSynchronizaionManager.shared.addObserver(self) { [weak self] state in
       self?.iCloudSynchronizationState = state
       self?.updateSettings()

@@ -894,14 +894,8 @@
 "downloader_process" = "Niżżel %@…";
 "downloader_applying" = "Applikazzjoni ta' %@…";
 "bookmarks_error_title_list_name_too_long" = "Dan l-isem hu twil wisq";
-"bookmarks_detect_title" = "Fajls ġodda skoperti";
-"button_convert" = "Ikkonverti";
-"bookmarks_convert_error_title" = "Żball";
-"bookmarks_convert_error_message" = "Xi fajls ma ġewx ikkonvertiti.";
-"title_error_downloading_bookmarks" = "Seħħ żball";
 "popular_place" = "Popolari";
 "hide_from_map" = "Aħbi mill-mappa";
-"tags_loading_error_subtitle" = "Seħħ żball waqt it-tagħbija tat-tikketti, jekk jogħġbok ipprova mill-ġdid";
 "trip_start" = "Ejja mmorru";
 "pick_destination" = "Destinazzjoni";
 "search_results" = "Riżultati tat-tfittxija";

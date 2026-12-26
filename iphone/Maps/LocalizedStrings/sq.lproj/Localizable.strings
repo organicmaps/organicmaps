@@ -894,14 +894,8 @@
 "downloader_process" = "Duke shkarkuar %@…";
 "downloader_applying" = "Duke aplikuar %@…";
 "bookmarks_error_title_list_name_too_long" = "Ky emër është tepër i gjatë";
-"bookmarks_detect_title" = "U zbuluan skedarë të rinj";
-"button_convert" = "Konverto";
-"bookmarks_convert_error_title" = "Gabim";
-"bookmarks_convert_error_message" = "Disa skedarë nuk u konvertuan.";
-"title_error_downloading_bookmarks" = "Ndodhi një gabim";
 "popular_place" = "Popullore";
 "hide_from_map" = "Fshih nga harta";
-"tags_loading_error_subtitle" = "Ndodhi një gabim gjatë ngarkimit të etiketave, ju lutemi provoni përsëri";
 "trip_start" = "Le të shkojmë";
 "pick_destination" = "Destinacioni";
 "search_results" = "Rezultatet e kërkimit";

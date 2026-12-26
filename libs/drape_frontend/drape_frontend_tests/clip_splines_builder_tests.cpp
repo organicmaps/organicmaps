@@ -132,11 +132,7 @@ UNIT_TEST(ClipSplinesBuilder_Simplify_FarApart_AllKept)
 
 UNIT_TEST(ClipSplinesBuilder_Simplify_DenseStart)
 {
-  // Three close points at the start of the feature, then a far point.
-  // OLD algorithm produced [B1, Bn, P] (with a tiny B1->Bn opening segment).
-  // NEW algorithm thins the dense cluster down to its first member and
-  // jumps straight to the far point: [B1, P]. The endpoint coordinate is
-  // the actual feature endpoint P.
+  // Keep the first point of the dense opening cluster and the feature endpoint.
   auto params = MakeParams(kSimplifyZoom, kMinSqr);
   df::ClipSplinesBuilder builder(params);
 
@@ -148,9 +144,7 @@ UNIT_TEST(ClipSplinesBuilder_Simplify_DenseStart)
 
 UNIT_TEST(ClipSplinesBuilder_Simplify_MidFeatureDense)
 {
-  // Dense cluster sandwiched between far points. NEW behavior: keeps the
-  // first point we entered the cluster with (P1) and drops the cluster.
-  // (OLD behavior would drift the kept vertex to Bn.)
+  // Keep the entry point of a dense cluster between two long segments.
   auto params = MakeParams(kSimplifyZoom, kMinSqr);
   df::ClipSplinesBuilder builder(params);
 

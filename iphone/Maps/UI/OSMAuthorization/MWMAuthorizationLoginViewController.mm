@@ -1,6 +1,7 @@
 #import "MWMAuthorizationLoginViewController.h"
 #import "MWMAlertViewController.h"
 #import "MWMAuthorizationCommon.h"
+#import "MWMSettings.h"
 
 #include <CoreApi/Framework.h>
 
@@ -36,6 +37,10 @@ using namespace osm_auth_ios;
 - (void)viewDidLoad
 {
   [super viewDidLoad];
+  [NSNotificationCenter.defaultCenter addObserver:self
+                                         selector:@selector(showCachedProfile:)
+                                             name:MWMOSMUserProfileDidChangeNotification
+                                           object:NSUserDefaults.standardUserDefaults];
 }
 
 - (void)viewWillAppear:(BOOL)animated
@@ -57,8 +62,6 @@ using namespace osm_auth_ios;
 
 - (void)configHaveAuth
 {
-  NSString * osmUserName = OSMUserName();
-  self.title = osmUserName.length > 0 ? osmUserName : L(@"osm_account");
   self.authView.hidden = YES;
   self.accountView.hidden = NO;
 
@@ -66,7 +69,8 @@ using namespace osm_auth_ios;
                                                                             style:UIBarButtonItemStylePlain
                                                                            target:self
                                                                            action:@selector(showActionSheet)];
-  [self refresh:NO];
+  [self showCachedProfile:nil];
+  RefreshOSMUserProfile();
 }
 
 - (void)configNoAuth
@@ -109,7 +113,9 @@ using namespace osm_auth_ios;
 
 - (IBAction)historyTap
 {
-  [self openUrl:@(OsmOAuth::ServerAuth().GetHistoryURL([OSMUserName() UTF8String]).c_str())];
+  NSString * name = OSMUserName();
+  if (name.length)
+    [self openUrl:@(OsmOAuth::ServerAuth().GetHistoryURL(name.UTF8String).c_str())];
 }
 
 - (void)logout
@@ -118,8 +124,10 @@ using namespace osm_auth_ios;
   [self.navigationController popViewControllerAnimated:YES];
 }
 
-- (void)refresh:(BOOL)force
+- (void)showCachedProfile:(NSNotification *)notification
 {
+  NSString * name = OSMUserName();
+  self.title = name.length ? name : L(@"osm_account");
   self.changesCountLabel.text = @(OSMUserChangesetsCount()).stringValue;
 }
 
@@ -133,7 +141,7 @@ using namespace osm_auth_ios;
   alertController.popoverPresentationController.barButtonItem = self.navigationItem.rightBarButtonItem;
   [alertController addAction:[UIAlertAction actionWithTitle:kRefresh
                                                       style:UIAlertActionStyleDefault
-                                                    handler:^(UIAlertAction * action) { [self refresh:YES]; }]];
+                                                    handler:^(UIAlertAction * action) { RefreshOSMUserProfile(); }]];
   [alertController addAction:[UIAlertAction actionWithTitle:kLogout
                                                       style:UIAlertActionStyleDestructive
                                                     handler:^(UIAlertAction * action) { [self logout]; }]];

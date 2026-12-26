@@ -48,13 +48,12 @@ public:
       base::SortUnique(entry.second);
   }
 
-  Country * InsertToCountryTree(CountryId const & id, MwmSize mapSize, std::string const & mapHash, size_t depth,
-                                CountryId const & parent)
+  Country & InsertToCountryTree(CountryId const & id, MwmSize mapSize, std::string const & mapHash, size_t depth)
   {
-    Country country(id, parent);
+    Country country(id);
     if (mapSize)
       country.SetFile(platform::CountryFile{id, mapSize, mapHash});
-    return &m_countries.AddAtDepth(depth, std::move(country));
+    return m_countries.AddAtDepth(depth, std::move(country));
   }
 
   void InsertAffiliation(CountryId const & countryId, std::string affiliation)
@@ -247,10 +246,9 @@ CountryTree::Node const * CountryTree::FindFirstLeaf(CountryId const & key) cons
   return nullptr;
 }
 
-MwmSubtreeAttrs LoadGroupImpl(size_t depth, countries_json::CountryNode const & node, CountryId const & parent,
-                              StoreCountries & store)
+MwmSubtreeAttrs LoadGroupImpl(size_t depth, countries_json::CountryNode const & node, StoreCountries & store)
 {
-  CountryId id = node.id;
+  auto const & id = node.id;
 
   {
     for (auto v : node.old)
@@ -267,7 +265,7 @@ MwmSubtreeAttrs LoadGroupImpl(size_t depth, countries_json::CountryNode const & 
   ASSERT_LESS_OR_EQUAL(0, nodeSize, ());
 
   // We expect that mwm and routing files should be less than 2GB.
-  Country * addedNode = store.InsertToCountryTree(id, nodeSize, node.h, depth, parent);
+  auto & country = store.InsertToCountryTree(id, nodeSize, node.h, depth);
 
   MwmCounter mwmCounter = 0;
   MwmSize mwmSize = 0;
@@ -280,21 +278,20 @@ MwmSubtreeAttrs LoadGroupImpl(size_t depth, countries_json::CountryNode const & 
   {
     for (auto const & child : node.g)
     {
-      MwmSubtreeAttrs const childAttr = LoadGroupImpl(depth + 1, child, id, store);
+      MwmSubtreeAttrs const childAttr = LoadGroupImpl(depth + 1, child, store);
       mwmCounter += childAttr.first;
       mwmSize += childAttr.second;
     }
   }
 
-  if (addedNode != nullptr)
-    addedNode->SetSubtreeAttrs(mwmCounter, mwmSize);
+  country.SetSubtreeAttrs(mwmCounter, mwmSize);
 
   return std::make_pair(mwmCounter, mwmSize);
 }
 
 bool LoadCountriesImpl(countries_json::CountryNode const & root, StoreCountries & store)
 {
-  LoadGroupImpl(0 /* depth */, root, kInvalidCountryId, store);
+  LoadGroupImpl(0 /* depth */, root, store);
   return true;
 }
 

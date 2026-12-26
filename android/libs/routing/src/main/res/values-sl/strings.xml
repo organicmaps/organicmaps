@@ -44,4 +44,14 @@
     <string name="transit_not_found">Navigacija s podzemno železnico v tej regiji še ni na voljo</string>
     <string name="dialog_pedestrian_route_is_long_header">Ni najdene poti s podzemno železnico</string>
     <string name="dialog_pedestrian_route_is_long_message">Izberite začetno ali končno točko bližje postaji podzemne železnice</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Začetek odseka</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Konec odseka</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Začetek sledi</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Konec sledi</string>
 </resources>

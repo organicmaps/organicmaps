@@ -1,8 +1,4 @@
 #pragma once
-#include "qt/selection.hpp"
-
-#include "map/routing_mark.hpp"
-
 #include "storage/storage_defines.hpp"
 
 #include "platform/location.hpp"
@@ -34,7 +30,6 @@ class Result;
 namespace qt
 {
 class DrawWidget;
-class PopupMenuHolder;
 struct ScreenshotParams;
 
 class MainWindow
@@ -68,20 +63,6 @@ private:
   QAction * m_pCreateFeatureAction = nullptr;
   QAction * m_pSearchAction = nullptr;
   QAction * m_rulerAction = nullptr;
-
-  enum LayerType : uint8_t
-  {
-    /// @todo Uncomment when we will integrate a traffic provider.
-    // TRAFFIC = 0,
-    TRANSIT = 0,  // Metro scheme
-    ISOLINES,
-    OUTDOORS,
-    HIKING,
-    CYCLING,
-  };
-  PopupMenuHolder * m_layers = nullptr;
-  PopupMenuHolder * m_routing = nullptr;
-  PopupMenuHolder * m_selection = nullptr;
 
 #ifdef BUILD_DESIGNER
   QString const m_mapcssFilePath = nullptr;
@@ -123,8 +104,6 @@ protected:
   void CreatePlacePagePanel();
   void CreateCountryStatusControls();
 
-  void SetLayerEnabled(LayerType type, bool enable);
-
 #if defined(OMIM_OS_WINDOWS)
   /// to handle menu messages
   bool nativeEvent(QByteArray const & eventType, void * message, qintptr * result) override;
@@ -150,15 +129,8 @@ protected Q_SLOTS:
   void OnDownloadClicked();
   void OnRetryDownloadClicked();
 
-  void OnSwitchSelectionMode(SelectionMode mode);
-  void OnSwitchMwmsBordersSelectionMode();
-  void OnClearSelection();
-
-  void OnLayerEnabled(LayerType layer);
-
   void OnRulerEnabled();
 
-  void OnRoutePointSelected(RouteMarkType type);
   void OnFollowRoute();
   void OnClearRoute();
   void OnRoutingSettings();

@@ -1,3 +1,5 @@
+extern NSNotificationName const MWMOSMUserProfileDidChangeNotification;
+
 @protocol PromoManager <NSObject>
 
 + (BOOL)canShowCrowdfundingPromo;

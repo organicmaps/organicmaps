@@ -351,11 +351,16 @@ UNIT_TEST(Gpx_Route_Stops_Import)
   <rtept lat="5" lon="5"><name>Next start</name></rtept>
   <rtept lat="6" lon="6"><name>Next finish</name></rtept>
 </rte>
+<rte>
+  <rtept lat="7" lon="7"/>
+  <rtept lat="8" lon="8"><name>Only stop</name></rtept>
+  <rtept lat="9" lon="9"/>
+</rte>
 </gpx>
 )";
 
   kml::FileData const dataFromText = LoadGpxFromString(input);
-  TEST_EQUAL(dataFromText.m_tracksData.size(), 2, ());
+  TEST_EQUAL(dataFromText.m_tracksData.size(), 3, ());
   auto const & track = dataFromText.m_tracksData[0];
   TEST_EQUAL(track.m_geometry.m_lines[0].size(), 7, ());
   std::vector<kml::TrackStopData> const expectedStops = {{mercator::FromLatLon(1, 1), "Stop at the start"},
@@ -364,6 +369,8 @@ UNIT_TEST(Gpx_Route_Stops_Import)
                                                          {mercator::FromLatLon(4, 4), "Stop at the finish"}};
   TEST_EQUAL(track.m_stops, expectedStops, ());
   TEST(dataFromText.m_tracksData[1].m_stops.empty(), ());
+  TEST_EQUAL(dataFromText.m_tracksData[2].m_stops,
+             (std::vector<kml::TrackStopData>{{mercator::FromLatLon(8, 8), "Only stop"}}), ());
 }
 
 // Rejected endpoints must not turn the first/last valid route points into stops.

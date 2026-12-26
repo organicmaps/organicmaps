@@ -894,14 +894,8 @@
 "downloader_process" = "جاري التنزيل %@…";
 "downloader_applying" = "جاري التطبيق %@…";
 "bookmarks_error_title_list_name_too_long" = "هذا الاسم طويل جداً";
-"bookmarks_detect_title" = "تم اكتشاف ملفات جديدة";
-"button_convert" = "تحول";
-"bookmarks_convert_error_title" = "خطأ";
-"bookmarks_convert_error_message" = "لم يتم تحويل بعض الملفات.";
-"title_error_downloading_bookmarks" = "حدث خطأ";
 "popular_place" = "رائج";
 "hide_from_map" = "إخفاء من الخريطة";
-"tags_loading_error_subtitle" = "حدث خطأ أثناء تحميل العلامات ، يرجى المحاولة مرة أخرى";
 "trip_start" = "هيا بنا";
 "pick_destination" = "جهة الوصول";
 "search_results" = "نتائج البحث";

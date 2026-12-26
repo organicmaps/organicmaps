@@ -44,4 +44,14 @@
     <string name="transit_not_found">इस क्षेत्र में सबवे नेविगेशन अभी उपलब्ध नहीं है</string>
     <string name="dialog_pedestrian_route_is_long_header">सबवे मार्ग नहीं मिला</string>
     <string name="dialog_pedestrian_route_is_long_message">कृपया सबवे स्टेशन के निकट प्रारंभ या समाप्ति बिंदु चुनें</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">खंड की शुरुआत</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">खंड का अंत</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">ट्रैक की शुरुआत</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">ट्रैक का अंत</string>
 </resources>

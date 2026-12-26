@@ -894,14 +894,8 @@
 "downloader_process" = "Загрузка %@…";
 "downloader_applying" = "Применение %@…";
 "bookmarks_error_title_list_name_too_long" = "Слишком длинное название";
-"bookmarks_detect_title" = "Обнаружены новые файлы";
-"button_convert" = "Конвертировать";
-"bookmarks_convert_error_title" = "Ошибка";
-"bookmarks_convert_error_message" = "Некоторые файлы не конвертировались.";
-"title_error_downloading_bookmarks" = "Произошла ошибка";
 "popular_place" = "Популярно";
 "hide_from_map" = "Скрыть с карты";
-"tags_loading_error_subtitle" = "Во время загрузки тегов произошла ошибка, пожалуйста, попробуйте ещё раз";
 "trip_start" = "Поехали";
 "pick_destination" = "Цель";
 "search_results" = "Результаты поиска";

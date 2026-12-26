@@ -229,6 +229,20 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mRoutingContainer.removeOnLayoutChangeListener(this);
   }
 
+  @Override
+  public void onStart()
+  {
+    super.onStart();
+    // Another host can edit the route while the phone is detached.
+    refreshRoutePoints();
+  }
+
+  public void refreshRoutePoints()
+  {
+    if (getView() != null)
+      mRoutingBottomMenuController.refreshManageRoute();
+  }
+
   private void updateMenuInternal()
   {
     final RoutingController controller = RoutingController.get();
@@ -237,7 +251,6 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     {
       setRoutingContentActive(controller.isBuilt() || isTrackRebuilding(controller));
       updateTrackFollowMode();
-      mRoutingBottomMenuController.refreshManageRoute();
       mViewModel.setShowRoutingBottomSheet(true);
     }
     else
@@ -309,7 +322,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mReverseRouteBtn.setEnabled(canReverse);
     mReverseRouteBtn.setAlpha(active && !canReverse ? 0.38f : 1.0f);
     ViewCompat.setStateDescription(mReverseRouteBtn,
-                                   track == null ? null : getString(RoutePointLabels.trackDestination(track)));
+                                   track == null ? null : getString(TrackDestination.getLabel(track)));
     mChartPanel.setAlpha(active ? 1.0f : 0.2f);
   }
 

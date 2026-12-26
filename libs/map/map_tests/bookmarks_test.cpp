@@ -10,10 +10,13 @@
 #include "drape_frontend/drape_engine.hpp"
 #include "drape_frontend/drape_frontend_tests/visual_params_fixture.hpp"
 
+#include "storage/country_info_getter.hpp"
+
 #include "search/bookmarks/processor.hpp"
 #include "search/emitter.hpp"
 
 #include "indexer/classificator_loader.hpp"
+#include "indexer/data_source.hpp"
 #include "indexer/feature_utils.hpp"
 #include "indexer/mwm_set.hpp"
 
@@ -50,6 +53,7 @@
 #include <numeric>  // std::reduce
 #include <set>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace bookmarks_test
@@ -193,13 +197,16 @@ char const * kmlString =
     "</Document>"
     "</kml>";
 
+static_assert(!std::is_copy_constructible_v<BookmarkManager::EditSession>);
+static_assert(!std::is_move_constructible_v<BookmarkManager::EditSession>);
+
 #define BM_CALLBACKS                                                            \
   {[]() -> StringsBundle const &                                                \
   {                                                                             \
     static StringsBundle const dummyBundle;                                     \
     return dummyBundle;                                                         \
   },                                                                            \
-   static_cast<BookmarkManager::Callbacks::GetSeacrhAPIFn>(nullptr),            \
+   static_cast<BookmarkManager::Callbacks::GetSearchAPIFn>(nullptr),            \
    static_cast<BookmarkManager::Callbacks::CreatedBookmarksCallback>(nullptr),  \
    static_cast<BookmarkManager::Callbacks::UpdatedBookmarksCallback>(nullptr),  \
    static_cast<BookmarkManager::Callbacks::DeletedBookmarksCallback>(nullptr),  \
@@ -1826,6 +1833,78 @@ UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_ShowAreaClosesPlacePage)
   TEST(!fm.HasPlacePageInfo(), ("An area has no Place Page, so the one of the track is closed"));
 }
 
+BookmarkManager::SortedBlocksCollection GetSortedBlocks(BookmarkManager & manager, kml::MarkGroupId groupId,
+                                                        BookmarkManager::SortingType sortingType,
+                                                        m2::PointD const & myPosition = {}, std::string locale = {})
+{
+  BookmarkManager::SortedBlocksCollection blocks;
+  BookmarkManager::SortParams params;
+  params.m_groupId = groupId;
+  params.m_sortingType = sortingType;
+  params.m_hasMyPosition = sortingType == BookmarkManager::SortingType::ByDistance;
+  params.m_myPosition = myPosition;
+  params.m_locale = std::move(locale);
+  params.m_onResults = [&blocks](auto && results, BookmarkManager::SortParams::Status status)
+  {
+    TEST(status == BookmarkManager::SortParams::Status::Completed, ());
+    blocks = std::move(results);
+  };
+  manager.GetSortedCategory(params);
+  return blocks;
+}
+
+UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_SortCompletion)
+{
+  using SortParams = BookmarkManager::SortParams;
+  classificator::Load();
+  FrozenDataSource dataSource;
+  auto const info = storage::CountryInfoReader::CreateCountryInfoGetter(GetPlatform());
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.InitRegionAddressGetter(dataSource, *info);
+  auto const group = manager.CreateBookmarkCategory("Sort completion", false /* autoSave */);
+  auto const point = mercator::FromLatLon(55.750441, 37.6175138);
+
+  SortParams params;
+  params.m_groupId = group;
+  params.m_sortingType = BookmarkManager::SortingType::ByDistance;
+  params.m_hasMyPosition = true;
+  params.m_myPosition = point;
+  std::vector<SortParams::Status> statuses;
+  params.m_onResults = [&](auto && blocks, SortParams::Status status)
+  {
+    TEST_EQUAL(blocks.empty(), status == SortParams::Status::Cancelled, ());
+    statuses.push_back(status);
+  };
+
+  manager.EnableTestMode(true);
+  manager.GetSortedCategory(params);
+  TEST(statuses == std::vector{SortParams::Status::Cancelled}, ());
+
+  kml::BookmarkData data;
+  data.m_point = point;
+  auto const id = manager.GetEditSession().CreateBookmark(std::move(data), group)->GetId();
+  TEST(!manager.GetBookmark(id)->GetAddress().IsValid(), ());
+  statuses.clear();
+  manager.GetSortedCategory(params);
+  TEST(statuses == std::vector{SortParams::Status::Completed}, ());
+  auto const address = manager.GetBookmark(id)->GetAddress();
+  TEST(address.IsValid(), ());
+
+  manager.EnableTestMode(false);
+  statuses.clear();
+  manager.GetSortedCategory(params);
+  RunNextGuiTask();
+  TEST(statuses == std::vector{SortParams::Status::Completed}, ());
+  TEST(manager.GetBookmark(id)->GetAddress() == address, ());
+
+  // The queued sort has taken its snapshot, but the result has not reached the GUI yet.
+  statuses.clear();
+  manager.GetSortedCategory(params);
+  manager.GetEditSession().DeleteBookmark(id);
+  RunNextGuiTask();
+  TEST(statuses == std::vector{SortParams::Status::Cancelled}, ());
+}
+
 UNIT_TEST(Bookmarks_AreasSorting)
 {
   using SortingType = BookmarkManager::SortingType;
@@ -1837,21 +1916,6 @@ UNIT_TEST(Bookmarks_AreasSorting)
   BookmarkManager & manager = fm.GetBookmarkManager();
   manager.EnableTestMode(true);
 
-  auto const sort = [&manager](kml::MarkGroupId group, SortingType sortingType)
-  {
-    Blocks sortedBlocks;
-    BookmarkManager::SortParams params;
-    params.m_groupId = group;
-    params.m_sortingType = sortingType;
-    params.m_hasMyPosition = true;
-    params.m_onResults = [&sortedBlocks](Blocks && results, BookmarkManager::SortParams::Status status)
-    {
-      TEST(status == BookmarkManager::SortParams::Status::Completed, ());
-      sortedBlocks = std::move(results);
-    };
-    manager.GetSortedCategory(params);
-    return sortedBlocks;
-  };
   auto const areasBlock = [](kml::AreaIdCollection areaIds)
   { return BookmarkManager::SortedBlock{BookmarkManager::GetAreasSortedBlockName(), {}, {}, std::move(areaIds)}; };
 
@@ -1861,10 +1925,11 @@ UNIT_TEST(Bookmarks_AreasSorting)
   auto const [square, triangle] = GetSquareAndTriangle(manager, group);
   manager.GetEditSession().SetAreaParams(square, "Zulu" /* name */, {} /* description */,
                                          GetAreaColor(manager.GetArea(square)->m_style));
-  TEST(sort(group, SortingType::ByName) == Blocks{areasBlock({triangle, square})}, ());
+  TEST(GetSortedBlocks(manager, group, SortingType::ByName) == Blocks{areasBlock({triangle, square})}, ());
   manager.GetEditSession().SetAreaParams(square, "" /* name */, {} /* description */,
                                          GetAreaColor(manager.GetArea(square)->m_style));
-  TEST(sort(group, SortingType::ByName) == Blocks{areasBlock({triangle, square})}, ("Unnamed areas come last"));
+  TEST(GetSortedBlocks(manager, group, SortingType::ByName) == Blocks{areasBlock({triangle, square})},
+       ("Unnamed areas come last"));
 
   auto const track = AddTrack(manager, group);
   TEST(manager.GetAvailableSortingTypes(group, true /* hasMyPosition */) == std::vector{SortingType::ByName}, ());
@@ -1885,15 +1950,15 @@ UNIT_TEST(Bookmarks_AreasSorting)
   BookmarkManager::SortedBlock const tracksBlock = {BookmarkManager::GetTracksSortedBlockName(), {}, {track}};
   auto const hotelBlock = [hotel](std::string name)
   { return BookmarkManager::SortedBlock{std::move(name), {hotel}, {}}; };
-  TEST(sort(group, SortingType::ByName) ==
+  TEST(GetSortedBlocks(manager, group, SortingType::ByName) ==
            (Blocks{tracksBlock, hotelBlock(BookmarkManager::GetBookmarksSortedBlockName()),
                    areasBlock({triangle, square})}),
        ());
-  TEST(sort(group, SortingType::ByType) ==
+  TEST(GetSortedBlocks(manager, group, SortingType::ByType) ==
            (Blocks{tracksBlock, hotelBlock(GetLocalizedBookmarkBaseType(BookmarkBaseType::Hotel)),
                    areasBlock({square, triangle})}),
        ());
-  TEST(sort(group, SortingType::ByDistance) ==
+  TEST(GetSortedBlocks(manager, group, SortingType::ByDistance) ==
            (Blocks{tracksBlock, hotelBlock(BookmarkManager::GetOthersSortedBlockName()),
                    areasBlock({square, triangle})}),
        ());
@@ -1903,11 +1968,12 @@ UNIT_TEST(Bookmarks_AreasSorting)
            (std::vector{SortingType::ByTime, SortingType::ByName}),
        ());
   auto const [datedSquare, datedTriangle] = GetSquareAndTriangle(manager, datedGroup);
-  TEST(sort(datedGroup, SortingType::ByTime) == Blocks{areasBlock({datedTriangle, datedSquare})}, ());
+  TEST(GetSortedBlocks(manager, datedGroup, SortingType::ByTime) == Blocks{areasBlock({datedTriangle, datedSquare})},
+       ());
 
   auto const oldGroup = CreateAreasCategory(manager, "Old areas", {} /* squareTime */, "1960-06-01T12:00:00Z");
   auto const [undatedSquare, oldTriangle] = GetSquareAndTriangle(manager, oldGroup);
-  TEST(sort(oldGroup, SortingType::ByTime) == Blocks{areasBlock({oldTriangle, undatedSquare})},
+  TEST(GetSortedBlocks(manager, oldGroup, SortingType::ByTime) == Blocks{areasBlock({oldTriangle, undatedSquare})},
        ("Undated areas come after the ones dated before 1970"));
 }
 
@@ -3026,22 +3092,6 @@ UNIT_TEST(Bookmarks_Sorting)
     }
   };
 
-  auto const getSortedBokmarks = [&bmManager](kml::MarkGroupId groupId, BookmarkManager::SortingType sortingType,
-                                              bool hasMyPosition, m2::PointD const & myPosition)
-  {
-    BookmarkManager::SortedBlocksCollection sortedBlocks;
-    BookmarkManager::SortParams params;
-    params.m_groupId = groupId;
-    params.m_sortingType = sortingType;
-    params.m_hasMyPosition = hasMyPosition;
-    params.m_myPosition = myPosition;
-    params.m_onResults =
-        [&sortedBlocks](BookmarkManager::SortedBlocksCollection && results, BookmarkManager::SortParams::Status status)
-    { sortedBlocks = std::move(results); };
-    bmManager.GetSortedCategory(params);
-    return sortedBlocks;
-  };
-
   {
     kml::MarkGroupId catId = bmManager.CreateBookmarkCategory("test", false);
     fillCategory(catId, testMarksData, testTracksData);
@@ -3053,16 +3103,16 @@ UNIT_TEST(Bookmarks_Sorting)
     auto const sortingTypes = bmManager.GetAvailableSortingTypes(catId, true);
     TEST(sortingTypes == expectedSortingTypes, ());
 
-    auto const sortedByTime = getSortedBokmarks(catId, BookmarkManager::SortingType::ByTime, true, myPos);
+    auto const sortedByTime = GetSortedBlocks(bmManager, catId, BookmarkManager::SortingType::ByTime);
     TEST(sortedByTime == expectedSortedByTime, ());
 
-    auto const sortedByType = getSortedBokmarks(catId, BookmarkManager::SortingType::ByType, true, myPos);
+    auto const sortedByType = GetSortedBlocks(bmManager, catId, BookmarkManager::SortingType::ByType);
     TEST(sortedByType == expectedSortedByType, ());
 
-    auto const sortedByDistance = getSortedBokmarks(catId, BookmarkManager::SortingType::ByDistance, true, myPos);
+    auto const sortedByDistance = GetSortedBlocks(bmManager, catId, BookmarkManager::SortingType::ByDistance, myPos);
     TEST(sortedByDistance == expectedSortedByDistance, ());
 
-    auto const sortedByName = getSortedBokmarks(catId, BookmarkManager::SortingType::ByName, false, myPos);
+    auto const sortedByName = GetSortedBlocks(bmManager, catId, BookmarkManager::SortingType::ByName);
     TEST(sortedByName == expectedSortedByName, ());
   }
 
@@ -3087,10 +3137,10 @@ UNIT_TEST(Bookmarks_Sorting)
     auto const sortingTypes2_2 = bmManager.GetAvailableSortingTypes(catId2, false);
     TEST(sortingTypes2_2 == expectedSortingTypes2_2, ());
 
-    auto const sortedByType2 = getSortedBokmarks(catId2, BookmarkManager::SortingType::ByType, false, {});
+    auto const sortedByType2 = GetSortedBlocks(bmManager, catId2, BookmarkManager::SortingType::ByType);
     TEST(sortedByType2 == expectedSortedByType2, ());
 
-    auto const sortedByDistance2 = getSortedBokmarks(catId2, BookmarkManager::SortingType::ByDistance, true, myPos2);
+    auto const sortedByDistance2 = GetSortedBlocks(bmManager, catId2, BookmarkManager::SortingType::ByDistance, myPos2);
     TEST(sortedByDistance2 == expectedSortedByDistance2, ());
   }
 
@@ -3112,7 +3162,7 @@ UNIT_TEST(Bookmarks_Sorting)
     auto const sortingTypes4 = bmManager.GetAvailableSortingTypes(catId4, false);
     TEST(sortingTypes4 == expectedSortingTypes4, ());
 
-    auto const sortedByType4 = getSortedBokmarks(catId4, BookmarkManager::SortingType::ByType, false, {});
+    auto const sortedByType4 = GetSortedBlocks(bmManager, catId4, BookmarkManager::SortingType::ByType);
     TEST(sortedByType4 == expectedSortedByType4, ());
   }
 
@@ -3125,7 +3175,7 @@ UNIT_TEST(Bookmarks_Sorting)
     auto const sortingTypes5 = bmManager.GetAvailableSortingTypes(catId5, false);
     TEST(sortingTypes5 == expectedSortingTypes5, ());
 
-    auto const sortedByTime5 = getSortedBokmarks(catId5, BookmarkManager::SortingType::ByTime, false, {});
+    auto const sortedByTime5 = GetSortedBlocks(bmManager, catId5, BookmarkManager::SortingType::ByTime);
     TEST(sortedByTime5 == expectedSortedByTime5, ());
   }
 
@@ -3139,7 +3189,7 @@ UNIT_TEST(Bookmarks_Sorting)
 
     BookmarkManager::SortedBlocksCollection const expectedSortedByName6 = {
         {BookmarkManager::GetTracksSortedBlockName(), {}, {51, 50, 52}}};
-    TEST(getSortedBokmarks(catId6, BookmarkManager::SortingType::ByName, false, {}) == expectedSortedByName6, ());
+    TEST(GetSortedBlocks(bmManager, catId6, BookmarkManager::SortingType::ByName) == expectedSortedByName6, ());
   }
 }
 
@@ -3158,16 +3208,23 @@ UNIT_TEST(Bookmarks_NameSortUsesPolishLocale)
   {
     auto session = bmManager.GetEditSession();
     std::array<std::string, 3> const names = {"Łódź", "Mazury", "Lublin"};
+    auto const mapLanguage =
+        StringUtf8Multilang::GetLangIndex(languages::Normalize(languages::GetCurrentMapLanguage()));
     for (size_t i = 0; i < names.size(); ++i)
     {
+      // The map language chooses the displayed text. The Polish locale only orders it.
+      kml::LocalizableString name;
+      kml::SetDefaultStr(name, names[(i + 1) % names.size()]);
+      name[mapLanguage] = names[i];
       kml::BookmarkData bookmark;
       bookmark.m_point = m2::PointD(0.0, 0.0);
-      kml::SetDefaultStr(bookmark.m_name, names[i]);
+      bookmark.m_name = name;
+      TEST_EQUAL(GetPreferredBookmarkName(bookmark), names[i], ());
       bookmarkIds[i] = session.CreateBookmark(std::move(bookmark))->GetId();
       session.AttachBookmark(bookmarkIds[i], categoryId);
 
       kml::TrackData track;
-      kml::SetDefaultStr(track.m_name, names[i]);
+      track.m_name = std::move(name);
       track.m_geometry.AddLine({{{0.0, 0.0}, 1}, {{1.0, 0.0}, 2}});
       track.m_geometry.AddTimestamps({});
       trackIds[i] = session.CreateTrack(std::move(track))->GetId();
@@ -3175,19 +3232,7 @@ UNIT_TEST(Bookmarks_NameSortUsesPolishLocale)
     }
   }
 
-  BookmarkManager::SortedBlocksCollection sortedBlocks;
-  BookmarkManager::SortParams params;
-  params.m_groupId = categoryId;
-  params.m_sortingType = BookmarkManager::SortingType::ByName;
-  params.m_locale = "pl";
-  params.m_onResults =
-      [&sortedBlocks](BookmarkManager::SortedBlocksCollection && results, BookmarkManager::SortParams::Status status)
-  {
-    TEST(status == BookmarkManager::SortParams::Status::Completed, ());
-    sortedBlocks = std::move(results);
-  };
-  bmManager.GetSortedCategory(params);
-
+  auto const sortedBlocks = GetSortedBlocks(bmManager, categoryId, BookmarkManager::SortingType::ByName, {}, "pl");
   BookmarkManager::SortedBlocksCollection const expected = {
       {BookmarkManager::GetTracksSortedBlockName(), {}, {trackIds[2], trackIds[0], trackIds[1]}},
       {BookmarkManager::GetBookmarksSortedBlockName(), {bookmarkIds[2], bookmarkIds[0], bookmarkIds[1]}, {}}};
@@ -3528,7 +3573,7 @@ UNIT_CLASS_TEST(Runner, Bookmarks_Listeners)
   {
     static StringsBundle const dummyBundle;
     return dummyBundle;
-  }, static_cast<BookmarkManager::Callbacks::GetSeacrhAPIFn>(nullptr), onCreate, onUpdate, onDelete, onAttach,
+  }, static_cast<BookmarkManager::Callbacks::GetSearchAPIFn>(nullptr), onCreate, onUpdate, onDelete, onAttach,
       onDetach);
 
   BookmarkManager bmManager(std::move(callbacks));
@@ -3554,7 +3599,8 @@ UNIT_CLASS_TEST(Runner, Bookmarks_Listeners)
     auto * bookmark1 = editSession.CreateBookmark(std::move(data1));
     editSession.AttachBookmark(bookmark1->GetId(), catId);
 
-    editSession.DeleteBookmark(bookmark1->GetId());
+    bmManager.GetEditSession().DeleteBookmark(bookmark1->GetId());
+    TEST(resultChanges.m_createdMarks.empty(), ());
   }
   checkNotifications(expectedChanges);
   checkBookmarksChanges(true);

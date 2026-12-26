@@ -30,31 +30,6 @@
 		</dict>
 	</dict>
 
-	<key>bookmarks_detect_message</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@value@</string>
-		<key>value</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>zero</key>
-			<string>Ni chanfuwyd unrhyw ffeiliau.</string>
-			<key>one</key>
-			<string>Cafwyd hyd i %d ffeil. Gallwch ei gweld ar ôl ei throsi.</string>
-			<key>two</key>
-			<string>Cafwyd hyd i %d ffeil. Gallwch eu gweld ar ôl eu trosi.</string>
-			<key>few</key>
-			<string>Cafwyd hyd i %d ffeil. Gallwch eu gweld ar ôl eu trosi.</string>
-			<key>many</key>
-			<string>Cafwyd hyd i %d ffeil. Gallwch eu gweld ar ôl eu trosi.</string>
-			<key>other</key>
-			<string>Cafwyd hyd i %d ffeil. Gallwch eu gweld ar ôl eu trosi.</string>
-		</dict>
-	</dict>
-
 <!-- Number of imported polygon areas (zones or regions) saved in a bookmark list, not their surface size. -->
 	<key>areas</key>
 	<dict>

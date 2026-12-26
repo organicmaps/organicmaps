@@ -358,10 +358,6 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
   {
     final TwoStatePreference pref = getPreference(getString(R.string.pref_3d_buildings));
 
-    final Framework.Params3dMode _3d = new Framework.Params3dMode();
-    Framework.nativeGet3dMode(_3d);
-
-    // Read power managements preference.
     final ListPreference powerManagementPref = getPreference(getString(R.string.pref_power_management));
     final String powerManagementValueStr = powerManagementPref.getValue();
     final Integer powerManagementValue =

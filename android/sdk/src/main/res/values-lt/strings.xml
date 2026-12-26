@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">Žymės</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">Pramogos</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">Vanduo</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">Esu čia per „Organic Maps“</string>
@@ -10,6 +20,58 @@
     <string name="share_get_om">Gauti „Organic Maps“</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">Atverti kitoje programėlėje</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">Trasos</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Zonos</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">myl./h</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">h</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">min</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">d</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">s</string>
+    <string name="toll_road">Mokamas kelias</string>
+    <string name="unpaved_road">Negrįstas kelias</string>
+    <string name="ferry_crossing">Persikėlimas keltu</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_steps">Laiptai</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_gate">Vartai</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_lift_gate">Pakeliamas užtvaras</string>
+    <string name="week_ago_sorttype">Pastaroji savaitė</string>
+    <string name="month_ago_sorttype">Pastarasis mėnuo</string>
+    <string name="moremonth_ago_sorttype">Virš mėnesio senumo</string>
+    <string name="moreyear_ago_sorttype">Virš metų senumo</string>
+    <string name="near_me_sorttype">Netoliese</string>
+    <string name="others_sorttype">Kitkas</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">Maistas</string>
+    <string name="tourist_places">Lankytinos vietos</string>
+    <string name="museums">Muziejai</string>
+    <string name="parks">Parkai</string>
+    <string name="swim_places">Plaukimas</string>
+    <string name="mountains">Kalnai</string>
+    <string name="animals">Gyvūnai</string>
+    <string name="hotels">Viešbučiai</string>
+    <string name="buildings">Pastatai</string>
+    <string name="money">Pinigai</string>
+    <string name="shops">Parduotuvės</string>
+    <string name="parkings">Parkingas</string>
+    <string name="fuel_places">Degalinės</string>
+    <string name="medicine">Medicina</string>
+    <string name="religious_places">Religinės vietos</string>
+    <!-- Include only languages supported on the website, add new translations here: https://github.com/organicmaps/website/tree/master/content -->
+    <string name="translated_om_site_url">https://organicmaps.app/lt/</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

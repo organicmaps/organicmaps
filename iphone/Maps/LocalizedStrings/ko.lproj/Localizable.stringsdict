@@ -20,21 +20,6 @@
 		</dict>
 	</dict>
 
-	<key>bookmarks_detect_message</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@value@</string>
-		<key>value</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>other</key>
-			<string>%d 개의 파일이 발견되었습니다. 변환 후 확인할 수 있습니다.</string>
-		</dict>
-	</dict>
-
 <!-- Number of imported polygon areas (zones or regions) saved in a bookmark list, not their surface size. -->
 	<key>areas</key>
 	<dict>

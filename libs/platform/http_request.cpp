@@ -21,22 +21,21 @@ namespace downloader
 {
 using std::string;
 
-namespace non_http_error_code
+namespace
 {
-string DebugPrint(long errorCode)
+string FormatDownloadError(int code)
 {
-  switch (errorCode)
+  using platform::HttpClient;
+  switch (code)
   {
-  case kIOException: return "IO exception";
-  case kWriteException: return "Write exception";
-  case kInconsistentFileSize: return "Inconsistent file size";
-  case kNonHttpResponse: return "Non-http response";
-  case kInvalidURL: return "Invalid URL";
-  case kCancelled: return "Cancelled";
-  default: return std::to_string(errorCode);
+  case HttpClient::kNoError: return "No status";
+  case HttpClient::kWriteException: return "Write exception";
+  case HttpClient::kInconsistentFileSize: return "Inconsistent file size";
+  case HttpClient::kCancelled: return "Cancelled";
+  default: return std::to_string(code);
   }
 }
-}  // namespace non_http_error_code
+}  // namespace
 
 using AliveFlag = std::shared_ptr<std::atomic<bool>>;
 
@@ -137,7 +136,7 @@ class FileHttpRequest : public HttpRequest
     }
     else
     {
-      auto const message = non_http_error_code::DebugPrint(result.m_errorCode);
+      auto const message = FormatDownloadError(result.m_errorCode);
       LOG(LWARNING, (m_filePath, "HttpRequest error:", message));
     }
 

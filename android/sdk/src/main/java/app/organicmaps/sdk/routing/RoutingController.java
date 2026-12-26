@@ -104,7 +104,6 @@ public class RoutingController
     default void onPoiPickCompleted() {}
     default void onResetToPlanningState() {}
     default void onBuiltRoute() {}
-    default void onDrivingOptionsWarning() {}
 
     default void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps) {}
     default void onDrivingOptionsBuildError() {}
@@ -118,6 +117,8 @@ public class RoutingController
      */
     default void updateBuildProgress(@IntRange(from = 0, to = 100) int progress, Router router) {}
     default void onStartRouteBuilding() {}
+    /** Re-read the itinerary after a route edit, track change or native build preparation. */
+    default void onRoutePointsChanged() {}
   }
 
   /**
@@ -176,6 +177,8 @@ public class RoutingController
     public void onRoutingEvent(final int resultCode, @Nullable final String[] missingMaps)
     {
       Logger.d(TAG, "onRoutingEvent(resultCode: " + resultCode + ")");
+      if (resultCode == ResultCodes.HAS_WARNINGS)
+        Logger.i(TAG, "Driving options warning: the built route uses roads that could be avoided");
       mLastResultCode = resultCode;
       mLastMissingMaps = missingMaps;
       mContainsCachedResult = true;
@@ -279,15 +282,8 @@ public class RoutingController
 
     mContainsCachedResult = false;
 
-    if (mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS)
-    {
-      if (mLastResultCode == ResultCodes.HAS_WARNINGS)
-        mContainer.onDrivingOptionsWarning();
-      updatePlan();
-      return;
-    }
-
-    if (mLastResultCode == ResultCodes.CANCELLED)
+    if (mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS
+        || mLastResultCode == ResultCodes.CANCELLED)
     {
       updatePlan();
       return;
@@ -506,6 +502,9 @@ public class RoutingController
     // This build uses the current settings and route marks, so it consumes any deferred options change.
     mPendingOptionsRebuild = false;
     Framework.nativeBuildRoute();
+    // Build preparation can drop passed stops and update My Position even on a failed build.
+    if (mContainer != null)
+      mContainer.onRoutePointsChanged();
   }
 
   /**
@@ -850,7 +849,10 @@ public class RoutingController
     mRouteSaved = false;
     setBuildState(BuildState.BUILDING);
     if (mContainer != null)
+    {
+      mContainer.onRoutePointsChanged();
       mContainer.onStartRouteBuilding();
+    }
   }
 
   // A followed track has no route marks (the track defines the route), so planning starts
@@ -1422,7 +1424,12 @@ public class RoutingController
       addRoutePoint(RouteMarkType.Finish, endPoint);
 
     if (hasOnePointAtLeast && mContainer != null)
+    {
+      // A partial plan has no build to publish its rows.
+      if (!hasStart || !hasEnd)
+        mContainer.onRoutePointsChanged();
       mContainer.updateMenu();
+    }
   }
 
   /**

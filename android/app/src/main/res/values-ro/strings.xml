@@ -968,14 +968,6 @@
     <string name="navigate_track">Navighează</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Punct selectat</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Începutul segmentului</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Sfârșitul segmentului</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Începutul traseului</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Sfârșitul traseului</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">Nu mai există traseu în această direcție. Alege alt punct.</string>
 </resources>

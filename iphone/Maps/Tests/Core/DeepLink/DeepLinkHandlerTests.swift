@@ -129,6 +129,37 @@ final class DeepLinkHandlerTests: XCTestCase {
     XCTAssertNil(handler.getInAppFeatureHighlightData())
   }
 
+  func testSettingsLinkImmediatelyRevealsAndHighlightsICloud() throws {
+    let navigation = MapsAppDelegate.theApp().mainNavigationController
+    let settings = try XCTUnwrap(SettingsBuilder.buildRoot() as? RootSettingsViewController)
+    navigation.pushViewController(settings, animated: false)
+    defer { navigation.popToRootViewController(animated: false) }
+
+    let table = try XCTUnwrap(settings.tableView)
+    // Keep iCloud off screen even on a large iPad.
+    table.frame.size.height = 320
+    table.layoutIfNeeded()
+    let source = try XCTUnwrap(table.dataSource as? UITableViewDiffableDataSource<RootSettingsSection, RootSettings>)
+    let row = try XCTUnwrap(source.indexPath(for: .iCloud))
+    var visibleRect: CGRect { table.bounds.inset(by: table.adjustedContentInset) }
+    XCTAssertFalse(visibleRect.intersects(table.rectForRow(at: row)))
+
+    let url = try XCTUnwrap(URL(string: "om://settings?highlight=icloud"))
+    XCTAssertTrue(handler.applicationDidOpenUrl(url))
+    XCTAssertTrue(navigation.topViewController === settings)
+    XCTAssertTrue(visibleRect.contains(table.rectForRow(at: row)))
+    let cell = try XCTUnwrap(table.cellForRow(at: row) as? SettingsTableViewiCloudSwitchCell)
+    XCTAssertTrue(cell.subviews.contains { $0.backgroundColor == UIColor.linkBlueHighlighted.withAlphaComponent(0.2) })
+
+    // A second link must also reveal a row clipped at the bottom, even though its cell already exists.
+    table.contentOffset.y += table.rectForRow(at: row).midY - visibleRect.maxY
+    table.layoutIfNeeded()
+    XCTAssertTrue(visibleRect.intersects(table.rectForRow(at: row)))
+    XCTAssertFalse(visibleRect.contains(table.rectForRow(at: row)))
+    XCTAssertTrue(handler.applicationDidOpenUrl(url))
+    XCTAssertTrue(visibleRect.contains(table.rectForRow(at: row)))
+  }
+
   func testUnrelatedHotLinkLeavesNoHighlight() throws {
     let url = try XCTUnwrap(URL(string: "om://crosshair"))
 

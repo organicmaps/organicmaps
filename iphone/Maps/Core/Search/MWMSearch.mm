@@ -106,16 +106,8 @@ BOOL HandleIOSDebugCommand(NSString * query)
 
 - (BOOL)searchInViewport
 {
-  search::ViewportSearchParams params{m_query,
-                                      m_locale,
-                                      {} /* default timeout */,
-                                      m_isCategory,
-                                      // m_onStarted
-                                      {},
-                                      // m_onCompleted
-                                      {}};
-
-  return GetFramework().GetSearchAPI().SearchInViewport(std::move(params));
+  return GetFramework().GetSearchAPI().SearchInViewport(
+      {.m_query = m_query, .m_inputLocale = m_locale, .m_isCategory = m_isCategory});
 }
 
 - (BOOL)update

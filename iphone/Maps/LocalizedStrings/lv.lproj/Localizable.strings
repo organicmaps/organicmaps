@@ -894,14 +894,8 @@
 "downloader_process" = "Lejupielādē %@…";
 "downloader_applying" = "Pielieto %@…";
 "bookmarks_error_title_list_name_too_long" = "Nosaukums ir par garu";
-"bookmarks_detect_title" = "Atrastas jaunas datnes";
-"button_convert" = "Konvertēt";
-"bookmarks_convert_error_title" = "Kļūda";
-"bookmarks_convert_error_message" = "Atsevišķas datnes nav konvertētas.";
-"title_error_downloading_bookmarks" = "Notika kļūda";
 "popular_place" = "Populāras";
 "hide_from_map" = "Slēpt kartē";
-"tags_loading_error_subtitle" = "Kļūda, ielādējot birkas. Mēģiniet vēlreiz.";
 "trip_start" = "Uz priekšu";
 "pick_destination" = "Galamērķis";
 "search_results" = "Meklēšanas rezultāti";

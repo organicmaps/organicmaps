@@ -1,7 +1,7 @@
 #pragma once
 #import <MetalKit/MetalKit.h>
 
-#include "drape/graphics_context.hpp"
+#include "drape/depth_stencil_key.hpp"
 #include "drape/metal/metal_gpu_program.hpp"
 #include "drape/pointers.hpp"
 #include "drape/texture_types.hpp"
@@ -16,23 +16,6 @@ namespace metal
 class MetalStates
 {
 public:
-  struct DepthStencilKey
-  {
-    void SetDepthTestEnabled(bool enabled);
-    void SetDepthTestFunction(TestFunction depthFunction);
-    void SetStencilTestEnabled(bool enabled);
-    void SetStencilFunction(StencilFace face, TestFunction stencilFunction);
-    void SetStencilActions(StencilFace face, StencilAction stencilFailAction, StencilAction depthFailAction,
-                           StencilAction passAction);
-    bool operator<(DepthStencilKey const & rhs) const;
-    MTLDepthStencilDescriptor * BuildDescriptor() const;
-
-    bool m_depthEnabled = false;
-    bool m_stencilEnabled = false;
-    TestFunction m_depthFunction = TestFunction::Always;
-    uint64_t m_stencil = 0;
-  };
-
   struct PipelineKey
   {
     PipelineKey() = default;

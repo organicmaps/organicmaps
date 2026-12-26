@@ -8,6 +8,9 @@
 
 #include "platform/settings.hpp"
 
+#include "geometry/mercator.hpp"
+
+#include "base/assert.hpp"
 #include "base/string_utils.hpp"
 
 #include <QtWidgets/QComboBox>
@@ -28,31 +31,25 @@ std::string const kStartCoordsCachedSettings = "start_coords_desktop";
 std::string const kFinishCoordsCachedSettings = "finish_coords_desktop";
 std::string const kRouterTypeCachedSettings = "router_type_desktop";
 
-int constexpr DefaultRouterIndex()
+routing::RouterType LoadRouterType()
 {
-  // Car router by default.
-  return static_cast<int>(routing::RouterType::Vehicle);
+  int type = 0;
+  if (settings::Get(kRouterTypeCachedSettings, type) && type >= 0 &&
+      type < static_cast<int>(routing::RouterType::Count))
+    return static_cast<routing::RouterType>(type);
+  return routing::RouterType::Vehicle;
 }
 }  // namespace
 
 // static
 bool RoutingSettings::TurnsEnabled()
 {
-  bool enabled = false;
-  if (settings::Get(kShowTurnsSettings, enabled))
-    return enabled;
-
-  return false;
+  return settings::IsEnabled(kShowTurnsSettings);
 }
 
-// static
 bool RoutingSettings::UseDebugGuideTrack()
 {
-  bool enabled = false;
-  if (settings::Get(kUseDebugGuideSettings, enabled))
-    return enabled;
-
-  return false;
+  return settings::IsEnabled(kUseDebugGuideSettings);
 }
 
 // static
@@ -60,13 +57,15 @@ std::optional<ms::LatLon> RoutingSettings::GetCoordsFromString(std::string const
 {
   ms::LatLon coords;
   strings::SimpleTokenizer iter(input, kDelim);
-  if (iter && strings::to_double(*iter, coords.m_lat))
-  {
-    ++iter;
-    if (iter && strings::to_double(*iter, coords.m_lon))
-      return coords;
-  }
-  return {};
+  if (!iter || !strings::to_double(*iter, coords.m_lat) || !mercator::ValidLat(coords.m_lat))
+    return {};
+  ++iter;
+  if (!iter || !strings::to_double(*iter, coords.m_lon) || !mercator::ValidLon(coords.m_lon))
+    return {};
+  ++iter;
+  if (iter)
+    return {};
+  return coords;
 }
 
 // static
@@ -80,14 +79,8 @@ std::optional<ms::LatLon> RoutingSettings::GetCoords(bool start)
 // static
 void RoutingSettings::LoadSession(Framework & framework)
 {
-  bool enable = false;
-  settings::TryGet(kUseCachedRoutingSettings, enable);
-  if (enable)
-  {
-    int routerType = DefaultRouterIndex();
-    settings::TryGet(kRouterTypeCachedSettings, routerType);
-    framework.GetRoutingManager().SetRouter(static_cast<routing::RouterType>(routerType));
-  }
+  if (settings::IsEnabled(kUseCachedRoutingSettings))
+    framework.GetRoutingManager().SetRouter(LoadRouterType());
   else
   {
     settings::Delete(kUseCachedRoutingSettings);
@@ -99,7 +92,7 @@ void RoutingSettings::LoadSession(Framework & framework)
   }
 }
 
-RoutingSettings::RoutingSettings(QWidget * parent, Framework & framework, kml::TrackId guideTrack)
+RoutingSettings::RoutingSettings(QWidget * parent, Framework & framework, std::string const & guideTrackName)
   : QDialog(parent)
   , m_framework(framework)
 {
@@ -111,50 +104,45 @@ RoutingSettings::RoutingSettings(QWidget * parent, Framework & framework, kml::T
     frame->setFrameShape(QFrame::Box);
     QFormLayout * form = new QFormLayout(frame);
 
-    auto const addCoordLine = [&](QString const & title, bool isStart)
+    auto const addCoordLine = [&](QString const & title, std::string const & key)
     {
-      QLineEdit * lineEdit = new QLineEdit(frame);
-      lineEdit->setPlaceholderText(Tr("routing_coordinates_hint"));
-      if (isStart)
-        m_startInput = lineEdit;
-      else
-        m_finishInput = lineEdit;
-
-      std::string defaultText;
-      settings::TryGet(isStart ? kStartCoordsCachedSettings : kFinishCoordsCachedSettings, defaultText);
-
-      lineEdit->setText(defaultText.c_str());
-      form->addRow(title, lineEdit);
+      std::string text;
+      settings::TryGet(key, text);
+      auto * input = new QLineEdit(QString::fromStdString(text), frame);
+      input->setPlaceholderText(Tr("routing_coordinates_hint"));
+      form->addRow(title, input);
+      return input;
     };
-    addCoordLine(Tr("choose_start_location"), true);
-    addCoordLine(Tr("choose_destination"), false);
+    m_startInput = addCoordLine(Tr("choose_start_location"), kStartCoordsCachedSettings);
+    m_finishInput = addCoordLine(Tr("choose_destination"), kFinishCoordsCachedSettings);
 
-    using namespace routing;
+    using routing::RouterType;
     m_routerType = new QComboBox(frame);
-    m_routerType->insertItem(static_cast<int>(RouterType::Vehicle), Tr("routing_options_driving"));
-    m_routerType->insertItem(static_cast<int>(RouterType::Pedestrian), Tr("routing_options_walking"));
-    m_routerType->insertItem(static_cast<int>(RouterType::Bicycle), Tr("routing_options_cycling"));
-    m_routerType->insertItem(static_cast<int>(RouterType::Transit), Tr("public_transport"));
-    m_routerType->insertItem(static_cast<int>(RouterType::Ruler), Tr("ruler"));
+    m_routerType->addItem(Tr("routing_options_driving"), static_cast<int>(RouterType::Vehicle));
+    m_routerType->addItem(Tr("routing_options_walking"), static_cast<int>(RouterType::Pedestrian));
+    m_routerType->addItem(Tr("routing_options_cycling"), static_cast<int>(RouterType::Bicycle));
+    m_routerType->addItem(Tr("public_transport"), static_cast<int>(RouterType::Transit));
+    m_routerType->addItem(Tr("ruler"), static_cast<int>(RouterType::Ruler));
+    m_routerType->setCurrentIndex(m_routerType->findData(static_cast<int>(LoadRouterType())));
     form->addRow(Tr("routing_mode"), m_routerType);
 
     m_showTurnsCheckbox = new QCheckBox({}, frame);
+    m_showTurnsCheckbox->setChecked(TurnsEnabled());
     form->addRow(Tr("show_route_turns"), m_showTurnsCheckbox);
 
     m_useDebugGuideCheckbox = new QCheckBox({}, frame);
+    m_useDebugGuideCheckbox->setChecked(UseDebugGuideTrack());
     form->addRow("Use debug guide track:", m_useDebugGuideCheckbox);
 
-    if (guideTrack != kml::kInvalidTrackId)
-    {
-      auto const name = m_framework.GetBookmarkManager().GetTrack(guideTrack)->GetName();
-      form->addRow(new QLabel(QString::fromStdString(name), frame));
-    }
+    if (!guideTrackName.empty())
+      form->addRow(new QLabel(QString::fromStdString(guideTrackName), frame));
 
     layout->addWidget(frame);
   }
 
   {
     m_saveSessionCheckbox = new QCheckBox(Tr("remember_routing_settings"), this);
+    m_saveSessionCheckbox->setChecked(settings::IsEnabled(kUseCachedRoutingSettings));
     layout->addWidget(m_saveSessionCheckbox);
   }
 
@@ -165,84 +153,27 @@ RoutingSettings::RoutingSettings(QWidget * parent, Framework & framework, kml::T
 
     layout->addWidget(buttonBox);
   }
-
-  LoadSettings();
 }
 
-void RoutingSettings::ShowMessage(QString const & message)
+void RoutingSettings::accept()
 {
-  QMessageBox msgBox;
-  msgBox.setText(message);
-  msgBox.exec();
-}
-
-bool RoutingSettings::ValidateAndSaveCoordsFromInput()
-{
-  std::string startText = m_startInput->text().toStdString();
-  strings::Trim(startText);
-  std::string finishText = m_finishInput->text().toStdString();
-  strings::Trim(finishText);
-
-  if (!startText.empty() && !GetCoordsFromString(startText))
-    return false;
-
-  if (!finishText.empty() && !GetCoordsFromString(finishText))
-    return false;
-
-  settings::Set(kStartCoordsCachedSettings, startText);
-  settings::Set(kFinishCoordsCachedSettings, finishText);
-  return true;
-}
-
-bool RoutingSettings::SaveSettings()
-{
-  settings::Set(kShowTurnsSettings, m_showTurnsCheckbox->isChecked());
-  settings::Set(kUseDebugGuideSettings, m_useDebugGuideCheckbox->isChecked());
-  settings::Set(kUseCachedRoutingSettings, m_saveSessionCheckbox->isChecked());
-  settings::Set(kRouterTypeCachedSettings, m_routerType->currentIndex());
-  return ValidateAndSaveCoordsFromInput();
-}
-
-void RoutingSettings::LoadSettings()
-{
-  std::string startCoordsText;
-  settings::TryGet(kStartCoordsCachedSettings, startCoordsText);
-  m_startInput->setText(startCoordsText.c_str());
-
-  std::string finishCoordsText;
-  settings::TryGet(kFinishCoordsCachedSettings, finishCoordsText);
-  m_finishInput->setText(finishCoordsText.c_str());
-
-  int routerType = DefaultRouterIndex();
-  settings::TryGet(kRouterTypeCachedSettings, routerType);
-  m_routerType->setCurrentIndex(routerType);
-
-  bool showTurns = false;
-  settings::TryGet(kShowTurnsSettings, showTurns);
-  m_showTurnsCheckbox->setChecked(showTurns);
-
-  bool useGuides = false;
-  settings::TryGet(kUseDebugGuideSettings, useGuides);
-  m_useDebugGuideCheckbox->setChecked(useGuides);
-
-  bool saveSession = false;
-  settings::TryGet(kUseCachedRoutingSettings, saveSession);
-  m_saveSessionCheckbox->setChecked(saveSession);
-}
-
-void RoutingSettings::ShowModal()
-{
-  if (exec() != QDialog::Accepted)
-    return;
-
-  if (!SaveSettings())
+  auto const start = m_startInput->text().trimmed().toStdString();
+  auto const finish = m_finishInput->text().trimmed().toStdString();
+  if ((!start.empty() && !GetCoordsFromString(start)) || (!finish.empty() && !GetCoordsFromString(finish)))
   {
-    ShowMessage(Tr("invalid_route_coordinates"));
-    ShowModal();
+    QMessageBox::warning(this, windowTitle(), Tr("invalid_route_coordinates"));
     return;
   }
 
-  int const routerType = m_routerType->currentIndex();
+  ASSERT(m_routerType->currentData().isValid(), ());
+  int const routerType = m_routerType->currentData().toInt();
+  settings::Update({{kStartCoordsCachedSettings, start},
+                    {kFinishCoordsCachedSettings, finish},
+                    {kShowTurnsSettings, settings::ToString(m_showTurnsCheckbox->isChecked())},
+                    {kUseDebugGuideSettings, settings::ToString(m_useDebugGuideCheckbox->isChecked())},
+                    {kUseCachedRoutingSettings, settings::ToString(m_saveSessionCheckbox->isChecked())},
+                    {kRouterTypeCachedSettings, settings::ToString(routerType)}});
   m_framework.GetRoutingManager().SetRouter(static_cast<routing::RouterType>(routerType));
+  QDialog::accept();
 }
 }  // namespace qt

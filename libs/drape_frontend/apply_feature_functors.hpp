@@ -71,9 +71,6 @@ protected:
   void ExtractCaptionParams(drule::CaptionDef const * primary, drule::CaptionDef const * secondary,
                             TextViewParams & params) const;
   float m_posZ = 0.0f;
-
-private:
-  virtual bool HasArea() const { return false; }
 };
 
 class ApplyAreaFeature : public ApplyPointFeature
@@ -119,8 +116,6 @@ public:
   };
 
 private:
-  bool HasArea() const override { return true; }
-
   void ProcessRule(drule::AreaRule const & areaRule, double areaDepth, std::string_view hatchKey,
                    std::string_view patternKey);
   void ProcessBuildingPolygon(PointT const & p1, PointT const & p2, PointT const & p3, double crossProduct);

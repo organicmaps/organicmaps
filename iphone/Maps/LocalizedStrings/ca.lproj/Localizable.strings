@@ -894,14 +894,8 @@
 "downloader_process" = "S’està baixant %@…";
 "downloader_applying" = "S’està aplicant %@…";
 "bookmarks_error_title_list_name_too_long" = "Aquest nom és massa llarg";
-"bookmarks_detect_title" = "S’han detectat fitxers nous";
-"button_convert" = "Converteix";
-"bookmarks_convert_error_title" = "Error";
-"bookmarks_convert_error_message" = "Alguns fitxers no s'han convertit.";
-"title_error_downloading_bookmarks" = "S’ha produït un error";
 "popular_place" = "Popular";
 "hide_from_map" = "Amaga-ho en el mapa";
-"tags_loading_error_subtitle" = "S'ha produït un error en carregar les etiquetes, torneu-ho a intentar";
 "trip_start" = "Som-hi";
 "pick_destination" = "Destinació";
 "search_results" = "Resultats de cerca";

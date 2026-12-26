@@ -44,4 +44,14 @@
     <string name="transit_not_found">Leiðsögn í neðanjarðarlestum er ekki tiltæk í augnablikinu á þessu svæði</string>
     <string name="dialog_pedestrian_route_is_long_header">Engin neðanjarðarlestarleið fannst</string>
     <string name="dialog_pedestrian_route_is_long_message">Veldu upphafs- eða endastað sem er nær neðanjarðarlestarstöð</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Upphaf kafla</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Lok kafla</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Upphaf ferils</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Endir ferils</string>
 </resources>

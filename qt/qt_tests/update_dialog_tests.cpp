@@ -104,7 +104,7 @@ UNIT_TEST(UpdateDialog_EntireTreeIsSortedAlphabetically)
   TEST_EQUAL(tree.sortColumn(), kCountryColumn, ());
 }
 
-UNIT_TEST(UpdateDialog_QueuedSearchResultAfterDestruction)
+UNIT_TEST(UpdateDialog_QueuedSearchResults)
 {
   EnsureApp();
   auto guiThread = std::make_unique<QueuedGuiThread>();
@@ -115,11 +115,30 @@ UNIT_TEST(UpdateDialog_QueuedSearchResultAfterDestruction)
   Framework framework(FrameworkParams{}, false);
   framework.GetSearchAPI().OnViewportChanged(m2::RectD(-1, -1, 1, 1));
   auto dialog = std::make_unique<qt::UpdateDialog>(nullptr, framework, QLocale());
-  TEST(QMetaObject::invokeMethod(dialog.get(), "OnQueryTextChanged", Qt::DirectConnection,
-                                 Q_ARG(QString, QString("France"))),
-       ());
+  auto const search = [&](QString const & query)
+  {
+    TEST(QMetaObject::invokeMethod(dialog.get(), "OnQueryTextChanged", Qt::DirectConnection, Q_ARG(QString, query)),
+         (query.toStdString()));
+  };
+
+  // With no matching countries the filter retains just the root.
+  search("zzzznomatchingcountry");
+  queued->TakeTask()();
+  auto const & tree = dialog->GetTreeForTesting();
+  TEST_EQUAL(tree.topLevelItemCount(), 1, ());
+  TEST_EQUAL(tree.topLevelItem(0)->childCount(), 0, ());
+  TEST(tree.isColumnHidden(tree.sortColumn()), ());
+
+  search("Italy");
+  auto stale = queued->TakeTask();
+  search({});
+  stale();
+  TEST_EQUAL(tree.sortColumn(), 0, ());
+  TEST_GREATER(tree.topLevelItem(0)->childCount(), 0, ());
+  CheckChildrenSortedAlphabetically(tree.topLevelItem(0));
 
   // Hold a real search result until the dialog and its cancellation have finished.
+  search("France");
   auto task = queued->TakeTask();
   dialog.reset();
   task();

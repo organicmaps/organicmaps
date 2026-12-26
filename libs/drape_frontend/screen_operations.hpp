@@ -10,8 +10,6 @@ bool CheckMaxScale(ScreenBase const & screen);
 bool CheckMaxScale(ScreenBase const & screen, uint32_t tileSize, double visualScale);
 bool CheckBorders(ScreenBase const & screen);
 
-bool CanShrinkInto(ScreenBase const & screen, m2::RectD const & boundRect);
-
 void ShrinkInto(ScreenBase & screen, m2::RectD const & boundRect);
 void ScaleInto(ScreenBase & screen, m2::RectD const & boundRect);
 void ShrinkAndScaleInto(ScreenBase & screen, m2::RectD const & boundRect);

@@ -894,14 +894,8 @@
 "downloader_process" = "%@ heruntergeladen…";
 "downloader_applying" = "%@ anwenden…";
 "bookmarks_error_title_list_name_too_long" = "Dieser Name ist zu lang";
-"bookmarks_detect_title" = "Neue Dateien erkannt";
-"button_convert" = "Konvertieren";
-"bookmarks_convert_error_title" = "Fehler";
-"bookmarks_convert_error_message" = "Einige Dateien wurden nicht konvertiert.";
-"title_error_downloading_bookmarks" = "Es ist ein Fehler aufgetreten";
 "popular_place" = "Beliebt";
 "hide_from_map" = "Auf der Karte ausblenden";
-"tags_loading_error_subtitle" = "Während dem Laden der Tags ist ein Fehler aufgetreten, bitte versuche es erneut";
 "trip_start" = "Los";
 "pick_destination" = "Ziel";
 "search_results" = "Suchergebnisse";

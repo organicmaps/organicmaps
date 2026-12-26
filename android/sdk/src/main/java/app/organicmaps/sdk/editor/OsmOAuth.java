@@ -6,8 +6,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.Size;
 import androidx.annotation.WorkerThread;
-import androidx.fragment.app.FragmentManager;
-import app.organicmaps.sdk.util.NetworkPolicy;
 
 public final class OsmOAuth
 {
@@ -74,17 +72,21 @@ public final class OsmOAuth
     return null;
   }
 
-  public static void setAuthorization(String oauthToken, String username)
+  public static synchronized void setAuthorization(String oauthToken, String username)
   {
-    mPrefs.edit().putString(PREF_OSM_OAUTH2_TOKEN, oauthToken).putString(PREF_OSM_USERNAME, username).apply();
+    final SharedPreferences.Editor editor = mPrefs.edit();
+    if (!oauthToken.equals(getAuthToken()))
+      editor.remove(PREF_OSM_CHANGESETS_COUNT);
+    editor.putString(PREF_OSM_OAUTH2_TOKEN, oauthToken).putString(PREF_OSM_USERNAME, username).apply();
   }
 
-  public static void clearAuthorization()
+  public static synchronized void clearAuthorization()
   {
     mPrefs.edit()
         .remove(PREF_OSM_TOKEN)
         .remove(PREF_OSM_SECRET)
         .remove(PREF_OSM_USERNAME)
+        .remove(PREF_OSM_CHANGESETS_COUNT)
         .remove(PREF_OSM_OAUTH2_TOKEN)
         .apply();
   }
@@ -131,11 +133,9 @@ public final class OsmOAuth
   @Nullable
   public static native String nativeGetOsmProfilePictureUrl(String oauthToken);
 
-  @WorkerThread
   @NonNull
   public static native String nativeGetHistoryUrl(String user);
 
-  @WorkerThread
   @NonNull
   public static native String nativeGetNotesUrl(String user);
 
@@ -145,22 +145,23 @@ public final class OsmOAuth
   @WorkerThread
   private static native int nativeGetOsmChangesetsCount(String oauthToken);
 
-  @WorkerThread
-  public static int getOsmChangesetsCount(@NonNull NetworkPolicy.DialogPresenter dialogPresenter,
-                                          @NonNull FragmentManager fm)
+  public static int getCachedChangesetsCount()
   {
-    final int[] editsCount = {-1};
-    NetworkPolicy.checkNetworkPolicy(dialogPresenter, fm, policy -> {
-      if (!policy.canUseNetwork())
-        return;
+    return mPrefs.getInt(PREF_OSM_CHANGESETS_COUNT, 0);
+  }
 
-      final String token = getAuthToken();
-      editsCount[0] = OsmOAuth.nativeGetOsmChangesetsCount(token);
-    });
-    if (editsCount[0] < 0)
-      return mPrefs.getInt(PREF_OSM_CHANGESETS_COUNT, 0);
+  @WorkerThread
+  public static int getOsmChangesetsCount(@NonNull String token)
+  {
+    final int count = nativeGetOsmChangesetsCount(token);
+    if (count < 0)
+      return getCachedChangesetsCount();
 
-    mPrefs.edit().putInt(PREF_OSM_CHANGESETS_COUNT, editsCount[0]).apply();
-    return editsCount[0];
+    synchronized (OsmOAuth.class)
+    {
+      if (token.equals(getAuthToken()))
+        mPrefs.edit().putInt(PREF_OSM_CHANGESETS_COUNT, count).apply();
+    }
+    return count;
   }
 }

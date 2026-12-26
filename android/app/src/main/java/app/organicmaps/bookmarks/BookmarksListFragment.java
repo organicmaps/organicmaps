@@ -702,11 +702,11 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     if (mLastSortTimestamp != 0)
       return;
 
-    if (!mCategoryDataSource.getData().hasLastSortingType())
+    final int currentType = getLastSortingType();
+    if (currentType < 0)
       return;
 
-    int currentType = getLastAvailableSortingType();
-    if (currentType >= 0)
+    if (BookmarkCategory.availableSortingType(getAvailableSortingTypes(), currentType) >= 0)
       onSort(currentType);
   }
 
@@ -753,19 +753,6 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     final BookmarkCategory category = mCategoryDataSource.getData();
     if (category.hasLastSortingType())
       return category.getLastSortingType();
-    return -1;
-  }
-
-  private int getLastAvailableSortingType()
-  {
-    int currentType = getLastSortingType();
-    @BookmarkCategory.SortingType
-    int[] types = getAvailableSortingTypes();
-    for (@BookmarkCategory.SortingType int type : types)
-    {
-      if (type == currentType)
-        return currentType;
-    }
     return -1;
   }
 

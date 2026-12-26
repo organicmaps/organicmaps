@@ -894,14 +894,8 @@
 "downloader_process" = "Descargando %@…";
 "downloader_applying" = "Aplicando %@…";
 "bookmarks_error_title_list_name_too_long" = "Este nome é demasiado longo";
-"bookmarks_detect_title" = "Novos arquivos detectados";
-"button_convert" = "Converter";
-"bookmarks_convert_error_title" = "Erro";
-"bookmarks_convert_error_message" = "Non se converteron algúns arquivos.";
-"title_error_downloading_bookmarks" = "Produciuse un erro";
 "popular_place" = "Popular";
 "hide_from_map" = "Ocultar do mapa";
-"tags_loading_error_subtitle" = "Produciuse un erro ao cargar as etiquetas";
 "trip_start" = "Imos";
 "pick_destination" = "Destino";
 "search_results" = "Resultados de procura";

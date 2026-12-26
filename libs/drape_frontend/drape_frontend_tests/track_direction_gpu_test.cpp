@@ -166,7 +166,7 @@ UNIT_TEST(SelectedLoopHasCombinedEndpointGpuTest)
   TestTrack loop{{{-60, 0}, {60, 0}, {60, 40}, {-55, 0}}, {{dp::Color::Blue(), 5.0f, 0.0f}}, true};
   auto const image = RenderTracks("Selected loop with nearby ends", 240, 160, {loop}, {.m_zoom = 8});
   TEST_GREATER(image.pixelColor(60, 80).red(), 225, ("Contrasting dot at the combined start and finish"));
-  // Below the endpoint zoom the track can still show direction.
+  // Below zoom 8 the endpoint has no contrasting dot, so the blue track remains visible.
   auto const overview = RenderTracks("Loop overview", 240, 160, {loop}, {.m_zoom = 7});
   TEST_EQUAL(overview.pixel(60, 80), QColor(Qt::blue).rgba(), ());
 }

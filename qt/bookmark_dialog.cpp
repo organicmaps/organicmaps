@@ -22,6 +22,27 @@
 namespace qt
 {
 using namespace std::placeholders;
+namespace
+{
+enum ItemType
+{
+  CategoryItem = QTreeWidgetItem::UserType,
+  BookmarkItem,
+  TrackItem
+};
+
+uint64_t GetItemId(QTreeWidgetItem const * item)
+{
+  return item->data(0, Qt::UserRole).toULongLong();
+}
+
+QTreeWidgetItem * AddItem(QTreeWidgetItem * parent, QString const & title, ItemType type, uint64_t id)
+{
+  auto * item = new QTreeWidgetItem(parent, {title, Tr("zoom_to_country")}, type);
+  item->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(id));
+  return item;
+}
+}  // namespace
 
 BookmarkDialog::BookmarkDialog(QWidget * parent, Framework & framework)
   : QDialog(parent, Qt::WindowTitleHint | Qt::WindowSystemMenuHint)
@@ -111,28 +132,21 @@ void BookmarkDialog::OnItemClick(QTreeWidgetItem * item, int column)
   if (column != 1)
     return;
 
-  auto const categoryIt = m_categories.find(item);
-  if (categoryIt != m_categories.cend())
+  auto const id = GetItemId(item);
+  switch (item->type())
   {
+  case CategoryItem:
     done(0);
-    m_framework.ShowBookmarkCategory(categoryIt->second);
-    return;
-  }
-
-  auto const bookmarkIt = m_bookmarks.find(item);
-  if (bookmarkIt != m_bookmarks.cend())
-  {
+    m_framework.ShowBookmarkCategory(id);
+    break;
+  case BookmarkItem:
     done(0);
-    m_framework.ShowBookmark(bookmarkIt->second);
-    return;
-  }
-
-  auto const trackIt = m_tracks.find(item);
-  if (trackIt != m_tracks.cend())
-  {
+    m_framework.ShowBookmark(id);
+    break;
+  case TrackItem:
     done(0);
-    m_framework.ShowTrack(trackIt->second);
-    return;
+    m_framework.ShowTrack(id);
+    break;
   }
 }
 
@@ -169,8 +183,7 @@ void BookmarkDialog::OnExportClick(FileType exportedFileType)
     return;
   }
 
-  auto const categoryIt = m_categories.find(selected.front());
-  if (categoryIt == m_categories.cend())
+  if (selected.front()->type() != CategoryItem)
   {
     QMessageBox ask(this);
     ask.setIcon(QMessageBox::Warning);
@@ -181,7 +194,7 @@ void BookmarkDialog::OnExportClick(FileType exportedFileType)
   }
 
   // The save dialog runs an event loop that can rebuild the category tree.
-  auto const categoryId = categoryIt->second;
+  auto const categoryId = GetItemId(selected.front());
   QString caption, filter;
   switch (exportedFileType)
   {
@@ -224,40 +237,22 @@ void BookmarkDialog::OnDeleteClick()
   auto & bm = m_framework.GetBookmarkManager();
   for (auto const item : m_tree->selectedItems())
   {
-    auto const categoryIt = m_categories.find(item);
-    if (categoryIt != m_categories.cend())
+    switch (item->type())
     {
-      if (m_categories.size() == 1)
+    case CategoryItem:
+      if (item->parent()->childCount() == 1)
       {
-        QMessageBox ask(this);
-        ask.setIcon(QMessageBox::Information);
-        ask.setText(Tr("cannot_delete_last_bookmark_category"));
-        ask.addButton(Tr("ok"), QMessageBox::NoRole);
-        ask.exec();
+        QMessageBox::information(this, windowTitle(), Tr("cannot_delete_last_bookmark_category"));
+        return;
       }
-      else
-      {
-        bm.GetEditSession().DeleteBmCategory(categoryIt->second, true);
-        FillTree();
-      }
-      return;
+      bm.GetEditSession().DeleteBmCategory(GetItemId(item), true);
+      break;
+    case BookmarkItem: bm.GetEditSession().DeleteBookmark(GetItemId(item)); break;
+    case TrackItem: bm.GetEditSession().DeleteTrack(GetItemId(item)); break;
+    default: continue;
     }
-
-    auto const bookmarkIt = m_bookmarks.find(item);
-    if (bookmarkIt != m_bookmarks.cend())
-    {
-      bm.GetEditSession().DeleteBookmark(bookmarkIt->second);
-      FillTree();
-      return;
-    }
-
-    auto const trackIt = m_tracks.find(item);
-    if (trackIt != m_tracks.cend())
-    {
-      bm.GetEditSession().DeleteTrack(trackIt->second);
-      FillTree();
-      return;
-    }
+    FillTree();
+    return;
   }
 
   QMessageBox ask(this);
@@ -267,27 +262,12 @@ void BookmarkDialog::OnDeleteClick()
   ask.exec();
 }
 
-QTreeWidgetItem * BookmarkDialog::CreateTreeItem(QString const & title, QTreeWidgetItem * parent)
-{
-  QStringList labels;
-  labels << title << (parent != nullptr ? Tr("zoom_to_country") : QString());
-
-  QTreeWidgetItem * item = new QTreeWidgetItem(labels);
-  if (parent)
-    parent->addChild(item);
-
-  return item;
-}
-
 void BookmarkDialog::FillTree()
 {
   m_tree->setSortingEnabled(false);
   m_tree->clear();
-  m_categories.clear();
-  m_bookmarks.clear();
-  m_tracks.clear();
 
-  auto categoriesItem = CreateTreeItem(Tr("categories"), nullptr);
+  auto * categoriesItem = new QTreeWidgetItem(QStringList{Tr("categories")});
 
   auto const & bm = m_framework.GetBookmarkManager();
 
@@ -295,8 +275,8 @@ void BookmarkDialog::FillTree()
   {
     for (auto catId : bm.GetUnsortedBmGroupsIdList())
     {
-      auto categoryItem = CreateTreeItem(QString::fromStdString(bm.GetCategoryName(catId)), categoriesItem);
-      m_categories[categoryItem] = catId;
+      auto * categoryItem =
+          AddItem(categoriesItem, QString::fromStdString(bm.GetCategoryName(catId)), CategoryItem, catId);
 
       for (auto bookmarkId : bm.GetUserMarkIds(catId))
       {
@@ -307,18 +287,16 @@ void BookmarkDialog::FillTree()
           name = measurement_utils::FormatLatLon(mercator::YToLat(bookmark->GetPivot().y),
                                                  mercator::XToLon(bookmark->GetPivot().x), true /* withComma */);
         }
-        auto bookmarkItem =
-            CreateTreeItem(Tr("bookmark_title_with_type").arg(QString::fromStdString(name)), categoryItem);
-        m_bookmarks[bookmarkItem] = bookmarkId;
+        AddItem(categoryItem, Tr("bookmark_title_with_type").arg(QString::fromStdString(name)), BookmarkItem,
+                bookmarkId);
       }
 
       for (auto trackId : bm.GetTrackIds(catId))
       {
         auto const track = bm.GetTrack(trackId);
         auto const name = track->GetName().empty() ? Tr("unnamed_track") : QString::fromStdString(track->GetName());
-        auto trackItem = CreateTreeItem(Tr("track_title_with_type").arg(name), categoryItem);
+        auto * trackItem = AddItem(categoryItem, Tr("track_title_with_type").arg(name), TrackItem, trackId);
         trackItem->setForeground(0, Qt::darkGreen);
-        m_tracks[trackItem] = trackId;
       }
       for (auto areaId : bm.GetAreaIds(catId))
       {
@@ -326,16 +304,15 @@ void BookmarkDialog::FillTree()
         auto name = QString::fromStdString(GetPreferredBookmarkStr(area.m_name));
         if (name.isEmpty())
           name = Tr("unnamed_area");
-        auto * areaItem = CreateTreeItem(Tr("area_title_with_type").arg(name), categoryItem);
+        auto * areaItem = new QTreeWidgetItem(categoryItem, QStringList{Tr("area_title_with_type").arg(name)});
         // Areas have category controls but no individual show/delete actions.
-        areaItem->setText(1, {});
         areaItem->setFlags(areaItem->flags() & ~Qt::ItemIsSelectable);
       }
     }
   }
   else
   {
-    CreateTreeItem(Tr("please_wait"), categoriesItem);
+    new QTreeWidgetItem(categoriesItem, QStringList{Tr("please_wait")});
   }
 
   m_tree->addTopLevelItem(categoriesItem);

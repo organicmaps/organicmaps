@@ -4,7 +4,7 @@
 #include "indexer/map_style.hpp"
 #include "indexer/route_relation.hpp"
 
-#include <string>
+#include <string_view>
 
 class FeatureType;
 
@@ -30,7 +30,6 @@ class RelationsDrawInfo
 {
   // color + freq
   buffer_vector<std::pair<dp::Color, int>, 4> m_colors;
-  std::string m_text;
 
   RelationsDrawSettings m_sett;
 
@@ -42,31 +41,6 @@ public:
   bool HasHikingOrCycling(FeatureType & ft) const;
   void Init(FeatureType & ft);
 
-  template <class FnT>
-  void ForEachColorWithOffset(float width, FnT && fn) const
-  {
-    int const sz = m_colors.size();
-    int const halfsize = sz / 2;
-    bool const isEven = (sz % 2 == 0);
-    float const halfWidth = width / 2;
-
-    // sz == 2, offsets:
-    // -w/2
-    // w/2
-    // sz == 3, offsets:
-    // -w
-    // 0
-    // w
-    for (int i = 0; i < sz; ++i)
-    {
-      double pxOffset = (i - halfsize) * width;
-      if (isEven)
-        pxOffset += halfWidth;
-
-      fn(pxOffset, m_colors[i].first);
-    }
-  }
-
   bool HasColors() const { return !m_colors.empty(); }
 
   dp::RainbowColors GetColors() const
@@ -77,7 +51,5 @@ public:
       result.push_back(color);
     return result;
   }
-
-  dp::Color GetTextColor() const;
 };
 }  // namespace df

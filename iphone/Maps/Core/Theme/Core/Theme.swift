@@ -2,7 +2,6 @@
   typealias StyleName = String
   typealias Resolver = (Style) -> Void
 
-  private var components: [StyleName: Style] = [:]
   private var resolvers: [StyleName: Resolver] = [:]
   private var dependencies: [StyleName: StyleName] = [:]
 
@@ -29,9 +28,7 @@
     var result = [Style]()
     for name in styleNames {
       let strName = String(name)
-      if let style = components[strName] {
-        result.append(style)
-      } else if let resolver = resolvers[strName] {
+      if let resolver = resolvers[strName] {
         let style = Style()
         resolver(style)
         if let dependency = dependencies[strName] {

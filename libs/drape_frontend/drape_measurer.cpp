@@ -497,9 +497,6 @@ std::string DrapeMeasurer::DrapeStatistic::ToString() const
 #ifdef TRACK_GPU_MEM
   ss << "\n" << m_gpuMemStatistic.ToString() << "\n";
 #endif
-#ifdef TRACK_GLYPH_USAGE
-  ss << "\n" << m_glyphStatistic.ToString() << "\n";
-#endif
   ss << "\n ===== Drape statistic report ===== \n\n";
 
   return ss.str();
@@ -519,9 +516,6 @@ DrapeMeasurer::DrapeStatistic DrapeMeasurer::GetDrapeStatistic()
 #endif
 #ifdef TRACK_GPU_MEM
   statistic.m_gpuMemStatistic = GetGPUMemoryStatistic();
-#endif
-#ifdef TRACK_GLYPH_USAGE
-  statistic.m_glyphStatistic = dp::GlyphUsageTracker::Instance().Report();
 #endif
   return statistic;
 }

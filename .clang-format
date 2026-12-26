@@ -64,10 +64,3 @@ BraceWrapping:
   # Unlike C++, empty Java types stay multiline: clang-format 23.1.1 collapses
   # empty interfaces and records to {} with the inherited false, 23.1.0 does not.
   SplitEmptyRecord: true
-
----
-Language: ObjC
-# clang-format 20-23 parse a block literal with an angle-bracketed return type, e.g.
-# ^NSDictionary<NSString *, NSString *> *(...) in libs/platform/http_uploader_apple.mm,
-# as a function definition, so RemoveSemicolon deletes the ; that terminates it.
-RemoveSemicolon: false

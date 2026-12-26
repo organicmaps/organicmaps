@@ -96,6 +96,17 @@ an existing renderer. Forward system-bar and cutout insets through the controlle
 widget-offset methods: compass offsets are from the right and top edges; bottom
 widget offsets are from the left and bottom edges. Values are screen pixels.
 
+## String resources
+
+The SDK build generates direct resource references from its default
+`values/strings.xml`. For a new fixed native localization key, add the
+`android-sdk` tag in `data/strings/strings.txt` and regenerate translations.
+A same-named host resource overrides the SDK value for that configuration.
+
+Feature types and host extensions still use resource names at runtime. If the
+host shrinks resources, keep dynamically referenced resources in its shrinker
+configuration and check the release APK.
+
 ## Location and selection
 
 Location permissions in the SDK manifest are merged into the host, but the host

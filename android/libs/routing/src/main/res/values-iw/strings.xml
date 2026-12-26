@@ -44,4 +44,14 @@
     <string name="transit_not_found">ניווט ברכבת תחתית עוד לא זמין באזור זה</string>
     <string name="dialog_pedestrian_route_is_long_header">מסלול רכבת תחתית לא נמצא</string>
     <string name="dialog_pedestrian_route_is_long_message">נא לבחור נקודת התחלה או סוף קרובה יותר לתחנת רכבת תחתית</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">תחילת המקטע</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">סוף המקטע</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">תחילת המסלול</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">סוף המסלול</string>
 </resources>

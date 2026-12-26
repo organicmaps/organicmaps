@@ -44,4 +44,14 @@
     <string name="transit_not_found">Навигација у метроу у овом региону још није доступна</string>
     <string name="dialog_pedestrian_route_is_long_header">Није пронађена метро рута</string>
     <string name="dialog_pedestrian_route_is_long_message">Молим вас изаберите почетну и крајњу тачку ближе метро станицама</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Почетак деонице</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Крај деонице</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Почетак путање</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Крај путање</string>
 </resources>

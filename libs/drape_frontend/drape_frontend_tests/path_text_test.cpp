@@ -182,7 +182,7 @@ void RenderRoundingCases(QPaintDevice * device)
 // Draw test cases from Rounding_Spline.
 UNIT_CLASS_TEST(VisualParamsFixture, Rounding_Spline_Visual)
 {
-  RunTestLoop("PathText AddPointAndRound corner rounding", &RenderRoundingCases, true /* autoExit; false to inspect */);
+  RunTestPreview("PathText AddPointAndRound corner rounding", &RenderRoundingCases);
 }
 
 }  // namespace path_text_test

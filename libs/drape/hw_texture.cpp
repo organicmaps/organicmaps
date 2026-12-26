@@ -8,10 +8,6 @@
 
 #include "std/target_os.hpp"
 
-#if defined(OMIM_OS_IPHONE)
-#include "drape/hw_texture_ios.hpp"
-#endif
-
 #if defined(OMIM_METAL_AVAILABLE)
 extern drape_ptr<dp::HWTextureAllocator> CreateMetalAllocator();
 extern ref_ptr<dp::HWTextureAllocator> GetDefaultMetalAllocator();
@@ -301,44 +297,31 @@ drape_ptr<HWTextureAllocator> CreateAllocator(ref_ptr<dp::GraphicsContext> conte
 {
   CHECK(context != nullptr, ());
   auto const apiVersion = context->GetApiVersion();
-  if (apiVersion == dp::ApiVersion::Metal)
-  {
 #if defined(OMIM_METAL_AVAILABLE)
+  if (apiVersion == dp::ApiVersion::Metal)
     return CreateMetalAllocator();
 #endif
-    CHECK(false, ("Metal rendering is supported now only on iOS."));
-    return nullptr;
-  }
 
   if (apiVersion == dp::ApiVersion::Vulkan)
     return CreateVulkanAllocator();
 
-  if (apiVersion == dp::ApiVersion::OpenGLES3)
-    return make_unique_dp<OpenGLHWTextureAllocator>();
-
-#if defined(OMIM_OS_IPHONE)
-  return make_unique_dp<HWTextureAllocatorApple>();
-#else
+  CHECK(apiVersion == dp::ApiVersion::OpenGLES3, (static_cast<int>(apiVersion)));
   return make_unique_dp<OpenGLHWTextureAllocator>();
-#endif
 }
 
 ref_ptr<HWTextureAllocator> GetDefaultAllocator(ref_ptr<dp::GraphicsContext> context)
 {
   CHECK(context != nullptr, ());
   auto const apiVersion = context->GetApiVersion();
-  if (apiVersion == dp::ApiVersion::Metal)
-  {
 #if defined(OMIM_METAL_AVAILABLE)
+  if (apiVersion == dp::ApiVersion::Metal)
     return GetDefaultMetalAllocator();
 #endif
-    CHECK(false, ("Metal rendering is supported now only on iOS."));
-    return nullptr;
-  }
 
   if (apiVersion == dp::ApiVersion::Vulkan)
     return GetDefaultVulkanAllocator();
 
+  CHECK(apiVersion == dp::ApiVersion::OpenGLES3, (static_cast<int>(apiVersion)));
   static OpenGLHWTextureAllocator s_allocator;
   return make_ref<HWTextureAllocator>(&s_allocator);
 }

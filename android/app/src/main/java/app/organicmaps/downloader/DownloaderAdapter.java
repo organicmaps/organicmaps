@@ -90,36 +90,35 @@ class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolde
     }
   }
 
-  private void onDownloadActionSelected(final CountryItem item, DownloaderAdapter adapter)
+  private void onDownloadActionSelected(final CountryItem item)
   {
-    MapManagerHelper.warn3gAndDownload(adapter.mActivity, item.id, null);
+    MapManagerHelper.warn3gAndDownload(mActivity, item.id, null);
   }
 
-  private void onUpdateActionSelected(final CountryItem item, DownloaderAdapter adapter)
+  private void onUpdateActionSelected(final CountryItem item)
   {
     item.update();
     if (item.status != CountryItem.STATUS_UPDATABLE)
       return;
-    MapManagerHelper.warnOn3gUpdate(adapter.mActivity, item.id,
-                                    () -> MapManagerHelper.startUpdate(adapter.mActivity, item.id));
+    MapManagerHelper.warnOn3gUpdate(mActivity, item.id, () -> MapManagerHelper.startUpdate(mActivity, item.id));
   }
 
-  private void onExploreActionSelected(CountryItem item, DownloaderAdapter adapter)
+  private void onExploreActionSelected(CountryItem item)
   {
-    Intent intent = new Intent(adapter.mActivity, MwmActivity.class);
+    Intent intent = new Intent(mActivity, MwmActivity.class);
     intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
     intent.putExtra(MwmActivity.EXTRA_COUNTRY_ID, item.id);
-    adapter.mActivity.startActivity(intent);
+    mActivity.startActivity(intent);
 
-    if (!(adapter.mActivity instanceof MwmActivity))
-      adapter.mActivity.finish();
+    if (!(mActivity instanceof MwmActivity))
+      mActivity.finish();
   }
 
-  void onDeleteActionSelected(final CountryItem item, final DownloaderAdapter adapter)
+  private void onDeleteActionSelected(final CountryItem item)
   {
     if (RoutingController.get().isNavigating())
     {
-      new MaterialAlertDialogBuilder(adapter.mActivity, R.style.MwmTheme_AlertDialog)
+      new MaterialAlertDialogBuilder(mActivity, R.style.MwmTheme_AlertDialog)
           .setTitle(R.string.downloader_delete_map)
           .setMessage(R.string.downloader_delete_map_while_routing_dialog)
           .setPositiveButton(R.string.ok, null)
@@ -129,15 +128,15 @@ class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolde
 
     if (!MapManager.nativeHasUnsavedEditorChanges(item.id))
     {
-      deleteNode(item, adapter);
+      deleteNode(item);
       return;
     }
 
-    new MaterialAlertDialogBuilder(adapter.mActivity, R.style.MwmTheme_AlertDialog)
+    new MaterialAlertDialogBuilder(mActivity, R.style.MwmTheme_AlertDialog)
         .setTitle(R.string.downloader_delete_map)
         .setMessage(R.string.downloader_delete_map_dialog)
         .setNegativeButton(R.string.cancel, null)
-        .setPositiveButton(R.string.ok, (dialog, which) -> deleteNode(item, adapter))
+        .setPositiveButton(R.string.ok, (dialog, which) -> deleteNode(item))
         .show();
   }
 
@@ -148,18 +147,11 @@ class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolde
 
   private void deleteNode(CountryItem item)
   {
+    if (mActivity instanceof MwmActivity activity)
+      activity.closePlacePage();
     MapManager.cancel(item.id);
     MapManager.nativeDelete(item.id);
     OnmapDownloader.setAutodownloadLocked(true);
-  }
-
-  private void deleteNode(CountryItem item, DownloaderAdapter adapter)
-  {
-    if (adapter.mActivity instanceof MwmActivity)
-    {
-      ((MwmActivity) adapter.mActivity).closePlacePage();
-    }
-    deleteNode(item);
     refreshData();
   }
 
@@ -330,19 +322,19 @@ class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolde
   private MenuBottomSheetItem getDownloadMenuItem()
   {
     return new MenuBottomSheetItem(R.string.downloader_download_map, R.drawable.ic_download,
-                                   () -> onDownloadActionSelected(mSelectedItem, DownloaderAdapter.this));
+                                   () -> onDownloadActionSelected(mSelectedItem));
   }
 
   private MenuBottomSheetItem getUpdateMenuItem()
   {
     return new MenuBottomSheetItem(R.string.downloader_update_map, R.drawable.ic_update,
-                                   () -> onUpdateActionSelected(mSelectedItem, DownloaderAdapter.this));
+                                   () -> onUpdateActionSelected(mSelectedItem));
   }
 
   private MenuBottomSheetItem getExploreMenuItem()
   {
     return new MenuBottomSheetItem(R.string.zoom_to_country, R.drawable.ic_explore,
-                                   () -> onExploreActionSelected(mSelectedItem, DownloaderAdapter.this));
+                                   () -> onExploreActionSelected(mSelectedItem));
   }
 
   private void appendDeleteMenuItem(ArrayList<MenuBottomSheetItem> items)
@@ -351,8 +343,8 @@ class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolde
     // Checking the name is not beautiful, but the simplest way for now ..
     if (!mSelectedItem.id.startsWith("World"))
     {
-      items.add(new MenuBottomSheetItem(R.string.delete, R.drawable.ic_delete,
-                                        () -> onDeleteActionSelected(mSelectedItem, DownloaderAdapter.this)));
+      items.add(
+          new MenuBottomSheetItem(R.string.delete, R.drawable.ic_delete, () -> onDeleteActionSelected(mSelectedItem)));
     }
   }
 
@@ -383,7 +375,7 @@ class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolde
         else if (mItem.isExpandable())
           goDeeper(mItem, true);
         else
-          onDownloadActionSelected(mItem, DownloaderAdapter.this);
+          onDownloadActionSelected(mItem);
       }
       case CountryItem.STATUS_FAILED ->
       {

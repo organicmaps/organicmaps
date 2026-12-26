@@ -136,9 +136,6 @@ class OpeningHoursViewController: UIViewController {
 
   @IBOutlet var stackView: UIStackView!
 
-  /// Shown when expanded: the days of the week, or the raw hours.
-  private var expandedViews: [UIView] = []
-
   private lazy var statusView: OpeningHoursStatusViewController = {
     let vc = storyboard!.instantiateViewController(ofType: OpeningHoursStatusViewController.self)
     vc.status = status
@@ -179,15 +176,11 @@ class OpeningHoursViewController: UIViewController {
       }
 
       for (index, item) in openingHours.days.enumerated() {
-        let vc = createDayItem(item, isToday: index == 0)
-        expandedViews.append(vc.view)
-        addToStack(vc)
+        addToStack(createDayItem(item, isToday: index == 0))
       }
     } else {
       // E.g. seasonal hours, which the week can't show.
-      let rawHoursView = createRawHoursView()
-      expandedViews.append(rawHoursView)
-      stackView.addArrangedSubview(rawHoursView)
+      stackView.addArrangedSubview(createRawHoursView())
     }
 
     statusView.onExpand = { [weak self] in
@@ -195,7 +188,7 @@ class OpeningHoursViewController: UIViewController {
       self.expanded.toggle()
       UIView.animate(withDuration: AppConstants.defaultAnimationDuration) { [weak self] in
         guard let self else { return }
-        for view in self.expandedViews {
+        for view in self.stackView.arrangedSubviews.dropFirst() {
           view.isHidden = !self.expanded
         }
         self.statusView.arrowImageView.transform = self.expanded ? CGAffineTransform(rotationAngle: -CGFloat.pi + 0.01)

@@ -190,6 +190,8 @@ private:
                                 bool canMoveFinish);
 
   private:
+    std::vector<RoadInfoT> FindNearbyRoads(m2::PointD const & point, double radiusM) const;
+
     /// \brief Fills |m_finishSegments| with the segments of the roads near |finish|.
     void FillFinishSegments(m2::PointD const & finish);
 

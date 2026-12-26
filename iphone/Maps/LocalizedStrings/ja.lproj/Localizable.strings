@@ -894,14 +894,8 @@
 "downloader_process" = "%@ をダウンロードしています…";
 "downloader_applying" = "%@ を適用中です…";
 "bookmarks_error_title_list_name_too_long" = "この名前は長すぎます";
-"bookmarks_detect_title" = "新しいファイルが検出されました";
-"button_convert" = "変換";
-"bookmarks_convert_error_title" = "エラー";
-"bookmarks_convert_error_message" = "一部のファイルは変換されませんでした。";
-"title_error_downloading_bookmarks" = "エラーが発生しました";
 "popular_place" = "人気";
 "hide_from_map" = "マップから隠す";
-"tags_loading_error_subtitle" = "タグのロード中にエラーが起きました発生しました。もう一度やり直してください";
 "trip_start" = "出発";
 "pick_destination" = "目的地";
 "search_results" = "検索結果";

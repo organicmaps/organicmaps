@@ -70,8 +70,7 @@ void TestGeometryLoader::SetHighwayType(uint32_t featureId, HighwayType type)
 std::shared_ptr<EdgeEstimator> CreateEstimatorForCar(std::shared_ptr<TrafficStash> trafficStash)
 {
   auto const carModel = CarModelFactory({}).GetVehicleModel();
-  return EdgeEstimator::Create(VehicleType::Car, *carModel, trafficStash, nullptr /* DataSource */,
-                               nullptr /* NumMwmIds */);
+  return EdgeEstimator::Create(VehicleType::Car, *carModel, trafficStash);
 }
 
 std::shared_ptr<EdgeEstimator> CreateEstimatorForCar(traffic::TrafficCache const & trafficCache)

@@ -8,14 +8,13 @@
 namespace indexer
 {
 template <class TFeaturesVector, typename TWriter>
-void BuildIndex(feature::DataHeader const & header, TFeaturesVector const & features, TWriter & writer,
-                std::string const & tmpFilePrefix)
+void BuildIndex(feature::DataHeader const & header, TFeaturesVector const & features, TWriter & writer)
 {
   LOG(LINFO, ("Building scale index."));
   uint64_t indexSize;
   {
     SubWriter<TWriter> subWriter(writer);
-    covering::IndexScales(header, features, subWriter, tmpFilePrefix);
+    covering::IndexScales(header, features, subWriter);
     indexSize = subWriter.Size();
   }
   LOG(LINFO, ("Built scale index. Size =", indexSize));

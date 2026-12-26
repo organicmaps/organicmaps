@@ -47,30 +47,21 @@ static ElevationDifficulty convertDifficulty(uint8_t difficulty)
      segmentDistances:(NSArray<NSNumber *> * __strong *)outSegmentDistances
     fromElevationInfo:(ElevationInfo const &)elevationInfo
 {
-  NSMutableArray * pointsArray = [[NSMutableArray alloc] init];
-  NSMutableArray<NSNumber *> * distancesArray = [[NSMutableArray alloc] init];
+  NSMutableArray<ElevationHeightPoint *> * points = [NSMutableArray arrayWithCapacity:elevationInfo.GetSize()];
+  elevationInfo.ForEachPoint([&](double distance, geometry::Altitude altitude)
+  { [points addObject:[[ElevationHeightPoint alloc] initWithDistance:distance altitude:altitude]]; });
 
-  double cumulativeOffset = 0;
-  auto const & lines = elevationInfo.GetLines();
-  for (size_t i = 0; i < lines.size(); ++i)
+  NSMutableArray<NSNumber *> * distances = [NSMutableArray array];
+  size_t firstPoint = 0;
+  for (auto const & line : elevationInfo.GetLines())
   {
-    if (i > 0)
-      [distancesArray addObject:@(cumulativeOffset)];
-
-    for (auto const & point : lines[i])
-    {
-      ElevationHeightPoint * elevationPoint =
-          [[ElevationHeightPoint alloc] initWithDistance:(cumulativeOffset + point.m_distance)
-                                                altitude:point.m_altitude];
-      [pointsArray addObject:elevationPoint];
-    }
-
-    if (!lines[i].empty())
-      cumulativeOffset += lines[i].back().m_distance;
+    if (firstPoint > 0)
+      [distances addObject:@(points[firstPoint].distance)];
+    firstPoint += line.size();
   }
 
-  *outPoints = pointsArray;
-  *outSegmentDistances = distancesArray;
+  *outPoints = points;
+  *outSegmentDistances = distances;
 }
 
 @end

@@ -111,15 +111,13 @@ public:
     {
       strings::AsciiToLower(network);
 
-      // Cut off suffixes after a semicolon repeatedly, until we find a relevant shield.
-      auto semicolonPos = network.size();
-      while (semicolonPos != std::string::npos)
+      // Try the full network first, then strip one colon-separated suffix at a time.
+      for (auto colonPos = network.size(); colonPos != std::string::npos; colonPos = network.rfind(':'))
       {
-        network.resize(semicolonPos);  // cut off the ":xxx" suffix
+        network.resize(colonPos);
         auto const it = kRoadNetworkShields.find(network);
         if (it != kRoadNetworkShields.cend())
           return it->second;
-        semicolonPos = network.rfind(':');
       }
     }
     return RoadShieldType::Default;
@@ -140,11 +138,8 @@ public:
       else
       {
         shield = ParseRoadShield(rawText.substr(slashPos + 1));
-        // TODO: use a network-based shield type override only if a parser couldn't make it
-        // more specific than country's default shield type.
-        // E.g. "94" is set to Generic_Orange by Estonia parser, but then
-        // is overriden by "ee:national" => Generic_Red.
-        // (can't override just RoadShieldType::Default, as e.g. Russia parser uses Generic_Blue as country default).
+        // TODO: Override only the country's default style, which can differ from RoadShieldType::Default
+        // (e.g. Russia uses Generic_Blue).
         if (shield.m_type != RoadShieldType::Hidden)
         {
           RoadShieldType const networkType = FindNetworkShield(std::string(rawText.substr(0, slashPos)));
@@ -156,7 +151,7 @@ public:
       {
         if (shield.m_type != RoadShieldType::Default)
         {
-          // Schedule deletion of a shield with the same text and default style, if present.
+          // Remove matching defaults after parsing so the order of the shields does not matter.
           defaultShields.emplace_back(RoadShieldType::Default, shield.m_name, shield.m_additionalText);
         }
         result.push_back(std::move(shield));

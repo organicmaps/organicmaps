@@ -894,14 +894,8 @@
 "downloader_process" = "Prenašanje %@…";
 "downloader_applying" = "Uporaba %@…";
 "bookmarks_error_title_list_name_too_long" = "To ime je predolgo";
-"bookmarks_detect_title" = "Zaznane nove datoteke";
-"button_convert" = "Pretvori";
-"bookmarks_convert_error_title" = "Napaka";
-"bookmarks_convert_error_message" = "Nekatere datoteke niso bile pretvorjene.";
-"title_error_downloading_bookmarks" = "Prišlo je do napake";
 "popular_place" = "Priljubljeno";
 "hide_from_map" = "Skrij z zemljevida";
-"tags_loading_error_subtitle" = "Pri nalaganju oznak je prišlo do napake, poskusite znova";
 "trip_start" = "Gremo";
 "pick_destination" = "Cilj";
 "search_results" = "Rezultati iskanja";

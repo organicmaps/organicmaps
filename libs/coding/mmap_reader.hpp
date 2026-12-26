@@ -18,12 +18,6 @@ public:
 
   explicit MmapReader(std::string const & fileName, Advice advice = Advice::Normal);
 
-  class MmapData;
-  MmapReader(std::string const & fileName, std::shared_ptr<MmapData> data);
-
-  /// @return Data handle that can be shared via multiple readers in different threads.
-  std::shared_ptr<MmapData> GetInnerData() const { return m_data; }
-
   uint64_t Size() const override;
   void Read(uint64_t pos, void * p, size_t size) const override;
   std::unique_ptr<MemoryRegion> GetMemoryRegion(uint64_t pos, size_t size) const override;
@@ -35,7 +29,8 @@ protected:
   void SetOffsetAndSize(uint64_t offset, uint64_t size);
 
 private:
-  using base_type = ModelReader;
+  class MmapData;
+  class Region;
 
   MmapReader(MmapReader const & reader, uint64_t offset, uint64_t size);
 

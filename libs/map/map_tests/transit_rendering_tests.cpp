@@ -336,7 +336,7 @@ UNIT_TEST(TransitDisplay_LineIdentitySeparatesMatchingBadges)
       TEST_EQUAL(step.m_colorARGB, info.m_steps.front().m_colorARGB, ());
       TEST_EQUAL(step.m_timeInSec, changesLine ? 150 : 270, ());
       TEST_EQUAL(step.m_distanceInMeters, changesLine ? 10 : 20, ());
-      TEST_EQUAL(step.m_stopCount, changesLine ? 1 : 2, ());
+      TEST_EQUAL(step.m_stopNames.size(), changesLine ? 2 : 3, ());
     }
   }
 }
@@ -381,9 +381,6 @@ UNIT_TEST(TransitDisplay_ParallelLinesKeepSelectedLineStops)
   auto const & ride = steps.front();
   TEST_EQUAL(ride.m_number, "1, 2", ());
   TEST_EQUAL(ride.m_lineNumber, "1", ());
-  TEST_EQUAL(ride.m_startStopName, "A", ());
-  TEST_EQUAL(ride.m_endStopName, "D", ());
-  TEST_EQUAL(ride.m_intermediateStopNames, std::vector<std::string>({"B", "C"}), ());
-  TEST_EQUAL(ride.m_stopCount, 3, ());
+  TEST_EQUAL(ride.m_stopNames, std::vector<std::string>({"A", "B", "C", "D"}), ());
 }
 }  // namespace transit_rendering_tests

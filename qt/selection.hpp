@@ -4,12 +4,10 @@ namespace qt
 {
 enum class SelectionMode
 {
-  // Do not change order of first 4 entries.
-  Features = 0,
+  Features,
   CityBoundaries,
   CityRoads,
   CrossMwmSegments,
-  MWMBorders,
 
   MwmsBordersByPolyFiles,
   MwmsBordersWithVerticesByPolyFiles,
@@ -19,8 +17,5 @@ enum class SelectionMode
 
   BoundingBoxByPolyFiles,
   BoundingBoxByPackedPolygon,
-
-  // Should be the last
-  Cancelled,
 };
 }  // namespace qt

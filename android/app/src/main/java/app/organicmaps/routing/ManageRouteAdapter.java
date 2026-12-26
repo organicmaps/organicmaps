@@ -22,6 +22,7 @@ import app.organicmaps.util.ThemeUtils;
 import app.organicmaps.util.UiUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Objects;
 
 public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 {
@@ -236,23 +237,34 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
   // Resync the existing adapter with the native route points, keeping the same adapter/touch-helper instances.
   public void setRoutePoints(@NonNull RouteMarkData[] routePoints)
   {
-    mTrackRoute = false;
-    mRoutePoints.clear();
-    mRoutePoints.addAll(Arrays.asList(routePoints));
-    notifyDataSetChanged();
+    setRows(false, routePoints);
   }
 
   public void setTrackPoints(@NonNull FollowedTrackInfo track)
   {
-    mTrackRoute = true;
+    final String name = track.getName();
+    final String entry = name.isEmpty() ? mContext.getString(R.string.navigate_track_entry) : name;
+    setRows(true, trackRow(null, RouteMarkType.Start, true), trackRow(entry, RouteMarkType.Intermediate, false),
+            trackRow(mContext.getString(TrackDestination.getLabel(track)), RouteMarkType.Finish, false));
+  }
+
+  private void setRows(boolean track, RouteMarkData... rows)
+  {
+    boolean changed = mTrackRoute != track || mRoutePoints.size() != rows.length;
+    for (int i = 0; !changed && i < rows.length; i++)
+    {
+      final RouteMarkData old = mRoutePoints.get(i);
+      final RouteMarkData row = rows[i];
+      changed = old.mPointType != row.mPointType
+             || (row.mPointType == RouteMarkType.Intermediate && old.mIntermediateIndex != row.mIntermediateIndex)
+             || old.mIsMyPosition != row.mIsMyPosition || !Objects.equals(old.mTitle, row.mTitle);
+    }
+    // Even when the displayed rows match, a later drag needs the latest coordinates and metadata.
+    mTrackRoute = track;
     mRoutePoints.clear();
-    mRoutePoints.add(trackRow(null, RouteMarkType.Start, true));
-    final String trackName = track.getName();
-    mRoutePoints.add(trackRow(trackName.isEmpty() ? mContext.getString(R.string.navigate_track_entry) : trackName,
-                              RouteMarkType.Intermediate, false));
-    mRoutePoints.add(
-        trackRow(mContext.getString(RoutePointLabels.trackDestination(track)), RouteMarkType.Finish, false));
-    notifyDataSetChanged();
+    mRoutePoints.addAll(Arrays.asList(rows));
+    if (changed)
+      notifyDataSetChanged();
   }
 
   @NonNull

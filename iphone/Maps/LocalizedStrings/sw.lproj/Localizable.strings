@@ -894,14 +894,8 @@
 "downloader_process" = "Inapakua %@…";
 "downloader_applying" = "Inatekeleza %@…";
 "bookmarks_error_title_list_name_too_long" = "Jina hili ni muda mrefu sana";
-"bookmarks_detect_title" = "Faili mpya zimegunduliwa";
-"button_convert" = "Badilisha";
-"bookmarks_convert_error_title" = "Hitilafu";
-"bookmarks_convert_error_message" = "Baadhi ya faili hazibadilishwa.";
-"title_error_downloading_bookmarks" = "Kosa limetokea";
 "popular_place" = "Maarufu";
 "hide_from_map" = "Ficha kwenye ramani";
-"tags_loading_error_subtitle" = "Kosa limetokea wakati wa kupakua vibandiko, tafadhali jaribu tena";
 "trip_start" = "Twende zetu";
 "pick_destination" = "Mahali";
 "search_results" = "Matokeo ya utafutaji";

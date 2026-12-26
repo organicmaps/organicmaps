@@ -1,7 +1,7 @@
 #import <XCTest/XCTest.h>
 
+#import "MWMCoreRouterType.h"
 #import "MWMNavigationDashboardEntity.h"
-#import "MWMRouterType.h"
 
 #include "map/transit/transit_display.hpp"
 #include "routing/following_info.hpp"
@@ -27,6 +27,15 @@ int const kRawDurations[] = {
 @end
 
 @implementation MWMNavigationDashboardEntityTests
+
+- (void)testRouterTypeRoundTrip
+{
+  for (int i = 0; i < static_cast<int>(routing::RouterType::Count); ++i)
+  {
+    auto const type = static_cast<routing::RouterType>(i);
+    XCTAssertEqual(coreRouterType(routerType(type)), type);
+  }
+}
 
 - (void)testFollowingEstimateKeepsRawSeconds
 {

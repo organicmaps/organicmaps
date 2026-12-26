@@ -44,4 +44,14 @@
     <string name="transit_not_found">Navigasi kereta bawah tanah di wilayah ini belum tersedia</string>
     <string name="dialog_pedestrian_route_is_long_header">Jalur kereta bawah tanah tidak ditemukan</string>
     <string name="dialog_pedestrian_route_is_long_message">Silakan pilih titik awal atau akhir yang lebih dekat ke stasiun kereta bawah tanah</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Awal segmen</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Akhir segmen</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Awal trek</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Akhir trek</string>
 </resources>

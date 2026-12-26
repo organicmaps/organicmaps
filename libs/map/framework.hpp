@@ -350,6 +350,7 @@ public:
   m2::PointD GetMinDistanceBetweenResults() const override;
 
 private:
+  void LoadMapsAndInitSearchAndEditor();
   void UpdateBookmarksTextPlacement();
 
   void ActivateMapSelection();

@@ -40,8 +40,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property(nonatomic, readonly) MWMTrackID trackId;
 @property(copy, nonatomic, readonly) NSString * name;
-/// Captured distance along the full source, independent of the map selection.
-@property(nonatomic, readonly) double entryDistanceMeters;
 /// Travel runs toward the start of the recorded section.
 @property(nonatomic, readonly) BOOL isReversed;
 /// The selected entry supports travel in the opposite direction.
@@ -115,6 +113,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)continueRouteToPointAndRebuild:(MWMRoutePoint *)point;
 + (void)removePointAndRebuild:(MWMRoutePoint *)point;
 + (void)replacePointAndRebuild:(MWMRoutePoint *)point withPoint:(MWMRoutePoint *)newPoint;
++ (void)movePointAtIndex:(NSInteger)index toIndex:(NSInteger)newIndex;
 + (void)reverseRoute;
 + (void)removePoints;
 
@@ -152,16 +151,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)copyWithZone:(NSZone *)zone __attribute__((unavailable("call +router instead")));
 + (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable("call +router instead")));
 + (instancetype)new __attribute__((unavailable("call +router instead")));
-
-@end
-
-@interface MWMRouter (RouteManager)
-
-+ (void)openRouteManagerTransaction;
-+ (void)applyRouteManagerTransaction;
-+ (void)cancelRouteManagerTransaction;
-+ (void)movePointAtIndex:(NSInteger)index toIndex:(NSInteger)newIndex;
-+ (void)updatePreviewMode;
 
 @end
 

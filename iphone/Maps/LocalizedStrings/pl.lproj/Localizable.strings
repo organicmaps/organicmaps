@@ -894,14 +894,8 @@
 "downloader_process" = "Pobieranie %@…";
 "downloader_applying" = "Stosowanie zmian %@…";
 "bookmarks_error_title_list_name_too_long" = "Ta nazwa jest za długa";
-"bookmarks_detect_title" = "Wykryto nowe pliki";
-"button_convert" = "Konwertuj";
-"bookmarks_convert_error_title" = "błąd";
-"bookmarks_convert_error_message" = "Sommige bestanden waren niet geconverteerd.";
-"title_error_downloading_bookmarks" = "Wystąpił błąd";
 "popular_place" = "Popularne";
 "hide_from_map" = "Ukryj mapy";
-"tags_loading_error_subtitle" = "Wystąpił błąd podczas pobierania tagów, spróbuj ponownie";
 "trip_start" = "Jedźmy";
 "pick_destination" = "Meta";
 "search_results" = "Wyniki wyszukiwania";

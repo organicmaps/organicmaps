@@ -894,14 +894,8 @@
 "downloader_process" = "ກຳລັງດາວໂຫຼດ %@…";
 "downloader_applying" = "ກຳລັງຕິດຕັ້ງ %@…";
 "bookmarks_error_title_list_name_too_long" = "ຊື່ນີ້ຍາວເກີນໄປ";
-"bookmarks_detect_title" = "ກວດພົບໄຟລ໌ໃໝ່";
-"button_convert" = "ແປງໄຟລ໌";
-"bookmarks_convert_error_title" = "ຂໍ້ຜິດພາດ";
-"bookmarks_convert_error_message" = "ບາງໄຟລ໌ບໍ່ໄດ້ຖືກແປງ.";
-"title_error_downloading_bookmarks" = "ເກີດຂໍ້ຜິດພາດ";
 "popular_place" = "ຍອດນິຍົມ";
 "hide_from_map" = "ເຊື່ອງຈາກແຜນທີ່";
-"tags_loading_error_subtitle" = "ເກີດຂໍ້ຜິດພາດໃນການໂຫຼດແທັກ, ກະລຸນາລອງໃໝ່";
 "trip_start" = "ໄປກັນເລີຍ";
 "pick_destination" = "ຈຸດໝາຍປາຍທາງ";
 "search_results" = "ຜົນການຄົ້ນຫາ";

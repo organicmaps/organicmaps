@@ -25,7 +25,6 @@ typedef NSArray<NSNumber *> * MWMCircularProgressStateVec;
 - (void)setSpinnerColoring:(MWMImageColoring)coloring;
 - (void)setSpinnerBackgroundColor:(UIColor *)backgroundColor;
 - (void)setInvertColor:(BOOL)invertColor;
-- (void)setCancelButtonHidden;
 
 - (nonnull instancetype)init __attribute__((unavailable("init is not available")));
 - (nonnull instancetype)initWithParentView:(UIView *)parentView;

@@ -22,7 +22,6 @@
 #include "base/scope_guard.hpp"
 
 #include <algorithm>
-#include <string>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -122,8 +121,7 @@ private:
 };
 
 template <class FeaturesVector, class Writer>
-void IndexScales(feature::DataHeader const & header, FeaturesVector const & features, Writer & writer,
-                 std::string const &)
+void IndexScales(feature::DataHeader const & header, FeaturesVector const & features, Writer & writer)
 {
   // TODO: Make scale bucketing dynamic.
 

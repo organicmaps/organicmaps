@@ -894,14 +894,8 @@
 "downloader_process" = "در حال دانلود %@…";
 "downloader_applying" = "اعمال %@…";
 "bookmarks_error_title_list_name_too_long" = "این نام خیلی طولانی است";
-"bookmarks_detect_title" = "فایل‌های جدید پیدا شد";
-"button_convert" = "تبدیل";
-"bookmarks_convert_error_title" = "خطا";
-"bookmarks_convert_error_message" = "بعضی از فایل‌ها تبدیل نشد.";
-"title_error_downloading_bookmarks" = "خطایی رخ داد";
 "popular_place" = "مشهور";
 "hide_from_map" = "پنهان کردن از نقشه";
-"tags_loading_error_subtitle" = "هنگام بارگذاری برچسب خطایی رخ داد، لطفا دوباره امتحان کنید";
 "trip_start" = "برویم";
 "pick_destination" = "مقصد";
 "search_results" = "نتایج جستجو";

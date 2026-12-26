@@ -894,14 +894,8 @@
 "downloader_process" = "Descargando %@…";
 "downloader_applying" = "Aplicando %@…";
 "bookmarks_error_title_list_name_too_long" = "Este nombre es demasiado largo";
-"bookmarks_detect_title" = "Se detectaron archivos nuevos";
-"button_convert" = "Convertir";
-"bookmarks_convert_error_title" = "Error";
-"bookmarks_convert_error_message" = "Algunos archivos no se convirtieron.";
-"title_error_downloading_bookmarks" = "Ocurrió un error";
 "popular_place" = "Popular";
 "hide_from_map" = "Ocultar del mapa";
-"tags_loading_error_subtitle" = "Ocurrió un error al cargar las etiquetas, por favor intente de nuevo";
 "trip_start" = "Vámonos.";
 "pick_destination" = "Objetivo";
 "search_results" = "Resultados de la búsqueda";

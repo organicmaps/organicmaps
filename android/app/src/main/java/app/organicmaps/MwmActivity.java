@@ -1392,6 +1392,14 @@ public class MwmActivity extends BaseMwmFragmentActivity
   }
 
   @Override
+  public void onRoutePointsChanged()
+  {
+    Fragment fragment = getSupportFragmentManager().findFragmentByTag(RoutingPlanFragment.TAG);
+    if (fragment instanceof RoutingPlanFragment plan)
+      plan.refreshRoutePoints();
+  }
+
+  @Override
   public void onStartRouteBuilding()
   {
     Fragment fragment = getSupportFragmentManager().findFragmentByTag(RoutingPlanFragment.TAG);
@@ -1533,12 +1541,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public void onDrivingOptionsBuildError()
   {
     mRoutingPlanViewModel.triggerDrivingOptionsError();
-  }
-  @Override
-  public void onDrivingOptionsWarning()
-  {
-    // The route built, but the engine flagged roads the user may want to avoid (tolls, ferries, etc.).
-    Logger.i(TAG, "Driving options warning: the built route uses roads that could be avoided");
   }
 
   public boolean showRoutingDisclaimer()

@@ -12,16 +12,6 @@ namespace metal
 {
 namespace
 {
-// Stencil package.
-uint8_t constexpr kStencilBackFunctionByte = 7;
-uint8_t constexpr kStencilBackFailActionByte = 6;
-uint8_t constexpr kStencilBackDepthFailActionByte = 5;
-uint8_t constexpr kStencilBackPassActionByte = 4;
-uint8_t constexpr kStencilFrontFunctionByte = 3;
-uint8_t constexpr kStencilFrontFailActionByte = 2;
-uint8_t constexpr kStencilFrontDepthFailActionByte = 1;
-uint8_t constexpr kStencilFrontPassActionByte = 0;
-
 // Sampler package.
 uint8_t constexpr kWrapSModeByte = 3;
 uint8_t constexpr kWrapTModeByte = 2;
@@ -42,9 +32,9 @@ uint8_t GetStateByte(T & state, uint8_t byteNumber)
   return static_cast<uint8_t>((state >> byteNumber * 8) & 0xFF);
 }
 
-MTLCompareFunction DecodeTestFunction(uint8_t testFunctionByte)
+MTLCompareFunction DecodeTestFunction(TestFunction function)
 {
-  switch (static_cast<TestFunction>(testFunctionByte))
+  switch (function)
   {
   case TestFunction::Never: return MTLCompareFunctionNever;
   case TestFunction::Less: return MTLCompareFunctionLess;
@@ -58,9 +48,9 @@ MTLCompareFunction DecodeTestFunction(uint8_t testFunctionByte)
   ASSERT(false, ());
 }
 
-MTLStencilOperation DecodeStencilAction(uint8_t stencilActionByte)
+MTLStencilOperation DecodeStencilAction(StencilAction action)
 {
-  switch (static_cast<StencilAction>(stencilActionByte))
+  switch (action)
   {
   case StencilAction::Keep: return MTLStencilOperationKeep;
   case StencilAction::Zero: return MTLStencilOperationZero;
@@ -107,7 +97,24 @@ id<MTLDepthStencilState> MetalStates::GetDepthStencilState(id<MTLDevice> device,
   if (it != m_depthStencilCache.end())
     return it->second;
 
-  id<MTLDepthStencilState> depthState = [device newDepthStencilStateWithDescriptor:key.BuildDescriptor()];
+  MTLDepthStencilDescriptor * desc = [[MTLDepthStencilDescriptor alloc] init];
+  desc.depthWriteEnabled = key.m_depthEnabled;
+  desc.depthCompareFunction = key.m_depthEnabled ? DecodeTestFunction(key.m_depthFunction) : MTLCompareFunctionAlways;
+  if (key.m_stencilEnabled)
+  {
+    auto const makeStencil = [](DepthStencilKey::Stencil const & stencil)
+    {
+      MTLStencilDescriptor * face = [[MTLStencilDescriptor alloc] init];
+      face.stencilCompareFunction = DecodeTestFunction(stencil.m_function);
+      face.stencilFailureOperation = DecodeStencilAction(stencil.m_fail);
+      face.depthFailureOperation = DecodeStencilAction(stencil.m_depthFail);
+      face.depthStencilPassOperation = DecodeStencilAction(stencil.m_pass);
+      return face;
+    };
+    desc.frontFaceStencil = makeStencil(key.Front());
+    desc.backFaceStencil = makeStencil(key.Back());
+  }
+  id<MTLDepthStencilState> depthState = [device newDepthStencilStateWithDescriptor:desc];
   CHECK(depthState != nil, ());
   m_depthStencilCache.insert(std::make_pair(key, depthState));
   return depthState;
@@ -146,115 +153,6 @@ id<MTLSamplerState> MetalStates::GetSamplerState(id<MTLDevice> device, SamplerKe
 void MetalStates::ResetPipelineStatesCache()
 {
   m_pipelineCache.clear();
-}
-
-void MetalStates::DepthStencilKey::SetDepthTestEnabled(bool enabled)
-{
-  m_depthEnabled = enabled;
-}
-
-void MetalStates::DepthStencilKey::SetDepthTestFunction(TestFunction depthFunction)
-{
-  m_depthFunction = depthFunction;
-}
-
-void MetalStates::DepthStencilKey::SetStencilTestEnabled(bool enabled)
-{
-  m_stencilEnabled = enabled;
-}
-
-void MetalStates::DepthStencilKey::SetStencilFunction(StencilFace face, TestFunction stencilFunction)
-{
-  switch (face)
-  {
-  case StencilFace::Front:
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFunction), kStencilFrontFunctionByte);
-    break;
-  case StencilFace::Back:
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFunction), kStencilBackFunctionByte);
-    break;
-  case StencilFace::FrontAndBack:
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFunction), kStencilFrontFunctionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFunction), kStencilBackFunctionByte);
-    break;
-  }
-}
-
-void MetalStates::DepthStencilKey::SetStencilActions(StencilFace face, StencilAction stencilFailAction,
-                                                     StencilAction depthFailAction, StencilAction passAction)
-{
-  switch (face)
-  {
-  case StencilFace::Front:
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFailAction), kStencilFrontFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(depthFailAction), kStencilFrontDepthFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(passAction), kStencilFrontPassActionByte);
-    break;
-  case StencilFace::Back:
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFailAction), kStencilBackFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(depthFailAction), kStencilBackDepthFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(passAction), kStencilBackPassActionByte);
-    break;
-  case StencilFace::FrontAndBack:
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFailAction), kStencilFrontFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(depthFailAction), kStencilFrontDepthFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(passAction), kStencilFrontPassActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFailAction), kStencilBackFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(depthFailAction), kStencilBackDepthFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(passAction), kStencilBackPassActionByte);
-    break;
-  }
-}
-
-bool MetalStates::DepthStencilKey::operator<(DepthStencilKey const & rhs) const
-{
-  if (m_depthEnabled != rhs.m_depthEnabled)
-    return m_depthEnabled < rhs.m_depthEnabled;
-
-  if (m_stencilEnabled != rhs.m_stencilEnabled)
-    return m_stencilEnabled < rhs.m_stencilEnabled;
-
-  if (m_depthFunction != rhs.m_depthFunction)
-    return m_depthFunction < rhs.m_depthFunction;
-
-  return m_stencil < rhs.m_stencil;
-}
-
-MTLDepthStencilDescriptor * MetalStates::DepthStencilKey::BuildDescriptor() const
-{
-  MTLDepthStencilDescriptor * desc = [[MTLDepthStencilDescriptor alloc] init];
-  if (m_depthEnabled)
-  {
-    desc.depthWriteEnabled = YES;
-    desc.depthCompareFunction = DecodeTestFunction(static_cast<uint8_t>(m_depthFunction));
-  }
-  else
-  {
-    desc.depthWriteEnabled = NO;
-    desc.depthCompareFunction = MTLCompareFunctionAlways;
-  }
-  if (m_stencilEnabled)
-  {
-    MTLStencilDescriptor * frontDesc = [[MTLStencilDescriptor alloc] init];
-    frontDesc.stencilCompareFunction = DecodeTestFunction(GetStateByte(m_stencil, kStencilFrontFunctionByte));
-    frontDesc.stencilFailureOperation = DecodeStencilAction(GetStateByte(m_stencil, kStencilFrontFailActionByte));
-    frontDesc.depthFailureOperation = DecodeStencilAction(GetStateByte(m_stencil, kStencilFrontDepthFailActionByte));
-    frontDesc.depthStencilPassOperation = DecodeStencilAction(GetStateByte(m_stencil, kStencilFrontPassActionByte));
-    desc.frontFaceStencil = frontDesc;
-
-    MTLStencilDescriptor * backDesc = [[MTLStencilDescriptor alloc] init];
-    backDesc.stencilCompareFunction = DecodeTestFunction(GetStateByte(m_stencil, kStencilBackFunctionByte));
-    backDesc.stencilFailureOperation = DecodeStencilAction(GetStateByte(m_stencil, kStencilBackFailActionByte));
-    backDesc.depthFailureOperation = DecodeStencilAction(GetStateByte(m_stencil, kStencilBackDepthFailActionByte));
-    backDesc.depthStencilPassOperation = DecodeStencilAction(GetStateByte(m_stencil, kStencilBackPassActionByte));
-    desc.backFaceStencil = backDesc;
-  }
-  else
-  {
-    desc.frontFaceStencil = nil;
-    desc.backFaceStencil = nil;
-  }
-  return desc;
 }
 
 MetalStates::PipelineKey::PipelineKey(ref_ptr<GpuProgram> program, MTLPixelFormat colorFormat,

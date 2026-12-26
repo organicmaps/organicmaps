@@ -44,4 +44,14 @@
     <string name="transit_not_found">ยังไม่สามารถใช้การนำทางรถไฟใต้ดินในภูมิภาคนี้ได้</string>
     <string name="dialog_pedestrian_route_is_long_header">ไม่พบเส้นทางของทางรถไฟใต้ดิน</string>
     <string name="dialog_pedestrian_route_is_long_message">โปรดเลือกจุดเริ่มต้นและสิ้นสุดที่อยู่ใกล้สถานีรถไฟใต้ดิน</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">จุดเริ่มต้นของช่วงเส้นทาง</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">จุดสิ้นสุดของช่วงเส้นทาง</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">จุดเริ่มต้นเส้นทาง</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">จุดสิ้นสุดเส้นทาง</string>
 </resources>

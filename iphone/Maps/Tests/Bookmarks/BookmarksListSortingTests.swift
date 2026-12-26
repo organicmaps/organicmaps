@@ -165,9 +165,9 @@ final class BookmarksListSortingTests: XCTestCase {
     presenter.sort()
     view.menu[2].action()
     interactor.sortCompletions[0]([
+      BookmarksSection(title: "Tracks", bookmarks: nil, tracks: [MockSortingTrack()], areas: nil),
       bookmarksSection("Cafes", [cafeA, cafeZ]),
       bookmarksSection("Museums", [museum]),
-      BookmarksSection(title: "Tracks", bookmarks: nil, tracks: [MockSortingTrack()], areas: nil),
     ])
     presenter.search("cafe")
     interactor.searchCompletions[0]([cafeZ, cafeA])
@@ -193,14 +193,15 @@ final class BookmarksListSortingTests: XCTestCase {
     interactor.searchCompletions[0]([cafeZ, cafeA])
     presenter.sort()
     view.menu[0].action()
-    let sorted = [bookmarksSection("A–Z", [cafeA, museum, cafeZ]),
-                  BookmarksSection(title: "Tracks", bookmarks: nil, tracks: [MockSortingTrack()], areas: nil)]
+    let sorted = [BookmarksSection(title: "Tracks", bookmarks: nil, tracks: [MockSortingTrack()], areas: nil),
+                  bookmarksSection("A–Z", [cafeA, museum, cafeZ])]
     interactor.sortCompletions[0](sorted)
+    XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.bookmark(3), .bookmark(1)])
     presenter.cancelSearch()
     interactor.sortCompletions[1](sorted)
 
     XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId),
-                   [.bookmark(3), .bookmark(2), .bookmark(1), .track(99)])
+                   [.track(99), .bookmark(3), .bookmark(2), .bookmark(1)])
   }
 
   func testSortingDoesNotReplaceEmptySearchResultsWithTheCategory() {

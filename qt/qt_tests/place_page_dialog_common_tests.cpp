@@ -29,6 +29,19 @@ UNIT_TEST(PlacePage_LinkKeepsTargetAndEscapesDisplayedText)
   TEST(!QUrl(target).isRelative(), (target.toStdString()));
 }
 
+UNIT_TEST(PlacePage_ContactLinksKeepApostrophesAndQueryParameters)
+{
+  EnsureApp();
+  for (auto const & link :
+       {QString("mailto:o'neil@example.org"), QString("tel:+44201234"), QString("https://example.org/user?a=1&b=2")})
+  {
+    QTextDocument document;
+    document.setHtml(place_page_dialog::MakeHtmlLink(link, link));
+    TEST_EQUAL(document.toPlainText().toStdString(), link.toStdString(), ());
+    TEST_EQUAL(document.begin().begin().fragment().charFormat().anchorHref().toStdString(), link.toStdString(), ());
+  }
+}
+
 UNIT_TEST(PlacePage_DescriptionKeepsCompleteUnicodeCharacters)
 {
   using place_page_dialog::ShortDescription;

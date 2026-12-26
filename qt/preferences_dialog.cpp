@@ -57,29 +57,10 @@ PreferencesDialog::PreferencesDialog(QWidget * parent, Framework & framework)
 
     unitsRadioBox->setLayout(layout);
 
-    Units u;
-    if (!settings::Get(settings::kMeasurementUnits, u))
+    unitsGroup->button(static_cast<int>(GetMeasurementUnits()))->setChecked(true);
+    connect(unitsGroup, &QButtonGroup::idClicked, [&framework](int id)
     {
-      // Set default measurement from system locale
-      if (QLocale::system().measurementSystem() == QLocale::MetricSystem)
-        u = Units::Metric;
-      else
-        u = Units::Imperial;
-    }
-    unitsGroup->button(static_cast<int>(u))->setChecked(true);
-
-    // Temporary to pass the address of overloaded function.
-    void (QButtonGroup::*buttonClicked)(int) = &QButtonGroup::idClicked;
-    connect(unitsGroup, buttonClicked, [&framework](int i)
-    {
-      Units u = Units::Metric;
-      switch (i)
-      {
-      case 0: u = Units::Metric; break;
-      case 1: u = Units::Imperial; break;
-      }
-
-      settings::Set(settings::kMeasurementUnits, u);
+      settings::Set(settings::kMeasurementUnits, static_cast<Units>(id));
       framework.SetupMeasurementSystem();
     });
   }
@@ -180,8 +161,7 @@ PreferencesDialog::PreferencesDialog(QWidget * parent, Framework & framework)
     if (QAbstractButton * button = nightModeGroup->button(static_cast<int>(nightModeSetting)))
       button->setChecked(true);
 
-    void (QButtonGroup::*buttonClicked)(int) = &QButtonGroup::idClicked;
-    connect(nightModeGroup, buttonClicked, [&framework](int i)
+    connect(nightModeGroup, &QButtonGroup::idClicked, [&framework](int i)
     {
       using namespace style_utils;
       if (i < static_cast<int>(NightMode::Off) || i > static_cast<int>(NightMode::System))

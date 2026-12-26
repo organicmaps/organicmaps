@@ -2827,12 +2827,9 @@ void Storage::GetNodeAttrs(CountryId const & countryId, NodeAttrs & nodeAttrs) c
   nodeAttrs.m_parentInfo.reserve(nodes.size());
   for (auto const & n : nodes)
   {
-    Country const & nValue = n->Value();
     CountryIdAndName countryIdAndName;
-    countryIdAndName.m_id = nValue.GetParent();
-    if (countryIdAndName.m_id.empty())  // The root case.
-      countryIdAndName.m_localName = std::string();
-    else
+    countryIdAndName.m_id = n->ParentId();
+    if (n->HasParent())
       countryIdAndName.m_localName = m_countryNameGetter(countryIdAndName.m_id);
     nodeAttrs.m_parentInfo.emplace_back(std::move(countryIdAndName));
   }
@@ -2840,7 +2837,7 @@ void Storage::GetNodeAttrs(CountryId const & countryId, NodeAttrs & nodeAttrs) c
   nodeAttrs.m_topmostParentInfo.clear();
   ForEachAncestorExceptForTheRoot(nodes, [&](CountryId const & ancestorId, CountryTree::Node const & node)
   {
-    if (node.Value().GetParent() == GetRootId())
+    if (node.Parent().IsRoot())
       nodeAttrs.m_topmostParentInfo.push_back({ancestorId, m_countryNameGetter(ancestorId)});
   });
 }
@@ -3200,7 +3197,7 @@ CountryId Storage::GetParentIdFor(CountryId const & countryId) const
     return {};
   }
 
-  return nodes[0]->Value().GetParent();
+  return nodes[0]->ParentId();
 }
 
 CountryId Storage::GetTopmostParentFor(CountryId const & countryId) const

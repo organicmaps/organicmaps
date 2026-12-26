@@ -894,14 +894,8 @@
 "downloader_process" = "%@ letöltése…";
 "downloader_applying" = "%@ alkalmazása…";
 "bookmarks_error_title_list_name_too_long" = "Ez a név túl hosszú";
-"bookmarks_detect_title" = "Új fájlok lettek észlelve";
-"button_convert" = "Átalakítás";
-"bookmarks_convert_error_title" = "Hiba";
-"bookmarks_convert_error_message" = "Egyes fájlok nem lettek átalakítva.";
-"title_error_downloading_bookmarks" = "Hiba történt";
 "popular_place" = "Népszerű";
 "hide_from_map" = "Elrejtés a térképről";
-"tags_loading_error_subtitle" = "Hiba történt a címkék betöltése közben, próbálja meg újra";
 "trip_start" = "Gyerünk";
 "pick_destination" = "Célállomás";
 "search_results" = "Keresési eredmények";

@@ -12,9 +12,3 @@
 - (void)tryToChangeInvalidStateForCell:(MWMTableViewCell *)cell;
 
 @end
-
-@protocol MWMEditorAdditionalName <MWMEditorCellProtocol>
-
-- (void)editAdditionalNameLanguage:(NSInteger)selectedLangCode;
-
-@end

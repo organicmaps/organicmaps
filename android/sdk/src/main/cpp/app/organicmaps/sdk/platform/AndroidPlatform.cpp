@@ -3,9 +3,6 @@
 
 #include "app/organicmaps/sdk/core/jni_helper.hpp"
 
-#include "app/organicmaps/sdk/util/NetworkPolicy.hpp"
-
-#include "platform/network_policy.hpp"
 #include "platform/settings.hpp"
 
 #include "base/logging.hpp"
@@ -96,15 +93,6 @@ uint8_t Platform::GetBatteryLevel()
   return static_cast<uint8_t>(env->CallStaticIntMethod(clazzBatteryState, getLevelMethodId, context));
 }
 
-namespace platform
-{
-platform::NetworkPolicy GetCurrentNetworkPolicy()
-{
-  JNIEnv * env = jni::GetEnv();
-  return platform::NetworkPolicy(network_policy::GetCurrentNetworkUsageStatus(env));
-}
-}  // namespace platform
-
 namespace android
 {
 Platform::~Platform()
@@ -134,8 +122,6 @@ void Platform::Initialize(JNIEnv * env, jobject context, jstring apkPath, jstrin
   // IMPORTANT: This method SHOULD be called from UI thread to cache static jni ID-s inside.
   (void)ConnectionStatus();
 }
-
-void Platform::OnExternalStorageStatusChanged(bool isAvailable) {}
 
 void Platform::SetWritableDir(std::string const & dir)
 {

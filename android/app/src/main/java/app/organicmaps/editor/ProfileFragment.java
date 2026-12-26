@@ -13,7 +13,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.fragment.app.FragmentManager;
 import app.organicmaps.R;
 import app.organicmaps.base.BaseMwmToolbarFragment;
 import app.organicmaps.sdk.editor.OsmOAuth;
@@ -29,24 +28,6 @@ import java.text.NumberFormat;
 
 public class ProfileFragment extends BaseMwmToolbarFragment
 {
-  @NonNull
-  private static final NetworkPolicy.DialogPresenter mDialogPresenter = new NetworkPolicy.DialogPresenter() {
-    @Override
-    public void showDialogIfNeeded(@NonNull FragmentManager fragmentManager,
-                                   @NonNull NetworkPolicy.NetworkPolicyListener listener, @NonNull NetworkPolicy policy,
-                                   boolean isToday)
-    {
-      StackedButtonDialogFragment.showDialogIfNeeded(fragmentManager, listener, policy, isToday);
-    }
-
-    @Override
-    public void showDialog(@NonNull FragmentManager fragmentManager,
-                           @NonNull NetworkPolicy.NetworkPolicyListener listener)
-    {
-      StackedButtonDialogFragment.showDialog(fragmentManager, listener);
-    }
-  };
-
   private View mUserInfoBlock;
   private TextView mEditsSent;
   private TextView mProfileName;
@@ -93,42 +74,50 @@ public class ProfileFragment extends BaseMwmToolbarFragment
 
   private void refreshViews()
   {
-    if (OsmOAuth.isAuthorized())
-    {
-      if (mEditsSent.getText().length() == 0)
-      {
-        UiUtils.show(mProfileInfoLoading);
-        UiUtils.hide(mUserInfoBlock);
-      }
-      final FragmentManager fm = getParentFragmentManager();
-      // Update the number of uploaded changesets from OSM.
-      ThreadPool.getWorker().execute(() -> {
-        final int profileEditCount = OsmOAuth.getOsmChangesetsCount(mDialogPresenter, fm);
-        final String profileUsername = OsmOAuth.getUsername();
-        final Bitmap profilePicture = OsmOAuth.getProfilePicture();
-
-        UiThread.run(() -> {
-          mEditsSent.setText(NumberFormat.getInstance().format(profileEditCount));
-          mProfileName.setText(profileUsername);
-
-          // Use generic image if user has no profile picture or it failed to load.
-          if (profilePicture != null)
-            mProfileImage.setImageBitmap(profilePicture);
-          else
-            mProfileImage.setImageResource(R.drawable.profile_generic);
-
-          UiUtils.show(mUserInfoBlock);
-          UiUtils.hide(mProfileInfoLoading);
-        });
-      });
-    }
-    else
+    if (!OsmOAuth.isAuthorized())
     {
       Intent intent = new Intent(requireContext(), OsmLoginActivity.class);
       intent.putExtra(ProfileActivity.EXTRA_REDIRECT_TO_PROFILE, true);
       startActivity(intent);
       requireActivity().finish();
+      return;
     }
+
+    UiUtils.show(mProfileInfoLoading);
+    UiUtils.hide(mUserInfoBlock);
+    final String token = OsmOAuth.getAuthToken();
+    final View view = requireView();
+    NetworkPolicy.checkNetworkPolicy(StackedButtonDialogFragment::showDialog, getParentFragmentManager(), allowed -> {
+      if (getView() != view || !token.equals(OsmOAuth.getAuthToken()))
+        return;
+      if (!allowed)
+      {
+        showProfile(OsmOAuth.getCachedChangesetsCount());
+        return;
+      }
+
+      ThreadPool.getWorker().execute(() -> {
+        final int count = OsmOAuth.getOsmChangesetsCount(token);
+        UiThread.run(() -> {
+          if (getView() == view && token.equals(OsmOAuth.getAuthToken()))
+            showProfile(count);
+        });
+      });
+    });
+  }
+
+  private void showProfile(int count)
+  {
+    mEditsSent.setText(NumberFormat.getInstance().format(count));
+    mProfileName.setText(OsmOAuth.getUsername());
+    final Bitmap profilePicture = OsmOAuth.getProfilePicture();
+    if (profilePicture != null)
+      mProfileImage.setImageBitmap(profilePicture);
+    else
+      mProfileImage.setImageResource(R.drawable.profile_generic);
+
+    UiUtils.show(mUserInfoBlock);
+    UiUtils.hide(mProfileInfoLoading);
   }
 
   private void logout()

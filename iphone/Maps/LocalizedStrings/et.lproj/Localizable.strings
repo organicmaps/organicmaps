@@ -894,14 +894,8 @@
 "downloader_process" = "Allalaadimisel %@…";
 "downloader_applying" = "Võtame %@ kasutusele…";
 "bookmarks_error_title_list_name_too_long" = "See nimi on liiga pikk";
-"bookmarks_detect_title" = "Leidsime uusi faile";
-"button_convert" = "Teisenda";
-"bookmarks_convert_error_title" = "Viga";
-"bookmarks_convert_error_message" = "Mõned failid jäid teisendamata.";
-"title_error_downloading_bookmarks" = "Tekkis viga";
 "popular_place" = "Populaarne";
 "hide_from_map" = "Peida kaardilt";
-"tags_loading_error_subtitle" = "Siltide laadimisel tekkis viga, palun proovi uuesti";
 "trip_start" = "Läksime";
 "pick_destination" = "Sihtkoht";
 "search_results" = "Otsingutulemused";

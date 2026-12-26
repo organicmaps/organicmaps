@@ -218,22 +218,6 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
   dispatch_async(dispatch_get_main_queue(), ^{ [alert.textField becomeFirstResponder]; });
 }
 
-- (void)presentSpinnerAlertWithTitle:(nonnull NSString *)title cancel:(nullable MWMVoidBlock)cancel
-{
-  [self displayAlert:[MWMAlert spinnerAlertWithTitle:title cancel:cancel]];
-}
-
-- (void)presentBookmarkConversionErrorAlert
-{
-  [self displayAlert:[MWMAlert bookmarkConversionErrorAlert]];
-}
-
-- (void)presentTagsLoadingErrorAlertWithOkBlock:(nonnull MWMVoidBlock)okBlock
-                                    cancelBlock:(nonnull MWMVoidBlock)cancelBlock
-{
-  [self displayAlert:[MWMAlert tagsLoadingErrorAlertWithOkBlock:okBlock cancelBlock:cancelBlock]];
-}
-
 - (void)presentBugReportAlertWithTitle:(nonnull NSString *)title
 {
   [self displayAlert:[MWMAlert bugReportAlertWithTitle:title]];

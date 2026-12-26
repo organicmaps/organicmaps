@@ -90,20 +90,9 @@ public class OnmapDownloader
         }
       };
 
-  private static boolean isMapDownloading(@Nullable CountryItem country)
-  {
-    if (country == null)
-      return false;
-
-    boolean enqueued = country.status == CountryItem.STATUS_ENQUEUED;
-    boolean progress = country.status == CountryItem.STATUS_PROGRESS;
-    boolean applying = country.status == CountryItem.STATUS_APPLYING;
-    return enqueued || progress || applying;
-  }
-
   private void refreshMapProgress()
   {
-    if (!isMapDownloading(mCurrentCountry) || mCurrentCountry.present)
+    if (mCurrentCountry == null || mCurrentCountry.present || !mCurrentCountry.isDownloadActive())
       return;
 
     long[] progress = MapManager.getOverallProgressBytes(new String[] {mCurrentCountry.id});
@@ -116,18 +105,17 @@ public class OnmapDownloader
     if (showFrame)
     {
       boolean enqueued = (mCurrentCountry.status == CountryItem.STATUS_ENQUEUED);
-      boolean progress = (mCurrentCountry.status == CountryItem.STATUS_PROGRESS
-                          || mCurrentCountry.status == CountryItem.STATUS_APPLYING);
+      boolean active = mCurrentCountry.isDownloadActive();
       boolean failed = (mCurrentCountry.status == CountryItem.STATUS_FAILED);
 
-      showFrame = (enqueued || progress || failed || mCurrentCountry.status == CountryItem.STATUS_DOWNLOADABLE);
+      showFrame = (active || failed || mCurrentCountry.status == CountryItem.STATUS_DOWNLOADABLE);
 
       if (showFrame)
       {
         boolean hasParent = !CountryItem.isRoot(mCurrentCountry.topmostParentId);
 
-        UiUtils.showIf(progress || enqueued, mProgress);
-        UiUtils.showIf(!progress && !enqueued, mButton);
+        UiUtils.showIf(active, mProgress);
+        UiUtils.showIf(!active, mButton);
         UiUtils.showIf(hasParent, mParent);
 
         if (hasParent)
@@ -137,7 +125,7 @@ public class OnmapDownloader
 
         String sizeText;
 
-        if (progress)
+        if (active && !enqueued)
         {
           mProgress.setPending(false);
           mProgress.setProgress(Math.round(mCurrentCountry.progress));

@@ -159,7 +159,7 @@
                         <constraint firstAttribute="width" constant="56" id="ehZ-Oc-96g"/>
                         <constraint firstAttribute="height" constant="56" id="p3i-Ly-sTx"/>
                     </constraints>
-                    <state key="normal" image="ic_routing_search_light"/>
+                    <state key="normal" image="ic_routing_search"/>
                     <userDefinedRuntimeAttributes>
                         <userDefinedRuntimeAttribute type="string" keyPath="styleName" value="ButtonMapBookmarks"/>
                     </userDefinedRuntimeAttributes>
@@ -270,7 +270,7 @@
                         <constraint firstAttribute="width" constant="56" id="IJq-4U-XHW"/>
                         <constraint firstAttribute="height" constant="56" id="cvr-aL-Qfk"/>
                     </constraints>
-                    <state key="normal" image="ic_routing_search_light"/>
+                    <state key="normal" image="ic_routing_search"/>
                     <connections>
                         <action selector="searchMainButtonTouchUpInside" destination="iN0-l3-epB" eventType="touchUpInside" id="gd5-zu-3i5"/>
                     </connections>
@@ -354,6 +354,6 @@
         <image name="ic_routing_food_on" width="24" height="24"/>
         <image name="ic_routing_fuel_on" width="24" height="24"/>
         <image name="ic_routing_parking_on" width="24" height="24"/>
-        <image name="ic_routing_search_light" width="56" height="56"/>
+        <image name="ic_routing_search" width="56" height="56"/>
     </resources>
 </document>

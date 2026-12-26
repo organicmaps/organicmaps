@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <memory>
 #include <sstream>
+#include <utility>
 #include <vector>
 
 std::map<TransitType, std::string> const kTransitSymbols = {{TransitType::Subway, "transit_subway"},
@@ -244,28 +245,32 @@ bool TransitStepInfo::IsEqualType(TransitStepInfo const & ts) const
   return true;
 }
 
-void TransitRouteInfo::AddStep(TransitStepInfo const & step, bool allowMerge)
+void TransitStepInfo::AddEdgeStops(std::string_view from, std::string_view to)
 {
-  if (allowMerge && !m_steps.empty() && m_steps.back().IsEqualType(step))
-  {
-    auto & back = m_steps.back();
-    back.m_distanceInMeters += step.m_distanceInMeters;
-    back.m_timeInSec += step.m_timeInSec;
-    if (!back.m_endStopName.empty())
-      back.m_intermediateStopNames.push_back(back.m_endStopName);
-    back.m_endStopName = step.m_endStopName;
-    back.m_stopCount += step.m_stopCount;
-  }
-  else
-  {
-    m_steps.push_back(step);
-  }
+  if (m_stopNames.empty())
+    m_stopNames.emplace_back(from);
+  m_stopNames.emplace_back(to);
+}
 
+TransitStepInfo & TransitRouteInfo::AddStep(TransitStepInfo step, bool allowMerge)
+{
   if (step.m_type == TransitType::Pedestrian)
   {
     m_totalPedestrianDistInMeters += step.m_distanceInMeters;
     m_totalPedestrianTimeInSec += step.m_timeInSec;
   }
+
+  if (allowMerge && !m_steps.empty() && m_steps.back().IsEqualType(step))
+  {
+    auto & back = m_steps.back();
+    back.m_distanceInMeters += step.m_distanceInMeters;
+    back.m_timeInSec += step.m_timeInSec;
+  }
+  else
+  {
+    m_steps.push_back(std::move(step));
+  }
+  return m_steps.back();
 }
 
 void TransitRouteInfo::UpdateDistanceStrings()
@@ -349,7 +354,7 @@ TransitRouteInfo const & TransitRouteDisplay::GetRouteInfo()
 
 namespace
 {
-std::string GetStopName(SubrouteSegmentParams const & ssp, routing::transit::Stop const & stop)
+std::string_view GetStopName(SubrouteSegmentParams const & ssp, routing::transit::Stop const & stop)
 {
   if (stop.GetFeatureId() == kInvalidFeatureId)
     return {};
@@ -380,13 +385,11 @@ void TransitRouteDisplay::AddEdgeSubwayForSubroute(routing::RouteSegment const &
   auto const & stop1 = ssp.m_displayInfo.m_stopsSubway.at(edge.m_stop1Id);
   auto const & stop2 = ssp.m_displayInfo.m_stopsSubway.at(edge.m_stop2Id);
 
-  TransitStepInfo step(sp.m_transitType, ssp.m_distance, ssp.m_time, number, ColorToARGB(currentColor));
-  step.m_lineNumber = line.GetNumber();
-  step.m_startStopName = GetStopName(ssp, stop1);
-  step.m_endStopName = GetStopName(ssp, stop2);
-  step.m_stopCount = 1;
   // Different routed lines can share a badge and still require a transfer.
-  m_routeInfo.AddStep(step, sp.m_lastLineId == currentLineId);
+  auto & step = m_routeInfo.AddStep({sp.m_transitType, ssp.m_distance, ssp.m_time, number, ColorToARGB(currentColor)},
+                                    sp.m_lastLineId == currentLineId);
+  step.m_lineNumber = line.GetNumber();
+  step.AddEdgeStops(GetStopName(ssp, stop1), GetStopName(ssp, stop2));
   bool const isTransfer1 = stop1.GetTransferId() != routing::transit::kInvalidTransferId;
   bool const isTransfer2 = stop2.GetTransferId() != routing::transit::kInvalidTransferId;
 
@@ -451,9 +454,8 @@ void TransitRouteDisplay::AddEdgeSubwayForSubroute(routing::RouteSegment const &
 
     if (stop1.GetFeatureId() != kInvalidFeatureId)
     {
-      auto const fid = FeatureID(ssp.m_mwmId, stop1.GetFeatureId());
-      sp.m_transitMarkInfo.m_featureId = fid;
-      sp.m_transitMarkInfo.m_titles.emplace_back(ssp.m_displayInfo.m_features.at(fid).m_title,
+      sp.m_transitMarkInfo.m_featureId = FeatureID(ssp.m_mwmId, stop1.GetFeatureId());
+      sp.m_transitMarkInfo.m_titles.emplace_back(step.m_stopNames.front(),
                                                  df::GetTransitTextColorName(line.GetColor()));
     }
   }
@@ -494,10 +496,8 @@ void TransitRouteDisplay::AddEdgeSubwayForSubroute(routing::RouteSegment const &
   sp.m_transitMarkInfo.m_point = sp.m_marker.m_position;
   if (stop2.GetFeatureId() != kInvalidFeatureId)
   {
-    auto const fid = FeatureID(ssp.m_mwmId, stop2.GetFeatureId());
-    sp.m_transitMarkInfo.m_featureId = fid;
-    sp.m_transitMarkInfo.m_titles.emplace_back(ssp.m_displayInfo.m_features.at(fid).m_title,
-                                               df::GetTransitTextColorName(line.GetColor()));
+    sp.m_transitMarkInfo.m_featureId = FeatureID(ssp.m_mwmId, stop2.GetFeatureId());
+    sp.m_transitMarkInfo.m_titles.emplace_back(step.m_stopNames.back(), df::GetTransitTextColorName(line.GetColor()));
   }
 }
 

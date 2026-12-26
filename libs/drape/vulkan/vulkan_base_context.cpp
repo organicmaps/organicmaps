@@ -683,17 +683,17 @@ void VulkanBaseContext::SetScissor(uint32_t x, uint32_t y, uint32_t w, uint32_t 
 
 void VulkanBaseContext::SetDepthTestEnabled(bool enabled)
 {
-  m_pipelineKey.m_depthStencil.SetDepthTestEnabled(enabled);
+  m_pipelineKey.m_depthStencil.m_depthEnabled = enabled;
 }
 
 void VulkanBaseContext::SetDepthTestFunction(TestFunction depthFunction)
 {
-  m_pipelineKey.m_depthStencil.SetDepthTestFunction(depthFunction);
+  m_pipelineKey.m_depthStencil.m_depthFunction = depthFunction;
 }
 
 void VulkanBaseContext::SetStencilTestEnabled(bool enabled)
 {
-  m_pipelineKey.m_depthStencil.SetStencilTestEnabled(enabled);
+  m_pipelineKey.m_depthStencil.m_stencilEnabled = enabled;
 }
 
 void VulkanBaseContext::SetStencilFunction(StencilFace face, TestFunction stencilFunction)

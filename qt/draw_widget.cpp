@@ -662,8 +662,13 @@ void DrawWidget::RoutePointFromPlace(RouteMarkType type, m2::PointD const & merc
 
 void DrawWidget::RouteAlongTrack(kml::TrackId trackId)
 {
-  m_guideTracks.clear();
-  m_guideTracks[trackId].push_back(m_framework.GetBookmarkManager().GetTrack(trackId)->GetGeometry());
+  // The guide is a snapshot and can outlive the selected track.
+  if (auto const * track = m_framework.GetBookmarkManager().GetTrack(trackId))
+  {
+    m_guideTracks.clear();
+    m_guideTracks[trackId].push_back(track->GetGeometry());
+    m_guideTrackName = track->GetName();
+  }
   if (auto * mw = qobject_cast<MainWindow *>(parent()))
     mw->HidePlacePage();
 }

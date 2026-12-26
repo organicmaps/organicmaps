@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">Locuri preferate</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">Divertisment</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">Apă</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">Sunt aici pe Organic Maps</string>
@@ -10,6 +20,56 @@
     <string name="share_get_om">Obține Organic Maps</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">Deschidere în altă aplicație</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">Trasee</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Zone</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">h</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">min</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">z</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">s</string>
+    <string name="toll_road">Drum cu plată</string>
+    <string name="unpaved_road">Drum neasfaltat</string>
+    <string name="ferry_crossing">Trecere cu bac</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_steps">Scări</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_gate">Poartă</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_lift_gate">Barieră cu braț</string>
+    <string name="week_ago_sorttype">Acum o săptămână</string>
+    <string name="month_ago_sorttype">Acum o lună</string>
+    <string name="moremonth_ago_sorttype">Acum mai mult de o lună</string>
+    <string name="moreyear_ago_sorttype">Cu mai mult de un an în urmă</string>
+    <string name="near_me_sorttype">Lângă mine</string>
+    <string name="others_sorttype">Altele</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">Mâncare</string>
+    <string name="tourist_places">Obiective turistice</string>
+    <string name="museums">Muzee</string>
+    <string name="parks">Parcuri</string>
+    <string name="swim_places">Înot</string>
+    <string name="mountains">Munți</string>
+    <string name="animals">Animale</string>
+    <string name="hotels">Hoteluri</string>
+    <string name="buildings">Clădiri</string>
+    <string name="money">Bani</string>
+    <string name="shops">Magazine</string>
+    <string name="parkings">Parcări</string>
+    <string name="fuel_places">Benzinării</string>
+    <string name="medicine">Farmacii</string>
+    <string name="religious_places">Locuri sfinte</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

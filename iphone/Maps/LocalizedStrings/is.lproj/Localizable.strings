@@ -894,14 +894,8 @@
 "downloader_process" = "Sæki %@…";
 "downloader_applying" = "Virkja %@…";
 "bookmarks_error_title_list_name_too_long" = "Þetta heiti er of langt";
-"bookmarks_detect_title" = "Nýjar skrár fundust";
-"button_convert" = "Umbreyta";
-"bookmarks_convert_error_title" = "Villa";
-"bookmarks_convert_error_message" = "Sumum skrám var ekki umbreytt.";
-"title_error_downloading_bookmarks" = "Villa kom upp";
 "popular_place" = "Vinsælt";
 "hide_from_map" = "Fela á korti";
-"tags_loading_error_subtitle" = "Villa kom upp við að hlaða inn merkjum, reyndu aftur";
 "trip_start" = "Hefjumst handa";
 "pick_destination" = "Ákvörðunarstaður";
 "search_results" = "Leitarniðurstöður";

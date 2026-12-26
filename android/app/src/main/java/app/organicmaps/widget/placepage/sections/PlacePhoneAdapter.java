@@ -18,11 +18,9 @@ public class PlacePhoneAdapter extends RecyclerView.Adapter<PlacePhoneAdapter.Vi
 {
   private final ArrayList<String> mPhoneData = new ArrayList<>();
 
-  public PlacePhoneAdapter() {}
-
-  public void refreshPhones(String phones)
+  public void refreshPhones(@NonNull String phones)
   {
-    if (TextUtils.isEmpty(phones))
+    if (phones.isEmpty() && mPhoneData.isEmpty())
       return;
 
     mPhoneData.clear();

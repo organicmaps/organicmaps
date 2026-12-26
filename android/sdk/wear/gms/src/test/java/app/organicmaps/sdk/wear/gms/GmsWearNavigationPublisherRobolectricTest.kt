@@ -318,6 +318,45 @@ class GmsWearNavigationPublisherRobolectricTest {
         verifyLookupCount(1)
     }
 
+    @Test
+    fun joiningWatchDoesNotPostponePendingHeartbeat() {
+        val first = mock(Node::class.java)
+        `when`(first.id).thenReturn("a")
+        val second = mock(Node::class.java)
+        `when`(second.id).thenReturn("b")
+        val capability = mock(CapabilityInfo::class.java)
+        `when`(capability.name).thenReturn(WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI)
+        `when`(capability.nodes).thenReturn(setOf(first))
+        val lookup = TaskCompletionSource<CapabilityInfo>().apply { setResult(capability) }.task
+        `when`(
+            capabilityClient.getCapability(
+                WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI,
+                CapabilityClient.FILTER_REACHABLE,
+            ),
+        ).thenReturn(lookup)
+        val publisher = startPublisher()
+        val listener = ArgumentCaptor.forClass(CapabilityClient.OnCapabilityChangedListener::class.java)
+        verify(capabilityClient).addListener(listener.capture(), eq(WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI))
+        onMainThread { publisher.publish(WearNavigationDetails(nextStreet = "Main street")) }
+        mainLooper.idleFor(1_500L, TimeUnit.MILLISECONDS)
+        `when`(capability.nodes).thenReturn(setOf(first, second))
+        onMainThread { listener.value.onCapabilityChanged(capability) }
+
+        fun verifyCount(watch: String, count: Int) {
+            verify(messageClient, times(count)).sendMessage(
+                eq(watch),
+                eq(WearNavigationData.PATH_NAVIGATION_DETAILS),
+                any(ByteArray::class.java),
+            )
+        }
+        verifyCount("a", 1)
+        verifyCount("b", 1)
+        mainLooper.idleFor(500L, TimeUnit.MILLISECONDS)
+        verifyCount("a", 2)
+        mainLooper.idleFor(31L, TimeUnit.SECONDS)
+        verifyCount("a", 15)
+    }
+
     private fun createPublisher(): GmsWearNavigationPublisher {
         lateinit var publisher: GmsWearNavigationPublisher
         onMainThread {

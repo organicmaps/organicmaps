@@ -894,14 +894,8 @@
 "downloader_process" = "%@ डाउनलोड करत आहे…";
 "downloader_applying" = "%@ लागू करत आहे…";
 "bookmarks_error_title_list_name_too_long" = "हे नाव अति लांब आहे";
-"bookmarks_detect_title" = "नवीन फाइल आढळल्या";
-"button_convert" = "रूपांतरित करा";
-"bookmarks_convert_error_title" = "त्रुटी";
-"bookmarks_convert_error_message" = "काही फायली रूपांतरित झाल्या नाहीत.";
-"title_error_downloading_bookmarks" = "त्रुटी आढळली";
 "popular_place" = "लोकप्रिय";
 "hide_from_map" = "नकाशावरून लपवा";
-"tags_loading_error_subtitle" = "टॅग लोड करताना त्रुटी आढळली, कृपया पुन्हा प्रयत्न करा";
 "trip_start" = "चल जाऊया";
 "pick_destination" = "गंतव्यस्थाना";
 "search_results" = "शोध परिणाम";

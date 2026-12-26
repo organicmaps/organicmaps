@@ -894,14 +894,8 @@
 "downloader_process" = "Laai tans %@ af…";
 "downloader_applying" = "Pas tans %@ toe…";
 "bookmarks_error_title_list_name_too_long" = "Die naam is te lank";
-"bookmarks_detect_title" = "Nuwe lêers is bespeur";
-"button_convert" = "Skakel om";
-"bookmarks_convert_error_title" = "Fout";
-"bookmarks_convert_error_message" = "Sommige lêers is nie omgeskakel nie.";
-"title_error_downloading_bookmarks" = "’n Fout het voorgekom";
 "popular_place" = "Gewild";
 "hide_from_map" = "Versteek van die kaart";
-"tags_loading_error_subtitle" = "’n Fout het voorgekom toe etikette gelaai word, probeer weer";
 "trip_start" = "Kom ons gaan";
 "pick_destination" = "Bestemming";
 "search_results" = "Soekresultate";

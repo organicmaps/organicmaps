@@ -894,14 +894,8 @@
 "downloader_process" = "%@ downloaden…";
 "downloader_applying" = "%@ toepassen…";
 "bookmarks_error_title_list_name_too_long" = "Deze naam is te lang";
-"bookmarks_detect_title" = "Nieuwe bestanden gedetecteerd";
-"button_convert" = "Zet om";
-"bookmarks_convert_error_title" = "Fout";
-"bookmarks_convert_error_message" = "Sommige bestanden zijn niet geconverteerd.";
-"title_error_downloading_bookmarks" = "Er is een fout opgetreden";
 "popular_place" = "Populair";
 "hide_from_map" = "Verberg van de kaart";
-"tags_loading_error_subtitle" = "Er is een fout opgetreden tijdens het laden van tags, probeer het opnieuw";
 "trip_start" = "Laten we gaan";
 "pick_destination" = "Bestemming";
 "search_results" = "Zoekresultaten";

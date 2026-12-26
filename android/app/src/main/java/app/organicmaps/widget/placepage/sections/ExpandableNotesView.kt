@@ -30,7 +30,6 @@ import androidx.core.net.toUri
 import androidx.core.text.HtmlCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
-import androidx.fragment.app.FragmentManager
 import app.organicmaps.R
 import app.organicmaps.sdk.util.NetworkPolicy
 import app.organicmaps.sdk.util.StringUtils
@@ -75,18 +74,6 @@ class ExpandableNotesView @JvmOverloads constructor(
     // Written and read on the main thread only (setHtmlInternal + clearInternal + checkNetworkPolicy
     // callback are all main-thread), so unlike networkAllowed it doesn't need @Volatile.
     private var loadGeneration: Int = 0
-
-    private val networkDialogPresenter = object : NetworkPolicy.DialogPresenter {
-        override fun showDialogIfNeeded(
-            fm: FragmentManager,
-            listener: NetworkPolicy.NetworkPolicyListener,
-            policy: NetworkPolicy,
-            isToday: Boolean,
-        ) = StackedButtonDialogFragment.showDialogIfNeeded(fm, listener, policy, isToday)
-
-        override fun showDialog(fm: FragmentManager, listener: NetworkPolicy.NetworkPolicyListener) =
-            StackedButtonDialogFragment.showDialog(fm, listener)
-    }
 
     private val webViewTapDetector by lazy {
         GestureDetector(
@@ -250,12 +237,12 @@ class ExpandableNotesView @JvmOverloads constructor(
         if (activity != null && HTTP_RESOURCE_REGEX.containsMatchIn(html)) {
             var isResolved = false
             NetworkPolicy.checkNetworkPolicy(
-                networkDialogPresenter,
+                StackedButtonDialogFragment::showDialog,
                 activity.supportFragmentManager,
-            ) { policy ->
+            ) { allowed ->
                 isResolved = true
                 if (generation != loadGeneration || wvNotes !== webView) return@checkNetworkPolicy
-                networkAllowed = policy.canUseNetwork()
+                networkAllowed = allowed
                 loadHtmlIntoWebView(webView, page)
             }
             // Hide the previous description while the policy dialog is open. Unlike about:blank,

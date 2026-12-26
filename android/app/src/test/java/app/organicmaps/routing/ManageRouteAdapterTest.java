@@ -67,9 +67,9 @@ public class ManageRouteAdapterTest
     when(resources.obtainTypedArray(R.array.route_stop_icons)).thenReturn(icons);
     when(icons.length()).thenReturn(20);
     when(context.getString(R.string.navigate_track_entry)).thenReturn("Selected point");
-    when(context.getString(R.string.navigate_track_start)).thenReturn("Track start");
-    when(context.getString(R.string.navigate_track_section_start)).thenReturn("Section start");
-    when(context.getString(R.string.navigate_track_finish)).thenReturn("Track finish");
+    when(context.getString(app.organicmaps.routing.R.string.navigate_track_start)).thenReturn("Track start");
+    when(context.getString(app.organicmaps.routing.R.string.navigate_track_section_start)).thenReturn("Section start");
+    when(context.getString(app.organicmaps.routing.R.string.navigate_track_finish)).thenReturn("Track finish");
     return context;
   }
 
@@ -78,6 +78,24 @@ public class ManageRouteAdapterTest
     final ManageRouteAdapter adapter = spy(new ManageRouteAdapter(context, new RouteMarkData[0], listener));
     doNothing().when(adapter).notifyDataSetChanged();
     return adapter;
+  }
+
+  @Test
+  public void unchangedRowsKeepNewCoordinatesWithoutRebinding()
+  {
+    final ManageRouteAdapter adapter = adapter(trackContext(), mock(ManageRouteAdapter.ManageRouteListener.class));
+    adapter.setRoutePoints(new RouteMarkData[] {point("A", RouteMarkType.Start, 0)});
+    adapter.setRoutePoints(
+        new RouteMarkData[] {new RouteMarkData("A", "", RouteMarkType.Start, 0, true, false, false, 1, 2)});
+    assertEquals(2, adapter.getRoutePoints().get(0).mLon, 0);
+    verify(adapter, times(1)).notifyDataSetChanged();
+
+    adapter.setRoutePoints(
+        new RouteMarkData[] {new RouteMarkData("A", "", RouteMarkType.Start, 0, true, true, false, 1, 2)});
+    adapter.setTrackPoints(track("Ridge", false));
+    adapter.setTrackPoints(track("Ridge", false));
+    adapter.setTrackPoints(track("Ridge", true));
+    verify(adapter, times(4)).notifyDataSetChanged();
   }
 
   @Test

@@ -1,5 +1,4 @@
 #include "coding/mmap_reader.hpp"
-#include "coding/memory_region.hpp"
 
 #include "base/scope_guard.hpp"
 
@@ -104,19 +103,33 @@ private:
 #endif
 };
 
-MmapReader::MmapReader(std::string const & fileName, Advice advice)
-  : MmapReader(fileName, std::make_shared<MmapData>(fileName, advice))
-{}
+class MmapReader::Region final : public MemoryRegion
+{
+public:
+  Region(std::shared_ptr<MmapData> data, uint64_t offset, size_t size)
+    : m_data(std::move(data))
+    , m_offset(offset)
+    , m_size(size)
+  {}
 
-MmapReader::MmapReader(std::string const & fileName, std::shared_ptr<MmapData> data)
-  : base_type(fileName)
-  , m_data(std::move(data))
+  uint64_t Size() const override { return m_size; }
+  uint8_t const * ImmutableData() const override { return m_data->m_memory + m_offset; }
+
+private:
+  std::shared_ptr<MmapData> m_data;
+  uint64_t m_offset;
+  size_t m_size;
+};
+
+MmapReader::MmapReader(std::string const & fileName, Advice advice)
+  : ModelReader(fileName)
+  , m_data(std::make_shared<MmapData>(fileName, advice))
   , m_offset(0)
   , m_size(m_data->m_size)
 {}
 
 MmapReader::MmapReader(MmapReader const & reader, uint64_t offset, uint64_t size)
-  : base_type(reader.GetName())
+  : ModelReader(reader.GetName())
   , m_data(reader.m_data)
   , m_offset(offset)
   , m_size(size)
@@ -136,7 +149,7 @@ void MmapReader::Read(uint64_t pos, void * p, size_t size) const
 std::unique_ptr<MemoryRegion> MmapReader::GetMemoryRegion(uint64_t pos, size_t size) const
 {
   CheckPosAndSize(pos, size);
-  return std::make_unique<MappedMemoryRegion>(m_data->m_memory + m_offset + pos, size, m_data);
+  return std::make_unique<Region>(m_data, m_offset + pos, size);
 }
 
 std::unique_ptr<Reader> MmapReader::CreateSubReader(uint64_t pos, uint64_t size) const

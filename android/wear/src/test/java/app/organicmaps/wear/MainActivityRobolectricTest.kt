@@ -107,7 +107,52 @@ class MainActivityRobolectricTest {
         deliverDetails(activity, "Before pause")
         controller.pause()
         assertFalse(containsText(activity.window.decorView, "Before pause"))
-        controller.stop().destroy()
+        deliverDetails(activity, "While paused")
+        assertFalse(containsText(activity.window.decorView, "While paused"))
+        controller.resume()
+        mainLooper.idle()
+        deliverDetails(activity, "After resume")
+        assertTrue(containsText(activity.window.decorView, "After resume"))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun navigationRefreshPreservesDetailsUntilNormalModeClearsAndRejectsThem() {
+        phoneOnline = true
+        val controller = createActivity()
+        val activity = controller.get()
+        mainLooper.idle()
+        deliverDetails(activity, "Old route")
+        activity.onCapabilityChanged(reachablePhone)
+        mainLooper.idle()
+        assertTrue(containsText(activity.window.decorView, "Old route"))
+
+        phoneOnline = false
+        activity.onCapabilityChanged(reachablePhone)
+        mainLooper.idle()
+        assertFalse(containsText(activity.window.decorView, "Old route"))
+        deliverDetails(activity, "Stale route")
+        assertFalse(containsText(activity.window.decorView, "Stale route"))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun previousResumeCannotActivateCapabilityBeforeNewListenerIsReady() {
+        val first = TaskCompletionSource<Void>()
+        val second = TaskCompletionSource<Void>()
+        `when`(messageClient.addListener(any(MessageClient.OnMessageReceivedListener::class.java)))
+            .thenReturn(first.task, second.task)
+
+        val controller = createActivity()
+        controller.pause().resume()
+        first.setResult(null)
+        mainLooper.idle()
+        verify(capabilityClient, never()).addLocalCapability(WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI)
+
+        second.setResult(null)
+        mainLooper.idle()
+        verify(capabilityClient).addLocalCapability(WearNavigationData.CAPABILITY_ACTIVE_WATCH_UI)
+        controller.pause().stop().destroy()
     }
 
     @Test

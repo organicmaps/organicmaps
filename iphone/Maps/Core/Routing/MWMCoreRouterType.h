@@ -24,6 +24,6 @@ static inline MWMRouterType routerType(routing::RouterType type)
   case routing::RouterType::Pedestrian: return MWMRouterTypePedestrian;
   case routing::RouterType::Bicycle: return MWMRouterTypeBicycle;
   case routing::RouterType::Ruler: return MWMRouterTypeRuler;
-  default: ASSERT(false, ("Invalid routing type")); return MWMRouterTypeVehicle;
+  default: CHECK(false, ("Invalid routing type", type)); return MWMRouterTypeVehicle;
   }
 }

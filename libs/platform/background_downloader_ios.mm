@@ -126,29 +126,27 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
     _claimedPaths = [NSMutableSet set];
 
     [_session getAllTasksWithCompletionHandler:^(NSArray<__kindof NSURLSessionTask *> * _Nonnull downloadTasks) {
-      dispatch_async(dispatch_get_main_queue(), ^{
-        // The snapshot can be older than the requests and cancellations made since it was taken.
-        for (NSURLSessionTask * downloadTask in downloadTasks)
-        {
-          if (self.tasks[@(downloadTask.taskIdentifier)] ||
-              [self.cancelledTasks containsObject:@(downloadTask.taskIdentifier)] ||
-              downloadTask.state == NSURLSessionTaskStateCanceling ||
-              downloadTask.state == NSURLSessionTaskStateCompleted)
-            continue;
+      // The snapshot can be older than the requests and cancellations made since it was taken.
+      for (NSURLSessionTask * downloadTask in downloadTasks)
+      {
+        if (self.tasks[@(downloadTask.taskIdentifier)] ||
+            [self.cancelledTasks containsObject:@(downloadTask.taskIdentifier)] ||
+            downloadTask.state == NSURLSessionTaskStateCanceling ||
+            downloadTask.state == NSURLSessionTaskStateCompleted)
+          continue;
 
-          // A task of the previous app session duplicating a request of this one is cancelled: the caller holds
-          // the identifier of the issued task, and the restored partial progress is lost.
-          // So is a task without a request URL (currentRequest is nullable): no request can re-attach it.
-          NSString * urlPath = downloadTask.currentRequest.URL.path;
-          if (urlPath == nil || [self isSupersededTask:downloadTask] || [self hasTaskWithUrlPath:urlPath])
-          {
-            [downloadTask cancel];
-            [self.cancelledTasks addObject:@(downloadTask.taskIdentifier)];
-            continue;
-          }
-          [self.restoredTasks setObject:downloadTask forKey:urlPath];
+        // A task of the previous app session duplicating a request of this one is cancelled: the caller holds
+        // the identifier of the issued task, and the restored partial progress is lost.
+        // So is a task without a request URL (currentRequest is nullable): no request can re-attach it.
+        NSString * urlPath = downloadTask.currentRequest.URL.path;
+        if (urlPath == nil || [self isSupersededTask:downloadTask] || [self hasTaskWithUrlPath:urlPath])
+        {
+          [downloadTask cancel];
+          [self.cancelledTasks addObject:@(downloadTask.taskIdentifier)];
+          continue;
         }
-      });
+        [self.restoredTasks setObject:downloadTask forKey:urlPath];
+      }
     }];
   }
 

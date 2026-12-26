@@ -3,6 +3,7 @@
 #import "EAGLView.h"
 #import "MWMAuthorizationCommon.h"
 #import "MWMCoreRouterType.h"
+#import "MWMEditorHelper.h"
 #import "MWMFrameworkListener.h"
 #import "MWMFrameworkObservers.h"
 #import "MWMMapViewControlsManager.h"
@@ -11,7 +12,6 @@
 #import "MWMSearch+CoreSpotlight.h"
 #import "MWMTextToSpeech.h"
 #import "MapViewController.h"
-#import "NSDate+TimeDistance.h"
 #import "SwiftBridge.h"
 
 #import <CoreSpotlight/CoreSpotlight.h>
@@ -31,14 +31,6 @@
 
 namespace
 {
-NSString * const kUDLastLaunchDateKey = @"LastLaunchDate";
-NSString * const kUDSessionsCountKey = @"SessionsCount";
-NSString * const kUDFirstVersionKey = @"FirstVersion";
-NSString * const kUDLastShareRequstDate = @"LastShareRequestDate";
-NSString * const kUDAutoNightModeOff = @"AutoNightModeOff";
-NSString * const kIOSIDFA = @"IFA";
-NSString * const kBundleVersion = @"BundleVersion";
-
 /// Adds needed localized strings to C++ code
 /// @TODO Refactor localization mechanism to make it simpler
 void InitLocalizedStrings()
@@ -64,7 +56,6 @@ using namespace osm_auth_ios;
 
 @property(nonatomic) NSInteger standbyCounter;
 @property(nonatomic) BOOL standbyDisabledForDownloads;
-@property(nonatomic) MWMBackgroundFetchScheduler * backgroundFetchScheduler;
 
 @end
 
@@ -100,7 +91,6 @@ using namespace osm_auth_ios;
 
 - (void)commonInit
 {
-  InitLocalizedStrings();
   GetFramework().SetupMeasurementSystem();
   [[MWMStorage sharedStorage] addObserver:self];
   [MapsAppDelegate customizeAppearance];
@@ -145,10 +135,7 @@ using namespace osm_auth_ios;
 
   [self commonInit];
 
-  if ([FirstSession isFirstSession])
-    [self firstLaunchSetup];
-  else
-    [self incrementSessionCount];
+  [FirstSession isFirstSession];
   [self enableTTSForTheFirstTime];
 
   if (![MapsAppDelegate isTestsEnvironment])
@@ -165,17 +152,6 @@ using namespace osm_auth_ios;
   completionHandler(YES);
 }
 
-- (void)runBackgroundTasks:(NSArray<BackgroundFetchTask *> * _Nonnull)tasks
-         completionHandler:(void (^_Nullable)(UIBackgroundFetchResult))completionHandler
-{
-  self.backgroundFetchScheduler = [[MWMBackgroundFetchScheduler alloc] initWithTasks:tasks
-                                                                   completionHandler:^(UIBackgroundFetchResult result) {
-                                                                     if (completionHandler)
-                                                                       completionHandler(result);
-                                                                   }];
-  [self.backgroundFetchScheduler run];
-}
-
 - (void)applicationWillTerminate:(UIApplication *)application
 {
   [self.mapViewController onTerminate];
@@ -188,9 +164,7 @@ using namespace osm_auth_ios;
   LOG(LINFO, ("applicationDidEnterBackground - begin"));
   [DeepLinkHandler.shared reset];
 
-  auto tasks = @[[[MWMBackgroundEditsUpload alloc] init]];
-  [self runBackgroundTasks:tasks completionHandler:nil];
-
+  [MWMEditorHelper uploadEditsInBackground:UIApplication.sharedApplication];
   [MWMRouter saveRouteIfNeeded];
   LOG(LINFO, ("applicationDidEnterBackground - end"));
 }
@@ -377,46 +351,6 @@ using namespace osm_auth_ios;
   _standbyCounter = MAX(0, standbyCounter);
   dispatch_async(dispatch_get_main_queue(),
                  ^{ [UIApplication sharedApplication].idleTimerDisabled = (self.standbyCounter != 0); });
-}
-
-#pragma mark - Alert logic
-
-- (void)firstLaunchSetup
-{
-  NSString * currentVersion = [NSBundle.mainBundle objectForInfoDictionaryKey:(NSString *)kCFBundleVersionKey];
-  NSUserDefaults * standartDefaults = NSUserDefaults.standardUserDefaults;
-  [standartDefaults setObject:currentVersion forKey:kUDFirstVersionKey];
-  [standartDefaults setInteger:1 forKey:kUDSessionsCountKey];
-  [standartDefaults setObject:NSDate.date forKey:kUDLastLaunchDateKey];
-}
-
-- (void)incrementSessionCount
-{
-  NSUserDefaults * standartDefaults = NSUserDefaults.standardUserDefaults;
-  NSUInteger sessionCount = [standartDefaults integerForKey:kUDSessionsCountKey];
-  NSUInteger const kMaximumSessionCountForShowingShareAlert = 50;
-  if (sessionCount > kMaximumSessionCountForShowingShareAlert)
-    return;
-
-  NSDate * lastLaunchDate = [standartDefaults objectForKey:kUDLastLaunchDateKey];
-  if (lastLaunchDate.daysToNow > 0)
-  {
-    sessionCount++;
-    [standartDefaults setInteger:sessionCount forKey:kUDSessionsCountKey];
-    [standartDefaults setObject:NSDate.date forKey:kUDLastLaunchDateKey];
-  }
-}
-
-#pragma mark - Rate
-
-- (BOOL)userIsNew
-{
-  NSString * currentVersion = [NSBundle.mainBundle objectForInfoDictionaryKey:(NSString *)kCFBundleVersionKey];
-  NSString * firstVersion = [NSUserDefaults.standardUserDefaults stringForKey:kUDFirstVersionKey];
-  if (!firstVersion.length || firstVersionIsLessThanSecond(firstVersion, currentVersion))
-    return NO;
-
-  return YES;
 }
 
 @end
