@@ -29,7 +29,7 @@ public:
 
   Segment const & GetStartSegment() const { return m_startSegment; }
   Segment const & GetFinishSegment() const { return m_finishSegment; }
-  ms::LatLon const & GetPoint(Segment const & segment, bool front) const;
+  ms::LatLon GetPoint(Segment const & segment, bool front) const;
 
   RouteWeight CalcMiddleCrossMwmWeight(std::vector<Segment> const & path);
 

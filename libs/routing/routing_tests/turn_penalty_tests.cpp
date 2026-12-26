@@ -429,9 +429,42 @@ UNIT_CLASS_TEST(RestrictionTest, JointsStarter_RealFinishBeforeFirstJoint)
   RoutingResult<JointSegment, RouteWeight> result;
   TEST_EQUAL(Search().FindPathBidirectional(params, result), Search::Result::OK, ());
 
+  TEST_EQUAL(graph.GetPoint(graph.GetFinishJoint(), true), m_starter->GetPoint(finish, true /* front */), ());
+
   auto const path = graph.ReconstructPath(result.m_path);
   TEST_EQUAL(path.back(), finish, (path));
   TEST_EQUAL(std::ranges::count(path, finish), 1, (path));
+}
+
+// Like a leg of a cross-mwm route from the point on the border segment.
+UNIT_CLASS_TEST(RestrictionTest, JointsStarter_StartOnRealFinish)
+{
+  auto loader = make_unique<TestGeometryLoader>();
+  loader->AddRoad(0, true /* oneWay */, 50.0, {{0, 0}, {0.001, 0}, {0.002, 0}, {0.003, 0}});
+
+  traffic::TrafficCache const traffic;
+  Init(BuildWorldGraph(std::move(loader), CreateEstimatorForCar(traffic), {MakeJoint({{0, 0}}), MakeJoint({{0, 3}})}));
+  SetStarter(MakeFakeEnding(0, 1, {0.0015, 0}, *m_graph), MakeFakeEnding(0, 2, {0.0025, 0}, *m_graph));
+  m_starter->GetGraph().SetMode(WorldGraphMode::JointSingleMwm);
+
+  using Joints = IndexGraphStarterJoints<IndexGraphStarter>;
+  using Search = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+  Segment const finish(kTestNumMwmId, 0, 1, true /* forward */);
+  Joints graph(*m_starter, m_starter->GetStartSegment(), finish);
+  Search::ParamsForTests<> params(graph, graph.GetStartJoint(), graph.GetFinishJoint());
+  RoutingResult<JointSegment, RouteWeight> result;
+  TEST_EQUAL(Search().FindPathBidirectional(params, result), Search::Result::OK, ());
+
+  // Only the part of the finish segment.
+  auto path = graph.ReconstructPath(result.m_path);
+  TEST_EQUAL(std::ranges::count(path, finish), 0, (path));
+  TEST(m_starter->ConvertToReal(path.back()), (path));
+  TEST_EQUAL(path.back(), finish, (path));
+
+  // The backward wave finds the same.
+  Joints::EdgeListT edges;
+  graph.GetIngoingEdgesList({graph.GetFinishJoint(), {}}, edges);
+  TEST(std::ranges::any_of(edges, [&](auto const & e) { return e.GetTarget() == result.m_path[1]; }), ());
 }
 
 UNIT_CLASS_TEST(RestrictionTest, TurnPenalty_ConditionalPartOfSegment)
@@ -532,7 +565,7 @@ UNIT_TEST(TurnPenalty_UnequalBorderTwinPartOfSegment)
     {
       return m_inner.GetJunction(s, front);
     }
-    ms::LatLon const & GetPoint(Segment const & s, bool front) override { return m_inner.GetPoint(s, front); }
+    ms::LatLon GetPoint(Segment const & s, bool front) override { return m_inner.GetPoint(s, front); }
     bool IsOneWay(NumMwmId id, uint32_t f) override { return m_inner.IsOneWay(id, f); }
     void ClearCachedGraphs() override { m_inner.ClearCachedGraphs(); }
     void SetMode(WorldGraphMode mode) override { m_inner.SetMode(mode); }

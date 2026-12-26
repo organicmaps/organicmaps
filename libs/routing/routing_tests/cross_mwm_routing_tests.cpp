@@ -26,6 +26,7 @@
 
 #include "defines.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <fstream>
 #include <functional>
@@ -38,24 +39,9 @@ namespace cross_mwm_routing_tests
 {
 using namespace routing;
 
-/// Three maps in a row, so a car route from West to East is built in the LeapsOnly mode:
-///
-///       West      |       Middle        |     East
-///  S -----------  1 --+---------------- E ---------- F
-///            ---  2 --+                 |
-///            ---  3 --+                 |
-///                ...
-///
-/// Only the border road 1 is connected with the start inside West. The leaps from the start to the other ones are
-/// calculated in the Joints mode, i.e. through the neighbor maps.
-class CrossMwmFixture : public generator::tests_support::TestRawGenerator
+/// Three maps in a row (West, Middle, East), so a car route from West to East is built in the LeapsOnly mode.
+class CrossMwmMaps : public generator::tests_support::TestRawGenerator
 {
-  struct Way
-  {
-    uint64_t m_id;
-    std::vector<ms::LatLon> m_points;
-  };
-
   FrozenDataSource m_dataSource;
   traffic::TrafficCache m_traffic;
   std::shared_ptr<NumMwmIds> m_ids = std::make_shared<NumMwmIds>();
@@ -68,6 +54,28 @@ class CrossMwmFixture : public generator::tests_support::TestRawGenerator
     m_ids->RegisterFile(file);
     m_rects[name] = {mercator::FromLatLon(0, minLon), mercator::FromLatLon(2, maxLon)};
     m_tree->Add(m_ids->GetId(file), m_rects[name]);
+  }
+
+public:
+  using Tags = std::map<std::string, std::string>;
+  struct Way
+  {
+    uint64_t m_id;
+    std::vector<ms::LatLon> m_points;
+    Tags m_tags = {{"highway", "primary"}};
+  };
+
+  /// Called when the router looks for the neighbors of a map.
+  std::function<void()> m_onNeighborsLookup;
+  m2::PointD m_startDirection = m2::PointD::Zero();
+
+  CrossMwmMaps()
+  {
+    AddCountry("West", 0, 2);
+    AddCountry("Middle", 2, 4);
+    AddCountry("East", 4, 6);
+    // A neighbor of all the maps, which is not downloaded.
+    AddCountry("Absent", 0, 6);
   }
 
   /// The 2nd segment of each |crossings| way crosses the border: true if its forward direction enters the map.
@@ -89,7 +97,9 @@ class CrossMwmFixture : public generator::tests_support::TestRawGenerator
         osm << "<way id=\"" << way.m_id << "\">";
         for (auto const & pt : way.m_points)
           osm << "<nd ref=\"" << nodes.at(pt) << "\"/>";
-        osm << "<tag k=\"highway\" v=\"primary\"/></way>\n";
+        for (auto const & [key, value] : way.m_tags)
+          osm << "<tag k=\"" << key << "\" v=\"" << value << "\"/>";
+        osm << "</way>\n";
       }
       osm << "</osm>\n";
     }
@@ -111,48 +121,18 @@ class CrossMwmFixture : public generator::tests_support::TestRawGenerator
     CHECK_EQUAL(res.second, MwmSet::RegResult::Success, (name));
   }
 
-public:
-  /// Called when the router looks for the neighbors of a map.
-  std::function<void()> m_onNeighborsLookup;
-
-  explicit CrossMwmFixture(uint64_t borderRoadsCount = 2)
+  RouterResultCode Calculate(ms::LatLon const & start, ms::LatLon const & finish, RouterDelegate const & delegate,
+                             double expectedDistanceM)
   {
-    AddCountry("West", 0, 2);
-    AddCountry("Middle", 2, 4);
-    AddCountry("East", 4, 6);
-    // A neighbor of all the maps, which is not downloaded.
-    AddCountry("Absent", 0, 6);
-
-    // The border roads are in both maps, the others are in one map only.
-    std::vector<Way> west, middle;
-    std::map<uint64_t, bool> westCrossings, middleCrossings;
-    Way connector{100, {{1, 3.8}}};
-    for (uint64_t id = 1; id <= borderRoadsCount; ++id)
+    // Maps of one country: no penalty for crossing the borders.
+    auto const parentCountry = [](std::string const & name) -> std::string
     {
-      double const lat = 1 - 0.01 * (id - 1);
-      Way const border{id, {{lat, 1.8}, {lat, 1.9}, {lat, 2.1}, {lat, 2.2}}};
-      west.push_back(border);
-      middle.push_back(border);
-      westCrossings[id] = false;
-      middleCrossings[id] = true;
-      connector.m_points.push_back(border.m_points.back());
-    }
+      if (name == COUNTRIES_ROOT)
+        return {};
+      return name == "Country" ? COUNTRIES_ROOT : "Country";
+    };
 
-    uint64_t constexpr kEastBorderId = 101;
-    Way const eastBorder{kEastBorderId, {{1, 3.8}, {1, 3.9}, {1, 4.1}, {1, 4.2}}};
-
-    west.push_back({102, {{1, 0.5}, {1, 1.8}}});
-    middle.insert(middle.end(), {connector, eastBorder});
-    middleCrossings[kEastBorderId] = false;
-
-    BuildMap("West", west, westCrossings);
-    BuildMap("Middle", middle, middleCrossings);
-    BuildMap("East", {eastBorder, {103, {{1, 4.2}, {1, 5.5}}}}, {{kEastBorderId, true}});
-  }
-
-  RouterResultCode Calculate(RouterDelegate const & delegate)
-  {
-    IndexRouter router(VehicleType::Car, false /* loadAltitudes */, [](std::string const &) { return std::string(); },
+    IndexRouter router(VehicleType::Car, false /* loadAltitudes */, parentCountry,
                        [this](m2::PointD const & pt)
     {
       for (auto const * name : {"West", "Middle", "East"})
@@ -168,15 +148,76 @@ public:
 
     RoutesResult result;
     auto const code =
-        router.CalculateRoute(Checkpoints(mercator::FromLatLon(1, 0.6), mercator::FromLatLon(1, 5.4)), {},
+        router.CalculateRoute(Checkpoints(mercator::FromLatLon(start), mercator::FromLatLon(finish)), m_startDirection,
                               false /* adjustToPrevRoute */, false /* needAlternatives */, delegate, result);
     if (code == RouterResultCode::NoError)
     {
-      // The straight way from the start to the finish.
-      TEST_ALMOST_EQUAL_ABS(result.GetActive().GetRouteSegments().back().GetDistFromBeginningMeters(), 534'000.0,
-                            1000.0, ());
+      auto const & route = result.GetActive().GetRouteSegments();
+      TEST_ALMOST_EQUAL_ABS(route.back().GetDistFromBeginningMeters(), expectedDistanceM, 2000.0, ());
+      TEST_ALMOST_EQUAL_ABS(route.front().GetJunction().GetPoint(), mercator::FromLatLon(start),
+                            mercator::kPointEqualityEps, ());
     }
     return code;
+  }
+};
+
+///       West      |       Middle        |     East
+///  S -----------  1 --+---------------- E ---------- F
+///            ---  2 --+                 |
+///            ---  3 --+                 |
+///                ...
+///
+/// Only one border road is connected with the start inside West. The leaps from the start to the other ones are
+/// calculated in the Joints mode, i.e. through the neighbor maps.
+class CrossMwmFixture : public CrossMwmMaps
+{
+  static double GetLat(uint64_t borderRoad) { return 1 - 0.01 * (borderRoad - 1); }
+
+  double m_startLat;
+
+public:
+  struct Params
+  {
+    uint64_t m_borderRoadsCount = 2;
+    /// The border road, connected with the start.
+    uint64_t m_startRoad = 1;
+    Tags m_borderTags = {{"highway", "primary"}};
+  };
+
+  CrossMwmFixture() : CrossMwmFixture(Params{}) {}
+  explicit CrossMwmFixture(Params const & params) : m_startLat(GetLat(params.m_startRoad))
+  {
+    // The border roads are in both maps, the others are in one map only.
+    std::vector<Way> west, middle;
+    std::map<uint64_t, bool> westCrossings, middleCrossings;
+    Way connector{100, {{1, 3.8}}};
+    for (uint64_t id = 1; id <= params.m_borderRoadsCount; ++id)
+    {
+      double const lat = GetLat(id);
+      Way const border{id, {{lat, 1.8}, {lat, 1.9}, {lat, 2.1}, {lat, 2.2}}, params.m_borderTags};
+      west.push_back(border);
+      middle.push_back(border);
+      westCrossings[id] = false;
+      middleCrossings[id] = true;
+      connector.m_points.push_back(border.m_points.back());
+    }
+
+    uint64_t constexpr kEastBorderId = 101;
+    Way const eastBorder{kEastBorderId, {{1, 3.8}, {1, 3.9}, {1, 4.1}, {1, 4.2}}, params.m_borderTags};
+
+    west.push_back({102, {{m_startLat, 0.5}, {m_startLat, 1.8}}});
+    middle.insert(middle.end(), {connector, eastBorder});
+    middleCrossings[kEastBorderId] = false;
+
+    BuildMap("West", west, westCrossings);
+    BuildMap("Middle", middle, middleCrossings);
+    BuildMap("East", {eastBorder, {103, {{1, 4.2}, {1, 5.5}}}}, {{kEastBorderId, true}});
+  }
+
+  RouterResultCode Calculate(RouterDelegate const & delegate)
+  {
+    // The straight way from the start to the finish and the connector of the border roads.
+    return CrossMwmMaps::Calculate({m_startLat, 0.6}, {1, 5.4}, delegate, 534'000.0 + (1 - m_startLat) * 111'000.0);
   }
 };
 
@@ -211,29 +252,138 @@ UNIT_CLASS_TEST(CrossMwmFixture, CancelOnNeighborsLookup)
 // the periodic switch.
 UNIT_TEST(CrossMwm_FewBorderRoads)
 {
-  CrossMwmFixture fixture(1);
+  CrossMwmFixture fixture({.m_borderRoadsCount = 1});
   TEST_EQUAL(fixture.Calculate(RouterDelegate(RoutingOptions())), RouterResultCode::NoError, ());
 }
 
-// The stages of the route build take 15%, 55% and 30% of the progress. Every leg must take its whole share of the
-// stage, also when it's in the cache. Otherwise the progress is too low until the end of the stage, and jumps then.
-UNIT_TEST(CrossMwm_Progress)
+// The car model accepts these roads, but they have no highway category.
+UNIT_TEST(CrossMwm_BorderRoadsWithoutCategory)
 {
-  // Enough border roads for the progress updates in the calculation of the legs, see JunctionVisitor.
-  CrossMwmFixture fixture(40);
+  CrossMwmFixture fixture({.m_borderTags = {{"highway", "path"}, {"motorcar", "yes"}}});
+  TEST_EQUAL(fixture.Calculate(RouterDelegate(RoutingOptions())), RouterResultCode::NoError, ());
+}
 
-  std::vector<float> progress;
+// The leap from the start is estimated by the straight line with a low speed, so the leaps search goes from the start
+// to the border road 2 through the roads 1 and 3. The direct road from the start is a better variant of this route.
+// The start is off the road: its connector must be in every variant.
+UNIT_CLASS_TEST(CrossMwmMaps, LoopAtStart)
+{
+  Tags const fast = {{"highway", "trunk"}, {"maxspeed", "120"}};
+  auto const border = [&fast](uint64_t id, double lat, double lon)
+  { return Way{id, {{lat, lon - 0.05}, {lat, lon - 0.02}, {lat, lon + 0.02}, {lat, lon + 0.05}}, fast}; };
+  Way const border1 = border(1, 1.8, 2), border2 = border(2, 0.2, 2), border3 = border(3, 1, 2),
+            border4 = border(4, 1, 4);
+
+  BuildMap("West",
+           {border1,
+            border2,
+            border3,
+            {10, {{1.8, 1.5}, {1.8, 1.95}}, fast},
+            {11, {{1.8, 1.95}, {1, 1.7}, {0.2, 1.95}}, fast},
+            {12, {{1, 1.95}, {0.2, 1.95}}, fast}},
+           {{1, false}, {2, false}, {3, false}});
+  BuildMap(
+      "Middle",
+      {border1, border2, border3, border4, {13, {{1.8, 2.05}, {1, 2.05}}, fast}, {14, {{0.2, 2.05}, {1, 3.95}}, fast}},
+      {{1, true}, {2, true}, {3, true}, {4, false}});
+  BuildMap("East", {border4, {15, {{1, 4.05}, {1, 5.5}}, fast}}, {{4, true}});
+
+  TEST_EQUAL(Calculate({1.802, 1.9}, {1, 5.4}, RouterDelegate(RoutingOptions()), 594'000.0), RouterResultCode::NoError,
+             ());
+}
+
+std::vector<float> CollectProgress(std::function<RouterResultCode(RouterDelegate const &)> const & calculate)
+{
+  std::vector<float> progress = {0};
   RouterDelegate delegate{RoutingOptions()};
   delegate.SetProgressCallback([&progress](float percent) { progress.push_back(percent); });
-  TEST_EQUAL(fixture.Calculate(delegate), RouterResultCode::NoError, ());
+  TEST_EQUAL(calculate(delegate), RouterResultCode::NoError, ());
+  return progress;
+}
 
-  size_t const count = progress.size();
-  TEST_GREATER(count, 2, ());
-  // An update from the legs of the 2nd candidate, the last one. Both legs of the 1st candidate are done.
-  TEST_GREATER(progress[count - 2], AStarProgress::kMaxPercent * (0.15 + 0.55 / 2), (progress));
-  // An update from the 2nd leap of the best candidate. The 1st leap from 3 was in the cache.
-  // It can be exactly at the end of the 1st leap.
-  TEST_GREATER_OR_EQUAL(progress[count - 1], static_cast<float>(AStarProgress::kMaxPercent * (0.15 + 0.55 + 0.3 / 3)),
-                        (progress));
+// The first two candidates are rejected: the start is connected with the last border road only.
+UNIT_TEST(CrossMwm_OnlyLastBorderRoadIsReachable)
+{
+  uint64_t constexpr kRoadsCount = 5;
+  CrossMwmFixture fixture({.m_borderRoadsCount = kRoadsCount,
+                           .m_startRoad = kRoadsCount,
+                           .m_borderTags = {{"highway", "primary"}, {"oneway", "yes"}}});
+  TEST_EQUAL(fixture.Calculate(RouterDelegate(RoutingOptions())), RouterResultCode::NoError, ());
+}
+
+// The start is on the segment, which crosses the border. This segment is in both maps, but only one of them is taken
+// for the start with a direction.
+UNIT_CLASS_TEST(CrossMwmFixture, StartOnBorderSegment)
+{
+  m_startDirection = {-1, 0};
+  TEST_EQUAL(CrossMwmMaps::Calculate({1, 4.05}, {1, 0.6}, RouterDelegate(RoutingOptions()), 384'000.0),
+             RouterResultCode::NoError, ());
+}
+
+// The stages of the route build take 15%, 55% and 30% of the progress. The search of the leaps and every leg take
+// their whole shares when they are done, also if a leg is short, in the cache or its candidate is rejected. Otherwise
+// the progress jumps later.
+UNIT_TEST(CrossMwm_Progress)
+{
+  struct Case
+  {
+    CrossMwmFixture::Params m_params;
+    size_t m_candidatesCount;
+  };
+  // 40 roads are enough for the progress updates in the calculation of the legs, see JunctionVisitor.
+  // In the last case the start can't reach the road 1 of the first candidate.
+  std::vector<Case> const cases = {
+      {{.m_borderRoadsCount = 1}, 1},
+      {{.m_borderRoadsCount = 2}, 2},
+      {{.m_borderRoadsCount = 40}, 2},
+      {{.m_borderRoadsCount = 40, .m_startRoad = 2, .m_borderTags = {{"highway", "primary"}, {"oneway", "yes"}}}, 2}};
+
+  for (auto const & [params, candidatesCount] : cases)
+  {
+    CrossMwmFixture fixture(params);
+    auto const progress =
+        CollectProgress([&fixture](RouterDelegate const & delegate) { return fixture.Calculate(delegate); });
+
+    // The largest step is the search of the leaps or a leg of a candidate: from the start or to the finish.
+    // The smaller steps than 0.5 are not reported.
+    double const legStep = AStarProgress::kMaxPercent * 0.55 / 2 / candidatesCount;
+    double const maxStep = std::max(AStarProgress::kMaxPercent * 0.15, legStep) + 0.5;
+    for (size_t i = 1; i < progress.size(); ++i)
+      TEST_LESS(progress[i] - progress[i - 1], maxStep, (i, progress));
+    TEST_ALMOST_EQUAL_ABS(double(progress.back()), AStarProgress::kMaxPercent, 0.01, (progress));
+  }
+}
+
+// The route from the isolated road is not found, and it's built again from the other one: the progress starts again
+// too.
+UNIT_CLASS_TEST(CrossMwmMaps, ProgressOfSnappingVariants)
+{
+  // The road has enough segments for the snapping, see kDeadEndTestLimit and kIsolatedClusterLimit in the router.
+  auto const zigzag = [](uint64_t id, double lat, double lonFrom, double lonTo, int count)
+  {
+    Way way{id, {}};
+    for (int i = 0; i <= count; ++i)
+      way.m_points.push_back({lat + 0.00005 * (i % 2), lonFrom + (lonTo - lonFrom) / count * i});
+    return way;
+  };
+
+  Way const border1{1, {{1, 1.8}, {1, 1.9}, {1, 2.1}, {1, 2.2}}};
+  Way const border2{2, {{1, 3.8}, {1, 3.9}, {1, 4.1}, {1, 4.2}}};
+  // The isolated road is between the start and the connected one.
+  BuildMap("West", {border1, zigzag(10, 1.0001, 0.5, 0.8, 600), {11, {{1, 0.5}, {1, 1.8}}}}, {{1, false}});
+  BuildMap("Middle", {border1, border2, {12, {{1, 2.2}, {1, 3.8}}}}, {{1, true}, {2, false}});
+  std::vector<Way> east = {border2, {13, {{1, 4.2}, {1, 5.5}}}};
+  for (uint64_t i = 0; i < 20; ++i)
+    east.push_back(zigzag(20 + i, 1, 5.5 + 0.02 * i, 5.52 + 0.02 * i, 300));
+  BuildMap("East", east, {{2, true}});
+
+  auto const progress = CollectProgress([this](RouterDelegate const & delegate)
+  { return Calculate({1.00025, 0.6}, {1, 5.4}, delegate, 534'000.0); });
+
+  auto const restart = std::ranges::is_sorted_until(progress);
+  TEST(restart != progress.end(), (progress));
+  TEST_LESS(*restart, AStarProgress::kMaxPercent * (0.15 + 0.55 / 2) + 0.5, (progress));
+  TEST(std::is_sorted(restart, progress.end()), (progress));
+  TEST_ALMOST_EQUAL_ABS(double(progress.back()), AStarProgress::kMaxPercent, 0.01, (progress));
 }
 }  // namespace cross_mwm_routing_tests

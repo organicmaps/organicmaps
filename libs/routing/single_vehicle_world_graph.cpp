@@ -114,7 +114,7 @@ LatLonWithAltitude const & SingleVehicleWorldGraph::GetJunction(Segment const & 
   return GetRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()).GetJunction(segment.GetPointId(front));
 }
 
-ms::LatLon const & SingleVehicleWorldGraph::GetPoint(Segment const & segment, bool front)
+ms::LatLon SingleVehicleWorldGraph::GetPoint(Segment const & segment, bool front)
 {
   return GetJunction(segment, front).GetLatLon();
 }

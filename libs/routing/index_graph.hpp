@@ -107,7 +107,7 @@ public:
   void GetLastPointsForJoint(SegmentListT const & children, bool isOutgoing, PointIdListT & lastPoints) const;
 
   WorldGraphMode GetMode() const;
-  ms::LatLon const & GetPoint(Segment const & segment, bool front) const
+  ms::LatLon GetPoint(Segment const & segment, bool front) const
   {
     return GetRoadGeometry(segment.GetFeatureId()).GetPoint(segment.GetPointId(front));
   }
