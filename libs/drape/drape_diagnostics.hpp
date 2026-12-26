@@ -23,7 +23,6 @@
 // #define GENERATING_STATISTIC
 
 // #define TRACK_GPU_MEM
-// #define TRACK_GLYPH_USAGE
 
 #endif
 

@@ -26,19 +26,9 @@ namespace
 {
 std::string const kDumpFileName = "vulkan_dump.bin";
 
-// Stencil package.
-uint8_t constexpr kStencilBackFunctionByte = 7;
-uint8_t constexpr kStencilBackFailActionByte = 6;
-uint8_t constexpr kStencilBackDepthFailActionByte = 5;
-uint8_t constexpr kStencilBackPassActionByte = 4;
-uint8_t constexpr kStencilFrontFunctionByte = 3;
-uint8_t constexpr kStencilFrontFailActionByte = 2;
-uint8_t constexpr kStencilFrontDepthFailActionByte = 1;
-uint8_t constexpr kStencilFrontPassActionByte = 0;
-
-VkCompareOp DecodeTestFunction(uint8_t testFunctionByte)
+VkCompareOp DecodeTestFunction(TestFunction function)
 {
-  switch (static_cast<TestFunction>(testFunctionByte))
+  switch (function)
   {
   case TestFunction::Never: return VK_COMPARE_OP_NEVER;
   case TestFunction::Less: return VK_COMPARE_OP_LESS;
@@ -52,9 +42,9 @@ VkCompareOp DecodeTestFunction(uint8_t testFunctionByte)
   UNREACHABLE();
 }
 
-VkStencilOp DecodeStencilAction(uint8_t stencilActionByte)
+VkStencilOp DecodeStencilAction(StencilAction action)
 {
-  switch (static_cast<StencilAction>(stencilActionByte))
+  switch (action)
   {
   case StencilAction::Keep: return VK_STENCIL_OP_KEEP;
   case StencilAction::Zero: return VK_STENCIL_OP_ZERO;
@@ -403,7 +393,7 @@ VkPipeline VulkanPipeline::GetPipeline(VkDevice device, PipelineKey const & key)
   if (key.m_depthStencil.m_depthEnabled)
   {
     depthStencilState.depthWriteEnable = VK_TRUE;
-    depthStencilState.depthCompareOp = DecodeTestFunction(static_cast<uint8_t>(key.m_depthStencil.m_depthFunction));
+    depthStencilState.depthCompareOp = DecodeTestFunction(key.m_depthStencil.m_depthFunction);
   }
   else
   {
@@ -414,29 +404,20 @@ VkPipeline VulkanPipeline::GetPipeline(VkDevice device, PipelineKey const & key)
   if (key.m_depthStencil.m_stencilEnabled)
   {
     depthStencilState.stencilTestEnable = VK_TRUE;
-    depthStencilState.front.compareOp =
-        DecodeTestFunction(GetStateByte(key.m_depthStencil.m_stencil, kStencilFrontFunctionByte));
-    depthStencilState.front.failOp =
-        DecodeStencilAction(GetStateByte(key.m_depthStencil.m_stencil, kStencilFrontFailActionByte));
-    depthStencilState.front.depthFailOp =
-        DecodeStencilAction(GetStateByte(key.m_depthStencil.m_stencil, kStencilFrontDepthFailActionByte));
-    depthStencilState.front.passOp =
-        DecodeStencilAction(GetStateByte(key.m_depthStencil.m_stencil, kStencilFrontPassActionByte));
-    depthStencilState.front.writeMask = 0xffffffff;
-    depthStencilState.front.compareMask = 0xffffffff;
-    depthStencilState.front.reference = 1;
-
-    depthStencilState.back.compareOp =
-        DecodeTestFunction(GetStateByte(key.m_depthStencil.m_stencil, kStencilBackFunctionByte));
-    depthStencilState.back.failOp =
-        DecodeStencilAction(GetStateByte(key.m_depthStencil.m_stencil, kStencilBackFailActionByte));
-    depthStencilState.back.depthFailOp =
-        DecodeStencilAction(GetStateByte(key.m_depthStencil.m_stencil, kStencilBackDepthFailActionByte));
-    depthStencilState.back.passOp =
-        DecodeStencilAction(GetStateByte(key.m_depthStencil.m_stencil, kStencilBackPassActionByte));
-    depthStencilState.back.writeMask = 0xffffffff;
-    depthStencilState.back.compareMask = 0xffffffff;
-    depthStencilState.back.reference = 1;
+    auto const makeStencil = [](DepthStencilKey::Stencil const & stencil)
+    {
+      VkStencilOpState state{};
+      state.compareOp = DecodeTestFunction(stencil.m_function);
+      state.failOp = DecodeStencilAction(stencil.m_fail);
+      state.depthFailOp = DecodeStencilAction(stencil.m_depthFail);
+      state.passOp = DecodeStencilAction(stencil.m_pass);
+      state.writeMask = 0xffffffff;
+      state.compareMask = 0xffffffff;
+      state.reference = 1;
+      return state;
+    };
+    depthStencilState.front = makeStencil(key.m_depthStencil.Front());
+    depthStencilState.back = makeStencil(key.m_depthStencil.Back());
   }
   else
   {
@@ -485,84 +466,6 @@ VkPipeline VulkanPipeline::GetPipeline(VkDevice device, PipelineKey const & key)
   m_isChanged = true;
 
   return pipeline;
-}
-
-void VulkanPipeline::DepthStencilKey::SetDepthTestEnabled(bool enabled)
-{
-  m_depthEnabled = enabled;
-}
-
-void VulkanPipeline::DepthStencilKey::SetDepthTestFunction(TestFunction depthFunction)
-{
-  m_depthFunction = depthFunction;
-}
-
-void VulkanPipeline::DepthStencilKey::SetStencilTestEnabled(bool enabled)
-{
-  m_stencilEnabled = enabled;
-}
-
-void VulkanPipeline::DepthStencilKey::SetStencilFunction(StencilFace face, TestFunction stencilFunction)
-{
-  switch (face)
-  {
-  case StencilFace::Front:
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFunction), kStencilFrontFunctionByte);
-    break;
-  case StencilFace::Back:
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFunction), kStencilBackFunctionByte);
-    break;
-  case StencilFace::FrontAndBack:
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFunction), kStencilFrontFunctionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFunction), kStencilBackFunctionByte);
-    break;
-  }
-}
-
-void VulkanPipeline::DepthStencilKey::SetStencilActions(StencilFace face, StencilAction stencilFailAction,
-                                                        StencilAction depthFailAction, StencilAction passAction)
-{
-  switch (face)
-  {
-  case StencilFace::Front:
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFailAction), kStencilFrontFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(depthFailAction), kStencilFrontDepthFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(passAction), kStencilFrontPassActionByte);
-    break;
-  case StencilFace::Back:
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFailAction), kStencilBackFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(depthFailAction), kStencilBackDepthFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(passAction), kStencilBackPassActionByte);
-    break;
-  case StencilFace::FrontAndBack:
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFailAction), kStencilFrontFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(depthFailAction), kStencilFrontDepthFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(passAction), kStencilFrontPassActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(stencilFailAction), kStencilBackFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(depthFailAction), kStencilBackDepthFailActionByte);
-    SetStateByte(m_stencil, static_cast<uint8_t>(passAction), kStencilBackPassActionByte);
-    break;
-  }
-}
-
-bool VulkanPipeline::DepthStencilKey::operator<(DepthStencilKey const & rhs) const
-{
-  if (m_depthEnabled != rhs.m_depthEnabled)
-    return m_depthEnabled < rhs.m_depthEnabled;
-
-  if (m_stencilEnabled != rhs.m_stencilEnabled)
-    return m_stencilEnabled < rhs.m_stencilEnabled;
-
-  if (m_depthFunction != rhs.m_depthFunction)
-    return m_depthFunction < rhs.m_depthFunction;
-
-  return m_stencil < rhs.m_stencil;
-}
-
-bool VulkanPipeline::DepthStencilKey::operator!=(DepthStencilKey const & rhs) const
-{
-  return m_depthEnabled != rhs.m_depthEnabled || m_stencilEnabled != rhs.m_stencilEnabled ||
-         m_depthFunction != rhs.m_depthFunction || m_stencil != rhs.m_stencil;
 }
 
 bool VulkanPipeline::PipelineKey::operator<(PipelineKey const & rhs) const

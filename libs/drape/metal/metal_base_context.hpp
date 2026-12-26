@@ -89,7 +89,7 @@ protected:
   MTLRenderPassDescriptor * m_renderPassDescriptor;
   id<MTLCommandQueue> m_commandQueue;
   ref_ptr<dp::BaseFramebuffer> m_currentFramebuffer;
-  MetalStates::DepthStencilKey m_currentDepthStencilKey;
+  DepthStencilKey m_currentDepthStencilKey;
   MetalStates m_metalStates;
 
   // These objects are recreated each frame. They MUST NOT be stored anywhere.
