@@ -33,7 +33,7 @@ std::string_view constexpr kVowels = "aeiouy";
 
 std::string_view constexpr kMainTags[] = {"amenity",   "shop",    "tourism", "historic", "craft",
                                           "emergency", "barrier", "highway", "office",   "leisure",
-                                          "waterway",  "natural", "place",   "entrance", "building"};
+                                          "waterway",  "natural", "place",   "entrance", "building", "man_made"};
 
 std::string GetTypeForFeature(editor::XMLFeature const & node)
 {
@@ -49,6 +49,8 @@ std::string GetTypeForFeature(editor::XMLFeature const & node)
         return "apartment building";  // "apartments" is already plural; avoids "apartments building(s)"
       else if (key == "shop" || key == "office" || key == "building" || key == "entrance")
         return value.append(" ").append(key);  // "convenience shop"
+      else if (value == "cross" || value == "wayside_cross")
+        return value;
       else if (!value.empty() && value.back() == 's')
         // Remove 's' from the tail: "toilets" -> "toilet".
         return value.erase(value.size() - 1);
