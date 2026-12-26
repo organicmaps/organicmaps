@@ -158,6 +158,10 @@ public class Utils
   @SuppressLint("DiscouragedApi")
   public static int getStringIdByKey(@NonNull Context context, @NonNull String key)
   {
+    final int sdkId = SdkStringIds.get(key);
+    if (sdkId != INVALID_ID)
+      return sdkId;
+
     try
     {
       return STRING_ID_CACHE.get(key, () -> {
