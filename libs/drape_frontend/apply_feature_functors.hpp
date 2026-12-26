@@ -27,6 +27,7 @@ namespace df
 
 struct TextViewParams;
 struct BuildingOutline;
+class TranslucentLines;
 
 /// Fills the line view params from the drule (color, width, dash, cap, join).
 /// Also used by the dynamic isolines path which has no FeatureType behind the lines.
@@ -160,12 +161,12 @@ public:
   void BuildGeometry(int zoomLevel);
 
   bool HasGeometry() const { return m_builder.HasGeometry(); }
-  void ProcessLineRules(Stylist::LineRulesT const & lineRules);
+  void ProcessLineRules(Stylist::LineRulesT const & lineRules, TranslucentLines & translucentLines);
 
   std::vector<m2::SharedSpline> MoveClippedSplines() { return std::move(m_clippedSplines); }
 
 private:
-  void ProcessRule(drule::LineRule const & lineRule);
+  void ProcessRule(drule::LineRule const & lineRule, TranslucentLines & translucentLines);
 
   RelationsDrawInfo m_relsInfo;
   ClipSplinesBuilder m_builder;

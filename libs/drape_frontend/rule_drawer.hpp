@@ -2,6 +2,7 @@
 
 #include "drape_frontend/apply_feature_params.hpp"
 #include "drape_frontend/custom_features_context.hpp"
+#include "drape_frontend/line_shape.hpp"
 #include "drape_frontend/map_shape.hpp"
 #include "drape_frontend/relations_draw_info.hpp"
 #include "drape_frontend/stylist.hpp"
@@ -106,6 +107,8 @@ private:
   RelationsDrawSettings m_relsSettings;
 
   df::ApplyFeatureParams m_applyParams;
+  // Of the tile, in their drawing order.
+  TranslucentLines m_translucentLines;
 
   uint8_t m_zoomLevel;
   int8_t m_deviceLang;

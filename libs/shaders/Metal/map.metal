@@ -486,6 +486,9 @@ fragment float4 fsDashedLine(const DashedLineFragment_T in [[stage_in]],
   float4 color = u_colorTex.sample(u_colorTexSampler, in.colorTexCoord);
   color.a *= in.opacity;
   color.a *= u_maskTex.sample(u_maskTexSampler, in.maskTexCoord).a;
+  // Gaps would still write depth and hide other parts of translucent lines drawn later at a lower depth.
+  if (color.a == 0.0)
+    discard_fragment();
   return color;
 }
 
