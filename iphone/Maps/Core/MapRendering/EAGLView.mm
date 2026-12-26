@@ -30,6 +30,7 @@ class GraphicsContextFactory;
   // It's possible when we add/remove subviews (bookmark balloons) and it hangs the map without this check
   CGRect m_lastViewSize;
   bool m_presentAvailable;
+  NSMutableArray<dispatch_block_t> * m_drapeCreationActions;
 }
 @property(nonatomic, readwrite) BOOL graphicContextInitialized;
 @end
@@ -159,8 +160,43 @@ class GraphicsContextFactory;
   [self.widgetsManager setupWidgets:p];
   GetFramework().CreateDrapeEngine(make_ref(m_factory), std::move(p));
 
-  self->_drapeEngineCreated = YES;
   LOG(LINFO, ("CreateDrapeEngine Finished"));
+  [self didCreateDrapeEngine];
+}
+
+- (BOOL)drapeEngineReadyForActions
+{
+  return self.drapeEngineCreated && !m_drapeCreationActions;
+}
+
+- (void)whenDrapeEngineCreated:(dispatch_block_t)action
+{
+  ASSERT(NSThread.isMainThread, ());
+  if (self.drapeEngineReadyForActions)
+  {
+    action();
+    return;
+  }
+
+  if (!m_drapeCreationActions)
+    m_drapeCreationActions = [NSMutableArray array];
+  [m_drapeCreationActions addObject:[action copy]];
+}
+
+- (void)didCreateDrapeEngine
+{
+  ASSERT(NSThread.isMainThread, ());
+  _drapeEngineCreated = YES;
+  if (!m_drapeCreationActions)
+    return;
+
+  // Keep the queue open until layout completes so new callers follow the saved-point restore.
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSArray<dispatch_block_t> * actions = m_drapeCreationActions;
+    m_drapeCreationActions = nil;
+    for (dispatch_block_t action in actions)
+      action();
+  });
 }
 
 - (CGSize)pixelSize
