@@ -42,7 +42,7 @@ public class Timetable
 
   /**
    * Splits the working span into open shifts around its nested breaks, joined by {@code separator},
-   * e.g. a lunch break gives "09:00—13:00" + separator + "16:00—20:00". A day fully covered by breaks
+   * e.g. a lunch break gives "09:00–13:00" + separator + "16:00–20:00". A day fully covered by breaks
    * yields an empty string (caller shows it as closed). Not for full-day rows.
    */
   @NonNull
@@ -61,7 +61,7 @@ public class Timetable
   {
     // Equal endpoints in a whole working span mean 24 hours, not an empty shift.
     if (closedTimespans.length == 0)
-      return format(workingTimespan.start, noon, midnight) + '—' + format(workingTimespan.end, noon, midnight);
+      return format(workingTimespan.start, noon, midnight) + '–' + format(workingTimespan.end, noon, midnight);
 
     final StringBuilder shifts = new StringBuilder();
     HoursMinutes shiftStart = workingTimespan.start;
@@ -77,12 +77,12 @@ public class Timetable
   private static void appendShift(@NonNull StringBuilder shifts, @NonNull String separator, @NonNull HoursMinutes start,
                                   @NonNull HoursMinutes end, @Nullable String noon, @Nullable String midnight)
   {
-    // Drop only truly empty shifts. A start later than end is a valid overnight shift, e.g. 23:00—04:00.
+    // Drop only truly empty shifts. A start later than end is a valid overnight shift, e.g. 23:00–04:00.
     if (start.hours == end.hours && start.minutes == end.minutes)
       return;
     if (shifts.length() > 0)
       shifts.append(separator);
-    shifts.append(format(start, noon, midnight)).append('—').append(format(end, noon, midnight));
+    shifts.append(format(start, noon, midnight)).append('–').append(format(end, noon, midnight));
   }
 
   @NonNull
