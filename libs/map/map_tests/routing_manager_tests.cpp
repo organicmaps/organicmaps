@@ -429,6 +429,19 @@ struct AsyncBuildFixture
     m_framework.OnLocationUpdate(fix);
   }
 
+  void WalkAlongX(int x, double timestamp, double bearing)
+  {
+    auto const pt = mercator::ToLatLon(MeterPoint(x, 0));
+    location::GpsInfo fix;
+    fix.m_latitude = pt.m_lat;
+    fix.m_longitude = pt.m_lon;
+    fix.m_horizontalAccuracy = 5;
+    fix.m_timestamp = timestamp;
+    fix.m_bearing = bearing;
+    fix.m_speed = 1;
+    m_framework.GetRoutingManager().CheckLocationForRouting(fix);
+  }
+
   // Wait for listener delivery rather than observing routing-session state.
   void WaitForBuildResult() { TEST_EQUAL(WaitForAnyBuildResult(), routing::RouterResultCode::NoError, ()); }
 
@@ -2445,17 +2458,7 @@ UNIT_TEST(RoutingManager_TrackPreviewMarkersFollowTheSelectedSection)
   TEST(fixture.m_guiLoop.m_loop->PumpUntil([&] { return manager.IsRoutingFollowing(); }, kAsyncBuildTimeout), ());
   TEST_EQUAL(visibleMarkers(), (Markers{{"1", 200}, {"2", 100}, {"route-point-finish", 0}}), ());
   for (int x = 400; x >= 150; x -= 25)
-  {
-    location::GpsInfo fix;
-    auto const pt = mercator::ToLatLon(MeterPoint(x, 0));
-    fix.m_latitude = pt.m_lat;
-    fix.m_longitude = pt.m_lon;
-    fix.m_horizontalAccuracy = 5;
-    fix.m_timestamp = 500 - x;
-    fix.m_bearing = 270;
-    fix.m_speed = 1;
-    manager.RoutingSession().OnLocationPositionChanged(fix);
-  }
+    fixture.WalkAlongX(x, 500 - x, 270);
   TEST_EQUAL(visibleMarkers(), (Markers{{"2", 100}, {"route-point-finish", 0}}), ());
   TEST_EQUAL(manager.ResetFollowedTrackToPlanning(), FollowTrackResult::Ok, ());
   fixture.WaitForBuildResult();
@@ -2486,15 +2489,7 @@ UNIT_TEST(RoutingManager_TrackEntryMarkStaysVisibleOnTheApproach)
 
   for (int x = -150; x <= 25; x += 25)
   {
-    location::GpsInfo fix;
-    auto const pt = mercator::ToLatLon(MeterPoint(x, 0));
-    fix.m_latitude = pt.m_lat;
-    fix.m_longitude = pt.m_lon;
-    fix.m_horizontalAccuracy = 5;
-    fix.m_timestamp = 200 + x;
-    fix.m_bearing = 90;
-    fix.m_speed = 1;
-    manager.CheckLocationForRouting(fix);
+    fixture.WalkAlongX(x, 200 + x, 90);
     if (x < 0)
       TEST(bookmarks.GetMark<RouteMarkPoint>(startId)->IsVisible(), (x));
   }

@@ -8,6 +8,7 @@
 #include "platform/localization.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace
 {
@@ -936,20 +937,23 @@ bool IsWarningShownFor(RoadWarningMarkType type, routing::RouterType router)
   return false;
 }
 
+namespace
+{
+// Highest priority first. Router filtering lets Steps win on an unpaved staircase for a pedestrian.
+using Road = routing::RoutingOptions::Road;
+std::pair<Road, RoadWarningMarkType> constexpr kAvoidableWarnings[] = {
+    {Road::Toll, RoadWarningMarkType::Toll},
+    {Road::Ferry, RoadWarningMarkType::Ferry},
+    {Road::ExpertTrail, RoadWarningMarkType::ExpertTrail},
+    {Road::DifficultTrail, RoadWarningMarkType::DifficultTrail},
+    {Road::Steps, RoadWarningMarkType::Steps},
+    {Road::Dirty, RoadWarningMarkType::Dirty},
+};
+}  // namespace
+
 RoadWarningMarkType ChooseRoadWarning(routing::RoutingOptions options, routing::RouterType router)
 {
-  using Road = routing::RoutingOptions::Road;
-  // Priority order, highest first. Router-type filtering is applied here, so Steps (pedestrian/
-  // bicycle) and Dirty (car) never compete: an unpaved staircase still yields Steps for a pedestrian.
-  std::pair<Road, RoadWarningMarkType> const order[] = {
-      {Road::Toll, RoadWarningMarkType::Toll},
-      {Road::Ferry, RoadWarningMarkType::Ferry},
-      {Road::ExpertTrail, RoadWarningMarkType::ExpertTrail},
-      {Road::DifficultTrail, RoadWarningMarkType::DifficultTrail},
-      {Road::Steps, RoadWarningMarkType::Steps},
-      {Road::Dirty, RoadWarningMarkType::Dirty},
-  };
-  for (auto const & [road, mark] : order)
+  for (auto const & [road, mark] : kAvoidableWarnings)
     if (options.Has(road) && IsWarningShownFor(mark, router))
       return mark;
   return RoadWarningMarkType::Count;
@@ -957,7 +961,5 @@ RoadWarningMarkType ChooseRoadWarning(routing::RoutingOptions options, routing::
 
 bool IsAvoidableRoadWarning(RoadWarningMarkType type)
 {
-  using enum RoadWarningMarkType;
-  return type == Toll || type == Ferry || type == Dirty || type == Steps || type == DifficultTrail ||
-         type == ExpertTrail;
+  return std::ranges::any_of(kAvoidableWarnings, [type](auto const & entry) { return entry.second == type; });
 }
