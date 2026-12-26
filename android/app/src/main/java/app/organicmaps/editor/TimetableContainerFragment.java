@@ -19,7 +19,7 @@ import app.organicmaps.sdk.editor.OpeningHours;
 import app.organicmaps.util.UiUtils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-public class TimetableContainerFragment extends BaseMwmFragment implements TimetableChangedListener
+public class TimetableContainerFragment extends BaseMwmFragment
 {
   public static final String EXTRA_TIME = "Time";
 
@@ -48,18 +48,12 @@ public class TimetableContainerFragment extends BaseMwmFragment implements Timet
       {
         return R.string.editor_time_simple;
       }
-
-      void setTimetableChangedListener(@NonNull Fragment fragment, @NonNull TimetableChangedListener listener)
-      {
-        ((AdvancedTimetableFragment) fragment).setTimetableChangedListener(listener);
-      }
     };
 
     @NonNull
     abstract String getFragmentClassname();
     @StringRes
     abstract int getSwitchButtonLabel();
-    void setTimetableChangedListener(@NonNull Fragment fragment, @NonNull TimetableChangedListener listener) {}
     @NonNull
     static TimetableProvider getTimetableProvider(@NonNull Fragment fragment)
     {
@@ -121,8 +115,7 @@ public class TimetableContainerFragment extends BaseMwmFragment implements Timet
     return mTimetableProvider.getTimetables();
   }
 
-  @Override
-  public void onTimetableChanged(@Nullable String timetable)
+  void onTimetableChanged(@Nullable String timetable)
   {
     boolean isValidTimetable =
         TextUtils.isEmpty(timetable) || OpeningHours.nativeTimetablesFromString(timetable) != null;
@@ -179,7 +172,6 @@ public class TimetableContainerFragment extends BaseMwmFragment implements Timet
     }
     Fragment fragment = mFragments[mMode.ordinal()];
     getChildFragmentManager().beginTransaction().replace(R.id.fragment_container, fragment).commit();
-    mMode.setTimetableChangedListener(fragment, this);
     mTimetableProvider = Mode.getTimetableProvider(fragment);
     mTimetableProvider.setTimetables(timetables);
   }

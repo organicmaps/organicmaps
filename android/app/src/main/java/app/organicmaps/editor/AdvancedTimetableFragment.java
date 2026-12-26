@@ -26,11 +26,8 @@ public class AdvancedTimetableFragment extends BaseMwmFragment implements View.O
   private TextInputEditText mInput;
   private WebView mExample;
   private TextView mExamplesTitle;
-  private static TextView mSaveButton;
   @Nullable
   private String mInitTimetables;
-  @Nullable
-  TimetableChangedListener mListener;
 
   @Nullable
   @Override
@@ -64,8 +61,7 @@ public class AdvancedTimetableFragment extends BaseMwmFragment implements View.O
     mExample.loadUrl(Constants.Url.OPENING_HOURS_MANUAL);
     mExamplesTitle = view.findViewById(R.id.tv__examples_title);
     setExampleDrawables(R.drawable.ic_type_text, R.drawable.ic_expand_more);
-    setTextChangedListener(mInput, mListener);
-    mSaveButton = getParentFragment().getParentFragment().getView().findViewById(R.id.save);
+    setTextChangedListener();
   }
 
   private void showExample(boolean show)
@@ -121,19 +117,20 @@ public class AdvancedTimetableFragment extends BaseMwmFragment implements View.O
     InputUtils.showKeyboard(mInput);
   }
 
-  void setTimetableChangedListener(@NonNull TimetableChangedListener listener)
+  @Override
+  public void onDestroyView()
   {
-    mListener = listener;
-    setTextChangedListener(mInput, mListener);
+    super.onDestroyView();
+    mInput = null;
+    mExample = null;
+    mExamplesTitle = null;
   }
 
-  private static void setTextChangedListener(@Nullable TextInputEditText input,
-                                             @Nullable TimetableChangedListener listener)
+  private void setTextChangedListener()
   {
-    if (input == null || listener == null)
-      return;
-
-    input.addTextChangedListener(new TextWatcher() {
+    final TimetableContainerFragment container = (TimetableContainerFragment) requireParentFragment();
+    final View saveButton = container.requireParentFragment().requireView().findViewById(R.id.save);
+    mInput.addTextChangedListener(new TextWatcher() {
       @Override
       public void beforeTextChanged(CharSequence s, int start, int count, int after)
       {}
@@ -141,13 +138,13 @@ public class AdvancedTimetableFragment extends BaseMwmFragment implements View.O
       @Override
       public void onTextChanged(CharSequence s, int start, int before, int count)
       {
-        mSaveButton.setEnabled(OpeningHours.nativeIsTimetableStringValid(s.toString()));
+        saveButton.setEnabled(OpeningHours.nativeIsTimetableStringValid(s.toString()));
       }
 
       @Override
       public void afterTextChanged(Editable s)
       {
-        listener.onTimetableChanged(s.toString());
+        container.onTimetableChanged(s.toString());
       }
     });
   }
