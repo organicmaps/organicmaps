@@ -1,6 +1,8 @@
 project(storage_integration_tests)
 
 set(SRC
+  ../country_info_reader_light.cpp
+  ../country_info_reader_light.hpp
   download_calc_size_test.cpp
   lightweight_matching_tests.cpp
   storage_3levels_tests.cpp

@@ -1,6 +1,8 @@
 project(storage_tests)
 
 set(SRC
+  ../country_info_reader_light.cpp
+  ../country_info_reader_light.hpp
   countries_tests.cpp
   country_info_getter_tests.cpp
   country_name_getter_tests.cpp
