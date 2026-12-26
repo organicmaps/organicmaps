@@ -1,14 +1,13 @@
+#include "dev_sandbox/context_factory.hpp"
+#include "dev_sandbox/glfw.hpp"
+
 #include "std/target_os.hpp"
 #if !defined(OMIM_OS_WINDOWS)
 #error Unsupported OS
 #endif
 
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
 #define GLFW_EXPOSE_NATIVE_WIN32
 #include <GLFW/glfw3native.h>
-
-#include <vulkan_wrapper.h>
 
 #include "drape/vulkan/vulkan_context_factory.hpp"
 
@@ -21,7 +20,7 @@ class WindowsVulkanContextFactory : public dp::vulkan::VulkanContextFactory
 public:
   WindowsVulkanContextFactory() : dp::vulkan::VulkanContextFactory(1, 33, false) {}
 
-  void SetSurface(HWND hwnd)
+  void SetSurface(HWND hwnd, m2::PointU const & size)
   {
     VkWin32SurfaceCreateInfoKHR const createInfo = {
         .sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR,
@@ -50,10 +49,10 @@ public:
     }
     CHECK_EQUAL(supportsPresent, VK_TRUE, ());
 
-    CHECK(QuerySurfaceSize(), ());
+    CHECK(QuerySurfaceSize(size), ());
 
     if (m_drawContext)
-      m_drawContext->SetSurface(m_surface, m_surfaceFormat, m_surfaceCapabilities);
+      m_drawContext->SetSurface(m_surface, m_surfaceFormat, size);
   }
 
   void ResetSurface()
@@ -65,12 +64,14 @@ public:
   }
 };
 
-drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GLFWwindow * window, dp::ApiVersion api, m2::PointU size)
+drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GlfwWindows const & windows, dp::ApiVersion api,
+                                                           m2::PointU size)
 {
+  auto * window = windows.m_visible;
   if (api == dp::ApiVersion::Vulkan)
   {
     auto contextFactory = make_unique_dp<WindowsVulkanContextFactory>();
-    contextFactory->SetSurface(glfwGetWin32Window(window));
+    contextFactory->SetSurface(glfwGetWin32Window(window), size);
     return contextFactory;
   }
 
