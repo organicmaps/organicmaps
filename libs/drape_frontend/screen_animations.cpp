@@ -338,6 +338,7 @@ double GetMoveDuration(m2::PointD const & startPosition, m2::PointD const & endP
 
 double GetScaleDuration(double startScale, double endScale, bool isAutoZoom)
 {
+  // Equal scales give a ratio of one to keep a minimum duration for small turns in Follow and Rotate.
   double const ratio = std::max(startScale, endScale) / std::min(startScale, endScale);
   return ratio * (isAutoZoom ? kAutoZoomTimeSecPerScaleRatio : kZoomTimeSecPerScaleRatio);
 }

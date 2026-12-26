@@ -197,12 +197,7 @@ bool Navigator::ScaleImpl(m2::PointD const & newPt1, m2::PointD const & newPt2, 
     if (!CheckMinScale(tmp))
       return false;
 
-    if (!CheckBorders(tmp))
-    {
-      if (!CanShrinkInto(tmp, worldR))
-        return false;
-      ShrinkInto(tmp, worldR);
-    }
+    ShrinkInto(tmp, worldR);
   }
 
   // ShrinkInto may slightly overshoot Y bounds due to floating-point rounding.

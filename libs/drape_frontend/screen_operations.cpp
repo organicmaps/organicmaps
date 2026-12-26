@@ -75,12 +75,6 @@ bool CheckBorders(ScreenBase const & screen)
   return r.minY() >= worldR.minY() && r.maxY() <= worldR.maxY();
 }
 
-bool CanShrinkInto(ScreenBase const & screen, m2::RectD const & boundRect)
-{
-  m2::RectD const & clipRect = screen.ClipRect();
-  return boundRect.SizeX() >= clipRect.SizeX() && boundRect.SizeY() >= clipRect.SizeY();
-}
-
 void ShrinkInto(ScreenBase & screen, m2::RectD const & boundRect)
 {
   bool changed = false;
@@ -209,15 +203,9 @@ bool ApplyScale(m2::PointD const & pixelScaleCenter, double factor, ScreenBase &
 
   m2::RectD const & worldR = df::GetWorldRect();
 
-  if (!CheckBorders(tmp))
-  {
-    if (CanShrinkInto(tmp, worldR))
-      ShrinkInto(tmp, worldR);
-    else
-      return false;
-  }
+  ShrinkInto(tmp, worldR);
 
-  // re-checking the borders, as we might violate them a bit (don't know why).
+  // ShrinkInto may slightly overshoot Y bounds due to floating-point rounding.
   if (!CheckBorders(tmp))
     ScaleInto(tmp, worldR);
 

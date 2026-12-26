@@ -2378,11 +2378,11 @@ bool FrontendRenderer::OnNewVisibleViewport(m2::RectD const & oldViewport, m2::R
   }
   else
   {
-    if (m_overlayTree->IsNeedUpdate())
+    bool const isPoi = m_selectionShape->GetSelectedObject() == SelectionShape::OBJECT_POI;
+    if (isPoi && m_overlayTree->IsNeedUpdate())
       BuildOverlayTree(m_userEventStream.GetCurrentScreen());
 
-    if (!(m_selectionShape->GetSelectedObject() == SelectionShape::OBJECT_POI &&
-          m_overlayTree->GetSelectedFeatureRect(screen, rect)))
+    if (!isPoi || !m_overlayTree->GetSelectedFeatureRect(screen, rect))
     {
       double const r = m_selectionShape->GetRadius();
       rect.Inflate(r, r);
