@@ -97,35 +97,21 @@ public final class WindowInsetUtils
       mScrollableView.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(),
                                  scrollableViewPaddingBottom);
 
-      // update margins instead of paddings, because item decorators do not respect paddings
-      updateScrollableViewMargins(insets);
-
+      updateScrollableViewMargins(mScrollableView, insets);
       return windowInsets;
     }
+  }
 
-    private void updateScrollableViewMargins(@NonNull Insets insets)
-    {
-      final ViewGroup.MarginLayoutParams layoutParams =
-          (ViewGroup.MarginLayoutParams) mScrollableView.getLayoutParams();
-      if (layoutParams != null)
-      {
-        boolean dirty = false;
-        if (layoutParams.rightMargin != insets.right)
-        {
-          layoutParams.rightMargin = insets.right;
-          dirty = true;
-        }
-        if (layoutParams.leftMargin != insets.left)
-        {
-          layoutParams.leftMargin = insets.left;
-          dirty = true;
-        }
-        if (dirty)
-        {
-          mScrollableView.requestLayout();
-        }
-      }
-    }
+  // Item decorations ignore padding, so keep them inside the safe area with margins.
+  public static void updateScrollableViewMargins(@NonNull View view, @NonNull Insets insets)
+  {
+    final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
+    if (params == null || (params.leftMargin == insets.left && params.rightMargin == insets.right))
+      return;
+
+    params.leftMargin = insets.left;
+    params.rightMargin = insets.right;
+    view.requestLayout();
   }
 
   /**
