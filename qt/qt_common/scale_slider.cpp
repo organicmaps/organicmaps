@@ -1,13 +1,13 @@
 #include "qt/qt_common/scale_slider.hpp"
 
 #include "qt/qt_common/map_widget.hpp"
-#include "qt/qt_common/proxy_style.hpp"
 #include "qt/qt_common/translations.hpp"
 
 #include "indexer/scales.hpp"
 
 #include "base/math.hpp"
 
+#include <QtWidgets/QProxyStyle>
 #include <QtWidgets/QToolBar>
 
 #include <cmath>
@@ -19,24 +19,24 @@ namespace common
 {
 namespace
 {
-class MyProxyStyle : public ProxyStyle
+class SliderStyle : public QProxyStyle
 {
 public:
-  explicit MyProxyStyle(QStyle * parent) : ProxyStyle(parent) {}
-
   int styleHint(StyleHint hint, QStyleOption const * option, QWidget const * widget,
                 QStyleHintReturn * returnData) const override
   {
     if (hint == SH_Slider_AbsoluteSetButtons)
       return Qt::LeftButton;
-    return ProxyStyle::styleHint(hint, option, widget, returnData);
+    return QProxyStyle::styleHint(hint, option, widget, returnData);
   }
 };
 }  // namespace
 
 ScaleSlider::ScaleSlider(Qt::Orientation orient, QWidget * parent) : QSlider(orient, parent), m_factor(20)
 {
-  setStyle(new MyProxyStyle(style()));
+  auto * style = new SliderStyle();
+  style->setParent(this);
+  setStyle(style);
   SetRange(2, scales::GetUpperScale());
   setTickPosition(QSlider::TicksRight);
 }
