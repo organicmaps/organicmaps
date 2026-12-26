@@ -12,10 +12,13 @@ import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceScreen;
 import app.organicmaps.R;
 import app.organicmaps.base.BaseToolbarActivity;
+import app.organicmaps.editor.LanguagesFragment;
+import app.organicmaps.sdk.editor.data.Language;
+import app.organicmaps.sdk.settings.MapLanguageCode;
 
-public class SettingsActivity
-    extends BaseToolbarActivity implements PreferenceFragmentCompat.OnPreferenceStartFragmentCallback,
-                                           PreferenceFragmentCompat.OnPreferenceStartScreenCallback
+public class SettingsActivity extends BaseToolbarActivity
+    implements PreferenceFragmentCompat.OnPreferenceStartFragmentCallback,
+               PreferenceFragmentCompat.OnPreferenceStartScreenCallback, LanguagesFragment.Listener
 {
   private static final String EXTRA_OPEN_VOICE_INSTRUCTIONS = "open_voice_instructions";
 
@@ -71,5 +74,12 @@ public class SettingsActivity
     args.putString(PreferenceFragmentCompat.ARG_PREFERENCE_ROOT, preferenceScreen.getKey());
     stackFragment(SettingsPrefsFragment.class, preferenceScreen.getTitle().toString(), args);
     return true;
+  }
+
+  @Override
+  public void onLanguageSelected(Language language)
+  {
+    MapLanguageCode.setMapLanguageCode(language.code);
+    onBackPressed();
   }
 }
