@@ -51,7 +51,6 @@ RoutingSession::RoutingSession()
 {
   // To call |m_changeSessionStateCallback| on |m_state| initialization.
   SetState(SessionState::NoValidRoute);
-  m_speedCameraManager.SetRoute(m_route);
 }
 
 void RoutingSession::Init(PointCheckCallback const & pointCheckCallback)
@@ -126,10 +125,16 @@ void RoutingSession::RemoveRoute()
   m_moveAwayCounter = 0;
   m_turnNotificationsMgr.Reset();
 
-  m_route.reset();
+  SetRoute(nullptr);
   m_lastResult.reset();
   m_speedCameraManager.Reset();
-  m_speedCameraManager.SetRoute(m_route);
+}
+
+void RoutingSession::SetRoute(std::unique_ptr<Route> route)
+{
+  // Before the previous route is destroyed.
+  m_speedCameraManager.SetRoute(route.get());
+  m_route = std::move(route);
 }
 
 void RoutingSession::RebuildRouteOnTrafficUpdate()
@@ -622,7 +627,7 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
   }
 
   // Promote the active alternative (RouteBase) to a followed Route.
-  auto route = std::make_shared<Route>(result->GetActive());
+  auto route = std::make_unique<Route>(result->GetActive());
   // A rebuild can finish after a rejoin; an off-track rebuild needs a fresh approach.
   if (m_isFollowing && m_reachedFollowedTrack && IsTrackRoute() && route->IsTrack())
     route->CopyTrackMatchingState(*m_route);
@@ -633,14 +638,13 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
 
   m_checkpoints.SetPointFrom(route->GetPoly().Front());
   route->SetRoutingSettings(m_routingSettings);
-  m_route = route;
+  SetRoute(std::move(route));
   // Navigation may have matched a rejoin on the retained route during calculation.
   m_reachedFollowedTrack = m_reachedFollowedTrack && IsTrackRoute();
 
   m_lastResult = result;
 
   m_speedCameraManager.Reset();
-  m_speedCameraManager.SetRoute(m_route);
 }
 
 bool RoutingSession::SwapActiveAlternative(size_t idx)
@@ -655,9 +659,9 @@ bool RoutingSession::SwapActiveAlternative(size_t idx)
 
   m_lastResult->m_activeIdx = idx;
   // Promote the newly-active RouteBase to a followed Route, preserving the session's routing settings.
-  auto route = std::make_shared<Route>(m_lastResult->GetActive());
+  auto route = std::make_unique<Route>(m_lastResult->GetActive());
   route->SetRoutingSettings(m_routingSettings);
-  m_route = route;
+  SetRoute(std::move(route));
 
   // Reset all per-route state tied to the previous active's geometry so the new alternative
   // starts with a clean follow/match/notify pipeline. Mirrors RemoveRoute() + AssignRoute()
@@ -671,7 +675,6 @@ bool RoutingSession::SwapActiveAlternative(size_t idx)
   m_checkpoints.SetPointFrom(m_route->GetPoly().Front());
 
   m_speedCameraManager.Reset();
-  m_speedCameraManager.SetRoute(m_route);
   return true;
 }
 

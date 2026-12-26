@@ -4,12 +4,14 @@
 #include "routing/base/astar_vertex_data.hpp"
 #include "routing/base/astar_weight.hpp"
 #include "routing/base/routing_result.hpp"
+#include "routing/base/thread_team.hpp"
 
 #include "base/assert.hpp"
 #include "base/cancellable.hpp"
 #include "base/logging.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <functional>
 #include <iostream>
 #include <map>
@@ -88,6 +90,12 @@ public:
     // Memory for the labels of expanded vertices in one direction, the older ones go to a temporary file:
     // a long route expands millions of vertices.
     size_t m_labelsMemoryLimit = 32 << 20;
+    // The graphs of the threads of each wave: all of them are the same graph as |m_graph|, but one thread uses one
+    // graph. If they are set, FindPathBidirectional runs the waves at the same time and calls the length checker and
+    // |m_badReducedWeight| in both of them, and |m_onVisitedVertexCallback| once for a wave in a round of steps.
+    // |m_graph| belongs to the calling thread, it is the first one of the forward wave.
+    std::vector<Graph *> m_forwardGraphs;
+    std::vector<Graph *> m_backwardGraphs;
   };
 
   // |LengthChecker| callback used to check path length from start/finish to the edge (including the
@@ -169,6 +177,9 @@ public:
   template <class P>
   Result FindPathBidirectional(P & params, RoutingResult<Vertex, Weight> & result) const
   {
+    if (!params.m_backwardGraphs.empty())
+      return FindPathInThreads(params, result);
+
     return FindPathBidirectionalEx(params, [&result](RoutingResult<Vertex, Weight> && res)
     {
       // Fetch first (best) route and stop.
@@ -240,14 +251,16 @@ private:
       , finalVertex(finalVertex)
       , graph(graph)
     {
-      bestVertex = forward ? startVertex : finalVertex;
-      pS = ConsistentHeuristic(bestVertex);
-      tree.Reset(bestVertex);
-      queue.emplace(bestVertex, kZeroDistance, pS);
+      Vertex const & root = forward ? startVertex : finalVertex;
+      pS = ConsistentHeuristic(root);
+      tree.Reset(root);
+      queue.emplace(root, kZeroDistance, pS);
       graph.SetAStarParents(forward, tree);
     }
 
     ~BidirectionalStepContext() { graph.DropAStarParents(); }
+
+    Vertex const & GetEndVertex() const { return forward ? finalVertex : startVertex; }
 
     Weight TopDistance() const
     {
@@ -270,7 +283,10 @@ private:
     // which leads to p_f(t) = 0 and p_r(s) = 0.
     // However, with constants set to zero understanding
     // particular routes when debugging turned out to be easier.
-    Weight ConsistentHeuristic(Vertex const & v) const
+    Weight ConsistentHeuristic(Vertex const & v) const { return ConsistentHeuristic(graph, v); }
+
+    /// @param[in] graph The graph of the calling thread.
+    Weight ConsistentHeuristic(Graph & graph, Vertex const & v) const
     {
       auto const piF = graph.HeuristicCostEstimate(v, finalVertex);
       auto const piR = graph.HeuristicCostEstimate(v, startVertex);
@@ -288,7 +304,8 @@ private:
       }
     }
 
-    void GetAdjacencyList(State const & state, typename Graph::EdgeListT & adj)
+    /// @param[in] graph The graph of the calling thread.
+    void GetAdjacencyList(Graph & graph, State const & state, typename Graph::EdgeListT & adj) const
     {
       auto const realDistance = state.distance + pS - state.heuristic;
       astar::VertexData data(state.vertex, realDistance);
@@ -307,10 +324,54 @@ private:
 
     Queue queue;
     typename Graph::Parents tree;
-    Vertex bestVertex;
 
     Weight pS;
+    Vertex lastExpanded;
   };
+
+  // The vertex where the waves have met with its parents in both trees. The parents are expanded, so their paths are
+  // final. But the vertex itself can get another parent later, and the turn to it was not checked.
+  struct Meeting
+  {
+    Meeting() = default;
+    Meeting(typename Graph::Parents const & forward, Vertex const & vertex, typename Graph::Parents const & backward)
+      : m_vertex(vertex)
+      , m_forwardParent(forward.FindParent(vertex))
+      , m_backwardParent(backward.FindParent(vertex))
+    {}
+
+    void ReconstructPath(typename Graph::Parents const & forward, typename Graph::Parents const & backward,
+                         std::vector<Vertex> & path) const
+    {
+      path.clear();
+      if (m_forwardParent)
+        forward.ReconstructPath(*m_forwardParent, path);
+      path.push_back(m_vertex);
+      if (m_backwardParent)
+        backward.AppendPathToRoot(*m_backwardParent, path);
+    }
+
+    Vertex m_vertex;
+    std::optional<Vertex> m_forwardParent;
+    std::optional<Vertex> m_backwardParent;
+  };
+
+  /// Expands the closest queued vertex of the |wave|.
+  /// @param[in] adj Is a buffer for the edges.
+  /// @param[in] onRelaxed Gets each new label: its parent state, the weight of the edge and its state.
+  /// @return false if the vertex is expanded already.
+  template <typename P, typename OnRelaxed>
+  static bool ExpandTop(P const & params, BidirectionalStepContext & wave, typename Graph::EdgeListT & adj,
+                        OnRelaxed && onRelaxed);
+
+  /// Sets the labels of the targets of |adj|, which are the edges of the expanded |stateV|.
+  /// @param[in] getHeuristic Gets the heuristic of the target of the edge by the index of the edge.
+  template <typename P, typename GetHeuristic, typename OnRelaxed>
+  static void RelaxEdges(P const & params, BidirectionalStepContext & wave, State const & stateV,
+                         typename Graph::EdgeListT const & adj, GetHeuristic && getHeuristic, OnRelaxed && onRelaxed);
+
+  template <typename P>
+  Result FindPathInThreads(P & params, RoutingResult<Vertex, Weight> & result) const;
 };
 
 template <typename Vertex, typename Edge, typename Weight>
@@ -477,6 +538,75 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
 }
 
 template <typename Vertex, typename Edge, typename Weight>
+template <typename P, typename OnRelaxed>
+bool AStarAlgorithm<Vertex, Edge, Weight>::ExpandTop(P const & params, BidirectionalStepContext & wave,
+                                                     typename Graph::EdgeListT & adj, OnRelaxed && onRelaxed)
+{
+  State const stateV = wave.queue.top();
+  wave.queue.pop();
+
+  if (!wave.tree.Close(stateV.vertex, stateV.distance))
+    return false;
+
+  wave.lastExpanded = stateV.vertex;
+  wave.GetAdjacencyList(wave.graph, stateV, adj);
+  RelaxEdges(params, wave, stateV, adj, [&](size_t i) { return wave.ConsistentHeuristic(adj[i].GetTarget()); },
+             onRelaxed);
+  return true;
+}
+
+template <typename Vertex, typename Edge, typename Weight>
+template <typename P, typename GetHeuristic, typename OnRelaxed>
+void AStarAlgorithm<Vertex, Edge, Weight>::RelaxEdges(P const & params, BidirectionalStepContext & wave,
+                                                      State const & stateV, typename Graph::EdgeListT const & adj,
+                                                      GetHeuristic && getHeuristic, OnRelaxed && onRelaxed)
+{
+  auto const epsilon = params.m_weightEpsilon;
+  auto const & pV = stateV.heuristic;
+  for (size_t i = 0; i < adj.size(); ++i)
+  {
+    auto const & edge = adj[i];
+    State stateW(edge.GetTarget(), kZeroDistance);
+
+    if (stateV.vertex == stateW.vertex)
+      continue;
+
+    auto const weight = edge.GetWeight();
+    auto const pW = getHeuristic(i);
+    auto const reducedWeight = weight + pW - pV;
+
+    if (reducedWeight < -epsilon && params.m_badReducedWeight(reducedWeight, std::max(pW, pV)))
+    {
+      // Break in Debug, log in Release and safe continue: std::max(reducedWeight, kZeroDistance).
+      LOG(LERROR,
+          ("Invariant violated for:", "v =", stateV.vertex, "w =", stateW.vertex, "reduced weight =", reducedWeight));
+    }
+
+    stateW.distance = stateV.distance + std::max(reducedWeight, kZeroDistance);
+
+    auto const fullLength = weight + stateV.distance + wave.pS - pV;
+    if (!params.m_checkLengthCallback(fullLength))
+      continue;
+
+    if (!wave.tree.Relax(stateW.vertex, stateV.vertex, stateW.distance,
+                         [&](Weight const & best) { return stateW.distance > best - epsilon; }))
+    {
+      continue;
+    }
+
+    stateW.heuristic = pW;
+    onRelaxed(stateV, weight, stateW);
+
+    if (stateW.vertex != wave.GetEndVertex())
+    {
+      if constexpr (kHasDeferredWeight)
+        stateW.deferredWeight = edge.GetDeferredWeight();
+      wave.queue.push(stateW);
+    }
+  }
+}
+
+template <typename Vertex, typename Edge, typename Weight>
 template <class P, class Emitter>
 typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edge, Weight>::FindPathBidirectionalEx(
     P & params, Emitter && emitter) const
@@ -495,6 +625,7 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
   bool foundAnyPathEver = false;
   Weight bestPathReducedLength = kZeroDistance;
   Weight bestPathRealLength = kZeroDistance;
+  Meeting bestMeeting;
 
   // To use the search code both for backward and forward directions
   // we keep the pointers to everything related to the search in the
@@ -503,15 +634,14 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
   BidirectionalStepContext * cur = &forward;
   BidirectionalStepContext * nxt = &backward;
 
-  auto const EmitResult = [&forward, &backward, &bestPathRealLength, &emitter]()
+  auto const EmitResult = [&forward, &backward, &bestPathRealLength, &bestMeeting, &emitter]()
   {
     // No problem if length check fails, but we still emit the result.
     // Happens with "transit" route because of length, haven't seen with regular car route.
     // ASSERT(params.m_checkLengthCallback(bestPathRealLength), ());
 
     RoutingResult<Vertex, Weight> result;
-    forward.tree.ReconstructPath(forward.bestVertex, result.m_path);
-    backward.tree.AppendPathToRoot(backward.bestVertex, result.m_path);
+    bestMeeting.ReconstructPath(forward.tree, backward.tree, result.m_path);
     result.m_distance = bestPathRealLength;
     return emitter(std::move(result));
   };
@@ -571,84 +701,269 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
       }
     }
 
-    State const stateV = cur->queue.top();
-    cur->queue.pop();
-
-    if (!cur->tree.Close(stateV.vertex, stateV.distance))
-      continue;
-
-    auto const & endV = cur->forward ? cur->finalVertex : cur->startVertex;
-    params.m_onVisitedVertexCallback(stateV.vertex, endV);
-
-    cur->GetAdjacencyList(stateV, adj);
-    auto const & pV = stateV.heuristic;
-    for (auto const & edge : adj)
+    auto const onRelaxed = [&](State const & stateV, Weight const & weight, State const & stateW)
     {
-      State stateW(edge.GetTarget(), kZeroDistance);
+      auto const distance = nxt->tree.FindDistance(stateW.vertex);
+      if (!distance)
+        return;
 
-      if (stateV.vertex == stateW.vertex)
-        continue;
-
-      auto const weight = edge.GetWeight();
-      auto const pW = cur->ConsistentHeuristic(stateW.vertex);
-      auto const reducedWeight = weight + pW - pV;
-
-      if (reducedWeight < -epsilon && params.m_badReducedWeight(reducedWeight, std::max(pW, pV)))
+      Weight const distW = *distance;
+      // Reduced length that the path we've just found has in the original graph:
+      // find the reduced length of the path's parts in the reduced forward and backward graphs.
+      auto const curPathReducedLength = stateW.distance + distW;
+      // No epsilon here: it is ok to overshoot slightly.
+      if ((!foundAnyPath || bestPathReducedLength > curPathReducedLength) &&
+          graph.AreWavesConnectible(forward.tree, stateW.vertex, backward.tree))
       {
-        // Break in Debug, log in Release and safe continue: std::max(reducedWeight, kZeroDistance).
-        LOG(LERROR,
-            ("Invariant violated for:", "v =", stateV.vertex, "w =", stateW.vertex, "reduced weight =", reducedWeight));
+        bestPathReducedLength = curPathReducedLength;
+
+        bestPathRealLength = stateV.distance + weight + distW;
+        bestPathRealLength += cur->pS - stateV.heuristic;
+        bestPathRealLength += nxt->pS - nxt->ConsistentHeuristic(stateW.vertex);
+
+        foundAnyPath = foundAnyPathEver = true;
+        bestMeeting = Meeting(forward.tree, stateW.vertex, backward.tree);
       }
+    };
 
-      stateW.distance = stateV.distance + std::max(reducedWeight, kZeroDistance);
-
-      auto const fullLength = weight + stateV.distance + cur->pS - pV;
-      if (!params.m_checkLengthCallback(fullLength))
-        continue;
-
-      if (!cur->tree.Relax(stateW.vertex, stateV.vertex, stateW.distance,
-                           [&](Weight const & best) { return stateW.distance > best - epsilon; }))
-      {
-        continue;
-      }
-
-      stateW.heuristic = pW;
-
-      if (auto const distance = nxt->tree.FindDistance(stateW.vertex))
-      {
-        Weight const distW = *distance;
-        // Reduced length that the path we've just found has in the original graph:
-        // find the reduced length of the path's parts in the reduced forward and backward graphs.
-        auto const curPathReducedLength = stateW.distance + distW;
-        // No epsilon here: it is ok to overshoot slightly.
-        if ((!foundAnyPath || bestPathReducedLength > curPathReducedLength) &&
-            graph.AreWavesConnectible(forward.tree, stateW.vertex, backward.tree))
-        {
-          bestPathReducedLength = curPathReducedLength;
-
-          bestPathRealLength = stateV.distance + weight + distW;
-          bestPathRealLength += cur->pS - pV;
-          bestPathRealLength += nxt->pS - nxt->ConsistentHeuristic(stateW.vertex);
-
-          foundAnyPath = foundAnyPathEver = true;
-          cur->bestVertex = stateV.vertex;
-          nxt->bestVertex = stateW.vertex;
-        }
-      }
-
-      if (stateW.vertex != endV)
-      {
-        if constexpr (kHasDeferredWeight)
-          stateW.deferredWeight = edge.GetDeferredWeight();
-        cur->queue.push(stateW);
-      }
-    }
+    if (ExpandTop(params, *cur, adj, onRelaxed))
+      params.m_onVisitedVertexCallback(cur->lastExpanded, cur->GetEndVertex());
   }
 
   if (foundAnyPath)
     (void)EmitResult();
 
   return foundAnyPathEver ? Result::OK : Result::NoPath;
+}
+
+// The waves don't depend on each other, except for the check if they have met. So both waves make a round of steps
+// at the same time, then each one looks for its new labels in the tree of the other one, which doesn't change then.
+// The number of steps doesn't depend on the time, so the result is the same in every run.
+template <typename Vertex, typename Edge, typename Weight>
+template <typename P>
+typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edge, Weight>::FindPathInThreads(
+    P & params, RoutingResult<Vertex, Weight> & result) const
+{
+  // The search finds out that the waves have met between the rounds only, so the first ones are short.
+  uint32_t constexpr kMinRoundSteps = 128;
+  uint32_t constexpr kMaxRoundSteps = 2048;
+  // The largest number of queued vertices, for which the threads of one wave get the edges at once.
+  size_t constexpr kBatchSize = 512;
+
+  // A new label of a wave.
+  struct Label
+  {
+    Vertex m_vertex;
+    Weight m_distance;
+    // Not reduced length of the path in this wave.
+    Weight m_fullLength;
+    // The distance of |m_vertex| in the other wave.
+    Weight m_otherDistance = {};
+  };
+
+  // The edges of a queued vertex, which the threads of the wave get before its turn.
+  struct Expansion
+  {
+    State m_state;
+    typename Graph::EdgeListT m_adj;
+    SmallList<Weight> m_heuristics;
+    std::atomic_flag m_isTaken;
+  };
+
+  struct Wave
+  {
+    Wave(bool forward, P const & params, std::vector<Graph *> const & graphs)
+      : m_context(forward, params.m_startVertex, params.m_finalVertex, *graphs.front())
+      , m_graphs(graphs)
+      , m_threads(graphs.size())
+      , m_batch(graphs.size() > 1 ? kBatchSize : 0)
+    {
+      m_context.tree.SetMemoryLimit(params.m_labelsMemoryLimit);
+      for (auto * graph : graphs)
+        graph->SetAStarParents(forward, m_context.tree);
+    }
+
+    ~Wave()
+    {
+      for (auto * graph : m_graphs)
+        graph->DropAStarParents();
+    }
+
+    BidirectionalStepContext m_context;
+    std::vector<Graph *> const & m_graphs;
+    ThreadTeam m_threads;
+    std::vector<Expansion> m_batch;
+    typename Graph::EdgeListT m_adj;
+    std::vector<Label> m_labels;
+  };
+
+  CHECK(!params.m_forwardGraphs.empty() && params.m_forwardGraphs.front() == &params.m_graph, ());
+  Wave forward(true /* forward */, params, params.m_forwardGraphs);
+  Wave backward(false /* forward */, params, params.m_backwardGraphs);
+
+  bool foundPath = false;
+  Weight bestReducedLength = kZeroDistance;
+  Weight bestRealLength = kZeroDistance;
+  Meeting bestMeeting;
+
+  auto const expand = [&params](Wave & wave, uint32_t steps)
+  {
+    auto & context = wave.m_context;
+    auto const onRelaxed = [&](State const & stateV, Weight const & weight, State const & stateW)
+    {
+      wave.m_labels.push_back(
+          {stateW.vertex, stateW.distance, stateV.distance + weight + context.pS - stateV.heuristic});
+    };
+
+    wave.m_labels.clear();
+    PeriodicPollCancellable periodicCancellable(params.m_cancellable);
+    if (wave.m_batch.empty())
+    {
+      for (; steps > 0 && !context.queue.empty() && !periodicCancellable.IsCancelled(); --steps)
+        ExpandTop(params, context, wave.m_adj, onRelaxed);
+      return;
+    }
+
+    auto & queue = context.queue;
+    for (uint32_t step = 0; step < steps && !queue.empty() && !params.m_cancellable.IsCancelled();)
+    {
+      // The farther a vertex is in the queue, the more likely it is reached by a shorter path before its turn.
+      size_t const count = std::min({wave.m_batch.size(), size_t(steps - step), queue.size() / 4 + 1});
+      for (size_t i = 0; i < count; ++i)
+      {
+        wave.m_batch[i].m_state = queue.top();
+        wave.m_batch[i].m_isTaken.clear(std::memory_order_relaxed);
+        queue.pop();
+      }
+
+      // Close roads belong to the same thread, as each graph has its own cache of the geometry.
+      auto const getThread = [size = wave.m_threads.Size()](Vertex const & vertex, size_t idx)
+      {
+        if constexpr (requires { vertex.GetFeatureId(); })
+          return vertex.GetFeatureId() / 64 % size;
+        else
+          return idx % size;
+      };
+
+      // The edges depend on the vertex, its distance and the path to it, which is final if the distance is.
+      wave.m_threads.Run([&](size_t threadIdx)
+      {
+        Graph & graph = *wave.m_graphs[threadIdx];
+        // A thread takes its own vertices first, then helps the others.
+        for (bool const onlyOwn : {true, false})
+        {
+          for (size_t i = 0; i < count; ++i)
+          {
+            auto & expansion = wave.m_batch[i];
+            if (onlyOwn && getThread(expansion.m_state.vertex, i) != threadIdx)
+              continue;
+            if (expansion.m_isTaken.test_and_set(std::memory_order_relaxed))
+              continue;
+
+            context.GetAdjacencyList(graph, expansion.m_state, expansion.m_adj);
+            expansion.m_heuristics.clear();
+            for (auto const & edge : expansion.m_adj)
+              expansion.m_heuristics.push_back(context.ConsistentHeuristic(graph, edge.GetTarget()));
+          }
+        }
+      });
+
+      for (size_t i = 0; i < count; ++step)
+      {
+        if (step >= steps || periodicCancellable.IsCancelled())
+        {
+          for (; i < count; ++i)
+            queue.push(wave.m_batch[i].m_state);
+          break;
+        }
+
+        auto const & expansion = wave.m_batch[i];
+        if (!queue.empty() && expansion.m_state > queue.top())
+        {
+          // This vertex was reached after the batch was taken.
+          ExpandTop(params, context, wave.m_adj, onRelaxed);
+          continue;
+        }
+
+        ++i;
+        if (!context.tree.Close(expansion.m_state.vertex, expansion.m_state.distance))
+          continue;
+
+        context.lastExpanded = expansion.m_state.vertex;
+        RelaxEdges(params, context, expansion.m_state, expansion.m_adj,
+                   [&](size_t idx) { return expansion.m_heuristics[idx]; }, onRelaxed);
+      }
+    }
+  };
+
+  // Leaves the labels of better paths only.
+  auto const findMeetings = [&](Wave & wave, Wave const & other)
+  {
+    size_t count = 0;
+    for (auto & label : wave.m_labels)
+    {
+      auto const distance = other.m_context.tree.FindDistance(label.m_vertex);
+      if (!distance || (foundPath && !(bestReducedLength > label.m_distance + *distance)))
+        continue;
+      label.m_otherDistance = *distance;
+      wave.m_labels[count++] = label;
+    }
+    wave.m_labels.erase(wave.m_labels.begin() + count, wave.m_labels.end());
+  };
+
+  auto const takeBest = [&](Wave & wave, Wave & other)
+  {
+    for (auto const & label : wave.m_labels)
+    {
+      // Reduced length of the whole path, see FindPathBidirectionalEx.
+      auto const reducedLength = label.m_distance + label.m_otherDistance;
+      if (foundPath && !(bestReducedLength > reducedLength))
+        continue;
+      // A shorter path to the vertex was found in the same round. It has its own label and another parent.
+      if (wave.m_context.tree.FindDistance(label.m_vertex) != label.m_distance)
+        continue;
+      if (!params.m_graph.AreWavesConnectible(forward.m_context.tree, label.m_vertex, backward.m_context.tree))
+        continue;
+
+      foundPath = true;
+      bestReducedLength = reducedLength;
+      bestRealLength = label.m_fullLength + label.m_otherDistance;
+      bestRealLength += other.m_context.pS - other.m_context.ConsistentHeuristic(label.m_vertex);
+      bestMeeting = Meeting(forward.m_context.tree, label.m_vertex, backward.m_context.tree);
+    }
+  };
+
+  ThreadTeam waves(2);
+  for (uint64_t steps = 0; !forward.m_context.queue.empty() && !backward.m_context.queue.empty();)
+  {
+    if (foundPath && forward.m_context.TopDistance() + backward.m_context.TopDistance() >=
+                         bestReducedLength - params.m_weightEpsilon)
+    {
+      break;
+    }
+
+    auto const roundSteps = static_cast<uint32_t>(std::clamp<uint64_t>(steps / 8, kMinRoundSteps, kMaxRoundSteps));
+    steps += roundSteps;
+
+    waves.Run([&](size_t idx) { expand(idx == 0 ? forward : backward, roundSteps); });
+    // Not before the round: a wave which is cancelled in it may have no expanded vertex for the visitor.
+    if (params.m_cancellable.IsCancelled())
+      return Result::Cancelled;
+
+    waves.Run([&](size_t idx) { idx == 0 ? findMeetings(forward, backward) : findMeetings(backward, forward); });
+    takeBest(forward, backward);
+    takeBest(backward, forward);
+
+    for (auto const * wave : {&forward, &backward})
+      params.m_onVisitedVertexCallback(wave->m_context.lastExpanded, wave->m_context.GetEndVertex());
+  }
+
+  if (!foundPath)
+    return Result::NoPath;
+
+  bestMeeting.ReconstructPath(forward.m_context.tree, backward.m_context.tree, result.m_path);
+  result.m_distance = bestRealLength;
+  return Result::OK;
 }
 
 template <typename Vertex, typename Edge, typename Weight>

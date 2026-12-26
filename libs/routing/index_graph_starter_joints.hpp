@@ -28,6 +28,21 @@ public:
 
   IndexGraphStarterJoints(Graph & graph, Segment const & startSegment);
 
+  /// The same starter for another thread, |graph| is the graph of this thread.
+  IndexGraphStarterJoints(IndexGraphStarterJoints const & other, Graph & graph)
+    : m_graph(graph)
+    , m_startJoint(other.m_startJoint)
+    , m_endJoint(other.m_endJoint)
+    , m_startSegment(other.m_startSegment)
+    , m_endSegment(other.m_endSegment)
+    , m_startPoint(other.m_startPoint)
+    , m_endPoint(other.m_endPoint)
+    , m_fakeJointSegments(other.m_fakeJointSegments)
+    , m_startOutEdges(other.m_startOutEdges)
+    , m_endOutEdges(other.m_endOutEdges)
+    , m_fakeId(other.m_fakeId)
+  {}
+
   ms::LatLon const & GetPoint(JointSegment const & jointSegment, bool start) const
   {
     return m_graph.GetPoint(GetSegmentFromJoint(jointSegment, start), jointSegment.IsForward());

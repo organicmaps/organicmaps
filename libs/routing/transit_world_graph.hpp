@@ -27,7 +27,7 @@ class TransitWorldGraph final : public WorldGraph
 {
 public:
   TransitWorldGraph(std::unique_ptr<CrossMwmGraph> crossMwmGraph, std::unique_ptr<IndexGraphLoader> indexLoader,
-                    std::unique_ptr<TransitGraphLoader> transitLoader, std::shared_ptr<EdgeEstimator> estimator);
+                    std::unique_ptr<TransitGraphLoader> transitLoader, EdgeEstimator const & estimator);
 
   // WorldGraph overrides:
   ~TransitWorldGraph() override = default;
@@ -90,7 +90,7 @@ private:
   std::unique_ptr<CrossMwmGraph> m_crossMwmGraph;
   std::unique_ptr<IndexGraphLoader> m_indexLoader;
   std::unique_ptr<TransitGraphLoader> m_transitLoader;
-  std::shared_ptr<EdgeEstimator> m_estimator;
+  EdgeEstimator const & m_estimator;
   WorldGraphMode m_mode = WorldGraphMode::NoLeaps;
 };
 }  // namespace routing

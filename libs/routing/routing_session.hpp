@@ -172,6 +172,8 @@ public:
 
 private:
   void AssignRoute(std::shared_ptr<RoutesResult> const & result, RouterResultCode e);
+  /// Replaces |m_route| for the session and the speed camera manager, which refers to it.
+  void SetRoute(std::unique_ptr<Route> route);
   /// Removes route geometry and resets position metrics (m_lastDistance, m_moveAwayCounter).
   /// Retains track reach observations and pending speech across rebuilds.
   void RemoveRoute();
@@ -184,7 +186,7 @@ private:
 
 private:
   std::unique_ptr<AsyncRouter> m_router;
-  std::shared_ptr<Route> m_route;
+  std::unique_ptr<Route> m_route;
   // Latest delivered RoutesResult. Kept alongside m_route so callbacks can pass the whole
   // result (including alternative routes) to higher layers.
   std::shared_ptr<RoutesResult> m_lastResult;

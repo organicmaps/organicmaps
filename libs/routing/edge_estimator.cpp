@@ -2,7 +2,6 @@
 
 #include "routing/geometry.hpp"
 #include "routing/latlon_with_altitude.hpp"
-#include "routing/routing_helpers.hpp"
 #include "routing/traffic_stash.hpp"
 
 #include "traffic/speed_groups.hpp"
@@ -173,13 +172,10 @@ double GetCarClimbPenalty(EdgeEstimator::Purpose, double, geometry::Altitude)
 
 // EdgeEstimator -----------------------------------------------------------------------------------
 EdgeEstimator::EdgeEstimator(double maxWeightSpeedKMpH, double distanceBiasCapSpeedKMpH,
-                             SpeedKMpH const & offroadSpeedKMpH, DataSource * /*dataSourcePtr*/,
-                             std::shared_ptr<NumMwmIds> /*numMwmIds*/)
+                             SpeedKMpH const & offroadSpeedKMpH)
   : m_maxWeightSpeedMpS(KmphToMps(maxWeightSpeedKMpH))
   , m_distanceBiasSecPerM(1.0 / KmphToMps(distanceBiasCapSpeedKMpH))
   , m_offroadSpeedKMpH(offroadSpeedKMpH)
-//, m_dataSourcePtr(dataSourcePtr)
-//, m_numMwmIds(numMwmIds)
 {
   CHECK_GREATER(distanceBiasCapSpeedKMpH, 0.0, ());
   CHECK_LESS_OR_EQUAL(distanceBiasCapSpeedKMpH, maxWeightSpeedKMpH, ());
@@ -231,47 +227,14 @@ double EdgeEstimator::ComputeDefaultLeapWeightSpeed() const
   return 16.0;
 }
 
-/*
-double EdgeEstimator::LoadLeapWeightSpeed(NumMwmId mwmId)
+double EdgeEstimator::GetLeapWeightSpeed(NumMwmId /*mwmId*/) const
 {
-  double leapWeightSpeed = ComputeDefaultLeapWeightSpeed();
-
-  if (m_dataSourcePtr)
-  {
-    MwmSet::MwmHandle handle =
-        m_dataSourcePtr->GetMwmHandleByCountryFile(m_numMwmIds->GetFile(mwmId));
-    if (!handle.IsAlive())
-      MYTHROW(RoutingException, ("Mwm", m_numMwmIds->GetFile(mwmId), "cannot be loaded."));
-
-    if (handle.GetInfo())
-      leapWeightSpeed = handle.GetInfo()->GetRegionData().GetLeapWeightSpeed(leapWeightSpeed);
-  }
-
-  if (leapWeightSpeed > m_maxWeightSpeedMpS)
-    leapWeightSpeed = m_maxWeightSpeedMpS;
-
-  return leapWeightSpeed;
-}
-*/
-
-double EdgeEstimator::GetLeapWeightSpeed(NumMwmId /*mwmId*/)
-{
-  double defaultSpeed = ComputeDefaultLeapWeightSpeed();
-
   /// @todo By VNG: We don't have LEAP_SPEEDS_FILE to assign RegionData::SetLeapWeightSpeed
-  /// unique for each MWM, so this is useless now. And what about possible races here?
-  //  if (mwmId != kFakeNumMwmId)
-  //  {
-  //    auto [speedIt, inserted] = m_leapWeightSpeedMpS.emplace(mwmId, defaultSpeed);
-  //    if (inserted)
-  //      speedIt->second = LoadLeapWeightSpeed(mwmId);
-  //    return speedIt->second;
-  //  }
-
-  return defaultSpeed;
+  /// unique for each MWM, so all MWMs have the same speed now.
+  return ComputeDefaultLeapWeightSpeed();
 }
 
-double EdgeEstimator::CalcLeapWeight(ms::LatLon const & from, ms::LatLon const & to, NumMwmId mwmId)
+double EdgeEstimator::CalcLeapWeight(ms::LatLon const & from, ms::LatLon const & to, NumMwmId mwmId) const
 {
   return TimeBetweenSec(from, to, GetLeapWeightSpeed(mwmId));
 }
@@ -409,11 +372,9 @@ class CarEstimator final : public EdgeEstimator
 #endif
 
 public:
-  CarEstimator(DataSource * dataSourcePtr, std::shared_ptr<NumMwmIds> numMwmIds,
-               std::shared_ptr<TrafficStash> trafficStash, double maxWeightSpeedKMpH,
-               SpeedKMpH const & offroadSpeedKMpH)
-    : EdgeEstimator(maxWeightSpeedKMpH, kDistanceBiasCapSpeedKMpH, offroadSpeedKMpH, dataSourcePtr, numMwmIds)
-    , m_trafficStash(std::move(trafficStash))
+  CarEstimator(double maxWeightSpeedKMpH, SpeedKMpH const & offroadSpeedKMpH, TrafficStash const * trafficStash)
+    : EdgeEstimator(maxWeightSpeedKMpH, kDistanceBiasCapSpeedKMpH, offroadSpeedKMpH)
+    , m_trafficStash(trafficStash)
   {}
 
   // EdgeEstimator overrides:
@@ -452,7 +413,7 @@ private:
   // keep their full cost (and jammed roads keep the traffic factor).
   static double constexpr kDistanceBiasCapSpeedKMpH = 40.0;
 
-  std::shared_ptr<TrafficStash> m_trafficStash;
+  TrafficStash const * m_trafficStash;  // May be nullptr.
 };
 
 double CarEstimator::CalcSegmentWeight(Segment const & segment, RoadGeometry const & road, Purpose purpose,
@@ -493,30 +454,26 @@ double CarEstimator::CalcSegmentWeight(Segment const & segment, RoadGeometry con
 
 // EdgeEstimator -----------------------------------------------------------------------------------
 // static
-std::shared_ptr<EdgeEstimator> EdgeEstimator::Create(VehicleType vehicleType, double maxWeighSpeedKMpH,
+std::unique_ptr<EdgeEstimator> EdgeEstimator::Create(VehicleType vehicleType, double maxWeighSpeedKMpH,
                                                      SpeedKMpH const & offroadSpeedKMpH,
-                                                     std::shared_ptr<TrafficStash> trafficStash,
-                                                     DataSource * dataSourcePtr, std::shared_ptr<NumMwmIds> numMwmIds)
+                                                     TrafficStash const * trafficStash)
 {
   switch (vehicleType)
   {
   case VehicleType::Pedestrian:
-  case VehicleType::Transit: return std::make_shared<PedestrianEstimator>(maxWeighSpeedKMpH, offroadSpeedKMpH);
-  case VehicleType::Bicycle: return std::make_shared<BicycleEstimator>(maxWeighSpeedKMpH, offroadSpeedKMpH);
-  case VehicleType::Car:
-    return std::make_shared<CarEstimator>(dataSourcePtr, numMwmIds, trafficStash, maxWeighSpeedKMpH, offroadSpeedKMpH);
+  case VehicleType::Transit: return std::make_unique<PedestrianEstimator>(maxWeighSpeedKMpH, offroadSpeedKMpH);
+  case VehicleType::Bicycle: return std::make_unique<BicycleEstimator>(maxWeighSpeedKMpH, offroadSpeedKMpH);
+  case VehicleType::Car: return std::make_unique<CarEstimator>(maxWeighSpeedKMpH, offroadSpeedKMpH, trafficStash);
   case VehicleType::Count: CHECK(false, ("Can't create EdgeEstimator for", vehicleType)); return nullptr;
   }
   UNREACHABLE();
 }
 
 // static
-std::shared_ptr<EdgeEstimator> EdgeEstimator::Create(VehicleType vehicleType,
+std::unique_ptr<EdgeEstimator> EdgeEstimator::Create(VehicleType vehicleType,
                                                      VehicleModelInterface const & vehicleModel,
-                                                     std::shared_ptr<TrafficStash> trafficStash,
-                                                     DataSource * dataSourcePtr, std::shared_ptr<NumMwmIds> numMwmIds)
+                                                     TrafficStash const * trafficStash)
 {
-  return Create(vehicleType, vehicleModel.GetMaxWeightSpeed(), vehicleModel.GetOffroadSpeed(), trafficStash,
-                dataSourcePtr, numMwmIds);
+  return Create(vehicleType, vehicleModel.GetMaxWeightSpeed(), vehicleModel.GetOffroadSpeed(), trafficStash);
 }
 }  // namespace routing

@@ -11,16 +11,14 @@ namespace routing
 {
 TransitWorldGraph::TransitWorldGraph(std::unique_ptr<CrossMwmGraph> crossMwmGraph,
                                      std::unique_ptr<IndexGraphLoader> indexLoader,
-                                     std::unique_ptr<TransitGraphLoader> transitLoader,
-                                     std::shared_ptr<EdgeEstimator> estimator)
+                                     std::unique_ptr<TransitGraphLoader> transitLoader, EdgeEstimator const & estimator)
   : m_crossMwmGraph(std::move(crossMwmGraph))
   , m_indexLoader(std::move(indexLoader))
   , m_transitLoader(std::move(transitLoader))
-  , m_estimator(std::move(estimator))
+  , m_estimator(estimator)
 {
   CHECK(m_indexLoader, ());
   CHECK(m_transitLoader, ());
-  CHECK(m_estimator, ());
 }
 
 void TransitWorldGraph::GetEdgeList(astar::VertexData<Segment, RouteWeight> const & vertexData, bool isOutgoing,
@@ -130,7 +128,7 @@ void TransitWorldGraph::ClearCachedGraphs()
 
 RouteWeight TransitWorldGraph::HeuristicCostEstimate(ms::LatLon const & from, ms::LatLon const & to)
 {
-  return RouteWeight(m_estimator->CalcHeuristic(from, to));
+  return RouteWeight(m_estimator.CalcHeuristic(from, to));
 }
 
 RouteWeight TransitWorldGraph::CalcSegmentWeight(Segment const & segment, EdgeEstimator::Purpose purpose)
@@ -151,19 +149,19 @@ RouteWeight TransitWorldGraph::CalcSegmentWeight(Segment const & segment, EdgeEs
     return transitGraph.CalcSegmentWeight(segment, purpose);
   }
 
-  return RouteWeight(m_estimator->CalcSegmentWeight(
-      segment, GetRealRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()), purpose));
+  return RouteWeight(
+      m_estimator.CalcSegmentWeight(segment, GetRealRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()), purpose));
 }
 
 RouteWeight TransitWorldGraph::CalcLeapWeight(ms::LatLon const & from, ms::LatLon const & to, NumMwmId mwmId) const
 {
-  return RouteWeight(m_estimator->CalcLeapWeight(from, to, mwmId));
+  return RouteWeight(m_estimator.CalcLeapWeight(from, to, mwmId));
 }
 
 RouteWeight TransitWorldGraph::CalcOffroadWeight(ms::LatLon const & from, ms::LatLon const & to,
                                                  EdgeEstimator::Purpose purpose) const
 {
-  return RouteWeight(m_estimator->CalcOffroad(from, to, purpose));
+  return RouteWeight(m_estimator.CalcOffroad(from, to, purpose));
 }
 
 double TransitWorldGraph::CalculateETA(Segment const & from, Segment const & to, time_t arrivalTime)
@@ -184,8 +182,8 @@ double TransitWorldGraph::CalculateETA(Segment const & from, Segment const & to,
 
   if (from.GetMwmId() != to.GetMwmId())
   {
-    return m_estimator->CalcSegmentWeight(to, GetRealRoadGeometry(to.GetMwmId(), to.GetFeatureId()),
-                                          EdgeEstimator::Purpose::ETA);
+    return m_estimator.CalcSegmentWeight(to, GetRealRoadGeometry(to.GetMwmId(), to.GetFeatureId()),
+                                         EdgeEstimator::Purpose::ETA);
   }
 
   auto & indexGraph = m_indexLoader->GetIndexGraph(from.GetMwmId());
@@ -199,8 +197,8 @@ double TransitWorldGraph::CalculateETAWithoutPenalty(Segment const & segment)
   if (TransitGraph::IsTransitSegment(segment))
     return CalcSegmentWeight(segment, EdgeEstimator::Purpose::ETA).GetWeight();
 
-  return m_estimator->CalcSegmentWeight(segment, GetRealRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()),
-                                        EdgeEstimator::Purpose::ETA);
+  return m_estimator.CalcSegmentWeight(segment, GetRealRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()),
+                                       EdgeEstimator::Purpose::ETA);
 }
 
 std::unique_ptr<TransitInfo> TransitWorldGraph::GetTransitInfo(Segment const & segment)

@@ -14,8 +14,8 @@
 
 namespace routing
 {
-RegionsSparseGraph::RegionsSparseGraph(CountryFileGetterFn const & countryFileGetter,
-                                       std::shared_ptr<NumMwmIds> numMwmIds, DataSource & dataSource)
+RegionsSparseGraph::RegionsSparseGraph(CountryFileGetterFn const & countryFileGetter, NumMwmIds const & numMwmIds,
+                                       DataSource & dataSource)
   : m_countryFileGetterFn(countryFileGetter)
   , m_numMwmIds(numMwmIds)
   , m_dataSource(dataSource)
@@ -47,7 +47,7 @@ std::optional<FakeEnding> RegionsSparseGraph::GetFakeEnding(m2::PointD const & p
   auto const country = platform::CountryFile(m_countryFileGetterFn(point));
   if (country.IsEmpty())
     return {};
-  NumMwmId const mwmId = m_numMwmIds->GetId(country);
+  NumMwmId const mwmId = m_numMwmIds.GetId(country);
   auto const it = m_graph.m_mwms.find(mwmId);
   if (it == m_graph.m_mwms.end())
     return {};

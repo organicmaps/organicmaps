@@ -2,8 +2,6 @@
 
 #include "generator/generator_tests_support/routing_helpers.hpp"
 
-#include "traffic/traffic_cache.hpp"
-
 #include "routing/routing_tests/index_graph_tools.hpp"
 
 #include "routing/edge_estimator.hpp"
@@ -44,8 +42,7 @@ double constexpr kWeightEps = 1e-6;
 UNIT_TEST(TurnPenalty_CarEstimator)
 {
   classificator::Load();
-  traffic::TrafficCache const trafficCache;
-  auto const estimator = CreateEstimatorForCar(trafficCache);
+  auto const estimator = CreateEstimatorForCar();
   auto const penalty = [&](HighwayType from, HighwayType to, Purpose purpose = Purpose::Weight)
   { return estimator->GetTurnPenalty(purpose, from, to); };
 
@@ -68,7 +65,7 @@ UNIT_TEST(TurnPenalty_CarEstimator)
 //          F3
 //          |
 //          S
-unique_ptr<SingleVehicleWorldGraph> BuildJunctionGraph(shared_ptr<EdgeEstimator> estimator = nullptr)
+unique_ptr<SingleVehicleWorldGraph> BuildJunctionGraph(unique_ptr<EdgeEstimator> estimator = nullptr)
 {
   auto loader = make_unique<TestGeometryLoader>();
   vector<RoadGeometry::Points> const roads = {
@@ -84,8 +81,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildJunctionGraph(shared_ptr<EdgeEstimator>
   vector<Joint> const joints = {MakeJoint({{0, 0}}), MakeJoint({{0, 1}, {1, 0}, {2, 0}, {3, 0}}), MakeJoint({{1, 1}}),
                                 MakeJoint({{2, 1}}), MakeJoint({{3, 1}})};
 
-  traffic::TrafficCache const trafficCache;
-  return BuildWorldGraph(std::move(loader), estimator ? estimator : CreateEstimatorForCar(trafficCache), joints);
+  return BuildWorldGraph(std::move(loader), estimator ? std::move(estimator) : CreateEstimatorForCar(), joints);
 }
 
 double GetEdgeWeight(IndexGraph const & graph, Segment const & from, Segment const & to, bool isOutgoing)
@@ -122,8 +118,7 @@ UNIT_TEST(TurnPenalty_EdgeWeights)
   TEST_ALMOST_EQUAL_ABS(GetEdgeWeight(graph, toE, fromW, false /* isOutgoing */), straight, 1e-6, ());
 
   // A U-turn on the same road has the U-turn penalty only.
-  traffic::TrafficCache const trafficCache;
-  double const uTurnPenalty = CreateEstimatorForCar(trafficCache)->GetUTurnPenalty(Purpose::Weight);
+  double const uTurnPenalty = CreateEstimatorForCar()->GetUTurnPenalty(Purpose::Weight);
   TEST_ALMOST_EQUAL_ABS(GetEdgeWeight(graph, fromW, backToW, true /* isOutgoing */), straight + uTurnPenalty, 1e-6, ());
 }
 
@@ -132,9 +127,9 @@ UNIT_TEST(TurnPenalty_EdgeWeights)
 UNIT_TEST(TurnPenalty_ServiceEndings)
 {
   classificator::Load();
-  traffic::TrafficCache const trafficCache;
-  auto const estimator = CreateEstimatorForCar(trafficCache);
-  auto worldGraph = BuildJunctionGraph(estimator);
+  auto ownedEstimator = CreateEstimatorForCar();
+  auto * const estimator = ownedEstimator.get();
+  auto worldGraph = BuildJunctionGraph(std::move(ownedEstimator));
   auto const & graph = worldGraph->GetIndexGraphForTests(kTestNumMwmId);
 
   Segment const fromW(kTestNumMwmId, 0, 0, true /* forward */);
@@ -207,9 +202,8 @@ double GetTypeChangePenalty(RoadGeometry::Points const & residential, RoadGeomet
     loader->AddRoad(1, false /* oneWay */, 50.0 /* speed */, service);
     loader->SetHighwayType(1, serviceRoadType);
 
-    traffic::TrafficCache const trafficCache;
-    auto const worldGraph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(trafficCache),
-                                            {MakeJoint({{0, lastPointId}, {1, 0}})});
+    auto const worldGraph =
+        BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), {MakeJoint({{0, lastPointId}, {1, 0}})});
     Segment const residentialSegment(kTestNumMwmId, 0, lastPointId - 1, !reverse /* forward */);
     Segment const serviceSegment(kTestNumMwmId, 1, 0, !reverse /* forward */);
     return GetEdgeWeight(worldGraph->GetIndexGraphForTests(kTestNumMwmId),
@@ -289,8 +283,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildServiceShortcutGraph(double detourSpeed
       MakeJoint({{5, 1}}),
   };
 
-  traffic::TrafficCache const trafficCache;
-  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(trafficCache), joints);
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
 }
 
 // Calculates the route by joints, as the car routing does, and returns its weight.
@@ -348,7 +341,7 @@ UNIT_CLASS_TEST(RestrictionTest, BackwardSearch_RejectedBranchKeepsAcceptedCost)
   joints.push_back(MakeJoint({{2, 1}}));
   joints.push_back(MakeJoint({{3, 1}}));
   joints.push_back(MakeJoint({{2, 2}, {3, 2}, {4, 0}}));
-  Init(BuildWorldGraph(std::move(loader), make_shared<WeightedEdgeEstimator>(weights), joints));
+  Init(BuildWorldGraph(std::move(loader), make_unique<WeightedEdgeEstimator>(weights), joints));
 
   // The backward wave evaluates road 1 at 08:59:21 and 09:00:11. Only the
   // rejected branch is within an hour of the closure at the interior point.
@@ -395,8 +388,7 @@ UNIT_CLASS_TEST(RestrictionTest, BackwardSearch_NarrowGrid)
   for (uint32_t x = 0; x < columns; ++x)
     loader->AddRoad(rows + x, false /* oneWay */, 50.0, {point(x, 0), point(x, 1), point(x, 2)});
 
-  traffic::TrafficCache const traffic;
-  Init(BuildWorldGraph(std::move(loader), CreateEstimatorForCar(traffic), joints));
+  Init(BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints));
   SetStarter(MakeFakeEnding(0, 0, point(0, 0), *m_graph),
              MakeFakeEnding(rows - 1, columns - 2, point(columns - 1, rows - 1), *m_graph));
   m_starter->GetGraph().SetMode(WorldGraphMode::JointSingleMwm);
@@ -416,8 +408,7 @@ UNIT_CLASS_TEST(RestrictionTest, JointsStarter_RealFinishBeforeFirstJoint)
   auto loader = make_unique<TestGeometryLoader>();
   loader->AddRoad(0, true /* oneWay */, 50.0, {{0, 0}, {0.001, 0}, {0.002, 0}, {0.003, 0}});
 
-  traffic::TrafficCache const traffic;
-  Init(BuildWorldGraph(std::move(loader), CreateEstimatorForCar(traffic), {MakeJoint({{0, 0}}), MakeJoint({{0, 3}})}));
+  Init(BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), {MakeJoint({{0, 0}}), MakeJoint({{0, 3}})}));
   SetStarter(MakeFakeEnding(0, 0, {0.0005, 0}, *m_graph), MakeFakeEnding(0, 2, {0.0025, 0}, *m_graph));
   m_starter->GetGraph().SetMode(WorldGraphMode::JointSingleMwm);
 
@@ -461,11 +452,9 @@ UNIT_CLASS_TEST(RestrictionTest, TurnPenalty_ConditionalPartOfSegment)
     uint16_t const m_speed;
   };
 
-  traffic::TrafficCache const trafficCache;
   for (uint16_t const speed : {10, 100})
   {
-    auto const estimator = CreateEstimatorForCar(trafficCache);
-    Init(BuildWorldGraph(make_unique<ConditionalRoads>(speed), estimator,
+    Init(BuildWorldGraph(make_unique<ConditionalRoads>(speed), CreateEstimatorForCar(),
                          {MakeJoint({{0, 0}}), MakeJoint({{0, 1}, {1, 0}}), MakeJoint({{1, 1}})}));
     auto & graph = m_graph->GetIndexGraphForTests(kTestNumMwmId);
     graph.SetCurrentTimeGetter([] { return time_t(1794312000); });
@@ -509,8 +498,8 @@ UNIT_TEST(TurnPenalty_UnequalBorderTwinPartOfSegment)
   class BorderGraph final : public WorldGraph
   {
   public:
-    BorderGraph(unique_ptr<TestIndexGraphLoader> loader, shared_ptr<EdgeEstimator> estimator)
-      : m_inner(nullptr, std::move(loader), std::move(estimator), MwmHierarchyHandler())
+    BorderGraph(unique_ptr<TestIndexGraphLoader> loader, EdgeEstimator const & estimator)
+      : m_inner(nullptr, std::move(loader), estimator, MwmHierarchyHandler())
     {}
 
     void GetEdgeList(astar::VertexData<Segment, RouteWeight> const & vertex, bool outgoing, bool options,
@@ -561,8 +550,7 @@ UNIT_TEST(TurnPenalty_UnequalBorderTwinPartOfSegment)
   };
 
   classificator::Load();
-  traffic::TrafficCache const trafficCache;
-  auto const estimator = CreateEstimatorForCar(trafficCache);
+  auto const estimator = CreateEstimatorForCar();
   NumMwmId constexpr kTwinMwmId = kTestNumMwmId + 1;
   auto loader = make_unique<TestIndexGraphLoader>();
   for (NumMwmId const id : {kTestNumMwmId, kTwinMwmId})
@@ -572,9 +560,9 @@ UNIT_TEST(TurnPenalty_UnequalBorderTwinPartOfSegment)
     roads->AddRoad(1, true /* oneWay */, 50, {{-0.001, 0}, {0, 0}});
     roads->SetHighwayType(0, HighwayType::HighwayResidential);
     roads->SetHighwayType(1, HighwayType::HighwayResidential);
-    loader->AddGraph(id, routing::BuildIndexGraph(std::move(roads), estimator, {MakeJoint({{1, 1}, {0, 0}})}));
+    loader->AddGraph(id, routing::BuildIndexGraph(std::move(roads), *estimator, {MakeJoint({{1, 1}, {0, 0}})}));
   }
-  BorderGraph graph(std::move(loader), estimator);
+  BorderGraph graph(std::move(loader), *estimator);
   auto const starter =
       MakeStarter(MakeFakeEnding(1, 0, {-0.0005, 0}, graph), MakeFakeEnding(0, 0, {0.0001, 0}, graph), graph);
 
@@ -699,7 +687,6 @@ UNIT_CLASS_TEST(RestrictionTest, TurnPenalty_ServiceEndingsRoute)
   m2::PointD const finishPoint(0.0015, 0.003);
   vector<m2::PointD> const streetGeom = {startPoint, {0.001, 0}, {0.001, 0.003}, finishPoint};
 
-  traffic::TrafficCache const trafficCache;
   for (bool const reverse : {false, true})
   {
     auto loader = make_unique<TestGeometryLoader>();
@@ -708,8 +695,9 @@ UNIT_CLASS_TEST(RestrictionTest, TurnPenalty_ServiceEndingsRoute)
       loader->AddRoad(featureId, false /* oneWay */, 50.0 /* speed */, roads[featureId]);
       loader->SetHighwayType(featureId, featureId == 1 ? HighwayType::HighwayResidential : HighwayType::HighwayService);
     }
-    auto const estimator = CreateEstimatorForCar(trafficCache);
-    Init(BuildWorldGraph(std::move(loader), estimator, joints));
+    auto ownedEstimator = CreateEstimatorForCar();
+    auto * const estimator = ownedEstimator.get();
+    Init(BuildWorldGraph(std::move(loader), std::move(ownedEstimator), joints));
     auto const start = MakeFakeEnding(0, 0, startPoint, *m_graph);
     auto const finish = MakeFakeEnding(2, 0, finishPoint, *m_graph);
     SetStarter(reverse ? finish : start, reverse ? start : finish);

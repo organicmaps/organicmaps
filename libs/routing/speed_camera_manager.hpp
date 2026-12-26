@@ -9,7 +9,6 @@
 
 #include "base/thread_checker.hpp"
 
-#include <memory>
 #include <queue>
 #include <string>
 #include <vector>
@@ -58,7 +57,8 @@ public:
 
   static Interval GetIntervalByDistToCam(double distanceToCameraMeters, double speedMpS);
 
-  void SetRoute(std::weak_ptr<Route> route) { m_route = std::move(route); }
+  /// |route| may be nullptr, otherwise it must live until the next call.
+  void SetRoute(Route const * route) { m_route = route; }
   void SetSpeedCamShowCallback(SpeedCameraShowCallback && callback) { m_speedCamShowCallback = std::move(callback); }
 
   void SetSpeedCamClearCallback(SpeedCameraClearCallback && callback) { m_speedCamClearCallback = std::move(callback); }
@@ -159,7 +159,7 @@ private:
   std::queue<SpeedCameraOnRoute> m_cachedSpeedCameras;
 
   size_t m_firstNotCheckedSpeedCameraIndex;
-  std::weak_ptr<Route> m_route;
+  Route const * m_route = nullptr;
   turns::sound::NotificationManager & m_notificationManager;
 
   SpeedCameraShowCallback m_speedCamShowCallback = [](m2::PointD const & /* point */, double /* cameraSpeedKmPH */) {};

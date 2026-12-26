@@ -7,7 +7,6 @@
 #include "geometry/point2d.hpp"
 
 #include <cstdint>
-#include <memory>
 
 namespace routing
 {
@@ -20,7 +19,7 @@ public:
   using Vertex = typename Graph::Vertex;
 
   JunctionVisitor(Graph & graph, RouterDelegate const & delegate, uint32_t visitPeriod,
-                  std::shared_ptr<AStarProgress> const & progress = nullptr)
+                  AStarProgress * progress = nullptr)
     : m_graph(graph)
     , m_delegate(delegate)
     , m_visitPeriod(visitPeriod)
@@ -41,12 +40,11 @@ public:
     auto const & pointFrom = m_graph.GetPoint(from, true /* front */);
     m_delegate.OnPointCheck(pointFrom);
 
-    auto progress = m_progress.lock();
-    if (!progress)
+    if (!m_progress)
       return;
 
     auto const & pointTo = m_graph.GetPoint(to, true /* front */);
-    auto const currentPercent = progress->UpdateProgress(pointFrom, pointTo);
+    auto const currentPercent = m_progress->UpdateProgress(pointFrom, pointTo);
     if (currentPercent - m_lastProgressPercent > kProgressInterval)
     {
       m_lastProgressPercent = currentPercent;
@@ -59,7 +57,7 @@ private:
   RouterDelegate const & m_delegate;
   uint32_t m_visitCounter = 0;
   uint32_t m_visitPeriod;
-  std::weak_ptr<AStarProgress> m_progress;
+  AStarProgress * m_progress;  // May be nullptr.
   double m_lastProgressPercent = 0.0;
 };
 }  // namespace routing

@@ -14,14 +14,20 @@
 #include "routing/routing_tests/routing_algorithm.hpp"
 
 #include "base/cancellable.hpp"
+#include "base/exception.hpp"
 #include "base/scope_guard.hpp"
 
 #include "std/target_os.hpp"
 
+#include <algorithm>
 #include <array>
+#include <atomic>
+#include <cmath>
 #include <csignal>
 #include <cstdint>
 #include <limits>
+#include <optional>
+#include <random>
 #include <set>
 #include <utility>
 #include <vector>
@@ -54,6 +60,438 @@ void TestAStar(UndirectedGraph & graph, vector<unsigned> const & expectedRoute, 
   TEST_EQUAL(Algorithm::Result::OK, algo.FindPathBidirectional(params, actualRoute), ());
   TEST_EQUAL(expectedRoute, actualRoute.m_path, ());
   TEST_ALMOST_EQUAL_ULPS(expectedDistance, actualRoute.m_distance, ());
+
+  actualRoute.m_path.clear();
+  UndirectedGraph backwardGraph = graph;
+  params.m_forwardGraphs = {&graph};
+  params.m_backwardGraphs = {&backwardGraph};
+  TEST_EQUAL(Algorithm::Result::OK, algo.FindPathBidirectional(params, actualRoute), ());
+  TEST_EQUAL(expectedRoute, actualRoute.m_path, ());
+  TEST_ALMOST_EQUAL_ULPS(expectedDistance, actualRoute.m_distance, ());
+}
+
+// A grid with random weights of edges, which are not less than the distances.
+class RandomGrid : public UndirectedGraph
+{
+public:
+  RandomGrid(uint32_t size, uint32_t seed) : m_size(size)
+  {
+    mt19937 rng(seed);
+    uniform_real_distribution<double> weight(1.0, 3.0);
+    for (uint32_t y = 0; y < size; ++y)
+    {
+      for (uint32_t x = 0; x < size; ++x)
+      {
+        if (x + 1 < size)
+          AddEdge(GetVertex(x, y), GetVertex(x + 1, y), weight(rng));
+        if (y + 1 < size)
+          AddEdge(GetVertex(x, y), GetVertex(x, y + 1), weight(rng));
+      }
+    }
+  }
+
+  uint32_t GetVertex(uint32_t x, uint32_t y) const { return y * m_size + x; }
+
+  double HeuristicCostEstimate(Vertex const & v, Vertex const & w) override
+  {
+    return hypot(static_cast<double>(v % m_size) - (w % m_size), static_cast<double>(v / m_size) - (w / m_size));
+  }
+
+  // Turn restrictions need the parents of an expanded vertex, so each thread should have the tree of its wave.
+  void SetAStarParents(bool /* forward */, Parents & parents) override { m_parents = &parents; }
+  void DropAStarParents() override { m_parents = nullptr; }
+
+  void GetOutgoingEdgesList(astar::VertexData<Vertex, Weight> const & data, EdgeListT & adj) override
+  {
+    CHECK(m_parents && m_parents->FindDistance(data.m_vertex), (data.m_vertex));
+    UndirectedGraph::GetOutgoingEdgesList(data, adj);
+  }
+
+  void GetIngoingEdgesList(astar::VertexData<Vertex, Weight> const & data, EdgeListT & adj) override
+  {
+    CHECK(m_parents && m_parents->FindDistance(data.m_vertex), (data.m_vertex));
+    UndirectedGraph::GetIngoingEdgesList(data, adj);
+  }
+
+private:
+  uint32_t const m_size;
+  Parents const * m_parents = nullptr;
+};
+
+// The graphs of the search threads, |graph| belongs to the calling one.
+template <typename Grid>
+class ThreadGraphs
+{
+public:
+  ThreadGraphs(Grid & graph, size_t threadsPerWave) : m_copies(2 * threadsPerWave - 1, graph)
+  {
+    m_forward.push_back(&graph);
+    for (size_t i = 0; i < m_copies.size(); ++i)
+      (i < threadsPerWave ? m_backward : m_forward).push_back(&m_copies[i]);
+  }
+
+  template <typename Params>
+  void SetTo(Params & params) const
+  {
+    params.m_forwardGraphs = m_forward;
+    params.m_backwardGraphs = m_backward;
+  }
+
+private:
+  vector<Grid> m_copies;
+  vector<Algorithm::Graph *> m_forward, m_backward;
+};
+
+UNIT_TEST(AStarAlgorithm_Threads)
+{
+  uint32_t constexpr kSize = 80;
+  for (uint32_t seed = 0; seed < 3; ++seed)
+  {
+    RandomGrid graph(kSize, seed);
+    ThreadGraphs const twoThreads(graph, 1), sixThreads(graph, 3);
+    mt19937 rng(seed);
+    for (int i = 0; i < 10; ++i)
+    {
+      Algorithm::ParamsForTests<> params(graph, rng() % (kSize * kSize), rng() % (kSize * kSize));
+      RoutingResult<uint32_t, double> expected;
+      TEST_EQUAL(Algorithm().FindPath(params, expected), Algorithm::Result::OK, ());
+
+      for (auto const * graphs : {&twoThreads, &sixThreads})
+      {
+        graphs->SetTo(params);
+        RoutingResult<uint32_t, double> actual, repeated;
+        TEST_EQUAL(Algorithm().FindPathBidirectional(params, actual), Algorithm::Result::OK, ());
+        TEST_EQUAL(actual.m_path, expected.m_path, (seed, i));
+        TEST_ALMOST_EQUAL_ABS(actual.m_distance, expected.m_distance, 1e-6, (seed, i));
+
+        // The result doesn't depend on the scheduling of the threads.
+        TEST_EQUAL(Algorithm().FindPathBidirectional(params, repeated), Algorithm::Result::OK, ());
+        TEST_EQUAL(actual.m_path, repeated.m_path, (seed, i));
+        TEST(actual.m_distance == repeated.m_distance, (seed, i));
+      }
+    }
+  }
+}
+
+UNIT_TEST(AStarAlgorithm_Threads_LabelsInFile)
+{
+  static uint32_t constexpr kSize = 250, kFinish = kSize * kSize - 1;
+  // The threads read the label of the root with each vertex. It is the first one in the file.
+  struct ReadingGrid : public RandomGrid
+  {
+    explicit ReadingGrid(atomic<size_t> & reads) : RandomGrid(kSize, 0 /* seed */), m_reads(reads) {}
+
+    void SetAStarParents(bool forward, Parents & parents) override
+    {
+      RandomGrid::SetAStarParents(forward, parents);
+      m_tree = &parents;
+      m_root = forward ? 0 : kFinish;
+    }
+
+    void GetOutgoingEdgesList(astar::VertexData<Vertex, Weight> const & data, EdgeListT & adj) override
+    {
+      ReadRoot();
+      RandomGrid::GetOutgoingEdgesList(data, adj);
+    }
+
+    void GetIngoingEdgesList(astar::VertexData<Vertex, Weight> const & data, EdgeListT & adj) override
+    {
+      ReadRoot();
+      RandomGrid::GetIngoingEdgesList(data, adj);
+    }
+
+    void ReadRoot()
+    {
+      if (m_tree->GetLabelsInFile() == 0)
+        return;
+      CHECK(m_tree->FindDistance(m_root) == 0.0, (m_root));
+      ++m_reads;
+    }
+
+    Parents const * m_tree = nullptr;
+    Vertex m_root = 0;
+    atomic<size_t> & m_reads;
+  };
+
+  atomic<size_t> reads = 0;
+  ReadingGrid graph(reads);
+  Algorithm::ParamsForTests<> params(graph, 0, kFinish);
+  RoutingResult<uint32_t, double> expected;
+  TEST_EQUAL(Algorithm().FindPath(params, expected), Algorithm::Result::OK, ());
+
+  params.m_labelsMemoryLimit = 1;
+  for (size_t const threadsPerWave : {1, 3})
+  {
+    ThreadGraphs const graphs(graph, threadsPerWave);
+    graphs.SetTo(params);
+    reads = 0;
+    RoutingResult<uint32_t, double> actual;
+    TEST_EQUAL(Algorithm().FindPathBidirectional(params, actual), Algorithm::Result::OK, (threadsPerWave));
+    TEST_EQUAL(actual.m_path, expected.m_path, (threadsPerWave));
+    TEST_GREATER(reads.load(), 1000, (threadsPerWave));
+  }
+}
+
+UNIT_TEST(AStarAlgorithm_Threads_NoPathCancelAndException)
+{
+  RandomGrid graph(40, 0 /* seed */);
+  uint32_t constexpr kIsland = 10000;
+  graph.AddEdge(kIsland, kIsland + 1, 1.0);
+  RoutingResult<uint32_t, double> result;
+
+  for (size_t const threadsPerWave : {1, 3})
+  {
+    ThreadGraphs const graphs(graph, threadsPerWave);
+    for (bool const reversed : {false, true})
+    {
+      Algorithm::ParamsForTests<> params(graph, reversed ? kIsland : 0, reversed ? 0 : kIsland);
+      graphs.SetTo(params);
+      TEST_EQUAL(Algorithm().FindPathBidirectional(params, result), Algorithm::Result::NoPath, (reversed));
+    }
+
+    base::Cancellable cancellable;
+    cancellable.Cancel();
+    Algorithm::Params<> params(graph, 0, 1599, cancellable, astar::DefaultVisitor(), astar::DefaultLengthChecker());
+    graphs.SetTo(params);
+    TEST_EQUAL(Algorithm().FindPathBidirectional(params, result), Algorithm::Result::Cancelled, ());
+  }
+
+  struct ThrowingGrid : public RandomGrid
+  {
+    using RandomGrid::RandomGrid;
+    void GetIngoingEdgesList(astar::VertexData<Vertex, Weight> const & data, EdgeListT & adj) override
+    {
+      if (++m_count == 20)
+        MYTHROW(RootException, ("Test"));
+      RandomGrid::GetIngoingEdgesList(data, adj);
+    }
+    int m_count = 0;
+  };
+  for (size_t const threadsPerWave : {1, 3})
+  {
+    // It is not known which thread of the wave gets a vertex, but one of them throws.
+    vector<RandomGrid> forwardGraphs(threadsPerWave - 1, graph);
+    vector<ThrowingGrid> backwardGraphs(threadsPerWave, ThrowingGrid(40, 0 /* seed */));
+    Algorithm::ParamsForTests<> params(graph, 0, 1599);
+    params.m_forwardGraphs = {&graph};
+    for (auto & forwardGraph : forwardGraphs)
+      params.m_forwardGraphs.push_back(&forwardGraph);
+    for (auto & backwardGraph : backwardGraphs)
+      params.m_backwardGraphs.push_back(&backwardGraph);
+    TEST_THROW(Algorithm().FindPathBidirectional(params, result), RootException, ());
+  }
+}
+
+UNIT_TEST(AStarAlgorithm_Threads_WavesNotConnectible)
+{
+  struct NotConnectibleGrid : public RandomGrid
+  {
+    using RandomGrid::RandomGrid;
+    bool AreWavesConnectible(Parents &, Vertex const &, Parents &) override { return false; }
+  } graph(10, 0 /* seed */);
+
+  for (size_t const threadsPerWave : {1, 3})
+  {
+    Algorithm::ParamsForTests<> params(graph, 0, 99);
+    ThreadGraphs const graphs(graph, threadsPerWave);
+    graphs.SetTo(params);
+    RoutingResult<uint32_t, double> result;
+    TEST_EQUAL(Algorithm().FindPathBidirectional(params, result), Algorithm::Result::NoPath, (threadsPerWave));
+  }
+}
+
+UNIT_TEST(AStarAlgorithm_Threads_CancelInRound)
+{
+  static int constexpr kCancelAt = 8700;
+  // The threads of the forward wave cancel the search near the start of a round of about 1000 steps.
+  struct CancellingGrid : public RandomGrid
+  {
+    CancellingGrid(base::Cancellable & cancellable, atomic<int> & count)
+      : RandomGrid(200, 0 /* seed */)
+      , m_cancellable(cancellable)
+      , m_count(count)
+    {}
+
+    void GetOutgoingEdgesList(astar::VertexData<Vertex, Weight> const & data, EdgeListT & adj) override
+    {
+      if (++m_count == kCancelAt)
+        m_cancellable.Cancel();
+      RandomGrid::GetOutgoingEdgesList(data, adj);
+    }
+    base::Cancellable & m_cancellable;
+    atomic<int> & m_count;
+  };
+
+  for (size_t const threadsPerWave : {1, 3})
+  {
+    base::Cancellable cancellable;
+    atomic<int> count = 0;
+    CancellingGrid graph(cancellable, count);
+    ThreadGraphs const graphs(graph, threadsPerWave);
+    Algorithm::Params<> params(graph, 0, 200 * 200 - 1, cancellable, astar::DefaultVisitor(),
+                               astar::DefaultLengthChecker());
+    graphs.SetTo(params);
+    RoutingResult<uint32_t, double> result;
+    TEST_EQUAL(Algorithm().FindPathBidirectional(params, result), Algorithm::Result::Cancelled, (threadsPerWave));
+    TEST_GREATER_OR_EQUAL(count.load(), kCancelAt, (threadsPerWave));
+    // A wave makes less than 128 steps before the next check. Several threads finish their batch of up to
+    // 512 vertices before these steps.
+    TEST_LESS_OR_EQUAL(count.load(), kCancelAt + (threadsPerWave == 1 ? 128 : 512 + 128), (threadsPerWave));
+  }
+}
+
+UNIT_TEST(AStarAlgorithm_MeetingParentChanges)
+{
+  static uint32_t constexpr kFrom = 127, kVia = 128, kA = 129, kB = 130, kFinish = 131;
+  // The turn between kFrom and kB via kVia is restricted in both directions.
+  struct RestrictedGraph : public UndirectedGraph
+  {
+    void SetAStarParents(bool forward, Parents & parents) override
+    {
+      (forward ? m_forwardParents : m_backwardParents) = &parents;
+    }
+
+    void GetOutgoingEdgesList(astar::VertexData<Vertex, Weight> const & data, EdgeListT & adj) override
+    {
+      GetEdges(data.m_vertex, *m_forwardParents, adj);
+    }
+
+    void GetIngoingEdgesList(astar::VertexData<Vertex, Weight> const & data, EdgeListT & adj) override
+    {
+      GetEdges(data.m_vertex, *m_backwardParents, adj);
+    }
+
+    bool AreWavesConnectible(Parents & forward, Vertex const & vertex, Parents & backward) override
+    {
+      return !IsRestricted(forward.FindParent(vertex), vertex, backward.FindParent(vertex));
+    }
+
+    static bool IsRestricted(optional<Vertex> const & from, Vertex via, optional<Vertex> const & to)
+    {
+      return via == kVia && ((from == kFrom && to == kB) || (from == kB && to == kFrom));
+    }
+
+    void GetEdges(Vertex vertex, Parents const & parents, EdgeListT & adj)
+    {
+      GetEdgesList(vertex, true /* isOutgoing */, adj);
+      auto const parent = parents.FindParent(vertex);
+      EdgeListT edges;
+      for (auto const & edge : adj)
+        if (!IsRestricted(parent, vertex, edge.GetTarget()))
+          edges.push_back(edge);
+      adj = std::move(edges);
+    }
+
+    Parents const * m_forwardParents = nullptr;
+    Parents const * m_backwardParents = nullptr;
+  } graph;
+
+  // The waves meet at kVia, when the wave from kFinish has come there from kA. Then it finds a shorter path from kB.
+  auto addRoad = [&graph, next = 1000u](uint32_t from, uint32_t to, uint32_t edges, double weight) mutable
+  {
+    for (; edges > 1; --edges, from = next++)
+      graph.AddEdge(from, next, weight);
+    graph.AddEdge(from, to, weight);
+  };
+  vector<uint32_t> expected;
+  for (uint32_t i = 0; i < kVia; ++i)
+  {
+    graph.AddEdge(i, i + 1, 1.0);
+    expected.push_back(i);
+  }
+  expected.insert(expected.end(), {kVia, kA, kFinish});
+  graph.AddEdge(kVia, kA, 150.0);
+  graph.AddEdge(kA, kFinish, 1.0);
+  graph.AddEdge(kVia, kB, 1.0);
+  addRoad(kB, kFinish, 140, 1.0);
+  // Keeps the wave from 0 near kVia.
+  addRoad(kFrom, 999, 500, 0.01);
+
+  // The parent changes in the tree of the backward wave, and then of the forward one.
+  for (bool const isFromFinish : {false, true})
+  {
+    Algorithm::ParamsForTests<> params(graph, expected.front(), expected.back());
+    auto const check = [&](size_t threadsPerWave)
+    {
+      RoutingResult<uint32_t, double> result;
+      TEST_EQUAL(Algorithm().FindPathBidirectional(params, result), Algorithm::Result::OK,
+                 (isFromFinish, threadsPerWave));
+      TEST_EQUAL(result.m_path, expected, (isFromFinish, threadsPerWave));
+      TEST_ALMOST_EQUAL_ABS(result.m_distance, 279.0, 1e-6, (isFromFinish, threadsPerWave));
+    };
+
+    check(0 /* threadsPerWave */);
+    for (size_t const threadsPerWave : {1, 3})
+    {
+      ThreadGraphs const graphs(graph, threadsPerWave);
+      graphs.SetTo(params);
+      check(threadsPerWave);
+    }
+    std::reverse(expected.begin(), expected.end());
+  }
+}
+
+UNIT_TEST(AStarAlgorithm_Threads_CancelAtStart)
+{
+  struct CancelledLater : public base::Cancellable
+  {
+    explicit CancelledLater(int calls) : m_calls(calls) {}
+    bool IsCancelled() const override
+    {
+      if (m_calls.fetch_sub(1) > 0)
+        return false;
+      m_isCancelled = true;
+      return true;
+    }
+    mutable atomic<int> m_calls;
+    mutable atomic<bool> m_isCancelled = false;
+  };
+
+  RandomGrid graph(40, 0 /* seed */);
+  for (size_t const threadsPerWave : {1, 3})
+  {
+    ThreadGraphs const graphs(graph, threadsPerWave);
+    for (int calls = 0; calls < 10; ++calls)
+    {
+      CancelledLater const cancellable(calls);
+      // A cancelled wave may have no expanded vertex.
+      auto const visitor = [&](uint32_t, uint32_t) { TEST(!cancellable.m_isCancelled, (threadsPerWave, calls)); };
+      Algorithm::Params<decltype(visitor)> params(graph, 0, 1599, cancellable, std::move(visitor));
+      graphs.SetTo(params);
+      RoutingResult<uint32_t, double> result;
+      TEST_EQUAL(Algorithm().FindPathBidirectional(params, result), Algorithm::Result::Cancelled,
+                 (threadsPerWave, calls));
+    }
+  }
+}
+
+UNIT_TEST(ThreadTeam_Smoke)
+{
+  for (size_t const size : {1, 2, 4})
+  {
+    ThreadTeam team(size);
+    TEST_EQUAL(team.Size(), size, ());
+    vector<size_t> calls(size);
+    for (int i = 0; i < 1000; ++i)
+      team.Run([&](size_t idx) { ++calls[idx]; });
+    TEST_EQUAL(calls, vector<size_t>(size, 1000), ());
+
+    // An exception of any thread goes to the caller after all threads finish, the team works then.
+    for (size_t thrower = 0; thrower < size; ++thrower)
+    {
+      calls.assign(size, 0);
+      auto const run = [&](size_t idx)
+      {
+        ++calls[idx];
+        if (idx == thrower)
+          MYTHROW(RootException, ("Test"));
+      };
+      TEST_THROW(team.Run(run), RootException, ());
+      TEST_EQUAL(calls, vector<size_t>(size, 1), ());
+      team.Run([&](size_t idx) { ++calls[idx]; });
+      TEST_EQUAL(calls, vector<size_t>(size, 2), ());
+    }
+  }
 }
 
 UNIT_TEST(AStarAlgorithm_Sample)

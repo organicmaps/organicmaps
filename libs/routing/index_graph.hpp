@@ -15,11 +15,13 @@
 #include "routing/routing_options.hpp"
 #include "routing/segment.hpp"
 
+#include "base/assert.hpp"
 #include "base/buffer_vector.hpp"
 
 #include <memory>
 #include <optional>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace routing
@@ -47,9 +49,44 @@ public:
   using SegmentListT = SmallList<Segment>;
   using PointIdListT = SmallList<uint32_t>;
 
+  // u_turn can be in both sides of feature.
+  struct UTurnEnding
+  {
+    bool m_atTheBegin = false;
+    bool m_atTheEnd = false;
+  };
+
+  /// The loaded data: it doesn't change after the loading, so the graphs of several threads share it.
+  struct Data
+  {
+    RoadIndex m_roadIndex;
+    JointIndex m_jointIndex;
+
+    Restrictions m_restrictionsForward;
+    Restrictions m_restrictionsBackward;
+    // The number of roads in the longest restriction.
+    size_t m_maxRestrictionLength = 0;
+
+    // Stored featureId and it's UTurnEnding, which shows where is
+    // u_turn restriction is placed - at the beginning or at the ending of feature.
+    //
+    // If m_noUTurnRestrictions.count(featureId) == 0, that means, that there are no any
+    // no_u_turn restriction at the feature with id = featureId.
+    std::unordered_map<uint32_t, UTurnEnding> m_noUTurnRestrictions;
+
+    RoadAccess m_roadAccess;
+  };
+
   IndexGraph() = default;
-  IndexGraph(std::shared_ptr<Geometry> geometry, std::shared_ptr<EdgeEstimator> estimator,
+  /// |estimator| must outlive the graph.
+  IndexGraph(std::unique_ptr<Geometry> geometry, EdgeEstimator const & estimator,
              RoutingOptions routingOptions = RoutingOptions());
+  /// The graph with the data which is already loaded. |data| and |estimator| must outlive the graph.
+  IndexGraph(Data const & data, std::unique_ptr<Geometry> geometry, EdgeEstimator const & estimator,
+             RoutingOptions routingOptions);
+
+  /// Gives the loaded data to a new owner, which must outlive the graph. The graph can't change the data after it.
+  std::unique_ptr<Data const> ReleaseData() { return std::move(m_ownData); }
 
   // Put outgoing (or ingoing) egdes for segment to the 'edges' vector.
   void GetEdgeList(astar::VertexData<Segment, RouteWeight> const & vertexData, bool isOutgoing, bool useRoutingOptions,
@@ -66,22 +103,22 @@ public:
   std::optional<JointEdge> GetJointEdgeByLastPoint(Segment const & parent, Segment const & firstChild, bool isOutgoing,
                                                    uint32_t lastPoint) const;
 
-  Joint::Id GetJointId(RoadPoint const & rp) const { return m_roadIndex.GetJointId(rp); }
+  Joint::Id GetJointId(RoadPoint const & rp) const { return m_data->m_roadIndex.GetJointId(rp); }
 
-  bool IsRoad(uint32_t featureId) const { return m_roadIndex.IsRoad(featureId); }
-  RoadJointIds GetRoad(uint32_t featureId) const { return m_roadIndex.GetRoad(featureId); }
+  bool IsRoad(uint32_t featureId) const { return m_data->m_roadIndex.IsRoad(featureId); }
+  RoadJointIds GetRoad(uint32_t featureId) const { return m_data->m_roadIndex.GetRoad(featureId); }
   RoadGeometry const & GetRoadGeometry(uint32_t featureId) const { return m_geometry->GetRoad(featureId); }
 
   Geometry & GetGeometry() const { return *m_geometry; }
 
   RoadAccess::Type GetAccessType(Segment const & segment) const
   {
-    return m_roadAccess.GetAccessWithoutConditional(segment.GetFeatureId()).first;
+    return m_data->m_roadAccess.GetAccessWithoutConditional(segment.GetFeatureId()).first;
   }
 
-  uint32_t GetNumRoads() const { return m_roadIndex.GetSize(); }
-  uint32_t GetNumJoints() const { return m_jointIndex.GetNumJoints(); }
-  uint32_t GetNumPoints() const { return m_jointIndex.GetNumPoints(); }
+  uint32_t GetNumRoads() const { return m_data->m_roadIndex.GetSize(); }
+  uint32_t GetNumJoints() const { return m_data->m_jointIndex.GetNumJoints(); }
+  uint32_t GetNumPoints() const { return m_data->m_jointIndex.GetNumPoints(); }
 
   void Build(uint32_t numJoints, RoadIndex::Entries && entries);
   void Import(std::vector<Joint> const & joints);
@@ -93,13 +130,13 @@ public:
   template <typename F>
   void ForEachRoad(F && f) const
   {
-    m_roadIndex.ForEachRoad(std::forward<F>(f));
+    m_data->m_roadIndex.ForEachRoad(std::forward<F>(f));
   }
 
   template <typename F>
   void ForEachPoint(Joint::Id jointId, F && f) const
   {
-    m_jointIndex.ForEachPoint(jointId, std::forward<F>(f));
+    m_data->m_jointIndex.ForEachPoint(jointId, std::forward<F>(f));
   }
 
   bool IsJoint(RoadPoint const & roadPoint) const;
@@ -119,6 +156,8 @@ public:
   bool IsRestricted(ParentVertex const & parent, uint32_t parentFeatureId, uint32_t currentFeatureId, bool isOutgoing,
                     Parents<ParentVertex> const & parents) const;
 
+  size_t GetMaxRestrictionLength() const { return m_data->m_maxRestrictionLength; }
+
   bool IsUTurnAndRestricted(Segment const & parent, Segment const & child, bool isOutgoing) const;
 
   /// @param[in]  isOutgoing true, when movig from -> to, false otherwise.
@@ -135,6 +174,13 @@ public:
   }
 
 private:
+  /// The data to fill, only until ReleaseData().
+  Data & GetOwnData()
+  {
+    CHECK(m_ownData, ());
+    return *m_ownData;
+  }
+
   SegmentEdgeWeight CalculateEdgeWeightComponents(EdgeEstimator::Purpose purpose, bool isOutgoing, Segment const & from,
                                                   Segment const & to,
                                                   std::optional<RouteWeight> const & prevWeight) const;
@@ -183,28 +229,11 @@ private:
   bool IsAccessNoForSure(AccessPositionType const & accessPositionType, RouteWeight const & weight,
                          bool useAccessConditional) const;
 
-  std::shared_ptr<Geometry> m_geometry;
-  std::shared_ptr<EdgeEstimator> m_estimator;
-  RoadIndex m_roadIndex;
-  JointIndex m_jointIndex;
-
-  Restrictions m_restrictionsForward;
-  Restrictions m_restrictionsBackward;
-
-  // u_turn can be in both sides of feature.
-  struct UTurnEnding
-  {
-    bool m_atTheBegin = false;
-    bool m_atTheEnd = false;
-  };
-  // Stored featureId and it's UTurnEnding, which shows where is
-  // u_turn restriction is placed - at the beginning or at the ending of feature.
-  //
-  // If m_noUTurnRestrictions.count(featureId) == 0, that means, that there are no any
-  // no_u_turn restriction at the feature with id = featureId.
-  std::unordered_map<uint32_t, UTurnEnding> m_noUTurnRestrictions;
-
-  RoadAccess m_roadAccess;
+  std::unique_ptr<Geometry> m_geometry;
+  EdgeEstimator const * m_estimator = nullptr;
+  // Null if the data belongs to another owner.
+  std::unique_ptr<Data> m_ownData = std::make_unique<Data>();
+  Data const * m_data = m_ownData.get();
   RoutingOptions m_avoidRoutingOptions;
 
   std::function<time_t()> m_currentTimeGetter = []() { return GetCurrentTimestamp(); };
@@ -215,8 +244,8 @@ bool IndexGraph::IsAccessNoForSure(AccessPositionType const & accessPositionType
                                    bool useAccessConditional) const
 {
   auto const [accessType, confidence] = useAccessConditional
-                                          ? m_roadAccess.GetAccess(accessPositionType, weight)
-                                          : m_roadAccess.GetAccessWithoutConditional(accessPositionType);
+                                          ? m_data->m_roadAccess.GetAccess(accessPositionType, weight)
+                                          : m_data->m_roadAccess.GetAccessWithoutConditional(accessPositionType);
   return accessType == RoadAccess::Type::No && confidence == RoadAccess::Confidence::Sure;
 }
 
@@ -227,7 +256,7 @@ bool IndexGraph::IsRestricted(ParentVertex const & parent, uint32_t parentFeatur
   if (parentFeatureId == currentFeatureId)
     return false;
 
-  auto const & restrictions = isOutgoing ? m_restrictionsForward : m_restrictionsBackward;
+  auto const & restrictions = isOutgoing ? m_data->m_restrictionsForward : m_data->m_restrictionsBackward;
   auto const it = restrictions.find(currentFeatureId);
   if (it == restrictions.cend())
     return false;

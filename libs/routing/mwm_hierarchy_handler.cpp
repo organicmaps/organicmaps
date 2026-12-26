@@ -57,8 +57,8 @@ std::string GetCountryByMwmName(std::string const & mwmName, CountryParentNameGe
   return country;
 }
 
-MwmHierarchyHandler::MwmHierarchyHandler(std::shared_ptr<NumMwmIds> numMwmIds, CountryParentNameGetterFn parentGetterFn)
-  : m_numMwmIds(std::move(numMwmIds))
+MwmHierarchyHandler::MwmHierarchyHandler(NumMwmIds const & numMwmIds, CountryParentNameGetterFn parentGetterFn)
+  : m_numMwmIds(&numMwmIds)
   , m_countryParentNameGetterFn(std::move(parentGetterFn))
 {}
 
@@ -76,7 +76,7 @@ std::string MwmHierarchyHandler::GetParentCountry(NumMwmId mwmId) const
 
 std::string const & MwmHierarchyHandler::GetParentCountryCached(NumMwmId mwmId)
 {
-  /// @todo Possible races here? Because can't say for sure that MwmHierarchyHandler is not used concurrently.
+  // No races here: each search thread has its own world graph, and so its own handler.
   auto [it, inserted] = m_mwmCountriesCache.emplace(mwmId, "");
   if (inserted)
     it->second = GetParentCountry(mwmId);

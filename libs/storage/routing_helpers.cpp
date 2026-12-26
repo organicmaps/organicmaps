@@ -20,9 +20,9 @@ std::unique_ptr<m4::Tree<NumMwmId>> MakeNumMwmTree(NumMwmIds const & numMwmIds,
   return tree;
 }
 
-std::shared_ptr<NumMwmIds> CreateNumMwmIds(storage::Storage const & storage)
+std::unique_ptr<NumMwmIds> CreateNumMwmIds(storage::Storage const & storage)
 {
-  auto numMwmIds = std::make_shared<NumMwmIds>();
+  auto numMwmIds = std::make_unique<NumMwmIds>();
   storage.ForEachCountry([&](platform::CountryFile const & country) { numMwmIds->RegisterFile(country); });
   return numMwmIds;
 }

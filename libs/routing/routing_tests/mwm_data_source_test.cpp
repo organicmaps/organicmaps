@@ -34,11 +34,11 @@ UNIT_TEST(MwmDataSource_MapUpdatedDuringRouting)
   auto const id1 = dataSource.RegisterMap(file1).first;
   TEST(id1.IsAlive(), ());
 
-  auto numMwmIds = std::make_shared<NumMwmIds>();
-  numMwmIds->RegisterFile(country);
-  NumMwmId const numId = numMwmIds->GetId(country);
+  NumMwmIds numMwmIds;
+  numMwmIds.RegisterFile(country);
+  NumMwmId const numId = numMwmIds.GetId(country);
 
-  MwmDataSource mwmDataSource(dataSource, numMwmIds);
+  MwmDataSource mwmDataSource(dataSource, &numMwmIds);
   TEST_EQUAL(mwmDataSource.GetNumMwmId(id1), numId, ());
 
   auto const [id2, result] = dataSource.RegisterMap(file2);
@@ -68,18 +68,18 @@ UNIT_TEST(MwmDataSource_CancelledCalculationTakesNoNewHandles)
   platform::CountryFile const world(WORLD_FILE_NAME);
 
   FrozenDataSource dataSource;
-  auto numMwmIds = std::make_shared<NumMwmIds>();
+  NumMwmIds numMwmIds;
   for (auto const & file : {country, world})
   {
     TEST_EQUAL(dataSource.RegisterMap(platform::LocalCountryFile(dir, file, 1 /* version */)).second,
                MwmSet::RegResult::Success, ());
-    numMwmIds->RegisterFile(file);
+    numMwmIds.RegisterFile(file);
   }
-  NumMwmId const countryId = numMwmIds->GetId(country);
-  NumMwmId const worldId = numMwmIds->GetId(world);
+  NumMwmId const countryId = numMwmIds.GetId(country);
+  NumMwmId const worldId = numMwmIds.GetId(world);
 
   base::Cancellable cancellable;
-  MwmDataSource mwmDataSource(dataSource, numMwmIds);
+  MwmDataSource mwmDataSource(dataSource, &numMwmIds);
   mwmDataSource.SetCancellable(cancellable);
   auto const id = mwmDataSource.GetHandle(countryId).GetId();
 

@@ -46,21 +46,19 @@ RoutingTest::RoutingTest(routing::IRoadGraph::Mode mode, routing::VehicleType ty
   : m_mode(mode)
   , m_type(type)
   , m_neededMaps(neededMaps)
-  , m_numMwmIds(std::make_unique<routing::NumMwmIds>())
 {
   classificator::Load();
 
   Platform & platform = GetPlatform();
   m_cig = storage::CountryInfoReader::CreateCountryInfoGetter(platform);
 
-  platform::FindAllLocalMapsAndCleanup(std::numeric_limits<int64_t>::max(), m_localFiles);
-  platform::FindAllLocalMapsInResourcesDir(m_localFiles);
+  std::vector<platform::LocalCountryFile> localFiles;
+  platform::FindAllLocalMapsAndCleanup(std::numeric_limits<int64_t>::max(), localFiles);
+  platform::FindAllLocalMapsInResourcesDir(localFiles);
 
   std::set<std::string> registeredMaps;
-  for (auto const & localFile : m_localFiles)
+  for (auto const & localFile : localFiles)
   {
-    m_numMwmIds->RegisterFile(localFile.GetCountryFile());
-
     auto const & name = localFile.GetCountryName();
     if (m_neededMaps.count(name) == 0)
       continue;
@@ -82,6 +80,8 @@ RoutingTest::RoutingTest(routing::IRoadGraph::Mode mode, routing::VehicleType ty
         LOG(LERROR, ("Can't find map:", file));
     TEST(false, ("Some maps can't be found. See error messages above."));
   }
+
+  m_numMwmIds = integration::MakeNumMwmIds(m_dataSource, localFiles);
 }
 
 void RoutingTest::TestRouters(m2::PointD const & startPos, m2::PointD const & finalPos)
@@ -125,15 +125,7 @@ void RoutingTest::TestTwoPointsOnFeature(m2::PointD const & startPos, m2::PointD
 
 std::unique_ptr<routing::IRouter> RoutingTest::CreateRouter(std::string const & name)
 {
-  std::vector<platform::LocalCountryFile> neededLocalFiles;
-  neededLocalFiles.reserve(m_neededMaps.size());
-  for (auto const & file : m_localFiles)
-    if (m_neededMaps.count(file.GetCountryName()) != 0)
-      neededLocalFiles.push_back(file);
-
-  std::unique_ptr<routing::IRouter> router =
-      integration::CreateVehicleRouter(m_dataSource, *m_cig, m_trafficCache, neededLocalFiles, m_type);
-  return router;
+  return integration::CreateVehicleRouter(m_dataSource, *m_cig, m_trafficCache, m_numMwmIds, m_type);
 }
 
 void RoutingTest::GetNearestEdges(m2::PointD const & pt,

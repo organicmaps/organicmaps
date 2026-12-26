@@ -29,12 +29,12 @@ using namespace routing;
 //  p1                        p2                        p3                        p4
 
 std::pair<ms::LatLon, NumMwmId> GetCoordInRegion(double lat, double lon, std::string const & region,
-                                                 std::shared_ptr<NumMwmIds> numMwmIds)
+                                                 NumMwmIds const & numMwmIds)
 {
-  return {ms::LatLon(lat, lon), numMwmIds->GetId(platform::CountryFile(region))};
+  return {ms::LatLon(lat, lon), numMwmIds.GetId(platform::CountryFile(region))};
 }
 
-void FillGraphWithTestInfo(CrossBorderGraph & gaph, std::shared_ptr<NumMwmIds> numMwmIds)
+void FillGraphWithTestInfo(CrossBorderGraph & gaph, NumMwmIds const & numMwmIds)
 {
   auto const [p1, id1] = GetCoordInRegion(50.88010, 4.41923, "Belgium_Flemish Brabant", numMwmIds);
   auto const [p2, id2] = GetCoordInRegion(50.99043, 5.48125, "Belgium_Limburg", numMwmIds);
@@ -113,15 +113,15 @@ UNIT_TEST(CrossBorderGraph_SerDes)
   SCOPE_GUARD(deleteFile, [&fileName]() { base::DeleteFileX(fileName); });
 
   storage::Storage storage;
-  std::shared_ptr<NumMwmIds> numMwmIds = CreateNumMwmIds(storage);
+  auto const numMwmIds = CreateNumMwmIds(storage);
 
   CrossBorderGraph graph1;
-  FillGraphWithTestInfo(graph1, numMwmIds);
+  FillGraphWithTestInfo(graph1, *numMwmIds);
 
   {
     FilesContainerW cont(fileName, FileWriter::OP_WRITE_TRUNCATE);
     auto writer = cont.GetWriter(ROUTING_WORLD_FILE_TAG);
-    CrossBorderGraphSerializer::Serialize(graph1, writer, numMwmIds);
+    CrossBorderGraphSerializer::Serialize(graph1, writer, *numMwmIds);
   }
 
   uint64_t sizeBytes;
@@ -133,7 +133,7 @@ UNIT_TEST(CrossBorderGraph_SerDes)
   ReaderSource<FilesContainerR::TReader> reader(*src);
 
   CrossBorderGraph graph2;
-  CrossBorderGraphSerializer::Deserialize(graph2, reader, numMwmIds);
+  CrossBorderGraphSerializer::Deserialize(graph2, reader, *numMwmIds);
 
   TestEqualMwm(graph1.m_mwms, graph2.m_mwms);
   TestEqualSegments(graph1.m_segments, graph2.m_segments);

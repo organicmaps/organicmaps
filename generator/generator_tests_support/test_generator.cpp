@@ -125,7 +125,7 @@ void TestRawGenerator::BuildRouting(std::string const & mwmName, std::string con
   BuildRoadAccessInfo(filePath, m_genInfo.GetIntermediateFileName(ROAD_ACCESS_FILENAME), *osm2feature);
   BuildCamerasInfo(filePath, m_genInfo.GetIntermediateFileName(CAMERAS_TO_WAYS_FILENAME), osmToFeatureFilename);
 
-  auto routingGraph = CreateIndexGraph(filePath, mwmName, parentGetter);
+  auto const [estimator, routingGraph] = CreateIndexGraph(filePath, mwmName, parentGetter);
   CHECK(routingGraph, ());
 
   BuildRoadRestrictions(*routingGraph, filePath, m_genInfo.GetIntermediateFileName(RESTRICTIONS_FILENAME),

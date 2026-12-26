@@ -118,6 +118,10 @@ private:
 class TestIndexGraphLoader final : public IndexGraphLoader
 {
 public:
+  /// @param[in]  estimator  To keep it while the graphs use it, may be nullptr if it has another owner.
+  explicit TestIndexGraphLoader(std::unique_ptr<EdgeEstimator> estimator = nullptr) : m_estimator(std::move(estimator))
+  {}
+
   // IndexGraphLoader overrides:
   ~TestIndexGraphLoader() override = default;
 
@@ -131,6 +135,7 @@ public:
   void AddGraph(NumMwmId mwmId, std::unique_ptr<IndexGraph> graph);
 
 private:
+  std::unique_ptr<EdgeEstimator> m_estimator;
   std::unordered_map<NumMwmId, std::unique_ptr<IndexGraph>> m_graphs;
 };
 
@@ -267,10 +272,10 @@ private:
 };
 
 std::unique_ptr<SingleVehicleWorldGraph> BuildWorldGraph(std::unique_ptr<TestGeometryLoader> loader,
-                                                         std::shared_ptr<EdgeEstimator> estimator,
+                                                         std::unique_ptr<EdgeEstimator> estimator,
                                                          std::vector<Joint> const & joints);
 std::unique_ptr<SingleVehicleWorldGraph> BuildWorldGraph(std::unique_ptr<ZeroGeometryLoader> loader,
-                                                         std::shared_ptr<EdgeEstimator> estimator,
+                                                         std::unique_ptr<EdgeEstimator> estimator,
                                                          std::vector<Joint> const & joints);
 
 AStarAlgorithm<Segment, SegmentEdge, RouteWeight>::Result CalculateRoute(IndexGraphStarter & starter,

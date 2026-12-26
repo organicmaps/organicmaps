@@ -63,12 +63,15 @@ public:
   // place two fake edges to the m_segment with both directions.
   IndexGraphStarter(FakeEnding const & startEnding, FakeEnding const & finishEnding, uint32_t fakeNumerationStart,
                     bool strictForward, WorldGraph & graph);
+  /// The same starter for another thread, |graph| is the world graph of this thread.
+  IndexGraphStarter(IndexGraphStarter const & other, WorldGraph & graph);
 
   void Append(FakeEdgesContainer const & container);
 
   void SetGuides(GuidesGraph const & guides);
 
-  void SetRegionsGraphMode(std::shared_ptr<RegionsSparseGraph> regionsSparseGraph);
+  /// |regionsSparseGraph| must outlive the starter.
+  void SetRegionsGraphMode(RegionsSparseGraph const & regionsSparseGraph);
   bool IsRegionsGraphMode() const { return m_regionsGraph != nullptr; }
 
   WorldGraph & GetGraph() const { return m_graph; }
@@ -244,6 +247,6 @@ private:
   std::vector<FakeEnding> m_otherEndings;
 
   // Field for routing in mode for finding all route mwms.
-  std::shared_ptr<RegionsSparseGraph> m_regionsGraph = nullptr;
+  RegionsSparseGraph const * m_regionsGraph = nullptr;
 };
 }  // namespace routing

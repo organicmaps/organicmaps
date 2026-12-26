@@ -451,11 +451,11 @@ MAIN_WITH_ERROR_HANDLING([](int argc, char ** argv)
       string const roadAccessFilename = genInfo.GetIntermediateFileName(ROAD_ACCESS_FILENAME);
 
       BuildRoutingIndex(dataFile, country, *countryParentGetter);
-      auto routingGraph = CreateIndexGraph(dataFile, country, *countryParentGetter);
-      CHECK(routingGraph, ());
+      auto const routingGraph = CreateIndexGraph(dataFile, country, *countryParentGetter);
+      CHECK(routingGraph.m_graph, ());
 
       /// @todo CHECK return result doesn't work now for some small countries like Somalie.
-      if (!BuildRoadRestrictions(*routingGraph, dataFile, restrictionsFilename, osmToFeatureFilename) ||
+      if (!BuildRoadRestrictions(*routingGraph.m_graph, dataFile, restrictionsFilename, osmToFeatureFilename) ||
           !BuildRoadAccessInfo(dataFile, roadAccessFilename,
                                *routing::CreateWay2FeatureMapper(dataFile, osmToFeatureFilename)))
       {
@@ -466,7 +466,7 @@ MAIN_WITH_ERROR_HANDLING([](int argc, char ** argv)
       {
         string const maxspeedsFilename = genInfo.GetIntermediateFileName(MAXSPEEDS_FILENAME);
         LOG(LINFO, ("Generating maxspeeds section for", dataFile, "using", maxspeedsFilename));
-        BuildMaxspeedsSection(routingGraph.get(), dataFile, osmToFeatureFilename, maxspeedsFilename);
+        BuildMaxspeedsSection(routingGraph.m_graph.get(), dataFile, osmToFeatureFilename, maxspeedsFilename);
       }
     }
 

@@ -19,6 +19,22 @@
 
 namespace routing
 {
+IndexGraph::Data const & SharedIndexGraphData::Get(NumMwmId numMwmId, LoadFn const & load)
+{
+  Item & item = GetItem(numMwmId);
+  // Other threads wait only if they need the same map.
+  std::lock_guard lock(item.m_mutex);
+  if (!item.m_data)
+    item.m_data = load();
+  return *item.m_data;
+}
+
+SharedIndexGraphData::Item & SharedIndexGraphData::GetItem(NumMwmId numMwmId)
+{
+  std::lock_guard lock(m_mutex);
+  return m_items[numMwmId];
+}
+
 namespace
 {
 class IndexGraphLoaderImpl final : public IndexGraphLoader
@@ -26,20 +42,22 @@ class IndexGraphLoaderImpl final : public IndexGraphLoader
 public:
   IndexGraphLoaderImpl(VehicleType vehicleType, bool loadAltitudes,
                        std::shared_ptr<VehicleModelFactoryInterface> vehicleModelFactory,
-                       std::shared_ptr<EdgeEstimator> estimator, MwmDataSource & dataSource,
-                       RoutingOptions routingOptions, TimeGetterT timeGetter)
+                       EdgeEstimator const & estimator, MwmDataSource & dataSource, RoutingOptions routingOptions,
+                       TimeGetterT timeGetter, SharedIndexGraphData * sharedData)
     : m_vehicleType(vehicleType)
     , m_loadAltitudes(loadAltitudes)
     , m_dataSource(dataSource)
     , m_vehicleModelFactory(std::move(vehicleModelFactory))
-    , m_estimator(std::move(estimator))
+    , m_estimator(estimator)
+    , m_sharedData(sharedData)
     , m_avoidRoutingOptions(routingOptions)
   {
     CHECK(m_vehicleModelFactory, ());
-    CHECK(m_estimator, ());
 
     if (timeGetter)
       m_currentTimeGetter = std::move(timeGetter);
+    else
+      m_currentTimeGetter = [time = sharedData ? sharedData->GetTime() : GetCurrentTimestamp()]() { return time; };
   }
 
   // IndexGraphLoader overrides:
@@ -49,30 +67,34 @@ public:
   void Clear() override;
 
 private:
-  using GeometryPtrT = std::shared_ptr<Geometry>;
+  using GeometryPtrT = std::unique_ptr<Geometry>;
   GeometryPtrT CreateGeometry(MwmSet::MwmHandle const & handle);
   using GraphPtrT = std::unique_ptr<IndexGraph>;
-  GraphPtrT CreateIndexGraph(NumMwmId numMwmId, GeometryPtrT & geometry);
+  /// @param[in]  geometry  It is created here if it's nullptr.
+  GraphPtrT CreateIndexGraph(NumMwmId numMwmId, GeometryPtrT geometry);
 
   VehicleType m_vehicleType;
   bool m_loadAltitudes;
   MwmDataSource & m_dataSource;
   std::shared_ptr<VehicleModelFactoryInterface> m_vehicleModelFactory;
-  std::shared_ptr<EdgeEstimator> m_estimator;
+  EdgeEstimator const & m_estimator;
 
   struct GraphAttrs
   {
+    // Only until |m_graph| is loaded, the graph owns it then.
     GeometryPtrT m_geometry;
     // May be nullptr, because it has "lazy" loading.
     GraphPtrT m_graph;
   };
   std::unordered_map<NumMwmId, GraphAttrs> m_graphs;
+  // May be nullptr if the graphs are used in one thread.
+  SharedIndexGraphData * m_sharedData;
 
   std::unordered_map<NumMwmId, SpeedCamerasMapT> m_cachedCameras;
   SpeedCamerasMapT const & ReceiveSpeedCamsFromMwm(NumMwmId numMwmId);
 
   RoutingOptions m_avoidRoutingOptions;
-  std::function<time_t()> m_currentTimeGetter = [time = GetCurrentTimestamp()]() { return time; };
+  std::function<time_t()> m_currentTimeGetter;
 };
 
 IndexGraph & IndexGraphLoaderImpl::GetIndexGraph(NumMwmId numMwmId)
@@ -81,20 +103,21 @@ IndexGraph & IndexGraphLoaderImpl::GetIndexGraph(NumMwmId numMwmId)
   if (res.second || res.first->second.m_graph == nullptr)
   {
     // Create graph using (or initializing) existing geometry.
-    res.first->second.m_graph = CreateIndexGraph(numMwmId, res.first->second.m_geometry);
+    res.first->second.m_graph = CreateIndexGraph(numMwmId, std::move(res.first->second.m_geometry));
   }
   return *(res.first->second.m_graph);
 }
 
 Geometry & IndexGraphLoaderImpl::GetGeometry(NumMwmId numMwmId)
 {
-  auto res = m_graphs.try_emplace(numMwmId, GraphAttrs());
-  if (res.second)
-  {
-    // Create geometry only, graph stays nullptr.
-    res.first->second.m_geometry = CreateGeometry(m_dataSource.GetHandle(numMwmId));
-  }
-  return *(res.first->second.m_geometry);
+  auto & attrs = m_graphs[numMwmId];
+  if (attrs.m_graph)
+    return attrs.m_graph->GetGeometry();
+
+  // Create geometry only, graph stays nullptr.
+  if (!attrs.m_geometry)
+    attrs.m_geometry = CreateGeometry(m_dataSource.GetHandle(numMwmId));
+  return *attrs.m_geometry;
 }
 
 SpeedCamerasMapT const & IndexGraphLoaderImpl::ReceiveSpeedCamsFromMwm(NumMwmId numMwmId)
@@ -124,7 +147,7 @@ std::vector<RouteSegment::SpeedCamera> IndexGraphLoaderImpl::GetSpeedCameraInfo(
   return cameras;
 }
 
-IndexGraphLoaderImpl::GraphPtrT IndexGraphLoaderImpl::CreateIndexGraph(NumMwmId numMwmId, GeometryPtrT & geometry)
+IndexGraphLoaderImpl::GraphPtrT IndexGraphLoaderImpl::CreateIndexGraph(NumMwmId numMwmId, GeometryPtrT geometry)
 {
   MwmSet::MwmHandle const & handle = m_dataSource.GetHandle(numMwmId);
   MwmValue const * value = handle.GetValue();
@@ -136,13 +159,32 @@ IndexGraphLoaderImpl::GraphPtrT IndexGraphLoaderImpl::CreateIndexGraph(NumMwmId 
     if (!geometry)
       geometry = CreateGeometry(handle);
 
-    LOG(LINFO, ("Loading route graph for", value->GetCountryFileName()));
+    auto const load = [&]
+    {
+      LOG(LINFO, ("Loading route graph for", value->GetCountryFileName()));
 
-    auto graph = std::make_unique<IndexGraph>(geometry, m_estimator, m_avoidRoutingOptions);
-    graph->SetCurrentTimeGetter(m_currentTimeGetter);
-    DeserializeIndexGraph(*value, m_vehicleType, *graph);
+      auto graph = std::make_unique<IndexGraph>(std::move(geometry), m_estimator, m_avoidRoutingOptions);
+      graph->SetCurrentTimeGetter(m_currentTimeGetter);
+      DeserializeIndexGraph(*value, m_vehicleType, *graph);
 
-    LOG(LINFO, ("Graph loaded in", timer.ElapsedSeconds(), "seconds"));
+      LOG(LINFO, ("Graph loaded in", timer.ElapsedSeconds(), "seconds"));
+      return graph;
+    };
+
+    if (!m_sharedData)
+      return load();
+
+    GraphPtrT graph;
+    auto const & data = m_sharedData->Get(numMwmId, [&]
+    {
+      graph = load();
+      return graph->ReleaseData();
+    });
+    if (!graph)
+    {
+      graph = std::make_unique<IndexGraph>(data, std::move(geometry), m_estimator, m_avoidRoutingOptions);
+      graph->SetCurrentTimeGetter(m_currentTimeGetter);
+    }
     return graph;
   }
   catch (RootException const & ex)
@@ -157,7 +199,7 @@ IndexGraphLoaderImpl::GeometryPtrT IndexGraphLoaderImpl::CreateGeometry(MwmSet::
   MwmValue const * value = handle.GetValue();
 
   auto vehicleModel = m_vehicleModelFactory->GetVehicleModelForCountry(value->GetCountryFileName());
-  return std::make_shared<Geometry>(GeometryLoader::Create(handle, m_vehicleType, vehicleModel, m_loadAltitudes));
+  return std::make_unique<Geometry>(GeometryLoader::Create(handle, m_vehicleType, vehicleModel, m_loadAltitudes));
 }
 
 void IndexGraphLoaderImpl::Clear()
@@ -210,11 +252,11 @@ bool ReadRoadAccessFromMwm(MwmValue const & mwmValue, VehicleType vehicleType, R
 // static
 std::unique_ptr<IndexGraphLoader> IndexGraphLoader::Create(
     VehicleType vehicleType, bool loadAltitudes, std::shared_ptr<VehicleModelFactoryInterface> vehicleModelFactory,
-    std::shared_ptr<EdgeEstimator> estimator, MwmDataSource & dataSource, RoutingOptions routingOptions,
-    TimeGetterT timeGetter)
+    EdgeEstimator const & estimator, MwmDataSource & dataSource, RoutingOptions routingOptions, TimeGetterT timeGetter,
+    SharedIndexGraphData * sharedData)
 {
   return std::make_unique<IndexGraphLoaderImpl>(vehicleType, loadAltitudes, vehicleModelFactory, estimator, dataSource,
-                                                routingOptions, std::move(timeGetter));
+                                                routingOptions, std::move(timeGetter), sharedData);
 }
 
 void DeserializeIndexGraph(MwmValue const & mwmValue, VehicleType vehicleType, IndexGraph & graph)

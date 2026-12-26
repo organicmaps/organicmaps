@@ -39,7 +39,7 @@ public:
   static bool IsTransitFeature(uint32_t featureId);
   static bool IsTransitSegment(Segment const & segment);
 
-  TransitGraph(NumMwmId numMwmId, std::shared_ptr<EdgeEstimator> estimator);
+  TransitGraph(NumMwmId numMwmId, EdgeEstimator const & estimator);
 
   LatLonWithAltitude const & GetJunction(Segment const & segment, bool front) const;
   // Gate, transfer and projection segments are walked. Only search weights include the walking bias.
@@ -87,7 +87,7 @@ private:
                       StopToSegmentsMap const & stopToFront, bool isOutgoing);
 
   NumMwmId const m_mwmId = kFakeNumMwmId;
-  std::shared_ptr<EdgeEstimator> m_estimator;
+  EdgeEstimator const & m_estimator;
   FakeGraph m_fake;
 
   // Pedestrian access points of all gates, recorded while filling the graph (see AddGate).

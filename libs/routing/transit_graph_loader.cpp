@@ -21,7 +21,7 @@ namespace routing
 class TransitGraphLoaderImpl : public TransitGraphLoader
 {
 public:
-  TransitGraphLoaderImpl(MwmDataSource & dataSource, std::shared_ptr<EdgeEstimator> estimator)
+  TransitGraphLoaderImpl(MwmDataSource & dataSource, EdgeEstimator const & estimator)
     : m_dataSource(dataSource)
     , m_estimator(estimator)
   {}
@@ -78,13 +78,13 @@ private:
   }
 
   MwmDataSource & m_dataSource;
-  std::shared_ptr<EdgeEstimator> m_estimator;
+  EdgeEstimator const & m_estimator;
   std::unordered_map<NumMwmId, std::unique_ptr<TransitGraph>> m_graphs;
 };
 
 // static
 std::unique_ptr<TransitGraphLoader> TransitGraphLoader::Create(MwmDataSource & dataSource,
-                                                               std::shared_ptr<EdgeEstimator> estimator)
+                                                               EdgeEstimator const & estimator)
 {
   return std::make_unique<TransitGraphLoaderImpl>(dataSource, estimator);
 }

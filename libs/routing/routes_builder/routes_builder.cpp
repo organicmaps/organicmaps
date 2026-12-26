@@ -115,7 +115,7 @@ RoutesBuilder::RoutesBuilder(size_t threadsNumber) : m_threadPool(threadsNumber)
     if (!m_cpg->GetStorageForTesting().IsLeaf(countryFile.GetName()))
       continue;
 
-    m_numMwmIds->RegisterFile(countryFile);
+    m_numMwmIds.RegisterFile(countryFile);
 
     for (auto & dataSource : dataSources)
     {
@@ -229,23 +229,24 @@ std::vector<ms::LatLon> RoutesBuilder::Route::GetWaypoints() const
 
 // RoutesBuilder::Processor ------------------------------------------------------------------------
 
-RoutesBuilder::Processor::Processor(std::shared_ptr<NumMwmIds> numMwmIds, DataSourceStorage & dataSourceStorage,
+RoutesBuilder::Processor::Processor(NumMwmIds const & numMwmIds, DataSourceStorage & dataSourceStorage,
                                     std::weak_ptr<storage::CountryParentGetter> cpg,
                                     std::weak_ptr<storage::CountryInfoGetter> cig)
-  : m_numMwmIds(std::move(numMwmIds))
+  : m_numMwmIds(numMwmIds)
   , m_dataSourceStorage(dataSourceStorage)
   , m_cpg(std::move(cpg))
   , m_cig(std::move(cig))
 {}
 
-RoutesBuilder::Processor::Processor(Processor && rhs) noexcept : m_dataSourceStorage(rhs.m_dataSourceStorage)
+RoutesBuilder::Processor::Processor(Processor && rhs) noexcept
+  : m_numMwmIds(rhs.m_numMwmIds)
+  , m_dataSourceStorage(rhs.m_dataSourceStorage)
 {
   m_start = rhs.m_start;
   m_finish = rhs.m_finish;
 
   m_router = std::move(rhs.m_router);
   m_delegate = std::move(rhs.m_delegate);
-  m_numMwmIds = std::move(rhs.m_numMwmIds);
   m_trafficCache = std::move(rhs.m_trafficCache);
   m_cpg = std::move(rhs.m_cpg);
   m_cig = std::move(rhs.m_cig);
@@ -275,7 +276,7 @@ void RoutesBuilder::Processor::InitRouter(VehicleType type)
     m_dataSource = m_dataSourceStorage.GetDataSource();
 
   m_router = std::make_unique<IndexRouter>(type, loadAltitudes, *m_cpg.lock(), countryFileGetter, getMwmRectByName,
-                                           m_numMwmIds, MakeNumMwmTree(*m_numMwmIds, *m_cig.lock()), *m_trafficCache,
+                                           m_numMwmIds, MakeNumMwmTree(m_numMwmIds, *m_cig.lock()), *m_trafficCache,
                                            *m_dataSource);
 }
 

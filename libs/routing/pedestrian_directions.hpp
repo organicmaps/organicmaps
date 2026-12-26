@@ -12,7 +12,7 @@ namespace routing
 class PedestrianDirectionsEngine : public DirectionsEngine
 {
 public:
-  PedestrianDirectionsEngine(MwmDataSource & dataSource, std::shared_ptr<NumMwmIds> numMwmIds);
+  PedestrianDirectionsEngine(MwmDataSource & dataSource, NumMwmIds const & numMwmIds);
 
 protected:
   virtual size_t GetTurnDirection(turns::IRoutingResult const & result, size_t const outgoingSegmentIndex,

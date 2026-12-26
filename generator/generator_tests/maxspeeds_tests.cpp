@@ -86,7 +86,7 @@ void TestMaxspeedsSection(Features const & roads, string const & maxspeedsCsvCon
   // Create routing graph for test mwm.
   auto const countryParentGetter = [](std::string const &) { return string(); };
   BuildRoutingIndex(testMwmFullPath, kTestMwm, countryParentGetter);
-  auto routingGraph = CreateIndexGraph(testMwmFullPath, kTestMwm, countryParentGetter);
+  auto const [estimator, routingGraph] = CreateIndexGraph(testMwmFullPath, kTestMwm, countryParentGetter);
   TEST(routingGraph, ());
 
   // Creating maxspeed section in test.mwm.

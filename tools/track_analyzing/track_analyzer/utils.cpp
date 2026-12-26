@@ -212,12 +212,12 @@ void MappingFromCsv(basic_istream<char> & ss, Stats::NameToCountMapping & mappin
   }
 }
 
-void ParseTracks(string const & logFile, shared_ptr<NumMwmIds> const & numMwmIds, MwmToTracks & mwmToTracks)
+void ParseTracks(string const & logFile, NumMwmIds const & numMwmIds, MwmToTracks & mwmToTracks)
 {
   Platform const & platform = GetPlatform();
   string const dataDir = platform.WritableDir();
   auto countryInfoGetter = CountryInfoReader::CreateCountryInfoGetter(platform);
-  unique_ptr<m4::Tree<NumMwmId>> mwmTree = MakeNumMwmTree(*numMwmIds, *countryInfoGetter);
+  unique_ptr<m4::Tree<NumMwmId>> mwmTree = MakeNumMwmTree(numMwmIds, *countryInfoGetter);
 
   LOG(LINFO, ("Parsing", logFile));
   LogParser parser(numMwmIds, std::move(mwmTree), dataDir);

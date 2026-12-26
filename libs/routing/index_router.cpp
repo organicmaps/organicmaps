@@ -54,6 +54,7 @@
 #include <algorithm>
 #include <deque>
 #include <iterator>
+#include <list>
 #include <map>
 #include <optional>
 
@@ -72,6 +73,10 @@ size_t constexpr kMinRoadCandidates = 2;
 size_t constexpr kMaxSnappingVariants = 3;
 uint32_t constexpr kVisitPeriodForLeaps = 10;
 uint32_t constexpr kVisitPeriod = 40;
+// The search by joints has two waves, each one works in so many threads. More than one thread takes the vertices
+// with equal distances in another order than one thread, so it can give another route if there are several ones
+// with exactly the same weight. All numbers above 1 give the same route.
+size_t constexpr kThreadsPerWave = 2;
 
 double constexpr kLeapsStageContribution = 0.15;
 double constexpr kCandidatesStageContribution = 0.55;
@@ -146,7 +151,7 @@ std::shared_ptr<VehicleModelFactoryInterface> CreateVehicleModelFactory(
   UNREACHABLE();
 }
 
-std::unique_ptr<DirectionsEngine> CreateDirectionsEngine(VehicleType vehicleType, std::shared_ptr<NumMwmIds> numMwmIds,
+std::unique_ptr<DirectionsEngine> CreateDirectionsEngine(VehicleType vehicleType, NumMwmIds const & numMwmIds,
                                                          MwmDataSource & dataSource)
 {
   switch (vehicleType)
@@ -160,10 +165,10 @@ std::unique_ptr<DirectionsEngine> CreateDirectionsEngine(VehicleType vehicleType
   UNREACHABLE();
 }
 
-std::shared_ptr<TrafficStash> CreateTrafficStash(VehicleType, std::shared_ptr<NumMwmIds>, traffic::TrafficCache const &)
+std::unique_ptr<TrafficStash> CreateTrafficStash(VehicleType, NumMwmIds const &, traffic::TrafficCache const &)
 {
   return nullptr;
-  // return (vehicleType == VehicleType::Car ? make_shared<TrafficStash>(trafficCache, numMwmIds) : nullptr);
+  // return (vehicleType == VehicleType::Car ? make_unique<TrafficStash>(trafficCache, numMwmIds) : nullptr);
 }
 
 void PushPassedSubroutes(Checkpoints const & checkpoints, std::vector<Route::SubrouteAttrs> & subroutes)
@@ -373,16 +378,16 @@ double IndexRouter::BestEdgeComparator::GetSquaredDist(Edge const & edge) const
 IndexRouter::IndexRouter(VehicleType vehicleType, bool loadAltitudes,
                          CountryParentNameGetterFn const & countryParentNameGetterFn,
                          TCountryFileFn const & countryFileFn, CountryRectFn const & countryRectFn,
-                         std::shared_ptr<NumMwmIds> numMwmIds, std::shared_ptr<m4::Tree<NumMwmId>> numMwmTree,
+                         NumMwmIds const & numMwmIds, std::unique_ptr<m4::Tree<NumMwmId>> numMwmTree,
                          traffic::TrafficCache const & trafficCache, DataSource & dataSource)
   : m_vehicleType(vehicleType)
   , m_loadAltitudes(loadAltitudes)
   , m_name("astar-bidirectional-" + ToString(m_vehicleType))
-  , m_dataSource(dataSource, numMwmIds)
+  , m_dataSource(dataSource, &numMwmIds)
   , m_vehicleModelFactory(CreateVehicleModelFactory(m_vehicleType, countryParentNameGetterFn))
   , m_countryFileFn(countryFileFn)
   , m_countryRectFn(countryRectFn)
-  , m_numMwmIds(std::move(numMwmIds))
+  , m_numMwmIds(numMwmIds)
   , m_numMwmTree(std::move(numMwmTree))
   , m_trafficStash(CreateTrafficStash(m_vehicleType, m_numMwmIds, trafficCache))
   , m_roadGraph(m_dataSource,
@@ -390,18 +395,29 @@ IndexRouter::IndexRouter(VehicleType vehicleType, bool loadAltitudes,
                     ? IRoadGraph::Mode::IgnoreOnewayTag
                     : IRoadGraph::Mode::ObeyOnewayTag,
                 m_vehicleModelFactory)
-  , m_estimator(EdgeEstimator::Create(m_vehicleType, CalcMaxSpeed(*m_numMwmIds, *m_vehicleModelFactory, m_vehicleType),
-                                      CalcOffroadSpeed(*m_vehicleModelFactory), m_trafficStash, &dataSource,
-                                      m_numMwmIds))
+  , m_estimator(EdgeEstimator::Create(m_vehicleType, CalcMaxSpeed(m_numMwmIds, *m_vehicleModelFactory, m_vehicleType),
+                                      CalcOffroadSpeed(*m_vehicleModelFactory), m_trafficStash.get()))
   , m_directionsEngine(CreateDirectionsEngine(m_vehicleType, m_numMwmIds, m_dataSource))
   , m_countryParentNameGetterFn(countryParentNameGetterFn)
 {
   CHECK(!m_name.empty(), ());
-  CHECK(m_numMwmIds, ());
   CHECK(m_numMwmTree, ());
   CHECK(m_estimator, ());
   CHECK(m_directionsEngine, ());
 }
+
+IndexRouter::~IndexRouter() = default;
+
+struct IndexRouter::ThreadGraph
+{
+  ThreadGraph(IndexRouter & router, SharedIndexGraphData & sharedData)
+    : m_dataSource(router.m_dataSource.MakeForThread())
+    , m_graph(router.MakeWorldGraph(router.m_routingOptions, m_dataSource, &sharedData))
+  {}
+
+  MwmDataSource m_dataSource;
+  std::unique_ptr<WorldGraph> m_graph;
+};
 
 std::unique_ptr<WorldGraph> IndexRouter::MakeSingleMwmWorldGraph(RoutingOptions routingOptions)
 {
@@ -769,8 +785,13 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 {
   m_lastRoute.reset();
 
-  TrafficStash::Guard guard(m_trafficStash);
-  auto graph = MakeWorldGraph(m_routingOptions);
+  TrafficStash::Guard guard(m_trafficStash.get());
+  // It is declared before the graphs, because they use its data.
+  SharedIndexGraphData sharedData;
+  auto graph = MakeWorldGraph(m_routingOptions, m_dataSource, &sharedData);
+  ThreadGraphsT threadGraphs;
+  for (size_t i = 1; i < 2 * kThreadsPerWave; ++i)
+    threadGraphs.push_back(std::make_unique<ThreadGraph>(*this, sharedData));
 
   std::vector<Segment> segments;
 
@@ -779,7 +800,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
     NumMwmId guidesMwmId = kFakeNumMwmId;
     platform::CountryFile const country(m_countryFileFn(checkpoints.GetStart()));
     if (!country.IsEmpty())
-      guidesMwmId = m_numMwmIds->GetId(country);
+      guidesMwmId = m_numMwmIds.GetId(country);
 
     m_guides.SetGuidesGraphParams(guidesMwmId, m_estimator->GetMaxWeightSpeedMpS());
     m_guides.ConnectToGuidesGraph(checkpoints.GetPoints());
@@ -794,7 +815,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
   std::unique_ptr<IndexGraphStarter> starter;
 
-  auto progress = std::make_shared<AStarProgress>();
+  AStarProgress progress;
   double const checkpointsLength = checkpoints.GetSummaryLengthBetweenPointsMeters();
 
   PointsOnEdgesSnapping snapping(*this, *graph);
@@ -887,11 +908,11 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
     AStarSubProgress subProgress(mercator::ToLatLon(startCheckpoint), mercator::ToLatLon(finishCheckpoint),
                                  contributionCoef);
-    progress->AppendSubProgress(subProgress);
-    SCOPE_GUARD(eraseProgress, [&progress]() { progress->PushAndDropLastSubProgress(); });
+    progress.AppendSubProgress(subProgress);
+    SCOPE_GUARD(eraseProgress, [&progress]() { progress.PushAndDropLastSubProgress(); });
 
-    auto const result =
-        CalculateSubroute(checkpoints, i, delegate, progress, subrouteStarter, subroute, m_guides.IsAttached());
+    auto const result = CalculateSubroute(checkpoints, i, delegate, progress, subrouteStarter, threadGraphs, subroute,
+                                          m_guides.IsAttached());
 
     // An ending may be snapped into an isolated graph cluster (island) which is too big for the dead-end check.
     // Calculate the subroute again with another snapping variant out of it.
@@ -910,7 +931,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
       LOG(LINFO, ("Route not found from/to an isolated graph cluster, snapping variant", snappingVariants));
       // The subroute is not passed, so don't count its progress.
       eraseProgress.release();
-      progress->DropLastSubProgress();
+      progress.DropLastSubProgress();
       continue;
     }
 
@@ -968,10 +989,9 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 }
 
 RouterResultCode IndexRouter::CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
-                                                RouterDelegate const & delegate,
-                                                std::shared_ptr<AStarProgress> const & progress,
-                                                IndexGraphStarter & starter, std::vector<Segment> & subroute,
-                                                bool guidesActive /* = false */)
+                                                RouterDelegate const & delegate, AStarProgress & progress,
+                                                IndexGraphStarter & starter, ThreadGraphsT const & threadGraphs,
+                                                std::vector<Segment> & subroute, bool guidesActive /* = false */)
 {
   subroute.clear();
 
@@ -983,7 +1003,7 @@ RouterResultCode IndexRouter::CalculateSubroute(Checkpoints const & checkpoints,
   base::ScopedTimerWithLog timer("Route build");
   switch (mode)
   {
-  case WorldGraphMode::Joints: return CalculateSubrouteJointsMode(starter, delegate, progress, subroute);
+  case WorldGraphMode::Joints: return CalculateSubrouteJointsMode(starter, threadGraphs, delegate, progress, subroute);
   case WorldGraphMode::NoLeaps: return CalculateSubrouteNoLeapsMode(starter, delegate, progress, subroute);
   case WorldGraphMode::LeapsOnly:
     return CalculateSubrouteLeapsOnlyMode(checkpoints, subrouteIdx, starter, delegate, progress, subroute);
@@ -992,15 +1012,26 @@ RouterResultCode IndexRouter::CalculateSubroute(Checkpoints const & checkpoints,
   UNREACHABLE();
 }
 
-RouterResultCode IndexRouter::CalculateSubrouteJointsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
-                                                          std::shared_ptr<AStarProgress> const & progress,
+RouterResultCode IndexRouter::CalculateSubrouteJointsMode(IndexGraphStarter & starter,
+                                                          ThreadGraphsT const & threadGraphs,
+                                                          RouterDelegate const & delegate, AStarProgress & progress,
                                                           std::vector<Segment> & subroute)
 {
   using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
   JointsStarter jointStarter(starter, starter.GetStartSegment(), starter.GetFinishSegment());
 
+  // The starters of the other threads.
+  std::list<IndexGraphStarter> threadStarters;
+  std::list<JointsStarter> threadJointStarters;
+  for (auto const & graph : threadGraphs)
+  {
+    graph->m_graph->SetMode(starter.GetMode());
+    threadJointStarters.emplace_back(jointStarter, threadStarters.emplace_back(starter, *graph->m_graph));
+  }
+
+  // The search in several threads calls the visitor once in many steps.
   using Visitor = JunctionVisitor<JointsStarter>;
-  Visitor visitor(jointStarter, delegate, kVisitPeriod, progress);
+  Visitor visitor(jointStarter, delegate, 1 /* visitPeriod */, &progress);
 
   using Vertex = JointsStarter::Vertex;
   using Edge = JointsStarter::Edge;
@@ -1009,6 +1040,12 @@ RouterResultCode IndexRouter::CalculateSubrouteJointsMode(IndexGraphStarter & st
   AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor, AStarLengthChecker> params(
       jointStarter, jointStarter.GetStartJoint(), jointStarter.GetFinishJoint(), delegate.GetCancellable(),
       std::move(visitor), AStarLengthChecker(starter));
+  params.m_forwardGraphs = {&jointStarter};
+  for (auto & threadStarter : threadJointStarters)
+  {
+    bool const isForward = params.m_forwardGraphs.size() < params.m_backwardGraphs.size();
+    (isForward ? params.m_forwardGraphs : params.m_backwardGraphs).push_back(&threadStarter);
+  }
 
   RoutingResult<Vertex, Weight> routingResult;
   RouterResultCode const result = FindPath<Vertex, Edge, Weight>(params, {} /* mwmIds */, routingResult);
@@ -1022,15 +1059,14 @@ RouterResultCode IndexRouter::CalculateSubrouteJointsMode(IndexGraphStarter & st
 }
 
 RouterResultCode IndexRouter::CalculateSubrouteNoLeapsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
-                                                           std::shared_ptr<AStarProgress> const & progress,
-                                                           std::vector<Segment> & subroute)
+                                                           AStarProgress & progress, std::vector<Segment> & subroute)
 {
   using Vertex = IndexGraphStarter::Vertex;
   using Edge = IndexGraphStarter::Edge;
   using Weight = IndexGraphStarter::Weight;
 
   using Visitor = JunctionVisitor<IndexGraphStarter>;
-  Visitor visitor(starter, delegate, kVisitPeriod, progress);
+  Visitor visitor(starter, delegate, kVisitPeriod, &progress);
 
   AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor, AStarLengthChecker> params(
       starter, starter.GetStartSegment(), starter.GetFinishSegment(), delegate.GetCancellable(), std::move(visitor),
@@ -1068,8 +1104,7 @@ void CollapseForward_ReverseLoops(std::vector<Segment> & path)
 
 RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const & checkpoints, size_t subrouteIdx,
                                                              IndexGraphStarter & starter,
-                                                             RouterDelegate const & delegate,
-                                                             std::shared_ptr<AStarProgress> const & progress,
+                                                             RouterDelegate const & delegate, AStarProgress & progress,
                                                              std::vector<Segment> & subroute)
 {
   using Vertex = LeapsGraph::Vertex;
@@ -1085,14 +1120,14 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
 
     AStarSubProgress leapsProgress(mercator::ToLatLon(checkpoints.GetPoint(subrouteIdx)),
                                    mercator::ToLatLon(checkpoints.GetPoint(subrouteIdx + 1)), kLeapsStageContribution);
-    SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
-    progress->AppendSubProgress(leapsProgress);
+    SCOPE_GUARD(progressGuard, [&progress]() { progress.PushAndDropLastSubProgress(); });
+    progress.AppendSubProgress(leapsProgress);
 
     // No need to call CheckLength in cross-mwm routine, thus we avoid calling GetRoadGeometry().
     using Visitor = JunctionVisitor<LeapsGraph>;
     AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor> params(
         leapsGraph, leapsGraph.GetStartSegment(), leapsGraph.GetFinishSegment(), delegate.GetCancellable(),
-        Visitor(leapsGraph, delegate, kVisitPeriodForLeaps, progress));
+        Visitor(leapsGraph, delegate, kVisitPeriodForLeaps, &progress));
 
     params.m_badReducedWeight = [](Weight const &, Weight const &)
     {
@@ -1216,8 +1251,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   RoutingResultT const * bestC = nullptr;
 
   {
-    SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
-    progress->AppendSubProgress(AStarSubProgress(kCandidatesStageContribution));
+    SCOPE_GUARD(progressGuard, [&progress]() { progress.PushAndDropLastSubProgress(); });
+    progress.AppendSubProgress(AStarSubProgress(kCandidatesStageContribution));
     // Relative to the stage: 2 legs (from the start and to the finish) for each candidate.
     double const legContribution = 0.5 / candidates.size();
 
@@ -1244,8 +1279,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
     }
   }
 
-  SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
-  progress->AppendSubProgress(AStarSubProgress(1 - kLeapsStageContribution - kCandidatesStageContribution));
+  SCOPE_GUARD(progressGuard, [&progress]() { progress.PushAndDropLastSubProgress(); });
+  progress.AppendSubProgress(AStarSubProgress(1 - kLeapsStageContribution - kCandidatesStageContribution));
 
   if (bestC == nullptr)
     return RouterResultCode::RouteNotFound;
@@ -1297,7 +1332,7 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
                                           RouterDelegate const & delegate, Route & route)
 {
   base::Timer timer;
-  TrafficStash::Guard guard(m_trafficStash);
+  TrafficStash::Guard guard(m_trafficStash.get());
   auto graph = MakeWorldGraph(m_routingOptions);
   graph->SetMode(WorldGraphMode::NoLeaps);
 
@@ -1398,31 +1433,39 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
 
 std::unique_ptr<WorldGraph> IndexRouter::MakeWorldGraph(RoutingOptions graphAvoids)
 {
+  return MakeWorldGraph(graphAvoids, m_dataSource, nullptr /* sharedData */);
+}
+
+std::unique_ptr<WorldGraph> IndexRouter::MakeWorldGraph(RoutingOptions graphAvoids, MwmDataSource & dataSource,
+                                                        SharedIndexGraphData * sharedData)
+{
   // The walking setting covers both grades, which stay distinct on road segments for warnings.
   if (graphAvoids.Has(RoutingOptions::DifficultTrail))
     graphAvoids.Add(RoutingOptions::ExpertTrail);
-  LOG(LINFO, ("Avoid next roads:", graphAvoids));
+  // The graphs of the other search threads avoid the same roads.
+  if (&dataSource == &m_dataSource)
+    LOG(LINFO, ("Avoid next roads:", graphAvoids));
 
   auto crossMwmGraph = std::make_unique<CrossMwmGraph>(
-      m_numMwmIds, m_numMwmTree, m_vehicleType == VehicleType::Transit ? VehicleType::Pedestrian : m_vehicleType,
-      m_countryRectFn, m_dataSource);
+      m_numMwmIds, *m_numMwmTree, m_vehicleType == VehicleType::Transit ? VehicleType::Pedestrian : m_vehicleType,
+      m_countryRectFn, dataSource);
 
   auto indexGraphLoader = IndexGraphLoader::Create(
       m_vehicleType == VehicleType::Transit ? VehicleType::Pedestrian : m_vehicleType, m_loadAltitudes,
-      m_vehicleModelFactory, m_estimator, m_dataSource, graphAvoids, m_currentTimeGetter);
+      m_vehicleModelFactory, *m_estimator, dataSource, graphAvoids, m_currentTimeGetter, sharedData);
 
   if (m_vehicleType != VehicleType::Transit)
   {
     auto graph =
-        std::make_unique<SingleVehicleWorldGraph>(std::move(crossMwmGraph), std::move(indexGraphLoader), m_estimator,
+        std::make_unique<SingleVehicleWorldGraph>(std::move(crossMwmGraph), std::move(indexGraphLoader), *m_estimator,
                                                   MwmHierarchyHandler(m_numMwmIds, m_countryParentNameGetterFn));
     graph->SetRoutingOptions(graphAvoids);
     return graph;
   }
 
-  auto transitGraphLoader = TransitGraphLoader::Create(m_dataSource, m_estimator);
+  auto transitGraphLoader = TransitGraphLoader::Create(dataSource, *m_estimator);
   return std::make_unique<TransitWorldGraph>(std::move(crossMwmGraph), std::move(indexGraphLoader),
-                                             std::move(transitGraphLoader), m_estimator);
+                                             std::move(transitGraphLoader), *m_estimator);
 }
 
 int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::PointD const & finish,
@@ -1458,7 +1501,7 @@ void IndexRouter::PointsOnEdgesSnapping::FillFinishSegments(m2::PointD const & f
   auto const closestRoads = m_router.m_roadGraph.FindRoads(rect, [this](FeatureID const & fid)
   {
     auto const & info = fid.m_mwmId.GetInfo();
-    return m_router.m_numMwmIds->ContainsFile(info->GetLocalFile().GetCountryFile());
+    return m_router.m_numMwmIds.ContainsFile(info->GetLocalFile().GetCountryFile());
   });
 
   // These roads aren't checked for dead ends: take their handles before any Edge is made, see EraseIfDeadEnd().
@@ -1470,7 +1513,7 @@ void IndexRouter::PointsOnEdgesSnapping::FillFinishSegments(m2::PointD const & f
 
   m_finishSegments.clear();
   for (auto const & edge : edges)
-    m_finishSegments.insert(ConvertEdgeToSegment(*m_router.m_numMwmIds, edge.first));
+    m_finishSegments.insert(ConvertEdgeToSegment(m_router.m_numMwmIds, edge.first));
 }
 
 void IndexRouter::PointsOnEdgesSnapping::EraseIfDeadEnd(m2::PointD const & checkpoint, bool isOutgoing,
@@ -1647,7 +1690,7 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestSegments(m2::PointD const & che
 
   bestSegments.clear();
   for (auto const & edge : bestEdges)
-    bestSegments.emplace_back(ConvertEdgeToSegment(*m_router.m_numMwmIds, edge));
+    bestSegments.emplace_back(ConvertEdgeToSegment(m_router.m_numMwmIds, edge));
 
   if (isOutgoing)
   {
@@ -1670,7 +1713,7 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
   auto closestRoads = m_router.m_roadGraph.FindRoads(rect, [this](FeatureID const & fid)
   {
     auto const & info = fid.m_mwmId.GetInfo();
-    return m_router.m_numMwmIds->ContainsFile(info->GetLocalFile().GetCountryFile());
+    return m_router.m_numMwmIds.ContainsFile(info->GetLocalFile().GetCountryFile());
   });
 
   std::set<Segment> deadEnds[2];
@@ -1705,7 +1748,7 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
   // candidates that become dead ends with the routing options applied.
   auto const isGood = [&](EdgeProjectionT const & edgeProj)
   {
-    auto const segment = ConvertEdgeToSegment(*m_router.m_numMwmIds, edgeProj.first);
+    auto const segment = ConvertEdgeToSegment(m_router.m_numMwmIds, edgeProj.first);
     if (IsDeadEndCached(segment, isOutgoing, true /* useRoutingOptions */, m_graph, GetOtherEnding(isOutgoing),
                         deadEnds[1]))
     {
@@ -1743,8 +1786,7 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
 }
 
 IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment const & beg, Segment const & end,
-                                                                        ProgressPtrT const & progress,
-                                                                        double progressCoef)
+                                                                        AStarProgress & progress, double progressCoef)
 {
   // The callers handle a cancelled search like a not found route, and go on with the next one.
   if (m_delegate.IsCancelled())
@@ -1754,9 +1796,9 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
   auto & res = it->second;
 
   // The route from the cache takes its share of the progress too. The failed one doesn't, because it can be retried.
-  progress->AppendSubProgress({m_starter.GetPoint(beg, true), m_starter.GetPoint(end, true), progressCoef});
+  progress.AppendSubProgress({m_starter.GetPoint(beg, true), m_starter.GetPoint(end, true), progressCoef});
   // The calculation can throw, e.g. MwmDataSource does it when the route build is cancelled.
-  SCOPE_GUARD(dropProgress, [&progress]() { progress->DropLastSubProgress(); });
+  SCOPE_GUARD(dropProgress, [&progress]() { progress.DropLastSubProgress(); });
 
   if (inserted)
   {
@@ -1772,7 +1814,7 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
     using Visitor = JunctionVisitor<JointsStarter>;
     AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor, AStarLengthChecker> params(
         jointStarter, jointStarter.GetStartJoint(), jointStarter.GetFinishJoint(), m_delegate.GetCancellable(),
-        Visitor(jointStarter, m_delegate, kVisitPeriod, progress), AStarLengthChecker(m_starter));
+        Visitor(jointStarter, m_delegate, kVisitPeriod, &progress), AStarLengthChecker(m_starter));
 
     RoutingResult<JointSegment, RouteWeight> route;
     using AlgoT = AStarAlgorithm<Vertex, Edge, Weight>;
@@ -1790,14 +1832,14 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment 
   }
 
   dropProgress.release();
-  progress->PushAndDropLastSubProgress();
+  progress.PushAndDropLastSubProgress();
 
   CHECK(!res.Empty(), ());
   return &res;
 }
 
 IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc2Times(Segment const & beg, Segment const & end,
-                                                                              ProgressPtrT const & progress,
+                                                                              AStarProgress & progress,
                                                                               double progressCoef)
 {
   /// @see RussiaMoscow_ItalySienaCenter_SplittedMotorway
@@ -1814,8 +1856,8 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc2Times(Se
 }
 
 RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & input, IndexGraphStarter & starter,
-                                                 std::shared_ptr<AStarProgress> const & progress,
-                                                 RoutesCalculator & calculator, RoutingResultT & result)
+                                                 AStarProgress & progress, RoutesCalculator & calculator,
+                                                 RoutingResultT & result)
 {
   LOG(LDEBUG, ("Process input:", input));
 
@@ -2112,7 +2154,7 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
 
 bool IndexRouter::AreSpeedCamerasProhibited(NumMwmId mwmID) const
 {
-  if (routing::AreSpeedCamerasProhibited(m_numMwmIds->GetFile(mwmID)))
+  if (routing::AreSpeedCamerasProhibited(m_numMwmIds.GetFile(mwmID)))
   {
     // Not a big overhead here, but can cache flag in IndexRouter and reset it via
     // Framework -> RoutingSession -> IndexRouter.
@@ -2129,7 +2171,7 @@ bool IndexRouter::AreMwmsNear(IndexGraphStarter const & starter) const
   auto const & finishMwmIds = starter.GetFinishMwms();
   for (auto const startMwmId : startMwmIds)
   {
-    m2::RectD const & rect = m_countryRectFn(m_numMwmIds->GetFile(startMwmId).GetName());
+    m2::RectD const & rect = m_countryRectFn(m_numMwmIds.GetFile(startMwmId).GetName());
     if (ForAnyNumMwmInRect(*m_numMwmTree, rect, [&finishMwmIds](NumMwmId id) { return finishMwmIds.contains(id); }))
       return true;
   }
@@ -2161,8 +2203,6 @@ RouterResultCode IndexRouter::ConvertTransitResult(std::set<NumMwmId> const & mw
 void IndexRouter::FillSpeedCamProhibitedMwms(std::vector<Segment> const & segments,
                                              std::vector<platform::CountryFile> & speedCamProhibitedMwms) const
 {
-  CHECK(m_numMwmIds, ());
-
   std::set<NumMwmId> mwmIds;
   for (auto const & s : segments)
     mwmIds.emplace(s.GetMwmId());
@@ -2172,7 +2212,7 @@ void IndexRouter::FillSpeedCamProhibitedMwms(std::vector<Segment> const & segmen
     if (id == kFakeNumMwmId)
       continue;
 
-    auto const & country = m_numMwmIds->GetFile(id);
+    auto const & country = m_numMwmIds.GetFile(id);
     if (AreSpeedCamerasPartlyProhibited(country))
       speedCamProhibitedMwms.emplace_back(country);
   }
