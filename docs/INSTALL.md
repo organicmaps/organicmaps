@@ -312,6 +312,15 @@ excludes the suites that are [known to be broken](https://github.com/organicmaps
 ctest --preset debug
 ```
 
+Live OSM tests are off by default because they create and edit data on the OpenStreetMap development server.
+Use a separate build directory to keep them out of your regular test runs.
+
+```bash
+cmake --preset debug -B build/osm-live -DBUILD_OSM_LIVE_TESTS=ON -DBUILD_DEV_SANDBOX=OFF
+cmake --build build/osm-live --target osm_auth_tests
+ctest --test-dir build/osm-live -L '^osm-live$' --no-tests=error --output-on-failure
+```
+
 Rendering tests need offscreen GL, so they are run via a separate preset:
 
 ```bash

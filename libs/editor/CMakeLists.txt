@@ -48,4 +48,6 @@ target_link_libraries(${PROJECT_NAME}
 omim_add_test_subdirectory(editor_tests)
 # Search quality tools also depend on this library.
 add_subdirectory(editor_tests_support EXCLUDE_FROM_ALL)
-omim_add_test_subdirectory(osm_auth_tests)
+if (BUILD_OSM_LIVE_TESTS)
+  omim_add_test_subdirectory(osm_auth_tests)
+endif()
