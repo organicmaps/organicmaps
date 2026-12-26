@@ -225,6 +225,7 @@ void Storage::SetTerrainCallbacks(TerrainRegisterFn registerFn, TerrainDeleteFn 
 void Storage::DeleteTerrain(CountryId const & countryId)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
+  InvalidateImports(countryId);
   CancelTerrain(countryId);
 
   CountriesSet subtree;
@@ -372,6 +373,15 @@ std::vector<uint32_t> Storage::GetCoveringBlocks(CountryId const & countryId, bo
   });
   base::SortUnique(blocks);
   return blocks;
+}
+
+std::string Storage::GetImportDir() const
+{
+#ifdef OMIM_OS_IPHONE
+  return base::JoinPath(GetPlatform().TmpDir(), "map-imports");
+#else
+  return base::JoinPath(base::GetDirectory(GetTerrainDir()), "map-imports");
+#endif
 }
 
 std::string Storage::GetTerrainDir() const
@@ -556,16 +566,6 @@ MwmSize Storage::GetTerrainDownloadSize(CountriesVec const & countries) const
 std::string Storage::GetTerrainReadyPath(TerrainGrid::Block const & block) const
 {
   return platform::GetFileDownloadPath(block.m_version, m_dataDir, block.m_id, MapFileType::Terrain);
-}
-
-void Storage::DeleteTerrainArtifacts(TerrainGrid::Block const & block) const
-{
-  // The chunked downloader writes exactly these three names, cf. the maps'
-  // DeleteDownloaderFilesForCountry; RemoveFileIfExists no-ops on the missing ones.
-  std::string const ready = GetTerrainReadyPath(block);
-  Platform::RemoveFileIfExists(ready);
-  Platform::RemoveFileIfExists(ready + RESUME_FILE_EXTENSION);
-  Platform::RemoveFileIfExists(ready + DOWNLOADING_FILE_EXTENSION);
 }
 
 void Storage::DownloadTerrain(CountryId const & countryId)
@@ -1056,6 +1056,7 @@ bool Storage::GetDebugMapDownloadServer(std::string & serverUrl) const
 void Storage::DeleteAllLocalMaps(CountriesVec * existedCountries /* = nullptr */)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
+  CancelMapImports();
 
   for (auto const & localFiles : m_localFiles)
   {
@@ -1082,6 +1083,7 @@ void Storage::Clear()
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
+  CancelMapImports();
   // The terrain blocks are not countries: their leftovers are swept on the queue restore.
   CountriesSet countries;
   m_downloader->GetQueue().ForEachCountry([&countries](QueuedCountry const & country)
@@ -2214,6 +2216,7 @@ void Storage::ApplyCountries(std::string const & countriesBuffer, Storage & stor
     writer.Write(countriesBuffer.data(), countriesBuffer.size());
   }
 
+  CancelMapImports();
   m_currentVersion = storage.m_currentVersion;
   m_downloader->SetDataVersion(m_currentVersion);
 
@@ -3013,7 +3016,7 @@ void Storage::CancelTerrainOwners(CountriesSet const & subtree)
     if (request.m_state == TerrainRequest::State::Queued)
       m_downloader->Remove(block.m_id);
     if (request.m_state != TerrainRequest::State::Landed)
-      DeleteTerrainArtifacts(block);
+      DeleteDownloadArtifacts(GetTerrainReadyPath(block));
     it = m_terrainRequests.erase(it);
   }
 

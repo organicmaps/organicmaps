@@ -6,6 +6,7 @@
 #include "storage/diff_scheme/diffs_data_source.hpp"
 #include "storage/downloading_policy.hpp"
 #include "storage/map_files_downloader.hpp"
+#include "storage/map_import.hpp"
 #include "storage/queued_country.hpp"
 #include "storage/storage_defines.hpp"
 #include "storage/terrain_grid.hpp"
@@ -17,6 +18,7 @@
 
 #include "base/cancellable.hpp"
 #include "base/thread_checker.hpp"
+#include "base/thread_pool_delayed.hpp"
 
 #include "defines.hpp"
 
@@ -296,8 +298,6 @@ private:
   // a folder selects only its installed MWM leafs. The selected leafs are added to |leafs| if given.
   std::vector<uint32_t> GetCoveringBlocks(CountryId const & countryId, bool installedOnly,
                                           CountriesSet * leafs = nullptr) const;
-  // The partial downloader artifacts of the block, deleted by the cancel so it stays cancelled.
-  void DeleteTerrainArtifacts(TerrainGrid::Block const & block) const;
   // The restored queue serves its downloads; removes the leftovers of cancelled or failed ones.
   void SweepTerrainArtifacts();
   bool IsTerrainOnDisk(uint32_t index) const;
@@ -348,6 +348,14 @@ private:
   std::string m_dataDir;
 
   bool m_integrityValidationEnabled = true;
+
+  struct ImportBatch;
+  std::list<std::shared_ptr<ImportBatch>> m_imports;
+  std::unique_ptr<base::DelayedThreadPool> m_importWorker;
+  bool m_isImporting = false;
+  std::string GetImportDir() const;
+  void StartNextImport();
+  void InvalidateImports(CountryId const & countryId);
 
   // |m_downloadMapOnTheMap| is called when an end user clicks on download map or retry button
   // on the map.
@@ -412,6 +420,8 @@ public:
   /// * destroy the instance of Storage and move the downloaded maps to proper place
   Storage(std::string const & pathToCountriesFile = COUNTRIES_FILE, std::string const & dataDir = std::string());
 
+  ~Storage() override;
+
   /// \brief This constructor should be used for testing only.
   Storage(std::string const & referenceCountriesTxtJsonForTesting,
           std::unique_ptr<MapFilesDownloader> mapDownloaderForTesting);
@@ -452,6 +462,21 @@ public:
   /// Leaves report their full terrain coverage; folders aggregate installed MWM leaves.
   /// In-flight progress and failures belong only to the explicitly requested leaves.
   TerrainAttrs GetTerrainAttrs(CountryId const & countryId) const;
+
+  // Framework owns routing and the live map registry. Called synchronously on the owner thread.
+  struct ImportCallbacks
+  {
+    std::function<bool()> m_routingActive;
+    std::function<bool(platform::CountryFile const &)> m_isLoaded;
+    std::function<bool(LocalFilePtr const &)> m_registerMap;
+    MapImportCallback m_complete;
+  };
+  MapImportCancel ImportMaps(std::vector<MapImportSource> sources, ImportCallbacks callbacks);
+  // True during synchronous notifications from a local change. Suppress automatic downloads.
+  bool IsImporting() const { return m_isImporting; }
+  void CancelMapImports();
+  // Run once at startup from the application that owns the writable profile.
+  void CleanupMapImports() const;
 
   void SetDownloadingPolicy(DownloadingPolicy * policy);
 
