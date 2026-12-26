@@ -110,7 +110,8 @@ BOOL HandleIOSDebugCommand(NSString * query)
 
 - (BOOL)searchInViewport
 {
-  return GetFramework().GetSearchAPI().SearchInViewport({m_query, m_locale, {}, m_isCategory, {}, {}});
+  return GetFramework().GetSearchAPI().SearchInViewport(
+      {.m_query = m_query, .m_inputLocale = m_locale, .m_isCategory = m_isCategory});
 }
 
 - (BOOL)update
@@ -190,9 +191,7 @@ BOOL HandleIOSDebugCommand(NSString * query)
 
 + (SearchResult *)resultAtIndex:(NSUInteger)index
 {
-  return [[SearchResult alloc] initWithResult:[MWMSearch manager]->m_everywhereResults[index]
-                                     itemType:[MWMSearch resultTypeWithRow:index]
-                                        index:index];
+  return [[SearchResult alloc] initWithResult:[MWMSearch manager]->m_everywhereResults[index] index:index];
 }
 
 + (NSArray<SearchResult *> *)getResults
