@@ -234,7 +234,7 @@ private:
       , finalVertex(finalVertex)
       , graph(graph)
     {
-      bestVertex = forward ? startVertex : finalVertex;
+      bestVertex = bestParent = forward ? startVertex : finalVertex;
       pS = ConsistentHeuristic(bestVertex);
       tree.Reset(bestVertex);
       queue.emplace(bestVertex, kZeroDistance, pS);
@@ -280,6 +280,22 @@ private:
       }
     }
 
+    // Keeps the parent by value. A vertex which is still in the queue can get another parent later, while the join
+    // through that parent is rejected. The parent is already visited, so its own path to the root is final.
+    void SetBestVertex(Vertex const & vertex)
+    {
+      bestVertex = vertex;
+      auto const * parent = tree.FindParent(vertex);
+      bestParent = parent ? *parent : vertex;
+    }
+
+    void AppendBestPathToRoot(std::vector<Vertex> & path) const
+    {
+      path.push_back(bestVertex);
+      if (bestParent != bestVertex)
+        tree.AppendPathToRoot(bestParent, path);
+    }
+
     bool ExistsStateWithBetterDistance(State const & state, Weight const & eps = Weight(0.0)) const
     {
       auto const * distance = tree.FindDistance(state.vertex);
@@ -306,6 +322,7 @@ private:
     Queue queue;
     typename Graph::Parents tree;
     Vertex bestVertex;
+    Vertex bestParent;
 
     Weight pS;
   };
@@ -503,8 +520,9 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
     ASSERT(params.m_checkLengthCallback(bestPathRealLength), ());
 
     RoutingResult<Vertex, Weight> result;
-    forward.tree.ReconstructPath(forward.bestVertex, result.m_path);
-    backward.tree.AppendPathToRoot(backward.bestVertex, result.m_path);
+    forward.AppendBestPathToRoot(result.m_path);
+    std::reverse(result.m_path.begin(), result.m_path.end());
+    backward.AppendBestPathToRoot(result.m_path);
     result.m_distance = bestPathRealLength;
     return emitter(std::move(result));
   };
@@ -619,8 +637,8 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
             bestPathRealLength = curPathRealLength;
 
             foundAnyPath = foundAnyPathEver = true;
-            cur->bestVertex = stateV.vertex;
-            nxt->bestVertex = stateW.vertex;
+            cur->SetBestVertex(stateV.vertex);
+            nxt->SetBestVertex(stateW.vertex);
           }
         }
       }
