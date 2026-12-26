@@ -290,6 +290,7 @@ def allowedPermissions = [
     // network
     "name='android.permission.INTERNET'",
     "name='android.permission.ACCESS_NETWORK_STATE'",
+    "name='android.permission.MODIFY_AUDIO_SETTINGS'",
     // foreground services
     "name='android.permission.FOREGROUND_SERVICE'",
     "name='android.permission.FOREGROUND_SERVICE_LOCATION'",

@@ -2,6 +2,9 @@ package app.organicmaps.sdk.sound;
 
 import android.content.Context;
 import android.database.ContentObserver;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -12,14 +15,16 @@ import android.text.TextUtils;
 import android.util.Pair;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * {@code TtsPlayer} class manages available TTS voice languages.
@@ -44,7 +49,9 @@ public enum TtsPlayer
   private static final Locale DEFAULT_LOCALE = Locale.US;
   private static final float SPEECH_RATE = 1.0f;
   private static final int TTS_SPEAK_DELAY_MILLIS = 50;
-  private static final String TTS_SILENT_UTTERANCE_ID = "SILENT_DELAY";
+  private static final int HANDSFREE_SPEAK_DELAY_MILLIS = 1500;
+  private static final long ARRIVAL_PROMPT_TIMEOUT_MILLIS = 10000;
+  private static final long PLAYBACK_TIMEOUT_MILLIS = 30000;
 
   @Nullable
   private static List<Pair<String, String>> sSupportedLanguages = null;
@@ -55,7 +62,17 @@ public enum TtsPlayer
 
   private ContentObserver mTtsEngineObserver;
   private TextToSpeech mTts;
-  private final AtomicInteger mTtsQueueSize = new AtomicInteger(0);
+  private final Set<String> mPendingUtterances = new HashSet<>();
+  @Nullable
+  private String mHandsfreeLeadInId;
+  private long mNextUtteranceId;
+  @Nullable
+  private BluetoothVoiceRoute mBluetoothRoute;
+  private boolean mNavigationSpeechPending;
+  private final Runnable mArrivalPromptTimeout = this::stopPlayback;
+  private final Runnable mPlaybackTimeout = this::stopPlayback;
+  @Nullable
+  private Runnable mOnPlaybackFinished;
   private final UtteranceProgressListener mUtteranceProgressListener = new UtteranceProgressListener() {
     @Override
     public void onStart(@NonNull String utteranceId)
@@ -82,6 +99,12 @@ public enum TtsPlayer
       handleError(utteranceId, errorCode);
     }
 
+    @Override
+    public void onStop(@NonNull String utteranceId, boolean interrupted)
+    {
+      handleStop(utteranceId);
+    }
+
     private void handleError(@NonNull String utteranceId, int errorCode)
     {
       Logger.w(TAG, "TTS Utterance error: " + utteranceId + ", code: " + errorCode);
@@ -91,10 +114,11 @@ public enum TtsPlayer
     private void handleStop(@NonNull String utteranceId)
     {
       Logger.d(TAG, "TTS Utterance stopped: " + utteranceId);
-      if (mTtsQueueSize.decrementAndGet() <= 0)
-        mAudioFocusManager.releaseAudioFocus();
-      if (mTtsQueueSize.get() < 0)
-        mTtsQueueSize.set(0);
+      // Process completion after the entire batch has been queued.
+      UiThread.runLater(() -> {
+        if (mPendingUtterances.remove(utteranceId) && mPendingUtterances.isEmpty())
+          releasePlayback();
+      });
     }
   };
 
@@ -230,7 +254,6 @@ public enum TtsPlayer
       }
       refreshLanguages();
       mTts.setSpeechRate(SPEECH_RATE);
-      mTts.setAudioAttributes(AudioFocusManager.AUDIO_ATTRIBUTES);
       mTts.setOnUtteranceProgressListener(mUtteranceProgressListener);
       mAudioFocusManager = new AudioFocusManager(context, this::stop);
       mParams.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume());
@@ -253,6 +276,7 @@ public enum TtsPlayer
           mReloadTriggered = true;
           if (mTts != null)
           {
+            stopPlayback();
             mTts.shutdown();
             mTts = null;
           }
@@ -308,81 +332,165 @@ public enum TtsPlayer
     return Config.TTS.isEnabled() ? State.READY_ON : State.READY_OFF;
   }
 
+  @androidx.annotation.UiThread
   public void speak(@NonNull String textToSpeak)
   {
-    if (!isReady())
-      return;
-
-    if (!speakFirstString(textToSpeak))
-      stop();
+    preparePlayback(new String[] {textToSpeak}, false /* navigationSpeech */);
   }
 
+  @androidx.annotation.UiThread
   public void playTurnNotifications(@NonNull String[] turnNotifications)
   {
-    if (!isReady())
+    preparePlayback(turnNotifications, true /* navigationSpeech */);
+  }
+
+  /** Returns whether route teardown should wait for pending navigation speech and its completion callback. */
+  @androidx.annotation.UiThread
+  public boolean finishNavigationSpeech(@NonNull Runnable onFinished)
+  {
+    Assert.debug(UiThread.isUiThread(), "Finishing navigation speech must run on the main thread");
+    if (!mNavigationSpeechPending)
+      return false;
+
+    mOnPlaybackFinished = onFinished;
+    UiThread.runLater(mArrivalPromptTimeout, ARRIVAL_PROMPT_TIMEOUT_MILLIS);
+    return true;
+  }
+
+  private void preparePlayback(@NonNull String[] turnNotifications, boolean navigationSpeech)
+  {
+    Assert.debug(UiThread.isUiThread(), "TTS playback must run on the main thread");
+    if (turnNotifications.length == 0 || !isReady() || !Config.TTS.isEnabled())
       return;
 
-    for (int i = 0; i < turnNotifications.length; i++)
+    final boolean useHandsfree =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Config.TTS.isBluetoothHandsfreeEnabled();
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && useHandsfree && mBluetoothRoute != null
+        && mBluetoothRoute.isReady() && mOnPlaybackFinished == null)
     {
-      final String text = turnNotifications[i];
-      final boolean result = i == 0 ? speakFirstString(text) : addToQueue(text);
-      if (!result)
+      UiThread.cancelDelayedTasks(mPlaybackTimeout);
+      mNavigationSpeechPending = navigationSpeech;
+      final int queueMode = mPendingUtterances.contains(mHandsfreeLeadInId)
+                              ? queueLeadIn(HANDSFREE_SPEAK_DELAY_MILLIS, true)
+                              : TextToSpeech.QUEUE_FLUSH;
+      queueUtterances(turnNotifications, queueMode);
+      return;
+    }
+
+    stopPlayback();
+    mNavigationSpeechPending = navigationSpeech;
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && useHandsfree)
+    {
+      final AudioManager audioManager = mContext.getSystemService(AudioManager.class);
+      if (audioManager != null)
       {
-        stop();
-        return;
+        final String[] bluetoothBatch = turnNotifications.clone();
+        mBluetoothRoute = BluetoothVoiceRoute.create(audioManager, handsfree -> {
+          if (!handsfree)
+            mBluetoothRoute = null;
+          playBatch(bluetoothBatch, handsfree);
+        }, this::stopPlayback);
+        if (mBluetoothRoute != null)
+        {
+          mBluetoothRoute.start();
+          return;
+        }
       }
     }
+    playBatch(turnNotifications, false);
   }
 
-  private boolean speakFirstString(@NonNull String text)
+  private void playBatch(@NonNull String[] turnNotifications, boolean handsfree)
   {
-    if (!Config.TTS.isEnabled())
-      return false;
-    if (!mAudioFocusManager.requestAudioFocus())
-      return false;
-
-    mTtsQueueSize.set(0);
-
-    final boolean isMusicActive = mAudioFocusManager.isMusicActive();
-    boolean result = true;
-    if (isMusicActive)
-      result = mTts.playSilentUtterance(TTS_SPEAK_DELAY_MILLIS, TextToSpeech.QUEUE_FLUSH, TTS_SILENT_UTTERANCE_ID)
-            == TextToSpeech.SUCCESS;
-    if (result)
-      mTtsQueueSize.incrementAndGet();
-    else
+    final AudioAttributes attributes =
+        handsfree ? AudioFocusManager.HANDSFREE_AUDIO_ATTRIBUTES : AudioFocusManager.AUDIO_ATTRIBUTES;
+    if (mTts.setAudioAttributes(attributes) != TextToSpeech.SUCCESS
+        || !mAudioFocusManager.requestAudioFocus(attributes))
     {
-      Logger.d(TAG, "Failed to play silent utterance for music active delay");
-      return false;
+      releasePlayback();
+      return;
     }
 
-    result = mTts.speak(text, isMusicActive ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, mParams, text)
-          == TextToSpeech.SUCCESS;
-    if (result)
-      mTtsQueueSize.incrementAndGet();
-    else
-      Logger.d(TAG, "Failed to speak text: " + text);
-    return result;
+    int queueMode = TextToSpeech.QUEUE_FLUSH;
+    // Android can confirm the route before the car starts playing its audio.
+    if (handsfree)
+      queueMode = queueLeadIn(HANDSFREE_SPEAK_DELAY_MILLIS, true);
+    else if (mAudioFocusManager.isMusicActive())
+      queueMode = queueLeadIn(TTS_SPEAK_DELAY_MILLIS, false);
+
+    queueUtterances(turnNotifications, queueMode);
   }
 
-  private boolean addToQueue(@NonNull String text)
+  private int queueLeadIn(int durationMillis, boolean handsfree)
   {
-    final boolean result = mTts.speak(text, TextToSpeech.QUEUE_ADD, mParams, text) == TextToSpeech.SUCCESS;
-    if (result)
-      mTtsQueueSize.incrementAndGet();
-    else
-      Logger.d(TAG, "Failed to add text to TTS queue: " + text);
-    return result;
+    final String id = Long.toString(++mNextUtteranceId);
+    if (mTts.playSilentUtterance(durationMillis, TextToSpeech.QUEUE_FLUSH, id) != TextToSpeech.SUCCESS)
+      return TextToSpeech.QUEUE_FLUSH;
+
+    mPendingUtterances.clear();
+    mPendingUtterances.add(id);
+    if (handsfree)
+      mHandsfreeLeadInId = id;
+    return TextToSpeech.QUEUE_ADD;
   }
 
+  private void queueUtterances(@NonNull String[] turnNotifications, int queueMode)
+  {
+    for (String text : turnNotifications)
+    {
+      final String id = Long.toString(++mNextUtteranceId);
+      if (mTts.speak(text, queueMode, mParams, id) != TextToSpeech.SUCCESS)
+      {
+        Logger.d(TAG, "Failed to queue TTS utterance");
+        stopPlayback();
+        return;
+      }
+      // Retire flushed IDs only after the engine accepts the replacement.
+      if (queueMode == TextToSpeech.QUEUE_FLUSH)
+        mPendingUtterances.clear();
+      mPendingUtterances.add(id);
+      queueMode = TextToSpeech.QUEUE_ADD;
+    }
+
+    // A disconnected TTS engine can leave accepted utterances without terminal callbacks.
+    UiThread.runLater(mPlaybackTimeout, PLAYBACK_TIMEOUT_MILLIS);
+  }
+
+  @androidx.annotation.UiThread
   public void stop()
   {
-    if (!isReady())
-      return;
+    Assert.debug(UiThread.isUiThread(), "Stopping TTS must run on the main thread");
+    stopPlayback();
+  }
 
-    mAudioFocusManager.releaseAudioFocus();
-    mTts.stop();
-    mTtsQueueSize.set(0);
+  private void stopPlayback()
+  {
+    if (!mPendingUtterances.isEmpty())
+    {
+      mPendingUtterances.clear();
+      mTts.stop();
+    }
+    releasePlayback();
+  }
+
+  private void releasePlayback()
+  {
+    UiThread.cancelDelayedTasks(mPlaybackTimeout);
+    mHandsfreeLeadInId = null;
+    mNavigationSpeechPending = false;
+    if (mAudioFocusManager != null)
+      mAudioFocusManager.releaseAudioFocus();
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && mBluetoothRoute != null)
+    {
+      mBluetoothRoute.close();
+      mBluetoothRoute = null;
+    }
+    if (mOnPlaybackFinished != null)
+    {
+      UiThread.cancelDelayedTasks(mArrivalPromptTimeout);
+      UiThread.runLater(mOnPlaybackFinished);
+      mOnPlaybackFinished = null;
+    }
   }
 
   public static boolean isEnabled()
@@ -395,6 +503,8 @@ public enum TtsPlayer
     final boolean wasEnabled = Config.TTS.isEnabled();
     Config.TTS.setEnabled(enabled);
     nativeEnableTurnNotifications(enabled);
+    if (!enabled)
+      UiThread.run(INSTANCE::stop);
     if (wasEnabled != enabled)
       notifyStateChanged();
   }

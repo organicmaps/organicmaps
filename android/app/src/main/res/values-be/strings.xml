@@ -239,6 +239,10 @@
     <string name="pref_tts_street_names_description">Калі ўключана, назва вуліцы або выезду, на які трэба павярнуць, будзе прамаўляцца ўслых.</string>
     <!-- Settings «Route» category: «Tts language» title -->
     <string name="pref_tts_language_title">Мова агучвання</string>
+    <!-- Title of the switch in Android Settings → Voice instructions that routes spoken directions through Bluetooth Hands-Free Profile (HFP), the audio channel used for calls. -->
+    <string name="pref_tts_bluetooth_handsfree_title">Выкарыстоўваць гучную сувязь Bluetooth</string>
+    <!-- Summary under the Bluetooth hands-free audio switch. "Calls only" means the car is connected for phone calls and Bluetooth media audio is unavailable or disabled. -->
+    <string name="pref_tts_bluetooth_handsfree_description">Галасавыя ўказанні будуць гучаць праз сістэму гучнай сувязі аўтамабіля. Паспрабуйце гэты рэжым, калі аўтамабіль падключаны толькі для званкоў.</string>
     <!-- Settings «Route» category: «Test Voice Directions» title -->
     <string name="pref_tts_test_voice_title">Тэставыя галасавыя ўказанні (TTS, Text-To-Speech)</string>
     <!-- Settings «Route» category: Pop-up message when clicking «Test Voice Directions» -->

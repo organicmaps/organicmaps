@@ -239,6 +239,10 @@
     <string name="pref_tts_street_names_description">Wenn aktiviert, wird der Name der Straße oder Ausfahrt, in die abgebogen werden soll, laut angekündigt.</string>
     <!-- Settings «Route» category: «Tts language» title -->
     <string name="pref_tts_language_title">Sprache für Sprachanweisungen</string>
+    <!-- Title of the switch in Android Settings → Voice instructions that routes spoken directions through Bluetooth Hands-Free Profile (HFP), the audio channel used for calls. -->
+    <string name="pref_tts_bluetooth_handsfree_title">Bluetooth-Freisprechanlage verwenden</string>
+    <!-- Summary under the Bluetooth hands-free audio switch. "Calls only" means the car is connected for phone calls and Bluetooth media audio is unavailable or disabled. -->
+    <string name="pref_tts_bluetooth_handsfree_description">Die Sprachanweisungen werden über die Freisprechanlage deines Autos ausgegeben. Probiere diese Option aus, wenn dein Auto per Bluetooth nur für Anrufe verbunden ist.</string>
     <!-- Settings «Route» category: «Test Voice Directions» title -->
     <string name="pref_tts_test_voice_title">Sprachanweisungen testen (TTS, Text-To-Speech)</string>
     <!-- Settings «Route» category: Pop-up message when clicking «Test Voice Directions» -->
