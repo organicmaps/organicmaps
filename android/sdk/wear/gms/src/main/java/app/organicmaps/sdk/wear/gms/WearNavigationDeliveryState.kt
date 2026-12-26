@@ -22,11 +22,14 @@ internal class WearNavigationDeliveryState(
     private var activeNodes: Set<String> = emptySet()
     private var latestDetails: WearNavigationDetails? = null
     private var lastSourceAtMs = 0L
-    private var lastSentDetails: WearNavigationDetails? = null
-    private var lastSentAtMs: Long? = null
+    private var nextHeartbeatAtMs = 0L
 
     val isActive: Boolean get() = navigationActive
-    val shouldHeartbeat: Boolean get() = navigationActive && activeNodes.isNotEmpty() && freshDetails() != null
+
+    fun heartbeatDelayMs(): Long? {
+        if (activeNodes.isEmpty() || freshDetails() == null) return null
+        return (nextHeartbeatAtMs - nowMs()).coerceAtLeast(0L)
+    }
 
     fun setMode(mode: WearNavigationMode) {
         if (mode == WearNavigationMode.NAVIGATION) {
@@ -41,23 +44,16 @@ internal class WearNavigationDeliveryState(
 
     fun publishDetails(details: WearNavigationDetails) {
         if (!navigationActive) return
+        val changed = details != latestDetails
         latestDetails = details
         lastSourceAtMs = nowMs()
-        val lastTime = lastSentAtMs
-        if (activeNodes.isEmpty()) return
-
-        if (details != lastSentDetails ||
-            lastTime == null ||
-            nowMs() - lastTime >= HEARTBEAT_INTERVAL_MS
-        ) {
-            deliver(activeNodes, details)
+        if (activeNodes.isNotEmpty() && (changed || lastSourceAtMs >= nextHeartbeatAtMs)) {
+            broadcast(details)
         }
     }
 
     fun invalidateDetails() {
         latestDetails = null
-        lastSentDetails = null
-        lastSentAtMs = null
     }
 
     /** Event-delivered membership wins over any earlier in-flight discovery. */
@@ -86,19 +82,21 @@ internal class WearNavigationDeliveryState(
     }
 
     fun heartbeat() {
-        if (!navigationActive || activeNodes.isEmpty()) return
+        if (activeNodes.isEmpty()) return
         val details = freshDetails() ?: return
-        val lastTime = lastSentAtMs
-        if (lastTime == null || nowMs() - lastTime >= HEARTBEAT_INTERVAL_MS) {
-            deliver(activeNodes, details)
-        }
+        if (nowMs() >= nextHeartbeatAtMs) broadcast(details)
     }
 
     private fun updateNodes(nodes: Set<String>) {
         val added = nodes - activeNodes
         activeNodes = nodes
-        if (navigationActive && added.isNotEmpty()) {
-            freshDetails()?.let { details -> deliver(added, details) }
+        if (added.isEmpty()) return
+        val details = freshDetails() ?: return
+        // A joiner gets a snapshot without postponing the next send to existing watches.
+        if (added.size == nodes.size || nowMs() >= nextHeartbeatAtMs) {
+            broadcast(details)
+        } else {
+            send(added, details)
         }
     }
 
@@ -112,17 +110,15 @@ internal class WearNavigationDeliveryState(
         return details
     }
 
-    private fun deliver(nodes: Set<String>, details: WearNavigationDetails) {
-        if (nodes.isEmpty()) return
-        lastSentDetails = details
-        lastSentAtMs = nowMs()
-        send(nodes, details)
+    private fun broadcast(details: WearNavigationDetails) {
+        nextHeartbeatAtMs = nowMs() + HEARTBEAT_INTERVAL_MS
+        send(activeNodes, details)
     }
 
-    companion object {
+    private companion object {
         const val HEARTBEAT_INTERVAL_MS = 2_000L
 
         // Match LocationHelper's 30-second source location timeout.
-        private const val SOURCE_FRESHNESS_MS = 30_000L
+        const val SOURCE_FRESHNESS_MS = 30_000L
     }
 }
