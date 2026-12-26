@@ -26,7 +26,8 @@ Parses and evaluates [OSM `opening_hours`](https://wiki.openstreetmap.org/wiki/K
 2. Port applicable changes and test vectors. Preserve OM behavior covered
    by the tests, including spaced selector lists, comment-only modifiers
    evaluating to unknown, and leap-day searches across skipped century leap
-   years. The public `osmoh` printer has its own round-trip tests.
+   years. A full-day fallback (`||`) must preserve upcoming transitions from
+   earlier rules. The public `osmoh` printer has its own round-trip tests.
 3. Run `cargo test --locked --lib -p opening-hours -p opening-hours-syntax`
    upstream. Build `opening_hours_tests` in OM and run
    `ctest --test-dir <build> -R '^opening_hours_tests$' --output-on-failure`.

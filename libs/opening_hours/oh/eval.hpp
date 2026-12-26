@@ -12,9 +12,9 @@
 //   * next_change(dt)   -> optional<DateTime>
 //   * iter_range / iter_from  (interval iterator)
 //
-// Everything lives in `namespace oh`, depends only on the C++23
-// standard library, and mirrors the Rust reference 1:1 (file:line references
-// are given at the top of each section) so the two stay easy to keep in sync.
+// The evaluator lives in `namespace oh` and uses only the C++23 standard
+// library. It follows the structure of the Rust reference. Comments point
+// to the corresponding Rust code and explain deliberate differences.
 //
 // Tested by opening_hours_tests/oh_eval_tests.cpp (vectors transcribed from
 // the Rust suite).
@@ -1801,7 +1801,9 @@ inline std::pair<RuleKind, std::string> rule_state(RuleSequence const & rs)
   return {rs.kind, rule_comment(rs)};
 }
 
-/// `OpeningHoursExpression::is_constant()` (rules/mod.rs).
+/// Based on `OpeningHoursExpression::is_constant()` (rules/mod.rs).
+/// `opening-hours-rs` 2.1.6 ignores the rule operator here. OM looks past full-day
+/// fallbacks (`||`) because earlier rules can still change the schedule.
 inline bool expr_is_constant(OpeningHoursExpression const & expr)
 {
   if (expr.rules.empty())
@@ -1812,7 +1814,6 @@ inline bool expr_is_constant(OpeningHoursExpression const & expr)
   {
     if (!it->time_selector.is_00_24() || rule_state(*it) != state)
       return false;
-    // A fallback leaves earlier matching schedules in effect, even when it covers every day.
     if (it->day_selector.is_empty() && it->op != RuleOperator::Fallback)
       return true;
   }
