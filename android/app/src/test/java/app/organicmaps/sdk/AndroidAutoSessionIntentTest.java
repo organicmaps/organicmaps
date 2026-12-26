@@ -2,10 +2,12 @@ package app.organicmaps.sdk;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
@@ -38,6 +40,7 @@ import app.organicmaps.car.screens.ErrorScreen;
 import app.organicmaps.car.screens.MapPlaceholderScreen;
 import app.organicmaps.car.screens.MapScreen;
 import app.organicmaps.car.screens.PlaceScreen;
+import app.organicmaps.car.screens.download.DownloadMapsScreen;
 import app.organicmaps.car.screens.permissions.RequestPermissionsScreenBuilder;
 import app.organicmaps.car.screens.search.SearchScreen;
 import app.organicmaps.car.util.ThemeUtils;
@@ -89,6 +92,8 @@ public class AndroidAutoSessionIntentTest
   private final Renderer mRenderer = mock(Renderer.class);
   private DisplayManager mDisplay;
   private boolean mRenderingActive = true;
+  private boolean mPlanning;
+  private MapObject mEndPoint;
   private final List<String> mDelivered = new ArrayList<>();
   private MockedStatic<RoutingController> mRouting;
   private MockedStatic<RendererFactory> mRenderers;
@@ -111,6 +116,15 @@ public class AndroidAutoSessionIntentTest
     mRouting = mockStatic(RoutingController.class);
     mRouting.when(RoutingController::get).thenReturn(mController);
     when(mController.getLastRouterType()).thenReturn(Router.Vehicle);
+    when(mController.isPlanning()).thenAnswer(call -> mPlanning);
+    when(mController.getEndPoint()).thenAnswer(call -> mEndPoint);
+    doAnswer(call -> {
+      mPlanning = true;
+      mEndPoint = call.getArgument(1);
+      return null;
+    })
+        .when(mController)
+        .prepare(any(), any());
     when(mSdk.getMapsReadiness()).thenReturn(mReadiness);
     mRenderers = mockStatic(RendererFactory.class);
     mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(mRenderer);
@@ -189,22 +203,6 @@ public class AndroidAutoSessionIntentTest
     assertEquals(1, NativeFramework.registrations);
     assertTrue(mScreens.getTop() instanceof PlaceScreen);
     assertEquals(List.of("geo:1,2"), mDelivered);
-  }
-
-  @Test
-  public void assistantViewSearchWaitsForThePhoneToCarHandoff()
-  {
-    mReadiness.complete();
-    final Uri uri = Uri.parse("geo://0,0?entry=assistant&q=coffee");
-    createSession(true);
-    moveTo(Lifecycle.State.STARTED);
-    mSession.onNewIntent(new Intent(Intent.ACTION_VIEW, uri));
-    assertTrue(mScreens.getTop() instanceof MapPlaceholderScreen);
-    assertFalse(mRenderingActive);
-    shadowOf(Looper.getMainLooper()).idle();
-    assertTrue(mDisplay.isCarDisplayUsed());
-    assertTrue(mRenderingActive);
-    assertTrue(mScreens.getTop() instanceof SearchScreen);
   }
 
   @Test
@@ -300,6 +298,8 @@ public class AndroidAutoSessionIntentTest
     navigation.setMarker(app.organicmaps.car.screens.NavigationScreen.MARKER);
     mScreens.push(navigation);
     when(mController.isNavigating()).thenReturn(true);
+    when(mController.isVehicleNavigation()).thenReturn(true);
+    doCallRealMethod().when(mController).onExplicitMapRequest(false);
     NativeFramework.requestType = RequestType.SEARCH;
     mSession.onNewIntent(new Intent(CarContext.ACTION_NAVIGATE, Uri.parse("geo:0,0?q=coffee")));
     assertTrue(mScreens.getTop() instanceof SearchScreen);
@@ -310,7 +310,280 @@ public class AndroidAutoSessionIntentTest
     verify(mController, never()).cancel();
   }
 
+  @Test
+  public void firstLaunchAndSavedRouteKeepTheRequiredDownloadBehindProgress()
+  {
+    when(mSdk.getFlavor()).thenReturn("fdroid");
+    mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(false);
+    when(mController.hasSavedRoute()).thenReturn(true);
+    createSession(coordinates(), false);
+    moveTo(Lifecycle.State.STARTED);
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mScreens.getTop() instanceof PermissionScreen);
+    verify(mController, never()).restoreRoute();
+    assertTrue(mDelivered.isEmpty());
+
+    mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(true);
+    mPermissionsGranted.run();
+    mScreens.getTop().finish();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mScreens.getTop() instanceof MapScreen);
+    assertTrue(mDelivered.isEmpty());
+
+    mReadiness.complete();
+    assertTrue(mScreens.getTop() instanceof DownloadMapsScreen);
+    final Screen download = mScreens.getTop();
+    mScreens.pushForResult(new PlainScreen(mContext), result -> download.finish());
+    mSession.onNewIntent(new Intent(Intent.ACTION_MAIN));
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mDelivered.isEmpty());
+    verify(mController, never()).restoreRoute();
+    installWorldMaps();
+    mScreens.getTop().finish();
+    assertTrue(mDelivered.isEmpty());
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mScreens.getTop() instanceof PlaceScreen);
+    assertEquals(List.of("geo:1,2"), mDelivered);
+    // The launch destination replaces the saved route.
+    verify(mController, never()).restoreRoute();
+  }
+
+  @Test
+  public void installedWorldMapsDoNotBlockTheLaunchDestination()
+  {
+    when(mSdk.getFlavor()).thenReturn("fdroid");
+    createSession(coordinates(), false);
+    moveTo(Lifecycle.State.STARTED);
+    assertTrue(mScreens.getTop() instanceof MapScreen);
+
+    installWorldMaps();
+    mReadiness.complete();
+
+    assertTrue(mScreens.getTop() instanceof PlaceScreen);
+    assertEquals(List.of("geo:1,2"), mDelivered);
+  }
+
+  @Test
+  public void searchWaitsForThePhoneToCarHandoff()
+  {
+    mReadiness.complete();
+    NativeFramework.requestType = RequestType.SEARCH;
+    mPlanning = true;
+    mEndPoint = NativeFramework.destination;
+    createSession(new Intent(CarContext.ACTION_NAVIGATE, Uri.parse("geo:0,0?q=coffee")), true);
+    moveTo(Lifecycle.State.STARTED);
+    assertTrue(mDelivered.isEmpty());
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mDisplay.isCarDisplayUsed());
+    assertTrue(mRenderingActive);
+    assertTrue(mScreens.getTop() instanceof SearchScreen);
+    assertEquals(List.of("geo:0,0?q=coffee"), mDelivered);
+    moveTo(Lifecycle.State.CREATED);
+    moveTo(Lifecycle.State.STARTED);
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mScreens.getTop() instanceof SearchScreen);
+  }
+
+  @Test
+  public void assistantViewSearchWaitsForThePhoneToCarHandoff()
+  {
+    mReadiness.complete();
+    final Uri uri = Uri.parse("geo://0,0?entry=assistant&q=coffee");
+    createSession(new Intent(Intent.ACTION_VIEW, uri), true);
+    moveTo(Lifecycle.State.STARTED);
+    assertTrue(mScreens.getTop() instanceof MapPlaceholderScreen);
+    assertFalse(mRenderingActive);
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mDisplay.isCarDisplayUsed());
+    assertTrue(mRenderingActive);
+    assertTrue(mScreens.getTop() instanceof SearchScreen);
+  }
+
+  @Test
+  public void explicitSearchDiscardsTheSavedRouteBeforeSetupFinishes()
+  {
+    final java.util.concurrent.atomic.AtomicBoolean saved = new java.util.concurrent.atomic.AtomicBoolean(true);
+    when(mController.hasSavedRoute()).thenAnswer(call -> saved.get());
+    doCallRealMethod().when(mController).onExplicitMapRequest(false);
+    doAnswer(call -> {
+      saved.set(false);
+      return null;
+    })
+        .when(mController)
+        .deleteSavedRoute();
+    NativeFramework.requestType = RequestType.SEARCH;
+    createSession(new Intent(CarContext.ACTION_NAVIGATE, Uri.parse("geo:0,0?q=coffee")), false);
+    assertFalse(saved.get());
+    moveTo(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    assertTrue(mScreens.getTop() instanceof SearchScreen);
+    mScreens.getTop().finish();
+    shadowOf(Looper.getMainLooper()).idle();
+    moveTo(Lifecycle.State.CREATED);
+    moveTo(Lifecycle.State.STARTED);
+    assertTrue(mScreens.getTop() instanceof MapScreen);
+    verify(mController, never()).restoreRoute();
+  }
+
+  @Test
+  public void independentApiCallDismissesTheCancelledPreview()
+  {
+    mReadiness.complete();
+    createSession(coordinates(), false);
+    moveTo(Lifecycle.State.STARTED);
+    assertTrue(mScreens.getTop() instanceof PlaceScreen);
+    doCallRealMethod().when(mController).onExplicitMapRequest(false);
+    doAnswer(call -> {
+      mPlanning = false;
+      mEndPoint = null;
+      return true;
+    })
+        .when(mController)
+        .cancel();
+    mSession.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("om://menu")));
+    assertTrue(mScreens.getTop() instanceof MapScreen);
+    verify(mController).cancel();
+  }
+
+  @Test
+  public void placeArrivingAsPermissionClosesStillWaitsForWorldMaps()
+  {
+    when(mSdk.getFlavor()).thenReturn("fdroid");
+    mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(false);
+    mReadiness.complete();
+    createSession(false);
+    moveTo(Lifecycle.State.STARTED);
+    assertTrue(mScreens.getTop() instanceof PermissionScreen);
+    mLocation.when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(true);
+    mScreens.getTop().finish();
+    NativeFramework.listener.onPlacePageActivated(NativeFramework.destination);
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mScreens.getTop() instanceof DownloadMapsScreen);
+    verify(mController, never()).prepare(any(), any());
+    installWorldMaps();
+    mScreens.getTop().finish();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mScreens.getTop() instanceof PlaceScreen);
+  }
+
+  @Test
+  public void placePickedInTheCarSearchReplacesThePhoneRoute()
+  {
+    openSearchWhileThePhonePlansARoute();
+
+    NativeFramework.listener.onPlacePageActivated(MapObject.createMapObject(MapObject.API_POINT, "Picked", "", 3, 4));
+    final Screen place = mScreens.getTop();
+    assertTrue(place instanceof PlaceScreen);
+    shadowOf(Looper.getMainLooper()).idle();
+
+    assertSame(place, mScreens.getTop());
+  }
+
+  @Test
+  public void phoneRouteReplacesThePlaceLeftUnderTheCarSettings()
+  {
+    mReadiness.complete();
+    mPlanning = true;
+    mEndPoint = NativeFramework.destination;
+    createSession(false);
+    moveTo(Lifecycle.State.STARTED);
+    final Screen place = mScreens.getTop();
+    assertTrue(place instanceof PlaceScreen);
+    final Screen settings = new PlainScreen(mContext);
+    mScreens.push(settings);
+
+    mDisplay.changeDisplay(DisplayType.Device);
+    shadowOf(Looper.getMainLooper()).idle();
+    mEndPoint = MapObject.createMapObject(MapObject.POI, "Replanned", "", 3, 4);
+    mDisplay.changeDisplay(DisplayType.Car);
+    shadowOf(Looper.getMainLooper()).idle();
+    assertSame(settings, mScreens.getTop());
+    settings.finish();
+    shadowOf(Looper.getMainLooper()).idle();
+
+    assertTrue(mScreens.getTop() instanceof PlaceScreen);
+    assertNotSame(place, mScreens.getTop());
+  }
+
+  @Test
+  public void phonePlanWithoutADestinationStaysOnTheMap()
+  {
+    mReadiness.complete();
+    mPlanning = true;
+    when(mController.hasSavedRoute()).thenReturn(true);
+    createSession(false);
+    moveTo(Lifecycle.State.STARTED);
+    assertTrue(mScreens.getTop() instanceof MapScreen);
+    verify(mController, never()).restoreRoute();
+  }
+
+  @Test
+  public void cancellingThePhoneRouteRemovesTheOldCarPlace()
+  {
+    mReadiness.complete();
+    createSession(coordinates(), false);
+    moveTo(Lifecycle.State.STARTED);
+    assertTrue(mScreens.getTop() instanceof PlaceScreen);
+    mDisplay.changeDisplay(DisplayType.Device);
+    shadowOf(Looper.getMainLooper()).idle();
+    mPlanning = false;
+    mEndPoint = null;
+    mDisplay.changeDisplay(DisplayType.Car);
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mScreens.getTop() instanceof MapScreen);
+  }
+
+  @Test
+  public void settingsOverTheCurrentNavigationSurviveSessionRestart()
+  {
+    mReadiness.complete();
+    createSession(false);
+    moveTo(Lifecycle.State.STARTED);
+    final Screen navigation = new PlainScreen(mContext);
+    navigation.setMarker(app.organicmaps.car.screens.NavigationScreen.MARKER);
+    mScreens.push(navigation);
+    final Screen settings = new PlainScreen(mContext);
+    mScreens.push(settings);
+    when(mController.isNavigating()).thenReturn(true);
+    when(mController.isVehicleNavigation()).thenReturn(true);
+    moveTo(Lifecycle.State.CREATED);
+    moveTo(Lifecycle.State.STARTED);
+    assertSame(settings, mScreens.getTop());
+  }
+
+  private void installWorldMaps()
+  {
+    final CountryItem installed = mock(CountryItem.class);
+    installed.present = true;
+    mCountries.when(() -> CountryItem.fill(any())).thenReturn(installed);
+  }
+
+  private Screen openSearchWhileThePhonePlansARoute()
+  {
+    mReadiness.complete();
+    NativeFramework.requestType = RequestType.SEARCH;
+    createSession(new Intent(CarContext.ACTION_NAVIGATE, Uri.parse("geo:0,0?q=coffee")), false);
+    moveTo(Lifecycle.State.STARTED);
+    final Screen search = mScreens.getTop();
+    assertTrue(search instanceof SearchScreen);
+
+    mDisplay.changeDisplay(DisplayType.Device);
+    shadowOf(Looper.getMainLooper()).idle();
+    mPlanning = true;
+    mEndPoint = NativeFramework.destination;
+    mDisplay.changeDisplay(DisplayType.Car);
+    shadowOf(Looper.getMainLooper()).idle();
+    // The restored plan must not replace the search left open in the car.
+    assertSame(search, mScreens.getTop());
+    return search;
+  }
+
   private void createSession(boolean phoneOwnsDisplay)
+  {
+    createSession(new Intent(Intent.ACTION_MAIN), phoneOwnsDisplay);
+  }
+
+  private void createSession(Intent intent, boolean phoneOwnsDisplay)
   {
     mDisplay = new DisplayManager();
     if (phoneOwnsDisplay)
@@ -320,7 +593,7 @@ public class AndroidAutoSessionIntentTest
       shadowOf(Looper.getMainLooper()).idle();
     }
     mSession = new AndroidAutoSession(mSdk, mDisplay, mock(SessionInfo.class), true);
-    final SessionController controller = new SessionController(mSession, mContext, new Intent(Intent.ACTION_MAIN));
+    final SessionController controller = new SessionController(mSession, mContext, intent);
     moveTo(Lifecycle.State.CREATED);
     controller.moveToState(Lifecycle.State.CREATED);
   }
