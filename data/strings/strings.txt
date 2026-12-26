@@ -2296,7 +2296,7 @@ zh-Hant = 書籤列表名稱
 
 [bookmarks]
 comment = Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied.
-tags = android-app,android-libs-car,apple-maps,qt
+tags = android-app,android-libs-car,android-sdk,apple-maps,qt
 en = Bookmarks
 af = Boekmerke
 ar = الإشارات المرجعية
@@ -3970,7 +3970,7 @@ zh-Hant = 旅遊景點
 
 [category_entertainment]
 comment = Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type.
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Entertainment
 af = Vermaak
 ar = تسلية
@@ -4588,7 +4588,7 @@ zh-Hant = 回收
 
 [category_water]
 comment = Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type.
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Water
 af = Water
 ar = ماء
@@ -6096,7 +6096,7 @@ zh-Hant = 您確定要登出您的 OpenStreetMap 帳戶嗎？
 
 [tracks_title]
 comment = Title for tracks category in bookmarks manager
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Tracks
 af = Paaie
 ar = المسارات
@@ -6155,7 +6155,7 @@ zh-Hant = 軌跡
 
 [areas_title]
 comment = Title for the section of imported polygon areas (zones or regions) in a bookmark list
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Areas
 af = Gebiede
 ar = المناطق
@@ -20549,7 +20549,7 @@ zh-Hant = 目前位置未知。
 
 [kilometers_per_hour]
 comment = abbreviation for kilometers per hour
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = km/h
 af = km/h
 ar = كم/ساعة
@@ -20606,7 +20606,7 @@ zh-Hant = 公里每小時
 
 [miles_per_hour]
 comment = Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = mph
 af = mph
 ar = ميل/ساعة
@@ -20663,7 +20663,7 @@ zh-Hant = 英哩每小時
 
 [hour]
 comment = Short label for hours (time unit), placed after a number
-tags = android-app,android-wear,apple-maps,qt
+tags = android-app,android-wear,android-sdk,apple-maps,qt
 en = h
 af = h
 ar = س
@@ -20720,7 +20720,7 @@ zh-Hant = 小時
 
 [minute]
 comment = Short label for minutes (time unit), placed after a number
-tags = android-app,android-libs-car,android-wear,apple-maps,qt
+tags = android-app,android-libs-car,android-wear,android-sdk,apple-maps,qt
 en = min
 af = min
 ar = د
@@ -20777,7 +20777,7 @@ zh-Hant = 分鐘
 
 [day]
 comment = Short label for days (time unit), placed after a number
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = d
 af = d
 ar = يوم
@@ -20835,7 +20835,7 @@ zh-Hant = 天
 
 [second]
 comment = Short label for seconds (time unit), placed after a number
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = s
 af = s
 ar = ث
@@ -25126,7 +25126,7 @@ zh-Hans = OpenStreetMap 资料
 zh-Hant = OpenStreetMap 資料
 
 [bookmarks_detect_message]
-tags = android-app,apple-maps
+tags = android-app
 en:one = %d file was found. You can see it after conversion.
 en:other = %d files were found. You can see them after conversion.
 af:other = %d files were found. You can see them after conversion.
@@ -25827,7 +25827,7 @@ zh-Hans = 使用条款
 zh-Hant = 使用條款
 
 [button_layer_traffic]
-tags = android-app,qt
+tags = android-app
 en = Traffic
 af = Verkeer
 ar = حركة مرور
@@ -28473,7 +28473,7 @@ zh-Hans = 找不到路线。这可能是由于您的绕行设置或 OpenStreetMa
 zh-Hant = 很遺憾，我們無法使用所選的繞行設定規劃路線。請更改設定，然後重試。
 
 [toll_road]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Toll road
 af = Tolpaaie
 ar = طريق برسوم مرور
@@ -28530,7 +28530,7 @@ zh-Hans = 收费公路
 zh-Hant = 收費公路
 
 [unpaved_road]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Unpaved road
 af = Grondpaaie
 ar = طريق غير معبد
@@ -28587,7 +28587,7 @@ zh-Hans = 未铺砌道路
 zh-Hant = 未鋪面道路
 
 [ferry_crossing]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Ferry crossing
 af = Veerbootkruisings
 ar = استخدام عبّارة
@@ -28645,7 +28645,7 @@ zh-Hant = 渡輪
 
 [road_warning_steps]
 comment = Route warning shown on the map for this obstacle type.
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Stairs
 af = Trap
 ar = درج
@@ -28697,7 +28697,7 @@ zh-Hant = 階梯
 
 [road_warning_gate]
 comment = Route warning shown on the map for this obstacle type.
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Gate
 af = Hek
 ar = بوابة
@@ -28748,7 +28748,7 @@ zh-Hant = 門
 
 [road_warning_lift_gate]
 comment = Route warning shown on the map for this obstacle type.
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Lift Gate
 af = Valboom
 ar = حاجز بوابة
@@ -29654,7 +29654,7 @@ zh-Hans = 按名称
 zh-Hant = 按名字
 
 [week_ago_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = A week ago
 af = 'n week gelede
 ar = منذ أسبوع
@@ -29710,7 +29710,7 @@ zh-Hans = 一周前
 zh-Hant = 一週前
 
 [month_ago_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = A month ago
 af = ’n Maand gelede
 ar = منذ شهر
@@ -29766,7 +29766,7 @@ zh-Hans = 一个月前
 zh-Hant = 一個月前
 
 [moremonth_ago_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = More than a month ago
 af = Meer as ’n maand gelede
 ar = منذ أكثر من شهر
@@ -29822,7 +29822,7 @@ zh-Hans = 一个多月前
 zh-Hant = 一個多月前
 
 [moreyear_ago_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = More than a year ago
 af = Meer as ’n jaar gelede
 ar = منذ أكثر من سنة
@@ -29878,7 +29878,7 @@ zh-Hans = 一年多以前
 zh-Hant = 一年多以前
 
 [near_me_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Near me
 af = Naby my
 ar = قريب مني
@@ -29935,7 +29935,7 @@ zh-Hans = 在我附近
 zh-Hant = 在我附近
 
 [others_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Others
 af = Ander
 ar = أخرى
@@ -33114,287 +33114,6 @@ vi = Tên này quá dài
 zh-Hans = 这个名称太长了
 zh-Hant = 這個名稱太長了
 
-[bookmarks_detect_title]
-tags = apple-maps
-en = New files detected
-af = Nuwe lêers is bespeur
-ar = تم اكتشاف ملفات جديدة
-az = Yeni fayllar aşkar edildi
-be = Знойдзены новыя файлы
-bg = Открити са нови файлове
-ca = S’han detectat fitxers nous
-cs = Byly zjištěny nové soubory
-cy = Canfuwyd ffeiliau newydd
-da = Nye filer registreret
-de = Neue Dateien erkannt
-el = Εντοπίστηκαν νέα αρχεία
-es = Nuevos archivos detectados
-es-MX = Se detectaron archivos nuevos
-et = Leidsime uusi faile
-eu = Fitxategi berriak detektatu dira
-fa = فایل‌های جدید پیدا شد
-fi = Uusia tiedostoja havaittiin
-fr = Nouveaux fichiers détectés
-gl = Novos arquivos detectados
-he = זוהו קבצים חדשים
-hi = नई फाइलें पाई गईं
-hr = Otrkivene su nove datoteke
-hu = Új fájlok lettek észlelve
-hy = Հայտնաբերվել են նոր ֆայլեր
-id = File baru terdeteksi
-is = Nýjar skrár fundust
-it = Nuovi file rilevati
-ja = 新しいファイルが検出されました
-ko = 새 파일이 감지되었습니다.
-lo = ກວດພົບໄຟລ໌ໃໝ່
-lt = Aptikti nauji failai
-lv = Atrastas jaunas datnes
-mr = नवीन फाइल आढळल्या
-mt = Fajls ġodda skoperti
-nb = Nye filer oppdaget
-nl = Nieuwe bestanden gedetecteerd
-pl = Wykryto nowe pliki
-pt = Foram detetados novos ficheiros
-pt-BR = Novos arquivos detectados
-ro = Au fost detectate fișiere noi
-ru = Обнаружены новые файлы
-sk = Zistené nové súbory
-sl = Zaznane nove datoteke
-sq = U zbuluan skedarë të rinj
-sr = Пронађени су нови фајлови
-sv = Nya filer upptäcktes
-sw = Faili mpya zimegunduliwa
-th = พบไฟล์ใหม่แล้ว
-tr = Yeni dosyalar algılandı
-uk = Виявлено нові файли
-vi = Đã phát hiện tệp mới
-zh-Hans = 检测到新文件
-zh-Hant = 檢測到新文件
-
-[button_convert]
-tags = apple-maps
-en = Convert
-af = Skakel om
-ar = تحول
-az = Çevir
-be = Ператварыць
-bg = Конвертиране
-ca = Converteix
-cs = Konvertovat
-cy = Trosi
-da = Konvertere
-de = Konvertieren
-el = Μετατροπή
-es = Convertir
-et = Teisenda
-eu = Bihurtu
-fa = تبدیل
-fi = Muunna
-fr = Convertir
-gl = Converter
-he = המרה
-hi = बदलना
-hr = Pretvori
-hu = Átalakítás
-hy = Փոխարկել
-id = Mengubah
-is = Umbreyta
-it = Converti
-ja = 変換
-ko = 변하게 하다
-lo = ແປງໄຟລ໌
-lt = Konvertuoti
-lv = Konvertēt
-mr = रूपांतरित करा
-mt = Ikkonverti
-nb = Konvertere
-nl = Zet om
-pl = Konwertuj
-pt = Converter
-ro = Convertește
-ru = Конвертировать
-sk = Premeniť
-sl = Pretvori
-sq = Konverto
-sr = Конвертуј
-sv = Konvertera
-sw = Badilisha
-th = แปลง
-tr = Dönüştür
-uk = Конвертувати
-vi = Chuyển đổi
-zh-Hans = 转换
-zh-Hant = 轉換
-
-[bookmarks_convert_error_title]
-tags = apple-maps
-en = Error
-af = Fout
-ar = خطأ
-az = Səhv
-be = Памылка
-bg = Грешка
-ca = Error
-cs = Chyba
-cy = Gwall
-da = Fejl
-de = Fehler
-el = Σφάλμα
-es = Error
-et = Viga
-eu = Errorea
-fa = خطا
-fi = Virhe
-fr = Erreur
-gl = Erro
-he = שגיאה
-hi = त्रुटि
-hr = Greška
-hu = Hiba
-hy = Սխալ
-id = Kesalahan
-is = Villa
-it = Errore
-ja = エラー
-ko = 오류
-lo = ຂໍ້ຜິດພາດ
-lt = Klaida
-lv = Kļūda
-mr = त्रुटी
-mt = Żball
-nb = Feil
-nl = Fout
-pl = błąd
-pt = Erro
-ro = Eroare
-ru = Ошибка
-sk = Chyba
-sl = Napaka
-sq = Gabim
-sr = Грешка
-sv = Fel
-sw = Hitilafu
-th = ความผิดพลาด
-tr = Hata
-uk = Помилка
-vi = Lỗi
-zh-Hans = 错误
-zh-Hant = 錯誤
-
-[bookmarks_convert_error_message]
-tags = apple-maps
-en = Some files were not converted.
-af = Sommige lêers is nie omgeskakel nie.
-ar = لم يتم تحويل بعض الملفات.
-az = Bəzi fayllar çevrilmədi.
-be = Некаторыя файлы не ператварыліся.
-bg = Някои файлове не са конвертирани.
-ca = Alguns fitxers no s'han convertit.
-cs = Některé soubory nebyly převedeny.
-cy = Ni chafodd rhai ffeiliau eu trosi.
-da = Nogle filer blev ikke konverteret.
-de = Einige Dateien wurden nicht konvertiert.
-el = Ορισμένα αρχεία δεν μετατράπηκαν.
-es = No se convirtieron algunos archivos.
-es-MX = Algunos archivos no se convirtieron.
-et = Mõned failid jäid teisendamata.
-eu = Fitxategi batzuk ez dira bihurtu.
-fa = بعضی از فایل‌ها تبدیل نشد.
-fi = Joitakin tiedostoja ei muunnettu.
-fr = Certains fichiers n'ont pas été convertis.
-gl = Non se converteron algúns arquivos.
-he = חלק מהקבצים לא הומרו
-hi = कुछ फ़ाइलें परिवर्तित नहीं की गईं.
-hr = Neke datoteke nisu konvertirane.
-hu = Egyes fájlok nem lettek átalakítva.
-hy = Որոշ ֆայլեր չեն փոխարկվել:
-id = Beberapa file tidak dikonversi.
-is = Sumum skrám var ekki umbreytt.
-it = Alcuni file non sono stati convertiti.
-ja = 一部のファイルは変換されませんでした。
-ko = 일부 파일은 변환되지 않았습니다.
-lo = ບາງໄຟລ໌ບໍ່ໄດ້ຖືກແປງ.
-lt = Kai kurie failai nebuvo konvertuoti.
-lv = Atsevišķas datnes nav konvertētas.
-mr = काही फायली रूपांतरित झाल्या नाहीत.
-mt = Xi fajls ma ġewx ikkonvertiti.
-nb = Noen filer ble ikke konvertert.
-nl = Sommige bestanden zijn niet geconverteerd.
-pl = Sommige bestanden waren niet geconverteerd.
-pt = Alguns ficheiros não foram convertidos.
-pt-BR = Alguns arquivos não foram convertidos.
-ro = Unele fișiere nu au fost convertite.
-ru = Некоторые файлы не конвертировались.
-sk = Niektoré súbory neboli konvertované.
-sl = Nekatere datoteke niso bile pretvorjene.
-sq = Disa skedarë nuk u konvertuan.
-sr = Неки фајлови нису конвертовани.
-sv = Vissa filer konverterades inte.
-sw = Baadhi ya faili hazibadilishwa.
-th = ไฟล์บางไฟล์ไม่ได้รับการแปลง
-tr = Bazı dosyalar dönüştürülmedi.
-uk = Деякі файли не конвертувалися.
-vi = Một số tệp không được chuyển đổi.
-zh-Hans = 有些文件未被转换。
-zh-Hant = 有些文件未被轉換。
-
-[title_error_downloading_bookmarks]
-tags = apple-maps
-en = An error occurred
-af = ’n Fout het voorgekom
-ar = حدث خطأ
-az = Xəta baş verdi
-be = Адбылася памылка
-bg = Възникна грешка
-ca = S’ha produït un error
-cs = Někde se stala chyba
-cy = Digwyddodd gwall
-da = Der er opstået en fejl
-de = Es ist ein Fehler aufgetreten
-el = Συνέβη κάποιο σφάλμα
-es = Se ha producido un error
-es-MX = Ocurrió un error
-et = Tekkis viga
-eu = Akats bat gertatu da
-fa = خطایی رخ داد
-fi = Tapahtui virhe
-fr = Une erreur est survenue
-gl = Produciuse un erro
-he = אירעה שגיאה
-hi = एक त्रुटि पाई गई
-hr = Dogodila se greška
-hu = Hiba történt
-hy = Տեղի ունեցավ սխալ
-id = Terjadi kesalahan
-is = Villa kom upp
-it = Si è verificato un errore
-ja = エラーが発生しました
-ko = 오류가 발생했습니다.
-lo = ເກີດຂໍ້ຜິດພາດ
-lt = Įvyko klaida
-lv = Notika kļūda
-mr = त्रुटी आढळली
-mt = Seħħ żball
-nb = Det oppsto en feil
-nl = Er is een fout opgetreden
-pl = Wystąpił błąd
-pt = Surgiu um erro
-pt-BR = Ocorreu um erro
-ro = A apărut o eroare
-ru = Произошла ошибка
-sk = Vyskytla sa chyba
-sl = Prišlo je do napake
-sq = Ndodhi një gabim
-sr = Десила се грешка
-sv = Ett fel har uppstått
-sw = Kosa limetokea
-th = มีข้อผิดพลาดเกิดขึ้น
-tr = Bir hata oluştu
-uk = Виникла помилка
-vi = Đã xảy ra lỗi
-zh-Hans = 发生错误
-zh-Hant = 發生錯誤
-
 [popular_place]
 tags = apple-maps
 en = Popular
@@ -33505,63 +33224,6 @@ uk = Приховати на мапі
 vi = Ẩn từ bản đồ
 zh-Hans = 从地图上隐藏
 zh-Hant = 從地圖上隱藏
-
-[tags_loading_error_subtitle]
-tags = apple-maps
-en = An error occurred while loading tags, please try again
-af = ’n Fout het voorgekom toe etikette gelaai word, probeer weer
-ar = حدث خطأ أثناء تحميل العلامات ، يرجى المحاولة مرة أخرى
-az = Etiketləri yükləyərkən xəta baş verdi, zəhmət olmasa yenidən cəhd edin
-be = Адбылася памылка падчас загрузкі метак, калі ласка паспрабуйце зноў
-bg = Възникна грешка при зареждането на таговете, моля, опитайте отново
-ca = S'ha produït un error en carregar les etiquetes, torneu-ho a intentar
-cs = Během nahrávání tagů se stala chyba, zkuste to prosím ještě jednou
-cy = Digwyddodd gwall wrth lwytho tagiau, ceisiwch eto
-da = Der skete en fejl under hentning af tags, prøv igen
-de = Während dem Laden der Tags ist ein Fehler aufgetreten, bitte versuche es erneut
-el = Ένα σφάλμα συνέβη κατά το φόρτωμα των ετικετών, παρακαλώ ξαναπροσπαθήστε
-es = Se produjo un error al cargar las etiquetas; inténtelo de nuevo
-es-MX = Ocurrió un error al cargar las etiquetas, por favor intente de nuevo
-et = Siltide laadimisel tekkis viga, palun proovi uuesti
-eu = Errore bat gertatu da etiketak kargatzean. Saiatu berriro
-fa = هنگام بارگذاری برچسب خطایی رخ داد، لطفا دوباره امتحان کنید
-fi = Tunnisteiden lataamisen aikana tapahtui virhe, yritä uudelleen
-fr = Une erreur s'est produite lors du chargement des tags, veuillez réessayer
-gl = Produciuse un erro ao cargar as etiquetas
-he = אירעה שגיאה בטעינת התגיות, נא לנסות שנית
-hr = Došlo je do pogreške pri učitavanju oznaka, molimo pokušajte ponovno
-hi = टैग लोड करते समय एक त्रुटि हुई, कृपया फिर से प्रयास करें
-hu = Hiba történt a címkék betöltése közben, próbálja meg újra
-hy = Պիտակների բեռնման ժամանակ սխալ տեղի ունեցավ, խնդրում ենք փորձել կրկին
-id = Kesalahan terjadi saat memuat tag, silakan coba lagi
-is = Villa kom upp við að hlaða inn merkjum, reyndu aftur
-it = Si è verificato un errore durante il caricamento delle etichette, per favore riprova
-ja = タグのロード中にエラーが起きました発生しました。もう一度やり直してください
-ko = 태그를 불러오는 중 에러가 발생했습니다. 다시 시도해보세요
-lo = ເກີດຂໍ້ຜິດພາດໃນການໂຫຼດແທັກ, ກະລຸນາລອງໃໝ່
-lt = Įvyko klaida įkeliant gaires, bandykite iš naujo
-lv = Kļūda, ielādējot birkas. Mēģiniet vēlreiz.
-mr = टॅग लोड करताना त्रुटी आढळली, कृपया पुन्हा प्रयत्न करा
-mt = Seħħ żball waqt it-tagħbija tat-tikketti, jekk jogħġbok ipprova mill-ġdid
-nb = Det oppsto en feil under lasting av emneknagger, prøv igjen
-nl = Er is een fout opgetreden tijdens het laden van tags, probeer het opnieuw
-pl = Wystąpił błąd podczas pobierania tagów, spróbuj ponownie
-pt = Surgiu um erro ao carregar as etiquetas, por favor tente novamente
-pt-BR = Ocorreu um erro enquanto carregava as etiquetas, por favor, tente novamente
-ro = A apărut o eroare la încărcarea etichetelor, încearcă din nou
-ru = Во время загрузки тегов произошла ошибка, пожалуйста, попробуйте ещё раз
-sk = Počas načítavania značiek sa vyskytla chyba, skúste to znova
-sl = Pri nalaganju oznak je prišlo do napake, poskusite znova
-sq = Ndodhi një gabim gjatë ngarkimit të etiketave, ju lutemi provoni përsëri
-sr = Десила се грешка приликом учитавања тагова, покушајте поново
-sv = Ett fel uppstod när taggarna laddades, försök igen
-sw = Kosa limetokea wakati wa kupakua vibandiko, tafadhali jaribu tena
-th = เกิดข้อผิดพลาดขณะโหลดแท็ก โปรดลองใหม่อีกครั้ง
-tr = Etiketler yüklenirken bir hata oluştu, lütfen yeniden deneyin
-uk = Під час завантаження теґів сталася помилка, будь ласка, спробуйте ще раз
-vi = Đã xảy ra lỗi khi tải thẻ, vui lòng thử lại
-zh-Hans = 加载标签时出错，请重试
-zh-Hant = 載入標籤時出錯，請重試
 
 [trip_start]
 tags = apple-maps
@@ -34985,7 +34647,7 @@ zh-Hant = 按名稱分類
 [[Bookmark types used for sorting]]
 
 [food_places]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Food
 af = Kos
 ar = طعام
@@ -35043,7 +34705,7 @@ zh-Hans = 美食
 zh-Hant = 食物
 
 [tourist_places]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Sights
 af = Besienswaardighede
 ar = أماكن سياحية
@@ -35100,7 +34762,7 @@ zh-Hans = 旅游景点
 zh-Hant = 旅遊景點
 
 [museums]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Museums
 af = Museums
 ar = متاحف
@@ -35156,7 +34818,7 @@ zh-Hans = 博物馆
 zh-Hant = 博物館
 
 [parks]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Parks
 af = Parke
 ar = حدائق
@@ -35212,7 +34874,7 @@ zh-Hans = 公园
 zh-Hant = 公園
 
 [swim_places]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Swim
 af = Swem
 ar = سباحة
@@ -35269,7 +34931,7 @@ zh-Hans = 游泳
 zh-Hant = 游泳
 
 [mountains]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Mountains
 af = Berge
 ar = جبال
@@ -35325,7 +34987,7 @@ zh-Hans = 山峰
 zh-Hant = 山峰
 
 [animals]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Animals
 af = Diere
 ar = حيوانات
@@ -35381,7 +35043,7 @@ zh-Hans = 动物
 zh-Hant = 動物
 
 [hotels]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Hotels
 af = Hotelle
 ar = فنادق
@@ -35437,7 +35099,7 @@ zh-Hans = 酒店
 zh-Hant = 旅館
 
 [buildings]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Buildings
 af = Geboue
 ar = أبنية
@@ -35494,7 +35156,7 @@ zh-Hans = 建筑物
 zh-Hant = 建築物
 
 [money]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Money
 af = Geld
 ar = نقود
@@ -35550,7 +35212,7 @@ zh-Hans = 货币
 zh-Hant = 貨幣
 
 [shops]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Shops
 af = Winkels
 ar = متاجر
@@ -35607,7 +35269,7 @@ zh-Hans = 商店
 zh-Hant = 商店
 
 [parkings]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Parking
 af = Parkeerplekke
 ar = مواقف سيارات
@@ -35665,7 +35327,7 @@ zh-Hans = 停车场
 zh-Hant = 停車場
 
 [fuel_places]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Gas Stations
 af = Vulstasies
 ar = محطات وقود
@@ -35724,7 +35386,7 @@ zh-Hans = 加油站
 zh-Hant = 加油站
 
 [medicine]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Medicine
 af = Geneeskunde
 ar = دواء
@@ -35837,7 +35499,7 @@ zh-Hans = 在列表中搜索
 zh-Hant = 在列表中搜尋
 
 [religious_places]
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = Religious places
 af = Plekke van aanbidding
 ar = أماكن دينية
@@ -37577,7 +37239,7 @@ zh-Hant = https://organicmaps.app/zh-Hans/faq/voice/text-to-speech-android-tts/
 
 [translated_om_site_url]
 comment = Include only languages supported on the website, add new translations here: https://github.com/organicmaps/website/tree/master/content
-tags = android-app,apple-maps,qt
+tags = android-app,android-sdk,apple-maps,qt
 en = https://organicmaps.app/
 af = https://organicmaps.app/af/
 ar = https://organicmaps.app/ar/
