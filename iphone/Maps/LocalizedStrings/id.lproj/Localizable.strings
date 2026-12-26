@@ -894,14 +894,8 @@
 "downloader_process" = "Mengunduh %@…";
 "downloader_applying" = "Menerapkan %@…";
 "bookmarks_error_title_list_name_too_long" = "Nama ini terlalu panjang";
-"bookmarks_detect_title" = "File baru terdeteksi";
-"button_convert" = "Mengubah";
-"bookmarks_convert_error_title" = "Kesalahan";
-"bookmarks_convert_error_message" = "Beberapa file tidak dikonversi.";
-"title_error_downloading_bookmarks" = "Terjadi kesalahan";
 "popular_place" = "Populer";
 "hide_from_map" = "Sembunyikan dari peta";
-"tags_loading_error_subtitle" = "Kesalahan terjadi saat memuat tag, silakan coba lagi";
 "trip_start" = "Ayo";
 "pick_destination" = "Tujuan";
 "search_results" = "Hasil pencarian";

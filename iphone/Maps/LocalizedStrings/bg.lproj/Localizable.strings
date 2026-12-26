@@ -894,14 +894,8 @@
 "downloader_process" = "Теглене %@…";
 "downloader_applying" = "Прилагане %@…";
 "bookmarks_error_title_list_name_too_long" = "Това име е твърде дълго";
-"bookmarks_detect_title" = "Открити са нови файлове";
-"button_convert" = "Конвертиране";
-"bookmarks_convert_error_title" = "Грешка";
-"bookmarks_convert_error_message" = "Някои файлове не са конвертирани.";
-"title_error_downloading_bookmarks" = "Възникна грешка";
 "popular_place" = "Популярно";
 "hide_from_map" = "Скриване от картата";
-"tags_loading_error_subtitle" = "Възникна грешка при зареждането на таговете, моля, опитайте отново";
 "trip_start" = "Да вървим";
 "pick_destination" = "Дестинация";
 "search_results" = "Резултати от търсенето";

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="fuel_places">Petrol Stations</string>
+
     <!-- SECTION: Uncategorized -->
     <string name="postal_code">Postcode</string>
     <string name="subway_data_unavailable">Metro map is unavailable</string>

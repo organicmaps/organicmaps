@@ -894,14 +894,8 @@
 "downloader_process" = "Спампоўванне %@…";
 "downloader_applying" = "Прымяненне %@…";
 "bookmarks_error_title_list_name_too_long" = "Гэтая назва надта доўгая";
-"bookmarks_detect_title" = "Знойдзены новыя файлы";
-"button_convert" = "Ператварыць";
-"bookmarks_convert_error_title" = "Памылка";
-"bookmarks_convert_error_message" = "Некаторыя файлы не ператварыліся.";
-"title_error_downloading_bookmarks" = "Адбылася памылка";
 "popular_place" = "Папулярнае";
 "hide_from_map" = "Схаваць з мапы";
-"tags_loading_error_subtitle" = "Адбылася памылка падчас загрузкі метак, калі ласка паспрабуйце зноў";
 "trip_start" = "Паехалі";
 "pick_destination" = "Пункт прызначэння";
 "search_results" = "Вынікі пошуку";

@@ -477,10 +477,6 @@
 <source>Please wait…</source>
 <translation>Even geduld aub…</translation>
 </message>
-<message id="button_layer_traffic">
-<source>Traffic</source>
-<translation>Verkeer</translation>
-</message>
 <message id="button_layer_hiking">
 <extracomment>Hiking routes layer name in the Styles and Layers dialog</extracomment>
 <source>Hiking</source>

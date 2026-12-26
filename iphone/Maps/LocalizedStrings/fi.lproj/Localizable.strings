@@ -894,14 +894,8 @@
 "downloader_process" = "Ladataan %@…";
 "downloader_applying" = "%@ otetaan käyttöön…";
 "bookmarks_error_title_list_name_too_long" = "Tämä nimi on liian pitkä";
-"bookmarks_detect_title" = "Uusia tiedostoja havaittiin";
-"button_convert" = "Muunna";
-"bookmarks_convert_error_title" = "Virhe";
-"bookmarks_convert_error_message" = "Joitakin tiedostoja ei muunnettu.";
-"title_error_downloading_bookmarks" = "Tapahtui virhe";
 "popular_place" = "Suosittu";
 "hide_from_map" = "Piilota kartalta";
-"tags_loading_error_subtitle" = "Tunnisteiden lataamisen aikana tapahtui virhe, yritä uudelleen";
 "trip_start" = "Mennään";
 "pick_destination" = "Määränpää";
 "search_results" = "Hakutulokset";

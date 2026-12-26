@@ -894,14 +894,8 @@
 "downloader_process" = "กำลังดาวน์โหลด %@…";
 "downloader_applying" = "กำลังนำ %@ ไปใช้งาน…";
 "bookmarks_error_title_list_name_too_long" = "ชื่อนี้ยาวเกินไป";
-"bookmarks_detect_title" = "พบไฟล์ใหม่แล้ว";
-"button_convert" = "แปลง";
-"bookmarks_convert_error_title" = "ความผิดพลาด";
-"bookmarks_convert_error_message" = "ไฟล์บางไฟล์ไม่ได้รับการแปลง";
-"title_error_downloading_bookmarks" = "มีข้อผิดพลาดเกิดขึ้น";
 "popular_place" = "ยอดนิยม";
 "hide_from_map" = "ซ่อนจากแผนที่";
-"tags_loading_error_subtitle" = "เกิดข้อผิดพลาดขณะโหลดแท็ก โปรดลองใหม่อีกครั้ง";
 "trip_start" = "ไปกันเลย";
 "pick_destination" = "จุดหมาย";
 "search_results" = "ผลการค้นหา";

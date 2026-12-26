@@ -894,14 +894,8 @@
 "downloader_process" = "正在下載 %@…";
 "downloader_applying" = "正在應用 %@…";
 "bookmarks_error_title_list_name_too_long" = "這個名稱太長了";
-"bookmarks_detect_title" = "檢測到新文件";
-"button_convert" = "轉換";
-"bookmarks_convert_error_title" = "錯誤";
-"bookmarks_convert_error_message" = "有些文件未被轉換。";
-"title_error_downloading_bookmarks" = "發生錯誤";
 "popular_place" = "受歡迎的";
 "hide_from_map" = "從地圖上隱藏";
-"tags_loading_error_subtitle" = "載入標籤時出錯，請重試";
 "trip_start" = "出發";
 "pick_destination" = "目的地";
 "search_results" = "搜尋結果";

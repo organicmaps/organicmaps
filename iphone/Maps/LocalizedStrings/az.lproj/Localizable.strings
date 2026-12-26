@@ -894,14 +894,8 @@
 "downloader_process" = "%@ endirilir…";
 "downloader_applying" = "%@ həyata keçirilir…";
 "bookmarks_error_title_list_name_too_long" = "Bu ad çox uzundur";
-"bookmarks_detect_title" = "Yeni fayllar aşkar edildi";
-"button_convert" = "Çevir";
-"bookmarks_convert_error_title" = "Səhv";
-"bookmarks_convert_error_message" = "Bəzi fayllar çevrilmədi.";
-"title_error_downloading_bookmarks" = "Xəta baş verdi";
 "popular_place" = "Məşhur";
 "hide_from_map" = "Xəritədən gizlədin";
-"tags_loading_error_subtitle" = "Etiketləri yükləyərkən xəta baş verdi, zəhmət olmasa yenidən cəhd edin";
 "trip_start" = "Gedək";
 "pick_destination" = "Hədəf";
 "search_results" = "Axtarış nəticələri";

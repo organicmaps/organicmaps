@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">Lesezeichen</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">Unterhaltung</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">Wasser</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">Ich bin hier in Organic Maps</string>
@@ -10,6 +20,58 @@
     <string name="share_get_om">Organic Maps herunterladen</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">In einer anderen App öffnen</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">Tracks</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Gebiete</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">h</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">min</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">d</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">s</string>
+    <string name="toll_road">Mautstraße</string>
+    <string name="unpaved_road">Unbefestigte Straße</string>
+    <string name="ferry_crossing">Fährstelle</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_steps">Treppe</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_gate">Tor</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_lift_gate">Schranke</string>
+    <string name="week_ago_sorttype">Vor einer Woche</string>
+    <string name="month_ago_sorttype">Vor einem Monat</string>
+    <string name="moremonth_ago_sorttype">Vor über einem Monat</string>
+    <string name="moreyear_ago_sorttype">Vor über einem Jahr</string>
+    <string name="near_me_sorttype">In meiner Nähe</string>
+    <string name="others_sorttype">Sonstiges</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">Essen</string>
+    <string name="tourist_places">Sehenswürdigkeiten</string>
+    <string name="museums">Museen</string>
+    <string name="parks">Parks</string>
+    <string name="swim_places">Schwimmmöglichkeiten</string>
+    <string name="mountains">Berge</string>
+    <string name="animals">Tiere</string>
+    <string name="hotels">Hotels</string>
+    <string name="buildings">Gebäude</string>
+    <string name="money">Geld</string>
+    <string name="shops">Ladengeschäfte</string>
+    <string name="parkings">Parkplätze</string>
+    <string name="fuel_places">Tankstellen</string>
+    <string name="medicine">Medizin</string>
+    <string name="religious_places">Religiöse Orte</string>
+    <!-- Include only languages supported on the website, add new translations here: https://github.com/organicmaps/website/tree/master/content -->
+    <string name="translated_om_site_url">https://organicmaps.app/de/</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

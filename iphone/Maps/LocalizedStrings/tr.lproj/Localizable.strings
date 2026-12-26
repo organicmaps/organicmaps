@@ -894,14 +894,8 @@
 "downloader_process" = "%@ indiriliyor…";
 "downloader_applying" = "%@ uygulanıyor…";
 "bookmarks_error_title_list_name_too_long" = "Bu ad çok uzun";
-"bookmarks_detect_title" = "Yeni dosyalar algılandı";
-"button_convert" = "Dönüştür";
-"bookmarks_convert_error_title" = "Hata";
-"bookmarks_convert_error_message" = "Bazı dosyalar dönüştürülmedi.";
-"title_error_downloading_bookmarks" = "Bir hata oluştu";
 "popular_place" = "Popüler";
 "hide_from_map" = "Haritadan gizle";
-"tags_loading_error_subtitle" = "Etiketler yüklenirken bir hata oluştu, lütfen yeniden deneyin";
 "trip_start" = "Haydi gidelim";
 "pick_destination" = "Hedef";
 "search_results" = "Arama sonuçları";

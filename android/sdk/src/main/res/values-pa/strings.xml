@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">ਬੁੱਕਮਾਰਕ</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">ਮੈਂ ਇੱਥੇ Organic Maps ਵਿੱਚ ਹਾਂ</string>
@@ -8,6 +12,8 @@
     <string name="share_open_in_om_or_browser">Organic Maps ਜਾਂ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਖੋਲ੍ਹੋ</string>
     <!-- Shared email link text; leads to the Organic Maps download page. -->
     <string name="share_get_om">Organic Maps ਪ੍ਰਾਪਤ ਕਰੋ</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">ਖੇਤਰ</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

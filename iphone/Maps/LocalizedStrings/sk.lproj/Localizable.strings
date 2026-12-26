@@ -894,14 +894,8 @@
 "downloader_process" = "Sťahovanie %@…";
 "downloader_applying" = "Použitie %@…";
 "bookmarks_error_title_list_name_too_long" = "Tento názov je príliš dlhý";
-"bookmarks_detect_title" = "Zistené nové súbory";
-"button_convert" = "Premeniť";
-"bookmarks_convert_error_title" = "Chyba";
-"bookmarks_convert_error_message" = "Niektoré súbory neboli konvertované.";
-"title_error_downloading_bookmarks" = "Vyskytla sa chyba";
 "popular_place" = "Obľúbené";
 "hide_from_map" = "Nezobrazovať na mape";
-"tags_loading_error_subtitle" = "Počas načítavania značiek sa vyskytla chyba, skúste to znova";
 "trip_start" = "Poďme";
 "pick_destination" = "Cieľ";
 "search_results" = "Výsledky vyhľadávania";

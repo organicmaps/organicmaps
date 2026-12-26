@@ -894,14 +894,8 @@
 "downloader_process" = "Laster ned %@ …";
 "downloader_applying" = "Bruker %@ …";
 "bookmarks_error_title_list_name_too_long" = "Dette navnet er for langt";
-"bookmarks_detect_title" = "Nye filer oppdaget";
-"button_convert" = "Konvertere";
-"bookmarks_convert_error_title" = "Feil";
-"bookmarks_convert_error_message" = "Noen filer ble ikke konvertert.";
-"title_error_downloading_bookmarks" = "Det oppsto en feil";
 "popular_place" = "Populær";
 "hide_from_map" = "Skjul fra kart";
-"tags_loading_error_subtitle" = "Det oppsto en feil under lasting av emneknagger, prøv igjen";
 "trip_start" = "La oss begynne";
 "pick_destination" = "Destinasjon";
 "search_results" = "Søkeresultater";

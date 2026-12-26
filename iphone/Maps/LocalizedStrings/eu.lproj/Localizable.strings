@@ -894,14 +894,8 @@
 "downloader_process" = "%@ deskargatzen…";
 "downloader_applying" = "%@ aplikatzen…";
 "bookmarks_error_title_list_name_too_long" = "Izen hau luzeegia da";
-"bookmarks_detect_title" = "Fitxategi berriak detektatu dira";
-"button_convert" = "Bihurtu";
-"bookmarks_convert_error_title" = "Errorea";
-"bookmarks_convert_error_message" = "Fitxategi batzuk ez dira bihurtu.";
-"title_error_downloading_bookmarks" = "Akats bat gertatu da";
 "popular_place" = "Ospetsua";
 "hide_from_map" = "Ezkutatu mapan";
-"tags_loading_error_subtitle" = "Errore bat gertatu da etiketak kargatzean. Saiatu berriro";
 "trip_start" = "Goazen";
 "pick_destination" = "Helmuga";
 "search_results" = "Bilaketa emaitzak";

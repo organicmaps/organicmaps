@@ -894,14 +894,8 @@
 "downloader_process" = "Preuzimanje %@…";
 "downloader_applying" = "Primjena %@…";
 "bookmarks_error_title_list_name_too_long" = "Ovo je ime predugačko";
-"bookmarks_detect_title" = "Otrkivene su nove datoteke";
-"button_convert" = "Pretvori";
-"bookmarks_convert_error_title" = "Greška";
-"bookmarks_convert_error_message" = "Neke datoteke nisu konvertirane.";
-"title_error_downloading_bookmarks" = "Dogodila se greška";
 "popular_place" = "Popularno";
 "hide_from_map" = "Skrij s karte";
-"tags_loading_error_subtitle" = "Došlo je do pogreške pri učitavanju oznaka, molimo pokušajte ponovno";
 "trip_start" = "Idemo";
 "pick_destination" = "Odredište";
 "search_results" = "Rezultati pretraživanja";

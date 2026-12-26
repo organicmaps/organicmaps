@@ -894,14 +894,8 @@
 "downloader_process" = "Преузимам %@…";
 "downloader_applying" = "Примењујем %@…";
 "bookmarks_error_title_list_name_too_long" = "Изабрано име је предугачко";
-"bookmarks_detect_title" = "Пронађени су нови фајлови";
-"button_convert" = "Конвертуј";
-"bookmarks_convert_error_title" = "Грешка";
-"bookmarks_convert_error_message" = "Неки фајлови нису конвертовани.";
-"title_error_downloading_bookmarks" = "Десила се грешка";
 "popular_place" = "Популарно";
 "hide_from_map" = "Сакриј на карти";
-"tags_loading_error_subtitle" = "Десила се грешка приликом учитавања тагова, покушајте поново";
 "trip_start" = "Крећемо";
 "pick_destination" = "Одредиште";
 "search_results" = "Резултати претраге";

@@ -894,14 +894,8 @@
 "downloader_process" = "Wrthi'n lawrlwytho %@…";
 "downloader_applying" = "Wrthi'n gosod %@…";
 "bookmarks_error_title_list_name_too_long" = "Mae'r enw hwn yn rhy hir";
-"bookmarks_detect_title" = "Canfuwyd ffeiliau newydd";
-"button_convert" = "Trosi";
-"bookmarks_convert_error_title" = "Gwall";
-"bookmarks_convert_error_message" = "Ni chafodd rhai ffeiliau eu trosi.";
-"title_error_downloading_bookmarks" = "Digwyddodd gwall";
 "popular_place" = "Poblogaidd";
 "hide_from_map" = "Cuddio o'r map";
-"tags_loading_error_subtitle" = "Digwyddodd gwall wrth lwytho tagiau, ceisiwch eto";
 "trip_start" = "Bant â ni";
 "pick_destination" = "Pen y daith";
 "search_results" = "Canlyniadau chwilio";

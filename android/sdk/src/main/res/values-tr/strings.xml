@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">Yer İmleri</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">Eğlence</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">Su</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">Organic Maps\'te buradayım</string>
@@ -10,6 +20,58 @@
     <string name="share_get_om">Organic Maps\'i indir</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">Başka Uygulamada Aç</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">İzler</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Alanlar</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">km/sa</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">saatte mil</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">sa</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">dk</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">g</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">sn</string>
+    <string name="toll_road">Paralı yol</string>
+    <string name="unpaved_road">Asfaltsız yol</string>
+    <string name="ferry_crossing">Vapur geçişi</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_steps">Merdiven</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_gate">Kapı</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_lift_gate">Bariyer</string>
+    <string name="week_ago_sorttype">Bir hafta önce</string>
+    <string name="month_ago_sorttype">Bir ay önce</string>
+    <string name="moremonth_ago_sorttype">Bir aydan daha önce</string>
+    <string name="moreyear_ago_sorttype">Bir yıldan daha önce</string>
+    <string name="near_me_sorttype">Bana yakınlarda</string>
+    <string name="others_sorttype">Diğerleri</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">Yiyecek</string>
+    <string name="tourist_places">Görülecek yerler</string>
+    <string name="museums">Müzeler</string>
+    <string name="parks">Parklar</string>
+    <string name="swim_places">Yüzme</string>
+    <string name="mountains">Dağlar</string>
+    <string name="animals">Hayvanlar</string>
+    <string name="hotels">Oteller</string>
+    <string name="buildings">Binalar</string>
+    <string name="money">Para</string>
+    <string name="shops">Mağazalar</string>
+    <string name="parkings">Otoparklar</string>
+    <string name="fuel_places">Benzin istasyonları</string>
+    <string name="medicine">İlaç</string>
+    <string name="religious_places">Dini yerler</string>
+    <!-- Include only languages supported on the website, add new translations here: https://github.com/organicmaps/website/tree/master/content -->
+    <string name="translated_om_site_url">https://organicmaps.app/tr/</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

@@ -894,14 +894,8 @@
 "downloader_process" = "%@ 다운로드 중…";
 "downloader_applying" = "%@ 적용 중…";
 "bookmarks_error_title_list_name_too_long" = "이 이름이 너무 깁니다.";
-"bookmarks_detect_title" = "새 파일이 감지되었습니다.";
-"button_convert" = "변하게 하다";
-"bookmarks_convert_error_title" = "오류";
-"bookmarks_convert_error_message" = "일부 파일은 변환되지 않았습니다.";
-"title_error_downloading_bookmarks" = "오류가 발생했습니다.";
 "popular_place" = "인기";
 "hide_from_map" = "지도에서 숨기기";
-"tags_loading_error_subtitle" = "태그를 불러오는 중 에러가 발생했습니다. 다시 시도해보세요";
 "trip_start" = "가자";
 "pick_destination" = "목적지";
 "search_results" = "검색 결과";

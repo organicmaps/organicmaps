@@ -894,14 +894,8 @@
 "downloader_process" = "Downloading %@…";
 "downloader_applying" = "Applying %@…";
 "bookmarks_error_title_list_name_too_long" = "This name is too long";
-"bookmarks_detect_title" = "New files detected";
-"button_convert" = "Convert";
-"bookmarks_convert_error_title" = "Error";
-"bookmarks_convert_error_message" = "Some files were not converted.";
-"title_error_downloading_bookmarks" = "An error occurred";
 "popular_place" = "Popular";
 "hide_from_map" = "Hide from map";
-"tags_loading_error_subtitle" = "An error occurred while loading tags, please try again";
 "trip_start" = "¡Vamos!";
 "pick_destination" = "Destination";
 "search_results" = "Resultaos de la gueta";

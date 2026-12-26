@@ -894,14 +894,8 @@
 "downloader_process" = "Se descarcă %@…";
 "downloader_applying" = "Se aplică %@…";
 "bookmarks_error_title_list_name_too_long" = "Acest nume e prea lung";
-"bookmarks_detect_title" = "Au fost detectate fișiere noi";
-"button_convert" = "Convertește";
-"bookmarks_convert_error_title" = "Eroare";
-"bookmarks_convert_error_message" = "Unele fișiere nu au fost convertite.";
-"title_error_downloading_bookmarks" = "A apărut o eroare";
 "popular_place" = "Populare";
 "hide_from_map" = "Ascunde de pe hartă";
-"tags_loading_error_subtitle" = "A apărut o eroare la încărcarea etichetelor, încearcă din nou";
 "trip_start" = "Să mergem";
 "pick_destination" = "Destinație";
 "search_results" = "Rezultatul căutării";

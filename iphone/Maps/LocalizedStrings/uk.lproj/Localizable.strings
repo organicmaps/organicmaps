@@ -894,14 +894,8 @@
 "downloader_process" = "Завантаження %@…";
 "downloader_applying" = "Застосування %@…";
 "bookmarks_error_title_list_name_too_long" = "Це ім'я задовге";
-"bookmarks_detect_title" = "Виявлено нові файли";
-"button_convert" = "Конвертувати";
-"bookmarks_convert_error_title" = "Помилка";
-"bookmarks_convert_error_message" = "Деякі файли не конвертувалися.";
-"title_error_downloading_bookmarks" = "Виникла помилка";
 "popular_place" = "Популярні";
 "hide_from_map" = "Приховати на мапі";
-"tags_loading_error_subtitle" = "Під час завантаження теґів сталася помилка, будь ласка, спробуйте ще раз";
 "trip_start" = "Поїхали";
 "pick_destination" = "Ціль";
 "search_results" = "Результати пошуку";

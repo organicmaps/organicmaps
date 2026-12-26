@@ -894,14 +894,8 @@
 "downloader_process" = "Atsiunčiama %@…";
 "downloader_applying" = "Taikoma %@…";
 "bookmarks_error_title_list_name_too_long" = "Pavadinimas per ilgas";
-"bookmarks_detect_title" = "Aptikti nauji failai";
-"button_convert" = "Konvertuoti";
-"bookmarks_convert_error_title" = "Klaida";
-"bookmarks_convert_error_message" = "Kai kurie failai nebuvo konvertuoti.";
-"title_error_downloading_bookmarks" = "Įvyko klaida";
 "popular_place" = "Populiarūs";
 "hide_from_map" = "Nerodyti žemėlapyje";
-"tags_loading_error_subtitle" = "Įvyko klaida įkeliant gaires, bandykite iš naujo";
 "trip_start" = "Pirmyn";
 "pick_destination" = "Tikslas";
 "search_results" = "Paieškos rezultatai";
