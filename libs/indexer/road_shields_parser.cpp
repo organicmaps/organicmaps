@@ -111,15 +111,13 @@ public:
     {
       strings::AsciiToLower(network);
 
-      // Cut off suffixes after a semicolon repeatedly, until we find a relevant shield.
-      auto semicolonPos = network.size();
-      while (semicolonPos != std::string::npos)
+      // Try the full network first, then strip one colon-separated suffix at a time.
+      for (auto colonPos = network.size(); colonPos != std::string::npos; colonPos = network.rfind(':'))
       {
-        network.resize(semicolonPos);  // cut off the ":xxx" suffix
+        network.resize(colonPos);
         auto const it = kRoadNetworkShields.find(network);
         if (it != kRoadNetworkShields.cend())
           return it->second;
-        semicolonPos = network.rfind(':');
       }
     }
     return RoadShieldType::Default;
@@ -127,7 +125,7 @@ public:
 
   RoadShieldsSetT GetRoadShields() const
   {
-    RoadShieldsSetT result, defaultShields;
+    RoadShieldsSetT result;
 
     strings::Tokenize(m_baseRoadNumber, ";", [&](std::string_view rawText)
     {
@@ -140,11 +138,8 @@ public:
       else
       {
         shield = ParseRoadShield(rawText.substr(slashPos + 1));
-        // TODO: use a network-based shield type override only if a parser couldn't make it
-        // more specific than country's default shield type.
-        // E.g. "94" is set to Generic_Orange by Estonia parser, but then
-        // is overriden by "ee:national" => Generic_Red.
-        // (can't override just RoadShieldType::Default, as e.g. Russia parser uses Generic_Blue as country default).
+        // TODO: Override only the country's default style, which can differ from RoadShieldType::Default
+        // (e.g. Russia uses Generic_Blue).
         if (shield.m_type != RoadShieldType::Hidden)
         {
           RoadShieldType const networkType = FindNetworkShield(std::string(rawText.substr(0, slashPos)));
@@ -152,19 +147,25 @@ public:
             shield.m_type = networkType;
         }
       }
-      if (!shield.m_name.empty() && shield.m_type != RoadShieldType::Hidden)
-      {
-        if (shield.m_type != RoadShieldType::Default)
-        {
-          // Schedule deletion of a shield with the same text and default style, if present.
-          defaultShields.emplace_back(RoadShieldType::Default, shield.m_name, shield.m_additionalText);
-        }
-        result.push_back(std::move(shield));
-      }
-    });
+      if (shield.m_name.empty() || shield.m_type == RoadShieldType::Hidden)
+        return;
 
-    result.erase_if([&defaultShields](RoadShield const & shield)
-    { return std::find(defaultShields.begin(), defaultShields.end(), shield) != defaultShields.end(); });
+      // A specific style supersedes defaults for the same road number and modifier in either order.
+      auto const sameRoad = [&](RoadShield const & other)
+      { return shield.m_name == other.m_name && shield.m_additionalText == other.m_additionalText; };
+      if (shield.m_type == RoadShieldType::Default)
+      {
+        if (std::ranges::any_of(result, [&](RoadShield const & other)
+        { return other.m_type != RoadShieldType::Default && sameRoad(other); }))
+          return;
+      }
+      else
+      {
+        result.erase_if([&](RoadShield const & other)
+        { return other.m_type == RoadShieldType::Default && sameRoad(other); });
+      }
+      result.push_back(std::move(shield));
+    });
 
     return result;
   }
