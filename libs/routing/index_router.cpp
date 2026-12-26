@@ -438,7 +438,7 @@ void IndexRouter::SwapAltRouteToActive()
   std::swap(m_lastRoute, m_lastAltRoute);
   std::swap(m_lastFakeEdges, m_lastAltFakeEdges);
   // Keep rebuilding the variant the user follows instead of the fastest one (issue #13205). Transit
-  // keeps the default weights: its alternative also scales the walking weights that
+  // keeps the default weights: its alternative also adds the boarding penalties that
   // TransitWorldGraph::CheckLength budgets, so a rebuild with them could find no route at all.
   if (m_vehicleType != VehicleType::Transit)
     m_activeStrategy = OtherStrategy(m_activeStrategy);
@@ -1183,8 +1183,6 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
       /// Unfortunately, reduced weight invariant in LeapsOnly mode doesn't work with the workaround above.
       return false;
     };
-    // LeapsGraph connects the finish with the enters of its map in the ingoing edges only.
-    params.m_onlyBackwardReachesFinal = true;
 
     // Use Feature's index as a key to avoid multiple vertices with the same feature but a bit different segment.
     using EdgeKeyT = std::array<uint32_t, 2>;
