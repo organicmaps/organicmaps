@@ -23,19 +23,13 @@ public final class TransitStepInfo
   private final String mNumber;
   private final int mColor;
   private final int mIntermediateIndex;
-  @Nullable
-  private final String mStartStopName;
-  @Nullable
-  private final String mEndStopName;
-  private final int mStopCount;
-  @Nullable
-  private final String[] mIntermediateStopNames;
+  @NonNull
+  private final String[] mStopNames;
   @Nullable
   private final String mLineNumber;
 
   private TransitStepInfo(int type, @Nullable String distance, @Nullable String distanceUnits, int timeInSec,
-                          @Nullable String number, int color, int intermediateIndex, @Nullable String startStopName,
-                          @Nullable String endStopName, int stopCount, @Nullable String[] intermediateStopNames,
+                          @Nullable String number, int color, int intermediateIndex, @NonNull String[] stopNames,
                           @Nullable String lineNumber)
   {
     mType = TransitStepType.values()[type];
@@ -45,10 +39,7 @@ public final class TransitStepInfo
     mNumber = number;
     mColor = color;
     mIntermediateIndex = intermediateIndex;
-    mStartStopName = startStopName;
-    mEndStopName = endStopName;
-    mStopCount = stopCount;
-    mIntermediateStopNames = intermediateStopNames;
+    mStopNames = stopNames;
     mLineNumber = lineNumber;
   }
 
@@ -56,14 +47,14 @@ public final class TransitStepInfo
   public static TransitStepInfo intermediatePoint(int intermediateIndex)
   {
     return new TransitStepInfo(TransitStepType.INTERMEDIATE_POINT.ordinal(), null, null, 0, null, 0, intermediateIndex,
-                               null, null, 0, null, null);
+                               new String[0], null);
   }
 
   @NonNull
   public static TransitStepInfo ruler(@NonNull String distance, @NonNull String distanceUnits)
   {
-    return new TransitStepInfo(TransitStepType.RULER.ordinal(), distance, distanceUnits, 0, null, 0, -1, null, null, 0,
-                               null, null);
+    return new TransitStepInfo(TransitStepType.RULER.ordinal(), distance, distanceUnits, 0, null, 0, -1, new String[0],
+                               null);
   }
 
   @NonNull
@@ -105,27 +96,11 @@ public final class TransitStepInfo
     return mIntermediateIndex;
   }
 
-  @Nullable
-  public String getStartStopName()
+  /** Boarding through alighting, including unnamed stops. Empty for walks and waypoints. */
+  @NonNull
+  public String[] getStopNames()
   {
-    return mStartStopName;
-  }
-
-  @Nullable
-  public String getEndStopName()
-  {
-    return mEndStopName;
-  }
-
-  public int getStopCount()
-  {
-    return mStopCount;
-  }
-
-  @Nullable
-  public String[] getIntermediateStopNames()
-  {
-    return mIntermediateStopNames;
+    return mStopNames;
   }
 
   /** The line the route was built on; {@link #getNumber()} may also list parallel lines with other stops. */

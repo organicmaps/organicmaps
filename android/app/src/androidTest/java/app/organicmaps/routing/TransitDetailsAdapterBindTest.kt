@@ -56,6 +56,14 @@ class TransitDetailsAdapterBindTest {
     }
 
     @Test
+    fun unnamedIntermediateCountsButDoesNotExpand() = onMain {
+        val ride = row(layOut(listOf(ride("A", "", "C"))), 0)
+        val count = context.resources.getQuantityString(R.plurals.transit_stops_count, 2, 2)
+        assertEquals("$count · 600 s", ride.text(R.id.ride_subtitle))
+        assertFalse(ride.findViewById<View>(R.id.ride_summary_row).isClickable)
+    }
+
+    @Test
     fun reusedHolder_dropsThePreviousRowsTransfer() = onMain {
         val steps = listOf(ride("A", "B"), ride("B", "C"), ride("D", "E"))
         val recycler = layOut(steps)
@@ -74,7 +82,7 @@ class TransitDetailsAdapterBindTest {
     fun rapidCollapseAndExpand_endsExpanded() {
         lateinit var recycler: RecyclerView
         onMain {
-            recycler = layOut(listOf(ride("A", "D", arrayOf("B", "C"))))
+            recycler = layOut(listOf(ride("A", "B", "", "C", "D")))
             val summary = row(recycler, 0).findViewById<View>(R.id.ride_summary_row)
             summary.performClick() // expand
             summary.performClick() // collapse, interrupting the expand
@@ -125,17 +133,13 @@ class TransitDetailsAdapterBindTest {
 
     // TransitStepInfo's constructor is private (JNI-only); build test instances reflectively rather
     // than widening the production API.
-    private fun ride(startStop: String, endStop: String, intermediates: Array<String>? = null): TransitStepInfo {
+    private fun ride(vararg stops: String): TransitStepInfo {
         val ctor = TransitStepInfo::class.java.getDeclaredConstructor(
             Int::class.javaPrimitiveType, String::class.java, String::class.java, Int::class.javaPrimitiveType,
-            String::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java,
-            String::class.java, Int::class.javaPrimitiveType, Array<String>::class.java, String::class.java,
+            String::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Array<String>::class.java,
+            String::class.java,
         )
         ctor.isAccessible = true
-        val stopCount = 1 + (intermediates?.size ?: 0)
-        return ctor.newInstance(
-            TransitStepType.BUS.ordinal, null, null, 600, "7", 0xFFAA0000.toInt(), 0, startStop, endStop,
-            stopCount, intermediates, "7",
-        )
+        return ctor.newInstance(TransitStepType.BUS.ordinal, null, null, 600, "7", 0xFFAA0000.toInt(), 0, stops, "7")
     }
 }

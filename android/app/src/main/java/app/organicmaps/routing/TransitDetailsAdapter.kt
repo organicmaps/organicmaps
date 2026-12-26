@@ -121,8 +121,8 @@ class TransitDetailsAdapter(
     @VisibleForTesting
     fun isSameStopTransfer(position: Int): Boolean {
         if (!isRide(position - 1) || !isRide(position)) return false
-        val stop = steps[position].startStopName
-        return !stop.isNullOrEmpty() && steps[position - 1].endStopName == stop
+        val stop = steps[position].stopNames.first()
+        return stop.isNotEmpty() && steps[position - 1].stopNames.last() == stop
     }
 
     // A transit ride is any leg that is neither a walk nor a user-added intermediate point.
@@ -207,7 +207,8 @@ class TransitDetailsAdapter(
             // At a same-station transfer the shared stop is drawn once, centered beside a small break in the
             // colored line (incoming color above, outgoing below). The in-bar boarding heading is then hidden
             // and the bar joins straight onto the stub below the break.
-            val startStop = info.startStopName.orEmpty()
+            val stops = info.stopNames
+            val startStop = stops.first()
             transferHeaderRow.isVisible = isTransfer
             boardAt.isVisible = !isTransfer && startStop.isNotEmpty()
             if (isTransfer) {
@@ -231,26 +232,25 @@ class TransitDetailsAdapter(
             }
 
             // At a same-stop transfer the next ride's header already names this exit.
-            val endStop = info.endStopName.orEmpty()
+            val endStop = stops.last()
             exitAt.isVisible = !nextIsTransfer && endStop.isNotEmpty()
             exitAt.text = endStop
 
-            val stopCount = info.stopCount
-            val builder = SpannableStringBuilder()
-            if (stopCount > 0) {
-                builder.append(res.getQuantityString(R.plurals.transit_stops_count, stopCount, stopCount))
-                builder.append(" · ")
-            }
-            builder.append(formatDuration(info.timeInSec))
-            subtitle.text = builder
+            val stopCount = stops.lastIndex
+            subtitle.text = res.getQuantityString(R.plurals.transit_stops_count, stopCount, stopCount) +
+                " · " + formatDuration(info.timeInSec)
 
-            val stops = info.intermediateStopNames
-            hasIntermediates = !stops.isNullOrEmpty()
-            // Only a leg with intermediate stops is an expandable disclosure; others get no chevron or ripple.
+            // Unnamed stops count towards the ride but have no row to disclose.
+            val names = buildString {
+                for (i in 1 until stops.lastIndex) {
+                    if (stops[i].isEmpty()) continue
+                    if (isNotEmpty()) append('\n')
+                    append(stops[i])
+                }
+            }
+            intermediates.text = names
+            hasIntermediates = names.isNotEmpty()
             summaryRow.isClickable = hasIntermediates
-            // Text is always set (even while hidden) so the collapse/expand animation can measure it. One stop
-            // per line, read as a column between board and exit.
-            if (!stops.isNullOrEmpty()) intermediates.text = stops.joinToString("\n")
             setExpanded(expanded, false)
         }
 

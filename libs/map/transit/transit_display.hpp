@@ -13,6 +13,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
 enum class TransitType : uint32_t
@@ -47,6 +48,7 @@ struct TransitStepInfo
                   int intermediateIndex = 0);
 
   bool IsEqualType(TransitStepInfo const & ts) const;
+  void AddEdgeStops(std::string_view from, std::string_view to);
 
   TransitType m_type = TransitType::Pedestrian;
 
@@ -66,17 +68,15 @@ struct TransitStepInfo
   // Are valid for transit-line steps only (not TransitType::IntermediatePoint or Pedestrian)
   // The line the route was built on: the stops below belong to it, while m_number may also list parallel lines.
   std::string m_lineNumber;
-  std::string m_startStopName;
-  std::string m_endStopName;
-  std::vector<std::string> m_intermediateStopNames;
-  int m_stopCount = 0;
+  // Boarding through alighting, including empty names so the number of stops stays accurate.
+  std::vector<std::string> m_stopNames;
 };
 
 std::string DebugPrint(TransitStepInfo const & info);
 
 struct TransitRouteInfo
 {
-  void AddStep(TransitStepInfo const & step, bool allowMerge = true);
+  TransitStepInfo & AddStep(TransitStepInfo step, bool allowMerge = true);
   void UpdateDistanceStrings();
 
   double m_totalDistInMeters = 0.0;
