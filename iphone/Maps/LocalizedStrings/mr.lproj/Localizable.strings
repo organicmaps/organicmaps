@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "मागे";
+
+/* Button text (should be short) */
 "cancel" = "रद्द करा";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "या मार्गावरील आगमन शेअर करा?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps तुम्ही थांब्यावर किंवा गंतव्यावर पोहोचताच या साइट्स आणि अॅप्स आपोआप उघडू शकते. यामुळे तुम्ही कधी आणि कुठे पोहोचलात हे उघड होऊ शकते. तुम्ही शेअर न करता नेव्हिगेट करू शकता.";
 "dialog_routing_disclaimer_title" = "प्रवास करताना, कृपात लक्षात ठेवा:";
 "dialog_routing_disclaimer_priority" = "— मार्गनिर्देशक संकेतांपेक्षा रस्त्याची परिस्थिती, वाहतुकीचे नियम व वाहतुकीचे चिन्ह ह्यांना जास्त प्राधान्य द्या;";
 "dialog_routing_disclaimer_precision" = "— नकाशा चुकीचा असू शकतो, आणि सुचवलेला मार्ग हा गंतव्यस्थानापर्यंत पोहोचण्यासाठी नेहमी सर्वोत्तम मार्ग असेलच असे नाही;";

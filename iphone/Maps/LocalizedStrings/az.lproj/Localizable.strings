@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Geri";
+
+/* Button text (should be short) */
 "cancel" = "Ləğv et";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Bu marşrut üzrə gəliş məlumatlarını paylaşmaq istəyirsiniz?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps dayanacağa və ya təyinat yerinizə çatdığınız zaman bu saytları və tətbiqləri avtomatik aça bilər. Bu, nə vaxt və harada çatdığınızı göstərə bilər. Paylaşmadan naviqasiya edə bilərsiniz.";
 "dialog_routing_disclaimer_title" = "Marşrutunuzu izləyərkən aşağıdakıları yadda saxlayın:";
 "dialog_routing_disclaimer_priority" = "— Yol şəraiti, yol hərəkəti qaydaları və yol nişanları həmişə naviqasiya məsləhətindən üstündür;";
 "dialog_routing_disclaimer_precision" = "— Xəritə dəqiq olmaya bilər və tövsiyə olunan marşrut təyinat yerinə çatmağın ən yaxşı yolu olmaya bilər;";

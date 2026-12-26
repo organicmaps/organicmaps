@@ -324,6 +324,9 @@
     <string name="donate_description">수백만 명의 사용자에게 광고 없는 무료 지도를 선물하세요!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">이 경로에서 도착 정보를 공유하시겠습니까?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">경유지나 목적지에 도착하면 Organic Maps가 다음 사이트와 앱을 자동으로 열 수 있습니다. 이로 인해 도착 시간과 장소가 알려질 수 있습니다. 정보를 공유하지 않아도 내비게이션을 이용할 수 있습니다.</string>
     <string name="dialog_routing_disclaimer_title">경로를 따라갈 때는 다음 사항에 주의해 주세요:</string>
     <string name="dialog_routing_disclaimer_priority">— 도로 상황, 교통법, 도로 표지판을 항상 내비게이션 안내보다 먼저 고려하세요;</string>
     <string name="dialog_routing_disclaimer_precision">— 지도는 부정확할 수 있으며, 제안된 경로보다 나은 경로가 존재할 수도 있습니다;</string>

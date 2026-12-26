@@ -20,6 +20,9 @@ struct RouteMarkData
 {
   std::string m_title;
   std::string m_subTitle;
+  std::string m_callback;
+  // Identity of the live mark in a route snapshot. Never persisted.
+  kml::MarkId m_id = kml::kInvalidMarkId;
   RouteMarkType m_pointType = RouteMarkType::Start;
   size_t m_intermediateIndex = 0;
   bool m_isVisible = true;
@@ -98,8 +101,6 @@ public:
   void RemoveRoutePoints();
   void RemoveIntermediateRoutePoints();
   bool RemovePassedRoutePoints();
-  bool MoveRoutePoint(RouteMarkType currentType, size_t currentIntermediateIndex, RouteMarkType destType,
-                      size_t destIntermediateIndex);
   void PassRoutePoint(RouteMarkType type, size_t intermediateIndex = 0);
   void SetFollowingMode(bool enabled);
 

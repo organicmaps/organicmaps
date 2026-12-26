@@ -81,6 +81,7 @@ import app.organicmaps.sdk.MapController;
 import app.organicmaps.sdk.MapRenderingListener;
 import app.organicmaps.sdk.PlacePageActivationListener;
 import app.organicmaps.sdk.Router;
+import app.organicmaps.sdk.api.ParsedRoutingData;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.bookmarks.data.TrackRecording;
@@ -151,6 +152,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   static final String EXTRA_CONSUMED = "mwm.extra.intent.processed";
   private boolean mIntentConsumed = false;
   private boolean mPreciseLocationDialogShown = false;
+  private boolean mSkipParsedBackUrlOnStop = false;
 
   private static final String MAIN_MENU_ID = "MAIN_MENU_BOTTOM_SHEET";
   private static final String LAYERS_MENU_ID = "LAYERS_MENU_BOTTOM_SHEET";
@@ -189,6 +191,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   @Nullable
   private Dialog mAlertDialog;
+
+  @Nullable
+  private Dialog mRouteSharingDialog;
 
   @SuppressWarnings("NotNullFieldNotInitialized")
   private ActivityResultLauncher<String[]> mLocationPermissionRequest;
@@ -254,7 +259,14 @@ public class MwmActivity extends BaseMwmFragmentActivity
     }
 
     processStartupIntent();
+    MwmApplication.from(this).updateRoutePointCallbackListener();
     migrateOAuthCredentials();
+  }
+
+  boolean hasPendingIntent()
+  {
+    // A parsed link still needs a decision after recreation or a display handoff.
+    return getIntent() != null && (!mIntentConsumed || mRouteSharingDialog != null);
   }
 
   void processStartupIntent()
@@ -262,8 +274,49 @@ public class MwmActivity extends BaseMwmFragmentActivity
     processIntent();
     // Planning can have no native points yet; it still takes precedence over recovery.
     final RoutingController routing = RoutingController.get();
-    if (!routing.isPlanning() && !routing.isNavigating())
+    if (!hasPendingIntent() && !routing.isPlanning() && !routing.isNavigating())
       routing.restoreRoute();
+  }
+
+  public void openApiRoute(@NonNull ParsedRoutingData data)
+  {
+    final RoutingController routing = RoutingController.get();
+    if (data.mCallbackRecipients.isEmpty())
+    {
+      routing.prepareApiRoute(data.mRouterType, data.mStartRouteNavigation, false);
+      return;
+    }
+
+    // Stop the previous trip before waiting for consent. A replacement link needs its own decision.
+    routing.cancel();
+    final long generation = Framework.nativeGetParsedApiRequestGeneration();
+    final long revision = routing.getRouteRevision();
+    final DialogInterface.OnClickListener answer = (dialog, which) ->
+    {
+      if (dialog != mRouteSharingDialog)
+        return;
+      mRouteSharingDialog = null;
+      if (generation == Framework.nativeGetParsedApiRequestGeneration() && revision == routing.getRouteRevision())
+        routing.prepareApiRoute(data.mRouterType, data.mStartRouteNavigation, which == DialogInterface.BUTTON_POSITIVE);
+      MwmApplication.from(this).updateRoutePointCallbackListener();
+    };
+    mRouteSharingDialog =
+        new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
+            .setTitle(R.string.dialog_route_share_arrivals_title)
+            .setMessage(getString(R.string.dialog_route_share_arrivals_message) + "\n\n" + data.mCallbackRecipients)
+            .setCancelable(false)
+            .setNegativeButton(R.string.no, answer)
+            .setPositiveButton(R.string.yes, answer)
+            .show();
+  }
+
+  private void dismissRouteSharingDialog()
+  {
+    if (mRouteSharingDialog != null)
+    {
+      mRouteSharingDialog.dismiss();
+      mRouteSharingDialog = null;
+    }
   }
 
   /**
@@ -469,14 +522,15 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private void returnToStartupForDisplayChoice()
   {
     mRemoveDisplayListener = false;
-    final Intent request = mIntentConsumed ? new Intent() : new Intent(getIntent());
+    final boolean pending = hasPendingIntent();
+    final Intent request = pending ? new Intent(getIntent()) : new Intent();
     request.setClass(this, SplashActivity.class);
     request.setFlags(request.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION);
     // The waiting DownloadResourcesLegacyActivity receives the new splash's pick result.
     // Finishing this map cancels a consumed pick.
     if (Factory.isStartedForApiResult(request) && getCallingActivity() != null)
       request.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
-    request.putExtra(EXTRA_CONSUMED, mIntentConsumed);
+    request.putExtra(EXTRA_CONSUMED, !pending);
     startActivity(request);
   }
 
@@ -987,7 +1041,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
     outState.putBoolean(POWER_SAVE_DISCLAIMER_SHOWN, mPowerSaveDisclaimerShown);
     outState.putBoolean(TRACK_RECORDING_PP_OPENED, isTrackRecordingPPOpened());
-    outState.putBoolean(EXTRA_CONSUMED, mIntentConsumed);
+    outState.putBoolean(EXTRA_CONSUMED, !hasPendingIntent());
     super.onSaveInstanceState(outState);
   }
 
@@ -1020,6 +1074,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   protected void onNewIntent(Intent intent)
   {
+    dismissRouteSharingDialog();
     setIntent(intent);
     mIntentConsumed = isIntentConsumed(null, intent);
     super.onNewIntent(intent);
@@ -1134,15 +1189,24 @@ public class MwmActivity extends BaseMwmFragmentActivity
     MwmApplication.from(getApplicationContext()).getIsolinesManager().detach();
     Utils.keepScreenOn(false, getWindow());
 
-    final String backUrl = Framework.nativeGetParsedBackUrl();
-    if (!TextUtils.isEmpty(backUrl))
-      Utils.openUri(this, Uri.parse(backUrl), null);
+    if (mSkipParsedBackUrlOnStop)
+      mSkipParsedBackUrlOnStop = false;
+    // Only map links return automatically. Route links require an explicit Back action.
+    else if (!RoutingController.get().isNavigating() && Framework.nativeHasMapBackUrl())
+      Utils.returnToCaller(this);
+  }
+
+  void skipParsedBackUrlOnNextStop()
+  {
+    // A map link can be parsed just before a queued arrival opens another app after navigation ends.
+    mSkipParsedBackUrlOnStop = true;
   }
 
   @CallSuper
   @Override
   protected void onSafeDestroy()
   {
+    dismissRouteSharingDialog();
     super.onSafeDestroy();
     mLocationPermissionRequest.unregister();
     mLocationPermissionRequest = null;
@@ -1319,6 +1383,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void updateMenu()
   {
+    RoutingErrorDialogFragment.retireObsoleteDialogs(getSupportFragmentManager());
     final RoutingController controller = RoutingController.get();
 
     if (controller.isNavigating())
@@ -1522,6 +1587,17 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {}
 
   @Override
+  public void onRouteReadyToAutoStart()
+  {
+    if (!showRoutingDisclaimer())
+      return;
+
+    closeFloatingPanels();
+    setFullscreen(false);
+    RoutingController.get().start();
+  }
+
+  @Override
   public void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps)
   {
     RoutingErrorDialogFragment fragment = RoutingErrorDialogFragment.create(
@@ -1553,6 +1629,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
                     R.string.dialog_routing_disclaimer_beware})
       builder.append(getString(resId)).append("\n\n");
 
+    final RoutingController routing = RoutingController.get();
+    final long revision = routing.getRouteRevision();
     dismissAlertDialog();
     mAlertDialog = new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
                        .setTitle(R.string.dialog_routing_disclaimer_title)
@@ -1561,10 +1639,12 @@ public class MwmActivity extends BaseMwmFragmentActivity
                        .setNegativeButton(R.string.decline, null)
                        .setPositiveButton(R.string.accept,
                                           (dlg, which) -> {
+                                            if (routing.getRouteRevision() != revision)
+                                              return;
                                             Config.acceptRoutingDisclaimer();
                                             closeFloatingPanels();
                                             setFullscreen(false);
-                                            RoutingController.get().start();
+                                            routing.start();
                                           })
                        .setOnDismissListener(dialog -> mAlertDialog = null)
                        .show();
@@ -2266,6 +2346,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     if (id.equals(MAIN_MENU_ID))
     {
       ArrayList<MenuBottomSheetItem> items = new ArrayList<>();
+      if (!TextUtils.isEmpty(Framework.nativeGetParsedBackUrl()))
+        items.add(new MenuBottomSheetItem(R.string.back, R.drawable.ic_arrow_back, () -> Utils.returnToCaller(this)));
       items.add(new MenuBottomSheetItem(R.string.placepage_add_place_button, R.drawable.ic_plus,
                                         this::onAddPlaceOptionSelected));
       items.add(new MenuBottomSheetItem(R.string.download_maps, R.drawable.ic_download, getDownloadMapsCounter(),

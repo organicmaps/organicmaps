@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "戻る";
+
+/* Button text (should be short) */
 "cancel" = "キャンセル";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "このルートの到着情報を共有しますか？";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "経由地や目的地に到着したときに、Organic Maps が以下のサイトやアプリを自動的に開くことができます。これにより、到着した時刻や場所が相手に伝わる可能性があります。共有しなくてもナビゲーションは利用できます。";
 "dialog_routing_disclaimer_title" = "案内ルートに従う際は、以下の点にご留意ください：";
 "dialog_routing_disclaimer_priority" = "— 道路の状況や道路交通法、道路標識をナビゲーションよりも常に優先してください;";
 "dialog_routing_disclaimer_precision" = "— マップは必ずしも正確であるとは限らず、また案内ルートが常に目的地までの最適なルートであるとは限りません。;";

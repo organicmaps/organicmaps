@@ -324,6 +324,9 @@
     <string name="donate_description">Подарите миллионам пользователей бесплатные карты без рекламы!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Сообщать о прибытии на этом маршруте?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Когда вы прибываете в промежуточную или конечную точку маршрута, Organic Maps может автоматически открывать эти сайты и приложения. Так они могут узнать, куда и когда вы прибыли. Навигация работает и без передачи этих данных.</string>
     <string name="dialog_routing_disclaimer_title">При движении по маршруту помните:</string>
     <string name="dialog_routing_disclaimer_priority">— Дорожная обстановка, ПДД и дорожные знаки приоритетнее подсказок навигатора;</string>
     <string name="dialog_routing_disclaimer_precision">— Карта может быть неточной, а предложенный маршрут не всегда оптимален;</string>

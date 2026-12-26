@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentFactory;
 import androidx.fragment.app.FragmentManager;
 import app.organicmaps.MwmApplication;
@@ -19,6 +20,7 @@ import app.organicmaps.R;
 import app.organicmaps.downloader.MapManagerHelper;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
+import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.Utils;
 import app.organicmaps.util.UiUtils;
 
@@ -91,34 +93,38 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
 
   private void startDownload()
   {
-    if (mMissingMaps.isEmpty())
+    if (!ownsCurrentRoute() || mMissingMaps.isEmpty())
     {
-      dismiss();
+      retire();
       return;
     }
 
-    MapManagerHelper.warnOn3g(
-        requireActivity(), MapManager.nativeGetDownloadSize(mMapsArray, false /* withTerrain */), () -> {
-          // The mobile-data confirmation may outlive this dialog fragment.
-          if (!isAdded())
-            return;
+    MapManagerHelper.warnOn3g(requireActivity(), MapManager.nativeGetDownloadSize(mMapsArray, false /* withTerrain */),
+                              this::showDownload);
+  }
 
-          final FragmentManager manager = getParentFragmentManager();
-          if (manager.isStateSaved() || manager.isDestroyed())
-            return;
+  private void showDownload()
+  {
+    // The mobile-data confirmation may outlive the prompt or its route.
+    if (!ownsCurrentRoute())
+      return;
 
-          RoutingMapsDownloadFragment downloader =
-              RoutingMapsDownloadFragment.create(manager.getFragmentFactory(), getAppContextOrThrow(), mMapsArray);
-          downloader.show(manager, downloader.getClass().getSimpleName());
-          mCancelled = false;
-          dismiss();
-        });
+    final FragmentManager manager = getParentFragmentManager();
+    if (manager.isStateSaved() || manager.isDestroyed())
+      return;
+
+    final RoutingMapsDownloadFragment downloader = RoutingMapsDownloadFragment.create(
+        manager.getFragmentFactory(), getAppContextOrThrow(), mMapsArray, routeRevision());
+    downloader.show(manager, downloader.getClass().getSimpleName());
+    retire();
   }
 
   @Override
   public void onStart()
   {
     super.onStart();
+    if (!ownsCurrentRoute())
+      return;
 
     final AlertDialog dlg = (AlertDialog) getDialog();
     Button button = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
@@ -142,12 +148,23 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
     mResultCode = getArguments().getInt(EXTRA_RESULT_CODE);
   }
 
+  public static void retireObsoleteDialogs(@NonNull FragmentManager manager)
+  {
+    retireIfObsolete(manager.findFragmentByTag(RoutingErrorDialogFragment.class.getSimpleName()));
+    retireIfObsolete(manager.findFragmentByTag(RoutingMapsDownloadFragment.class.getSimpleName()));
+  }
+
+  private static void retireIfObsolete(@Nullable Fragment fragment)
+  {
+    if (fragment instanceof BaseRoutingErrorDialogFragment dialog && !dialog.ownsCurrentRoute())
+      dialog.retire();
+  }
+
   public static RoutingErrorDialogFragment create(@NonNull FragmentFactory factory, @NonNull Context context,
                                                   int resultCode, @Nullable String[] missingMaps)
   {
-    Bundle args = new Bundle();
+    final Bundle args = routeArguments(missingMaps, RoutingController.get().getRouteRevision());
     args.putInt(EXTRA_RESULT_CODE, resultCode);
-    args.putStringArray(EXTRA_MISSING_MAPS, missingMaps);
     RoutingErrorDialogFragment res = (RoutingErrorDialogFragment) factory.instantiate(
         context.getClassLoader(), RoutingErrorDialogFragment.class.getName());
     res.setArguments(args);

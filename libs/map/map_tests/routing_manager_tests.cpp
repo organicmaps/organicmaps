@@ -4,6 +4,8 @@
 
 #include "map/bookmark_helpers.hpp"
 #include "map/framework.hpp"
+#include "map/mwm_url.hpp"
+#include "map/routing_manager.hpp"
 #include "map/routing_mark.hpp"
 #include "map/track.hpp"
 
@@ -12,12 +14,14 @@
 
 #include "drape_frontend/visual_params.hpp"
 
+#include "routing/route.hpp"
 #include "routing/router.hpp"
 #include "routing/ruler_router.hpp"
 
 #include "storage/routing_helpers.hpp"
 
 #include "platform/gui_thread.hpp"
+#include "platform/measurement_utils.hpp"
 #include "platform/platform.hpp"
 #include "platform/platform_tests_support/scoped_dir.hpp"
 #include "platform/settings.hpp"
@@ -26,6 +30,7 @@
 #include "geometry/mercator.hpp"
 #include "geometry/screenbase.hpp"
 
+#include "coding/file_writer.hpp"
 #include "coding/reader.hpp"
 #include "coding/writer.hpp"
 
@@ -754,7 +759,8 @@ UNIT_TEST(RoutingManager_ManualEditsAndNextAddPreserveExistingOrder)
   AddTestRoute(manager, {5, 4, 3, 2, 1});
   manager.OptimizeRoutePoints();
   manager.MoveRoutePoint(1, 4);
-  manager.ReplaceRoutePoint(RouteMarkType::Intermediate, 1, MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 8.0));
+  manager.ReplaceRoutePoint(manager.GetRoutePoints()[2].m_id,
+                            MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 8.0));
   manager.RemoveRoutePoint(RouteMarkType::Intermediate, 2);
   std::vector<double> const edited = {2, 8, 1, 5};
   TEST_EQUAL(GetStopCoordinates(manager), edited, ());
@@ -829,7 +835,7 @@ UNIT_TEST(RoutingManager_ReplaceStopWithMyPositionKeepsSlot)
 
     auto replacement = MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 5.0);
     replacement.m_isMyPosition = true;
-    manager.ReplaceRoutePoint(RouteMarkType::Intermediate, c.m_replacedIndex, std::move(replacement));
+    manager.ReplaceRoutePoint(manager.GetRoutePoints()[1 + c.m_replacedIndex].m_id, std::move(replacement));
 
     TEST_EQUAL(GetStopCoordinates(manager), c.m_stops, (c.m_replacedIndex));
     auto const points = manager.GetRoutePoints();
@@ -916,16 +922,9 @@ UNIT_TEST(RoutingManager_ReplacementAtCapacityKeepsSlot)
   manager.OptimizeRoutePoints();
   auto expected = GetStopCoordinates(manager);
   size_t const index = expected.size() / 2;
-  kml::MarkId replacedId = kml::kInvalidMarkId;
-  {
-    RoutePointsLayout layout(bookmarks);
-    auto const * replaced = layout.GetRoutePoint(RouteMarkType::Intermediate, index);
-    TEST(replaced != nullptr, ());
-    replacedId = replaced->GetId();
-  }
+  auto const replacedId = manager.GetRoutePoints()[1 + index].m_id;
   expected[index] = 0.5;
-  manager.ReplaceRoutePoint(RouteMarkType::Intermediate, index,
-                            MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 0.5));
+  TEST(manager.ReplaceRoutePoint(replacedId, MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 0.5)), ());
   TEST_EQUAL(manager.GetRoutePointsCount(), RoutePointsLayout::kMaxRoutePointsCount, ());
   TEST_EQUAL(GetStopCoordinates(manager), expected, ());
   {
@@ -950,7 +949,7 @@ UNIT_TEST(RoutingManager_ReplacingPassedStopMakesItPending)
     layout.PassRoutePoint(RouteMarkType::Intermediate, 1);
   }
 
-  manager.ReplaceRoutePoint(RouteMarkType::Intermediate, 0,
+  manager.ReplaceRoutePoint(manager.GetRoutePoints()[1].m_id,
                             MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 50.0));
 
   auto const points = manager.GetRoutePoints();
@@ -975,7 +974,7 @@ UNIT_TEST(RoutingManager_AddingOptimizedStopAfterPassedStopReplacement)
     layout.PassRoutePoint(RouteMarkType::Intermediate, 0);
     layout.PassRoutePoint(RouteMarkType::Intermediate, 1);
   }
-  manager.ReplaceRoutePoint(RouteMarkType::Intermediate, 0,
+  manager.ReplaceRoutePoint(manager.GetRoutePoints()[1].m_id,
                             MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 50.0));
 
   TEST(manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 4.0), true /* optimize */), ());
@@ -986,15 +985,18 @@ UNIT_TEST(RoutingManager_AddingOptimizedStopAfterPassedStopReplacement)
   TEST_EQUAL(GetStopCoordinates(manager), (std::vector<double>{50, 3, 4}), ());
 }
 
-UNIT_TEST(RoutingManager_ReplaceMissingStopAddsNormally)
+UNIT_TEST(RoutingManager_StaleReplacementCannotEditAnIdenticalRoute)
 {
   TestFramework framework;
   auto & manager = framework.GetRoutingManager();
-
   AddTestRoute(manager, {1, 2});
-  manager.ReplaceRoutePoint(RouteMarkType::Intermediate, 10,
-                            MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 3.0));
-  TEST_EQUAL(GetStopCoordinates(manager), (std::vector<double>{1, 2, 3}), ());
+  auto const selected = manager.GetRoutePoints()[1].m_id;
+  manager.CloseRouting(true);
+  AddTestRoute(manager, {1, 2});
+  auto const revision = manager.GetRouteRevision();
+  TEST(!manager.ReplaceRoutePoint(selected, MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 3.0)), ());
+  TEST_EQUAL(manager.GetRouteRevision(), revision, ());
+  TEST_EQUAL(GetStopCoordinates(manager), (std::vector<double>{1, 2}), ());
 }
 
 UNIT_TEST(RoutingManager_EndpointReplacementDoesNotOptimize)
@@ -1757,6 +1759,7 @@ UNIT_TEST(RoutingManager_FollowingRetiresRoadPointTransactions)
   auto & bookmarks = fixture.m_framework.GetBookmarkManager();
   manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Start, 0, 0.0), false);
   manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.001), false);
+  auto const oldFinish = manager.GetRoutePoints().back().m_id;
   auto const oldTransaction = manager.OpenRoutePointsTransaction();
   auto const id = CreateTestTrack(bookmarks, "pedestrian");
   bookmarks.SetTrackSelectionInfo({id, bookmarks.GetTrack(id)->GetPoint(0.0), 0.0}, false);
@@ -1765,8 +1768,7 @@ UNIT_TEST(RoutingManager_FollowingRetiresRoadPointTransactions)
   manager.CancelRoutePointsTransaction(oldTransaction);
   TEST_EQUAL(manager.GetRoutePointsCount(), 0, ("Old planning callbacks cannot restore marks into a followed track"));
   TestAssertion([&] { manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.001), false); });
-  TestAssertion([&]
-  { manager.ReplaceRoutePoint(RouteMarkType::Finish, 0, MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.001)); });
+  TestAssertion([&] { manager.ReplaceRoutePoint(oldFinish, MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.001)); });
   TestAssertion([&] { manager.OpenRoutePointsTransaction(); });
   TEST_EQUAL(manager.GetRoutePointsCount(), 0, ());
   manager.CloseRouting(true);
@@ -1775,7 +1777,8 @@ UNIT_TEST(RoutingManager_FollowingRetiresRoadPointTransactions)
   manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.001), false);
   auto const newTransaction = manager.OpenRoutePointsTransaction();
   TEST_NOT_EQUAL(newTransaction, oldTransaction, ());
-  manager.ReplaceRoutePoint(RouteMarkType::Finish, 0, MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.002));
+  manager.ReplaceRoutePoint(manager.GetRoutePoints().back().m_id,
+                            MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.002));
   manager.CancelRoutePointsTransaction(oldTransaction);
   TEST_EQUAL(manager.GetRoutePoints().back().m_position, m2::PointD(0.002, 0.0), ());
   manager.CancelRoutePointsTransaction(newTransaction);
@@ -3445,5 +3448,585 @@ UNIT_TEST(RoutingManager_NavigateTrackDistinguishesShortRemainderFromLoopFinish)
   TEST(manager.GetFollowedTrackInfo()->m_canReverse, ());
   TEST_ALMOST_EQUAL_ABS(GetFollowedTrackLengthMeters(manager), length, 0.01, ());
   TEST_EQUAL(manager.GetFollowedTrackInfo()->m_entryDistanceM, length, ());
+}
+
+class CheckpointRouter final : public routing::IRouter
+{
+public:
+  m2::PointD m_startDirection;
+
+  std::string GetName() const override { return "checkpoint test router"; }
+  void ClearState() override {}
+  void SetGuides(routing::GuidesTracks &&) override {}
+  bool FindClosestProjectionToRoad(m2::PointD const &, m2::PointD const &, double, routing::EdgeProj &) override
+  {
+    return false;
+  }
+
+  routing::RouterResultCode CalculateRoute(routing::Checkpoints const & checkpoints, m2::PointD const & direction,
+                                           bool adjust, bool alternatives, routing::RouterDelegate const & delegate,
+                                           routing::RoutesResult & result) override
+  {
+    m_startDirection = direction;
+    routing::RulerRouter ruler;
+    auto const code = static_cast<routing::IRouter &>(ruler).CalculateRoute(checkpoints, direction, adjust,
+                                                                            alternatives, delegate, result);
+    routing::Route route(result.GetActive());
+    // Checkpoint passing indexes itinerary legs, so each leg needs one subroute.
+    std::vector<routing::Route::SubrouteAttrs> legs;
+    for (auto const & subroute : route.GetSubroutes())
+      if (legs.empty() || legs.back().GetEndSegmentIdx() != subroute.GetEndSegmentIdx())
+        legs.push_back(subroute);
+    CHECK_EQUAL(legs.size(), checkpoints.GetNumSubroutes(), ());
+    route.SetSubroutes(std::move(legs));
+    result.MakeFrom(GetName(), std::move(route));
+    return code;
+  }
+};
+
+class RoutingManagerTest : public AsyncBuildFixture
+{
+protected:
+  RoutingManagerTest() { m_manager.RoutingSession().SetRouter(std::make_unique<CheckpointRouter>(), nullptr); }
+
+  void BuildItinerary(std::vector<RouteMarkData> points, bool optimize = false)
+  {
+    m_manager.BuildApiRoute(routing::RouterType::Vehicle, std::move(points), optimize, {}, false);
+    WaitForBuildResult();
+  }
+
+  void BuildTestRoute()
+  {
+    url_scheme::ParsedMapApi const api(
+        "om://v2/dir?origin=1,1&waypoints=1.001,1&destination=1.002,1"
+        "&waypoint_callbacks=app%3A%2F%2Fstop&destination_callback=app%3A%2F%2Ffinish");
+    api.ExecuteRouteApiRequest(m_framework, true /* allowStopCallbacks */);
+    WaitForBuildResult();
+  }
+
+  void BuildNearbyRoute()
+  {
+    // All checkpoints are within arrival tolerance of the first location update.
+    BuildItinerary({MakePoint(1, 1), MakePoint(1.00002, 1, "app://first"), MakePoint(1.00004, 1, "app://second"),
+                    MakePoint(1.00007, 1, "app://finish")});
+  }
+
+  void UpdateLocation(double latitude)
+  {
+    location::GpsInfo gps;
+    gps.m_latitude = latitude;
+    gps.m_longitude = 1;
+    gps.m_horizontalAccuracy = 1;
+    m_manager.CheckLocationForRouting(gps);
+  }
+
+  void MoveAlongRoute(double fromLatitude = 1, double toLatitude = 1.002)
+  {
+    for (int i = 0; i <= 100; ++i)
+      UpdateLocation(fromLatitude + (toLatitude - fromLatitude) * i / 100);
+  }
+
+  static RouteMarkData MakePoint(double lat, double lon, std::string callback = {})
+  {
+    RouteMarkData data;
+    data.m_position = mercator::FromLatLon(lat, lon);
+    data.m_callback = std::move(callback);
+    return data;
+  }
+
+  RoutingManager & m_manager = m_framework.GetRoutingManager();
+};
+
+UNIT_CLASS_TEST(RoutingManagerTest, FlushesLatestPendingRoutePointCallback)
+{
+  BuildTestRoute();
+  m_manager.FollowRoute();
+  MoveAlongRoute();
+  TEST(m_manager.IsRouteFinished(), ());
+  m_manager.CloseRouting(true);
+
+  // Only the most recent stop callback is kept while no platform callback is
+  // attached, and it is delivered exactly once.
+  std::vector<std::string> callbacks;
+  m_manager.SetRoutePointCallback([&callbacks](std::string const & callback) { callbacks.push_back(callback); });
+
+  TEST_EQUAL(callbacks.size(), 1, ());
+  TEST_EQUAL(callbacks[0], "app://finish", ());
+
+  callbacks.clear();
+  m_manager.SetRoutePointCallback([&callbacks](std::string const & callback) { callbacks.push_back(callback); });
+  TEST(callbacks.empty(), ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, PreviewDoesNotOpenCallbacks)
+{
+  BuildTestRoute();
+  size_t callbacks = 0;
+  m_manager.SetRoutePointCallback([&](std::string const &) { ++callbacks; });
+  MoveAlongRoute();
+  m_guiLoop.m_loop->Drain();
+  TEST_EQUAL(callbacks, 0, ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, OpensCallbacksAtTheirCheckpoints)
+{
+  BuildTestRoute();
+  m_manager.FollowRoute();
+  std::vector<std::string> callbacks;
+  m_manager.SetRoutePointCallback([&](std::string const & callback) { callbacks.push_back(callback); });
+
+  MoveAlongRoute(1, 1.001);
+  TEST_EQUAL(callbacks, (std::vector<std::string>{"app://stop"}), ());
+  TEST(!m_manager.IsRouteFinished(), ());
+
+  MoveAlongRoute(1.001, 1.002);
+  TEST_EQUAL(callbacks, (std::vector<std::string>{"app://stop", "app://finish"}), ());
+  TEST(m_manager.IsRouteFinished(), ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, RoutePointCallbackCanCloseRoute)
+{
+  for (bool atFinish : {false, true})
+  {
+    BuildTestRoute();
+    m_manager.FollowRoute();
+    m_manager.SetRoutePointCallback([&, atFinish](std::string const & callback)
+    {
+      if (callback != (atFinish ? "app://finish" : "app://stop"))
+        return;
+      TEST_EQUAL(m_manager.IsRouteFinished(), atFinish, ());
+      m_manager.CloseRouting(true /* removeRoutePoints */);
+    });
+    MoveAlongRoute();
+    TEST(!m_manager.IsRoutingActive(), (atFinish));
+  }
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, DeliversMultipleReachedCallbacksInOrder)
+{
+  BuildNearbyRoute();
+  m_manager.FollowRoute();
+  std::vector<std::string> callbacks;
+  m_manager.SetRoutePointCallback([&](std::string const & callback) { callbacks.push_back(callback); });
+  UpdateLocation(1);
+  TEST(m_manager.IsRouteFinished(), ());
+  TEST_EQUAL(callbacks, (std::vector<std::string>{"app://first", "app://second", "app://finish"}), ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, DiscardsReachedCallbacksAfterEditOrRouterChange)
+{
+  for (bool changeRouter : {false, true})
+  {
+    BuildNearbyRoute();
+    m_manager.FollowRoute();
+    std::vector<std::string> callbacks;
+    m_manager.SetRoutePointCallback([&](std::string const & callback)
+    {
+      callbacks.push_back(callback);
+      if (callback != "app://first")
+        return;
+      if (changeRouter)
+        m_manager.SetRouter(routing::RouterType::Pedestrian);
+      else
+        m_manager.RemoveRoutePoint(RouteMarkType::Intermediate, 0);
+    });
+    UpdateLocation(1);
+    TEST_EQUAL(m_manager.IsRoutingActive(), !changeRouter, ());
+    TEST_EQUAL(callbacks, (std::vector<std::string>{"app://first"}), (changeRouter));
+    m_manager.SetRoutePointCallback({});
+  }
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, CheckpointBelongsToTheRouteThatPassedIt)
+{
+  BuildTestRoute();
+  m_manager.FollowRoute();
+  std::vector<std::string> callbacks;
+  m_manager.SetRoutePointCallback([&](std::string const & callback) { callbacks.push_back(callback); });
+  MoveAlongRoute();
+  TEST_EQUAL(callbacks.size(), 2, ());
+  TEST_EQUAL(callbacks.back(), "app://finish", ());
+  BuildItinerary({MakePoint(3, 3), MakePoint(4, 4, "app://new")});
+  m_guiLoop.m_loop->Drain();
+  TEST_EQUAL(callbacks.size(), 2, ());
+  TEST(!m_manager.GetRoutePoints().back().m_isPassed, ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, ReplacementDiscardsPendingCallbacks)
+{
+  BuildTestRoute();
+  m_manager.FollowRoute();
+  MoveAlongRoute();
+  BuildItinerary({MakePoint(3, 3), MakePoint(4, 4)});
+  m_manager.SetRoutePointCallback([](std::string const &) { TEST(false, ("Callback belongs to a replaced route")); });
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, RestorePreservesOrderAndCallbacks)
+{
+  BuildItinerary({MakePoint(1, 1), MakePoint(1.001, 1, "A"), MakePoint(1.002, 1, "B"), MakePoint(1.003, 1, "C"),
+                  MakePoint(1.004, 1, "finish")});
+  auto const before = m_manager.GetRoutePoints();
+  m_manager.SaveRoutePoints();
+  m_manager.CloseRouting(true);
+  TEST(m_manager.LoadRoutePoints(), ());
+  auto const after = m_manager.GetRoutePoints();
+  TEST_EQUAL(after.size(), before.size(), ());
+  for (size_t i = 0; i < after.size(); ++i)
+  {
+    TEST_EQUAL(after[i].m_position, before[i].m_position, (i));
+    TEST_EQUAL(after[i].m_callback, before[i].m_callback, (i));
+    TEST_EQUAL(after[i].m_intermediateIndex, before[i].m_intermediateIndex, (i));
+  }
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, MovingAPassedPreviewStopToFinishKeepsTheDestination)
+{
+  auto & position = m_framework.GetBookmarkManager().MyPositionMark();
+  position.SetUserPosition(mercator::FromLatLon(1, 1), true);
+  url_scheme::ParsedMapApi const api(
+      "om://v2/dir?waypoints=1.001,1|1.002,1&waypoint_names=A|B&waypoint_callbacks=delivery://A|delivery://B"
+      "&destination=1.003,1&destination_name=F");
+  api.ExecuteRouteApiRequest(m_framework, true);
+  WaitForBuildResult();
+  MoveAlongRoute(1, 1.001);
+  TEST(m_manager.GetRoutePoints()[1].m_isPassed, ());
+  position.SetUserPosition(mercator::FromLatLon(1.0012, 1), true);
+  int const order[] = {0, 2, 3, 1};
+  TEST(m_manager.ReorderRoutePoints(m_manager.GetRouteRevision(), order), ());
+  m_manager.BuildRoute();
+  WaitForBuildResult();
+  auto const points = m_manager.GetRoutePoints();
+  TEST_EQUAL(points.size(), 4, ());
+  TEST(!points.front().m_isVisible, ());
+  TEST_EQUAL(points[1].m_callback, "delivery://B", ());
+  TEST_EQUAL(points[2].m_title, "F", ());
+  TEST(points.back().m_pointType == RouteMarkType::Finish, ());
+  TEST(points.back().m_isVisible && !points.back().m_isPassed, ());
+  TEST_EQUAL(points.back().m_callback, "delivery://A", ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, ReorderKeepsCallbacksAndRejectsStaleDrops)
+{
+  BuildTestRoute();
+  auto const original = m_manager.GetRouteRevision();
+  int const order[] = {1, 2, 0};
+  int const duplicate[] = {1, 1, 0};
+  int const outOfRange[] = {1, 3, 0};
+  TestAssertion([&] { m_manager.ReorderRoutePoints(original, duplicate); });
+  TestAssertion([&] { m_manager.ReorderRoutePoints(original, outOfRange); });
+  TEST_EQUAL(m_manager.GetRouteRevision(), original, ());
+  TEST_EQUAL(m_manager.GetRoutePoints().front().m_callback, "", ());
+
+  TEST(m_manager.ReorderRoutePoints(original, order), ());
+  auto const points = m_manager.GetRoutePoints();
+  TEST_EQUAL(points[0].m_callback, "app://stop", ());
+  TEST_EQUAL(points[1].m_callback, "app://finish", ());
+  TEST_EQUAL(points[2].m_callback, "", ());
+
+  auto const revision = m_manager.GetRouteRevision();
+  BuildItinerary({MakePoint(1, 1), MakePoint(2, 2), MakePoint(3, 3, "app://new")});
+  TEST(!m_manager.ReorderRoutePoints(revision, order), ());
+  TEST_EQUAL(m_manager.GetRoutePoints().back().m_callback, "app://new", ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, OptimizedBatchKeepsPointMetadataTogether)
+{
+  BuildItinerary({MakePoint(1, 1), MakePoint(1.003, 1, "C"), MakePoint(1.001, 1, "A"), MakePoint(1.002, 1, "B"),
+                  MakePoint(1.004, 1, "finish")},
+                 true);
+  auto const points = m_manager.GetRoutePoints();
+  TEST_EQUAL(points[1].m_callback, "A", ());
+  TEST_EQUAL(points[2].m_callback, "B", ());
+  TEST_EQUAL(points[3].m_callback, "C", ());
+  TEST_EQUAL(points.back().m_callback, "finish", ());
+
+  // Greedy reinsertion can produce a longer route for this geometry.
+  std::vector<RouteMarkData> stops;
+  m2::PointD const positions[] = {
+      {8, 47}, {8.000425, 46.995241}, {8.0018, 47.001004}, {8.002479, 47.004599}, {8.01, 47}};
+  for (auto const & p : positions)
+  {
+    RouteMarkData point;
+    point.m_position = p;
+    stops.push_back(point);
+  }
+  BuildItinerary(stops);
+  auto const original = GetRouteLengthMeters(m_manager);
+  BuildItinerary(std::move(stops), true);
+  TEST_LESS_OR_EQUAL(GetRouteLengthMeters(m_manager), original, ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, PendingCallbackCanDetachItsListener)
+{
+  BuildTestRoute();
+  m_manager.FollowRoute();
+  MoveAlongRoute();
+  size_t calls = 0;
+  m_manager.SetRoutePointCallback([&](std::string const & callback)
+  {
+    m_manager.SetRoutePointCallback({});
+    TEST_EQUAL(callback, "app://finish", ());
+    ++calls;
+  });
+  TEST_EQUAL(calls, 1, ());
+  m_manager.SetRoutePointCallback([&](std::string const &) { ++calls; });
+  TEST_EQUAL(calls, 1, ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, SynchronousBuildErrorsKeepTheirRouteRevision)
+{
+  auto start = MakePoint(1, 1);
+  start.m_isMyPosition = true;
+  m_framework.GetBookmarkManager().MyPositionMark().SetUserPosition(start.m_position, false);
+
+  for (auto const & points : {std::vector<RouteMarkData>{}, std::vector<RouteMarkData>{start, MakePoint(2, 2)},
+                              std::vector<RouteMarkData>{MakePoint(1, 1), MakePoint(1, 1)}})
+  {
+    for (int attempt = 0; attempt < 2; ++attempt)
+    {
+      auto const previousRevision = m_manager.GetRouteRevision();
+      std::vector<uint64_t> reportedRevisions;
+      m_manager.SetRouteBuildingListener([&](routing::RouterResultCode code, storage::CountriesSet const &)
+      {
+        auto const expected = !points.empty() && points.front().m_isMyPosition
+                                ? routing::RouterResultCode::NoCurrentPosition
+                                : routing::RouterResultCode::Cancelled;
+        TEST(code == expected, ());
+        TEST(!m_manager.IsRoutingActive(), ());
+        reportedRevisions.push_back(m_manager.GetRouteRevision());
+      });
+
+      if (points.empty())
+        m_manager.BuildRoute();
+      else
+        m_manager.BuildApiRoute(routing::RouterType::Vehicle, points, false, {}, false);
+
+      TEST_EQUAL(reportedRevisions.size(), 1, ());
+      TEST_GREATER(reportedRevisions.front(), previousRevision, ());
+      TEST_EQUAL(reportedRevisions.front(), m_manager.GetRouteRevision(), ());
+    }
+  }
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, ApiRouteBuildsFromFirstFixWithOriginalOptions)
+{
+  m_manager.SetRouter(routing::RouterType::Vehicle);
+  auto router = std::make_unique<CheckpointRouter>();
+  auto const * worker = router.get();
+  m_manager.RoutingSession().SetRouter(std::move(router), nullptr);
+  auto start = MakePoint(0, 0);
+  start.m_isMyPosition = true;
+  m_manager.BuildApiRoute(routing::RouterType::Vehicle,
+                          {start, MakePoint(1.003, 1, "C"), MakePoint(1.001, 1, "A"), MakePoint(1.002, 1, "B"),
+                           MakePoint(1.004, 1, "finish")},
+                          true /* optimize */, {1, 0}, true /* positionPending */);
+  TEST(!m_buildCode, ());
+  auto const selected = m_manager.GetRoutePoints()[1];
+  TEST_EQUAL(selected.m_callback, "C", ());
+
+  auto const fix = mercator::FromLatLon(1, 1);
+  m_framework.GetBookmarkManager().MyPositionMark().SetUserPosition(fix, true);
+  m_manager.SetUserCurrentPosition(fix);
+  WaitForBuildResult();
+  TEST_EQUAL(worker->m_startDirection, m2::PointD(1, 0), ());
+  auto const points = m_manager.GetRoutePoints();
+  TEST_EQUAL(points.front().m_position, fix, ());
+  TEST_EQUAL(points[1].m_callback, "A", ());
+  TEST_EQUAL(points[2].m_callback, "B", ());
+  TEST_EQUAL(points[3].m_callback, "C", ());
+  TEST(m_manager.ReplaceRoutePoint(selected.m_id, MakePoint(1.0035, 1)), ());
+  auto const edited = m_manager.GetRoutePoints();
+  TEST_EQUAL(edited[1].m_callback, "A", ());
+  TEST_EQUAL(edited[2].m_callback, "B", ());
+  TEST(edited[3].m_callback.empty(), ());
+  TEST_EQUAL(edited[3].m_position, mercator::FromLatLon(1.0035, 1), ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, FirstFixCannotReviveAnObsoleteApiRoute)
+{
+  auto start = MakePoint(0, 0);
+  start.m_isMyPosition = true;
+  auto const request = [&]
+  {
+    m_manager.BuildApiRoute(routing::RouterType::Vehicle, {start, MakePoint(2, 2)}, false, m2::PointD::Zero(),
+                            true /* positionPending */);
+    TEST(m_manager.IsRouteBuilding(), ());
+  };
+  request();
+  m_framework.OnLocationError(location::EDenied);
+  TEST_EQUAL(WaitForAnyBuildResult(), routing::RouterResultCode::NoCurrentPosition, ());
+  request();
+  m_framework.ParseAndSetApiURL("om://map?ll=1,1");
+  TEST_EQUAL(WaitForAnyBuildResult(), routing::RouterResultCode::Cancelled, ());
+  request();
+  m_manager.RemoveRoutePoint(RouteMarkType::Finish, 0);
+  TEST(!m_manager.IsRouteBuilding(), ());
+  auto const fix = mercator::FromLatLon(1, 1);
+  m_framework.GetBookmarkManager().MyPositionMark().SetUserPosition(fix, true);
+  m_manager.SetUserCurrentPosition(fix);
+  TEST(!m_manager.IsRouteBuilding(), ());
+  TEST(!m_buildCode, ());
+  TEST_EQUAL(m_manager.GetRoutePointsCount(), 1, ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, ExecutesApiRouteRequest)
+{
+  m_framework.AddString("core_my_position", "Localized position");
+  BuildItinerary({MakePoint(4, 4), MakePoint(5, 5)});
+  m_manager.SaveRoutePoints();
+  TEST(m_manager.HasSavedRoutePoints(), ());
+
+  url_scheme::ParsedMapApi const api(
+      "om://v2/dir?destination=3,3&destination_name=Finish&destination_callback=app%3A%2F%2Ffinish"
+      "&waypoints=1.5,1.5|2,2&waypoint_names=A|B&waypoint_callbacks=app%3A%2F%2F1|app%3A%2F%2F2&mode=walk");
+  TEST_EQUAL(api.GetRequestType(), url_scheme::ParsedMapApi::UrlType::Route, ());
+
+  std::vector<routing::RouterResultCode> buildResults;
+  m_manager.SetRouteBuildingListener([&buildResults](routing::RouterResultCode code, storage::CountriesSet const &)
+  { buildResults.push_back(code); });
+
+  api.ExecuteRouteApiRequest(m_framework, true /* allowStopCallbacks */);
+  TEST(!m_manager.HasSavedRoutePoints(), ());
+
+  // The itinerary is materialized in URL order and the build starts right away; with no
+  // known position for the implicit my-position start it fails with NoCurrentPosition.
+  TEST_EQUAL(buildResults.size(), 1, ());
+  TEST_EQUAL(static_cast<int>(buildResults[0]), static_cast<int>(routing::RouterResultCode::NoCurrentPosition), ());
+
+  auto const routePoints = m_manager.GetRoutePoints();
+  TEST_EQUAL(routePoints.size(), 4, ());
+  TEST_EQUAL(static_cast<int>(routePoints[0].m_pointType), static_cast<int>(RouteMarkType::Start), ());
+  TEST(routePoints[0].m_isMyPosition, ());
+  TEST_EQUAL(routePoints[0].m_title, "Localized position", ());
+  TEST_EQUAL(routePoints[1].m_title, "A", ());
+  TEST_EQUAL(routePoints[1].m_callback, "app://1", ());
+  TEST_EQUAL(routePoints[1].m_intermediateIndex, 0, ());
+  TEST_EQUAL(routePoints[2].m_title, "B", ());
+  TEST_EQUAL(routePoints[2].m_callback, "app://2", ());
+  TEST_EQUAL(routePoints[2].m_intermediateIndex, 1, ());
+  TEST_EQUAL(static_cast<int>(routePoints[3].m_pointType), static_cast<int>(RouteMarkType::Finish), ());
+  TEST_EQUAL(routePoints[3].m_title, "Finish", ());
+  TEST_EQUAL(routePoints[3].m_callback, "app://finish", ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, ApiItineraryReplacesTrackPreview)
+{
+  auto & bookmarks = m_framework.GetBookmarkManager();
+  auto const id = CreateTestTrack(bookmarks, "pedestrian");
+  bookmarks.SetTrackSelectionInfo({id, bookmarks.GetTrack(id)->GetPoint(0.0), 0.0}, false);
+  TEST_EQUAL(m_manager.NavigateTrack(id), FollowTrackResult::Ok, ());
+  WaitForBuildResult();
+
+  url_scheme::ParsedMapApi const api("om://v2/nav?destination=3,3&waypoints=2,2");
+  api.ExecuteRouteApiRequest(m_framework, false /* allowStopCallbacks */);
+
+  TEST(!m_manager.IsFollowingTrack(), ());
+  TEST_EQUAL(WaitForAnyBuildResult(), routing::RouterResultCode::NoCurrentPosition, ());
+  auto const points = m_manager.GetRoutePoints();
+  TEST_EQUAL(points.size(), 3, ());
+  TEST(points.front().m_isMyPosition, ());
+  TEST_EQUAL(points[1].m_position, mercator::FromLatLon(2, 2), ());
+  TEST_EQUAL(points.back().m_position, mercator::FromLatLon(3, 3), ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, OptimizedApiRouteWithoutPositionKeepsUrlOrder)
+{
+  url_scheme::ParsedMapApi const api("om://v2/nav?destination=0,10&waypoints=0,9|0,3&waypoint_names=A|B&optimize=true");
+  TEST_EQUAL(api.GetRequestType(), url_scheme::ParsedMapApi::UrlType::Route, ());
+  api.ExecuteRouteApiRequest(m_framework, false /* allowStopCallbacks */);
+  TEST_EQUAL(WaitForAnyBuildResult(), routing::RouterResultCode::NoCurrentPosition, ());
+  auto const points = m_manager.GetRoutePoints();
+  TEST_EQUAL(points.size(), 4, ());
+  TEST(points.front().m_isMyPosition, ());
+  TEST_EQUAL(points[1].m_title, "A", ());
+  TEST_EQUAL(points[2].m_title, "B", ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, UnnamedApiRoutePointsGetCoordinateTitles)
+{
+  // Coordinate titles identify unnamed explicit points in either platform's route list.
+  url_scheme::ParsedMapApi const api("om://v2/dir?origin=1,1&destination=2,2&waypoints=1.5,1.5");
+  TEST_EQUAL(api.GetRequestType(), url_scheme::ParsedMapApi::UrlType::Route, ());
+
+  api.ExecuteRouteApiRequest(m_framework, false /* allowStopCallbacks */);
+
+  auto const routePoints = m_manager.GetRoutePoints();
+  TEST_EQUAL(routePoints.size(), 3, ());
+  TEST_EQUAL(routePoints[0].m_title, measurement_utils::FormatLatLon(1.0, 1.0, true /* withComma */), ());
+  TEST_EQUAL(routePoints[1].m_title, measurement_utils::FormatLatLon(1.5, 1.5, true /* withComma */), ());
+  TEST_EQUAL(routePoints[2].m_title, measurement_utils::FormatLatLon(2.0, 2.0, true /* withComma */), ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, DecliningCallbacksPreservesNavigationAndBack)
+{
+  m_framework.GetBookmarkManager().MyPositionMark().SetUserPosition(mercator::FromLatLon(1, 1), true);
+  url_scheme::ParsedMapApi const api(
+      "om://v2/nav?waypoints=1.001,1&destination=1.002,1"
+      "&waypoint_callbacks=app://stop&destination_callback=app://finish&callback=app://back");
+  TEST(api.ShouldStartRouteNavigation(), ());
+  api.ExecuteRouteApiRequest(m_framework, false /* allowStopCallbacks */);
+  WaitForBuildResult();
+  TEST_EQUAL(api.GetGlobalBackUrl(), "app://back", ());
+  m_manager.SetRoutePointCallback([](std::string const &) { TEST(false, ("Unapproved arrival")); });
+  m_manager.FollowRoute();
+  MoveAlongRoute(1, 1.001);
+  m_manager.CloseRouting(true);
+  TEST(m_manager.LoadRoutePoints(), ());
+  auto const points = m_manager.GetRoutePoints();
+  TEST_EQUAL(points.size(), 2, ());
+  TEST(points.back().m_callback.empty(), ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, RestoresPointsWithoutApprovedCallbacks)
+{
+  std::string const data = R"([{"type":0,"title":"Start","subtitle":"","x":1,"y":1,"replaceWithMyPosition":false},
+                               {"type":2,"title":"Finish","subtitle":"","x":2,"y":2,"callback":"app://unapproved"}])";
+  {
+    FileWriter writer(GetPlatform().SettingsPathForFile("route_points.dat"));
+    writer.Write(data.data(), data.size());
+  }
+  TEST(m_manager.LoadRoutePoints(), ());
+  auto const points = m_manager.GetRoutePoints();
+  TEST_EQUAL(points.size(), 2, ());
+  TEST_EQUAL(points.front().m_title, "Start", ());
+  TEST_EQUAL(points.back().m_title, "Finish", ());
+  TEST(points.front().m_callback.empty(), ());
+  TEST(points.back().m_callback.empty(), ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, RestoresOnlyUnpassedCallbacks)
+{
+  BuildTestRoute();
+  m_manager.FollowRoute();
+  MoveAlongRoute(1, 1.001);
+  m_manager.CloseRouting(true);
+
+  TEST(m_manager.LoadRoutePoints(), ());
+  auto const points = m_manager.GetRoutePoints();
+  TEST_EQUAL(points.size(), 2, ());
+  TEST(points.front().m_callback.empty(), ());
+  TEST_EQUAL(points.back().m_callback, "app://finish", ());
+}
+
+UNIT_CLASS_TEST(RoutingManagerTest, BatchUsesArrayOrderAtPointLimit)
+{
+  std::vector<RouteMarkData> points;
+  for (size_t i = 0; i < RoutePointsLayout::kMaxRoutePointsCount; ++i)
+    points.push_back(MakePoint(1 + i * 0.001, 1, std::to_string(i)));
+  BuildItinerary(points);
+  auto const actual = m_manager.GetRoutePoints();
+  TEST_EQUAL(actual.size(), points.size(), ());
+  TEST(actual.front().m_pointType == RouteMarkType::Start, ());
+  TEST(actual.back().m_pointType == RouteMarkType::Finish, ());
+  for (size_t i = 0; i < points.size(); ++i)
+  {
+    TEST_EQUAL(actual[i].m_position, points[i].m_position, (i));
+    TEST_EQUAL(actual[i].m_callback, points[i].m_callback, (i));
+    if (i > 0 && i + 1 < points.size())
+    {
+      TEST(actual[i].m_pointType == RouteMarkType::Intermediate, (i));
+      TEST_EQUAL(actual[i].m_intermediateIndex, i - 1, (i));
+    }
+  }
 }
 }  // namespace routing_manager_tests

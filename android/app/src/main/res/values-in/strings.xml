@@ -324,6 +324,9 @@
     <string name="donate_description">Hadiahkan peta gratis tanpa iklan untuk jutaan pengguna!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Ingin membagikan informasi kedatangan di rute ini?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps dapat secara otomatis membuka situs dan aplikasi tersebut saat Anda tiba di sebuah titik pemberhentian atau tujuan Anda. Hal ini dapat mengungkapkan waktu dan lokasi kedatangan Anda. Anda dapat menavigasi tanpa membagikan informasi tersebut.</string>
     <string name="dialog_routing_disclaimer_title">Saat mengikuti rute, harap diingat:</string>
     <string name="dialog_routing_disclaimer_priority">— Kondisi jalan, peraturan lalu lintas, dan marka jalan harus selalu didahulukan daripada saran navigasi;</string>
     <string name="dialog_routing_disclaimer_precision">— Peta mungkin tidak akurat dan rute yang disarankan tidak mutlak merupakan cara paling optimal untuk mencapai tujuan;</string>

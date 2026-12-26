@@ -4,12 +4,11 @@
 
 #include "geometry/mercator.hpp"
 
-#include "coding/url.hpp"
-
 #include "base/macros.hpp"
 
 #include <random>
 #include <string>
+#include <utility>
 
 #include "defines.hpp"
 
@@ -27,7 +26,6 @@ UNIT_TEST(MapApiSmoke)
       "mapswithme://"
       "map?ll=38.970559,-9.419289&ignoreThisParam=Yes&z=17&n=Point%20Name&s=black&backurl=https%3A%2F%2Forganicmaps."
       "app";
-  TEST(url::Url(urlString).IsValid(), ());
 
   ParsedMapApi test(urlString);
   TEST_EQUAL(test.GetRequestType(), UrlType::Map, ());
@@ -45,7 +43,6 @@ UNIT_TEST(MapApiSmoke)
 UNIT_TEST(RouteApiSmoke)
 {
   string const urlString = "mapswithme://route?sll=1,1&saddr=name0&dll=2,2&daddr=name1&type=vehicle";
-  TEST(url::Url(urlString).IsValid(), ());
 
   ParsedMapApi test(urlString);
   TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
@@ -59,11 +56,561 @@ UNIT_TEST(RouteApiSmoke)
   TEST_EQUAL(test.GetRoutingType(), "vehicle", ());
 }
 
+UNIT_TEST(RouteApiV2MultipleStopsPreview)
+{
+  string const urlString =
+      "om://v2/dir?origin=1,1&origin_name=Start&destination=3,3&destination_name=Finish"
+      "&waypoints=2,2|2.5,2.5&waypoint_names=Coffee%20Stop|Bakery&mode=walk&unknown=value";
+
+  ParsedMapApi test(urlString);
+  TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(test.GetRoutePoints().size(), 4, ());
+  RoutePoint const & p0 = test.GetRoutePoints()[0];
+  RoutePoint const & p1 = test.GetRoutePoints()[1];
+  RoutePoint const & p2 = test.GetRoutePoints()[2];
+  RoutePoint const & p3 = test.GetRoutePoints()[3];
+  TEST_EQUAL(p0.m_org, mercator::FromLatLon(1, 1), ());
+  TEST_EQUAL(p0.m_name, "Start", ());
+  TEST(!p0.m_isMyPosition, ());
+  TEST_EQUAL(p1.m_org, mercator::FromLatLon(2, 2), ());
+  TEST_EQUAL(p1.m_name, "Coffee Stop", ());
+  TEST_EQUAL(p2.m_org, mercator::FromLatLon(2.5, 2.5), ());
+  TEST_EQUAL(p2.m_name, "Bakery", ());
+  TEST_EQUAL(p3.m_org, mercator::FromLatLon(3, 3), ());
+  TEST_EQUAL(p3.m_name, "Finish", ());
+  TEST_EQUAL(test.GetRoutingType(), "pedestrian", ());
+  TEST_EQUAL(test.GetApiVersion(), 2, ());
+  TEST(!test.ShouldOptimizeRoutePoints(), ());
+  TEST(!test.ShouldStartRouteNavigation(), ());
+}
+
+UNIT_TEST(RouteApiV2HttpsDirWithWaypointsAndBikeMode)
+{
+  string const urlString =
+      "https://omaps.app/v2/dir?destination=47.38568,8.566878"
+      "&waypoints=47.395084,8.552692|47.3890,8.5580&mode=bike";
+
+  ParsedMapApi test(urlString);
+  TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(test.GetRoutePoints().size(), 4, ());
+  TEST(test.GetRoutePoints()[0].m_isMyPosition, ());
+  TEST_EQUAL(test.GetRoutePoints()[1].m_org, mercator::FromLatLon(47.395084, 8.552692), ());
+  TEST_EQUAL(test.GetRoutePoints()[2].m_org, mercator::FromLatLon(47.3890, 8.5580), ());
+  TEST_EQUAL(test.GetRoutePoints()[3].m_org, mercator::FromLatLon(47.38568, 8.566878), ());
+  TEST_EQUAL(test.GetRoutingType(), "bicycle", ());
+  TEST(!test.ShouldStartRouteNavigation(), ());
+}
+
+UNIT_TEST(RouteApiV2HttpsDirAcceptsCurrentLocationOrigin)
+{
+  string const urlString =
+      "https://omaps.app/v2/dir?origin=currentLocation&destination=47.38568,8.566878"
+      "&destination_name=Customer%20Depot&waypoints=47.395084,8.552692%7C47.3890,8.5580"
+      "%7C47.3920,8.5610%7C47.3810,8.5700%7C47.3820,8.5750"
+      "&waypoint_names=Pickup%201%7CPickup%202%7CPickup%203%7CPickup%204%7CPickup%205&mode=drive";
+
+  ParsedMapApi test(urlString);
+  TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(test.GetRoutePoints().size(), 7, ());
+  TEST(test.GetRoutePoints()[0].m_isMyPosition, ());
+  TEST_EQUAL(test.GetRoutePoints()[1].m_org, mercator::FromLatLon(47.395084, 8.552692), ());
+  TEST_EQUAL(test.GetRoutePoints()[1].m_name, "Pickup 1", ());
+  TEST_EQUAL(test.GetRoutePoints()[2].m_name, "Pickup 2", ());
+  TEST_EQUAL(test.GetRoutePoints()[3].m_name, "Pickup 3", ());
+  TEST_EQUAL(test.GetRoutePoints()[4].m_name, "Pickup 4", ());
+  TEST_EQUAL(test.GetRoutePoints()[5].m_name, "Pickup 5", ());
+  TEST_EQUAL(test.GetRoutePoints()[6].m_org, mercator::FromLatLon(47.38568, 8.566878), ());
+  TEST_EQUAL(test.GetRoutePoints()[6].m_name, "Customer Depot", ());
+  TEST_EQUAL(test.GetRoutingType(), "vehicle", ());
+  TEST(!test.ShouldStartRouteNavigation(), ());
+
+  ParsedMapApi kebab("om://v2/dir?origin=current-location&destination=1,1");
+  TEST_EQUAL(kebab.GetRequestType(), UrlType::Route, ());
+  TEST(kebab.GetRoutePoints()[0].m_isMyPosition, ());
+}
+
+UNIT_TEST(RouteApiV2RejectsTooManyWaypoints)
+{
+  string urlString = "om://v2/dir?origin=1,1&destination=2,2&waypoints=";
+  for (size_t i = 0; i < 101; ++i)
+  {
+    if (i != 0)
+      urlString += "|";
+    urlString += std::to_string(10 + i * 0.001) + "," + std::to_string(20 + i * 0.001);
+  }
+
+  ParsedMapApi test(urlString);
+  TEST_EQUAL(test.GetRequestType(), UrlType::Incorrect, ());
+}
+
+UNIT_TEST(RouteApiV2IgnoresFragmentParameters)
+{
+  for (auto const * prefix : {"om://", "om:///", "https://omaps.app//"})
+  {
+    auto const base = string(prefix) + "v2/dir";
+    ParsedMapApi test(base + "?destination=1,1#destination=2,2&mode=walking&origin=3,3&dir_action=navigate");
+    TEST_EQUAL(test.GetRequestType(), UrlType::Route, (prefix));
+    TEST_EQUAL(test.GetRoutePoints().size(), 2, (prefix));
+    TEST(test.GetRoutePoints()[0].m_isMyPosition, (prefix));
+    TEST_EQUAL(test.GetRoutePoints()[1].m_org, mercator::FromLatLon(1, 1), (prefix));
+    TEST_EQUAL(test.GetRoutingType(), "vehicle", (prefix));
+    TEST(!test.ShouldStartRouteNavigation(), (prefix));
+
+    ParsedMapApi fragmentOnly(base + "#destination=1,1");
+    TEST_EQUAL(fragmentOnly.GetRequestType(), UrlType::Incorrect, (prefix));
+  }
+}
+
+UNIT_TEST(RouteApiV2NavigationUsesCurrentPositionByDefault)
+{
+  string const urlString =
+      "om://v2/nav?destination=2,2&destination_name=Finish&mode=drive&optimize=true&origin_heading=90";
+
+  ParsedMapApi test(urlString);
+  TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(test.GetRoutePoints().size(), 2, ());
+  TEST(test.GetRoutePoints()[0].m_isMyPosition, ());
+  TEST_EQUAL(test.GetRoutePoints()[0].m_name, "", ());
+  TEST_EQUAL(test.GetRoutePoints()[1].m_org, mercator::FromLatLon(2, 2), ());
+  TEST_EQUAL(test.GetRoutePoints()[1].m_name, "Finish", ());
+  TEST_EQUAL(test.GetRoutingType(), "vehicle", ());
+  TEST(test.ShouldOptimizeRoutePoints(), ());
+  TEST(test.ShouldStartRouteNavigation(), ());
+  TEST_ALMOST_EQUAL_ABS(test.GetRouteStartDirection().x, 1.0, kEps, ());
+  TEST_ALMOST_EQUAL_ABS(test.GetRouteStartDirection().y, 0.0, kEps, ());
+}
+
+UNIT_TEST(RouteApiV2OriginDependsOnAction)
+{
+  for (auto const * origin : {"1,1", "not-a-coord"})
+  {
+    ParsedMapApi nav("om://v2/nav?destination=2,2&origin_name=Warehouse&origin=" + string(origin));
+    TEST_EQUAL(nav.GetRequestType(), UrlType::Route, (origin));
+    TEST(nav.GetRoutePoints().front().m_isMyPosition, (origin));
+    TEST(nav.GetRoutePoints().front().m_name.empty(), (origin));
+    TEST(nav.ShouldStartRouteNavigation(), (origin));
+  }
+
+  ParsedMapApi preview("om://v2/dir?origin=1,1&destination=2,2");
+  TEST_EQUAL(preview.GetRequestType(), UrlType::Route, ());
+  TEST(!preview.GetRoutePoints().front().m_isMyPosition, ());
+  TEST_EQUAL(preview.GetRoutePoints().front().m_org, mercator::FromLatLon(1, 1), ());
+  TEST(!preview.ShouldStartRouteNavigation(), ());
+  TEST_EQUAL(ParsedMapApi("om://v2/dir?origin=bad&destination=2,2").GetRequestType(), UrlType::Incorrect, ());
+}
+
+UNIT_TEST(RouteApiV2TransitIsPreviewOnly)
+{
+  for (auto const * request : {"nav?mode=transit", "dir?travelmode=transit&dir_action=navigate"})
+  {
+    ParsedMapApi api("om://v2/" + string(request) + "&origin=1,1&origin_name=Warehouse&destination=2,2");
+    TEST_EQUAL(api.GetRequestType(), UrlType::Route, (request));
+    TEST_EQUAL(api.GetRoutingType(), "transit", ());
+    TEST(api.GetRoutePoints().front().m_isMyPosition, ());
+    TEST(api.GetRoutePoints().front().m_name.empty(), (request));
+    TEST(!api.ShouldStartRouteNavigation(), (request));
+  }
+}
+
+UNIT_TEST(RouteApiV2RejectsMalformedNumbers)
+{
+  for (auto const * query :
+       {"destination=23.5%XX,4", "destination=2,2&origin_heading=36%xx0", "destination=2,2&waypoints=1,1%",
+        "destination=2,2&origin_heading=nan", "destination=2,2&origin_heading=361", "destination=2,2&origin_heading="})
+  {
+    ParsedMapApi api("om://v2/dir?" + string(query));
+    TEST_EQUAL(api.GetRequestType(), UrlType::Incorrect, (query));
+  }
+}
+
+UNIT_TEST(RouteApiV2IgnoresInvalidNamesWithoutShiftingStops)
+{
+  ParsedMapApi api(
+      "om://v2/dir?destination=4,4&origin_name=%FF&destination_name=Depot%00West"
+      "&waypoints=2,2%7c3,3&waypoint_names=caf%E9%7CCaf%C3%A9&ref_name=App%00Name");
+  TEST_EQUAL(api.GetRequestType(), UrlType::Route, ());
+  auto const & points = api.GetRoutePoints();
+  TEST_EQUAL(points.size(), 4, ());
+  TEST(points.front().m_name.empty(), ());
+  TEST(points[1].m_name.empty(), ());
+  TEST_EQUAL(points[2].m_name, "Café", ());
+  TEST(points.back().m_name.empty(), ());
+  TEST(api.GetAppName().empty(), ());
+}
+
+UNIT_TEST(RouteApiV2AllowsEmptyWaypoints)
+{
+  ParsedMapApi empty("om://v2/dir?origin=1,1&waypoints=&destination=2,2");
+  TEST_EQUAL(empty.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(empty.GetRoutePoints().size(), 2, ());
+  TEST_EQUAL(empty.GetRoutePoints()[0].m_org, mercator::FromLatLon(1, 1), ());
+  TEST_EQUAL(empty.GetRoutePoints()[1].m_org, mercator::FromLatLon(2, 2), ());
+
+  ParsedMapApi trailing("om://v2/dir?origin=1,1&waypoints=1.5,1.5|&destination=2,2");
+  TEST_EQUAL(trailing.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(trailing.GetRoutePoints().size(), 3, ());
+  TEST_EQUAL(trailing.GetRoutePoints()[1].m_org, mercator::FromLatLon(1.5, 1.5), ());
+
+  ParsedMapApi gap(
+      "om://v2/dir?origin=1,1&waypoints=1.5,1.5||2.5,2.5&waypoint_names=A|B|C"
+      "&waypoint_callbacks=app%3A%2F%2F1|app%3A%2F%2F2|app%3A%2F%2F3&destination=3,3");
+  TEST_EQUAL(gap.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(gap.GetRoutePoints().size(), 4, ());
+  TEST_EQUAL(gap.GetRoutePoints()[1].m_org, mercator::FromLatLon(1.5, 1.5), ());
+  TEST_EQUAL(gap.GetRoutePoints()[1].m_name, "A", ());
+  TEST_EQUAL(gap.GetRoutePoints()[1].m_callback, "app://1", ());
+  TEST_EQUAL(gap.GetRoutePoints()[2].m_org, mercator::FromLatLon(2.5, 2.5), ());
+  TEST_EQUAL(gap.GetRoutePoints()[2].m_name, "C", ());
+  TEST_EQUAL(gap.GetRoutePoints()[2].m_callback, "app://3", ());
+}
+
+UNIT_TEST(RouteApiV2TrimsListItemsAndNames)
+{
+  // Documented contract: surrounding whitespace on each list item is trimmed before
+  // emptiness and coordinate parse checks; names and callbacks are trimmed the same way.
+  ParsedMapApi spaced(
+      "om://v2/dir?origin=1,1&origin_name=%20Start%20&destination=4,4&destination_name=%20Finish%20"
+      "&destination_callback=%20app%3A%2F%2Ffinish%20&waypoints=2,2|%203,3%20|%20%20|3.5,3.5"
+      "&waypoint_names=%20A%20|%20B%20|drop|%20C%20"
+      "&waypoint_callbacks=%20app%3A%2F%2Fa%20|app%3A%2F%2Fb|drop|%20app%3A%2F%2Fc%20"
+      "&callback=%20app%3A%2F%2Fback%20&ref_name=%20Caller%20");
+  TEST_EQUAL(spaced.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(spaced.GetRoutePoints().size(), 5, ());
+  TEST_EQUAL(spaced.GetRoutePoints()[0].m_name, "Start", ());
+  TEST_EQUAL(spaced.GetRoutePoints()[1].m_org, mercator::FromLatLon(2, 2), ());
+  TEST_EQUAL(spaced.GetRoutePoints()[1].m_name, "A", ());
+  TEST_EQUAL(spaced.GetRoutePoints()[1].m_callback, "app://a", ());
+  TEST_EQUAL(spaced.GetRoutePoints()[2].m_org, mercator::FromLatLon(3, 3), ());
+  TEST_EQUAL(spaced.GetRoutePoints()[2].m_name, "B", ());
+  TEST_EQUAL(spaced.GetRoutePoints()[2].m_callback, "app://b", ());
+  TEST_EQUAL(spaced.GetRoutePoints()[3].m_org, mercator::FromLatLon(3.5, 3.5), ());
+  TEST_EQUAL(spaced.GetRoutePoints()[3].m_name, "C", ());
+  TEST_EQUAL(spaced.GetRoutePoints()[3].m_callback, "app://c", ());
+  TEST_EQUAL(spaced.GetRoutePoints()[4].m_name, "Finish", ());
+  TEST_EQUAL(spaced.GetRoutePoints()[4].m_callback, "app://finish", ());
+  TEST_EQUAL(spaced.GetAppName(), "Caller", ());
+  TEST_EQUAL(spaced.GetGlobalBackUrl(), "app://back", ());
+}
+
+UNIT_TEST(RouteApiV2CurrentPositionKeepsItsName)
+{
+  for (auto const * origin : {"", "&origin=currentLocation"})
+  {
+    ParsedMapApi api("om://v2/nav?destination=2,2&origin_name=Driver" + string(origin));
+    TEST_EQUAL(api.GetRequestType(), UrlType::Route, (origin));
+    TEST_EQUAL(api.GetRoutePoints().front().m_name, "Driver", (origin));
+  }
+}
+
+UNIT_TEST(RouteApiV2AcceptsHeadingBoundaries)
+{
+  ParsedMapApi north("om://v2/nav?destination=2,2&origin_heading=0");
+  TEST_EQUAL(north.GetRequestType(), UrlType::Route, ());
+  TEST_ALMOST_EQUAL_ABS(north.GetRouteStartDirection().x, 0.0, kEps, ());
+  TEST_ALMOST_EQUAL_ABS(north.GetRouteStartDirection().y, 1.0, kEps, ());
+
+  ParsedMapApi fullCircle("om://v2/nav?destination=2,2&origin_heading=360");
+  TEST_EQUAL(fullCircle.GetRequestType(), UrlType::Route, ());
+  TEST_ALMOST_EQUAL_ABS(fullCircle.GetRouteStartDirection().x, 0.0, kEps, ());
+  TEST_ALMOST_EQUAL_ABS(fullCircle.GetRouteStartDirection().y, 1.0, kEps, ());
+}
+
+UNIT_TEST(RouteApiV2CallbacksAndBikeMode)
+{
+  string const urlString =
+      "https://omaps.app/v2/dir?origin=1,1&destination=2,2"
+      "&destination_callback=app%3A%2F%2Ffinish&waypoints=1.5,1.5&waypoint_callbacks=app%3A%2F%2Fstop"
+      "&mode=bike&ref_name=DeliveryCo&callback=app%3A%2F%2Fback";
+
+  ParsedMapApi test(urlString);
+  TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(test.GetRoutePoints().size(), 3, ());
+  TEST_EQUAL(test.GetRoutePoints()[1].m_callback, "app://stop", ());
+  TEST_EQUAL(test.GetRoutePoints()[2].m_callback, "app://finish", ());
+  TEST_EQUAL(test.GetRoutingType(), "bicycle", ());
+  TEST_EQUAL(test.GetAppName(), "DeliveryCo", ());
+  TEST_EQUAL(test.GetGlobalBackUrl(), "app://back", ());
+
+  // Platforms consume the back URL after the first successful "return to caller" launch.
+  test.SetGlobalBackUrl({});
+  TEST(test.GetGlobalBackUrl().empty(), ());
+}
+
+UNIT_TEST(RouteApiV2DecodesCallbackPercentLiterally)
+{
+  // Callbacks decode like any other value: an encoded "%25" becomes a literal '%'. Android
+  // hands the decoded string to the receiving app as-is; iOS re-encodes the literal '%'
+  // before opening (see RoutePointCallbackURL).
+  string const urlString =
+      "om://v2/dir?origin=1,1&destination=3,3&waypoints=2,2"
+      "&waypoint_callbacks=app%3A%2F%2Fstop%3Fprogress%3D50%25&callback=app%3A%2F%2Fback%3Fprogress%3D100%25";
+
+  ParsedMapApi test(urlString);
+  TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(test.GetRoutePoints().size(), 3, ());
+  TEST_EQUAL(test.GetRoutePoints()[1].m_callback, "app://stop?progress=50%", ());
+  TEST_EQUAL(test.GetGlobalBackUrl(), "app://back?progress=100%", ());
+}
+
+UNIT_TEST(RouteApiV2ListsOnlyExecutableStopRecipients)
+{
+  ParsedMapApi api(
+      "om://v2/nav?destination=5,5&waypoints=1,1|2,2|3,3|4,4"
+      "&origin_callback=ignored://origin&callback=caller://back&ref_name=Trusted"
+      "&waypoint_callbacks=https://EXAMPLE.org:443/first?token=a|delivery://stop/2|file:///local|"
+      "https://trusted.org@another.org/stop&destination_callback=https://example.org/finish");
+  TEST_EQUAL(api.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(api.GetRouteCallbackRecipients(), "delivery:\nhttps://example.org", ());
+  TEST(api.GetRoutePoints().front().m_callback.empty(), ());
+  TEST(api.GetRoutePoints()[3].m_callback.empty(), ());
+  TEST(api.GetRoutePoints()[4].m_callback.empty(), ());
+
+  TEST_EQUAL(api.SetUrlAndParse("om://v2/dir?destination=1,2&callback=caller://back"), UrlType::Route, ());
+  TEST(api.GetRouteCallbackRecipients().empty(), ());
+}
+
+UNIT_TEST(RouteApiV2IgnoresInvalidReturnUrls)
+{
+  for (auto const * callback : {"relative/path", "FiLe:///local", "https://user@example.org/path"})
+  {
+    ParsedMapApi api("om://v2/dir?destination=2,2&callback=" + string(callback));
+    TEST_EQUAL(api.GetRequestType(), UrlType::Route, (callback));
+    TEST(api.GetGlobalBackUrl().empty(), (callback));
+  }
+}
+
+UNIT_TEST(RouteApiV2IgnoresInvalidCallbackTextWithoutShiftingStops)
+{
+  ParsedMapApi api(
+      "om://v2/dir?destination=4,4&destination_callback=app%3A%2F%2Fdone%3Fname%3D%FF"
+      "&origin_callback=app%3A%2F%2F%00origin&callback=%C3&waypoints=2,2|3,3"
+      "&waypoint_callbacks=%FF%7Capp%3A%2F%2Fstop%3Fname%3D%C3%A9");
+  TEST_EQUAL(api.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(api.GetRoutePoints().size(), 4, ());
+  TEST(api.GetRoutePoints().front().m_callback.empty(), ());
+  TEST(api.GetRoutePoints()[1].m_callback.empty(), ());
+  TEST_EQUAL(api.GetRoutePoints()[2].m_callback, "app://stop?name=é", ());
+  TEST(api.GetRoutePoints().back().m_callback.empty(), ());
+  TEST(api.GetGlobalBackUrl().empty(), ());
+}
+
+UNIT_TEST(RouteApiV2PreservesNestedCallbackQueryAndEscapes)
+{
+  ParsedMapApi api(
+      "om://v2/dir?destination=2,2&callback=app://cb?token=a=b&destination_callback=app%3A%2F%2Fdone%3Fdata%3D%25FF");
+  TEST_EQUAL(api.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(api.GetGlobalBackUrl(), "app://cb?token=a=b", ());
+  TEST_EQUAL(api.GetRoutePoints().back().m_callback, "app://done?data=%FF", ());
+}
+
+UNIT_TEST(RouteApiV2AcceptsEncodedAndRawPipeSeparators)
+{
+  ParsedMapApi raw(
+      "om://v2/dir?origin=1,1&destination=4,4&waypoints=2,2|3,3"
+      "&waypoint_callbacks=app%3A%2F%2Fone|app%3A%2F%2Ftwo");
+  TEST_EQUAL(raw.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(raw.GetRoutePoints().size(), 4, ());
+  TEST_EQUAL(raw.GetRoutePoints()[1].m_callback, "app://one", ());
+  TEST_EQUAL(raw.GetRoutePoints()[2].m_callback, "app://two", ());
+
+  ParsedMapApi encoded(
+      "om://v2/dir?origin=1,1&destination=4,4&waypoints=2,2%7C3,3"
+      "&waypoint_callbacks=app%3A%2F%2Fone%7Capp%3A%2F%2Ftwo");
+  TEST_EQUAL(encoded.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(encoded.GetRoutePoints().size(), 4, ());
+  TEST_EQUAL(encoded.GetRoutePoints()[1].m_org, mercator::FromLatLon(2, 2), ());
+  TEST_EQUAL(encoded.GetRoutePoints()[2].m_org, mercator::FromLatLon(3, 3), ());
+  TEST_EQUAL(encoded.GetRoutePoints()[1].m_callback, "app://one", ());
+  TEST_EQUAL(encoded.GetRoutePoints()[2].m_callback, "app://two", ());
+}
+
+UNIT_TEST(RouteApiV2SplitsEncodedCallbacksWithQueryStrings)
+{
+  ParsedMapApi three(
+      "om://v2/dir?origin=1,1&destination=5,5&waypoints=2,2|3,3|4,4"
+      "&waypoint_callbacks=app%3A%2F%2Fone%3Fid%3D1%7Capp%3A%2F%2Ftwo%3Fid%3D2%7Capp%3A%2F%2Fthree%3Fid%3D3");
+  TEST_EQUAL(three.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(three.GetRoutePoints().size(), 5, ());
+  TEST_EQUAL(three.GetRoutePoints()[1].m_callback, "app://one?id=1", ());
+  TEST_EQUAL(three.GetRoutePoints()[2].m_callback, "app://two?id=2", ());
+  TEST_EQUAL(three.GetRoutePoints()[3].m_callback, "app://three?id=3", ());
+
+  ParsedMapApi literal(
+      "om://v2/dir?origin=1,1&destination=4,4&waypoints=2,2|3,3"
+      "&waypoint_callbacks=app%3A%2F%2Fone%3Fid%3Da%257Cb%7Capp%3A%2F%2Ftwo");
+  TEST_EQUAL(literal.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(literal.GetRoutePoints().size(), 4, ());
+  TEST_EQUAL(literal.GetRoutePoints()[1].m_callback, "app://one?id=a%7Cb", ());
+  TEST_EQUAL(literal.GetRoutePoints()[2].m_callback, "app://two", ());
+}
+
+UNIT_TEST(RouteApiV2DoubleEncodedPipeStaysLiteral)
+{
+  ParsedMapApi name("om://v2/dir?origin=1,1&destination=3,3&waypoints=2,2&waypoint_names=Cafe%20A%257CB");
+  TEST_EQUAL(name.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(name.GetRoutePoints().size(), 3, ());
+  TEST_EQUAL(name.GetRoutePoints()[1].m_name, "Cafe A%7CB", ());
+}
+
+UNIT_TEST(RouteApiV2WaypointCallbacksFewerThanWaypoints)
+{
+  // Fewer callbacks than waypoints: the remaining stops keep no callback.
+  string const urlString =
+      "om://v2/dir?origin=1,1&destination=4,4&waypoints=2,2|3,3"
+      "&waypoint_callbacks=app%3A%2F%2Fstop";
+
+  ParsedMapApi test(urlString);
+  TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(test.GetRoutePoints().size(), 4, ());
+  TEST_EQUAL(test.GetRoutePoints()[1].m_callback, "app://stop", ());
+  TEST(test.GetRoutePoints()[2].m_callback.empty(), ());
+}
+
+UNIT_TEST(RouteApiV2SplitsWaypointNamesByLiteralSeparators)
+{
+  string const urlString =
+      "om://v2/nav?origin=1,1&destination=5,5&waypoints=2,2|3,3|4,4"
+      "&waypoint_names=Anna%2520Schmidt|Bauer%2520GmbH|M%25C3%25BCller%2520Family";
+
+  ParsedMapApi test(urlString);
+  TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(test.GetRoutePoints().size(), 5, ());
+  TEST_EQUAL(test.GetRoutePoints()[1].m_name, "Anna%20Schmidt", ());
+  TEST_EQUAL(test.GetRoutePoints()[2].m_name, "Bauer%20GmbH", ());
+  TEST_EQUAL(test.GetRoutePoints()[3].m_name, "M%C3%BCller%20Family", ());
+  // /v2/nav auto-starts from the current position; the explicit origin is ignored.
+  TEST(test.ShouldStartRouteNavigation(), ());
+
+  ParsedMapApi escaped(
+      "om://v2/dir?origin=1,1&destination=4,4&waypoints=2,2|3,3"
+      "&waypoint_names=C%2B%2B%20Cafe|Discount%2020%25");
+  TEST_EQUAL(escaped.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(escaped.GetRoutePoints().size(), 4, ());
+  TEST_EQUAL(escaped.GetRoutePoints()[1].m_name, "C++ Cafe", ());
+  TEST_EQUAL(escaped.GetRoutePoints()[2].m_name, "Discount 20%", ());
+
+  // Delimiter spellings can be mixed in one list.
+  ParsedMapApi encodedSeparators(
+      "om://v2/dir?destination=5,5&waypoints=1,1|2,2|3,3|4,4"
+      "&waypoint_names=Anna%7CBauer|Chen%7cDiaz");
+  TEST_EQUAL(encodedSeparators.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(encodedSeparators.GetRoutePoints().size(), 6, ());
+  TEST_EQUAL(encodedSeparators.GetRoutePoints()[1].m_name, "Anna", ());
+  TEST_EQUAL(encodedSeparators.GetRoutePoints()[2].m_name, "Bauer", ());
+  TEST_EQUAL(encodedSeparators.GetRoutePoints()[3].m_name, "Chen", ());
+  TEST_EQUAL(encodedSeparators.GetRoutePoints()[4].m_name, "Diaz", ());
+}
+
+UNIT_TEST(RouteApiV2AcceptsGoogleMapsDirectionAliases)
+{
+  string const urlString =
+      "om://v2/dir?api=1&origin=1,1&destination=2,2&travelmode=bicycling&dir_action=navigate"
+      "&avoid=tolls%2Chighways";
+
+  ParsedMapApi test(urlString);
+  TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(test.GetRoutingType(), "bicycle", ());
+  // dir_action=navigate makes this a nav request, so it auto-starts from the current
+  // position and ignores the explicit origin.
+  TEST(test.ShouldStartRouteNavigation(), ());
+
+  TEST(test.GetRoutePoints().front().m_isMyPosition, ());
+  for (auto const & [alias, type] : {pair{"drive", "vehicle"},
+                                     {"driving", "vehicle"},
+                                     {"car", "vehicle"},
+                                     {"vehicle", "vehicle"},
+                                     {"walk", "pedestrian"},
+                                     {"walking", "pedestrian"},
+                                     {"pedestrian", "pedestrian"},
+                                     {"bike", "bicycle"},
+                                     {"bicycling", "bicycle"},
+                                     {"bicycle", "bicycle"},
+                                     {"transit", "transit"}})
+  {
+    for (auto const * key : {"mode=", "travelmode="})
+    {
+      ParsedMapApi api("om://v2/dir?destination=2,2&" + string(key) + alias);
+      TEST_EQUAL(api.GetRequestType(), UrlType::Route, (key, alias));
+      TEST_EQUAL(api.GetRoutingType(), type, (key, alias));
+    }
+  }
+}
+
+UNIT_TEST(RouteApiV2HandlesMixedSignsAndAnyParameterOrder)
+{
+  string const urlString =
+      "om://v2/nav?destination=-34.0522,18.5610&mode=walk&waypoints=-33.95,18.50&origin=-33.9249,18.4241";
+
+  ParsedMapApi test(urlString);
+  TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
+  // /v2/nav auto-starts from the current position regardless of parameter order; the
+  // explicit origin is ignored, so the start point is my-position, not (-33.9249, ...).
+  TEST(test.ShouldStartRouteNavigation(), ());
+  TEST_EQUAL(test.GetRoutingType(), "pedestrian", ());
+  TEST_EQUAL(test.GetRoutePoints().size(), 3, ());
+  TEST(test.GetRoutePoints()[0].m_isMyPosition, ());
+  TEST_EQUAL(test.GetRoutePoints()[1].m_org, mercator::FromLatLon(-33.95, 18.50), ());
+  TEST_EQUAL(test.GetRoutePoints()[2].m_org, mercator::FromLatLon(-34.0522, 18.5610), ());
+}
+
+UNIT_TEST(RouteApiV2OptimizeFalsyValues)
+{
+  for (auto const & optimize : {"0", "false", ""})
+  {
+    ParsedMapApi test("om://v2/dir?destination=2,2&optimize=" + string(optimize));
+    TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
+    TEST(!test.ShouldOptimizeRoutePoints(), (optimize));
+  }
+}
+
+UNIT_TEST(RouteApiLegacyAllowsCommonAppAndCenterParams)
+{
+  ParsedMapApi test(
+      "om://route?appname=Foo&cll=1,2&sll=3,4&saddr=Start&dll=5,6&daddr=Finish&type=vehicle&backurl=app%3A%2F%2Fback");
+  TEST_EQUAL(test.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(test.GetAppName(), "Foo", ());
+  TEST_ALMOST_EQUAL_ABS(test.GetCenterLatLon().m_lat, 1.0, kEps, ());
+  TEST_ALMOST_EQUAL_ABS(test.GetCenterLatLon().m_lon, 2.0, kEps, ());
+  TEST_EQUAL(test.GetGlobalBackUrl(), "app://back", ());
+}
+
+UNIT_TEST(RouteApiLegacyIgnoresParametersOutsideTheSequence)
+{
+  ParsedMapApi api(
+      "om://route?type=ignored&saddr=ignored&sll=1,1&sll=9,9&saddr=A&dll=2,2&daddr=B&type=vehicle"
+      "&saddr=ignored&type=unknown&sll=3,3");
+  TEST_EQUAL(api.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(api.GetRoutePoints().size(), 2, ());
+  TEST_EQUAL(api.GetRoutePoints()[0].m_org, mercator::FromLatLon(1, 1), ());
+  TEST_EQUAL(api.GetRoutePoints()[0].m_name, "A", ());
+  TEST_EQUAL(api.GetRoutePoints()[1].m_name, "B", ());
+  TEST_EQUAL(api.GetRoutingType(), "vehicle", ());
+}
+
+UNIT_TEST(RouteApiV2RepeatedFieldsUseLastValue)
+{
+  ParsedMapApi api(
+      "om://v2/dir?destination=bad&destination=4,4&origin=bad&origin=1,1&mode=bad&travelmode=walk"
+      "&origin_heading=bad&origin_heading=90&waypoints=bad&waypoints=2,2|3,3"
+      "&waypoint_names=ignored&waypoint_names=A|B&waypoint_callbacks=ignored"
+      "&waypoint_callbacks=app%3A%2F%2Fa|app%3A%2F%2Fb");
+  TEST_EQUAL(api.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(api.GetRoutePoints().size(), 4, ());
+  TEST_EQUAL(api.GetRoutePoints()[1].m_name, "A", ());
+  TEST_EQUAL(api.GetRoutePoints()[2].m_name, "B", ());
+  TEST_EQUAL(api.GetRoutePoints()[1].m_callback, "app://a", ());
+  TEST_EQUAL(api.GetRoutePoints()[2].m_callback, "app://b", ());
+  TEST_EQUAL(api.GetRoutingType(), "pedestrian", ());
+
+  ParsedMapApi empty("om://v2/dir?destination=4,4&waypoints=2,2&waypoints=");
+  TEST_EQUAL(empty.GetRequestType(), UrlType::Route, ());
+  TEST_EQUAL(empty.GetRoutePoints().size(), 2, ());
+}
+
 UNIT_TEST(SearchApiSmoke)
 {
   string const urlString =
       "mapsme://search?query=Saint%20Hilarion&cll=35.3166654,33.2833322&locale=ru&map&appname=Organic%20Maps";
-  TEST(url::Url(urlString).IsValid(), ());
 
   ParsedMapApi test(urlString);
   TEST_EQUAL(test.GetRequestType(), UrlType::Search, ());
@@ -146,6 +693,7 @@ UNIT_TEST(MapApiInvalidUrl)
   TEST_EQUAL(test.SetUrlAndParse("mwm://"), UrlType::Incorrect, ("No parameters"));
   TEST_EQUAL(test.SetUrlAndParse("mapswithme://map?"), UrlType::Incorrect, ("No longtitude"));
   TEST_EQUAL(test.SetUrlAndParse("mapswithme://map?ll=1,2,3"), UrlType::Incorrect, ("Too many values for ll"));
+  TEST_EQUAL(test.SetUrlAndParse("om://map?ll=5%,24,3"), UrlType::Incorrect, ("Malformed percent escape"));
   TEST_EQUAL(test.SetUrlAndParse("mapswithme://fffff://map?ll=1,2"), UrlType::Incorrect, ());
   TEST_EQUAL(test.SetUrlAndParse("mapsme://map?LL=1,1"), UrlType::Incorrect, ("The parser is case sensitive"));
 }
@@ -171,6 +719,14 @@ UNIT_TEST(RouteApiInvalidUrl)
   TEST_EQUAL(test.SetUrlAndParse("mapswithme://route?type=vehicle"), UrlType::Incorrect, ());
   TEST_EQUAL(test.SetUrlAndParse("mapswithme://rout?sll=1,1&saddr=name0&dll=2,2&daddr=name1&type=vehicle"),
              UrlType::Incorrect, ());
+  TEST_EQUAL(test.SetUrlAndParse("om://route?ll=1,1&type=vehicle"), UrlType::Incorrect,
+             ("Legacy routes require sll and dll"));
+  TEST_EQUAL(test.SetUrlAndParse("om://v2/dir?origin=1,1&mode=drive"), UrlType::Incorrect,
+             ("V2 route requires destination"));
+  TEST_EQUAL(test.SetUrlAndParse("om://v2/nav?destination=2,2&mode=spaceship"), UrlType::Incorrect,
+             ("V2 route rejects unknown mode values"));
+  TEST_EQUAL(test.SetUrlAndParse("om://route?ll=1,1&saddr=name0&dll=2,2&daddr=name1&type=vehicle"), UrlType::Incorrect,
+             ("ll cannot replace sll"));
 }
 
 UNIT_TEST(MapApiLatLonLimits)
@@ -548,6 +1104,29 @@ UNIT_TEST(GlobalBackUrl)
     ParsedMapApi api("mwm://map?ll=1,2&n=PointName&backurl=%E6%88%91%E6%84%9Bmapswithme");
     TEST_EQUAL(api.GetGlobalBackUrl(), "我愛mapswithme://", ());
   }
+}
+
+UNIT_TEST(MapBackUrlPolicy)
+{
+  ParsedMapApi api("om://map?ll=1,2&backurl=app%3A%2F%2Fback");
+  TEST(api.HasMapBackUrl(), ());
+  api.SetGlobalBackUrl({});
+  TEST(!api.HasMapBackUrl(), ());
+
+  TEST_EQUAL(api.SetUrlAndParse("om://search?query=coffee&backurl=caller%3A%2F%2Fdone&backurl=other"), UrlType::Search,
+             ());
+  TEST_EQUAL(api.GetGlobalBackUrl(), "caller://done", ());
+  TEST(!api.HasMapBackUrl(), ());
+
+  // A map's version query does not turn it into the path-based v2 route API.
+  TEST_EQUAL(api.SetUrlAndParse("om://map?v=2&ll=1,2&backurl=app%3A%2F%2Fback"), UrlType::Map, ());
+  TEST(api.HasMapBackUrl(), ());
+  TEST_EQUAL(api.SetUrlAndParse("https://omaps.app/v2/nav?destination=1,2&callback=app%3A%2F%2Fback"), UrlType::Route,
+             ());
+  TEST(!api.HasMapBackUrl(), ());
+  TEST_EQUAL(api.GetGlobalBackUrl(), "app://back", ());
+  api.Reset();
+  TEST(!api.HasMapBackUrl(), ());
 }
 
 UNIT_TEST(VersionTest)

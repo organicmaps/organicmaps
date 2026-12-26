@@ -122,6 +122,10 @@ UNIT_TEST(Url_Decode)
   TEST_EQUAL(UrlDecode(enc3), orig3, ());
   TEST_EQUAL(UrlDecode(enc4), orig4, ());
   TEST_EQUAL(UrlDecode("123+Main+St,+Seattle,+WA+98101"), "123 Main St, Seattle, WA 98101", ());
+  TEST_EQUAL(UrlDecode("%"), "%", ());
+  TEST_EQUAL(UrlDecode("%2"), "%2", ());
+  TEST_EQUAL(UrlDecode("%XX%20"), "%XX ", ());
+  TEST_EQUAL(UrlDecode("%2%2B"), "%2+", ());
 }
 
 UNIT_TEST(Url_Invalid)

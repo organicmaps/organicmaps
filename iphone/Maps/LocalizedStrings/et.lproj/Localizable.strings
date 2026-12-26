@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Tagasi";
+
+/* Button text (should be short) */
 "cancel" = "Katkesta";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Kas soovid jagada saabumisi sellel marsruudil?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps võib need veebisaidid ja rakendused automaatselt avada, kui jõuad peatusesse või sihtkohta. See võib paljastada, millal ja kuhu sa jõudsid. Saad navigeerida ka ilma andmeid jagamata.";
 "dialog_routing_disclaimer_title" = "Teekonda järgides palun pea meeles:";
 "dialog_routing_disclaimer_priority" = "- Teeolud, liikluseeskirjad ja liiklusmärgid omavad alati prioriteeti tee juhatamise ees;";
 "dialog_routing_disclaimer_precision" = "- Kaart võib olla ebatäpne ja soovitatud teekond ei pruugi alati olla optimaalne viis sihtkohta jõudmiseks;";

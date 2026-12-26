@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Vissza";
+
+/* Button text (should be short) */
 "cancel" = "Mégse";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Megosztja az érkezéseket ezen az útvonalon?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Az Organic Maps automatikusan megnyithatja ezeket a webhelyeket és alkalmazásokat, amikor megérkezik egy megállóhoz vagy a célállomáshoz. Ez felfedheti, hogy mikor és hová érkezett. Navigálhat anélkül is, hogy megosztaná ezeket az adatokat.";
 "dialog_routing_disclaimer_title" = "Az útvonal követése során vegye figyelembe az alábbiakat:";
 "dialog_routing_disclaimer_priority" = "– Az útviszonyok, a közlekedési szabályok és a jelzőtáblák mindig elsőbbséget élveznek a navigációs útmutatással szemben;";
 "dialog_routing_disclaimer_precision" = "– A térkép pontatlan lehet és a javasolt útvonal lehetséges, hogy nem mindig a legoptimálisabb módja az úti cél elérésének;";

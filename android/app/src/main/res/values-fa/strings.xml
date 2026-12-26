@@ -324,6 +324,9 @@
     <string name="donate_description">نقشه‌های رایگان و بدون تبلیغات را به میلیون‌ها کاربر هدیه دهید!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">آیا می‌خواهید زمان رسیدن‌ها را در این مسیر به اشتراک بگذارید؟</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">وقتی به نقطهٔ توقف یا مقصدتان می‌رسید، Organic Maps می‌تواند این وب‌سایت‌ها و برنامه‌ها را به‌طور خودکار باز کند. این کار ممکن است زمان و مکان رسیدن شما را آشکار کند. می‌توانید بدون اشتراک‌گذاری این اطلاعات هم مسیریابی کنید.</string>
     <string name="dialog_routing_disclaimer_title">زمانی که مسیری را دنبال می کنید لطفا به یاد داشته باشید:</string>
     <string name="dialog_routing_disclaimer_priority">— شرایط جاده، قوانین راهنمایی و رانندگی و علائم جاده‌ای همیشه نسبت به راهنمایی‌های مسیریابی اولویت دارند؛</string>
     <string name="dialog_routing_disclaimer_precision">—نقشه ممکن است اشتباه باشد و مسیر پیشنهادی همیشه بهترین مسیر برای رسید به مقصد شما نباشد;</string>

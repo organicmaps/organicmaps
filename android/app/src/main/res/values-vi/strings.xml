@@ -324,6 +324,9 @@
     <string name="donate_description">Tặng bản đồ miễn phí không có quảng cáo cho hàng triệu người dùng!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Bạn có muốn chia sẻ thông tin về thời gian đến trên tuyến đường này không?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps có thể tự động mở các trang web và ứng dụng này khi bạn đến một điểm dừng hoặc điểm đến. Điều này có thể tiết lộ thời gian và địa điểm bạn đến. Bạn có thể điều hướng mà không cần chia sẻ thông tin.</string>
     <string name="dialog_routing_disclaimer_title">Khi đi theo tuyến đường, hãy lưu ý:</string>
     <string name="dialog_routing_disclaimer_priority">— Điều kiện đường, luật giao thông và biển báo đường bộ luôn được ưu tiên hơn lời khuyên định hướng;</string>
     <string name="dialog_routing_disclaimer_precision">— Bản đồ có thể không chính xác và tuyến đường được đề xuất có thể không luôn là cách tối ưu nhất để đi đến đích;</string>

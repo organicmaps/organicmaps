@@ -10,8 +10,6 @@ import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.R
 import app.organicmaps.base.BaseMwmToolbarFragment
 import app.organicmaps.sdk.Framework
-import app.organicmaps.sdk.R as SdkR
-import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.util.WindowInsetUtils.BaselinePaddingInsetsListener
@@ -41,22 +39,18 @@ class TransitDetailsFragment : BaseMwmToolbarFragment() {
             return root
         }
         val points = Framework.nativeGetRoutePoints()
-        val destination = points.lastOrNull { it.mPointType == RouteMarkType.Finish }?.let { title(it) }
+        val destination = points.lastOrNull {
+            it.mPointType == RouteMarkType.Finish
+        }?.let { routePointTitle(requireContext(), it) }
         // The user's added stops by intermediate index.
         val waypointNames = mutableMapOf<Int, String>()
         for (point in points) {
             if (point.mPointType != RouteMarkType.Intermediate) continue
-            title(point)?.let { waypointNames[point.mIntermediateIndex] = it }
+            routePointTitle(requireContext(), point)?.let { waypointNames[point.mIntermediateIndex] = it }
         }
         recycler.adapter = TransitDetailsAdapter(info.transitSteps.toList(), destination, waypointNames)
 
         return root
-    }
-
-    // A route point titled as the route points list titles it; null when it has no title.
-    private fun title(point: RouteMarkData): String? {
-        val title = if (point.mIsMyPosition) getString(SdkR.string.core_my_position) else point.mTitle
-        return title?.ifEmpty { null }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

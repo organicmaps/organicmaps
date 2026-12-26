@@ -98,9 +98,10 @@ public class OrganicMapsReadinessTest
     assertThrows(IllegalStateException.class, () -> controller.setEndPoint(finish));
     assertThrows(IllegalStateException.class, () -> controller.prepare(start, finish));
     assertThrows(IllegalStateException.class, () -> controller.prepare(start, finish, Router.Ruler));
+    assertThrows(IllegalStateException.class, () -> controller.prepareApiRoute(Router.Vehicle, false, false));
     assertThrows(IllegalStateException.class, controller::restoreRoute);
     assertThrows(IllegalStateException.class, controller::rebuildLastRoute);
-    assertThrows(IllegalStateException.class, controller::launchPlanning);
+    assertThrows(IllegalStateException.class, () -> controller.reorderRoutePoints(0, new int[] {1, 0}));
     assertEquals(0, Framework.nativeGetRoutePoints().length);
     assertEquals(RoutingController.BuildState.NONE, controller.getBuildState());
     assertFalse(controller.isPlanning());

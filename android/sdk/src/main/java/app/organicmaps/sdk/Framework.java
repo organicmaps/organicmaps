@@ -17,6 +17,7 @@ import app.organicmaps.sdk.routing.FollowedTrackInfo;
 import app.organicmaps.sdk.routing.JunctionInfo;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
+import app.organicmaps.sdk.routing.RoutePointCallbackListener;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.routing.RoutingListener;
 import app.organicmaps.sdk.routing.RoutingProgressListener;
@@ -194,6 +195,7 @@ public class Framework
   @NonNull
   public static native @RequestType int nativeParseAndSetApiUrl(String url);
   public static native ParsedRoutingData nativeGetParsedRoutingData();
+  public static native long nativeGetParsedApiRequestGeneration();
 
   // Custom raster background tiles (Settings -> Background Map tiles).
   public static native void nativeSetBackgroundTiles(boolean enabled, @NonNull String url, int cacheSizeMB,
@@ -214,6 +216,10 @@ public class Framework
   @Size(2)
   public static native double[] nativeGetParsedCenterLatLon();
   public static native @Nullable String nativeGetParsedBackUrl();
+  public static native boolean nativeHasMapBackUrl();
+
+  /// Consume the return URL after a successful launch.
+  public static native void nativeClearParsedBackUrl();
 
   /**
    * Clears the current map selection. Returns {@code true} only when restoring a previous transit-route selection;
@@ -248,6 +254,12 @@ public class Framework
   public static native void nativeCloseRouting();
 
   public static native void nativeBuildRoute();
+
+  /**
+   * Materializes the parsed route deep link as route points and starts the build in the
+   * core; the caller only drives UI state around it.
+   */
+  public static native void nativeExecuteRouteApiRequest(boolean allowStopCallbacks);
 
   public static native void nativeFollowRoute();
 
@@ -307,6 +319,8 @@ public class Framework
   /// Returns Vienna when the region's map or its sign-type metadata is unavailable.
   public static native @SpeedLimitSignType int nativeGetSpeedLimitSignType(double lat, double lon);
 
+  public static native void nativeSetRoutePointCallbackListener(@Nullable RoutePointCallbackListener listener);
+
   @Nullable
   /// @param[in] maxDistM Max distance between points in meters.
   public static native JunctionInfo[] nativeGetRouteJunctionPoints(double maxDistM);
@@ -351,19 +365,18 @@ public class Framework
 
   public static native void nativeShowCountry(String countryId, boolean zoomToDownloadButton);
 
-  public static boolean addRoutePoint(RouteMarkData point, boolean allowOptimization)
-  {
-    return Framework.nativeAddRoutePoint(point.mTitle, point.mSubtitle, point.mPointType, point.mIsMyPosition,
-                                         point.mLat, point.mLon, allowOptimization);
-  }
-
   public static native boolean nativeAddRoutePoint(String title, String subtitle, @NonNull RouteMarkType markType,
                                                    boolean isMyPosition, double lat, double lon,
                                                    boolean allowOptimization);
 
-  public static native void nativeReplaceRoutePoint(String title, String subtitle, @NonNull RouteMarkType markType,
-                                                    int intermediateIndex, boolean isMyPosition, double lat,
-                                                    double lon);
+  public static native long nativeGetRouteRevision();
+
+  public static native boolean nativeReorderRoutePoints(long revision, @NonNull int[] order);
+
+  public static native boolean nativeIsRouteStartMyPosition();
+
+  public static native boolean nativeReplaceRoutePoint(long markId, String title, String subtitle, boolean isMyPosition,
+                                                       double lat, double lon);
 
   /**
    * Appends the point to the end of the route: the current finish becomes the last intermediate point and
@@ -389,8 +402,6 @@ public class Framework
 
   @NonNull
   public static native RouteMarkData[] nativeGetRoutePoints();
-
-  public static native void nativeMoveRoutePoint(int currentIndex, int targetIndex);
 
   /**
    * Reverses the complete route, including intermediate points.

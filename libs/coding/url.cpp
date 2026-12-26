@@ -137,8 +137,14 @@ std::string UrlDecode(std::string_view encodedUrl)
   {
     if (encodedUrl[i] == '%')
     {
-      result += FromHex(encodedUrl.substr(i + 1, 2));
-      i += 2;
+      auto const byte = FromHex(encodedUrl.substr(i + 1, 2));
+      if (byte.empty())
+        result += '%';
+      else
+      {
+        result += byte;
+        i += 2;
+      }
     }
     else if (encodedUrl[i] == '+')
     {

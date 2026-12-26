@@ -32,6 +32,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -107,6 +108,8 @@ struct RouteElevationData
 class RoutingManager final
 {
 public:
+  using RoutePointCallback = std::function<void(std::string const &)>;
+
   class Delegate
   {
   public:
@@ -170,20 +173,30 @@ public:
   routing::RouterType GetRouter() const { return m_currentRouterType; }
   bool IsRoutingActive() const { return m_routingSession.IsActive(); }
   bool IsRouteBuilt() const { return m_routingSession.IsBuilt(); }
-  bool IsRouteBuilding() const { return m_routingSession.IsBuilding(); }
+  bool IsWaitingForApiPosition() const { return m_pendingApiRoute != nullptr; }
+  bool IsRouteBuilding() const { return IsWaitingForApiPosition() || m_routingSession.IsBuilding(); }
   bool IsRouteRebuildingOnly() const { return m_routingSession.IsRebuildingOnly(); }
   bool IsRouteFinished() const { return m_routingSession.IsFinished(); }
   bool IsOnRoute() const { return m_routingSession.IsOnRoute(); }
   bool IsRoutingFollowing() const { return m_routingSession.IsFollowing(); }
   bool IsRouteValid() const { return m_routingSession.IsRouteValid(); }
+  /// Identifies the itinerary across edits, builds, and closure, including identical replacement requests.
+  uint64_t GetRouteRevision() const
+  {
+    CHECK_THREAD_CHECKER(m_threadChecker, ());
+    return m_routeRevision;
+  }
   // Requires routing initialization and a regular routing mode; builds from editable route points.
   void BuildRoute(uint32_t timeoutSec = routing::RouterDelegate::kNoTimeout);
+  /// Replaces the itinerary and builds a full-route preview with the requested initial direction.
+  void BuildApiRoute(routing::RouterType type, std::vector<RouteMarkData> points, bool optimize,
+                     m2::PointD const & startDirection, bool positionPending);
+  /// A new link or leaving the app invalidates a navigation request waiting for its origin.
+  void CancelPendingApiRoute();
   bool HaveRoutePlanningOptionsChanged() const;
   void SetUserCurrentPosition(m2::PointD const & position);
   void ResetRoutingSession();
-  // FollowRoute has a bug where the router follows the route even if the method hads't been called.
-  // This method was added because we do not want to break the behaviour that is familiar to our
-  // users.
+  // Built routes track progress before Start too. Explicit-origin previews opt out of that tracking.
   bool DisableFollowMode();
   kml::TrackId SaveRoute();
 
@@ -287,6 +300,7 @@ public:
   }
 
   Callbacks & GetCallbacksForTests() { return m_callbacks; }
+
   /// Consume the initial track approach without polling maneuver or departure speech.
   std::string GenerateTrackApproachNotification();
 
@@ -304,26 +318,29 @@ public:
   /// mark. optimize places only the new stop at the predicted position (needs both endpoints, ignored in Ruler mode,
   /// still applied while following). Returns false when a new point cannot be added at capacity.
   bool AddRoutePoint(RouteMarkData && markData, bool optimize);
-  /// Replaces an existing slot without optimization. If the target is gone, adds the point normally; otherwise the
-  /// target slot's current type overrides markData.
-  void ReplaceRoutePoint(RouteMarkType type, size_t intermediateIndex, RouteMarkData && markData);
+  /// A pending pick follows its mark through optimization. A removed mark cancels the pick.
+  bool ReplaceRoutePoint(kml::MarkId id, RouteMarkData && markData);
   /// Reorders stops after the last passed mark in place, keeping endpoints, passed marks, and earlier stops fixed.
   /// Returns whether the order changed; the caller rebuilds. No-op while following, in Ruler mode, or without
   /// both endpoints.
   bool OptimizeRoutePoints();
+
   bool ContinueRouteToPoint(RouteMarkData && markData);
   std::vector<RouteMarkData> GetRoutePoints() const;
+  /// Attach only while a UI can open links. Attaching delivers the latest pending stop callback.
+  void SetRoutePointCallback(RoutePointCallback && callback);
   size_t GetRoutePointsCount() const;
   void RemoveRoutePoint(RouteMarkType type, size_t intermediateIndex = 0);
   void RemoveRoutePoints();
   void RemoveIntermediateRoutePoints();
   void RemovePassedRoutePoints();
   void MoveRoutePoint(size_t currentIndex, size_t targetIndex);
-  void MoveRoutePoint(RouteMarkType currentType, size_t currentIntermediateIndex, RouteMarkType targetType,
-                      size_t targetIntermediateIndex);
   /// Reverses the complete route, including intermediate points. Returns false without changing points if either
   /// endpoint is missing.
   bool ReverseRoutePoints();
+  /// order[i] is the current index of the point to put at position i.
+  /// Returns false without changes if a delayed drop targets a stale revision.
+  bool ReorderRoutePoints(uint64_t revision, std::span<int const> order);
   void HideRoutePoint(RouteMarkType type, size_t intermediateIndex = 0);
   bool CouldAddIntermediatePoint() const;
   bool IsMyPosition(RouteMarkType type, size_t intermediateIndex = 0);
@@ -384,6 +401,10 @@ private:
   struct FollowSession;
 
   void SetRouterImpl(routing::RouterType type);
+  void ReplaceRoutePoints(routing::RouterType type, std::vector<RouteMarkData> points, bool optimize);
+  void BuildRouteImpl(uint32_t timeoutSec, m2::PointD const & startDirection, bool fitToViewport);
+  void AdvanceRouteRevision();
+  void FinishPositionWait(routing::RouterResultCode code);
 
   FollowTrackResult CheckFollowedTrackEditable(bool allowFollowing = false) const;
   bool IsPreviewingTrack() const { return m_followSession && !IsRoutingFollowing(); }
@@ -444,13 +465,15 @@ private:
   /// Places |added| among the unpassed stops, keeping their relative order, or re-inserts all of them if it is null.
   /// Returns whether any stop index changed.
   bool ReorderIntermediatePoints(RoutePointsLayout & layout, RouteMarkPoint const * added);
+  void FlushRoutePointCallback();
 
-  m2::RectD ShowPreviewSegments(std::vector<RouteMarkData> const & routePoints);
+  void ShowPreviewSegments(std::vector<RouteMarkData> const & routePoints);
   void HidePreviewSegments();
 
   void SetSubroutesVisibility(bool visible);
 
   void CancelRecommendation(Recommendation recommendation);
+  void ClearRoutePoints();
 
   std::vector<RouteMarkData> ReadAndDeleteSavedRoutePoints() const;
   std::vector<RouteMarkData> GetRoutePointsToSave() const;
@@ -493,6 +516,12 @@ private:
 
   std::vector<dp::DrapeID> m_drapeSubroutes;
   mutable std::mutex m_drapeSubroutesMutex;
+  RoutePointCallback m_routePointCallback;
+  std::vector<std::string> m_reachedRoutePointCallbacks;
+  // Latest stop awaiting a foreground UI; replacement itineraries discard it.
+  std::string m_pendingRoutePointCallback;
+  // Imported itineraries request a full-route preview; ordinary stop edits keep the current viewport.
+  bool m_fitRouteToViewport = false;
 
   std::unique_ptr<location::GpsInfo> m_gpsInfoCache;
 
@@ -503,6 +532,14 @@ private:
     std::vector<RouteMarkData> m_routeMarks;
   };
   std::map<uint32_t, RoutePointsTransaction> m_routePointsTransactions;
+  // Identifies the plan for route observers and delayed navigation confirmations.
+  uint64_t m_routeRevision = 0;
+  struct PendingApiRoute
+  {
+    m2::PointD m_startDirection;
+    bool m_optimize;
+  };
+  std::shared_ptr<PendingApiRoute> m_pendingApiRoute;
   std::chrono::steady_clock::time_point m_loadRoutePointsTimestamp;
   std::map<std::string, m2::PointF> m_transitSymbolSizes;
 

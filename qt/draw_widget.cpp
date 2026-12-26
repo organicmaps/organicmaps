@@ -504,12 +504,8 @@ void DrawWidget::SubmitFakeLocationPoint(m2::PointD const & pt)
   auto & routingManager = m_framework.GetRoutingManager();
   if (routingManager.IsRoutingActive())
   {
-    /// Immediate update of the position in Route to get updated FollowingInfo state for visual debugging.
-    /// m_framework.OnLocationUpdate calls RoutingSession::OnLocationPositionChanged
-    /// with delay several times according to interpolation.
-    /// @todo Write log when the final point will be reached and
-    /// RoutingSession::OnLocationPositionChanged will be called the last time.
-    routingManager.RoutingSession().OnLocationPositionChanged(qt::common::MakeGpsInfo(point));
+    // Visual debugging needs the current fix before the interpolated updates arrive.
+    routingManager.CheckLocationForRouting(qt::common::MakeGpsInfo(point));
 
     routing::FollowingInfo loc;
     routingManager.GetRouteFollowingInfo(loc);

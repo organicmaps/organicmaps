@@ -1525,6 +1525,7 @@ void Framework::MemoryWarning()
 
 void Framework::EnterBackground()
 {
+  m_routingManager.CancelPendingApiRoute();
   m_usageStats.EnterBackground();
 
   if (m_drapeEngine)
@@ -2333,8 +2334,7 @@ void Framework::SetWidgetLayout(gui::TWidgetsLayoutInfo && layout)
 
 Framework::ParsedRoutingData Framework::GetParsedRoutingData() const
 {
-  return Framework::ParsedRoutingData(m_parsedMapApi.GetRoutePoints(),
-                                      routing::FromString(m_parsedMapApi.GetRoutingType()));
+  return {routing::FromString(m_parsedMapApi.GetRoutingType()), m_parsedMapApi.ShouldStartRouteNavigation()};
 }
 
 url_scheme::SearchRequest Framework::GetParsedSearchRequest() const

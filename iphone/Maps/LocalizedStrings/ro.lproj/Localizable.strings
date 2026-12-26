@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Înapoi";
+
+/* Button text (should be short) */
 "cancel" = "Anulare";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Doriți să partajați informațiile privind sosirile pe această rută?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps poate deschide automat aceste site-uri și aplicații atunci când ajungeți la un punct intermediar sau la destinație. Acest lucru poate dezvălui când și unde ați ajuns. Puteți naviga fără a partaja aceste informații.";
 "dialog_routing_disclaimer_title" = "Când parcurgi traseul, ai în vedere următoarele:";
 "dialog_routing_disclaimer_priority" = "— Condițiile de drum, legile și semnele rutiere sunt mai importante decât indicațiile navigatorului;";
 "dialog_routing_disclaimer_precision" = "— Harta poate conține greșeli, iar traseul sugerat pentru a ajunge la destinație nu e întotdeauna cel mai bun;";

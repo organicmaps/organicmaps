@@ -27,7 +27,51 @@
 #include "platform/local_country_file_utils.hpp"
 #include "platform/localization.hpp"
 
+#include <utility>
+
 using namespace routing;
+
+namespace
+{
+enum class RouteBuildAction
+{
+  Preview,
+  Start,
+  Resume
+};
+
+// The core decodes callback parameters once. Normalize URL characters while preserving
+// existing percent escapes, which can encode nested URL data.
+NSURL * RoutePointCallbackURL(NSString * callbackString)
+{
+  if (callbackString.length == 0)
+    return nil;
+
+  static NSRegularExpression * danglingPercent =
+      [NSRegularExpression regularExpressionWithPattern:@"%(?![0-9A-Fa-f]{2})" options:0 error:nil];
+  NSString * fixed = [danglingPercent stringByReplacingMatchesInString:callbackString
+                                                               options:0
+                                                                 range:NSMakeRange(0, callbackString.length)
+                                                          withTemplate:@"%25"];
+  // RFC 3986 unreserved + gen-delims + sub-delims + '%'.
+  static NSCharacterSet * allowed = [NSCharacterSet
+      characterSetWithCharactersInString:@"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+                                         @"-._~:/?#[]@!$&'()*+,;=%"];
+  NSString * encoded = [fixed stringByAddingPercentEncodingWithAllowedCharacters:allowed];
+  return encoded ? [NSURL URLWithString:encoded] : nil;
+}
+
+void OpenRoutePointCallback(std::string const & callback)
+{
+  ASSERT(NSThread.isMainThread, ());
+  NSURL * url = RoutePointCallbackURL(@(callback.c_str()));
+  if (!url)
+    return;
+
+  [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
+}
+
+}  // namespace
 
 @interface MWMFollowedTrackInfo ()
 
@@ -59,7 +103,7 @@ using namespace routing;
 @property(nonatomic) uint32_t routeManagerTransactionId;
 @property(nonatomic) BOOL canAutoAddLastLocation;
 @property(nonatomic) BOOL isRestoreProcessCompleted;
-@property(nonatomic) BOOL resumeFollowingAfterBuild;
+@property(nonatomic) RouteBuildAction actionAfterBuild;
 
 + (MWMRouter *)router;
 
@@ -165,7 +209,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   auto const result = GetFramework().GetRoutingManager().NavigateTrack(trackId);
   if (result == FollowTrackResult::Ok)
   {
-    [self router].resumeFollowingAfterBuild = NO;
+    [self router].actionAfterBuild = RouteBuildAction::Preview;
     [self hideNavigationMapControls];
     [[MWMCarPlayService shared] preservePhoneTrackSession];
   }
@@ -196,6 +240,13 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 {
   auto const info = GetFramework().GetRoutingManager().GetFollowedTrackInfo();
   return info ? [[MWMFollowedTrackInfo alloc] initWithCoreInfo:*info] : nil;
+}
+
++ (BOOL)requiresPhoneRoutePresentation
+{
+  return GetFramework().GetRoutingManager().IsWaitingForApiPosition() ||
+         [self router].actionAfterBuild == RouteBuildAction::Start ||
+         MapViewController.sharedController.alertController.hasPendingRoutingDecision;
 }
 
 + (BOOL)isRoutingActive
@@ -290,6 +341,20 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
     [MWMBookmarksManager.sharedManager addObserver:self];
     _canAutoAddLastLocation = YES;
     _isRestoreProcessCompleted = NO;
+    if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive)
+      GetFramework().GetRoutingManager().SetRoutePointCallback(&OpenRoutePointCallback);
+    [NSNotificationCenter.defaultCenter
+        addObserverForName:UIApplicationDidBecomeActiveNotification
+                    object:nil
+                     queue:NSOperationQueue.mainQueue
+                usingBlock:^(NSNotification *) {
+                  GetFramework().GetRoutingManager().SetRoutePointCallback(&OpenRoutePointCallback);
+                }];
+    [NSNotificationCenter.defaultCenter
+        addObserverForName:UIApplicationWillResignActiveNotification
+                    object:nil
+                     queue:NSOperationQueue.mainQueue
+                usingBlock:^(NSNotification *) { GetFramework().GetRoutingManager().SetRoutePointCallback({}); }];
   }
   return self;
 }
@@ -304,7 +369,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 + (void)unsubscribeFromEvents
 {
   MWMRouter * router = [self router];
-  router.resumeFollowingAfterBuild = NO;
+  router.actionAfterBuild = RouteBuildAction::Preview;
   [MWMFrameworkListener removeObserver:router];
   [MWMLocationManager removeObserver:router];
   [MWMBookmarksManager.sharedManager removeObserver:router];
@@ -405,24 +470,13 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
     NSAssert(NO, @"Target point can not be nil");
     return;
   }
-  if (point.type == MWMRoutePointTypeStart)
-  {
-    [self buildFromPoint:newPoint bestRouter:NO];
+  if (!GetFramework().GetRoutingManager().ReplaceRoutePoint(point.markId, newPoint.routeMarkData))
     return;
-  }
-  if (point.type == MWMRoutePointTypeFinish)
-  {
-    // Destination setup can add the current location when this is the only route point.
-    [self buildToPoint:newPoint bestRouter:NO];
-    return;
-  }
-
-  auto & routingManager = GetFramework().GetRoutingManager();
-  RouteMarkData pt = point.routeMarkData;
-  RouteMarkData newPt = newPoint.routeMarkData;
-  routingManager.ReplaceRoutePoint(pt.m_pointType, pt.m_intermediateIndex, std::move(newPt));
   [[MWMNavigationDashboardManager sharedManager] onRoutePointsUpdated];
-  [self rebuildWithBestRouter:NO];
+  if (point.type == MWMRoutePointTypeFinish)
+    [self rebuildAfterSettingDestinationWithBestRouter:NO];
+  else
+    [self rebuildWithBestRouter:NO];
 }
 
 + (void)reverseRoute
@@ -498,29 +552,56 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
     return;
   [self leaveTrackFollowIfNeeded];
   [self addPoint:finishPoint];
+  [self rebuildAfterSettingDestinationWithBestRouter:bestRouter];
+}
+
++ (void)rebuildAfterSettingDestinationWithBestRouter:(BOOL)bestRouter
+{
   if (![self startPoint] && [MWMLocationManager lastLocation] && [MWMRouter router].canAutoAddLastLocation)
     [self addPoint:[[MWMRoutePoint alloc] initWithLastLocationAndType:MWMRoutePointTypeStart intermediateIndex:0]];
   if ([self startPoint] && [self finishPoint])
     [self rebuildWithBestRouter:bestRouter];
 }
 
-+ (void)buildApiRouteWithType:(MWMRouterType)type
-                   startPoint:(MWMRoutePoint *)startPoint
-                  finishPoint:(MWMRoutePoint *)finishPoint
++ (void)buildApiRoute
 {
-  if (!startPoint || !finishPoint)
-    return;
-
-  // Notify mark observers only after both endpoints have replaced the itinerary.
+  auto & framework = GetFramework();
+  auto const & recipients = framework.GetApiDataHolder().GetRouteCallbackRecipients();
+  if (recipients.empty())
   {
-    auto editSession = GetFramework().GetBookmarkManager().GetEditSession();
-    [self doStop:YES];
-    GetFramework().GetRoutingManager().SetRouter(coreRouterType(type));
-    [self addPoint:startPoint];
-    [self addPoint:finishPoint];
+    [self resetRoutePresentation];
+    [self executeApiRouteAllowingCallbacks:NO];
+    return;
   }
 
-  [self rebuildWithBestRouter:NO];
+  // Neither the previous trip nor its pending prompts should survive the new link.
+  [self stopRouting];
+  auto const generation = framework.GetParsedApiRequestGeneration();
+  auto const revision = framework.GetRoutingManager().GetRouteRevision();
+  [[MWMAlertViewController activeAlertController]
+      presentRouteSharingAlertWithRecipients:@(recipients.c_str())
+                                  completion:^(BOOL allow) {
+                                    auto & current = GetFramework();
+                                    if (generation == current.GetParsedApiRequestGeneration() &&
+                                        revision == current.GetRoutingManager().GetRouteRevision())
+                                      [self executeApiRouteAllowingCallbacks:allow];
+                                  }];
+}
+
++ (void)executeApiRouteAllowingCallbacks:(BOOL)allow
+{
+  auto & framework = GetFramework();
+  auto const & rm = framework.GetRoutingManager();
+  bool const wasFollowingTrack = rm.IsFollowingTrack();
+  [self router].actionAfterBuild =
+      framework.GetApiDataHolder().ShouldStartRouteNavigation() ? RouteBuildAction::Start : RouteBuildAction::Preview;
+  // Validation can fail synchronously. Install a fresh dashboard before entering the core.
+  [[MWMMapViewControlsManager manager] onRouteRebuildKeepingNavigation:NO];
+  framework.ExecuteRouteApiRequest(allow);
+  if (wasFollowingTrack)
+    [[MWMCarPlayService shared] phoneTrackSessionDidEnd];
+  [MWMThemeManager invalidate];
+  [[MWMNavigationDashboardManager sharedManager] onRoutePointsUpdated];
 }
 
 + (void)rebuildWithBestRouter:(BOOL)bestRouter
@@ -542,12 +623,13 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   }
 
   MWMRouter * router = [self router];
-  // Carry a pending resume over to a newer edit only while the previous build is running.
-  router.resumeFollowingAfterBuild =
+  // Consecutive edits can resume guidance, but editing a pending link cancels automatic Start.
+  bool const resume =
       ![MWMCarPlayService shared].isCarPlayRoutingActive &&
-      (rm.IsRoutingFollowing() || (router.resumeFollowingAfterBuild && rm.IsRouteBuilding())) &&
+      (rm.IsRoutingFollowing() || (router.actionAfterBuild == RouteBuildAction::Resume && rm.IsRouteBuilding())) &&
       rm.IsMyPosition(RouteMarkType::Start);
-  [[MWMMapViewControlsManager manager] onRouteRebuildKeepingNavigation:router.resumeFollowingAfterBuild];
+  router.actionAfterBuild = resume ? RouteBuildAction::Resume : RouteBuildAction::Preview;
+  [[MWMMapViewControlsManager manager] onRouteRebuildKeepingNavigation:resume];
   rm.BuildRoute();
 }
 
@@ -575,6 +657,11 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
     [tts playTurnNotifications:@[@(approach.c_str())]];
 }
 
++ (NSURL *)callbackURLFromString:(NSString *)callbackString
+{
+  return RoutePointCallbackURL(callbackString);
+}
+
 + (void)start
 {
   auto const doStart = ^{
@@ -599,17 +686,13 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
     // A map change can cancel the route while the disclaimer is shown.
     if (!rm.IsRouteValid())
       return;
-    auto const routePoints = rm.GetRoutePoints();
-    if (routePoints.size() >= 2)
+    if (rm.GetRoutePointsCount() >= 2)
     {
-      auto p1 = [[MWMRoutePoint alloc] initWithRouteMarkData:routePoints.front()];
-      auto p2 = [[MWMRoutePoint alloc] initWithRouteMarkData:routePoints.back()];
-
       CLLocation * lastLocation = [MWMLocationManager lastLocation];
-      if (p1.isMyPosition && lastLocation)
+      if (rm.IsMyPosition(RouteMarkType::Start) && lastLocation)
       {
         [[MWMRoutingManager routingManager] startRoute];
-        [[MWMMapViewControlsManager manager] onRouteStart];
+        [self showNavigationMapControls];
       }
       else
       {
@@ -617,10 +700,14 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
         // restoreRouteIfNeeded.
         [self saveRoute];
 
-        BOOL const needToRebuild = lastLocation && [MWMLocationManager isStarted] && !p2.isMyPosition;
+        BOOL const needToRebuild =
+            lastLocation && [MWMLocationManager isStarted] && !rm.IsMyPosition(RouteMarkType::Finish);
+        auto const revision = rm.GetRouteRevision();
 
         [[MWMAlertViewController activeAlertController]
             presentPoint2PointAlertWithOkBlock:^{
+              if (revision != GetFramework().GetRoutingManager().GetRouteRevision())
+                return;
               [self buildFromPoint:[[MWMRoutePoint alloc] initWithLastLocationAndType:MWMRoutePointTypeStart
                                                                     intermediateIndex:0]
                         bestRouter:NO];
@@ -636,26 +723,35 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   }
   else
   {
+    auto const revision = GetFramework().GetRoutingManager().GetRouteRevision();
     [[MWMAlertViewController activeAlertController] presentRoutingDisclaimerAlertWithOkBlock:^{
-      doStart();
+      // A second link may have replaced the route while the alert was open.
+      if (revision != GetFramework().GetRoutingManager().GetRouteRevision())
+        return;
       [MWMSettings setRoutingDisclaimerApproved];
+      doStart();
     }];
   }
 }
 
-+ (void)stop:(BOOL)removeRoutePoints
++ (void)resetRoutePresentation
 {
-  // End transit previews even when quick actions stop without an active route.
+  [MapViewController.sharedController.alertController retireRoutingAlerts];
   GetFramework().HideRouteTransitIfNeeded();
   GetFramework().DeactivateMapSelection();
-  [self doStop:removeRoutePoints];
   [self hideNavigationMapControls];
-  [MWMRouter router].canAutoAddLastLocation = YES;
+  [self router].canAutoAddLastLocation = YES;
+}
+
++ (void)stop:(BOOL)removeRoutePoints
+{
+  [self doStop:removeRoutePoints];
+  [self resetRoutePresentation];
 }
 
 + (void)doStop:(BOOL)removeRoutePoints
 {
-  [self router].resumeFollowingAfterBuild = NO;
+  [self router].actionAfterBuild = RouteBuildAction::Preview;
   [[MWMRoutingManager routingManager] stopRoutingAndRemoveRoutePoints:removeRoutePoints];
   if (removeRoutePoints)
     [[MWMRoutingManager routingManager] deleteSavedRoutePoints];
@@ -676,7 +772,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   if (type == MWMRouterTypePublicTransport)
     [navManager updateTransitInfo:rm.GetTransitRouteInfo()];
   else
-    [navManager updateFollowingInfo:info routePoints:[MWMRouter points] type:type];
+    [navManager updateFollowingInfo:info type:type];
 }
 
 #pragma mark - MWMLocationObserver
@@ -691,8 +787,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 
 - (void)onRouteReady:(BOOL)hasWarnings
 {
-  BOOL const resumeFollowing = self.resumeFollowingAfterBuild;
-  self.resumeFollowingAfterBuild = NO;
+  auto const action = std::exchange(_actionAfterBuild, RouteBuildAction::Preview);
   auto & rm = GetFramework().GetRoutingManager();
   if (rm.IsFollowingTrack())
   {
@@ -708,7 +803,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   {
     [MWMRouter disableFollowMode];
   }
-  else if (resumeFollowing)
+  else if (action == RouteBuildAction::Resume)
   {
     // Disconnecting before CarPlay starts its session leaves the route active and the phone controls closed.
     auto const state = MWMNavigationDashboardManager.sharedManager.state;
@@ -719,20 +814,26 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
       [MWMRouter showNavigationMapControls];
   }
 
+  auto const revision = rm.GetRouteRevision();
   [[MWMMapViewControlsManager manager] onRouteReady:hasWarnings];
   [self updateFollowingInfo];
+  if (action == RouteBuildAction::Start && revision == rm.GetRouteRevision())
+    [MWMRouter start];
 }
 
 - (void)processRouteBuilderEvent:(routing::RouterResultCode)code
                        countries:(storage::CountriesSet const &)absentCountries
 {
   if (code != routing::RouterResultCode::NoError && code != routing::RouterResultCode::HasWarnings)
-    self.resumeFollowingAfterBuild = NO;
+    self.actionAfterBuild = RouteBuildAction::Preview;
   switch (code)
   {
   case routing::RouterResultCode::NoError: [self onRouteReady:NO]; break;
   case routing::RouterResultCode::HasWarnings: [self onRouteReady:YES]; break;
   case routing::RouterResultCode::NeedMoreMaps:
+    // Registering an optional map resets the running routing session.
+    if ([MWMRouter isOnRoute])
+      break;
     [self presentDownloaderAlert:code countries:absentCountries];
     // NeedMoreMaps can arrive after a valid route is already built. In that case
     // the user may decline extra maps and still navigate along the current route.
@@ -797,28 +898,37 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   MWMAlertViewController * activeAlertController = [MWMAlertViewController activeAlertController];
   if (!countries.empty())
   {
+    auto const revision = GetFramework().GetRoutingManager().GetRouteRevision();
     [activeAlertController presentDownloaderAlertWithCountries:countries
         code:code
         cancelBlock:^{
-          if (code != routing::RouterResultCode::NeedMoreMaps)
+          if (code != routing::RouterResultCode::NeedMoreMaps &&
+              revision == GetFramework().GetRoutingManager().GetRouteRevision())
             [MWMRouter stopRouting];
         }
         downloadBlock:^(storage::CountriesVec const & downloadCountries, MWMVoidBlock onSuccess) {
+          if (revision != GetFramework().GetRoutingManager().GetRouteRevision() || [MWMRouter isOnRoute])
+            return;
           NSMutableArray * array = [NSMutableArray arrayWithCapacity:downloadCountries.size()];
           for (auto const & cid : downloadCountries)
             [array addObject:@(cid.c_str())];
           [[MWMStorage sharedStorage] downloadMaps:array onSuccess:onSuccess];
         }
-        downloadCompleteBlock:^{ [MWMRouter rebuildWithBestRouter:NO]; }];
+        downloadCompleteBlock:^{
+          if (revision == GetFramework().GetRoutingManager().GetRouteRevision() && ![MWMRouter isOnRoute])
+            [MWMRouter rebuildWithBestRouter:NO];
+        }];
   }
   else if ([MWMRouter hasActiveDrivingOptions])
   {
-    [activeAlertController
-        presentDefaultAlertWithTitle:L(@"unable_to_calc_alert_title")
-                             message:L(@"unable_to_calc_alert_subtitle")
-                    rightButtonTitle:L(@"settings")
-                     leftButtonTitle:L(@"cancel")
-                   rightButtonAction:^{ [[MapViewController sharedController] openDrivingOptions]; }];
+    [activeAlertController presentCustomRoutingAlert:[MWMAlert defaultAlertWithTitle:L(@"unable_to_calc_alert_title")
+                                                                             message:L(@"unable_to_calc_alert_subtitle")
+                                                                    rightButtonTitle:L(@"settings")
+                                                                     leftButtonTitle:L(@"cancel")
+                                                                   rightButtonAction:^{
+                                                                     [[MapViewController sharedController]
+                                                                         openDrivingOptions];
+                                                                   }]];
   }
   else
   {
@@ -901,6 +1011,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 
 + (void)showNavigationMapControls
 {
+  [[MWMAlertViewController activeAlertController] retireRoutingAlerts];
   [[MWMMapViewControlsManager manager] onRouteStart];
 }
 

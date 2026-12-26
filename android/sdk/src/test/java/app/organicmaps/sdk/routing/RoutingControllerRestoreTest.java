@@ -107,9 +107,9 @@ public class RoutingControllerRestoreTest
     final boolean[] pointsSaved = {false};
     final Controller controller = new Controller() {
       @Override
-      public MapObject getStartPoint()
+      boolean isRouteStartMyPosition()
       {
-        return MapObject.createMapObject(MapObject.MY_POSITION, "", "", 1, 1);
+        return true;
       }
 
       @Override

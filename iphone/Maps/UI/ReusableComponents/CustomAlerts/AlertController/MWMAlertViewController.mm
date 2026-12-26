@@ -11,6 +11,11 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
 @interface MWMAlertViewController () <UIGestureRecognizerDelegate>
 
 @property(weak, nonatomic, readwrite) UIViewController * ownerViewController;
+@property(weak, nonatomic) UIAlertController * presentedRoutingAlert;
+@property(nonatomic) UIAlertController * requestedRoutingAlert;
+@property(nonatomic) BOOL routingAlertInTransition;
+@property(weak, nonatomic) UIAlertController * routeSharingAlert;
+@property(weak, nonatomic) MWMAlert * customRoutingAlert;
 
 @end
 
@@ -53,7 +58,7 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
 }
 - (void)presentPoint2PointAlertWithOkBlock:(nonnull MWMVoidBlock)okBlock needToRebuild:(BOOL)needToRebuild
 {
-  [self displayAlert:[MWMAlert point2PointAlertWithOkBlock:okBlock needToRebuild:needToRebuild]];
+  [self presentCustomRoutingAlert:[MWMAlert point2PointAlertWithOkBlock:okBlock needToRebuild:needToRebuild]];
 }
 
 - (void)presentLocationServiceNotSupportedAlert
@@ -99,11 +104,19 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
                               downloadBlock:(MWMDownloadBlock)downloadBlock
                       downloadCompleteBlock:(MWMVoidBlock)downloadCompleteBlock
 {
-  [self displayAlert:[MWMAlert downloaderAlertWithAbsentCountries:countries
+  MWMAlert * alert = [MWMAlert downloaderAlertWithAbsentCountries:countries
                                                              code:code
                                                       cancelBlock:cancelBlock
                                                     downloadBlock:downloadBlock
-                                            downloadCompleteBlock:downloadCompleteBlock]];
+                                            downloadCompleteBlock:downloadCompleteBlock];
+  [self presentCustomRoutingAlert:alert];
+}
+
+- (void)presentCustomRoutingAlert:(MWMAlert *)alert
+{
+  [self.customRoutingAlert close:nil];
+  self.customRoutingAlert = alert;
+  [self displayAlert:alert];
 }
 
 - (void)presentRoutingDisclaimerAlertWithOkBlock:(MWMVoidBlock)block
@@ -119,10 +132,111 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
   [alert addAction:[UIAlertAction actionWithTitle:L(@"decline") style:UIAlertActionStyleCancel handler:nil]];
   UIAlertAction * acceptAction = [UIAlertAction actionWithTitle:L(@"accept")
                                                           style:UIAlertActionStyleDefault
-                                                        handler:^(UIAlertAction * action) { block(); }];
+                                                        handler:^(UIAlertAction *) { block(); }];
   [alert addAction:acceptAction];
   alert.preferredAction = acceptAction;
-  [self.ownerViewController presentViewController:alert animated:YES completion:nil];
+  [self presentRoutingAlert:alert];
+}
+
+- (void)presentRouteSharingAlertWithRecipients:(NSString *)recipients completion:(void (^)(BOOL))completion
+{
+  NSString * message = [NSString stringWithFormat:@"%@\n\n%@", L(@"dialog_route_share_arrivals_message"), recipients];
+  UIAlertController * alert = [UIAlertController alertControllerWithTitle:L(@"dialog_route_share_arrivals_title")
+                                                                  message:message
+                                                           preferredStyle:UIAlertControllerStyleAlert];
+  [alert addAction:[UIAlertAction actionWithTitle:L(@"no")
+                                            style:UIAlertActionStyleCancel
+                                          handler:^(UIAlertAction *) { completion(NO); }]];
+  [alert addAction:[UIAlertAction actionWithTitle:L(@"yes")
+                                            style:UIAlertActionStyleDefault
+                                          handler:^(UIAlertAction *) { completion(YES); }]];
+  self.routeSharingAlert = alert;
+  [self presentRoutingAlert:alert];
+}
+
+- (BOOL)hasPendingRoutingDecision
+{
+  UIAlertController * alert = self.requestedRoutingAlert;
+  return alert && (alert != self.presentedRoutingAlert || alert.presentingViewController);
+}
+
+- (void)retireRouteSharingAlert
+{
+  if (self.routeSharingAlert && self.requestedRoutingAlert == self.routeSharingAlert)
+  {
+    self.requestedRoutingAlert = nil;
+    [self updateRoutingAlert];
+  }
+}
+
+- (void)presentRoutingAlert:(UIAlertController *)alert
+{
+  self.requestedRoutingAlert = alert;
+  [self updateRoutingAlert];
+}
+
+- (void)retireRoutingAlerts
+{
+  [self.customRoutingAlert close:nil];
+  self.customRoutingAlert = nil;
+  self.requestedRoutingAlert = nil;
+  [self updateRoutingAlert];
+}
+
+- (void)updateRoutingAlert
+{
+  if (self.routingAlertInTransition)
+    return;
+  UIAlertController * current = self.presentedRoutingAlert;
+  UIAlertController * requested = self.requestedRoutingAlert;
+  if (current == requested)
+    return;
+
+  if (current.presentingViewController)
+  {
+    self.routingAlertInTransition = YES;
+    MWMVoidBlock dismissed = ^{
+      self.presentedRoutingAlert = nil;
+      self.routingAlertInTransition = NO;
+      [self updateRoutingAlert];
+    };
+    // A button on the owned alert can start UIKit's own dismissal before the next request.
+    if (current.isBeingDismissed &&
+        [current.transitionCoordinator
+            animateAlongsideTransition:nil
+                            completion:^(id<UIViewControllerTransitionCoordinatorContext>) { dismissed(); }])
+      return;
+    [current dismissViewControllerAnimated:YES completion:dismissed];
+    return;
+  }
+
+  if (!requested)
+    return;
+  // A route link may arrive over another modal. Keep that presentation intact.
+  UIViewController * owner = self.ownerViewController;
+  while (owner.presentedViewController)
+    owner = owner.presentedViewController;
+  // UIKit exposes the incoming modal before its view is attached to the window.
+  if ((owner.isBeingPresented || owner.isBeingDismissed) &&
+      [owner.transitionCoordinator animateAlongsideTransition:nil
+                                                   completion:^(id<UIViewControllerTransitionCoordinatorContext>) {
+                                                     self.routingAlertInTransition = NO;
+                                                     [self updateRoutingAlert];
+                                                   }])
+  {
+    self.routingAlertInTransition = YES;
+    return;
+  }
+  if (!owner.viewIfLoaded.window)
+    return;
+  self.presentedRoutingAlert = requested;
+  self.routingAlertInTransition = YES;
+  [owner presentViewController:requested
+                      animated:YES
+                    completion:^{
+                      self.routingAlertInTransition = NO;
+                      [self updateRoutingAlert];
+                    }];
 }
 
 - (void)presentDisabledLocationAlert
@@ -137,7 +251,7 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
 
 - (void)presentAlert:(routing::RouterResultCode)type
 {
-  [self displayAlert:[MWMAlert alert:type]];
+  [self presentCustomRoutingAlert:[MWMAlert alert:type]];
 }
 
 - (void)presentDownloaderNoConnectionAlertWithOkBlock:(nonnull MWMVoidBlock)okBlock
@@ -294,29 +408,59 @@ static NSString * const kAlertControllerNibIdentifier = @"MWMAlertViewController
 
 - (void)closeAlert:(nullable MWMVoidBlock)completion
 {
-  NSArray * subviews = self.view.subviews;
-  MWMAlert * closeAlert = subviews.lastObject;
-  MWMAlert * showAlert = (subviews.count >= 2 ? subviews[subviews.count - 2] : nil);
+  MWMAlert * alert = self.view.subviews.lastObject;
+  if (alert)
+    [self closeAlert:alert completion:completion];
+  else if (completion)
+    completion();
+}
+
+- (void)closeAlert:(MWMAlert *)alert completion:(nullable MWMVoidBlock)completion
+{
+  if (alert.superview != self.view)
+    return;
+  NSArray<UIView *> * subviews = self.view.subviews;
+  if (alert != subviews.lastObject)
+  {
+    [self removeCustomAlert:alert];
+    if (completion)
+      completion();
+    return;
+  }
+  UIView * showAlert = subviews.count >= 2 ? subviews[subviews.count - 2] : nil;
   [UIView animateWithDuration:AppConstants.defaultAnimationDuration
       delay:0
       options:UIViewAnimationOptionBeginFromCurrentState
       animations:^{
-        closeAlert.alpha = 0.;
+        alert.alpha = 0.;
         if (showAlert)
           showAlert.alpha = 1.;
         else
           self.view.alpha = 0.;
       }
       completion:^(BOOL finished) {
-        [closeAlert removeFromSuperview];
-        if (!showAlert)
-        {
-          [self.view removeFromSuperview];
-          [self removeFromParentViewController];
-        }
+        [self removeCustomAlert:alert];
         if (completion)
           completion();
       }];
+}
+
+- (void)removeCustomAlert:(MWMAlert *)alert
+{
+  if (!alert || alert.superview != self.view)
+    return;
+  BOOL const wasTop = alert == self.view.subviews.lastObject;
+  [alert removeFromSuperview];
+  if (!wasTop)
+    return;
+  UIView * next = self.view.subviews.lastObject;
+  if (next)
+    next.alpha = 1.;
+  else
+  {
+    [self.view removeFromSuperview];
+    [self removeFromParentViewController];
+  }
 }
 
 - (BOOL)isAlertDisplayed

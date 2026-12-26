@@ -324,6 +324,9 @@
     <string name="donate_description">Giv gratis kort uden reklamer til millioner af brugere!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Vil du dele oplysninger om ankomst på denne rute?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps kan automatisk åbne disse websteder og apps, når du når et stop eller din destination. Dette kan afsløre, hvornår og hvor du ankom. Du kan navigere uden at dele oplysninger.</string>
     <string name="dialog_routing_disclaimer_title">Når du følger ruten, skal du være opmærksom på følgende:</string>
     <string name="dialog_routing_disclaimer_priority">— Vejforhold, færdselsregler og skiltning skal altid prioriteres højere end navigationsanvisninger;</string>
     <string name="dialog_routing_disclaimer_precision">— Kortet kan være unøjagtigt, og den foreslåede rute er ikke nødvendigvis altid den bedste måde at nå destinationen på;</string>

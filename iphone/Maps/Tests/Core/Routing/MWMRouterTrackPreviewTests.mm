@@ -131,6 +131,23 @@
   [self waitForExpectations:@[drained] timeout:5];
 }
 
+- (void)testRouteLinkReleasesNavigationControls
+{
+  [self createPreview];
+  [self waitForPreview];
+  XCTAssertTrue(GetFramework().GetRoutingManager().RoutingSession().EnableFollowMode());
+  [MWMRouter showNavigationMapControls];
+  auto controls = [MWMMapViewControlsManager manager];
+  XCTAssertTrue(controls.trafficButtonHidden);
+  auto const type = GetFramework().ParseAndSetApiURL("om://v2/dir?origin=1,1&destination=1,1");
+  XCTAssertTrue(type == url_scheme::ParsedMapApi::UrlType::Route);
+  [MWMRouter buildApiRoute];
+  XCTAssertFalse([MWMRouter hasTrackNavigationSession]);
+  XCTAssertFalse([[controls valueForKey:@"disableStandbyOnRouteFollowing"] boolValue]);
+  XCTAssertFalse(controls.trafficButtonHidden);
+  XCTAssertEqual(MWMNavigationDashboardManager.sharedManager.state, MWMNavigationDashboardStatePrepare);
+}
+
 - (void)testFromAnActiveTrackReleasesNavigationControls
 {
   [self createPreview];

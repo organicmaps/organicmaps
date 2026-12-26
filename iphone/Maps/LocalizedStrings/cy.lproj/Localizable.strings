@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Yn ôl";
+
+/* Button text (should be short) */
 "cancel" = "Diddymu";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Rhannu amseroedd cyrraedd ar y llwybr hwn?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Gall Organic Maps agor y safleoedd a'r apiau hyn yn awtomatig pan fyddwch yn cyrraedd arosfan neu'ch cyrchfan. Gall hyn ddatgelu pryd a lle y cyrhaeddoch. Gallwch lywio heb rannu.";
 "dialog_routing_disclaimer_title" = "Wrth ddilyn y llwybr, cofiwch:";
 "dialog_routing_disclaimer_priority" = "— Mae amodau ffyrdd, cyfreithiau traffig ac arwyddion ffyrdd bob amser yn cael blaenoriaeth dros awgrymiadau llywio;";
 "dialog_routing_disclaimer_precision" = "— Efallai fod y map yn anghywir, ac efallai nad y llwybr a awgrymir yw'r ffordd fwyaf effeithiol o gyrraedd pen y daith bob amser;";

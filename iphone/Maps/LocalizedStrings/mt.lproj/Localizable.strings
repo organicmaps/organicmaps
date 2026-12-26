@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Lura";
+
+/* Button text (should be short) */
 "cancel" = "Ikkanċella";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Taqsam l-wasliet f'din ir-rotta?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps tista' tiftaħ awtomatikament dawn is-siti u l-apps meta tasal f'waqfa jew fid-destinazzjoni tiegħek. Dan jista' juri meta u fejn wasalt. Tista' tinnaviga mingħajr ma taqsam.";
 "dialog_routing_disclaimer_title" = "Meta ssegwi r-rotta, jekk jogħġbok żomm f’ moħħok:";
 "dialog_routing_disclaimer_priority" = "— Il-kundizzjonijiet tat-toroq, il-liġijiet tat-traffiku, u s-sinjali tat-toroq dejjem jieħdu preċedenza fuq il-ħjiel tan-navigazzjoni;";
 "dialog_routing_disclaimer_precision" = "— Il-mappa tista ’ma tkunx preċiża, u r-rotta ssuġġerita mhux dejjem tista’ tkun l-aħjar mod biex tasal fid-destinazzjoni;";

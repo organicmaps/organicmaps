@@ -1,7 +1,6 @@
 package app.organicmaps.routing;
 
 import android.content.Context;
-import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -99,19 +98,19 @@ public class RoutingMapsDownloadFragment extends BaseRoutingErrorDialogFragment
   }
 
   @Override
-  public void onDismiss(DialogInterface dialog)
+  void onCancelled()
   {
-    if (mCancelled)
-      for (String item : mMaps)
-        MapManager.cancel(item, false /* withTerrain */);
-
-    super.onDismiss(dialog);
+    for (String item : mMaps)
+      MapManager.cancel(item, false /* withTerrain */);
   }
 
   @Override
   public void onStart()
   {
     super.onStart();
+    if (!ownsCurrentRoute())
+      return;
+
     setCancelable(false);
 
     mMaps.removeIf(MapManager::nativeHasLatestVersion);
@@ -164,9 +163,10 @@ public class RoutingMapsDownloadFragment extends BaseRoutingErrorDialogFragment
   {
     if (!mMaps.isEmpty())
       return false;
-    mCancelled = false;
-    RoutingController.get().checkAndBuildRoute();
-    dismissAllowingStateLoss();
+    final boolean rebuild = ownsCurrentRoute();
+    retire();
+    if (rebuild)
+      RoutingController.get().checkAndBuildRoute();
     return true;
   }
 
@@ -182,11 +182,10 @@ public class RoutingMapsDownloadFragment extends BaseRoutingErrorDialogFragment
     }
   }
 
-  public static RoutingMapsDownloadFragment create(@NonNull FragmentFactory factory, @NonNull Context context,
-                                                   String[] missingMaps)
+  static RoutingMapsDownloadFragment create(@NonNull FragmentFactory factory, @NonNull Context context,
+                                            String[] missingMaps, long routeRevision)
   {
-    Bundle args = new Bundle();
-    args.putStringArray(EXTRA_MISSING_MAPS, missingMaps);
+    final Bundle args = routeArguments(missingMaps, routeRevision);
     final RoutingMapsDownloadFragment res = (RoutingMapsDownloadFragment) factory.instantiate(
         context.getClassLoader(), RoutingMapsDownloadFragment.class.getName());
     res.setArguments(args);

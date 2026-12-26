@@ -9,16 +9,20 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
+import android.content.DialogInterface;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.location.Location;
 import android.location.LocationManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.view.ViewCompat;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
@@ -349,6 +353,56 @@ public class RoutingControllerRecoveryTest
   }
 
   @Test
+  public void pendingReplacementFollowsTheOptimizedStop() throws Exception
+  {
+    onMain(() -> {
+      mController.prepare(null, null, Router.Vehicle);
+      assertTrue(Framework.nativeAddRoutePoint("Start", "", RouteMarkType.Start, false, 1, 1, false));
+      assertTrue(Framework.nativeAddRoutePoint("C", "", RouteMarkType.Intermediate, false, 1.003, 1, false));
+      assertTrue(Framework.nativeAddRoutePoint("A", "", RouteMarkType.Intermediate, false, 1.001, 1, false));
+      assertTrue(Framework.nativeAddRoutePoint("B", "", RouteMarkType.Intermediate, false, 1.002, 1, false));
+      assertTrue(Framework.nativeAddRoutePoint("Finish", "", RouteMarkType.Finish, false, 1.004, 1, false));
+      mController.waitForPoiReplacement(Framework.nativeGetRoutePoints()[1]);
+      assertTrue(mController.optimizeRoutePoints());
+      mController.onPoiSelected(point("New", 1.0035));
+      final RouteMarkData[] points = Framework.nativeGetRoutePoints();
+      assertEquals("A", points[1].mTitle);
+      assertEquals("B", points[2].mTitle);
+      assertEquals("New", points[3].mTitle);
+      assertFalse(mController.isWaitingPoiPick());
+    });
+  }
+
+  @Test
+  public void decliningArrivalSharingStillOpensTheRoute() throws Exception
+  {
+    // Equal endpoints exercise synchronous validation without downloading maps.
+    final Uri link = Uri.parse("om://v2/dir?origin=1,1&destination=1,1&destination_name=Finish"
+                               + "&destination_callback=https://example.org/arrival&callback=delivery://back");
+    try (ActivityScenario<MwmActivity> scenario = launchMap(link))
+    {
+      final Field dialog = MwmActivity.class.getDeclaredField("mRouteSharingDialog");
+      dialog.setAccessible(true);
+      await("No sharing prompt", () -> Framework.nativeGetParsedBackUrl() != null);
+      scenario.recreate();
+      final AtomicReference<MwmActivity> map = new AtomicReference<>();
+      scenario.onActivity(activity -> {
+        map.set(activity);
+        assertEquals(0, Framework.nativeGetRoutePoints().length);
+        assertEquals("https://example.org", Framework.nativeGetParsedRoutingData().mCallbackRecipients);
+      });
+      final AlertDialog prompt = (AlertDialog) dialog.get(map.get());
+      onMain(() -> assertTrue(prompt.getButton(DialogInterface.BUTTON_NEGATIVE).performClick()));
+      await("Declining sharing did not open the plan", mController::isPlanning);
+      onMain(() -> {
+        assertEquals("Finish", Framework.nativeGetRoutePoints()[1].mTitle);
+        assertEquals("delivery://back", Framework.nativeGetParsedBackUrl());
+        Framework.nativeClearParsedBackUrl();
+      });
+    }
+  }
+
+  @Test
   public void plannerReversesOrdinaryRoutePoints() throws Exception
   {
     try (ActivityScenario<MwmActivity> scenario = launchMap())
@@ -632,13 +686,20 @@ public class RoutingControllerRecoveryTest
   // Following a route needs the map engine and, without a permission dialog, keeps the activity resumed.
   private ActivityScenario<MwmActivity> launchMap() throws Exception
   {
+    return launchMap(null);
+  }
+
+  private ActivityScenario<MwmActivity> launchMap(Uri link) throws Exception
+  {
     final PermissionRequester permissions = new PermissionRequester();
     permissions.addPermissions(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
       permissions.addPermissions(POST_NOTIFICATIONS);
     permissions.requestPermissions();
     useTheAppController();
-    final ActivityScenario<MwmActivity> scenario = ActivityScenario.launch(MwmActivity.class);
+    final ActivityScenario<MwmActivity> scenario =
+        link == null ? ActivityScenario.launch(MwmActivity.class)
+                     : ActivityScenario.launch(new Intent(Intent.ACTION_VIEW, link, mApplication, MwmActivity.class));
     await("The map engine was not created", Map::isEngineCreated);
     await("Location did not start", () -> mApplication.getLocationHelper().isActive());
     return scenario;

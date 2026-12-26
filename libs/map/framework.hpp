@@ -642,19 +642,24 @@ public:
   /// Set correct viewport, parse API, show balloon.
   void ExecuteMapApiRequest() { m_parsedMapApi.ExecuteMapApiRequest(*this); }
 
+  /// Materialize the parsed route itinerary as route marks and start the route build.
+  void ExecuteRouteApiRequest(bool allowStopCallbacks)
+  {
+    m_parsedMapApi.ExecuteRouteApiRequest(*this, allowStopCallbacks);
+  }
+
   url_scheme::ParsedMapApi::UrlType ParseAndSetApiURL(std::string const & url)
   {
+    m_routingManager.CancelPendingApiRoute();
     return m_parsedMapApi.SetUrlAndParse(url);
   }
 
+  // The route itinerary itself is applied by ExecuteRouteApiRequest(); platforms read
+  // only what their UI needs around that call.
   struct ParsedRoutingData
   {
-    ParsedRoutingData(std::vector<url_scheme::RoutePoint> const & points, routing::RouterType type)
-      : m_points(points)
-      , m_type(type)
-    {}
-    std::vector<url_scheme::RoutePoint> m_points;
     routing::RouterType m_type;
+    bool m_startRouteNavigation = false;
   };
 
   ParsedRoutingData GetParsedRoutingData() const;
@@ -662,6 +667,8 @@ public:
   std::string GetParsedOAuth2Code() const;
   std::string const & GetParsedAppName() const;
   std::string const & GetParsedBackUrl() const;
+  void SetParsedBackUrl(std::string const & url) { m_parsedMapApi.SetGlobalBackUrl(url); }
+  uint64_t GetParsedApiRequestGeneration() const { return m_parsedMapApi.GetRequestGeneration(); }
   ms::LatLon GetParsedCenterLatLon() const;
   url_scheme::InAppFeatureHighlightRequest GetInAppFeatureHighlightRequest() const;
 

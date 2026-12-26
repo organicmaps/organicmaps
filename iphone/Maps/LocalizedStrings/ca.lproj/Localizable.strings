@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Enrere";
+
+/* Button text (should be short) */
 "cancel" = "Cancel·la";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Vols compartir les arribades en aquesta ruta?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps pot obrir automàticament aquests llocs i aplicacions quan arribis a una parada o al teu destí. Això pot revelar quan i on vas arribar. Pots navegar sense compartir aquesta informació.";
 "dialog_routing_disclaimer_title" = "Quan seguiu la ruta, tingueu present:";
 "dialog_routing_disclaimer_priority" = "— Les condicions de la carretera, les normes de trànsit i els senyals de circulació sempre tenen prioritat sobre les indicacions de navegació;";
 "dialog_routing_disclaimer_precision" = "— El mapa pot ser imprecís, i la ruta suggerida potser no sempre és la via més òptima per a arribar a la destinació;";

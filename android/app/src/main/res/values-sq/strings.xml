@@ -324,6 +324,9 @@
     <string name="donate_description">Dhuroni harta falas pa reklama për miliona përdorues!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">A dëshironi të ndani mbërritjet në këtë rrugë?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps mund të hapë automatikisht këto faqe dhe aplikacione kur arrini në një ndalesë ose në destinacionin tuaj. Kjo mund të zbulojë kur dhe ku keni mbërritur. Mund të navigoni pa ndarë të dhëna.</string>
     <string name="dialog_routing_disclaimer_title">Kur ndiqni rrugën, ju lutemi mbani parasysh:</string>
     <string name="dialog_routing_disclaimer_priority">— Kushtet e rrugës, ligjet e trafikut dhe shenjat rrugore kanë gjithmonë përparësi ndaj udhëzimeve të navigimit;</string>
     <string name="dialog_routing_disclaimer_precision">— Harta mund të jetë e pasaktë dhe rruga e sugjeruar mund të mos jetë gjithmonë mënyra më optimale për të arritur destinacionin;</string>

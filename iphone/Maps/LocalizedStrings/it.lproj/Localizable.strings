@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Indietro";
+
+/* Button text (should be short) */
 "cancel" = "Annulla";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Condividere gli arrivi lungo questo percorso?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps può aprire automaticamente questi siti e queste app quando raggiungi una tappa o la destinazione. Questo può rivelare il luogo e l’ora del tuo arrivo. Puoi navigare senza condividere queste informazioni.";
 "dialog_routing_disclaimer_title" = "Quando segui il percorso, ricorda che:";
 "dialog_routing_disclaimer_priority" = "— Le condizioni stradali, il codice della strada e la segnaletica hanno sempre la precedenza sulle indicazioni del navigatore;";
 "dialog_routing_disclaimer_precision" = "— La mappa potrebbe essere imprecisa e il percorso suggerito potrebbe non essere sempre quello ottimale per raggiungere la destinazione;";
