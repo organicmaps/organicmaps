@@ -86,7 +86,7 @@ double CalcClimbSegment(EdgeEstimator::Purpose purpose, Segment const & segment,
 // Turns onto and off service roads and living streets, see CarEstimator::GetTurnPenalty.
 double constexpr kServiceTurnPenaltyS = 30.0;
 // Getting on and off motorway links, see CarEstimator::GetRampPenalty.
-double constexpr kRampPenaltyS = 5.0;
+double constexpr kRampPenaltyS = 1.0;
 
 bool IsMotorwayOrLink(HighwayType type)
 {

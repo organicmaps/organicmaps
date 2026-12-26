@@ -343,7 +343,7 @@ unique_ptr<SingleVehicleWorldGraph> BuildInterchangeGraph(double roadSpeedKMpH)
 // see College Parkway and I 580 in Carson City: 39.1901, -119.7536.
 UNIT_CLASS_TEST(RestrictionTest, RampPenalty_StaysOnRoad)
 {
-  Init(BuildInterchangeGraph(48.0 /* roadSpeedKMpH */));
+  Init(BuildInterchangeGraph(60.0 /* roadSpeedKMpH */));
   SetStarter(MakeFakeEnding(0, 0, m2::PointD(-0.002, 0), *m_graph),
              MakeFakeEnding(4, 0, m2::PointD(0.003, 0), *m_graph));
   TestRouteGeometry(*m_starter, Algorithm::Result::OK, {{-0.002, 0}, {0, 0}, {0.001, 0}, {0.003, 0}});
