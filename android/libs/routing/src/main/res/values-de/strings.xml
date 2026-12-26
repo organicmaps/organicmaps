@@ -44,4 +44,14 @@
     <string name="transit_not_found">Die U-Bahn-Navigation ist in dieser Region noch nicht verfügbar</string>
     <string name="dialog_pedestrian_route_is_long_header">Keine U-Bahn-Route gefunden</string>
     <string name="dialog_pedestrian_route_is_long_message">Bitte wähle einen Start- oder Zielpunkt, der näher an einer U-Bahn-Station liegt</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Abschnittsanfang</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Abschnittsende</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Trackstart</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Trackende</string>
 </resources>

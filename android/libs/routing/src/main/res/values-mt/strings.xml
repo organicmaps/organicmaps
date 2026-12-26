@@ -44,4 +44,14 @@
     <string name="transit_not_found">In-navigazzjoni tas-subway f’ dan ir-reġjun għadha mhix disponibbli</string>
     <string name="dialog_pedestrian_route_is_long_header">Ma nstabet l-ebda rotta tas-subway</string>
     <string name="dialog_pedestrian_route_is_long_message">Agħżel punt tal-bidu jew tat-tmiem eqreb lejn stazzjon tas-subway</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Bidu tas-sezzjoni</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Tmiem tas-sezzjoni</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Bidu tat-traċċa</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Tmiem tat-traċċa</string>
 </resources>

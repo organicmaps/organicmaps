@@ -44,4 +44,14 @@
     <string name="transit_not_found">ການນຳທາງດ້ວຍລົດໄຟໃຕ້ດິນໃນພາກພື້ນນີ້ຍັງບໍ່ທັນມີເທື່ອ</string>
     <string name="dialog_pedestrian_route_is_long_header">ບໍ່ພົບເສັ້ນທາງລົດໄຟໃຕ້ດິນ</string>
     <string name="dialog_pedestrian_route_is_long_message">ກະລຸນາເລືອກຈຸດເລີ່ມຕົ້ນ ຫຼື ປາຍທາງໃຫ້ໃກ້ກັບສະຖານີລົດໄຟໃຕ້ດິນ</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">ຈຸດເລີ່ມຕົ້ນຂອງຊ່ວງເສັ້ນທາງ</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">ຈຸດສິ້ນສຸດຂອງຊ່ວງເສັ້ນທາງ</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">ຈຸດເລີ່ມຕົ້ນເສັ້ນທາງ</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">ຈຸດສິ້ນສຸດເສັ້ນທາງ</string>
 </resources>

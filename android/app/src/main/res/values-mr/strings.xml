@@ -966,14 +966,6 @@
     <string name="navigate_track">नेव्हिगेट करा</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">निवडलेला बिंदू</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">टप्प्याची सुरुवात</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">टप्प्याचा शेवट</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">ट्रॅकची सुरुवात</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">ट्रॅकचा शेवट</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">या दिशेने कोणताही ट्रॅक उरलेला नाही. दुसरा बिंदू निवडा.</string>
 </resources>
