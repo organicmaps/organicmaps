@@ -545,7 +545,10 @@ void GetTurnDirectionBasic(IRoutingResult const & result, size_t const outgoingS
   turn.m_turn = intermediateDirection;
 
   if (turnCandidates.size() >= 2 && nodes.isCandidatesAngleValid)
+  {
     CorrectRightmostAndLeftmost(turnCandidates, firstOutgoingSeg, turnAngleToCompare, turn);
+    turn.m_isLeavingRoad = IsLeavingRoad(turnInfo, turnAngleToCompare, firstOutgoingSeg, turnCandidates);
+  }
 }
 
 size_t CheckUTurnOnRoute(IRoutingResult const & result, size_t const outgoingSegmentIndex, NumMwmIds const & numMwmIds,

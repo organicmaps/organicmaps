@@ -26,6 +26,7 @@ enum CPConstants {
   enum Maneuvers {
     static let primary = "primary"
     static let secondary = "secondary"
+    static let lanes = "lanes"
   }
 
   enum Trip {

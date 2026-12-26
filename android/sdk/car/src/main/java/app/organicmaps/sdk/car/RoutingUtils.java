@@ -1,6 +1,7 @@
 package app.organicmaps.sdk.car;
 
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.text.TextUtils;
 import android.text.style.CharacterStyle;
 import androidx.annotation.NonNull;
@@ -29,6 +30,9 @@ import java.util.Objects;
 
 public final class RoutingUtils
 {
+  // The host crops wider images.
+  private static final int MAX_LANES_IMAGE_ASPECT_RATIO = 6;
+
   private RoutingUtils() {}
 
   @NonNull
@@ -94,12 +98,23 @@ public final class RoutingUtils
               RoutingHelpers.createLaneDirection(laneWay, /* isRecommended */ laneWay == laneInfo.mActiveLaneWay));
         builder.addLane(laneBuilder.build());
       }
-      final LanesDrawable lanesDrawable = new LanesDrawable(context, info.lanes);
-      final Bitmap lanesBitmap = Graphics.drawableToBitmap(lanesDrawable);
+      final Bitmap lanesBitmap = createLanesBitmap(new LanesDrawable(context, info.lanes));
       builder.setLanesImage(new CarIcon.Builder(IconCompat.createWithBitmap(lanesBitmap)).build());
     }
 
     return builder.build();
+  }
+
+  @NonNull
+  private static Bitmap createLanesBitmap(@NonNull LanesDrawable drawable)
+  {
+    final int height = drawable.getIntrinsicHeight();
+    final int width = Math.min(drawable.getIntrinsicWidth(), height * MAX_LANES_IMAGE_ASPECT_RATIO);
+    final Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+    // Lanes are shrunk and centered to fit the bounds.
+    drawable.setBounds(0, 0, width, height);
+    drawable.draw(new Canvas(bitmap));
+    return bitmap;
   }
 
   @NonNull
