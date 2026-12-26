@@ -73,6 +73,7 @@ NS_SWIFT_NAME(TTSVoice)
 // Selects a language without pinning a voice, so the best installed one keeps being picked
 // automatically as voices are added or removed.
 + (void)setLanguage:(MWMTTSLanguage *)language;
++ (BOOL)hasMultipleVoicesForLanguage:(MWMTTSLanguage *)language NS_SWIFT_NAME(hasMultipleVoices(for:));
 // Installed voices that read out `language`, one entry per voice name, sorted by name.
 + (NSArray<MWMTTSVoice *> *)voicesForLanguage:(MWMTTSLanguage *)language NS_SWIFT_NAME(voices(for:));
 // The voice +setLanguage: would settle on, i.e. what the language sounds like today.

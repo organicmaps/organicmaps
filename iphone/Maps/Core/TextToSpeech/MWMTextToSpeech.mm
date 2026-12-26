@@ -530,6 +530,17 @@ using Observers = NSHashTable<Observer>;
   [self setSavedVoiceIdentifier:nil];
   [tts setNotificationsLocale:voice.language];
 }
++ (BOOL)hasMultipleVoicesForLanguage:(MWMTTSLanguage *)language
+{
+  // The picker groups regional variants by name. Avoid building every picker just to show a disclosure indicator.
+  NSArray<AVSpeechSynthesisVoice *> * voices = [[MWMTextToSpeech tts].catalog voicesReading:language.code];
+  NSString * firstName = voices.firstObject.name;
+  for (AVSpeechSynthesisVoice * voice in voices)
+    if (![voice.name isEqualToString:firstName])
+      return YES;
+  return NO;
+}
+
 + (NSArray<MWMTTSVoice *> *)voicesForLanguage:(MWMTTSLanguage *)language
 {
   MWMTextToSpeech * tts = [MWMTextToSpeech tts];
