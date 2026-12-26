@@ -96,7 +96,7 @@ public final class TransitStepInfo
     return mIntermediateIndex;
   }
 
-  /** Boarding through alighting, including unnamed stops. Empty for walks and waypoints. */
+  /** Boarding through alighting, including unnamed stops. Empty for steps that are not transit rides. */
   @NonNull
   public String[] getStopNames()
   {

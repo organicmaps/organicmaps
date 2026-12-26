@@ -103,26 +103,16 @@ UNIT_TEST(TransitRouteInfo_AddStep_PedestrianAggregates)
   TEST_EQUAL(info.m_totalPedestrianTimeInSec, 50, ());
 }
 
-UNIT_TEST(TransitRouteInfo_AddStep_EmptyEndStopNameDoesNotCorruptLeg)
-{
-  TransitRouteInfo info;
-  AddRide(info, "5", kRed, "A", "B");
-  AddRide(info, "5", kRed, "", "");
-  AddRide(info, "5", kRed, "C", "D");
-
-  TEST_EQUAL(info.m_steps.size(), 1, ());
-  auto const & step = info.m_steps.front();
-  TEST_EQUAL(step.m_stopNames, std::vector<std::string>({"A", "B", "", "D"}), ());
-}
-
-UNIT_TEST(TransitRouteInfo_AddStep_UnnamedExitStillAdvances)
+UNIT_TEST(TransitRouteInfo_AddStep_KeepsUnnamedStops)
 {
   TransitRouteInfo info;
   AddRide(info, "5", kRed, "A", "B");
   AddRide(info, "5", kRed, "B", "");
-
   TEST_EQUAL(info.m_steps.size(), 1, ());
-  auto const & step = info.m_steps.front();
-  TEST_EQUAL(step.m_stopNames, std::vector<std::string>({"A", "B", ""}), ());
+  TEST_EQUAL(info.m_steps.front().m_stopNames, std::vector<std::string>({"A", "B", ""}), ());
+
+  AddRide(info, "5", kRed, "", "D");
+  TEST_EQUAL(info.m_steps.size(), 1, ());
+  TEST_EQUAL(info.m_steps.front().m_stopNames, std::vector<std::string>({"A", "B", "", "D"}), ());
 }
 }  // namespace transit_route_info_tests
