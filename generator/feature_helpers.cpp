@@ -9,12 +9,6 @@
 
 namespace feature
 {
-CalculateMidPoints::CalculateMidPoints()
-{
-  m_minDrawableScaleFn = [](FeatureBuilder const & fb)
-  { return GetMinDrawableScale(fb.GetTypesHolder(), fb.GetLimitRect()); };
-}
-
 void CalculateMidPoints::operator()(FeatureBuilder const & ft, uint64_t pos)
 {
   // Reset state.
@@ -26,7 +20,7 @@ void CalculateMidPoints::operator()(FeatureBuilder const & ft, uint64_t pos)
   m_midLoc = m_midLoc / m_locCount;
 
   uint64_t const pointAsInt64 = PointToInt64Obsolete(m_midLoc, m_coordBits);
-  int const minScale = m_minDrawableScaleFn(ft);
+  int const minScale = GetMinDrawableScale(ft.GetTypesHolder(), ft.GetLimitRect());
 
   /// May be invisible if it's small area object with [0-9] scales.
   /// @todo Probably, we need to keep that objects if 9 scale (as we do in 17 scale).

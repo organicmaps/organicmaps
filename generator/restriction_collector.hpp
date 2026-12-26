@@ -61,11 +61,7 @@ private:
   /// \param path path to the text file with restrictions.
   bool ParseRestrictions(std::string const & path);
 
-  /// \brief In case of |coords| not equal kNoCoords, searches point at |prev| with
-  /// coords equals to |coords| and checks that the |cur| is outgoes from |prev| at
-  /// this point.
-  /// In case of |coords| equals to kNoCoords, just checks, that |prev| and |cur| has common
-  /// junctions.
+  /// Both roads must contain the via node at |coords|. For a via way (kNoCoords), they must share a joint.
   bool FeaturesAreCross(m2::PointD const & coords, uint32_t prev, uint32_t cur) const;
 
   bool IsRestrictionValid(Restriction::Type & restrictionType, m2::PointD const & coords,

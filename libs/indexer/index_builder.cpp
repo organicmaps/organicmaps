@@ -17,7 +17,7 @@ bool BuildIndexFromDataFile(std::string const & dataFile, std::string const & tm
       FeaturesVectorTest features(dataFile);
       FileWriter writer(idxFileName);
 
-      BuildIndex(features.GetHeader(), features.GetVector(), writer, tmpFile);
+      BuildIndex(features.GetHeader(), features.GetVector(), writer);
     }
 
     FilesContainerW(dataFile, FileWriter::OP_WRITE_EXISTING).Write(idxFileName, INDEX_FILE_TAG);
