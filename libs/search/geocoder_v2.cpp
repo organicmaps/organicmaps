@@ -138,6 +138,9 @@ struct GeocoderV2::Candidate
   uint32_t m_ownTokens = 0;
   // The default name of a street, or of the street of a complete result: the segments of a street share it.
   std::string m_streetName;
+  // The result lies on the street of its info, which does not stand in then. A house does by its address, @see
+  // Collect.
+  bool m_usesStreet = true;
   // The center of the city of the info, @see PreRankingInfo::m_cityId, when it has one: the streets are filtered
   // by it without reading the map of the city.
   m2::PointD m_cityCenter;
@@ -1043,6 +1046,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
                                        [](auto const & r) { return r.m_unconsumed == 0; });
 
     auto const streetRange = GetRange(parse, tokens, {Predicate::STREET});
+    bool usesStreet = true;
     if (type == v2::Type::POI && !streetRange.Empty())
     {
       // The street of the address when the query names it, else the nearest of the named ones.
@@ -1050,6 +1054,10 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
       auto street = ctx.GetPoiStreet(item.m_id);
       if (!v2::idset::Find(streets, street))
       {
+        // The house of another street around the corner is not the one of the query, and a house near the street
+        // which tells none is, by its whole number only: "10 46004" of a wrong postcode is no "10" around.
+        usesStreet = !base::IsExist(parse, Predicate::HOUSE) ||
+                     (street == v2::kInvalidStreetID && signals.m_errors.GetStructural() < v2::hn::kPartMatch);
         street = v2::kInvalidStreetID;
         double distance = std::numeric_limits<double>::max();
         for (auto const id : streets)
@@ -1079,6 +1087,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
     info.m_exactMatch = signals.m_errors.GetTypos() == 0;
 
     Candidate candidate(FeatureID(context.m_id, nativeId), info, signals, item.m_relevance);
+    candidate.m_usesStreet = usesStreet;
     if (cityCenter)
       candidate.m_cityCenter = *cityCenter;
     // Like the relaxed results of the geocoder, a street or a place stands in for an address which is not
@@ -1856,7 +1865,7 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   {
     // The fallbacks stand in for nothing complete of the searched maps: for the v1 ranker they wait for the last map.
     // A fallback street stays with the complete results unless one of them lies on it ("20 1st" is not the street
-    // "1st"), a fallback place does not, @see Geocoder::MatchCities.
+    // "1st") by its address, @see Candidate::m_usesStreet, a fallback place does not, @see Geocoder::MatchCities.
     bool complete = false;
     // How the fallbacks read the query, with the chars which they leave out.
     std::set<std::pair<uint64_t, uint16_t>> fallbacks;
@@ -1876,11 +1885,14 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
         complete = true;
         used.insert(candidate.m_id);
         auto const & info = candidate.m_info;
-        if (info.m_geoParts.m_street != IntersectionResult::kInvalidId)
-          used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_street);
-        // An edited POI tells the street which the editor keeps for it by the name only.
-        if (info.m_type != Model::TYPE_STREET && !candidate.m_streetName.empty())
-          usedStreets.insert(candidate.m_streetName);
+        if (candidate.m_usesStreet)
+        {
+          if (info.m_geoParts.m_street != IntersectionResult::kInvalidId)
+            used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_street);
+          // An edited POI tells the street which the editor keeps for it by the name only.
+          if (info.m_type != Model::TYPE_STREET && !candidate.m_streetName.empty())
+            usedStreets.insert(candidate.m_streetName);
+        }
         if (info.m_geoParts.m_suburb != IntersectionResult::kInvalidId)
           used.emplace(candidate.m_id.m_mwmId, info.m_geoParts.m_suburb);
         if (info.m_cityId.IsValid())

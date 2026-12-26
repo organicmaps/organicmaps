@@ -160,7 +160,9 @@ has a set of its own: a set knows its position. Complete
 interpretations come first; a partial street stands with them unless a complete
 result uses a street of its name, and partial streets and places stand in when
 nothing is complete: every one of them unless another one reads all its tokens the same way
-and takes more of the query. The street of "springfield evergren drive 99" stands in for its
+and takes more of the query. A house uses the street by its address, or near it when it tells no street and
+has the whole number: "Avinguda de Peris i Valero 10, 46004 Valencia" is the avenue, which has no house 10, and
+not the houses 10 around it. The street of "springfield evergren drive 99" stands in for its
 city; a misspelled "Preston Road" of "opportunity way, reston, va" does not hide the city
 Reston, though it leaves out a char less. A categorial request takes the categories of the whole query,
 and the street filtering parameters apply.
