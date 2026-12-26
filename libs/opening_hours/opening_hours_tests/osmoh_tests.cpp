@@ -1,6 +1,6 @@
 // Compatibility tests for the osmoh AST and OpeningHours facade (MIT,
-// (c) 2015 Mail.Ru Group). The AST backs GetRule() for the editor, routing
-// serdes and transit; evaluation follows the opening-hours-rs semantics.
+// (c) 2015 Mail.Ru Group). The AST backs GetRule() for the editor and routing
+// serialization. Evaluation follows the opening-hours-rs semantics.
 
 #include "testing/testing.hpp"
 

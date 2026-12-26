@@ -1197,16 +1197,10 @@ std::optional<ETRange> timespan_as_naive(TimeSpan const & span, Context<L> const
     }
   }
 
-  // If end <= start the span wraps into the next day. An end already past
-  // 24:00 cannot wrap again: a variable start resolving past a fixed extended
-  // end ("(sunset+07:00)-25:00") leaves the span empty, not the app crashed.
-  if (!(start < end))
-  {
-    auto const wrapped = et_add_minutes(end, 24 * 60);
-    if (!wrapped)
-      return std::nullopt;
-    end = *wrapped;
-  }
+  // A solar offset can put the start past 24:00. Keep the part of the
+  // wrapped span that fits in the following day.
+  if (end <= start)
+    end = et_add_minutes(end, 24 * 60).value_or(ExtendedTime::midnight_48());
   return ETRange{start, end};
 }
 
@@ -1933,7 +1927,7 @@ Schedule compute_schedule_at(OpeningHoursExpression const & expr, Context<L> con
 }
 
 /// Lower bound on the next date where a different set of rules could match
-/// (a performance skip — opening_hours.rs:134-156).
+/// (opening_hours.rs, `next_change_hint`).
 template <class L>
   requires Localize<L>
 std::optional<NaiveDate> compute_next_change_hint(OpeningHoursExpression const & expr, Context<L> const & ctx,
@@ -1944,26 +1938,14 @@ std::optional<NaiveDate> compute_next_change_hint(OpeningHoursExpression const &
   if (expr_is_constant(expr))
     return DATE_END_DATE;
 
-  std::optional<NaiveDate> best;
-  bool first = true;
-  for (auto const & rs : expr.rules)
+  return vec_hint(expr.rules, [&](RuleSequence const & rs) -> std::optional<NaiveDate>
   {
-    std::optional<NaiveDate> h;
-    if (time_selector_is_immutable_full_day(rs.time_selector) || !day_selector_filter(ctx, rs.day_selector, date))
-      h = day_selector_next_change_hint(ctx, rs.day_selector, date);
-    else
-      h = date.succ();
-    if (first)
-    {
-      best = h;
-      first = false;
-    }
-    else
-    {
-      best = min_opt(best, h);
-    }
-  }
-  return best;
+    // Yesterday's rule can extend through today and expire at midnight.
+    if (!time_selector_is_immutable_full_day(rs.time_selector) &&
+        (day_selector_filter(ctx, rs.day_selector, date) || day_selector_filter(ctx, rs.day_selector, date.pred())))
+      return date.succ();
+    return day_selector_next_change_hint(ctx, rs.day_selector, date);
+  });
 }
 
 /// The lazy interval engine: yields maximal constant-state `DateTimeRange`s in

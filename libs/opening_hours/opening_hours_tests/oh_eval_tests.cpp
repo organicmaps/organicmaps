@@ -284,6 +284,17 @@ UNIT_TEST(eval_state)
   // Rule: additional / fallback
   check_state("Su closed || open", "2023-12-23 12:00", RuleKind::Open);
   check_state("closed; Mar || We", "2020-01-01 12:00", RuleKind::Open);
+  // Upstream #121. With no location, sunset + 6h is 01:00 the following day.
+  check_state("(sunset+06:00)-25:00", "2027-06-21 00:30", RuleKind::Closed);
+  check_state("(sunset+06:00)-25:00", "2027-06-21 12:00", RuleKind::Open);
+  check_state("(sunset+06:00)-25:00", "2027-06-21 23:59", RuleKind::Open);
+  check_state("Mar 01 (sunset+06:00)-25:00", "2027-03-01 12:00", RuleKind::Closed);
+  check_state("Mar 01 (sunset+06:00)-25:00", "2027-03-02 00:30", RuleKind::Closed);
+  check_state("Mar 01 (sunset+06:00)-25:00", "2027-03-02 01:00", RuleKind::Open);
+  check_state("Mar 01 (sunset+06:00)-25:00", "2027-03-02 12:00", RuleKind::Open);
+  check_state("Mar 01 (sunset+06:00)-25:00", "2027-03-02 23:00", RuleKind::Open);
+  check_state("Mar 01 (sunset+06:00)-25:00", "2027-03-03 00:30", RuleKind::Closed);
+  check_state("Mar 01 (sunset+06:00)-25:00", "2027-03-03 12:00", RuleKind::Closed);
   // is_open/closed/unknown
   check_state("open", "2020-01-01 12:00", RuleKind::Open);
   check_state("closed", "2020-01-01 12:00", RuleKind::Closed);
@@ -605,6 +616,12 @@ UNIT_TEST(eval_next_change)
   check_next_change("2024-03-15 12:00", R"(24/7 "aaa" ; Mar "bbb")", "2024-04-01 00:00");
   check_next_change("2024-01-01 02:00", R"(01:00-03:00 closed "aaa")", "2024-01-01 03:00");
   check_next_change("2024-01-01 12:00", R"(01:00-03:00 closed "aaa")", "2024-01-02 01:00");
+  // A rule matching yesterday can still determine today's closing time.
+  check_next_change("2027-03-02 12:00", "Mar 01 20:00-48:00", "2027-03-03 00:00");
+  check_next_change("2027-06-21 00:30", "(sunset+06:00)-25:00", "2027-06-21 01:00");
+  check_next_change("2027-06-21 12:00", "(sunset+06:00)-25:00", "2027-06-22 00:00");
+  check_next_change("2027-03-01 12:00", "Mar 01 (sunset+06:00)-25:00", "2027-03-02 01:00");
+  check_next_change("2027-03-02 12:00", "Mar 01 (sunset+06:00)-25:00", "2027-03-03 00:00");
 
   // No next change
   check_no_next_change("9999-01-01 12:00", "24/7");
