@@ -316,8 +316,8 @@ UNIT_TEST(RampPenalty_CarEstimator)
 }
 
 //          *
-//       F2   F3         F2, F3 motorway links, the others secondary
-//     /         \
+//       F2   F3
+//     /         \      F2, F3 motorway links, the others secondary
 // --F0-- A --F1-- B --F4--
 unique_ptr<SingleVehicleWorldGraph> BuildInterchangeGraph(double roadSpeedKMpH)
 {
