@@ -24,7 +24,7 @@
                 <constraint firstAttribute="width" constant="56" id="hko-xz-hRz"/>
             </constraints>
             <viewLayoutGuide key="safeArea" id="iUc-A7-STp"/>
-            <state key="normal" image="btn_traffic_on_light"/>
+            <state key="normal" image="btn_traffic_on"/>
             <connections>
                 <action selector="buttonTouchUpInside" destination="-1" eventType="touchUpInside" id="fKZ-g8-4ML"/>
             </connections>
@@ -32,6 +32,6 @@
         </button>
     </objects>
     <resources>
-        <image name="btn_traffic_on_light" width="56" height="56"/>
+        <image name="btn_traffic_on" width="56" height="56"/>
     </resources>
 </document>

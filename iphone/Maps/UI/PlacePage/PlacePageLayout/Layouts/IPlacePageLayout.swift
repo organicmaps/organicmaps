@@ -17,7 +17,7 @@ enum PlacePageState {
     }
   }
 
-  /// The same kind of stop among the steps for a new size. Landscape has no previewPlus, so the preview replaces it.
+  /// The same kind of stop for a new size. In compact vertical size class, preview replaces previewPlus.
   /// The closed and full stops have no counterpart.
   func counterpart(in steps: [PlacePageState]) -> PlacePageState? {
     steps.last { step in

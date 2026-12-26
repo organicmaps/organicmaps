@@ -349,7 +349,7 @@ private final class RectShadowView: UIView {
     ])
   }
 
-  private func scrollTo(_ point: CGPoint, animated: Bool = true, forced: Bool = false, completion: (() -> Void)? = nil) {
+  private func scrollTo(_ point: CGPoint, animated: Bool = true, forced: Bool = false) {
     if usesTabletLayout || beginDragging, !forced {
       return
     }
@@ -367,15 +367,10 @@ private final class RectShadowView: UIView {
         scrollView?.contentOffset = contentOffset
         self.updateBackgroundViewFrame()
         self.layoutIfNeeded()
-      }, completion: { complete in
-        if complete {
-          completion?()
-        }
-      })
+      }, completion: nil)
     } else {
       scrollView?.contentOffset = contentOffset
       updateBackgroundViewFrame()
-      completion?()
     }
   }
 
@@ -394,7 +389,7 @@ private final class RectShadowView: UIView {
     case .full:
       offset = max(0, scrollOffset)
     case let stop?:
-      // Keep the chosen extended preview even while landscape can only show the regular preview.
+      // Keep the chosen extended preview when a compact vertical size class only allows the regular preview.
       offset = (stop.counterpart(in: scrollSteps) ?? .full).offset
     }
     scrollTo(CGPoint(x: 0, y: offset), animated: false, forced: true)
