@@ -50,30 +50,6 @@
                                 <userDefinedRuntimeAttribute type="string" keyPath="localizedText" value="login_to_make_edits_visible"/>
                             </userDefinedRuntimeAttributes>
                         </label>
-                        <button hidden="YES" opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="1Oa-Ks-27P" userLabel="Google">
-                            <rect key="frame" x="20" y="221" width="115" height="44"/>
-                            <constraints>
-                                <constraint firstAttribute="width" constant="115" id="Wxi-Ef-iFz"/>
-                                <constraint firstAttribute="height" constant="44" id="jZt-Vg-20q"/>
-                            </constraints>
-                            <state key="normal" image="google_btn"/>
-                            <state key="highlighted" image="google_btn_highlighted"/>
-                            <connections>
-                                <action selector="googleTap" destination="J1a-qv-gDF" eventType="touchUpInside" id="W4r-Gx-ylI"/>
-                            </connections>
-                        </button>
-                        <button hidden="YES" opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="o9z-GX-feY" userLabel="Facebook">
-                            <rect key="frame" x="145" y="221" width="115" height="44"/>
-                            <constraints>
-                                <constraint firstAttribute="width" constant="115" id="OxE-Ml-Dmd"/>
-                                <constraint firstAttribute="height" constant="44" id="fmf-GO-Qsi"/>
-                            </constraints>
-                            <state key="normal" image="facebook_btn"/>
-                            <state key="highlighted" image="facebook_btn_highlighted"/>
-                            <connections>
-                                <action selector="facebookTap" destination="J1a-qv-gDF" eventType="touchUpInside" id="l5P-Sg-dHo"/>
-                            </connections>
-                        </button>
                         <button opaque="NO" clipsSubviews="YES" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Gt7-p9-qTx" userLabel="OSM" customClass="MWMButton">
                             <rect key="frame" x="20" y="275" width="240" height="44"/>
                             <constraints>
@@ -112,15 +88,13 @@
                         </imageView>
                     </subviews>
                     <constraints>
-                        <constraint firstAttribute="trailing" secondItem="o9z-GX-feY" secondAttribute="trailing" constant="20" id="1gG-1g-DTw"/>
                         <constraint firstItem="RxI-RO-UVT" firstAttribute="centerX" secondItem="TM8-yS-nAN" secondAttribute="centerX" id="60Z-9U-HTk"/>
-                        <constraint firstItem="Gt7-p9-qTx" firstAttribute="top" secondItem="1Oa-Ks-27P" secondAttribute="bottom" constant="10" id="7Q2-cf-yXi"/>
+                        <constraint firstItem="Gt7-p9-qTx" firstAttribute="top" secondItem="iX9-ov-Ks7" secondAttribute="bottom" constant="74" id="7Q2-cf-yXi"/>
                         <constraint firstItem="Gt7-p9-qTx" firstAttribute="centerX" secondItem="TM8-yS-nAN" secondAttribute="centerX" id="80J-3h-oMs"/>
                         <constraint firstItem="y0p-Db-vW6" firstAttribute="centerX" secondItem="TM8-yS-nAN" secondAttribute="centerX" id="8nN-We-KX6"/>
                         <constraint firstItem="RxI-RO-UVT" firstAttribute="top" secondItem="TM8-yS-nAN" secondAttribute="top" constant="20" id="9pC-3a-sLm"/>
                         <constraint firstItem="iX9-ov-Ks7" firstAttribute="top" secondItem="RxI-RO-UVT" secondAttribute="bottom" id="DqY-Hq-3rT"/>
                         <constraint firstItem="y0p-Db-vW6" firstAttribute="top" secondItem="Gt7-p9-qTx" secondAttribute="bottom" constant="10" id="FXY-gL-ECF"/>
-                        <constraint firstItem="1Oa-Ks-27P" firstAttribute="leading" secondItem="TM8-yS-nAN" secondAttribute="leading" constant="20" id="GWt-23-wjh"/>
                         <constraint firstItem="zn5-ic-jDO" firstAttribute="top" secondItem="TM8-yS-nAN" secondAttribute="top" id="QZf-zp-tkp"/>
                         <constraint firstItem="iX9-ov-Ks7" firstAttribute="top" secondItem="TM8-yS-nAN" secondAttribute="top" constant="20" id="VUe-EZ-7u0">
                             <variation key="heightClass=compact" constant="32"/>
@@ -128,9 +102,7 @@
                         <constraint firstAttribute="trailing" secondItem="zn5-ic-jDO" secondAttribute="trailing" id="aRL-nT-g07"/>
                         <constraint firstAttribute="width" constant="280" id="b3y-ro-3LQ"/>
                         <constraint firstItem="iX9-ov-Ks7" firstAttribute="centerX" secondItem="TM8-yS-nAN" secondAttribute="centerX" id="fJQ-Dc-Lx5"/>
-                        <constraint firstItem="o9z-GX-feY" firstAttribute="top" secondItem="iX9-ov-Ks7" secondAttribute="bottom" constant="20" id="qRG-5y-Aup"/>
                         <constraint firstAttribute="bottom" secondItem="y0p-Db-vW6" secondAttribute="bottom" constant="20" id="rjz-5m-l3e"/>
-                        <constraint firstItem="1Oa-Ks-27P" firstAttribute="top" secondItem="iX9-ov-Ks7" secondAttribute="bottom" constant="20" id="ucL-aV-J1p"/>
                     </constraints>
                     <userDefinedRuntimeAttributes>
                         <userDefinedRuntimeAttribute type="string" keyPath="styleName" value="AlertView"/>
@@ -160,10 +132,6 @@
         </view>
     </objects>
     <resources>
-        <image name="facebook_btn" width="115" height="44"/>
-        <image name="facebook_btn_highlighted" width="115" height="44"/>
-        <image name="google_btn" width="115" height="44"/>
-        <image name="google_btn_highlighted" width="115" height="44"/>
         <image name="ic_cancel" width="40" height="40"/>
         <image name="img_login" width="120" height="120"/>
     </resources>

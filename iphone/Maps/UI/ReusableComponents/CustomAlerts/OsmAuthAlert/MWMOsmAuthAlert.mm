@@ -5,27 +5,12 @@
 
 static NSString * const kMap2OsmLoginSegue = @"Map2OsmLogin";
 
-extern NSString * const kMap2FBLoginSegue;
-extern NSString * const kMap2GoogleLoginSegue;
-
 @implementation MWMOsmAuthAlert
 
 + (instancetype)alert
 {
   MWMOsmAuthAlert * alert = [NSBundle.mainBundle loadNibNamed:[self className] owner:nil options:nil].firstObject;
   return alert;
-}
-
-- (IBAction)facebookTap
-{
-  [self close:^{ [self.alertController.ownerViewController performSegueWithIdentifier:kMap2FBLoginSegue sender:nil]; }];
-}
-
-- (IBAction)googleTap
-{
-  [self close:^{
-    [self.alertController.ownerViewController performSegueWithIdentifier:kMap2GoogleLoginSegue sender:nil];
-  }];
 }
 
 - (IBAction)osmTap
