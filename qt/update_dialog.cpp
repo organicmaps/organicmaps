@@ -491,10 +491,9 @@ void UpdateDialog::OnCountryChanged(CountryId const & countryId)
 {
   UpdateRowWithCountryInfo(countryId);
 
-  // Core reports ancestors except the root.
-  auto const & root = GetStorage().GetRootId();
-  if (countryId != root)
-    UpdateRowWithCountryInfo(root);
+  // Storage reports intermediate ancestors but omits the root.
+  if (GetStorage().IsLeaf(countryId))
+    UpdateRowWithCountryInfo(GetStorage().GetRootId());
 }
 
 void UpdateDialog::OnCountryDownloadProgress(CountryId const & countryId, storage::Progress const & snapshot)
