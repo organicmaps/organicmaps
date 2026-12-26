@@ -607,6 +607,9 @@ UNIT_TEST(eval_next_change)
   check_next_change("2020-01-01 12:00", "Jan Mo[1]-15", "2020-01-06 00:00");
   check_next_change("2020-01-06 12:00", "Jan Mo[1]-15", "2020-01-16 00:00");
   check_next_change("2020-01-16 12:00", "Jan Mo[1]-15", "2021-01-04 00:00");
+  // A full-day fallback still allows the preceding rule to change tomorrow.
+  check_next_change("2027-03-03 17:00", R"(Mo-Fr 08:00-12:00 || "by appointment")", "2027-03-04 08:00");
+  check_next_change("2027-03-03 17:00", "Mo-Fr 08:00-12:00 || open; Su open", "2027-03-04 08:00");
   // Comment-only changes
   check_next_change("2024-01-01 12:00", R"("aaa" ; Mar)", "2024-03-01 00:00");
   check_next_change("2024-03-15 12:00", R"("aaa" ; Mar)", "2024-04-01 00:00");

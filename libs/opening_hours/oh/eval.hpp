@@ -258,7 +258,7 @@ struct NaiveDateTime
   bool operator==(NaiveDateTime const &) const = default;
 };
 
-// --- Global evaluation bounds (opening_hours.rs:22-33) ---
+// --- Global evaluation bounds (opening_hours.rs, `DATE_START` and `DATE_END`) ---
 
 inline NaiveDate const DATE_START_DATE = NaiveDate::ymd_unchecked(1900, 1, 1);
 inline NaiveDate const DATE_END_DATE = NaiveDate::ymd_unchecked(10000, 1, 1);
@@ -1143,7 +1143,7 @@ std::optional<ExtendedTime> time_as_naive(Time const & t, Context<L> const & ctx
   return et_add_minutes(*ev, t.variable.offset);
 }
 
-/// Project a `TimeSpan` onto a day as a naive interval (time_filter.rs:73-146).
+/// Project a `TimeSpan` onto a day as a naive interval (time_filter.rs, `TimeSpan::as_naive`).
 /// Handles the past-midnight wrap and the polar-day/night seasonal fallback.
 template <class L>
   requires Localize<L>
@@ -1197,8 +1197,8 @@ std::optional<ETRange> timespan_as_naive(TimeSpan const & span, Context<L> const
     }
   }
 
-  // A solar offset can put the start past 24:00. Keep the part of the
-  // wrapped span that fits in the following day.
+  // An end at or before the start wraps into the next day. A solar offset
+  // can put the start past 24:00, so clip the wrapped end at 48:00.
   if (end <= start)
     end = et_add_minutes(end, 24 * 60).value_or(ExtendedTime::midnight_48());
   return ETRange{start, end};
@@ -1801,27 +1801,23 @@ inline std::pair<RuleKind, std::string> rule_state(RuleSequence const & rs)
   return {rs.kind, rule_comment(rs)};
 }
 
-/// `OpeningHoursExpression::is_constant()` (rules/mod.rs:33-48).
+/// `OpeningHoursExpression::is_constant()` (rules/mod.rs).
 inline bool expr_is_constant(OpeningHoursExpression const & expr)
 {
   if (expr.rules.empty())
     return true;
-  auto state = rule_state(expr.rules.back());
+  auto const state = rule_state(expr.rules.back());
 
-  // Find, scanning from the end, the first "interesting" rule.
-  RuleSequence const * tail = nullptr;
   for (auto it = expr.rules.rbegin(); it != expr.rules.rend(); ++it)
   {
-    if (it->day_selector.is_empty() || !it->time_selector.is_00_24() || rule_state(*it) != state)
-    {
-      tail = &*it;
-      break;
-    }
+    if (!it->time_selector.is_00_24() || rule_state(*it) != state)
+      return false;
+    // A fallback leaves earlier matching schedules in effect, even when it covers every day.
+    if (it->day_selector.is_empty() && it->op != RuleOperator::Fallback)
+      return true;
   }
 
-  if (tail == nullptr)
-    return state == std::pair<RuleKind, std::string>{RuleKind::Closed, std::string()};
-  return rule_state(*tail) == state && tail->is_constant();
+  return state == std::pair<RuleKind, std::string>{RuleKind::Closed, std::string()};
 }
 
 // ============================================================================
@@ -1829,7 +1825,7 @@ inline bool expr_is_constant(OpeningHoursExpression const & expr)
 // ============================================================================
 
 /// Build the schedule for a single rule sequence at a date, merging today's
-/// intervals with yesterday's past-midnight spill (opening_hours.rs:374-433).
+/// intervals with yesterday's past-midnight spill (opening_hours.rs, `rule_sequence_schedule_at`).
 template <class L>
   requires Localize<L>
 std::optional<Schedule> rule_sequence_schedule_at(RuleSequence const & rs, NaiveDate date, Context<L> const & ctx)
@@ -1856,7 +1852,7 @@ std::optional<Schedule> rule_sequence_schedule_at(RuleSequence const & rs, Naive
 }
 
 /// Fold all rule sequences into the day's schedule, applying operator/kind
-/// precedence (opening_hours.rs:159-210).
+/// precedence (opening_hours.rs, `schedule_at`).
 template <class L>
   requires Localize<L>
 Schedule compute_schedule_at(OpeningHoursExpression const & expr, Context<L> const & ctx, NaiveDate date)
@@ -1949,7 +1945,7 @@ std::optional<NaiveDate> compute_next_change_hint(OpeningHoursExpression const &
 }
 
 /// The lazy interval engine: yields maximal constant-state `DateTimeRange`s in
-/// naive local time (opening_hours.rs:437-566).
+/// naive local time (opening_hours.rs, `TimeDomainIterator`).
 template <class L>
   requires Localize<L>
 class TimeDomainIterator
