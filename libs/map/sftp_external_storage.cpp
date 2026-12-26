@@ -345,6 +345,17 @@ StorageResult SftpExternalStorage::Connect()
     return StorageResult::Error(std::move(err));
   }
 
+  char realPath[2048];
+  if (libssh2_sftp_realpath(m_sftpSession, ".", realPath, sizeof(realPath)) > 0 &&
+      strncmp(realPath, "/", sizeof(realPath)) != 0)
+  {
+    m_realRemotePath = realPath;
+    if (m_profile.remotePath != "/")
+      m_realRemotePath += (m_profile.remotePath.starts_with("/") ? m_profile.remotePath : ("/" + m_profile.remotePath));
+  }
+  else
+    m_realRemotePath = m_profile.remotePath;
+
   return StorageResult::Success();
 }
 
@@ -376,7 +387,7 @@ StorageResult SftpExternalStorage::IsStorageReadOnly(bool & outIsReadOnly)
     return StorageResult::Error("Not connected");
 
   LIBSSH2_SFTP_ATTRIBUTES attrs{};
-  if (libssh2_sftp_stat(m_sftpSession, m_profile.remotePath.c_str(), &attrs) != 0)
+  if (libssh2_sftp_stat(m_sftpSession, m_realRemotePath.c_str(), &attrs) != 0)
     return StorageResult::Error(GetLastSftpError("Remote directory '" + m_profile.remotePath + "' error"));
 
   if (!LIBSSH2_SFTP_S_ISDIR(attrs.permissions))
@@ -469,7 +480,7 @@ StorageResult SftpExternalStorage::ListFiles(std::vector<std::string> & outFileN
   if (!IsConnected())
     return StorageResult::Error("Not connected");
 
-  LIBSSH2_SFTP_HANDLE * dirHandle = libssh2_sftp_opendir(m_sftpSession, m_profile.remotePath.c_str());
+  LIBSSH2_SFTP_HANDLE * dirHandle = libssh2_sftp_opendir(m_sftpSession, m_realRemotePath.c_str());
   if (!dirHandle)
     return StorageResult::Error(GetLastSftpError("Failed to open remote directory '" + m_profile.remotePath + "'"));
 
@@ -605,9 +616,9 @@ StorageResult SftpExternalStorage::DeleteFile(std::string const & fileName)
 
 std::string SftpExternalStorage::BuildRemoteFilePath(std::string const & fileName) const
 {
-  if (m_profile.remotePath == "/")
+  if (m_realRemotePath == "/")
     return "/" + fileName;
-  return m_profile.remotePath + "/" + fileName;
+  return m_realRemotePath + "/" + fileName;
 }
 
 std::string SftpExternalStorage::GetLastSshError(std::string const & prefix) const
