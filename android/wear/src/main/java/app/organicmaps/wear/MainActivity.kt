@@ -66,13 +66,12 @@ class MainActivity :
         )
     }
 
-    private val uiState = WearNavigationUiState()
-    private val staleDetailsRunnable = Runnable {
-        if (uiState.expireDetails()) renderNavigationDetails(null)
-    }
-    private val messageListenerRetryRunnable =
-        Runnable { registerMessageListener(uiState.generation) }
+    private var resumed = false
+    private var mode = WearNavigationMode.NORMAL
+    private var resumeGeneration = 0
     private var refreshGeneration = 0
+    private val staleDetailsRunnable = Runnable { renderNavigationDetails(null) }
+    private val messageListenerRetryRunnable = Runnable { registerMessageListener(resumeGeneration) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -161,7 +160,7 @@ class MainActivity :
                 if (isResumed(generation)) {
                     remaining.removeCallbacks(messageListenerRetryRunnable)
                     activeCapabilityOwner.activate(this)
-                } else if (!uiState.resumed) {
+                } else if (!resumed) {
                     messageClient.removeListener(this)
                 }
             }.addOnFailureListener { exception ->
@@ -182,7 +181,8 @@ class MainActivity :
         // Listen only while visible to avoid background wakeups. Register before reading the
         // persistent item so a state change cannot be missed between the initial read and listener
         // registration.
-        val generation = uiState.resume()
+        resumed = true
+        val generation = ++resumeGeneration
 
         registerMessageListener(generation)
 
@@ -191,7 +191,7 @@ class MainActivity :
             .addOnSuccessListener {
                 if (isResumed(generation)) {
                     refreshNavigationState()
-                } else if (!uiState.resumed) {
+                } else if (!resumed) {
                     dataClient.removeListener(this)
                 }
             }.addOnFailureListener { exception ->
@@ -205,7 +205,7 @@ class MainActivity :
         capabilityClient
             .addListener(this, WearNavigationData.CAPABILITY_PHONE_APP)
             .addOnSuccessListener {
-                if (!uiState.resumed) {
+                if (!resumed) {
                     capabilityClient.removeListener(this, WearNavigationData.CAPABILITY_PHONE_APP)
                 } else {
                     refreshNavigationState()
@@ -216,11 +216,10 @@ class MainActivity :
     }
 
     override fun onPause() {
-        uiState.pause()
+        resumed = false
         remaining.removeCallbacks(messageListenerRetryRunnable)
         refreshGeneration += 1
-        cancelStaleDetailsTimer()
-        renderNavigationDetails(null)
+        clearNavigationDetails()
 
         dataClient
             .removeListener(this)
@@ -244,19 +243,21 @@ class MainActivity :
     }
 
     override fun onDataChanged(dataEvents: DataEventBuffer) {
-        if (uiState.resumed && NavigationStateSource.requiresRefresh(dataEvents)) {
+        if (resumed && NavigationStateSource.requiresRefresh(dataEvents)) {
             refreshNavigationState()
         }
     }
 
     override fun onCapabilityChanged(capability: CapabilityInfo) {
-        if (uiState.resumed && capability.name == WearNavigationData.CAPABILITY_PHONE_APP) {
+        if (resumed && capability.name == WearNavigationData.CAPABILITY_PHONE_APP) {
             refreshNavigationState()
         }
     }
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
-        if (messageEvent.path != WearNavigationData.PATH_NAVIGATION_DETAILS) {
+        if (!resumed || mode != WearNavigationMode.NAVIGATION ||
+            messageEvent.path != WearNavigationData.PATH_NAVIGATION_DETAILS
+        ) {
             return
         }
 
@@ -275,10 +276,9 @@ class MainActivity :
         }
 
         // MessageClient listeners run on the main thread by default.
-        if (uiState.acceptDetails(details)) {
-            renderNavigationDetails(details)
-            scheduleStaleDetailsTimer()
-        }
+        renderNavigationDetails(details)
+        remaining.removeCallbacks(staleDetailsRunnable)
+        remaining.postDelayed(staleDetailsRunnable, DETAILS_STALE_TIMEOUT_MS)
     }
 
     private fun refreshNavigationState() {
@@ -347,35 +347,29 @@ class MainActivity :
         }
     }
 
-    private fun isCurrent(generation: Int): Boolean = uiState.resumed && generation == refreshGeneration
+    private fun isCurrent(generation: Int): Boolean = resumed && generation == refreshGeneration
 
-    private fun isResumed(generation: Int): Boolean = uiState.isCurrent(generation)
+    private fun isResumed(generation: Int): Boolean = resumed && generation == resumeGeneration
 
     private fun renderNormal() {
         render(WearNavigationMode.NORMAL)
     }
 
     private fun render(mode: WearNavigationMode) {
-        uiState.setMode(mode)
+        this.mode = mode
 
         if (mode == WearNavigationMode.NORMAL) {
-            cancelStaleDetailsTimer()
             subtitle.setText(R.string.wear_no_navigation_message)
-            renderNavigationDetails(null)
+            clearNavigationDetails()
             return
         }
 
         subtitle.setText(R.string.wear_navigation_active_message)
-        renderNavigationDetails(uiState.details)
     }
 
-    private fun cancelStaleDetailsTimer() {
+    private fun clearNavigationDetails() {
         remaining.removeCallbacks(staleDetailsRunnable)
-    }
-
-    private fun scheduleStaleDetailsTimer() {
-        cancelStaleDetailsTimer()
-        remaining.postDelayed(staleDetailsRunnable, DETAILS_STALE_TIMEOUT_MS)
+        renderNavigationDetails(null)
     }
 
     private fun renderNavigationDetails(details: WearNavigationDetails?) {
