@@ -99,4 +99,33 @@ UNIT_TEST(MatchPrefixInTrieTest)
     TEST(vals.at(1), (vals));
   }
 }
+
+// The index of a map generated before the search folds the Cyrillic letters with a descender or a stroke has them as
+// they were, and a query has them folded: such a name is found by the letters of Kazakh and by the ones of a Russian
+// keyboard, like in a map generated after it.
+UNIT_TEST(MatchInTrie_FoldedCyrillic)
+{
+  // The keys of an index without the folding, and of one with it.
+  for (auto const & keys : {vector<string>{"ұлытау", "құлсары", "қапал"}, vector<string>{"үлытау", "күлсары", "капал"}})
+  {
+    Trie trie;
+    for (size_t i = 0; i < keys.size(); ++i)
+      trie.Add(MakeUniString(keys[i]), static_cast<uint32_t>(i));
+
+    trie::MemTrieIterator<Key, ValueList> const rootIterator(trie.GetRootIterator());
+    auto const find = [&rootIterator](string const & query)
+    {
+      map<uint32_t, bool> vals;
+      search::impl::MatchInTrie(rootIterator, nullptr, 0 /* prefixSize */,
+                                search::BuildLevenshteinDFA(search::NormalizeAndSimplifyString(query)),
+                                [&vals](uint32_t v, bool exactMatch) { vals[v] = exactMatch; });
+      return vals;
+    };
+    using Found = map<uint32_t, bool>;
+    TEST_EQUAL(find("Ұлытау"), (Found{{0, true}}), (keys));
+    TEST_EQUAL(find("Құлсары"), (Found{{1, true}}), (keys));
+    TEST_EQUAL(find("Қапал"), (Found{{2, true}}), (keys));
+    TEST_EQUAL(find("Капал"), (Found{{2, true}}), (keys));
+  }
+}
 }  // namespace feature_offset_match_tests

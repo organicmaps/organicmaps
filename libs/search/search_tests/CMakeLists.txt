@@ -4,8 +4,10 @@ set(SRC
   algos_tests.cpp
   bookmarks_processor_tests.cpp
   feature_offset_match_tests.cpp
+  geocoder_v2_tests.cpp
   highlighting_tests.cpp
   house_numbers_matcher_test.cpp
+  house_to_street_table_tests.cpp
   interval_set_test.cpp
   keyword_lang_matcher_test.cpp
   keyword_matcher_test.cpp

@@ -164,6 +164,9 @@ inline double MetersToMercator(double meters)
 {
   return meters * Bounds::kDegreesInMeter;
 }
+/// Bounding rectangle in longitude/latitude degrees; supports latitudes up to the poles.
+m2::RectD MetersToLatLon(double lon, double lat, double lonMetersR, double latMetersR);
+
 /// @name Get rect for center point (lon, lat) and dimensions in meters.
 /// @return mercator rect.
 m2::RectD MetersToXY(double lon, double lat, double lonMetersR, double latMetersR);

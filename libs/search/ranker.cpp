@@ -6,7 +6,10 @@
 #include "search/model.hpp"
 #include "search/pre_ranking_info.hpp"
 #include "search/ranking_utils.hpp"
+#include "search/reverse_geocoder_v2.hpp"
 #include "search/token_slice.hpp"
+
+#include "search-v2/search_context_full.hpp"
 
 #include "indexer/brands_holder.hpp"
 #include "indexer/data_source.hpp"
@@ -21,6 +24,7 @@
 #include "coding/string_utf8_multilang.hpp"
 
 #include "base/logging.hpp"
+#include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
 #include <algorithm>
@@ -97,11 +101,35 @@ std::vector<strings::UniString> RemoveStreetSynonyms(std::vector<strings::UniStr
   return res;
 }
 
+// "Молодечно первомайская ул"; "Тюрли первомайская ул" should remain both :)
+double constexpr kDistSameStreetMeters = 3000.0;
+
+// The segments of one street, or another linear feature, which are near each other.
+bool IsDuplicatingLinear(RankerResult const & r1, RankerResult const & r2)
+{
+  if (r1.GetGeomType() != feature::GeomType::Line || !r1.IsEqualBasic(r2))
+    return false;
+
+  auto const & ri1 = r1.GetRankingInfo();
+  auto const & ri2 = r2.GetRankingInfo();
+  if (ri1.m_type == Model::TYPE_STREET)
+  {
+    if (ri1.m_classifType.street != ri2.m_classifType.street)
+      return false;
+  }
+  else
+  {
+    if (r1.GetBestType() != r2.GetBestType())
+      return false;
+  }
+
+  // Note! Do compare for distance when filtering linear objects.
+  // Otherwise we will skip the results for different parts of the map.
+  return PointDistance(r1.GetCenter(), r2.GetCenter()) < kDistSameStreetMeters;
+}
+
 void RemoveDuplicatingLinear(std::vector<RankerResult> & results)
 {
-  // "Молодечно первомайская ул"; "Тюрли первомайская ул" should remain both :)
-  double constexpr kDistSameStreetMeters = 3000.0;
-
   /// @todo This kind of filtering doesn't work properly in 2-dimension.
   /// - less makes X, Y, Z by GetLinearModelRank
   /// - equal doesn't recognize X == Z by PointDistance because of middle Y
@@ -138,30 +166,7 @@ void RemoveDuplicatingLinear(std::vector<RankerResult> & results)
     return r1.GetLinearModelRank() > r2.GetLinearModelRank();
   };
 
-  auto const equalCmp = [](RankerResult const & r1, RankerResult const & r2)
-  {
-    if (r1.GetGeomType() != feature::GeomType::Line || !r1.IsEqualBasic(r2))
-      return false;
-
-    auto const & ri1 = r1.GetRankingInfo();
-    auto const & ri2 = r2.GetRankingInfo();
-    if (ri1.m_type == Model::TYPE_STREET)
-    {
-      if (ri1.m_classifType.street != ri2.m_classifType.street)
-        return false;
-    }
-    else
-    {
-      if (r1.GetBestType() != r2.GetBestType())
-        return false;
-    }
-
-    // Note! Do compare for distance when filtering linear objects.
-    // Otherwise we will skip the results for different parts of the map.
-    return PointDistance(r1.GetCenter(), r2.GetCenter()) < kDistSameStreetMeters;
-  };
-
-  base::SortUnique(results, lessCmp, equalCmp);
+  base::SortUnique(results, lessCmp, IsDuplicatingLinear);
 }
 
 bool IsCountryOrCity(ftypes::LocalityType type)
@@ -364,8 +369,9 @@ public:
     }
 
     res.SetRankingInfo(info, m_isViewportMode);
-    if (m_params.m_useDebugInfo)
-      res.m_dbgInfo = std::make_shared<RankingInfo>(std::move(info));
+#ifdef SEARCH_DBG_INFO
+    res.m_dbgInfo = std::make_shared<RankingInfo>(std::move(info));
+#endif
 
 #ifdef SEARCH_USE_PROVENANCE
     res.m_provenance = preResult.GetProvenance();
@@ -438,6 +444,16 @@ private:
       ReverseGeocoder::Address addr;
       if (m_reverseGeocoder.GetFeatureAddress(*ft, addr))
       {
+        // The editor keeps the name of the street of an address only, @see ReverseGeocoder::GetSavedAddress: no
+        // feature of a street is read for it.
+        if (!addr.m_street.m_id.IsValid())
+        {
+          name = addr.FormatStreetHN(addr.m_street.m_name);
+          return ft;
+        }
+
+        // A feature reads its data through its loader: the loader of a street of another map outlives the street.
+        std::unique_ptr<FeaturesLoaderGuard> streetLoader;
         std::unique_ptr<FeatureType> streetFeature;
 
         // We can't change m_loader here, because of the following RankerResult. So do this trick:
@@ -447,8 +463,8 @@ private:
         }
         else
         {
-          auto loader = std::make_unique<FeaturesLoaderGuard>(m_dataSource, addr.m_street.m_id.m_mwmId);
-          streetFeature = LoadFeatureImpl(addr.m_street.m_id, *loader);
+          streetLoader = std::make_unique<FeaturesLoaderGuard>(m_dataSource, addr.m_street.m_id.m_mwmId);
+          streetFeature = LoadFeatureImpl(addr.m_street.m_id, *streetLoader);
         }
 
         if (streetFeature)
@@ -695,12 +711,16 @@ Ranker::Ranker(DataSource const & dataSource, CitiesBoundariesTable const & boun
   , m_suggests(suggests)
 {}
 
+Ranker::~Ranker() = default;
+
 void Ranker::Init(Params const & params, Geocoder::Params const & geocoderParams)
 {
+  m_placeContexts.clear();
   m_params = params;
   m_geocoderParams = geocoderParams;
   m_preRankerResults.clear();
   m_tentativeResults.clear();
+  m_resultsBeforeInOrder.reset();
   m_noSuggests = false;
 }
 
@@ -708,30 +728,79 @@ void Ranker::Finish(bool cancelled)
 {
   // The results should be updated by Geocoder before Finish call.
   m_emitter.Finish(cancelled);
+  // The maps are open for a query only.
+  m_placeContexts.clear();
+}
+
+FeaturesLoaderGuard const * Ranker::GetPlaceHierarchy(FeatureID const & id, std::vector<FeatureID> & places) const
+{
+  // A map with the v1 index has no places of its features: its results take no handle here.
+  if (!id.m_mwmId.IsAlive() || !id.m_mwmId.GetInfo()->m_searchV2Index)
+    return nullptr;
+
+  // The context keeps its map open for the query: only the first result of a map takes a handle.
+  auto it = m_placeContexts.find(id.m_mwmId);
+  if (it == m_placeContexts.end())
+  {
+    auto handle = m_dataSource.GetMwmHandleById(id.m_mwmId);
+    if (!handle.IsAlive())
+      return nullptr;
+    it = m_placeContexts.emplace(id.m_mwmId, std::make_unique<v2::SearchContextFull>(m_dataSource, std::move(handle)))
+             .first;
+  }
+
+  auto const & context = *it->second;
+  // Not a feature of the index, like a created one.
+  auto const local = context.FindLocalFeature(id.m_index);
+  if (!local)
+    return nullptr;
+  for (auto const place : context.GetParentPlaces(local->first, local->second))
+    places.emplace_back(id.m_mwmId, context.GetNativeFeatureId(v2::Type::PLACE, place));
+  return &context.GetFeatures();
 }
 
 std::string Ranker::ResolveAddress(RankerResult const & res) const
 {
   std::string region, st_hn_post;
+  FeatureID streetId;
 
   storage::CountryId countryID;
   if (!m_typeResolver.IsSkipRegionInfo(res.GetBestType()) && res.GetCountryId(m_infoGetter, countryID))
-    region = m_regionInfoGetter.GetLocalizedFullName(countryID);
+    region = m_regionInfoGetter.GetLocalizedFullName(countryID, res.GetCenter());
+
+  // A state is in its country.
+  if (!region.empty() && m_reverseGeocoder.m_isLocality.GetType(res.GetTypes()) == ftypes::LocalityType::State)
+    region = m_regionInfoGetter.GetCountryForRegion(countryID);
 
   // Format full address only for suitable results.
   if (m_typeResolver.m_isAddressObject(res.GetTypes()))
   {
     ReverseGeocoder::Address addr;
+    // Only the address of a building at the result is shown, @see the distance below: no wider lookup.
     if (!(res.GetID().IsValid() && m_reverseGeocoder.GetExactAddress(res.GetID(), addr)))
-      m_reverseGeocoder.GetNearbyAddress(res.GetCenter(), addr);
+      m_reverseGeocoder.GetNearbyAddress(res.GetCenter(), 0.5 /* maxDistanceM */, addr);
 
     /// @todo Print "near" for not exact addresses.
     /// Add some threshold for addr:interpolation or refactor ReverseGeocoder?
     if (addr.GetDistance() == 0)
+    {
       st_hn_post = addr.FormatAddress();
+      streetId = addr.m_street.m_id;
+    }
   }
 
-  if (LocalityItem const * pLoc = m_localities.GetBestLocality(res.GetCenter()); pLoc)
+  std::vector<FeatureID> places;
+  if (auto const * loader = GetPlaceHierarchy(res.GetID(), places))
+  {
+    // A house with only addr:place already uses the first parent as its street.
+    if (!places.empty() && places.front() == streetId)
+      places.erase(places.begin());
+    auto names = GetPlaceNames(*loader, places, countryID, m_regionInfoGetter, region);
+    if (!region.empty())
+      names.push_back(std::move(region));
+    region = strings::JoinStrings(names, ", ");
+  }
+  else if (LocalityItem const * pLoc = m_localities.GetBestLocality(res.GetCenter()); pLoc)
   {
     /// @todo https://github.com/organicmaps/organicmaps/issues/2613
     std::string_view cityDefName;
@@ -780,7 +849,9 @@ Result Ranker::MakeResult(RankerResult const & rankerResult, bool needAddress, b
   if (needHighlighting)
     HighlightResult(m_params.m_query.m_tokens, m_params.m_query.m_prefix, res);
 
-  res.SetRankingInfo(rankerResult.m_dbgInfo);
+#ifdef SEARCH_DBG_INFO
+  res.m_dbgInfo = rankerResult.m_dbgInfo;
+#endif
 
 #ifdef SEARCH_USE_PROVENANCE
   res.SetProvenance(std::move(rankerResult.m_provenance));
@@ -881,8 +952,19 @@ void Ranker::UpdateResults(bool lastUpdate)
 
     if (m_params.m_viewportSearch)
     {
-      m_emitter.AddResultNoChecks(std::move(result));
-      ++count;
+      // The viewport shows all the results, but a place of World is the one of the map of the viewport too, which
+      // search v2 searches both of, @see Result::IsEqualFeature.
+      auto const & emitted = m_emitter.GetResults();
+      bool const duplicate = base::AnyOf(emitted, [&result](Result const & r)
+      {
+        return r.GetResultType() == Result::Type::Feature &&
+               r.GetFeatureID().IsWorld() != result.GetFeatureID().IsWorld() && result.IsEqualFeature(r);
+      });
+      if (!duplicate)
+      {
+        m_emitter.AddResultNoChecks(std::move(result));
+        ++count;
+      }
     }
     else
     {
@@ -902,9 +984,57 @@ void Ranker::UpdateResults(bool lastUpdate)
   }
 }
 
+void Ranker::EmitInOrder(std::vector<OrderedResult> const & results)
+{
+  if (m_resultsBeforeInOrder)
+    m_emitter.ResetResults(*m_resultsBeforeInOrder);
+  else
+    m_resultsBeforeInOrder = m_emitter.GetResults();
+
+  RankerResultMaker maker(*this, m_dataSource, m_infoGetter, m_reverseGeocoder, m_geocoderParams);
+  std::vector<RankerResult> batch;
+  // The signals of the results of the batch, for their debug info.
+  std::vector<v2::RankingSignals const *> signals;
+  // The first results of the order up to the limit, not more of them in place of the ones which the emitter does not
+  // show, like a twin of a shown result: a map gives its best results up to the limit only, so the results after
+  // them in the order are the best of the other maps, not the next ones. The list is shorter by such twins.
+  for (auto const & ordered : results)
+  {
+    if (m_emitter.GetResults().GetCount() + batch.size() >= m_params.m_limit)
+      break;
+    BailIfCancelled();
+
+    // The ranking information describes the match; the order stays.
+    auto res = maker(ordered.m_result);
+    if (res && !base::AnyOf(batch, [&res](RankerResult const & r) { return IsDuplicatingLinear(r, *res); }))
+    {
+      batch.push_back(std::move(*res));
+      signals.push_back(&ordered.m_signals);
+    }
+  }
+
+  // The completions of the names go before the features, like in UpdateResults().
+  if (!m_params.m_viewportSearch)
+    ProcessSuggestions(batch);
+
+  for (size_t i = 0; i < batch.size(); ++i)
+  {
+    if (m_emitter.GetResults().GetCount() >= m_params.m_limit)
+      break;
+    auto result = MakeResult(batch[i], m_params.m_needAddress, m_params.m_needHighlighting);
+#ifdef SEARCH_DBG_INFO
+    result.m_v2DbgInfo = std::make_shared<v2::RankingSignals const>(*signals[i]);
+#endif
+    m_emitter.AddResult(std::move(result));
+  }
+  // A new order may have the same count.
+  m_emitter.Emit(true /* force */);
+}
+
 void Ranker::ClearCaches()
 {
   m_localities.ClearCache();
+  m_placeContexts.clear();
 }
 
 void Ranker::SetLocale(std::string const & locale)

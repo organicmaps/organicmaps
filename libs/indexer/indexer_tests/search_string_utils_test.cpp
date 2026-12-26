@@ -4,6 +4,8 @@
 
 #include "base/string_utils.hpp"
 
+#include <algorithm>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -101,6 +103,26 @@ UNIT_TEST(NormalizeAndSimplifyString_WithOurTambourines)
 
   for (size_t i = 0; i < ARRAY_SIZE(arr); i += 2)
     TEST_EQUAL(arr[i + 1], NormalizeAndSimplifyStringUtf8(arr[i]), ());
+}
+
+// The Cyrillic letters with a descender or a stroke are their base letters.
+UNIT_TEST(NormalizeAndSimplifyString_Cyrillic)
+{
+  std::pair<char const *, char const *> const pairs[] = {
+      {"Қапал көшесі", "капал көшесі"},  // Kazakh
+      {"ҒАЛЫМ ҚҰНАНБАЙҰЛЫ", "галым күнанбаиүлы"},
+      {"Жеңіс", "женіс"},
+      {"Җәлил", "жәлил"},                                                  // Tatar
+      {"Ҙ ҙ Ҫ ҫ", "з з с с"},                                              // Bashkir
+      {"Ҳисор Ҷумъа", "хисор чумъа"},                                      // Tajik
+      {"Әуезов Өскемен Үшарал Һ Мінск", "әуезов өскемен үшарал һ мінск"},  // Letters of their own.
+  };
+  for (auto const & [s, normalized] : pairs)
+    TEST_EQUAL(NormalizeAndSimplifyStringUtf8(s), normalized, (s));
+
+  TEST_EQUAL(NormalizeAndSimplifyString("Қапал"), NormalizeAndSimplifyString("Капал"), ());
+  TEST_NOT_EQUAL(NormalizeAndSimplifyString("Мінск"), NormalizeAndSimplifyString("Минск"), ());
+  TEST_NOT_EQUAL(NormalizeAndSimplifyString("Әуезов"), NormalizeAndSimplifyString("Ауезов"), ());
 }
 
 UNIT_TEST(NormalizeAndSimplifyString_Contains)
@@ -293,6 +315,30 @@ UNIT_TEST(NormalizeAndSimplifyString_Apostrophe)
   TEST_EQUAL(NormalizeAndSimplifyStringUtf8("Pop’s"), "pop's", ());
 }
 
+UNIT_TEST(SplitUniStringWithAbbreviations)
+{
+  auto const split = [](std::string_view s)
+  {
+    std::vector<std::string> res;
+    SplitUniStringWithAbbreviations(NormalizeAndSimplifyString(s),
+                                    [&res](strings::UniString && token) { res.push_back(strings::ToUtf8(token)); });
+    return res;
+  };
+  using Tokens = std::vector<std::string>;
+  // An abbreviation joined by "&" is one token.
+  TEST_EQUAL(split("S&T Deli"), (Tokens{"s&t", "deli"}), ());
+  TEST_EQUAL(split("AT&T"), (Tokens{"at&t"}), ());
+  TEST_EQUAL(split("a&b&c d"), (Tokens{"a&b&c", "d"}), ());
+  TEST_EQUAL(split("S&T's"), (Tokens{"s&ts"}), ());
+  // The "&" of full words, of numbers, a lone one and one at an end are delimiters.
+  TEST_EQUAL(split("Aleinikov&Partners"), (Tokens{"aleinikov", "partners"}), ());
+  TEST_EQUAL(split("AT&Tower"), (Tokens{"at", "tower"}), ());
+  TEST_EQUAL(split("Barnes & Noble"), (Tokens{"barnes", "noble"}), ());
+  TEST_EQUAL(split("1&2"), (Tokens{"1", "2"}), ());
+  TEST_EQUAL(split("s& t"), (Tokens{"s", "t"}), ());
+  TEST_EQUAL(split("s&"), (Tokens{"s"}), ());
+}
+
 UNIT_TEST(Steet_GetStreetNameAsKey)
 {
   auto const Check = [](std::string_view src, std::string_view expected)
@@ -309,6 +355,40 @@ UNIT_TEST(Steet_GetStreetNameAsKey)
   Check("Lane st", "lane st");       /// @todo Probably, doesn't matter here?
   Check("West North", "westnorth");  /// @todo Should order?
   Check("NW", "northwest");
+}
+
+UNIT_TEST(Street_GetStreetNameAsKey_Configured)
+{
+  std::map<UniString, std::pair<UniString, int>> const synonyms = {
+      {MakeUniString("st"), {MakeUniString("street"), 0}},
+      {MakeUniString("av"), {MakeUniString("avenue"), 1}},
+      {MakeUniString("dr"), {MakeUniString("drive"), 2}},
+      {MakeUniString("ул"), {MakeUniString("улица"), 3}},
+  };
+  auto const normalizeToken = [&](UniString & token, int priority)
+  {
+    if (token == MakeUniString("nw"))
+      token = MakeUniString("north west");
+    auto const it = synonyms.find(token);
+    if (it == synonyms.end())
+      return priority;
+    token = it->second.first;
+    return std::min(priority, it->second.second);
+  };
+  auto const check = [&](std::string_view name, std::string_view expected)
+  { TEST_EQUAL(ToUtf8(GetStreetNameAsKey(NormalizeAndSimplifyString(name), normalizeToken)), expected, (name)); };
+
+  check("", "");
+  check(" . , - ", "");
+  check("Main", "main");
+  check("Av. Mulholland Dr", "mulholland drive avenue");
+  check("Av. Mulholland St", "avenue mulholland street");
+  check("Main Av Dr St", "main avenue drive street");
+  check("St. John's St", "johns street street");
+  check("NW Main St", "north west main street");
+  check("St", "street");
+  check("ул. Чайковского", "чаиковского улица");
+  check("Av. Café", "cafe avenue");
 }
 
 UNIT_TEST(Steet_GetNormalizedStreetName)

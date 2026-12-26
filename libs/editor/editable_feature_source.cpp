@@ -12,6 +12,11 @@ FeatureStatus EditableFeatureSource::GetFeatureStatus(uint32_t index) const
   return m_editor.GetFeatureStatus(m_handle.GetId(), index);
 }
 
+bool EditableFeatureSource::HasEdits() const
+{
+  return m_editor.HasEdits(m_handle.GetId());
+}
+
 std::unique_ptr<FeatureType> EditableFeatureSource::GetModifiedFeature(uint32_t index) const
 {
   auto const emo = m_editor.GetEditedFeature(FeatureID(m_handle.GetId(), index));

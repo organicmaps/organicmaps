@@ -47,7 +47,9 @@
 		347F33241C4540A8009758CC /* retrieval.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 347F33091C4540A8009758CC /* retrieval.cpp */; };
 		347F33251C4540A8009758CC /* retrieval.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 347F330A1C4540A8009758CC /* retrieval.hpp */; };
 		347F33261C4540A8009758CC /* reverse_geocoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 347F330B1C4540A8009758CC /* reverse_geocoder.cpp */; };
+		31444975C875E17827CE4602 /* reverse_geocoder_v2.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8C1716C8CFFAF6D667A4D8E0 /* reverse_geocoder_v2.cpp */; };
 		347F33271C4540A8009758CC /* reverse_geocoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 347F330C1C4540A8009758CC /* reverse_geocoder.hpp */; };
+		28F417BEF96A1F4EC0ABB0E0 /* reverse_geocoder_v2.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F7D86CD10B9E27EA47514D9C /* reverse_geocoder_v2.hpp */; };
 		347F332A1C4540A8009758CC /* search_index_values.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 347F330F1C4540A8009758CC /* search_index_values.hpp */; };
 		347F332F1C4540A8009758CC /* search_trie.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 347F33141C4540A8009758CC /* search_trie.hpp */; };
 		347F33301C4540A8009758CC /* suggest.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 347F33151C4540A8009758CC /* suggest.hpp */; };
@@ -198,7 +200,9 @@
 		F652D8EE1CFDE21900FC29A0 /* features_layer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F652D8C71CFDE21900FC29A0 /* features_layer.cpp */; };
 		F652D8EF1CFDE21900FC29A0 /* features_layer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F652D8C81CFDE21900FC29A0 /* features_layer.hpp */; };
 		F652D8F01CFDE21900FC29A0 /* geocoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F652D8C91CFDE21900FC29A0 /* geocoder.cpp */; };
+		18CDF0DE30B0004898CBDBEF /* geocoder_v2.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2945E23BC58CE73A00A598C7 /* geocoder_v2.cpp */; };
 		F652D8F11CFDE21900FC29A0 /* geocoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F652D8CA1CFDE21900FC29A0 /* geocoder.hpp */; };
+		4B90A1E6AB9EC07D73A4636D /* geocoder_v2.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4B718EF174D883790BDAD69B /* geocoder_v2.hpp */; };
 		F652D8F21CFDE21900FC29A0 /* geometry_cache.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F652D8CB1CFDE21900FC29A0 /* geometry_cache.cpp */; };
 		F652D8F31CFDE21900FC29A0 /* geometry_cache.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F652D8CC1CFDE21900FC29A0 /* geometry_cache.hpp */; };
 		F652D8F41CFDE21900FC29A0 /* house_numbers_matcher.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F652D8CD1CFDE21900FC29A0 /* house_numbers_matcher.cpp */; };
@@ -323,7 +327,9 @@
 		347F33091C4540A8009758CC /* retrieval.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = retrieval.cpp; sourceTree = "<group>"; };
 		347F330A1C4540A8009758CC /* retrieval.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = retrieval.hpp; sourceTree = "<group>"; };
 		347F330B1C4540A8009758CC /* reverse_geocoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = reverse_geocoder.cpp; sourceTree = "<group>"; };
+		8C1716C8CFFAF6D667A4D8E0 /* reverse_geocoder_v2.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = reverse_geocoder_v2.cpp; sourceTree = "<group>"; };
 		347F330C1C4540A8009758CC /* reverse_geocoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = reverse_geocoder.hpp; sourceTree = "<group>"; };
+		F7D86CD10B9E27EA47514D9C /* reverse_geocoder_v2.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = reverse_geocoder_v2.hpp; sourceTree = "<group>"; };
 		347F330F1C4540A8009758CC /* search_index_values.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = search_index_values.hpp; sourceTree = "<group>"; };
 		347F33141C4540A8009758CC /* search_trie.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = search_trie.hpp; sourceTree = "<group>"; };
 		347F33151C4540A8009758CC /* suggest.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = suggest.hpp; sourceTree = "<group>"; };
@@ -472,7 +478,9 @@
 		F652D8C71CFDE21900FC29A0 /* features_layer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = features_layer.cpp; sourceTree = "<group>"; };
 		F652D8C81CFDE21900FC29A0 /* features_layer.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = features_layer.hpp; sourceTree = "<group>"; };
 		F652D8C91CFDE21900FC29A0 /* geocoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = geocoder.cpp; sourceTree = "<group>"; };
+		2945E23BC58CE73A00A598C7 /* geocoder_v2.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = geocoder_v2.cpp; sourceTree = "<group>"; };
 		F652D8CA1CFDE21900FC29A0 /* geocoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = geocoder.hpp; sourceTree = "<group>"; };
+		4B718EF174D883790BDAD69B /* geocoder_v2.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = geocoder_v2.hpp; sourceTree = "<group>"; };
 		F652D8CB1CFDE21900FC29A0 /* geometry_cache.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = geometry_cache.cpp; sourceTree = "<group>"; };
 		F652D8CC1CFDE21900FC29A0 /* geometry_cache.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = geometry_cache.hpp; sourceTree = "<group>"; };
 		F652D8CD1CFDE21900FC29A0 /* house_numbers_matcher.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = house_numbers_matcher.cpp; sourceTree = "<group>"; };
@@ -752,7 +760,9 @@
 				3459A7A51E4C4D0200ED235F /* geocoder_locality.cpp */,
 				3459A7A61E4C4D0200ED235F /* geocoder_locality.hpp */,
 				F652D8C91CFDE21900FC29A0 /* geocoder.cpp */,
+				2945E23BC58CE73A00A598C7 /* geocoder_v2.cpp */,
 				F652D8CA1CFDE21900FC29A0 /* geocoder.hpp */,
+				4B718EF174D883790BDAD69B /* geocoder_v2.hpp */,
 				F652D8CB1CFDE21900FC29A0 /* geometry_cache.cpp */,
 				F652D8CC1CFDE21900FC29A0 /* geometry_cache.hpp */,
 				675346C21A40560D00A0A8C3 /* geometry_utils.cpp */,
@@ -822,7 +832,9 @@
 				347F33091C4540A8009758CC /* retrieval.cpp */,
 				347F330A1C4540A8009758CC /* retrieval.hpp */,
 				347F330B1C4540A8009758CC /* reverse_geocoder.cpp */,
+				8C1716C8CFFAF6D667A4D8E0 /* reverse_geocoder_v2.cpp */,
 				347F330C1C4540A8009758CC /* reverse_geocoder.hpp */,
+				F7D86CD10B9E27EA47514D9C /* reverse_geocoder_v2.hpp */,
 				40DB153023F2B56A00E49602 /* search_index_header.hpp */,
 				347F330F1C4540A8009758CC /* search_index_values.hpp */,
 				3465B27D1D5DE71A0021E14D /* search_params.cpp */,
@@ -939,6 +951,7 @@
 				F652D8F91CFDE21900FC29A0 /* intersection_result.hpp in Headers */,
 				456E1B421F9A3CF6009C32E1 /* localities_source.hpp in Headers */,
 				F652D8F11CFDE21900FC29A0 /* geocoder.hpp in Headers */,
+				4B90A1E6AB9EC07D73A4636D /* geocoder_v2.hpp in Headers */,
 				F652D8F31CFDE21900FC29A0 /* geometry_cache.hpp in Headers */,
 				67BC92F91D22E45900A4A378 /* ranker.hpp in Headers */,
 				F652D8EB1CFDE21900FC29A0 /* features_layer_matcher.hpp in Headers */,
@@ -961,6 +974,7 @@
 				F652D8FF1CFDE21900FC29A0 /* mwm_context.hpp in Headers */,
 				675346E81A40560D00A0A8C3 /* keyword_lang_matcher.hpp in Headers */,
 				347F33271C4540A8009758CC /* reverse_geocoder.hpp in Headers */,
+				28F417BEF96A1F4EC0ABB0E0 /* reverse_geocoder_v2.hpp in Headers */,
 				675346F21A40560D00A0A8C3 /* result.hpp in Headers */,
 				347F33251C4540A8009758CC /* retrieval.hpp in Headers */,
 				F652D8F51CFDE21900FC29A0 /* house_numbers_matcher.hpp in Headers */,
@@ -1153,6 +1167,7 @@
 				349B65891D4F21E5001798E2 /* lazy_centers_table.cpp in Sources */,
 				F652D8FE1CFDE21900FC29A0 /* mwm_context.cpp in Sources */,
 				F652D8F01CFDE21900FC29A0 /* geocoder.cpp in Sources */,
+				18CDF0DE30B0004898CBDBEF /* geocoder_v2.cpp in Sources */,
 				F652D8F21CFDE21900FC29A0 /* geometry_cache.cpp in Sources */,
 				34EEAD721E55AE5C00E95575 /* utils.cpp in Sources */,
 				345C8DB11D2D15A50037E3A6 /* geocoder_context.cpp in Sources */,
@@ -1166,6 +1181,7 @@
 				F652D9021CFDE21900FC29A0 /* pre_ranking_info.cpp in Sources */,
 				45A008541FE9088400D77690 /* idf_map.cpp in Sources */,
 				347F33261C4540A8009758CC /* reverse_geocoder.cpp in Sources */,
+				31444975C875E17827CE4602 /* reverse_geocoder_v2.cpp in Sources */,
 				A1347D511B8758C3009050FF /* query_saver.cpp in Sources */,
 				675346E01A40560D00A0A8C3 /* geometry_utils.cpp in Sources */,
 				F652D90E1CFDE21900FC29A0 /* token_slice.cpp in Sources */,
