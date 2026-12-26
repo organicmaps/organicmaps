@@ -24,7 +24,7 @@ final class SynchronizationFileWriter {
       switch event {
       case .createLocalItem(let cloudMetadataItem): self.createInLocalContainer(cloudMetadataItem, completion: resultCompletion)
       case .updateLocalItem(let cloudMetadataItem): self.updateInLocalContainer(cloudMetadataItem, completion: resultCompletion)
-      case .removeLocalItem(let localMetadataItem): self.removeFromLocalContainer(localMetadataItem, completion: resultCompletion)
+      case .removeLocalItems(let items): self.removeFromLocalContainer(items, completion: resultCompletion)
       case .startDownloading(let cloudMetadataItem): self.startDownloading(cloudMetadataItem, completion: resultCompletion)
       case .createCloudItem(let localMetadataItem): self.createInCloudContainer(localMetadataItem, completion: resultCompletion)
       case .updateCloudItem(let localMetadataItem): self.updateInCloudContainer(localMetadataItem, completion: resultCompletion)
@@ -93,15 +93,16 @@ final class SynchronizationFileWriter {
     }
   }
 
-  private func removeFromLocalContainer(_ localMetadataItem: LocalMetadataItem, completion: @escaping WritingResultCompletionHandler) {
-    LOG(.info, "Remove file \(localMetadataItem.fileName) from the local directory")
-    let targetLocalFileUrl = localMetadataItem.fileUrl
-    guard fileManager.fileExists(atPath: targetLocalFileUrl.path) else {
-      LOG(.warning, "File \(localMetadataItem.fileName) doesn't exist in the local directory and cannot be removed")
-      completion(.success)
-      return
+  private func removeFromLocalContainer(_ items: LocalContents, completion: WritingResultCompletionHandler) {
+    let urls = items.compactMap { item -> URL? in
+      guard fileManager.fileExists(atPath: item.fileUrl.path) else {
+        LOG(.warning, "File \(item.fileName) doesn't exist in the local directory and cannot be removed")
+        return nil
+      }
+      return item.fileUrl
     }
-    completion(.deleteCategoriesAtURLs([targetLocalFileUrl]))
+    LOG(.info, "Removing \(urls.count) local bookmark files after iCloud sync")
+    completion(urls.isEmpty ? .success : .deleteCategoriesAtURLs(urls))
   }
 
   private func createInCloudContainer(_ localMetadataItem: LocalMetadataItem, completion: @escaping WritingResultCompletionHandler) {

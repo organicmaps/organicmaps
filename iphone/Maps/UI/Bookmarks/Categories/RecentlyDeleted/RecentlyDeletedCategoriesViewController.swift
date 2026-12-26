@@ -1,8 +1,10 @@
 final class RecentlyDeletedCategoriesViewController: MWMViewController {
   private enum LocalizedStrings {
+    static let cancel = L("cancel")
     static let clear = L("clear")
     static let delete = L("delete")
     static let deleteAll = L("delete_all")
+    static let deleteAllConfirmation = L("bookmarks_delete_all_confirmation")
     static let recover = L("recover")
     static let recoverAll = L("recover_all")
     static let recentlyDeleted = L("bookmarks_recently_deleted")
@@ -13,8 +15,9 @@ final class RecentlyDeletedCategoriesViewController: MWMViewController {
     static let fixedSpaceWidth: CGFloat = 8
   }
 
-  private let tableView = UITableView(frame: .zero, style: .plain)
-  private let toolBar = UIToolbar()
+  let tableView = UITableView(frame: .zero, style: .plain)
+  let toolBar = UIToolbar()
+  private var isEditingSearch = false
 
   private lazy var clearButton = UIBarButtonItem(title: LocalizedStrings.clear, style: .done, target: self, action: #selector(clearButtonDidTap))
   private lazy var recoverButton = UIBarButtonItem(title: LocalizedStrings.recover, style: .plain, target: self, action: #selector(recoverButtonDidTap))
@@ -29,14 +32,13 @@ final class RecentlyDeletedCategoriesViewController: MWMViewController {
     viewModel.stateDidChange = { [weak self] state in
       self?.updateState(state)
     }
-    viewModel.filteredDataSourceDidChange = { [weak self] dataSource in
+    viewModel.filteredDataSourceDidChange = { [weak self] in
       guard let self else { return }
-      if dataSource.isEmpty {
-        self.tableView.reloadData()
-      } else {
-        let indexes = IndexSet(integersIn: 0 ... dataSource.count - 1)
-        self.tableView.update { self.tableView.reloadSections(indexes, with: .automatic) }
+      self.tableView.reloadData()
+      for indexPath in self.viewModel.selectedIndexPaths {
+        self.tableView.selectRow(at: indexPath, animated: false, scrollPosition: .none)
       }
+      self.updateToolbarVisibility()
     }
     viewModel.onCategoriesIsEmpty = { [weak self] in
       self?.goBack()
@@ -59,6 +61,10 @@ final class RecentlyDeletedCategoriesViewController: MWMViewController {
     setupToolBar()
     setupSearchBar()
     setupTableView()
+    let observer = PressObserver()
+    observer.viewModel = viewModel
+    observer.delaysTouchesEnded = false
+    view.addGestureRecognizer(observer)
     layout()
     updateState(viewModel.state)
   }
@@ -125,23 +131,23 @@ final class RecentlyDeletedCategoriesViewController: MWMViewController {
 
   private func updateState(_ state: RecentlyDeletedCategoriesViewModel.State) {
     switch state {
-    case .searching:
-      toolBar.isHidden = true
-      searchController.searchBar.isUserInteractionEnabled = true
-    case .nothingSelected:
-      toolBar.isHidden = false
+    case .searching, .nothingSelected:
       recoverButton.title = LocalizedStrings.recoverAll
       deleteButton.title = LocalizedStrings.deleteAll
       searchController.searchBar.isUserInteractionEnabled = true
       navigationItem.rightBarButtonItem = nil
       tableView.indexPathsForSelectedRows?.forEach { tableView.deselectRow(at: $0, animated: true) }
     case .someSelected:
-      toolBar.isHidden = false
       recoverButton.title = LocalizedStrings.recover
       deleteButton.title = LocalizedStrings.delete
       searchController.searchBar.isUserInteractionEnabled = false
       navigationItem.rightBarButtonItem = clearButton
     }
+    updateToolbarVisibility()
+  }
+
+  private func updateToolbarVisibility() {
+    toolBar.isHidden = isEditingSearch || (viewModel.selectedIndexPaths.isEmpty && !viewModel.canPerformBulkActions)
   }
 
   // MARK: - Actions
@@ -155,7 +161,18 @@ final class RecentlyDeletedCategoriesViewController: MWMViewController {
   }
 
   @objc private func deleteButtonDidTap() {
-    viewModel.deleteSelectedCategories()
+    guard !toolBar.isHidden else { return }
+    if !viewModel.selectedIndexPaths.isEmpty {
+      viewModel.deleteSelectedCategories()
+      return
+    }
+
+    let presenter: UIViewController = searchController.isActive ? searchController : self
+    guard presenter.presentedViewController == nil, let confirm = viewModel.prepareDeleteAll() else { return }
+    let alert = UIAlertController(title: LocalizedStrings.deleteAllConfirmation, message: nil, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: LocalizedStrings.cancel, style: .cancel))
+    alert.addAction(UIAlertAction(title: LocalizedStrings.deleteAll, style: .destructive) { _ in confirm() })
+    presenter.present(alert, animated: true)
   }
 }
 
@@ -182,20 +199,13 @@ extension RecentlyDeletedCategoriesViewController: UITableViewDataSource {
 
 extension RecentlyDeletedCategoriesViewController: UITableViewDelegate {
   func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-    guard tableView.isEditing else {
-      tableView.deselectRow(at: indexPath, animated: true)
-      return
-    }
+    assert(tableView.isEditing)
     viewModel.selectCategory(at: indexPath)
     searchController.searchBar.resignFirstResponder()
   }
 
   func tableView(_ tableView: UITableView, didDeselectRowAt indexPath: IndexPath) {
-    guard tableView.isEditing else { return }
-    guard let selectedIndexPaths = tableView.indexPathsForSelectedRows, !selectedIndexPaths.isEmpty else {
-      viewModel.deselectAllCategories()
-      return
-    }
+    assert(tableView.isEditing)
     viewModel.deselectCategory(at: indexPath)
   }
 
@@ -215,15 +225,15 @@ extension RecentlyDeletedCategoriesViewController: UITableViewDelegate {
 // MARK: - UISearchBarDelegate
 
 extension RecentlyDeletedCategoriesViewController: UISearchBarDelegate {
-  func searchBarTextDidBeginEditing(_ searchBar: UISearchBar) {
-    toolBar.setHidden(true)
-    searchBar.setShowsCancelButton(true, animated: true)
+  func searchBarTextDidBeginEditing(_: UISearchBar) {
+    isEditingSearch = true
+    updateToolbarVisibility()
     viewModel.startSearching()
   }
 
-  func searchBarTextDidEndEditing(_ searchBar: UISearchBar) {
-    toolBar.setHidden(false)
-    searchBar.setShowsCancelButton(false, animated: true)
+  func searchBarTextDidEndEditing(_: UISearchBar) {
+    isEditingSearch = false
+    updateToolbarVisibility()
   }
 
   func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {
@@ -234,5 +244,35 @@ extension RecentlyDeletedCategoriesViewController: UISearchBarDelegate {
 
   func searchBar(_: UISearchBar, textDidChange searchText: String) {
     viewModel.search(searchText)
+  }
+}
+
+/// Keep the row or toolbar action under the finger stable until UIKit handles the touch.
+private final class PressObserver: UIGestureRecognizer {
+  weak var viewModel: RecentlyDeletedCategoriesViewModel?
+
+  /// The toolbar's own recognizers must not end observation before touch-up.
+  override func canBePrevented(by _: UIGestureRecognizer) -> Bool { false }
+
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+    super.touchesBegan(touches, with: event)
+    viewModel?.isRefreshDeferred = true
+  }
+
+  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+    super.touchesEnded(touches, with: event)
+    if touches.count >= numberOfTouches {
+      state = .failed
+    }
+  }
+
+  override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+    super.touchesCancelled(touches, with: event)
+    state = .failed
+  }
+
+  override func reset() {
+    super.reset()
+    viewModel?.isRefreshDeferred = false
   }
 }

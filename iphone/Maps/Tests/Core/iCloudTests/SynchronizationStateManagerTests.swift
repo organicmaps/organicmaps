@@ -517,6 +517,28 @@ final class SynchronizationtateManagerTests: XCTestCase {
   }
 
   // TODO: Test didUpdateCloudContents
+  func testMissingCloudListsAreRemovedAsOneBatchAfterGathering() {
+    let local = ["A", "B", "C"].map { LocalMetadataItem.stub(fileName: $0, lastModificationDate: 1) }
+    let cloud = CloudMetadataItem.stub(fileName: "A", lastModificationDate: 1)
+    _ = syncStateManager.resolveEvent(.didFinishGatheringLocalContents(local))
+
+    let events = syncStateManager.resolveEvent(.didFinishGatheringCloudContents([cloud]))
+
+    XCTAssertEqual(events, [.removeLocalItems([local[1], local[2]])])
+  }
+
+  func testCloudUpdateBatchesRemovalsAndSkipsMissingLocalFiles() {
+    let local = ["A", "B", "C"].map { LocalMetadataItem.stub(fileName: $0, lastModificationDate: 1) }
+    let cloud = ["A", "B", "C", "D"].map { CloudMetadataItem.stub(fileName: $0, lastModificationDate: 1) }
+    _ = syncStateManager.resolveEvent(.didFinishGatheringLocalContents(local))
+    _ = syncStateManager.resolveEvent(.didFinishGatheringCloudContents(cloud))
+
+    let update = CloudContentsUpdate(added: [], updated: [], removed: [cloud[0], cloud[1], cloud[3]])
+    let events = syncStateManager.resolveEvent(.didUpdateCloudContents(contents: [cloud[2]], update: update))
+
+    XCTAssertEqual(events, [.removeLocalItems([local[0], local[1]])])
+  }
+
   func testDidUpdateCloudContentsWhenContentWasNotChanged() {
     let localItem1 = LocalMetadataItem.stub(fileName: "file1", lastModificationDate: TimeInterval(1))
     let localItem2 = LocalMetadataItem.stub(fileName: "file2", lastModificationDate: TimeInterval(2))
