@@ -129,6 +129,7 @@ public:
   bool IsModeChangeViewport() const;
 
   bool IsWaitingForLocation() const;
+  bool IsPositionObsolete() const { return m_positionIsObsolete; }
   m2::PointD GetDrawablePosition() const;
   void UpdateRoutingOffsetY(bool useDefault, int offsetY);
 
@@ -188,8 +189,9 @@ private:
   base::Timer m_routingNotFollowTimer;
   bool m_blockRoutingNotFollowTimer = false;
   base::Timer m_blockAutoZoomTimer;
-  base::Timer m_updateLocationTimer;
   double m_lastLocationTimestamp;
+  location::Clock::time_point m_lastLocationObservation;
+  std::optional<location::Clock::time_point> m_lastTimedObservation;
 
   m2::RectD m_pixelRect;
   m2::RectD m_visiblePixelRect;
