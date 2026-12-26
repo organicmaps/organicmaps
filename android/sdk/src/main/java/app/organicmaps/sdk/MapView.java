@@ -92,6 +92,7 @@ public class MapView extends SurfaceView
   /**
    * Draws an Android Studio layout preview; the native engine renders the runtime map on the surface.
    */
+  @Override
   public final void onDraw(@NonNull Canvas canvas)
   {
     super.onDraw(canvas);
