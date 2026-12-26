@@ -15,7 +15,6 @@ set(SRC
   file_data_test.cpp
   file_sort_test.cpp
   files_container_tests.cpp
-  fixed_bits_ddvector_test.cpp
   geometry_coding_test.cpp
   hex_test.cpp
   huffman_test.cpp

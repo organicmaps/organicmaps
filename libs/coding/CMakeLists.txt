@@ -30,7 +30,6 @@ set(SRC
   file_writer.hpp
   files_container.cpp
   files_container.hpp
-  fixed_bits_ddvector.hpp
   geometry_coding.cpp
   geometry_coding.hpp
   hex.cpp
