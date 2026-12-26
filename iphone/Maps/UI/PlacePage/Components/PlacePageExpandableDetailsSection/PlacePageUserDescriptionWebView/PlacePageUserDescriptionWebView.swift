@@ -12,9 +12,10 @@ final class PlacePageUserDescriptionWebView: UIView {
     """
   }
 
-  private static let webViewPool = WebViewPool()
+  private static let sharedWebViewPool = WebViewPool()
   private static let htmlDocumentBuilder = UserDescriptionHTMLDocumentBuilder()
 
+  private let webViewPool: WebViewPool
   private var webView: WKWebView?
 
   private var contentSizeObservation: NSKeyValueObservation?
@@ -30,7 +31,10 @@ final class PlacePageUserDescriptionWebView: UIView {
   var contentView: UIView { self }
   var onContentHeightChanged: (() -> Void)?
 
-  init(networkPolicy: NetworkPolicy = .shared(), htmlString: String) {
+  init(networkPolicy: NetworkPolicy = .shared(),
+       htmlString: String,
+       webViewPool: WebViewPool = PlacePageUserDescriptionWebView.sharedWebViewPool) {
+    self.webViewPool = webViewPool
     self.networkPolicy = networkPolicy
     self.htmlString = htmlString
     super.init(frame: .zero)
@@ -69,7 +73,7 @@ final class PlacePageUserDescriptionWebView: UIView {
   private func attachWebView() {
     guard webView == nil else { return }
 
-    let webView = Self.webViewPool.getWebView()
+    let webView = webViewPool.getWebView()
     self.webView = webView
 
     webView.navigationDelegate = self
@@ -96,7 +100,7 @@ final class PlacePageUserDescriptionWebView: UIView {
 
     guard let webView else { return }
     self.webView = nil
-    Self.webViewPool.release(webView)
+    webViewPool.release(webView)
   }
 
   private func loadHTML(_ htmlString: String) {
@@ -260,7 +264,7 @@ extension PlacePageUserDescriptionWebView: ExpandableTextContainer {
 
 // MARK: - WebViewPool
 
-private extension PlacePageUserDescriptionWebView {
+extension PlacePageUserDescriptionWebView {
   final class WebViewPool {
     private var cachedWebView: WKWebView?
     private var memoryWarningObserver: NSObjectProtocol?

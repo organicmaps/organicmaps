@@ -6,6 +6,7 @@
 #import "MWMRoutingManager.h"
 #import "MWMTextToSpeech.h"
 #import "MapViewController.h"
+#import "TestSpeechVoiceInventory.h"
 
 #include <CoreApi/Framework.h>
 
@@ -14,6 +15,8 @@
 #include "routing/routing_options.hpp"
 
 #include "geometry/mercator.hpp"
+
+#include "platform/measurement_utils.hpp"
 
 #include "base/scope_guard.hpp"
 
@@ -66,6 +69,7 @@ static void DeliverStartFix()
 {
   [super setUp];
   [[MapViewController sharedController] loadViewIfNeeded];
+  (void)[MWMTextToSpeech tts];
   auto & manager = GetFramework().GetRoutingManager();
   m_notificationsEnabled = manager.AreTurnNotificationsEnabled();
   m_locale = manager.GetTurnNotificationsLocale();
@@ -116,9 +120,9 @@ static void DeliverStartFix()
 
 - (void)testStartingAtTheEntryLeavesTheFirstTurnForGps
 {
-  [MWMTextToSpeech tts];
   [MWMRouter hideNavigationMapControls];
   auto & manager = GetFramework().GetRoutingManager();
+  manager.OnLocationLost();
   auto const start = mercator::FromLatLon(45.0, 19.0);
   auto const bend = mercator::FromLatLon(45.0018, 19.0);
   auto const finish = mercator::FromLatLon(45.0018, 19.01);
@@ -126,25 +130,43 @@ static void DeliverStartFix()
   double const total = toBend + mercator::DistanceOnEarth(bend, finish);
   routing::Segment const fake(routing::kFakeNumMwmId, 0, 0, false);
   std::vector<routing::RouteSegment> segments;
-  segments.emplace_back(fake, routing::turns::TurnItem(1, routing::turns::PedestrianDirection::TurnRight),
+  // Track matching expects an approach segment even when it has zero length.
+  segments.emplace_back(fake, routing::turns::TurnItem(1, routing::turns::PedestrianDirection::None),
+                        geometry::PointWithAltitude(start, 100), routing::RouteSegment::RoadNameInfo{});
+  segments.emplace_back(fake, routing::turns::TurnItem(2, routing::turns::PedestrianDirection::TurnRight),
                         geometry::PointWithAltitude(bend, 100), routing::RouteSegment::RoadNameInfo{});
-  segments.emplace_back(fake, routing::turns::TurnItem(2, routing::turns::PedestrianDirection::ReachedYourDestination),
+  segments.emplace_back(fake, routing::turns::TurnItem(3, routing::turns::PedestrianDirection::ReachedYourDestination),
                         geometry::PointWithAltitude(finish, 100), routing::RouteSegment::RoadNameInfo{});
-  segments[0].SetDistancesAndTime(toBend, (bend - start).Length(), toBend);
-  segments[1].SetDistancesAndTime(total, (bend - start).Length() + (finish - bend).Length(), total);
+  segments[0].SetDistancesAndTime(0.0, 0.0, 0.0);
+  segments[1].SetDistancesAndTime(toBend, (bend - start).Length(), toBend);
+  segments[2].SetDistancesAndTime(total, (bend - start).Length() + (finish - bend).Length(), total);
   routing::Route route;
   route.SetRouteSegments(std::move(segments));
   route.SetSubroutes(std::vector<routing::Route::SubrouteAttrs>{
-      {geometry::PointWithAltitude(start, 100), geometry::PointWithAltitude(finish, 100), 0, 2}});
-  std::vector<m2::PointD> const points = {start, bend, finish};
+      {geometry::PointWithAltitude(start, 100), geometry::PointWithAltitude(finish, 100), 0, 3}});
+  std::vector<m2::PointD> const points = {start, start, bend, finish};
   route.SetGeometry(points.begin(), points.end());
   route.SetTrackStartDistanceMeters(0.0);
   manager.RoutingSession().SetRoutingSettings(routing::GetRoutingSettings(routing::VehicleType::Pedestrian));
+  auto const savedUnits = measurement_utils::GetMeasurementUnits();
+  SCOPE_GUARD(restoreUnits, [&] { manager.SetTurnNotificationsUnits(savedUnits); });
+  // The 200 m turn is in the metric announcement window at walking speed.
+  manager.SetTurnNotificationsUnits(measurement_utils::Units::Metric);
   manager.SetTurnNotificationsLocale("en");
   manager.EnableTurnNotifications(true);
   manager.RoutingSession().AssignRouteForTesting(std::move(route), routing::RouterResultCode::NoError);
-  DeliverStartFix();
   XCTAssertTrue(manager.RoutingSession().EnableFollowMode());
+
+  // Install the entry fix in routing before checking iOS speech ownership.
+  location::GpsInfo fix;
+  fix.m_source = location::EAppleNative;
+  fix.m_timestamp = 1.0;
+  fix.m_latitude = 45.0;
+  fix.m_longitude = 19.0;
+  fix.m_horizontalAccuracy = 3.0;
+  fix.m_speed = 1.5;
+  manager.CheckLocationForRouting(fix);
+  XCTAssertTrue(manager.RoutingSession().HasReachedFollowedTrack());
 
   [MWMRouter enterTrackNavigation];
 
@@ -156,6 +178,7 @@ static void DeliverStartFix()
 - (void)observePlayback:(void (^)(NSMutableArray<NSString *> *))body
 {
   BOOL const wasTTSEnabled = [MWMTextToSpeech isTTSEnabled];
+  SetTestSpeechVoiceInventoryEnabled(YES);
   [MWMTextToSpeech setTTSEnabled:YES];
   Method const play = class_getInstanceMethod(MWMTextToSpeech.class, @selector(playTurnNotifications:));
   auto played = [NSMutableArray<NSString *> array];
@@ -167,6 +190,7 @@ static void DeliverStartFix()
     method_setImplementation(play, originalPlay);
     imp_removeBlock(playReplacement);
     [MWMTextToSpeech setTTSEnabled:wasTTSEnabled];
+    SetTestSpeechVoiceInventoryEnabled(NO);
   });
   body(played);
 }
