@@ -40,8 +40,9 @@
     _titleText = result.GetString().empty() ? @(localizedFeatureType.c_str()) : @(result.GetString().c_str());
     _addressText = @(result.GetAddress().c_str());
     _infoText = @(result.GetFeatureDescription(localizedFeatureType).c_str());
-    _itemType = result.IsSuggest() ? SearchItemTypeSuggestion : SearchItemTypeRegular;
-    if (_itemType == SearchItemTypeSuggestion)
+    bool const isSuggest = result.IsSuggest();
+    _itemType = isSuggest ? SearchItemTypeSuggestion : SearchItemTypeRegular;
+    if (isSuggest)
       _suggestion = @(result.GetSuggestionString().c_str());
 
     _distanceText = nil;

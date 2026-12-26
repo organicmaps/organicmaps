@@ -31,7 +31,7 @@
 
   search::Results results;
   results.AddResultNoChecks(std::move(pin));
-  results.AddResult(search::Result("Suggestion", "Suggestion "));
+  XCTAssertTrue(results.AddResult(search::Result("Suggestion", "Suggestion ")));
   [[MWMSearch manager] publishEverywhereResults:std::move(results)];
 
   NSArray<SearchResult *> * phoneResults = [MWMSearch getResults];
@@ -46,8 +46,7 @@
 
   MWMCarPlaySearchResultObject * carResult = [[MWMCarPlaySearchResultObject alloc] initForRow:0];
   XCTAssertEqualObjects(carResult.title, @"SW1A 1AA");
-  XCTAssertEqualWithAccuracy(carResult.mercatorPoint.x, point.x, 1e-10);
-  XCTAssertEqualWithAccuracy(carResult.mercatorPoint.y, point.y, 1e-10);
+  XCTAssertTrue(CGPointEqualToPoint(carResult.mercatorPoint, CGPointMake(point.x, point.y)));
   XCTAssertNil([[MWMCarPlaySearchResultObject alloc] initForRow:1]);
 }
 

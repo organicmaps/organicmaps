@@ -201,8 +201,8 @@ bool SearchAPI::SearchEverywhere(EverywhereSearchParams params)
 
 bool SearchAPI::SearchInViewport(ViewportSearchParams params)
 {
-  // A repeated query can be skipped, but the next viewport change still needs its completion handler.
-  m_onViewportSearchCompleted = std::move(params.m_onCompleted);
+  // A later viewport change uses the latest callback even if this request is skipped.
+  m_onViewportSearchCompleted = params.m_onCompleted;
 
   SearchParams p;
   p.m_query = std::move(params.m_query);
@@ -225,7 +225,7 @@ bool SearchAPI::SearchInViewport(ViewportSearchParams params)
     { RunUITask([onStarted = std::move(onStarted)]() { onStarted(); }); };
   }
 
-  p.m_onResults = ViewportSearchCallback(m_viewport, *this, m_onViewportSearchCompleted);
+  p.m_onResults = ViewportSearchCallback(m_viewport, *this, std::move(params.m_onCompleted));
 
   return Search(std::move(p), false /* forceSearch */);
 }

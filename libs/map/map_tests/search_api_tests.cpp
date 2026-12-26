@@ -19,10 +19,12 @@
 
 #include "indexer/classificator.hpp"
 
+#include <chrono>
 #include <functional>
 #include <future>
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace search_api_tests
 {
@@ -90,33 +92,25 @@ UNIT_CLASS_TEST(SearchAPITest, MultipleViewportsRequests)
   params.m_query = "cafe ";
   params.m_inputLocale = "en";
 
-  promise<void> first;
-  params.m_onCompleted = [&](Results const & results)
-  {
-    TEST(results.IsEndedNormal(), ());
-    Rules const rules = {ExactMatch(id, cafe1), ExactMatch(id, cafe2)};
-    TEST(MatchResults(m_dataSource, rules, results), ());
-    first.set_value();
-  };
-
+  auto const firstCompletion = make_shared<promise<Results>>();
+  auto first = firstCompletion->get_future();
+  params.m_onCompleted = [firstCompletion](Results results) { firstCompletion->set_value(std::move(results)); };
+  TEST(m_api.SearchInViewport(params), ());
   m_api.OnViewportChanged(m2::RectD(-1, -1, 1, 1));
-  auto const started = m_api.SearchInViewport(params);
-  TEST(started, ());
-  first.get_future().wait();
+  TEST(first.wait_for(chrono::seconds(10)) == future_status::ready, ());
+  auto const firstResults = first.get();
+  TEST(firstResults.IsEndedNormal(), ());
+  TEST(MatchResults(m_dataSource, {ExactMatch(id, cafe1), ExactMatch(id, cafe2)}, firstResults), ());
 
-  // An identical request is skipped, but a subsequent pan should use the new callback.
-  promise<void> second;
-  params.m_onCompleted = [&](Results const & results)
-  {
-    TEST(results.IsEndedNormal(), ());
-    Rules const rules = {ExactMatch(id, cafe3), ExactMatch(id, cafe4)};
-    TEST(MatchResults(m_dataSource, rules, results), ());
-    second.set_value();
-  };
-  auto const repeated = m_api.SearchInViewport(params);
-  TEST(!repeated, ());
+  auto const nextCompletion = make_shared<promise<Results>>();
+  auto next = nextCompletion->get_future();
+  params.m_onCompleted = [nextCompletion](Results results) { nextCompletion->set_value(std::move(results)); };
+  TEST(!m_api.SearchInViewport(params), ());
   m_api.OnViewportChanged(m2::RectD(9, 9, 11, 11));
-  second.get_future().wait();
+  TEST(next.wait_for(chrono::seconds(10)) == future_status::ready, ());
+  auto const nextResults = next.get();
+  TEST(nextResults.IsEndedNormal(), ());
+  TEST(MatchResults(m_dataSource, {ExactMatch(id, cafe3), ExactMatch(id, cafe4)}, nextResults), ());
 }
 
 UNIT_CLASS_TEST(SearchAPITest, ViewportPastAntimeridian)

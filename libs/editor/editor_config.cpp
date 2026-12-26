@@ -1,11 +1,19 @@
 #include "editor/editor_config.hpp"
 
+#include "platform/platform.hpp"
+
+#include "coding/reader.hpp"
+
+#include "base/exception.hpp"
+#include "base/logging.hpp"
 #include "base/stl_helpers.hpp"
 
 #include <algorithm>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <unordered_map>
+#include <utility>
 
 namespace editor
 {
@@ -131,6 +139,36 @@ std::vector<pugi::xml_node> GetPrioritizedTypes(pugi::xml_node const & node)
 }
 }  // namespace
 
+EditorConfig::EditorConfig(pugi::xml_document && doc) : m_document(std::move(doc)) {}
+
+EditorConfig EditorConfig::LoadFromLocal()
+{
+  constexpr char kConfigFileName[] = "editor.config";
+  std::unique_ptr<ModelReader> reader;
+  try
+  {
+    // A config in the writable directory overrides the bundled one.
+    reader = GetPlatform().GetReader(kConfigFileName, "wr");
+  }
+  catch (RootException const & ex)
+  {
+    LOG(LERROR, (ex.Msg()));
+    return {};
+  }
+
+  std::string content;
+  reader->ReadAsString(content);
+
+  EditorConfig config;
+  auto const result = config.m_document.load_buffer(content.data(), content.size());
+  if (!result)
+  {
+    LOG(LERROR, (kConfigFileName, "can not be loaded:", result.description(), "error offset:", result.offset));
+    return {};
+  }
+  return config;
+}
+
 bool EditorConfig::GetTypeDescription(std::vector<std::string> classificatorTypes,
                                       TypeAggregatedDescription & outDesc) const
 {
@@ -172,10 +210,5 @@ std::vector<std::string> EditorConfig::GetTypesThatCanBeAdded() const
   for (auto const & xNode : xpathResult)
     result.emplace_back(xNode.node().attribute("id").value());
   return result;
-}
-
-void EditorConfig::SetConfig(pugi::xml_document const & doc)
-{
-  m_document.reset(doc);
 }
 }  // namespace editor

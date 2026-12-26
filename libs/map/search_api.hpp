@@ -155,7 +155,6 @@ private:
   m2::RectD m_viewport;
   bool m_isViewportInitialized = false;
 
-  // Rebuild the results callback for each new viewport, keeping the latest completion handler.
   search::ViewportSearchParams::OnCompleted m_onViewportSearchCompleted;
 };
 

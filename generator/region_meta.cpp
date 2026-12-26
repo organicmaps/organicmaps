@@ -16,6 +16,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -75,7 +76,7 @@ om::tz::TimeZone const & GetTimeZone(std::string const & tzName)
 }
 
 template <typename T>
-T ReadJson(char const * filename)
+T ReadJsonFile(char const * filename)
 {
   std::string buffer;
   GetPlatform().GetReader(filename)->ReadAsString(buffer);
@@ -142,7 +143,7 @@ void ReadPublicHoliday(std::string_view keyName, region_meta_json::JsonValue con
   data.AddPublicHoliday(refId, ToInt8(*offset, keyName, "Holiday day offset"));
 }
 
-void ReadEntryImpl(std::string_view keyName, region_meta_json::Region const & jsonData, RegionData & data)
+void ReadRegionEntry(std::string_view keyName, region_meta_json::Region const & jsonData, RegionData & data)
 {
   if (!jsonData.languages.empty())
     data.SetLanguages(jsonData.languages);
@@ -184,11 +185,11 @@ bool ParentRegionID(TString & s)
 
 void ReadRegionData(std::string regionID, RegionData & data)
 {
-  auto const regions = ReadJson<region_meta_json::Regions>(COUNTRIES_META_FILE);
-  // Legacy input for custom builds. The standard generator does not produce leap_speeds.json.
-  region_meta_json::Leaps leaps;
-  if (Platform::IsFileExistsByFullPath(LEAP_SPEEDS_FILE))
-    leaps = ReadJson<region_meta_json::Leaps>(LEAP_SPEEDS_FILE);
+  // Keep accepting the optional legacy leap-speed input for existing generator setups.
+  auto const leaps = Platform::IsFileExistsByFullPath(LEAP_SPEEDS_FILE)
+                       ? ReadJsonFile<region_meta_json::Leaps>(LEAP_SPEEDS_FILE)
+                       : region_meta_json::Leaps{};
+  auto const regions = ReadJsonFile<region_meta_json::Regions>(COUNTRIES_META_FILE);
 
   do
   {
@@ -196,7 +197,7 @@ void ReadRegionData(std::string regionID, RegionData & data)
       data.SetLeapWeightSpeed(it->second.leapspeed);
 
     if (auto const it = regions.find(regionID); it != regions.end())
-      ReadEntryImpl(regionID, it->second, data);
+      ReadRegionEntry(regionID, it->second, data);
   }
   while (ParentRegionID(regionID));
 }
@@ -234,10 +235,11 @@ void AllRegionsData::Finish()
 
 void ReadAllRegions(AllRegionsData & allData)
 {
-  for (auto const & [key, value] : ReadJson<region_meta_json::Regions>(COUNTRIES_META_FILE))
+  auto const regions = ReadJsonFile<region_meta_json::Regions>(COUNTRIES_META_FILE);
+  for (auto const & [key, value] : regions)
   {
     RegionData data;
-    ReadEntryImpl(key, value, data);
+    ReadRegionEntry(key, value, data);
     CHECK(allData.m_cont.emplace(key, std::move(data)).second, (key));
   }
 

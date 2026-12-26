@@ -185,23 +185,22 @@ BOOL HandleIOSDebugCommand(NSString * query)
   GetFramework().UpdateViewport([MWMSearch manager]->m_everywhereResults);
 }
 
-+ (SearchResult *)resultAtIndex:(NSUInteger)index
++ (SearchResult *)regularResultAtIndex:(NSUInteger)index
 {
-  return [[SearchResult alloc] initWithResult:[MWMSearch manager]->m_everywhereResults[index] index:index];
+  auto const & result = [MWMSearch manager]->m_everywhereResults[index];
+  if (result.IsSuggest())
+    return nil;
+  return [[SearchResult alloc] initWithResult:result index:index];
 }
 
 + (NSArray<SearchResult *> *)getResults
 {
-  NSUInteger const count = MWMSearch.resultsCount;
+  auto const & snapshot = [MWMSearch manager]->m_everywhereResults;
+  NSUInteger const count = snapshot.GetCount();
   NSMutableArray<SearchResult *> * results = [[NSMutableArray alloc] initWithCapacity:count];
   for (NSUInteger i = 0; i < count; ++i)
-    [results addObject:[MWMSearch resultAtIndex:i]];
+    [results addObject:[[SearchResult alloc] initWithResult:snapshot[i] index:i]];
   return [results copy];
-}
-
-+ (SearchItemType)resultTypeWithRow:(NSUInteger)row
-{
-  return [MWMSearch manager]->m_everywhereResults[row].IsSuggest() ? SearchItemTypeSuggestion : SearchItemTypeRegular;
 }
 
 - (void)reset

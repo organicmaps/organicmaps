@@ -2,8 +2,6 @@
 #import "MWMSearch.h"
 #import "SearchResult.h"
 
-#include "geometry/mercator.hpp"
-
 @interface MWMCarPlaySearchResultObject ()
 @property(strong, nonatomic, readwrite) NSString * title;
 @property(strong, nonatomic, readwrite) NSString * address;
@@ -15,18 +13,17 @@
 
 - (instancetype)initForRow:(NSInteger)row
 {
-  if ([MWMSearch resultTypeWithRow:row] == SearchItemTypeSuggestion)
-    return nil;
-
   self = [super init];
   if (self)
   {
-    SearchResult * result = [MWMSearch resultAtIndex:row];
+    SearchResult * result = [MWMSearch regularResultAtIndex:row];
+    if (!result)
+      return nil;
+
     self.title = result.titleText;
     self.address = result.addressText;
     self.coordinate = result.coordinate;
-    auto const pivot = mercator::FromLatLon(result.coordinate.latitude, result.coordinate.longitude);
-    self.mercatorPoint = CGPointMake(pivot.x, pivot.y);
+    self.mercatorPoint = result.point;
   }
   return self;
 }
