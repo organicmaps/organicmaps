@@ -85,6 +85,7 @@ public class ChartController implements OnChartValueSelectedListener
     mMinAltitude.setText(Framework.nativeFormatAltitude(stats.getMinElevation()));
     mMaxAltitude.setText(Framework.nativeFormatAltitude(stats.getMaxElevation()));
 
+    // Core reports only position changes, so initialize the markers when a track opens.
     onCurrentPositionChanged();
     mChart.setTouchEnabled(mTrack != null);
   }
