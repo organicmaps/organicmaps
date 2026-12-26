@@ -1,5 +1,6 @@
 package app.organicmaps.car
 
+import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.app.Application
 import android.content.Intent
 import androidx.car.app.CarContext
@@ -42,6 +43,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -67,10 +69,12 @@ class AndroidAutoSessionTest {
     fun mockCarServices() {
         val controller = mockStatic(RoutingController::class.java)
         controller.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
+        val renderer = mock(Renderer::class.java)
+        `when`(renderer.isRenderingActive).thenReturn(true)
         val renderers = mockStatic(RendererFactory::class.java)
         renderers
             .`when`<Renderer> { RendererFactory.create(any(), any(), any(), any()) }
-            .thenReturn(mock(Renderer::class.java))
+            .thenReturn(renderer)
         val requests = mockStatic(RequestPermissionsScreenBuilder::class.java)
         requests
             .`when`<Screen> { RequestPermissionsScreenBuilder.build(any(), any(), any()) }
@@ -122,6 +126,7 @@ class AndroidAutoSessionTest {
 
         // The request leaves the stack before it reports the grant.
         `when`(manager.screenStack).thenReturn(listOf(mock(Screen::class.java)))
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(ACCESS_FINE_LOCATION)
         checkNotNull(onPermissionGranted).run()
         verify(sensors.constructed()[0]).onStart()
         verify(manager).push(any(NavigationScreen::class.java))
