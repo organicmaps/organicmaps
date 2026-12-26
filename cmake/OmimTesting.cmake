@@ -1,6 +1,15 @@
 # Tests are enabled by default.Define -DBUILD_TESTING=OFF to disable tests.
 include(CTest)
 
+# Some libraries are linked by the unit tests and by the command-line tools
+# alike, so they have to be built when either of the two is enabled.
+if (BUILD_TESTING OR (PLATFORM_DESKTOP AND NOT SKIP_TOOLS))
+  set(OMIM_TESTS_OR_TOOLS ON)
+endif()
+if ((BUILD_TESTING AND BUILD_INTEGRATION_TESTS) OR (PLATFORM_DESKTOP AND NOT SKIP_TOOLS))
+  set(OMIM_INTEGRATION_TESTS_OR_TOOLS ON)
+endif()
+
 # Tests read files from a data directory.
 if (BUILD_TESTING)
   if (NOT IS_DIRECTORY ${CMAKE_BINARY_DIR}/data AND NOT IS_SYMLINK ${CMAKE_BINARY_DIR}/data)
@@ -56,6 +65,18 @@ function(omim_add_test_subdirectory subdir)
   endif()
 endfunction()
 
+# Suites that need real maps or a live download server. The "ci" preset
+# skips them, and the compile-only matrix leg explicitly opts in.
+function(omim_add_integration_test_subdirectory subdir)
+  if (NOT BUILD_INTEGRATION_TESTS)
+    message(STATUS "BUILD_INTEGRATION_TESTS is OFF: Skipping test subdirectory ${subdir}")
+    return()
+  endif()
+  # Inherited by the subdirectory, where omim_add_ctest() turns it into a label.
+  set(OMIM_INTEGRATION_TEST ON)
+  omim_add_test_subdirectory(${subdir})
+endfunction()
+
 function(omim_add_test_target name src no_platform_init require_qt boost_test gtest)
   omim_add_executable(${name} ${src})
   if(NOT ${boost_test} AND NOT ${gtest})
@@ -103,5 +124,10 @@ function(omim_add_ctest name require_server boost_test gtest)
   if (require_server)
     set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED TestServer)
   endif()
-  set_tests_properties(${name} PROPERTIES LABELS "omim-test")
+  # A separate label keeps the integration suites out of every "omim-test" run.
+  if (OMIM_INTEGRATION_TEST)
+    set_tests_properties(${name} PROPERTIES LABELS "omim-integration-test")
+  else()
+    set_tests_properties(${name} PROPERTIES LABELS "omim-test")
+  endif()
 endfunction()

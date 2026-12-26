@@ -344,6 +344,14 @@ ctest -L "omim-test" -E "base_tests|coding_tests" --output-on-failure
 Some tests [are known to be broken](https://github.com/organicmaps/organicmaps/issues?q=is%3Aissue+is%3Aopen+label%3ATests) and disabled on CI.
 
 To skip building tests, configure with `-DBUILD_TESTING=OFF`.
+To skip building optional command-line tools, configure with `-DSKIP_TOOLS=ON`.
+
+The suites that need real maps or a live download server
+(`generator_integration_tests`, `routing_benchmarks`, `routing_consistency_tests`,
+`routing_integration_tests`, `routing_quality_tests`, `search_quality_tests`,
+`storage_integration_tests`) are excluded by the presets above using the
+`omim-integration-test` label.
+Configure with `-DBUILD_INTEGRATION_TESTS=OFF` to skip building them, too.
 
 ### Test Coverage
 
