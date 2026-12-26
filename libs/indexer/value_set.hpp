@@ -57,12 +57,7 @@ public:
   bool IsRegistered() const { return m_status == STATUS_REGISTERED; }
 
 protected:
-  Status SetStatus(Status status)
-  {
-    Status result = m_status;
-    m_status = status;
-    return result;
-  }
+  Status SetStatus(Status status) { return m_status.exchange(status); }
 
   /// Writers are serialized by the owning set's mutex; the atomic makes the lock-free
   /// reads of SetId::IsAlive safe.
