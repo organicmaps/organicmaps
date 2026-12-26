@@ -31,6 +31,7 @@ import app.organicmaps.MwmActivity;
 import app.organicmaps.R;
 import app.organicmaps.api.Const;
 import app.organicmaps.bookmarks.ChooseBookmarkCategoryFragment;
+import app.organicmaps.downloader.MapManagerHelper;
 import app.organicmaps.intent.Factory;
 import app.organicmaps.sdk.ChoosePositionMode;
 import app.organicmaps.sdk.Framework;
@@ -39,6 +40,8 @@ import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.bookmarks.data.RoadWarningMarkType;
 import app.organicmaps.sdk.bookmarks.data.Track;
+import app.organicmaps.sdk.downloader.CountryItem;
+import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.routing.FollowTrackResult;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingController;
@@ -96,6 +99,40 @@ public class PlacePageController
   private PlacePageListener mPlacePageListener;
   @Nullable
   private Dialog mAlertDialog;
+  private int mStorageCallbackSlot;
+
+  private final MapManager.StorageCallback mStorageCallback = new MapManager.StorageCallback() {
+    @Override
+    public void onStatusChanged(List<MapManager.StorageCallbackData> data)
+    {
+      final CountryItem country = mViewModel.getDownloadCountry().getValue();
+      if (country == null)
+        return;
+
+      for (MapManager.StorageCallbackData item : data)
+        if (country.id.equals(item.countryId))
+        {
+          onDownloadStatusChanged(country);
+          return;
+        }
+    }
+
+    @Override
+    public void onProgress(String countryId, MapManager.Progress progress)
+    {
+      final CountryItem country = mViewModel.getDownloadCountry().getValue();
+      // Terrain of the installed maps reports progress for a group too, the button and the size ignore it.
+      if (country != null && CountryItem.isDownloading(country.mapStatus) && progress.getTotalBytes() != 0
+          && country.id.equals(countryId))
+      {
+        final int oldProgress = Math.round(country.mapProgress);
+        final long oldTotal = country.bytesToDownload;
+        country.updateProgress(progress);
+        if (Math.round(country.mapProgress) != oldProgress || country.bytesToDownload != oldTotal)
+          mViewModel.setDownloadCountry(country);
+      }
+    }
+  };
 
   private final BottomSheetBehavior.BottomSheetCallback mDefaultBottomSheetCallback =
       new BottomSheetBehavior.BottomSheetCallback() {
@@ -477,6 +514,14 @@ public class PlacePageController
       if (!isAdded())
         return;
 
+      // The selection was cleared before the first layout. The sheet is still hidden, so no HIDDEN callback
+      // removes the fragments: without this the sheet opens empty with stale buttons.
+      if (mMapObject == null && PlacePageUtils.isHiddenState(mPlacePageBehavior.getState()))
+      {
+        removePlacePageFragments();
+        return;
+      }
+
       setPeekHeight();
       if (mShouldCollapse && !PlacePageUtils.isCollapsedState(mPlacePageBehavior.getState()))
       {
@@ -513,6 +558,7 @@ public class PlacePageController
   {
     switch (item)
     {
+    case DOWNLOAD -> onDownloadBtnClicked();
     case BOOKMARK_SAVE, BOOKMARK_DELETE -> onBookmarkBtnClicked();
     case TRACK_NAVIGATE -> onTrackNavigateClicked();
     case TRACK_DELETE -> onTrackRemoveClicked();
@@ -530,6 +576,17 @@ public class PlacePageController
     case ROUTE_AVOID_STEPS -> onAvoidBtnClicked(RoadType.Steps);
     case ROUTE_AVOID_DIFFICULT_TRAILS -> onAvoidBtnClicked(RoadType.DifficultTrail);
     }
+  }
+
+  private void onDownloadBtnClicked()
+  {
+    final CountryItem country = mViewModel.getDownloadCountry().getValue();
+    if (country == null)
+      return;
+    if (CountryItem.isDownloading(country.mapStatus))
+      MapManager.cancel(country.id);
+    else
+      MapManagerHelper.warn3gAndDownload(requireActivity(), country.id, null);
   }
 
   private void onBookmarkBtnClicked()
@@ -701,9 +758,52 @@ public class PlacePageController
     }
   }
 
+  // The map status without terrain, as on iOS: a terrain download after the map must not keep the button.
+  @VisibleForTesting
+  static boolean isDownloadAvailable(@NonNull CountryItem country)
+  {
+    return switch (country.mapStatus)
+    {
+      case CountryItem.STATUS_DOWNLOADABLE, CountryItem.STATUS_ENQUEUED, CountryItem.STATUS_FAILED,
+          CountryItem.STATUS_PARTLY, CountryItem.STATUS_PROGRESS, CountryItem.STATUS_APPLYING ->
+        true;
+      default -> false;
+    };
+  }
+
+  @VisibleForTesting
+  @Nullable
+  CountryItem getDownloadableCountry()
+  {
+    final String countryId = MapManager.nativeGetSelectedCountry();
+    if (countryId == null || RoutingController.get().isNavigating())
+      return null;
+    final CountryItem country = CountryItem.fill(countryId);
+    return isDownloadAvailable(country) ? country : null;
+  }
+
+  private void onDownloadStatusChanged(@NonNull CountryItem country)
+  {
+    country.update();
+    if (isDownloadAvailable(country))
+      mViewModel.setDownloadCountry(country);
+    else
+      updateButtons(mMapObject);
+  }
+
+  private void updateButtons(@NonNull MapObject mapObject)
+  {
+    final Intent intent = requireActivity().getIntent();
+    final boolean showBackButton =
+        (intent != null
+         && (Factory.isStartedForApiResult(intent) || !TextUtils.isEmpty(Framework.nativeGetParsedBackUrl())));
+    updateButtons(mapObject, showBackButton, !(mapObject.isMyPosition() || mapObject.isTrackRecording()));
+  }
+
   private void updateButtons(MapObject mapObject, boolean showBackButton, boolean showRoutingButton)
   {
     List<PlacePageButtons.ButtonType> buttons = new ArrayList<>();
+    CountryItem downloadCountry = null;
     PlacePageButtons.ButtonType roadAvoidButton = toPlacePageButton(mapObject.getRoadWarningMarkType());
     if (roadAvoidButton != null && !RoutingController.get().isFollowingTrack())
     {
@@ -717,6 +817,10 @@ public class PlacePageController
     {
       if (showBackButton)
         buttons.add(PlacePageButtons.ButtonType.BACK);
+      if (!mapObject.isTrackRecording())
+        downloadCountry = getDownloadableCountry();
+      if (downloadCountry != null)
+        buttons.add(PlacePageButtons.ButtonType.DOWNLOAD);
 
       boolean needToShowRoutingButtons =
           (RoutingController.get().isPlanning() || showRoutingButton) && !mapObject.isTrackRecording();
@@ -776,17 +880,13 @@ public class PlacePageController
         }
       }
     }
+    mViewModel.setDownloadCountry(downloadCountry);
     mViewModel.setCurrentButtons(buttons);
   }
 
   @Override
   public void onChanged(@Nullable MapObject mapObject)
   {
-    final Activity activity = requireActivity();
-    final Intent intent = activity.getIntent();
-    final boolean showBackButton =
-        (intent != null
-         && (Factory.isStartedForApiResult(intent) || !TextUtils.isEmpty(Framework.nativeGetParsedBackUrl())));
     mMapObject = mapObject;
     if (mapObject != null)
     {
@@ -801,7 +901,7 @@ public class PlacePageController
       mPreviousMapObject = mMapObject;
       // Place page will automatically open when the bottom sheet content is loaded so we can compute the peek height
       createPlacePageFragments();
-      updateButtons(mapObject, showBackButton, !(mMapObject.isMyPosition() || mMapObject.isTrackRecording()));
+      updateButtons(mapObject);
       if (mMapObject.isTrackRecording())
         onTrackRecordingSelected();
     }
@@ -809,6 +909,7 @@ public class PlacePageController
     {
       // The track deletion confirmation needs the current selection.
       dismissAlertDialog();
+      mViewModel.setDownloadCountry(null);
       close();
     }
   }
@@ -818,6 +919,7 @@ public class PlacePageController
   {
     super.onStart();
     mPlacePageBehavior.addBottomSheetCallback(mDefaultBottomSheetCallback);
+    mStorageCallbackSlot = MapManager.nativeSubscribe(mStorageCallback);
     mViewModel.getMapObject().observe(requireActivity(), this);
   }
 
@@ -854,6 +956,7 @@ public class PlacePageController
     super.onStop();
     mPlacePageBehavior.removeBottomSheetCallback(mDefaultBottomSheetCallback);
     mViewModel.getMapObject().removeObserver(this);
+    MapManager.nativeUnsubscribe(mStorageCallbackSlot);
   }
 
   public interface PlacePageListener

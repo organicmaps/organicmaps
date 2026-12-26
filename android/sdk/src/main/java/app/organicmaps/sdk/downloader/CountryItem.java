@@ -57,6 +57,8 @@ public final class CountryItem implements Comparable<CountryItem>
 
   public int category;
   public int status;
+  // Map files only. The combined status also includes terrain.
+  public int mapStatus;
   public int errorCode;
   public boolean present;
 
@@ -64,6 +66,8 @@ public final class CountryItem implements Comparable<CountryItem>
    * This value represents the percentage of download (values span from 0 to 95, the rest is validation)
    */
   public float progress;
+  // Map files only. The combined progress also includes terrain.
+  public float mapProgress;
   public long downloadedBytes;
   public long bytesToDownload;
 
@@ -125,21 +129,33 @@ public final class CountryItem implements Comparable<CountryItem>
   public void updateProgress(MapManager.Progress progress)
   {
     updateProgress(progress.getDownloadedBytes(), progress.getTotalBytes());
+    updateMapProgress(progress.mwmDownloaded, progress.mwmTotal);
+  }
+
+  // Also called from JNI.
+  private void updateMapProgress(long downloadedBytes, long bytesToDownload)
+  {
+    mapProgress = toPercent(downloadedBytes, bytesToDownload);
   }
 
   public void updateProgress(long downloadedBytes, long bytesToDownload)
   {
     this.downloadedBytes = downloadedBytes;
     this.bytesToDownload = bytesToDownload;
-    // Reserve the final 5% for validation, registration, and applying diffs.
-    progress = bytesToDownload == 0 ? 0 : downloadedBytes * 95.0f / bytesToDownload;
+    progress = toPercent(downloadedBytes, bytesToDownload);
+  }
+
+  // Reserve the final 5% for validation, registration, and applying diffs.
+  private static float toPercent(long downloadedBytes, long bytesToDownload)
+  {
+    return bytesToDownload == 0 ? 0 : downloadedBytes * 95.0f / bytesToDownload;
   }
 
   public long getDisplaySize(boolean downloadedMode)
   {
     if (status == STATUS_DONE || (status == STATUS_PARTLY && downloadedMode))
       return size;
-    if (status == STATUS_ENQUEUED || status == STATUS_PROGRESS || status == STATUS_APPLYING)
+    if (isDownloading(status))
       return bytesToDownload;
     return downloadSize;
   }
@@ -150,6 +166,11 @@ public final class CountryItem implements Comparable<CountryItem>
     CountryItem res = new CountryItem(countryId);
     res.update();
     return res;
+  }
+
+  public static boolean isDownloading(int status)
+  {
+    return status == STATUS_ENQUEUED || status == STATUS_PROGRESS || status == STATUS_APPLYING;
   }
 
   public static boolean isRoot(String id)
@@ -175,8 +196,8 @@ public final class CountryItem implements Comparable<CountryItem>
     return "{ id: \"" + id + "\", directParentId: \"" + directParentId + "\", topmostParentId: \"" + topmostParentId
   + "\", category: \"" + category + "\", name: \"" + name + "\", directParentName: \"" + directParentName
   + "\", topmostParentName: \"" + topmostParentName + "\", present: " + present + ", status: " + status
-  + ", errorCode: " + errorCode + ", headerId: " + headerId + ", size: " + size + ", downloadSize: " + downloadSize
-  + ", childCount: " + childCount + ", totalChildCount: " + totalChildCount
+  + ", mapStatus: " + mapStatus + ", errorCode: " + errorCode + ", headerId: " + headerId + ", size: " + size
+  + ", downloadSize: " + downloadSize + ", childCount: " + childCount + ", totalChildCount: " + totalChildCount
   + ", progress: " + StringUtils.formatUsingUsLocale("%.2f", progress) + "% }";
   }
 }

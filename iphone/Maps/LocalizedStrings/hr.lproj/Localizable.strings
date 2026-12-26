@@ -70,7 +70,7 @@
 "measurement_units" = "Mjerne jedinice";
 
 /* Button which interrupts country download */
-"cancel_download" = "Otkaži instaliranje";
+"cancel_download" = "Otkaži preuzimanje";
 
 /* Leave Review dialog - Review button */
 "leave_a_review" = "Ostavi recenziju";
