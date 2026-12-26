@@ -520,7 +520,6 @@
 		ED82C7712F90186300FA103D /* MWMRouterTransitStepInfo.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C6D62F90186300FA103D /* MWMRouterTransitStepInfo.mm */; };
 		ED82C7722F90186300FA103D /* MWMSearch.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C6DB2F90186300FA103D /* MWMSearch.mm */; };
 		ED82C7732F90186300FA103D /* MWMSearch+CoreSpotlight.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C6DD2F90186300FA103D /* MWMSearch+CoreSpotlight.mm */; };
-		ED82C7742F90186300FA103D /* SearchIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C6DF2F90186300FA103D /* SearchIndex.swift */; };
 		ED82C7752F90186300FA103D /* SearchResult.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C6E32F90186300FA103D /* SearchResult.mm */; };
 		ED82C7762F90186300FA103D /* MWMRoutingOptions.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C6E82F90186300FA103D /* MWMRoutingOptions.mm */; };
 		ED82C7772F90186300FA103D /* MWMSettings.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C6EA2F90186300FA103D /* MWMSettings.mm */; };
@@ -1550,7 +1549,6 @@
 		ED82C6DC2F90186300FA103D /* MWMSearch+CoreSpotlight.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MWMSearch+CoreSpotlight.h"; sourceTree = "<group>"; };
 		ED82C6DD2F90186300FA103D /* MWMSearch+CoreSpotlight.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "MWMSearch+CoreSpotlight.mm"; sourceTree = "<group>"; };
 		ED82C6DE2F90186300FA103D /* MWMSearchObserver.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMSearchObserver.h; sourceTree = "<group>"; };
-		ED82C6DF2F90186300FA103D /* SearchIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchIndex.swift; sourceTree = "<group>"; };
 		ED82C6E02F90186300FA103D /* SearchItemType.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SearchItemType.h; sourceTree = "<group>"; };
 		ED82C6E12F90186300FA103D /* SearchOnMapState.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SearchOnMapState.h; sourceTree = "<group>"; };
 		ED82C6E22F90186300FA103D /* SearchResult.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SearchResult.h; sourceTree = "<group>"; };
@@ -3844,7 +3842,6 @@
 				ED82C6DC2F90186300FA103D /* MWMSearch+CoreSpotlight.h */,
 				ED82C6DD2F90186300FA103D /* MWMSearch+CoreSpotlight.mm */,
 				ED82C6DE2F90186300FA103D /* MWMSearchObserver.h */,
-				ED82C6DF2F90186300FA103D /* SearchIndex.swift */,
 				ED82C6E02F90186300FA103D /* SearchItemType.h */,
 				ED82C6E12F90186300FA103D /* SearchOnMapState.h */,
 				ED82C6E22F90186300FA103D /* SearchResult.h */,
@@ -4837,7 +4834,6 @@
 				ED82C7712F90186300FA103D /* MWMRouterTransitStepInfo.mm in Sources */,
 				ED82C7722F90186300FA103D /* MWMSearch.mm in Sources */,
 				ED82C7732F90186300FA103D /* MWMSearch+CoreSpotlight.mm in Sources */,
-				ED82C7742F90186300FA103D /* SearchIndex.swift in Sources */,
 				ED82C7752F90186300FA103D /* SearchResult.mm in Sources */,
 				ED82C7762F90186300FA103D /* MWMRoutingOptions.mm in Sources */,
 				ED82C7772F90186300FA103D /* MWMSettings.mm in Sources */,

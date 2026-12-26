@@ -44,10 +44,8 @@ NS_SWIFT_NAME(Search)
 @interface MWMSearch : NSObject <SearchManager>
 
 + (SearchItemType)resultTypeWithRow:(NSUInteger)row;
-+ (NSUInteger)containerIndexWithRow:(NSUInteger)row;
-+ (SearchResult *)resultWithContainerIndex:(NSUInteger)index;
++ (SearchResult *)resultAtIndex:(NSUInteger)index;
 
-+ (NSUInteger)suggestionsCount;
 + (NSUInteger)resultsCount;
 + (NSString *)query;
 

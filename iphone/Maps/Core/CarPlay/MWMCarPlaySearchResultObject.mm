@@ -1,15 +1,8 @@
 #import "MWMCarPlaySearchResultObject.h"
 #import "MWMSearch.h"
 #import "SearchResult.h"
-#import "SwiftBridge.h"
-
-#include "search/result.hpp"
-
-#include "indexer/classificator.hpp"
 
 #include "geometry/mercator.hpp"
-
-#include "platform/localization.hpp"
 
 @interface MWMCarPlaySearchResultObject ()
 @property(strong, nonatomic, readwrite) NSString * title;
@@ -22,23 +15,20 @@
 
 - (instancetype)initForRow:(NSInteger)row
 {
+  if ([MWMSearch resultTypeWithRow:row] == SearchItemTypeSuggestion)
+    return nil;
+
   self = [super init];
   if (self)
   {
-    NSInteger containerIndex = [MWMSearch containerIndexWithRow:row];
-    SearchItemType type = [MWMSearch resultTypeWithRow:row];
-    if (type == SearchItemTypeRegular)
-    {
-      auto const & result = [MWMSearch resultWithContainerIndex:containerIndex];
-      self.title = result.titleText;
-      self.address = result.addressText;
-      self.coordinate = result.coordinate;
-      auto const pivot = mercator::FromLatLon(result.coordinate.latitude, result.coordinate.longitude);
-      self.mercatorPoint = CGPointMake(pivot.x, pivot.y);
-      return self;
-    }
+    SearchResult * result = [MWMSearch resultAtIndex:row];
+    self.title = result.titleText;
+    self.address = result.addressText;
+    self.coordinate = result.coordinate;
+    auto const pivot = mercator::FromLatLon(result.coordinate.latitude, result.coordinate.longitude);
+    self.mercatorPoint = CGPointMake(pivot.x, pivot.y);
   }
-  return nil;
+  return self;
 }
 
 @end
