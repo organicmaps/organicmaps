@@ -51,7 +51,7 @@ public:
       return it->second;
 
     // Not a (subway) palette name: bus/tram lines collected from OSM have raw color like "#RRGGBB".
-    // Parse it and adjust to the current theme like the PT relations rendering does.
+    // Parse it and adjust it to the current theme.
     auto raw = name;
     if (raw.starts_with(kTransitLineColorPrefix))
       raw.remove_prefix(kTransitLineColorPrefix.size());
