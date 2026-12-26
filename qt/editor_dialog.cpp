@@ -98,9 +98,7 @@ EditorDialog::EditorDialog(QWidget * parent, osm::EditableMapObject & emo) : QDi
     {
       namesGrid->addWidget(new QLabel(QString::fromUtf8(ln.m_lang.data(), ln.m_lang.size())), namesRow, 0);
       QLineEdit * lineEditName = new QLineEdit(QString::fromStdString(ln.m_name));
-      lineEditName->setReadOnly(!emo.IsNameEditable());
-      std::string_view const code = StringUtf8Multilang::GetLangByCode(ln.m_code);
-      lineEditName->setObjectName(QString::fromUtf8(code.data(), code.size()));
+      m_nameFields.emplace(ln.m_code, lineEditName);
       namesGrid->addWidget(lineEditName, namesRow++, 1);
     }
 
@@ -112,23 +110,23 @@ EditorDialog::EditorDialog(QWidget * parent, osm::EditableMapObject & emo) : QDi
   // Address rows.
   if (emo.IsAddressEditable())
   {
-    auto nearbyStreets = emo.GetNearbyStreets();
     grid->addWidget(new QLabel(qt::Tr("street")), row, 0);
-    QComboBox * cmb = new QComboBox();
+    auto * cmb = new QComboBox();
     cmb->setEditable(true);
+    cmb->setInsertPolicy(QComboBox::NoInsert);
 
-    if (emo.GetStreet().m_defaultName.empty())
-      cmb->addItem("");
-
-    for (size_t i = 0; i < nearbyStreets.size(); ++i)
+    auto const addStreet = [cmb](osm::LocalizedStreet const & street)
     {
-      std::string street = nearbyStreets[i].m_defaultName;
-      if (!nearbyStreets[i].m_localizedName.empty())
-        street += " / " + nearbyStreets[i].m_localizedName;
-      cmb->addItem(street.c_str());
-      if (emo.GetStreet() == nearbyStreets[i])
-        cmb->setCurrentIndex(static_cast<int>(i));
-    }
+      auto text = QString::fromStdString(street.m_defaultName);
+      if (!street.m_localizedName.empty())
+        text += " / " + QString::fromStdString(street.m_localizedName);
+      cmb->addItem(text, QVariant::fromValue(street));
+    };
+    addStreet(emo.GetStreet());
+    for (auto const & street : emo.GetNearbyStreets())
+      if (street != emo.GetStreet())
+        addStreet(street);
+
     cmb->setObjectName(kStreetObjectName);
     grid->addWidget(cmb, row++, 1);
 
@@ -201,17 +199,8 @@ void EditorDialog::OnSave()
   if (m_feature.IsNameEditable())
   {
     osm::FeatureNames names;
-    for (int8_t langCode = StringUtf8Multilang::kDefaultCode; langCode < StringUtf8Multilang::kMaxSupportedLanguages;
-         ++langCode)
-    {
-      std::string_view const lang = StringUtf8Multilang::GetLangByCode(langCode);
-      if (lang.empty())
-        continue;  // Reserved langCode
-      QLineEdit const * le = findChild<QLineEdit const *>(QString::fromUtf8(lang.data(), lang.size()));
-      if (le)
-        names.Add(langCode, le->text().toStdString());
-    }
-
+    for (auto const & [code, field] : m_nameFields)
+      names.Add(code, field->text().toStdString());
     m_feature.SetName(std::move(names));
   }
 
@@ -221,13 +210,12 @@ void EditorDialog::OnSave()
   if (m_feature.IsAddressEditable())
   {
     m_feature.SetHouseNumber(findChild<QLineEdit *>(kHouseNumberObjectName)->text().toStdString());
-    QString const editedStreet = findChild<QComboBox *>(kStreetObjectName)->currentText();
-    QStringList const names = editedStreet.split(" / ", Qt::SkipEmptyParts);
-    QString const localized = names.size() > 1 ? names[1] : QString();
-    if (!names.empty())
-      m_feature.SetStreet({names[0].toStdString(), localized.toStdString()});
+    auto const * street = findChild<QComboBox *>(kStreetObjectName);
+    // The separator in a display label can also be part of a street name.
+    if (street->currentIndex() >= 0 && street->currentText() == street->itemText(street->currentIndex()))
+      m_feature.SetStreet(street->currentData().value<osm::LocalizedStreet>());
     else
-      m_feature.SetStreet({});
+      m_feature.SetStreet({street->currentText().toStdString(), {}});
 
     QLineEdit * editor = findChild<QLineEdit *>(kPostcodeObjectName);
     std::string v = editor->text().toStdString();

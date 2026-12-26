@@ -48,6 +48,41 @@ UNIT_TEST(EditorDialog_CuisineCodesSurviveSavingInAnotherLanguage)
   TEST_EQUAL(place.GetCuisines(), original, ());
 }
 
+UNIT_TEST(EditorDialog_CustomStreetSurvivesUnrelatedEdit)
+{
+  App();
+  Framework framework(FrameworkParams{}, false);
+  osm::EditableMapObject place;
+  place.SetType(classif().GetTypeByPath({"amenity", "restaurant"}));
+  place.SetEditableProperties({{}, false, true, false});
+  place.SetStreet({"East / West", "Est / Ouest"});
+  place.SetNearbyStreets({{"Other", "Autre"}});
+
+  EditorDialog dialog(nullptr, place);
+  dialog.findChild<QLineEdit *>("addr:housenumber")->setText("10");
+  dialog.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Save)->click();
+  TEST_EQUAL(place.GetHouseNumber(), "10", ());
+  TEST_EQUAL(place.GetStreet().m_defaultName, "East / West", ());
+  TEST_EQUAL(place.GetStreet().m_localizedName, "Est / Ouest", ());
+
+  EditorDialog replacement(nullptr, place);
+  auto * field = replacement.findChild<QComboBox *>("addr:street");
+  field->setCurrentIndex(field->findText("Other / Autre"));
+  replacement.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Save)->click();
+  TEST_EQUAL(place.GetStreet().m_defaultName, "Other", ());
+  TEST_EQUAL(place.GetStreet().m_localizedName, "Autre", ());
+
+  for (auto const & input : {"One / Two", ""})
+  {
+    EditorDialog edited(nullptr, place);
+    auto * street = edited.findChild<QComboBox *>("addr:street");
+    street->setEditText(input);
+    edited.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Save)->click();
+    TEST_EQUAL(place.GetStreet().m_defaultName, input, ());
+    TEST(place.GetStreet().m_localizedName.empty(), ());
+  }
+}
+
 UNIT_TEST(EditorDialog_DeleteButtonReturnsDestructiveResult)
 {
   App();

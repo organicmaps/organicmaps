@@ -2,6 +2,11 @@
 
 #include <QtWidgets/QDialog>
 
+#include <cstdint>
+#include <map>
+
+class QLineEdit;
+
 namespace osm
 {
 class EditableMapObject;
@@ -18,4 +23,5 @@ private slots:
 
 private:
   osm::EditableMapObject & m_feature;
+  std::map<int8_t, QLineEdit *> m_nameFields;
 };
