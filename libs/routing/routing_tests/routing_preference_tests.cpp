@@ -60,7 +60,7 @@ public:
     m_tree->Add(m_ids->GetId(file.GetCountryFile()), m_bounds);
   }
 
-  std::unique_ptr<IndexRouter> Router(VehicleType vehicle, bool loadAltitudes = false)
+  std::unique_ptr<IndexRouter> Router(VehicleType vehicle, bool loadAltitudes = false, bool cacheWalkingGraph = false)
   {
     return std::make_unique<IndexRouter>(vehicle, loadAltitudes, [](std::string const &) { return std::string(); },
                                          [this](m2::PointD const &)
@@ -68,7 +68,7 @@ public:
       if (m_onFirstCountryLookup)
         std::exchange(m_onFirstCountryLookup, {})();
       return "Germany";
-    }, [this](std::string const &) { return m_bounds; }, m_ids, m_tree, m_traffic, m_data);
+    }, [this](std::string const &) { return m_bounds; }, m_ids, m_tree, m_traffic, m_data, cacheWalkingGraph);
   }
 
   static bool UsesRoadType(RouteBase const & route, RoutingOptions::Road road)
@@ -278,6 +278,21 @@ UNIT_CLASS_TEST(SurfaceRoutingFixture, WalkingAndCyclingUnpavedAvoidanceIsRevers
         TEST(UsesRoadType(result.GetActive(), RoutingOptions::Dirty), (vehicle));
     }
   }
+}
+
+UNIT_CLASS_TEST(RoutingPreferenceFixture, ForcedFerryAvoidanceSurvivesRequestSnapshot)
+{
+  auto router = Router(VehicleType::Pedestrian, false /* loadAltitudes */, true /* cacheWalkingGraph */);
+  RouterDelegate const delegate{RoutingOptions{}};
+  RoutesResult before;
+  TEST_EQUAL(Calculate(*router, before, delegate), RouterResultCode::NoError, ());
+  TEST(UsesRoadType(before.GetActive(), RoutingOptions::Ferry), ());
+
+  router->SetAvoidRoads(RoutingOptions::Ferry);
+  RoutesResult after;
+  TEST_EQUAL(Calculate(*router, after, delegate), RouterResultCode::NoError, ());
+  for (auto const & route : after.m_routes)
+    TEST(!UsesRoadType(route, RoutingOptions::Ferry), ());
 }
 
 UNIT_CLASS_TEST(SurfaceRoutingFixture, RequiredUnpavedRoadFailsOnlyForTheProfileAvoidingIt)
