@@ -13,7 +13,8 @@ It's a limit of the walking **cost in seconds**, not of the walking distance:
 
     weight - transitTime <= 100 min + 6 min per each km between the start and the finish (straight line)
 
-E.g. it's 130 min if the finish is 5 km away from the start.
+E.g. it's 130 min if the finish is 5 km away from the start. A route with intermediate points has this limit for each
+part between two points.
 
 - `transitTime` is the riding time and the mean waiting time of the lines. It's free: a route can have any number of
   long rides.
@@ -23,8 +24,9 @@ E.g. it's 130 min if the finish is 5 km away from the start.
 - The alternative route has the walking cost multiplied by `EdgeEstimator::GetTransitWalkWeightFactor()`, so its limit
   is multiplied too. Its additional penalty per boarding also counts.
 
-If no route is found, and all its maps have the transit data, the result is `TransitRouteNotFoundTooLongPedestrian`.
-The router doesn't know the exact reason, so it's also returned when the finish is not reachable at all.
+If no route is found, and the maps of its start and of its finish have the transit data, the result is
+`TransitRouteNotFoundTooLongPedestrian`. The router doesn't know the exact reason, so it's also returned when the finish
+is not reachable at all.
 
 ### How the bidirectional A\* uses it
 

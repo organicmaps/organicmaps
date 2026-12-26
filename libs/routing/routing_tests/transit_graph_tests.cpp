@@ -346,9 +346,10 @@ UNIT_TEST(TransitWorldGraph_StationWalkingCountsTowardBudget)
       TEST(!world->CheckLength(aboveBudget, 0), (segment, factor));
       TEST(world->CheckLength(aboveBudget, 1000 /* startToFinishDistanceM */), (segment, factor));
     }
+    // A ride over the budget of this factor.
+    auto const ride = world->CalcSegmentWeight(fixture.Edge(1, 2), Purpose::Weight);
+    TEST(world->CheckLength(((budgetSec + kBoundarySlackSec) / ride.GetWeight()) * ride, 0), (factor));
   }
-  auto const ride = world->CalcSegmentWeight(fixture.Edge(1, 2), Purpose::Weight);
-  TEST(world->CheckLength(((kWalkingBudgetSec + kBoundarySlackSec) / ride.GetWeight()) * ride, 0), ());
 }
 
 UNIT_TEST(TransitWorldGraph_StationConnectionsHaveSymmetricSearchWeights)

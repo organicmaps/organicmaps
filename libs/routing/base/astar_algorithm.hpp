@@ -86,7 +86,7 @@ public:
 
   // |LengthChecker| callback used to check path length from start/finish to the edge (including the
   // edge itself) before adding the edge to AStar queue. Can be used to clip some path which does
-  // not meet restrictions.
+  // not meet restrictions. FindPathBidirectional also checks the whole path of the joined waves.
   template <typename Visitor = astar::DefaultVisitor, typename LengthChecker = astar::DefaultLengthChecker>
   struct Params : public ParamsBase
   {
@@ -628,7 +628,8 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
         // No epsilon here: it is ok to overshoot slightly.
         if (!foundAnyPath || bestPathReducedLength > curPathReducedLength)
         {
-          auto const curPathRealLength = fullLength + distW + nxt->pS - nxt->ConsistentHeuristic(stateW.vertex);
+          // The potentials of the waves are opposite: nxt->ConsistentHeuristic(stateW.vertex) is -pW.
+          auto const curPathRealLength = fullLength + distW + nxt->pS + pW;
           // Each wave is within the length limit, but the joined path can be over it.
           if (params.m_checkLengthCallback(curPathRealLength) &&
               graph.AreWavesConnectible(forward.tree, stateW.vertex, backward.tree))
