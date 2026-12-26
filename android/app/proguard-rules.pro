@@ -29,6 +29,12 @@
 # Flavors distributed outside of Google Play disable both in proguard-rules-readable.pro.
 -keepnames,allowoptimization class app.organicmaps.** { *; }
 
+# Play 26122301 hit SIGSEGV in OkHttp 5.5.1's JIT-compiled toCanonicalHost during map downloads.
+# The cause is unconfirmed. Keep the IDNA lookup separate and recheck the class name on OkHttp updates.
+# Remove this rule if the same crash recurs with it or the underlying cause is fixed.
+# https://github.com/organicmaps/organicmaps/issues/14702
+-keep,allowshrinking,allowobfuscation class okhttp3.internal.idn.IdnaMappingTable { *; }
+
 # Room: keep no-arg constructors for generated _Impl classes (room-runtime:2.6.1 rule is insufficient for R8 full mode)
 # WorkManager also opens its generated database in builds without Firebase.
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
