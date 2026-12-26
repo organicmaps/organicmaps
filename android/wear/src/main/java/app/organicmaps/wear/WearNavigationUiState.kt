@@ -12,13 +12,19 @@ internal class WearNavigationUiState {
         private set
     var generation = 0
         private set
-    var mode = WearNavigationMode.NORMAL
+
+    // Null until it is read after a resume or a wake-up, when the last mode read may be outdated, and after a failed
+    // read.
+    var mode: WearNavigationMode? = null
         private set
     var details: WearNavigationDetails? = null
         private set
 
+    val isModeRead get() = resumed && mode != null
+
     fun resume(): Int {
         resumed = true
+        mode = null
         generation++
         return generation
     }
@@ -31,9 +37,9 @@ internal class WearNavigationUiState {
 
     fun isCurrent(expectedGeneration: Int): Boolean = resumed && generation == expectedGeneration
 
-    fun setMode(newMode: WearNavigationMode) {
+    fun setMode(newMode: WearNavigationMode?) {
         mode = newMode
-        if (newMode == WearNavigationMode.NORMAL) clearDetails()
+        if (newMode != WearNavigationMode.NAVIGATION) clearDetails()
     }
 
     fun acceptDetails(value: WearNavigationDetails): Boolean {

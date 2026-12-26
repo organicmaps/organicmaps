@@ -45,6 +45,9 @@ internal class GmsWearNavigationPublisher(
     private var consumerListenerRegistered = false
     private var consumerListenerRegistrationPending = false
 
+    // Only the latest mode write is retried.
+    private var modeWrites = 0
+
     private val heartbeatRunnable =
         Runnable {
             requireMainThread()
@@ -109,6 +112,20 @@ internal class GmsWearNavigationPublisher(
             discoverActiveWatches()
         }
 
+        writeMode(mode)
+    }
+
+    /**
+     * Called when the watch shows navigation. The retries of a failed write run out, so the watch could keep
+     * a navigation that has ended: its end is written again. During navigation the watch is already right.
+     */
+    override fun republishMode() {
+        requireMainThread()
+        if (!delivery.isActive) writeMode(WearNavigationMode.NORMAL)
+    }
+
+    private fun writeMode(mode: WearNavigationMode, attempt: Int = 0) {
+        val write = ++modeWrites
         val dataMapRequest = PutDataMapRequest.create(WearNavigationData.PATH_NAVIGATION_STATE)
         WearNavigationDataMapCodec.encode(dataMapRequest.dataMap, mode)
         val request = dataMapRequest.asPutDataRequest()
@@ -116,7 +133,17 @@ internal class GmsWearNavigationPublisher(
         dataClient
             .putDataItem(request)
             .addOnSuccessListener { Log.d(TAG, "Published Wear navigation mode: $mode") }
-            .addOnFailureListener { exception -> logFailure("navigation mode", exception) }
+            .addOnFailureListener { exception ->
+                requireMainThread()
+                logFailure("navigation mode", exception)
+                // The watch keeps the previous mode, and asks for it again only while its screen shows navigation.
+                if (attempt < MODE_WRITE_RETRIES && !isWearableApiUnavailable(exception)) {
+                    handler.postDelayed(
+                        { if (write == modeWrites) writeMode(mode, attempt + 1) },
+                        MODE_WRITE_RETRY_DELAY_MS shl attempt,
+                    )
+                }
+            }
     }
 
     override fun publish(details: WearNavigationDetails) {
@@ -201,6 +228,10 @@ internal class GmsWearNavigationPublisher(
     companion object {
         private const val DISCOVERY_RETRY_DELAY_MS = 2_000L
         private const val LISTENER_REGISTRATION_RETRY_DELAY_MS = 2_000L
+
+        // 2 + 4 + 8 + 16 + 32 s.
+        private const val MODE_WRITE_RETRY_DELAY_MS = 2_000L
+        private const val MODE_WRITE_RETRIES = 5
         private val TAG = GmsWearNavigationPublisher::class.java.simpleName
     }
 }
