@@ -104,7 +104,6 @@ public class RoutingController
     default void onPoiPickCompleted() {}
     default void onResetToPlanningState() {}
     default void onBuiltRoute() {}
-    default void onDrivingOptionsWarning() {}
 
     default void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps) {}
     default void onDrivingOptionsBuildError() {}
@@ -176,6 +175,8 @@ public class RoutingController
     public void onRoutingEvent(final int resultCode, @Nullable final String[] missingMaps)
     {
       Logger.d(TAG, "onRoutingEvent(resultCode: " + resultCode + ")");
+      if (resultCode == ResultCodes.HAS_WARNINGS)
+        Logger.i(TAG, "Driving options warning: the built route uses roads that could be avoided");
       mLastResultCode = resultCode;
       mLastMissingMaps = missingMaps;
       mContainsCachedResult = true;
@@ -279,15 +280,8 @@ public class RoutingController
 
     mContainsCachedResult = false;
 
-    if (mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS)
-    {
-      if (mLastResultCode == ResultCodes.HAS_WARNINGS)
-        mContainer.onDrivingOptionsWarning();
-      updatePlan();
-      return;
-    }
-
-    if (mLastResultCode == ResultCodes.CANCELLED)
+    if (mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS
+        || mLastResultCode == ResultCodes.CANCELLED)
     {
       updatePlan();
       return;
