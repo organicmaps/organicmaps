@@ -20,8 +20,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import app.organicmaps.sdk.BuildConfig;
 import app.organicmaps.sdk.util.log.Logger;
-import java.io.Closeable;
-import java.io.IOException;
 import java.text.DecimalFormatSymbols;
 import java.util.Currency;
 import java.util.Locale;
@@ -290,24 +288,6 @@ public class Utils
     catch (Resources.NotFoundException ignored)
     {}
     return brand;
-  }
-
-  public static void closeSafely(@NonNull Closeable... closeable)
-  {
-    for (Closeable each : closeable)
-    {
-      if (each != null)
-      {
-        try
-        {
-          each.close();
-        }
-        catch (IOException e)
-        {
-          Logger.e(TAG, "Failed to close '" + each + "'", e);
-        }
-      }
-    }
   }
 
   public static <K, V> String mapPrettyPrint(Map<K, V> map)
