@@ -6,7 +6,6 @@
 #include <QtWidgets/QDialog>
 
 #include <string>
-#include <unordered_map>
 
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -36,7 +35,6 @@ private slots:
 
 private:
   void FillTree();
-  QTreeWidgetItem * CreateTreeItem(QString const & title, QTreeWidgetItem * parent);
   void OnAsyncLoadingStarted();
   void OnAsyncLoadingFinished();
   void OnAsyncLoadingFileSuccess(std::string const & fileName, bool isTemporaryFile);
@@ -44,8 +42,5 @@ private:
 
   QTreeWidget * m_tree;
   Framework & m_framework;
-  std::unordered_map<QTreeWidgetItem *, kml::MarkGroupId> m_categories;
-  std::unordered_map<QTreeWidgetItem *, kml::MarkId> m_bookmarks;
-  std::unordered_map<QTreeWidgetItem *, kml::TrackId> m_tracks;
 };
 }  // namespace qt
