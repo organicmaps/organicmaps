@@ -473,7 +473,8 @@ public class RoutingControllerRecoveryTest
         final View reverse = activity.findViewById(R.id.reverse_route_btn);
         assertTrue(reverse.isShown());
         assertFalse(reverse.isEnabled());
-        assertEquals(activity.getString(R.string.navigate_track_finish), ViewCompat.getStateDescription(reverse));
+        assertEquals(activity.getString(app.organicmaps.routing.R.string.navigate_track_finish),
+                     ViewCompat.getStateDescription(reverse));
         assertEquals(FollowTrackResult.NoRemainingGeometry, mController.reverseFollowedTrack());
         assertTrue(mController.isPlanning());
         assertTrue(mController.isBuilt());
@@ -494,7 +495,8 @@ public class RoutingControllerRecoveryTest
       scenario.onActivity(activity -> {
         final View reverse = activity.findViewById(R.id.reverse_route_btn);
         assertTrue(reverse.isEnabled());
-        assertEquals(activity.getString(R.string.navigate_track_start), ViewCompat.getStateDescription(reverse));
+        assertEquals(activity.getString(app.organicmaps.routing.R.string.navigate_track_start),
+                     ViewCompat.getStateDescription(reverse));
         assertEquals(400.0, mController.getFollowedTrackInfo().getEntryDistanceMeters(), 0.0);
       });
     }

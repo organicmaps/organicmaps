@@ -309,7 +309,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mReverseRouteBtn.setEnabled(canReverse);
     mReverseRouteBtn.setAlpha(active && !canReverse ? 0.38f : 1.0f);
     ViewCompat.setStateDescription(mReverseRouteBtn,
-                                   track == null ? null : getString(RoutePointLabels.trackDestination(track)));
+                                   track == null ? null : getString(TrackDestination.getLabel(track)));
     mChartPanel.setAlpha(active ? 1.0f : 0.2f);
   }
 

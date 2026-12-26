@@ -250,8 +250,7 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     final String trackName = track.getName();
     mRoutePoints.add(trackRow(trackName.isEmpty() ? mContext.getString(R.string.navigate_track_entry) : trackName,
                               RouteMarkType.Intermediate, false));
-    mRoutePoints.add(
-        trackRow(mContext.getString(RoutePointLabels.trackDestination(track)), RouteMarkType.Finish, false));
+    mRoutePoints.add(trackRow(mContext.getString(TrackDestination.getLabel(track)), RouteMarkType.Finish, false));
     notifyDataSetChanged();
   }
 
