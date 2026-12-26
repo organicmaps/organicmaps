@@ -18,8 +18,10 @@
 #include "storage/routing_helpers.hpp"
 
 #include "platform/gui_thread.hpp"
+#include "platform/local_country_file_utils.hpp"
 #include "platform/platform.hpp"
 #include "platform/platform_tests_support/scoped_dir.hpp"
+#include "platform/platform_tests_support/writable_dir_changer.hpp"
 #include "platform/settings.hpp"
 
 #include "geometry/any_rect2d.hpp"
@@ -2954,6 +2956,47 @@ UNIT_TEST(RoutingManager_SaveRouteKeepsStopNames)
     for (auto const & point : track->GetGeometry())
       TEST_EQUAL(point.GetAltitude(), geometry::kInvalidAltitude, ());
   });
+}
+
+UNIT_TEST(RoutingManager_StartsAndRoutesWithAnOverlappingCustomMap)
+{
+  WritableDirChanger const writableDir("uncatalogued_routing_test");
+  platform::CountryFile const official("Switzerland_Zurich");
+  platform::CountryFile const custom("Custom Zurich");
+  generator::tests_support::TestRawGenerator generator;
+  generator.BuildFB(GetPlatform().ReadPathForFile("test_data/osm/saved_route_preferences.osm"), official.GetName());
+  generator.BuildFeatures(official.GetName());
+  generator.BuildRouting(official.GetName(), "Switzerland");
+  generator.BuildCrossMwm(official.GetName(), "Switzerland");
+
+  auto const version = storage::Storage().GetCurrentDataVersion();
+  // Only the catalog's own current-version file must have its published size.
+  auto const officialMap = platform::PreparePlaceForCountryFiles(1 /* older version */, {}, official);
+  auto const customMap = platform::PreparePlaceForCountryFiles(version, {}, custom);
+  TEST(officialMap && customMap, ());
+  auto const generated = generator.GetMwmPath(official.GetName());
+  for (auto const & file : {officialMap, customMap})
+    TEST(base::CopyFileX(generated, file->GetPath(MapFileType::Map)), (*file));
+
+  AsyncBuildFixture fixture;
+  auto & framework = fixture.m_framework;
+  TEST(!framework.GetStorage().IsNode(custom.GetName()), ());
+  TEST(framework.GetDataSource().GetMwmIdByCountryFile(official).IsAlive(), ());
+  TEST(framework.GetDataSource().GetMwmIdByCountryFile(custom).IsAlive(), ());
+
+  auto & manager = framework.GetRoutingManager();
+  TEST_EQUAL(manager.GetRouter(), routing::RouterType::Vehicle, ());
+  routing::RoutingOptionSetter const carOptions(0);
+  RouteMarkData start;
+  start.m_pointType = RouteMarkType::Start;
+  start.m_position = mercator::FromLatLon(47.35, 8.52);
+  TEST(manager.AddRoutePoint(std::move(start), false), ());
+  RouteMarkData finish;
+  finish.m_pointType = RouteMarkType::Finish;
+  finish.m_position = mercator::FromLatLon(47.35, 8.62);
+  TEST(manager.AddRoutePoint(std::move(finish), false), ());
+  manager.BuildRoute();
+  fixture.WaitForBuildResult();
 }
 
 UNIT_TEST(RoutingManager_SaveSelectedRoadRoutePreferences)
