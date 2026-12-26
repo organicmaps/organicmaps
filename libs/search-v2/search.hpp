@@ -213,6 +213,7 @@ private:
     float m_preScore;
     idset::Errors m_errors;
     uint8_t m_errorsCount;
+    uint8_t m_houseGap;
     Type m_type;
   };
   /// A sample which gave candidates in a lane: the ones of m_laneCandidates from m_begin to the next sample.

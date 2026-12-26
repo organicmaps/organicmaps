@@ -56,6 +56,9 @@ struct SearchResult
       uint8_t m_errorsCount = 0;
       /// House-number token index in the input query, or -1.
       int8_t m_hnIndex = -1;
+      /// The gap of a house which stands in for a missing number, @see RankingSignals::m_houseGap; 0 for the other
+      /// matches.
+      uint8_t m_houseGap = 0;
       /// The final rank which the signals known before the names give, @see RankingSignals::GetPreScore.
       float m_preScore = 0;
     };
@@ -128,8 +131,11 @@ struct SearchResult
     std::array<Reading, PreResult::kMaxMatches> m_readings;
     uint8_t m_readingsCount = 0;
     /// A house which the reading of the final rank finds by its number while it leaves out a postcode only, @see
-    /// IsWithoutPostcode.
+    /// IsWithoutPostcode; not a house which stands in for a missing number.
     bool m_withoutPostcode = false;
+    /// The house without the building of the query, next to the other buildings of it: "16" of "16 к2" when there are
+    /// "16 к1" and "16 к3", @see hn::kPartMatch.
+    bool m_withoutBuilding = false;
 
     void SetDistanceTo(PointT const & pt);
 

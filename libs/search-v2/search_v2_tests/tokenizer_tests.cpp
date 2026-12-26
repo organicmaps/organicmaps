@@ -613,6 +613,32 @@ UNIT_TEST(SearchV2_UnitWords)
   TEST_EQUAL(tokens("Rue de la Paix Apt 84400"), Tokens({"rue", "la", "paix", "apt", "84400"}), ());
 }
 
+UNIT_TEST(SearchV2_HouseLetter)
+{
+  using namespace search::v2;
+  SettingsHandle const settings(GetBuiltinSettings());
+  Tokenizer query(settings);
+  auto const letters = [&query](std::string const & text)
+  {
+    TEST(query.Set(text), (text));
+    std::string res;
+    for (size_t i = 0; i < query.GetCount(); ++i)
+      if (query.IsHouseLetter(i))
+        res += query.GetTokenUtf8(i);
+    return res;
+  };
+  TEST_EQUAL(letters("Ленина 10 а "), "а", ());
+  TEST_EQUAL(letters("Ленина 10 б "), "б", ());
+  TEST_EQUAL(letters("Ленина 16 к 2 "), "к", ());
+  TEST_EQUAL(letters("Ленина 16 к 2"), "к", ());
+  // A preposition, a letter in process, a letter of no number and the one of a street.
+  TEST_EQUAL(letters("Ленина 10 в Москве "), "", ());
+  TEST_EQUAL(query.GetCount(), 3, ());
+  TEST_EQUAL(letters("Ленина 10 а"), "", ());
+  TEST_EQUAL(letters("Ленина а "), "", ());
+  TEST_EQUAL(letters("100 s fairfax st "), "", ());
+}
+
 UNIT_TEST(SearchV2_NameStart)
 {
   using namespace search::v2;

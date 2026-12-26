@@ -70,6 +70,8 @@ bool IsFreeWord(SearchContext const & ctx, SearchResult::Parse const & parse, si
   auto const & settings = ctx.m_settings;
   auto const & token = tokenizer.GetToken(i);
   bool const houseWord = i + 1 < parse.size() && parse[i + 1] == PredicateT::HOUSE && settings.IsHouseWord(token);
+  if (i > 0 && parse[i - 1] == PredicateT::HOUSE && tokenizer.IsHouseLetter(i))
+    return false;
   return settings.IsStopWord(token) || settings.IsArticle(token) || houseWord || (named && IsStreetSynonym(token)) ||
          (tokenizer.IsPrefix(i) && settings.IsStopWordPrefix(token)) ||
          (token.size() == 1 && (token[0] < '0' || token[0] > '9'));
@@ -200,7 +202,8 @@ uint8_t SearchResult::GetNameCategoryTokens(Parse const & parse, Type type, uint
 bool SearchResult::IsComplete(Item const & item) const
 {
   auto const & parse = GetParse(item);
-  return std::find(parse.begin(), parse.end(), PredicateT::COUNT) == parse.end();
+  return !item.m_matchErrors.IsHouseNeighbour() &&
+         std::find(parse.begin(), parse.end(), PredicateT::COUNT) == parse.end();
 }
 
 SearchResult::NamePart SearchResult::GetNamePart(SearchContext const & ctx, Type type, std::string const & name,

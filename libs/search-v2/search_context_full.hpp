@@ -211,6 +211,7 @@ struct SearchContextFull
   /// map may not, and it holds the features of the map in the ranking. The region names an outer state, and an
   /// address leaves out an outer division, like the Regierungsbezirk of a map.
   bool IsOuterLocality(PlaceID id) const;
+  bool IsSettlement(PlaceID id) const override;
   /// A place whose parent is a unit of which it is the seat: the town Grocka of "Grocka Urban Municipality".
   /// The address of the town names it once, the one of a village of the unit names the unit.
   bool IsSeatOfParent(PlaceID id) const { return m_seatPlaces[id]; }

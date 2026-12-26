@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <string>
+#include <string_view>
 
 using namespace strings;
 
@@ -14,9 +15,6 @@ namespace search::v2
 {
 namespace hn
 {
-namespace
-{
-
 // Building parts come from built-in settings per language: full words and abbreviations
 // ("building_parts" / "building_part_prefixes") are matched exactly; abbreviations
 // may also glue a single litera letter ("литТ" -> лит + Т), full words may not -
@@ -35,6 +33,8 @@ bool IsBuildingPart(SettingsHandle const & settings, UniString const & s)
   return false;
 }
 
+namespace
+{
 // "литТ"-style glued letter: the run is an abbreviation plus exactly one letter.
 // Prefixes are sorted longest-first, so "корп" wins over "кор".
 bool SplitGluedLetter(SettingsHandle const & settings, UniString const & run, UniString & part)
@@ -286,6 +286,36 @@ bool IsGroupSeparator(UniChar c)
   return c == ',' || c == ';' || c == '|' || c == '+';
 }
 
+/// What joins two numbers of a data group, with other separators around it, like ParseDataGroup takes them: one dash
+/// of any kind makes a range ("12-16", "12 – 16"), one slash a corner or a conscription number ("12/4").
+enum class Joint : uint8_t
+{
+  Other,
+  Dash,
+  Slash,
+};
+
+Joint GetJoint(std::string_view joint)
+{
+  // The usual ones need no decoding.
+  if (joint == "-")
+    return Joint::Dash;
+  if (joint == "/")
+    return Joint::Slash;
+
+  size_t dashes = 0, slashes = 0;
+  for (UniChar const c : MakeUniString(joint))
+    if (IsDash(c))
+      ++dashes;
+    else if (c == '/')
+      ++slashes;
+    else if (!IsSeparatorChar(c))
+      return Joint::Other;
+  if (dashes + slashes != 1)
+    return Joint::Other;
+  return dashes == 1 ? Joint::Dash : Joint::Slash;
+}
+
 /// Literal match: equal anchor (prefix for a trailing anchor prefix) + every query
 /// tail token consumed by a distinct data tail token; data-side extras are free.
 bool MatchLiteral(Parse const & data, QueryParse const & query)
@@ -398,6 +428,14 @@ QueryParse::QueryParse(SettingsHandle const & settings, std::vector<UniString> c
   Parse const nf = MakeNF(toks);
   m_anchor = nf.m_anchor;
   m_tail = nf.m_tail;
+  auto const isNumber = [](RawTok const & t) { return t.m_type == TokType::Number; };
+  auto it = std::find_if(toks.begin(), toks.end(), isNumber);
+  while (it != toks.end() && (it = std::find_if(it + 1, toks.end(), isNumber)) != toks.end())
+  {
+    if (m_part.empty())
+      m_part = it->m_val;
+    m_hasBuilding = m_hasBuilding || (it - 1)->m_type == TokType::BuildingPart;
+  }
 
   // A pure prefix query ("8...") has no complete anchor yet.
   if (m_anchor.empty() && m_prefixIsAnchor)
@@ -475,6 +513,102 @@ uint8_t QueryParse::Match(SettingsHandle const & settings, std::string const & d
   }
 
   return best;
+}
+
+std::optional<Gap> QueryParse::GetGap(std::string const & dataHN, std::function<bool()> const & isRange) const
+{
+  uint64_t number, part = 0;
+  if (!ToUInt(m_anchor, number))
+    return {};
+  bool const hasPart = !m_part.empty();
+  if (hasPart && !ToUInt(m_part, part))
+    return {};
+
+  // Asked once, for a house which has a range or a part.
+  std::optional<bool> range;
+  auto const isRangeHN = [&]
+  {
+    if (!range)
+      range = !isRange || isRange();
+    return *range;
+  };
+
+  std::optional<Gap> best;
+  // @param[in] sides  An odd difference is a number of the other side of the street.
+  // @param[in] sameHouse  The numbers are the ones of the buildings of one house.
+  auto const add = [&best](uint64_t missing, uint64_t house, uint64_t extra, bool sides = true, bool sameHouse = false)
+  {
+    uint64_t const diff = std::max(missing, house) - std::min(missing, house);
+    // The house has another letter then, and another building is farther than it.
+    if (diff == 0)
+      extra = 1;
+    else if (!sides)
+      ++extra;
+    uint64_t const gap = diff + (sides && diff % 2 != 0 ? Gap::kOtherSide : 0) + extra;
+    if (gap <= Gap::kMax && (!best || gap < best->m_value))
+      best = Gap{static_cast<uint8_t>(gap), house < missing, sameHouse};
+  };
+
+  // This is asked for every house of a street without the number: only the numbers are read, not the tokens.
+  size_t pos = 0;
+  while (pos < dataHN.size())
+  {
+    // The first two numbers of a group of the list, with what joins them.
+    uint64_t numbers[2] = {};
+    size_t count = 0;
+    size_t numberEnd = 0;
+    std::string_view joint;
+    bool valid = true;
+    for (; pos < dataHN.size() && !IsGroupSeparator(static_cast<unsigned char>(dataHN[pos])); ++pos)
+    {
+      if (count == std::size(numbers) || !strings::IsASCIIDigit(dataHN[pos]))
+        continue;
+      if (count != 0)
+        joint = std::string_view(dataHN).substr(numberEnd, pos - numberEnd);
+      auto const begin = pos;
+      for (; pos < dataHN.size() && strings::IsASCIIDigit(dataHN[pos]); ++pos)
+        numbers[count] = numbers[count] * 10 + (dataHN[pos] - '0');
+      // No real house number is that long, @see ToUInt: the group is no number.
+      valid = valid && pos - begin <= 10;
+      ++count;
+      numberEnd = pos;
+      --pos;
+    }
+    ++pos;
+
+    if (count == 0 || !valid)
+      continue;
+    if (hasPart)
+    {
+      if (numbers[0] == number)
+        add(part, numbers[1], 0, !isRangeHN() /* sides */, m_hasBuilding /* sameHouse */);
+      else
+        add(number, numbers[0], Gap::kOtherSide);
+      continue;
+    }
+    add(number, numbers[0], 0);
+    if (count != 2)
+      continue;
+    auto const kind = GetJoint(joint);
+    if (kind == Joint::Dash && numbers[0] < numbers[1] && isRangeHN())
+      add(number, numbers[1], 0);
+    else if (kind == Joint::Slash)
+      add(number, numbers[1], Gap::kOtherSide);
+  }
+  return best;
+}
+
+uint8_t QueryParse::GetMaxGap() const
+{
+  uint64_t constexpr kMin = 30;
+  uint64_t number = 0;
+  ToUInt(m_anchor, number);
+  return static_cast<uint8_t>(std::clamp<uint64_t>(number / 2, kMin, Gap::kMax));
+}
+
+m2::PointD GetMissingPoint(m2::PointD const & lower, Gap lowerGap, m2::PointD const & higher, Gap higherGap)
+{
+  return lower + (higher - lower) * (static_cast<double>(lowerGap.m_value) / (lowerGap.m_value + higherGap.m_value));
 }
 
 bool IsBuildingPartPrefix(SettingsHandle const & settings, UniString const & token)

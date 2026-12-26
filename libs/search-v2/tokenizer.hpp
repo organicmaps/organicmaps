@@ -89,6 +89,9 @@ public:
   /// word which is a direction alias at the start of a query or after a number: "s" of "100 s fairfax st".
   /// @see SettingsHandle::IsStreetLetter, SettingsHandle::IsStreetLetterName for the names.
   bool IsOptional(size_t i) const { return m_optional[i] != 0; }
+  /// @return true for the letter of the house number before it or of its building, "а" of "Ленина 10 а" and "к" of
+  /// "16 к 2": a sample does not leave it out for free. A letter in process may be the start of a word.
+  bool IsHouseLetter(size_t i) const;
 
   /// A bit for every token of a query.
   using TokensMask = uint32_t;
@@ -158,6 +161,8 @@ private:
   /// like in the trie of the index, with the fewest errors, or the whole token only when \a whole.
   std::optional<size_t> MatchToken(size_t i, TString const & token, bool whole = false) const;
   void MarkStreetOrdinals(std::string const & query);
+  /// @return true for a token which may be a house number, "200" or "200a", and is no ordinal: "2nd".
+  bool IsNumber(size_t i) const;
   void FindRoute();
 
   // The words of the query as Set() got them, before it removes the stop words and cuts the tokens.

@@ -95,6 +95,13 @@ double GetReadShare(Signals const & s)
   return s.m_unconsumed == 0 ? 1.0 : 1.0 - s.m_unconsumed / static_cast<double>(s.m_querySize);
 }
 
+// How near a house is to the missing number of the query which it stands in for, by the numbers: 1 at the number and
+// halved every 32 numbers away, like the nearness on the ground.
+double GetHouseNearness(Signals const & s)
+{
+  return s.m_houseGap == 0 ? 0.0 : std::exp2(-s.m_houseGap / 32.0);
+}
+
 // Every feature which the signals give: a new one is a line here, and a weight below to take it into the model.
 Feature constexpr kFeatures[] = {
     {"typos", [](Signals const & s) -> double { return s.m_errors.GetTypos(); }, true},
@@ -149,6 +156,8 @@ Feature constexpr kFeatures[] = {
     {"street_without_type", [](Signals const & s) -> double { return s.m_streetWithoutType; }},
     {"house_number_exact", [](Signals const & s) -> double { return s.m_exactHouseNumber; }},
     {"address_full", [](Signals const & s) -> double { return s.m_addressFull; }},
+    // A house of the nearest number which stands in for a missing one: "1232" of "1234 main street".
+    {"house_near", GetHouseNearness, true},
     // A kind of reading: the category in its places named in full.
     {"category_place", [](Signals const & s) -> double { return s.m_categoryPlace; }},
     // The size of a place tells about it everywhere: the biggest Springfield of "springfield" from far away.
@@ -214,6 +223,7 @@ Weight constexpr kWeights[] = {
   {"name_without_type", -0.281744},
   {"query_in_result", 0.817084},
   {"word_in_name", 0.769500},
+  {"house_near", 2.030000},
 };
 // clang-format on
 

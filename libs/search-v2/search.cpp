@@ -1,6 +1,7 @@
 #include "search-v2/search.hpp"
 
 #include "search-v2/category_set.hpp"
+#include "search-v2/house_set.hpp"
 #include "search-v2/multilang.hpp"
 #include "search-v2/place_set.hpp"
 #include "search-v2/poi_name_set.hpp"
@@ -21,6 +22,7 @@
 #include <algorithm>
 #include <limits>
 #include <optional>
+#include <vector>
 
 namespace search::v2
 {
@@ -28,6 +30,17 @@ namespace
 {
 // The sets of a sample: a token takes one at most.
 using SetsT = buffer_vector<SearchSetPtr, Tokenizer::kMaxTokens>;
+
+/// The size of the house number of a parse: the reading of a house which stands in for a missing number leaves the
+/// number out, @see idset::Errors::IsHouseNeighbour.
+uint16_t GetHouseNumberSize(SearchContext const & ctx, SearchResult::Parse const & parse)
+{
+  size_t size = 0;
+  for (size_t i = 0; i < parse.size(); ++i)
+    if (parse[i] == PredicateT::HOUSE)
+      size += ctx.m_tokenizer.GetToken(i).size();
+  return static_cast<uint16_t>(size);
+}
 }  // namespace
 
 Search::Search(SearchContextFile & ctx) : m_ctx(ctx), m_samplesGenerator(*this, ctx) {}
@@ -51,6 +64,7 @@ SearchResult::PreResult Search::MakePreResult(SampleCandidate const & candidate,
                       .m_errors = candidate.m_errors,
                       .m_errorsCount = candidate.m_errorsCount,
                       .m_hnIndex = hnIndex,
+                      .m_houseGap = candidate.m_houseGap,
                       .m_preScore = candidate.m_preScore};
   pre.m_matchesCount = 1;
   return pre;
@@ -214,6 +228,14 @@ bool Search::ProcessSample(size_t index, std::vector<SearchSetPtr> const & sampl
     SetReadingSignals(type, parse, reading);
     reading.m_hasPosition = m_distanceCalc->m_position.has_value();
     reading.m_viewportRadius = m_distanceCalc->m_viewportRadius;
+    // A house stands in for a missing number when the reading takes the other words of the query: "2 main street" is
+    // no neighbour of "84-08 main street" by its "08". The house number of the sample tells its gap.
+    HouseSet const * missing = nullptr;
+    if (reading.m_unconsumed <= m_ctx.m_tokenizer.GetCutTokensSize())
+      for (auto const & set : predicates)
+        if (set->GetPredicateId() == PredicateT::HOUSE)
+          missing = static_cast<HouseSet const *>(set.get());
+    uint16_t const missingSize = missing ? GetHouseNumberSize(m_ctx, parse) : 0;
     // A token which the query repeats for the name of a place is in a name of the place as many times: "new york
     // new york" is the city in its state, not the city "New York" of four words, while "baden baden" is
     // "Baden-Baden".
@@ -224,12 +246,23 @@ bool Search::ProcessSample(size_t index, std::vector<SearchSetPtr> const & sampl
         return;
       if (repeated && !SearchResult::HasNameTokens(m_ctx, type, id.Get(), parse))
         return;
+      bool const isNeighbour = id.GetErrorKinds().IsHouseNeighbour();
+      if (isNeighbour && !missing)
+        return;
       auto const dist = m_distanceCalc->GetFastDistance(type, id);
-      // Unconsumed query chars are errors too; a long junk tail must not wrap around.
-      auto const errors = static_cast<uint8_t>(
-          std::min<size_t>(id.GetErrors() + reading.m_unconsumed, std::numeric_limits<uint8_t>::max()));
       auto signals = reading;
       signals.m_errors = id.GetErrorKinds();
+      if (isNeighbour)
+      {
+        // The reading of such a house leaves the number out, and the house is near it.
+        auto const gap = missing->GetGap(PoiID(id.Get()));
+        CHECK(gap, (m_ctx.GetPoiHN(PoiID(id.Get()))));
+        signals.m_houseGap = gap->m_value;
+        signals.m_unconsumed += missingSize;
+      }
+      // Unconsumed query chars are errors too; a long junk tail must not wrap around.
+      auto const errors = static_cast<uint8_t>(
+          std::min<size_t>(id.GetErrors() + signals.m_unconsumed, std::numeric_limits<uint8_t>::max()));
       // The distance to the nearest anchor of the sample stands for both distances of the final rank.
       signals.m_viewportDistance = signals.m_positionDistance = static_cast<float>(dist);
       SampleCandidate const candidate{.m_id = id.Get(),
@@ -237,6 +270,7 @@ bool Search::ProcessSample(size_t index, std::vector<SearchSetPtr> const & sampl
                                       .m_preScore = static_cast<float>(signals.GetPreScore()),
                                       .m_errors = signals.m_errors,
                                       .m_errorsCount = errors,
+                                      .m_houseGap = signals.m_houseGap,
                                       .m_type = type};
       // A lane keeps the candidates for the search which it helps: the cut takes them in the order of the samples.
       if (m_isLane)
@@ -574,6 +608,17 @@ void Search::SetSignals(Type type, SearchResult::PreResult::Match const & match,
   // The words after the tokens which the address of the result has are words of the result.
   signals.m_unconsumed -= static_cast<uint16_t>(std::min<size_t>(cutSize, signals.m_unconsumed));
   signals.m_errors = match.m_errors;
+  if (signals.m_errors.IsHouseNeighbour())
+  {
+    // The reading of such a house leaves the number out, and the house is near it.
+    signals.m_unconsumed += GetHouseNumberSize(m_ctx, parse);
+    signals.m_houseGap = match.m_houseGap;
+    // Like the full address of a house, the number is missing on the street of the query: another street of a part of
+    // its name does not go before the house with the number there, "9 grenelle" of "Quai de Grenelle" and "Rue de
+    // Grenelle".
+    if (base::IsExist(parse, PredicateT::STREET) && !signals.m_streetFull && !signals.m_streetWithoutType)
+      signals.m_houseGap = 0;
+  }
   // A category of the query asks for such a POI: the ATM of "sberbank atm" is not after the bank offices. An address
   // asks for the house.
   bool const hasCategory = base::IsExist(parse, PredicateT::CATEGORY);
@@ -619,10 +664,29 @@ void Search::MakeResults(size_t maxCount, std::vector<Search *> const & lanes, R
   else
     runLanes(lanes.size(), makeItems);
 
-  base::for_each_in_tuple(m_result.m_results, [maxCount](size_t, auto & res)
+  base::for_each_in_tuple(m_result.m_results, [&](size_t i, auto & res)
   {
     // The candidates come in the order of their cut: the results go by their final rank.
     std::sort(res.begin(), res.end(), [](auto const & a, auto const & b) { return (a.Compare(b) < 0); });
+    if (i == Type::POI)
+    {
+      // The houses which stand in for a missing number are the ones of one street, the best of them, and not two of
+      // every town around. Another reading of the query may give the street two more.
+      size_t constexpr kMaxNeighbours = 2;
+      size_t count = 0;
+      std::optional<SearchContext::AddressStreet> street;
+      std::erase_if(res, [&](auto const & item)
+      {
+        if (!item.m_matchErrors.IsHouseNeighbour())
+          return false;
+        auto const itemStreet = m_ctx.GetHouseStreet(item.m_id);
+        if (!street)
+          street = itemStreet;
+        return itemStreet != *street || ++count > kMaxNeighbours;
+      });
+      for (auto & item : res)
+        item.m_withoutBuilding = item.m_withoutBuilding && street && m_ctx.GetHouseStreet(item.m_id) == *street;
+    }
     if (res.size() > maxCount)
       res.resize(maxCount);
   });
@@ -707,19 +771,32 @@ void Search::MakeItem(Type type, SearchResult::PreResult const & pre, SearchResu
     return SearchResult::Item::Reading{item.m_parse, item.m_signals.m_unconsumed,
                                        errors.GetTypos() == 0 && errors.GetStructural() < hn::kPartMatch};
   };
+  // A house which stands in for a missing number goes by that reading, not by one which leaves out a part of the query
+  // too: "16 к9" is a house 16 without the "к2" of "16 к2".
+  auto const isBetter = [](Item const & a, Item const & b)
+  {
+    bool const isNeighbour = a.m_matchErrors.IsHouseNeighbour();
+    if (isNeighbour != b.m_matchErrors.IsHouseNeighbour() && (isNeighbour ? b : a).m_signals.m_unconsumed != 0)
+      return isNeighbour;
+    return a.m_relevance > b.m_relevance;
+  };
   data.m_readings[0] = makeReading(data);
   for (uint8_t k = 1; k < pre.m_matchesCount; ++k)
   {
     auto other = data;
     score(pre.m_matches[k], other);
     data.m_readings[k] = makeReading(other);
-    if (other.m_relevance > data.m_relevance)
+    if (isBetter(other, data))
     {
       other.m_readings = data.m_readings;
       data = std::move(other);
     }
   }
   data.m_readingsCount = pre.m_matchesCount;
+  // Only a building number leaves neighbours next to such a house, @see MakeResults.
+  data.m_withoutBuilding =
+      std::any_of(pre.m_matches.begin(), pre.m_matches.begin() + pre.m_matchesCount,
+                  [](auto const & match) { return match.m_errors.GetStructural() == hn::kPartMatch; });
 
   // The address parts are display strings too: localize the street name
   // (the parent chain is localized by the caller via GetParents(langs)).
@@ -729,8 +806,8 @@ void Search::MakeItem(Type type, SearchResult::PreResult const & pre, SearchResu
       data.m_streetName = m_ctx.GetName(Type::STREET, data.m_streetID, m_langs);
 
     auto const & parse = result.m_parses[data.m_parse];
-    data.m_withoutPostcode =
-        base::IsExist(parse, PredicateT::HOUSE) && SearchResult::IsWithoutPostcode(m_ctx, parse, cutTokens);
+    data.m_withoutPostcode = !data.m_matchErrors.IsHouseNeighbour() && base::IsExist(parse, PredicateT::HOUSE) &&
+                             SearchResult::IsWithoutPostcode(m_ctx, parse, cutTokens);
   }
 }
 

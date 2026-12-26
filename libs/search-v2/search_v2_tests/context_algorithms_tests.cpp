@@ -468,6 +468,133 @@ UNIT_TEST(SearchV2_HouseNumberBlocks)
   TEST_EQUAL(context.m_centers, 4, ());
 }
 
+// The gap between a missing number and the houses of its street: the number of the other side of the street costs
+// Gap::kOtherSide more, and a house over Gap::kMax is no neighbour.
+UNIT_TEST(SearchV2_HouseNumberGap)
+{
+  using namespace search::v2;
+  SpatialContext context;
+
+  // The gap, negative for a lower number, 0 for no neighbour.
+  auto const gap = [&](std::string const & query, std::string const & house, bool isRange = true) -> int
+  {
+    TEST(context.m_tokenizer.Set(query), (query));
+    std::vector<strings::UniString> tokens;
+    for (size_t i = 0; i < context.m_tokenizer.GetCount(); ++i)
+      tokens.push_back(context.m_tokenizer.GetToken(i));
+    hn::QueryParse const parse(context.m_settings, tokens, false /* isPrefix */);
+    TEST(parse.IsValid(), (query));
+    auto const res = parse.GetGap(house, [isRange] { return isRange; });
+    if (!res)
+      return 0;
+    return res->m_lower ? -res->m_value : res->m_value;
+  };
+
+  TEST_EQUAL(gap("1234 ", "1232"), -2, ());
+  TEST_EQUAL(gap("1234 ", "1236"), 2, ());
+  TEST_EQUAL(gap("1234 ", "1236б"), 2, ());
+  TEST_EQUAL(gap("1234 ", "1233"), -5, ());
+  TEST_EQUAL(gap("1234 ", "1235"), 5, ());
+  TEST_EQUAL(gap("1234 ", "1334"), 100, ());
+  TEST_EQUAL(gap("1234 ", "1336"), 0, ());
+  TEST_EQUAL(gap("1234 ", "12"), 0, ());
+  TEST_EQUAL(gap("1234 ", ""), 0, ());
+  TEST_EQUAL(gap("1234 ", "дом"), 0, ());
+  TEST_EQUAL(gap("1234 ", "123412341234"), 0, ());
+
+  // The same number of another letter is the next house.
+  TEST_EQUAL(gap("12а ", "12"), 1, ());
+  TEST_EQUAL(gap("12а ", "12б"), 1, ());
+  TEST_EQUAL(gap("12а ", "10"), -2, ());
+
+  // The nearest number of a list, and the nearest end of a range: 13 is across the street from "12-16".
+  TEST_EQUAL(gap("20 ", "10;16"), -4, ());
+  TEST_EQUAL(gap("8 ", "10;16"), 2, ());
+  TEST_EQUAL(gap("18 ", "12-16"), -2, ());
+  TEST_EQUAL(gap("10 ", "12-16"), 2, ());
+  TEST_EQUAL(gap("13 ", "12-16"), -5, ());
+  // A dash of any kind joins a range, with spaces around it, like in the match of a number.
+  for (auto const * range : {"12–16", "12—16", "12 - 16", "12 – 16"})
+  {
+    TEST_EQUAL(gap("18 ", range), -2, (range));
+    TEST_EQUAL(gap("10 ", range), 2, (range));
+  }
+  // The house 33 of the block 14 is not 33.
+  TEST_EQUAL(gap("35 ", "14-33", false /* isRange */), -25, ());
+  // A number which is too long is no number, the other ones of the list are.
+  TEST_EQUAL(gap("12 ", "99999999999;14"), 2, ());
+  TEST_EQUAL(gap("12 ", "14;99999999999"), 2, ());
+  TEST_EQUAL(gap("12 ", "99999999999"), 0, ());
+
+  // The second number of a corner house is the one of the other street, or the street number after a conscription one.
+  TEST_EQUAL(gap("6 ", "12/4"), 6, ());
+  TEST_EQUAL(gap("6 ", "12 / 4"), 6, ());
+  TEST_EQUAL(gap("19 ", "2063/17"), -6, ());
+
+  // A number with a part goes along the parts of its number: the houses of a block have the sides of the street.
+  TEST_EQUAL(gap("84-07 ", "84-05", false /* isRange */), -2, ());
+  TEST_EQUAL(gap("84-07 ", "84-06", false /* isRange */), -5, ());
+  TEST_EQUAL(gap("84-07 ", "84-11", false /* isRange */), 4, ());
+  TEST_EQUAL(gap("84-07 ", "86-07", false /* isRange */), 6, ());
+  // The buildings of a house have no sides: 1 and 3 are next to 2.
+  TEST_EQUAL(gap("16 к2 ", "16к1"), -2, ());
+  TEST_EQUAL(gap("16 к2 ", "16к3"), 2, ());
+  TEST_EQUAL(gap("16 к2 ", "16к4"), 3, ());
+  TEST_EQUAL(gap("16 к2 ", "18"), 6, ());
+  // The first part of the query, not the least one: "16 к2 с8" is the building 2 too.
+  TEST_EQUAL(gap("16 к2 с10 ", "16 к2 с8"), 1, ());
+  TEST_EQUAL(gap("16 к2 с10 ", "16 к1 с10"), -2, ());
+  // The same building with another letter is nearer than the next one.
+  TEST_EQUAL(gap("16 к2 литБ ", "16 к2 литА"), 1, ());
+  TEST_EQUAL(gap("16 к2 литБ ", "16 к3 литА"), 2, ());
+  // An apartment or a postcode after the number is a part which no house has: the other numbers cost more.
+  TEST_EQUAL(gap("3960 202 ", "3958"), -6, ());
+  TEST_EQUAL(gap("3960 ", "3862"), -98, ());
+  TEST_EQUAL(gap("3960 202 ", "3862"), 0, ());
+
+  // The other buildings of the house, by the word of the building only: "16 2" may be an apartment.
+  auto const parse = [&](std::string const & query)
+  {
+    TEST(context.m_tokenizer.Set(query), (query));
+    std::vector<strings::UniString> tokens;
+    for (size_t i = 0; i < context.m_tokenizer.GetCount(); ++i)
+      tokens.push_back(context.m_tokenizer.GetToken(i));
+    return hn::QueryParse(context.m_settings, tokens, false /* isPrefix */);
+  };
+  for (auto const * query : {"16 к2 ", "16к2 ", "16 корпус 2 ", "16а с2 ", "16 202 к2 "})
+    TEST(parse(query).m_hasBuilding, (query));
+  for (auto const * query : {"16 ", "16 2 ", "16а ", "3960 202 ", "к16 ", "к16 202 ", "16 корпус "})
+    TEST(!parse(query).m_hasBuilding, (query));
+  TEST(parse("16 к2 ").GetGap("16к1")->m_sameHouse, ());
+  TEST(!parse("16 к2 ").GetGap("18")->m_sameHouse, ());
+  TEST(!parse("16 2 ").GetGap("16к1")->m_sameHouse, ());
+
+  // The biggest gap of a house without one on the other side of the number.
+  TEST_EQUAL(parse("7 ").GetMaxGap(), 30, ());
+  TEST_EQUAL(parse("16 к2 ").GetMaxGap(), 30, ());
+  TEST_EQUAL(parse("84 ").GetMaxGap(), 42, ());
+  TEST_EQUAL(parse("1234 ").GetMaxGap(), hn::Gap::kMax, ());
+
+  // The point of a missing number goes by the gaps.
+  auto const missing = hn::GetMissingPoint({1.0, 2.0}, hn::Gap{2, true}, {5.0, 4.0}, hn::Gap{6, false});
+  TEST_ALMOST_EQUAL_ABS(missing, m2::PointD(2.0, 2.5), 1e-9, ());
+
+  // A number in process: "123" is "12" typed up to here, but no house 12.
+  class HouseContext : public SpatialContext
+  {
+  public:
+    std::string GetPoiHN(PoiID id) const override { return std::vector<std::string>{"123", "12", "10"}[id]; }
+  };
+  HouseContext houses;
+  TEST(houses.m_tokenizer.Set("12"), ());
+  HouseSet const typed(0, houses);
+  TEST_EQUAL(typed.MatchErrors(PoiID(0)), 0, ());
+  TEST(!typed.HasNumber(0, typed.MatchErrors(PoiID(0))), ());
+  TEST(typed.HasNumber(1, typed.MatchErrors(PoiID(1))), ());
+  TEST_EQUAL(typed.GetGap(2)->m_value, 2, ());
+  TEST(typed.GetGap(2)->m_lower, ());
+}
+
 // A list of house numbers ("12;16") is the house of every number of it, and of no number between them. A range in a
 // list is matched like a range alone.
 UNIT_TEST(SearchV2_HouseNumberLists)

@@ -746,8 +746,11 @@ bool SearchContextFull::MayNamePlace(Tokenizer::TokensMask tokens, PlaceID place
 
 bool SearchContextFull::IsOuterLocality(PlaceID id) const
 {
-  if (!IsOuterPlace(id))
-    return false;
+  return IsOuterPlace(id) && IsSettlement(id);
+}
+
+bool SearchContextFull::IsSettlement(PlaceID id) const
+{
   auto const locality = ftypes::IsLocalityChecker::Instance().GetType(GetFeature(Type::PLACE, id));
   return locality == ftypes::LocalityType::City || locality == ftypes::LocalityType::Town ||
          locality == ftypes::LocalityType::Village;

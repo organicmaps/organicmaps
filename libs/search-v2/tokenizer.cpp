@@ -248,6 +248,17 @@ bool Tokenizer::Set(std::string const & query)
     direction[i] = (i == 0 || strings::IsASCIINumeric(m_tokens[i - 1])) && IsStopWord(m_tokens[i]) &&
                    !m_settings.GetDirectionWords(m_tokens[i]).empty();
 
+  // A letter after a number is the one of the house at the end of a query, and the one of its building before another
+  // number: "Ленина 10 а", "16 к 2". Before a word it is a stop word: "Ленина 10 в Москве".
+  buffer_vector<uint8_t, 32> houseLetter;
+  houseLetter.resize(count, 0);
+  for (size_t i = 1; i < count; ++i)
+  {
+    bool const beforeNumber =
+        i + 1 < count ? IsNumber(i + 1) : m_prefix.empty() || strings::IsASCIIDigit(m_prefix.front());
+    houseLetter[i] = m_tokens[i].size() == 1 && IsNumber(i - 1) && beforeNumber;
+  }
+
   // The apartment or the suite of an address is no part of the house: "730 Howard St Apt 4", "720 Olive Way, Suite
   // 103". A unit word after the first token with its number (not a postcode: "Apt 84400" is the town) goes away like
   // the stop words.
@@ -279,7 +290,7 @@ bool Tokenizer::Set(std::string const & query)
     bool optional = false;
     if (!stopWordsOnly && IsStopWord(m_tokens[i]))
     {
-      if (!isStreetLetter(m_tokens[i], i) && !direction[i])
+      if (!isStreetLetter(m_tokens[i], i) && !direction[i] && !houseLetter[i])
         continue;
       optional = true;
     }
@@ -641,6 +652,18 @@ size_t Tokenizer::GetTokensOf(Tokens const & src, TokensMask mask) const
         return true;
     return false;
   });
+}
+
+bool Tokenizer::IsNumber(size_t i) const
+{
+  return strings::IsASCIIDigit(m_tokens[i].front()) && !IsStreetOrdinal(i) &&
+         !m_settings.GetOrdinalNumber(m_tokens[i]).has_value();
+}
+
+bool Tokenizer::IsHouseLetter(size_t i) const
+{
+  return i > 0 && m_tokens[i].size() == 1 && !strings::IsASCIIDigit(m_tokens[i][0]) && !IsPrefix(i) &&
+         IsNumber(i - 1) && (i + 1 == m_tokens.size() || IsNumber(i + 1));
 }
 
 bool Tokenizer::IsHouseNumber(std::string const & hn, TokensMask house) const
