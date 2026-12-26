@@ -146,6 +146,7 @@ public:
   using RouteSpeedCamShowCallback = std::function<void(m2::PointD const &, double)>;
   using RouteSpeedCamsClearCallback = std::function<void()>;
   using TrackEntryTapCallback = std::function<void()>;
+  using RouteFollowingCallback = std::function<void(routing::FollowingInfo const &)>;
 
   using RouteStartBuildCallback = std::function<void(std::vector<RouteMarkData> const & points)>;
 
@@ -202,6 +203,9 @@ public:
     m_routeSpeedCamsClearCallback = speedCamsClearCallback;
   }
 
+  // Publishes guidance after processing a measurement, not an extrapolated position.
+  void SetRouteFollowingListener(RouteFollowingCallback listener) { m_routeFollowingCallback = std::move(listener); }
+
   void SetRouteProgressListener(routing::ProgressCallback const & progressCallback)
   {
     m_routingSession.SetProgressCallback(progressCallback);
@@ -255,7 +259,13 @@ public:
   /// a tap-area threshold (kTapPixels * |mercatorPerPixel|), swaps it to active and returns true.
   /// No-op when navigation is active (alts aren't drawn then) or there are no alternatives.
   bool TryTapOnAlternativeRoute(m2::PointD const & mercator, double mercatorPerPixel);
-  void GetRouteFollowingInfo(routing::FollowingInfo & info) const { m_routingSession.GetRouteFollowingInfo(info); }
+  void GetRouteFollowingInfo(routing::FollowingInfo & info) const
+  {
+    m_routingSession.GetRouteFollowingInfo(info);
+    info.m_currentSpeedMps = -1.0;
+    info.m_isSpeedCamLimitExceeded = IsSpeedCamLimitExceeded();
+    info.m_shouldPlayWarningSignal = false;
+  }
 
   TransitRouteInfo GetTransitRouteInfo() const;
 
@@ -435,9 +445,8 @@ private:
   // balloons when rebuilding or entering navigation. The active route is left untouched.
   void ClearAlternativeRoutes();
 
-  // Match GPS to the active route, allowing ordinary car routes to fall back to the road graph.
-  void MatchLocationToRoute(location::GpsInfo & info, location::RouteMatchingInfo & routeMatchingInfo);
-  location::RouteMatchingInfo GetRouteMatchingInfo(location::GpsInfo & info);
+  // Returns whether the active route matched. Ordinary car routes can fall back to road-graph snapping.
+  bool MatchLocationToRoute(location::GpsInfo & info, location::RouteMatchingInfo & routeMatchingInfo);
   uint32_t GenerateRoutePointsTransactionId() const;
 
   void SetPointsFollowingMode(bool enabled);
@@ -456,11 +465,13 @@ private:
   std::vector<RouteMarkData> ReadAndDeleteSavedRoutePoints() const;
   std::vector<RouteMarkData> GetRoutePointsToSave() const;
 
-  void OnExtrapolatedLocationUpdate(location::GpsInfo const & info);
+  routing::FollowingInfo MakeMeasuredFollowingInfo(double speedMps, bool matchedToRoute);
+  void OnExtrapolatedLocationUpdate(location::GpsInfo const & info, extrapolation::UpdateType type);
 
   RouteBuildingCallback m_routingBuildingCallback;
   RouteSpeedCamShowCallback m_routeSpeedCamShowCallback;
   RouteSpeedCamsClearCallback m_routeSpeedCamsClearCallback;
+  RouteFollowingCallback m_routeFollowingCallback;
   RouteRecommendCallback m_routeRecommendCallback;
   TrackEntryTapCallback m_trackEntryTapCallback;
   Callbacks m_callbacks;

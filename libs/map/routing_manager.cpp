@@ -351,7 +351,8 @@ std::string DebugPrint(FollowTrackResult result)
 RoutingManager::RoutingManager(Callbacks && callbacks, Delegate & delegate)
   : m_callbacks(std::move(callbacks))
   , m_delegate(delegate)
-  , m_extrapolator([this](location::GpsInfo const & gpsInfo) { this->OnExtrapolatedLocationUpdate(gpsInfo); })
+  , m_extrapolator([this](location::GpsInfo const & gpsInfo, extrapolation::UpdateType type)
+{ OnExtrapolatedLocationUpdate(gpsInfo, type); })
 {
   m_routingSession.Init(
 #ifdef SHOW_ROUTE_DEBUG_MARKS
@@ -533,6 +534,8 @@ void RoutingManager::OnLocationLost()
 {
   m_extrapolator.Reset();
   m_gpsInfoCache.reset();
+  if (m_routeFollowingCallback)
+    m_routeFollowingCallback({});
 }
 
 std::optional<m2::PointD> RoutingManager::GetLatestGpsPosition() const
@@ -1886,28 +1889,17 @@ void RoutingManager::CallRouteBuilded(RouterResultCode code, storage::CountriesS
   m_routingBuildingCallback(code, absentCountries);
 }
 
-void RoutingManager::MatchLocationToRoute(location::GpsInfo & location, location::RouteMatchingInfo & routeMatchingInfo)
+bool RoutingManager::MatchLocationToRoute(location::GpsInfo & location, location::RouteMatchingInfo & routeMatchingInfo)
 {
   if (!IsRoutingActive())
-    return;
+    return false;
 
   bool const matchedToRoute = m_routingSession.MatchLocationToRoute(location, routeMatchingInfo);
 
   // TrackRouter rejects road-graph projections; ordinary car routes may use this fallback.
   if (!matchedToRoute && m_currentRouterType == RouterType::Vehicle)
     m_routingSession.MatchLocationToRoadGraph(location);
-}
-
-location::RouteMatchingInfo RoutingManager::GetRouteMatchingInfo(location::GpsInfo & info)
-{
-  if (!info.IsFresh())
-    return {};
-
-  CheckLocationForRouting(info);
-
-  location::RouteMatchingInfo routeMatchingInfo;
-  MatchLocationToRoute(info, routeMatchingInfo);
-  return routeMatchingInfo;
+  return matchedToRoute;
 }
 
 void RoutingManager::SetDrapeEngine(ref_ptr<df::DrapeEngine> engine, bool is3dAllowed)
@@ -2243,14 +2235,39 @@ std::vector<RouteMarkData> RoutingManager::GetRoutePointsToSave() const
   return result;
 }
 
-void RoutingManager::OnExtrapolatedLocationUpdate(location::GpsInfo const & info)
+routing::FollowingInfo RoutingManager::MakeMeasuredFollowingInfo(double speedMps, bool matchedToRoute)
+{
+  routing::FollowingInfo info;
+  m_routingSession.GetRouteFollowingInfo(info);
+  info.m_currentSpeedMps = speedMps;
+  bool const matched = m_routingSession.IsOnRoute() && matchedToRoute;
+  if (!matched)
+    info.m_speedLimitMps = -1.0;
+  info.m_isSpeedCamLimitExceeded = matched && IsSpeedCamLimitExceeded();
+  // This consumes the pending beep, so keep it queued when a measurement misses the route.
+  if (info.IsValid() && (matched || m_routingSession.IsFinished()))
+    info.m_shouldPlayWarningSignal = m_routingSession.GetSpeedCamManager().ShouldPlayBeepSignal();
+  return info;
+}
+
+void RoutingManager::OnExtrapolatedLocationUpdate(location::GpsInfo const & info, extrapolation::UpdateType type)
 {
   location::GpsInfo gpsInfo(info);
   if (!m_drapeEngine)
     m_gpsInfoCache = std::make_unique<location::GpsInfo>(gpsInfo);
 
-  auto routeMatchingInfo = GetRouteMatchingInfo(gpsInfo);
+  bool matchedToRoute = false;
+  location::RouteMatchingInfo routeMatchingInfo;
+  if (gpsInfo.IsFresh())
+  {
+    CheckLocationForRouting(gpsInfo);
+    matchedToRoute = MatchLocationToRoute(gpsInfo, routeMatchingInfo);
+  }
   m_drapeEngine.SafeCall(&df::DrapeEngine::SetGpsInfo, gpsInfo, m_routingSession.IsNavigable(), routeMatchingInfo);
+
+  if (type == extrapolation::UpdateType::Measurement && gpsInfo.IsFresh() && m_routingSession.IsFollowing() &&
+      m_routeFollowingCallback)
+    m_routeFollowingCallback(MakeMeasuredFollowingInfo(info.m_speed, matchedToRoute));
 }
 
 void RoutingManager::DeleteSavedRoutePoints()

@@ -4,7 +4,9 @@ import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import app.organicmaps.sdk.routing.roadshield.RoadShieldInfo;
+import app.organicmaps.sdk.settings.UnitLocale;
 import app.organicmaps.sdk.util.Distance;
+import app.organicmaps.sdk.util.StringUtils;
 
 // Called from JNI.
 @Keep
@@ -15,6 +17,8 @@ public final class RoutingInfo
   public final Distance distToTarget;
   // Next turn.
   public final Distance distToTurn;
+  private final double distToTargetMeters;
+  private final double distToTurnMeters;
 
   // Remaining time in seconds; UI formatters choose the display precision.
   public final int totalTimeInSeconds;
@@ -40,6 +44,8 @@ public final class RoutingInfo
   // For pedestrian routing.
   @NonNull
   public final PedestrianDirection pedestrianDirection;
+  // Speed of the measurement that produced this snapshot; negative when unavailable.
+  public final double currentSpeedMps;
   // Current speed limit in meters per second.
   // If no info about speed limit then speedLimitMps < 0.
   public final double speedLimitMps;
@@ -51,11 +57,14 @@ public final class RoutingInfo
                       @Nullable RoadShieldInfo nextNextStreetRoadShields, double completionPercent,
                       @NonNull CarDirection carTurnDirection, @NonNull CarDirection carNextTurnDirection,
                       @NonNull PedestrianDirection pedestrianDirection, int exitNum, int totalTime,
-                      @Nullable LaneInfo[] lanes, double speedLimitMps, boolean speedLimitExceeded,
+                      @Nullable LaneInfo[] lanes, double distToTargetMeters, double distToTurnMeters,
+                      double currentSpeedMps, double speedLimitMps, boolean speedLimitExceeded,
                       boolean shouldPlayWarningSignal)
   {
     this.distToTarget = distToTarget;
     this.distToTurn = distToTurn;
+    this.distToTargetMeters = distToTargetMeters;
+    this.distToTurnMeters = distToTurnMeters;
     this.currentStreet = currentStreet;
     this.nextStreet = nextStreet;
     this.nextStreetRoadShields = nextStreetRoadShields;
@@ -68,9 +77,51 @@ public final class RoutingInfo
     this.lanes = lanes;
     this.exitNum = exitNum;
     this.pedestrianDirection = pedestrianDirection;
+    this.currentSpeedMps = currentSpeedMps;
     this.speedLimitMps = speedLimitMps;
     this.speedCamLimitExceeded = speedLimitExceeded;
     this.shouldPlayWarningSignal = shouldPlayWarningSignal;
+  }
+
+  RoutingInfo withoutWarningSignal()
+  {
+    return shouldPlayWarningSignal ? copyWithDistances(distToTarget, distToTurn, false) : this;
+  }
+
+  RoutingInfo withCurrentUnits()
+  {
+    final boolean hasTarget = isFormatted(distToTarget);
+    final boolean hasTurn = isFormatted(distToTurn);
+    if (!hasTarget && !hasTurn)
+      return this;
+
+    final boolean metric = UnitLocale.getUnits() == UnitLocale.UNITS_METRIC;
+    final boolean refreshTarget = hasTarget && usesMetricUnits(distToTarget) != metric;
+    final boolean refreshTurn = hasTurn && usesMetricUnits(distToTurn) != metric;
+    if (!refreshTarget && !refreshTurn)
+      return this;
+
+    return copyWithDistances(refreshTarget ? StringUtils.nativeFormatDistance(distToTargetMeters) : distToTarget,
+                             refreshTurn ? StringUtils.nativeFormatDistance(distToTurnMeters) : distToTurn,
+                             shouldPlayWarningSignal);
+  }
+
+  private static boolean isFormatted(Distance distance)
+  {
+    return distance.isValid() && !distance.mDistanceStr.isEmpty();
+  }
+
+  private static boolean usesMetricUnits(Distance distance)
+  {
+    return distance.mUnits == Distance.Units.Meters || distance.mUnits == Distance.Units.Kilometers;
+  }
+
+  private RoutingInfo copyWithDistances(Distance target, Distance turn, boolean warningSignal)
+  {
+    return new RoutingInfo(target, turn, currentStreet, nextStreet, nextStreetRoadShields, nextNextStreet,
+                           nextNextStreetRoadShields, completionPercent, carDirection, nextCarDirection,
+                           pedestrianDirection, exitNum, totalTimeInSeconds, lanes, distToTargetMeters,
+                           distToTurnMeters, currentSpeedMps, speedLimitMps, speedCamLimitExceeded, warningSignal);
   }
 
   public boolean isSpeedCamLimitExceeded()
