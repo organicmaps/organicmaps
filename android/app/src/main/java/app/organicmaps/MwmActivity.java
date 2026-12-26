@@ -1392,6 +1392,14 @@ public class MwmActivity extends BaseMwmFragmentActivity
   }
 
   @Override
+  public void onRoutePointsChanged()
+  {
+    Fragment fragment = getSupportFragmentManager().findFragmentByTag(RoutingPlanFragment.TAG);
+    if (fragment instanceof RoutingPlanFragment plan)
+      plan.refreshRoutePoints();
+  }
+
+  @Override
   public void onStartRouteBuilding()
   {
     Fragment fragment = getSupportFragmentManager().findFragmentByTag(RoutingPlanFragment.TAG);

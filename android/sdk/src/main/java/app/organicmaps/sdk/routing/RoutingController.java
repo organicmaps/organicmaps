@@ -117,6 +117,8 @@ public class RoutingController
      */
     default void updateBuildProgress(@IntRange(from = 0, to = 100) int progress, Router router) {}
     default void onStartRouteBuilding() {}
+    /** Re-read the itinerary after a route edit, track change or native build preparation. */
+    default void onRoutePointsChanged() {}
   }
 
   /**
@@ -500,6 +502,9 @@ public class RoutingController
     // This build uses the current settings and route marks, so it consumes any deferred options change.
     mPendingOptionsRebuild = false;
     Framework.nativeBuildRoute();
+    // Build preparation can drop passed stops and update My Position even on a failed build.
+    if (mContainer != null)
+      mContainer.onRoutePointsChanged();
   }
 
   /**
@@ -844,7 +849,10 @@ public class RoutingController
     mRouteSaved = false;
     setBuildState(BuildState.BUILDING);
     if (mContainer != null)
+    {
+      mContainer.onRoutePointsChanged();
       mContainer.onStartRouteBuilding();
+    }
   }
 
   // A followed track has no route marks (the track defines the route), so planning starts
@@ -1416,7 +1424,12 @@ public class RoutingController
       addRoutePoint(RouteMarkType.Finish, endPoint);
 
     if (hasOnePointAtLeast && mContainer != null)
+    {
+      // A partial plan has no build to publish its rows.
+      if (!hasStart || !hasEnd)
+        mContainer.onRoutePointsChanged();
       mContainer.updateMenu();
+    }
   }
 
   /**

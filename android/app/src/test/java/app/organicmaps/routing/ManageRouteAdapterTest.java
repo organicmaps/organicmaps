@@ -81,6 +81,24 @@ public class ManageRouteAdapterTest
   }
 
   @Test
+  public void unchangedRowsKeepNewCoordinatesWithoutRebinding()
+  {
+    final ManageRouteAdapter adapter = adapter(trackContext(), mock(ManageRouteAdapter.ManageRouteListener.class));
+    adapter.setRoutePoints(new RouteMarkData[] {point("A", RouteMarkType.Start, 0)});
+    adapter.setRoutePoints(
+        new RouteMarkData[] {new RouteMarkData("A", "", RouteMarkType.Start, 0, true, false, false, 1, 2)});
+    assertEquals(2, adapter.getRoutePoints().get(0).mLon, 0);
+    verify(adapter, times(1)).notifyDataSetChanged();
+
+    adapter.setRoutePoints(
+        new RouteMarkData[] {new RouteMarkData("A", "", RouteMarkType.Start, 0, true, true, false, 1, 2)});
+    adapter.setTrackPoints(track("Ridge", false));
+    adapter.setTrackPoints(track("Ridge", false));
+    adapter.setTrackPoints(track("Ridge", true));
+    verify(adapter, times(4)).notifyDataSetChanged();
+  }
+
+  @Test
   public void trackPlanHasThreeFixedRows()
   {
     final ManageRouteAdapter adapter = adapter(trackContext(), mock(ManageRouteAdapter.ManageRouteListener.class));

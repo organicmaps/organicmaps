@@ -229,6 +229,20 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mRoutingContainer.removeOnLayoutChangeListener(this);
   }
 
+  @Override
+  public void onStart()
+  {
+    super.onStart();
+    // Another host can edit the route while the phone is detached.
+    refreshRoutePoints();
+  }
+
+  public void refreshRoutePoints()
+  {
+    if (getView() != null)
+      mRoutingBottomMenuController.refreshManageRoute();
+  }
+
   private void updateMenuInternal()
   {
     final RoutingController controller = RoutingController.get();
@@ -237,7 +251,6 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     {
       setRoutingContentActive(controller.isBuilt() || isTrackRebuilding(controller));
       updateTrackFollowMode();
-      mRoutingBottomMenuController.refreshManageRoute();
       mViewModel.setShowRoutingBottomSheet(true);
     }
     else

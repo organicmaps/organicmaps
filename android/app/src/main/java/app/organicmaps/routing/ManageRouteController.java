@@ -55,7 +55,6 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
     LinearLayoutManager layoutManager = new LinearLayoutManager(mContext);
     manageRouteList.setLayoutManager(layoutManager);
     mManageRouteAdapter = new ManageRouteAdapter(mContext, new RouteMarkData[0], this);
-    updateRoutePoints();
     manageRouteList.addItemDecoration(new RoundedSectionItemDecoration(mContext, mManageRouteAdapter));
     manageRouteList.addItemDecoration(new SectionDividerItemDecoration(mContext, mManageRouteAdapter));
     manageRouteList.setAdapter(new ConcatAdapter(mHeaderAdapter, mManageRouteAdapter));
@@ -75,6 +74,8 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
     for (RouteMarkData point : newRoutePoints)
       Framework.addRoutePoint(point, false /* allowOptimization */);
 
+    // The staged moves changed roles in place. Rebind their icons even if the core returns the same order.
+    mManageRouteAdapter.notifyDataSetChanged();
     RoutingController.get().launchPlanning();
   }
 
@@ -88,11 +89,6 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
     if (isReordering())
       return;
     // Keep the adapter and touch helper attached so route changes retain the list's scroll position.
-    updateRoutePoints();
-  }
-
-  private void updateRoutePoints()
-  {
     final FollowedTrackInfo track = RoutingController.get().getFollowedTrackInfo();
     if (track == null)
       mManageRouteAdapter.setRoutePoints(Framework.nativeGetRoutePoints());
