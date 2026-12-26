@@ -5,6 +5,7 @@ import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.media.AudioAttributesCompat;
 import androidx.media.AudioFocusRequestCompat;
@@ -13,12 +14,6 @@ import app.organicmaps.sdk.util.log.Logger;
 
 final class AudioFocusManager
 {
-  public interface OnAudioFocusLost
-  {
-    void onAudioFocusLost();
-  }
-
-  // Keep in sync with audioAttributesCompat in the constructor below.
   public static final AudioAttributes AUDIO_ATTRIBUTES =
       new AudioAttributes.Builder()
           .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
@@ -30,37 +25,49 @@ final class AudioFocusManager
   @NonNull
   private final AudioManager mAudioManager;
   @NonNull
-  private final OnAudioFocusLost mOnAudioFocusLost;
-  @NonNull
-  private final AudioFocusRequestCompat mAudioFocusRequest;
-  private boolean mPlaybackAllowed = false;
+  private final Runnable mOnAudioFocusLost;
+  @Nullable
+  private FocusRequest mFocus;
 
-  public AudioFocusManager(@NonNull Context context, @NonNull OnAudioFocusLost onAudioFocusLost)
+  private final class FocusRequest implements AudioManager.OnAudioFocusChangeListener
+  {
+    final AudioFocusRequestCompat mRequest =
+        new AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(AudioAttributesCompat.wrap(AUDIO_ATTRIBUTES))
+            .setOnAudioFocusChangeListener(this)
+            .build();
+
+    @Override
+    public void onAudioFocusChange(int change)
+    {
+      // A late loss belongs to the request that registered this listener.
+      if (mFocus == this
+          && (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT))
+        mOnAudioFocusLost.run();
+    }
+  }
+
+  public AudioFocusManager(@NonNull Context context, @NonNull Runnable onAudioFocusLost)
   {
     mAudioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
     mOnAudioFocusLost = onAudioFocusLost;
-    // Keep in sync with AUDIO_ATTRIBUTES above.
-    final AudioAttributesCompat audioAttributesCompat =
-        new AudioAttributesCompat.Builder()
-            .setUsage(AudioAttributesCompat.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-            .setContentType(AudioAttributesCompat.CONTENT_TYPE_SPEECH)
-            .build();
-    mAudioFocusRequest = new AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                             .setAudioAttributes(audioAttributesCompat)
-                             .setOnAudioFocusChangeListener(this::onAudioFocusChange)
-                             .build();
   }
 
   public boolean requestAudioFocus()
   {
-    final int result = AudioManagerCompat.requestAudioFocus(mAudioManager, mAudioFocusRequest);
-    mPlaybackAllowed = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
-    if (!mPlaybackAllowed)
+    if (mFocus != null)
+      return true;
+
+    final FocusRequest focus = new FocusRequest();
+    if (AudioManagerCompat.requestAudioFocus(mAudioManager, focus.mRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
     {
+      // Android registers the listener before deciding whether to grant focus.
+      AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, focus.mRequest);
       Logger.w(TAG, "Audio focus request failed");
       return false;
     }
 
+    mFocus = focus;
     if (isBluetoothScoDeviceUsed())
     {
       Logger.d(TAG, "Bluetooth SCO device is used for audio output");
@@ -68,13 +75,17 @@ final class AudioFocusManager
     }
     else
       mAudioManager.setMode(AudioManager.MODE_NORMAL);
-    return mPlaybackAllowed;
+    return true;
   }
 
   public void releaseAudioFocus()
   {
-    AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, mAudioFocusRequest);
-    mPlaybackAllowed = false;
+    if (mFocus == null)
+      return;
+
+    final FocusRequest focus = mFocus;
+    mFocus = null;
+    AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, focus.mRequest);
     mAudioManager.setMode(AudioManager.MODE_NORMAL);
   }
 
@@ -83,29 +94,13 @@ final class AudioFocusManager
     return mAudioManager.isMusicActive();
   }
 
-  public boolean isBluetoothScoDeviceUsed()
+  private boolean isBluetoothScoDeviceUsed()
   {
     if (!mAudioManager.isBluetoothScoAvailableOffCall())
       return false;
 
     return android.os.Build.VERSION.SDK_INT >= 31 ? ImplApi31.isBluetoothScoOn(mAudioManager)
                                                   : mAudioManager.isBluetoothScoOn();
-  }
-
-  private void onAudioFocusChange(int focusChange)
-  {
-    Logger.i(TAG, "Audio focus change: " + focusChange);
-    if (focusChange == AudioManager.AUDIOFOCUS_GAIN || focusChange == AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
-        || focusChange == AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-    {
-      mPlaybackAllowed = true;
-    }
-    else if (focusChange == AudioManager.AUDIOFOCUS_LOSS || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
-    {
-      mPlaybackAllowed = false;
-      mOnAudioFocusLost.onAudioFocusLost();
-    }
-    // Continue playing (potentially important) voice command on AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK.
   }
 
   @RequiresApi(31)
