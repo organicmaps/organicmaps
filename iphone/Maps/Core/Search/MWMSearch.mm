@@ -91,11 +91,7 @@ BOOL HandleIOSDebugCommand(NSString * query)
     bool const isEndMarker = results.IsEndMarker();
 
     if (timestamp == self.lastSearchTimestamp)
-    {
-      self->m_everywhereResults = std::move(results);
-
-      [self onSearchResultsUpdated];
-    }
+      [self publishEverywhereResults:std::move(results)];
 
     if (isEndMarker && *isStarted)
       self.searchCount -= 1;
@@ -213,9 +209,7 @@ BOOL HandleIOSDebugCommand(NSString * query)
   self.lastSearchTimestamp += 1;
   GetFramework().GetSearchAPI().CancelAllSearches();
 
-  m_everywhereResults.Clear();
-
-  [self onSearchResultsUpdated];
+  [self publishEverywhereResults:search::Results{}];
 }
 
 + (void)clear
@@ -265,8 +259,10 @@ BOOL HandleIOSDebugCommand(NSString * query)
       [observer onSearchCompleted];
 }
 
-- (void)onSearchResultsUpdated
+- (void)publishEverywhereResults:(search::Results)results
 {
+  m_everywhereResults = std::move(results);
+
   for (Observer observer in self.observers)
     if ([observer respondsToSelector:@selector(onSearchResultsUpdated)])
       [observer onSearchResultsUpdated];
