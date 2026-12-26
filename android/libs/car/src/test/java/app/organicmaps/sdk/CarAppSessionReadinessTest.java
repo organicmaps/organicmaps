@@ -335,6 +335,43 @@ public class CarAppSessionReadinessTest
   }
 
   @Test
+  public void roadNavigationStartsAndReturnsToPlaceScreenWithoutAutoStart()
+  {
+    final RoutingController.NavigationStateListener listener = navigationStateListener();
+    when(mRouting.isPlanning()).thenReturn(true);
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class)));
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    clearInvocations(mManager);
+
+    // Starting road navigation opens NavigationScreen through the session listener.
+    navigateByCar();
+    listener.onNavigationStateChanged(true);
+    verify(mManager).popTo(NavigationScreen.MARKER);
+    verify(mManager).push(any(NavigationScreen.class));
+
+    // route_overview / show_directions_list returns to planning: pop NavigationScreen and push PlaceScreen.
+    final Screen navigation = navigationScreen();
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), navigation));
+    when(mManager.getTop()).thenReturn(navigation);
+    clearInvocations(mManager);
+    returnToPreview();
+    listener.onNavigationStateChanged(false);
+    final ArgumentCaptor<Screen> pushed = ArgumentCaptor.forClass(Screen.class);
+    verify(mManager).popToRoot();
+    verify(mManager).push(pushed.capture());
+    assertTrue(pushed.getValue() instanceof PlaceScreen);
+    assertFalse(org.robolectric.util.ReflectionHelpers.getField(pushed.getValue(), "mAutoStart"));
+
+    // Cancelling road navigation notifies with neither navigating nor planning set; the screen closes itself.
+    clearInvocations(mManager);
+    when(mRouting.isPlanning()).thenReturn(false);
+    listener.onNavigationStateChanged(false);
+    verifyNoScreenChange();
+    verify(navigation, never()).finish();
+  }
+
+  @Test
   public void phoneOwnedNavigationKeepsThePlaceholderAndEndsTheHiddenCarGuidance()
   {
     final RoutingController.NavigationStateListener listener = navigationStateListener();
