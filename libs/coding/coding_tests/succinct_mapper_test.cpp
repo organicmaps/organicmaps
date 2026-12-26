@@ -62,6 +62,34 @@ UNIT_TEST(ReverseFreeze_Smoke)
   TEST_EQUAL(0xefcdab8967452301, value, ());
 }
 
+UNIT_TEST(MappableVector_Move)
+{
+  static int live = 0;
+  struct Element
+  {
+    Element() { ++live; }
+    Element(Element const &) { ++live; }
+    Element & operator=(Element const &) = default;
+    ~Element() { --live; }
+  };
+  using Vector = succinct::mapper::mappable_vector<Element>;
+
+  {
+    Vector v(std::vector<Element>(3));
+    TEST_EQUAL(live, 3, ());
+    // The replaced elements are deleted.
+    v = Vector(std::vector<Element>(5));
+    TEST_EQUAL(v.size(), 5, ());
+    TEST_EQUAL(live, 5, ());
+
+    Vector const moved(std::move(v));
+    TEST_EQUAL(moved.size(), 5, ());
+    TEST_EQUAL(v.size(), 0, ());
+    TEST_EQUAL(live, 5, ());
+  }
+  TEST_EQUAL(live, 0, ());
+}
+
 namespace
 {
 // A frozen rs_bit_vector answers through |reader| what the mapped one does.

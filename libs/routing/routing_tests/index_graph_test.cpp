@@ -517,9 +517,15 @@ UNIT_TEST(RoadIndex_SparseRoadsAndUnorderedPoints)
   TEST_EQUAL(road.GetJointId(0), 1, ());
   TEST_EQUAL(road.GetJointId(499), Joint::kInvalidId, ());
   TEST_EQUAL(road.GetEndingJointId(), 0, ());
-  TEST_EQUAL(road.FindNeighbor(0, true, 1002).second, 500, ());
-  TEST_EQUAL(road.FindNeighbor(1000, false, 1002).second, 500, ());
-  TEST_EQUAL(road.FindNeighbor(1000, true, 1002).first, Joint::kInvalidId, ());
+  TEST_EQUAL(road.FindNeighbor(0, true, 1002), 500, ());
+  TEST_EQUAL(road.FindNeighbor(1000, false, 1002), 500, ());
+  // After the last joint.
+  TEST_EQUAL(road.FindNeighbor(1001, false, 1002), 1000, ());
+  TEST_EQUAL(road.FindNeighbor(1000, true, 1002), 1001, ());
+  // No joint before the point.
+  TEST_EQUAL(graph.GetRoad(far).FindNeighbor(1, false, 3), 0, ());
+  TEST_EQUAL(road.GetJointsNumber(), 3, ());
+  TEST_EQUAL(graph.GetRoad(far).GetJointsNumber(), 1, ());
 
   vector<uint32_t> features;
   graph.ForEachRoad([&](uint32_t id, RoadJointIds const & joints)
@@ -529,6 +535,58 @@ UNIT_TEST(RoadIndex_SparseRoadsAndUnorderedPoints)
     { TEST_EQUAL(graph.GetJointId({id, point}), joint, (id, point)); });
   });
   TEST_EQUAL(features, (vector<uint32_t>{0, 63, 64, far}), ());
+}
+
+UNIT_TEST(JointIndex_PointsOfJoints)
+{
+  // 20 + 10 bits for a point, so some points cross 64-bit words. The second and the last joints have no points.
+  vector<vector<RoadPoint>> const joints = {
+      {{0, 1000}, {1000003, 1}}, {}, {{0, 0}, {63, 1}, {64, 7}}, {{0, 500}, {64, 0}}, {{1000003, 1023}, {5, 5}}, {}};
+  RoadIndex::Entries entries;
+  for (Joint::Id id = 0; id < joints.size(); ++id)
+    for (auto const & point : joints[id])
+      entries.push_back({point, id});
+
+  RoadIndex roads;
+  auto const order = roads.Build(entries);
+  JointIndex index;
+  index.Build(roads, order, static_cast<uint32_t>(joints.size()));
+
+  TEST_EQUAL(index.GetNumJoints(), joints.size(), ());
+  TEST_EQUAL(index.GetNumPoints(), entries.size(), ());
+  for (Joint::Id id = 0; id < joints.size(); ++id)
+  {
+    vector<RoadPoint> points;
+    index.ForEachPoint(id, [&points](RoadPoint const & point) { points.push_back(point); });
+    // The order has an effect on equal-cost turns: Build visits roads in |order| and fills a joint backwards.
+    auto expected = joints[id];
+    sort(expected.begin(), expected.end(), [&order](RoadPoint const & l, RoadPoint const & r)
+    { return ranges::find(order, l.GetFeatureId()) > ranges::find(order, r.GetFeatureId()); });
+    TEST_EQUAL(points, expected, (id));
+  }
+}
+
+UNIT_TEST(JointIndex_LoopOrder)
+{
+  // A road crosses itself: the points of one road go backwards too.
+  IndexGraph graph;
+  graph.Import({MakeJoint({{0, 2}, {0, 9}})});
+
+  vector<RoadPoint> points;
+  graph.ForEachPoint(0, [&points](RoadPoint const & point) { points.push_back(point); });
+  TEST_EQUAL(points, (vector<RoadPoint>{{0, 9}, {0, 2}}), ());
+}
+
+UNIT_TEST(JointIndex_ZeroPointBits)
+{
+  // The roads meet at their first points, so no bits are needed for the point ids.
+  IndexGraph graph;
+  graph.Import({MakeJoint({{0, 0}, {1, 0}})});
+
+  vector<RoadPoint> points;
+  graph.ForEachPoint(0, [&points](RoadPoint const & point) { points.push_back(point); });
+  sort(points.begin(), points.end());
+  TEST_EQUAL(points, (vector<RoadPoint>{{0, 0}, {1, 0}}), ());
 }
 
 //

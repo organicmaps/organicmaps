@@ -5,11 +5,16 @@
 #include "routing/road_point.hpp"
 #include "routing/route_weight.hpp"
 
+#include "coding/sparse_vector.hpp"
+
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "3party/skarupke/flat_hash_map.hpp"
+#include "3party/succinct/rs_bit_vector.hpp"
 
 namespace routing
 {
@@ -91,15 +96,20 @@ public:
     std::vector<Access> m_accesses;
   };
 
-  using WayToAccess = ska::flat_hash_map<uint32_t, RoadAccess::Type>;
-  using PointToAccess = ska::flat_hash_map<RoadPoint, RoadAccess::Type, RoadPoint::Hash>;
+  /// Access types without conditions, the keys are unique.
+  using Ways = std::vector<std::pair<uint32_t, Type>>;
+  using Points = std::vector<std::pair<RoadPoint, Type>>;
+
   using WayToAccessConditional = ska::flat_hash_map<uint32_t, Conditional>;
   using PointToAccessConditional = ska::flat_hash_map<RoadPoint, Conditional, RoadPoint::Hash>;
 
   RoadAccess();
 
-  WayToAccess const & GetWayToAccess() const { return m_wayToAccess; }
-  PointToAccess const & GetPointToAccess() const { return m_pointToAccess; }
+  /// Sorted by keys, made from the bits below for serialization and tests.
+  /// @{
+  Ways GetWayToAccess() const;
+  Points GetPointToAccess() const;
+  /// @}
 
   WayToAccessConditional const & GetWayToAccessConditional() const { return m_wayToAccessConditional; }
 
@@ -111,22 +121,10 @@ public:
   std::pair<Type, Confidence> GetAccessWithoutConditional(uint32_t featureId) const;
   std::pair<Type, Confidence> GetAccessWithoutConditional(RoadPoint const & point) const;
 
-  void SetWayAccess(WayToAccess && access, WayToAccessConditional && condAccess)
+  void SetAccess(Ways const & ways, Points points)
   {
-    m_wayToAccess = std::move(access);
-    m_wayToAccessConditional = std::move(condAccess);
-  }
-
-  void SetPointAccess(PointToAccess && access, PointToAccessConditional && condAccess)
-  {
-    m_pointToAccess = std::move(access);
-    m_pointToAccessConditional = std::move(condAccess);
-  }
-
-  void SetAccess(WayToAccess && wayAccess, PointToAccess && pointAccess)
-  {
-    m_wayToAccess = std::move(wayAccess);
-    m_pointToAccess = std::move(pointAccess);
+    m_ways = coding::SparseVector<Type>::FromPairs(ways);
+    SetPoints(std::move(points));
   }
 
   void SetAccessConditional(WayToAccessConditional && wayAccess, PointToAccessConditional && pointAccess)
@@ -136,12 +134,6 @@ public:
   }
 
   bool operator==(RoadAccess const & rhs) const;
-
-  template <typename WayToAccess>
-  void SetWayToAccessForTests(WayToAccess && wayToAccess)
-  {
-    m_wayToAccess = std::forward<WayToAccess>(wayToAccess);
-  }
 
   template <typename T>
   void SetCurrentTimeGetter(T && getter)
@@ -163,13 +155,19 @@ private:
   std::pair<Type, Confidence> GetAccess(uint32_t featureId, double weight) const;
   std::pair<Type, Confidence> GetAccess(RoadPoint const & point, double weight) const;
 
+  void SetPoints(Points && points);
+
   std::function<time_t()> m_currentTimeGetter;
 
-  // If segmentIdx of a key in this map is 0, it means the
-  // entire feature has the corresponding access type.
-  // Otherwise, the information is about the segment with number (segmentIdx-1).
-  WayToAccess m_wayToAccess;
-  PointToAccess m_pointToAccess;
+  // Most of roads and points have no access type, so a lookup is a bit of a feature id.
+  // The types of the ways by feature ids.
+  coding::SparseVector<Type> m_ways;
+  // A feature with such points has a bit, its rank gives the range of the points sorted by a point id.
+  succinct::rs_bit_vector m_pointFeatures;
+  std::vector<uint32_t> m_pointOffsets;
+  std::vector<uint32_t> m_pointIds;
+  std::vector<Type> m_pointTypes;
+
   WayToAccessConditional m_wayToAccessConditional;
   PointToAccessConditional m_pointToAccessConditional;
 };

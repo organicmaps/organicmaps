@@ -382,28 +382,28 @@ void TestIndexGraphTopology::Builder::BuildJoints()
 
 void TestIndexGraphTopology::Builder::BuildGraphFromRequests(vector<EdgeRequest> const & requests)
 {
-  RoadAccess::WayToAccess wayToAccess;
+  RoadAccess::Ways ways;
   RoadAccess::WayToAccessConditional wayToAccessConditional;
-  RoadAccess::PointToAccess pointToAccess;
+  RoadAccess::Points points;
   RoadAccess::PointToAccessConditional pointToAccessConditional;
   for (auto const & request : requests)
   {
     BuildSegmentFromEdge(request);
     if (request.m_accessType != RoadAccess::Type::Yes)
-      wayToAccess[request.m_id] = request.m_accessType;
+      ways.emplace_back(request.m_id, request.m_accessType);
 
     if (!request.m_accessConditionalType.IsEmpty())
       wayToAccessConditional[request.m_id] = request.m_accessConditionalType;
 
     // All features have 1 segment. |from| has point index 0, |to| has point index 1.
     if (request.m_fromAccessType != RoadAccess::Type::Yes)
-      pointToAccess[RoadPoint(request.m_id, 0 /* pointId */)] = request.m_fromAccessType;
+      points.emplace_back(RoadPoint(request.m_id, 0 /* pointId */), request.m_fromAccessType);
 
     if (!request.m_fromAccessConditionalType.IsEmpty())
       pointToAccessConditional[RoadPoint(request.m_id, 0 /* pointId */)] = request.m_fromAccessConditionalType;
 
     if (request.m_toAccessType != RoadAccess::Type::Yes)
-      pointToAccess[RoadPoint(request.m_id, 1 /* pointId */)] = request.m_toAccessType;
+      points.emplace_back(RoadPoint(request.m_id, 1 /* pointId */), request.m_toAccessType);
 
     if (!request.m_toAccessConditionalType.IsEmpty())
       pointToAccessConditional[RoadPoint(request.m_id, 1 /* pointId */)] = request.m_toAccessConditionalType;
@@ -412,7 +412,7 @@ void TestIndexGraphTopology::Builder::BuildGraphFromRequests(vector<EdgeRequest>
       m_featureMaxspeeds[request.m_id] = request.m_maxspeed;
   }
 
-  m_roadAccess.SetAccess(std::move(wayToAccess), std::move(pointToAccess));
+  m_roadAccess.SetAccess(ways, std::move(points));
   m_roadAccess.SetAccessConditional(std::move(wayToAccessConditional), std::move(pointToAccessConditional));
   if (m_currentTimeGetter)
     m_roadAccess.SetCurrentTimeGetter(m_currentTimeGetter);

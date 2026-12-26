@@ -8,53 +8,51 @@
 
 #include <cstdint>
 #include <span>
-#include <vector>
+
+#include "3party/succinct/rs_bit_vector.hpp"
 
 namespace routing
 {
 // JointIndex contains mapping from Joint::Id to RoadPoints.
 //
 // It is vector<Joint> conceptually.
-// Technically Joint entries are joined into the single vector to reduce allocations overheads.
+// Technically the points of all joints go in a row, each of them in as many bits as the index needs.
 class JointIndex final
 {
 public:
-  // The last offset is the end of the final joint.
-  uint32_t GetNumJoints() const
-  {
-    CHECK_GREATER(m_offsets.size(), 0, ());
-    return static_cast<uint32_t>(m_offsets.size() - 1);
-  }
-
-  uint32_t GetNumPoints() const { return static_cast<uint32_t>(m_points.size()); }
-  RoadPoint GetPoint(Joint::Id jointId) const { return m_points[Begin(jointId)]; }
+  uint32_t GetNumJoints() const { return m_numJoints; }
+  uint32_t GetNumPoints() const { return m_numPoints; }
 
   template <typename F>
   void ForEachPoint(Joint::Id jointId, F && f) const
   {
-    for (uint32_t i = Begin(jointId); i < End(jointId); ++i)
-      f(m_points[i]);
+    ASSERT_LESS(jointId, m_numJoints, ());
+    uint64_t const pos = m_starts.select(jointId);
+    uint64_t const end = m_starts.successor1(pos + 1) - jointId - 1;
+    for (uint64_t i = pos - jointId; i < end; ++i)
+      f(GetPoint(i));
   }
 
   void Build(RoadIndex const & roads, std::span<uint32_t const> order, uint32_t numJoints);
 
 private:
-  // Begin index for jointId entries.
-  uint32_t Begin(Joint::Id jointId) const
+  RoadPoint GetPoint(uint64_t i) const
   {
-    ASSERT_LESS(jointId, m_offsets.size(), ());
-    return m_offsets[jointId];
+    uint64_t const width = m_featureBits + m_pointBits;
+    uint64_t const point = m_points.get_bits(i * width, width);
+    return {static_cast<uint32_t>(point >> m_pointBits),
+            static_cast<uint32_t>(point & ((uint64_t{1} << m_pointBits) - 1))};
   }
 
-  // End index (not inclusive) for jointId entries.
-  uint32_t End(Joint::Id jointId) const
-  {
-    Joint::Id const nextId = jointId + 1;
-    ASSERT_LESS(nextId, m_offsets.size(), ());
-    return m_offsets[nextId];
-  }
+  // A feature id and a point id of each point.
+  succinct::bit_vector m_points;
+  uint8_t m_featureBits = 0;
+  uint8_t m_pointBits = 0;
+  // The i-th bit is at the first point of the joint i plus i, the last one is the end of all points:
+  // a joint may have no points.
+  succinct::rs_bit_vector m_starts;
 
-  std::vector<uint32_t> m_offsets;
-  std::vector<RoadPoint> m_points;
+  uint32_t m_numJoints = 0;
+  uint32_t m_numPoints = 0;
 };
 }  // namespace routing

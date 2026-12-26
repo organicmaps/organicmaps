@@ -12,7 +12,8 @@ std::vector<uint32_t> RoadIndex::Build(Entries entries)
   std::vector<uint32_t> order;
   {
     // The vehicle filter can deliver points of the same road out of order.
-    // Keep the original unordered_map iteration order for equal-cost turns.
+    // The iteration order of this map gives the order of the points in a joint (see JointIndex::Build),
+    // which decides between turns of equal cost.
     std::unordered_map<uint32_t, uint32_t> lastPoints;
     uint64_t featureCount = 0;
     for (auto const & entry : entries)
@@ -43,13 +44,22 @@ std::vector<uint32_t> RoadIndex::Build(Entries entries)
   }
 
   std::partial_sum(m_offsets.begin(), m_offsets.end(), m_offsets.begin());
-  m_jointIds.assign(m_offsets.back(), Joint::kInvalidId);
+
+  auto const getPos = [this](RoadPoint const & point)
+  { return m_offsets[m_features.rank(point.GetFeatureId())] + point.GetPointId(); };
+
+  succinct::bit_vector_builder joints(m_offsets.back());
+  for (auto const & entry : entries)
+    joints.set(getPos(entry.m_point), true);
+  succinct::rs_bit_vector(&joints).swap(m_joints);
+  // A point has one joint.
+  CHECK_EQUAL(m_joints.num_ones(), entries.size(), ());
+
+  m_jointIds.resize(entries.size());
   for (auto const & [point, joint] : entries)
   {
-    auto & id = m_jointIds[m_offsets[m_features.rank(point.GetFeatureId())] + point.GetPointId()];
     ASSERT_NOT_EQUAL(joint, Joint::kInvalidId, ());
-    ASSERT_EQUAL(id, Joint::kInvalidId, (point));
-    id = joint;
+    m_jointIds[m_joints.rank(getPos(point))] = joint;
   }
   return order;
 }

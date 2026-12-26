@@ -498,10 +498,14 @@ void ReadRoadAccess(string const & roadAccessPath, routing::OsmWay2FeaturePoint 
 
   uint8_t constexpr vehiclesCount = static_cast<uint8_t>(VehicleType::Count);
 
+  // Duplicates are looked for in these maps.
+  ska::flat_hash_map<uint32_t, RoadAccess::Type> wayAccessByVehicle[vehiclesCount];
+  RoadAccess::WayToAccessConditional wayAccessConditionalByVehicle[vehiclesCount];
+
   for (uint8_t vehicleType = 0; vehicleType < vehiclesCount; ++vehicleType)
   {
-    RoadAccess::WayToAccess wayAccess;
-    RoadAccess::WayToAccessConditional wayAccessConditional;
+    auto & wayAccess = wayAccessByVehicle[vehicleType];
+    auto & wayAccessConditional = wayAccessConditionalByVehicle[vehicleType];
 
     generator::WaysMapper<RoadAccess::Type>::Deserialize(src, [&](uint64_t id, RoadAccess::Type ra)
     {
@@ -543,11 +547,9 @@ void ReadRoadAccess(string const & roadAccessPath, routing::OsmWay2FeaturePoint 
         }
       });
     });
-
-    roadAccessByVehicleType[vehicleType].SetWayAccess(std::move(wayAccess), std::move(wayAccessConditional));
   }
 
-  RoadAccess::PointToAccess pointAccess[vehiclesCount];
+  ska::flat_hash_map<RoadPoint, RoadAccess::Type, RoadPoint::Hash> pointAccess[vehiclesCount];
 
   uint64_t count = ReadPrimitiveFromSource<uint64_t>(src);
   while (count-- > 0)
@@ -572,7 +574,13 @@ void ReadRoadAccess(string const & roadAccessPath, routing::OsmWay2FeaturePoint 
 
   /// @todo We don't have point conditional access now.
   for (uint8_t vehicleType = 0; vehicleType < vehiclesCount; ++vehicleType)
-    roadAccessByVehicleType[vehicleType].SetPointAccess(std::move(pointAccess[vehicleType]), {});
+  {
+    auto & roadAccess = roadAccessByVehicleType[vehicleType];
+    auto const & ways = wayAccessByVehicle[vehicleType];
+    auto const & points = pointAccess[vehicleType];
+    roadAccess.SetAccess({ways.begin(), ways.end()}, {points.begin(), points.end()});
+    roadAccess.SetAccessConditional(std::move(wayAccessConditionalByVehicle[vehicleType]), {});
+  }
 }
 
 // AccessConditionalTagParser ----------------------------------------------------------------------

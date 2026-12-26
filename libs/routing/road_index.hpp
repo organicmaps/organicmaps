@@ -9,8 +9,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <span>
-#include <utility>
 #include <vector>
 
 #ifdef _MSVC_STL_VERSION
@@ -21,79 +19,31 @@
 
 namespace routing
 {
+class RoadIndex;
+
+/// Joints of a road: a view to the index which owns the storage.
 class RoadJointIds final
 {
 public:
-  explicit RoadJointIds(std::span<Joint::Id const> ids) : m_jointIds(ids) { ASSERT(!ids.empty(), ()); }
+  /// @param[in] idx The rank of the road in |index|.
+  RoadJointIds(RoadIndex const & index, size_t idx);
 
-  Joint::Id GetJointId(uint32_t pointId) const
-  {
-    if (pointId < m_jointIds.size())
-      return m_jointIds[pointId];
-
-    return Joint::kInvalidId;
-  }
-
-  Joint::Id GetEndingJointId() const
-  {
-    ASSERT_NOT_EQUAL(m_jointIds.back(), Joint::kInvalidId, ());
-    return m_jointIds.back();
-  }
-
-  uint32_t GetJointsNumber() const
-  {
-    uint32_t count = 0;
-
-    for (Joint::Id const jointId : m_jointIds)
-      if (jointId != Joint::kInvalidId)
-        ++count;
-
-    return count;
-  }
+  Joint::Id GetJointId(uint32_t pointId) const;
+  Joint::Id GetEndingJointId() const;
+  uint32_t GetJointsNumber() const;
 
   template <typename F>
-  void ForEachJoint(F && f) const
-  {
-    for (uint32_t pointId = 0; pointId < m_jointIds.size(); ++pointId)
-    {
-      Joint::Id const jointId = m_jointIds[pointId];
-      if (jointId != Joint::kInvalidId)
-        f(pointId, jointId);
-    }
-  }
+  void ForEachJoint(F && f) const;
 
-  std::pair<Joint::Id, uint32_t> FindNeighbor(uint32_t pointId, bool forward, uint32_t pointsNumber) const
-  {
-    CHECK_GREATER_OR_EQUAL(pointsNumber, 2, ("Number of points of road should be greater or equal 2"));
-
-    uint32_t index = 0;
-    if (forward)
-    {
-      for (index = pointId + 1; index < pointsNumber; ++index)
-      {
-        Joint::Id const jointId = GetJointId(index);
-        if (jointId != Joint::kInvalidId)
-          return {jointId, index};
-      }
-    }
-    else
-    {
-      for (index = std::min(pointId, pointsNumber) - 1; index < pointsNumber; --index)
-      {
-        Joint::Id const jointId = GetJointId(index);
-        if (jointId != Joint::kInvalidId)
-          return {jointId, index};
-      }
-    }
-
-    // Return the end or start of road, depends on forward flag.
-    index = forward ? pointsNumber - 1 : 0;
-    return {Joint::kInvalidId, index};
-  }
+  /// @return The nearest point with a joint after |pointId|, or before it if not |forward|.
+  /// Without such a joint it is the last or the first point of the road.
+  uint32_t FindNeighbor(uint32_t pointId, bool forward, uint32_t pointsNumber) const;
 
 private:
-  // The graph owns the storage. Points between joints contain Joint::kInvalidId.
-  std::span<Joint::Id const> m_jointIds;
+  RoadIndex const & m_index;
+  // The points of the road in the bits of the index, the last of them is a joint.
+  uint64_t m_begin;
+  uint64_t m_end;
 };
 
 class RoadIndex final
@@ -112,7 +62,7 @@ public:
 #endif
 
   // Consume the temporary entries before allocating the reverse index.
-  // Return the road order needed to preserve the order of turns at each joint.
+  // Return the order of the roads which sets the order of turns at each joint.
   std::vector<uint32_t> Build(Entries entries);
 
   bool IsRoad(uint32_t featureId) const { return featureId < m_features.size() && m_features[featureId]; }
@@ -147,14 +97,71 @@ public:
   }
 
 private:
-  RoadJointIds GetRoadByRank(size_t i) const
-  {
-    return RoadJointIds(std::span(m_jointIds).subspan(m_offsets[i], m_offsets[i + 1] - m_offsets[i]));
-  }
+  friend class RoadJointIds;
 
-  // The rank of a road feature identifies its slice in the shared array.
+  RoadJointIds GetRoadByRank(size_t i) const { return RoadJointIds(*this, i); }
+
+  // The rank of a road feature identifies the range of its points in |m_joints|:
+  // a road has the points up to its last joint there.
   succinct::rs_bit_vector m_features;
   std::vector<uint32_t> m_offsets;
+  // A bit for a point with a joint, its rank is the place of the joint id.
+  succinct::rs_bit_vector m_joints;
   std::vector<Joint::Id> m_jointIds;
 };
+
+inline RoadJointIds::RoadJointIds(RoadIndex const & index, size_t idx)
+  : m_index(index)
+  , m_begin(index.m_offsets[idx])
+  , m_end(index.m_offsets[idx + 1])
+{
+  ASSERT_LESS(m_begin, m_end, ());
+}
+
+inline Joint::Id RoadJointIds::GetJointId(uint32_t pointId) const
+{
+  uint64_t const pos = m_begin + pointId;
+  if (pos < m_end && m_index.m_joints[pos])
+    return m_index.m_jointIds[m_index.m_joints.rank(pos)];
+
+  return Joint::kInvalidId;
+}
+
+inline Joint::Id RoadJointIds::GetEndingJointId() const
+{
+  ASSERT(m_index.m_joints[m_end - 1], ());
+  return m_index.m_jointIds[m_index.m_joints.rank(m_end - 1)];
+}
+
+inline uint32_t RoadJointIds::GetJointsNumber() const
+{
+  auto const & joints = m_index.m_joints;
+  return base::asserted_cast<uint32_t>(joints.rank(m_end) - joints.rank(m_begin));
+}
+
+inline uint32_t RoadJointIds::FindNeighbor(uint32_t pointId, bool forward, uint32_t pointsNumber) const
+{
+  CHECK_GREATER_OR_EQUAL(pointsNumber, 2, ("Number of points of road should be greater or equal 2"));
+  ASSERT_LESS_OR_EQUAL(m_end - m_begin, pointsNumber, ());
+
+  auto const & joints = m_index.m_joints;
+  uint64_t pos = m_begin + pointId;
+  if (forward)
+    return pos + 1 < m_end ? static_cast<uint32_t>(joints.successor1(pos + 1) - m_begin) : pointsNumber - 1;
+
+  for (pos = std::min(pos, m_end); pos > m_begin; --pos)
+    if (joints[pos - 1])
+      return static_cast<uint32_t>(pos - 1 - m_begin);
+  return 0;
+}
+
+template <typename F>
+void RoadJointIds::ForEachJoint(F && f) const
+{
+  auto const & joints = m_index.m_joints;
+  uint64_t idx = joints.rank(m_begin);
+  for (uint64_t pos = m_begin; pos < m_end; ++pos)
+    if (joints[pos])
+      f(static_cast<uint32_t>(pos - m_begin), m_index.m_jointIds[idx++]);
+}
 }  // namespace routing

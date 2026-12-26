@@ -24,32 +24,32 @@ using TestEdge = TestIndexGraphTopology::Edge;
 
 void FillRoadAccessBySample_1(RoadAccess & roadAccess)
 {
-  RoadAccess::WayToAccess wayToAccess = {
+  RoadAccess::Ways const ways = {
       {1 /* featureId */, RoadAccess::Type::No},
       {2 /* featureId */, RoadAccess::Type::Private},
   };
 
-  RoadAccess::PointToAccess pointToAccess = {
+  RoadAccess::Points const points = {
       {RoadPoint(3 /* featureId */, 0 /* pointId */), RoadAccess::Type::No},
       {RoadPoint(4 /* featureId */, 7 /* pointId */), RoadAccess::Type::Private},
   };
 
-  roadAccess.SetAccess(std::move(wayToAccess), std::move(pointToAccess));
+  roadAccess.SetAccess(ways, points);
 }
 
 void FillRoadAccessBySample_2(RoadAccess & roadAccess)
 {
-  RoadAccess::WayToAccess wayToAccess = {
+  RoadAccess::Ways const ways = {
       {1 /* featureId */, RoadAccess::Type::Private},
       {2 /* featureId */, RoadAccess::Type::Destination},
   };
 
-  RoadAccess::PointToAccess pointToAccess = {
+  RoadAccess::Points const points = {
       {RoadPoint(3 /* featureId */, 10 /* pointId */), RoadAccess::Type::Destination},
       {RoadPoint(4 /* featureId */, 0 /* pointId */), RoadAccess::Type::No},
   };
 
-  roadAccess.SetAccess(std::move(wayToAccess), std::move(pointToAccess));
+  roadAccess.SetAccess(ways, points);
 }
 
 osmoh::OpeningHours ToOH(std::string const & s)
@@ -136,17 +136,43 @@ private:
   vector<uint8_t> m_buffer;
 };
 
+UNIT_TEST(RoadAccess_LookupWithoutConditional)
+{
+  using Type = RoadAccess::Type;
+  RoadAccess access;
+  auto const get = [&access](auto const & key) { return access.GetAccessWithoutConditional(key).first; };
+  TEST_EQUAL(get(0u), Type::Yes, ());
+  TEST_EQUAL(get(RoadPoint(0, 0)), Type::Yes, ());
+
+  // Ids on both sides of a 64-bit word, several points of one feature.
+  access.SetAccess({{130, Type::Private}, {0, Type::No}, {63, Type::Destination}, {64, Type::Private}},
+                   {{{64, 9}, Type::No}, {{64, 0}, Type::Private}, {{64, 3}, Type::Destination}, {{2, 1}, Type::No}});
+  TEST_EQUAL(get(0u), Type::No, ());
+  TEST_EQUAL(get(1u), Type::Yes, ());
+  TEST_EQUAL(get(63u), Type::Destination, ());
+  TEST_EQUAL(get(64u), Type::Private, ());
+  TEST_EQUAL(get(130u), Type::Private, ());
+  TEST_EQUAL(get(131u), Type::Yes, ());
+  TEST_EQUAL(get(100000u), Type::Yes, ());
+
+  TEST_EQUAL(get(RoadPoint(2, 1)), Type::No, ());
+  TEST_EQUAL(get(RoadPoint(2, 0)), Type::Yes, ());
+  TEST_EQUAL(get(RoadPoint(63, 0)), Type::Yes, ());
+  TEST_EQUAL(get(RoadPoint(64, 0)), Type::Private, ());
+  TEST_EQUAL(get(RoadPoint(64, 3)), Type::Destination, ());
+  TEST_EQUAL(get(RoadPoint(64, 4)), Type::Yes, ());
+  TEST_EQUAL(get(RoadPoint(64, 9)), Type::No, ());
+  TEST_EQUAL(get(RoadPoint(100000, 0)), Type::Yes, ());
+}
+
 UNIT_CLASS_TEST(RoadAccessSerDesTest, RoadAccess_Serdes)
 {
-  RoadAccess roadAccessCar;
+  RoadAccessSerializer::RoadAccessByVehicleType roadAccessAllTypes;
+  auto & roadAccessCar = roadAccessAllTypes[static_cast<size_t>(VehicleType::Car)];
   FillRoadAccessBySample_1(roadAccessCar);
 
-  RoadAccess roadAccessPedestrian;
+  auto & roadAccessPedestrian = roadAccessAllTypes[static_cast<size_t>(VehicleType::Pedestrian)];
   FillRoadAccessBySample_2(roadAccessPedestrian);
-
-  RoadAccessSerializer::RoadAccessByVehicleType roadAccessAllTypes;
-  roadAccessAllTypes[static_cast<size_t>(VehicleType::Car)] = roadAccessCar;
-  roadAccessAllTypes[static_cast<size_t>(VehicleType::Pedestrian)] = roadAccessPedestrian;
 
   Serialize(roadAccessAllTypes);
   TestDeserialize(VehicleType::Car, roadAccessCar);
@@ -158,11 +184,9 @@ UNIT_CLASS_TEST(RoadAccessSerDesTest, RoadAccess_Serdes_Conditional_One_Vehicle)
   auto constexpr kVehicleTypeCount = static_cast<size_t>(VehicleType::Count);
   for (size_t vehicleTypeId = 0; vehicleTypeId < kVehicleTypeCount; ++vehicleTypeId)
   {
-    RoadAccess roadAccess;
-    FillRoadAccessBySampleConditional_1(roadAccess);
-
     RoadAccessSerializer::RoadAccessByVehicleType roadAccessAllTypes;
-    roadAccessAllTypes[vehicleTypeId] = roadAccess;
+    auto & roadAccess = roadAccessAllTypes[vehicleTypeId];
+    FillRoadAccessBySampleConditional_1(roadAccess);
 
     Serialize(roadAccessAllTypes);
     TestDeserialize(static_cast<VehicleType>(vehicleTypeId), roadAccess);
@@ -172,15 +196,12 @@ UNIT_CLASS_TEST(RoadAccessSerDesTest, RoadAccess_Serdes_Conditional_One_Vehicle)
 
 UNIT_CLASS_TEST(RoadAccessSerDesTest, RoadAccess_Serdes_Conditional_Several_Vehicles)
 {
-  RoadAccess roadAccessCar;
+  RoadAccessSerializer::RoadAccessByVehicleType roadAccessAllTypes;
+  auto & roadAccessCar = roadAccessAllTypes[static_cast<size_t>(VehicleType::Car)];
   FillRoadAccessBySampleConditional_1(roadAccessCar);
 
-  RoadAccess roadAccessPedestrian;
+  auto & roadAccessPedestrian = roadAccessAllTypes[static_cast<size_t>(VehicleType::Pedestrian)];
   FillRoadAccessBySampleConditional_2(roadAccessPedestrian);
-
-  RoadAccessSerializer::RoadAccessByVehicleType roadAccessAllTypes;
-  roadAccessAllTypes[static_cast<size_t>(VehicleType::Car)] = roadAccessCar;
-  roadAccessAllTypes[static_cast<size_t>(VehicleType::Pedestrian)] = roadAccessPedestrian;
 
   Serialize(roadAccessAllTypes);
   TestDeserialize(VehicleType::Car, roadAccessCar);
@@ -189,17 +210,14 @@ UNIT_CLASS_TEST(RoadAccessSerDesTest, RoadAccess_Serdes_Conditional_Several_Vehi
 
 UNIT_CLASS_TEST(RoadAccessSerDesTest, RoadAccess_Serdes_Conditional_Mixed_Several_Vehicles)
 {
-  RoadAccess roadAccessCar;
+  RoadAccessSerializer::RoadAccessByVehicleType roadAccessAllTypes;
+  auto & roadAccessCar = roadAccessAllTypes[static_cast<size_t>(VehicleType::Car)];
   FillRoadAccessBySampleConditional_1(roadAccessCar);
   FillRoadAccessBySample_1(roadAccessCar);
 
-  RoadAccess roadAccessPedestrian;
+  auto & roadAccessPedestrian = roadAccessAllTypes[static_cast<size_t>(VehicleType::Pedestrian)];
   FillRoadAccessBySampleConditional_2(roadAccessPedestrian);
   FillRoadAccessBySample_2(roadAccessPedestrian);
-
-  RoadAccessSerializer::RoadAccessByVehicleType roadAccessAllTypes;
-  roadAccessAllTypes[static_cast<size_t>(VehicleType::Car)] = roadAccessCar;
-  roadAccessAllTypes[static_cast<size_t>(VehicleType::Pedestrian)] = roadAccessPedestrian;
 
   Serialize(roadAccessAllTypes);
   TestDeserialize(VehicleType::Car, roadAccessCar);

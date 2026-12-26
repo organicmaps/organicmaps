@@ -1,5 +1,11 @@
 #pragma once
 
+#include "base/assert.hpp"
+
+#include <algorithm>
+#include <cstdint>
+#include <vector>
+
 #include "3party/succinct/rs_bit_vector.hpp"
 
 namespace coding
@@ -21,6 +27,40 @@ public:
   Value const & Get(uint64_t i) const { return m_values[m_bits.rank(i)]; }
 
   size_t GetMemorySize() const { return m_values.capacity() * sizeof(Value) + m_bits.size() / 8; }
+
+  /// @param[in] items (index, value) pairs in any order, the indexes are unique.
+  template <class Items>
+  static SparseVector FromPairs(Items const & items)
+  {
+    uint64_t size = 0;
+    for (auto const & [i, value] : items)
+      size = std::max(size, uint64_t{i} + 1);
+
+    succinct::bit_vector_builder bits(size);
+    for (auto const & [i, value] : items)
+      bits.set(i, true);
+
+    SparseVector res;
+    succinct::rs_bit_vector(&bits).swap(res.m_bits);
+    ASSERT_EQUAL(res.m_bits.num_ones(), items.size(), ());
+
+    res.m_values.resize(items.size());
+    for (auto const & [i, value] : items)
+      res.m_values[res.m_bits.rank(i)] = value;
+    return res;
+  }
+
+  /// Calls fn(index, value) in the order of the indexes.
+  template <class Fn>
+  void ForEach(Fn && fn) const
+  {
+    if (m_values.empty())
+      return;
+
+    succinct::bit_vector::unary_enumerator bits(m_bits, 0);
+    for (Value const & value : m_values)
+      fn(bits.next(), value);
+  }
 
 private:
   SparseVector(std::vector<Value> && values, succinct::bit_vector_builder & bitsBuilder)
