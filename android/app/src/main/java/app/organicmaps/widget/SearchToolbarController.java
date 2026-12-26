@@ -46,7 +46,9 @@ public class SearchToolbarController extends ToolbarController
     @Override
     public void onTextChanged(CharSequence s, int start, int before, int count)
     {
-      onQueryChanged(s, true);
+      mFromCategory = false;
+      syncForQueryChange(s);
+      SearchToolbarController.this.onTextChanged(s.toString());
     }
   };
 
@@ -111,14 +113,6 @@ public class SearchToolbarController extends ToolbarController
       mQueryLayout.setEndIconVisible(false);
   }
 
-  private void onQueryChanged(@Nullable CharSequence s, boolean resetCategoryFlag)
-  {
-    if (resetCategoryFlag)
-      mFromCategory = false;
-    syncForQueryChange(s);
-    onTextChanged(s == null ? "" : s.toString());
-  }
-
   private void syncForQueryChange(@Nullable CharSequence query)
   {
     final boolean isEmpty = TextUtils.isEmpty(query);
@@ -178,14 +172,10 @@ public class SearchToolbarController extends ToolbarController
 
   public void setQuery(CharSequence query, boolean fromCategory)
   {
-    mFromCategory = fromCategory;
-    mQuery.removeTextChangedListener(mTextWatcher);
-    mQuery.setText(query);
-    if (!TextUtils.isEmpty(query))
-      mQuery.setSelection(query.length());
-    mQuery.addTextChangedListener(mTextWatcher);
-    onQueryChanged(query, false);
+    setQuerySilently(query, fromCategory);
+    onTextChanged(query == null ? "" : query.toString());
   }
+
   public void setQuery(CharSequence query)
   {
     setQuery(query, false);

@@ -529,23 +529,20 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mPager.clearOnPageChangeListeners();
       mTabAdapter.destroy();
       mTabAdapter = null;
-      // The nested-scrolling snapshot is keyed by (hasQuery, activeTab); the rebuilt pager reuses
-      // those indices, so drop it or syncNestedScrollingState() would short-circuit and skip
-      // re-enabling the new tab's RecyclerView.
-      mNestedScrollingSyncedHasQuery = null;
-      mNestedScrollingSyncedActiveTab = null;
     }
     UiUtils.showIf(historyEnabled, mTabLayout);
 
     final ViewPager pager = mPager;
     final TabAdapter tabAdapter = new TabAdapter(getChildFragmentManager(), pager, mTabLayout, historyEnabled);
     mTabAdapter = tabAdapter;
+    // The pager can reuse the same index with a new list, including during initial attachment.
+    mNestedScrollingSyncedActiveTab = null;
     pager.setOffscreenPageLimit(tabAdapter.getCount());
     pager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
       @Override
       public void onPageSelected(int position)
       {
-        updateNestedScrollingForTab(tabAdapter, position);
+        updateNestedScrollingForTab();
       }
     });
 
@@ -553,7 +550,10 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mToolbarController.deactivate();
       mSearchViewModel.notifyHistoryChanged();
     });
-    pager.post(() -> updateNestedScrollingForTab(tabAdapter, pager.getCurrentItem()));
+    pager.post(() -> {
+      if (mTabAdapter == tabAdapter)
+        updateNestedScrollingForTab();
+    });
 
     // The tab fragments missed the initial inset dispatch — replay it now.
     if (mLastKnownInsets != null)
@@ -618,6 +618,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   @Override
   public void onDestroyView()
   {
+    mTabAdapter = null;
+    mNestedScrollingSyncedHasQuery = null;
+    mNestedScrollingSyncedActiveTab = null;
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
     SearchEngine.INSTANCE.removeListener(this);
     if (mPickerActionsAnimator != null)
@@ -827,10 +830,14 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   {
     recycler.addOnScrollListener(mRecyclerListener);
     if (mTabAdapter != null)
-      updateNestedScrollingForTab(mTabAdapter, mPager.getCurrentItem());
+    {
+      // A lazily created list has not received the current query/tab scrolling flags yet.
+      mNestedScrollingSyncedActiveTab = null;
+      updateNestedScrollingForTab();
+    }
   }
 
-  private void updateNestedScrollingForTab(@NonNull TabAdapter tabAdapter, int selectedPosition)
+  private void updateNestedScrollingForTab()
   {
     // Replay the last known insets to any tab fragment views that are now attached.
     // This handles the timing gap where ViewPager creates fragment views lazily,
@@ -875,10 +882,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     {
       for (int i = 0; i < mTabAdapter.getCount(); i++)
       {
-        Fragment f = mTabAdapter.getItem(i);
-        if (f == null || f.getView() == null)
-          continue;
-        RecyclerView rv = f.getView().findViewById(R.id.recycler);
+        final RecyclerView rv = mTabAdapter.getTabList(i);
         if (rv != null)
           ViewCompat.setNestedScrollingEnabled(rv, !hasQuery && i == activeTab);
       }
@@ -898,10 +902,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       return;
     for (int i = 0; i < mTabAdapter.getCount(); i++)
     {
-      Fragment f = mTabAdapter.getItem(i);
-      if (f == null || f.getView() == null)
-        continue;
-      RecyclerView rv = f.getView().findViewById(R.id.recycler);
+      final RecyclerView rv = mTabAdapter.getTabList(i);
       if (rv != null)
         rv.setPadding(rv.getPaddingLeft(), rv.getPaddingTop(), rv.getPaddingRight(), padding);
     }
@@ -913,9 +914,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       return;
     for (int i = 0; i < mTabAdapter.getCount(); i++)
     {
-      Fragment f = mTabAdapter.getItem(i);
-      if (f != null && f.getView() != null)
-        ViewCompat.dispatchApplyWindowInsets(f.getView(), insets);
+      final View tab = mTabAdapter.getTabView(i);
+      if (tab != null)
+        ViewCompat.dispatchApplyWindowInsets(tab, insets);
     }
   }
 
