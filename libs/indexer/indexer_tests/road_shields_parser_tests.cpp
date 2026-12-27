@@ -66,3 +66,15 @@ UNIT_TEST(RoadShields_Smoke)
   TEST_EQUAL(shields[0].m_type, RoadShieldType::Generic_Red, ());
   TEST_EQUAL(shields[0].m_name, "26", ());
 }
+
+UNIT_TEST(RoadShields_SpecificStylesOverrideMatchingDefaults)
+{
+  using namespace ftypes;
+  auto const shields = GetRoadShields("US", "38;A;US:I:Business/38;US:US/38;38;39;SR 39 Bus");
+  RoadShieldsSetT const expected = {{RoadShieldType::Default, "A"},
+                                    {RoadShieldType::US_Interstate, "38"},
+                                    {RoadShieldType::US_Highway, "38"},
+                                    {RoadShieldType::Default, "39"},
+                                    {RoadShieldType::Generic_White, "39", "Bus"}};
+  TEST_EQUAL(shields, expected, ());
+}

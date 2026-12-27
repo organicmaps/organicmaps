@@ -13,7 +13,6 @@
 #include "base/math.hpp"
 
 #include <cmath>
-#include <functional>
 #include <limits>
 #include <vector>
 
@@ -25,9 +24,6 @@ class CalculateMidPoints
 {
 public:
   using CellAndOffset = std::pair<uint64_t, uint64_t>;
-  using MinDrawableScaleFn = std::function<int(FeatureBuilder const & fb)>;
-
-  CalculateMidPoints();
 
   void operator()(FeatureBuilder const & ft, uint64_t pos);
   bool operator()(m2::PointD const & p);
@@ -43,7 +39,6 @@ private:
   size_t m_locCount = 0;
   size_t m_allCount = 0;
   uint8_t m_coordBits = serial::GeometryCodingParams().GetCoordBits();
-  MinDrawableScaleFn m_minDrawableScaleFn;
   std::vector<CellAndOffset> m_vec;
 };
 

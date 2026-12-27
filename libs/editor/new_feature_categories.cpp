@@ -32,11 +32,6 @@ NewFeatureCategories::NewFeatureCategories(editor::EditorConfig const & config)
   std::sort(m_types.begin(), m_types.end());
 }
 
-NewFeatureCategories::NewFeatureCategories(NewFeatureCategories && other) noexcept
-  : m_index(std::move(other.m_index))
-  , m_types(std::move(other.m_types))
-{}
-
 void NewFeatureCategories::AddLanguage(std::string lang)
 {
   // Regional translations cover only some categories, so index their base language too.
