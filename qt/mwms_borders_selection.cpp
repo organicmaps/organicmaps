@@ -40,10 +40,10 @@ QGroupBox * MwmsBordersSelection::CreateButtonBoxGroup()
   return groupBox;
 }
 
-SelectionMode MwmsBordersSelection::ShowModal()
+std::optional<SelectionMode> MwmsBordersSelection::ShowModal()
 {
   if (exec() != QDialog::Accepted)
-    return SelectionMode::Cancelled;
+    return {};
 
   if (m_radioBordersFromData->isChecked())
   {

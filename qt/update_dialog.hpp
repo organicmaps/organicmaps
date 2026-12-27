@@ -5,11 +5,9 @@
 #include "base/thread_checker.hpp"
 
 #include <cstdint>
-#include <optional>
 #include <string>
 #include <unordered_map>
 #include <utility>
-#include <vector>
 
 #include <QtCore/QLocale>
 #include <QtWidgets/QApplication>
@@ -56,19 +54,13 @@ private:
   void RefillTree();
   void StartSearchInDownloader();
 
-  // Adds only those countries present in |filter|.
-  // Calls whose timestamp is not the latest are discarded.
-  void FillTree(std::optional<Filter> const & filter, uint64_t timestamp);
-  void FillTreeImpl(QTreeWidgetItem * parent, storage::CountryId const & countryId,
-                    std::optional<Filter> const & filter);
+  // A null filter browses all countries. An empty filter has no matches.
+  void FillTree(Filter const * filter = nullptr);
+  void FillTreeImpl(QTreeWidgetItem * parent, storage::CountryId const & countryId, Filter const * filter);
 
   void UpdateRowWithCountryInfo(storage::CountryId const & countryId);
   void UpdateRowWithCountryInfo(QTreeWidgetItem * item, storage::CountryId const & countryId);
-  QString GetNodeName(storage::CountryId const & countryId);
 
-  QTreeWidgetItem * CreateTreeItem(storage::CountryId const & countryId, size_t posInRanking, std::string matchedBy,
-                                   QTreeWidgetItem * parent);
-  std::vector<QTreeWidgetItem *> GetTreeItemsByCountryId(storage::CountryId const & countryId);
   storage::CountryId GetCountryIdByTreeItem(QTreeWidgetItem *);
 
   inline storage::Storage & GetStorage() const { return m_framework.GetStorage(); }

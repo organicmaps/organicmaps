@@ -182,13 +182,8 @@ PlacePageDialogUser::PlacePageDialogUser(QWidget * parent, qt::DrawWidget * draw
     // Phone fragment
     if (auto phoneNumber = info.GetMetadata(feature::Metadata::EType::FMD_PHONE_NUMBER); !phoneNumber.empty())
     {
-      data->addWidget(new QLabel(qt::Tr("phone")), row, 0);
-
-      QLabel * value = new QLabel(QString::fromStdString("<a href='tel:" + std::string(phoneNumber) + "'>" +
-                                                         std::string(phoneNumber) + "</a>"));
-      value->setOpenExternalLinks(true);
-
-      data->addWidget(value, row++, 1);
+      auto const text = QString::fromUtf8(phoneNumber.data(), phoneNumber.size());
+      addEntry(data, row, qt::Tr("phone"), text, "tel:" + text);
     }
 
     // Operator fragment
@@ -212,13 +207,8 @@ PlacePageDialogUser::PlacePageDialogUser(QWidget * parent, qt::DrawWidget * draw
 
     if (auto email = info.GetMetadata(feature::Metadata::EType::FMD_EMAIL); !email.empty())
     {
-      data->addWidget(new QLabel(qt::Tr("email")), row, 0);
-
-      QLabel * value = new QLabel(
-          QString::fromStdString("<a href='mailto:" + std::string(email) + "'>" + std::string(email) + "</a>"));
-      value->setOpenExternalLinks(true);
-
-      data->addWidget(value, row++, 1);
+      auto const text = QString::fromUtf8(email.data(), email.size());
+      addEntry(data, row, qt::Tr("email"), text, "mailto:" + text);
     }
 
     // Social networks
@@ -227,14 +217,8 @@ PlacePageDialogUser::PlacePageDialogUser(QWidget * parent, qt::DrawWidget * draw
       {
         if (auto item = info.GetMetadata(eType); !item.empty())
         {
-          data->addWidget(new QLabel(QString::fromStdString(label)), row, 0);
-
-          QLabel * value = new QLabel(QString::fromStdString(
-              "<a href='" + osm::socialContactToURL(eType, std::string(item)) + "'>" + std::string(item) + "</a>"));
-          value->setOpenExternalLinks(true);
-          value->setTextInteractionFlags(Qt::TextBrowserInteraction);
-
-          data->addWidget(value, row++, 1);
+          addEntry(data, row, QString::fromStdString(label), QString::fromUtf8(item.data(), item.size()),
+                   QString::fromStdString(osm::socialContactToURL(eType, std::string(item))));
         }
       };
 
