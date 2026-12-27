@@ -171,9 +171,8 @@ internal class GmsWearNavigationPublisher(
 
     private fun scheduleHeartbeat() {
         handler.removeCallbacks(heartbeatRunnable)
-        if (delivery.shouldHeartbeat) {
-            handler.postDelayed(heartbeatRunnable, WearNavigationDeliveryState.HEARTBEAT_INTERVAL_MS)
-        }
+        val delay = delivery.heartbeatDelayMs() ?: return
+        handler.postDelayed(heartbeatRunnable, delay)
     }
 
     private fun requireMainThread() {

@@ -3,7 +3,6 @@ package app.organicmaps.sdk.wear.gms
 import app.organicmaps.wear.protocol.WearNavigationDetails
 import app.organicmaps.wear.protocol.WearNavigationMode
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -32,7 +31,7 @@ class WearNavigationDeliveryStateTest {
             clock += 100L
             state.heartbeat()
         }
-        assertFalse(state.shouldHeartbeat)
+        assertEquals(null, state.heartbeatDelayMs())
         assertTrue(packets.isEmpty())
     }
 
@@ -52,6 +51,22 @@ class WearNavigationDeliveryStateTest {
     }
 
     @Test
+    fun reconnectingWatchDoesNotDelayAnotherWatchHeartbeat() {
+        state.setMode(WearNavigationMode.NAVIGATION)
+        state.onTopologyChanged(setOf("a"))
+        val details = route("Main street")
+        state.publishDetails(details)
+        for (join in listOf(1_500L, 3_200L, 4_900L)) {
+            clock = join
+            state.onTopologyChanged(setOf("a", "b"))
+            clock = (join / 2_000L + 1) * 2_000L
+            state.onTopologyChanged(setOf("a"))
+            state.publishDetails(details)
+        }
+        assertEquals(listOf("a", "b", "a", "b", "a", "b", "a"), packets.map { it.nodes.single() })
+    }
+
+    @Test
     fun staleProducerStopsHeartbeatEvenWhenTransportIsHealthy() {
         state.setMode(WearNavigationMode.NAVIGATION)
         state.onTopologyChanged(setOf("watch"))
@@ -64,11 +79,11 @@ class WearNavigationDeliveryStateTest {
         clock = 10_000L
         state.heartbeat()
         assertEquals(4, packets.size)
-        assertTrue(state.shouldHeartbeat)
+        assertNotNull(state.heartbeatDelayMs())
         clock = 30_000L
         state.heartbeat()
         assertEquals(4, packets.size)
-        assertFalse(state.shouldHeartbeat)
+        assertEquals(null, state.heartbeatDelayMs())
         clock = 31_000L
         state.publishDetails(route("New fix"))
         assertEquals(5, packets.size)
@@ -84,7 +99,7 @@ class WearNavigationDeliveryStateTest {
         state.publishDetails(route("New guidance"))
         state.completeDiscovery(retry, setOf("watch"))
         assertEquals("New guidance", packets.single().details.nextStreet)
-        assertTrue(state.shouldHeartbeat)
+        assertNotNull(state.heartbeatDelayMs())
     }
 
     @Test
@@ -95,7 +110,7 @@ class WearNavigationDeliveryStateTest {
         for (second in 2..20 step 2) {
             clock = second * 1_000L
             state.heartbeat()
-            assertTrue(state.shouldHeartbeat)
+            assertNotNull(state.heartbeatDelayMs())
             if (second % 10 == 0) state.publishDetails(route("Updated"))
         }
         assertTrue(packets.size >= 10)
