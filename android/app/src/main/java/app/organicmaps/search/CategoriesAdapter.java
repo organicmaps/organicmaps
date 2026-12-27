@@ -3,7 +3,6 @@ package app.organicmaps.search;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
-import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -17,10 +16,8 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
 import app.organicmaps.sdk.search.DisplayedCategories;
-import app.organicmaps.sdk.util.Language;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import java.util.Locale;
 
 class CategoriesAdapter extends RecyclerView.Adapter<CategoriesAdapter.ViewHolder>
 {
@@ -37,11 +34,10 @@ class CategoriesAdapter extends RecyclerView.Adapter<CategoriesAdapter.ViewHolde
   private int[] mIconResIds;
 
   private final LayoutInflater mInflater;
-  private final Resources mResources;
 
   interface CategoriesUiListener
   {
-    void onSearchCategorySelected(String category);
+    void onSearchCategorySelected(@NonNull DisplayedCategories.Query query);
   }
 
   private final CategoriesUiListener mListener;
@@ -49,7 +45,6 @@ class CategoriesAdapter extends RecyclerView.Adapter<CategoriesAdapter.ViewHolde
   CategoriesAdapter(@NonNull Fragment fragment)
   {
     mListener = (CategoriesUiListener) fragment;
-    mResources = fragment.getResources();
     mInflater = LayoutInflater.from(fragment.requireActivity());
   }
 
@@ -137,38 +132,11 @@ class CategoriesAdapter extends RecyclerView.Adapter<CategoriesAdapter.ViewHolde
     @NonNull
     private final View mView;
 
-    private final boolean mIsLangSupported;
-    private Resources mEnglishResources; // Lazy-initialized
-
-    // Get locale/language of the translations that are used in the app UI and are visible to the user.
-    // Handles cases when the primary system language translation is not supported by OM yet.
-    // private @NonNull String getResourcesLanguage()
-    // {
-    //   final Configuration c = mResources.getConfiguration();
-    //   return Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ? c.getLocales().get(0).toString() : c.locale.toString();
-    // }
-
-    private @NonNull String getEnglishString(@StringRes int categoryId)
-    {
-      // Not thread safe, but we don't care, as it should always run on the same thread.
-      if (mEnglishResources == null)
-      {
-        final Configuration newConfig = new Configuration(mResources.getConfiguration());
-        newConfig.setLocale(new Locale("en"));
-        final Context localizedContext = mInflater.getContext().createConfigurationContext(newConfig);
-        mEnglishResources = localizedContext.getResources();
-      }
-      return mEnglishResources.getString(categoryId);
-    }
-
     ViewHolder(@NonNull View v, @NonNull TextView tv)
     {
       super(v);
       mView = v;
       mTitle = tv;
-
-      // TODO(AB): Change Language.getDefaultLocale() to getResourcesLanguage() and pass proper language to the search.
-      mIsLangSupported = DisplayedCategories.nativeIsLangSupported(Language.getDefaultLocale());
     }
 
     void setupClickListeners()
@@ -180,16 +148,8 @@ class CategoriesAdapter extends RecyclerView.Adapter<CategoriesAdapter.ViewHolde
     public final void onClick(View v)
     {
       final int position = getBindingAdapterPosition();
-
-      @StringRes
-      final int categoryId = mCategoryResIds[position];
-
-      /// @todo Pass the correct input language. Now the Core always matches "en" together with "m_inputLocale".
-      /// We expect that Language.getDefaultLocale() will be called further inside.
-      if (mIsLangSupported)
-        mListener.onSearchCategorySelected(mResources.getString(categoryId) + " " /*, getResourcesLanguage()*/);
-      else
-        mListener.onSearchCategorySelected(getEnglishString(categoryId) + " " /*, "en"*/);
+      if (position != RecyclerView.NO_POSITION)
+        mListener.onSearchCategorySelected(DisplayedCategories.getQuery(v.getContext(), mCategoryResIds[position]));
     }
 
     void setTextAndIcon(@StringRes int textResId, @DrawableRes int iconResId)

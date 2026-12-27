@@ -75,17 +75,15 @@ public class CategoriesScreen extends BaseMapScreen
     for (int i = 0; i < categoriesSize; ++i)
     {
       final GridItem.Builder itemBuilder = new GridItem.Builder();
-      final String title = getCarContext().getString(CATEGORIES.get(i).nameResId);
-      @DrawableRes
-      final int iconResId = CATEGORIES.get(i).iconResId;
-
-      itemBuilder.setTitle(title);
-      itemBuilder.setImage(new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), iconResId)).build());
+      final CategoryData category = CATEGORIES.get(i);
+      itemBuilder.setTitle(getCarContext().getString(category.nameResId));
+      itemBuilder.setImage(
+          new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), category.iconResId)).build());
       itemBuilder.setOnClickListener(
           ()
               -> getScreenManager().push(
                   new SearchOnMapScreen.Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
-                      .setCategory(title)
+                      .setCategory(category.nameResId)
                       .build()));
       builder.addItem(itemBuilder.build());
     }

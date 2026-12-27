@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import app.organicmaps.R;
 import app.organicmaps.sdk.routing.RoutingController;
+import app.organicmaps.sdk.search.DisplayedCategories;
 import app.organicmaps.sdk.search.SearchEngine;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.search.SearchPageViewModel;
@@ -282,10 +283,9 @@ public class SearchWheel implements View.OnClickListener
   private void startSearch(SearchOption searchOption)
   {
     mMapButtonsViewModel.setSearchOption(searchOption);
-    final String query = mFrame.getContext().getString(searchOption.mQueryId);
-    // Category request from navigation search wheel.
-    SearchEngine.INSTANCE.searchInteractive(mFrame.getContext(), query, true, System.nanoTime(), false);
-    SearchEngine.INSTANCE.setQuery(query);
+    final DisplayedCategories.Query query = DisplayedCategories.getQuery(mFrame.getContext(), searchOption.mQueryId);
+    SearchEngine.INSTANCE.searchInteractive(query.text(), true, query.locale(), System.nanoTime(), false);
+    SearchEngine.INSTANCE.setQuery(query.text());
     refreshSearchButtonImage();
     toggleSearchLayout();
   }

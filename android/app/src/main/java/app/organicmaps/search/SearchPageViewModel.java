@@ -12,7 +12,7 @@ public class SearchPageViewModel extends ViewModel
   private static final String KEY_SEARCH_ACTIVE = "search_active";
   private static final String KEY_SEARCH_QUERY = "search_query";
   private static final String KEY_SEARCH_STATE = "search_sheet_state";
-  private static final String KEY_SEARCH_IS_CATEGORY = "search_is_category";
+  private static final String KEY_SEARCH_CATEGORY_LOCALE = "search_category_locale";
 
   private final SavedStateHandle mSavedState;
 
@@ -36,8 +36,6 @@ public class SearchPageViewModel extends ViewModel
   // search fragment. Null when there is nothing new to start.
   @Nullable
   private SearchRequest mPendingRequest;
-
-  private boolean mCurrentToolbarIsCategory = false;
 
   private boolean mHiddenByPlacePage = false;
 
@@ -114,20 +112,34 @@ public class SearchPageViewModel extends ViewModel
     return mPendingRequest;
   }
 
-  public void clearPendingRequest()
+  void clearPendingRequest()
   {
     mPendingRequest = null;
   }
 
-  /** Mirror of the live toolbar category flag — no other source records it for persistence. */
-  public void setCurrentToolbarCategorical(boolean isCategory)
+  /** A null return uses the keyboard. An edit during debounce supersedes the pending request. */
+  @Nullable
+  String consumeQueryLocale(@NonNull String query, boolean isCategory)
   {
-    mCurrentToolbarIsCategory = isCategory;
+    final SearchRequest request = mPendingRequest;
+    clearPendingRequest();
+    if (isCategory)
+      return getCategoryLocale();
+
+    setCategoryLocale(null);
+    return request != null && query.equals(request.query) ? request.locale : null;
   }
 
-  public boolean isCurrentToolbarCategorical()
+  // A non-null locale identifies the cached query as a category across recreation.
+  void setCategoryLocale(@Nullable String locale)
   {
-    return mCurrentToolbarIsCategory;
+    mSavedState.set(KEY_SEARCH_CATEGORY_LOCALE, locale);
+  }
+
+  @Nullable
+  String getCategoryLocale()
+  {
+    return mSavedState.get(KEY_SEARCH_CATEGORY_LOCALE);
   }
 
   public void setSearchEnabled(boolean enabled, @Nullable SearchRequest request)
@@ -136,7 +148,12 @@ public class SearchPageViewModel extends ViewModel
     mPendingRequest = enabled ? request : null;
     mHiddenByPlacePage = false;
     if (!enabled)
+    {
+      setCategoryLocale(null);
       mSearchPageLastState.setValue(BottomSheetBehavior.STATE_HIDDEN);
+    }
+    else if (request != null && request.isCategory)
+      setCategoryLocale(request.locale);
     mSearchEnabled.setValue(enabled);
   }
 
@@ -164,12 +181,11 @@ public class SearchPageViewModel extends ViewModel
   }
 
   /** Snapshots search state into SavedStateHandle so the framework can restore it after process death. */
-  public void persistSearchState(boolean active, @NonNull String query, int sheetState, boolean isCategory)
+  public void persistSearchState(boolean active, @NonNull String query, int sheetState)
   {
     mSavedState.set(KEY_SEARCH_ACTIVE, active);
     mSavedState.set(KEY_SEARCH_QUERY, query);
     mSavedState.set(KEY_SEARCH_STATE, sheetState);
-    mSavedState.set(KEY_SEARCH_IS_CATEGORY, isCategory);
   }
 
   public boolean isSearchPersistedActive()
@@ -178,20 +194,15 @@ public class SearchPageViewModel extends ViewModel
   }
 
   @NonNull
-  public String getPersistedQuery()
+  public SearchRequest getPersistedRequest()
   {
-    String query = mSavedState.get(KEY_SEARCH_QUERY);
-    return query != null ? query : "";
+    final String locale = getCategoryLocale();
+    return new SearchRequest(mSavedState.get(KEY_SEARCH_QUERY), locale, locale != null);
   }
 
   public int getPersistedSheetState()
   {
     Integer state = mSavedState.get(KEY_SEARCH_STATE);
     return state != null ? state : BottomSheetBehavior.STATE_EXPANDED;
-  }
-
-  public boolean getPersistedIsCategory()
-  {
-    return Boolean.TRUE.equals(mSavedState.get(KEY_SEARCH_IS_CATEGORY));
   }
 }

@@ -178,18 +178,6 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
   }
 
   /**
-   * Starts interactive search using the keyboard locale and no current-location ranking hint.
-   * @see #searchInteractive(String, boolean, String, long, boolean, boolean, double, double)
-   */
-  @MainThread
-  public boolean searchInteractive(@NonNull Context context, @NonNull String query, boolean isCategory, long timestamp,
-                                   boolean isMapAndTable)
-  {
-    return searchInteractive(query, isCategory, Language.getKeyboardLocale(context), timestamp, isMapAndTable, false, 0,
-                             0);
-  }
-
-  /**
    * Searches downloadable region names; results arrive through {@link MapSearchListener}.
    * @param context context used to select the query locale
    * @param query region-name query

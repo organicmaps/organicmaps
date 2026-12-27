@@ -3,6 +3,7 @@ package app.organicmaps.car.screens.search;
 import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.car.app.CarContext;
 import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
@@ -21,6 +22,7 @@ import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
+import app.organicmaps.sdk.search.DisplayedCategories;
 import app.organicmaps.sdk.search.SearchEngine;
 import app.organicmaps.sdk.search.SearchListener;
 import app.organicmaps.sdk.search.SearchRecents;
@@ -35,7 +37,8 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
   private final String mQuery;
   @NonNull
   private final String mLocale;
-  private final boolean mIsCategory;
+  @StringRes
+  private final int mCategory;
 
   @Nullable
   private ItemList mResults = null;
@@ -46,9 +49,18 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     final ConstraintManager constraintManager = getCarContext().getCarService(ConstraintManager.class);
     MAX_RESULTS_SIZE = constraintManager.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_PLACE_LIST);
 
-    mQuery = builder.mQuery;
-    mLocale = builder.mLocale;
-    mIsCategory = builder.mIsCategory;
+    mCategory = builder.mCategory;
+    if (mCategory != 0)
+    {
+      final DisplayedCategories.Query query = DisplayedCategories.getQuery(getCarContext(), mCategory);
+      mQuery = query.text();
+      mLocale = query.locale();
+    }
+    else
+    {
+      mQuery = builder.mQuery;
+      mLocale = builder.mLocale != null ? builder.mLocale : Language.getKeyboardLocale(getCarContext());
+    }
   }
 
   @NonNull
@@ -150,8 +162,8 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     final double lat = hasLocation ? location.getLat() : 0;
     final double lon = hasLocation ? location.getLon() : 0;
 
-    SearchEngine.INSTANCE.searchInteractive(mQuery, mIsCategory, mLocale, System.nanoTime(), true /* isMapAndTable */,
-                                            hasLocation, lat, lon);
+    SearchEngine.INSTANCE.searchInteractive(mQuery, mCategory != 0, mLocale, System.nanoTime(),
+                                            true /* isMapAndTable */, hasLocation, lat, lon);
   }
 
   @Override
@@ -167,7 +179,7 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
   {
     final Header.Builder builder = new Header.Builder();
     builder.setStartHeaderAction(Action.BACK);
-    builder.setTitle(mQuery);
+    builder.setTitle(mCategory != 0 ? getCarContext().getString(mCategory) : mQuery);
     return builder.build();
   }
 
@@ -185,9 +197,10 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
 
     @NonNull
     private String mQuery = "";
-    @NonNull
+    @Nullable
     private String mLocale;
-    private boolean mIsCategory;
+    @StringRes
+    private int mCategory;
 
     public Builder(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                    @NonNull Renderer surfaceRenderer)
@@ -195,19 +208,17 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
       mCarContext = carContext;
       mOrganicMapsContext = organicMapsContext;
       mSurfaceRenderer = surfaceRenderer;
-      mLocale = Language.getKeyboardLocale(mCarContext);
     }
 
-    public Builder setCategory(@NonNull String category)
+    public Builder setCategory(@StringRes int category)
     {
-      mIsCategory = true;
-      mQuery = category;
+      mCategory = category;
       return this;
     }
 
     public Builder setQuery(@NonNull String query)
     {
-      mIsCategory = false;
+      mCategory = 0;
       mQuery = query;
       return this;
     }
@@ -221,7 +232,7 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     @NonNull
     public SearchOnMapScreen build()
     {
-      if (mQuery.isEmpty())
+      if (mCategory == 0 && mQuery.isEmpty())
         throw new IllegalStateException("Search query is empty");
       return new SearchOnMapScreen(this);
     }

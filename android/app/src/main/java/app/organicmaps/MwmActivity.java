@@ -241,9 +241,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     if (mSearchPageViewModel.getSearchEnabled().getValue() == null && mSearchPageViewModel.isSearchPersistedActive())
     {
       mSearchPageViewModel.setSearchPageLastState(mSearchPageViewModel.getPersistedSheetState());
-      final SearchRequest restored = new SearchRequest(mSearchPageViewModel.getPersistedQuery(), null,
-                                                       mSearchPageViewModel.getPersistedIsCategory());
-      mSearchPageViewModel.setSearchEnabled(true, restored);
+      mSearchPageViewModel.setSearchEnabled(true, mSearchPageViewModel.getPersistedRequest());
     }
 
     if (TrackRecorder.nativeIsTrackRecordingEnabled() && !startTrackRecording())
@@ -979,9 +977,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     boolean isSearchActive = Boolean.TRUE.equals(mSearchPageViewModel.getSearchEnabled().getValue())
                           && sheetState != null && sheetState != BottomSheetBehavior.STATE_HIDDEN;
     final String query = isSearchActive ? SearchEngine.INSTANCE.getCachedSearchBarQuery() : null;
-    final boolean isCategory = isSearchActive && mSearchPageViewModel.isCurrentToolbarCategorical();
     mSearchPageViewModel.persistSearchState(isSearchActive, query != null ? query : "",
-                                            isSearchActive ? sheetState : BottomSheetBehavior.STATE_HIDDEN, isCategory);
+                                            isSearchActive ? sheetState : BottomSheetBehavior.STATE_HIDDEN);
 
     RoutingController.get().saveRoute();
 

@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
 import app.organicmaps.R;
 import app.organicmaps.base.BaseMwmRecyclerFragment;
+import app.organicmaps.sdk.search.DisplayedCategories;
 
 public class SearchCategoriesFragment
     extends BaseMwmRecyclerFragment<CategoriesAdapter> implements CategoriesAdapter.CategoriesUiListener
@@ -34,18 +35,8 @@ public class SearchCategoriesFragment
   }
 
   @Override
-  public void onSearchCategorySelected(String category)
+  public void onSearchCategorySelected(@NonNull DisplayedCategories.Query query)
   {
-    if (!passCategory(getParentFragment(), category))
-      passCategory(requireActivity(), category);
-  }
-
-  private static boolean passCategory(Object listener, String category)
-  {
-    if (!(listener instanceof CategoriesAdapter.CategoriesUiListener))
-      return false;
-
-    ((CategoriesAdapter.CategoriesUiListener) listener).onSearchCategorySelected(category);
-    return true;
+    ((CategoriesAdapter.CategoriesUiListener) requireParentFragment()).onSearchCategorySelected(query);
   }
 }
