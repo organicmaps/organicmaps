@@ -4,4 +4,10 @@
     <!-- SECTION: Uncategorized -->
     <!-- abbreviation for kilometers -->
     <string name="km">km</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
+    <string name="wear_no_navigation_message">Abra o Organic Maps no celular para iniciar a navegação.</string>
+    <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
+    <string name="wear_navigation_active_message">A navegação está em andamento no celular.</string>
 </resources>

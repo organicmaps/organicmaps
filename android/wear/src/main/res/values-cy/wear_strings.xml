@@ -23,6 +23,6 @@
     <!-- SECTION: gps strings -->
     <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
     <string name="wear_no_navigation_message">Agorwch Organic Maps ar eich ffôn i ddechrau llywio.</string>
-    <!-- Displayed in the Wear OS app when navigation is active on the phone. -->
+    <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
     <string name="wear_navigation_active_message">Mae llywio yn rhedeg ar eich ffôn.</string>
 </resources>
