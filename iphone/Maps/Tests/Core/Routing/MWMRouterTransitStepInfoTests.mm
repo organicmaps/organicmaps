@@ -35,16 +35,19 @@
   };
   for (auto const & test : cases)
   {
-    TransitStepInfo info(test.m_coreType, 42, 20, "12", 0xFF2F6499, 2);
-    info.m_distanceStr = "42";
-    info.m_distanceUnitsSuffix = "m";
+    bool const ride = test.m_coreType != TransitType::Pedestrian && test.m_coreType != TransitType::IntermediatePoint;
+    TransitStepInfo info{.m_type = test.m_coreType,
+                         .m_distanceStr = "42",
+                         .m_distanceUnitsSuffix = "m",
+                         .m_number = ride ? "12" : "",
+                         .m_intermediateIndex = test.m_coreType == TransitType::IntermediatePoint ? 2 : 0};
     auto step = [[MWMRouterTransitStepInfo alloc] initWithStepInfo:info];
 
     XCTAssertEqual(step.type, test.m_expectedType, @"%s", DebugPrint(test.m_coreType).c_str());
-    XCTAssertEqualObjects(step.number, @"12");
+    XCTAssertEqualObjects(step.number, ride ? @"12" : @"");
     XCTAssertEqualObjects(step.distance, @"42");
     XCTAssertEqualObjects(step.distanceUnits, @"m");
-    XCTAssertEqual(step.intermediateIndex, 2);
+    XCTAssertEqual(step.intermediateIndex, info.m_intermediateIndex);
   }
 }
 
