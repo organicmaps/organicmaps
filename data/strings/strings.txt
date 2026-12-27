@@ -47396,3 +47396,127 @@ uk = У цьому напрямку треку більше немає. Вибе
 vi = Không còn hành trình theo hướng này. Hãy chọn điểm khác.
 zh-Hans = 此方向上已没有剩余轨迹。请选择其他点。
 zh-Hant = 此方向上已無剩餘軌跡。請選擇其他點。
+
+[map_import_title]
+comment = Result of opening one or more offline map or terrain files
+tags = android-app,apple-maps,qt
+en = Map import
+ru = Импорт карт
+uk = Імпорт мап
+
+[map_import_progress]
+tags = android-app,apple-maps,qt
+en = Importing files…
+ru = Импорт файлов…
+uk = Імпорт файлів…
+
+[map_import_imported]
+tags = android-app,apple-maps,qt
+en = Imported
+ru = Импортировано
+uk = Імпортовано
+
+[map_import_already_installed]
+tags = android-app,apple-maps,qt
+en = Already installed
+ru = Уже установлено
+uk = Уже встановлено
+
+[map_import_newer_installed]
+tags = android-app,apple-maps,qt
+en = A newer version is already installed.
+ru = Уже установлена более новая версия.
+uk = Уже встановлено новішу версію.
+
+[map_import_file_too_old]
+comment = %@ is the required map data date, formatted for the user's locale
+tags = android-app,apple-maps,qt
+en = This file is out of date. Get the map for %@.
+ru = Этот файл устарел. Нужна карта за %@.
+uk = Цей файл застарів. Потрібна мапа за %@.
+
+[map_import_app_too_old]
+tags = android-app,apple-maps,qt
+en = This file requires a newer version of Organic Maps. Check for an app update.
+ru = Для этого файла нужна более новая версия Organic Maps. Проверьте наличие обновлений.
+uk = Для цього файлу потрібна новіша версія Organic Maps. Перевірте наявність оновлень.
+
+[map_import_invalid_file]
+tags = android-app,apple-maps,qt
+en = Organic Maps couldn’t verify this file. Get a fresh copy for this version of the app.
+ru = Не удалось проверить файл. Получите новую копию для этой версии Organic Maps.
+uk = Не вдалося перевірити файл. Отримайте нову копію для цієї версії Organic Maps.
+
+[map_import_read_error]
+tags = android-app,apple-maps,qt
+en = Couldn’t read the file. Check that it’s available and try again.
+ru = Не удалось прочитать файл. Убедитесь, что он доступен, и повторите попытку.
+uk = Не вдалося прочитати файл. Переконайтеся, що він доступний, і повторіть спробу.
+
+[map_import_write_error]
+tags = android-app,apple-maps,qt
+en = Couldn’t save the file. Check your map storage and try again.
+ru = Не удалось сохранить файл. Проверьте хранилище карт и повторите попытку.
+uk = Не вдалося зберегти файл. Перевірте сховище мап і повторіть спробу.
+
+[map_import_no_space]
+tags = android-app,apple-maps,qt
+en = Not enough space to import this file. Free up some space and try again.
+ru = Недостаточно места для импорта файла. Освободите место и повторите попытку.
+uk = Недостатньо місця для імпорту файлу. Звільніть місце й повторіть спробу.
+
+[map_import_busy]
+tags = android-app,apple-maps,qt
+en = The file is in use. Try opening it again when the current operation finishes.
+ru = Файл занят. Откройте его снова после завершения текущей операции.
+uk = Файл використовується. Відкрийте його знову після завершення поточної операції.
+
+[map_import_routing_active]
+tags = android-app,apple-maps,qt
+en = Finish the current route before importing this map.
+ru = Перед импортом карты завершите текущий маршрут.
+uk = Перед імпортом мапи завершіть поточний маршрут.
+
+[map_import_cancelled]
+tags = android-app,apple-maps,qt
+en = Import canceled
+ru = Импорт отменён
+uk = Імпорт скасовано
+
+[map_import_update_app]
+tags = android-app,apple-maps,qt
+en = Update Organic Maps
+ru = Обновить Organic Maps
+uk = Оновити Organic Maps
+
+[map_import_delivery_failed]
+tags = qt
+en = Organic Maps is already running but isn’t responding. Try again in a moment.
+ru = Organic Maps уже запущено, но не отвечает. Повторите попытку чуть позже.
+uk = Organic Maps уже запущено, але програма не відповідає. Повторіть спробу трохи пізніше.
+
+[map_import_summary]
+comment = Counts of imported, skipped and failed files
+tags = android-app,apple-maps,qt
+en = %@ imported, %@ skipped, %@ failed
+ru = Импортировано: %@, пропущено: %@, ошибок: %@
+uk = Імпортовано: %@, пропущено: %@, помилок: %@
+
+[remove_unused_terrain]
+tags = android-app,apple-maps,qt
+en = Remove terrain without maps
+ru = Удалить рельеф без карт
+uk = Видалити рельєф без мап
+
+[remove_unused_terrain_confirm]
+comment = The placeholder includes the storage size and unit
+tags = android-app,apple-maps,qt
+en = Remove %@ of terrain data for areas with no installed maps?
+ru = Удалить данные рельефа (%@) для территорий без установленных карт?
+uk = Видалити дані рельєфу (%@) для територій без установлених мап?
+
+[map_import_build_instructions]
+tags = qt
+en = Build instructions
+ru = Инструкции по сборке
+uk = Інструкції зі збирання
