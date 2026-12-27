@@ -508,17 +508,30 @@ strings::UniString SettingsHandle::GetStreetNameAsKey(std::string_view name) con
   return GetStreetNameAsKey(NormalizeAndSimplifyString(name));
 }
 
-std::vector<strings::UniString> SettingsHandle::GetStreetSynonyms(strings::UniString const & token) const
+std::vector<strings::UniString> SettingsHandle::GetStreetSynonyms(strings::UniString const & token, bool isPrefix) const
 {
   std::vector<strings::UniString> result;
+  // A letter starts too many words, a result goes without it anyway.
+  if (isPrefix && token.size() < 2)
+    return result;
+
+  auto const matches = [&](strings::UniString const & name)
+  { return isPrefix ? strings::StartsWith(name, token) : name == token; };
+  // A key which the prefix starts itself is found by the prefix search: "улица" of "ул".
+  auto const add = [&](strings::UniString const & key)
+  {
+    if (!key.empty() && !(isPrefix && strings::StartsWith(key, token)))
+      result.push_back(key);
+  };
   for (auto const & settings : *this)
   {
-    auto const synonym = settings.m_streetSynonyms.find(token);
-    if (synonym != settings.m_streetSynonyms.end() && !synonym->key.empty())
-      result.push_back(synonym->key);
-    auto const querySynonym = settings.m_streetQuerySynonyms.find(token);
-    if (querySynonym != settings.m_streetQuerySynonyms.end())
-      result.insert(result.end(), querySynonym->second.begin(), querySynonym->second.end());
+    auto const & types = settings.m_streetSynonyms;
+    for (auto it = types.lower_bound(token); it != types.end() && matches(it->name); ++it)
+      add(it->key);
+    auto const & queryTypes = settings.m_streetQuerySynonyms;
+    for (auto it = queryTypes.lower_bound(token); it != queryTypes.end() && matches(it->first); ++it)
+      for (auto const & key : it->second)
+        add(key);
   }
   return result;
 }

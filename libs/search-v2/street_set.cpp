@@ -205,13 +205,9 @@ void StreetSet::Load()
   bool const isToken = IsToken();
   auto const & ctx = m_streetsCtx.GetSearchContext();
 
-  std::vector<StringT> synonyms;
-  if (isToken)
-  {
-    // - Use street-type synonyms only for full token match
-    // - Do not process errors in input "short" street tokens
-    synonyms = ctx.m_settings.GetStreetSynonyms(GetToken());
-  }
+  // The index keeps a street type by its key, "улица" of "көшесі", which no prefix of the type finds: a word in process
+  // takes the keys of the types which it starts, "276 Қапал көш".
+  auto synonyms = ctx.m_settings.GetStreetSynonyms(GetToken(), !isToken);
   synonyms.push_back(GetToken());
   std::sort(synonyms.begin(), synonyms.end());
   synonyms.erase(std::unique(synonyms.begin(), synonyms.end()), synonyms.end());
@@ -221,7 +217,7 @@ void StreetSet::Load()
   // which no key has may be a typo of the base word: "Banhofstraße".
   if (!LoadCompound(ctx, *this, m_IDs) || m_IDs.empty())
     for (auto const & token : synonyms)
-      ctx.m_streetPoiSearch.FillFidsContainer(token, isToken, m_IDs);
+      ctx.m_streetPoiSearch.FillFidsContainer(token, isToken || token != GetToken(), m_IDs);
 
   // A number names the streets of its ordinal too, "23 road" is "23rd Road", and an ordinal names the streets
   // of its number, "67th avenue" is "67 Avenue", a token in process too: the other form is a whole word of the

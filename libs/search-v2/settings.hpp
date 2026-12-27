@@ -121,7 +121,11 @@ public:
   /// @return Words that GetStreetNameAsKey stores for a direction token
   /// ("nw", "northwest" -> {"north", "west"}), empty for other tokens.
   std::vector<strings::UniString> GetDirectionWords(strings::UniString const & token) const;
-  std::vector<strings::UniString> GetStreetSynonyms(strings::UniString const & token) const;
+  /// @return The keys of the street types which the token abbreviates or names in another language, "street" of "st",
+  /// without the token itself.
+  /// @param[in] isPrefix  Of the types which the token starts, from two letters on: "улица" of "көш" and of "көшесі",
+  /// nothing of "ул", which starts its key.
+  std::vector<strings::UniString> GetStreetSynonyms(strings::UniString const & token, bool isPrefix = false) const;
   /// @return The street types which the token names, sorted: "str" -> {"strasse", "street"}, "street" -> {"street"},
   /// empty for a token which is no street type.
   std::vector<strings::UniString> GetStreetKeys(strings::UniString const & token) const;

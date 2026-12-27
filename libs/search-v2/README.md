@@ -661,7 +661,9 @@ type and not as a word, so "sankt wendeler straße" does not find "St. Wendeler 
 are the ones of the v1 search (`PreprocessBeforeTokenization`): "м-н" is "микрорайон", "пр-т" is
 "проспект", one token of the normalized word. Street types reuse
 `street_synonyms`; ambiguous abbreviations use `street_query_synonyms`, which
-accepts one or several expansions without changing indexed keys. Direction
+accepts one or several expansions without changing indexed keys. A word in process takes the
+keys of the types which it starts and which no prefix of it finds (`SettingsHandle::GetStreetSynonyms`):
+"276 Қапал көш" is at "Қапал көшесі", which the index has as "улица", and "1415 Ocean pk" at "Ocean Parkway". Direction
 rules remain in `direction_aliases`. Russian, Belarusian and Ukrainian forms
 belong to their own language settings.
 
