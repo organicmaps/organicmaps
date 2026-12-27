@@ -77,6 +77,22 @@ UNIT_CLASS_TEST(SearchEditedFeaturesTest, NonamePoi)
   }
 }
 
+UNIT_CLASS_TEST(SearchEditedFeaturesTest, CategoryMatchesEditedUncategorizedSubtype)
+{
+  TestPOI parking({0, 0}, "", "en");
+  parking.SetTypes({{"amenity", "parking", "underground", "fee"}});
+
+  auto const countryId = BuildCountry("Wonderland", [&](TestMwmBuilder & builder) { builder.Add(parking); });
+  SetViewport({-0.5, -0.5, 0.5, 0.5});
+  Rules const rules = {ExactMatch(countryId, parking)};
+  TEST(CategoryMatch("Parking ", rules), ());
+
+  EditFeature({countryId, 0},
+              [](osm::EditableMapObject & emo) { emo.SetName("Edited", StringUtf8Multilang::kEnglishCode); });
+  TEST(ResultsMatch("Parking ", rules), ());
+  TEST(CategoryMatch("Parking ", rules), ());
+}
+
 UNIT_CLASS_TEST(SearchEditedFeaturesTest, SearchInViewport)
 {
   TestCity city(m2::PointD(0, 0), "Canterlot", "default", 100 /* rank */);

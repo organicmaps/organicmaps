@@ -92,30 +92,12 @@ template <class FnT>
 void GetCategoryTypes(CategoriesHolder const & categories, std::pair<int, int> scaleRange,
                       feature::TypesHolder const & types, FnT const & fn)
 {
-  for (uint32_t t : types)
+  scaleRange.second = scales::PatchMaxDrawableScale(scaleRange.second);
+  for (auto const type : types)
   {
-    // Truncate |t| up to 2 levels and choose the best category match to find explicit category if
-    // any and not distinguish types like highway-primary-bridge and highway-primary-tunnel or
-    // amenity-parking-fee and amenity-parking-underground-fee if we do not have such explicit
-    // categories.
-
-    for (uint8_t level = ftype::GetLevel(t); level >= 2; --level)
-    {
-      ftype::TruncValue(t, level);
-      if (categories.IsTypeExist(t))
-        break;
-    }
-
-    // Only categorized types will be added to index.
-    if (!categories.IsTypeExist(t))
-      continue;
-
-    // Drawable scale must be normalized to indexer scales.
-    scaleRange.second = scales::PatchMaxDrawableScale(scaleRange.second);
-
-    // Index only those types that are visible.
-    if (feature::IsVisibleInRange(t, scaleRange))
-      fn(t);
+    auto const category = categories.GetCategoryType(type);
+    if (category != Classificator::INVALID_TYPE && feature::IsVisibleInRange(category, scaleRange))
+      fn(category);
   }
 }
 

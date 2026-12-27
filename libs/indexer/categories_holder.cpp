@@ -293,6 +293,18 @@ bool CategoriesHolder::IsTypeExist(uint32_t type) const
   return range.first != range.second;
 }
 
+uint32_t CategoriesHolder::GetCategoryType(uint32_t type) const
+{
+  // Use the nearest explicit category. A two-level type never inherits from its top-level family.
+  while (!IsTypeExist(type))
+  {
+    if (ftype::GetLevel(type) <= 2)
+      return Classificator::INVALID_TYPE;
+    ftype::PopValue(type);
+  }
+  return type;
+}
+
 // static
 int8_t CategoriesHolder::MapLocaleToInteger(std::string_view locale)
 {

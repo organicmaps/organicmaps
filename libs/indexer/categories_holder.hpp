@@ -144,6 +144,9 @@ public:
   Trie const & GetNameToTypesTrie() const { return m_name2type; }
   bool IsTypeExist(uint32_t type) const;
 
+  /// Search index key for a raw feature type, or Classificator::INVALID_TYPE if uncategorized.
+  uint32_t GetCategoryType(uint32_t type) const;
+
   void Swap(CategoriesHolder & r)
   {
     m_type2cat.swap(r.m_type2cat);
