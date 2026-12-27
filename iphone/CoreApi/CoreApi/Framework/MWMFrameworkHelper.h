@@ -55,7 +55,6 @@ NS_SWIFT_NAME(FrameworkHelper)
 + (void)setMapFontScaleFactor:(double)scaleFactor;
 + (void)setTheme:(MWMTheme)theme;
 + (MWMDayTime)daytimeAtLocation:(nullable CLLocation *)location;
-+ (void)createFramework;
 /// Returns YES after the C++ Framework was destroyed during app termination.
 + (BOOL)isFrameworkDestroyed;
 + (MWMMarkID)invalidBookmarkId;

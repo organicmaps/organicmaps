@@ -91,11 +91,6 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
   }
 }
 
-+ (void)createFramework
-{
-  UNUSED_VALUE(GetFramework());
-}
-
 + (BOOL)isFrameworkDestroyed
 {
   return IsFrameworkDestroyed();

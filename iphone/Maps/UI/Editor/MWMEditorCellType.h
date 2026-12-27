@@ -5,14 +5,8 @@
 using MetadataID = feature::Metadata::EType;
 enum MWMEditorCellType
 {
-  MWMEditorCellTypeCoordinate = MetadataID::FMD_COUNT + 1,
-  MWMEditorCellTypeBookmark,
-  MWMEditorCellTypeEditButton,
-  MWMEditorCellTypeAddBusinessButton,
-  MWMEditorCellTypeAddPlaceButton,
-  MWMEditorCellTypeReportButton,
+  MWMEditorCellTypeReportButton = MetadataID::FMD_COUNT + 1,
   MWMEditorCellTypeCategory,
-  MWMEditorCellTypeName,
   MWMEditorCellTypeAdditionalName,
   MWMEditorCellTypeAddAdditionalName,
   MWMEditorCellTypeAddAdditionalNamePlaceholder,

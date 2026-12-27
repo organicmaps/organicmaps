@@ -1,12 +1,8 @@
-#import "MWMEditorCommon.h"
-#import "MWMTableViewCell.h"
+#import "MWMEditorTextTableViewCell.h"
 
-@interface MWMEditorAdditionalNameTableViewCell : MWMTableViewCell
+@interface MWMEditorAdditionalNameTableViewCell : MWMEditorTextFieldCell
 
-@property(nonatomic, readonly) NSInteger code;
-
-- (void)configWithDelegate:(id<MWMEditorAdditionalName>)delegate
-                  langCode:(NSInteger)langCode
+- (void)configWithDelegate:(id<MWMEditorCellProtocol>)delegate
                   langName:(NSString *)langName
                       name:(NSString *)name
               errorMessage:(NSString *)errorMessage

@@ -28,9 +28,6 @@
 
 #import "../../../private.h"
 
-extern NSString * const kMap2FBLoginSegue = @"Map2FBLogin";
-extern NSString * const kMap2GoogleLoginSegue = @"Map2GoogleLogin";
-
 static CGFloat kPlacePageCompactWidth = 350;
 static CGFloat const kPlacePageLeadingOffset = 20;
 static CGFloat const kPlacePageTabletTopInset = 20;

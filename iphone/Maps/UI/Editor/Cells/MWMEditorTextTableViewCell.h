@@ -2,7 +2,19 @@
 
 @protocol MWMEditorCellProtocol;
 
-@interface MWMEditorTextTableViewCell : MWMTableViewCell
+@interface MWMEditorTextFieldCell : MWMTableViewCell <UITextFieldDelegate>
+
+- (void)configWithDelegate:(id<MWMEditorCellProtocol>)delegate
+                      text:(NSString *)text
+              errorMessage:(NSString *)errorMessage
+                   isValid:(BOOL)isValid
+              keyboardType:(UIKeyboardType)keyboardType;
+
+@property(weak, nonatomic, readonly) IBOutlet UITextField * textField;
+
+@end
+
+@interface MWMEditorTextTableViewCell : MWMEditorTextFieldCell
 
 - (void)configWithDelegate:(id<MWMEditorCellProtocol>)delegate
                       icon:(UIImage *)icon
@@ -19,7 +31,5 @@
                    isValid:(BOOL)isValid
               keyboardType:(UIKeyboardType)keyboardType
             capitalization:(UITextAutocapitalizationType)capitalization;
-
-@property(weak, nonatomic, readonly) IBOutlet UITextField * textField;
 
 @end

@@ -83,40 +83,6 @@ Class cellClass(MWMEditorCellID cellType)
   return it->second;
 }
 
-void cleanupAdditionalLanguages(std::vector<osm::LocalizedName> const & names,
-                                std::vector<NSInteger> & newAdditionalLanguages)
-{
-  base::EraseIf(newAdditionalLanguages, [&names](NSInteger x)
-  {
-    auto it = find_if(names.begin(), names.end(), [x](osm::LocalizedName const & name) { return name.m_code == x; });
-    return it != names.end();
-  });
-}
-
-std::vector<MWMEditorCellID> cellsForAdditionalNames(osm::NamesDataSource const & ds,
-                                                     std::vector<NSInteger> const & newAdditionalLanguages,
-                                                     BOOL showAdditionalNames)
-{
-  std::vector<MWMEditorCellID> res;
-  auto const allNamesSize = ds.names.size() + newAdditionalLanguages.size();
-  if (allNamesSize != 0)
-  {
-    if (showAdditionalNames)
-    {
-      res.insert(res.begin(), allNamesSize, MWMEditorCellTypeAdditionalName);
-    }
-    else
-    {
-      auto const mandatoryNamesCount = ds.mandatoryNamesCount;
-      res.insert(res.begin(), mandatoryNamesCount, MWMEditorCellTypeAdditionalName);
-      if (allNamesSize > mandatoryNamesCount)
-        res.push_back(MWMEditorCellTypeAddAdditionalNamePlaceholder);
-    }
-  }
-  res.push_back(MWMEditorCellTypeAddAdditionalName);
-  return res;
-}
-
 void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITableView * tv)
 {
   for (auto const c : cells)
@@ -134,11 +100,11 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
                                        MWMStreetEditorProtocol,
                                        MWMObjectsCategorySelectorDelegate,
                                        MWMNoteCellDelegate,
-                                       MWMEditorAdditionalName,
                                        MWMButtonCellDelegate,
                                        MWMEditorAdditionalNamesProtocol>
 
-@property(nonatomic) NSMutableArray<NSIndexPath *> * invalidCells;
+// Field positions stay fixed for this object. Additional languages only append, even when their rows are hidden.
+@property(nonatomic) NSMutableDictionary<NSIndexPath *, NSString *> * invalidDrafts;
 @property(nonatomic) MWMEditorAdditionalNamesHeader * additionalNamesHeader;
 @property(nonatomic) MWMEditorNotesFooter * notesFooter;
 @property(copy, nonatomic) NSString * note;
@@ -154,7 +120,8 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   std::vector<MWMEditorSection> m_sections;
   std::map<MWMEditorSection, std::vector<MWMEditorCellID>> m_cells;
   osm::EditableMapObject m_mapObject;
-  std::vector<NSInteger> m_newAdditionalLanguages;
+  std::vector<int8_t> m_nameLanguages;
+  size_t m_mandatoryNamesCount;
 }
 
 - (void)viewDidLoad
@@ -169,7 +136,6 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   auto const & fid = m_mapObject.GetID();
   self.featureStatus = osm::Editor::Instance().GetFeatureStatus(fid.m_mwmId, fid.m_index);
   self.isFeatureUploaded = osm::Editor::Instance().IsFeatureUploaded(fid.m_mwmId, fid.m_index);
-  m_newAdditionalLanguages.clear();
   if (self.isCreating)
   {
     self.navigationItem.leftBarButtonItem =
@@ -186,6 +152,7 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
 
 - (void)contentSizeCategoryDidChange
 {
+  [self.view endEditing:YES];
   self.additionalNamesHeader = nil;
   self.notesFooter = nil;
   [self.tableView reloadData];
@@ -227,23 +194,27 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
 
 #pragma mark - Actions
 
-- (void)onSave
+- (BOOL)validateForm
 {
   if (![self.view endEditing:YES])
-  {
-    NSAssert(false, @"We can't save map object because one of text fields can't apply it's text!");
-    return;
-  }
+    return NO;
+  if (!self.invalidDrafts.count)
+    return YES;
 
-  if (self.invalidCells.count)
-  {
-    NSIndexPath * ip = self.invalidCells.firstObject;
-    MWMEditorTextTableViewCell * cell = [self.tableView cellForRowAtIndexPath:ip];
-    [cell.textField becomeFirstResponder];
-    return;
-  }
+  NSIndexPath * ip = [self.invalidDrafts.allKeys sortedArrayUsingSelector:@selector(compare:)].firstObject;
+  if (m_sections[ip.section] == MWMEditorSectionAdditionalNames && ip.row >= m_mandatoryNamesCount &&
+      !self.showAdditionalNames)
+    self.showAdditionalNames = YES;
+  [self.tableView scrollToRowAtIndexPath:ip atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
+  [self.tableView layoutIfNeeded];
+  MWMEditorTextFieldCell * cell = [self.tableView cellForRowAtIndexPath:ip];
+  [cell.textField becomeFirstResponder];
+  return NO;
+}
 
-  if ([self showPersonalInfoWarningAlertIfNeeded])
+- (void)onSave
+{
+  if (![self validateForm] || [self showPersonalInfoWarningAlertIfNeeded])
     return;
 
   auto & f = GetFramework();
@@ -287,6 +258,8 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
       self.showAdditionalNames = !self.showAdditionalNames;
     }];
   }
+  [_additionalNamesHeader setShowAdditionalNames:self.showAdditionalNames];
+  [_additionalNamesHeader setAdditionalNamesVisible:m_nameLanguages.size() > m_mandatoryNamesCount];
   return _additionalNamesHeader;
 }
 
@@ -301,22 +274,25 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
 
 #pragma mark - Properties
 
+- (void)configureNameRows
+{
+  auto & cells = m_cells[MWMEditorSectionAdditionalNames];
+  cells.assign(self.showAdditionalNames ? m_nameLanguages.size() : m_mandatoryNamesCount,
+               MWMEditorCellTypeAdditionalName);
+  if (!self.showAdditionalNames && m_nameLanguages.size() > m_mandatoryNamesCount)
+    cells.push_back(MWMEditorCellTypeAddAdditionalNamePlaceholder);
+  cells.push_back(MWMEditorCellTypeAddAdditionalName);
+}
+
 - (void)setShowAdditionalNames:(BOOL)showAdditionalNames
 {
+  [self.view endEditing:YES];
   _showAdditionalNames = showAdditionalNames;
-  [self.additionalNamesHeader setShowAdditionalNames:showAdditionalNames];
-  [self configTable];
-  auto const additionalNamesSectionIt = find(m_sections.begin(), m_sections.end(), MWMEditorSectionAdditionalNames);
-  if (additionalNamesSectionIt == m_sections.end())
-  {
-    [self.tableView reloadData];
-  }
-  else
-  {
-    auto const sectionIndex = distance(m_sections.begin(), additionalNamesSectionIt);
-    [self.tableView reloadSections:[[NSIndexSet alloc] initWithIndex:sectionIndex]
-                  withRowAnimation:UITableViewRowAnimationAutomatic];
-  }
+  [self configureNameRows];
+  auto const it = std::ranges::find(m_sections, MWMEditorSectionAdditionalNames);
+  ASSERT(it != m_sections.end(), ());
+  [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:it - m_sections.begin()]
+                withRowAnimation:UITableViewRowAnimationNone];
 }
 
 - (void)configTable
@@ -327,7 +303,8 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   self.tableView.sectionFooterHeight = UITableViewAutomaticDimension;
   self.tableView.estimatedSectionFooterHeight = kDefaultFooterHeight;
 
-  self.invalidCells = [NSMutableArray array];
+  self.invalidDrafts = [NSMutableDictionary dictionary];
+  m_nameLanguages.clear();
   m_sections.clear();
   m_cells.clear();
 
@@ -343,18 +320,18 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   { return mid == MetadataID::FMD_POSTCODE || mid == MetadataID::FMD_BUILDING_LEVELS; }),
       editableProperties.end());
   BOOL const isCreating = self.isCreating;
-  BOOL const showNotesToOSMEditors = YES;
 
   if (isNameEditable)
   {
     auto const ds = m_mapObject.GetNamesDataSource();
-    auto const & localizedNames = ds.names;
-    cleanupAdditionalLanguages(localizedNames, m_newAdditionalLanguages);
-    auto const cells = cellsForAdditionalNames(ds, m_newAdditionalLanguages, self.showAdditionalNames);
+    m_mandatoryNamesCount = ds.mandatoryNamesCount;
+    for (auto const & name : ds.names)
+      m_nameLanguages.push_back(name.m_code);
     m_sections.push_back(MWMEditorSectionAdditionalNames);
-    m_cells[MWMEditorSectionAdditionalNames] = cells;
-    registerCellsForTableView(cells, self.tableView);
-    [self.additionalNamesHeader setAdditionalNamesVisible:cells.size() > ds.mandatoryNamesCount + 1];
+    [self configureNameRows];
+    registerCellsForTableView({MWMEditorCellTypeAdditionalName, MWMEditorCellTypeAddAdditionalNamePlaceholder,
+                               MWMEditorCellTypeAddAdditionalName},
+                              self.tableView);
   }
 
   if (isAddressEditable)
@@ -375,12 +352,9 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
     registerCellsForTableView(v, self.tableView);
   }
 
-  if (showNotesToOSMEditors)
-  {
-    m_sections.push_back(MWMEditorSectionNote);
-    m_cells[MWMEditorSectionNote] = kSectionNoteCellTypes;
-    registerCellsForTableView(kSectionNoteCellTypes, self.tableView);
-  }
+  m_sections.push_back(MWMEditorSectionNote);
+  m_cells[MWMEditorSectionNote] = kSectionNoteCellTypes;
+  registerCellsForTableView(kSectionNoteCellTypes, self.tableView);
 
   if (isCreating)
     return;
@@ -406,44 +380,38 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
                       icon:(NSString *)icon
                placeholder:(NSString * _Nonnull)name
               errorMessage:(NSString * _Nonnull)error
-                   isValid:(BOOL)isValid
+               invalidText:(NSString *)invalidText
               keyboardType:(UIKeyboardType)keyboard
 {
-  MWMEditorTextTableViewCell * tCell = static_cast<MWMEditorTextTableViewCell *>(cell);
-  [tCell configWithDelegate:self
-                       icon:[UIImage imageNamed:icon]
-                       text:ToNSString(m_mapObject.GetMetadata(static_cast<MetadataID>(cellID)))
-                placeholder:name
-               errorMessage:error
-                    isValid:isValid
-               keyboardType:keyboard
-             capitalization:UITextAutocapitalizationTypeNone];
-}
-
-- (void)configSocialContactCell:(UITableViewCell * _Nonnull)cell
-                         cellID:(MWMEditorCellID)cellID
-                           icon:(NSString * _Nonnull)icon
-                    placeholder:(NSString * _Nonnull)name
-{
-  MetadataID metaId = static_cast<MetadataID>(cellID);
-  NSAssert(osm::isSocialContactTag(metaId), @"Expected a social contact metadata type");
-  NSString * value = ToNSString(m_mapObject.GetMetadata(metaId));
-  if ([value containsString:@"/"])
-    value = ToNSString(osm::socialContactToURL(metaId, [value UTF8String]));
-
+  auto const metadata = static_cast<MetadataID>(cellID);
+  NSString * value = invalidText ?: ToNSString(m_mapObject.GetMetadata(metadata));
+  if (!invalidText && osm::isSocialContactTag(metadata) && [value containsString:@"/"])
+    value = ToNSString(osm::socialContactToURL(metadata, value.UTF8String));
   MWMEditorTextTableViewCell * tCell = static_cast<MWMEditorTextTableViewCell *>(cell);
   [tCell configWithDelegate:self
                        icon:[UIImage imageNamed:icon]
                        text:value
                 placeholder:name
-               keyboardType:UIKeyboardTypeURL
+               errorMessage:error
+                    isValid:invalidText == nil
+               keyboardType:keyboard
              capitalization:UITextAutocapitalizationTypeNone];
 }
 
 - (void)fillCell:(UITableViewCell * _Nonnull)cell atIndexPath:(NSIndexPath * _Nonnull)indexPath
 {
-  BOOL const isValid = ![self.invalidCells containsObject:indexPath];
+  NSString * invalidText = self.invalidDrafts[indexPath];
   MWMEditorCellID const cellID = [self cellTypeForIndexPath:indexPath];
+  auto const configureLink = [&](NSString * icon, NSString * placeholder)
+  {
+    [self configTextViewCell:cell
+                      cellID:cellID
+                        icon:icon
+                 placeholder:placeholder
+                errorMessage:L(@"error_enter_correct_web")
+                 invalidText:invalidText
+                keyboardType:UIKeyboardTypeURL];
+  };
   switch (cellID)
   {
   case MWMEditorCellTypeCategory:
@@ -464,32 +432,12 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
                         icon:@"ic_placepage_phone_number"
                  placeholder:L(@"phone")
                 errorMessage:L(@"error_enter_correct_phone")
-                     isValid:isValid
+                 invalidText:invalidText
                 keyboardType:UIKeyboardTypeNamePhonePad];
     break;
   }
-  case MetadataID::FMD_WEBSITE:
-  {
-    [self configTextViewCell:cell
-                      cellID:cellID
-                        icon:@"ic_placepage_website"
-                 placeholder:L(@"website")
-                errorMessage:L(@"error_enter_correct_web")
-                     isValid:isValid
-                keyboardType:UIKeyboardTypeURL];
-    break;
-  }
-  case MetadataID::FMD_WEBSITE_MENU:
-  {
-    [self configTextViewCell:cell
-                      cellID:cellID
-                        icon:@"ic_placepage_website_menu"
-                 placeholder:L(@"website_menu")
-                errorMessage:L(@"error_enter_correct_web")
-                     isValid:isValid
-                keyboardType:UIKeyboardTypeURL];
-    break;
-  }
+  case MetadataID::FMD_WEBSITE: configureLink(@"ic_placepage_website", L(@"website")); break;
+  case MetadataID::FMD_WEBSITE_MENU: configureLink(@"ic_placepage_website_menu", L(@"website_menu")); break;
   case MetadataID::FMD_EMAIL:
   {
     [self configTextViewCell:cell
@@ -497,7 +445,7 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
                         icon:@"ic_placepage_email"
                  placeholder:L(@"email")
                 errorMessage:L(@"error_enter_correct_email")
-                     isValid:isValid
+                 invalidText:invalidText
                 keyboardType:UIKeyboardTypeEmailAddress];
     break;
   }
@@ -532,38 +480,16 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   case MWMEditorCellTypeAdditionalName:
   {
     MWMEditorAdditionalNameTableViewCell * tCell = static_cast<MWMEditorAdditionalNameTableViewCell *>(cell);
-    auto const & localizedNames = m_mapObject.GetNamesDataSource().names;
-    if (indexPath.row < localizedNames.size())
-    {
-      osm::LocalizedName const & name = localizedNames[indexPath.row];
-      NSString * langName = indexPath.row == StringUtf8Multilang::kDefaultCode ? L(@"editor_default_language_hint")
-                                                                               : ToNSString(name.m_langName);
-      [tCell configWithDelegate:self
-                       langCode:name.m_code
-                       langName:langName
-                           name:@(name.m_name.c_str())
-                   errorMessage:L(@"error_enter_correct_name")
-                        isValid:isValid
-                   keyboardType:UIKeyboardTypeDefault];
-    }
-    else
-    {
-      NSInteger const newAdditionalNameIndex = indexPath.row - localizedNames.size();
-      NSInteger const langCode = m_newAdditionalLanguages[newAdditionalNameIndex];
-
-      std::string name;
-      // Default name can be changed in advanced mode.
-      if (langCode == StringUtf8Multilang::kDefaultCode)
-        name = m_mapObject.GetDefaultName();
-
-      [tCell configWithDelegate:self
-                       langCode:langCode
-                       langName:ToNSString(StringUtf8Multilang::GetLangNameByCode(langCode))
-                           name:@(name.c_str())
-                   errorMessage:L(@"error_enter_correct_name")
-                        isValid:isValid
-                   keyboardType:UIKeyboardTypeDefault];
-    }
+    auto const code = m_nameLanguages[indexPath.row];
+    NSString * langName = code == StringUtf8Multilang::kDefaultCode
+                            ? L(@"editor_default_language_hint")
+                            : ToNSString(StringUtf8Multilang::GetLangNameByCode(code));
+    [tCell configWithDelegate:self
+                     langName:langName
+                         name:invalidText ?: ToNSString(m_mapObject.GetNameMultilang().Get(code))
+                 errorMessage:L(@"error_enter_correct_name")
+                      isValid:invalidText == nil
+                 keyboardType:UIKeyboardTypeDefault];
     break;
   }
   case MWMEditorCellTypeAddAdditionalName:
@@ -586,10 +512,10 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
     MWMEditorTextTableViewCell * tCell = static_cast<MWMEditorTextTableViewCell *>(cell);
     [tCell configWithDelegate:self
                          icon:nil
-                         text:@(m_mapObject.GetHouseNumber().c_str())
+                         text:invalidText ?: @(m_mapObject.GetHouseNumber().c_str())
                   placeholder:L(@"house_number")
                  errorMessage:L(@"error_enter_correct_house_number")
-                      isValid:isValid
+                      isValid:invalidText == nil
                  keyboardType:UIKeyboardTypeDefault
                capitalization:UITextAutocapitalizationTypeNone];
     break;
@@ -601,7 +527,7 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
                         icon:nil
                  placeholder:L(@"editor_zip_code")
                 errorMessage:L(@"error_enter_correct_zip_code")
-                     isValid:isValid
+                 invalidText:invalidText
                 keyboardType:UIKeyboardTypeDefault];
     static_cast<MWMEditorTextTableViewCell *>(cell).textField.autocapitalizationType =
         UITextAutocapitalizationTypeAllCharacters;
@@ -618,7 +544,7 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
                         icon:nil
                  placeholder:placeholder
                 errorMessage:errorMessage
-                     isValid:isValid
+                 invalidText:invalidText
                 keyboardType:UIKeyboardTypeNumberPad];
     break;
   }
@@ -629,7 +555,7 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
                         icon:@"ic_placepage_level"
                  placeholder:L(@"editor_level")
                 errorMessage:L(@"error_enter_correct_level")
-                     isValid:isValid
+                 invalidText:invalidText
                 keyboardType:UIKeyboardTypeNumbersAndPunctuation];
     break;
   }
@@ -672,31 +598,11 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
                                   m_mapObject.GetMetadata(feature::Metadata::FMD_OUTDOOR_SEATING))];
     break;
   }
-  case MetadataID::FMD_CONTACT_FACEBOOK:
-  {
-    [self configSocialContactCell:cell cellID:cellID icon:@"ic_placepage_facebook" placeholder:@"Facebook"];
-    break;
-  }
-  case MetadataID::FMD_CONTACT_INSTAGRAM:
-  {
-    [self configSocialContactCell:cell cellID:cellID icon:@"ic_placepage_instagram" placeholder:@"Instagram"];
-    break;
-  }
-  case MetadataID::FMD_CONTACT_TWITTER:
-  {
-    [self configSocialContactCell:cell cellID:cellID icon:@"ic_placepage_twitter" placeholder:@"X (Twitter)"];
-    break;
-  }
-  case MetadataID::FMD_CONTACT_VK:
-  {
-    [self configSocialContactCell:cell cellID:cellID icon:@"ic_placepage_vk" placeholder:@"VK"];
-    break;
-  }
-  case MetadataID::FMD_CONTACT_LINE:
-  {
-    [self configSocialContactCell:cell cellID:cellID icon:@"ic_placepage_line" placeholder:@"LINE"];
-    break;
-  }
+  case MetadataID::FMD_CONTACT_FACEBOOK: configureLink(@"ic_placepage_facebook", @"Facebook"); break;
+  case MetadataID::FMD_CONTACT_INSTAGRAM: configureLink(@"ic_placepage_instagram", @"Instagram"); break;
+  case MetadataID::FMD_CONTACT_TWITTER: configureLink(@"ic_placepage_twitter", @"X (Twitter)"); break;
+  case MetadataID::FMD_CONTACT_VK: configureLink(@"ic_placepage_vk", @"VK"); break;
+  case MetadataID::FMD_CONTACT_LINE: configureLink(@"ic_placepage_line", @"LINE"); break;
   case MWMEditorCellTypeNote:
   {
     MWMNoteCell * tCell = static_cast<MWMNoteCell *>(cell);
@@ -761,7 +667,7 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
 {
   [tableView deselectRowAtIndexPath:indexPath animated:YES];
   if ([self cellTypeForIndexPath:indexPath] == MWMEditorCellTypeAddAdditionalName)
-    [self editAdditionalNameLanguage:NSNotFound];
+    [self performSegueWithIdentifier:kAdditionalNamesEditorSegue sender:nil];
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
@@ -797,11 +703,8 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   case MWMEditorSectionAddress:
   case MWMEditorSectionCategory:
   case MWMEditorSectionAdditionalNames:
-  case MWMEditorSectionButton: return nil;
-  case MWMEditorSectionDetails:
-    if (find(m_sections.begin(), m_sections.end(), MWMEditorSectionNote) == m_sections.end())
-      return self.notesFooter;
-    return nil;
+  case MWMEditorSectionButton:
+  case MWMEditorSectionDetails: return nil;
   case MWMEditorSectionNote: return self.notesFooter;
   }
 }
@@ -829,14 +732,6 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   [self performSegueWithIdentifier:kOpeningHoursEditorSegue sender:nil];
 }
 
-- (void)markCellAsInvalid:(NSIndexPath *)indexPath
-{
-  if (![self.invalidCells containsObject:indexPath])
-    [self.invalidCells addObject:indexPath];
-
-  [self.tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationFade];
-}
-
 #pragma mark - MWMNoteCellDelegate
 
 - (void)cell:(MWMNoteCell *)cell didChangeSizeAndText:(NSString *)text
@@ -854,66 +749,56 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
 {
   self.note = text;
 }
-#pragma mark - MWMEditorAdditionalName
-
-- (void)editAdditionalNameLanguage:(NSInteger)selectedLangCode
-{
-  [self performSegueWithIdentifier:kAdditionalNamesEditorSegue sender:@(selectedLangCode)];
-}
 
 #pragma mark - MWMEditorAdditionalNamesProtocol
 
-- (void)addAdditionalName:(NSInteger)languageIndex
+- (void)addAdditionalName:(int8_t)languageIndex
 {
-  m_newAdditionalLanguages.push_back(languageIndex);
+  m_nameLanguages.push_back(languageIndex);
   self.showAdditionalNames = YES;
-  auto additionalNamesSectionIt = find(m_sections.begin(), m_sections.end(), MWMEditorSectionAdditionalNames);
-  assert(additionalNamesSectionIt != m_sections.end());
-  auto const section = distance(m_sections.begin(), additionalNamesSectionIt);
-  NSInteger const row = [self tableView:self.tableView numberOfRowsInSection:section];
-  assert(row > 0);
-  NSIndexPath * indexPath = [NSIndexPath indexPathForRow:row - 1 inSection:section];
+  auto const section = std::ranges::find(m_sections, MWMEditorSectionAdditionalNames) - m_sections.begin();
+  NSIndexPath * indexPath = [NSIndexPath indexPathForRow:m_nameLanguages.size() - 1 inSection:section];
   [self.tableView scrollToRowAtIndexPath:indexPath atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
 }
 
 #pragma mark - MWMEditorCellProtocol
 
-- (void)tryToChangeInvalidStateForCell:(MWMTableViewCell *)cell
+- (void)editorCellDidHideError
 {
-  [self.tableView update:^{
-    NSIndexPath * indexPath = [self.tableView indexPathForCell:cell];
-    [self.invalidCells removeObject:indexPath];
-  }];
+  [self.tableView refresh];
 }
 
-- (void)cell:(MWMTableViewCell *)cell changedText:(NSString *)changeText
+- (void)cell:(UITableViewCell *)cell changedText:(NSString *)changeText
 {
-  NSAssert(changeText != nil, @"String can't be nil!");
+  // A text field can resign first responder offscreen, where indexPathForCell: returns nil.
   NSIndexPath * indexPath = [self.tableView indexPathForRowAtPoint:cell.center];
+  NSAssert(indexPath, @"Edited field must belong to this form");
   MWMEditorCellID const cellType = [self cellTypeForIndexPath:indexPath];
   std::string val = changeText.UTF8String;
-  BOOL isFieldValid = YES;
+  bool valid;
   switch (cellType)
   {
   case MWMEditorCellTypeBuilding:
-    m_mapObject.SetHouseNumber(val);
-    isFieldValid = osm::EditableMapObject::ValidateHouseNumber(val);
+    valid = osm::EditableMapObject::ValidateHouseNumber(val);
+    if (valid)
+      m_mapObject.SetHouseNumber(val);
     break;
   case MWMEditorCellTypeAdditionalName:
-    isFieldValid = osm::EditableMapObject::ValidateName(val);
-    if (isFieldValid)
-      m_mapObject.SetName(val, static_cast<MWMEditorAdditionalNameTableViewCell *>(cell).code);
+    valid = osm::EditableMapObject::ValidateName(val);
+    if (valid)
+      m_mapObject.SetName(val, m_nameLanguages[indexPath.row]);
     break;
   default:
     auto const metadataID = static_cast<MetadataID>(cellType);
     ASSERT_LESS(metadataID, MetadataID::FMD_COUNT, ());
-    isFieldValid = osm::EditableMapObject::IsValidMetadata(metadataID, val) ? YES : NO;
-    m_mapObject.SetMetadata(metadataID, std::move(val));
+    valid = osm::EditableMapObject::IsValidMetadata(metadataID, val);
+    if (valid)
+      m_mapObject.SetMetadata(metadataID, std::move(val));
     break;
   }
-
-  if (!isFieldValid)
-    [self markCellAsInvalid:indexPath];
+  self.invalidDrafts[indexPath] = valid ? nil : changeText;
+  if (!valid)
+    [self.tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone];
 }
 
 - (void)cell:(UITableViewCell *)cell changeSwitch:(BOOL)changeSwitch
@@ -1102,9 +987,7 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   else if ([segue.identifier isEqualToString:kAdditionalNamesEditorSegue])
   {
     MWMEditorAdditionalNamesTableViewController * dvc = segue.destinationViewController;
-    [dvc configWithDelegate:self
-                               name:m_mapObject.GetNameMultilang()
-        additionalSkipLanguageCodes:m_newAdditionalLanguages];
+    [dvc configWithDelegate:self excludedLanguages:m_nameLanguages];
   }
 }
 
