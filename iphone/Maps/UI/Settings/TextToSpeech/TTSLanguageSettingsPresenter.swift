@@ -36,7 +36,7 @@ final class TTSLanguageSettingsPresenter {
                                  detail: voice?.title,
                                  kind: .preview(isSelected: language == state.currentLanguage,
                                                 isPlaying: voice != nil && voice == state.playingVoice,
-                                                showsDisclosure: state.voiceCounts[language] ?? 0 > 1))
+                                                showsDisclosure: state.languagesWithMultipleVoices.contains(language)))
   }
 }
 

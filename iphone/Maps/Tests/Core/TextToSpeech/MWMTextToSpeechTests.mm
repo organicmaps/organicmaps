@@ -50,7 +50,10 @@
   for (MWMTTSLanguage * language in languages)
   {
     XCTAssertGreaterThan(language.title.length, 0, @"%@ has no name", language.code);
-    XCTAssertGreaterThan([MWMTextToSpeech voicesForLanguage:language].count, 0, @"%@ has no voice", language.code);
+    BOOL const hasAlternatives = [MWMTextToSpeech hasMultipleVoicesForLanguage:language];
+    NSUInteger const count = [MWMTextToSpeech voicesForLanguage:language].count;
+    XCTAssertGreaterThan(count, 0, @"%@ has no voice", language.code);
+    XCTAssertEqual(hasAlternatives, count > 1, @"%@", language.code);
     XCTAssertNotNil([MWMTextToSpeech bestVoiceForLanguage:language], @"%@ has no best voice", language.code);
   }
 }
@@ -283,6 +286,7 @@
   NSArray<MWMTTSVoice *> * listed = [MWMTextToSpeech voicesForLanguage:[MWMTextToSpeech currentLanguage]];
   XCTAssertTrue([listed containsObject:currentVoice]);
   XCTAssertEqual(listed.count, 1);
+  XCTAssertFalse([MWMTextToSpeech hasMultipleVoicesForLanguage:[MWMTextToSpeech currentLanguage]]);
 }
 
 @end

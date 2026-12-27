@@ -35,9 +35,14 @@
   [[MWMSearch manager] publishEverywhereResults:std::move(results)];
 
   NSArray<SearchResult *> * phoneResults = [MWMSearch getResults];
-  XCTAssertEqualObjects([phoneResults valueForKey:@"index"], (@[@0, @1]));
-  XCTAssertEqualObjects([phoneResults valueForKey:@"itemType"],
-                        (@[@(SearchItemTypeRegular), @(SearchItemTypeSuggestion)]));
+  XCTAssertEqual(phoneResults.count, 2u);
+  if (phoneResults.count != 2)
+    return;
+  XCTAssertEqual(phoneResults[0].index, 0u);
+  XCTAssertEqual(phoneResults[0].itemType, SearchItemTypeRegular);
+  XCTAssertEqual(phoneResults[1].index, 1u);
+  XCTAssertEqual(phoneResults[1].itemType, SearchItemTypeSuggestion);
+  XCTAssertEqualObjects(phoneResults[1].suggestion, @"Suggestion ");
 
   MWMCarPlaySearchResultObject * carResult = [[MWMCarPlaySearchResultObject alloc] initForRow:0];
   XCTAssertEqualObjects(carResult.title, @"SW1A 1AA");
