@@ -1,9 +1,8 @@
 package app.organicmaps.sdk.bookmarks.data;
 
 import android.content.ContentResolver;
-import android.database.Cursor;
 import android.net.Uri;
-import android.provider.OpenableColumns;
+import androidx.annotation.AnyThread;
 import androidx.annotation.ColorInt;
 import androidx.annotation.Keep;
 import androidx.annotation.MainThread;
@@ -20,11 +19,13 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 @MainThread
 public enum BookmarkManager {
   INSTANCE;
 
+  private static final String TEMP_DIRECTORY_PREFIX = "bookmark-import-";
   private static final String[] BOOKMARKS_EXTENSIONS = Framework.nativeGetBookmarksFilesExts();
 
   private static final String TAG = BookmarkManager.class.getSimpleName();
@@ -170,13 +171,8 @@ public enum BookmarkManager {
   @MainThread
   private void onBookmarksFileLoaded(boolean success, @NonNull String fileName, boolean isTemporaryFile)
   {
-    // Android could create temporary file with bookmarks in some cases (KML/KMZ file is a blob
-    // in the intent, so we have to create a temporary file on the disk). Here we can delete it.
     if (isTemporaryFile)
-    {
-      File tmpFile = new File(fileName);
-      tmpFile.delete();
-    }
+      deleteTemporaryFile(new File(fileName));
 
     if (success)
     {
@@ -364,36 +360,39 @@ public enum BookmarkManager {
     nativeLoadBookmarksFile(path, isTemporaryFile);
   }
 
-  @WorkerThread
-  static @Nullable String getBookmarksFilenameFromUri(@NonNull ContentResolver resolver, @NonNull Uri uri)
+  @AnyThread
+  private static String sanitizeFileName(String filename)
   {
-    String filename = null;
-    final String scheme = uri.getScheme();
-    if ("content".equals(scheme))
-    {
-      try (Cursor cursor = resolver.query(uri, null, null, null, null))
-      {
-        if (cursor != null && cursor.moveToFirst())
-        {
-          final int columnIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-          if (columnIndex >= 0)
-            filename = cursor.getString(columnIndex);
-        }
-      }
-    }
-
-    if (filename == null)
-    {
-      filename = uri.getPath();
-      if (filename == null)
-        return null;
-      final int cut = filename.lastIndexOf('/');
-      if (cut != -1)
-        filename = filename.substring(cut + 1);
-    }
     // See IsBadCharForPath()
-    filename = filename.replaceAll("[:/\\\\<>\"|?*]", "");
+    return filename.replaceAll("[:/\\\\<>\"|?*]", "");
+  }
 
+  /** Keep the original name for unnamed tracks, even when two attachments have the same name. */
+  @WorkerThread
+  public static File newTemporaryFile(@NonNull File cache, @NonNull String name, @NonNull String extension)
+      throws IOException
+  {
+    final String base = sanitizeFileName(name);
+    final File directory = new File(cache, TEMP_DIRECTORY_PREFIX + UUID.randomUUID());
+    if (!directory.mkdir())
+      throw new IOException("Cannot create bookmark import directory");
+    return new File(directory, (base.isEmpty() ? "bookmark" : base) + extension);
+  }
+
+  /** Remove a temporary copy and its private directory, leaving shared cache directories alone. */
+  @AnyThread
+  public static void deleteTemporaryFile(@NonNull File file)
+  {
+    file.delete();
+    final File parent = file.getParentFile();
+    if (parent != null && parent.getName().startsWith(TEMP_DIRECTORY_PREFIX))
+      parent.delete();
+  }
+
+  /** Recognize the core formats and Samsung's extra .xml suffix without opening a stream. */
+  @WorkerThread
+  public static @Nullable String getSupportedFileName(@NonNull String filename)
+  {
     final String lowerCaseFilename = filename.toLowerCase(java.util.Locale.ROOT);
     // Check that filename contains bookmarks extension.
     for (String ext : BOOKMARKS_EXTENSIONS)
@@ -408,9 +407,21 @@ public enum BookmarkManager {
     final int gpxStart = lowerCaseFilename.lastIndexOf(gpxExt);
     if (gpxStart != -1)
       return filename.substring(0, gpxStart + gpxExt.length());
+    return null;
+  }
 
-    // Try get guess extension from the mime type.
-    final String mime = resolver.getType(uri);
+  @WorkerThread
+  static @Nullable String getBookmarksFilenameFromUri(@NonNull ContentResolver resolver, @NonNull Uri uri)
+  {
+    String filename = StorageUtils.getDisplayName(resolver, uri);
+    if (filename == null)
+      return null;
+
+    final String supported = getSupportedFileName(filename);
+    if (supported != null)
+      return supported;
+
+    final String mime = StorageUtils.getMimeType(resolver, uri);
     if (mime != null)
     {
       final int i = mime.lastIndexOf('.');
@@ -427,75 +438,28 @@ public enum BookmarkManager {
     }
 
     // Need to read file content and guess from its signature.
-    final String extension = guessExtensionByContent(resolver, uri);
-    if (extension != null)
-      return filename + extension;
-
-    // WhatsApp doesn't provide correct mime type and extension for GPX and GeoJson files.
-    final String authority = uri.getAuthority();
-    if (authority != null && authority.contains("com.whatsapp.provider.media"))
-      return filename + ".gpx";
-
-    return null;
-  }
-
-  @WorkerThread
-  private static String guessExtensionByContent(@NonNull ContentResolver resolver, @NonNull Uri uri)
-  {
-    // If first symbol is '{' -> GeoJson
-    // If first symbols 'PK' -> Zip archive, probably KMZ
-    // If first symbol is '<' and contains '<kml'  -> KML
-    // If first symbol is '<' and contains '<gpx'  -> GPX
-
-    try (InputStream is = resolver.openInputStream(uri))
+    try (InputStream stream = resolver.openInputStream(uri))
     {
-      byte[] buf = new byte[512];
-      int len = is.read(buf);
-      if (len < 2)
-        return null;
-
-      // ZIP (first two bytes are 'PK')
-      if (buf[0] == 0x50 && buf[1] == 0x4B)
-        return ".kmz";
-
-      // Skip UTF-8 BOM
-      int i = (len >= 3 && buf[0] == (byte) 0xEF && buf[1] == (byte) 0xBB && buf[2] == (byte) 0xBF) ? 3 : 0;
-
-      // Skip whitespace
-      while (i < len && (buf[i] == ' ' || buf[i] == '\t' || buf[i] == '\n' || buf[i] == '\r'))
-        i++;
-      if (i >= len)
-        return null;
-
-      // JSON
-      if (buf[i] == '{' || buf[i] == '[')
-        return ".geojson";
-
-      // XML-based (KML, GPX)
-      if (buf[i] == '<')
-      {
-        String s = new String(buf, i, len - i).toLowerCase();
-        if (s.contains("<kml"))
-          return ".kml";
-        if (s.contains("<gpx"))
-          return ".gpx";
-      }
-
-      return null;
+      final String extension = stream == null ? null : BookmarkFileType.guessExtension(stream, uri);
+      if (extension != null)
+        return filename + extension;
     }
     catch (IOException e)
     {
-      return null;
+      Logger.w(TAG, "Cannot read bookmark type", e);
     }
+
+    return null;
   }
 
   @WorkerThread
   public boolean importBookmarksFile(@NonNull ContentResolver resolver, @NonNull Uri uri, @NonNull File tempDir)
   {
     Logger.i(TAG, "Importing bookmarks from " + uri);
+    File tempFile = null;
     try
     {
-      String filename = getBookmarksFilenameFromUri(resolver, uri);
+      final String filename = getBookmarksFilenameFromUri(resolver, uri);
       if (filename == null)
       {
         Logger.w(TAG, "Could not find a supported file type in " + uri);
@@ -507,14 +471,18 @@ public enum BookmarkManager {
       }
 
       Logger.d(TAG, "Downloading bookmarks file from " + uri + " into " + filename);
-      final File tempFile = new File(tempDir, filename);
-      StorageUtils.copyFile(resolver, uri, tempFile);
+      tempFile = newTemporaryFile(tempDir, filename, "");
+      if (!StorageUtils.copyFile(resolver, uri, tempFile))
+        throw new IOException("Provider returned no stream");
       Logger.d(TAG, "Downloaded bookmarks file from " + uri + " into " + filename);
-      UiThread.run(() -> loadBookmarksFile(tempFile.getAbsolutePath(), true));
+      final String path = tempFile.getAbsolutePath();
+      UiThread.run(() -> loadBookmarksFile(path, true));
       return true;
     }
-    catch (IOException | SecurityException e)
+    catch (IOException | SecurityException | IllegalArgumentException | UnsupportedOperationException e)
     {
+      if (tempFile != null)
+        deleteTemporaryFile(tempFile);
       Logger.e(TAG, "Could not download bookmarks file from " + uri, e);
       UiThread.run(() -> {
         for (BookmarksLoadingListener listener : mListeners)

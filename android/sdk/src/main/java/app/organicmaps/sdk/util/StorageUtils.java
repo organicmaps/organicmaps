@@ -6,8 +6,10 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 import app.organicmaps.sdk.util.log.Logger;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -141,7 +143,50 @@ public class StorageUtils
       throw new IOException("Can't create directory " + path);
   }
 
-  static private boolean copyFile(InputStream from, OutputStream to) throws IOException
+  /** Returns the provider's display name or the last path component. Never use it as a trusted path. */
+  @WorkerThread
+  public static @Nullable String getDisplayName(@NonNull ContentResolver resolver, @NonNull Uri uri)
+  {
+    if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()))
+    {
+      try (Cursor cursor = resolver.query(uri, null, null, null, null))
+      {
+        if (cursor != null && cursor.moveToFirst())
+        {
+          final int columnIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+          if (columnIndex >= 0)
+          {
+            final String name = cursor.getString(columnIndex);
+            if (name != null && !name.isEmpty())
+              return name;
+          }
+        }
+      }
+      catch (IllegalArgumentException | UnsupportedOperationException | SecurityException e)
+      {
+        Logger.w(TAG, "File provider does not expose a display name", e);
+      }
+    }
+    final String path = uri.getPath();
+    return path == null ? null : path.substring(path.lastIndexOf('/') + 1);
+  }
+
+  /** A provider can grant access to the stream without supporting MIME queries. */
+  @WorkerThread
+  public static @Nullable String getMimeType(@NonNull ContentResolver resolver, @NonNull Uri uri)
+  {
+    try
+    {
+      return resolver.getType(uri);
+    }
+    catch (IllegalArgumentException | UnsupportedOperationException | SecurityException e)
+    {
+      Logger.w(TAG, "File provider does not expose a MIME type", e);
+      return null;
+    }
+  }
+
+  public static boolean copyFile(InputStream from, OutputStream to) throws IOException
   {
     if (from == null || to == null)
       return false;
