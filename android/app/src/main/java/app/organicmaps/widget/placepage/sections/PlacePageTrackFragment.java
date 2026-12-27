@@ -64,9 +64,7 @@ public class PlacePageTrackFragment
   @Override
   public void onChanged(@Nullable MapObject mapObject)
   {
-    // MapObject could be something else than a Track if the user already has the place page
-    // opened and clicks on a non-Track POI.
-    // This callback would be called before the fragment had time to be destroyed
+    // The selection can change before the fragment is removed.
     if (mapObject == null || !mapObject.isTrack())
     {
       mTrack = null;
@@ -91,7 +89,9 @@ public class PlacePageTrackFragment
   {
     if (mTrack == null || mTrack.getTrackId() != trackId)
       return;
-    mElevationProfileViewRenderer.onChartElevationActivePointChanged(distance);
+    // Without elevation, update only the coordinates. A hidden chart can refer to a removed relation.
+    if (UiUtils.isVisible(requireView()))
+      mElevationProfileViewRenderer.onChartElevationActivePointChanged(distance);
     final double[] coords = mTrack.getElevationActivePointCoordinates();
     mTrack.setLat(coords[0]);
     mTrack.setLon(coords[1]);
@@ -102,6 +102,7 @@ public class PlacePageTrackFragment
   {
     if (mTrack == null || mTrack.getTrackId() != trackId)
       return;
-    mElevationProfileViewRenderer.onChartCurrentPositionChanged(distance);
+    if (UiUtils.isVisible(requireView()))
+      mElevationProfileViewRenderer.onChartCurrentPositionChanged();
   }
 }

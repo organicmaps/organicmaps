@@ -47,9 +47,6 @@ public class ChartController implements OnChartValueSelectedListener
   @NonNull
   private double[] mDistances = new double[0];
 
-  private boolean mCurrentPositionOutOfTrack = true;
-  private boolean mInformSelectedActivePointToCore = true;
-
   public ChartController(@NonNull View view)
   {
     mContext = view.getContext();
@@ -86,13 +83,8 @@ public class ChartController implements OnChartValueSelectedListener
     mMinAltitude.setText(Framework.nativeFormatAltitude(stats.getMinElevation()));
     mMaxAltitude.setText(Framework.nativeFormatAltitude(stats.getMaxElevation()));
 
-    if (track != null)
-    {
-      // The core only pushes the current position when it moves, ask for it once upfront so the
-      // marker shows up right away on a freshly opened track.
-      mCurrentPositionOutOfTrack = track.getElevationCurPositionDistance() == CURRENT_POSITION_OUT_OF_TRACK;
-      highlightActivePointManually();
-    }
+    // Core reports only position changes, so initialize the markers when a track opens.
+    onCurrentPositionChanged();
     mChart.setTouchEnabled(mTrack != null);
   }
 
@@ -107,17 +99,13 @@ public class ChartController implements OnChartValueSelectedListener
 
   private void selectAtDistance(float distance, boolean informCore)
   {
-    float altitude = interpolateAltitude(distance);
-    Entry interpolated = new Entry(distance, altitude);
-    Highlight h = new Highlight(distance, altitude, 0);
-
-    mFloatingMarkerView.updateOffsets(interpolated, h);
     if (mTrack == null)
       return;
 
-    Highlight curPos = getCurrentPosHighlight();
-
-    if (mCurrentPositionOutOfTrack)
+    final Highlight h = makeHighlight(distance);
+    mFloatingMarkerView.updateOffsets(new Entry(distance, h.getY()), h);
+    final Highlight curPos = getCurrentPositionHighlight(mTrack);
+    if (curPos == null)
       mChart.highlightValues(Collections.singletonList(h), Collections.singletonList(mFloatingMarkerView));
     else
       mChart.highlightValues(Arrays.asList(curPos, h), Arrays.asList(mCurrentLocationMarkerView, mFloatingMarkerView));
@@ -131,75 +119,40 @@ public class ChartController implements OnChartValueSelectedListener
   @Override
   public void onValueSelected(Entry e, Highlight h)
   {
-    selectAtDistance(h.getX(), mInformSelectedActivePointToCore);
-    mInformSelectedActivePointToCore = true;
+    selectAtDistance(h.getX(), true);
   }
 
-  @NonNull
-  private Highlight getCurrentPosHighlight()
+  @Nullable
+  private Highlight getCurrentPositionHighlight(@NonNull Track track)
   {
-    float distance = (float) mTrack.getElevationCurPositionDistance();
-    return new Highlight(distance, interpolateAltitude(distance), 0);
+    final double distance = track.getElevationCurPositionDistance();
+    return distance == CURRENT_POSITION_OUT_OF_TRACK ? null : makeHighlight((float) distance);
   }
 
   @Override
   public void onNothingSelected()
   {
-    if (mCurrentPositionOutOfTrack)
-      return;
-
-    highlightChartCurrentLocation();
-  }
-
-  public void onCurrentPositionChanged(double distance)
-  {
     if (mTrack == null)
       return;
 
-    mCurrentPositionOutOfTrack = distance == CURRENT_POSITION_OUT_OF_TRACK;
-    highlightActivePointManually();
+    final Highlight curPos = getCurrentPositionHighlight(mTrack);
+    if (curPos != null)
+      mChart.highlightValues(Collections.singletonList(curPos), Collections.singletonList(mCurrentLocationMarkerView));
+  }
+
+  public void onCurrentPositionChanged()
+  {
+    if (mTrack != null)
+      selectAtDistance((float) mTrack.getElevationActivePointDistance(), false);
   }
 
   public void onElevationActivePointChanged(double distance)
   {
-    if (mTrack == null)
-      return;
-
-    highlightActivePointManually((float) distance);
-  }
-
-  private void highlightActivePointManually()
-  {
-    Highlight highlight = getActivePoint();
-    highlightActivePointManually(highlight);
-  }
-
-  private void highlightActivePointManually(float distance)
-  {
-    Highlight highlight = getActivePoint(distance);
-    highlightActivePointManually(highlight);
-  }
-
-  private void highlightActivePointManually(@NonNull Highlight highlight)
-  {
-    mInformSelectedActivePointToCore = false;
-    mChart.highlightValue(highlight, true);
-  }
-
-  private void highlightChartCurrentLocation()
-  {
-    mChart.highlightValues(Collections.singletonList(getCurrentPosHighlight()),
-                           Collections.singletonList(mCurrentLocationMarkerView));
+    selectAtDistance((float) distance, false);
   }
 
   @NonNull
-  private Highlight getActivePoint()
-  {
-    return getActivePoint((float) mTrack.getElevationActivePointDistance());
-  }
-
-  @NonNull
-  private Highlight getActivePoint(float distance)
+  private Highlight makeHighlight(float distance)
   {
     return new Highlight(distance, interpolateAltitude(distance), 0);
   }

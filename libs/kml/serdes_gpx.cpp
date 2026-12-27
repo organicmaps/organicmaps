@@ -67,8 +67,8 @@ void GpxParser::ResetPoint()
   m_altitude = geometry::kInvalidAltitude;
   m_timestamp.reset();
   m_rteptName.clear();
-  m_stopCandidates.clear();
-  m_rteptOrdinal = 0;
+  m_stops.clear();
+  m_lastRoutePointIsStop = false;
 }
 
 // A <wpt>/<trkpt>/<rtept> with a missing or unparseable lat/lon attribute must be skipped instead
@@ -217,9 +217,10 @@ void GpxParser::Pop(std::string_view tag)
 
       if (tag == gpx::kRtePt && GetTagFromEnd(1) == gpx::kRte)
       {
-        if (!m_rteptName.empty())
-          m_stopCandidates.push_back({m_rteptOrdinal, {p, std::move(m_rteptName)}});
-        ++m_rteptOrdinal;
+        // Skip the first valid point. Keep coincident stops distinct by their position in the route.
+        m_lastRoutePointIsStop = m_line.size() > 1 && !m_rteptName.empty();
+        if (m_lastRoutePointIsStop)
+          m_stops.push_back({p, std::move(m_rteptName)});
       }
     }
 
@@ -294,12 +295,10 @@ void GpxParser::Pop(std::string_view tag)
         data.m_layers.push_back(layer);
         data.m_geometry = std::move(m_geometry);
 
-        // Only intermediate route points become stops: the first and the last valid rtept are the
-        // route's start/finish -- already the geometry's endpoints. Filter by position, not by
-        // coordinates, so a loop route's middle stop coinciding with the start survives.
-        for (auto & [ordinal, stop] : m_stopCandidates)
-          if (ordinal != 0 && ordinal + 1 != m_rteptOrdinal)
-            data.m_stops.push_back(std::move(stop));
+        // The last valid route point is the finish, even if invalid points followed it.
+        if (m_lastRoutePointIsStop)
+          m_stops.pop_back();
+        data.m_stops = std::move(m_stops);
 
         m_data.m_tracksData.push_back(std::move(data));
       }
