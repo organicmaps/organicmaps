@@ -4,6 +4,9 @@ Organic Maps (OM) is an open-source, privacy-focused offline maps & GPS app buil
 OM works on iOS, Android, and desktop (Windows, macOS, Linux using Qt 6).
 The codebase is mostly C++23 with platform-specific code in Swift 5, Objective-C/C++, Java 17 and tools in bash and Python 3.11+
 
+Use the [Organic Maps glossary](docs/GLOSSARY.md) in code, comments, plans, issues, reviews and documentation.
+Quote the exact UI label or code identifier when it differs from the term used in prose.
+
 ## Architecture overview
 
 Libraries in `libs/` are strictly layered -- no circular or upward dependencies allowed:
@@ -219,7 +222,7 @@ See `.github/CODEOWNERS` for team assignments. Key teams:
 These rules apply to all translation files: `data/strings/`, `data/categories*.txt`, Android `strings.xml`, iOS/Android store metadata.
 
 - "bookmark"/"bookmarks" (favorite place, saved by user): "метка"/"метки" (Russian), "мітка"/"міткі" (Ukrainian)
-- "track" (recorded path on the map that user walked): "трек" (Russian)
+- "track" (path defined by ordered points): "трек" (Russian)
 - "route": "маршрут" (Russian)
 - "icon"/"icons" (place's image symbol on the map): "иконка"/"иконки" (Russian)
 - "outdoors"/"outdoors style"/"outdoors map style": "стиль для активного отдыха" (Russian), "режим Активний відпочинок" (Ukrainian)
