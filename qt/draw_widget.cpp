@@ -553,7 +553,7 @@ void DrawWidget::SubmitRoutingPoint(m2::PointD const & pt, bool pointIsMercator)
   // Insert implicit start point.
   if (m_routePointAddMode == RouteMarkType::Finish && rm.GetRoutePoints().empty())
   {
-    RouteMarkData startPoint;
+    RouteMarkData startPoint{};
     startPoint.m_pointType = RouteMarkType::Start;
     startPoint.m_isMyPosition = true;
     rm.AddRoutePoint(std::move(startPoint), false /* optimize */);
@@ -635,7 +635,7 @@ void DrawWidget::OnRouteRecommendation(RoutingManager::Recommendation recommenda
   {
     auto & routingManager = m_framework.GetRoutingManager();
 
-    RouteMarkData startPoint;
+    RouteMarkData startPoint{};
     startPoint.m_pointType = RouteMarkType::Start;
     startPoint.m_isMyPosition = true;
     routingManager.AddRoutePoint(std::move(startPoint), false /* optimize */);
