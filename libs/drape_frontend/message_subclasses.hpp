@@ -14,11 +14,11 @@
 #include "drape_frontend/postprocess_renderer.hpp"
 #include "drape_frontend/render_node.hpp"
 #include "drape_frontend/route_shape.hpp"
-#include "drape_frontend/selection_info.hpp"
 #include "drape_frontend/selection_shape.hpp"
 #include "drape_frontend/tile_key.hpp"
 #include "drape_frontend/tile_utils.hpp"
 #include "drape_frontend/traffic_generator.hpp"
+#include "drape_frontend/transit_info.hpp"
 #include "drape_frontend/transit_scheme_builder.hpp"
 #include "drape_frontend/user_event_stream.hpp"
 #include "drape_frontend/user_mark_shapes.hpp"
@@ -615,39 +615,6 @@ private:
   int const m_recacheId;
 };
 
-/// Posted from the main thread to the render (frontend) thread. Carries pre-built polylines
-/// and a color to be highlighted as an overlay on top of the current selection, replacing any
-/// previously highlighted lines.
-class SetSelectionLinesMessage : public Message
-{
-public:
-  explicit SetSelectionLinesMessage(SelectionInfo && info) : m_info(std::move(info)) {}
-
-  Type GetType() const override { return Type::SetSelectionLines; }
-
-  SelectionInfo & MoveInfo() { return m_info; }
-
-private:
-  SelectionInfo m_info;
-};
-
-/// Posted from the frontend thread to the backend (resource upload) thread. Carries the same
-/// polylines plus a recacheId tagged from SelectionShape so stale flushes can be discarded.
-class BuildSelectionLinesMessage : public Message
-{
-public:
-  BuildSelectionLinesMessage(SelectionInfo && info, int recacheId) : m_info(std::move(info)), m_recacheId(recacheId) {}
-
-  Type GetType() const override { return Type::BuildSelectionLines; }
-
-  SelectionInfo const & GetInfo() const { return m_info; }
-  int GetRecacheId() const { return m_recacheId; }
-
-private:
-  SelectionInfo m_info;
-  int m_recacheId;
-};
-
 class AddSubrouteMessage : public Message
 {
 public:
@@ -778,24 +745,6 @@ public:
 private:
   dp::DrapeID m_segmentId = 0;
   bool m_needRemoveAll = true;
-};
-
-class SetSubrouteVisibilityMessage : public Message
-{
-public:
-  SetSubrouteVisibilityMessage(dp::DrapeID subrouteId, bool isVisible)
-    : m_subrouteId(subrouteId)
-    , m_isVisible(isVisible)
-  {}
-
-  Type GetType() const override { return Type::SetSubrouteVisibility; }
-
-  dp::DrapeID GetSubrouteId() const { return m_subrouteId; }
-  bool IsVisible() const { return m_isVisible; }
-
-private:
-  dp::DrapeID m_subrouteId;
-  bool m_isVisible;
 };
 
 class UpdateMapStyleMessage : public Message

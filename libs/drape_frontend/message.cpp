@@ -38,8 +38,6 @@ std::string_view DebugPrint(Message::Type msgType)
   case Message::Type::SelectObject: return "SelectObject";
   case Message::Type::CheckSelectionGeometry: return "CheckSelectionGeometry";
   case Message::Type::FlushSelectionGeometry: return "FlushSelectionGeometry";
-  case Message::Type::SetSelectionLines: return "SetSelectionLines";
-  case Message::Type::BuildSelectionLines: return "BuildSelectionLines";
   case Message::Type::AddSubroute: return "AddSubroute";
   case Message::Type::RemoveSubroute: return "RemoveSubroute";
   case Message::Type::RemoveAlternativeSubroutes: return "RemoveAlternativeSubroutes";
@@ -50,7 +48,6 @@ std::string_view DebugPrint(Message::Type msgType)
   case Message::Type::FlushSubrouteMarkers: return "FlushSubrouteMarkers";
   case Message::Type::FollowRoute: return "FollowRoute";
   case Message::Type::DeactivateRouteFollowing: return "DeactivateRouteFollowing";
-  case Message::Type::SetSubrouteVisibility: return "SetSubrouteVisibility";
   case Message::Type::AddRoutePreviewSegment: return "AddRoutePreviewSegment";
   case Message::Type::RemoveRoutePreviewSegment: return "RemoveRoutePreviewSegment";
   case Message::Type::UpdateMapStyle: return "UpdateMapStyle";

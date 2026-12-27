@@ -486,33 +486,13 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
   case Message::Type::FlushSelectionGeometry:
   {
     ref_ptr<FlushSelectionGeometryMessage> msg = message;
-    if (m_selectionShape != nullptr)
+    if (m_selectionShape && m_selectionShape->SetSelectionGeometry(msg->AcceptRenderData(), msg->GetRecacheId()))
     {
-      m_selectionShape->AddSelectionGeometry(msg->AcceptRenderData(), msg->GetRecacheId());
-      if (m_selectionShape->HasSelectionGeometry())
-      {
-        auto bbox = m_selectionShape->GetSelectionGeometryBoundingBox();
-        CHECK(bbox.IsValid(), ());
-        bbox.Scale(kBoundingBoxScale);
-        AddUserEvent(make_unique_dp<SetRectEvent>(bbox, true /* rotate */, kDoNotChangeZoom, true /* isAnim */,
-                                                  true /* useVisibleViewport */));
-      }
-    }
-    break;
-  }
-
-  case Message::Type::SetSelectionLines:
-  {
-    ref_ptr<SetSelectionLinesMessage> msg = message;
-    if (m_selectionShape != nullptr)
-    {
-      // Drop any previously highlighted lines so a new route highlight replaces the old one.
-      // Bumps the recache id, which also invalidates any still-in-flight builds.
-      m_selectionShape->ResetSelectionGeometry();
-      m_commutator->PostMessage(
-          ThreadsCommutator::ResourceUploadThread,
-          make_unique_dp<BuildSelectionLinesMessage>(std::move(msg->MoveInfo()), m_selectionShape->GetRecacheId()),
-          MessagePriority::Normal);
+      auto bbox = m_selectionShape->GetSelectionGeometryBoundingBox();
+      CHECK(bbox.IsValid(), ());
+      bbox.Scale(kBoundingBoxScale);
+      AddUserEvent(make_unique_dp<SetRectEvent>(bbox, true /* rotate */, kDoNotChangeZoom, true /* isAnim */,
+                                                true /* useVisibleViewport */));
     }
     break;
   }
@@ -656,13 +636,6 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
       m_routeRenderer->RemoveAllPreviewSegments();
     else
       m_routeRenderer->RemovePreviewSegment(msg->GetSegmentId());
-    break;
-  }
-
-  case Message::Type::SetSubrouteVisibility:
-  {
-    ref_ptr<SetSubrouteVisibilityMessage> const msg = message;
-    m_routeRenderer->SetSubrouteVisibility(msg->GetSubrouteId(), msg->IsVisible());
     break;
   }
 
@@ -2378,11 +2351,11 @@ bool FrontendRenderer::OnNewVisibleViewport(m2::RectD const & oldViewport, m2::R
   }
   else
   {
-    if (m_overlayTree->IsNeedUpdate())
+    bool const isPoi = m_selectionShape->GetSelectedObject() == SelectionShape::OBJECT_POI;
+    if (isPoi && m_overlayTree->IsNeedUpdate())
       BuildOverlayTree(m_userEventStream.GetCurrentScreen());
 
-    if (!(m_selectionShape->GetSelectedObject() == SelectionShape::OBJECT_POI &&
-          m_overlayTree->GetSelectedFeatureRect(screen, rect)))
+    if (!isPoi || !m_overlayTree->GetSelectedFeatureRect(screen, rect))
     {
       double const r = m_selectionShape->GetRadius();
       rect.Inflate(r, r);

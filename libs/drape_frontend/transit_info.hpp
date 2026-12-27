@@ -16,17 +16,7 @@ int constexpr kTransitSchemeMinZoomLevel = 10;
 /// become unreadable, so we never widen visibility further than this.
 int constexpr kTransitSchemeMinZoomFloor = 7;
 
-/// A polyline in mercator coordinates. Used by selection / transit highlight payloads
-/// passed from the map layer down to drape.
 using Polyline = std::vector<m2::PointD>;
-
-/// Plain selection-line payload: one or more polylines plus a color. Produced by the map layer
-/// (e.g. from a RouteRelation) and consumed by the drape selection-line render path.
-struct SelectionInfo
-{
-  std::vector<Polyline> m_lines;
-  dp::Color m_color;
-};
 
 /// A lightweight, self-contained description of a single public-transport route
 /// to be rendered on the transit scheme layer (lines + stops + labels).

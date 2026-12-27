@@ -650,32 +650,13 @@ void BackendRenderer::AcceptMessage(ref_ptr<Message> message)
     else
       points = spline->GetPath();
 
-    auto renderNode = SelectionShapeGenerator::GenerateSelectionGeometry(
-        m_context, points, SelectionShapeGenerator::GetSelectionColor(), m_texMng);
+    auto renderNode = SelectionShapeGenerator::GenerateSelectionGeometry(m_context, points, m_texMng);
     if (renderNode && renderNode->GetBoundingBox().IsValid())
     {
       m_commutator->PostMessage(
           ThreadsCommutator::RenderThread,
           make_unique_dp<FlushSelectionGeometryMessage>(std::move(renderNode), msg->GetRecacheId()),
           MessagePriority::Normal);
-    }
-    break;
-  }
-
-  case Message::Type::BuildSelectionLines:
-  {
-    ref_ptr<BuildSelectionLinesMessage> msg = message;
-    auto const & info = msg->GetInfo();
-    for (auto const & points : info.m_lines)
-    {
-      auto renderNode = SelectionShapeGenerator::GenerateSelectionGeometry(m_context, points, info.m_color, m_texMng);
-      if (renderNode && renderNode->GetBoundingBox().IsValid())
-      {
-        m_commutator->PostMessage(
-            ThreadsCommutator::RenderThread,
-            make_unique_dp<FlushSelectionGeometryMessage>(std::move(renderNode), msg->GetRecacheId()),
-            MessagePriority::Normal);
-      }
     }
     break;
   }

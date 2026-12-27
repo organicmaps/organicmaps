@@ -110,12 +110,6 @@ void GenerateJoinsTriangles(glsl::vec3 const & pivot, std::vector<glsl::vec2> co
 }  // namespace
 
 // static
-dp::Color SelectionShapeGenerator::GetSelectionColor()
-{
-  return df::GetColorConstant("Selection");
-}
-
-// static
 drape_ptr<RenderNode> SelectionShapeGenerator::GenerateSelectionMarker(ref_ptr<dp::GraphicsContext> context,
                                                                        ref_ptr<dp::TextureManager> mng)
 {
@@ -124,7 +118,7 @@ drape_ptr<RenderNode> SelectionShapeGenerator::GenerateSelectionMarker(ref_ptr<d
   auto const etalonSector = static_cast<float>(2.0 * math::pi / kTriangleCount);
 
   dp::TextureManager::ColorRegion color;
-  mng->GetColorRegion(GetSelectionColor(), color);
+  mng->GetColorRegion(GetColorConstant("Selection"), color);
   auto const colorCoord = glsl::ToVec2(color.GetTexRect().Center());
 
   buffer_vector<MarkerVertex, kTriangleCount> buffer;
@@ -213,7 +207,6 @@ drape_ptr<RenderNode> SelectionShapeGenerator::GenerateTrackSelectionMarker(ref_
 // static
 drape_ptr<RenderNode> SelectionShapeGenerator::GenerateSelectionGeometry(ref_ptr<dp::GraphicsContext> context,
                                                                          std::vector<m2::PointD> const & points,
-                                                                         dp::Color const & lineColor,
                                                                          ref_ptr<dp::TextureManager> mng)
 {
   // Generate line geometry.
@@ -226,7 +219,7 @@ drape_ptr<RenderNode> SelectionShapeGenerator::GenerateSelectionGeometry(ref_ptr
   m2::PointD const pivot = rect.Center();
 
   dp::TextureManager::ColorRegion color;
-  mng->GetColorRegion(lineColor, color);
+  mng->GetColorRegion(GetColorConstant("Selection"), color);
   auto const colorCoord = glsl::ToVec2(color.GetTexRect().Center());
 
   // Construct segments.

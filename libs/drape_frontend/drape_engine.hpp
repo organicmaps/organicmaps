@@ -11,9 +11,9 @@
 #include "drape_frontend/postprocess_renderer.hpp"
 #include "drape_frontend/route_shape.hpp"
 #include "drape_frontend/scenario_manager.hpp"
-#include "drape_frontend/selection_info.hpp"
 #include "drape_frontend/selection_shape.hpp"
 #include "drape_frontend/threads_commutator.hpp"
+#include "drape_frontend/transit_info.hpp"
 
 #include "drape/drape_global.hpp"
 #include "drape/pointers.hpp"
@@ -193,16 +193,11 @@ public:
                     bool isGeometrySelectionAllowed, bool animateSelection, bool keepInView);
   void DeselectObject(bool restoreViewport);
 
-  /// Highlights @p lines as overlay geometry on top of the current selection, using @p color.
-  /// Replaces any previously highlighted lines. No-op if no selection is active.
-  void SetSelectionLines(SelectionInfo && info);
-
   dp::DrapeID AddSubroute(SubrouteConstPtr subroute);
   void RemoveSubroute(dp::DrapeID subrouteId, bool deactivateFollowing);
   void RemoveAlternativeSubroutes();
   void FollowRoute(int preferredZoomLevel, int preferredZoomLevel3d, bool enableAutoZoom, bool isArrowGlued);
   void DeactivateRouteFollowing();
-  void SetSubrouteVisibility(dp::DrapeID subrouteId, bool isVisible);
   dp::DrapeID AddRoutePreviewSegment(m2::PointD const & startPt, m2::PointD const & finishPt);
   void RemoveRoutePreviewSegment(dp::DrapeID segmentId);
   void RemoveAllRoutePreviewSegments();
