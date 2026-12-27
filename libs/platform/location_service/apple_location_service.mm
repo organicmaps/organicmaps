@@ -20,8 +20,6 @@ class AppleLocationService;
 
 using namespace location;
 
-#define ROUGH_ACCURACY kCLLocationAccuracyNearestTenMeters
-
 class AppleLocationService : public LocationService
 {
   LocationManagerWrapper * m_objCppWrapper;
@@ -45,7 +43,7 @@ public:
 
   void OnDeniedError() { m_observer.OnLocationError(location::EDenied); }
 
-  virtual void Start()
+  void Start() override
   {
     if (![CLLocationManager locationServicesEnabled])
       m_observer.OnLocationError(location::EGPSIsOff);
@@ -53,7 +51,7 @@ public:
       [m_locationManager startUpdatingLocation];
   }
 
-  virtual void Stop() { [m_locationManager stopUpdatingLocation]; }
+  void Stop() override { [m_locationManager stopUpdatingLocation]; }
 };
 
 @implementation LocationManagerWrapper
@@ -72,10 +70,6 @@ public:
   info.m_longitude = location.coordinate.longitude;
   info.m_timestamp = [location.timestamp timeIntervalSince1970];
   info.m_source = location::EAppleNative;
-  // info.m_verticalAccuracy = location.verticalAccuracy;
-  // info.m_altitude = location.altitude;
-  // info.m_course = location.course;
-  // info.m_speed = location.speed;
 }
 
 - (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray<CLLocation *> *)locations
