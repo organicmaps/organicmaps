@@ -444,7 +444,9 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
   // on valid time settings on endpoint device.
   m_positionIsObsolete = false;
 
-  if (!m_isPositionAssigned)
+  // The first fix can't lead to an initial mode without position, that would hide the fix.
+  if (!m_isPositionAssigned && m_desiredInitMode != location::PendingPosition &&
+      m_desiredInitMode != location::NotFollowNoPosition)
   {
     location::EMyPositionMode newMode = m_desiredInitMode;
     ChangeMode(newMode);
@@ -463,7 +465,8 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
       }
     }
   }
-  else if (m_mode == location::PendingPosition)
+  else if (m_mode == location::PendingPosition ||
+           (!m_isPositionAssigned && m_desiredInitMode == location::PendingPosition))
   {
     if (m_isInRouting)
     {
