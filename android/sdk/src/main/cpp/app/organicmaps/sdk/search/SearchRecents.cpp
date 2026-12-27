@@ -16,10 +16,13 @@ JNIEXPORT void Java_app_organicmaps_sdk_search_SearchRecents_nativeGetList(JNIEn
 
   auto const listAddMethod = ListBuilder::Instance(env).m_add;
 
-  for (auto const & item : items)
+  auto const & pairs = PairBuilder::Instance(env);
+  for (auto const & [locale, query] : items)
   {
-    TScopedLocalRef str(env, ToJavaString(env, item.second));
-    env->CallBooleanMethod(result, listAddMethod, str.get());
+    TScopedLocalRef const text(env, ToJavaString(env, query));
+    TScopedLocalRef const language(env, ToJavaString(env, locale));
+    TScopedLocalRef const entry(env, pairs.Create(env, text.get(), language.get()));
+    env->CallBooleanMethod(result, listAddMethod, entry.get());
   }
 }
 

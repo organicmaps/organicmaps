@@ -70,14 +70,29 @@ public class SearchCategoryLocaleTest
   }
 
   @Test
+  public void replayRestoresTheSavedLanguageWithoutCategoryMatching()
+  {
+    final SavedStateHandle state = new SavedStateHandle();
+    final SearchPageViewModel model = new SearchPageViewModel(state);
+    model.setQueryRequest(new SearchRequest("Tankstelle", "de-DE"));
+    assertEquals("de-DE", model.consumeQueryLocale("Tankstelle", false));
+    assertEquals("de-DE", model.getQueryLocale("Tankstelle"));
+    assertNull(model.getQueryLocale("Tankstelle Berlin"));
+    model.persistSearchState(true, "Tankstelle", BottomSheetBehavior.STATE_EXPANDED);
+    final SearchRequest replay = new SearchPageViewModel(state).getPersistedRequest();
+    assertEquals("de-DE", replay.locale);
+    assertFalse(replay.isCategory);
+  }
+
+  @Test
   public void snapshotPreservesTheLiveCategoryUntilTheUserEditsIt()
   {
     final SavedStateHandle state = new SavedStateHandle();
     final SearchPageViewModel model = new SearchPageViewModel(state);
     model.setSearchEnabled(true, null);
-    model.setCategoryLocale("de");
+    model.setQueryRequest(new SearchRequest("Tankstelle ", "de", true));
     model.persistSearchState(false, "", BottomSheetBehavior.STATE_HIDDEN);
-    assertEquals("de", model.getCategoryLocale());
+    assertEquals("de", model.getQueryLocale("Tankstelle "));
 
     model.persistSearchState(true, "Tankstelle ", BottomSheetBehavior.STATE_EXPANDED);
     final SearchPageViewModel restored = new SearchPageViewModel(state);
@@ -102,6 +117,6 @@ public class SearchCategoryLocaleTest
     final SearchPageViewModel model = new SearchPageViewModel(new SavedStateHandle());
     model.setSearchEnabled(true, new SearchRequest("Tankstelle ", "de", true));
     model.setSearchEnabled(false, null);
-    assertNull(model.getCategoryLocale());
+    assertNull(model.getQueryLocale("Tankstelle "));
   }
 }

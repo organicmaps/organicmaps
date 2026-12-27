@@ -474,7 +474,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     // and without this the listener's hasQuery()=false guard would silence onResultsUpdate.
     final String cachedQuery = SearchEngine.INSTANCE.getCachedSearchBarQuery();
     if (!TextUtils.isEmpty(cachedQuery))
-      mToolbarController.setQuerySilently(cachedQuery, mSearchViewModel.getCategoryLocale() != null);
+      mToolbarController.setQuerySilently(cachedQuery, mSearchViewModel.isCategoryQuery(cachedQuery));
 
     final SearchResult[] cachedResults = SearchEngine.INSTANCE.getCachedResults();
     if (cachedResults != null)
@@ -632,7 +632,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   void setQuery(String text, boolean isCategory)
   {
     // A suggestion uses the language of the typed input, independent of the last shortcut.
-    mSearchViewModel.setCategoryLocale(isCategory ? Language.getKeyboardLocale(requireContext()) : null);
+    mSearchViewModel.setQueryRequest(
+        isCategory ? new SearchRequest(text, Language.getKeyboardLocale(requireContext()), true) : null);
     mToolbarController.setQuery(text, isCategory);
   }
 
@@ -660,14 +661,21 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     return mHiddenCommands;
   }
 
+  private void saveSearchToHistory(@NonNull String query)
+  {
+    if (!Config.isSearchHistoryEnabled())
+      return;
+
+    final String locale = mSearchViewModel.getQueryLocale(query);
+    SearchRecents.add(isCategory() ? query.trim() : query,
+                      locale != null ? locale : Language.getKeyboardLocale(requireContext()));
+    mSearchViewModel.notifyHistoryChanged();
+  }
+
   void showSingleResultOnMap(@NonNull SearchResult result, int resultIndex)
   {
     final String query = getQuery();
-    if (Config.isSearchHistoryEnabled())
-    {
-      SearchRecents.add(query, requireContext());
-      mSearchViewModel.notifyHistoryChanged();
-    }
+    saveSearchToHistory(query);
     SearchEngine.INSTANCE.setQuery(query);
     mToolbarController.deactivate();
 
@@ -784,13 +792,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   @Override
   public void onSearchCategorySelected(@NonNull DisplayedCategories.Query query)
   {
-    if (Config.isSearchHistoryEnabled())
-    {
-      SearchRecents.add(query.text().trim(), requireContext());
-      mSearchViewModel.notifyHistoryChanged();
-    }
-    mSearchViewModel.setCategoryLocale(query.locale());
+    mSearchViewModel.setQueryRequest(new SearchRequest(query.text(), query.locale(), true));
     mToolbarController.setQuery(query.text(), true);
+    saveSearchToHistory(query.text());
     mToolbarController.deactivate();
     mSearchFragmentListener.onSearchClicked();
   }
@@ -936,10 +940,11 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     return null;
   }
 
-  @NonNull
-  public SearchToolbarController requireController()
+  void searchFromHistory(@NonNull String query, @NonNull String locale)
   {
-    return mToolbarController;
+    // History stores the input language but no category flag.
+    mSearchViewModel.setQueryRequest(new SearchRequest(query, locale));
+    mToolbarController.setQuery(query);
   }
 
   public void activateToolbar()
@@ -1080,11 +1085,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     @Override
     protected boolean onStartSearchClick()
     {
-      if (Config.isSearchHistoryEnabled())
-      {
-        SearchRecents.add(getQuery(), requireContext());
-        mSearchViewModel.notifyHistoryChanged();
-      }
+      saveSearchToHistory(getQuery());
       deactivate();
       mSearchFragmentListener.onQuerySubmitted();
       // During navigation the map follows the current position, so the viewport is not overridden;
