@@ -387,6 +387,7 @@ struct AsyncBuildFixture
   {
   public:
     using Framework::Framework;
+    using Framework::OnUserPositionChanged;
 
     void SetViewport(ScreenBase const & screen) { OnViewportChanged(screen); }
 
@@ -3071,6 +3072,49 @@ UNIT_TEST(RoutingManager_RecoveryOperationsCompleteBeforeReturning)
     TEST(!manager.LoadRoutePoints(), ());
     TEST_EQUAL(manager.GetRoutePointsCount(), 0, ());
   });
+}
+
+UNIT_TEST(RoutingManager_RecoveryIgnoresLostPosition)
+{
+  AsyncBuildFixture fixture;
+  auto & framework = fixture.m_framework;
+  auto & manager = framework.GetRoutingManager();
+  manager.SetRouter(routing::RouterType::Ruler);
+
+  // Replace the saved start with My Position, as the apps do.
+  int recommendations = 0;
+  manager.SetRouteRecommendationListener([&](RoutingManager::Recommendation)
+  {
+    ++recommendations;
+    RouteMarkData start{};
+    start.m_isMyPosition = true;
+    manager.AddRoutePoint(std::move(start), false /* optimize */);
+    manager.BuildRoute();
+  });
+
+  auto start = MakeRoutePoint(RouteMarkType::Start, 0, 0.001);
+  start.m_isMyPosition = true;
+  auto const savedStart = start.m_position;
+  auto & myPosition = framework.GetBookmarkManager().MyPositionMark();
+  myPosition.SetUserPosition(savedStart, true /* hasPosition */);
+  manager.AddRoutePoint(std::move(start), false /* optimize */);
+  manager.AddRoutePoint(MakeRoutePoint(RouteMarkType::Finish, 0, 0.003), false /* optimize */);
+  manager.SaveRoutePoints();
+  manager.RemoveRoutePoints();
+  myPosition.SetUserPosition({} /* pt */, false /* hasPosition */);
+  TEST(manager.LoadRoutePoints(), ());
+
+  // Location failed to start: the restored route keeps its start.
+  framework.OnUserPositionChanged({} /* position */, false /* hasPosition */);
+  TEST_EQUAL(recommendations, 0, ());
+  TEST_EQUAL(manager.GetRoutePoints().front().m_position, savedStart, ());
+
+  // The first fix still replaces it.
+  m2::PointD const position(0.002, 0.002);
+  framework.OnUserPositionChanged(position, true /* hasPosition */);
+  TEST_EQUAL(recommendations, 1, ());
+  fixture.WaitForBuildResult();
+  TEST_EQUAL(manager.GetRoutePoints().front().m_position, position, ());
 }
 
 UNIT_TEST(RoutingManager_RecoveryDoesNotReplaceANewItinerary)

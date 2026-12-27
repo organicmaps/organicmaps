@@ -440,7 +440,7 @@ public:
 
   location::EMyPositionMode GetMyPositionMode() const;
 
-private:
+protected:
   void OnUserPositionChanged(m2::PointD const & position, bool hasPosition);
 
 public:
