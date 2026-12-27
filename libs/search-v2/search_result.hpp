@@ -127,6 +127,9 @@ struct SearchResult
     /// not its rank.
     std::array<Reading, PreResult::kMaxMatches> m_readings;
     uint8_t m_readingsCount = 0;
+    /// A house which the reading of the final rank finds by its number while it leaves out a postcode only, @see
+    /// IsWithoutPostcode.
+    bool m_withoutPostcode = false;
 
     void SetDistanceTo(PointT const & pt);
 
@@ -269,6 +272,11 @@ struct SearchResult
   /// query does not count: a stop word, an article, a street type next to a name, a letter after a hyphen or an
   /// apostrophe ("пр-т", "МакДональд'с"). The words after the first Tokenizer::kMaxTokens are left out by every parse.
   static size_t GetUnconsumedSize(SearchContext const & ctx, Parse const & parse);
+  /// @return true if the parse leaves out something of the query, @see GetUnconsumedSize, and that is a postcode only:
+  /// a wrong one or one which the map does not have. A number right before the house number is no postcode but a part
+  /// of it: "184" of "184-08".
+  /// @param[in] cutTokens  The words after the tokens which the result takes, @see SearchContext::GetAddressCutTokens.
+  static bool IsWithoutPostcode(SearchContext const & ctx, Parse const & parse, uint32_t cutTokens);
 
   /// The words of a name which the tokens of the mask match, with typos, and all its words but the stop words and the
   /// street types of a street: "ленина" has the whole "улица Ленина", @see RankingSignals::Part. A name which the

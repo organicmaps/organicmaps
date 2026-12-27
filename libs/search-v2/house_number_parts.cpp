@@ -330,6 +330,34 @@ bool MatchLiteral(Parse const & data, QueryParse const & query)
   return true;
 }
 
+/// A house without some numbers of the query, like native search: "115к2" finds "115" when there is no "115к2". A
+/// letter is another house: "334а" is not "334".
+/// @return kPartMatch for a house without parts, less for the one with all the parts of the query but an apartment or
+/// a postcode: "11 с3" goes before "11" for "11 с3 202", and "339б" is not "339б с1". Its errors keep the literal match
+/// above it.
+uint8_t MatchPart(Parse const & data, QueryParse const & query)
+{
+  if (query.m_prefixIsAnchor || data.m_anchor != query.m_anchor || (query.m_tail.empty() && query.m_prefix.empty()) ||
+      !base::AllOf(query.m_prefix, strings::IsASCIIDigit<UniChar>))
+    return kNoMatch;
+
+  // A shorter number may be the one of a building: the query has no "с" of "339б с 1", a stop word.
+  size_t constexpr kMinApartmentSize = 3;
+  // Both tails are sorted: the ones which the house has not are numbers.
+  bool withoutBuilding = !query.m_prefix.empty() && query.m_prefix.size() < kMinApartmentSize;
+  auto it = data.m_tail.begin();
+  for (auto const & q : query.m_tail)
+    if (it != data.m_tail.end() && !(q < *it) && !(*it < q))
+      ++it;
+    else if (q.m_type != QueryParse::Type::Number)
+      return kNoMatch;
+    else
+      withoutBuilding = withoutBuilding || q.m_val.size() < kMinApartmentSize;
+  if (data.m_tail.empty())
+    return kPartMatch;
+  return it == data.m_tail.end() && !withoutBuilding ? kPartMatch - 1 : kNoMatch;
+}
+
 }  // namespace
 
 QueryParse::QueryParse(SettingsHandle const & settings, std::vector<UniString> const & tokens, bool isPrefix)
@@ -418,14 +446,7 @@ uint8_t QueryParse::Match(SettingsHandle const & settings, std::string const & d
       if (MatchLiteral(dg.m_nf, query))
         return 0;
 
-      // A house without the building part numbers of the query, like native search: "115к2" finds "115"
-      // when there is no "115к2". A letter is another house: "334а" is not "334". Its errors keep the
-      // interpretations above it.
-      if (best > kPartMatch && !query.m_prefixIsAnchor && dg.m_nf.m_tail.empty() &&
-          dg.m_nf.m_anchor == query.m_anchor && (!query.m_tail.empty() || !query.m_prefix.empty()) &&
-          base::AllOf(query.m_tail, [](QueryParse::Tok const & t) { return t.m_type == QueryParse::Type::Number; }) &&
-          base::AllOf(query.m_prefix, strings::IsASCIIDigit<UniChar>))
-        best = kPartMatch;
+      best = std::min(best, MatchPart(dg.m_nf, query));
 
       if (best > 1)
       {

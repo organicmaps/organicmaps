@@ -14,6 +14,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <tuple>
@@ -76,15 +77,17 @@ public:
   CandidateSet * MakeCopy(Data & ids) const override { return new CandidateSet(m_ctx, ids); }
 };
 
-// One non-empty candidate set of the given predicate.
+// One candidate set of the given predicate, not empty unless the token is unknown.
 class PredicateSet : public search::v2::FinalSet
 {
 public:
-  PredicateSet(size_t tokenIdx, search::v2::SearchContext const & context, search::v2::PredicateT predicate)
+  PredicateSet(size_t tokenIdx, search::v2::SearchContext const & context, search::v2::PredicateT predicate,
+               bool unknown = false)
     : FinalSet(tokenIdx, context)
   {
     m_predicateId = predicate;
-    m_IDs(Data::value_type(0, 0));
+    if (!unknown)
+      m_IDs(Data::value_type(0, 0));
     m_loaded = true;
   }
 
@@ -119,9 +122,12 @@ public:
       if (predicate == PredicateT::HOUSE)
         result.push_back(std::make_shared<search::v2::HouseSet>(tokenIdx, m_context));
       else
-        result.push_back(std::make_shared<PredicateSet>(tokenIdx, m_context, predicate));
+        result.push_back(std::make_shared<PredicateSet>(tokenIdx, m_context, predicate, tokenIdx == m_unknownToken));
     return result;
   }
+
+  // The token which matches nothing.
+  std::optional<size_t> m_unknownToken;
 
   uint8_t GetIntersectPriority(PredicateT predicate) const override { return static_cast<uint8_t>(predicate); }
 
@@ -322,6 +328,50 @@ UNIT_TEST(SearchV2_HouseNumberPartsAfterPrefixGate)
   TEST(canBeInRange({"10", "а"}, false), ());
   TEST(!canBeInRange({"10", "02"}, false), ());
   TEST(!canBeInRange({"10", "0"}, true), ());
+}
+
+// The numbers of a query after the one of the house are left out: an apartment or a postcode. The house with more of
+// them goes first.
+UNIT_TEST(SearchV2_HouseNumberWithoutParts)
+{
+  using namespace search::v2;
+  SettingsHandle const settings(GetBuiltinSettings());
+  auto const check =
+      [&](std::vector<std::string> const & tokens, std::string const & hn, uint8_t errors, bool isPrefix = false)
+  {
+    std::vector<strings::UniString> normalized;
+    for (auto const & token : tokens)
+      normalized.push_back(strings::MakeUniString(token));
+    hn::QueryParse const parsed(settings, normalized, isPrefix);
+    TEST(parsed.IsValid(), (tokens));
+    TEST_EQUAL(parsed.Match(settings, hn), errors, (tokens, hn));
+  };
+  check({"3960", "202"}, "3960", hn::kPartMatch);
+  check({"3960", "202"}, "3960-202", 0);
+  check({"3960", "202"}, "202", hn::kNoMatch);
+  check({"3960", "202"}, "3960-201", hn::kNoMatch);
+
+  check({"11", "с3", "202"}, "11 с3", hn::kPartMatch - 1);
+  check({"11", "с3", "202"}, "11", hn::kPartMatch);
+  check({"11", "с3", "202"}, "11 с2", hn::kNoMatch);
+  check({"11", "с3"}, "11 с3", 0);
+
+  // Another building is not left out like an apartment, without its word too: "с" is a stop word of "339б с 1".
+  for (bool const isPrefix : {false, true})
+  {
+    check({"339б", "с1"}, "339б", hn::kNoMatch, isPrefix);
+    check({"к", "339б", "с", "1"}, "339б", hn::kNoMatch, isPrefix);
+    check({"339б", "строение", "1"}, "339б", hn::kNoMatch, isPrefix);
+    check({"339б", "1"}, "339б", hn::kNoMatch, isPrefix);
+    check({"339б", "101"}, "339б", hn::kPartMatch - 1, isPrefix);
+    check({"339", "с1"}, "339", hn::kPartMatch, isPrefix);
+  }
+
+  // A letter is not left out.
+  check({"21а", "202"}, "21а", hn::kPartMatch - 1);
+  check({"21а", "202"}, "21", hn::kNoMatch);
+  check({"21а", "202"}, "21б", hn::kNoMatch);
+  check({"21", "202"}, "21а", hn::kNoMatch);
 }
 
 // A range is joined by a dash of any kind, like by '-': the en dash of "12–14", the em dash, the minus sign. Its first
@@ -556,6 +606,100 @@ UNIT_TEST(SearchV2_SamplesOfMixedPredicates)
   TEST(samples.PrepareSamples(), ());
   cancellable.Cancel();
   TEST(!samples.PrepareSamples(), ());
+}
+
+// The samples leave out the numbers of a query in every way: the postcode, the apartment, the house number, several of
+// them. Which one is the least important is up to the rank, @see SearchResult::IsWithoutPostcode.
+UNIT_TEST(SearchV2_SamplesWithoutNumbers)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+
+  SpatialContext context;
+  TEST(context.m_tokenizer.Set("apoquindo 3960 202 santiago 7550112 "), ());
+  TEST_EQUAL(context.m_tokenizer.GetCount(), 5, ());
+
+  auto const generate = [&](bool unknownPostcode)
+  {
+    FixedPredicates generator(
+        context,
+        std::vector<std::vector<P>>{{P::STREET}, {P::HOUSE}, {P::HOUSE, P::POSTCODE}, {P::PLACE}, {P::POSTCODE}});
+    if (unknownPostcode)
+      generator.m_unknownToken = 4;
+    SamplesGenerator samples(generator, context);
+    TEST(samples.PrepareSamples(), ());
+
+    std::set<SearchResult::Parse> parses;
+    SamplesGenerator::SampleT sample;
+    int hnIndex;
+    SearchResult::Parse parse;
+    size_t index = 0;
+    while (NextSample(samples, index, sample, hnIndex, parse))
+      parses.insert(parse);
+    return parses;
+  };
+
+  // The postcode of another area has its holders, an unknown one has none.
+  for (bool const unknownPostcode : {false, true})
+  {
+    auto const parses = generate(unknownPostcode);
+    for (auto const last : {P::POSTCODE, P::COUNT})
+    {
+      bool const expected = last == P::COUNT || !unknownPostcode;
+      TEST_EQUAL(parses.contains({P::STREET, P::HOUSE, P::HOUSE, P::PLACE, last}), expected, (last));
+      TEST_EQUAL(parses.contains({P::STREET, P::HOUSE, P::COUNT, P::PLACE, last}), expected, (last));
+      TEST_EQUAL(parses.contains({P::STREET, P::COUNT, P::HOUSE, P::PLACE, last}), expected, (last));
+      TEST_EQUAL(parses.contains({P::STREET, P::COUNT, P::COUNT, P::PLACE, last}), expected, (last));
+    }
+  }
+}
+
+UNIT_TEST(SearchV2_ReadingWithoutPostcode)
+{
+  using namespace search::v2;
+  using P = PredicateT;
+  using Parse = SearchResult::Parse;
+
+  SpatialContext context;
+  auto const check = [&](std::string const & query, Parse const & parse, bool expected, uint32_t cutTokens = 0)
+  {
+    TEST(context.m_tokenizer.Set(query), (query));
+    TEST_EQUAL(context.m_tokenizer.GetCount(), parse.size(), (query));
+    TEST_EQUAL(SearchResult::IsWithoutPostcode(context, parse, cutTokens), expected, (query));
+  };
+
+  for (auto const * query : {"apoquindo 3960 santiago 7550112 ", "apoquindo 3960 santiago 7550112"})
+  {
+    check(query, {P::STREET, P::HOUSE, P::PLACE, P::COUNT}, true);
+    // Nothing is left out, or the postcode is not the only one.
+    check(query, {P::STREET, P::HOUSE, P::PLACE, P::POSTCODE}, false);
+    check(query, {P::STREET, P::HOUSE, P::COUNT, P::COUNT}, false);
+    check(query, {P::STREET, P::HOUSE, P::COUNT, P::POSTCODE}, false);
+  }
+  check("7550112 santiago apoquindo 3960 ", {P::COUNT, P::PLACE, P::STREET, P::HOUSE}, true);
+  // A postcode of two words, not a part of it.
+  check("damrak 1 1012 lg amsterdam ", {P::STREET, P::HOUSE, P::COUNT, P::COUNT, P::PLACE}, true);
+  check("damrak 1 1012 lg amsterdam ", {P::STREET, P::HOUSE, P::POSTCODE, P::COUNT, P::PLACE}, false);
+  // The letters before the number are the state.
+  check("12 main reston va 20190 ", {P::HOUSE, P::STREET, P::PLACE, P::COUNT, P::COUNT}, false);
+  check("12 main reston va 20190 ", {P::HOUSE, P::STREET, P::PLACE, P::STATE, P::COUNT}, true);
+  // A number in process is no postcode yet.
+  check("10 линия 37", {P::HOUSE, P::STREET, P::COUNT}, false);
+  check("10 линия 370", {P::HOUSE, P::STREET, P::COUNT}, true);
+  // A part of the house number.
+  check("184 08 jamaica queens ", {P::COUNT, P::HOUSE, P::STREET, P::PLACE}, false);
+
+  // The words after the tokens: the ones which the result has not.
+  std::string const longQuery = "8 9th main street apoquindo santiago de region metropolitana chile norte sur 7550112 ";
+  TEST(context.m_tokenizer.Set(longQuery), ());
+  auto const cutCount = context.m_tokenizer.GetCutTokens().size();
+  TEST_GREATER(cutCount, 1, ());
+  Parse longParse(context.m_tokenizer.GetCount(), P::PLACE);
+  uint32_t const all = (uint32_t{1} << cutCount) - 1;
+  uint32_t const last = uint32_t{1} << (cutCount - 1);
+  check(longQuery, longParse, false, all);
+  check(longQuery, longParse, true, all & ~last);
+  check(longQuery, longParse, false, last);
 }
 
 // Equal tokens of a query share their sets, and every one of them is a token of a sample.

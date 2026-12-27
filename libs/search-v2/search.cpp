@@ -665,11 +665,12 @@ void Search::MakeItem(Type type, SearchResult::PreResult const & pre, SearchResu
   // No sample takes the words after the tokens: the tail of a long address, which the address of the result
   // may have.
   size_t cutSize = 0;
+  uint32_t cutTokens = 0;
   if (auto const & cut = m_ctx.m_tokenizer.GetCutTokens(); !cut.empty())
   {
-    auto const taken = m_ctx.GetAddressCutTokens(type, data.m_id);
+    cutTokens = m_ctx.GetAddressCutTokens(type, data.m_id);
     for (size_t k = 0; k < cut.size(); ++k)
-      if ((taken >> k & 1) != 0)
+      if ((cutTokens >> k & 1) != 0)
         cutSize += cut[k].size();
   }
 
@@ -726,6 +727,10 @@ void Search::MakeItem(Type type, SearchResult::PreResult const & pre, SearchResu
   {
     if (!m_langs.empty() && data.m_streetID != kInvalidStreetID)
       data.m_streetName = m_ctx.GetName(Type::STREET, data.m_streetID, m_langs);
+
+    auto const & parse = result.m_parses[data.m_parse];
+    data.m_withoutPostcode =
+        base::IsExist(parse, PredicateT::HOUSE) && SearchResult::IsWithoutPostcode(m_ctx, parse, cutTokens);
   }
 }
 

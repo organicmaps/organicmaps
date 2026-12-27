@@ -2,6 +2,8 @@
 
 #include "search-v2/search_context.hpp"
 
+#include "indexer/postcodes_matcher.hpp"
+
 #include "geometry/distance_on_sphere.hpp"
 
 #include "base/assert.hpp"
@@ -240,6 +242,56 @@ size_t SearchResult::GetUnconsumedSize(SearchContext const & ctx, Parse const & 
     if (parse[i] == PredicateT::COUNT && !IsFreeWord(ctx, parse, i, named))
       size += tokenizer.GetToken(i).size();
   return size;
+}
+
+bool SearchResult::IsWithoutPostcode(SearchContext const & ctx, Parse const & parse, uint32_t cutTokens)
+{
+  // The shortest postcode. A shorter one in process is a house number for now: "37" of "10 линия 37".
+  size_t constexpr kMinPostcodeSize = 3;
+
+  auto const & tokenizer = ctx.m_tokenizer;
+  auto const & cut = tokenizer.GetCutTokens();
+  bool const named = base::AnyOf(parse, [](PredicateT p) { return p == PredicateT::POI || p == PredicateT::STREET; });
+
+  // The left out words in a row, "1012 LG": every such row is a postcode.
+  std::string row;
+  bool isPrefix = false;
+  bool found = false;
+  for (size_t i = 0; i <= parse.size() + cut.size(); ++i)
+  {
+    strings::UniString const * word = nullptr;
+    if (i < parse.size())
+    {
+      if (parse[i] == PredicateT::COUNT && !IsFreeWord(ctx, parse, i, named))
+        word = &tokenizer.GetToken(i);
+    }
+    else if (size_t const k = i - parse.size(); k < cut.size() && (cutTokens >> k & 1) == 0)
+    {
+      word = &cut[k];
+    }
+
+    if (word)
+    {
+      // The letters before a number may be the state: "VA" of "VA 20190".
+      if (row.empty() && base::AllOf(*word, [](strings::UniChar c) { return !strings::IsASCIIDigit(c); }))
+        return false;
+      if (!row.empty())
+        row += ' ';
+      row += strings::ToUtf8(*word);
+      isPrefix = i < parse.size() ? tokenizer.IsPrefix(i) : tokenizer.IsCutPrefix(i - parse.size());
+    }
+    else if (!row.empty())
+    {
+      if ((i < parse.size() && parse[i] == PredicateT::HOUSE) || row.size() < kMinPostcodeSize ||
+          !LooksLikePostcode(row, isPrefix))
+      {
+        return false;
+      }
+      row.clear();
+      found = true;
+    }
+  }
+  return found;
 }
 
 void SearchResult::Clear()
