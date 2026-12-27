@@ -19,4 +19,10 @@
     <string name="mi">mijl</string>
     <!-- Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed -->
     <string name="ft">voet</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
+    <string name="wear_no_navigation_message">Open Organic Maps op je telefoon om de navigatie te starten.</string>
+    <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
+    <string name="wear_navigation_active_message">De navigatie is actief op je telefoon.</string>
 </resources>
