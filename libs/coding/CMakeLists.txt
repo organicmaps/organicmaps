@@ -103,6 +103,7 @@ target_link_libraries(${PROJECT_NAME}
     ZLIB::ZLIB
   PRIVATE
     BLAKE3::blake3
+    zstd_decoder
 )
 
 omim_add_test_subdirectory(coding_tests)

@@ -21,6 +21,7 @@
 		3954E010233500E90007FDE4 /* files_container.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3954E00E233500E90007FDE4 /* files_container.cpp */; };
 		3954E012233500FE0007FDE4 /* files_container_tests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3954E011233500FE0007FDE4 /* files_container_tests.cpp */; };
 		395D1A95207BBF63001164A5 /* zlib_test.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 395D1A91207BBBAC001164A5 /* zlib_test.cpp */; };
+		6AE94B2127831B0800801442 /* zstd_test.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6AE94B2127831B0800801432 /* zstd_test.cpp */; };
 		395D1A97207BBF63001164A5 /* text_storage_tests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 395D1A8D207BBB9E001164A5 /* text_storage_tests.cpp */; };
 		395D1A98207BBF63001164A5 /* bwt_coder_tests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 395D1A8B207BBB95001164A5 /* bwt_coder_tests.cpp */; };
 		3973743121C17EFE0003807A /* string_utf8_multilang.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3973742F21C17EFE0003807A /* string_utf8_multilang.hpp */; };
@@ -139,6 +140,7 @@
 		FAC45B152FCB7F1F00043782 /* blake3_dispatch.c in Sources */ = {isa = PBXBuildFile; fileRef = FAC45B0E2FCB7F1F00043782 /* blake3_dispatch.c */; settings = {COMPILER_FLAGS = "-DBLAKE3_USE_NEON=1"; }; };
 		FAC45B162FCB7F1F00043782 /* blake3.c in Sources */ = {isa = PBXBuildFile; fileRef = FAC45B0D2FCB7F1F00043782 /* blake3.c */; settings = {COMPILER_FLAGS = "-DBLAKE3_USE_NEON=1"; }; };
 		FAC45B172FCB7F1F00043782 /* blake3_portable.c in Sources */ = {isa = PBXBuildFile; fileRef = FAC45B112FCB7F1F00043782 /* blake3_portable.c */; settings = {COMPILER_FLAGS = "-DBLAKE3_USE_NEON=1"; }; };
+		6AE94B2127831B0800801441 /* zstddeclib-in.c in Sources */ = {isa = PBXBuildFile; fileRef = 6AE94B2127831B0800801431 /* zstddeclib-in.c */; settings = {COMPILER_FLAGS = "-fno-modules"; }; };
 		FAC45B1C2FCB8BD600043782 /* blake3.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FAC45B192FCB8BD600043782 /* blake3.hpp */; };
 		FAC45B1D2FCB8BD600043782 /* sparse_vector.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FAC45B1B2FCB8BD600043782 /* sparse_vector.hpp */; };
 		FAC45B1E2FCB8BD600043782 /* blake3.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FAC45B1A2FCB8BD600043782 /* blake3.cpp */; };
@@ -197,6 +199,7 @@
 		395D1A8B207BBB95001164A5 /* bwt_coder_tests.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = bwt_coder_tests.cpp; sourceTree = "<group>"; };
 		395D1A8D207BBB9E001164A5 /* text_storage_tests.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = text_storage_tests.cpp; sourceTree = "<group>"; };
 		395D1A91207BBBAC001164A5 /* zlib_test.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = zlib_test.cpp; sourceTree = "<group>"; };
+		6AE94B2127831B0800801432 /* zstd_test.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = zstd_test.cpp; sourceTree = "<group>"; };
 		3973742F21C17EFE0003807A /* string_utf8_multilang.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = string_utf8_multilang.hpp; sourceTree = "<group>"; };
 		3973743021C17EFE0003807A /* string_utf8_multilang.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = string_utf8_multilang.cpp; sourceTree = "<group>"; };
 		3973743321C17F160003807A /* string_utf8_multilang_tests.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = string_utf8_multilang_tests.cpp; sourceTree = "<group>"; };
@@ -315,6 +318,7 @@
 		FAC45B0F2FCB7F1F00043782 /* blake3_impl.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = blake3_impl.h; path = ../../3party/BLAKE3/c/blake3_impl.h; sourceTree = SOURCE_ROOT; };
 		FAC45B102FCB7F1F00043782 /* blake3_neon.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = blake3_neon.c; path = ../../3party/BLAKE3/c/blake3_neon.c; sourceTree = SOURCE_ROOT; };
 		FAC45B112FCB7F1F00043782 /* blake3_portable.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = blake3_portable.c; path = ../../3party/BLAKE3/c/blake3_portable.c; sourceTree = SOURCE_ROOT; };
+		6AE94B2127831B0800801431 /* zstddeclib-in.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "zstddeclib-in.c"; path = "../../3party/zstd/build/single_file_libs/zstddeclib-in.c"; sourceTree = SOURCE_ROOT; };
 		FAC45B192FCB8BD600043782 /* blake3.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; name = blake3.hpp; path = ../../libs/coding/blake3.hpp; sourceTree = SOURCE_ROOT; };
 		FAC45B1A2FCB8BD600043782 /* blake3.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = blake3.cpp; path = ../../libs/coding/blake3.cpp; sourceTree = SOURCE_ROOT; };
 		FAC45B1B2FCB8BD600043782 /* sparse_vector.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; name = sparse_vector.hpp; path = ../../libs/coding/sparse_vector.hpp; sourceTree = SOURCE_ROOT; };
@@ -421,6 +425,7 @@
 				67E8DB2C1BBC16C70053C5BA /* zip_creator_test.cpp */,
 				67E8DB2D1BBC16C70053C5BA /* zip_reader_test.cpp */,
 				395D1A91207BBBAC001164A5 /* zlib_test.cpp */,
+				6AE94B2127831B0800801432 /* zstd_test.cpp */,
 			);
 			name = coding_tests;
 			path = ../../libs/coding/coding_tests;
@@ -544,6 +549,7 @@
 				6753427E1A3F588C00A0A8C3 /* zip_reader.cpp */,
 				34A129D21DF99E43001B4531 /* zlib.hpp */,
 				34A129D11DF99E43001B4531 /* zlib.cpp */,
+				6AE94B2127831B0800801431 /* zstddeclib-in.c */,
 			);
 			name = coding;
 			path = ../../libs/coding;
@@ -755,6 +761,7 @@
 				39F376D4207D32B10058E8E0 /* geometry_coding_test.cpp in Sources */,
 				39D5293E23D60C9A006F00DA /* serdes_json_test.cpp in Sources */,
 				395D1A95207BBF63001164A5 /* zlib_test.cpp in Sources */,
+				6AE94B2127831B0800801442 /* zstd_test.cpp in Sources */,
 				67E8DB631BBC17490053C5BA /* huffman_test.cpp in Sources */,
 				67E8DB731BBC17490053C5BA /* varint_test.cpp in Sources */,
 			);
@@ -773,6 +780,7 @@
 				FAC45B152FCB7F1F00043782 /* blake3_dispatch.c in Sources */,
 				FAC45B162FCB7F1F00043782 /* blake3.c in Sources */,
 				FAC45B172FCB7F1F00043782 /* blake3_portable.c in Sources */,
+				6AE94B2127831B0800801441 /* zstddeclib-in.c in Sources */,
 				675342D31A3F588C00A0A8C3 /* zip_reader.cpp in Sources */,
 				347F33371C4540F0009758CC /* compressed_bit_vector.cpp in Sources */,
 				3D74EF221F8F55740081202C /* csv_reader.cpp in Sources */,
@@ -832,6 +840,7 @@
 					"$(OMIM_ROOT)/3party/icu",
 					"$(OMIM_ROOT)/3party/icu/icu/icu4c/source/common",
 					"$(OMIM_ROOT)/3party/icu/icu/icu4c/source/i18n",
+					"$(OMIM_ROOT)/3party/zstd/lib",
 				);
 			};
 			name = Debug;
@@ -849,6 +858,7 @@
 					"$(OMIM_ROOT)/3party/icu",
 					"$(OMIM_ROOT)/3party/icu/icu/icu4c/source/common",
 					"$(OMIM_ROOT)/3party/icu/icu/icu4c/source/i18n",
+					"$(OMIM_ROOT)/3party/zstd/lib",
 				);
 			};
 			name = Release;
