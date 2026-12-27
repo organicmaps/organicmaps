@@ -71,6 +71,22 @@ class CoreMatcherTest(unittest.TestCase):
             v._category_source_matcher(line), {"category_eat":0, "category_hotel":0}
         )
 
+    def test_map_import_message_keys(self):
+        source = (
+            'char const * MapImportResult::GetMessageKey() const\n'
+            '{\n'
+            '  switch (m_status)\n'
+            '  {\n'
+            '  case Imported: return "map_import_imported";\n'
+            '  case ReadError: return "map_import_read_error";\n'
+            '  }\n'
+            '}\n'
+            'char const * Unrelated() { return "other"; }\n'
+        )
+        expected = {"map_import_imported": 4, "map_import_read_error": 5}
+        self.assertEqual(v._core_source_matcher(source), expected)
+        self.assertEqual(StrictMatcherTest._match("core", ".cpp", source), set(expected))
+
     def test_unrelated_keys_member_is_ignored(self):
         line = 'Widget::Widget() {m_keys = {"not_a_translation", "also_not"};}'
         self.assertEqual(v._category_source_matcher(line), {})

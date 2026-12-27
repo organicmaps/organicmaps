@@ -1281,3 +1281,18 @@
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
 "track_no_remaining_geometry" = "Այս ուղղությամբ հետագիծ չի մնացել։ Ընտրեք այլ կետ։";
+"map_import_imported" = "Imported";
+"map_import_already_installed" = "Already installed";
+"map_import_newer_installed" = "A newer version is already installed.";
+
+/* %@ is the required map data date, formatted for the user's locale */
+"map_import_file_too_old" = "This file is out of date. Get the map for %@.";
+"map_import_app_too_old" = "This file requires a newer version of Organic Maps. Check for an app update.";
+"map_import_terrain_mismatch" = "This terrain file doesn’t match this version of Organic Maps. It may be incomplete or from a different release.";
+"map_import_invalid_file" = "Organic Maps couldn’t verify this file. Get a fresh copy for this version of the app.";
+"map_import_read_error" = "Couldn’t read the file. Check that it’s available and try again.";
+"map_import_write_error" = "Couldn’t save the file. Check your map storage and try again.";
+"map_import_no_space" = "Not enough space to import this file. Free up some space and try again.";
+"map_import_busy" = "The file is in use. Try opening it again when the current operation finishes.";
+"map_import_routing_active" = "Finish the current route before importing this map.";
+"map_import_cancelled" = "Import canceled";
