@@ -72,7 +72,8 @@ public:
   ///    of the parity of A and B when they have one, or a conscription '/'-half ("63/17": query "17" matches the
   ///    second half).
   ///    The +1 keeps any literal match ranked above interpretations;
-  ///  - kPartMatch: a house without the building part numbers of the query, "115" of "115к2".
+  ///  - kPartMatch: a house without the building part numbers of the query, "115" of "115к2", and one error less with
+  ///    all of them but an apartment or a postcode, "11 с3" of "11 с3 202".
   uint8_t Match(SettingsHandle const & settings, std::string const & dataHN,
                 std::function<bool()> const & isRange = {}) const;
 

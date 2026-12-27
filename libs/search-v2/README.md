@@ -167,6 +167,15 @@ city; a misspelled "Preston Road" of "opportunity way, reston, va" does not hide
 Reston, though it leaves out a char less. A categorial request takes the categories of the whole query,
 and the street filtering parameters apply.
 
+The numbers of an address are left out one by one, the least important one first: a postcode, then the house number,
+then only the street is left. The samples have all these readings, and the order is up to `GeocoderV2`. A house whose
+reading has its number, with its street, its place or its name, and leaves out a postcode only
+(`SearchResult::IsWithoutPostcode`: words in a row which look like a postcode, not right before the house number)
+stands in before its street, like the complete result of the query without the postcode: "Avenida Apoquindo 3960 202,
+Santiago 7550112" is the house 3960, though the map has not the postcode, or has it on another street. The street
+stays next to it. A street whose name or its start the query has with the house number leaves none: "25 de mayo 1234"
+is no house 25 of "Avenida de Mayo". The far maps give complete results only.
+
 World is searched first, on the thread of the query: it tells where to search, and
 the other maps borrow its places. The other maps are searched in parallel, by up to
 4 threads of `GeocoderV2`: every search has its own handle of the map, context and
@@ -672,7 +681,10 @@ Apt 4" is the house 730, while "Apt 84400" keeps the town Apt and its postcode. 
 reading with that house number. "19 квартал, дом 2" is the house 2 of the quarter, not a POI "Дом ...".
 
 A house number of the query takes up to 3 tokens, which go together where a digit meets a letter: "48 к2" is
-the house "48к2", "12 3" is not "123". A building part word starts the number of the next token and does not
+the house "48к2", "12 3" is not "123". The last numbers of them may be an apartment or a postcode: without the house
+"3960 202" the query finds "3960" with 2 errors, and "11 с3" goes before "11" for "11 с3 202" (`hn::kPartMatch`). A
+letter is not left out, "21а" is not "21", nor is a number of one or two digits next to one, which may be a building:
+"339Б" is not "339Б с1". A building part word starts the number of the next token and does not
 count among its tokens: "корпус 339Б строение 1" and "к339Б с1" are the houses of Zelenograd, which are numbered
 by the корпус. A sample whose house number does not parse is dropped: it matches nothing. The range of a house
 has the numbers of its parity between its ends with an error ("12-16" has 14, a dash of any kind), a list its
