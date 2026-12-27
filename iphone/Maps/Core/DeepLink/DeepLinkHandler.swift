@@ -21,13 +21,22 @@
     prepareForColdLaunch(url: url)
   }
 
-  func applicationDidOpenUrl(_ url: URL, openInPlace: Bool = false) -> Bool {
-    // Files must be imported synchronously: the security-scoped access granted for the URL ends when
-    // the scene delegate returns.
-    if url.isFileURL {
-      return handleFileImport(url: url, openInPlace: openInPlace)
+  @nonobjc func openFiles(_ files: [(url: URL, openInPlace: Bool)]) {
+    var maps: [MapImportFile] = []
+    for (url, openInPlace) in files {
+      switch url.pathExtension.lowercased() {
+      case "mwm", "twm":
+        maps.append(MapImportFile(url: url, openInPlace: openInPlace))
+      default:
+        importBookmarks(url: url, openInPlace: openInPlace)
+      }
     }
+    if !maps.isEmpty {
+      MapFileImport.shared.start(maps)
+    }
+  }
 
+  func applicationDidOpenUrl(_ url: URL) -> Bool {
     self.url = url
 
     // A link arriving before the map is ready supersedes the previous pending link.
@@ -69,11 +78,11 @@
     return handleDeepLink(url: url)
   }
 
-  private func handleFileImport(url: URL, openInPlace: Bool) -> Bool {
-    LOG(.info, "handleFileImport: \(url), openInPlace: \(openInPlace)")
+  private func importBookmarks(url: URL, openInPlace: Bool) {
+    LOG(.info, "importBookmarks: \(url), openInPlace: \(openInPlace)")
     guard openInPlace else {
       DeepLinkParser.addBookmarksFile(url, isTemporaryFile: true)
-      return true
+      return
     }
 
     let shouldStopAccessing = url.startAccessingSecurityScopedResource()
@@ -99,7 +108,6 @@
     if let copyError {
       LOG(.error, "Failed to copy file for import: \(copyError)")
     }
-    return error == nil && copyError == nil
   }
 
   private func convertUniversalLink(_ universalLink: URL) -> URL? {

@@ -28,6 +28,18 @@ class DownloadMapsViewController: MWMViewController {
   private var footerShowsProgress = false
   private var hasAddMapSection: Bool { dataSource.isRoot && mode == .downloaded }
 
+  private lazy var addMapsButton: UIBarButtonItem = {
+    let image = UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(weight: .medium))!
+    return UIBarButtonItem(image: image, style: .plain, target: self, action: #selector(onAddMaps))
+  }()
+
+  private lazy var terrainMenu: UIBarButtonItem = {
+    let remove = UIAction(title: L("remove_unused_terrain"), image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
+      self?.confirmTerrainRemoval()
+    }
+    return UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu(children: [remove]))
+  }()
+
   lazy var noSerchResultViewController: SearchNoResultsViewController = {
     let vc = storyboard!.instantiateViewController(ofType: SearchNoResultsViewController.self)
     view.insertSubview(vc.view, aboveSubview: tableView)
@@ -73,14 +85,6 @@ class DownloadMapsViewController: MWMViewController {
     tableView.registerNib(cell: MWMMapDownloaderSubplaceTableViewCell.self)
     tableView.registerNib(cell: MWMMapDownloaderButtonTableViewCell.self)
     title = dataSource.title
-    if mode == .downloaded {
-      let image = UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(weight: .medium))!
-      let addMapsButton = UIBarButtonItem(image: image,
-                                          style: .plain,
-                                          target: self,
-                                          action: #selector(onAddMaps))
-      navigationItem.rightBarButtonItem = addMapsButton
-    }
     noMapsContainer.isHidden = !dataSource.isEmpty || Storage.shared().downloadInProgress()
     extendedLayoutIncludesOpaqueBars = true
     searchController.searchBar.placeholder = L("downloader_search_field_hint")
@@ -235,6 +239,11 @@ class DownloadMapsViewController: MWMViewController {
         downloadAllView.downloadSize = Storage.shared().downloadSize(forCountry: parentAttributes.countryId)
       }
     case .downloaded:
+      let canRemoveTerrain = dataSource.isRoot && !rootDownloading && Storage.shared().unusedTerrain() != nil
+      let buttons = canRemoveTerrain ? [addMapsButton, terrainMenu] : [addMapsButton]
+      if navigationItem.rightBarButtonItems != buttons {
+        navigationItem.rightBarButtonItems = buttons
+      }
       let isUpdate = parentAttributes.nodeStatus == .onDiskOutOfDate && parentAttributes.downloadingSize > 0
       if downloading, dataSource is DownloadedMapsDataSource {
         state = .dowloading
@@ -260,6 +269,15 @@ class DownloadMapsViewController: MWMViewController {
     downloadAllView.isSizeHidden = isSizeHidden
     downloadAllView.state = state
     footerShowsProgress = state == .dowloading
+  }
+
+  private func confirmTerrainRemoval() {
+    guard let terrain = Storage.shared().unusedTerrain() else { return }
+    let message = String(format: L("remove_unused_terrain_confirm"), formattedSize(terrain.size))
+    let alert = UIAlertController(title: L("remove_unused_terrain"), message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: L("cancel"), style: .cancel))
+    alert.addAction(UIAlertAction(title: L("delete"), style: .destructive) { _ in terrain.remove() })
+    present(alert, animated: true)
   }
 
   @objc func onAddMaps() {

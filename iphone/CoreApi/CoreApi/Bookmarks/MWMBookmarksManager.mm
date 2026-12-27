@@ -13,10 +13,12 @@
 #include "map/bookmark_helpers.hpp"
 #include "map/bookmarks_search_params.hpp"
 
-#include "coding/internal/file_data.hpp"
-
+#include "platform/platform.hpp"
 #include "platform/preferred_languages.hpp"
 
+#include "coding/internal/file_data.hpp"
+
+#include "base/file_name_utils.hpp"
 #include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
@@ -100,17 +102,13 @@ static MWMArea * MakeAreaSnapshot(kml::AreaData const & area, MWMMarkGroupID gro
 
 static void DeleteTemporaryBookmarksFile(std::string const & filePath)
 {
-  NSError * error;
-  NSString * path = [NSString stringWithUTF8String:filePath.c_str()];
-  if ([[NSFileManager defaultManager] removeItemAtPath:path error:&error])
-  {
-    LOG(LINFO, ("Temporary bookmarks file is deleted:", filePath));
-    [[NSFileManager defaultManager] removeItemAtPath:path.stringByDeletingLastPathComponent error:nil];
-  }
-  else
-  {
-    LOG(LWARNING, ("Failed to delete temporary bookmarks file:", filePath, error));
-  }
+  if (!base::DeleteFileX(filePath))
+    return;
+
+  // Only open-in-place copies have a private directory. Inbox can contain other pending imports.
+  auto const directory = base::GetDirectory(filePath);
+  if (base::GetDirectory(directory) == base::JoinPath(NSTemporaryDirectory().UTF8String, "FileImports"))
+    Platform::RmDir(directory);
 }
 
 @interface MWMBookmarksManager ()
