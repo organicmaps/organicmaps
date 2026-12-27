@@ -74,8 +74,10 @@ public class NavigationController implements TrafficManager.TrafficCallback
 
     // Top frame
     mTopFrame = mFrame.findViewById(R.id.nav_top_frame);
-    mTopFrame.addOnLayoutChangeListener(
-        (v, l, t, r, b, ol, ot, or, ob) -> mMapButtonsViewModel.setTopHeaderHeight(computeNavContentHeight()));
+    mTopFrame.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+      mMapButtonsViewModel.setTopHeaderHeight(computeNavContentHeight());
+      mMapButtonsViewModel.setTopButtonsMarginTop(computeTopRightButtonsMargin());
+    });
     View turnFrame = mTopFrame.findViewById(R.id.nav_next_turn_frame);
     mNextTurnImage = turnFrame.findViewById(R.id.turn);
     mNextTurnDistance = turnFrame.findViewById(R.id.distance);
@@ -134,6 +136,22 @@ public class NavigationController implements TrafficManager.TrafficCallback
   private int computeNavContentHeight()
   {
     return UiUtils.isVisible(mFrame) ? lowestVisibleChildBottom(mTopFrame) : 0;
+  }
+
+  private int computeTopRightButtonsMargin()
+  {
+    final int padding = dimen(mFrame.getContext(), R.dimen.nav_frame_padding);
+    if (!UiUtils.isVisible(mFrame))
+      return padding;
+
+    int bottom = 0;
+    if (UiUtils.isVisible(mStreetFrame))
+      bottom = Math.max(bottom, mStreetFrame.getBottom());
+    if (UiUtils.isVisible(mLanesView))
+      bottom = Math.max(bottom, mLanesView.getBottom());
+    if (UiUtils.isVisible(mSpeedView))
+      bottom = Math.max(bottom, mSpeedView.getBottom());
+    return bottom + padding;
   }
 
   @VisibleForTesting
@@ -197,10 +215,7 @@ public class NavigationController implements TrafficManager.TrafficCallback
     if (!TextUtils.isEmpty(info.nextStreet))
       mNextStreet.setText(RoadShieldUtils.createStreetTextWithShields(info.nextStreet, info.nextStreetRoadShields,
                                                                       mNextStreet.getTextSize()));
-    int margin = dimen(mFrame.getContext(), R.dimen.nav_frame_padding);
-    if (hasStreet)
-      margin += mStreetFrame.getHeight();
-    mMapButtonsViewModel.setTopButtonsMarginTop(margin);
+    mMapButtonsViewModel.setTopButtonsMarginTop(computeTopRightButtonsMargin());
   }
 
   public void show(boolean show)
@@ -214,6 +229,7 @@ public class NavigationController implements TrafficManager.TrafficCallback
     }
     UiUtils.showIf(show, mFrame);
     mMapButtonsViewModel.setTopHeaderHeight(computeNavContentHeight());
+    mMapButtonsViewModel.setTopButtonsMarginTop(computeTopRightButtonsMargin());
   }
 
   public boolean isNavMenuCollapsed()

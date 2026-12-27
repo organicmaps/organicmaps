@@ -60,6 +60,8 @@ public class MapButtonsController extends Fragment
   @Nullable
   FloatingActionButton mTrackRecordingStatusButton;
   @Nullable
+  FloatingActionButton mStartTrackRecordingButton;
+  @Nullable
   private MyPositionButton mNavMyPosition;
   private SearchWheel mSearchWheel;
   private BadgeDrawable mBadgeDrawable;
@@ -86,6 +88,7 @@ public class MapButtonsController extends Fragment
   {
     updateMenuBadge(enable);
     showButton(enable, MapButtons.trackRecordingStatus);
+    showButton(!enable, MapButtons.startTrackRecording);
   };
   private final Observer<Integer> mTopButtonMarginObserver = this::updateTopButtonsMargin;
 
@@ -134,6 +137,10 @@ public class MapButtonsController extends Fragment
     if (mTrackRecordingStatusButton != null)
       mTrackRecordingStatusButton.setOnClickListener(
           view -> mMapButtonClickListener.onMapButtonClick(MapButtons.trackRecordingStatus));
+    mStartTrackRecordingButton = mFrame.findViewById(R.id.start_track_recording);
+    if (mStartTrackRecordingButton != null)
+      mStartTrackRecordingButton.setOnClickListener(
+          view -> mMapButtonClickListener.onMapButtonClick(MapButtons.startTrackRecording));
     final View menuButton = mFrame.findViewById(R.id.menu_button);
     if (menuButton != null)
     {
@@ -176,7 +183,11 @@ public class MapButtonsController extends Fragment
       mButtonsMap.put(MapButtons.help, helpButton);
     if (mTrackRecordingStatusButton != null)
       mButtonsMap.put(MapButtons.trackRecordingStatus, mTrackRecordingStatusButton);
-    showButton(false, MapButtons.trackRecordingStatus);
+    if (mStartTrackRecordingButton != null)
+      mButtonsMap.put(MapButtons.startTrackRecording, mStartTrackRecordingButton);
+    final boolean isRecording = TrackRecorder.nativeIsTrackRecordingEnabled();
+    showButton(isRecording, MapButtons.trackRecordingStatus);
+    showButton(!isRecording, MapButtons.startTrackRecording);
     return mFrame;
   }
 
@@ -214,6 +225,8 @@ public class MapButtonsController extends Fragment
     case trackRecordingStatus:
       UiUtils.showIf(show, buttonView);
       animateIconBlinking(show, (FloatingActionButton) buttonView);
+      break;
+    case startTrackRecording: UiUtils.showIf(show, buttonView); break;
     }
   }
 
@@ -243,11 +256,21 @@ public class MapButtonsController extends Fragment
 
   private void updateTopButtonsMargin(int margin)
   {
-    if (margin == -1 || mTrackRecordingStatusButton == null)
+    if (margin == -1)
       return;
-    ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) mTrackRecordingStatusButton.getLayoutParams();
-    params.topMargin = margin;
-    mTrackRecordingStatusButton.setLayoutParams(params);
+    if (mTrackRecordingStatusButton != null)
+    {
+      ViewGroup.MarginLayoutParams params =
+          (ViewGroup.MarginLayoutParams) mTrackRecordingStatusButton.getLayoutParams();
+      params.topMargin = margin;
+      mTrackRecordingStatusButton.setLayoutParams(params);
+    }
+    if (mStartTrackRecordingButton != null)
+    {
+      ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) mStartTrackRecordingButton.getLayoutParams();
+      params.topMargin = margin;
+      mStartTrackRecordingButton.setLayoutParams(params);
+    }
   }
 
   @OptIn(markerClass = ExperimentalBadgeUtils.class)
@@ -531,7 +554,8 @@ public class MapButtonsController extends Fragment
     bookmarks,
     menu,
     help,
-    trackRecordingStatus
+    trackRecordingStatus,
+    startTrackRecording
   }
 
   public interface MapButtonClickListener

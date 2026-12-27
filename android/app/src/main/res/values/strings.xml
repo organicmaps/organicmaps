@@ -858,6 +858,8 @@
     <string name="background_recording_warning_message">To prevent track recording from stopping when the screen is off, please exclude Organic Maps from battery optimization. On Samsung devices, add it to the \"Never sleeping apps\" list.</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">Record Track</string>
+    <!-- Confirmation dialog message before starting track recording. -->
+    <string name="start_track_recording_confirmation">Do you really want to start track recording?</string>
     <!-- Prompt for stopping a track recording. -->
     <string name="stop_track_recording">Stop Track Recording</string>
     <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->

@@ -876,6 +876,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     }
     case help -> showHelp();
     case trackRecordingStatus -> toggleTrackRecordingPP();
+    case startTrackRecording -> confirmStartTrackRecording();
     }
   }
 
@@ -1407,6 +1408,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     ThemeSwitcher.INSTANCE.synchronizeMapStyle(this, mMapController.isRenderingActive());
     cancelNavigationSearch();
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.regular);
+    mMapButtonsViewModel.setTopButtonsMarginTop(dimen(this, R.dimen.nav_frame_padding));
     refreshLightStatusBar();
     Utils.keepScreenOn(Config.isKeepScreenOnEnabled(), getWindow());
   }
@@ -1482,7 +1484,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
     ThemeSwitcher.INSTANCE.synchronizeMapStyle(this, mMapController.isRenderingActive());
     // Route edits while planning land here too. The routing state is already PREPARE, hence the layout check.
     if (mMapButtonsViewModel.getLayoutMode().getValue() == MapButtonsController.LayoutMode.navigation)
+    {
       cancelNavigationSearch();
+      mMapButtonsViewModel.setTopButtonsMarginTop(dimen(this, R.dimen.nav_frame_padding));
+    }
     else
       mMapButtonsViewModel.setSearchOption(null);
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.planning);
@@ -2198,12 +2203,23 @@ public class MwmActivity extends BaseMwmFragmentActivity
     return saved;
   }
 
+  private void confirmStartTrackRecording()
+  {
+    dismissAlertDialog();
+    mAlertDialog = new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
+                       .setMessage(R.string.start_track_recording_confirmation)
+                       .setPositiveButton(R.string.yes, (dialog, which) -> startTrackRecording())
+                       .setNegativeButton(R.string.no, null)
+                       .setOnDismissListener(dialog -> mAlertDialog = null)
+                       .show();
+  }
+
   private void onTrackRecordingOptionSelected()
   {
     if (TrackRecorder.nativeIsTrackRecordingEnabled())
       toggleTrackRecordingPP();
     else
-      startTrackRecording();
+      confirmStartTrackRecording();
   }
 
   @Override
