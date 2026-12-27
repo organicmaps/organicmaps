@@ -44,6 +44,9 @@ class Framework : private power_management::PowerManager::Subscriber
 private:
   drape_ptr<dp::ThreadSafeFactory> m_oglContextFactory;
   drape_ptr<dp::GraphicsContextFactory> m_vulkanContextFactory;
+  // Requests belong to this framework and are removed before their Java completion callbacks run.
+  std::map<jlong, storage::MapImportCancel> m_mapImports;
+  jlong m_nextImportId = 0;
   ::Framework m_work;
 
   math::LowPassVector<float, 3> m_sensors[2];
@@ -114,6 +117,10 @@ public:
   void Scroll(double distanceX, double distanceY);
 
   void Touch(int action, Finger const & f1, Finger const & f2, uint8_t maskedPointer);
+
+  jlong ImportMaps(std::vector<storage::MapImportSource> files,
+                   std::function<void(jlong, std::vector<storage::MapImportResult> const &)> completion);
+  void CancelMapImport(jlong id);
 
   void AddLocalMaps();
   void RemoveLocalMaps();
