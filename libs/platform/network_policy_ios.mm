@@ -56,11 +56,3 @@ bool CanUseNetwork()
   }
 }
 }  // namespace network_policy
-
-namespace platform
-{
-NetworkPolicy GetCurrentNetworkPolicy()
-{
-  return NetworkPolicy(network_policy::CanUseNetwork());
-}
-}  // namespace platform

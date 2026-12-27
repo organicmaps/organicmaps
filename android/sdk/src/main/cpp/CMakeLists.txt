@@ -84,7 +84,6 @@ set(SRC
   app/organicmaps/sdk/util/GeoUtils.cpp
   app/organicmaps/sdk/util/HttpClient.cpp
   app/organicmaps/sdk/util/LogsManager.cpp
-  app/organicmaps/sdk/util/NetworkPolicy.cpp
   app/organicmaps/sdk/util/StringUtils.cpp
   app/organicmaps/sdk/util/UiThread.cpp
   app/organicmaps/sdk/vulkan/android_vulkan_context_factory.cpp
