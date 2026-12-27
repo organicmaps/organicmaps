@@ -306,6 +306,22 @@ type amenity-charging_station-motorcar
   z20
     symbol name=charging-station-m priority=3200
     caption primary[height=14 color=#00444444/#00666666 dy=1 optional] priority=-6800
+type amenity-charging_station-no_motorcar
+  z16
+    symbol name=charging-station-m priority=850 min_distance=10
+    caption primary[height=12 color=#00444444/#00666666 dy=1 optional] priority=-9150
+  z17
+    symbol name=charging-station-m priority=850
+    caption primary[height=13 color=#00444444/#00666666 dy=1 optional] priority=-9150
+  z18
+    symbol name=charging-station-m priority=850
+    caption primary[height=14 color=#00444444/#00666666 dy=1 optional] priority=-9150
+  z19
+    symbol name=charging-station-m priority=850
+    caption primary[height=14 color=#00444444/#00666666 dy=1 optional] priority=-9150
+  z20
+    symbol name=charging-station-m priority=850
+    caption primary[height=14 color=#00444444/#00666666 dy=1 optional] priority=-9150
 type amenity-community_centre
   z16
     symbol name=community-m priority=1150 min_distance=24
