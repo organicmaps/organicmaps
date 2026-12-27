@@ -80,6 +80,12 @@ public:
     m_merged = true;
   }
 
+  /// Adds the streets of the name which are of the types that the token in process starts to the result: "Қапал көшесі"
+  /// of "қапал көш". A type goes with the other words of a name only: alone, or next to the same type, a token which
+  /// starts a name is no type, "да" and "проспект да" are "проспект Данилова" and not every avenue ("даңғылы"). The
+  /// name may be a word of another type: "Набережная көшесі".
+  void IntersectTypeStreets(StreetSet const & name, Data & result) const;
+
   /// Adds the streets of the route of the query to the set of the joined a and b when they have all the tokens of the
   /// route, @see Tokenizer::GetRoute: "state rd 1" names the roads of the ref "SR 1" like the ones of the name "State
   /// Road 1", while "state" or "state 1" names none of them. The other tokens of the set still tell the streets: "state
@@ -125,6 +131,9 @@ protected:
   bool m_skippable = false;
   bool m_weak = false;
   bool m_merged = false;
+  /// The streets of the types which a token in process starts and which the prefix search does not find, @see
+  /// IntersectTypeStreets.
+  Data m_typeStreets;
   /// The tokens of the route of the query which the set has while it has not all of them, and the streets of the route
   /// which its other tokens keep, @see JoinRoute.
   Tokenizer::TokensMask m_routeTokens = 0;

@@ -3,6 +3,7 @@
 #include "search-v2/street_utils.hpp"
 
 #include "base/assert.hpp"
+#include "base/stl_helpers.hpp"
 
 #include <array>
 #include <optional>
@@ -172,9 +173,24 @@ void StreetSet::JoinRoute(StreetSet const & a, StreetSet const & b)
 
 uint64_t StreetSet::EstimateComplexity()
 {
-  // A token of a route which no street has in its name names the roads of the route with the other ones.
+  // A token of a route or of a street type in process which no street has in its name names streets with the other
+  // ones.
   Load();
-  return m_IDs.size() + m_routeStreets.size();
+  return m_IDs.size() + m_routeStreets.size() + m_typeStreets.size();
+}
+
+void StreetSet::IntersectTypeStreets(StreetSet const & name, Data & result) const
+{
+  if (m_typeStreets.empty())
+    return;
+  if (!name.m_merged)
+  {
+    auto const types = m_ctx.m_settings.GetStreetKeys(name.GetToken());
+    if (base::AnyOf(m_ctx.m_settings.GetStreetSynonyms(GetToken(), true /* isPrefix */),
+                    [&types](auto const & type) { return base::IsExist(types, type); }))
+      return;
+  }
+  idset::ForEachIntersection(name.m_IDs, m_typeStreets, result);
 }
 
 StreetsContext::Data const & StreetSet::GetNeighbourPois() const
@@ -205,13 +221,9 @@ void StreetSet::Load()
   bool const isToken = IsToken();
   auto const & ctx = m_streetsCtx.GetSearchContext();
 
-  std::vector<StringT> synonyms;
+  std::vector<strings::UniString> synonyms;
   if (isToken)
-  {
-    // - Use street-type synonyms only for full token match
-    // - Do not process errors in input "short" street tokens
     synonyms = ctx.m_settings.GetStreetSynonyms(GetToken());
-  }
   synonyms.push_back(GetToken());
   std::sort(synonyms.begin(), synonyms.end());
   synonyms.erase(std::unique(synonyms.begin(), synonyms.end()), synonyms.end());
@@ -265,6 +277,21 @@ void StreetSet::Load()
 
   m_IDs.Normalize();
   FilterFeatureIds([&](CommonID id) { return ctx.IsFeatureAvailable(Type::STREET, id); });
+
+  // The index keeps a street type by its key, "улица" of "көшесі", which no prefix of the type finds: a word in process
+  // takes the keys of the types which it starts.
+  if (!isToken)
+  {
+    for (auto const & type : ctx.m_settings.GetStreetSynonyms(GetToken(), true /* isPrefix */))
+      ctx.m_streetPoiSearch.FillFidsContainer(type, true /* isToken */, m_typeStreets);
+    m_typeStreets.Normalize();
+    // The token starts no name, so it is the type: "hwy".
+    if (m_IDs.empty())
+    {
+      std::swap(m_IDs, m_typeStreets);
+      FilterFeatureIds([&](CommonID id) { return ctx.IsFeatureAvailable(Type::STREET, id); });
+    }
+  }
 
   auto const token = Tokenizer::TokensMask{1} << m_tokenIdx;
   if (auto const & route = ctx.m_tokenizer.GetRoute(); route && (route->m_tokens & token) != 0)

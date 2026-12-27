@@ -164,6 +164,9 @@ SearchSetPtr Intersect(StreetSet * a, StreetSet * b)
 
   typename StreetSet::Data intersection;
   idset::ForEachIntersection(a->Get(), b->Get(), intersection);
+  a->IntersectTypeStreets(*b, intersection);
+  b->IntersectTypeStreets(*a, intersection);
+  intersection.Normalize();
   // A skippable a has a skippable b after the swap.
   if (intersection.empty() && b->CanSkip())
     intersection = a->Get();

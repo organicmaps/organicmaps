@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <initializer_list>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -246,6 +247,33 @@ UNIT_TEST(SearchV2_Settings_SameStreetWord)
   TEST(same("көчөсү", "ул"), ());
   TEST(!same("көшесі", "проспект"), ());
   TEST(builtin.IsStreetType(normalize("көшесі")), ());
+}
+
+// A street type in process: the index has the key of the type, which starts with another word.
+UNIT_TEST(SearchV2_Settings_StreetTypeInProcess)
+{
+  using namespace search::v2;
+  SettingsHandle const builtin(GetBuiltinSettings());
+  auto const keys = [&](std::string_view prefix)
+  {
+    // Several types of a language may have one key.
+    std::set<std::string> res;
+    for (auto const & key : builtin.GetStreetSynonyms(search::NormalizeAndSimplifyString(prefix), true /* isPrefix */))
+      res.insert(strings::ToUtf8(key));
+    return res;
+  };
+  using Keys = std::set<std::string>;
+
+  for (auto const * prefix : {"кө", "көш", "көше", "көшесі", "көчөс"})
+    TEST_EQUAL(keys(prefix), Keys({"улица"}), (prefix));
+  TEST_EQUAL(keys("даңғ"), Keys({"проспект"}), ());
+  for (auto const * prefix : {"bl", "blv", "blvd"})
+    TEST_EQUAL(keys(prefix), Keys({"boulevard"}), (prefix));
+  TEST_EQUAL(keys("pkw"), Keys({"parkway"}), ());
+
+  // The prefix search finds these keys, a letter starts too many words, and the last one starts no type.
+  for (auto const * prefix : {"ave", "ул", "str", "к", "көшесім", ""})
+    TEST(keys(prefix).empty(), (prefix, keys(prefix)));
 }
 
 // The Portuguese street types and name abbreviations, with the ones which other languages take in the index.
