@@ -5,7 +5,6 @@ import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.util.Pair;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
@@ -38,11 +37,10 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
     final Context context = requireContext();
     ResultCodesHelper.ResourcesHolder resHolder = ResultCodesHelper.getDialogTitleSubtitle(
         context, MwmApplication.from(context).getLocationHelper(), mResultCode, mMissingMaps.size());
-    Pair<String, String> titleMessage = resHolder.getTitleMessage();
 
     mNeedMoreMaps = ResultCodesHelper.isMoreMapsNeeded(mResultCode);
     TextView titleView = new TextView(context);
-    titleView.setText(mNeedMoreMaps ? getString(R.string.download_maps) : titleMessage.first);
+    titleView.setText(mNeedMoreMaps ? getString(R.string.download_maps) : resHolder.getTitle(context));
     titleView.setPaddingRelative(Utils.dimen(context, R.dimen.margin_base_plus),
                                  Utils.dimen(context, R.dimen.margin_base), Utils.dimen(context, R.dimen.margin_base),
                                  Utils.dimen(context, R.dimen.margin_half));
@@ -52,13 +50,10 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
     titleView.setTypeface(null, Typeface.BOLD);
     builder.setCustomTitle(titleView);
 
-    mMessage = titleMessage.second;
-    builder.setNegativeButton(resHolder.getCancelBtnResId(), null);
+    mMessage = resHolder.message();
+    builder.setNegativeButton(mNeedMoreMaps ? R.string.later : resHolder.cancelBtnResId(), null);
     if (ResultCodesHelper.isDownloadable(mResultCode, mMissingMaps.size()))
       builder.setPositiveButton(R.string.download, null);
-
-    if (mNeedMoreMaps)
-      builder.setNegativeButton(R.string.later, null);
   }
 
   private View addMessage(View frame)

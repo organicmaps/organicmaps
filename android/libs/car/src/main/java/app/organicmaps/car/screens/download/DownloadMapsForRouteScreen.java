@@ -18,8 +18,7 @@ class DownloadMapsForRouteScreen extends DownloadMapsScreen
     mTitle = ResultCodesHelper
                  .getDialogTitleSubtitle(builder.mCarContext, getLocationHelper(), builder.mResultCode,
                                          Objects.requireNonNull(builder.mMissingMaps).length)
-                 .getTitleMessage()
-                 .first;
+                 .getTitle(builder.mCarContext);
   }
 
   @NonNull
