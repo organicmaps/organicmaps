@@ -148,11 +148,6 @@ public final class MapManager
   public static native String nativeGetRoot();
 
   /**
-   * Moves a file from one place to another.
-   */
-  public static native boolean nativeMoveFile(String oldFile, String newFile);
-
-  /**
    * Returns {@code true} if there is enough storage space to download specified amount of data. Or {@code false}
    * otherwise.
    */
