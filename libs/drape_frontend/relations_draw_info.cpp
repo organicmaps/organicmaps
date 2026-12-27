@@ -4,6 +4,8 @@
 
 #include "platform/settings.hpp"
 
+#include <algorithm>
+
 namespace df
 {
 void RelationsDrawSettings::Load(MapStyle style)
@@ -35,7 +37,6 @@ void RelationsDrawInfo::Init(FeatureType & ft)
   if (m_sett.IsEmpty())
     return;
 
-  buffer_vector<std::pair<std::string, int>, 4> refs;
   for (uint32_t relID : ft.GetRelations())
   {
     auto rel = ft.ReadRelation(relID);
@@ -60,18 +61,6 @@ void RelationsDrawInfo::Init(FeatureType & ft)
       if (i == sz)
         m_colors.push_back({clr, 1});
     }
-
-    if (m_sett.PT)
-    {
-      auto const & r = rel.GetRel().GetRef();
-      if (!r.empty())
-      {
-        // Get prefix integer value to sort by.
-        char * stop;
-        long const num = std::strtol(r.c_str(), &stop, 10);
-        refs.emplace_back(r, num > 0 ? num : 1000000L);
-      }
-    }
   }
 
   if (m_colors.empty())
@@ -92,34 +81,6 @@ void RelationsDrawInfo::Init(FeatureType & ft)
   /// (say from North/West to South/East), independently from the actual Way's direction.
   std::stable_sort(m_colors.begin(), m_colors.end(),
                    [](auto const & r1, auto const & r2) { return r1.second > r2.second; });
-
-  if (m_sett.PT && !refs.empty())
-  {
-    // Sort and unique "ref" by bus' number.
-    std::sort(refs.begin(), refs.end(), [](auto const & r1, auto const & r2)
-    {
-      if (r1.second == r2.second)
-        return r1.first < r2.first;
-      return r1.second < r2.second;
-    });
-
-    refs.erase(
-        std::unique(refs.begin(), refs.end(), [](auto const & r1, auto const & r2) { return r1.first == r2.first; }),
-        refs.end());
-
-    // Join into one string.
-    for (size_t i = 0; i < refs.size(); ++i)
-    {
-      if (i > 0)
-        m_text += ", ";
-      m_text += refs[i].first;
-    }
-  }
-}
-
-dp::Color RelationsDrawInfo::GetTextColor() const
-{
-  return m_colors.front().first;
 }
 
 }  // namespace df

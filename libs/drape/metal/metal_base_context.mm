@@ -297,15 +297,9 @@ void MetalBaseContext::SetStencilTestEnabled(bool enabled)
   m_currentDepthStencilKey.m_stencilEnabled = enabled;
 }
 
-void MetalBaseContext::SetStencilFunction(dp::StencilFace face, dp::TestFunction stencilFunction)
+void MetalBaseContext::SetStencilState(StencilState state)
 {
-  m_currentDepthStencilKey.SetStencilFunction(face, stencilFunction);
-}
-
-void MetalBaseContext::SetStencilActions(dp::StencilFace face, dp::StencilAction stencilFailAction,
-                                         dp::StencilAction depthFailAction, dp::StencilAction passAction)
-{
-  m_currentDepthStencilKey.SetStencilActions(face, stencilFailAction, depthFailAction, passAction);
+  m_currentDepthStencilKey.m_stencil = state;
 }
 
 void MetalBaseContext::SetCullingEnabled(bool enabled)

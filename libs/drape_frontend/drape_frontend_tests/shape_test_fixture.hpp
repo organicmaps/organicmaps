@@ -40,6 +40,7 @@ void InitTextureManager(ref_ptr<dp::GraphicsContext> context, dp::TextureManager
 
 /// GPU-based test fixture for MapShape subclasses.
 /// Renders shapes through the real OpenGL shader pipeline to an offscreen FBO.
+/// Set OM_GPU_TEST_PREVIEW=1 to display each captured image for three seconds.
 ///
 /// Usage:
 ///   ShapeTestFixture fixture;

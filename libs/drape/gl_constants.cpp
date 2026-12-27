@@ -279,7 +279,6 @@ constexpr glConst glContextFlagDebugBit = 0;
 constexpr glConst GLClockwise = GL_CW;
 constexpr glConst GLCounterClockwise = GL_CCW;
 
-constexpr glConst GLFront = GL_FRONT;
 constexpr glConst GLBack = GL_BACK;
 constexpr glConst GLFrontAndBack = GL_FRONT_AND_BACK;
 

@@ -8,10 +8,6 @@
 
 #include "std/target_os.hpp"
 
-#if defined(OMIM_OS_IPHONE)
-#include "drape/hw_texture_ios.hpp"
-#endif
-
 #if defined(OMIM_METAL_AVAILABLE)
 extern drape_ptr<dp::HWTextureAllocator> CreateMetalAllocator();
 extern ref_ptr<dp::HWTextureAllocator> GetDefaultMetalAllocator();
@@ -33,7 +29,7 @@ std::string DebugPrint(HWTexture::Params const & p)
 void UnpackFormat(ref_ptr<dp::GraphicsContext> context, TextureFormat format, glConst & layout, glConst & pixelType)
 {
   auto const apiVersion = context->GetApiVersion();
-  CHECK(apiVersion == dp::ApiVersion::OpenGLES3, ());
+  CHECK_EQUAL(apiVersion, dp::ApiVersion::OpenGLES3, ());
 
   switch (format)
   {
@@ -87,13 +83,7 @@ glConst DecodeTextureWrapping(TextureWrapping wrapping)
   UNREACHABLE();
 }
 
-HWTexture::~HWTexture()
-{
-#if defined(TRACK_GPU_MEM)
-  dp::GPUMemTracker::Inst().RemoveDeallocated("Texture", m_textureID);
-  dp::GPUMemTracker::Inst().RemoveDeallocated("PBO", m_pixelBufferID);
-#endif
-}
+HWTexture::~HWTexture() = default;
 
 void HWTexture::Create(ref_ptr<dp::GraphicsContext> context, Params const & params)
 {
@@ -103,17 +93,6 @@ void HWTexture::Create(ref_ptr<dp::GraphicsContext> context, Params const & para
 void HWTexture::Create(ref_ptr<dp::GraphicsContext>, Params const & params, ref_ptr<void>)
 {
   m_params = params;
-
-#if defined(TRACK_GPU_MEM)
-  uint32_t const memSize = (CHAR_BIT * bytesPerPixel * m_params.m_width * m_params.m_height) >> 3;
-  dp::GPUMemTracker::Inst().AddAllocated("Texture", m_textureID, memSize);
-  dp::GPUMemTracker::Inst().SetUsed("Texture", m_textureID, memSize);
-  if (params.m_usePixelBuffer)
-  {
-    dp::GPUMemTracker::Inst().AddAllocated("PBO", m_pixelBufferID, m_pixelBufferSize);
-    dp::GPUMemTracker::Inst().SetUsed("PBO", m_pixelBufferID, m_pixelBufferSize);
-  }
-#endif
 }
 
 TextureFormat HWTexture::GetFormat() const
@@ -157,6 +136,12 @@ uint32_t HWTexture::GetTarget() const
 
 OpenGLHWTexture::~OpenGLHWTexture()
 {
+#if defined(TRACK_GPU_MEM)
+  GPUMemTracker::Inst().RemoveDeallocated("Texture", m_textureID);
+  if (m_pixelBufferID != 0)
+    GPUMemTracker::Inst().RemoveDeallocated("PBO", m_pixelBufferID);
+#endif
+
   if (m_textureID != 0)
     GLFunctions::glDeleteTexture(m_textureID);
 
@@ -212,6 +197,18 @@ void OpenGLHWTexture::Create(ref_ptr<dp::GraphicsContext> context, Params const 
 
   GLFunctions::glBindTexture(0, m_target);
   GLFunctions::glFlush();
+
+#if defined(TRACK_GPU_MEM)
+  auto & tracker = GPUMemTracker::Inst();
+  auto const size = GetBytesPerPixel(params.m_format) * params.m_width * params.m_height * params.m_layerCount;
+  tracker.AddAllocated("Texture", m_textureID, size);
+  tracker.SetUsed("Texture", m_textureID, size);
+  if (m_pixelBufferID != 0)
+  {
+    tracker.AddAllocated("PBO", m_pixelBufferID, m_pixelBufferSize);
+    tracker.SetUsed("PBO", m_pixelBufferID, m_pixelBufferSize);
+  }
+#endif
 }
 
 void OpenGLHWTexture::UploadData(ref_ptr<dp::GraphicsContext> context, uint32_t x, uint32_t y, uint32_t width,
@@ -301,44 +298,31 @@ drape_ptr<HWTextureAllocator> CreateAllocator(ref_ptr<dp::GraphicsContext> conte
 {
   CHECK(context != nullptr, ());
   auto const apiVersion = context->GetApiVersion();
-  if (apiVersion == dp::ApiVersion::Metal)
-  {
 #if defined(OMIM_METAL_AVAILABLE)
+  if (apiVersion == dp::ApiVersion::Metal)
     return CreateMetalAllocator();
 #endif
-    CHECK(false, ("Metal rendering is supported now only on iOS."));
-    return nullptr;
-  }
 
   if (apiVersion == dp::ApiVersion::Vulkan)
     return CreateVulkanAllocator();
 
-  if (apiVersion == dp::ApiVersion::OpenGLES3)
-    return make_unique_dp<OpenGLHWTextureAllocator>();
-
-#if defined(OMIM_OS_IPHONE)
-  return make_unique_dp<HWTextureAllocatorApple>();
-#else
+  CHECK_EQUAL(apiVersion, dp::ApiVersion::OpenGLES3, ());
   return make_unique_dp<OpenGLHWTextureAllocator>();
-#endif
 }
 
 ref_ptr<HWTextureAllocator> GetDefaultAllocator(ref_ptr<dp::GraphicsContext> context)
 {
   CHECK(context != nullptr, ());
   auto const apiVersion = context->GetApiVersion();
-  if (apiVersion == dp::ApiVersion::Metal)
-  {
 #if defined(OMIM_METAL_AVAILABLE)
+  if (apiVersion == dp::ApiVersion::Metal)
     return GetDefaultMetalAllocator();
 #endif
-    CHECK(false, ("Metal rendering is supported now only on iOS."));
-    return nullptr;
-  }
 
   if (apiVersion == dp::ApiVersion::Vulkan)
     return GetDefaultVulkanAllocator();
 
+  CHECK_EQUAL(apiVersion, dp::ApiVersion::OpenGLES3, ());
   static OpenGLHWTextureAllocator s_allocator;
   return make_ref<HWTextureAllocator>(&s_allocator);
 }

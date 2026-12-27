@@ -26,9 +26,7 @@ public:
   void SetDepthTestEnabled(bool enabled) override;
   void SetDepthTestFunction(TestFunction depthFunction) override;
   void SetStencilTestEnabled(bool enabled) override;
-  void SetStencilFunction(StencilFace face, TestFunction stencilFunction) override;
-  void SetStencilActions(StencilFace face, StencilAction stencilFailAction, StencilAction depthFailAction,
-                         StencilAction passAction) override;
+  void SetStencilState(StencilState state) override;
 
   // Do not use custom stencil reference value in OpenGL rendering.
   void SetStencilReferenceValue(uint32_t stencilReferenceValue) override {}

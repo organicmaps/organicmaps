@@ -3,6 +3,7 @@
 #include "drape/drape_global.hpp"
 #include "drape/pointers.hpp"
 
+#include <compare>
 #include <string>
 
 namespace dp
@@ -28,13 +29,6 @@ enum class TestFunction : uint8_t
   Always
 };
 
-enum class StencilFace : uint8_t
-{
-  Front = 0,
-  Back,
-  FrontAndBack
-};
-
 enum class StencilAction : uint8_t
 {
   Keep = 0,
@@ -45,6 +39,16 @@ enum class StencilAction : uint8_t
   Decrement,
   DecrementWrap,
   Invert
+};
+
+struct StencilState
+{
+  TestFunction m_function = TestFunction::Never;
+  StencilAction m_fail = StencilAction::Keep;
+  StencilAction m_depthFail = StencilAction::Keep;
+  StencilAction m_pass = StencilAction::Keep;
+
+  auto operator<=>(StencilState const &) const = default;
 };
 
 class GraphicsContext
@@ -85,9 +89,7 @@ public:
   virtual void SetDepthTestEnabled(bool enabled) = 0;
   virtual void SetDepthTestFunction(TestFunction depthFunction) = 0;
   virtual void SetStencilTestEnabled(bool enabled) = 0;
-  virtual void SetStencilFunction(StencilFace face, TestFunction stencilFunction) = 0;
-  virtual void SetStencilActions(StencilFace face, StencilAction stencilFailAction, StencilAction depthFailAction,
-                                 StencilAction passAction) = 0;
+  virtual void SetStencilState(StencilState state) = 0;
   virtual void SetStencilReferenceValue(uint32_t stencilReferenceValue) = 0;
   virtual void SetCullingEnabled(bool enabled) = 0;
 };

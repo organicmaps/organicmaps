@@ -22,6 +22,7 @@ set(DRAPE_TESTABLE_SRC
   data_buffer.hpp
   data_buffer_impl.hpp
   debug_renderer.hpp
+  depth_stencil_key.hpp
   drape_diagnostics.hpp
   drape_global.hpp
   drape_routine.hpp
@@ -99,8 +100,6 @@ set(DRAPE_TESTABLE_SRC
   tm_read_resources.hpp
   uniform_value.cpp
   uniform_value.hpp
-  utils/glyph_usage_tracker.cpp
-  utils/glyph_usage_tracker.hpp
   utils/gpu_mem_tracker.cpp
   utils/gpu_mem_tracker.hpp
   utils/projection.cpp
@@ -159,13 +158,6 @@ if (PLATFORM_IPHONE OR PLATFORM_MAC)
 endif()
 
 set(SRC ${DRAPE_TESTABLE_SRC} gl_functions.cpp)
-
-if (PLATFORM_IPHONE)
-  append(SRC
-    hw_texture_ios.hpp
-    hw_texture_ios.mm
-  )
-endif()
 
 omim_add_library(${PROJECT_NAME} ${SRC})
 

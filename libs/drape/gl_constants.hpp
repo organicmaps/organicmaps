@@ -181,7 +181,6 @@ extern glConst const GLClockwise;
 extern glConst const GLCounterClockwise;
 
 /// Triangle face
-extern glConst const GLFront;
 extern glConst const GLBack;
 extern glConst const GLFrontAndBack;
 

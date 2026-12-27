@@ -52,9 +52,7 @@ public:
   void SetDepthTestEnabled(bool enabled) override;
   void SetDepthTestFunction(TestFunction depthFunction) override;
   void SetStencilTestEnabled(bool enabled) override;
-  void SetStencilFunction(StencilFace face, TestFunction stencilFunction) override;
-  void SetStencilActions(StencilFace face, StencilAction stencilFailAction, StencilAction depthFailAction,
-                         StencilAction passAction) override;
+  void SetStencilState(StencilState state) override;
   void SetStencilReferenceValue(uint32_t stencilReferenceValue) override
   {
     m_stencilReferenceValue = stencilReferenceValue;
@@ -89,7 +87,7 @@ protected:
   MTLRenderPassDescriptor * m_renderPassDescriptor;
   id<MTLCommandQueue> m_commandQueue;
   ref_ptr<dp::BaseFramebuffer> m_currentFramebuffer;
-  MetalStates::DepthStencilKey m_currentDepthStencilKey;
+  DepthStencilKey m_currentDepthStencilKey;
   MetalStates m_metalStates;
 
   // These objects are recreated each frame. They MUST NOT be stored anywhere.

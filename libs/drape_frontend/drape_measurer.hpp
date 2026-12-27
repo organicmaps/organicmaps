@@ -2,7 +2,6 @@
 
 #include "drape/drape_diagnostics.hpp"
 #include "drape/drape_global.hpp"
-#include "drape/utils/glyph_usage_tracker.hpp"
 #include "drape/utils/gpu_mem_tracker.hpp"
 
 #include "geometry/rect2d.hpp"
@@ -124,9 +123,6 @@ public:
 #endif
 #ifdef TRACK_GPU_MEM
     GPUMemoryStatistic m_gpuMemStatistic;
-#endif
-#ifdef TRACK_GLYPH_USAGE
-    dp::GlyphUsageTracker::GlyphUsageStatistic m_glyphStatistic;
 #endif
   };
 

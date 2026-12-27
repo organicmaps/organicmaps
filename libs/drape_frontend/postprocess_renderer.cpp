@@ -278,12 +278,9 @@ bool PostprocessRenderer::EndFrame(ref_ptr<dp::GraphicsContext> context, ref_ptr
       TRACE_SECTION("[drape][SMAA] Edges rendering");
       context->SetFramebuffer(make_ref(m_edgesFramebuffer));
       context->Clear(dp::ClearBits::ColorBit, dp::ClearBits::ColorBit | dp::ClearBits::StencilBit /* storeBits */);
-      if (m_apiVersion == dp::ApiVersion::Metal || m_apiVersion == dp::ApiVersion::Vulkan)
-        context->SetStencilFunction(dp::StencilFace::FrontAndBack, dp::TestFunction::Greater);
-      else
-        context->SetStencilFunction(dp::StencilFace::FrontAndBack, dp::TestFunction::NotEqual);
-      context->SetStencilActions(dp::StencilFace::FrontAndBack, dp::StencilAction::Zero, dp::StencilAction::Zero,
-                                 dp::StencilAction::Replace);
+      auto const test =
+          m_apiVersion == dp::ApiVersion::OpenGLES3 ? dp::TestFunction::NotEqual : dp::TestFunction::Greater;
+      context->SetStencilState({test, dp::StencilAction::Zero, dp::StencilAction::Zero, dp::StencilAction::Replace});
       context->SetStencilReferenceValue(1);
       context->ApplyFramebuffer("SMAA edges");
       viewport.Apply(context);
@@ -301,9 +298,7 @@ bool PostprocessRenderer::EndFrame(ref_ptr<dp::GraphicsContext> context, ref_ptr
       TRACE_SECTION("[drape][SMAA] Blending weight rendering");
       context->SetFramebuffer(make_ref(m_blendingWeightFramebuffer));
       context->Clear(dp::ClearBits::ColorBit, dp::ClearBits::ColorBit | dp::ClearBits::StencilBit /* storeBits */);
-      context->SetStencilFunction(dp::StencilFace::FrontAndBack, dp::TestFunction::Equal);
-      context->SetStencilActions(dp::StencilFace::FrontAndBack, dp::StencilAction::Keep, dp::StencilAction::Keep,
-                                 dp::StencilAction::Keep);
+      context->SetStencilState({dp::TestFunction::Equal});
       context->ApplyFramebuffer("SMAA blending");
       viewport.Apply(context);
 
@@ -369,9 +364,7 @@ void PostprocessRenderer::EnableWritingToStencil(ref_ptr<dp::GraphicsContext> co
   if (!m_frameStarted || !CanRenderAntialiasing())
     return;
   context->SetStencilTestEnabled(true);
-  context->SetStencilFunction(dp::StencilFace::FrontAndBack, dp::TestFunction::Always);
-  context->SetStencilActions(dp::StencilFace::FrontAndBack, dp::StencilAction::Keep, dp::StencilAction::Keep,
-                             dp::StencilAction::Replace);
+  context->SetStencilState({.m_function = dp::TestFunction::Always, .m_pass = dp::StencilAction::Replace});
 }
 
 void PostprocessRenderer::DisableWritingToStencil(ref_ptr<dp::GraphicsContext> context) const

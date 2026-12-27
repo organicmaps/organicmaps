@@ -25,17 +25,6 @@ glConst DecodeTestFunction(TestFunction depthFunction)
   UNREACHABLE();
 }
 
-glConst DecodeStencilFace(StencilFace stencilFace)
-{
-  switch (stencilFace)
-  {
-  case StencilFace::Front: return gl_const::GLFront;
-  case StencilFace::Back: return gl_const::GLBack;
-  case StencilFace::FrontAndBack: return gl_const::GLFrontAndBack;
-  }
-  UNREACHABLE();
-}
-
 glConst DecodeStencilAction(StencilAction stencilAction)
 {
   switch (stencilAction)
@@ -204,16 +193,11 @@ void OGLContext::SetStencilTestEnabled(bool enabled)
     GLFunctions::glDisable(gl_const::GLStencilTest);
 }
 
-void OGLContext::SetStencilFunction(StencilFace face, TestFunction stencilFunction)
+void OGLContext::SetStencilState(StencilState state)
 {
-  GLFunctions::glStencilFuncSeparate(DecodeStencilFace(face), DecodeTestFunction(stencilFunction), 1, 1);
-}
-
-void OGLContext::SetStencilActions(StencilFace face, StencilAction stencilFailAction, StencilAction depthFailAction,
-                                   StencilAction passAction)
-{
-  GLFunctions::glStencilOpSeparate(DecodeStencilFace(face), DecodeStencilAction(stencilFailAction),
-                                   DecodeStencilAction(depthFailAction), DecodeStencilAction(passAction));
+  GLFunctions::glStencilFuncSeparate(gl_const::GLFrontAndBack, DecodeTestFunction(state.m_function), 1, 1);
+  GLFunctions::glStencilOpSeparate(gl_const::GLFrontAndBack, DecodeStencilAction(state.m_fail),
+                                   DecodeStencilAction(state.m_depthFail), DecodeStencilAction(state.m_pass));
 }
 
 void OGLContext::SetCullingEnabled(bool enabled)
