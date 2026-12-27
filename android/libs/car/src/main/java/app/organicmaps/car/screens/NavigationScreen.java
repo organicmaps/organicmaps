@@ -5,7 +5,6 @@ import android.location.Location;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.StringRes;
 import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
@@ -30,6 +29,7 @@ import app.organicmaps.car.util.Colors;
 import app.organicmaps.car.util.ThemeUtils;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.routing.NavigationService;
+import app.organicmaps.routing.TrackDestination;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
@@ -370,8 +370,9 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     if (isTrackLeftToPhone())
       return;
     final RoutingInfo info = Framework.nativeGetRouteFollowingInfo();
-    mTrip = RoutingUtils.createTrip(getCarContext(), info, mRoutingController.getEndPoint(), getTrackDestination(),
-                                    Colors.DISTANCE);
+    final Destination trackDestination = getTrackDestination();
+    final MapObject endPoint = trackDestination == null ? mRoutingController.getEndPoint() : null;
+    mTrip = RoutingUtils.createTrip(getCarContext(), info, endPoint, trackDestination, Colors.DISTANCE);
     mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(info);
     invalidate();
@@ -391,19 +392,9 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   static Destination createTrackDestination(@NonNull Context context, @NonNull FollowedTrackInfo track)
   {
     return new Destination.Builder()
-        .setName(context.getString(getTrackEndpointLabel(track)))
+        .setName(context.getString(TrackDestination.getLabel(track)))
         .setAddress(track.getName())
         .build();
-  }
-
-  // Keep in sync with RoutePointLabels.trackDestination(), the endpoint label of the phone's route planner.
-  @VisibleForTesting
-  @StringRes
-  static int getTrackEndpointLabel(@NonNull FollowedTrackInfo track)
-  {
-    if (track.endsAtGap())
-      return track.isReversed() ? R.string.navigate_track_section_start : R.string.navigate_track_section_finish;
-    return track.isReversed() ? R.string.navigate_track_start : R.string.navigate_track_finish;
   }
 
   // Track previews and walking or cycling tracks are not shown on the car.

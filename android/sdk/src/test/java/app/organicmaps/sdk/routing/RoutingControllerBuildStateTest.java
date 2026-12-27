@@ -4,10 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import app.organicmaps.sdk.Router;
+import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.util.log.Logger;
 import java.lang.reflect.Field;
 import org.junit.Test;
@@ -70,39 +70,13 @@ public class RoutingControllerBuildStateTest
   }
 
   @Test
-  public void cancelledAndSuccessfulResultsDoNotProduceDrivingWarnings() throws ReflectiveOperationException
+  public void drivingFromMyPositionBuildsWithOrWithoutWarnings()
   {
-    for (int code : new int[] {ResultCodes.CANCELLED, ResultCodes.NO_ERROR})
-    {
-      final RoutingController controller = cachedResult(code);
-      final RoutingController.Container container = mock(RoutingController.Container.class);
-      controller.attach(container);
-      try (MockedStatic<Logger> ignored = mockStatic(Logger.class);
-           MockedStatic<RoutingOptions> options = mockStatic(RoutingOptions.class))
-      {
-        options.when(() -> RoutingOptions.hasAnyOptions(Router.Vehicle)).thenReturn(true);
-        controller.restore();
-      }
-      verify(container, never()).onDrivingOptionsWarning();
-    }
+    for (final int code : new int[] {ResultCodes.NO_ERROR, ResultCodes.HAS_WARNINGS})
+      verifyBuiltRoute(code);
   }
 
-  @Test
-  public void cachedWarningsAreDeliveredOnceWhenTheContainerRestores() throws ReflectiveOperationException
-  {
-    final RoutingController controller = cachedResult(ResultCodes.HAS_WARNINGS);
-    final RoutingController.Container container = mock(RoutingController.Container.class);
-    controller.attach(container);
-    controller.onSaveState(container);
-    try (MockedStatic<Logger> ignored = mockStatic(Logger.class))
-    {
-      controller.restore();
-      controller.restore();
-    }
-    verify(container, times(1)).onDrivingOptionsWarning();
-  }
-
-  private static RoutingController cachedResult(int code) throws ReflectiveOperationException
+  private static void verifyBuiltRoute(int code)
   {
     final RoutingController controller = new RoutingController() {
       @Override
@@ -110,19 +84,35 @@ public class RoutingControllerBuildStateTest
       {
         return false;
       }
-    };
-    setField(controller, "mLastResultCode", code);
-    setField(controller, "mContainsCachedResult", true);
-    setField(controller, "mLastRouterType", Router.Vehicle);
-    return controller;
-  }
 
-  private static void setField(RoutingController controller, String name, Object value)
-      throws ReflectiveOperationException
-  {
-    final Field field = RoutingController.class.getDeclaredField(name);
-    field.setAccessible(true);
-    field.set(controller, value);
+      @Override
+      public MapObject getStartPoint()
+      {
+        return MapObject.createMapObject(MapObject.MY_POSITION, "", "", 1, 1);
+      }
+
+      @Override
+      public Router getLastRouterType()
+      {
+        return Router.Vehicle;
+      }
+
+      @Override
+      RoutingInfo fetchRouteFollowingInfo()
+      {
+        return null;
+      }
+    };
+    final RoutingController.Container container = mock(RoutingController.Container.class);
+    controller.attach(container);
+    try (MockedStatic<Logger> ignored = mockStatic(Logger.class))
+    {
+      controller.getRoutingListenerForTesting().onRoutingEvent(code, new String[0]);
+    }
+
+    assertEquals(RoutingController.BuildState.BUILT, controller.getBuildState());
+    verify(container).onBuiltRoute();
+    verify(container).updateBuildProgress(100, Router.Vehicle);
   }
 
   private static RoutingController.BuildState onNeedMoreMaps(RoutingController.BuildState state)

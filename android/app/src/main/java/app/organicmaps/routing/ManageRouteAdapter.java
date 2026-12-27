@@ -236,22 +236,22 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
   // Resync the existing adapter with the native route points, keeping the same adapter/touch-helper instances.
   public void setRoutePoints(@NonNull RouteMarkData[] routePoints)
   {
-    mTrackRoute = false;
-    mRoutePoints.clear();
-    mRoutePoints.addAll(Arrays.asList(routePoints));
-    notifyDataSetChanged();
+    setRows(false, routePoints);
   }
 
   public void setTrackPoints(@NonNull FollowedTrackInfo track)
   {
-    mTrackRoute = true;
+    final String name = track.getName();
+    final String entry = name.isEmpty() ? mContext.getString(R.string.navigate_track_entry) : name;
+    setRows(true, trackRow(null, RouteMarkType.Start, true), trackRow(entry, RouteMarkType.Intermediate, false),
+            trackRow(mContext.getString(TrackDestination.getLabel(track)), RouteMarkType.Finish, false));
+  }
+
+  private void setRows(boolean track, RouteMarkData... rows)
+  {
+    mTrackRoute = track;
     mRoutePoints.clear();
-    mRoutePoints.add(trackRow(null, RouteMarkType.Start, true));
-    final String trackName = track.getName();
-    mRoutePoints.add(trackRow(trackName.isEmpty() ? mContext.getString(R.string.navigate_track_entry) : trackName,
-                              RouteMarkType.Intermediate, false));
-    mRoutePoints.add(
-        trackRow(mContext.getString(RoutePointLabels.trackDestination(track)), RouteMarkType.Finish, false));
+    mRoutePoints.addAll(Arrays.asList(rows));
     notifyDataSetChanged();
   }
 

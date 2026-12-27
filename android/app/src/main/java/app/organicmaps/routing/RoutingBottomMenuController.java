@@ -260,7 +260,6 @@ final class RoutingBottomMenuController
     showRoutingDetails();
     UiUtils.show(mAltitudeChartFrame);
     notifyVisibilityChanged();
-    refreshManageRoute();
   }
 
   void updateSaveButton()
@@ -293,7 +292,6 @@ final class RoutingBottomMenuController
   @SuppressLint("SetTextI18n")
   void showTransitInfo(@NonNull TransitRouteInfo info)
   {
-    refreshManageRoute();
     hideAltitudeChartAndRoutingDetails();
     UiUtils.hide(mError, mTimeElevationLine, mTimeVehicle);
     setStartState(StartState.DISABLED);
@@ -314,7 +312,6 @@ final class RoutingBottomMenuController
   @SuppressLint("SetTextI18n")
   void showRulerInfo(@NonNull RouteMarkData[] points, Distance totalLength)
   {
-    refreshManageRoute();
     UiUtils.hide(mError, mTimeVehicle, mTimeElevationLine, mAltitudeChart);
     setStartState(StartState.DISABLED);
     hideAltitudeChartAndRoutingDetails();
