@@ -840,38 +840,21 @@ void Processor::SearchBookmarks(bookmarks::GroupId const & groupId)
 
 void Processor::InitParams(QueryParams & params) const
 {
-  /// @todo Prettify
   params.Init(m_query.m_query, m_query.m_tokens.begin(), m_query.m_tokens.end(), m_query.m_prefix);
-
-  Classificator const & c = classif();
-
-  // Add names of categories (and synonyms).
-  QuerySliceOnRawStrings const tokenSlice(m_query.m_tokens, m_query.m_prefix);
   params.SetCategorialRequest(m_isCategorialRequest);
-  if (m_isCategorialRequest)
+  if (!m_isCategorialRequest)
   {
-    for (auto const type : m_preferredTypes)
-    {
-      uint32_t const index = c.GetIndexForType(type);
-      for (size_t i = 0; i < tokenSlice.Size(); ++i)
-        params.GetTypeIndices(i).push_back(index);
-    }
-  }
-  else
-  {
-    ForEachCategoryTypeFuzzy(tokenSlice, [&c, &params](size_t i, uint32_t t)
-    {
-      uint32_t const index = c.GetIndexForType(t);
-      params.GetTypeIndices(i).push_back(index);
-    });
+    auto const & c = classif();
+    QuerySliceOnRawStrings const tokenSlice(m_query.m_tokens, m_query.m_prefix);
+    ForEachCategoryTypeFuzzy(
+        tokenSlice, [&c, &params](size_t i, uint32_t t) { params.GetTypeIndices(i).push_back(c.GetIndexForType(t)); });
+
+    for (size_t i = 0; i < params.GetNumTokens(); ++i)
+      base::SortUnique(params.GetTypeIndices(i));
   }
 
-  // Remove all type indices for streets, as they're considired individually.
+  // Also marks common tokens used by the pre-ranker.
   params.ClearStreetIndices();
-
-  for (size_t i = 0; i < params.GetNumTokens(); ++i)
-    base::SortUnique(params.GetTypeIndices(i));
-
   m_keywordsScorer.ForEachLanguage([&params](int8_t lang) { params.GetLangs().Insert(static_cast<uint64_t>(lang)); });
 }
 

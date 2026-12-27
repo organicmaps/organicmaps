@@ -1122,6 +1122,12 @@ UNIT_CLASS_TEST(ProcessorTest, TestCategorialSearch)
     Rules const rules = {ExactMatch(wonderlandId, hotelDeVille)};
     TEST(ResultsMatch("hotel de ville ", rules), ());
   }
+
+  // The hotel is in view. Only Everywhere can return the nightclub outside it.
+  SetViewport({-0.002, 0.008, 0.002, 0.012});
+  TEST(CategoryMatch("hotel ", {ExactMatch(wonderlandId, hotel1)}, "en", Mode::Viewport), ());
+  TEST(CategoryMatch("entertainment ", {}, "en", Mode::Viewport), ());
+  TEST(CategoryMatch("entertainment ", {ExactMatch(wonderlandId, nightclub)}), ());
 }
 
 #ifdef DEBUG
