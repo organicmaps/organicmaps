@@ -9,14 +9,15 @@
 
 + (BOOL)startUpload:(dispatch_block_t)completion
 {
-  if (!osm_auth_ios::AuthorizationHaveCredentials() || !Platform::IsConnected())
+  auto const token = osm_auth_ios::AuthorizationGetCredentials();
+  if (token.empty() || !Platform::IsConnected())
     return NO;
 
   auto const result = osm::Editor::Instance().UploadChanges(
-      osm_auth_ios::AuthorizationGetCredentials(),
+      token,
       {{"created_by", std::string("Organic Maps " OMIM_OS_NAME " ") + AppInfo.sharedInfo.bundleVersion.UTF8String},
        {"bundle_id", NSBundle.mainBundle.bundleIdentifier.UTF8String}},
-      [completion](osm::Editor::UploadResult) { dispatch_async(dispatch_get_main_queue(), completion); });
+      [completion](osm::Editor::UploadResult) { completion(); });
   return result == osm::Editor::UploadStart::Started;
 }
 

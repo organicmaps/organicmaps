@@ -21,6 +21,8 @@
 #include "base/logging.hpp"
 #include "base/scope_guard.hpp"
 
+#include <chrono>
+#include <future>
 #include <memory>
 
 namespace editor
@@ -710,20 +712,33 @@ void EditorTest::HaveMapEditsToUploadTest()
 void EditorTest::UploadChangesStartResultTest()
 {
   auto & editor = osm::Editor::Instance();
-  ScopedFile notes("upload_changes_start_result_notes.xml", ScopedFile::Mode::DoNotCreate);
-  notes.Reset();  // No note is created, so there is no file to remove.
+  ScopedFile notes("upload_changes_start_result_notes.xml", "<notes uploadedNotesCount=\"0\"/>");
   editor.SetNotesForTesting(notes.GetFullPath());
 
-  size_t callbackCount = 0;
-  auto const callback = [&callbackCount](osm::Editor::UploadResult) { ++callbackCount; };
+  using UploadStart = osm::Editor::UploadStart;
+  using UploadResult = osm::Editor::UploadResult;
+  auto const unexpected = [](UploadResult) { TEST(false, ("No upload was started")); };
+  TEST_EQUAL(editor.UploadChanges({}, {}, unexpected), UploadStart::NothingToUpload, ());
 
-  TEST_EQUAL(editor.UploadChanges({}, {}, callback), osm::Editor::UploadStart::NothingToUpload, ());
-  TEST_EQUAL(callbackCount, 0, ());
-
-  editor.m_isUploadingNow = true;
-  SCOPE_GUARD(resetUploadingFlag, [&editor]() { editor.m_isUploadingNow = false; });
-  TEST_EQUAL(editor.UploadChanges({}, {}, callback), osm::Editor::UploadStart::AlreadyUploading, ());
-  TEST_EQUAL(callbackCount, 0, ());
+  editor.CreateStandaloneNote({1.0, 1.0}, "Road closed");
+  platform::tests_support::AsyncGuiThread const gui;
+  // An empty token fails locally. A failed note must remain eligible for retry.
+  for (int attempt = 0; attempt < 2; ++attempt)
+  {
+    std::promise<UploadResult> finished;
+    auto result = finished.get_future();
+    // Hold the network queue while checking the concurrent request.
+    std::promise<void> release;
+    GetPlatform().RunTask(Platform::Thread::Network, [&] { release.get_future().wait(); });
+    auto const start = editor.UploadChanges({}, {}, [&](UploadResult status) { finished.set_value(status); });
+    auto const second = editor.UploadChanges({}, {}, unexpected);
+    release.set_value();
+    TEST_EQUAL(start, UploadStart::Started, ());
+    TEST_EQUAL(second, UploadStart::AlreadyUploading, ());
+    TEST(result.wait_for(std::chrono::seconds(5)) == std::future_status::ready, ());
+    TEST(result.get() == UploadResult::Error, ());
+    TEST(editor.HaveMapEditsOrNotesToUpload(), ());
+  }
 }
 
 void EditorTest::GetStatsTest()

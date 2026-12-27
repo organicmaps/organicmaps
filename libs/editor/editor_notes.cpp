@@ -8,7 +8,6 @@
 #include "geometry/mercator.hpp"
 
 #include "base/logging.hpp"
-#include "base/scope_guard.hpp"
 #include "base/string_utils.hpp"
 
 #include <pugixml.hpp>
@@ -145,60 +144,34 @@ void Notes::CreateNote(ms::LatLon const & latLon, std::string const & text)
   Save(m_filePath, m_notes, m_uploadedNotesCount);
 }
 
-void Notes::Upload(osm::OsmOAuth const & auth)
+bool Notes::Upload(std::function<uint64_t(Note const &)> const & post)
 {
-  if (m_isUploadingNow)
-    return;
-
-  size_t const toUpload = NotUploadedNotesCount();
-  LOG(LINFO, ("Notes =", toUpload));
-  if (toUpload == 0)
-    return;
-
+  std::unique_lock lock(m_mu);
+  bool uploaded = false;
+  auto it = m_notes.begin();
+  for (size_t remaining = m_notes.size(); remaining != 0; --remaining)
   {
-    // Not sure that this function isn't called in parallel. Put safe CAS.
-    bool expected = false;
-    if (!m_isUploadingNow.compare_exchange_strong(expected, true))
-      return;
-  }
-
-  GetPlatform().RunTask(Platform::Thread::Network, [this, auth]()
-  {
-    SCOPE_GUARD(resetUploadingFlag, [this]() { m_isUploadingNow = false; });
-
-    /// @todo By VNG: unlock-lock is made below. Can rewrite better.
-    std::unique_lock<std::mutex> ulock(m_mu);
-
-    // Size of m_notes is decreased only in this method.
-    auto & notes = m_notes;
-    size_t size = notes.size();
-    osm::ServerApi06 api(auth);
-
-    while (size > 0)
+    // Only this task removes notes. Appending while the request runs preserves the iterator.
+    lock.unlock();
+    try
     {
-      try
-      {
-        ulock.unlock();
-        /// @todo It looks like a race, but we do push_back (and getters) only in other _modifying_ places.
-        /// size can only increase, front is not changed and list doesn't have reallocs.
-        /// As I said before, refactor in a more _natural_ way with producer-consumer on a circular buffer pattern.
-        auto const id = api.CreateNote(notes.front().m_point, notes.front().m_note);
-        ulock.lock();
-
-        LOG(LINFO, ("A note uploaded with id", id));
-      }
-      catch (RootException const & e)
-      {
-        LOG(LERROR, ("Error while uploading note:", e.Msg()));
-        return;
-      }
-
-      notes.pop_front();
-      --size;
-      ++m_uploadedNotesCount;
-      Save(m_filePath, notes, m_uploadedNotesCount);
+      auto const id = post(*it);
+      LOG(LINFO, ("Uploaded note", id));
     }
-  });
+    catch (osm::ServerApi06::NoteRejected const & e)
+    {
+      LOG(LWARNING, (e.Msg()));
+      lock.lock();
+      ++it;
+      continue;
+    }
+    lock.lock();
+    it = m_notes.erase(it);
+    uploaded = true;
+    ++m_uploadedNotesCount;
+    Save(m_filePath, m_notes, m_uploadedNotesCount);
+  }
+  return uploaded;
 }
 
 size_t Notes::NotUploadedNotesCount() const

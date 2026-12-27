@@ -53,13 +53,13 @@ public final class Editor
 
   public interface UploadListener
   {
-    /** Called once on a core network thread if a map edits upload starts, else synchronously on the calling thread. */
+    /** Called once on the main thread if an upload starts, else synchronously on the calling thread. */
     @Keep
     void onUploadComplete(@UploadResult int result);
   }
 
   /**
-   * Notes upload independently; the listener reports only the map edits upload.
+   * Uploads pending notes and map edits, reporting the result when both are finished.
    * @param listener receives an {@link UploadResult} code.
    */
   public static void uploadChanges(@NonNull UploadListener listener)
