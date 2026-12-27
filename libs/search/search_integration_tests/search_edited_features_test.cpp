@@ -93,6 +93,19 @@ UNIT_CLASS_TEST(SearchEditedFeaturesTest, CategoryMatchesEditedUncategorizedSubt
   TEST(CategoryMatch("Parking ", rules), ());
 }
 
+UNIT_CLASS_TEST(SearchEditedFeaturesTest, EditedBicycleCharger)
+{
+  TestPOI station({0, 0}, "", "en");
+  station.SetTypes({{"amenity", "charging_station", "bicycle"}});
+  auto const id = BuildCountry("Wonderland", [&](TestMwmBuilder & builder) { builder.Add(station); });
+  SetViewport({-0.5, -0.5, 0.5, 0.5});
+
+  EditFeature({id, 0},
+              [](osm::EditableMapObject & emo) { emo.SetName("Car chargers", StringUtf8Multilang::kEnglishCode); });
+  TEST(CategoryMatch("charging station ", {ExactMatch(id, station)}), ());
+  TEST(CategoryMatch("Car chargers ", {}), ());
+}
+
 UNIT_CLASS_TEST(SearchEditedFeaturesTest, SearchInViewport)
 {
   TestCity city(m2::PointD(0, 0), "Canterlot", "default", 100 /* rank */);
