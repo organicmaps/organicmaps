@@ -407,6 +407,10 @@
 <source>Operator</source>
 <translation>Operador</translation>
 </message>
+<message id="current_location_unknown_error_title">
+<source>Current location is unknown.</source>
+<translation>Descoñécese a localización actual.</translation>
+</message>
 <message id="kilometers_per_hour">
 <extracomment>abbreviation for kilometers per hour</extracomment>
 <source>km/h</source>
@@ -615,6 +619,10 @@
 <message id="editor_add_select_category">
 <source>Select category</source>
 <translation>Seleccionar categoría</translation>
+</message>
+<message id="location_services_disabled_header">
+<source>Location services are disabled</source>
+<translation>Os servizos de localización están desactivados</translation>
 </message>
 <message id="refresh">
 <source>Update</source>
