@@ -767,12 +767,12 @@ static ZonedDateTime zdt(Tz const & tz, std::string_view s)
 UNIT_TEST(schedule_with_tz)
 {
   g_current = "eval_schedule/tz";
-  auto paris = Coordinates::make(48.87, 2.29).value();
-  auto antartica = Coordinates::make(-80.0, 80.0).value();
+  Coordinates constexpr paris{48.87, 2.29};
+  Coordinates constexpr antarctica{-80.0, 80.0};
 
   auto paris_ctx = Context<NoLocation>{}.with_locale(TzLocation<EuroParis>{EuroParis{}, paris});
   // Antarctica (-80, 80) resolves to a fixed UTC+7 zone.
-  auto anta_ctx = Context<NoLocation>{}.with_locale(TzLocation<FixedOffset>{FixedOffset{7 * 3600}, antartica});
+  auto anta_ctx = Context<NoLocation>{}.with_locale(TzLocation<FixedOffset>{FixedOffset{7 * 3600}, antarctica});
 
   auto P = [&](std::string_view e) { return OH(e).with_context(paris_ctx); };
   auto A = [&](std::string_view e) { return OH(e).with_context(anta_ctx); };
@@ -877,7 +877,7 @@ UNIT_TEST(localization_tz)
 
   // Sun events with inferred-tz-equivalent coordinates.
   {
-    auto paris = Coordinates::make(48.8535, 2.34839).value();
+    Coordinates constexpr paris{48.8535, 2.34839};
     auto sun_ctx = Context<NoLocation>{}.with_locale(TzLocation<EuroParis>{tz, paris});
     auto oh = OH("sunrise-sunset").with_context(sun_ctx);
     auto nc = oh.next_change(zdt(tz, "2024-12-23 14:44"));

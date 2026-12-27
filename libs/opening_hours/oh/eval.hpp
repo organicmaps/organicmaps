@@ -755,7 +755,7 @@ struct DateTimeRange
 // ============================================================================
 // Localization  (opening-hours/src/localization/*)  — Milestones 6 & 8
 //
-//   Coordinates  — validated lat/lon + NOAA solar-event math (sunrise v3.0.0).
+//   Coordinates  — lat/lon + NOAA solar-event math (sunrise v3.0.0).
 //   Localize     — the interface every locale implements (a C++ concept).
 //   NoLocation   — the default: identity time math + fixed sun-event fallback.
 //   TzLocation<Tz> — timezone-aware, generic over a consumer-supplied
@@ -862,19 +862,13 @@ inline std::optional<double> hour_angle(double latitude_deg, double decl, TimeEv
 
 }  // namespace detail
 
-/// A validated pair of geographic coordinates (degrees).
+/// Geographic coordinates in degrees. OM uses trusted map geometry, so we
+/// omit the upstream validating factory. Validate external coordinates for
+/// finiteness and range at the input boundary.
 struct Coordinates
 {
   double lat_ = 0.0;
   double lon_ = 0.0;
-
-  /// Validate lat/lon; `nullopt` for NaN or out-of-range values.
-  static std::optional<Coordinates> make(double lat, double lon)
-  {
-    if (std::isnan(lat) || std::isnan(lon) || lat < -90.0 || lat > 90.0 || lon < -180.0 || lon > 180.0)
-      return std::nullopt;
-    return Coordinates{lat, lon};
-  }
 
   double lat() const { return lat_; }
   double lon() const { return lon_; }
