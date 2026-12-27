@@ -88,6 +88,7 @@ final class MapPointPickerViewController: UIViewController {
     titleLabel.adjustsFontForContentSizeCategory = true
     titleLabel.adjustsFontSizeToFitWidth = true
     titleLabel.minimumScaleFactor = 0.5
+    titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     titleLabel.setStyleAndApply(.navigationBarItem)
 
     hintLabel.text = hint
