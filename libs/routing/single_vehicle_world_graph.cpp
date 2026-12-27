@@ -137,12 +137,6 @@ RouteWeight SingleVehicleWorldGraph::CalcSegmentWeight(Segment const & segment, 
       m_estimator->CalcSegmentWeight(segment, GetRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()), purpose));
 }
 
-RouteWeight SingleVehicleWorldGraph::CalcLeapWeight(ms::LatLon const & from, ms::LatLon const & to,
-                                                    NumMwmId mwmId) const
-{
-  return RouteWeight(m_estimator->CalcLeapWeight(from, to, mwmId));
-}
-
 RouteWeight SingleVehicleWorldGraph::CalcOffroadWeight(ms::LatLon const & from, ms::LatLon const & to,
                                                        EdgeEstimator::Purpose purpose) const
 {

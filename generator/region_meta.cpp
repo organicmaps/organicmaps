@@ -34,11 +34,6 @@ namespace region_meta_json
 {
 using JsonValue = glz::generic_u64;
 
-struct Leap
-{
-  double leapspeed = 0.0;
-};
-
 struct Region
 {
   std::vector<std::string> languages;
@@ -49,7 +44,6 @@ struct Region
   std::vector<JsonValue> holidays;
 };
 
-using Leaps = std::unordered_map<std::string, Leap>;
 using Regions = std::unordered_map<std::string, Region>;
 }  // namespace region_meta_json
 
@@ -75,16 +69,15 @@ om::tz::TimeZone const & GetTimeZone(std::string const & tzName)
   return om::tz::TimeZoneDb::Instance().GetTZ(tzName);
 }
 
-template <typename T>
-T ReadJsonFile(char const * filename)
+region_meta_json::Regions ReadRegions()
 {
   std::string buffer;
-  GetPlatform().GetReader(filename)->ReadAsString(buffer);
+  GetPlatform().GetReader(COUNTRIES_META_FILE)->ReadAsString(buffer);
 
-  T result;
+  region_meta_json::Regions result;
   glz::opts constexpr opts{.error_on_unknown_keys = false, .error_on_missing_keys = false};
   if (auto const error = glz::read<opts>(result, buffer); error)
-    MYTHROW(RegionMetaJsonException, ("Cannot parse", filename, glz::format_error(error, buffer)));
+    MYTHROW(RegionMetaJsonException, ("Cannot parse", COUNTRIES_META_FILE, glz::format_error(error, buffer)));
 
   return result;
 }
@@ -185,17 +178,9 @@ bool ParentRegionID(TString & s)
 
 void ReadRegionData(std::string regionID, RegionData & data)
 {
-  // Keep accepting the optional legacy leap-speed input for existing generator setups.
-  auto const leaps = Platform::IsFileExistsByFullPath(LEAP_SPEEDS_FILE)
-                       ? ReadJsonFile<region_meta_json::Leaps>(LEAP_SPEEDS_FILE)
-                       : region_meta_json::Leaps{};
-  auto const regions = ReadJsonFile<region_meta_json::Regions>(COUNTRIES_META_FILE);
-
+  auto const regions = ReadRegions();
   do
   {
-    if (auto const it = leaps.find(regionID); it != leaps.end() && it->second.leapspeed > 0.0)
-      data.SetLeapWeightSpeed(it->second.leapspeed);
-
     if (auto const it = regions.find(regionID); it != regions.end())
       ReadRegionEntry(regionID, it->second, data);
   }
@@ -235,8 +220,7 @@ void AllRegionsData::Finish()
 
 void ReadAllRegions(AllRegionsData & allData)
 {
-  auto const regions = ReadJsonFile<region_meta_json::Regions>(COUNTRIES_META_FILE);
-  for (auto const & [key, value] : regions)
+  for (auto const & [key, value] : ReadRegions())
   {
     RegionData data;
     ReadRegionEntry(key, value, data);

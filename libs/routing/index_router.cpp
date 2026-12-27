@@ -391,8 +391,7 @@ IndexRouter::IndexRouter(VehicleType vehicleType, bool loadAltitudes,
                     : IRoadGraph::Mode::ObeyOnewayTag,
                 m_vehicleModelFactory)
   , m_estimator(EdgeEstimator::Create(m_vehicleType, CalcMaxSpeed(*m_numMwmIds, *m_vehicleModelFactory, m_vehicleType),
-                                      CalcOffroadSpeed(*m_vehicleModelFactory), m_trafficStash, &dataSource,
-                                      m_numMwmIds))
+                                      CalcOffroadSpeed(*m_vehicleModelFactory), m_trafficStash))
   , m_directionsEngine(CreateDirectionsEngine(m_vehicleType, m_numMwmIds, m_dataSource))
   , m_countryParentNameGetterFn(countryParentNameGetterFn)
 {
@@ -1452,14 +1451,20 @@ int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::Point
   return 0;
 }
 
-void IndexRouter::PointsOnEdgesSnapping::FillFinishSegments(m2::PointD const & finish)
+std::vector<IRoadGraph::FullRoadInfo> IndexRouter::PointsOnEdgesSnapping::FindNearbyRoads(m2::PointD const & point,
+                                                                                          double radiusM) const
 {
-  auto const rect = mercator::RectByCenterXYAndSizeInMeters(finish, kFirstSearchDistanceM);
-  auto const closestRoads = m_router.m_roadGraph.FindRoads(rect, [this](FeatureID const & fid)
+  auto const rect = mercator::RectByCenterXYAndSizeInMeters(point, radiusM);
+  return m_router.m_roadGraph.FindRoads(rect, [this](FeatureID const & fid)
   {
     auto const & info = fid.m_mwmId.GetInfo();
     return m_router.m_numMwmIds->ContainsFile(info->GetLocalFile().GetCountryFile());
   });
+}
+
+void IndexRouter::PointsOnEdgesSnapping::FillFinishSegments(m2::PointD const & finish)
+{
+  auto const closestRoads = FindNearbyRoads(finish, kFirstSearchDistanceM);
 
   // These roads aren't checked for dead ends: take their handles before any Edge is made, see EraseIfDeadEnd().
   for (auto const & road : closestRoads)
@@ -1666,12 +1671,7 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
                                                        std::vector<Edge> & bestEdges,
                                                        bool & bestSegmentIsAlmostCodirectional)
 {
-  auto const rect = mercator::RectByCenterXYAndSizeInMeters(checkpoint, closestEdgesRadiusM);
-  auto closestRoads = m_router.m_roadGraph.FindRoads(rect, [this](FeatureID const & fid)
-  {
-    auto const & info = fid.m_mwmId.GetInfo();
-    return m_router.m_numMwmIds->ContainsFile(info->GetLocalFile().GetCountryFile());
-  });
+  auto closestRoads = FindNearbyRoads(checkpoint, closestEdgesRadiusM);
 
   std::set<Segment> deadEnds[2];
   // Removing all dead ends from |closestRoads|. Then some candidates will be taken from |closestRoads|.

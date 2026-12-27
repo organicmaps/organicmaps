@@ -195,7 +195,7 @@ public:
     RD_POSTCODE_FORMAT,        // list of strings in "AAA ANN" format
     RD_PUBLIC_HOLIDAYS,        // fixed PH dates
     RD_ALLOW_HOUSENAMES,       // 'y' if housenames are commonly used
-    RD_LEAP_WEIGHT_SPEED,      // speed factor for leap weight computation
+    RD_LEAP_WEIGHT_SPEED,      // Reserved for older maps. Do not renumber the following fields.
     RD_SPEED_LIMIT_SIGN_TYPE,  // SpeedLimitSignType encoded as one byte; absent means Vienna, use separate getter
 
     RD_COUNT
@@ -247,12 +247,6 @@ public:
 
   void MergeFrom(RegionData const & rhs);
 
-  void SetLeapWeightSpeed(double speedValue)
-  {
-    if (MetadataBase::Get(Type::RD_LEAP_WEIGHT_SPEED).empty())
-      MetadataBase::Set(Type::RD_LEAP_WEIGHT_SPEED, std::to_string(speedValue));
-  }
-
   std::optional<om::tz::TimeZone> const & GetTimeZone() const { return m_timeZone; }
 
   void SetSpeedLimitSignType(SpeedLimitSignType type)
@@ -276,14 +270,6 @@ private:
   void LoadTimeZone();
 
   std::optional<om::tz::TimeZone> m_timeZone = std::nullopt;
-
-  /// @see EdgeEstimator::GetLeapWeightSpeed
-  //  double GetLeapWeightSpeed(double defaultValue) const
-  //  {
-  //    if (Has(Type::RD_LEAP_WEIGHT_SPEED))
-  //      return std::stod(Get(Type::RD_LEAP_WEIGHT_SPEED));
-  //    return defaultValue;
-  //  }
 };
 
 // Prints types in osm-friendly format.
