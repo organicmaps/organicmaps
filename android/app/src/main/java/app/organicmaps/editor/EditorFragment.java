@@ -168,8 +168,7 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
     String selfServiceMetadata = Editor.nativeGetMetadata(Metadata.MetadataType.FMD_SELF_SERVICE.toInt());
     mSelfService.setText(Utils.getTagValueLocalized(view.getContext(), "self_service", selfServiceMetadata));
     mWifi.setChecked(Editor.nativeHasWifi());
-    // TODO Reimplement this to avoid https://github.com/organicmaps/organicmaps/issues/9049
-    // mOutdoorSeating.setChecked(Editor.nativeGetSwitchInput(Metadata.MetadataType.FMD_OUTDOOR_SEATING.toInt(),"yes"));
+    // TODO: Wire up mOutdoorSeating, avoiding https://github.com/organicmaps/organicmaps/issues/9049
     refreshOpeningTime();
     refreshEditableFields();
     refreshResetButton();
@@ -221,10 +220,6 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
     Editor.nativeSetHasWifi(mWifi.isChecked());
     Editor.nativeSetNames(mParent.getNamesAsArray());
     Editor.nativeSetPhone(mPhonesAdapter.getPhoneList());
-
-    // TODO Reimplement this to avoid https://github.com/organicmaps/organicmaps/issues/9049
-    // Editor.nativeSetSwitchInput(Metadata.MetadataType.FMD_OUTDOOR_SEATING.toInt(), mOutdoorSeating.isChecked(),
-    // "yes", "no");
 
     for (var e : mMetadata.entrySet())
     {

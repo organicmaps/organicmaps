@@ -1,8 +1,6 @@
 package app.organicmaps.editor;
 
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,6 +13,7 @@ import app.organicmaps.R;
 import app.organicmaps.base.BaseMwmFragment;
 import app.organicmaps.sdk.editor.OpeningHours;
 import app.organicmaps.sdk.util.Constants;
+import app.organicmaps.sdk.util.StringUtils;
 import app.organicmaps.util.Graphics;
 import app.organicmaps.util.InputUtils;
 import app.organicmaps.util.UiUtils;
@@ -26,11 +25,9 @@ public class AdvancedTimetableFragment extends BaseMwmFragment implements View.O
   private TextInputEditText mInput;
   private WebView mExample;
   private TextView mExamplesTitle;
-  private static TextView mSaveButton;
+  private View mSave;
   @Nullable
   private String mInitTimetables;
-  @Nullable
-  TimetableChangedListener mListener;
 
   @Nullable
   @Override
@@ -44,15 +41,10 @@ public class AdvancedTimetableFragment extends BaseMwmFragment implements View.O
   {
     super.onViewCreated(view, savedInstanceState);
     initViews(view);
-    refreshTimetables();
+    mInput.setText(mInitTimetables);
+    mInput.requestFocus();
+    InputUtils.showKeyboard(mInput);
     showExample(false);
-  }
-
-  @Override
-  public void onResume()
-  {
-    super.onResume();
-    refreshTimetables();
   }
 
   private void initViews(View view)
@@ -63,9 +55,7 @@ public class AdvancedTimetableFragment extends BaseMwmFragment implements View.O
     mExample.getSettings().setJavaScriptEnabled(true);
     mExample.loadUrl(Constants.Url.OPENING_HOURS_MANUAL);
     mExamplesTitle = view.findViewById(R.id.tv__examples_title);
-    setExampleDrawables(R.drawable.ic_type_text, R.drawable.ic_expand_more);
-    setTextChangedListener(mInput, mListener);
-    mSaveButton = getParentFragment().getParentFragment().getView().findViewById(R.id.save);
+    setTextChangedListener();
   }
 
   private void showExample(boolean show)
@@ -108,46 +98,31 @@ public class AdvancedTimetableFragment extends BaseMwmFragment implements View.O
   public void setTimetables(@Nullable String timetables)
   {
     mInitTimetables = timetables;
-    refreshTimetables();
   }
 
-  private void refreshTimetables()
+  @Override
+  public void onDestroyView()
   {
-    if (mInput == null || mInitTimetables == null)
-      return;
-
-    mInput.setText(mInitTimetables);
-    mInput.requestFocus();
-    InputUtils.showKeyboard(mInput);
+    super.onDestroyView();
+    // Validation belongs to this draft. The editor toolbar outlives the timetable view.
+    mSave.setEnabled(true);
+    mSave = null;
+    mInput = null;
+    mExample = null;
+    mExamplesTitle = null;
   }
 
-  void setTimetableChangedListener(@NonNull TimetableChangedListener listener)
+  private void setTextChangedListener()
   {
-    mListener = listener;
-    setTextChangedListener(mInput, mListener);
-  }
-
-  private static void setTextChangedListener(@Nullable TextInputEditText input,
-                                             @Nullable TimetableChangedListener listener)
-  {
-    if (input == null || listener == null)
-      return;
-
-    input.addTextChangedListener(new TextWatcher() {
-      @Override
-      public void beforeTextChanged(CharSequence s, int start, int count, int after)
-      {}
-
+    final TimetableContainerFragment container = (TimetableContainerFragment) requireParentFragment();
+    mSave = container.requireParentFragment().requireView().findViewById(R.id.save);
+    mInput.addTextChangedListener(new StringUtils.SimpleTextWatcher() {
       @Override
       public void onTextChanged(CharSequence s, int start, int before, int count)
       {
-        mSaveButton.setEnabled(OpeningHours.nativeIsTimetableStringValid(s.toString()));
-      }
-
-      @Override
-      public void afterTextChanged(Editable s)
-      {
-        listener.onTimetableChanged(s.toString());
+        final String timetable = s.toString();
+        mSave.setEnabled(OpeningHours.nativeIsTimetableStringValid(timetable));
+        container.onTimetableChanged(timetable);
       }
     });
   }

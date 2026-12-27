@@ -3,11 +3,14 @@ package app.organicmaps.search;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.SparseArray;
+import android.view.View;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentPagerAdapter;
 import androidx.fragment.app.FragmentTransaction;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.ViewPager;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
@@ -208,25 +211,32 @@ class TabAdapter extends FragmentPagerAdapter
     mTabs.removeAllTabs();
   }
 
+  @Nullable
+  View getTabView(int position)
+  {
+    final Fragment fragment = mFragments.get(position);
+    return fragment == null ? null : fragment.getView();
+  }
+
+  @Nullable
+  RecyclerView getTabList(int position)
+  {
+    final View view = getTabView(position);
+    return view == null ? null : view.findViewById(R.id.recycler);
+  }
+
+  @NonNull
   @Override
   public Fragment getItem(int position)
   {
-    Fragment res = mFragments.get(position);
-    if (res == null || res.getClass() != mClasses.get(position))
+    Fragment fragment = mFragments.get(position);
+    if (fragment == null)
     {
-      // noinspection TryWithIdenticalCatches
-      try
-      {
-        res = mClasses.get(position).newInstance();
-        mFragments.put(position, res);
-      }
-      catch (InstantiationException ignored)
-      {}
-      catch (IllegalAccessException ignored)
-      {}
+      fragment = mClasses.get(position) == SearchHistoryFragment.class ? new SearchHistoryFragment()
+                                                                       : new SearchCategoriesFragment();
+      mFragments.put(position, fragment);
     }
-
-    return res;
+    return fragment;
   }
 
   @Override

@@ -96,10 +96,7 @@ public class StreetAdapter extends RecyclerView.Adapter<StreetAdapter.BaseViewHo
       streetLoc = itemView.findViewById(R.id.street_localized);
       selected = itemView.findViewById(R.id.selected);
       itemView.setOnClickListener(this);
-      selected.setOnClickListener(v -> {
-        selected.toggle();
-        StreetViewHolder.this.onClick(selected);
-      });
+      selected.setOnClickListener(this);
     }
 
     @Override
@@ -114,7 +111,7 @@ public class StreetAdapter extends RecyclerView.Adapter<StreetAdapter.BaseViewHo
     @Override
     public void onClick(View v)
     {
-      // Not getBindingAdapterPosition(): it is NO_POSITION for a second tap queued behind notifyDataSetChanged().
+      // Use the bound street because a queued second tap can arrive while the adapter position is invalid.
       mSelectedStreet = street;
       notifyDataSetChanged();
       mFragment.saveStreet(mSelectedStreet);

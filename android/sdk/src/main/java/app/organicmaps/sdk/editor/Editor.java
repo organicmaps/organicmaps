@@ -92,21 +92,9 @@ public final class Editor
   {
     nativeSetMetadata(Metadata.MetadataType.FMD_PHONE_NUMBER.toInt(), phone);
   }
-  public static native int nativeGetStars();
   public static native int nativeGetMaxEditableBuildingLevels();
   public static native boolean nativeHasWifi();
   public static native void nativeSetHasWifi(boolean hasWifi);
-
-  public static void nativeSetSwitchInput(int id, Boolean switchValue, String checkedValue, String uncheckedValue)
-  {
-    nativeSetMetadata(id, switchValue ? checkedValue : uncheckedValue);
-  }
-
-  public static boolean nativeGetSwitchInput(int id, String checkedValue)
-  {
-    String value = nativeGetMetadata(id);
-    return value.equals(checkedValue);
-  }
 
   public static native boolean nativeIsAddressEditable();
   public static native boolean nativeIsNameEditable();
@@ -194,9 +182,6 @@ public final class Editor
    * @return properly formatted and appended cuisines string to display in UI.
    */
   public static native String nativeGetFormattedCuisine();
-
-  public static native String nativeGetMwmName();
-  public static native long nativeGetMwmVersion();
 
   @FeatureStatus
   public static native int nativeGetMapObjectStatus();
