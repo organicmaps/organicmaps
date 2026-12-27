@@ -120,8 +120,6 @@
     <string name="category_hotel">Otel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Görülecek yerler</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Eğlence</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Bankamatik</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Polis</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Geri dönüşüm</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Su</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Karavan tesisleri</string>
 
@@ -477,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Hiç harita indirmediniz</string>
     <string name="downloader_no_downloaded_maps_message">Çevrim dışı olarak adres bulmak ve gezinmek için haritaları indirin.</string>
     <string name="current_location_unknown_error_title">Geçerli konum bilinmiyor.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/sa</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">saatte mil</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">sa</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">dk</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">g</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">sn</string>
     <string name="placepage_more_button">Diğer</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Yer İmini Düzenle</string>
@@ -668,15 +656,6 @@
     <string name="avoid_motorways">Otobandan kaçın</string>
     <string name="unable_to_calc_alert_title">Rota hesaplanamıyor</string>
     <string name="unable_to_calc_alert_subtitle">Rota bulunamadı. Bunun nedeni, belirlediğiniz seçenekler ya da eksik OpenStreetMap verisi olabilir. Lütfen rota seçeneklerinizi değiştirin ve yeniden deneyin.</string>
-    <string name="toll_road">Paralı yol</string>
-    <string name="unpaved_road">Asfaltsız yol</string>
-    <string name="ferry_crossing">Vapur geçişi</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Merdiven</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Kapı</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Bariyer</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Evet</string>
     <!-- A generic "No" button in dialogs -->
@@ -705,12 +684,6 @@
     <string name="by_date">Tarihe göre</string>
     <!-- Android -->
     <string name="by_name">İsme göre</string>
-    <string name="week_ago_sorttype">Bir hafta önce</string>
-    <string name="month_ago_sorttype">Bir ay önce</string>
-    <string name="moremonth_ago_sorttype">Bir aydan daha önce</string>
-    <string name="moreyear_ago_sorttype">Bir yıldan daha önce</string>
-    <string name="near_me_sorttype">Bana yakınlarda</string>
-    <string name="others_sorttype">Diğerleri</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Navigasyon başlatılamadı. Lütfen tekrar deneyin.</string>
     <!-- Failed planning route message in navigation view -->
@@ -728,22 +701,7 @@
     <string name="placepage_replace_stop">Durağı Değiştir</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Yiyecek</string>
-    <string name="tourist_places">Görülecek yerler</string>
-    <string name="museums">Müzeler</string>
-    <string name="parks">Parklar</string>
-    <string name="swim_places">Yüzme</string>
-    <string name="mountains">Dağlar</string>
-    <string name="animals">Hayvanlar</string>
-    <string name="hotels">Oteller</string>
-    <string name="buildings">Binalar</string>
-    <string name="money">Para</string>
-    <string name="shops">Mağazalar</string>
-    <string name="parkings">Otoparklar</string>
-    <string name="fuel_places">Benzin istasyonları</string>
-    <string name="medicine">İlaç</string>
     <string name="search_in_the_list">Listede ara</string>
-    <string name="religious_places">Dini yerler</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Seç</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -981,14 +939,6 @@
     <string name="navigate_track">Navigasyon</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Seçilen nokta</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Etap başlangıcı</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Etap sonu</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">İz başlangıcı</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">İz bitişi</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">Bu yönde iz kalmadı. Başka bir nokta seçin.</string>
 </resources>

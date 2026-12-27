@@ -120,8 +120,6 @@
     <string name="category_hotel">मुक्कामगृह</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">पर्यटन</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">मनोरंजन</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ATM</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">पोलीस</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">भंगारवाला</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">पाणी</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">कँपिंग वाहन सोयी</string>
 
@@ -477,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">तुम्ही कोणतेही नकाशे डाउनलोड केलेले नाहीत</string>
     <string name="downloader_no_downloaded_maps_message">स्थान शोधण्यासाठी नकाशे डाउनलोड करा आणि ऑफलाइन मार्गनिर्देशन वापरा.</string>
     <string name="current_location_unknown_error_title">वर्तमान स्थान अज्ञात आहे.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">तास</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">मिनिट</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">दि</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">सेकंद</string>
     <string name="placepage_more_button">अधिक</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">खूणपत्र संपादित करा</string>
@@ -667,15 +655,6 @@
     <string name="avoid_motorways">मोटरवे टाळा</string>
     <string name="unable_to_calc_alert_title">मार्गाची गणना करण्यात अक्षम</string>
     <string name="unable_to_calc_alert_subtitle">दुर्दैवाने, आम्ही मार्ग शोधू शकलो नाही. ह्याचे कारण कदाचित तुम्ही निवडलेले पर्याय असावे. कृपया सेटिंग बदला आणि पुन्हा प्रयत्न करा.</string>
-    <string name="toll_road">टोल मार्ग</string>
-    <string name="unpaved_road">कच्चे मार्ग</string>
-    <string name="ferry_crossing">जल मार्ग</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">पायऱ्या</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">दार</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">आडकाठी</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">होय</string>
     <!-- A generic "No" button in dialogs -->
@@ -704,12 +683,6 @@
     <string name="by_date">दिनांकानुसार</string>
     <!-- Android -->
     <string name="by_name">नावाने</string>
-    <string name="week_ago_sorttype">गेल्या आठवड्यात</string>
-    <string name="month_ago_sorttype">गेल्या महिन्यात</string>
-    <string name="moremonth_ago_sorttype">एक महिन्यापूर्वी</string>
-    <string name="moreyear_ago_sorttype">एक वर्षांपूर्वी</string>
-    <string name="near_me_sorttype">माझ्या जवळ</string>
-    <string name="others_sorttype">इतर</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">नॅव्हिगेशन सुरू करता येत नाही. कृपया पुन्हा प्रयत्न करा.</string>
     <!-- Failed planning route message in navigation view -->
@@ -727,22 +700,7 @@
     <string name="placepage_replace_stop">स्टॉप बदला</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">अन्न</string>
-    <string name="tourist_places">पर्यटन स्थळ</string>
-    <string name="museums">संग्रहालय</string>
-    <string name="parks">उद्यान</string>
-    <string name="swim_places">जलतरण</string>
-    <string name="mountains">पर्वत</string>
-    <string name="animals">प्राणी</string>
-    <string name="hotels">मुक्कामगृह</string>
-    <string name="buildings">इमारती</string>
-    <string name="money">पैसे</string>
-    <string name="shops">दुकान</string>
-    <string name="parkings">वाहनतळ</string>
-    <string name="fuel_places">पेट्रोल पंप</string>
-    <string name="medicine">औषध</string>
     <string name="search_in_the_list">यादीत शोधा</string>
-    <string name="religious_places">धार्मिक स्थळ</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">निवडा</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -970,14 +928,6 @@
     <string name="navigate_track">नेव्हिगेट करा</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">निवडलेला बिंदू</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">टप्प्याची सुरुवात</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">टप्प्याचा शेवट</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">ट्रॅकची सुरुवात</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">ट्रॅकचा शेवट</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">या दिशेने कोणताही ट्रॅक उरलेला नाही. दुसरा बिंदू निवडा.</string>
 </resources>

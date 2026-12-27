@@ -120,8 +120,6 @@
     <string name="category_hotel">Gwesty</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Golygfeydd</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Adloniant</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Peiriant arian parod</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Heddlu</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Ailgylchu</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Dŵr</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Carafanio</string>
 
@@ -477,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Nid ydych wedi lawrlwytho unrhyw fapiau</string>
     <string name="downloader_no_downloaded_maps_message">Lawrlwythwch fapiau i chwilio a llywio all-lein.</string>
     <string name="current_location_unknown_error_title">Mae\'r lleoliad presennol yn anhysbys.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/awr</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mya</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">awr</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">mun</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">eil</string>
     <string name="placepage_more_button">Mwy</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Golygu nod tudalen</string>
@@ -683,15 +671,6 @@
     <string name="avoid_motorways">Osgoi traffyrdd</string>
     <string name="unable_to_calc_alert_title">Methu cyfrifo llwybr</string>
     <string name="unable_to_calc_alert_subtitle">Ni ellid dod o hyd i lwybr. Gall hyn fod wedi\'i achosi gan eich opsiynau llwybro neu ddata OpenStreetMap anghyflawn. Newidiwch eich opsiynau llwybro a cheisiwch eto.</string>
-    <string name="toll_road">Ffordd doll</string>
-    <string name="unpaved_road">Ffordd heb ei phalmantu</string>
-    <string name="ferry_crossing">Croesfan fferi</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Grisiau</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Giât</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Giât godi</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Ydw</string>
     <!-- A generic "No" button in dialogs -->
@@ -720,12 +699,6 @@
     <string name="by_date">Yn ôl dyddiad</string>
     <!-- Android -->
     <string name="by_name">Yn ôl enw</string>
-    <string name="week_ago_sorttype">Wythnos yn ôl</string>
-    <string name="month_ago_sorttype">Mis yn ôl</string>
-    <string name="moremonth_ago_sorttype">Mwy na mis yn ôl</string>
-    <string name="moreyear_ago_sorttype">Mwy na blwyddyn yn ôl</string>
-    <string name="near_me_sorttype">Gerllaw</string>
-    <string name="others_sorttype">Eraill</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Methu dechrau llywio. Ceisiwch eto.</string>
     <!-- Failed planning route message in navigation view -->
@@ -743,22 +716,7 @@
     <string name="placepage_replace_stop">Disodli pwynt aros</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Bwyd</string>
-    <string name="tourist_places">Golygfeydd</string>
-    <string name="museums">Amgueddfeydd</string>
-    <string name="parks">Parciau</string>
-    <string name="swim_places">Nofio</string>
-    <string name="mountains">Mynyddoedd</string>
-    <string name="animals">Anifeiliaid</string>
-    <string name="hotels">Gwestai</string>
-    <string name="buildings">Adeiladau</string>
-    <string name="money">Arian</string>
-    <string name="shops">Siopau</string>
-    <string name="parkings">Parcio</string>
-    <string name="fuel_places">Gorsafoedd petrol</string>
-    <string name="medicine">Meddygaeth</string>
     <string name="search_in_the_list">Chwilio yn y rhestr</string>
-    <string name="religious_places">Mannau crefyddol</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Dewis</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -1002,14 +960,6 @@
     <string name="navigate_track">Llywio</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Pwynt a ddewiswyd</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Dechrau’r cymal</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Diwedd y cymal</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Dechrau’r trac</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Diwedd y trac</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">Does dim trac ar ôl i\'r cyfeiriad hwn. Dewiswch bwynt arall.</string>
 </resources>

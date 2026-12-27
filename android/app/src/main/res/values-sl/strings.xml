@@ -120,8 +120,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Znamenitosti</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Zabava</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Bankomat</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Policija</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Recikliranje</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Voda</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Oprema za avtodome</string>
 
@@ -477,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Niste prenesli nobenega zemljevida</string>
     <string name="downloader_no_downloaded_maps_message">Prenesite zemljevide za iskanje in navigacijo brez povezave.</string>
     <string name="current_location_unknown_error_title">Trenutna lokacija ni znana.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">h</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Več</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Uredi zaznamek</string>
@@ -675,15 +663,6 @@
     <string name="avoid_motorways">Izogibaj se avtocestam</string>
     <string name="unable_to_calc_alert_title">Poti ni mogoče izračunati</string>
     <string name="unable_to_calc_alert_subtitle">Poti ni bilo mogoče najti. To je lahko posledica vaših možnosti načrtovanja poti ali nepopolnih podatkov OpenStreetMap. Spremenite možnosti načrtovanja poti in poskusite znova.</string>
-    <string name="toll_road">Cestninska cesta</string>
-    <string name="unpaved_road">Makadamska cesta</string>
-    <string name="ferry_crossing">Prečkanje s trajektom</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Stopnice</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Vrata</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Dvižna zapornica</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Da</string>
     <!-- A generic "No" button in dialogs -->
@@ -712,12 +691,6 @@
     <string name="by_date">Po datumu</string>
     <!-- Android -->
     <string name="by_name">Po imenu</string>
-    <string name="week_ago_sorttype">Pred enim tednom</string>
-    <string name="month_ago_sorttype">Pred enim mesecem</string>
-    <string name="moremonth_ago_sorttype">Pred več kot mesecem dni</string>
-    <string name="moreyear_ago_sorttype">Pred več kot letom dni</string>
-    <string name="near_me_sorttype">V bližini</string>
-    <string name="others_sorttype">Drugo</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Navigacije ni mogoče zagnati. Poskusite znova.</string>
     <!-- Failed planning route message in navigation view -->
@@ -735,22 +708,7 @@
     <string name="placepage_replace_stop">Zamenjaj postanek</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Hrana</string>
-    <string name="tourist_places">Znamenitosti</string>
-    <string name="museums">Muzeji</string>
-    <string name="parks">Parki</string>
-    <string name="swim_places">Plavanje</string>
-    <string name="mountains">Gore</string>
-    <string name="animals">Živali</string>
-    <string name="hotels">Hoteli</string>
-    <string name="buildings">Zgradbe</string>
-    <string name="money">Denar</string>
-    <string name="shops">Trgovine</string>
-    <string name="parkings">Parkirišče</string>
-    <string name="fuel_places">Bencinske črpalke</string>
-    <string name="medicine">Medicina</string>
     <string name="search_in_the_list">Išči na seznamu</string>
-    <string name="religious_places">Verski kraji</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Izberi</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -986,14 +944,6 @@
     <string name="navigate_track">Navigiraj</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Izbrana točka</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Začetek odseka</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Konec odseka</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Začetek sledi</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Konec sledi</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">V tej smeri ni več sledi. Izberite drugo točko.</string>
 </resources>

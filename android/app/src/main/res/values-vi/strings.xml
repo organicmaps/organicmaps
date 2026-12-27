@@ -120,8 +120,6 @@
     <string name="category_hotel">Khách sạn</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Điểm tham quan</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Giải trí</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ATM</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Cảnh sát</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Tái chế rác thải</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Nước</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Đối với RV</string>
 
@@ -477,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Bạn chưa tải về bất kỳ bản đồ nào</string>
     <string name="downloader_no_downloaded_maps_message">Tải về bản đồ để tìm địa điểm và định hướng ngoại tuyến.</string>
     <string name="current_location_unknown_error_title">Chưa biết địa điểm hiện tại.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/giờ</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">giờ</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">phút</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">ngày</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">giây</string>
     <string name="placepage_more_button">Bổ sung</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Sửa Dấu Trang</string>
@@ -664,15 +652,6 @@
     <string name="avoid_motorways">Tránh xa lộ</string>
     <string name="unable_to_calc_alert_title">Không thể tạo tuyến đường</string>
     <string name="unable_to_calc_alert_subtitle">Rất tiếc, chúng không thể tạo tuyến đường với những tùy chọn đã chọn. Hãy thay đổi thiết lập và thử lại</string>
-    <string name="toll_road">Đường trả phí</string>
-    <string name="unpaved_road">Đường đất</string>
-    <string name="ferry_crossing">Bến phà</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Bậc thang</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Cổng</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Thanh Chắn</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Có</string>
     <!-- A generic "No" button in dialogs -->
@@ -701,12 +680,6 @@
     <string name="by_date">Theo ngày</string>
     <!-- Android -->
     <string name="by_name">Theo Tên</string>
-    <string name="week_ago_sorttype">Tuần trước</string>
-    <string name="month_ago_sorttype">Tháng trước</string>
-    <string name="moremonth_ago_sorttype">Hơn một tháng trước</string>
-    <string name="moreyear_ago_sorttype">Hơn một năm trước</string>
-    <string name="near_me_sorttype">Ở gần tôi</string>
-    <string name="others_sorttype">Khác</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Không thể bắt đầu điều hướng. Vui lòng thử lại.</string>
     <!-- Failed planning route message in navigation view -->
@@ -724,22 +697,7 @@
     <string name="placepage_replace_stop">Thay thế điểm dừng</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Đồ ăn</string>
-    <string name="tourist_places">Danh lam thắng cảnh</string>
-    <string name="museums">Bảo tàng</string>
-    <string name="parks">Công viên</string>
-    <string name="swim_places">Bơi lội</string>
-    <string name="mountains">Núi non</string>
-    <string name="animals">Động vật</string>
-    <string name="hotels">Khách sạn</string>
-    <string name="buildings">Tòa nhà</string>
-    <string name="money">Tiền</string>
-    <string name="shops">Cửa hàng</string>
-    <string name="parkings">Bãi đậu xe</string>
-    <string name="fuel_places">Trạm xăng dầu</string>
-    <string name="medicine">Y tế</string>
     <string name="search_in_the_list">Tìm trong danh sách</string>
-    <string name="religious_places">Những nơi tôn nghiêm</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Chọn</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -962,14 +920,6 @@
     <string name="navigate_track">Dẫn đường</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Điểm đã chọn</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Điểm đầu đoạn đường</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Điểm cuối đoạn đường</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Điểm đầu hành trình</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Điểm cuối hành trình</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">Không còn hành trình theo hướng này. Hãy chọn điểm khác.</string>
 </resources>

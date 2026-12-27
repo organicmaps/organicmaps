@@ -120,8 +120,6 @@
     <string name="category_hotel">Гостиница</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Достопримечательности</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Развлечения</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Банкомат</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Полиция</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Переработка</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Вода</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Для автодомов</string>
 
@@ -477,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">У вас нет загруженных карт</string>
     <string name="downloader_no_downloaded_maps_message">Загрузите необходимые карты, чтобы находить места и пользоваться навигацией без интернета.</string>
     <string name="current_location_unknown_error_title">Местоположение не найдено.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">км/ч</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">ми/ч</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">ч</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">мин</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">д</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">с</string>
     <string name="placepage_more_button">Ещё</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Редактировать метку</string>
@@ -676,15 +664,6 @@
     <string name="avoid_motorways">Избегать автомагистрали</string>
     <string name="unable_to_calc_alert_title">Невозможно построить маршрут</string>
     <string name="unable_to_calc_alert_subtitle">Маршрут не найден. Это могло быть спровоцировано вашими настройками прокладки маршрута или неполными данными OpenStreetMap. Пожалуйта, измените ваши настройки прокладки маршрута и попробуйте снова.</string>
-    <string name="toll_road">Платная дорога</string>
-    <string name="unpaved_road">Грунтовая дорога</string>
-    <string name="ferry_crossing">Паромная переправа</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Лестница</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Ворота</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Шлагбаум</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Да</string>
     <!-- A generic "No" button in dialogs -->
@@ -713,12 +692,6 @@
     <string name="by_date">По дате</string>
     <!-- Android -->
     <string name="by_name">По имени</string>
-    <string name="week_ago_sorttype">Неделю назад</string>
-    <string name="month_ago_sorttype">Месяц назад</string>
-    <string name="moremonth_ago_sorttype">Больше месяца назад</string>
-    <string name="moreyear_ago_sorttype">Больше года назад</string>
-    <string name="near_me_sorttype">Рядом со мной</string>
-    <string name="others_sorttype">Другие</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Не удалось начать навигацию. Попробуйте ещё раз.</string>
     <!-- Failed planning route message in navigation view -->
@@ -736,22 +709,7 @@
     <string name="placepage_replace_stop">Заменить остановку</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Еда</string>
-    <string name="tourist_places">Достопримечательности</string>
-    <string name="museums">Музеи</string>
-    <string name="parks">Парки</string>
-    <string name="swim_places">Плавание</string>
-    <string name="mountains">Горы</string>
-    <string name="animals">Животные</string>
-    <string name="hotels">Отели</string>
-    <string name="buildings">Здания</string>
-    <string name="money">Деньги</string>
-    <string name="shops">Магазины</string>
-    <string name="parkings">Парковки</string>
-    <string name="fuel_places">Заправки</string>
-    <string name="medicine">Медицина</string>
     <string name="search_in_the_list">Искать в списке</string>
-    <string name="religious_places">Святые места</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Выбрать</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -993,14 +951,6 @@
     <string name="navigate_track">Навигация</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Выбранная точка</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Начало участка</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Конец участка</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Начало трека</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Конец трека</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">В этом направлении трека больше нет. Выберите другую точку.</string>
 </resources>

@@ -120,8 +120,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Sehenswürdigkeit</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Unterhaltung</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Geldautomat</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Polizei</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Recycling</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Wasser</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Einrichtungen für Wohnmobile</string>
 
@@ -477,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Keine Karten heruntergeladen</string>
     <string name="downloader_no_downloaded_maps_message">Lade Karten für die Offline-Suche und Navigation herunter.</string>
     <string name="current_location_unknown_error_title">Aktueller Standort ist unbekannt.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">h</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Mehr</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Lesezeichen bearbeiten</string>
@@ -669,15 +657,6 @@
     <string name="avoid_motorways">Autobahnen vermeiden</string>
     <string name="unable_to_calc_alert_title">Route kann nicht berechnet werden</string>
     <string name="unable_to_calc_alert_subtitle">Eine Route konnte nicht gefunden werden. Dies kann an deinen Routenbeschränkungen oder an unvollständigen OpenStreetMap-Daten liegen. Bitte ändere deine Routenbeschränkungen und versuche es erneut.</string>
-    <string name="toll_road">Mautstraße</string>
-    <string name="unpaved_road">Unbefestigte Straße</string>
-    <string name="ferry_crossing">Fährstelle</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Treppe</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Tor</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Schranke</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Ja</string>
     <!-- A generic "No" button in dialogs -->
@@ -706,12 +685,6 @@
     <string name="by_date">Nach Datum</string>
     <!-- Android -->
     <string name="by_name">Nach Name</string>
-    <string name="week_ago_sorttype">Vor einer Woche</string>
-    <string name="month_ago_sorttype">Vor einem Monat</string>
-    <string name="moremonth_ago_sorttype">Vor über einem Monat</string>
-    <string name="moreyear_ago_sorttype">Vor über einem Jahr</string>
-    <string name="near_me_sorttype">In meiner Nähe</string>
-    <string name="others_sorttype">Sonstiges</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Die Navigation kann nicht gestartet werden. Bitte versuche es erneut.</string>
     <!-- Failed planning route message in navigation view -->
@@ -729,22 +702,7 @@
     <string name="placepage_replace_stop">Stopp ersetzen</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Essen</string>
-    <string name="tourist_places">Sehenswürdigkeiten</string>
-    <string name="museums">Museen</string>
-    <string name="parks">Parks</string>
-    <string name="swim_places">Schwimmmöglichkeiten</string>
-    <string name="mountains">Berge</string>
-    <string name="animals">Tiere</string>
-    <string name="hotels">Hotels</string>
-    <string name="buildings">Gebäude</string>
-    <string name="money">Geld</string>
-    <string name="shops">Ladengeschäfte</string>
-    <string name="parkings">Parkplätze</string>
-    <string name="fuel_places">Tankstellen</string>
-    <string name="medicine">Medizin</string>
     <string name="search_in_the_list">In der Liste suchen</string>
-    <string name="religious_places">Religiöse Orte</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Auswählen</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -982,14 +940,6 @@
     <string name="navigate_track">Navigieren</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Ausgewählter Punkt</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Abschnittsanfang</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Abschnittsende</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Trackstart</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Trackende</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">In dieser Richtung ist kein Track mehr übrig. Wähle einen anderen Punkt.</string>
 </resources>

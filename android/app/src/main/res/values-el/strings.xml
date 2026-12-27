@@ -120,8 +120,6 @@
     <string name="category_hotel">Ξενοδοχείο</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Αξιοθέατα</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Ψυχαγωγία</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ΑΤΜ</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Αστυνομία</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Ανακύκλωση</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Νερό</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Για RV</string>
 
@@ -477,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Δεν έχετε κατεβάσει χάρτες</string>
     <string name="downloader_no_downloaded_maps_message">Κατεβάστε χάρτες για να αναζητήσετε μια τοποθεσία και να χρησιμοποιήσετε την πλοήγησης χωρίς σύνδεση.</string>
     <string name="current_location_unknown_error_title">Η τρέχουσα τοποθεσία είναι άγνωστη.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">χμ/ω</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">ώ.</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">λεπ.</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">ημ.</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">δ</string>
     <string name="placepage_more_button">Περισσότερα</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Επεξεργασία αγαπημένου</string>
@@ -668,15 +656,6 @@
     <string name="avoid_motorways">Αποφυγή αυτοκινητόδρομων</string>
     <string name="unable_to_calc_alert_title">Δεν ήταν δυνατός ο υπολογισμός διαδρομής</string>
     <string name="unable_to_calc_alert_subtitle">Δυστυχώς, δεν μπορούσαμε να δημιουργήσουμε μια διαδρομή με τις καθορισμένες επιλογές. Αλλάξτε τις ρυθμίσεις και δοκιμάστε πάλι.</string>
-    <string name="toll_road">Δρόμος με διόδια</string>
-    <string name="unpaved_road">Χωματόδρομος</string>
-    <string name="ferry_crossing">Πέρασμα πορθμείου</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Σκαλιά</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Πύλη</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Ανυψούμενη μπάρα</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Ναι</string>
     <!-- A generic "No" button in dialogs -->
@@ -705,12 +684,6 @@
     <string name="by_date">Κατά ημερομηνία</string>
     <!-- Android -->
     <string name="by_name">Με όνομα</string>
-    <string name="week_ago_sorttype">Μια βδομάδα πριν</string>
-    <string name="month_ago_sorttype">Ένα μήνα πριν</string>
-    <string name="moremonth_ago_sorttype">Περισσότερο από έναν μήνα πριν</string>
-    <string name="moreyear_ago_sorttype">Περισσότερο από ένα χρόνο πριν</string>
-    <string name="near_me_sorttype">Δίπλα μου</string>
-    <string name="others_sorttype">Άλλα</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Δεν είναι δυνατή η εκκίνηση της πλοήγησης. Παρακαλώ δοκιμάστε ξανά.</string>
     <!-- Failed planning route message in navigation view -->
@@ -728,22 +701,7 @@
     <string name="placepage_replace_stop">Αντικατάσταση Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Φαγητό</string>
-    <string name="tourist_places">Αξιοθέατα</string>
-    <string name="museums">Μουσεία</string>
-    <string name="parks">Πάρκα</string>
-    <string name="swim_places">Κολύμβηση</string>
-    <string name="mountains">Βουνά</string>
-    <string name="animals">Ζώα</string>
-    <string name="hotels">Διαμονή</string>
-    <string name="buildings">Κτήρια</string>
-    <string name="money">Χρήματα</string>
-    <string name="shops">Καταστήματα</string>
-    <string name="parkings">Χώροι στάθμευσης</string>
-    <string name="fuel_places">Πρατήρια βενζίνης</string>
-    <string name="medicine">Φαρμακεία</string>
     <string name="search_in_the_list">Αναζήτηση στη λίστα</string>
-    <string name="religious_places">Χώροι Λατρείας</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Επιλογή</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -979,14 +937,6 @@
     <string name="navigate_track">Πλοήγηση</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Επιλεγμένο σημείο</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Αρχή τμήματος</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Τέλος τμήματος</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Αρχή ίχνους</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Τέλος ίχνους</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">Δεν απομένει ίχνος προς αυτή την κατεύθυνση. Επιλέξτε άλλο σημείο.</string>
 </resources>
