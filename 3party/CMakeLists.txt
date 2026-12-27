@@ -89,7 +89,8 @@ endif()
 # Upstream's single-file decoder includes the common and decompression sources directly.
 add_library(zstd_decoder STATIC zstd/build/single_file_libs/zstddeclib-in.c)
 target_include_directories(zstd_decoder SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/zstd/lib")
-set_target_properties(zstd_decoder PROPERTIES UNITY_BUILD OFF)
+# Respect the project's hidden visibility so Qt keeps using its own Zstandard library.
+target_compile_definitions(zstd_decoder PRIVATE ZSTDLIB_VISIBLE= ZSTDERRORLIB_VISIBLE=)
 
 # BLAKE3 is a private static dependency; its development files are not installed.
 add_subdirectory(BLAKE3/c EXCLUDE_FROM_ALL)

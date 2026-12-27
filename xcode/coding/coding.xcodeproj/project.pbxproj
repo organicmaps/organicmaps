@@ -140,7 +140,7 @@
 		FAC45B152FCB7F1F00043782 /* blake3_dispatch.c in Sources */ = {isa = PBXBuildFile; fileRef = FAC45B0E2FCB7F1F00043782 /* blake3_dispatch.c */; settings = {COMPILER_FLAGS = "-DBLAKE3_USE_NEON=1"; }; };
 		FAC45B162FCB7F1F00043782 /* blake3.c in Sources */ = {isa = PBXBuildFile; fileRef = FAC45B0D2FCB7F1F00043782 /* blake3.c */; settings = {COMPILER_FLAGS = "-DBLAKE3_USE_NEON=1"; }; };
 		FAC45B172FCB7F1F00043782 /* blake3_portable.c in Sources */ = {isa = PBXBuildFile; fileRef = FAC45B112FCB7F1F00043782 /* blake3_portable.c */; settings = {COMPILER_FLAGS = "-DBLAKE3_USE_NEON=1"; }; };
-		6AE94B2127831B0800801441 /* zstddeclib-in.c in Sources */ = {isa = PBXBuildFile; fileRef = 6AE94B2127831B0800801431 /* zstddeclib-in.c */; settings = {COMPILER_FLAGS = "-fno-modules"; }; };
+		6AE94B2127831B0800801441 /* zstddeclib-in.c in Sources */ = {isa = PBXBuildFile; fileRef = 6AE94B2127831B0800801431 /* zstddeclib-in.c */; settings = {COMPILER_FLAGS = "-fno-modules -fvisibility=hidden -DZSTDLIB_VISIBLE= -DZSTDERRORLIB_VISIBLE="; }; };
 		FAC45B1C2FCB8BD600043782 /* blake3.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FAC45B192FCB8BD600043782 /* blake3.hpp */; };
 		FAC45B1D2FCB8BD600043782 /* sparse_vector.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FAC45B1B2FCB8BD600043782 /* sparse_vector.hpp */; };
 		FAC45B1E2FCB8BD600043782 /* blake3.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FAC45B1A2FCB8BD600043782 /* blake3.cpp */; };
