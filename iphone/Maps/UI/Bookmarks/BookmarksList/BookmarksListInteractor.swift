@@ -1,20 +1,3 @@
-extension BookmarksListSortingType {
-  init(_ sortingType: BookmarksSortingType) {
-    switch sortingType {
-    case .byType:
-      self = .type
-    case .byDistance:
-      self = .distance
-    case .byTime:
-      self = .date
-    case .byName:
-      self = .name
-    @unknown default:
-      fatalError()
-    }
-  }
-}
-
 final class BookmarksListInteractor: NSObject {
   private var markGroupId: MWMMarkGroupID
   private var bookmarksManager: BookmarksManager
@@ -48,22 +31,9 @@ extension BookmarksListInteractor: IBookmarksListInteractor {
     }
   }
 
-  func availableSortingTypes(hasMyPosition: Bool) -> [BookmarksListSortingType] {
+  func availableSortingTypes(hasMyPosition: Bool) -> [BookmarksSortingType] {
     bookmarksManager.availableSortingTypes(markGroupId, hasMyPosition: hasMyPosition).map {
       BookmarksSortingType(rawValue: $0.intValue)!
-    }.map {
-      switch $0 {
-      case .byType:
-        return BookmarksListSortingType.type
-      case .byDistance:
-        return BookmarksListSortingType.distance
-      case .byTime:
-        return BookmarksListSortingType.date
-      case .byName:
-        return BookmarksListSortingType.name
-      @unknown default:
-        fatalError()
-      }
     }
   }
 
@@ -83,31 +53,19 @@ extension BookmarksListInteractor: IBookmarksListInteractor {
     FrameworkHelper.showArea(areaId)
   }
 
-  func setArea(_ areaId: MWMAreaID, visible: Bool) {
-    bookmarksManager.setArea(areaId, isVisible: visible)
+  func toggleAreaVisibility(_ areaId: MWMAreaID) {
+    bookmarksManager.toggleAreaVisibility(areaId)
   }
 
-  func setTrack(_ trackId: MWMTrackID, visible: Bool) {
-    bookmarksManager.setTrack(trackId, isVisible: visible)
+  func toggleTrackVisibility(_ trackId: MWMTrackID) {
+    bookmarksManager.toggleTrackVisibility(trackId)
   }
 
-  func sort(_ sortingType: BookmarksListSortingType,
+  func sort(_ sortingType: BookmarksSortingType,
             location: CLLocation?,
             completion: @escaping ([BookmarksSection]) -> Void) {
-    let coreSortingType: BookmarksSortingType
-    switch sortingType {
-    case .distance:
-      coreSortingType = .byDistance
-    case .date:
-      coreSortingType = .byTime
-    case .type:
-      coreSortingType = .byType
-    case .name:
-      coreSortingType = .byName
-    }
-
     bookmarksManager.sortBookmarks(markGroupId,
-                                   sortingType: coreSortingType,
+                                   sortingType: sortingType,
                                    location: location) { sections in
       guard let sections = sections else { return }
       completion(sections)
@@ -118,11 +76,8 @@ extension BookmarksListInteractor: IBookmarksListInteractor {
     bookmarksManager.resetLastSortingType(markGroupId)
   }
 
-  func lastSortingType() -> BookmarksListSortingType? {
-    guard bookmarksManager.hasLastSortingType(markGroupId) else {
-      return nil
-    }
-    return BookmarksListSortingType(bookmarksManager.lastSortingType(markGroupId))
+  func lastSortingType() -> BookmarksSortingType? {
+    bookmarksManager.lastSortingType(markGroupId).map { BookmarksSortingType(rawValue: $0.intValue)! }
   }
 
   func deleteItems(with itemIds: Set<BookmarksListItemId>) {

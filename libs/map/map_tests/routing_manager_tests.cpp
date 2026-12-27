@@ -1274,11 +1274,11 @@ UNIT_TEST(RoutingManager_RebuildClearsUnavailableAlternatives)
   auto * guiThread = gui.get();
   platform.SetGuiThread(std::move(gui));
   SCOPE_GUARD(restoreGui, [&platform] { platform.SetGuiThread(std::make_unique<platform::GuiThread>()); });
-  BookmarkManager bookmarks(BookmarkManager::Callbacks([]() -> StringsBundle const &
+  BookmarkManager bookmarks({.m_getStringsBundle = []() -> StringsBundle const &
   {
     static StringsBundle const bundle;
     return bundle;
-  }, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr));
+  }});
   RoutingManager manager({}, delegate);
   manager.SetBookmarkManager(&bookmarks);
   auto & session = manager.RoutingSession();

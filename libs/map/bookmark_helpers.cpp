@@ -690,14 +690,12 @@ void SaveFeatureTypes(feature::TypesHolder const & types, kml::BookmarkData & bm
 
 std::string GetPreferredBookmarkStr(kml::LocalizableString const & name)
 {
-  auto const mapLanguageNorm = languages::Normalize(languages::GetCurrentMapLanguage());
-  return kml::GetPreferredBookmarkStr(name, mapLanguageNorm);
+  return kml::GetPreferredBookmarkStr(name, languages::GetCurrentMapLanguage());
 }
 
 std::string GetPreferredBookmarkStr(kml::LocalizableString const & name, feature::RegionData const & regionData)
 {
-  auto const mapLanguageNorm = languages::Normalize(languages::GetCurrentMapLanguage());
-  return kml::GetPreferredBookmarkStr(name, regionData, mapLanguageNorm);
+  return kml::GetPreferredBookmarkStr(name, regionData, languages::GetCurrentMapLanguage());
 }
 
 std::string GetLocalizedBookmarkBaseType(BookmarkBaseType type)

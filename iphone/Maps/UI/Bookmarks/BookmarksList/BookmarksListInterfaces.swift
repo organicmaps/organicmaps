@@ -90,13 +90,6 @@ protocol IBookmarksListPresenter {
   func showDescription()
 }
 
-enum BookmarksListSortingType {
-  case distance
-  case date
-  case type
-  case name
-}
-
 protocol IBookmarksListInteractor {
   var onCategoryReload: ((GroupReloadingResult) -> Void)? { get set }
 
@@ -104,18 +97,18 @@ protocol IBookmarksListInteractor {
   func getBookmarkGroup() -> BookmarkGroup
   func prepareForSearch()
   func search(_ text: String, completion: @escaping ([Bookmark]) -> Void)
-  func availableSortingTypes(hasMyPosition: Bool) -> [BookmarksListSortingType]
+  func availableSortingTypes(hasMyPosition: Bool) -> [BookmarksSortingType]
   func viewOnMap()
   func viewBookmarkOnMap(_ bookmarkId: MWMMarkID)
   func viewTrackOnMap(_ trackId: MWMTrackID)
   func viewAreaOnMap(_ areaId: MWMAreaID) -> Bool
-  func setTrack(_ trackId: MWMTrackID, visible: Bool)
-  func setArea(_ areaId: MWMAreaID, visible: Bool)
-  func sort(_ sortingType: BookmarksListSortingType,
+  func toggleTrackVisibility(_ trackId: MWMTrackID)
+  func toggleAreaVisibility(_ areaId: MWMAreaID)
+  func sort(_ sortingType: BookmarksSortingType,
             location: CLLocation?,
             completion: @escaping ([BookmarksSection]) -> Void)
   func resetSort()
-  func lastSortingType() -> BookmarksListSortingType?
+  func lastSortingType() -> BookmarksSortingType?
   func deleteItems(with itemIds: Set<BookmarksListItemId>)
   func moveItems(with itemIds: Set<BookmarksListItemId>, toGroupId: MWMMarkGroupID)
   func setColor(_ color: UIColor, for itemIds: Set<BookmarksListItemId>)

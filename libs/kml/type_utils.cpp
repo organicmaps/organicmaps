@@ -5,7 +5,6 @@
 #include "indexer/feature_utils.hpp"
 
 #include "platform/localization.hpp"
-#include "platform/preferred_languages.hpp"
 
 #include "coding/string_utf8_multilang.hpp"
 
@@ -85,9 +84,8 @@ std::string GetLocalizedFeatureType(std::vector<uint32_t> const & types)
   return platform::GetLocalizedTypeName(classif().GetReadableObjectName(types.front()));
 }
 
-std::string GetPreferredBookmarkName(BookmarkData const & bmData, std::string_view languageOrig)
+std::string GetPreferredBookmarkName(BookmarkData const & bmData, std::string const & languageNorm)
 {
-  auto const languageNorm = languages::Normalize(languageOrig);
   std::string name = GetPreferredBookmarkStr(bmData.m_customName, languageNorm);
   if (name.empty())
     name = GetPreferredBookmarkStr(bmData.m_name, languageNorm);

@@ -232,7 +232,7 @@ final class BookmarksListViewController: MWMViewController {
   }
 
   private var editableItemsCount: Int {
-    sections?.reduce(0) { $0 + $1.editableItems.count } ?? 0
+    sections?.reduce(0) { $0 + $1.numberOfItems } ?? 0
   }
 
   private var areAllEditableItemsSelected: Bool {

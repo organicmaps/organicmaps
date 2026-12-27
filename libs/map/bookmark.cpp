@@ -89,15 +89,17 @@ kml::BookmarkData const & Bookmark::GetData() const
   return m_data;
 }
 
-search::ReverseGeocoder::RegionAddress const & Bookmark::GetAddress() const
+search::ReverseGeocoder::RegionAddress Bookmark::GetAddress(uint64_t mapsRevision) const
 {
+  if (m_addressRevision != mapsRevision)
+    return {};
   return m_address;
 }
 
-void Bookmark::SetAddress(search::ReverseGeocoder::RegionAddress const & address)
+void Bookmark::SetAddress(search::ReverseGeocoder::RegionAddress const & address, uint64_t mapsRevision)
 {
-  SetDirty();
   m_address = address;
+  m_addressRevision = mapsRevision;
 }
 
 drape_ptr<df::UserPointMark::TitlesInfo> Bookmark::GetTitleDeclEx(settings::Placement p, dp::Color outlineColor) const
@@ -358,15 +360,6 @@ void BookmarkCategory::SetDescription(std::string const & desc)
   kml::SetDefaultStr(m_data.m_description, desc);
 }
 
-void BookmarkCategory::SetTags(std::vector<std::string> const & tags)
-{
-  if (m_data.m_tags == tags)
-    return;
-
-  SetDirty(true /* updateModificationTime */);
-  m_data.m_tags = tags;
-}
-
 void BookmarkCategory::SetCustomProperty(std::string const & key, std::string const & value)
 {
   auto it = m_data.m_properties.find(key);
@@ -380,15 +373,6 @@ void BookmarkCategory::SetCustomProperty(std::string const & key, std::string co
 std::string BookmarkCategory::GetName() const
 {
   return GetPreferredBookmarkStr(m_data.m_name);
-}
-
-void BookmarkCategory::SetAccessRules(kml::AccessRules accessRules)
-{
-  if (m_data.m_accessRules == accessRules)
-    return;
-
-  SetDirty(true /* updateModificationTime */);
-  m_data.m_accessRules = accessRules;
 }
 
 void BookmarkCategory::SetDirty(bool updateModificationDate)

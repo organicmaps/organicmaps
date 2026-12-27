@@ -11,17 +11,20 @@ class CountryInfoGetter;
 
 namespace search
 {
-// Note: This class is NOT thread-safe.
+// Only GetMapsRevision() may run concurrently with address lookups.
 class RegionAddressGetter
 {
 public:
   RegionAddressGetter(DataSource const & dataSource, storage::CountryInfoGetter const & infoGetter);
 
+  uint64_t GetMapsRevision() const;
   ReverseGeocoder::RegionAddress GetNearbyRegionAddress(m2::PointD const & center);
   std::string GetLocalizedRegionAddress(ReverseGeocoder::RegionAddress const & addr) const;
   std::string GetLocalizedRegionAddress(m2::PointD const & center);
 
 private:
+  DataSource const & m_dataSource;
+  uint64_t m_mapsRevision = 0;
   ReverseGeocoder m_reverseGeocoder;
   RegionInfoGetter m_nameGetter;
   CityFinder m_cityFinder;

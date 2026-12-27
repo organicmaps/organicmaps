@@ -121,13 +121,12 @@ class BookmarksLoader implements BookmarkManager.BookmarksSortingListener
     if (!mBookmarkCategory.hasLastSortingType())
       return false;
 
-    final int sortingType = mBookmarkCategory.getLastSortingType();
-    if (sortingType < 0)
-      return false;
-
     final Location loc = mLocationHelper.getSavedLocation();
     final boolean hasMyPosition = loc != null;
-    if (!hasMyPosition && sortingType == BookmarkCategory.SortingType.BY_DISTANCE)
+    final int sortingType = mBookmarkCategory.getLastSortingType();
+    @BookmarkCategory.SortingType
+    final int[] available = mBookmarkCategory.getAvailableSortingTypes(hasMyPosition);
+    if (BookmarkCategory.availableSortingType(available, sortingType) < 0)
       return false;
 
     final double lat = hasMyPosition ? loc.getLatitude() : 0;

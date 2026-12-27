@@ -44,8 +44,7 @@ public:
                    std::vector<StopPoi> const & stopPois = {})
     : m_reader(m_dataSource, [this](FeatureCallback const & fn, std::vector<FeatureID> const & ids)
   { m_dataSource.ReadFeatures(fn, ids); }, [](m2::RectD const &) { return std::vector<MwmSet::MwmId>(); })
-    , m_bookmarks(BookmarkManager::Callbacks([this]() -> StringsBundle const & { return m_strings; }, nullptr, nullptr,
-                                             nullptr, nullptr, nullptr, nullptr))
+    , m_bookmarks({.m_getStringsBundle = [this]() -> StringsBundle const & { return m_strings; }})
   {
     df::VisualParams::Init(1.0, 256);
     m_strings.SetString("core_entrance", "Entrance");

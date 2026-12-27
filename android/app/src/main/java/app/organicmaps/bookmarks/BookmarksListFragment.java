@@ -663,8 +663,6 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
   @Override
   public void onSort(@BookmarkCategory.SortingType int sortingType)
   {
-    mLastSortTimestamp = System.nanoTime();
-
     final Location loc = MwmApplication.from(requireContext()).getLocationHelper().getSavedLocation();
     final boolean hasMyPosition = loc != null;
     if (!hasMyPosition && sortingType == BookmarkCategory.SortingType.BY_DISTANCE)
@@ -674,6 +672,7 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     final double lat = hasMyPosition ? loc.getLatitude() : 0;
     final double lon = hasMyPosition ? loc.getLongitude() : 0;
 
+    mLastSortTimestamp = System.nanoTime();
     category.setLastSortingType(sortingType);
     BookmarkManager.INSTANCE.getSortedCategory(category.getId(), sortingType, hasMyPosition, lat, lon,
                                                mLastSortTimestamp);
@@ -702,11 +701,11 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     if (mLastSortTimestamp != 0)
       return;
 
-    if (!mCategoryDataSource.getData().hasLastSortingType())
+    final int currentType = getLastSortingType();
+    if (currentType < 0)
       return;
 
-    int currentType = getLastAvailableSortingType();
-    if (currentType >= 0)
+    if (BookmarkCategory.availableSortingType(getAvailableSortingTypes(), currentType) >= 0)
       onSort(currentType);
   }
 
@@ -753,19 +752,6 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     final BookmarkCategory category = mCategoryDataSource.getData();
     if (category.hasLastSortingType())
       return category.getLastSortingType();
-    return -1;
-  }
-
-  private int getLastAvailableSortingType()
-  {
-    int currentType = getLastSortingType();
-    @BookmarkCategory.SortingType
-    int[] types = getAvailableSortingTypes();
-    for (@BookmarkCategory.SortingType int type : types)
-    {
-      if (type == currentType)
-        return currentType;
-    }
     return -1;
   }
 
@@ -1101,9 +1087,14 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     adapter.removeDeletedItem(itemId, type);
     deleteAction.run();
     adapter.refreshDataSource();
-    adapter.notifyDataSetChanged();
-    if (mSearchMode)
+    if (adapter.isSearchResults())
+    {
+      mLastSortTimestamp = 0;
       mNeedUpdateSorting = true;
+    }
+    else
+      resortIfSorted();
+    adapter.notifyDataSetChanged();
     mViewModel.clearFocusedItem();
     updateSearchVisibility();
     updateRecyclerVisibility();

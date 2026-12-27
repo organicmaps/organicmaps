@@ -30,8 +30,7 @@ final class BookmarksListSortingTests: XCTestCase {
     let meadow = area(id: 1, name: "Meadow")
     interactor = MockBookmarksSortingInteractor(bookmarks: [], tracks: [])
     interactor.setAreas([meadow])
-    interactor.availableTypes = [.name]
-    interactor.sortingType = .name
+    interactor.sortingType = .byName
     presenter = BookmarksListPresenter(view: view, router: MockBookmarksSortingRouter(), interactor: interactor)
     presenter.viewDidLoad()
 
@@ -54,7 +53,7 @@ final class BookmarksListSortingTests: XCTestCase {
     XCTAssertTrue(view.sortingEnabled)
     presenter.sort()
     view.menu[0].action()
-    let sorted = [bookmarksSection("A–Z", [cafeA, museum, cafeZ]),
+    let sorted = [bookmarksSection(L("bookmarks"), [cafeA, museum, cafeZ]),
                   BookmarksSection(title: L("areas_title"), bookmarks: nil, tracks: nil, areas: [zulu, unnamed])]
     interactor.sortCompletions[0](sorted)
     XCTAssertEqual(view.sections.last?.editableItems.map(\.itemId), [.area(3), .area(4)])
@@ -80,17 +79,23 @@ final class BookmarksListSortingTests: XCTestCase {
     XCTAssertEqual(interactor.recoloredIDs, [.area(1)])
   }
 
-  func testAreaEyeUpdatesTheIndividualVisibility() throws {
+  func testReloadDropsSavedDateSortWhenLastDatedItemIsGone() {
+    interactor.sortingType = .byTime
+    presenter.viewDidAppear()
+    XCTAssertNil(interactor.sortingType)
+    XCTAssertTrue(interactor.sortCompletions.isEmpty)
+    XCTAssertEqual(view.sections.map(\.sectionTitle), [L("tracks_title"), L("bookmarks")])
+  }
+
+  func testRepeatedAreaTapsToggleWhileSortingIsPending() throws {
     interactor.setAreas([area(id: 1, name: "Meadow"), area(id: 2, name: "Field")])
     presenter.viewDidAppear()
     let section = try XCTUnwrap(view.sections.last as? IAreasSectionViewModel)
+    interactor.sortingType = .byName
     section.areas[0].visibilityDidTapAction()
-
-    let updated = try XCTUnwrap(view.sections.last as? IAreasSectionViewModel)
-    XCTAssertEqual(updated.areas.map(\.isVisible), [false, true])
-    updated.areas[0].visibilityDidTapAction()
-    let shown = try XCTUnwrap(view.sections.last as? IAreasSectionViewModel)
-    XCTAssertEqual(shown.areas.map(\.isVisible), [true, true])
+    XCTAssertEqual(interactor.getBookmarkGroup().areas.map(\.isVisible), [false, true])
+    section.areas[0].visibilityDidTapAction()
+    XCTAssertEqual(interactor.getBookmarkGroup().areas.map(\.isVisible), [true, true])
   }
 
   func testEditingAnAreaRoutesToItsEditor() throws {
@@ -139,41 +144,31 @@ final class BookmarksListSortingTests: XCTestCase {
     BookmarksSection(title: title, bookmarks: bookmarks, tracks: nil, areas: nil)
   }
 
-  func testSortingKeepsOnlyMatchingBookmarksInSortedOrder() {
-    presenter.search("cafe")
-    interactor.searchCompletions[0]([cafeZ, cafeA])
-    presenter.sort()
-    view.menu[0].action()
-    interactor.sortCompletions[0]([bookmarksSection("A–Z", [cafeA, museum, cafeZ])])
-
-    XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.bookmark(3), .bookmark(1)])
-    XCTAssertEqual(view.sections.map(\.sectionTitle), ["A–Z"])
-  }
-
   func testResettingSortIgnoresPendingSortAndKeepsSearchRelevance() throws {
     presenter.search("cafe")
     interactor.searchCompletions[0]([cafeZ, cafeA])
     presenter.sort()
     view.menu[0].action()
     try XCTUnwrap(view.menu.last).action()
-    interactor.sortCompletions[0]([bookmarksSection("A–Z", [cafeA, museum, cafeZ])])
+    interactor.sortCompletions[0]([bookmarksSection(L("bookmarks"), [cafeA, museum, cafeZ])])
 
     XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.bookmark(1), .bookmark(3)])
   }
 
   func testSearchUsesSelectedSortingAndOmitsUnmatchedSectionsAndTracks() {
+    interactor.availableTypes = [.byTime, .byName]
     presenter.sort()
-    view.menu[2].action()
+    view.menu[0].action()
     interactor.sortCompletions[0]([
-      bookmarksSection("Cafes", [cafeA, cafeZ]),
-      bookmarksSection("Museums", [museum]),
-      BookmarksSection(title: "Tracks", bookmarks: nil, tracks: [MockSortingTrack()], areas: nil),
+      BookmarksSection(title: L("tracks_title"), bookmarks: nil, tracks: [MockSortingTrack()], areas: nil),
+      bookmarksSection(L("week_ago_sorttype"), [cafeA, cafeZ]),
+      bookmarksSection(L("month_ago_sorttype"), [museum]),
     ])
     presenter.search("cafe")
     interactor.searchCompletions[0]([cafeZ, cafeA])
 
     XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.bookmark(3), .bookmark(1)])
-    XCTAssertEqual(view.sections.map(\.sectionTitle), ["Cafes"])
+    XCTAssertEqual(view.sections.map(\.sectionTitle), [L("week_ago_sorttype")])
   }
 
   func testLateSortUsesTheCurrentQueryResults() {
@@ -183,7 +178,7 @@ final class BookmarksListSortingTests: XCTestCase {
     view.menu[0].action()
     presenter.search("museum")
     interactor.searchCompletions[1]([museum])
-    interactor.sortCompletions[0]([bookmarksSection("A–Z", [cafeA, museum, cafeZ])])
+    interactor.sortCompletions[0]([bookmarksSection(L("bookmarks"), [cafeA, museum, cafeZ])])
 
     XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.bookmark(2)])
   }
@@ -193,14 +188,16 @@ final class BookmarksListSortingTests: XCTestCase {
     interactor.searchCompletions[0]([cafeZ, cafeA])
     presenter.sort()
     view.menu[0].action()
-    let sorted = [bookmarksSection("A–Z", [cafeA, museum, cafeZ]),
-                  BookmarksSection(title: "Tracks", bookmarks: nil, tracks: [MockSortingTrack()], areas: nil)]
+    let sorted = [BookmarksSection(title: L("tracks_title"), bookmarks: nil, tracks: [MockSortingTrack()], areas: nil),
+                  bookmarksSection(L("bookmarks"), [cafeA, museum, cafeZ])]
     interactor.sortCompletions[0](sorted)
+    XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.bookmark(3), .bookmark(1)])
+    XCTAssertEqual(view.sections.map(\.sectionTitle), [L("bookmarks")])
     presenter.cancelSearch()
     interactor.sortCompletions[1](sorted)
 
     XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId),
-                   [.bookmark(3), .bookmark(2), .bookmark(1), .track(99)])
+                   [.track(99), .bookmark(3), .bookmark(2), .bookmark(1)])
   }
 
   func testSortingDoesNotReplaceEmptySearchResultsWithTheCategory() {
@@ -208,7 +205,7 @@ final class BookmarksListSortingTests: XCTestCase {
     interactor.searchCompletions[0]([])
     presenter.sort()
     view.menu[0].action()
-    interactor.sortCompletions[0]([bookmarksSection("A–Z", [cafeA, museum, cafeZ])])
+    interactor.sortCompletions[0]([bookmarksSection(L("bookmarks"), [cafeA, museum, cafeZ])])
 
     XCTAssertTrue(view.sections.isEmpty)
   }
@@ -217,7 +214,7 @@ final class BookmarksListSortingTests: XCTestCase {
     presenter.sort()
     view.menu[0].action()
     presenter.search("cafe")
-    interactor.sortCompletions[0]([bookmarksSection("A–Z", [cafeA, museum, cafeZ])])
+    interactor.sortCompletions[0]([bookmarksSection(L("bookmarks"), [cafeA, museum, cafeZ])])
     interactor.searchCompletions[0]([cafeZ, cafeA])
 
     XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.bookmark(3), .bookmark(1)])
@@ -237,7 +234,7 @@ final class BookmarksListSortingTests: XCTestCase {
     interactor.searchCompletions[0]([cafeZ, cafeA])
     presenter.sort()
     view.menu[0].action()
-    let sorted = [bookmarksSection("A–Z", [cafeA, museum, cafeZ])]
+    let sorted = [bookmarksSection(L("bookmarks"), [cafeA, museum, cafeZ])]
     interactor.sortCompletions[0](sorted)
     presenter.viewDidAppear()
     // The category may have changed while the user was looking at the map.
@@ -358,8 +355,8 @@ private final class MockBookmarksSortingInteractor: IBookmarksListInteractor {
   var onCategoryReload: ((GroupReloadingResult) -> Void)?
   var searchCompletions: [([Bookmark]) -> Void] = []
   var sortCompletions: [([BookmarksSection]) -> Void] = []
-  var sortingType: BookmarksListSortingType?
-  var availableTypes: [BookmarksListSortingType] = [.name, .date, .type]
+  var sortingType: BookmarksSortingType?
+  var availableTypes: [BookmarksSortingType] = [.byName]
   var exportedTypes: [FileType] = []
   var recoloredIDs: Set<BookmarksListItemId> = []
   var deletedIDs: Set<BookmarksListItemId> = []
@@ -385,14 +382,14 @@ private final class MockBookmarksSortingInteractor: IBookmarksListInteractor {
   }
 
   func search(_: String, completion: @escaping ([Bookmark]) -> Void) { searchCompletions.append(completion) }
-  func availableSortingTypes(hasMyPosition _: Bool) -> [BookmarksListSortingType] { availableTypes }
-  func sort(_ type: BookmarksListSortingType, location _: CLLocation?, completion: @escaping ([BookmarksSection]) -> Void) {
+  func availableSortingTypes(hasMyPosition _: Bool) -> [BookmarksSortingType] { availableTypes }
+  func sort(_ type: BookmarksSortingType, location _: CLLocation?, completion: @escaping ([BookmarksSection]) -> Void) {
     sortingType = type
     sortCompletions.append(completion)
   }
 
   func resetSort() { sortingType = nil }
-  func lastSortingType() -> BookmarksListSortingType? { sortingType }
+  func lastSortingType() -> BookmarksSortingType? { sortingType }
   func viewOnMap() {}
   func viewBookmarkOnMap(_: MWMMarkID) {}
   func viewTrackOnMap(_: MWMTrackID) {}
@@ -400,14 +397,14 @@ private final class MockBookmarksSortingInteractor: IBookmarksListInteractor {
     group.areaItems.contains { $0.areaId == areaId }
   }
 
-  func setArea(_ areaId: MWMAreaID, visible: Bool) {
+  func toggleAreaVisibility(_ areaId: MWMAreaID) {
     setAreas(group.areaItems.map { area in
       area.areaId == areaId ? Area(areaId: areaId, groupId: area.groupId, name: area.name,
-                                   notes: area.notes, color: area.color, visible: visible) : area
+                                   notes: area.notes, color: area.color, visible: !area.isVisible) : area
     })
   }
 
-  func setTrack(_: MWMTrackID, visible _: Bool) {}
+  func toggleTrackVisibility(_: MWMTrackID) {}
   func deleteItems(with ids: Set<BookmarksListItemId>) {
     deletedIDs = ids
     setAreas(group.areaItems.filter { !ids.contains(.area($0.areaId)) })

@@ -146,8 +146,9 @@ final class BookmarksListPresenter {
                        self?.reload()
                      }
                    },
-                   visibilityDidTap: { [weak self] in
-                     self?.toggleTrackVisibility(trackId: track.trackId, isVisible: track.isVisible)
+                   visibilityDidTap: { [weak self, trackId = track.trackId] in
+                     self?.interactor.toggleTrackVisibility(trackId)
+                     self?.reload()
                    })
   }
 
@@ -161,7 +162,7 @@ final class BookmarksListPresenter {
                            }
                          },
                          visibilityDidTapAction: { [weak self] in
-                           self?.interactor.setArea(areaId, visible: !area.isVisible)
+                           self?.interactor.toggleAreaVisibility(areaId)
                            self?.reload()
                          })
   }
@@ -173,24 +174,14 @@ final class BookmarksListPresenter {
   private func showSortMenu() {
     var sortItems = interactor.availableSortingTypes(hasMyPosition: LocationManager.lastLocation() != nil)
       .map { sortingType -> BookmarksListMenuItem in
-        switch sortingType {
-        case .distance:
-          return BookmarksListMenuItem(title: L("sort_distance"), action: { [weak self] in
-            self?.sort(.distance)
-          })
-        case .date:
-          return BookmarksListMenuItem(title: L("sort_date"), action: { [weak self] in
-            self?.sort(.date)
-          })
-        case .type:
-          return BookmarksListMenuItem(title: L("sort_type"), action: { [weak self] in
-            self?.sort(.type)
-          })
-        case .name:
-          return BookmarksListMenuItem(title: L("sort_name"), action: { [weak self] in
-            self?.sort(.name)
-          })
+        let title = switch sortingType {
+        case .byDistance: L("sort_distance")
+        case .byTime: L("sort_date")
+        case .byType: L("sort_type")
+        case .byName: L("sort_name")
+        @unknown default: fatalError()
         }
+        return BookmarksListMenuItem(title: title, action: { [weak self] in self?.sort(sortingType) })
       }
     sortItems.append(BookmarksListMenuItem(title: L("sort_default"), action: { [weak self] in
       guard let self else { return }
@@ -261,18 +252,16 @@ final class BookmarksListPresenter {
     router.viewOnMap(bookmarkGroup)
   }
 
-  private func toggleTrackVisibility(trackId: MWMTrackID, isVisible: Bool) {
-    interactor.setTrack(trackId, visible: !isVisible)
-    reload()
-  }
-
-  private func sort(_ sortingType: BookmarksListSortingType) {
+  private func sort(_ sortingType: BookmarksSortingType) {
     sortingRevision += 1
     let revision = sortingRevision
     let location = LocationManager.lastLocation()
-    // A by-distance sort without a position yields no sections, and the interactor drops that result, so the
-    // completion below would never run and the list would stay unpopulated — use the default order instead.
-    guard sortingType != .distance || location != nil else {
+    // Removing the last dated item or the last group of one type can invalidate a saved sort.
+    guard sortingType == .byName || interactor.availableSortingTypes(hasMyPosition: location != nil).contains(sortingType) else {
+      // Location loss is temporary. Keep the distance preference for the next fix.
+      if sortingType != .byDistance || location != nil {
+        interactor.resetSort()
+      }
       sortedSections = nil
       showSections()
       return

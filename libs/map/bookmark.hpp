@@ -11,7 +11,6 @@
 
 #include <optional>
 #include <string>
-#include <vector>
 
 class Bookmark : public UserMark
 {
@@ -25,8 +24,8 @@ public:
   void SetData(kml::BookmarkData const & data);
   kml::BookmarkData const & GetData() const;
 
-  search::ReverseGeocoder::RegionAddress const & GetAddress() const;
-  void SetAddress(search::ReverseGeocoder::RegionAddress const & address);
+  search::ReverseGeocoder::RegionAddress GetAddress(uint64_t mapsRevision) const;
+  void SetAddress(search::ReverseGeocoder::RegionAddress const & address, uint64_t mapsRevision);
 
   std::string GetPreferredName() const;
 
@@ -83,6 +82,7 @@ private:
   kml::BookmarkData m_data;
   kml::MarkGroupId m_groupId;
   search::ReverseGeocoder::RegionAddress m_address;
+  uint64_t m_addressRevision = 0;
 };
 
 class BookmarkCategory : public UserMarkLayer
@@ -107,8 +107,6 @@ public:
 
   kml::CategoryData const & GetCategoryData() const { return m_data; }
 
-  void SetAccessRules(kml::AccessRules accessRules);
-  void SetTags(std::vector<std::string> const & tags);
   void SetCustomProperty(std::string const & key, std::string const & value);
 
   void SetDirty(bool updateModificationDate) override;

@@ -4,6 +4,8 @@
 
 #include "kml/types.hpp"
 
+#include "platform/preferred_languages.hpp"
+
 #include "coding/string_utf8_multilang.hpp"
 
 #include "base/stl_helpers.hpp"
@@ -58,8 +60,7 @@ private:
   {
     std::vector<std::string> names;
 
-    // Same as GetPreferredBookmarkName from the map library. Duplicated here to avoid dependency.
-    names.emplace_back(kml::GetPreferredBookmarkName(bookmarkData, locale));
+    names.emplace_back(kml::GetPreferredBookmarkName(bookmarkData, languages::Normalize(locale)));
     names.emplace_back(kml::GetPreferredBookmarkStr(bookmarkData.m_name, locale));
 
     // todo(@m) Platform's API does not allow to use |locale| here.
