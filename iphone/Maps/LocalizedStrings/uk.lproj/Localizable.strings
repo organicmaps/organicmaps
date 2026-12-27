@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Видаліть непотрібні дані";
-"editor_profile_changes" = "Виправлення, що ураховані";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Набори змін";
 "editor_focus_map_on_location" = "Перетягніть мапу, щоб розмістити хрестик на розташуванні об'єкту або бізнесу.";
 "editor_edit_place_title" = "Редагування";
 "editor_add_place_title" = "Додавання";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Додати графік роботи";
 "password_8_chars_min" = "Пароль (мінімум 8 символів)";
 "invalid_username_or_password" = "Невірне ім'я користувача або пароль.";
-"osm_account" = "Обліковий запис OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Останнє відправлення";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Не вдалося увійти в OpenStreetMap. Спробуйте ще раз.";
+"osm_account" = "Обліковий запис OSM";
 "thank_you" = "Дякуємо";
 "place_name" = "Назва";
 "phone" = "Телефон";

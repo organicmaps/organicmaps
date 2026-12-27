@@ -375,6 +375,7 @@
     <string name="opens_dayoftheweek_at">Abre %1$s en %2$s</string>
     <string name="opens_at">Abre en %s</string>
     <string name="closes_at">Cierra en %s</string>
+    <string name="invalid_username_or_password">Nombre de usuario o contraseña no válidos.</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
     <string name="food_places">Alimentación</string>

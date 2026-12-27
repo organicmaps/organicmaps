@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Prosím, odstráňte prebytočné dáta";
-"editor_profile_changes" = "Overené zmeny";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Sady zmien";
 "editor_focus_map_on_location" = "Potiahnutím mapy umiestnite krížik na miesto, kde sa nachádza miesto alebo podnik.";
 "editor_edit_place_title" = "Úprava";
 "editor_add_place_title" = "Nové";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Pridať otváracie hodiny";
 "password_8_chars_min" = "Heslo (minimálne 8 znakov)";
 "invalid_username_or_password" = "Nesprávne používateľské meno alebo heslo.";
-"osm_account" = "OSM účet";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Posledné nahrávanie";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Nepodarilo sa prihlásiť do OpenStreetMap. Skúste to prosím znova.";
+"osm_account" = "OSM účet";
 "thank_you" = "Ďakujeme Vám";
 "place_name" = "Názov miesta";
 "phone" = "Telefón";

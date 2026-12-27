@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">खूणपत्रे</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">मनोरंजन</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">पाणी</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">मी Organic Maps वर येथे आहे</string>
@@ -10,6 +20,58 @@
     <string name="share_get_om">Organic Maps मिळवा</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">दुसऱ्या ॲपमध्ये उघडा</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">ट्रॅक</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">क्षेत्रे</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">तास</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">मिनिट</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">दि</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">सेकंद</string>
+    <string name="toll_road">टोल मार्ग</string>
+    <string name="unpaved_road">कच्चे मार्ग</string>
+    <string name="ferry_crossing">जल मार्ग</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_steps">पायऱ्या</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_gate">दार</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_lift_gate">आडकाठी</string>
+    <string name="week_ago_sorttype">गेल्या आठवड्यात</string>
+    <string name="month_ago_sorttype">गेल्या महिन्यात</string>
+    <string name="moremonth_ago_sorttype">एक महिन्यापूर्वी</string>
+    <string name="moreyear_ago_sorttype">एक वर्षांपूर्वी</string>
+    <string name="near_me_sorttype">माझ्या जवळ</string>
+    <string name="others_sorttype">इतर</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">अन्न</string>
+    <string name="tourist_places">पर्यटन स्थळ</string>
+    <string name="museums">संग्रहालय</string>
+    <string name="parks">उद्यान</string>
+    <string name="swim_places">जलतरण</string>
+    <string name="mountains">पर्वत</string>
+    <string name="animals">प्राणी</string>
+    <string name="hotels">मुक्कामगृह</string>
+    <string name="buildings">इमारती</string>
+    <string name="money">पैसे</string>
+    <string name="shops">दुकान</string>
+    <string name="parkings">वाहनतळ</string>
+    <string name="fuel_places">पेट्रोल पंप</string>
+    <string name="medicine">औषध</string>
+    <string name="religious_places">धार्मिक स्थळ</string>
+    <!-- Include only languages supported on the website, add new translations here: https://github.com/organicmaps/website/tree/master/content -->
+    <string name="translated_om_site_url">https://organicmaps.app/mr/</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

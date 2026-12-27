@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Palun kustuta ebavajalikud andmed";
-"editor_profile_changes" = "Kinnitatud muudatused";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Muudatuste kogumid";
 "editor_focus_map_on_location" = "Lohista kaarti, et asetada rist koha või ettevõtte asukoha juurde.";
 "editor_edit_place_title" = "Muutmine";
 "editor_add_place_title" = "Lisamine";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Lisa tööaeg";
 "password_8_chars_min" = "Salasõna (vähemalt 8 märki)";
 "invalid_username_or_password" = "Vigane kasutajanimi või salasõna.";
-"osm_account" = "OSMi kasutajakonto";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Viimane üleslaadimine";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "OpenStreetMapi sisselogimine ebaõnnestus. Palun proovi uuesti.";
+"osm_account" = "OSMi kasutajakonto";
 "thank_you" = "Aitäh";
 "place_name" = "Koha nimi";
 "phone" = "Telefon";

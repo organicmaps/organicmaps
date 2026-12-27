@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Poista tarpeeton data";
-"editor_profile_changes" = "Vahvistetut karttamuutokset";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Muutossarjat";
 "editor_focus_map_on_location" = "Aseta risti paikan tai yrityksen sijaintiin vetämällä karttaa.";
 "editor_edit_place_title" = "Muokkaus";
 "editor_add_place_title" = "Lisääminen";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Lisää aukioloajat";
 "password_8_chars_min" = "Salasana (vähintään 8 merkkiä)";
 "invalid_username_or_password" = "Virheellinen käyttäjätunnus tai salasana.";
-"osm_account" = "OSM-tili";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Viimeisin lisäys";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Kirjautuminen OpenStreetMapiin epäonnistui. Yritä uudelleen.";
+"osm_account" = "OSM-tili";
 "thank_you" = "Kiitos";
 "place_name" = "Paikan nimi";
 "phone" = "Puhelinnumero";

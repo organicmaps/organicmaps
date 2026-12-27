@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Ei ole piisavalt andmeruumi</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Palun kustuta ebavajalikud andmed</string>
-    <string name="editor_profile_changes">Kinnitatud muudatused</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Muudatuste kogumid</string>
     <string name="editor_focus_map_on_location">Lohista kaarti, et asetada rist koha või ettevõtte asukoha juurde.</string>
     <string name="editor_edit_place_title">Muutmine</string>
     <string name="editor_add_place_title">Lisamine</string>
@@ -722,6 +723,9 @@
     <string name="opens_dayoftheweek_at">Avatakse %1$s kell %2$s</string>
     <string name="opens_at">Avatakse kell %s</string>
     <string name="closes_at">Suletakse kell %s</string>
+    <string name="invalid_username_or_password">Vigane kasutajanimi või salasõna.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">OpenStreetMapi sisselogimine ebaõnnestus. Palun proovi uuesti.</string>
     <string name="editor_add_select_category_all_subtitle">Kõik kategooriad</string>
     <string name="placepage_replace_stop">Asenda peatus</string>
 

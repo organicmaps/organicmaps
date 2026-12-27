@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">فظای کافی موجود نیست</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">لطفا داده‌های غیر ضروری را از دستگاه خود حذف کنید</string>
-    <string name="editor_profile_changes">تغییرات تایید شد</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">مجموعه‌های تغییر</string>
     <string name="editor_focus_map_on_location">نقشه را بکشید تا صلیب را در محل مکان یا کسب و کار قرار دهید.</string>
     <string name="editor_edit_place_title">درحال ویرایش</string>
     <string name="editor_add_place_title">درحال افزودن</string>
@@ -719,6 +720,9 @@
     <string name="opens_dayoftheweek_at">باز می‌شود %1$s در %2$s</string>
     <string name="opens_at">در %s باز می‌شود</string>
     <string name="closes_at">در %s بسته می‌شود</string>
+    <string name="invalid_username_or_password">نام کاربری یا رمز عبور نامعتبر است.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">امکان ورود به OpenStreetMap وجود ندارد. لطفاً دوباره تلاش کنید.</string>
     <string name="editor_add_select_category_all_subtitle">همه دسته‌بندی‌ها</string>
     <string name="placepage_replace_stop">جایگزین Stop</string>
 

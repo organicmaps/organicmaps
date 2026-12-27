@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Dim digon o le</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Dilëwch unrhyw ddata diangen</string>
-    <string name="editor_profile_changes">Newidiadau wedi\'u gwirio</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Setiau newidiadau</string>
     <string name="editor_focus_map_on_location">Llusgwch y map i osod y groes yn lleoliad y lle neu\'r busnes.</string>
     <string name="editor_edit_place_title">Golygu</string>
     <string name="editor_add_place_title">Ychwanegu</string>
@@ -735,6 +736,9 @@
     <string name="opens_dayoftheweek_at">Yn agor %1$s am %2$s</string>
     <string name="opens_at">Yn agor am %s</string>
     <string name="closes_at">Yn cau am %s</string>
+    <string name="invalid_username_or_password">Enw defnyddiwr neu gyfrinair annilys.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Methwyd â mewngofnodi i OpenStreetMap. Rhowch gynnig arall arni.</string>
     <string name="editor_add_select_category_all_subtitle">Pob categori</string>
     <string name="placepage_replace_stop">Disodli pwynt aros</string>
 

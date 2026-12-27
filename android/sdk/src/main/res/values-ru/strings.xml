@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">Метки</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">Развлечения</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">Вода</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">Я здесь на карте Organic Maps</string>
@@ -10,6 +20,58 @@
     <string name="share_get_om">Скачать Organic Maps</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">Открыть в другом приложении</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">Треки</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Зоны</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">км/ч</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">ми/ч</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">ч</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">мин</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">д</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">с</string>
+    <string name="toll_road">Платная дорога</string>
+    <string name="unpaved_road">Грунтовая дорога</string>
+    <string name="ferry_crossing">Паромная переправа</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_steps">Лестница</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_gate">Ворота</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_lift_gate">Шлагбаум</string>
+    <string name="week_ago_sorttype">Неделю назад</string>
+    <string name="month_ago_sorttype">Месяц назад</string>
+    <string name="moremonth_ago_sorttype">Больше месяца назад</string>
+    <string name="moreyear_ago_sorttype">Больше года назад</string>
+    <string name="near_me_sorttype">Рядом со мной</string>
+    <string name="others_sorttype">Другие</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">Еда</string>
+    <string name="tourist_places">Достопримечательности</string>
+    <string name="museums">Музеи</string>
+    <string name="parks">Парки</string>
+    <string name="swim_places">Плавание</string>
+    <string name="mountains">Горы</string>
+    <string name="animals">Животные</string>
+    <string name="hotels">Отели</string>
+    <string name="buildings">Здания</string>
+    <string name="money">Деньги</string>
+    <string name="shops">Магазины</string>
+    <string name="parkings">Парковки</string>
+    <string name="fuel_places">Заправки</string>
+    <string name="medicine">Медицина</string>
+    <string name="religious_places">Святые места</string>
+    <!-- Include only languages supported on the website, add new translations here: https://github.com/organicmaps/website/tree/master/content -->
+    <string name="translated_om_site_url">https://organicmaps.app/ru/</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

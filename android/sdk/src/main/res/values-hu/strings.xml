@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">Könyvjelzők</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">Szórakozás</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">Víz</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">Itt vagyok az Organic Mapsben</string>
@@ -10,6 +20,58 @@
     <string name="share_get_om">Organic Maps letöltése</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">Megnyitás másik alkalmazásban</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">Nyomvonalak</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Területek</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">km/ó</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">mf/ó</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">ó</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">p</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">nap</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">mp</string>
+    <string name="toll_road">Díjköteles utak</string>
+    <string name="unpaved_road">Burkolatlan utak</string>
+    <string name="ferry_crossing">Kompátkelők</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_steps">Lépcső</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_gate">Kapu</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_lift_gate">Emelkedő sorompó</string>
+    <string name="week_ago_sorttype">Egy hete</string>
+    <string name="month_ago_sorttype">Egy hónapja</string>
+    <string name="moremonth_ago_sorttype">Több mint egy hónapja</string>
+    <string name="moreyear_ago_sorttype">Több mint egy éve</string>
+    <string name="near_me_sorttype">A közelben</string>
+    <string name="others_sorttype">Egyebek</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">Étel</string>
+    <string name="tourist_places">Látnivalók</string>
+    <string name="museums">Múzeumok</string>
+    <string name="parks">Parkok</string>
+    <string name="swim_places">Úszás</string>
+    <string name="mountains">Hegyek</string>
+    <string name="animals">Állatok</string>
+    <string name="hotels">Hotelek</string>
+    <string name="buildings">Épületek</string>
+    <string name="money">Pénz</string>
+    <string name="shops">Üzletek</string>
+    <string name="parkings">Parkolók</string>
+    <string name="fuel_places">Benzinkutak</string>
+    <string name="medicine">Gyógyszer</string>
+    <string name="religious_places">Vallási helyek</string>
+    <!-- Include only languages supported on the website, add new translations here: https://github.com/organicmaps/website/tree/master/content -->
+    <string name="translated_om_site_url">https://organicmaps.app/hu/</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

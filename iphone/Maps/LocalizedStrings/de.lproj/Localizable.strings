@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Bitte entferne unnötige Daten";
-"editor_profile_changes" = "Bestätigte Änderungen";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Änderungssätze";
 "editor_focus_map_on_location" = "Verschiebe die Karte, um das Kreuz an der Stelle zu platzieren, an der sich der Ort oder das Geschäft befindet.";
 "editor_edit_place_title" = "Wird bearbeitet";
 "editor_add_place_title" = "Wird hinzugefügt";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Öffnungszeiten hinzufügen";
 "password_8_chars_min" = "Passwort (mindestens 8 Zeichen)";
 "invalid_username_or_password" = "Ungültiger Benutzername oder Passwort.";
-"osm_account" = "OSM-Konto";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Zuletzt hochgeladen";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Die Anmeldung bei OpenStreetMap ist fehlgeschlagen. Bitte versuche es erneut.";
+"osm_account" = "OSM-Konto";
 "thank_you" = "Danke";
 "place_name" = "Name des Ortes";
 "phone" = "Telefon";

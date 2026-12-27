@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">충분하지 않은 여유 공간</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">불필요한 데이터를 제거하십시오.</string>
-    <string name="editor_profile_changes">변경사항 승인</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">변경 집합</string>
     <string name="editor_focus_map_on_location">지도를 드래그하여 장소 또는 비즈니스의 위치에 십자가를 배치합니다.</string>
     <string name="editor_edit_place_title">편집 중</string>
     <string name="editor_add_place_title">첨가 중</string>
@@ -716,6 +717,9 @@
     <string name="opens_dayoftheweek_at">%2$s에서 %1$s을(를) 엽니다.</string>
     <string name="opens_at">%s에 열림</string>
     <string name="closes_at">%s에서 닫힘</string>
+    <string name="invalid_username_or_password">잘못된 사용자 이름 또는 암호.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">OpenStreetMap에 로그인할 수 없습니다. 다시 시도해 주세요.</string>
     <string name="editor_add_select_category_all_subtitle">모든 카테고리</string>
     <string name="placepage_replace_stop">교체 중지</string>
 

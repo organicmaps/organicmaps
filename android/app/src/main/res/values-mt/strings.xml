@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Mhux biżżejjed spazju</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Ħassar kwalunkwe dejta mhux neċessarja</string>
-    <string name="editor_profile_changes">Bidliet Ivverifikati</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Settijiet ta’ bidliet</string>
     <string name="editor_focus_map_on_location">Mexxi l-mappa biex tqiegħed is-salib fil-post tal-post jew tan-negozju.</string>
     <string name="editor_edit_place_title">Editjar</string>
     <string name="editor_add_place_title">Żiddiet</string>
@@ -725,6 +726,9 @@
     <string name="opens_dayoftheweek_at">Jiftaħ %1$s fl-%2$s</string>
     <string name="opens_at">Jiftaħ f \' %s</string>
     <string name="closes_at">Jagħlaq f ’ %s</string>
+    <string name="invalid_username_or_password">Isem tal-utent jew password mhux valida.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Ma setax isir il-login f’OpenStreetMap. Erġa’ pprova.</string>
     <string name="editor_add_select_category_all_subtitle">Kategoriji kollha</string>
     <string name="placepage_replace_stop">Biddel Waqaf</string>
 

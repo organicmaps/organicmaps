@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Ezabatu beharrezkoak ez diren datuak";
-"editor_profile_changes" = "Egiaztatutako aldaketak";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Aldaketa-multzoak";
 "editor_focus_map_on_location" = "Arrastatu mapa gurutzea tokiaren edo negozioaren kokalekuan kokatzeko.";
 "editor_edit_place_title" = "Editatzen";
 "editor_add_place_title" = "Gehitzen";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Gehitu ordutegia";
 "password_8_chars_min" = "Pasahitza (gutxienez 8 karaktere)";
 "invalid_username_or_password" = "Erabiltzaile izena edo pasahitza baliogabea.";
-"osm_account" = "OSM kontua";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Azken karga";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "OpenStreetMap-era ezin izan da saioa hasi. Mesedez, saiatu berriro.";
+"osm_account" = "OSM kontua";
 "thank_you" = "Eskerrik asko";
 "place_name" = "Tokiaren izena";
 "phone" = "Telefonoa";

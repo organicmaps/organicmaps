@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "กรุณาลบข้อมูลที่ไม่จำเป็น";
-"editor_profile_changes" = "การเปลี่ยนแปลงที่อนุมัติแล้ว";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "ชุดการเปลี่ยนแปลง";
 "editor_focus_map_on_location" = "ลากแผนที่เพื่อวางกากบาทที่ตำแหน่งของสถานที่หรือธุรกิจ";
 "editor_edit_place_title" = "กำลังแก้ไข";
 "editor_add_place_title" = "กำลังเพิ่ม";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "เพิ่มชั่วโมงทำการ";
 "password_8_chars_min" = "รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)";
 "invalid_username_or_password" = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
-"osm_account" = "บัญชี OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "อัปโหลดครั้งสุดท้าย";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "ไม่สามารถเข้าสู่ระบบ OpenStreetMap ได้ โปรดลองอีกครั้ง";
+"osm_account" = "บัญชี OSM";
 "thank_you" = "ขอบพระคุณ";
 "place_name" = "ชื่อสถานที่";
 "phone" = "โทรศัพท์";

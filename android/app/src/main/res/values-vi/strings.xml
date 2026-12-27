@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Không đủ dung lượng</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Xin xóa dữ liệu không cần thiết</string>
-    <string name="editor_profile_changes">Các thay đổi đã được xác thực</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Bộ thay đổi</string>
     <string name="editor_focus_map_on_location">Kéo bản đồ để đặt dấu thập vào vị trí của địa điểm hoặc doanh nghiệp.</string>
     <string name="editor_edit_place_title">Chỉnh sửa</string>
     <string name="editor_add_place_title">Nhập</string>
@@ -716,6 +717,9 @@
     <string name="opens_dayoftheweek_at">Mở %1$s tại %2$s</string>
     <string name="opens_at">Mở tại %s</string>
     <string name="closes_at">Đóng cửa lúc %s</string>
+    <string name="invalid_username_or_password">Sai Tên người dùng hoặc Mật khẩu.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Không thể đăng nhập vào OpenStreetMap. Vui lòng thử lại.</string>
     <string name="editor_add_select_category_all_subtitle">Mọi thể loại</string>
     <string name="placepage_replace_stop">Thay thế điểm dừng</string>
 

@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">沒有足夠的空間</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">請刪除不必要的資料</string>
-    <string name="editor_profile_changes">已驗證的變更</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">變更集</string>
     <string name="editor_focus_map_on_location">拖曳地圖以將十字放置在地點或企業的位置。</string>
     <string name="editor_edit_place_title">編輯中</string>
     <string name="editor_add_place_title">新增中</string>
@@ -719,6 +720,9 @@
     <string name="opens_dayoftheweek_at">%1$s %2$s 營業</string>
     <string name="opens_at">%s 營業</string>
     <string name="closes_at">%s 關門</string>
+    <string name="invalid_username_or_password">無效的使用者名稱或密碼。</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">無法登入 OpenStreetMap。請再試一次。</string>
     <string name="editor_add_select_category_all_subtitle">所有類別</string>
     <string name="placepage_replace_stop">更换停机坪</string>
 

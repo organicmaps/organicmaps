@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Բավականաչափ հիշողություն չկա</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Խնդրում ենք ջնջել ավելորդ տվյալները</string>
-    <string name="editor_profile_changes">Ստուգված փոփոխություններ</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Փոփոխությունների հավաքածուներ</string>
     <string name="editor_focus_map_on_location">Տեղաշարժեք քարտեզը՝ խաչը վայրի կամ կազմակերպության վրա տեղադրելու համար:</string>
     <string name="editor_edit_place_title">Խմբագրում</string>
     <string name="editor_add_place_title">Ավելացում</string>
@@ -719,6 +720,9 @@
     <string name="opens_dayoftheweek_at">Բացվում է %1$s՝ %2$s</string>
     <string name="opens_at">Բացվում է %s</string>
     <string name="closes_at">Փակվում է %s</string>
+    <string name="invalid_username_or_password">Սխալ օգտանուն կամ գաղտնաբառ:</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Չհաջողվեց մուտք գործել OpenStreetMap։ Խնդրում ենք փորձել կրկին։</string>
     <string name="editor_add_select_category_all_subtitle">Բոլոր կատեգորիաները</string>
     <string name="placepage_replace_stop">Փոխարինել կանգառը</string>
 

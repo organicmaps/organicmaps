@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Skrap asb. enige onnodige data";
-"editor_profile_changes" = "Bevestigde veranderinge";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Veranderingsstelle";
 "editor_focus_map_on_location" = "Sleep die kaart om die kruis by die ligging van die plek of besigheid te plaas.";
 "editor_edit_place_title" = "Wysig tans";
 "editor_add_place_title" = "Voeg tans toe";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Voeg besigheidsure toe";
 "password_8_chars_min" = "Wagwoord (ten minste 8 karakters)";
 "invalid_username_or_password" = "Ongeldige gebruikersnaam of wagwoord.";
-"osm_account" = "OSM-rekening";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Laaste oplaai";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Kon nie by OpenStreetMap aanmeld nie. Probeer asseblief weer.";
+"osm_account" = "OSM-rekening";
 "thank_you" = "Dankie";
 "place_name" = "Pleknaam";
 "phone" = "Telefoon";

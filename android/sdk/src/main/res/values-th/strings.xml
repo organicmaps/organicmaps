@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">บุ๊กมาร์ก</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">แหล่งบันเทิง</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">น้ำ</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">ฉันอยู่ที่นี่บน Organic Maps</string>
@@ -10,6 +20,56 @@
     <string name="share_get_om">รับ Organic Maps</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">เปิดในแอปอื่น</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">การติดตาม</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">พื้นที่</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">กม./ชม.</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">ไมล์/ชม.</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">ชม.</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">น.</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">วัน</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">วิ</string>
+    <string name="toll_road">ถนนแบบเสียค่าผ่านทาง</string>
+    <string name="unpaved_road">ถนนดิน</string>
+    <string name="ferry_crossing">เรือข้ามฟาก</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_steps">บันได</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_gate">ประตู</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_lift_gate">ไม้กั้น</string>
+    <string name="week_ago_sorttype">สัปดาห์ที่ผ่านมา</string>
+    <string name="month_ago_sorttype">เดือนที่ผ่านมา</string>
+    <string name="moremonth_ago_sorttype">มากกว่าหนึ่งเดือนที่ผ่านมา</string>
+    <string name="moreyear_ago_sorttype">มากกว่าหนึ่งปีที่ผ่านมา</string>
+    <string name="near_me_sorttype">ใกล้ฉัน</string>
+    <string name="others_sorttype">อื่นๆ</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">อาหาร</string>
+    <string name="tourist_places">ที่ท่องเที่ยว</string>
+    <string name="museums">พิพิธภัณฑ์</string>
+    <string name="parks">ที่จอดรถ</string>
+    <string name="swim_places">ว่ายน้ำ</string>
+    <string name="mountains">ภูเขา</string>
+    <string name="animals">สวนสัตว์</string>
+    <string name="hotels">โรงแรม</string>
+    <string name="buildings">สิ่งปลูกสร้าง</string>
+    <string name="money">เงิน</string>
+    <string name="shops">ร้านค้า</string>
+    <string name="parkings">ที่จอดรถ</string>
+    <string name="fuel_places">ปั๊มน้ำมัน/แก๊ส</string>
+    <string name="medicine">ยา</string>
+    <string name="religious_places">สถานที่ทางศาสนา</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

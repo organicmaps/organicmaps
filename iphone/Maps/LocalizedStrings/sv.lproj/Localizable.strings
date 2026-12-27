@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Ta bort onödig data";
-"editor_profile_changes" = "Verifierade ändringar";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Ändringsset";
 "editor_focus_map_on_location" = "Dra kartan för att placera korset på platsen för platsen eller företaget.";
 "editor_edit_place_title" = "Redigerar";
 "editor_add_place_title" = "Lägger till";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Lägg till öppettider";
 "password_8_chars_min" = "Lösenord (minst 8 tecken)";
 "invalid_username_or_password" = "Fel användarnamn eller lösenord.";
-"osm_account" = "OSM-konto";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Senaste uppladdning";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Det gick inte att logga in på OpenStreetMap. Försök igen.";
+"osm_account" = "OSM-konto";
 "thank_you" = "Tack";
 "place_name" = "Platsens namn";
 "phone" = "Telefon";

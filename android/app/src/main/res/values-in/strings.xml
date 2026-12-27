@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Tidak cukup ruang</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Harap menghapus data yang tidak diperlukan</string>
-    <string name="editor_profile_changes">Perubahan Terverifikasi</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Kumpulan perubahan</string>
     <string name="editor_focus_map_on_location">Seret peta untuk menempatkan tanda silang di lokasi tempat atau bisnis.</string>
     <string name="editor_edit_place_title">Mengedit</string>
     <string name="editor_add_place_title">Menambahkan</string>
@@ -716,6 +717,9 @@
     <string name="opens_dayoftheweek_at">Membuka %1$s di %2$s</string>
     <string name="opens_at">Dibuka di %s</string>
     <string name="closes_at">Ditutup pada %s</string>
+    <string name="invalid_username_or_password">Nama pengguna dan Kata sandi tidak valid.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Tidak dapat masuk ke OpenStreetMap. Silakan coba lagi.</string>
     <string name="editor_add_select_category_all_subtitle">Semua kategori</string>
     <string name="placepage_replace_stop">Ganti Berhenti</string>
 

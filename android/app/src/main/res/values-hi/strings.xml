@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">पर्याप्त जगह नहीं</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">कृपया कोई भी अनावश्यक डेटा हटा दें</string>
-    <string name="editor_profile_changes">सत्यापित परिवर्तन</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">परिवर्तन समूह</string>
     <string name="editor_focus_map_on_location">स्थान या व्यवसाय के स्थान पर क्रॉस लगाने के लिए मानचित्र को खींचें।</string>
     <string name="editor_edit_place_title">संपादन</string>
     <string name="editor_add_place_title">जोड़ना</string>
@@ -710,6 +711,9 @@
     <string name="opens_dayoftheweek_at">%1$s को %2$s पर खोलता है</string>
     <string name="opens_at">%s बजे खुलता है</string>
     <string name="closes_at">%s बजे बंद हो जाता है</string>
+    <string name="invalid_username_or_password">अमान्य उपयोगकर्ता नाम या पासवर्ड।</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">OpenStreetMap में साइन इन नहीं हो सका। कृपया फिर से प्रयास करें।</string>
     <string name="editor_add_select_category_all_subtitle">सभी श्रेणियाँ</string>
     <string name="placepage_replace_stop">स्टॉप बदलें</string>
 

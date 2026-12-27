@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">Zabilješke</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">Zabava</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">Voda</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">Ovdje sam na karti Organic Maps</string>
@@ -10,6 +20,50 @@
     <string name="share_get_om">Preuzmi Organic Maps</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">Otvori u drugoj aplikaciji</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">Putevi</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Područja</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">h</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">min</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">d</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">s</string>
+    <string name="toll_road">Cesta sa cestarinom</string>
+    <string name="unpaved_road">Neasfaltirana cesta</string>
+    <string name="ferry_crossing">Prijevoz trajektom</string>
+    <string name="week_ago_sorttype">Prije tjedan dana</string>
+    <string name="month_ago_sorttype">Prije mjesec dana</string>
+    <string name="moremonth_ago_sorttype">Više od mjesec dana</string>
+    <string name="moreyear_ago_sorttype">Više od godinu dana</string>
+    <string name="near_me_sorttype">U mojoj blizini</string>
+    <string name="others_sorttype">Drugo</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">Hrana</string>
+    <string name="tourist_places">Atrakcije</string>
+    <string name="museums">Muzeji</string>
+    <string name="parks">Parkovi</string>
+    <string name="swim_places">Plivanje</string>
+    <string name="mountains">Planine</string>
+    <string name="animals">Životinje</string>
+    <string name="hotels">Hoteli</string>
+    <string name="buildings">Zgrade</string>
+    <string name="money">Novac</string>
+    <string name="shops">Dućani</string>
+    <string name="parkings">Parkiralište</string>
+    <string name="fuel_places">Benzinske stanice</string>
+    <string name="medicine">Medicina</string>
+    <string name="religious_places">Vjerska mjesta</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

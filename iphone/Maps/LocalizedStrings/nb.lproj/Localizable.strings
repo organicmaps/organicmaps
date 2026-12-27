@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Fjern unødvendig data";
-"editor_profile_changes" = "Bekreftede endringer";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Endringssett";
 "editor_focus_map_on_location" = "Dra kartet for å plassere korset der stedet eller virksomheten befinner seg.";
 "editor_edit_place_title" = "Redigerer";
 "editor_add_place_title" = "Legger til";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Legg til åpningstider";
 "password_8_chars_min" = "Passord (minimum 8 tegn)";
 "invalid_username_or_password" = "Ugyldig brukernavn eller passord.";
-"osm_account" = "OSM-konto";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Siste opplasting";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Kunne ikke logge inn på OpenStreetMap. Prøv igjen.";
+"osm_account" = "OSM-konto";
 "thank_you" = "Takk skal du ha";
 "place_name" = "Stedsnavn";
 "phone" = "Telefon";

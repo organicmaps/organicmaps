@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">Nodau tudalen</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">Adloniant</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">Dŵr</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">Rwyf yma ar Organic Maps</string>
@@ -10,6 +20,58 @@
     <string name="share_get_om">Cael Organic Maps</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">Agor mewn ap arall</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">Traciau</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Ardaloedd</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">km/awr</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">mya</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">awr</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">mun</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">d</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">eil</string>
+    <string name="toll_road">Ffordd doll</string>
+    <string name="unpaved_road">Ffordd heb ei phalmantu</string>
+    <string name="ferry_crossing">Croesfan fferi</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_steps">Grisiau</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_gate">Giât</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_lift_gate">Giât godi</string>
+    <string name="week_ago_sorttype">Wythnos yn ôl</string>
+    <string name="month_ago_sorttype">Mis yn ôl</string>
+    <string name="moremonth_ago_sorttype">Mwy na mis yn ôl</string>
+    <string name="moreyear_ago_sorttype">Mwy na blwyddyn yn ôl</string>
+    <string name="near_me_sorttype">Gerllaw</string>
+    <string name="others_sorttype">Eraill</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">Bwyd</string>
+    <string name="tourist_places">Golygfeydd</string>
+    <string name="museums">Amgueddfeydd</string>
+    <string name="parks">Parciau</string>
+    <string name="swim_places">Nofio</string>
+    <string name="mountains">Mynyddoedd</string>
+    <string name="animals">Anifeiliaid</string>
+    <string name="hotels">Gwestai</string>
+    <string name="buildings">Adeiladau</string>
+    <string name="money">Arian</string>
+    <string name="shops">Siopau</string>
+    <string name="parkings">Parcio</string>
+    <string name="fuel_places">Gorsafoedd petrol</string>
+    <string name="medicine">Meddygaeth</string>
+    <string name="religious_places">Mannau crefyddol</string>
+    <!-- Include only languages supported on the website, add new translations here: https://github.com/organicmaps/website/tree/master/content -->
+    <string name="translated_om_site_url">https://organicmaps.app/cy/</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

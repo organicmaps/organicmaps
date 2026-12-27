@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Ħassar kwalunkwe dejta mhux neċessarja";
-"editor_profile_changes" = "Bidliet Ivverifikati";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Settijiet ta’ bidliet";
 "editor_focus_map_on_location" = "Mexxi l-mappa biex tqiegħed is-salib fil-post tal-post jew tan-negozju.";
 "editor_edit_place_title" = "Editjar";
 "editor_add_place_title" = "Żiddiet";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Żid il-ħinijiet tal-ftuħ";
 "password_8_chars_min" = "Password (minimu ta' 8 karattri)";
 "invalid_username_or_password" = "Isem tal-utent jew password mhux valida.";
-"osm_account" = "Kont ta' OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "L-aħħar tella'";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Ma setax isir il-login f’OpenStreetMap. Erġa’ pprova.";
+"osm_account" = "Kont ta' OSM";
 "thank_you" = "Grazzi";
 "place_name" = "Isem tal-post";
 "phone" = "Telefon";

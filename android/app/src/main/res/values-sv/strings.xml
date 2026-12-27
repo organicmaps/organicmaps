@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Otillräckligt minne</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Ta bort onödig data</string>
-    <string name="editor_profile_changes">Verifierade ändringar</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Ändringsset</string>
     <string name="editor_focus_map_on_location">Dra kartan för att placera korset på platsen för platsen eller företaget.</string>
     <string name="editor_edit_place_title">Redigerar</string>
     <string name="editor_add_place_title">Lägger till</string>
@@ -719,6 +720,9 @@
     <string name="opens_dayoftheweek_at">Öppnar %1$s vid %2$s</string>
     <string name="opens_at">Öppnas vid %s</string>
     <string name="closes_at">Stänger vid %s</string>
+    <string name="invalid_username_or_password">Fel användarnamn eller lösenord.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Det gick inte att logga in på OpenStreetMap. Försök igen.</string>
     <string name="editor_add_select_category_all_subtitle">Alla kategorier</string>
     <string name="placepage_replace_stop">Byt ut stopp</string>
 

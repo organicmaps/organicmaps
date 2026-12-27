@@ -388,7 +388,8 @@
     <string name="downloader_no_space_title">ພື້ນທີ່ບໍ່ພໍ</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">ກະລຸນາລຶບຂໍ້ມູນທີ່ບໍ່ຈຳເປັນອອກ</string>
-    <string name="editor_profile_changes">ການປ່ຽນແປງທີ່ໄດ້ຮັບການຢືນຢັນແລ້ວ</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">ຊຸດການປ່ຽນແປງ</string>
     <string name="editor_focus_map_on_location">ລາກແຜນທີ່ເພື່ອວາງເຄື່ອງໝາຍບວກໃສ່ຕຳແໜ່ງຂອງສະຖານທີ່ ຫຼື ທຸລະກິດ.</string>
     <string name="editor_edit_place_title">ກຳລັງແກ້ໄຂ</string>
     <string name="editor_add_place_title">ກຳລັງເພີ່ມ</string>
@@ -672,6 +673,9 @@
     <string name="opens_dayoftheweek_at">ຈະເປີດວັນ%1$s ເວລາ %2$s</string>
     <string name="opens_at">ຈະເປີດເວລາ %s</string>
     <string name="closes_at">ຈະປິດເວລາ %s</string>
+    <string name="invalid_username_or_password">ຊື່ຜູ້ໃຊ້ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">ບໍ່ສາມາດເຂົ້າສູ່ລະບົບ OpenStreetMap ໄດ້. ກະລຸນາລອງອີກຄັ້ງ.</string>
     <string name="editor_add_select_category_all_subtitle">ໝວດໝູ່ທັງໝົດ</string>
     <string name="placepage_replace_stop">ປ່ຽນແທນຈຸດແວ່ພັກ</string>
 

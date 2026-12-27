@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "ກະລຸນາລຶບຂໍ້ມູນທີ່ບໍ່ຈຳເປັນອອກ";
-"editor_profile_changes" = "ການປ່ຽນແປງທີ່ໄດ້ຮັບການຢືນຢັນແລ້ວ";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "ຊຸດການປ່ຽນແປງ";
 "editor_focus_map_on_location" = "ລາກແຜນທີ່ເພື່ອວາງເຄື່ອງໝາຍບວກໃສ່ຕຳແໜ່ງຂອງສະຖານທີ່ ຫຼື ທຸລະກິດ.";
 "editor_edit_place_title" = "ກຳລັງແກ້ໄຂ";
 "editor_add_place_title" = "ກຳລັງເພີ່ມ";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "ເພີ່ມເວລາເປີດ-ປິດ";
 "password_8_chars_min" = "ລະຫັດຜ່ານ (ຢ່າງໜ້ອຍ 8 ຕົວອັກສອນ)";
 "invalid_username_or_password" = "ຊື່ຜູ້ໃຊ້ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ.";
-"osm_account" = "ບັນຊີ OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "ອັບໂຫຼດຫຼ້າສຸດ";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "ບໍ່ສາມາດເຂົ້າສູ່ລະບົບ OpenStreetMap ໄດ້. ກະລຸນາລອງອີກຄັ້ງ.";
+"osm_account" = "ບັນຊີ OSM";
 "thank_you" = "ຂອບໃຈ";
 "place_name" = "ຊື່ສະຖານທີ່";
 "phone" = "ເບີໂທລະສັບ";

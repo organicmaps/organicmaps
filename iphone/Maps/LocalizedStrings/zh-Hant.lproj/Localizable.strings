@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "請刪除不必要的資料";
-"editor_profile_changes" = "已驗證的變更";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "變更集";
 "editor_focus_map_on_location" = "拖曳地圖以將十字放置在地點或企業的位置。";
 "editor_edit_place_title" = "編輯中";
 "editor_add_place_title" = "新增中";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "新增營業時間";
 "password_8_chars_min" = "密碼（至少 8 個字符）";
 "invalid_username_or_password" = "無效的使用者名稱或密碼。";
-"osm_account" = "OSM 帳號";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "最後上傳";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "無法登入 OpenStreetMap。請再試一次。";
+"osm_account" = "OSM 帳號";
 "thank_you" = "謝謝您";
 "place_name" = "地點名稱";
 "phone" = "電話";

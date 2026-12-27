@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Нема довољно простора</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Молим Вас да обришете непотребне податке</string>
-    <string name="editor_profile_changes">Верификоване промене</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Скупови измена</string>
     <string name="editor_focus_map_on_location">Превуците мапу да поставите крст на локацију места или посла.</string>
     <string name="editor_edit_place_title">Измена</string>
     <string name="editor_add_place_title">Додавање</string>
@@ -723,6 +724,9 @@
     <string name="opens_dayoftheweek_at">Отвара се %1$s у %2$s</string>
     <string name="opens_at">Отвара се у %s</string>
     <string name="closes_at">Затвара се у %s</string>
+    <string name="invalid_username_or_password">Неисправно корисничко име или лозинка.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Није могуће да се пријавите на OpenStreetMap. Молимо покушајте поново.</string>
     <string name="editor_add_select_category_all_subtitle">Све категорије</string>
     <string name="placepage_replace_stop">Замени Stop</string>
 

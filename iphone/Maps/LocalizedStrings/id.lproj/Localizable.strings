@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Harap menghapus data yang tidak diperlukan";
-"editor_profile_changes" = "Perubahan Terverifikasi";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Kumpulan perubahan";
 "editor_focus_map_on_location" = "Seret peta untuk menempatkan tanda silang di lokasi tempat atau bisnis.";
 "editor_edit_place_title" = "Mengedit";
 "editor_add_place_title" = "Menambahkan";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Tambah jam kerja";
 "password_8_chars_min" = "Kata Sandi (minimal 8 karakter)";
 "invalid_username_or_password" = "Nama pengguna dan Kata sandi tidak valid.";
-"osm_account" = "Akun OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Pengunggahan terakhir";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Tidak dapat masuk ke OpenStreetMap. Silakan coba lagi.";
+"osm_account" = "Akun OSM";
 "thank_you" = "Terima kasih";
 "place_name" = "Nama tempat";
 "phone" = "Telepon";

@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Izbrišite nepotrebne podatke";
-"editor_profile_changes" = "Preverjene spremembe";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Nizi sprememb";
 "editor_focus_map_on_location" = "Povlecite zemljevid, da postavite križec na lokacijo mesta ali podjetja.";
 "editor_edit_place_title" = "Urejanje";
 "editor_add_place_title" = "Dodajanje";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Dodaj delovni čas";
 "password_8_chars_min" = "Geslo (najmanj 8 znakov)";
 "invalid_username_or_password" = "Neveljavno uporabniško ime ali geslo.";
-"osm_account" = "Račun OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Zadnje nalaganje";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Prijava v OpenStreetMap ni uspela. Poskusite znova.";
+"osm_account" = "Račun OSM";
 "thank_you" = "Hvala";
 "place_name" = "Ime mesta";
 "phone" = "Telefon";

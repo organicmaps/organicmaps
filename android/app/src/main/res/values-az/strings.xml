@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Kifayət qədər yer yoxdur</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Zəhmət olmasa lazımsız məlumatları silin</string>
-    <string name="editor_profile_changes">Təsdiqlənmiş Dəyişikliklər</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Dəyişiklik dəstləri</string>
     <string name="editor_focus_map_on_location">Xaç işarəsini yer və ya biznesin yerinə qoymaq üçün xəritəni dartın.</string>
     <string name="editor_edit_place_title">Redaktə</string>
     <string name="editor_add_place_title">Əlavə</string>
@@ -719,6 +720,9 @@
     <string name="opens_dayoftheweek_at">%1$s %2$s açılır</string>
     <string name="opens_at">Açılır %s</string>
     <string name="closes_at">Bağlanır %s</string>
+    <string name="invalid_username_or_password">Yanlış istifadəçi adı və ya şifrə.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">OpenStreetMap-a daxil olmaq mümkün olmadı. Zəhmət olmasa yenidən cəhd edin.</string>
     <string name="editor_add_select_category_all_subtitle">Bütün kateqoriyalar</string>
     <string name="placepage_replace_stop">Duruşu əvəz et</string>
 

@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "कृपया अनावश्यक डेटा पुसून टाका";
-"editor_profile_changes" = "सत्यापित बदल";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "बदल संच";
 "editor_focus_map_on_location" = "ठिकाण किंवा व्यवसायाच्या ठिकाणी क्रॉस ठेवण्यासाठी नकाशा ड्रॅग करा.";
 "editor_edit_place_title" = "संपादन";
 "editor_add_place_title" = "जोडणे";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "उघडण्याची वेळ जोड";
 "password_8_chars_min" = "पासवर्ड (किमान ८ अक्षरे)";
 "invalid_username_or_password" = "अवैध वापरकर्तानाव किंवा पासवर्ड.";
-"osm_account" = "OSM खाते";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "शेवटचे अपलोड";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "OpenStreetMap मध्ये साइन इन करता आले नाही. कृपया पुन्हा प्रयत्न करा.";
+"osm_account" = "OSM खाते";
 "thank_you" = "आभारी";
 "place_name" = "ठिकाणाचे नाव";
 "phone" = "फोन";

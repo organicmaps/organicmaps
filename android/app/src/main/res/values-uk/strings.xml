@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Недостатньо місця</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Видаліть непотрібні дані</string>
-    <string name="editor_profile_changes">Виправлення, що ураховані</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Набори змін</string>
     <string name="editor_focus_map_on_location">Перетягніть мапу, щоб розмістити хрестик на розташуванні об\'єкту або бізнесу.</string>
     <string name="editor_edit_place_title">Редагування</string>
     <string name="editor_add_place_title">Додавання</string>
@@ -728,6 +729,9 @@
     <string name="opens_dayoftheweek_at">Відчиняється в %1$s о %2$s</string>
     <string name="opens_at">Відкриття о %s</string>
     <string name="closes_at">Зачиняється о %s</string>
+    <string name="invalid_username_or_password">Невірне ім\'я користувача або пароль.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Не вдалося увійти в OpenStreetMap. Спробуйте ще раз.</string>
     <string name="editor_add_select_category_all_subtitle">Усі категорії</string>
     <string name="placepage_replace_stop">Замінити зупинку</string>
 

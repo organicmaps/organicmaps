@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Hakuna nafasi ya kutosha</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Tafadhali futa data yoyote isiyo ya lazima</string>
-    <string name="editor_profile_changes">Mabadiliko yaliyothibitishwa</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Seti za mabadiliko</string>
     <string name="editor_focus_map_on_location">Buruta ramani ili kuweka msalaba katika eneo la mahali au biashara.</string>
     <string name="editor_edit_place_title">Uhariri</string>
     <string name="editor_add_place_title">Kuongeza</string>
@@ -710,6 +711,9 @@
     <string name="opens_dayoftheweek_at">Hufungua %1$s katika %2$s</string>
     <string name="opens_at">Hufunguka saa %s</string>
     <string name="closes_at">Inafungwa saa %s</string>
+    <string name="invalid_username_or_password">Jina la mtumiaji au nenosiri si halali.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Imeshindikana kuingia kwenye OpenStreetMap. Tafadhali jaribu tena.</string>
     <string name="editor_add_select_category_all_subtitle">Kategoria Zote</string>
     <string name="placepage_replace_stop">Badilisha Stop</string>
 

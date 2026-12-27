@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Yeterli alan yok</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Lütfen gereksiz verileri silin</string>
-    <string name="editor_profile_changes">Doğrulanan Düzenleme</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Değişiklik kümeleri</string>
     <string name="editor_focus_map_on_location">Çarpı imini mekân veya işletmenin konumuna yerleştirmek için haritayı sürükleyin.</string>
     <string name="editor_edit_place_title">Düzenleme</string>
     <string name="editor_add_place_title">Ekleme</string>
@@ -720,6 +721,9 @@
     <string name="opens_dayoftheweek_at">Açılış %1$s %2$s</string>
     <string name="opens_at">Açılış %s</string>
     <string name="closes_at">Kapanış %s</string>
+    <string name="invalid_username_or_password">Geçersiz kullanıcı adı ya da parola.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">OpenStreetMap’e giriş yapılamadı. Lütfen tekrar deneyin.</string>
     <string name="editor_add_select_category_all_subtitle">Tüm kategoriler</string>
     <string name="placepage_replace_stop">Durağı Değiştir</string>
 

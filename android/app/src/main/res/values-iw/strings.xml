@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">אין מספיק מקום</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">נא לפנות שטח אחסון</string>
-    <string name="editor_profile_changes">שינויים מאומתים</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">ערכות שינויים</string>
     <string name="editor_focus_map_on_location">גרור את המפה כדי למקם את הצלב במיקום של המקום או העסק.</string>
     <string name="editor_edit_place_title">עריכת מקום</string>
     <string name="editor_add_place_title">הוספת מקום</string>
@@ -720,6 +721,9 @@
     <string name="opens_dayoftheweek_at">נפתח ביום %1$s ב-%2$s</string>
     <string name="opens_at">נפתח מחר ב-%s</string>
     <string name="closes_at">נסגר ב-%s</string>
+    <string name="invalid_username_or_password">שם משתמש או סיסמה לא תקינים.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">לא ניתן להתחבר ל־OpenStreetMap. יש לנסות שוב.</string>
     <string name="editor_add_select_category_all_subtitle">כל הקטגוריות</string>
     <string name="placepage_replace_stop">החלף תחנה</string>
 

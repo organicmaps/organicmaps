@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">书签</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">娱乐</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">水</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">我在 Organic Maps 上的位置</string>
@@ -10,6 +20,58 @@
     <string name="share_get_om">获取 Organic Maps</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">在另一个应用中打开</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">轨迹</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">区域</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">公里每小时</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">英里每小时</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">小时</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">分钟</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">天</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">秒</string>
+    <string name="toll_road">收费公路</string>
+    <string name="unpaved_road">未铺砌道路</string>
+    <string name="ferry_crossing">轮渡</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_steps">阶梯</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_gate">门</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_lift_gate">道闸</string>
+    <string name="week_ago_sorttype">一周前</string>
+    <string name="month_ago_sorttype">一个月前</string>
+    <string name="moremonth_ago_sorttype">一个多月前</string>
+    <string name="moreyear_ago_sorttype">一年多以前</string>
+    <string name="near_me_sorttype">在我附近</string>
+    <string name="others_sorttype">其他</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">美食</string>
+    <string name="tourist_places">旅游景点</string>
+    <string name="museums">博物馆</string>
+    <string name="parks">公园</string>
+    <string name="swim_places">游泳</string>
+    <string name="mountains">山峰</string>
+    <string name="animals">动物</string>
+    <string name="hotels">酒店</string>
+    <string name="buildings">建筑物</string>
+    <string name="money">货币</string>
+    <string name="shops">商店</string>
+    <string name="parkings">停车场</string>
+    <string name="fuel_places">加油站</string>
+    <string name="medicine">医疗</string>
+    <string name="religious_places">宗教场所</string>
+    <!-- Include only languages supported on the website, add new translations here: https://github.com/organicmaps/website/tree/master/content -->
+    <string name="translated_om_site_url">https://organicmaps.app/zh-Hans/</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

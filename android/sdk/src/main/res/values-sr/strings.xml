@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">Маркери</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">Забава</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">Вода</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">Овде сам на мапи Organic Maps</string>
@@ -10,6 +20,56 @@
     <string name="share_get_om">Преузми Organic Maps</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">Отвори у другој апликацији</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">Путање</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Зоне</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">км/ч</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">ми/ч</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">ч</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">мин</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">д</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">с</string>
+    <string name="toll_road">Путеви са путаринама</string>
+    <string name="unpaved_road">Неасфалтирани путеви</string>
+    <string name="ferry_crossing">Линије трајекта</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_steps">Степенице</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_gate">Капија</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_lift_gate">Рампа</string>
+    <string name="week_ago_sorttype">Пре недељу дана</string>
+    <string name="month_ago_sorttype">Пре месец дана</string>
+    <string name="moremonth_ago_sorttype">Пре више од месец дана</string>
+    <string name="moreyear_ago_sorttype">Пре више од годину дана</string>
+    <string name="near_me_sorttype">Близу мене</string>
+    <string name="others_sorttype">Остали</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">Храна</string>
+    <string name="tourist_places">Атракције</string>
+    <string name="museums">Музеји</string>
+    <string name="parks">Паркови</string>
+    <string name="swim_places">Пливање</string>
+    <string name="mountains">Планине</string>
+    <string name="animals">Животиње</string>
+    <string name="hotels">Хотели</string>
+    <string name="buildings">Зграде</string>
+    <string name="money">Новац</string>
+    <string name="shops">Продавнице</string>
+    <string name="parkings">Паркинг</string>
+    <string name="fuel_places">Бензинске станице</string>
+    <string name="medicine">Медицина</string>
+    <string name="religious_places">Верска места</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

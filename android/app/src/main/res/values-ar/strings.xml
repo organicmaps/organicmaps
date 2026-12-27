@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">لا تتوفر مساحة كافية</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">من فضلك، قم بإزالة البيانات غير الضرورية</string>
-    <string name="editor_profile_changes">التعديلات التي تم التحقق منها</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">مجموعات التغييرات</string>
     <string name="editor_focus_map_on_location">اسحب الخريطة لوضع الصليب في موقع المكان أو النشاط التجاري.</string>
     <string name="editor_edit_place_title">يتم التعديل</string>
     <string name="editor_add_place_title">يتم الإضافة</string>
@@ -735,6 +736,9 @@
     <string name="opens_dayoftheweek_at">يفتح %1$s في %2$s</string>
     <string name="opens_at">يفتح في %s</string>
     <string name="closes_at">يغلق في %s</string>
+    <string name="invalid_username_or_password">اسم المستخدم أو كلمة المرور غير صالحة.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">تعذر تسجيل الدخول إلى OpenStreetMap. يرجى المحاولة مرة أخرى.</string>
     <string name="editor_add_select_category_all_subtitle">جميع الفئات</string>
     <string name="placepage_replace_stop">استبدال التوقف</string>
 

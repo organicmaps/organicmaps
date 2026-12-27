@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">มีพื้นที่ไม่เพียงพอ</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">กรุณาลบข้อมูลที่ไม่จำเป็น</string>
-    <string name="editor_profile_changes">การเปลี่ยนแปลงที่อนุมัติแล้ว</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">ชุดการเปลี่ยนแปลง</string>
     <string name="editor_focus_map_on_location">ลากแผนที่เพื่อวางกากบาทที่ตำแหน่งของสถานที่หรือธุรกิจ</string>
     <string name="editor_edit_place_title">กำลังแก้ไข</string>
     <string name="editor_add_place_title">กำลังเพิ่ม</string>
@@ -717,6 +718,9 @@
     <string name="opens_dayoftheweek_at">เปิด %1$s ที่ %2$s</string>
     <string name="opens_at">เปิดที่ %s</string>
     <string name="closes_at">ปิดที่ %s</string>
+    <string name="invalid_username_or_password">ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">ไม่สามารถเข้าสู่ระบบ OpenStreetMap ได้ โปรดลองอีกครั้ง</string>
     <string name="editor_add_select_category_all_subtitle">หมวดหมูทั้งหมด</string>
     <string name="placepage_replace_stop">แทนที่หยุด</string>
 

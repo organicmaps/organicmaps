@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Nicht genug Speicherplatz</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Bitte entferne unnötige Daten</string>
-    <string name="editor_profile_changes">Bestätigte Änderungen</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Änderungssätze</string>
     <string name="editor_focus_map_on_location">Verschiebe die Karte, um das Kreuz an der Stelle zu platzieren, an der sich der Ort oder das Geschäft befindet.</string>
     <string name="editor_edit_place_title">Wird bearbeitet</string>
     <string name="editor_add_place_title">Wird hinzugefügt</string>
@@ -721,6 +722,9 @@
     <string name="opens_dayoftheweek_at">Öffnet %1$s um %2$s</string>
     <string name="opens_at">Öffnet um %s</string>
     <string name="closes_at">Schließt um %s</string>
+    <string name="invalid_username_or_password">Ungültiger Benutzername oder Passwort.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Die Anmeldung bei OpenStreetMap ist fehlgeschlagen. Bitte versuche es erneut.</string>
     <string name="editor_add_select_category_all_subtitle">Alle Kategorien</string>
     <string name="placepage_replace_stop">Stopp ersetzen</string>
 

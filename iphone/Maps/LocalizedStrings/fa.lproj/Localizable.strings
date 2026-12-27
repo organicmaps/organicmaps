@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "لطفا داده‌های غیر ضروری را از دستگاه خود حذف کنید";
-"editor_profile_changes" = "تغییرات تایید شد";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "مجموعه‌های تغییر";
 "editor_focus_map_on_location" = "نقشه را بکشید تا صلیب را در محل مکان یا کسب و کار قرار دهید.";
 "editor_edit_place_title" = "درحال ویرایش";
 "editor_add_place_title" = "درحال افزودن";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "اضافه کردن ساعت بازگشایی";
 "password_8_chars_min" = "رمز عبور (حداقل 8 عدد یا حرف)";
 "invalid_username_or_password" = "نام کاربری یا رمز عبور نامعتبر است.";
-"osm_account" = "حساب OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "آخرین به‌روزرسانی";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "امکان ورود به OpenStreetMap وجود ندارد. لطفاً دوباره تلاش کنید.";
+"osm_account" = "حساب OSM";
 "thank_you" = "متشکریم";
 "place_name" = "نام مکان";
 "phone" = "تلفن";

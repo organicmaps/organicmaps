@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Խնդրում ենք ջնջել ավելորդ տվյալները";
-"editor_profile_changes" = "Ստուգված փոփոխություններ";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Փոփոխությունների հավաքածուներ";
 "editor_focus_map_on_location" = "Տեղաշարժեք քարտեզը՝ խաչը վայրի կամ կազմակերպության վրա տեղադրելու համար:";
 "editor_edit_place_title" = "Խմբագրում";
 "editor_add_place_title" = "Ավելացում";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Ավելացնել աշխատանքային ժամերը";
 "password_8_chars_min" = "Գաղտնաբառ (առնվազն 8 նիշ)";
 "invalid_username_or_password" = "Սխալ օգտանուն կամ գաղտնաբառ:";
-"osm_account" = "OSM հաշիվ";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Վերջին վերբեռնումը";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Չհաջողվեց մուտք գործել OpenStreetMap։ Խնդրում ենք փորձել կրկին։";
+"osm_account" = "OSM հաշիվ";
 "thank_you" = "Շնորհակալություն";
 "place_name" = "Վայրի անունը";
 "phone" = "Հեռախոս";

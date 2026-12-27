@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Nemáte dostatok miesta</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Prosím, odstráňte prebytočné dáta</string>
-    <string name="editor_profile_changes">Overené zmeny</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Sady zmien</string>
     <string name="editor_focus_map_on_location">Potiahnutím mapy umiestnite krížik na miesto, kde sa nachádza miesto alebo podnik.</string>
     <string name="editor_edit_place_title">Úprava</string>
     <string name="editor_add_place_title">Nové</string>
@@ -722,6 +723,9 @@
     <string name="opens_dayoftheweek_at">Otvoria v %1$s o %2$s</string>
     <string name="opens_at">Otvárajú o %s</string>
     <string name="closes_at">Zatvárajú o %s</string>
+    <string name="invalid_username_or_password">Nesprávne používateľské meno alebo heslo.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Nepodarilo sa prihlásiť do OpenStreetMap. Skúste to prosím znova.</string>
     <string name="editor_add_select_category_all_subtitle">Všetky kategórie</string>
     <string name="placepage_replace_stop">Nahradiť zastávku</string>
 

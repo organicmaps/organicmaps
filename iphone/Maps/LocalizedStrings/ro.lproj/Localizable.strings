@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Șterge datele care nu sunt necesare";
-"editor_profile_changes" = "Modificări confirmate";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Seturi de modificări";
 "editor_focus_map_on_location" = "Trageți harta pentru a plasa crucea acolo unde vreți să adăugați un loc sau o afacere.";
 "editor_edit_place_title" = "Modifică";
 "editor_add_place_title" = "Adaugă";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Adaugă orele de funcționare";
 "password_8_chars_min" = "Parola (minim 8 caractere)";
 "invalid_username_or_password" = "Nume de utilizator sau parolă incorecte.";
-"osm_account" = "Cont OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Ultima încărcare";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Nu s-a putut efectua autentificarea pe OpenStreetMap. Vă rugăm să încercați din nou.";
+"osm_account" = "Cont OSM";
 "thank_you" = "Mulțumesc";
 "place_name" = "Numele locului";
 "phone" = "Telefon";

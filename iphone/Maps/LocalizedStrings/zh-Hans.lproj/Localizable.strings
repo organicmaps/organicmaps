@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "请删除不必要的数据";
-"editor_profile_changes" = "已验证的更改";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "修改集";
 "editor_focus_map_on_location" = "拖动地图，将十字架放在地点或企业的位置。";
 "editor_edit_place_title" = "编辑中";
 "editor_add_place_title" = "添加中";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "添加营业时间";
 "password_8_chars_min" = "密码（至少 8 个字符）";
 "invalid_username_or_password" = "无效的用户名或密码。";
-"osm_account" = "OSM 账号";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "最后上传";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "无法登录 OpenStreetMap。请重试。";
+"osm_account" = "OSM 账号";
 "thank_you" = "谢谢您";
 "place_name" = "地点名称";
 "phone" = "电话";

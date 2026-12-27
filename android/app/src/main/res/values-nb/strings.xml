@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Ikke nok plass</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Fjern unødvendig data</string>
-    <string name="editor_profile_changes">Bekreftede endringer</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Endringssett</string>
     <string name="editor_focus_map_on_location">Dra kartet for å plassere korset der stedet eller virksomheten befinner seg.</string>
     <string name="editor_edit_place_title">Redigerer</string>
     <string name="editor_add_place_title">Legger til</string>
@@ -719,6 +720,9 @@
     <string name="opens_dayoftheweek_at">Åpner %1$s klokka %2$s</string>
     <string name="opens_at">Åpner klokka %s</string>
     <string name="closes_at">Stenger %s</string>
+    <string name="invalid_username_or_password">Ugyldig brukernavn eller passord.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Kunne ikke logge inn på OpenStreetMap. Prøv igjen.</string>
     <string name="editor_add_select_category_all_subtitle">Alle kategorier</string>
     <string name="placepage_replace_stop">Erstatt stopp</string>
 

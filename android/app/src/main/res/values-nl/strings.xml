@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Niet genoeg ruimte</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Verwijder overbodige gegevens</string>
-    <string name="editor_profile_changes">Gecontroleerde wijzigingen</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Wijzigingssets</string>
     <string name="editor_focus_map_on_location">Sleep de kaart om het kruis op de locatie van de plaats of het bedrijf te plaatsen.</string>
     <string name="editor_edit_place_title">Bewerken</string>
     <string name="editor_add_place_title">Toevoegen</string>
@@ -722,6 +723,9 @@
     <string name="opens_dayoftheweek_at">Opent %1$s om %2$s</string>
     <string name="opens_at">Opent om %s</string>
     <string name="closes_at">Sluit om %s</string>
+    <string name="invalid_username_or_password">Ongeldige gebruikersnaam of ongeldig wachtwoord.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Kan niet inloggen bij OpenStreetMap. Probeer het nog eens.</string>
     <string name="editor_add_select_category_all_subtitle">Alle categorieën</string>
     <string name="placepage_replace_stop">Vervang Stop</string>
 

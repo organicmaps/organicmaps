@@ -434,7 +434,8 @@
     <string name="downloader_no_space_title">Няма достатъчно място</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Моля, изтрийте всички ненужни данни.</string>
-    <string name="editor_profile_changes">Потвърдени промени</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Набори от промени</string>
     <string name="editor_focus_map_on_location">Плъзнете картата, за да поставите кръстчето на мястото на мястото или бизнеса.</string>
     <string name="editor_edit_place_title">Редактиране</string>
     <string name="editor_add_place_title">Добавяне</string>
@@ -718,6 +719,9 @@
     <string name="opens_dayoftheweek_at">Отваря %1$s в %2$s</string>
     <string name="opens_at">Отваря се в %s</string>
     <string name="closes_at">Затваря се в %s</string>
+    <string name="invalid_username_or_password">Невалидно потребителско име или парола.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Неуспешно влизане в OpenStreetMap. Моля, опитайте отново.</string>
     <string name="editor_add_select_category_all_subtitle">Всички категории</string>
     <string name="placepage_replace_stop">Замяна на спирката</string>
 

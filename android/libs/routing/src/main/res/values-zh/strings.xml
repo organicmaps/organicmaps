@@ -44,4 +44,14 @@
     <string name="transit_not_found">本区域的地铁导航目前不可用</string>
     <string name="dialog_pedestrian_route_is_long_header">未找到地铁路线图</string>
     <string name="dialog_pedestrian_route_is_long_message">选择地铁站附近的起点和终点</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">路段起点</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">路段终点</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">轨迹起点</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">轨迹终点</string>
 </resources>
