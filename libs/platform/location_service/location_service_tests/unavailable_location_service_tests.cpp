@@ -25,7 +25,6 @@ UNIT_TEST(UnavailableLocationService_EveryStartReportsNotSupported)
     service->Start();
     TEST_EQUAL(observer.errors, attempt, ());
     TEST_EQUAL(observer.lastError, location::ENotSupported, ());
-    service->Stop();
   }
 }
 }  // namespace unavailable_location_service_tests
