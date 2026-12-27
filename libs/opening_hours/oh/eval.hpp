@@ -862,9 +862,10 @@ inline std::optional<double> hour_angle(double latitude_deg, double decl, TimeEv
 
 }  // namespace detail
 
-/// Geographic coordinates in degrees. OM uses trusted map geometry, so we
-/// omit the upstream validating factory. Validate external coordinates for
-/// finiteness and range at the input boundary.
+/// Geographic coordinates in degrees must be finite and in range. OM omits
+/// the upstream validating factory because `-ffast-math` can discard NaN
+/// checks here. Callers must validate external coordinates at the input boundary.
+/// The `osmoh` facade uses `NoLocation`, so only tests currently construct this type.
 struct Coordinates
 {
   double lat_ = 0.0;
