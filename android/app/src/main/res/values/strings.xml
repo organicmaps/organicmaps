@@ -998,4 +998,7 @@
     <string name="map_import_busy">The file is in use. Try opening it again when the current operation finishes.</string>
     <string name="map_import_routing_active">Finish the current route before importing this map.</string>
     <string name="map_import_cancelled">Import canceled</string>
+    <string name="remove_unused_terrain">Remove terrain without maps</string>
+    <!-- The placeholder includes the storage size and unit -->
+    <string name="remove_unused_terrain_confirm">Remove %s of terrain data for areas with no installed maps?</string>
 </resources>
