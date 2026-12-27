@@ -1,31 +1,11 @@
 #pragma once
 
-#include "coding/mmap_reader.hpp"
+#include "coding/reader.hpp"
 
 #include "base/macros.hpp"
 
+#include <utility>
 #include <vector>
-
-class MappedMemoryRegion : public MemoryRegion
-{
-public:
-  MappedMemoryRegion(uint8_t const * ptr, size_t size, std::shared_ptr<MmapReader::MmapData> handle)
-    : m_ptr(ptr)
-    , m_size(size)
-    , m_handle(std::move(handle))
-  {}
-
-  // MemoryRegion overrides:
-  uint64_t Size() const override { return m_size; }
-  uint8_t const * ImmutableData() const override { return m_ptr; }
-
-private:
-  uint8_t const * m_ptr;
-  size_t m_size;
-  std::shared_ptr<MmapReader::MmapData> m_handle;
-
-  DISALLOW_COPY(MappedMemoryRegion);
-};
 
 class CopiedMemoryRegion : public MemoryRegion
 {

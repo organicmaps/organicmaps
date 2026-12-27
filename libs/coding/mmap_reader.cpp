@@ -1,11 +1,12 @@
 #include "coding/mmap_reader.hpp"
-#include "coding/memory_region.hpp"
 
 #include "base/scope_guard.hpp"
 
 #include "std/target_os.hpp"
 
+#include <cerrno>
 #include <cstring>
+#include <utility>
 
 #ifdef OMIM_OS_WINDOWS
 #include "std/windows.hpp"
@@ -50,21 +51,19 @@ public:
     mappingGuard.release();
     fileGuard.release();
 #else
-    m_fd = open(fileName.c_str(), O_RDONLY | O_NONBLOCK);
-    if (m_fd == -1)
+    int const fd = open(fileName.c_str(), O_RDONLY | O_NONBLOCK);
+    if (fd == -1)
       MYTHROW(OpenException, ("open failed for file", fileName));
+    SCOPE_GUARD(fdGuard, [fd] { close(fd); });
 
     struct stat s;
-    if (-1 == fstat(m_fd, &s))
+    if (fstat(fd, &s) == -1)
       MYTHROW(OpenException, ("fstat failed for file", fileName));
     m_size = s.st_size;
 
-    m_memory = static_cast<uint8_t *>(mmap(0, static_cast<size_t>(m_size), PROT_READ, MAP_PRIVATE, m_fd, 0));
+    m_memory = static_cast<uint8_t *>(mmap(nullptr, static_cast<size_t>(m_size), PROT_READ, MAP_PRIVATE, fd, 0));
     if (m_memory == MAP_FAILED)
-    {
-      close(m_fd);
       MYTHROW(OpenException, ("mmap failed for file", fileName));
-    }
 
     int adv = MADV_NORMAL;
     switch (advice)
@@ -74,7 +73,7 @@ public:
     case Advice::Normal: adv = MADV_NORMAL; break;
     }
 
-    if (madvise(m_memory, static_cast<size_t>(s.st_size), adv) != 0)
+    if (madvise(m_memory, static_cast<size_t>(m_size), adv) != 0)
       LOG(LWARNING, ("madvise error:", strerror(errno)));
 #endif
   }
@@ -88,7 +87,6 @@ public:
     CloseHandle(m_hFile);
 #else
     munmap(m_memory, static_cast<size_t>(m_size));
-    close(m_fd);
 #endif
   }
 
@@ -99,24 +97,36 @@ private:
 #ifdef OMIM_OS_WINDOWS
   HANDLE m_hFile;
   HANDLE m_hMapping;
-#else
-  int m_fd = 0;
 #endif
 };
 
-MmapReader::MmapReader(std::string const & fileName, Advice advice)
-  : MmapReader(fileName, std::make_shared<MmapData>(fileName, advice))
-{}
+class MmapReader::Region final : public MemoryRegion
+{
+public:
+  Region(std::shared_ptr<MmapData> data, uint64_t offset, size_t size)
+    : m_data(std::move(data))
+    , m_offset(offset)
+    , m_size(size)
+  {}
 
-MmapReader::MmapReader(std::string const & fileName, std::shared_ptr<MmapData> data)
-  : base_type(fileName)
-  , m_data(std::move(data))
+  uint64_t Size() const override { return m_size; }
+  uint8_t const * ImmutableData() const override { return m_data->m_memory + m_offset; }
+
+private:
+  std::shared_ptr<MmapData> m_data;
+  uint64_t m_offset;
+  size_t m_size;
+};
+
+MmapReader::MmapReader(std::string const & fileName, Advice advice)
+  : ModelReader(fileName)
+  , m_data(std::make_shared<MmapData>(fileName, advice))
   , m_offset(0)
   , m_size(m_data->m_size)
 {}
 
 MmapReader::MmapReader(MmapReader const & reader, uint64_t offset, uint64_t size)
-  : base_type(reader.GetName())
+  : ModelReader(reader.GetName())
   , m_data(reader.m_data)
   , m_offset(offset)
   , m_size(size)
@@ -136,7 +146,7 @@ void MmapReader::Read(uint64_t pos, void * p, size_t size) const
 std::unique_ptr<MemoryRegion> MmapReader::GetMemoryRegion(uint64_t pos, size_t size) const
 {
   CheckPosAndSize(pos, size);
-  return std::make_unique<MappedMemoryRegion>(m_data->m_memory + m_offset + pos, size, m_data);
+  return std::make_unique<Region>(m_data, m_offset + pos, size);
 }
 
 std::unique_ptr<Reader> MmapReader::CreateSubReader(uint64_t pos, uint64_t size) const
@@ -148,13 +158,5 @@ std::unique_ptr<Reader> MmapReader::CreateSubReader(uint64_t pos, uint64_t size)
 
 void MmapReader::CheckPosAndSize(uint64_t pos, uint64_t size) const
 {
-  /// @todo FileReader makes honest checks and MYTHROW.
-  ASSERT_LESS_OR_EQUAL(pos + size, Size(), (pos, size));
-}
-
-void MmapReader::SetOffsetAndSize(uint64_t offset, uint64_t size)
-{
-  CheckPosAndSize(offset, size);
-  m_offset = offset;
-  m_size = size;
+  ASSERT(pos <= m_size && size <= m_size - pos, (pos, size, m_size));
 }

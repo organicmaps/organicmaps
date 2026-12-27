@@ -9,6 +9,7 @@
 
 #include "coding/file_writer.hpp"
 #include "coding/files_container.hpp"
+#include "coding/mmap_reader.hpp"
 
 #include "base/scope_guard.hpp"
 

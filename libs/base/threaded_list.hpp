@@ -10,13 +10,6 @@ class ThreadedList : public ThreadedContainer
 private:
   std::list<T> m_list;
 
-  /// @return true if ThreadedContainer::Cancel was called.
-  bool WaitNonEmptyOrCancel(std::unique_lock<std::mutex> & lock)
-  {
-    m_Cond.wait(lock, [this]() { return !m_list.empty() || IsCancelled(); });
-    return IsCancelled();
-  }
-
 public:
   template <typename Fn>
   void ProcessList(Fn const & fn)
@@ -57,40 +50,16 @@ public:
       m_Cond.notify_all();
   }
 
-  T Front(bool doPop)
+  T PopFront()
   {
     std::unique_lock lock(m_condLock);
-
-    if (WaitNonEmptyOrCancel(lock))
-      return T();
+    m_Cond.wait(lock, [this] { return !m_list.empty() || IsCancelled(); });
+    if (IsCancelled())
+      return {};
 
     T res = m_list.front();
-
-    if (doPop)
-      m_list.pop_front();
-
+    m_list.pop_front();
     return res;
-  }
-
-  T Back(bool doPop)
-  {
-    std::unique_lock lock(m_condLock);
-
-    if (WaitNonEmpty(lock))
-      return T();
-
-    T res = m_list.back();
-
-    if (doPop)
-      m_list.pop_back();
-
-    return res;
-  }
-
-  size_t Size() const
-  {
-    std::unique_lock lock(m_condLock);
-    return m_list.size();
   }
 
   void Clear()
