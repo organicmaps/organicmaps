@@ -11,10 +11,10 @@ import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
@@ -138,14 +138,14 @@ public class MapButtonsController extends Fragment
     if (menuButton != null)
     {
       menuButton.setOnClickListener((v) -> mMapButtonClickListener.onMapButtonClick(MapButtons.menu));
-      // This hack is needed to show the badge on the initial startup. For some reason, updateMenuBadge does not work
-      // from onResume() there.
-      menuButton.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+      // The buttons can be hidden during the first window layout. Wait for the menu button's own bounds.
+      menuButton.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
         @Override
-        public void onGlobalLayout()
+        public void onLayoutChange(View view, int left, int top, int right, int bottom, int oldLeft, int oldTop,
+                                   int oldRight, int oldBottom)
         {
-          updateMenuBadge();
-          menuButton.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+          view.removeOnLayoutChangeListener(this);
+          updateMenuBadge(TrackRecorder.nativeIsTrackRecordingEnabled());
         }
       });
     }
@@ -251,51 +251,37 @@ public class MapButtonsController extends Fragment
   }
 
   @OptIn(markerClass = ExperimentalBadgeUtils.class)
-  private void updateMenuBadge(Boolean enable)
+  private void updateMenuBadge(boolean recording)
   {
     final View menuButton = mButtonsMap.get(MapButtons.menu);
-    final Context context = getContext();
-    // Sometimes the global layout listener fires when the fragment is not attached to a context
-    if (menuButton == null || context == null)
+    if (menuButton == null || menuButton.getWidth() == 0)
       return;
-    final UpdateInfo info = MapManager.nativeGetUpdateInfo(null);
-    final int count = (info == null ? 0 : info.filesCount);
-    final int verticalOffset = dpToPx(8, context) + dpToPx(Integer.toString(0).length() * 5, context);
 
-    if (count == 0)
-    {
-      BadgeUtils.detachBadgeDrawable(mBadgeDrawable, menuButton);
-      mBadgeDrawable = BadgeDrawable.create(context);
-      mBadgeDrawable.setMaxCharacterCount(0);
-      mBadgeDrawable.setHorizontalOffset(verticalOffset);
-      mBadgeDrawable.setVerticalOffset(dpToPx(9, context));
-      mBadgeDrawable.setBackgroundColor(getResources().getColor(R.color.base_accent));
-      mBadgeDrawable.setVisible(enable);
-      BadgeUtils.attachBadgeDrawable(mBadgeDrawable, menuButton);
-    }
+    BadgeUtils.detachBadgeDrawable(mBadgeDrawable, menuButton);
+    mBadgeDrawable = createMenuBadge(menuButton.getContext(), recording);
+    BadgeUtils.attachBadgeDrawable(mBadgeDrawable, menuButton);
   }
 
-  @OptIn(markerClass = com.google.android.material.badge.ExperimentalBadgeUtils.class)
-  public void updateMenuBadge()
+  @NonNull
+  static BadgeDrawable createMenuBadge(@NonNull Context context, boolean recording)
   {
-    final View menuButton = mButtonsMap.get(MapButtons.menu);
-    final Context context = getContext();
-    // Sometimes the global layout listener fires when the fragment is not attached to a context
-    if (menuButton == null || context == null)
-      return;
     final UpdateInfo info = MapManager.nativeGetUpdateInfo(null);
-    final int count = (info == null ? 0 : info.filesCount);
-    final int verticalOffset = dpToPx(8, context) + dpToPx(Integer.toString(0).length() * 5, context);
-    BadgeUtils.detachBadgeDrawable(mBadgeDrawable, menuButton);
-    mBadgeDrawable = BadgeDrawable.create(context);
-    mBadgeDrawable.setMaxCharacterCount(3);
-    mBadgeDrawable.setHorizontalOffset(verticalOffset);
-    mBadgeDrawable.setVerticalOffset(dpToPx(9, context));
-    mBadgeDrawable.setNumber(count);
-    mBadgeDrawable.setVisible(count > 0);
-    BadgeUtils.attachBadgeDrawable(mBadgeDrawable, menuButton);
-
-    updateMenuBadge(TrackRecorder.nativeIsTrackRecordingEnabled());
+    final int count = info == null ? 0 : info.filesCount;
+    final BadgeDrawable badge = BadgeDrawable.create(context);
+    badge.setHorizontalOffset(dpToPx(8, context) + dpToPx(5, context));
+    badge.setVerticalOffset(dpToPx(9, context));
+    if (count > 0)
+    {
+      badge.setMaxCharacterCount(3);
+      badge.setNumber(count);
+    }
+    else
+    {
+      badge.setMaxCharacterCount(0);
+      badge.setBackgroundColor(ContextCompat.getColor(context, R.color.base_accent));
+    }
+    badge.setVisible(count > 0 || recording);
+    return badge;
   }
 
   public void updateHelpButtonIcon()
@@ -332,16 +318,6 @@ public class MapButtonsController extends Fragment
                                 || Framework.nativeIsHikingLayerEnabled() || Framework.nativeIsCyclingLayerEnabled()
                                 || Framework.nativeIsBackgroundTilesEnabled();
     mToggleMapLayerButton.setHasActiveLayers(buttonSelected);
-  }
-
-  private boolean isBehindPlacePage(View v)
-  {
-    if (mPlacePageViewModel == null)
-      return false;
-    final Integer placePageWidth = mPlacePageViewModel.getPlacePageWidth().getValue();
-    if (placePageWidth != null)
-      return !(mContentWidth / 2 > (placePageWidth.floatValue() / 2.0) + v.getWidth());
-    return true;
   }
 
   private boolean isBehindSearchSheet(View v)
@@ -491,7 +467,7 @@ public class MapButtonsController extends Fragment
     super.onResume();
     if (mMapButtonsViewModel.getLayoutMode().getValue() == LayoutMode.navigation)
       mSearchWheel.onResume();
-    updateMenuBadge();
+    updateMenuBadge(TrackRecorder.nativeIsTrackRecordingEnabled());
     updateLayerButton();
     updateHelpButtonIcon();
   }

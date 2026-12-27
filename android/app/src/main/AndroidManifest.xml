@@ -543,6 +543,7 @@
       </intent-filter>
     </service>
 
+    <!-- Recording must continue when the user swipes the app away from Recents (#11840). -->
     <service android:name=".location.TrackRecordingService"
       android:foregroundServiceType="location"
       android:exported="false"

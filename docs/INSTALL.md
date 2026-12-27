@@ -474,6 +474,7 @@ There is a matrix of different build variants:
   - `Debug` is a debug version with all checks enabled.
   - `Beta` is a manual pre-release build for testing.
   - `Release` is a fully optimized version for app stores.
+  - `Profileable` is a release-like build for performance and battery profiling.
 
 - _Flavor_:
   - `Web` is a light APK without any bundled maps.
@@ -482,8 +483,10 @@ There is a matrix of different build variants:
   - ...and other flavors like `Huawei`.
 
 You can choose a build variant in Android Studio's "Build > Select Build Variant..." menu. There you can also choose a target architecture (Active ABI) like _x86_64_ (for e.g. emulator) or _arm64-v8a_ (many modern devices).
-In order to build the "googleBeta" variant, you need a special key which only the core developers have. For community members who want to contribute, the best selection is "googleDebug", "fdroidDebug" or "fdroidBeta" depending on the use case.
-The Active ABI can be set to "arm64-v8a".
+
+For development, choose `googleDebug` or `fdroidDebug`. All debug and profileable variants use the included debug keystore.
+
+All beta and release variants, including `fdroidBeta`, use release signing. To sign your own builds, define `ext.spropStoreFile` (absolute path or relative to `android/app`), `ext.spropStorePassword`, `ext.spropKeyAlias` and `ext.spropKeyPassword` in the local Gradle script `android/app/secure.properties`. Keep your keystore and credentials out of version control.
 
 To build and run the app in the emulator or on a hardware device use a "Run > Run (android)" menu item or press the Play / Debug button on the top right of the IDE.
 
@@ -575,7 +578,7 @@ To build, install and run e.g. a _Web Debug_ version on your device/emulator:
 ./gradlew runWebDebug
 ```
 
-Or to compile a redistributable _Fdroid Beta_ APK for testing:
+With release signing configured, compile an _Fdroid Beta_ APK for testing:
 
 ```bash
 ./gradlew assembleFdroidBeta

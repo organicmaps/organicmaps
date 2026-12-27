@@ -79,10 +79,17 @@ public class OnmapDownloaderTest
       verify(wheel, times(3)).setProgress(48);
       assertEquals(50, country.downloadedBytes);
       assertEquals(100, country.bytesToDownload);
+      country.status = CountryItem.STATUS_ENQUEUED;
+      viewport.onCurrentCountryChanged(country.id);
+      verify(wheel).setPending(true);
+      country.status = CountryItem.STATUS_APPLYING;
+      viewport.onCurrentCountryChanged(country.id);
+      verify(wheel, times(4)).setProgress(48);
+
       country.present = true;
       storage.onStatusChanged(List.of(
           new MapManager.StorageCallbackData(country.id, CountryItem.STATUS_PROGRESS, CountryItem.ERROR_NONE, true)));
-      maps.verify(() -> MapManager.getOverallProgressBytes(any(String[].class)), times(2));
+      maps.verify(() -> MapManager.getOverallProgressBytes(any(String[].class)), times(4));
     }
   }
 }

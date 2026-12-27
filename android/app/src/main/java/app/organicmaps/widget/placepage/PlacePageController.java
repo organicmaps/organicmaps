@@ -469,7 +469,6 @@ public class PlacePageController
   {
     mPreviewHeight = previewHeight;
     mFrameHeight = frameHeight;
-    mViewModel.setPlacePageWidth(mPlacePage.getWidth());
     // Make sure to update the peek height on the UI thread to prevent weird animation jumps
     // TODO(AB): Investigate if this post is still necessary.
     mPlacePage.post(() -> {

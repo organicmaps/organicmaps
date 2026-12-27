@@ -86,10 +86,6 @@ final class DownloaderInsetsListener implements OnApplyWindowInsetsListener
     mRecyclerView.setPadding(mRecyclerView.getPaddingLeft(), mRecyclerView.getPaddingTop(),
                              mRecyclerView.getPaddingRight(), bottomInset);
 
-    final ViewGroup.MarginLayoutParams layoutParams = (ViewGroup.MarginLayoutParams) mRecyclerView.getLayoutParams();
-    layoutParams.rightMargin = insets.right;
-    layoutParams.leftMargin = insets.left;
-
-    mRecyclerView.requestLayout();
+    WindowInsetUtils.updateScrollableViewMargins(mRecyclerView, insets);
   }
 }

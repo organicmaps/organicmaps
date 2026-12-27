@@ -76,7 +76,6 @@ import app.organicmaps.widget.ArrowView;
 import app.organicmaps.widget.placepage.sections.PlacePageLinksFragment;
 import app.organicmaps.widget.placepage.sections.PlacePageNotesFragment;
 import app.organicmaps.widget.placepage.sections.PlacePageOpeningHoursFragment;
-import app.organicmaps.widget.placepage.sections.PlacePagePhoneFragment;
 import app.organicmaps.widget.placepage.sections.PlacePageProductsFragment;
 import app.organicmaps.widget.placepage.sections.PlacePageTrackFragment;
 import app.organicmaps.widget.placepage.sections.PlacePageTrackRecordingFragment;
@@ -98,7 +97,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   private static final String TRACK_RECORDING_FRAGMENT_TAG = "TRACK_RECORDING_FRAGMENT_TAG";
   private static final String PRODUCTS_FRAGMENT_TAG = "PRODUCTS_FRAGMENT_TAG";
   private static final String WIKIPEDIA_FRAGMENT_TAG = "WIKIPEDIA_FRAGMENT_TAG";
-  private static final String PHONE_FRAGMENT_TAG = "PHONE_FRAGMENT_TAG";
   private static final String OPENING_HOURS_FRAGMENT_TAG = "OPENING_HOURS_FRAGMENT_TAG";
   private static final String LINKS_FRAGMENT_TAG = "LINKS_FRAGMENT_TAG";
   private static final String TRACK_SHARE_MENU_ID = "TRACK_SHARE_MENU_ID";
@@ -234,11 +232,10 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
       metaLayout.setVisibility(GONE);
   }
 
-  private static boolean isInvalidDownloaderStatus(int status)
+  private static boolean isInvalidDownloaderStatus(CountryItem country)
   {
-    return (status != CountryItem.STATUS_DOWNLOADABLE && status != CountryItem.STATUS_ENQUEUED
-            && status != CountryItem.STATUS_FAILED && status != CountryItem.STATUS_PARTLY
-            && status != CountryItem.STATUS_PROGRESS && status != CountryItem.STATUS_APPLYING);
+    return !country.isDownloadActive() && country.status != CountryItem.STATUS_DOWNLOADABLE
+ && country.status != CountryItem.STATUS_FAILED && country.status != CountryItem.STATUS_PARTLY;
   }
 
   @Nullable
@@ -454,12 +451,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     final String ohStr = mMapObject.getMetadata(Metadata.MetadataType.FMD_OPEN_HOURS);
     updateViewFragment(PlacePageOpeningHoursFragment.class, OPENING_HOURS_FRAGMENT_TAG,
                        R.id.place_page_opening_hours_fragment, !TextUtils.isEmpty(ohStr));
-  }
-
-  private void updatePhoneView()
-  {
-    updateViewFragment(PlacePagePhoneFragment.class, PHONE_FRAGMENT_TAG, R.id.place_page_phone_fragment,
-                       mMapObject.hasPhoneNumber());
   }
 
   private void updateNotesView()
@@ -753,7 +744,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     updateProductsView();
     updateWikipediaView();
     updateNotesView();
-    updatePhoneView();
     updateTrackView();
     updateTrackRecordingView();
   }
@@ -1050,11 +1040,11 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
 
   private void updateDownloader(CountryItem country)
   {
-    if (isInvalidDownloaderStatus(country.status))
+    if (isInvalidDownloaderStatus(country))
     {
       if (mStorageCallbackSlot != 0)
         UiThread.runLater(() -> {
-          if (mCurrentCountry == country && isInvalidDownloaderStatus(country.status))
+          if (mCurrentCountry == country && isInvalidDownloaderStatus(country))
             detachCountry();
         });
       return;
@@ -1083,7 +1073,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   private void attachCountry(String country)
   {
     CountryItem map = CountryItem.fill(country);
-    if (isInvalidDownloaderStatus(map.status))
+    if (isInvalidDownloaderStatus(map))
       return;
 
     mCurrentCountry = map;
