@@ -525,8 +525,8 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
       if (MapManager.isDownloading())
       {
         new MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
-            .setMessage(UiUtils.joinParagraphs(requireContext(), R.string.downloading_is_active,
-                                               R.string.cant_change_this_setting))
+            .setMessage(UiUtils.formatDialogMessage(requireContext(), R.string.downloading_is_active,
+                                                    R.string.cant_change_this_setting))
             .setPositiveButton(R.string.ok, null)
             .show();
       }

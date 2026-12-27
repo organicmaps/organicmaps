@@ -113,8 +113,8 @@ public class MapManagerHelper
     }
 
     new MaterialAlertDialogBuilder(context, R.style.MwmTheme_AlertDialog)
-        .setMessage(UiUtils.joinParagraphs(context, R.string.download_over_mobile_header,
-                                           R.string.download_over_mobile_message))
+        .setMessage(UiUtils.formatDialogMessage(context, R.string.download_over_mobile_header,
+                                                R.string.download_over_mobile_message))
         .setNegativeButton(R.string.cancel, null)
         .setPositiveButton(R.string.ok,
                            (dlg, which) -> {

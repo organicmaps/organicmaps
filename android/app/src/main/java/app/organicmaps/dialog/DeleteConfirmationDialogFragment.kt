@@ -15,7 +15,7 @@ class DeleteConfirmationDialogFragment : BaseMwmDialogFragment() {
         val args = requireArguments()
         val requestKey = checkNotNull(args.getString(EXTRA_REQUEST_KEY))
         return MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
-            .setMessage(args.getString(EXTRA_TITLE))
+            .setMessage(args.getString(EXTRA_MESSAGE))
             .setPositiveButton(R.string.delete) { _, _ ->
                 parentFragmentManager.setFragmentResult(requestKey, Bundle.EMPTY)
             }
@@ -26,7 +26,7 @@ class DeleteConfirmationDialogFragment : BaseMwmDialogFragment() {
     companion object {
         const val REQUEST_KEY = "DeleteConfirmationResult"
 
-        private const val EXTRA_TITLE = "title"
+        private const val EXTRA_MESSAGE = "message"
         private const val EXTRA_REQUEST_KEY = "requestKey"
         private const val TAG = "DeleteConfirmationDialogFragment"
 
@@ -35,9 +35,9 @@ class DeleteConfirmationDialogFragment : BaseMwmDialogFragment() {
          */
         @JvmStatic
         @JvmOverloads
-        fun showDialog(manager: FragmentManager, title: String, requestKey: String = REQUEST_KEY) {
+        fun showDialog(manager: FragmentManager, message: String, requestKey: String = REQUEST_KEY) {
             DeleteConfirmationDialogFragment().apply {
-                arguments = bundleOf(EXTRA_TITLE to title, EXTRA_REQUEST_KEY to requestKey)
+                arguments = bundleOf(EXTRA_MESSAGE to message, EXTRA_REQUEST_KEY to requestKey)
                 show(manager, TAG)
             }
         }

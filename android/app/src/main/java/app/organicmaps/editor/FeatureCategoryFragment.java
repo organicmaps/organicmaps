@@ -183,9 +183,9 @@ public class FeatureCategoryFragment
   private void showNoteConfirmationDialog(double lat, double lon, String noteText)
   {
     new MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
-        .setMessage(UiUtils.joinParagraphs(requireContext(), R.string.editor_share_to_all_dialog_title,
-                                           R.string.editor_share_to_all_dialog_message_1,
-                                           R.string.editor_share_to_all_dialog_message_2))
+        .setMessage(UiUtils.formatDialogMessage(requireContext(), R.string.editor_share_to_all_dialog_title,
+                                                R.string.editor_share_to_all_dialog_message_1,
+                                                R.string.editor_share_to_all_dialog_message_2))
         .setPositiveButton(android.R.string.ok,
                            (dlg, which) -> {
                              MwmApplication.prefs(requireContext().getApplicationContext())

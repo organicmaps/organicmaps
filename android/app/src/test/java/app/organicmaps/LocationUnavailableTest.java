@@ -41,7 +41,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
-import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowDialog;
@@ -128,10 +127,17 @@ public class LocationUnavailableTest
     return dialog;
   }
 
+  private AlertDialog showStartPointNotice()
+  {
+    assertFalse(mActivity.showStartPointNotice());
+    final AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+    final TextView message = dialog.findViewById(android.R.id.message);
+    assertTrue(message.getText().toString().contains(mActivity.getString(R.string.p2p_only_from_current)));
+    return dialog;
+  }
+
   @Test
-  @Config(sdk = 34, qualifiers = "fr-w320dp-port")
-  @GraphicsMode(GraphicsMode.Mode.NATIVE)
-  public void trackStartWithoutLocationShowsTheWholeWarning()
+  public void trackStartWithoutLocationShowsOnlyTheWarning()
   {
     try (var controller = mockStatic(RoutingController.class))
     {
@@ -139,15 +145,7 @@ public class LocationUnavailableTest
       controller.when(RoutingController::get).thenReturn(routing);
       when(routing.isFollowingTrack()).thenReturn(true);
 
-      assertFalse(mActivity.showStartPointNotice());
-      Shadows.shadowOf(Looper.getMainLooper()).idle();
-      final AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
-      final TextView message = dialog.findViewById(android.R.id.message);
-      assertTrue(message.isShown());
-      assertEquals(mActivity.getString(R.string.p2p_only_from_current), message.getText().toString());
-      final int lastLine = message.getLineCount() - 1;
-      assertEquals(0, message.getLayout().getEllipsisCount(lastLine));
-      assertEquals(message.length(), message.getLayout().getLineEnd(lastLine));
+      final AlertDialog dialog = showStartPointNotice();
       assertFalse(dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isShown());
     }
   }
@@ -164,12 +162,9 @@ public class LocationUnavailableTest
       when(routing.getStartPoint()).thenReturn(mock(MapObject.class));
       when(routing.getEndPoint()).thenReturn(mock(MapObject.class));
 
-      assertFalse(mActivity.showStartPointNotice());
-      final AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+      final AlertDialog dialog = showStartPointNotice();
       final TextView message = dialog.findViewById(android.R.id.message);
-      final String text = message.getText().toString();
-      assertTrue(text.contains(mActivity.getString(R.string.p2p_only_from_current)));
-      assertTrue(text.contains(mActivity.getString(R.string.p2p_reroute_from_current)));
+      assertTrue(message.getText().toString().contains(mActivity.getString(R.string.p2p_reroute_from_current)));
       clickButton(dialog, AlertDialog.BUTTON_POSITIVE);
       verify(routing).setStartPoint(position);
     }

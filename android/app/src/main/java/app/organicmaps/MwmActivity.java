@@ -1546,7 +1546,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     if (Config.isRoutingDisclaimerAccepted())
       return true;
 
-    final String message = UiUtils.joinParagraphs(
+    final CharSequence message = UiUtils.formatDialogMessage(
         this, R.string.dialog_routing_disclaimer_title, R.string.dialog_routing_disclaimer_priority,
         R.string.dialog_routing_disclaimer_precision, R.string.dialog_routing_disclaimer_recommendations,
         R.string.dialog_routing_disclaimer_borders, R.string.dialog_routing_disclaimer_beware);
@@ -1630,7 +1630,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
       builder.setMessage(R.string.p2p_only_from_current);
     else
       builder
-          .setMessage(UiUtils.joinParagraphs(this, R.string.p2p_only_from_current, R.string.p2p_reroute_from_current))
+          .setMessage(
+              UiUtils.formatDialogMessage(this, R.string.p2p_only_from_current, R.string.p2p_reroute_from_current))
           .setNegativeButton(R.string.cancel, null);
 
     dismissAlertDialog();
@@ -1891,8 +1892,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private MaterialAlertDialogBuilder buildLocationDisabledDialog()
   {
     return new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
-        .setMessage(
-            UiUtils.joinParagraphs(this, R.string.enable_location_services, R.string.location_is_disabled_long_text))
+        .setMessage(UiUtils.formatDialogMessage(this, R.string.enable_location_services,
+                                                R.string.location_is_disabled_long_text))
         .setOnDismissListener(dialog -> mLocationErrorDialog = null)
         .setNegativeButton(R.string.close, null);
   }
