@@ -246,6 +246,7 @@ private:
         {{"amenity", "charging_station"}, SearchMarkType::ChargingStation},
         {{"amenity", "charging_station", "bicycle"}, SearchMarkType::ChargingStation},
         {{"amenity", "charging_station", "motorcar"}, SearchMarkType::ChargingStation},
+        {{"amenity", "charging_station", "no_motorcar"}, SearchMarkType::ChargingStation},
         {{"shop", "mall"}, SearchMarkType::Shop},
         {{"shop", "antiques"}, SearchMarkType::Shop},
         {{"shop", "bag"}, SearchMarkType::Shop},

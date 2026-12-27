@@ -15233,7 +15233,7 @@ vi:Trạm sạc|điểm sạc
 zh-Hans:充电站|充电桩|充电
 zh-Hant:充電站|充電樁|充電
 
-amenity-charging_station|@charging_station
+amenity-charging_station|amenity-charging_station-no_motorcar|@charging_station
 th:สถานีชาร์จ
 
 amenity-charging_station-bicycle|@charging_station

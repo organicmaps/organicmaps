@@ -435,6 +435,7 @@ tourism-chalet                                      # icon z14- (also has captio
 
 amenity-charging_station                            # icon z16- (also has caption(optional) z16-)
 amenity-charging_station-bicycle                    # icon z16- (also has caption(optional) z16-)
+amenity-charging_station-no_motorcar                # icon z16- (also has caption(optional) z16-)
 shop-car_repair-tyres                               # icon z15- (also has caption(optional) z15-)
 === 3750
 
@@ -1668,6 +1669,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 
 # amenity-charging_station                          # caption(optional) z16- (also has icon z16-)
 # amenity-charging_station-bicycle                  # caption(optional) z16- (also has icon z16-)
+# amenity-charging_station-no_motorcar              # caption(optional) z16- (also has icon z16-)
 # shop-car_repair-tyres                             # caption(optional) z15- (also has icon z15-)
 # === -6250
 

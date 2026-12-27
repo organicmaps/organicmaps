@@ -525,6 +525,7 @@ natural-beach-sand                                  # caption z15- (also has are
 === 900
 
 amenity-charging_station-bicycle                    # icon z16- (also has caption(optional) z16-)
+amenity-charging_station-no_motorcar                # icon z16- (also has caption(optional) z16-)
 === 850
 
 historic-boundary_stone                             # icon z16- (also has caption(optional) z16-)
@@ -1043,6 +1044,7 @@ entrance-main                                       # icon z18- (also has captio
 # === -9000
 
 # amenity-charging_station-bicycle                  # caption(optional) z16- (also has icon z16-)
+# amenity-charging_station-no_motorcar              # caption(optional) z16- (also has icon z16-)
 # === -9150
 
 # historic-boundary_stone                           # caption(optional) z16- (also has icon z16-)

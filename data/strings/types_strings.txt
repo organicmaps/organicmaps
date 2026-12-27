@@ -2238,7 +2238,7 @@ el = Σταθμός φόρτισης αυτοκινήτων
 es = Estación de carga de automóviles
 et = Autode laadimisjaam
 eu = Autoak kargatzeko geltokia
-fa = ایستگاه شارژ موتور
+fa = ایستگاه شارژ خودرو
 fi = Auton latausasema
 fr = Borne de recharge pour voiture
 gl = Estación de carga de automóbiles
@@ -2270,9 +2270,12 @@ sw = Kituo cha Kuchaji Magari
 th = สถานีชาร์จรถยนต์
 tr = Araç Şarj İstasyonu
 uk = Автомобільна зарядна станція
-vi = Trạm sạc xe máy
+vi = Trạm sạc ô tô
 zh-Hans = 汽车充电站
 zh-Hant = 汽車充電站
+
+[type.amenity.charging_station.no_motorcar]
+ref = type.amenity.charging_station
 
 [type.amenity.childcare]
 en = Nursery
