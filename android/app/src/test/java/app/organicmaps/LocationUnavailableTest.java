@@ -130,10 +130,7 @@ public class LocationUnavailableTest
   private AlertDialog showStartPointNotice()
   {
     assertFalse(mActivity.showStartPointNotice());
-    final AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
-    final TextView message = dialog.findViewById(android.R.id.message);
-    assertTrue(message.getText().toString().contains(mActivity.getString(R.string.p2p_only_from_current)));
-    return dialog;
+    return (AlertDialog) ShadowDialog.getLatestDialog();
   }
 
   @Test
@@ -146,6 +143,8 @@ public class LocationUnavailableTest
       when(routing.isFollowingTrack()).thenReturn(true);
 
       final AlertDialog dialog = showStartPointNotice();
+      final TextView message = dialog.findViewById(android.R.id.message);
+      assertEquals(mActivity.getString(R.string.p2p_only_from_current), message.getText().toString());
       assertFalse(dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isShown());
     }
   }
@@ -164,7 +163,9 @@ public class LocationUnavailableTest
 
       final AlertDialog dialog = showStartPointNotice();
       final TextView message = dialog.findViewById(android.R.id.message);
-      assertTrue(message.getText().toString().contains(mActivity.getString(R.string.p2p_reroute_from_current)));
+      final String text = message.getText().toString();
+      assertTrue(text.contains(mActivity.getString(R.string.p2p_only_from_current)));
+      assertTrue(text.contains(mActivity.getString(R.string.p2p_reroute_from_current)));
       clickButton(dialog, AlertDialog.BUTTON_POSITIVE);
       verify(routing).setStartPoint(position);
     }

@@ -45,7 +45,7 @@ public class RoutingErrorDialogTest
       final var manager = activity.getSupportFragmentManager();
       final var fragment = RoutingErrorDialogFragment.create(manager.getFragmentFactory(), activity,
                                                              ResultCodes.NEED_MORE_MAPS, new String[] {country.id});
-      fragment.requireArguments().putLong("DownloadSize", 140000000L);
+      fragment.requireArguments().putLong(BaseRoutingErrorDialogFragment.EXTRA_DOWNLOAD_SIZE, 140000000L);
       fragment.showNow(manager, "missingMaps");
 
       final View root = fragment.requireDialog().getWindow().getDecorView();
