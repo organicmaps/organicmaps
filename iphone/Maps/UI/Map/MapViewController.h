@@ -32,7 +32,6 @@
 - (void)performAction:(NSString * _Nonnull)action;
 
 - (void)openMenu;
-- (void)closeCurrentView;
 - (void)openSettings;
 - (void)openMapsDownloader:(MWMMapDownloaderMode)mode;
 - (void)openEditor;

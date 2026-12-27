@@ -1189,24 +1189,6 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
     [[UIApplication sharedApplication] openURL:[NSURL URLWithString:backURL] options:@{} completionHandler:nil];
 }
 
-- (void)closeCurrentView
-{
-  if ([_controlsManager dismissBottomMenuIfPresentedAnimated:YES])
-    return;
-
-  if (self.presentedViewController)
-  {
-    [self dismissViewControllerAnimated:YES completion:nil];
-    return;
-  }
-
-  if (self.navigationController.viewControllers.count > 1)
-  {
-    [self.navigationController popViewControllerAnimated:YES];
-    return;
-  }
-}
-
 // MARK: - Track Recording Place Page
 
 - (void)showTrackRecordingPlacePage

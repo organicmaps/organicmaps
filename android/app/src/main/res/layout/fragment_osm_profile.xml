@@ -30,22 +30,12 @@
       android:layout_height="wrap_content"
       android:padding="@dimen/margin_base"
       android:background="?colorPrimary">
-    <ProgressBar
-        android:id="@+id/user_profile_loading"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:indeterminateTint="@color/text_light"
-        android:visibility="invisible"
-        tools:visibility="visible" />
     <LinearLayout
-        android:id="@+id/block_user_info"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:orientation="horizontal">
       <ImageView
-          android:id="@+id/user_profile_image"
           android:layout_width="100dp"
           android:layout_height="match_parent"
           android:importantForAccessibility="no"
@@ -77,7 +67,6 @@
             android:textStyle="bold"
             tools:text="2,000,000" />
         <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/verified_changes_text"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:textSize="@dimen/text_size_body_1"

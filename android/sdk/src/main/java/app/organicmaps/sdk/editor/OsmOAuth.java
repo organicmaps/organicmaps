@@ -1,30 +1,15 @@
 package app.organicmaps.sdk.editor;
 
 import android.content.SharedPreferences;
-import android.graphics.Bitmap;
+import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.Size;
 import androidx.annotation.WorkerThread;
-import androidx.fragment.app.FragmentManager;
-import app.organicmaps.sdk.util.NetworkPolicy;
 
 public final class OsmOAuth
 {
   private OsmOAuth() {}
-
-  public enum AuthType
-  {
-    OSM("OSM"),
-    GOOGLE("Google");
-
-    public final String name;
-
-    AuthType(String name)
-    {
-      this.name = name;
-    }
-  }
 
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
@@ -35,8 +20,6 @@ public final class OsmOAuth
   private static final String PREF_OSM_USERNAME = "OsmUsername";
   private static final String PREF_OSM_CHANGESETS_COUNT = "OsmChangesetsCount";
   private static final String PREF_OSM_OAUTH2_TOKEN = "OsmOAuth2Token";
-
-  public static final String URL_PARAM_VERIFIER = "oauth_verifier";
 
   public static void init(@NonNull SharedPreferences prefs)
   {
@@ -68,23 +51,27 @@ public final class OsmOAuth
     return mPrefs.getString(PREF_OSM_USERNAME, "");
   }
 
-  public static Bitmap getProfilePicture()
+  @Keep
+  public record Profile(@NonNull String username, int changesets)
+  {}
+
+  public static synchronized void setAuthorization(@NonNull String token, @Nullable Profile profile)
   {
-    // TODO(HB): load and store image in cache here
-    return null;
+    final SharedPreferences.Editor editor = mPrefs.edit().putString(PREF_OSM_OAUTH2_TOKEN, token);
+    if (profile != null)
+      editor.putString(PREF_OSM_USERNAME, profile.username()).putInt(PREF_OSM_CHANGESETS_COUNT, profile.changesets());
+    else if (!token.equals(getAuthToken()))
+      editor.remove(PREF_OSM_USERNAME).remove(PREF_OSM_CHANGESETS_COUNT);
+    editor.apply();
   }
 
-  public static void setAuthorization(String oauthToken, String username)
-  {
-    mPrefs.edit().putString(PREF_OSM_OAUTH2_TOKEN, oauthToken).putString(PREF_OSM_USERNAME, username).apply();
-  }
-
-  public static void clearAuthorization()
+  public static synchronized void clearAuthorization()
   {
     mPrefs.edit()
         .remove(PREF_OSM_TOKEN)
         .remove(PREF_OSM_SECRET)
         .remove(PREF_OSM_USERNAME)
+        .remove(PREF_OSM_CHANGESETS_COUNT)
         .remove(PREF_OSM_OAUTH2_TOKEN)
         .apply();
   }
@@ -101,20 +88,17 @@ public final class OsmOAuth
     return nativeGetNotesUrl(getUsername());
   }
 
-  /*
-   Returns 5 strings: ServerURL, ClientId, ClientSecret, Scope, RedirectUri
-   */
   @NonNull
   public static native String nativeGetOAuth2Url();
 
-  /**
-   * @param outResult a String array of length 1 where index 0 contains the OAuth2 token on success, or error message on
-   *     failure
-   * @return true if success, false otherwise
-   */
+  public static final int AUTH_SUCCESS = 0;
+  public static final int AUTH_INVALID_CREDENTIALS = 1;
+  public static final int AUTH_NETWORK_ERROR = 2;
+  public static final int AUTH_FAILURE = 3;
+
+  /** Returns an AUTH_* result and writes the token to outToken[0] only on success. */
   @WorkerThread
-  public static native boolean nativeAuthWithPassword(String login, String password,
-                                                      @NonNull @Size(1) String[] outResult);
+  public static native int nativeAuthWithPassword(String login, String password, @NonNull @Size(1) String[] outToken);
 
   /**
    * @return string with OAuth2 token
@@ -125,42 +109,35 @@ public final class OsmOAuth
 
   @WorkerThread
   @Nullable
-  public static native String nativeGetOsmUsername(String oauthToken);
+  public static native Profile nativeGetOsmProfile(@NonNull String token);
 
-  @WorkerThread
-  @Nullable
-  public static native String nativeGetOsmProfilePictureUrl(String oauthToken);
-
-  @WorkerThread
   @NonNull
   public static native String nativeGetHistoryUrl(String user);
 
-  @WorkerThread
   @NonNull
   public static native String nativeGetNotesUrl(String user);
 
-  /**
-   * @return < 0 if failed to get changesets count.
-   */
-  @WorkerThread
-  private static native int nativeGetOsmChangesetsCount(String oauthToken);
-
-  @WorkerThread
-  public static int getOsmChangesetsCount(@NonNull NetworkPolicy.DialogPresenter dialogPresenter,
-                                          @NonNull FragmentManager fm)
+  public static int getCachedChangesetsCount()
   {
-    final int[] editsCount = {-1};
-    NetworkPolicy.checkNetworkPolicy(dialogPresenter, fm, policy -> {
-      if (!policy.canUseNetwork())
-        return;
+    return mPrefs.getInt(PREF_OSM_CHANGESETS_COUNT, 0);
+  }
 
-      final String token = getAuthToken();
-      editsCount[0] = OsmOAuth.nativeGetOsmChangesetsCount(token);
-    });
-    if (editsCount[0] < 0)
-      return mPrefs.getInt(PREF_OSM_CHANGESETS_COUNT, 0);
+  @WorkerThread
+  public static boolean refreshProfile(@NonNull String token)
+  {
+    // Logout can happen while waiting for the worker or while the request is in flight.
+    if (!token.equals(getAuthToken()))
+      return false;
+    final Profile profile = nativeGetOsmProfile(token);
+    if (profile == null)
+      return false;
 
-    mPrefs.edit().putInt(PREF_OSM_CHANGESETS_COUNT, editsCount[0]).apply();
-    return editsCount[0];
+    synchronized (OsmOAuth.class)
+    {
+      if (!token.equals(getAuthToken()))
+        return false;
+      setAuthorization(token, profile);
+      return true;
+    }
   }
 }

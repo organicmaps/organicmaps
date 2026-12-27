@@ -2,4 +2,6 @@
 
 @interface MWMAuthorizationOSMLoginViewController : MWMViewController
 
+- (void)closeAfterLogin;
+
 @end

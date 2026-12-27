@@ -1,7 +1,10 @@
 #import "MapsAppDelegate.h"
 
 #import "EAGLView.h"
+#import "MWMAlertViewController.h"
 #import "MWMAuthorizationCommon.h"
+#import "MWMAuthorizationLoginViewController.h"
+#import "MWMAuthorizationOSMLoginViewController.h"
 #import "MWMCoreRouterType.h"
 #import "MWMFrameworkListener.h"
 #import "MWMFrameworkObservers.h"
@@ -80,7 +83,27 @@ using namespace osm_auth_ios;
 
 - (void)completeOAuth2Authorization
 {
-  AuthorizationStoreCredentialsWithOauth2Code(GetFramework().GetParsedOAuth2Code());
+  __weak UIViewController * weakLogin = self.mainNavigationController.topViewController;
+  AuthorizationStoreCredentialsWithOauth2Code(GetFramework().GetParsedOAuth2Code(), ^(BOOL success) {
+    if (!success)
+    {
+      [[MWMAlertViewController activeAlertController] presentInfoAlert:L(@"osm_account") text:L(@"osm_login_failed")];
+      return;
+    }
+    [self dismissOSMLoginFrom:weakLogin];
+  });
+}
+
+- (void)dismissOSMLoginFrom:(UIViewController *)login
+{
+  UINavigationController * navigation = self.mainNavigationController;
+  UIViewController * top = navigation.topViewController;
+  // A password form is obsolete even if opened during the browser exchange.
+  if ([top isKindOfClass:MWMAuthorizationOSMLoginViewController.class])
+    [(MWMAuthorizationOSMLoginViewController *)top closeAfterLogin];
+  else if (top == login && [top isKindOfClass:MWMAuthorizationLoginViewController.class] &&
+           !navigation.presentedViewController)
+    [navigation popViewControllerAnimated:YES];
 }
 
 - (BOOL)isDrapeEngineCreated

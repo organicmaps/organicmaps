@@ -120,8 +120,6 @@
   }
 
   private func handleDeepLink(url: URL) -> Bool {
-    LOG(.info, "handleDeepLink: \(url)")
-
     var url = url
     if #available(iOS 18.4, *), let omURL = GeoNavigationToOMURLConverter.convert(url) {
       LOG(.info, "Default navigation app link is converted from \(url) to \(omURL)")
@@ -178,7 +176,6 @@
       return false
     case .oAuth2:
       MapsAppDelegate.theApp().completeOAuth2Authorization()
-      MapsAppDelegate.theApp().mapViewController.closeCurrentView()
       return true
     case .incorrect:
       // Invalid URL or API parameters.

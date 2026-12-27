@@ -1,26 +1,21 @@
 package app.organicmaps.editor;
 
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.fragment.app.FragmentManager;
 import app.organicmaps.R;
 import app.organicmaps.base.BaseMwmToolbarFragment;
 import app.organicmaps.sdk.editor.OsmOAuth;
 import app.organicmaps.sdk.util.NetworkPolicy;
 import app.organicmaps.sdk.util.concurrency.ThreadPool;
 import app.organicmaps.sdk.util.concurrency.UiThread;
-import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
 import app.organicmaps.util.WindowInsetUtils;
 import app.organicmaps.widget.StackedButtonDialogFragment;
@@ -29,30 +24,6 @@ import java.text.NumberFormat;
 
 public class ProfileFragment extends BaseMwmToolbarFragment
 {
-  @NonNull
-  private static final NetworkPolicy.DialogPresenter mDialogPresenter = new NetworkPolicy.DialogPresenter() {
-    @Override
-    public void showDialogIfNeeded(@NonNull FragmentManager fragmentManager,
-                                   @NonNull NetworkPolicy.NetworkPolicyListener listener, @NonNull NetworkPolicy policy,
-                                   boolean isToday)
-    {
-      StackedButtonDialogFragment.showDialogIfNeeded(fragmentManager, listener, policy, isToday);
-    }
-
-    @Override
-    public void showDialog(@NonNull FragmentManager fragmentManager,
-                           @NonNull NetworkPolicy.NetworkPolicyListener listener)
-    {
-      StackedButtonDialogFragment.showDialog(fragmentManager, listener);
-    }
-  };
-
-  private View mUserInfoBlock;
-  private TextView mEditsSent;
-  private TextView mProfileName;
-  private ImageView mProfileImage;
-  private ProgressBar mProfileInfoLoading;
-
   @Nullable
   @Override
   public View onCreateView(LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState)
@@ -73,11 +44,6 @@ public class ProfileFragment extends BaseMwmToolbarFragment
   {
     View logoutButton = getToolbarController().getToolbar().findViewById(R.id.logout);
     logoutButton.setOnClickListener((v) -> logout());
-    mUserInfoBlock = view.findViewById(R.id.block_user_info);
-    mProfileInfoLoading = view.findViewById(R.id.user_profile_loading);
-    mEditsSent = mUserInfoBlock.findViewById(R.id.user_sent_edits);
-    mProfileName = mUserInfoBlock.findViewById(R.id.user_profile_name);
-    mProfileImage = mUserInfoBlock.findViewById(R.id.user_profile_image);
     view.findViewById(R.id.about_osm)
         .setOnClickListener((v) -> Utils.openUrl(requireActivity(), getString(R.string.osm_wiki_about_url)));
     view.findViewById(R.id.osm_history)
@@ -93,42 +59,43 @@ public class ProfileFragment extends BaseMwmToolbarFragment
 
   private void refreshViews()
   {
-    if (OsmOAuth.isAuthorized())
-    {
-      if (mEditsSent.getText().length() == 0)
-      {
-        UiUtils.show(mProfileInfoLoading);
-        UiUtils.hide(mUserInfoBlock);
-      }
-      final FragmentManager fm = getParentFragmentManager();
-      // Update the number of uploaded changesets from OSM.
-      ThreadPool.getWorker().execute(() -> {
-        final int profileEditCount = OsmOAuth.getOsmChangesetsCount(mDialogPresenter, fm);
-        final String profileUsername = OsmOAuth.getUsername();
-        final Bitmap profilePicture = OsmOAuth.getProfilePicture();
-
-        UiThread.run(() -> {
-          mEditsSent.setText(NumberFormat.getInstance().format(profileEditCount));
-          mProfileName.setText(profileUsername);
-
-          // Use generic image if user has no profile picture or it failed to load.
-          if (profilePicture != null)
-            mProfileImage.setImageBitmap(profilePicture);
-          else
-            mProfileImage.setImageResource(R.drawable.profile_generic);
-
-          UiUtils.show(mUserInfoBlock);
-          UiUtils.hide(mProfileInfoLoading);
-        });
-      });
-    }
-    else
+    if (!OsmOAuth.isAuthorized())
     {
       Intent intent = new Intent(requireContext(), OsmLoginActivity.class);
       intent.putExtra(ProfileActivity.EXTRA_REDIRECT_TO_PROFILE, true);
       startActivity(intent);
       requireActivity().finish();
+      return;
     }
+
+    final View view = requireView();
+    showCachedProfile(view);
+    final String token = OsmOAuth.getAuthToken();
+    NetworkPolicy.checkNetworkPolicy(StackedButtonDialogFragment::showDialog, getParentFragmentManager(), allowed -> {
+      if (!allowed || getView() != view)
+        return;
+
+      ThreadPool.getWorker().execute(() -> {
+        if (!OsmOAuth.refreshProfile(token))
+          return;
+        UiThread.run(() -> {
+          if (getView() == view && token.equals(OsmOAuth.getAuthToken()))
+            showCachedProfile(view);
+        });
+      });
+    });
+  }
+
+  private static void showCachedProfile(@NonNull View view)
+  {
+    final TextView name = view.findViewById(R.id.user_profile_name);
+    final TextView editsSent = view.findViewById(R.id.user_sent_edits);
+    final String username = OsmOAuth.getUsername();
+    name.setText(username);
+    view.findViewById(R.id.osm_history).setEnabled(!username.isEmpty());
+    view.findViewById(R.id.osm_notes).setEnabled(!username.isEmpty());
+    editsSent.setText(username.isEmpty() ? "—"
+                                         : NumberFormat.getInstance().format(OsmOAuth.getCachedChangesetsCount()));
   }
 
   private void logout()
