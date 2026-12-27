@@ -22,9 +22,7 @@ bool IsDownloadFailed(Status status)
 
 bool IsEnoughSpaceForDownload(MwmSize mwmSize)
 {
-  MwmSize constexpr kDownloadSpaceReserve = 10 * 1024 * 1024;
-  return GetPlatform().GetWritableStorageStatus(mwmSize + kDownloadSpaceReserve) ==
-         Platform::TStorageStatus::STORAGE_OK;
+  return GetPlatform().GetWritableStorageStatus(mwmSize + kMapStorageReserve) == Platform::TStorageStatus::STORAGE_OK;
 }
 
 bool IsEnoughSpaceForDownload(CountryId const & countryId, Storage const & storage)
