@@ -8,25 +8,13 @@
 
 namespace storage
 {
-/// This class keeps all the information about a country in country tree (CountryTree).
-/// It is guaranteed that every node represent a unique region has a unique |m_name| in country
-/// tree.
-/// If several nodes have the same |m_name| they represent the same region.
-/// It happends in case of disputed territories.
-/// That means that
-/// * if several leaf nodes have the same |m_name| one mwm file corresponds
-/// to all of them
-/// * if several expandable (not leaf) nodes have the same |m_name|
-/// the same hierarchy, the same set of mwm files and the same attributes correspond to all of them.
-/// So in most cases it's enough to find the first inclusion of |Country| in country tree.
+/// Nodes sharing a country ID represent the same map or group under different parents.
+/// File and subtree lookups can use any occurrence. Parent lookups need all occurrences.
 class Country
 {
 public:
   Country() = default;
-  explicit Country(CountryId const & name, CountryId const & parent = kInvalidCountryId)
-    : m_name(name)
-    , m_parent(parent)
-  {}
+  explicit Country(CountryId const & name) : m_name(name) {}
 
   void SetFile(platform::CountryFile && file)
   {
@@ -43,21 +31,13 @@ public:
 
   platform::CountryFile const & GetFile() const { return m_file; }
   CountryId const & Name() const { return m_name; }
-  CountryId const & GetParent() const { return m_parent; }
 
 private:
-  /// Name in the country node tree. In single mwm case it's a country id.
   CountryId m_name;
-  /// Country id of parent of m_name in country tree. m_parent == kInvalidCountryId for the root.
-  CountryId m_parent;
-  /// |m_file| is a CountryFile of mwm with id == |m_name|.
-  /// if |m_name| is node id of a group of mwms, |m_file| is empty.
+  /// Empty for groups.
   platform::CountryFile m_file;
-  /// The number of descendant mwm files of |m_name|. Only files (leaves in tree) are counted.
-  /// If |m_name| is a mwm file name |m_childrenNumber| == 1.
+  /// A leaf counts its own map and file size.
   MwmCounter m_subtreeMwmNumber = 0;
-  /// Size of descendant mwm files of |m_name|.
-  /// If |m_name| is a mwm file name |m_subtreeMwmSizeBytes| is equal to size of the mwm.
   MwmSize m_subtreeMwmSizeBytes = 0;
 };
 }  // namespace storage

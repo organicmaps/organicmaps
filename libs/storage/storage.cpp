@@ -76,13 +76,6 @@ void DeleteFromDiskWithIndexes(LocalCountryFile const & localFile, MapFileType t
   localFile.DeleteFromDisk(type);
 }
 
-CountryTree::Node const & LeafNodeFromCountryId(CountryTree const & root, CountryId const & countryId)
-{
-  CountryTree::Node const * node = root.FindFirstLeaf(countryId);
-  CHECK(node, ("Node with id =", countryId, "not found in country tree as a leaf."));
-  return *node;
-}
-
 bool HasDownloadedFile(std::string const & readyFilePath, MapFileType type)
 {
   // Downloaded diffs can have either .diff or .diff.ready extension.
@@ -1253,18 +1246,6 @@ size_t Storage::GetDownloadedFilesCount() const
   return m_localFiles.size();
 }
 
-Country const & Storage::CountryLeafByCountryId(CountryId const & countryId) const
-{
-  return LeafNodeFromCountryId(m_countries, countryId).Value();
-}
-
-Country const & Storage::CountryByCountryId(CountryId const & countryId) const
-{
-  CountryTree::Node const * node = m_countries.FindFirst(countryId);
-  CHECK(node, ("Node with id =", countryId, "not found in country tree."));
-  return node->Value();
-}
-
 bool Storage::IsNode(CountryId const & countryId) const
 {
   if (!IsCountryIdValid(countryId))
@@ -1277,7 +1258,7 @@ bool Storage::IsLeaf(CountryId const & countryId) const
   if (!IsCountryIdValid(countryId))
     return false;
   CountryTree::Node const * const node = m_countries.FindFirst(countryId);
-  return node != nullptr && node->ChildrenCount() == 0;
+  return node && node->IsLeaf();
 }
 
 bool Storage::IsInnerNode(CountryId const & countryId) const
@@ -1285,7 +1266,7 @@ bool Storage::IsInnerNode(CountryId const & countryId) const
   if (!IsCountryIdValid(countryId))
     return false;
   CountryTree::Node const * const node = m_countries.FindFirst(countryId);
-  return node != nullptr && node->ChildrenCount() != 0;
+  return node && !node->IsLeaf();
 }
 
 LocalAndRemoteSize Storage::CountrySizeInBytes(CountryId const & countryId) const
@@ -1306,7 +1287,9 @@ LocalAndRemoteSize Storage::CountrySizeInBytes(CountryId const & countryId) cons
 
 CountryFile const & Storage::GetCountryFile(CountryId const & countryId) const
 {
-  return CountryLeafByCountryId(countryId).GetFile();
+  auto const * node = m_countries.FindFirst(countryId);
+  CHECK(node && node->IsLeaf(), ("Expected a map in the country tree", countryId));
+  return node->Value().GetFile();
 }
 
 LocalFilePtr Storage::GetLatestLocalFile(CountryId const & countryId) const
@@ -1943,19 +1926,6 @@ void Storage::OnMapDownloadFinished(CountryId const & countryId, DownloadStatus 
   m_justDownloaded[countryId] = static_cast<int64_t>(downloadSize);
   RegisterDownloadedFiles(countryId, type);
 }
-
-/*
-void Storage::GetOutdatedCountries(vector<Country const *> & countries) const
-{
-  for (auto const & p : m_localFiles)
-  {
-    CountryId const & countryId = p.first;
-    LocalFilePtr file = GetLatestLocalFile(countryId);
-    if (file && file->GetVersion() != m_currentVersion && !IsWorldCountryID(countryId))
-      countries.push_back(&CountryLeafByCountryId(countryId));
-  }
-}
-*/
 
 bool Storage::IsCountryInQueue(CountryId const & countryId) const
 {
@@ -2737,9 +2707,6 @@ void Storage::GetNodeAttrs(CountryId const & countryId, NodeAttrs & nodeAttrs) c
   m_countries.Find(countryId, nodes);
   CHECK(!nodes.empty(), (countryId));
 
-  // If nodes.size() > 1 countryId corresponds to a disputed territories.
-  // In that case it's guaranteed that most of attributes are equal for
-  // each element of nodes. See Country class description for further details.
   CountryTree::Node const * const node = nodes[0];
 
   Country const & nodeValue = node->Value();
@@ -2827,12 +2794,9 @@ void Storage::GetNodeAttrs(CountryId const & countryId, NodeAttrs & nodeAttrs) c
   nodeAttrs.m_parentInfo.reserve(nodes.size());
   for (auto const & n : nodes)
   {
-    Country const & nValue = n->Value();
     CountryIdAndName countryIdAndName;
-    countryIdAndName.m_id = nValue.GetParent();
-    if (countryIdAndName.m_id.empty())  // The root case.
-      countryIdAndName.m_localName = std::string();
-    else
+    countryIdAndName.m_id = n->ParentId();
+    if (n->HasParent())
       countryIdAndName.m_localName = m_countryNameGetter(countryIdAndName.m_id);
     nodeAttrs.m_parentInfo.emplace_back(std::move(countryIdAndName));
   }
@@ -2840,7 +2804,7 @@ void Storage::GetNodeAttrs(CountryId const & countryId, NodeAttrs & nodeAttrs) c
   nodeAttrs.m_topmostParentInfo.clear();
   ForEachAncestorExceptForTheRoot(nodes, [&](CountryId const & ancestorId, CountryTree::Node const & node)
   {
-    if (node.Value().GetParent() == GetRootId())
+    if (node.Parent().IsRoot())
       nodeAttrs.m_topmostParentInfo.push_back({ancestorId, m_countryNameGetter(ancestorId)});
   });
 }
@@ -2888,7 +2852,7 @@ downloader::Progress Storage::GetMapProgress(CountryId const & countryId, Queued
   }
   if (includeInstalled && CountryStatusEx(countryId) == Status::OnDisk)
   {
-    auto const size = static_cast<int64_t>(CountryLeafByCountryId(countryId).GetSubtreeMwmSizeBytes());
+    auto const size = static_cast<int64_t>(GetCountryFile(countryId).GetRemoteSize());
     return {size, size};
   }
   return {};
@@ -3200,7 +3164,7 @@ CountryId Storage::GetParentIdFor(CountryId const & countryId) const
     return {};
   }
 
-  return nodes[0]->Value().GetParent();
+  return nodes[0]->ParentId();
 }
 
 CountryId Storage::GetTopmostParentFor(CountryId const & countryId) const

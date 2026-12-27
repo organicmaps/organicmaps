@@ -24,8 +24,8 @@ class FeatureType;
 
 namespace storage
 {
-// This class allows users to get information about country by point or by name.
-class CountryInfoGetterBase
+// Thread-safe country lookup by point or name.
+class CountryInfoGetter
 {
 public:
   // Identifier of a region (index in m_countries array).
@@ -33,7 +33,7 @@ public:
   using RegionIdVec = std::vector<RegionId>;
   static RegionId constexpr kInvalidId = std::numeric_limits<RegionId>::max();
 
-  virtual ~CountryInfoGetterBase() = default;
+  virtual ~CountryInfoGetter() = default;
 
   // Returns country file name without an extension for a country |pt|
   // belongs to. If there is no such country, returns an empty
@@ -59,21 +59,6 @@ public:
         fn(id);
   }
 
-protected:
-  // Returns identifier of the first country containing |pt| or |kInvalidId| if there is none.
-  RegionId FindFirstCountry(m2::PointD const & pt) const;
-
-  // Returns true when |pt| belongs to the country identified by |id|.
-  virtual bool BelongsToRegion(m2::PointD const & pt, RegionId id) const = 0;
-
-  // List of all known countries. Index in this vector is a RegionId.
-  std::vector<CountryDef> m_countries;
-};
-
-// *NOTE* This class is thread-safe.
-class CountryInfoGetter : public CountryInfoGetterBase
-{
-public:
   // Returns vector of countries file names without extension for
   // countries belonging to |rect|. When |rough| is equal to true, the
   // method is much faster but the result is less precise.
@@ -92,17 +77,9 @@ public:
   // Fills info for the country by id.
   void GetRegionInfo(CountryId const & countryId, CountryInfo & info) const;
 
-  /// @note These bounds may extend beyond the canonical longitude range.
-  /// @see CountryDef::IsIntersectOrInside.
-  /// @todo Review all usages.
-  /// @{
-  // Calculates the limit rect for all countries whose names start with |prefix|.
-  m2::RectD CalcLimitRect(std::string const & prefix) const;
-
-  // Returns the Mercator bounds for a leaf country, or FullRect() if its name is absent
-  // from the border index, including World files and obsolete country names.
+  /// Leaf bounds may extend beyond the canonical longitude range.
+  /// World files and obsolete countries missing from the border index use FullRect().
   m2::RectD GetLimitRectForLeaf(CountryId const & leafCountryId) const;
-  /// @}
 
   // Returns identifiers for all regions matching to |affiliation|.
   virtual void GetMatchedRegions(std::string const & affiliation, RegionIdVec & regions) const;
@@ -115,9 +92,11 @@ public:
 protected:
   CountryInfoGetter() = default;
 
-  // Invokes |toDo| on each country whose name starts with |prefix|.
-  template <class ToDo>
-  void ForEachCountry(std::string const & prefix, ToDo && toDo) const;
+  // Returns identifier of the first country containing |pt| or |kInvalidId| if there is none.
+  RegionId FindFirstCountry(m2::PointD const & pt) const;
+
+  // Returns true when |pt| belongs to the country identified by |id|.
+  virtual bool BelongsToRegion(m2::PointD const & pt, RegionId id) const = 0;
 
   // Clears regions cache.
   virtual void ClearCachesImpl() const = 0;
@@ -128,9 +107,8 @@ protected:
   // Returns true when the distance from |pt| to country identified by |id| is less than |distance|.
   virtual bool IsCloseEnough(RegionId id, m2::PointD const & pt, double distance) const = 0;
 
-  // @TODO(bykoianko): consider getting rid of m_countryIndex.
-  // Maps all leaf country id (file names) to their indices in m_countries.
-  /// @todo If m_countries will be sorted by name, we can remove this map and make O(log) search by CountryId.
+  std::vector<CountryDef> m_countries;
+  // Leaf country IDs (file names) to indices in m_countries.
   std::unordered_map<CountryId, RegionId> m_countryIndex;
 
   Affiliations const * m_affiliations = nullptr;

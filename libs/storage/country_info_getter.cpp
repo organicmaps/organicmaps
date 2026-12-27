@@ -15,14 +15,14 @@
 namespace storage
 {
 
-// CountryInfoGetterBase ---------------------------------------------------------------------------
-CountryId CountryInfoGetterBase::GetRegionCountryId(m2::PointD const & pt) const
+// CountryInfoGetter -------------------------------------------------------------------------------
+CountryId CountryInfoGetter::GetRegionCountryId(m2::PointD const & pt) const
 {
   RegionId const id = FindFirstCountry(pt);
   return id == kInvalidId ? kInvalidCountryId : m_countries[id].m_countryId;
 }
 
-bool CountryInfoGetterBase::BelongsToAnyRegion(m2::PointD const & pt, RegionIdVec const & regions) const
+bool CountryInfoGetter::BelongsToAnyRegion(m2::PointD const & pt, RegionIdVec const & regions) const
 {
   m2::PointD const wrapped(mercator::WrapX(pt.x), pt.y);
   for (auto const & id : regions)
@@ -31,7 +31,7 @@ bool CountryInfoGetterBase::BelongsToAnyRegion(m2::PointD const & pt, RegionIdVe
   return false;
 }
 
-bool CountryInfoGetterBase::BelongsToAnyRegion(CountryId const & countryId, RegionIdVec const & regions) const
+bool CountryInfoGetter::BelongsToAnyRegion(CountryId const & countryId, RegionIdVec const & regions) const
 {
   for (auto const & id : regions)
     if (m_countries[id].m_countryId == countryId)
@@ -39,15 +39,13 @@ bool CountryInfoGetterBase::BelongsToAnyRegion(CountryId const & countryId, Regi
   return false;
 }
 
-CountryInfoGetterBase::RegionId CountryInfoGetterBase::GetRegionId(CountryId const & countryId) const
+CountryInfoGetter::RegionId CountryInfoGetter::GetRegionId(CountryId const & countryId) const
 {
-  for (size_t id = 0; id < m_countries.size(); ++id)
-    if (m_countries[id].m_countryId == countryId)
-      return id;
-  return kInvalidId;
+  auto const it = m_countryIndex.find(countryId);
+  return it == m_countryIndex.end() ? kInvalidId : it->second;
 }
 
-CountryInfoGetterBase::RegionId CountryInfoGetterBase::FindFirstCountry(m2::PointD const & pt) const
+CountryInfoGetter::RegionId CountryInfoGetter::FindFirstCountry(m2::PointD const & pt) const
 {
   m2::PointD const wrapped(mercator::WrapX(pt.x), pt.y);
   for (size_t id = 0; id < m_countries.size(); ++id)
@@ -57,7 +55,6 @@ CountryInfoGetterBase::RegionId CountryInfoGetterBase::FindFirstCountry(m2::Poin
   return kInvalidId;
 }
 
-// CountryInfoGetter -------------------------------------------------------------------------------
 std::vector<CountryId> CountryInfoGetter::GetRegionsCountryIdByRect(m2::RectD rect, bool rough) const
 {
   // Wrap input rect into canonical range for further IsIntersectOrInside and IsIntersectedByRegion calls
@@ -103,23 +100,16 @@ void CountryInfoGetter::GetRegionInfo(CountryId const & countryId, CountryInfo &
   CountryInfo::FileName2FullName(info.m_name);
 }
 
-m2::RectD CountryInfoGetter::CalcLimitRect(std::string const & prefix) const
-{
-  m2::RectD rect;
-  ForEachCountry(prefix, [&rect](CountryDef const & c) { rect.Add(c.m_rect); });
-  return rect;
-}
-
 m2::RectD CountryInfoGetter::GetLimitRectForLeaf(CountryId const & leafCountryId) const
 {
-  auto const it = m_countryIndex.find(leafCountryId);
-  if (it == m_countryIndex.end())
+  auto const id = GetRegionId(leafCountryId);
+  if (id == kInvalidId)
   {
     // World files and obsolete country names may be absent from the current border index.
     return mercator::Bounds::FullRect();
   }
-  ASSERT_LESS(it->second, m_countries.size(), ());
-  return m_countries[it->second].m_rect;
+  ASSERT_LESS(id, m_countries.size(), ());
+  return m_countries[id].m_rect;
 }
 
 void CountryInfoGetter::GetMatchedRegions(std::string const & affiliation, RegionIdVec & regions) const
@@ -139,14 +129,6 @@ void CountryInfoGetter::GetMatchedRegions(std::string const & affiliation, Regio
 void CountryInfoGetter::SetAffiliations(Affiliations const * affiliations)
 {
   m_affiliations = affiliations;
-}
-
-template <class ToDo>
-void CountryInfoGetter::ForEachCountry(std::string const & prefix, ToDo && toDo) const
-{
-  for (auto const & country : m_countries)
-    if (country.m_countryId.starts_with(prefix))
-      toDo(country);
 }
 
 // CountryInfoReader -------------------------------------------------------------------------------
