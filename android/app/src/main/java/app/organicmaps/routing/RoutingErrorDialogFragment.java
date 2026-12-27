@@ -40,8 +40,9 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
         context, MwmApplication.from(context).getLocationHelper(), mResultCode, mMissingMaps.size());
     Pair<String, String> titleMessage = resHolder.getTitleMessage();
 
+    mNeedMoreMaps = ResultCodesHelper.isMoreMapsNeeded(mResultCode);
     TextView titleView = new TextView(context);
-    titleView.setText(titleMessage.first);
+    titleView.setText(mNeedMoreMaps ? getString(R.string.download_maps) : titleMessage.first);
     titleView.setPaddingRelative(Utils.dimen(context, R.dimen.margin_base_plus),
                                  Utils.dimen(context, R.dimen.margin_base), Utils.dimen(context, R.dimen.margin_base),
                                  Utils.dimen(context, R.dimen.margin_half));
@@ -56,7 +57,6 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
     if (ResultCodesHelper.isDownloadable(mResultCode, mMissingMaps.size()))
       builder.setPositiveButton(R.string.download, null);
 
-    mNeedMoreMaps = ResultCodesHelper.isMoreMapsNeeded(mResultCode);
     if (mNeedMoreMaps)
       builder.setNegativeButton(R.string.later, null);
   }

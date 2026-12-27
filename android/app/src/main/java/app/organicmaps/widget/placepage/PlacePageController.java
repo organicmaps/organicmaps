@@ -568,7 +568,7 @@ public class PlacePageController
     dismissAlertDialog();
     final long trackId = track.getTrackId();
     mAlertDialog = new MaterialAlertDialogBuilder(requireContext(), R.style.MwmTheme_AlertDialog)
-                       .setTitle(requireContext().getString(R.string.delete_item_dialog_title, track.getTitle()))
+                       .setMessage(requireContext().getString(R.string.delete_item_dialog_title, track.getTitle()))
                        .setCancelable(true)
                        .setNegativeButton(R.string.cancel, null)
                        .setPositiveButton(R.string.delete,

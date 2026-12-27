@@ -25,8 +25,10 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.appcompat.app.AlertDialog;
 import app.organicmaps.location.TrackRecordingService;
 import app.organicmaps.sdk.Map;
+import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationState;
+import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.log.Logger;
 import app.organicmaps.util.Utils;
 import org.junit.After;
@@ -39,6 +41,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowDialog;
@@ -123,6 +126,53 @@ public class LocationUnavailableTest
     final AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
     assertNotNull("No location recovery dialog", dialog);
     return dialog;
+  }
+
+  @Test
+  @Config(sdk = 34, qualifiers = "fr-w320dp-port")
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  public void trackStartWithoutLocationShowsTheWholeWarning()
+  {
+    try (var controller = mockStatic(RoutingController.class))
+    {
+      final RoutingController routing = mock(RoutingController.class);
+      controller.when(RoutingController::get).thenReturn(routing);
+      when(routing.isFollowingTrack()).thenReturn(true);
+
+      assertFalse(mActivity.showStartPointNotice());
+      Shadows.shadowOf(Looper.getMainLooper()).idle();
+      final AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+      final TextView message = dialog.findViewById(android.R.id.message);
+      assertTrue(message.isShown());
+      assertEquals(mActivity.getString(R.string.p2p_only_from_current), message.getText().toString());
+      final int lastLine = message.getLineCount() - 1;
+      assertEquals(0, message.getLayout().getEllipsisCount(lastLine));
+      assertEquals(message.length(), message.getLayout().getLineEnd(lastLine));
+      assertFalse(dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isShown());
+    }
+  }
+
+  @Test
+  public void rerouteQuestionKeepsTheStartPointWarning()
+  {
+    try (var controller = mockStatic(RoutingController.class))
+    {
+      final RoutingController routing = mock(RoutingController.class);
+      controller.when(RoutingController::get).thenReturn(routing);
+      final MapObject position = mock(MapObject.class);
+      when(mLocationHelper.getMyPosition()).thenReturn(position);
+      when(routing.getStartPoint()).thenReturn(mock(MapObject.class));
+      when(routing.getEndPoint()).thenReturn(mock(MapObject.class));
+
+      assertFalse(mActivity.showStartPointNotice());
+      final AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+      final TextView message = dialog.findViewById(android.R.id.message);
+      final String text = message.getText().toString();
+      assertTrue(text.contains(mActivity.getString(R.string.p2p_only_from_current)));
+      assertTrue(text.contains(mActivity.getString(R.string.p2p_reroute_from_current)));
+      clickButton(dialog, AlertDialog.BUTTON_POSITIVE);
+      verify(routing).setStartPoint(position);
+    }
   }
 
   @Test

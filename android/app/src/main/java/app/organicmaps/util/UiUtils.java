@@ -182,6 +182,16 @@ public final class UiUtils
     showIf(!TextUtils.isEmpty(text), tv);
   }
 
+  /** Keep long prompts with their explanations in the scrollable message. AppCompat limits titles to two lines. */
+  @NonNull
+  public static String joinParagraphs(@NonNull Context context, @StringRes int first, @StringRes int... rest)
+  {
+    final StringBuilder message = new StringBuilder(context.getString(first));
+    for (int id : rest)
+      message.append("\n\n").append(context.getString(id));
+    return message.toString();
+  }
+
   public static void clearTextAndHide(TextView tv)
   {
     tv.setText("");

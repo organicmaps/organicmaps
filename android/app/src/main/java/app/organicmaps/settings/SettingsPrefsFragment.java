@@ -34,6 +34,7 @@ import app.organicmaps.sdk.util.PowerManagment;
 import app.organicmaps.sdk.util.SharedPropertiesUtils;
 import app.organicmaps.sdk.util.log.LogsManager;
 import app.organicmaps.util.ThemeSwitcher;
+import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.ArrayList;
@@ -524,8 +525,8 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
       if (MapManager.isDownloading())
       {
         new MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
-            .setTitle(R.string.downloading_is_active)
-            .setMessage(R.string.cant_change_this_setting)
+            .setMessage(UiUtils.joinParagraphs(requireContext(), R.string.downloading_is_active,
+                                               R.string.cant_change_this_setting))
             .setPositiveButton(R.string.ok, null)
             .show();
       }

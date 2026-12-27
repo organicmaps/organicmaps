@@ -78,8 +78,8 @@ public class Utils
       return;
 
     new MaterialAlertDialogBuilder(activity, R.style.MwmTheme_AlertDialog)
-        .setTitle(R.string.background_recording_warning_title)
-        .setMessage(R.string.background_recording_warning_message)
+        .setMessage(UiUtils.joinParagraphs(activity, R.string.background_recording_warning_title,
+                                           R.string.background_recording_warning_message))
         .setPositiveButton(R.string.settings, (dialog, which) -> openBatteryOptimizationSettings(activity))
         .setNegativeButton(R.string.not_now, null)
         .show();
