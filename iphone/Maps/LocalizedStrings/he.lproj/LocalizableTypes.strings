@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "תחנת טעינה";
 "type.amenity.charging_station.bicycle" = "תחנת טעינה לאופניים";
 "type.amenity.charging_station.motorcar" = "תחנת טעינה למכוניות";
+"type.amenity.charging_station.no_motorcar" = "תחנת טעינה";
 "type.amenity.childcare" = "גנון";
 "type.amenity.cinema" = "קולנוע";
 "type.amenity.studio" = "Studio";

@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "충전소";
 "type.amenity.charging_station.bicycle" = "자전거 충전소";
 "type.amenity.charging_station.motorcar" = "자동차 충전소";
+"type.amenity.charging_station.no_motorcar" = "충전소";
 "type.amenity.childcare" = "보육";
 "type.amenity.cinema" = "영화관";
 "type.amenity.studio" = "Studio";

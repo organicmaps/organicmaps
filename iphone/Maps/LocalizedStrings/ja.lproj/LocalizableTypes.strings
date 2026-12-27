@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "充電ステーション";
 "type.amenity.charging_station.bicycle" = "自転車充電ステーション";
 "type.amenity.charging_station.motorcar" = "自動車充電ステーション";
+"type.amenity.charging_station.no_motorcar" = "充電ステーション";
 "type.amenity.childcare" = "託児所";
 "type.amenity.cinema" = "映画館";
 "type.amenity.studio" = "Studio";

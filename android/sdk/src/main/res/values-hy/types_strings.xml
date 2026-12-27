@@ -51,6 +51,7 @@
     <string name="type.amenity.charging_station">Լիցքավորման կայան</string>
     <string name="type.amenity.charging_station.bicycle">Հեծանիվների լիցքավորման կայան</string>
     <string name="type.amenity.charging_station.motorcar">Ավտոմեքենաների լիցքավորման կայան</string>
+    <string name="type.amenity.charging_station.no_motorcar">Լիցքավորման կայան</string>
     <string name="type.amenity.childcare">Մսուր-մանկապարտեզ</string>
     <string name="type.amenity.cinema">Կինոթատրոն</string>
     <string name="type.amenity.studio">Ստուդիա</string>

@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Laadimisjaam";
 "type.amenity.charging_station.bicycle" = "Jalgratta laadimisjaam";
 "type.amenity.charging_station.motorcar" = "Autode laadimisjaam";
+"type.amenity.charging_station.no_motorcar" = "Laadimisjaam";
 "type.amenity.childcare" = "Lastehoid";
 "type.amenity.cinema" = "Kino";
 "type.amenity.studio" = "Stuudio";

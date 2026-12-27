@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Laddstation";
 "type.amenity.charging_station.bicycle" = "Laddningsstation för cykel";
 "type.amenity.charging_station.motorcar" = "Laddningsstation för bilar";
+"type.amenity.charging_station.no_motorcar" = "Laddstation";
 "type.amenity.childcare" = "Barnomsorg";
 "type.amenity.cinema" = "Bio";
 "type.amenity.studio" = "Studio";

@@ -51,6 +51,7 @@
     <string name="type.amenity.charging_station">Estació de recàrrega</string>
     <string name="type.amenity.charging_station.bicycle">Estació de recàrrega de bicicletes</string>
     <string name="type.amenity.charging_station.motorcar">Estació de recàrrega de cotxes</string>
+    <string name="type.amenity.charging_station.no_motorcar">Estació de recàrrega</string>
     <string name="type.amenity.childcare">Guarderia</string>
     <string name="type.amenity.cinema">Cinema</string>
     <string name="type.amenity.studio">Estudi</string>

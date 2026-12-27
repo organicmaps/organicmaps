@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Пуњач за електрична возила";
 "type.amenity.charging_station.bicycle" = "Станица за пуњење бицикала";
 "type.amenity.charging_station.motorcar" = "Станица за пуњење аутомобила";
+"type.amenity.charging_station.no_motorcar" = "Пуњач за електрична возила";
 "type.amenity.childcare" = "Вртић";
 "type.amenity.cinema" = "Биоскоп";
 "type.amenity.studio" = "Studio";

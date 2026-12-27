@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Ladestander";
 "type.amenity.charging_station.bicycle" = "Cykelladestander";
 "type.amenity.charging_station.motorcar" = "Billadestander";
+"type.amenity.charging_station.no_motorcar" = "Ladestander";
 "type.amenity.childcare" = "Vuggestue";
 "type.amenity.cinema" = "Biograf";
 "type.amenity.studio" = "Studie";

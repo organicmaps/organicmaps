@@ -51,6 +51,7 @@
     <string name="type.amenity.charging_station">Ladestander</string>
     <string name="type.amenity.charging_station.bicycle">Cykelladestander</string>
     <string name="type.amenity.charging_station.motorcar">Billadestander</string>
+    <string name="type.amenity.charging_station.no_motorcar">Ladestander</string>
     <string name="type.amenity.childcare">Vuggestue</string>
     <string name="type.amenity.cinema">Biograf</string>
     <string name="type.amenity.studio">Studie</string>

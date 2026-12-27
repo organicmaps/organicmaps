@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Լիցքավորման կայան";
 "type.amenity.charging_station.bicycle" = "Հեծանիվների լիցքավորման կայան";
 "type.amenity.charging_station.motorcar" = "Ավտոմեքենաների լիցքավորման կայան";
+"type.amenity.charging_station.no_motorcar" = "Լիցքավորման կայան";
 "type.amenity.childcare" = "Մսուր-մանկապարտեզ";
 "type.amenity.cinema" = "Կինոթատրոն";
 "type.amenity.studio" = "Ստուդիա";

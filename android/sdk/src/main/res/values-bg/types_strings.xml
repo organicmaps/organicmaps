@@ -48,6 +48,7 @@
     <string name="type.amenity.charging_station">Зарядна станция</string>
     <string name="type.amenity.charging_station.bicycle">Станция за зареждане на велосипеди</string>
     <string name="type.amenity.charging_station.motorcar">Станция за зареждане на автомобили</string>
+    <string name="type.amenity.charging_station.no_motorcar">Зарядна станция</string>
     <string name="type.amenity.childcare">Ясла</string>
     <string name="type.amenity.cinema">Кино</string>
     <string name="type.leisure.bowling_alley">Боулинг писта</string>

@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Gorsaf Wefru";
 "type.amenity.charging_station.bicycle" = "Gorsaf Wefru Beiciau";
 "type.amenity.charging_station.motorcar" = "Gorsaf Wefru Ceir";
+"type.amenity.charging_station.no_motorcar" = "Gorsaf Wefru";
 "type.amenity.childcare" = "Meithrinfa";
 "type.amenity.cinema" = "Sinema";
 "type.amenity.studio" = "Stiwdio";

@@ -47,6 +47,7 @@
     <string name="type.amenity.charging_station">Polnilna postaja</string>
     <string name="type.amenity.charging_station.bicycle">Polnilna postaja za kolesa</string>
     <string name="type.amenity.charging_station.motorcar">Polnilna postaja za avtomobile</string>
+    <string name="type.amenity.charging_station.no_motorcar">Polnilna postaja</string>
     <string name="type.amenity.childcare">Vrtec</string>
     <string name="type.amenity.cinema">Kino</string>
     <string name="type.leisure.bowling_alley">Kegljišče</string>

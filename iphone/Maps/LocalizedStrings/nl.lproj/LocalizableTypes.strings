@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Oplaadstation";
 "type.amenity.charging_station.bicycle" = "Oplaadstation voor fietsen";
 "type.amenity.charging_station.motorcar" = "Oplaadstation voor auto's";
+"type.amenity.charging_station.no_motorcar" = "Oplaadstation";
 "type.amenity.childcare" = "Crèche";
 "type.amenity.cinema" = "Bioscoop";
 "type.amenity.studio" = "Studio";

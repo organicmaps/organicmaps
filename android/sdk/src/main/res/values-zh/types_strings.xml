@@ -51,6 +51,7 @@
     <string name="type.amenity.charging_station">充电站</string>
     <string name="type.amenity.charging_station.bicycle">自行车充电站</string>
     <string name="type.amenity.charging_station.motorcar">汽车充电站</string>
+    <string name="type.amenity.charging_station.no_motorcar">充电站</string>
     <string name="type.amenity.childcare">托儿所</string>
     <string name="type.amenity.cinema">电影院</string>
     <string name="type.amenity.studio">演播厅</string>

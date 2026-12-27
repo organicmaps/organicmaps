@@ -37,6 +37,7 @@
     <string name="type.amenity.charging_station">สถานีชาร์จ</string>
     <string name="type.amenity.charging_station.bicycle">สถานีชาร์จจักรยาน</string>
     <string name="type.amenity.charging_station.motorcar">สถานีชาร์จรถยนต์</string>
+    <string name="type.amenity.charging_station.no_motorcar">สถานีชาร์จ</string>
     <string name="type.amenity.childcare">สถานรับเลี้ยงเด็ก</string>
     <string name="type.amenity.cinema">โรงภาพยนตร์</string>
     <string name="type.leisure.bowling_alley">ลานโบว์ลิ่ง</string>

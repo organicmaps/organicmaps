@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Polnilna postaja";
 "type.amenity.charging_station.bicycle" = "Polnilna postaja za kolesa";
 "type.amenity.charging_station.motorcar" = "Polnilna postaja za avtomobile";
+"type.amenity.charging_station.no_motorcar" = "Polnilna postaja";
 "type.amenity.childcare" = "Vrtec";
 "type.amenity.cinema" = "Kino";
 "type.amenity.studio" = "Studio";

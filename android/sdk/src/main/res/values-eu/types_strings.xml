@@ -49,6 +49,7 @@
     <string name="type.amenity.charging_station">Kargatzeko geltokia</string>
     <string name="type.amenity.charging_station.bicycle">Bizikletak kargatzeko geltokia</string>
     <string name="type.amenity.charging_station.motorcar">Autoak kargatzeko geltokia</string>
+    <string name="type.amenity.charging_station.no_motorcar">Kargatzeko geltokia</string>
     <string name="type.amenity.childcare">Haurtzaindegia</string>
     <string name="type.amenity.cinema">Filmak</string>
     <string name="type.leisure.bowling_alley">Bolatokia</string>

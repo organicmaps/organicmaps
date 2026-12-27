@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Hleðslustöð";
 "type.amenity.charging_station.bicycle" = "Hleðslustöð reiðhjóla";
 "type.amenity.charging_station.motorcar" = "Hleðslustöð bifreiða";
+"type.amenity.charging_station.no_motorcar" = "Hleðslustöð";
 "type.amenity.childcare" = "Smábarnagæsla";
 "type.amenity.cinema" = "Kvikmyndahús";
 "type.amenity.studio" = "Stúdíó";

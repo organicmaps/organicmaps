@@ -51,6 +51,7 @@
     <string name="type.amenity.charging_station">Įkrovimo stotis</string>
     <string name="type.amenity.charging_station.bicycle">Dviračių įkrovimo stotis</string>
     <string name="type.amenity.charging_station.motorcar">Automobilių įkrovimo stotis</string>
+    <string name="type.amenity.charging_station.no_motorcar">Įkrovimo stotis</string>
     <string name="type.amenity.childcare">Darželis</string>
     <string name="type.amenity.cinema">Kino teatras</string>
     <string name="type.amenity.studio">Studija</string>

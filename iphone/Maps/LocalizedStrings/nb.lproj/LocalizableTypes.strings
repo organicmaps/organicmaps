@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Ladestasjon";
 "type.amenity.charging_station.bicycle" = "Ladestasjon for sykkel";
 "type.amenity.charging_station.motorcar" = "Ladestasjon for biler";
+"type.amenity.charging_station.no_motorcar" = "Ladestasjon";
 "type.amenity.childcare" = "Daghjem";
 "type.amenity.cinema" = "Kino";
 "type.amenity.studio" = "Studio";

@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "ສະຖານີຊາດໄຟ";
 "type.amenity.charging_station.bicycle" = "ສະຖານີຊາດໄຟລົດຖີບ";
 "type.amenity.charging_station.motorcar" = "ສະຖານີຊາດໄຟລົດ";
+"type.amenity.charging_station.no_motorcar" = "ສະຖານີຊາດໄຟ";
 "type.amenity.childcare" = "ບ່ອນລ້ຽງເດັກ";
 "type.amenity.cinema" = "ໂຮງຮູບເງົາ";
 "type.amenity.studio" = "ສະຕູດິໂອ";

@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Stacion karikimi";
 "type.amenity.charging_station.bicycle" = "Karikim biçikletash";
 "type.amenity.charging_station.motorcar" = "Karikim makinash";
+"type.amenity.charging_station.no_motorcar" = "Stacion karikimi";
 "type.amenity.childcare" = "Çerdhe";
 "type.amenity.cinema" = "Kinema";
 "type.amenity.studio" = "Studio";

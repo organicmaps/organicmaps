@@ -51,6 +51,7 @@
     <string name="type.amenity.charging_station">Töltőállomás</string>
     <string name="type.amenity.charging_station.bicycle">Kerékpártöltő állomás</string>
     <string name="type.amenity.charging_station.motorcar">Elektromos töltőállomás</string>
+    <string name="type.amenity.charging_station.no_motorcar">Töltőállomás</string>
     <string name="type.amenity.childcare">Bölcsőde</string>
     <string name="type.amenity.cinema">Mozi</string>
     <string name="type.amenity.studio">Stúdió</string>

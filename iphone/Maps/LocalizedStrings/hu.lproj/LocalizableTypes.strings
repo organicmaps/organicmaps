@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Töltőállomás";
 "type.amenity.charging_station.bicycle" = "Kerékpártöltő állomás";
 "type.amenity.charging_station.motorcar" = "Elektromos töltőállomás";
+"type.amenity.charging_station.no_motorcar" = "Töltőállomás";
 "type.amenity.childcare" = "Bölcsőde";
 "type.amenity.cinema" = "Mozi";
 "type.amenity.studio" = "Stúdió";

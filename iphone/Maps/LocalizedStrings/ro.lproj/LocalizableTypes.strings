@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Stație încărcare";
 "type.amenity.charging_station.bicycle" = "Stație de încărcare pentru biciclete";
 "type.amenity.charging_station.motorcar" = "Stație de încărcare autoturisme";
+"type.amenity.charging_station.no_motorcar" = "Stație încărcare";
 "type.amenity.childcare" = "Îngrijire copii";
 "type.amenity.cinema" = "Cinema";
 "type.amenity.studio" = "Studio";

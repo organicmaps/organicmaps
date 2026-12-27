@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Nabíjecí stanice";
 "type.amenity.charging_station.bicycle" = "Nabíjecí stanice pro jízdní kola";
 "type.amenity.charging_station.motorcar" = "Nabíjecí stanice pro automobily";
+"type.amenity.charging_station.no_motorcar" = "Nabíjecí stanice";
 "type.amenity.childcare" = "Jesle";
 "type.amenity.cinema" = "Kino";
 "type.amenity.studio" = "Studio";

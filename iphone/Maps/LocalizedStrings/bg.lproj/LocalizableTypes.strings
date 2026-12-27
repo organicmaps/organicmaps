@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Зарядна станция";
 "type.amenity.charging_station.bicycle" = "Станция за зареждане на велосипеди";
 "type.amenity.charging_station.motorcar" = "Станция за зареждане на автомобили";
+"type.amenity.charging_station.no_motorcar" = "Зарядна станция";
 "type.amenity.childcare" = "Ясла";
 "type.amenity.cinema" = "Кино";
 "type.amenity.studio" = "Studio";
