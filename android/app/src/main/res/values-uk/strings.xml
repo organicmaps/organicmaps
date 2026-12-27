@@ -999,4 +999,26 @@
     <string name="navigate_track_finish">Кінець треку</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">У цьому напрямку треку більше немає. Виберіть іншу точку.</string>
+    <!-- Result of opening one or more offline map or terrain files -->
+    <string name="map_import_title">Імпорт мап</string>
+    <string name="map_import_progress">Імпорт файлів…</string>
+    <string name="map_import_imported">Імпортовано</string>
+    <string name="map_import_already_installed">Уже встановлено</string>
+    <string name="map_import_newer_installed">Уже встановлено новішу версію.</string>
+    <!-- %@ is the required map data date, formatted for the user's locale -->
+    <string name="map_import_file_too_old">Цей файл застарів. Потрібна мапа за %s.</string>
+    <string name="map_import_app_too_old">Для цього файлу потрібна новіша версія Organic Maps. Перевірте наявність оновлень.</string>
+    <string name="map_import_invalid_file">Не вдалося перевірити файл. Отримайте нову копію для цієї версії Organic Maps.</string>
+    <string name="map_import_read_error">Не вдалося прочитати файл. Переконайтеся, що він доступний, і повторіть спробу.</string>
+    <string name="map_import_write_error">Не вдалося зберегти файл. Перевірте сховище мап і повторіть спробу.</string>
+    <string name="map_import_no_space">Недостатньо місця для імпорту файлу. Звільніть місце й повторіть спробу.</string>
+    <string name="map_import_busy">Файл використовується. Відкрийте його знову після завершення поточної операції.</string>
+    <string name="map_import_routing_active">Перед імпортом мапи завершіть поточний маршрут.</string>
+    <string name="map_import_cancelled">Імпорт скасовано</string>
+    <string name="map_import_update_app">Оновити Organic Maps</string>
+    <!-- Counts of imported, skipped and failed files -->
+    <string name="map_import_summary">Імпортовано: %1$s, пропущено: %2$s, помилок: %3$s</string>
+    <string name="remove_unused_terrain">Видалити рельєф без мап</string>
+    <!-- The placeholder includes the storage size and unit -->
+    <string name="remove_unused_terrain_confirm">Видалити дані рельєфу (%s) для територій без установлених мап?</string>
 </resources>

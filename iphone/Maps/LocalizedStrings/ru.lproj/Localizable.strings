@@ -1281,3 +1281,29 @@
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
 "track_no_remaining_geometry" = "В этом направлении трека больше нет. Выберите другую точку.";
+
+/* Result of opening one or more offline map or terrain files */
+"map_import_title" = "Импорт карт";
+"map_import_progress" = "Импорт файлов…";
+"map_import_imported" = "Импортировано";
+"map_import_already_installed" = "Уже установлено";
+"map_import_newer_installed" = "Уже установлена более новая версия.";
+
+/* %@ is the required map data date, formatted for the user's locale */
+"map_import_file_too_old" = "Этот файл устарел. Нужна карта за %@.";
+"map_import_app_too_old" = "Для этого файла нужна более новая версия Organic Maps. Проверьте наличие обновлений.";
+"map_import_invalid_file" = "Не удалось проверить файл. Получите новую копию для этой версии Organic Maps.";
+"map_import_read_error" = "Не удалось прочитать файл. Убедитесь, что он доступен, и повторите попытку.";
+"map_import_write_error" = "Не удалось сохранить файл. Проверьте хранилище карт и повторите попытку.";
+"map_import_no_space" = "Недостаточно места для импорта файла. Освободите место и повторите попытку.";
+"map_import_busy" = "Файл занят. Откройте его снова после завершения текущей операции.";
+"map_import_routing_active" = "Перед импортом карты завершите текущий маршрут.";
+"map_import_cancelled" = "Импорт отменён";
+"map_import_update_app" = "Обновить Organic Maps";
+
+/* Counts of imported, skipped and failed files */
+"map_import_summary" = "Импортировано: %@, пропущено: %@, ошибок: %@";
+"remove_unused_terrain" = "Удалить рельеф без карт";
+
+/* The placeholder includes the storage size and unit */
+"remove_unused_terrain_confirm" = "Удалить данные рельефа (%@) для территорий без установленных карт?";

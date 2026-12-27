@@ -1281,3 +1281,29 @@
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
 "track_no_remaining_geometry" = "У цьому напрямку треку більше немає. Виберіть іншу точку.";
+
+/* Result of opening one or more offline map or terrain files */
+"map_import_title" = "Імпорт мап";
+"map_import_progress" = "Імпорт файлів…";
+"map_import_imported" = "Імпортовано";
+"map_import_already_installed" = "Уже встановлено";
+"map_import_newer_installed" = "Уже встановлено новішу версію.";
+
+/* %@ is the required map data date, formatted for the user's locale */
+"map_import_file_too_old" = "Цей файл застарів. Потрібна мапа за %@.";
+"map_import_app_too_old" = "Для цього файлу потрібна новіша версія Organic Maps. Перевірте наявність оновлень.";
+"map_import_invalid_file" = "Не вдалося перевірити файл. Отримайте нову копію для цієї версії Organic Maps.";
+"map_import_read_error" = "Не вдалося прочитати файл. Переконайтеся, що він доступний, і повторіть спробу.";
+"map_import_write_error" = "Не вдалося зберегти файл. Перевірте сховище мап і повторіть спробу.";
+"map_import_no_space" = "Недостатньо місця для імпорту файлу. Звільніть місце й повторіть спробу.";
+"map_import_busy" = "Файл використовується. Відкрийте його знову після завершення поточної операції.";
+"map_import_routing_active" = "Перед імпортом мапи завершіть поточний маршрут.";
+"map_import_cancelled" = "Імпорт скасовано";
+"map_import_update_app" = "Оновити Organic Maps";
+
+/* Counts of imported, skipped and failed files */
+"map_import_summary" = "Імпортовано: %@, пропущено: %@, помилок: %@";
+"remove_unused_terrain" = "Видалити рельєф без мап";
+
+/* The placeholder includes the storage size and unit */
+"remove_unused_terrain_confirm" = "Видалити дані рельєфу (%@) для територій без установлених мап?";
