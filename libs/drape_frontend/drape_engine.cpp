@@ -898,11 +898,10 @@ void DrapeEngine::RemoveAllCustomFeatures()
                                   make_unique_dp<RemoveCustomFeaturesMessage>(), MessagePriority::Normal);
 }
 
-void DrapeEngine::SetPosteffectEnabled(PostprocessRenderer::Effect effect, bool enabled)
+void DrapeEngine::SetAntialiasingEnabled(bool enabled)
 {
   m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread,
-                                  make_unique_dp<SetPosteffectEnabledMessage>(effect, enabled),
-                                  MessagePriority::Normal);
+                                  make_unique_dp<SetAntialiasingEnabledMessage>(enabled), MessagePriority::Normal);
 }
 
 void DrapeEngine::RunFirstLaunchAnimation()

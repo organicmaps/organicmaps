@@ -8,7 +8,6 @@
 #include "drape_frontend/drape_hints.hpp"
 #include "drape_frontend/frontend_renderer.hpp"
 #include "drape_frontend/overlays_tracker.hpp"
-#include "drape_frontend/postprocess_renderer.hpp"
 #include "drape_frontend/route_shape.hpp"
 #include "drape_frontend/scenario_manager.hpp"
 #include "drape_frontend/selection_info.hpp"
@@ -269,7 +268,7 @@ public:
   void RemoveAllCustomFeatures();
   /// @}
 
-  void SetPosteffectEnabled(PostprocessRenderer::Effect effect, bool enabled);
+  void SetAntialiasingEnabled(bool enabled);
   void EnableDebugRectRendering(bool enabled);
 
   void RunFirstLaunchAnimation();

@@ -3459,12 +3459,12 @@ bool Framework::ParseDrapeDebugCommand(std::string const & query)
 
   if (query == "?aa" || query == "effect:antialiasing")
   {
-    m_drapeEngine->SetPosteffectEnabled(df::PostprocessRenderer::Antialiasing, true /* enabled */);
+    m_drapeEngine->SetAntialiasingEnabled(true);
     return true;
   }
   if (query == "?no-aa" || query == "effect:no-antialiasing")
   {
-    m_drapeEngine->SetPosteffectEnabled(df::PostprocessRenderer::Antialiasing, false /* enabled */);
+    m_drapeEngine->SetAntialiasingEnabled(false);
     return true;
   }
   if (query == "?scheme")
