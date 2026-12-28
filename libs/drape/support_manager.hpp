@@ -12,8 +12,6 @@
 
 namespace dp
 {
-extern std::string_view kSupportedAntialiasing;
-
 class SupportManager
 {
 public:
@@ -25,8 +23,6 @@ public:
   // must not contain any properties which can be changed in the case of contexts
   // reinitialization.
   void Init(ref_ptr<GraphicsContext> context);
-
-  bool IsAntialiasingEnabledByDefault() const { return m_isAntialiasingEnabledByDefault; }
 
   float GetMaxLineWidth() const { return m_maxLineWidth; }
   uint32_t GetMaxTextureSize() const { return m_maxTextureSize; }
@@ -46,10 +42,6 @@ private:
   struct Configuration;
 
   SupportManager() = default;
-
-  std::string m_rendererName;
-  std::string m_rendererVersion;
-  bool m_isAntialiasingEnabledByDefault = false;
 
   float m_maxLineWidth = 1;
   uint32_t m_maxTextureSize = 1024;

@@ -187,7 +187,6 @@ FrontendRenderer::FrontendRenderer(Params && params)
   , m_forceUpdateScene(false)
   , m_forceUpdateUserMarks(false)
   , m_postprocessRenderer(new PostprocessRenderer())
-  , m_enabledOnStartEffects(params.m_enabledEffects)
 #ifdef SCENARIO_ENABLE
   , m_scenarioManager(new ScenarioManager(this))
 #endif
@@ -2554,11 +2553,8 @@ void FrontendRenderer::OnContextCreate()
   }, [this](ScreenBase const & modelView) { PreRender3dLayer(modelView); });
 
 #ifndef OMIM_OS_IPHONE_SIMULATOR
-  for (auto const & effect : m_enabledOnStartEffects)
-    m_postprocessRenderer->SetEffectEnabled(m_context, effect, true /* enabled */);
-  m_enabledOnStartEffects.clear();
-
-  if (dp::SupportManager::Instance().IsAntialiasingEnabledByDefault() || m_screenshotMode)
+  // Leave antialiasing off by default to save power.
+  if (m_screenshotMode)
     m_postprocessRenderer->SetEffectEnabled(m_context, PostprocessRenderer::Antialiasing, true);
 #endif
 
