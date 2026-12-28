@@ -972,13 +972,12 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     break;
   }
 
-  case Message::Type::SetPosteffectEnabled:
+  case Message::Type::SetAntialiasingEnabled:
   {
-    ref_ptr<SetPosteffectEnabledMessage> msg = message;
-    // Enabling anti aliasing destroys performance on some Android devices
 #ifndef OMIM_OS_IPHONE_SIMULATOR
+    ref_ptr<SetAntialiasingEnabledMessage> msg = message;
     CHECK(m_context != nullptr, ());
-    m_postprocessRenderer->SetEffectEnabled(m_context, msg->GetEffect(), msg->IsEnabled());
+    m_postprocessRenderer->SetAntialiasingEnabled(m_context, msg->IsEnabled());
 #endif
     break;
   }
@@ -1498,7 +1497,7 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
       clearBits |= dp::ClearBits::StencilBit;
 
     uint32_t storeBits = dp::ClearBits::ColorBit;
-    if (m_postprocessRenderer->IsEffectEnabled(PostprocessRenderer::Effect::Antialiasing))
+    if (m_postprocessRenderer->IsAntialiasingEnabled())
     {
       clearBits |= dp::ClearBits::StencilBit;
       storeBits |= dp::ClearBits::StencilBit;
@@ -2555,7 +2554,7 @@ void FrontendRenderer::OnContextCreate()
 #ifndef OMIM_OS_IPHONE_SIMULATOR
   // Leave antialiasing off by default to save power.
   if (m_screenshotMode)
-    m_postprocessRenderer->SetEffectEnabled(m_context, PostprocessRenderer::Antialiasing, true);
+    m_postprocessRenderer->SetAntialiasingEnabled(m_context, true);
 #endif
 
   m_buildingsFramebuffer =

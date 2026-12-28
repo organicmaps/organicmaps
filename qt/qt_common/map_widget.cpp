@@ -239,16 +239,14 @@ void MapWidget::MoveDownSmooth()
 
 void MapWidget::AntialiasingOn()
 {
-  auto engine = m_framework.GetDrapeEngine();
-  if (engine != nullptr)
-    engine->SetPosteffectEnabled(df::PostprocessRenderer::Antialiasing, true);
+  if (auto engine = m_framework.GetDrapeEngine())
+    engine->SetAntialiasingEnabled(true);
 }
 
 void MapWidget::AntialiasingOff()
 {
-  auto engine = m_framework.GetDrapeEngine();
-  if (engine != nullptr)
-    engine->SetPosteffectEnabled(df::PostprocessRenderer::Antialiasing, false);
+  if (auto engine = m_framework.GetDrapeEngine())
+    engine->SetAntialiasingEnabled(false);
 }
 
 void MapWidget::ScaleChanged(int action)
