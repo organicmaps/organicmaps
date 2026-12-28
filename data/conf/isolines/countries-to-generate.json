@@ -2066,7 +2066,23 @@
             }
         },
         {
-            "key": "Egypt",
+            "key": "Egypt_North-West",
+            "value": {
+                "profileName": "extra_small",
+                "tileCoordsSubset": [],
+                "tilesAreBanned": false
+            }
+        },
+        {
+            "key": "Egypt_Central",
+            "value": {
+                "profileName": "extra_small",
+                "tileCoordsSubset": [],
+                "tilesAreBanned": false
+            }
+        },
+        {
+            "key": "Egypt_South-East",
             "value": {
                 "profileName": "extra_small",
                 "tileCoordsSubset": [],
