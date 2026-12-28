@@ -4,6 +4,6 @@
 
 namespace build_style
 {
-void BuildDrawingRules(QString const & mapcssFile, QString const & outputDir);
-void ApplyDrawingRules(QString const & outputDir);
+// Compile both variants of the selected family. For indexing, also compile every other light variant.
+void BuildDrawingRules(QString const & root, QString const & family, QString const & output, bool forIndex);
 }  // namespace build_style

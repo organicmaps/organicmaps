@@ -24,7 +24,8 @@ def copy_inputs(source: Path, stage: Path, resources: Sequence[str]) -> None:
         src = data_source / name
         dst = data_target / name
         if src.is_dir():
-            shutil.copytree(src, dst, symlinks=False)
+            ignore = shutil.ignore_patterns("design") if name == "symbols" else None
+            shutil.copytree(src, dst, symlinks=False, ignore=ignore)
         else:
             shutil.copyfile(src, dst, follow_symlinks=True)
 

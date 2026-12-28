@@ -38,6 +38,8 @@ public:
 
   SelectionShape(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManager> mng);
 
+  // Keep the selection and its geometry when the renderer recaches the markers.
+  void UpdateMarkers(SelectionShape && markers);
   void SetPosition(m2::PointD const & position) { m_position = position; }
   void Show(ESelectedObject obj, m2::PointD const & position, double positionZ, bool animateSelection);
   void Hide();

@@ -44406,34 +44406,102 @@ en = Check this button and use ALT + LMB to set points
 [build_style]
 tags = qt
 en = Build style
+de = Kartenstil kompilieren
+fr = Compiler le style
+ru = Собрать стиль
+uk = Зібрати стиль
 
 [recalculate_geometry_index]
 tags = qt
 en = Recalculate geometry index
+de = Geometrieindex neu berechnen
+fr = Recalculer l’index géométrique
+ru = Пересчитать индекс геометрии
+uk = Перерахувати індекс геометрії
 
 [debug_style]
 tags = qt
-en = Debug style
+en = Show debug rectangles
+de = Debug-Rechtecke anzeigen
+fr = Afficher les rectangles de débogage
+ru = Показать отладочные прямоугольники
+uk = Показати налагоджувальні прямокутники
 
 [get_statistics]
 tags = qt
-en = Get statistics
+en = Style statistics
+de = Statistik zum Kartenstil
+fr = Statistiques du style
+ru = Статистика стиля
+uk = Статистика стилю
 
 [run_tests]
 tags = qt
 en = Run tests
+de = Tests ausführen
+fr = Lancer les tests
+ru = Запустить тесты
+uk = Запустити тести
 
 [build_phone_package]
 tags = qt
-en = Build phone package
+en = Export style for phone
+de = Kartenstil fürs Smartphone exportieren
+fr = Exporter le style pour mobile
+ru = Экспортировать стиль для телефона
+uk = Експортувати стиль для телефона
+
+[enable_auto_regeneration_geometry_index]
+tags = qt
+en = Automatically rebuild the geometry index
+de = Geometrieindex automatisch neu erstellen
+fr = Reconstruire automatiquement l’index géométrique
+ru = Автоматически перестраивать индекс геометрии
+uk = Автоматично перебудовувати індекс геометрії
+
+[designer_choose_output_folder]
+tags = qt
+en = Choose output folder
+de = Ausgabeordner auswählen
+fr = Choisir le dossier de destination
+ru = Выберите папку для сохранения
+uk = Виберіть папку для збереження
+
+[designer_replace_package_title]
+tags = qt
+en = Replace the exported style?
+de = Exportierten Kartenstil ersetzen?
+fr = Remplacer le style exporté ?
+ru = Заменить экспортированный стиль?
+uk = Замінити експортований стиль?
+
+[designer_replace_package_message]
+tags = qt
+en = The “styles” folder in %@ will be replaced. Continue?
+de = Der Ordner „styles“ in %@ wird ersetzt. Fortfahren?
+fr = Le dossier « styles » dans %@ sera remplacé. Continuer ?
+ru = Папка «styles» в %@ будет заменена. Продолжить?
+uk = Папку «styles» у %@ буде замінено. Продовжити?
+
+[designer_recalculate_message]
+tags = qt
+en = Designer will close to rebuild the map indexes. It will reopen if the rebuild succeeds. This may take a while.
+de = Designer schließt sich, um die Kartenindizes neu zu erstellen. Nach erfolgreicher Erstellung öffnet sich Designer wieder. Das kann eine Weile dauern.
+fr = Designer va se fermer pour reconstruire les index des cartes. Il se rouvrira si l’opération réussit. Cela peut prendre un certain temps.
+ru = Designer закроется для перестроения индексов карт и снова откроется, если всё пройдёт успешно. Это может занять некоторое время.
+uk = Designer закриється для перебудови індексів мап і знову відкриється, якщо все пройде успішно. Це може зайняти деякий час.
+
+[designer_export_result]
+tags = qt
+en = Copy the exported “styles” folder to the maps directory on your phone. Both themes are included.\n\n%@\n\nAndroid → Android/data/app.organicmaps/files/\niOS → Files → On My iPhone → Organic Maps
+de = Kopiere den exportierten Ordner „styles“ in den Kartenordner auf deinem Smartphone. Beide Designs sind enthalten.\n\n%@\n\nAndroid → Android/data/app.organicmaps/files/\niOS → Dateien → Auf meinem iPhone → Organic Maps
+fr = Copiez le dossier « styles » exporté dans le dossier des cartes de votre téléphone. Les deux thèmes sont inclus.\n\n%@\n\nAndroid → Android/data/app.organicmaps/files/\niOS → Fichiers → Sur mon iPhone → Organic Maps
+ru = Скопируйте экспортированную папку «styles» в папку с картами на телефоне. В ней есть обе темы.\n\n%@\n\nAndroid → Android/data/app.organicmaps/files/\niOS → Файлы → На моём iPhone → Organic Maps
+uk = Скопіюйте експортовану папку «styles» у папку з мапами на телефоні. Вона містить обидві теми.\n\n%@\n\nAndroid → Android/data/app.organicmaps/files/\niOS → Файли → На моєму iPhone → Organic Maps
 
 [developer_mode]
 tags = qt
 en = Developer Mode
-
-[enable_auto_regeneration_geometry_index]
-tags = qt
-en = Automatically regenerate the geometry index
 
 [search_everywhere]
 tags = qt

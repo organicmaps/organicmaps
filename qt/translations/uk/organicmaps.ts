@@ -960,35 +960,65 @@
 </message>
 <message id="build_style">
 <source>Build style</source>
-<translation>Build style</translation>
+<translation>Зібрати стиль</translation>
 </message>
 <message id="recalculate_geometry_index">
 <source>Recalculate geometry index</source>
-<translation>Recalculate geometry index</translation>
+<translation>Перерахувати індекс геометрії</translation>
 </message>
 <message id="debug_style">
-<source>Debug style</source>
-<translation>Debug style</translation>
+<source>Show debug rectangles</source>
+<translation>Показати налагоджувальні прямокутники</translation>
 </message>
 <message id="get_statistics">
-<source>Get statistics</source>
-<translation>Get statistics</translation>
+<source>Style statistics</source>
+<translation>Статистика стилю</translation>
 </message>
 <message id="run_tests">
 <source>Run tests</source>
-<translation>Run tests</translation>
+<translation>Запустити тести</translation>
 </message>
 <message id="build_phone_package">
-<source>Build phone package</source>
-<translation>Build phone package</translation>
+<source>Export style for phone</source>
+<translation>Експортувати стиль для телефона</translation>
+</message>
+<message id="enable_auto_regeneration_geometry_index">
+<source>Automatically rebuild the geometry index</source>
+<translation>Автоматично перебудовувати індекс геометрії</translation>
+</message>
+<message id="designer_choose_output_folder">
+<source>Choose output folder</source>
+<translation>Виберіть папку для збереження</translation>
+</message>
+<message id="designer_replace_package_title">
+<source>Replace the exported style?</source>
+<translation>Замінити експортований стиль?</translation>
+</message>
+<message id="designer_replace_package_message">
+<source>The “styles” folder in %1 will be replaced. Continue?</source>
+<translation>Папку «styles» у %1 буде замінено. Продовжити?</translation>
+</message>
+<message id="designer_recalculate_message">
+<source>Designer will close to rebuild the map indexes. It will reopen if the rebuild succeeds. This may take a while.</source>
+<translation>Designer закриється для перебудови індексів мап і знову відкриється, якщо все пройде успішно. Це може зайняти деякий час.</translation>
+</message>
+<message id="designer_export_result">
+<source>Copy the exported “styles” folder to the maps directory on your phone. Both themes are included.
+
+%1
+
+Android → Android/data/app.organicmaps/files/
+iOS → Files → On My iPhone → Organic Maps</source>
+<translation>Скопіюйте експортовану папку «styles» у папку з мапами на телефоні. Вона містить обидві теми.
+
+%1
+
+Android → Android/data/app.organicmaps/files/
+iOS → Файли → На моєму iPhone → Organic Maps</translation>
 </message>
 <message id="developer_mode">
 <source>Developer Mode</source>
 <translation>Developer Mode</translation>
-</message>
-<message id="enable_auto_regeneration_geometry_index">
-<source>Automatically regenerate the geometry index</source>
-<translation>Automatically regenerate the geometry index</translation>
 </message>
 <message id="search_everywhere">
 <source>Everywhere</source>

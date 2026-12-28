@@ -78,7 +78,6 @@ public:
   void RouteAlongTrack(kml::TrackId trackId);
   void EditPlace(FeatureID const & featureId);
 
-  void RefreshDrawingRules();
   void SetMapStyleToDefault();
   void SetMapStyleToVehicle();
   void SetMapStyleToOutdoors();

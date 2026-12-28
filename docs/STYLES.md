@@ -69,29 +69,104 @@ preferably look for icons in [collections OM uses already](../data/copyright.htm
 
 ## Testing your changes
 
-The most convenient way is using [the desktop app](INSTALL.md#desktop-app).
-(there is a "Designer" version of it also, which facilitates development
-by rebuilding styles and symbols quickly, but it's broken as of now, please help fix it!)
+The [desktop app](INSTALL.md#desktop-app) includes **Designer mode**. Open a
+MapCSS file, edit its sources and click **Build style** to see changes on the map.
 
-To test on Android or iOS device either re-build the app or put
-the compiled style files (e.g. `drules_default.bin`) into
-a `styles/` subfolder of maps directory on the device
-(e.g. `Android/data/app.organicmaps/files/styles/`).
+### Start Designer
 
-Changing display zoom level for features (e.g. from z16- to z14-) might
-not take effect until map's visibility/scale index is rebuilt:
-1. [Build](INSTALL.md#desktop-app) the `generator_tool` binary
-2. Put a map file, e.g. `Georgia.mwm` into the `data/` folder in the repository
-3. Run
+On Linux and macOS, download the Designer archive from the artifacts of a
+successful [CMake workflow run](https://github.com/organicmaps/organicmaps/actions/workflows/build-cmake.yaml)
+on `master`. Unpack it and run `./designer.sh` to open Default Light. To open
+another style, run e.g. `./designer.sh data/styles/vehicle/dark/style.mapcss`.
+Edit the files inside the package's `data/styles/` directory.
+
+The package needs `python3` on `PATH`. Linux also needs compatible Qt 6 and
+C++ runtime libraries. The macOS app and helpers share bundled Qt frameworks.
+See the package's `README.md` for platform requirements.
+
+To start from a checkout, run these commands from the repository root.
+Use Python 3 (`python` on Windows, `python3` elsewhere). The MapCSS compiler
+needs no extra Python packages. Windows requires a development checkout
+because Direct and Store builds omit the style sources and helper tools.
+
 ```
-../omim-build-release/generator_tool --generate_index=true --output="Georgia"
+cmake --preset debug
+cmake --build --preset debug --target desktop generator_tool style_tests
+# macOS
+./build/debug/OrganicMaps.app/Contents/MacOS/OrganicMaps --designer data/styles/default/light/style.mapcss
+# Linux
+./build/debug/OrganicMaps --designer data/styles/default/light/style.mapcss
+# Windows (PowerShell)
+.\build\debug\OrganicMaps.exe --designer data/styles/default/light/style.mapcss
 ```
-4. The index of `Georgia.mwm` will be updated in place
 
-A whole map needs to be [regenerated](MAPS.md) for the changes to take effect if:
-* the visibility change crosses a geometry index boundary
-* e.g. `area` style rules are added for a feature that didn't have them before
-* a new feature type is added or the mapping of existing one is changed
+The six supported paths are `data/styles/{default,outdoors,vehicle}/{light,dark}/style.mapcss`.
+The selected style stays active during navigation, system theme changes and
+debug searches. The Outdoors switch and night-mode preference are unavailable.
+
+To create a package locally, run `tools/unix/package_designer.sh <build-dir> [<output-parent-dir>]`.
+It replaces the `OrganicMaps-Designer/` subdirectory of the chosen parent
+(the build directory by default). Save any edits in that package first.
+
+### Preview and export
+
+- **Build style** compiles the selected family's light and dark variants.
+  Both share the same rules and can differ only in colors. Put structural edits
+  in the family's shared includes. All families use the SVGs in
+  `data/styles/default/{light,dark}/symbols/`, so add new icons to both themes.
+  Designer rebuilds both sets of atlases and reloads the style after search
+  and tile readers finish. Startup also builds the style
+- **Show debug rectangles** toggles the renderer's overlay outlines
+- **Style statistics** and **Run tests** use the last successful build
+- **Export style for phone** exports the last successful family and both sets
+  of atlases into a `styles/` folder. Choose a separate output directory.
+  Designer asks before replacing an existing package
+
+Copy the whole exported folder to the device.
+
+- Android — `<storage>/Android/data/app.organicmaps/files/styles/`
+- iOS — Files → On My iPhone → Organic Maps → `styles/`
+
+The override contains `drules_<family>.bin` and `symbols/<dpi>/<theme>/`.
+MapCSS colors and dashes are part of the drawing rules. The device uses its
+bundled `colors.txt` and `patterns.txt` to allocate textures. Changes to
+those reservation files or the type definitions require an app rebuild.
+
+### Rebuild map indexes
+
+Use **Recalculate geometry index** after making features visible at lower zooms.
+Narrowing a zoom range takes effect with **Build style** alone. Recalculation
+compiles saved sources for all three light variants and merges their zoom
+ranges into `drules_merged.bin`. It closes the app to release the maps,
+runs `generator_tool --generate_index=true` and reopens Designer on success.
+The automatic rebuild preference runs this sequence after each build.
+
+Designer processes maps directly inside writable version directories up to
+the current catalog version, including linked directories. It skips coast
+maps. A dated writable copy of World keeps the bundled map intact. A newer
+bundled World supersedes older editable copies. Each map is replaced only
+after its index succeeds. Allow enough space for a temporary copy of the
+largest map and its index. If a later map fails, earlier replacements remain.
+
+Reindexing requires geometry at the requested zoom. For experiments,
+`generator_tool --designer` widens geometry generation ranges by up to
+three zoom levels when generating a map from OpenStreetMap. [Regenerate the
+map](MAPS.md) for missing geometry or new or reclassified features.
+
+### Prepare a contribution
+
+In a checkout, Designer publishes compiled rules and atlases under `data/`.
+Compiler intermediates stay in temporary directories. Type definitions remain
+fixed while maps are open. To change types, close Designer, edit
+`mapcss-mapping.csv`, run `tools/unix/generate_drules.sh` and regenerate
+affected maps before reopening Designer.
+
+Before committing, run `tools/unix/generate_drules.sh` and
+`tools/unix/generate_symbols.sh`. These regenerate the tracked text dumps,
+visibility and priority files, remove unused colors and patterns, and optimize
+the PNGs. To discard experimental visibility changes, restore the sources
+and recalculate again or replace the reindexed maps. Git does not restore
+ignored maps under `data/<version>/`.
 
 ## Technical details
 
@@ -102,4 +177,5 @@ The `tools/unix/generate_drules.sh` script uses a customized version of [Kothic]
 stylesheet processor to compile MapCSS files into binary drawing rules files `data/drules_*.bin`.
 The processor also produces text versions of these files (`data/drules_*.txt`) to ease debugging.
 
-The `tools/unix/generate_symbols.sh` script assembles all icons into skin files in various resolutions (`data/resources-*/symbols.png` and `symbols.xml`).
+The `tools/unix/generate_symbols.sh` script assembles all icons into atlases for each density and theme
+(`data/symbols/<dpi>/{light,dark}/symbols.png` and `symbols.xml`).

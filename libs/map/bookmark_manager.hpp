@@ -206,6 +206,7 @@ public:
   void SetAsyncLoadingCallbacks(AsyncLoadingCallbacks && callbacks);
   bool IsAsyncLoadingInProgress() const { return m_asyncLoadingInProgress; }
 
+  void RequestSymbolSizes();
   bool AreSymbolSizesAcquired(OnSymbolSizesAcquiredCallback && callback);
 
   EditSession GetEditSession();
@@ -769,7 +770,6 @@ private:
 
   void UpdateTrackMarksMinZoom();
   void UpdateTrackMarksVisibility(kml::MarkGroupId groupId);
-  void RequestSymbolSizes();
 
   ThreadChecker m_threadChecker;
 

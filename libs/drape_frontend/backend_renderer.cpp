@@ -14,6 +14,7 @@
 #include "drape_frontend/route_builder.hpp"
 #include "drape_frontend/selection_shape_generator.hpp"
 
+#include "indexer/classificator_loader.hpp"
 #include "indexer/feature.hpp"
 #include "indexer/scales.hpp"
 
@@ -351,41 +352,27 @@ void BackendRenderer::AcceptMessage(ref_ptr<Message> message)
   }
 
   case Message::Type::SwitchMapStyle:
+  case Message::Type::VisualScaleChanged:
   {
     ref_ptr<SwitchMapStyleMessage> msg = message;
     msg->FilterDependentMessages();
-
-    CHECK(m_context != nullptr, ());
-    m_texMng->OnSwitchMapStyle(m_context);
-    RecacheMapShapes();
-    RecacheGui(m_lastWidgetsInfo, false /* needResetOldGui */);
-#ifdef RENDER_DEBUG_INFO_LABELS
-    RecacheDebugLabels();
-#endif
-    m_trafficGenerator->InvalidateTexturesCache();
-    m_transitBuilder->RebuildSchemes(m_context, m_texMng);
-
-    CleanupTextures();
-    break;
-  }
-
-  case Message::Type::VisualScaleChanged:
-  {
-    ref_ptr<VisualScaleChangedMessage> msg = message;
-    msg->FilterDependentMessages();
-
     CHECK(m_context != nullptr, ());
 
-    dp::TextureManager::Params params;
-    params.m_resPostfix = VisualParams::Instance().GetResourcePostfix();
-    params.m_visualScale = df::VisualParams::Instance().GetVisualScale();
-#ifdef BUILD_DESIGNER
-    params.m_patterns = "patterns_design.txt";
-#else
-    params.m_patterns = "patterns.txt";
-#endif  // BUILD_DESIGNER
+    // The frontend is waiting and the tile readers have joined.
+    if (msg->NeedReloadFromDisk())
+      classificator::ReloadDrawingRules();
 
-    m_texMng->OnVisualScaleChanged(m_context, params);
+    if (msg->NeedReloadFromDisk() || msg->GetType() == Message::Type::VisualScaleChanged)
+    {
+      // New dash patterns can require a larger texture, just like a change in display scale.
+      dp::TextureManager::Params params;
+      params.m_resPostfix = VisualParams::Instance().GetResourcePostfix();
+      params.m_visualScale = VisualParams::Instance().GetVisualScale();
+      params.m_patterns = "patterns.txt";
+      m_texMng->ReloadStyleTextures(m_context, params);
+    }
+    else
+      m_texMng->OnSwitchMapStyle(m_context);
 
     RecacheMapShapes();
     RecacheGui(m_lastWidgetsInfo, false /* needResetOldGui */);
@@ -394,7 +381,6 @@ void BackendRenderer::AcceptMessage(ref_ptr<Message> message)
 #endif
     m_trafficGenerator->InvalidateTexturesCache();
     m_transitBuilder->RebuildSchemes(m_context, m_texMng);
-
     CleanupTextures();
     break;
   }
@@ -899,13 +885,8 @@ void BackendRenderer::InitContextDependentResources()
   dp::TextureManager::Params params;
   params.m_resPostfix = VisualParams::Instance().GetResourcePostfix();
   params.m_visualScale = df::VisualParams::Instance().GetVisualScale();
-#ifdef BUILD_DESIGNER
-  params.m_colors = "colors_design.txt";
-  params.m_patterns = "patterns_design.txt";
-#else
   params.m_colors = "colors.txt";
   params.m_patterns = "patterns.txt";
-#endif  // BUILD_DESIGNER
   params.m_glyphMngParams.m_uniBlocks = base::JoinPath("fonts", "unicode_blocks.txt");
   params.m_glyphMngParams.m_whitelist = base::JoinPath("fonts", "whitelist.txt");
   params.m_glyphMngParams.m_blacklist = base::JoinPath("fonts", "blacklist.txt");

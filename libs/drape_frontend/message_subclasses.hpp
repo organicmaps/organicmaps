@@ -100,12 +100,20 @@ public:
     bool m_blocked = true;
   };
 
-  explicit BaseBlockingMessage(Blocker & blocker) : m_blocker(blocker) {}
+  explicit BaseBlockingMessage(Blocker & blocker) : m_blocker(&blocker) {}
 
-  ~BaseBlockingMessage() override { m_blocker.Signal(); }
+  ~BaseBlockingMessage() override
+  {
+    if (m_blocker)
+      m_blocker->Signal();
+  }
+
+protected:
+  BaseBlockingMessage() = default;
+  bool IsBlocking() const { return m_blocker != nullptr; }
 
 private:
-  Blocker & m_blocker;
+  Blocker * m_blocker = nullptr;
 };
 
 class BaseTileMessage : public Message
@@ -798,10 +806,14 @@ private:
   bool m_isVisible;
 };
 
-class UpdateMapStyleMessage : public Message
+class UpdateMapStyleMessage : public BaseBlockingMessage
 {
 public:
+  using BaseBlockingMessage::BaseBlockingMessage;
+
   Type GetType() const override { return Type::UpdateMapStyle; }
+  // Designer waits for the replacement of the current rules. Ordinary switches are asynchronous.
+  bool NeedReloadFromDisk() const { return IsBlocking(); }
 };
 
 class UpdateVisualScaleMessage : public Message
@@ -839,12 +851,14 @@ class SwitchMapStyleMessage : public BaseBlockingMessage
 public:
   using FilterMessagesHandler = std::function<void()>;
 
-  SwitchMapStyleMessage(Blocker & blocker, FilterMessagesHandler && filterMessagesHandler)
+  SwitchMapStyleMessage(Blocker & blocker, FilterMessagesHandler && filterMessagesHandler, bool reloadFromDisk)
     : BaseBlockingMessage(blocker)
     , m_filterMessagesHandler(std::move(filterMessagesHandler))
+    , m_reloadFromDisk(reloadFromDisk)
   {}
 
   Type GetType() const override { return Type::SwitchMapStyle; }
+  bool NeedReloadFromDisk() const { return m_reloadFromDisk; }
 
   void FilterDependentMessages()
   {
@@ -854,6 +868,7 @@ public:
 
 private:
   FilterMessagesHandler m_filterMessagesHandler;
+  bool m_reloadFromDisk;
 };
 
 class VisualScaleChangedMessage : public SwitchMapStyleMessage

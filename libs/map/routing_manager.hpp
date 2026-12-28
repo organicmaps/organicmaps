@@ -348,6 +348,7 @@ public:
     m_routingSession.SetTurnNotificationsUnits(units);
   }
   void SetDrapeEngine(ref_ptr<df::DrapeEngine> engine, bool is3dAllowed);
+  void RequestTransitSymbolSizes(bool restorePerspective);
 
   // Preview charts show the full source profile with elevation totals for the followed section.
   // Navigation charts use the active route.

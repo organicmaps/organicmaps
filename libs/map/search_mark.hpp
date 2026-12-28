@@ -74,6 +74,7 @@ public:
   SearchMarks();
 
   void SetDrapeEngine(ref_ptr<df::DrapeEngine> engine);
+  void RequestSymbolSizes();
   void SetBookmarkManager(BookmarkManager * bmManager);
 
   m2::PointD GetMaxDimension(ScreenBase const & modelView) const;

@@ -36,6 +36,13 @@ SelectionShape::SelectionShape(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp:
   m_radius = 15.0f * VisualParams::Instance().GetVisualScale();
 }
 
+void SelectionShape::UpdateMarkers(SelectionShape && markers)
+{
+  m_renderNode = std::move(markers.m_renderNode);
+  m_trackRenderNode = std::move(markers.m_trackRenderNode);
+  m_radius = markers.m_radius;
+}
+
 void SelectionShape::Show(ESelectedObject obj, m2::PointD const & position, double positionZ, bool animateSelection)
 {
   m_position = position;

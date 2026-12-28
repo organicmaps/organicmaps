@@ -584,9 +584,7 @@ void TextureManager::OnSwitchMapStyle(ref_ptr<dp::GraphicsContext> context)
 
   bool const isVulkan = context->GetApiVersion() == dp::ApiVersion::Vulkan;
 
-  // Here we need invalidate only textures which can be changed in map style switch.
-  // Now we update only symbol textures, if we need update other textures they must be added here.
-  // For Vulkan we use m_texturesToCleanup to defer textures destroying.
+  // Ordinary theme switches share the same color and dash textures.
   for (auto const & texture : m_symbolTextures)
   {
     ref_ptr<SymbolsTexture> symbolsTexture = make_ref(texture);
@@ -597,7 +595,7 @@ void TextureManager::OnSwitchMapStyle(ref_ptr<dp::GraphicsContext> context)
   }
 }
 
-void TextureManager::OnVisualScaleChanged(ref_ptr<dp::GraphicsContext> context, Params const & params)
+void TextureManager::ReloadStyleTextures(ref_ptr<dp::GraphicsContext> context, Params const & params)
 {
   m_resPostfix = params.m_resPostfix;
 
@@ -607,6 +605,8 @@ void TextureManager::OnVisualScaleChanged(ref_ptr<dp::GraphicsContext> context, 
     m_stipplePenTexture->DeferredCleanup(m_texturesToCleanup);
 
   InitStipplePen(params);
+  // All patterns may already be reserved, so no later lookup may schedule their initial upload.
+  m_nothingToUpload.clear();
 }
 
 void TextureManager::InvalidateArrowTexture(ref_ptr<dp::GraphicsContext> context,

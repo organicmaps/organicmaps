@@ -96,6 +96,10 @@ public:
   // Returns the number of request-processing threads.
   size_t GetNumThreads() const;
 
+  // Waits for work queued before this call on every worker. Call from outside the workers with
+  // callbacks that can complete independently of the waiting thread.
+  void WaitForPendingTasks();
+
   // Posts request to clear caches to the queue.
   void ClearCaches();
 

@@ -121,7 +121,7 @@ public:
 
   void Init(ref_ptr<dp::GraphicsContext> context, Params const & params);
   void OnSwitchMapStyle(ref_ptr<dp::GraphicsContext> context);
-  void OnVisualScaleChanged(ref_ptr<dp::GraphicsContext> context, Params const & params);
+  void ReloadStyleTextures(ref_ptr<dp::GraphicsContext> context, Params const & params);
 
   std::vector<drape_ptr<HWTexture>> GetTexturesToCleanup();
 
