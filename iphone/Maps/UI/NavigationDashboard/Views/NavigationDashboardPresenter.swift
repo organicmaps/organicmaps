@@ -2,6 +2,7 @@ extension NavigationDashboard {
   protocol Rendering: AnyObject {
     func render(_ viewModel: ViewModel)
     func updateElevationActivePoint(_ distance: Double?)
+    func resetNavigationSearch()
   }
 
   final class Presenter: NSObject {
@@ -27,6 +28,9 @@ extension NavigationDashboard {
         } else {
           view?.render(newViewModel)
         }
+      }
+      if case .updateSearchState = response, viewModel.dashboardState == .navigation {
+        view?.resetNavigationSearch()
       }
     }
 
@@ -108,13 +112,10 @@ extension NavigationDashboard {
         switch state {
         case .closed:
           viewModel = resolve(action: .setHidden(false), with: viewModel)
-          viewModel.navigationSearchState = .minimizedNormal
         case .hidden:
           viewModel = resolve(action: .setHidden(PlacePageData.hasData), with: viewModel)
-          viewModel.navigationSearchState = .minimizedNormal
         case .mapPointPicker, .searching:
           viewModel = resolve(action: .setHidden(true), with: viewModel)
-          viewModel.navigationSearchState = .minimizedNormal
         @unknown default:
           fatalError("Unknown search state: \(state)")
         }
