@@ -1,23 +1,19 @@
 #pragma once
 
-#include <QtCore/QString>
+#include <QtCore/QStringList>
 
-#include <initializer_list>
-#include <string>
-#include <utility>
+#include <functional>
 
-class QProcessEnvironment;
+class QWidget;
 
-// Returns stdout output of the program, throws std::runtime_error in case of non-zero exit code.
-// Quotes all arguments to avoid issues with space-containing paths.
-QString ExecProcess(QString const & program, std::initializer_list<QString> args,
-                    QProcessEnvironment const * env = nullptr);
+namespace build_style
+{
+// Run the worker while Qt continues painting and dispatching events. Rethrow failures on the GUI thread.
+void RunWithProgress(QWidget * parent, QString const & title, std::function<void()> work);
 
-bool CopyFile(QString const & oldFile, QString const & newFile);
-
-void CopyFromResources(QString const & name, QString const & output);
-void CopyToResources(QString const & name, QString const & input, QString const & newName = "");
-
-QString JoinPathQt(std::initializer_list<QString> folders);
-
-QString GetExternalPath(QString const & name, QString const & primaryPath, QString const & secondaryPath);
+QString RunPython(QStringList const & args);
+QString RunHelper(QString const & program, QStringList const & args);
+QString GetScriptPath(QString const & name, QString const & relativeDir);
+QString GetHelperPath(QString const & name);
+void CopyFromDataDir(QString const & name, QString const & destDir);
+}  // namespace build_style

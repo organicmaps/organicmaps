@@ -1,76 +1,90 @@
-"""
-recalculate_geom_index.py <data_path> <generator_tool> [<designer_tool> <designer_param>]
+#!/usr/bin/env python3
+"""Rebuild writable map indexes, then relaunch Designer on success.
 
-Calculates geometry index for all mwms found inside the resource and the writable directories.
-Uses generator_tool for index calculation. After all it runs designer_tool if has one.
+recalculate_geom_index.py <resources> <writable> <generator> <latest_version> [<app> <args>...]
 """
 
 import os
+from pathlib import Path
+import shutil
 import subprocess
 import sys
-from Queue import Queue, Empty
-from threading import Thread
+from tempfile import TemporaryDirectory
 
-WORKERS = 8
 
-exclude_names = ("WorldCoasts.mwm", "WorldCoasts_migrate.mwm")
-
-def FindAllMwms(data_path):
-    result = []
-    for file in os.listdir(data_path):
-        new_path = os.path.join(data_path, file)
-        if os.path.isdir(new_path):
-            result.extend(FindAllMwms(new_path))
+def find_all_mwms(root, resources, latest_version):
+    # Match FindAllLocalMapsAndCleanup. A version directory may link to another map store.
+    worlds = [resources / name for name in ("World.mwm", "WorldCoasts.mwm")]
+    maps = {}
+    for directory in root.iterdir():
+        name = directory.name
+        if not (
+            len(name) <= 6
+            and name.isascii()
+            and name.isdigit()
+            and int(name) <= latest_version
+            and directory.is_dir()
+        ):
             continue
-        if file.endswith(".mwm") and file not in exclude_names:
-            result.append((file, data_path))
-    return result
+        for path in directory.iterdir():
+            if path.name in ("WorldCoasts.mwm", "WorldCoasts_migrate.mwm"):
+                continue
+            if path.name.endswith(".mwm") and path.is_file():
+                if any(world.exists() and path.samefile(world) for world in worlds):
+                    raise OSError(f"{path} points to a bundled map")
+                # Deduplicate linked directories. Replacing a file link detaches just that entry.
+                maps.setdefault(directory.resolve() / path.name, path)
+    return sorted(maps.values())
 
-def ProcessMwm(generator_tool, task, error_queue):
-    print "Processing ", task[0]
+
+def process_mwm(generator, mwm, resources, root):
+    print(f"Processing {mwm}", flush=True)
+    # The generator rewrites the map's section directory in place. Keep the original readable
+    # until the complete replacement is ready on the same filesystem.
+    with TemporaryDirectory(dir=mwm.parent) as tmp:
+        staged = Path(tmp) / mwm.name
+        shutil.copyfile(mwm, staged)
+        output = staged.relative_to(root).with_suffix("")
+        # The generator uses --output as the temporary index prefix too.
+        (Path(tmp) / output).parent.mkdir(parents=True)
+        subprocess.run(
+            [
+                generator,
+                f"--data_path={root}",
+                f"--user_resource_path={resources}",
+                f"--output={output}",
+                "--generate_index=true",
+                "--designer=true",
+                f"--intermediate_data_path={tmp}{os.sep}",
+            ],
+            env=dict(
+                os.environ, MWM_RESOURCES_DIR=str(resources), MWM_WRITABLE_DIR=str(root)
+            ),
+            check=True,
+        )
+        staged.replace(mwm)
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) < 4:
+        print(__doc__, file=sys.stderr)
+        return 1
+    resources_dir, writable_dir, generator, latest, *relaunch = args
     try:
-        subprocess.call((generator_tool, '--data_path={0}'.format(task[1]), '--output={0}'.format(task[0][:-4]), "--generate_index=true", "--intermediate_data_path=/tmp/"))
-    except subprocess.CalledProcessError as e:
-        error_queue.put(str(error_queue))
+        resources, root = Path(resources_dir).resolve(), Path(writable_dir).resolve()
+        # One extra map at a time bounds temporary disk usage and stops on the first failure.
+        for mwm in find_all_mwms(root, resources, int(latest)):
+            process_mwm(generator, mwm, resources, root)
+        if relaunch:
+            # The caller closes our pipes on exit. Preserve the app's original settings environment.
+            devnull = subprocess.DEVNULL
+            subprocess.Popen(relaunch, stdin=devnull, stdout=devnull, stderr=devnull)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
 
-def parallel_worker(tasks, generator_tool, error_queue):
-    while True:
-        try:
-            task = tasks.get_nowait()
-        except Empty:
-            print "Process done!"
-            return
-        ProcessMwm(generator_tool, task, error_queue)
-        tasks.task_done()
 
 if __name__ == "__main__":
-
-    if len(sys.argv) < 3:
-        print "{0} <resources_dir> <writable_dir> <generator_tool> [<designer_tool> <designer_params>]".format(sys.argv[0])
-        exit(1)
-
-    mwms = FindAllMwms(sys.argv[1])
-    if sys.argv[2] != sys.argv[1]:
-        mwms.extend(FindAllMwms(sys.argv[2]))
-    tasks = Queue()
-    error_queue = Queue()
-    for task in mwms:
-        tasks.put(task)
-
-    for i in range(WORKERS):
-        t=Thread(target=parallel_worker, args=(tasks, sys.argv[3], error_queue))
-        t.daemon = True
-        t.start()
-
-    tasks.join()
-    print "Processing done."
-
-    if len(sys.argv) > 4:
-        print "Starting app"
-        subprocess.Popen(sys.argv[4:])
-
-    if not error_queue.qsize() == 0:
-        while error_queue.qsize():
-            error = error_queue.get()
-            print error
-        exit(1)
+    sys.exit(main())

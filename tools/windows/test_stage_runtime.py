@@ -32,7 +32,11 @@ class StageRuntimeTest(unittest.TestCase):
             (source / "LICENSES").mkdir()
             (source / "LICENSES" / "Apache-2.0.txt").write_text("license")
 
-            copy_inputs(source, stage, resources=("linked.txt",))
+            for theme in ("light", "design"):
+                (data / "symbols/mdpi" / theme).mkdir(parents=True)
+            copy_inputs(source, stage, resources=("linked.txt", "symbols"))
+            self.assertTrue((stage / "data/symbols/mdpi/light").is_dir())
+            self.assertFalse((stage / "data/symbols/mdpi/design").exists())
 
             self.assertFalse((stage / "data" / "linked.txt").is_symlink())
             self.assertEqual((stage / "data" / "linked.txt").read_bytes(), b"map data")

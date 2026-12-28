@@ -2058,10 +2058,21 @@ void Storage::RegisterLocalFile(platform::LocalCountryFile const & localFile)
   uint64_t const size = ptr->GetSize(MapFileType::Map);
   LOG(LINFO, ("Found file:", countryId, "in directory:", ptr->GetDirectory(), "with size:", size));
 
-  /// Funny, but ptr->GetCountryFile() has valid name only. Size and hash are not initialized.
-  /// @todo Store only name (CountryId) in LocalCountryFile instead of CountryFile?
-  if (m_currentVersion == ptr->GetVersion() && size != GetCountryFile(countryId).GetRemoteSize())
-    LOG(LERROR, ("Inconsistent MWM and version for", *ptr));
+  if (m_currentVersion != ptr->GetVersion())
+    return;
+
+  // A local CountryFile only carries the name. The catalog describes the unmodified download.
+  auto const remoteSize = GetCountryFile(countryId).GetRemoteSize();
+  if (size != remoteSize)
+  {
+    auto level = LERROR;
+#ifdef OMIM_OS_DESKTOP
+    // Rebuilding the geometry index of a writable desktop map preserves its version.
+    if (!ptr->IsInBundle())
+      level = LWARNING;
+#endif
+    LOG(level, ("Inconsistent MWM and version for", *ptr, "catalog size", remoteSize));
+  }
 }
 
 void Storage::DeleteCountryFiles(CountryId const & countryId, MapFileType type, bool deferredDelete)

@@ -700,12 +700,6 @@ void DrawWidget::SetRuler(bool enabled)
   m_ruler.SetActive(enabled);
 }
 
-// static
-void DrawWidget::RefreshDrawingRules()
-{
-  SetMapStyle(MapStyleDefaultLight);
-}
-
 void DrawWidget::SetMapStyleToDefault()
 {
   auto const style = m_framework.GetMapStyle();

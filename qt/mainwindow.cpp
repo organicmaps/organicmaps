@@ -29,18 +29,11 @@
 
 #include "std/target_os.hpp"
 
-#ifdef BUILD_DESIGNER
 #include "build_style/build_common.h"
-#include "build_style/build_phone_pack.h"
-#include "build_style/build_statistics.h"
 #include "build_style/build_style.h"
-#include "build_style/run_tests.h"
-
-#include "drape_frontend/debug_rect_renderer.hpp"
 
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMessageBox>
-#endif  // BUILD_DESIGNER
 
 #include <QtCore/QAbstractEventDispatcher>
 #include <QtCore/QLocale>
@@ -59,8 +52,8 @@
 #define IDM_PREFERENCES_DIALOG 1002
 #endif
 
-#ifndef NO_DOWNLOADER
 #include "qt/info_dialog.hpp"
+#ifndef NO_DOWNLOADER
 #include "qt/update_dialog.hpp"
 #endif  // NO_DOWNLOADER
 
@@ -82,18 +75,11 @@ T * CreateBlackControl(QString const & name)
 extern char const * kOauthTokenSetting;
 
 MainWindow::MainWindow(Framework & framework, std::unique_ptr<ScreenshotParams> && screenshotParams,
-                       QRect const & screenGeometry, QLocale const & dataSizeLocale
-#ifdef BUILD_DESIGNER
-                       ,
-                       QString const & mapcssFilePath
-#endif
-                       )
+                       QRect const & screenGeometry, QLocale const & dataSizeLocale, build_style::Session * designer)
   : m_locationService(CreateDesktopLocationService(*this))
   , m_screenshotMode(screenshotParams != nullptr)
   , m_dataSizeLocale(dataSizeLocale)
-#ifdef BUILD_DESIGNER
-  , m_mapcssFilePath(mapcssFilePath)
-#endif
+  , m_designer(designer)
 {
   setGeometry(screenGeometry);
 
@@ -128,10 +114,8 @@ MainWindow::MainWindow(Framework & framework, std::unique_ptr<ScreenshotParams> 
 
   QString caption = QCoreApplication::applicationName();
 
-#ifdef BUILD_DESIGNER
-  if (!m_mapcssFilePath.isEmpty())
-    caption += QString(" - ") + m_mapcssFilePath;
-#endif
+  if (m_designer)
+    caption += QString(" - ") + m_designer->Source();
 
   setWindowTitle(caption);
   setWindowIcon(QIcon(":/ui/logo.png"));
@@ -291,9 +275,17 @@ void MainWindow::CreateNavigationBar()
                         std::bind(&MainWindow::OnLayerEnabled, this, ISOLINES), true);
     m_layers->setChecked(ISOLINES, Framework::LoadIsolinesEnabled());
     // TODO(AB): Are icons drawable? Fix and make different icons for different layers.
-    m_layers->addAction(QIcon(":/navig64/isolines.png"), Tr("button_layer_outdoor"),
-                        std::bind(&MainWindow::OnLayerEnabled, this, OUTDOORS), true);
-    m_layers->setChecked(OUTDOORS, Framework::LoadOutdoorsEnabled());
+    QAction * outdoorsAction = m_layers->addAction(QIcon(":/navig64/isolines.png"), Tr("button_layer_outdoor"),
+                                                   std::bind(&MainWindow::OnLayerEnabled, this, OUTDOORS), true);
+    if (m_designer)
+    {
+      // Designer pins the opened style; keep the disabled action for enum-based indexing.
+      outdoorsAction->setEnabled(false);
+    }
+    else
+    {
+      m_layers->setChecked(OUTDOORS, Framework::LoadOutdoorsEnabled());
+    }
 
     m_layers->addAction(QIcon(":/navig64/isolines.png"), Tr("button_layer_hiking"),
                         std::bind(&MainWindow::OnLayerEnabled, this, HIKING), true);
@@ -312,62 +304,63 @@ void MainWindow::CreateNavigationBar()
                         SLOT(OnBookmarksAction()));
     pToolBar->addSeparator();
 
-#ifndef BUILD_DESIGNER
-    m_routing = new PopupMenuHolder(this);
+    if (!m_designer)
+    {
+      m_routing = new PopupMenuHolder(this);
 
-    // The order should be the same as in "enum class RouteMarkType".
-    m_routing->addAction(QIcon(":/navig64/point-start.png"), Tr("choose_start_location"),
-                         std::bind(&MainWindow::OnRoutePointSelected, this, RouteMarkType::Start), false);
-    m_routing->addAction(QIcon(":/navig64/point-intermediate.png"), Tr("intermediate_point"),
-                         std::bind(&MainWindow::OnRoutePointSelected, this, RouteMarkType::Intermediate), false);
-    m_routing->addAction(QIcon(":/navig64/point-finish.png"), Tr("choose_destination"),
-                         std::bind(&MainWindow::OnRoutePointSelected, this, RouteMarkType::Finish), false);
+      // The order should be the same as in "enum class RouteMarkType".
+      m_routing->addAction(QIcon(":/navig64/point-start.png"), Tr("choose_start_location"),
+                           std::bind(&MainWindow::OnRoutePointSelected, this, RouteMarkType::Start), false);
+      m_routing->addAction(QIcon(":/navig64/point-intermediate.png"), Tr("intermediate_point"),
+                           std::bind(&MainWindow::OnRoutePointSelected, this, RouteMarkType::Intermediate), false);
+      m_routing->addAction(QIcon(":/navig64/point-finish.png"), Tr("choose_destination"),
+                           std::bind(&MainWindow::OnRoutePointSelected, this, RouteMarkType::Finish), false);
 
-    QToolButton * toolBtn = m_routing->create();
-    toolBtn->setToolTip(Tr("route_point_mouse_shortcut_tooltip"));
-    pToolBar->addWidget(toolBtn);
-    m_routing->setCurrent(m_pDrawWidget->GetRoutePointAddMode());
+      QToolButton * toolBtn = m_routing->create();
+      toolBtn->setToolTip(Tr("route_point_mouse_shortcut_tooltip"));
+      pToolBar->addWidget(toolBtn);
+      m_routing->setCurrent(m_pDrawWidget->GetRoutePointAddMode());
 
-    QAction * act =
-        pToolBar->addAction(QIcon(":/navig64/routing.png"), Tr("follow_route"), this, SLOT(OnFollowRoute()));
-    act->setToolTip(Tr("follow_route_mouse_shortcut_tooltip"));
-    pToolBar->addAction(QIcon(":/navig64/clear-route.png"), Tr("clear_route"), this, SLOT(OnClearRoute()));
-    pToolBar->addAction(QIcon(":/navig64/settings-routing.png"), Tr("routing_settings"), this,
-                        SLOT(OnRoutingSettings()));
+      QAction * act =
+          pToolBar->addAction(QIcon(":/navig64/routing.png"), Tr("follow_route"), this, SLOT(OnFollowRoute()));
+      act->setToolTip(Tr("follow_route_mouse_shortcut_tooltip"));
+      pToolBar->addAction(QIcon(":/navig64/clear-route.png"), Tr("clear_route"), this, SLOT(OnClearRoute()));
+      pToolBar->addAction(QIcon(":/navig64/settings-routing.png"), Tr("routing_settings"), this,
+                          SLOT(OnRoutingSettings()));
 
-    pToolBar->addSeparator();
+      pToolBar->addSeparator();
 
-    m_pCreateFeatureAction =
-        pToolBar->addAction(QIcon(":/navig64/select.png"), Tr("create_feature"), this, SLOT(OnCreateFeatureClicked()));
-    m_pCreateFeatureAction->setCheckable(true);
-    m_pCreateFeatureAction->setToolTip(Tr("create_feature_tooltip"));
-    m_pCreateFeatureAction->setShortcut(QKeySequence::New);
+      m_pCreateFeatureAction = pToolBar->addAction(QIcon(":/navig64/select.png"), Tr("create_feature"), this,
+                                                   SLOT(OnCreateFeatureClicked()));
+      m_pCreateFeatureAction->setCheckable(true);
+      m_pCreateFeatureAction->setToolTip(Tr("create_feature_tooltip"));
+      m_pCreateFeatureAction->setShortcut(QKeySequence::New);
 
-    pToolBar->addSeparator();
+      pToolBar->addSeparator();
 
-    m_selection = new PopupMenuHolder(this);
+      m_selection = new PopupMenuHolder(this);
 
-    // The order should be the same as in "enum class SelectionMode".
-    m_selection->addAction(QIcon(":/navig64/selectmode.png"), Tr("roads_selection_mode"),
-                           std::bind(&MainWindow::OnSwitchSelectionMode, this, SelectionMode::Features), true);
-    m_selection->addAction(QIcon(":/navig64/city_boundaries.png"), Tr("city_boundaries_selection_mode"),
-                           std::bind(&MainWindow::OnSwitchSelectionMode, this, SelectionMode::CityBoundaries), true);
-    m_selection->addAction(QIcon(":/navig64/city_roads.png"), Tr("city_roads_selection_mode"),
-                           std::bind(&MainWindow::OnSwitchSelectionMode, this, SelectionMode::CityRoads), true);
-    m_selection->addAction(QIcon(":/navig64/test.png"), Tr("cross_mwm_segments_selection_mode"),
-                           std::bind(&MainWindow::OnSwitchSelectionMode, this, SelectionMode::CrossMwmSegments), true);
-    m_selection->addAction(QIcon(":/navig64/borders_selection.png"), Tr("mwms_borders_selection_mode"), this,
-                           SLOT(OnSwitchMwmsBordersSelectionMode()), true);
+      // The order should be the same as in "enum class SelectionMode".
+      m_selection->addAction(QIcon(":/navig64/selectmode.png"), Tr("roads_selection_mode"),
+                             std::bind(&MainWindow::OnSwitchSelectionMode, this, SelectionMode::Features), true);
+      m_selection->addAction(QIcon(":/navig64/city_boundaries.png"), Tr("city_boundaries_selection_mode"),
+                             std::bind(&MainWindow::OnSwitchSelectionMode, this, SelectionMode::CityBoundaries), true);
+      m_selection->addAction(QIcon(":/navig64/city_roads.png"), Tr("city_roads_selection_mode"),
+                             std::bind(&MainWindow::OnSwitchSelectionMode, this, SelectionMode::CityRoads), true);
+      m_selection->addAction(QIcon(":/navig64/test.png"), Tr("cross_mwm_segments_selection_mode"),
+                             std::bind(&MainWindow::OnSwitchSelectionMode, this, SelectionMode::CrossMwmSegments),
+                             true);
+      m_selection->addAction(QIcon(":/navig64/borders_selection.png"), Tr("mwms_borders_selection_mode"), this,
+                             SLOT(OnSwitchMwmsBordersSelectionMode()), true);
 
-    toolBtn = m_selection->create();
-    toolBtn->setToolTip(Tr("selection_mode_mouse_tooltip"));
-    pToolBar->addWidget(toolBtn);
+      toolBtn = m_selection->create();
+      toolBtn->setToolTip(Tr("selection_mode_mouse_tooltip"));
+      pToolBar->addWidget(toolBtn);
 
-    pToolBar->addAction(QIcon(":/navig64/clear.png"), Tr("clear"), this, SLOT(OnClearSelection()));
+      pToolBar->addAction(QIcon(":/navig64/clear.png"), Tr("clear"), this, SLOT(OnClearSelection()));
 
-    pToolBar->addSeparator();
-
-#endif  // NOT BUILD_DESIGNER
+      pToolBar->addSeparator();
+    }
 
     // Add search button with "checked" behavior.
     m_pSearchAction =
@@ -388,46 +381,19 @@ void MainWindow::CreateNavigationBar()
         pToolBar->addAction(QIcon(":/navig64/location.png"), Tr("core_my_position"), this, SLOT(OnMyPosition()));
     m_pMyPositionAction->setCheckable(true);
 
-#ifdef BUILD_DESIGNER
-    // Add "Build style" button
-    if (!m_mapcssFilePath.isEmpty())
+    if (m_designer)
     {
-      m_pBuildStyleAction =
-          pToolBar->addAction(QIcon(":/navig64/run.png"), Tr("build_style"), this, SLOT(OnBuildStyle()));
-      m_pBuildStyleAction->setCheckable(false);
-      m_pBuildStyleAction->setToolTip(Tr("build_style"));
-
-      m_pRecalculateGeomIndex = pToolBar->addAction(QIcon(":/navig64/geom.png"), Tr("recalculate_geometry_index"), this,
-                                                    SLOT(OnRecalculateGeomIndex()));
-      m_pRecalculateGeomIndex->setCheckable(false);
-      m_pRecalculateGeomIndex->setToolTip(Tr("recalculate_geometry_index"));
+      pToolBar->addAction(QIcon(":/navig64/run.png"), Tr("build_style"), this, &MainWindow::OnBuildStyle);
+      pToolBar->addAction(QIcon(":/navig64/geom.png"), Tr("recalculate_geometry_index"), this,
+                          &MainWindow::OnRecalculateGeomIndex);
+      auto * debug = pToolBar->addAction(QIcon(":/navig64/bug.png"), Tr("debug_style"), this,
+                                         [this](bool checked) { GetFramework().EnableDebugRectRendering(checked); });
+      debug->setCheckable(true);
+      pToolBar->addAction(QIcon(":/navig64/chart.png"), Tr("get_statistics"), this, [this] { ShowStyleReport(false); });
+      pToolBar->addAction(QIcon(":/navig64/test.png"), Tr("run_tests"), this, [this] { ShowStyleReport(true); });
+      pToolBar->addAction(QIcon(":/navig64/phonepack.png"), Tr("build_phone_package"), this,
+                          &MainWindow::OnBuildPhonePackage);
     }
-
-    // Add "Debug style" button
-    m_pDrawDebugRectAction =
-        pToolBar->addAction(QIcon(":/navig64/bug.png"), Tr("debug_style"), this, SLOT(OnDebugStyle()));
-    m_pDrawDebugRectAction->setCheckable(true);
-    m_pDrawDebugRectAction->setChecked(false);
-    m_pDrawDebugRectAction->setToolTip(Tr("debug_style"));
-    m_pDrawWidget->GetFramework().EnableDebugRectRendering(false);
-
-    // Add "Get statistics" button
-    m_pGetStatisticsAction =
-        pToolBar->addAction(QIcon(":/navig64/chart.png"), Tr("get_statistics"), this, SLOT(OnGetStatistics()));
-    m_pGetStatisticsAction->setCheckable(false);
-    m_pGetStatisticsAction->setToolTip(Tr("get_statistics"));
-
-    // Add "Run tests" button
-    m_pRunTestsAction = pToolBar->addAction(QIcon(":/navig64/test.png"), Tr("run_tests"), this, SLOT(OnRunTests()));
-    m_pRunTestsAction->setCheckable(false);
-    m_pRunTestsAction->setToolTip(Tr("run_tests"));
-
-    // Add "Build phone package" button
-    m_pBuildPhonePackAction = pToolBar->addAction(QIcon(":/navig64/phonepack.png"), Tr("build_phone_package"), this,
-                                                  SLOT(OnBuildPhonePackage()));
-    m_pBuildPhonePackAction->setCheckable(false);
-    m_pBuildPhonePackAction->setToolTip(Tr("build_phone_package"));
-#endif  // BUILD_DESIGNER
   }
 
   pToolBar->addSeparator();
@@ -651,151 +617,73 @@ void MainWindow::OnPreferences()
   framework.EnterForeground();
 }
 
-#ifdef BUILD_DESIGNER
 void MainWindow::OnBuildStyle()
 {
-  try
-  {
-    build_style::BuildAndApply(m_mapcssFilePath);
-    m_pDrawWidget->RefreshDrawingRules();
-
-    bool enabled;
-    if (!settings::Get(kEnabledAutoRegenGeomIndex, enabled))
-      enabled = false;
-
-    if (enabled)
-    {
-      build_style::NeedRecalculate = true;
-      QMainWindow::close();
-    }
-  }
-  catch (std::exception & e)
-  {
-    QMessageBox msgBox;
-    msgBox.setWindowTitle("Error");
-    msgBox.setText(e.what());
-    msgBox.setStandardButtons(QMessageBox::Ok);
-    msgBox.setDefaultButton(QMessageBox::Ok);
-    msgBox.exec();
-  }
+  BuildStyle(settings::IsEnabled(kEnabledAutoRegenGeomIndex));
 }
 
 void MainWindow::OnRecalculateGeomIndex()
 {
-  try
-  {
-    QMessageBox msgBox;
-    msgBox.setWindowTitle("Warning");
-    msgBox.setText("Geometry index will be regenerated. It can take a while.\nApplication may be closed and reopened!");
-    msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-    msgBox.setDefaultButton(QMessageBox::Yes);
-    if (msgBox.exec() == QMessageBox::Yes)
-    {
-      build_style::NeedRecalculate = true;
-      QMainWindow::close();
-    }
-  }
-  catch (std::exception & e)
-  {
-    QMessageBox msgBox;
-    msgBox.setWindowTitle("Error");
-    msgBox.setText(e.what());
-    msgBox.setStandardButtons(QMessageBox::Ok);
-    msgBox.setDefaultButton(QMessageBox::Ok);
-    msgBox.exec();
-  }
+  if (QMessageBox::question(this, Tr("recalculate_geometry_index"), Tr("designer_recalculate_message"),
+                            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes)
+    BuildStyle(true);
 }
 
-void MainWindow::OnDebugStyle()
-{
-  bool const checked = m_pDrawDebugRectAction->isChecked();
-  m_pDrawWidget->GetFramework().EnableDebugRectRendering(checked);
-  m_pDrawWidget->RefreshDrawingRules();
-}
-
-void MainWindow::OnGetStatistics()
+void MainWindow::BuildStyle(bool reindex)
 {
   try
   {
-    QString text = build_style::GetCurrentStyleStatistics();
-    InfoDialog dlg(QString("Style statistics"), text, NULL);
-    dlg.exec();
+    auto & framework = GetFramework();
+    m_designer->Build(this, Tr("build_style"), reindex ? framework.GetCurrentDataVersion() : 0);
+    if (reindex)
+      close();
+    else
+      framework.ReloadDrawingRules();
   }
-  catch (std::exception & e)
+  catch (std::exception const & e)
   {
-    QMessageBox msgBox;
-    msgBox.setWindowTitle("Error");
-    msgBox.setText(e.what());
-    msgBox.setStandardButtons(QMessageBox::Ok);
-    msgBox.setDefaultButton(QMessageBox::Ok);
-    msgBox.exec();
+    QMessageBox::critical(this, Tr("build_style"), e.what());
   }
 }
 
-void MainWindow::OnRunTests()
+void MainWindow::ShowStyleReport(bool tests)
 {
+  auto const title = tests ? Tr("run_tests") : Tr("get_statistics");
   try
   {
-    std::pair<bool, QString> res = build_style::RunCurrentStyleTests();
-    InfoDialog dlg(QString("Style tests: ") + (res.first ? "OK" : "FAILED"), res.second, NULL);
-    dlg.exec();
+    QString text;
+    build_style::RunWithProgress(this, title,
+                                 [&] { text = tests ? m_designer->RunTests() : m_designer->Statistics(); });
+    InfoDialog(title, text, this).exec();
   }
-  catch (std::exception & e)
+  catch (std::exception const & e)
   {
-    QMessageBox msgBox;
-    msgBox.setWindowTitle("Error");
-    msgBox.setText(e.what());
-    msgBox.setStandardButtons(QMessageBox::Ok);
-    msgBox.setDefaultButton(QMessageBox::Ok);
-    msgBox.exec();
+    QMessageBox::critical(this, title, e.what());
   }
 }
 
 void MainWindow::OnBuildPhonePackage()
 {
+  auto const target = QFileDialog::getExistingDirectory(this, Tr("designer_choose_output_folder"));
+  if (target.isEmpty())
+    return;
+
   try
   {
-    char const * const kStylesFolder = "styles";
-    char const * const kClearStyleFolder = "clear";
-
-    QString const targetDir = QFileDialog::getExistingDirectory(nullptr, "Choose output directory");
-    if (targetDir.isEmpty())
-      return;
-    auto outDir = QDir(JoinPathQt({targetDir, kStylesFolder}));
-    if (outDir.exists())
+    auto const package = m_designer->ExportPhonePackage(target, [this, &target]
     {
-      QMessageBox msgBox;
-      msgBox.setWindowTitle("Warning");
-      msgBox.setText(QString("Folder ") + outDir.absolutePath() + " will be deleted?");
-      msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-      msgBox.setDefaultButton(QMessageBox::No);
-      auto result = msgBox.exec();
-      if (result == QMessageBox::No)
-        throw std::runtime_error(std::string("Target directory exists: ") + outDir.absolutePath().toStdString());
-    }
-
-    QString const stylesDir = JoinPathQt({m_mapcssFilePath, "..", "..", ".."});
-    if (!QDir(JoinPathQt({stylesDir, kClearStyleFolder})).exists())
-      throw std::runtime_error(std::string("Styles folder is not found in ") + stylesDir.toStdString());
-
-    QString text = build_style::RunBuildingPhonePack(stylesDir, targetDir);
-    text.append("\nMobile device style package is in the directory: ");
-    text.append(JoinPathQt({targetDir, kStylesFolder}));
-    text.append(". Copy it to your mobile device.\n");
-    InfoDialog dlg(QString("Building phone pack"), text, nullptr);
-    dlg.exec();
+      return QMessageBox::question(this, Tr("designer_replace_package_title"),
+                                   Tr("designer_replace_package_message").arg(target),
+                                   QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+    });
+    if (!package.isEmpty())
+      QMessageBox::information(this, Tr("build_phone_package"), Tr("designer_export_result").arg(package));
   }
-  catch (std::exception & e)
+  catch (std::exception const & e)
   {
-    QMessageBox msgBox;
-    msgBox.setWindowTitle("Error");
-    msgBox.setText(e.what());
-    msgBox.setStandardButtons(QMessageBox::Ok);
-    msgBox.setDefaultButton(QMessageBox::Ok);
-    msgBox.exec();
+    QMessageBox::critical(this, Tr("build_phone_package"), e.what());
   }
 }
-#endif  // BUILD_DESIGNER
 
 #ifndef NO_DOWNLOADER
 void MainWindow::ShowUpdateDialog()

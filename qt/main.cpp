@@ -8,6 +8,8 @@
 
 #include "map/framework.hpp"
 
+#include "indexer/map_style_reader.hpp"
+
 #include "platform/platform.hpp"
 #ifdef OMIM_OS_LINUX
 #include "platform/platform_linux_migration.hpp"
@@ -26,7 +28,6 @@
 #include <QtGlobal>
 #include <QtGui/QStyleHints>
 #include <QtWidgets/QApplication>
-#include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMessageBox>
 
 #include <gflags/gflags.h>
@@ -63,6 +64,9 @@ DEFINE_int32(height, 0, "Screenshot height.");
 DEFINE_double(
     dpi_scale, 0.0,
     "Screenshot dpi scale (mdpi = 1.0, hdpi = 1.5, xhdpiScale = 2.0, 6plus = 2.4, xxhdpi = 3.0, xxxhdpi = 3.5).");
+DEFINE_string(designer, "",
+              "Path to a style.mapcss under data/styles/{default|outdoors|vehicle}/{light|dark}/; starts the app in "
+              "Designer mode with style-rebuilding tools, see docs/STYLES.md.");
 
 namespace
 {
@@ -167,11 +171,7 @@ int main(int argc, char * argv[])
   QApplication app(argc, argv);
   app.setDesktopFileName("app.organicmaps.desktop");
 
-#ifdef BUILD_DESIGNER
-  QApplication::setApplicationName("Organic Maps Designer");
-#else
-  QApplication::setApplicationName("Organic Maps");
-#endif
+  QApplication::setApplicationName(FLAGS_designer.empty() ? "Organic Maps" : "Organic Maps Designer");
   auto const & preferred = languages::GetSystemPreferred();
   auto qtTranslator = qt::InstallTranslator(app, {preferred.data(), preferred.size()});
   auto const dataSizeLocale = qt::GetDataSizeLocale(*qtTranslator);
@@ -203,6 +203,7 @@ int main(int argc, char * argv[])
   }
 
   int returnCode = -1;
+  std::unique_ptr<build_style::Session> designer;
   if (eulaAccepted)  // User has accepted EULA
   {
     std::unique_ptr<qt::ScreenshotParams> screenshotParams;
@@ -239,31 +240,21 @@ int main(int argc, char * argv[])
 
     FrameworkParams frameworkParams;
 
-#ifdef BUILD_DESIGNER
-    QString mapcssFilePath;
-    if (argc >= 2 && platform.IsFileExistsByFullPath(argv[1]))
-      mapcssFilePath = argv[1];
-    if (0 == mapcssFilePath.length())
-      mapcssFilePath = QFileDialog::getOpenFileName(nullptr, "Open style.mapcss file", "~/", "MapCSS Files (*.mapcss)");
-    if (mapcssFilePath.isEmpty())
-      return returnCode;
-
-    try
+    if (!FLAGS_designer.empty())
     {
-      build_style::BuildIfNecessaryAndApply(mapcssFilePath);
+      try
+      {
+        designer = std::make_unique<build_style::Session>(QString::fromStdString(FLAGS_designer));
+        designer->Build(nullptr, qt::Tr("build_style"));
+        GetStyleReader().SetDesignerMode(true);
+        frameworkParams.m_fixedMapStyle = designer->GetMapStyle();
+      }
+      catch (std::exception const & e)
+      {
+        QMessageBox::critical(nullptr, QApplication::applicationName(), e.what());
+        return EXIT_FAILURE;
+      }
     }
-    catch (std::exception const & e)
-    {
-      QMessageBox msgBox;
-      msgBox.setWindowTitle("Error");
-      msgBox.setText(e.what());
-      msgBox.setStandardButtons(QMessageBox::Ok);
-      msgBox.setDefaultButton(QMessageBox::Ok);
-      msgBox.exec();
-      return returnCode;
-    }
-
-#endif  // BUILD_DESIGNER
 
     Framework framework(frameworkParams);
     for (auto const * key :
@@ -273,19 +264,14 @@ int main(int argc, char * argv[])
           QT_TRID_NOOP("share_get_om")})
       framework.AddString(key, qt::Tr(key).toStdString());
     framework.SetupMeasurementSystem();
-
     auto const syncNightMode = [&framework]()
     {
       if (style_utils::GetNightModeSetting() == style_utils::NightMode::System)
         qt::common::ApplySystemNightMode(framework);
     };
     syncNightMode();
-    qt::MainWindow w(framework, std::move(screenshotParams), QApplication::primaryScreen()->geometry(), dataSizeLocale
-#ifdef BUILD_DESIGNER
-                     ,
-                     mapcssFilePath
-#endif  // BUILD_DESIGNER
-    );
+    qt::MainWindow w(framework, std::move(screenshotParams), QApplication::primaryScreen()->geometry(), dataSizeLocale,
+                     designer.get());
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     if (auto * styleHints = QGuiApplication::styleHints(); styleHints != nullptr)
     {
@@ -297,24 +283,19 @@ int main(int argc, char * argv[])
     returnCode = QApplication::exec();
   }
 
-#ifdef BUILD_DESIGNER
-  if (build_style::NeedRecalculate && !mapcssFilePath.isEmpty())
+  // The framework and its readers must release the maps before the generator replaces them.
+  if (designer)
   {
     try
     {
-      build_style::RunRecalculationGeometryScript(mapcssFilePath);
+      designer->RunPendingReindex();
     }
-    catch (std::exception & e)
+    catch (std::exception const & e)
     {
-      QMessageBox msgBox;
-      msgBox.setWindowTitle("Error");
-      msgBox.setText(e.what());
-      msgBox.setStandardButtons(QMessageBox::Ok);
-      msgBox.setDefaultButton(QMessageBox::Ok);
-      msgBox.exec();
+      QMessageBox::critical(nullptr, QApplication::applicationName(), e.what());
+      return EXIT_FAILURE;
     }
   }
-#endif  // BUILD_DESIGNER
 
   LOG_SHORT(LINFO, ("Organic Maps finished with code", returnCode));
   return returnCode;
