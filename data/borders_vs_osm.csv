@@ -395,7 +395,7 @@ Slovakia_Region of Banska Bystrica	4	Banskobystrický kraj
 Indonesia_West	4	Banten
 Indonesia_Jawa Barat	4	Banten
 Cambodia	4	Bantey Meanchey
-Egypt	4	دمياط‎‎
+Egypt_North-West	4	دمياط‎‎
 Guatemala	4	Baja Verapaz
 Somalia	4	Bakool
 Dominican Republic	4	Baoruco
@@ -980,7 +980,7 @@ Syria	4	Daraa
 Panama	4	Darién
 Philippines_Mindanao	4	Davao City
 Liberia	4	Montserrado County
-Egypt	4	‏محافظة بنى سويف
+Egypt_Central	4	‏محافظة بنى سويف
 Tajikistan	4	Вилояти Суғд
 Philippines_Mindanao	4	Davao Del Norte
 Philippines_Mindanao	4	Davao Occidental
@@ -3380,7 +3380,7 @@ Sudan_East	4	Sannar
 Italy_Sardinia	4	Scoglio Pan di Zucchero
 Guatemala	4	Santa Rosa
 Colombia_North	4	Santander
-Egypt	4	الإسماعيلية
+Egypt_North-West	4	الإسماعيلية
 Dominican Republic	4	Santiago
 Dominican Republic	4	Santiago Rodríguez
 Cuba	4	Santiago de Cuba
@@ -4331,7 +4331,9 @@ Libya	4	غات
 Mongolia	4	Төв
 Syria	4	حمص
 Iran_North	4	قم‎
-Egypt	2	مصر
+Egypt_North-West	2	مصر
+Egypt_Central	2	مصر
+Egypt_South-East	2	مصر
 Japan_Kinki Region_Mie	4	三重県
 Japan_Chubu Region_Aichi_Nagoya	4	三重県
 China_Shanghai	4	上海市
@@ -4419,7 +4421,7 @@ Japan_Tohoku_Akita	4	秋田県
 Taiwan_North	4	臺中市
 Taiwan_South	4	臺中市
 Taiwan_North	4	臺北市
-Egypt	4	كفر الشيخ
+Egypt_North-West	4	كفر الشيخ
 Saudi Arabia_North	4	مكة المكرمة
 United Arab Emirates	4	‏أم القيوين‎
 Ukraine_Kyiv Oblast	4	Київ
@@ -4489,11 +4491,11 @@ Pakistan	4	آزاد جموں و کشمیر
 Israel	4	מחוז הדרום
 Israel	4	מחוז המרכז
 Israel	4	מחוז הצפון
-Egypt	4	جنوب سيناء
+Egypt_South-East	4	جنوب سيناء
 Tunisia	4	سيدي بوزيد
 Libya	4	وادي الشاطئ
 Georgia	4	შიდა ქართლი
-Egypt	4	شمال سيناء
+Egypt_South-East	4	شمال سيناء
 Iraq_North	4	صلاح الدين
 Iraq_South	4	صلاح الدين
 Lebanon	4	قضاء بشرّي
@@ -4534,7 +4536,7 @@ Kazakhstan_South	4	Южно-Казахстанская область
 Belarus_Minsk Region	4	Минск
 Mauritania	4	أدرار
 Iraq_North	4	أربيل
-Egypt	4	أسيوط
+Egypt_South-East	4	أسيوط
 Iran_North	4	البرز
 Saudi Arabia_North	4	الجوف
 Tunisia	4	الكاف
@@ -4552,7 +4554,7 @@ United Arab Emirates	4	فجيرة
 Iraq_North	4	كركوك
 Tunisia	4	مدنين
 Iran_South	4	مرکزی
-Egypt	4	مطروح
+Egypt_North-West	4	مطروح
 Tunisia	4	منوبة
 Iraq_South	4	ميسان
 Libya	4	نالوت
@@ -4587,7 +4589,7 @@ Mauritania	4	ولاية الحوض الغربي
 Libya	4	الجبل الغربي
 Mauritania	4	الحوض الشرقي
 Saudi Arabia_South	4	منطقة الرياض
-Egypt	4	البحر الأحممر
+Egypt_South-East	4	البحر الأحمر
 Saudi Arabia_North	4	منطقة القصيم
 Georgia	4	ქვემო ქართლი
 Pakistan	4	وفاقی قبائلی علاقہ جات
@@ -4628,16 +4630,17 @@ Tunisia	4	جندوبة
 Iran_North	4	زنجان‎
 Tunisia	4	سليانة
 Iran_North	4	سمنان‎
-Egypt	4	سوهاج‎
+Egypt_South-East	4	سوهاج‎
 Libya	4	طرابلس
 Laos	4	ຫົວພັນ
 Georgia	4	კახეთი
 Cyprus	2	Κύπρος - Kıbrıs
 China_Inner Mongolia	4	内蒙古自治区 / Inner Mongolia
-Egypt	4	الأقصر / Luxor
+Egypt_South-East	4	الأقصر / Luxor
 Iran_East	4	سیستان و بلوچستان‎
 Mongolia	2	Монгол улс
-Egypt	4	محافظة قنا
+Egypt_South-East	4	محافظة قنا
+Egypt_Central	4	محافظة السويس
 Iran_North	4	قزوین‎
 Iraq_South	4	كربلاء
 Mauritania	4	كوركول
@@ -4651,9 +4654,9 @@ Iran_North	4	گلستان
 Iran_North	4	گيلان‎
 Laos	4	ວຽງຈັນ
 Oman	4	محافظة شمال الباطنة
-Egypt	4	محافظة أسوان
+Egypt_South-East	4	محافظة أسوان
 Iraq_South	4	محافظة بغداد
-Egypt	4	‏محافظة بورسعيد
+Egypt_North-West	4	محافظة بورسعيد
 Tajikistan	4	Вилояти Мухтори Кӯҳистони Бадахшон
 Kazakhstan_South	4	Западно-Казахстанская область
 Libya	4	النقاط الخمس
@@ -4668,10 +4671,10 @@ Oman	2	‏سلطنة عمان‎
 Nagorno-Karabakh	4	Շուշիի շրջան (Shushi District)
 South Ossetia	2	Хуссар Ирыстон
 Saudi Arabia_North	4	الحدود الشمالي
-Egypt	4	الوادي الجديد
+Egypt_South-East	4	الوادي الجديد
 Iran_East	4	خراسان جنوبی‎
 Iran_East	4	خراسان شمالی‎
-Egypt	4	محافظة الفيوم
+Egypt_Central	4	محافظة الفيوم
 Bahrain	4	محافظة المحرق
 Mongolia	4	Дархан-Уул
 Georgia	4	მცხეთა-მთიანეთი
@@ -4714,19 +4717,20 @@ Mauritania	4	إينشيري
 Iran_North	4	اردبیل‎
 Iraq_North	4	الأنبار
 Iraq_South	4	الأنبار
-Egypt	4	محافظة الجيزة‎
+Egypt_Central	4	محافظة الجيزة‎
 Bahrain	4	محافظة العاصمة
 South Ossetia	4	Хуссар Ирыстон - Южная Осетия
 Kuwait	4	الاحمدي
 Libya	4	البطنان
 Libya	4	الجفارة
-Egypt	4	محافظة المنوفية
+Egypt_North-West	4	محافظة المنوفية
+Egypt_South-East	4	المنيا
 Georgia	4	აჭარის ავტონომიური რესპუბლიკა
 Iran_East	2	جمهوری اسلامی‏ايران‎
 Iran_North	2	جمهوری اسلامی‏ايران‎
 Iran_South	2	جمهوری اسلامی‏ايران‎
 Kuwait	4	الجهراء
-Egypt	4	القاهرة
+Egypt_Central	4	القاهرة
 Tunisia	4	القصرين
 Tunisia	4	المهدية
 Libya	4	الواحات
@@ -4734,8 +4738,9 @@ Libya	4	الزاوية
 United Arab Emirates	4	الشارقة
 Saudi Arabia_South	4	الشرقية
 Kuwait	4	العاصمة
-Egypt	4	الغربية
-Egypt	4	‏محافظة الغربي
+Egypt_North-West	4	الغربية
+Egypt_Central	4	الغربية
+Egypt_North-West	4	‏محافظة الغربي
 Russia_Kursk Oblast	4	Курская область
 Belarus_Minsk Region	4	Минская область
 Ukraine_Odessa Oblast	4	Одеська область
@@ -4755,7 +4760,7 @@ Bulgaria_West	2	България
 Russia_Republic of Dagestan	4	Дагестан
 Mongolia	4	Дундговь
 Russia_Republic of Kalmykia	4	Калмыкия
-Egypt	4	الدقهلية
+Egypt_North-West	4	الدقهلية
 Belarus_Minsk Region	4	Колодищи
 Russia_Republic of Mordovia	4	Мордовия
 Russia_Udmurt Republic	4	Удмуртия
@@ -4778,7 +4783,7 @@ Russia_Tatarstan	4	Татарстан
 Kazakhstan_South	2	Қазақстан
 Kazakhstan_North	2	Қазақстан
 Afghanistan	2	افغانستان
-Egypt	4	الشرقية‎‎
+Egypt_North-West	4	الشرقية‎‎
 Kuwait	4	الفروانية
 Kuwait	2	‏الكويت‎
 China_Xinjiang	4	新疆维吾尔自治区
@@ -4816,7 +4821,7 @@ Serbia	4	Војводина
 Mongolia	4	Дорноговь
 Russia_Ingushetia	4	Ингушетия
 Mongolia	4	Сүхбаатар
-Egypt	4	القليوبية
+Egypt_Central	4	القليوبية
 Nagorno-Karabakh	4	Շահումյան շրջան
 Iran_North	4	آذربایجان غربی‎
 Bangladesh	4	চট্টগ্রাম বিভাগ
@@ -4827,7 +4832,7 @@ Thailand_North	2	ประเทศไทย
 Thailand_Central	2	ประเทศไทย
 Thailand_South	2	ประเทศไทย
 Laos	4	ຫລວງພະບາງ
-Egypt	4	‏البحيرة‎
+Egypt_North-West	4	‏البحيرة‎
 Iran_South	4	‏هرمزگان‎
 Pakistan	2	‏پاکستان‎
 Russia_Altai Krai	4	Алтайский край
@@ -4849,7 +4854,7 @@ Kyrgyzstan	2	Кыргызстан
 Macedonia	2	Македонија
 Tajikistan	2	Тоҷикистон
 Mongolia	4	Өвөрхангай
-Egypt	4	الإسكندرية
+Egypt_North-West	4	الإسكندرية
 Iraq_North	4	السليمانية
 Thailand_North	4	จังหวัดตาก
 Thailand_Central	4	จังหวัดตาก

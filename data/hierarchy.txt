@@ -254,9 +254,9 @@ Ecuador;Q736;ec;es
  Ecuador_East;Q736-East
  Ecuador_West;Q736-West
 Egypt;Q79;eg;ar
- Egypt_North-West;Q79-North-West
- Egypt_Central;Q736-Central
- Egypt_South-East;Q736-South-East
+ Egypt_North-West;Q79-Northwest
+ Egypt_Central;Q79-Centre
+ Egypt_South-East;Q79-Southeast
 El Salvador;Q792;sv;es
 Equatorial Guinea;Q983;gq
 Eritrea;Q986;er;en,ar,ti
