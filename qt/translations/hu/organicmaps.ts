@@ -967,28 +967,58 @@
 <translation>Recalculate geometry index</translation>
 </message>
 <message id="debug_style">
-<source>Debug style</source>
-<translation>Debug style</translation>
+<source>Show debug rectangles</source>
+<translation>Show debug rectangles</translation>
 </message>
 <message id="get_statistics">
-<source>Get statistics</source>
-<translation>Get statistics</translation>
+<source>Style statistics</source>
+<translation>Style statistics</translation>
 </message>
 <message id="run_tests">
 <source>Run tests</source>
 <translation>Run tests</translation>
 </message>
 <message id="build_phone_package">
-<source>Build phone package</source>
-<translation>Build phone package</translation>
+<source>Export style for phone</source>
+<translation>Export style for phone</translation>
+</message>
+<message id="enable_auto_regeneration_geometry_index">
+<source>Automatically rebuild the geometry index</source>
+<translation>Automatically rebuild the geometry index</translation>
+</message>
+<message id="designer_choose_output_folder">
+<source>Choose output folder</source>
+<translation>Choose output folder</translation>
+</message>
+<message id="designer_replace_package_title">
+<source>Replace the exported style?</source>
+<translation>Replace the exported style?</translation>
+</message>
+<message id="designer_replace_package_message">
+<source>The “styles” folder in %1 will be replaced. Continue?</source>
+<translation>The “styles” folder in %1 will be replaced. Continue?</translation>
+</message>
+<message id="designer_recalculate_message">
+<source>Designer will close to rebuild the map indexes. It will reopen if the rebuild succeeds. This may take a while.</source>
+<translation>Designer will close to rebuild the map indexes. It will reopen if the rebuild succeeds. This may take a while.</translation>
+</message>
+<message id="designer_export_result">
+<source>Copy the exported “styles” folder to the maps directory on your phone. Both themes are included.
+
+%1
+
+Android → Android/data/app.organicmaps/files/
+iOS → Files → On My iPhone → Organic Maps</source>
+<translation>Copy the exported “styles” folder to the maps directory on your phone. Both themes are included.
+
+%1
+
+Android → Android/data/app.organicmaps/files/
+iOS → Files → On My iPhone → Organic Maps</translation>
 </message>
 <message id="developer_mode">
 <source>Developer Mode</source>
 <translation>Developer Mode</translation>
-</message>
-<message id="enable_auto_regeneration_geometry_index">
-<source>Automatically regenerate the geometry index</source>
-<translation>Automatically regenerate the geometry index</translation>
 </message>
 <message id="search_everywhere">
 <source>Everywhere</source>
