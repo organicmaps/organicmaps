@@ -6,4 +6,6 @@ data class WearNavigationDetails(
     val nextStreet: String? = null,
     val remainingDistance: WearDistance? = null,
     val remainingTimeSeconds: Int? = null,
+    val turn: WearTurn? = null,
+    val roundaboutExit: Int? = null,
 )
