@@ -5,7 +5,10 @@
 #include "coding/buffer_reader.hpp"
 #include "coding/file_reader.hpp"
 #include "coding/file_writer.hpp"
+#include "coding/mmap_reader.hpp"
 #include "coding/reader_streambuf.hpp"
+
+#include "base/scope_guard.hpp"
 
 #include <cstring>
 #include <iostream>
@@ -39,6 +42,19 @@ UNIT_TEST(FileReaderSmokeTest)
     TestReader(fileReader);
   }
   FileWriter::DeleteFileX("reader_test_tmp.dat");
+}
+
+UNIT_TEST(MmapReader_RegionOutlivesSubReader)
+{
+  string const path = "mmap_reader_region.dat";
+  {
+    FileWriter writer(path);
+    writer.Write(kData.data(), kData.size());
+  }
+  SCOPE_GUARD(cleanup, [&] { FileWriter::DeleteFileX(path); });
+  auto const mapped = MmapReader(path).CreateSubReader(4, 12)->GetMemoryRegion(2, 5);
+  TEST_EQUAL(mapped->Size(), 5, ());
+  TEST_EQUAL(memcmp(mapped->ImmutableData(), kData.data() + 6, mapped->Size()), 0, ());
 }
 
 UNIT_TEST(BufferReaderSmokeTest)
