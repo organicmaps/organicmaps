@@ -860,9 +860,8 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
   {
     ref_ptr<EnableTransitSchemeMessage> msg = message;
     m_transitSchemeEnabled = msg->IsEnabled();
-    // Enabling anti aliasing destroys performance on some Android devices
-    // Jagged lines on subway lines are only visible on low density screens
-    // so we don't enable it here
+    // Enabling antialiasing for subway lines slows down some Android devices.
+    // Jagged edges are only noticeable on low-density screens.
     if (!msg->IsEnabled())
       m_transitSchemeRenderer->ClearContextDependentResources(make_ref(m_overlayTree));
     break;

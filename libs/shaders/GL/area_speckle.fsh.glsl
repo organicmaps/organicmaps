@@ -19,9 +19,8 @@ layout (binding = 0) uniform UBO
   float u_isOutlinePass;
 };
 
-// Analytic speckle: a denser, finer, size-varied dot field for rocky surfaces (scree/bare_rock). Same
-// single-pass solid fill with dots as the stipple, but smaller cells and per-cell radius variation
-// read as a coarse, irregular rock texture rather than even sand grains. fwidth() AA, no texture/mip.
+// Vary dot size and spacing to suggest scree or bare rock.
+// Antialiasing with fwidth() keeps the pattern smooth without a mask texture.
 
 const float kCellPx = 4.0;        // denser than stipple (divides the 16px tile, so cells tile seamlessly)
 const float kBaseRadiusPx = 0.7;
