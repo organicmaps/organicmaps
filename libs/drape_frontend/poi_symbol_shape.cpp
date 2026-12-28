@@ -213,6 +213,8 @@ uint64_t PoiSymbolShape::GetOverlayPriority() const
   if (m_params.m_specialDisplacement == SpecialDisplacement::UserMark)
     return dp::CalculateUserMarkPriority(m_params.m_minVisibleScale, m_params.m_specialPriority);
 
-  return dp::CalculateOverlayPriority(m_params.m_rank, m_params.m_depth);
+  // Prefer a symbol with a caption, e.g. a named fountain node inside an unnamed fountain area.
+  uint64_t const priority = dp::CalculateOverlayPriority(m_params.m_rank, m_params.m_depth);
+  return m_params.m_noCaption ? priority - 1 : priority;
 }
 }  // namespace df
