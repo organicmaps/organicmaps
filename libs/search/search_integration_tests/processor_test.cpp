@@ -172,6 +172,27 @@ UNIT_CLASS_TEST(ProcessorTest, AddressSmoke)
   TEST(ResultsMatch("35 1st", {ExactMatch(wonderlandId, odd)}), ());
 }
 
+UNIT_CLASS_TEST(ProcessorTest, NumberedStreetOrdinalSynonyms)
+{
+  std::string const lang = "en";
+  TestStreet ordinalStreet({{-0.1, 0.0}, {0.0, 0.0}, {0.1, 0.0}}, "West 67th Avenue", lang);
+  TestBuilding ordinalBuilding({0.0, 0.0}, {}, "868", ordinalStreet.GetName(lang), lang);
+  TestStreet numericStreet({{-0.1, 0.1}, {0.0, 0.1}, {0.1, 0.1}}, "East 67 Avenue", lang);
+  TestBuilding numericBuilding({0.0, 0.1}, {}, "100", numericStreet.GetName(lang), lang);
+
+  auto const countryId = BuildCountry("Ordinal Addressland", [&](TestMwmBuilder & builder)
+  {
+    builder.Add(ordinalStreet);
+    builder.Add(ordinalBuilding);
+    builder.Add(numericStreet);
+    builder.Add(numericBuilding);
+  });
+
+  SetViewport(m2::RectD(-0.2, -0.2, 0.2, 0.2));
+  TEST(ResultsMatch("868 West 67 Ave", {ExactMatch(countryId, ordinalBuilding)}), ());
+  TEST(ResultsMatch("100 East 67th Ave", {ExactMatch(countryId, numericBuilding)}), ());
+}
+
 UNIT_CLASS_TEST(ProcessorTest, AddressPlaceSmoke)
 {
   string const lang = "default";
