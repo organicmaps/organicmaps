@@ -14,11 +14,11 @@ struct SelectionTrackInfo
   m2::PointD CalcOffset(m2::RectD const & oldViewport, m2::RectD const & newViewport, m2::RectD const & rect,
                         m2::PointD const & pos);
 
-  m2::AnyRectD m_startRect;
+  m2::AnyRectD m_startRect{};
   // Position to roll back to on a scrolled axis. It is taken at the first correction, not at selection,
   // because the selection can be made before a queued camera move, e.g. a track opened from a list.
-  m2::PointD m_startPos;
-  m2::PointI m_snapSides = m2::PointI::Zero();
+  m2::PointD m_startPos{};
+  m2::PointI m_snapSides{};
   // Scrolls to a selection that left the viewport entirely, as the elevation chart moves it along a long track.
   // Other selections out of view stay there: they can be made before a queued camera move to them.
   bool m_keepInView = false;

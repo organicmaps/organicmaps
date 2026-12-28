@@ -436,6 +436,10 @@ add_library(icui18n
 
 target_compile_definitions(icui18n PUBLIC UCONFIG_USE_LOCAL)
 
+# ICU implements ucol_clone by calling its own deprecated ucol_safeClone.
+set_source_files_properties(icu/icu4c/source/i18n/ucol.cpp PROPERTIES
+  COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wno-deprecated-declarations>")
+
 target_include_directories(icui18n
   PUBLIC
     ./
