@@ -47,6 +47,7 @@ import app.organicmaps.sdk.util.Graphics;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
 import app.organicmaps.sdk.wear.WearBridge;
+import app.organicmaps.sdk.wear.WearTurnAlertTrigger;
 import app.organicmaps.wear.protocol.WearDistance;
 import app.organicmaps.wear.protocol.WearDistanceUnit;
 import app.organicmaps.wear.protocol.WearNavigationDetails;
@@ -71,6 +72,7 @@ public class NavigationService extends Service implements LocationListener
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
   private MediaPlayerWrapper mPlayer;
+  private final WearTurnAlertTrigger mWearTurnAlert = new WearTurnAlertTrigger();
 
   // Destroyed in onDestroy(). Uses application context to avoid leaking Activity.
   @Nullable
@@ -317,6 +319,17 @@ public class NavigationService extends Service implements LocationListener
     return new WearDistance(distance.mDistanceStr, unit);
   }
 
+  private static double toMeters(@NonNull Distance distance)
+  {
+    return distance.mDistance * switch (distance.mUnits)
+    {
+      case Meters -> 1.0;
+      case Kilometers -> 1000.0;
+      case Feet -> 0.3048;
+      case Miles -> 1609.344;
+    };
+  }
+
   @Nullable
   static WearTurn toWearTurn(@NonNull CarDirection carDirection, @NonNull PedestrianDirection pedestrianDirection,
                              boolean pedestrian, @Nullable WearDistance distToTurn)
@@ -408,12 +421,15 @@ public class NavigationService extends Service implements LocationListener
       return;
     }
 
+    final boolean pedestrian = Router.getRender() == Router.Pedestrian;
     final WearDistance distToTurn = toWearDistance(routingInfo.distToTurn);
-    final WearTurn turn = toWearTurn(routingInfo.carDirection, routingInfo.pedestrianDirection,
-                                     Router.getRender() == Router.Pedestrian, distToTurn);
-    WearBridge.publishDetails(new WearNavigationDetails(
+    final WearTurn turn = toWearTurn(routingInfo.carDirection, routingInfo.pedestrianDirection, pedestrian, distToTurn);
+    final WearNavigationDetails wearDetails = new WearNavigationDetails(
         distToTurn, routingInfo.nextStreet, toWearDistance(routingInfo.distToTarget), routingInfo.totalTimeInSeconds,
-        turn, turn == WearTurn.ROUNDABOUT ? routingInfo.exitNum : null));
+        turn, turn == WearTurn.ROUNDABOUT ? routingInfo.exitNum : null);
+    WearBridge.publishDetails(wearDetails);
+    if (mWearTurnAlert.shouldAlert(wearDetails, toMeters(routingInfo.distToTurn), location.getSpeed(), pedestrian))
+      WearBridge.alertTurn();
 
     if (routingInfo.shouldPlayWarningSignal())
       mPlayer.playback(R.raw.speed_cams_beep);

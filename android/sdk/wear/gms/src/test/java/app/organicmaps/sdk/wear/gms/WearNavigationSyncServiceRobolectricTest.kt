@@ -76,7 +76,9 @@ class WearNavigationSyncServiceRobolectricTest {
         WearBridge.register(publisher)
         val service = Robolectric.buildService(WearNavigationSyncService::class.java).get()
         // Listener services receive messages on a background thread.
-        thread { service.onMessageReceived(mock(MessageEvent::class.java)) }.join()
+        val message = mock(MessageEvent::class.java)
+        `when`(message.sourceNodeId).thenReturn("watch-id")
+        thread { service.onMessageReceived(message) }.join()
         shadowOf(Looper.getMainLooper()).idle()
 
         val writes = ArgumentCaptor.forClass(PutDataRequest::class.java)

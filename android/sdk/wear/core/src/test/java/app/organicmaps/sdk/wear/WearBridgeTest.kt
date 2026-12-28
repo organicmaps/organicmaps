@@ -50,5 +50,9 @@ class WearBridgeTest {
         override fun republishMode() {
             events += "republished"
         }
+
+        override fun addTurnAlertRecipient(nodeId: String) = Unit
+
+        override fun alertTurn() = Unit
     }
 }

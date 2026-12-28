@@ -14,6 +14,10 @@ import com.google.android.gms.wearable.WearableListenerService
 class WearNavigationSyncService : WearableListenerService() {
     override fun onMessageReceived(messageEvent: MessageEvent) {
         // Listener services receive messages on a background thread.
-        Handler(Looper.getMainLooper()).post { WearBridge.republishMode() }
+        val nodeId = messageEvent.sourceNodeId
+        Handler(Looper.getMainLooper()).post {
+            WearBridge.republishMode()
+            WearBridge.addTurnAlertRecipient(nodeId)
+        }
     }
 }

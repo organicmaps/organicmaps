@@ -127,6 +127,7 @@ class NavigationOngoingService :
             stopSelf(startId)
             return START_NOT_STICKY
         }
+        isRunning = true
         // The screen has just read the state and seen the phone, so a pending loss timer must not stop this
         // start, and earlier failed checks and registrations no longer count. Check again in case the phone was
         // lost or navigation ended before this start was delivered.
@@ -146,6 +147,7 @@ class NavigationOngoingService :
 
     override fun onDestroy() {
         destroyed = true
+        isRunning = false
         // An alarm that has already fired still runs, as a no-op, and reports its completion to Android.
         phoneLostAlarm?.let { alarmManager.cancel(it) }
         phoneLostAlarm = null
@@ -316,6 +318,10 @@ class NavigationOngoingService :
         // Outlasts a Data Layer reconnect, so a short loss of the phone keeps the Ongoing Activity.
         private const val PHONE_LOST_STOP_DELAY_MS = 60_000L
         private val TAG = NavigationOngoingService::class.java.simpleName
+
+        @Volatile
+        var isRunning = false
+            private set
 
         // A refusal is only logged: the screen keeps showing navigation and starts the service on its next check.
         fun start(context: Context) {

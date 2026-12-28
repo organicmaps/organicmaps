@@ -17,6 +17,10 @@ object WearBridge {
             override fun invalidateDetails() = Unit
 
             override fun republishMode() = Unit
+
+            override fun addTurnAlertRecipient(nodeId: String) = Unit
+
+            override fun alertTurn() = Unit
         }
 
     @Volatile private var publisher: WearNavigationPublisher = NO_OP
@@ -43,5 +47,14 @@ object WearBridge {
 
     fun republishMode() {
         publisher.republishMode()
+    }
+
+    fun addTurnAlertRecipient(nodeId: String) {
+        publisher.addTurnAlertRecipient(nodeId)
+    }
+
+    @JvmStatic
+    fun alertTurn() {
+        publisher.alertTurn()
     }
 }

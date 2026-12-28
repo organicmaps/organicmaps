@@ -19,6 +19,8 @@ object WearNavigationData {
     // whose startup publishes the current mode. The phone's manifest repeats this path.
     const val PATH_NAVIGATION_SYNC = "/organicmaps/navigation/sync"
 
+    const val PATH_NAVIGATION_TURN_ALERT = "/organicmaps/navigation/turn_alert"
+
     // Bump only for incompatible changes. Decoders ignore unknown keys, so additive keys need no bump;
     // a bump makes peers on the previous version treat the payload as unavailable.
     const val VERSION = 1
