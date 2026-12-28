@@ -56,6 +56,7 @@ struct PoiSymbolViewParams : CommonOverlayViewParams
   float m_posZ = 0;
   bool m_hasArea = false;
   bool m_prioritized = false;
+  bool m_noCaption = false;  // Loses to a captioned symbol with the same style priority and rank.
   std::string m_maskColor;
   dp::Anchor m_anchor = dp::Center;
   m2::PointF m_offset{0, 0};

@@ -424,6 +424,7 @@ void ApplyPointFeature::ProcessPointRules(drule::SymbolRule const * symbolRule, 
     params.m_posZ = m_posZ;
     params.m_hasArea = HasArea();
     params.m_prioritized = createdByEditor;
+    params.m_noCaption = captionRule == nullptr;
     if (obsoleteInEditor)
       params.m_maskColor = kPoiDeletedMaskColor;
 
