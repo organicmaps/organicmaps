@@ -38,6 +38,7 @@ import app.organicmaps.sdk.car.CarSensorsManager;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.renderer.RendererFactory;
 import app.organicmaps.sdk.display.DisplayManager;
+import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationState;
@@ -561,6 +562,11 @@ public class CarAppSessionReadinessTest
   @Implements(MapManager.class)
   public static class MapStorage
   {
+    @Implementation
+    protected static void nativeGetAttributes(CountryItem country)
+    {
+      country.present = "World".equals(country.id) || "WorldCoasts".equals(country.id);
+    }
   }
 
   @Implements(OrganicMaps.class)
