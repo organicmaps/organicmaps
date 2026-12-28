@@ -85,9 +85,7 @@ final class MapPointPickerViewController: UIViewController {
 
     titleLabel.text = pickerTitle
     titleLabel.textAlignment = .center
-    titleLabel.adjustsFontForContentSizeCategory = true
-    titleLabel.adjustsFontSizeToFitWidth = true
-    titleLabel.minimumScaleFactor = 0.5
+    titleLabel.configureSingleLineAutoScaling()
     titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     titleLabel.setStyleAndApply(.navigationBarItem)
 
