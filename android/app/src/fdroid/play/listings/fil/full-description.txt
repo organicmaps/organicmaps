@@ -2,7 +2,7 @@ Ang Organic Maps ay isang mabilis, detalyadong offline na mapa at GPS navigation
 
 <b>OFFLINE:</b>
 
-Gumagana ang app nang 100% offline — kasama na ang paghahanap at pag-navigate. Maaari kang mag-explore ng mapa at mag-navigate nang walang internet connection, na makakatipid sa mobile data at roaming fees. At dahil walang background data transfers, mas matagal tumagal ang baterya mo.
+Gumagana ang app nang 100% offline — kasama na ang paghahanap at pag-navigate. Maaari kang mag-explore ng mapa at mag-navigate nang walang internet connection, na makakatipid sa mobile data at roaming fees.
 
 <b>Mabilis:</b>
 
@@ -25,6 +25,10 @@ Maghanap gamit ang address, pangalan, o kategorya, tuklasin ang milyun-milyong P
 <b>GPS NA NAVIGASYON:</b>
 
 Mag-enjoy ng tinuturong direksyon, hakbang-hakbang. Lumikha ng mga ruta para sa paglalakad, pag-hiking, pagbibisikleta, o pagmamaneho — kabilang ang mga ruta sa pagitan ng mga lungsod, bansa, at maramihang waypoint. Suportado ang Android Auto.
+
+<b>WEAR OS:</b>
+
+Sundan sa relo mo ang mga direksyon mula sa phone mo.
 
 <b>MGA RUTA PARA SA HIKING AT PAGBIBISIKLETA SA BUONG MUNDO:</b>
 

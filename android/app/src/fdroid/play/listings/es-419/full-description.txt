@@ -2,7 +2,7 @@ Organic Maps es una aplicación rápida y detallada de mapas sin conexión y nav
 
 <b>SIN CONEXIÓN:</b>
 
-La aplicación funciona 100 % sin conexión, incluyendo la búsqueda y la navegación. Puedes explorar el mapa y navegar sin conexión a Internet, ahorrando en datos móviles y tarifas de roaming. Y al no haber transferencias de datos en segundo plano, tu batería dura mucho más.
+La aplicación funciona 100 % sin conexión, incluyendo la búsqueda y la navegación. Puedes explorar el mapa y navegar sin conexión a Internet, ahorrando en datos móviles y tarifas de roaming.
 
 <b>RÁPIDA:</b>
 
@@ -25,6 +25,10 @@ Busca por dirección, nombre o categoría, descubre millones de puntos de inter�
 <b>NAVEGACIÓN GPS:</b>
 
 Disfruta de indicaciones paso a paso con guía de voz. Crea rutas a pie, de senderismo, en bicicleta o en auto, incluyendo rutas entre ciudades, países y múltiples puntos de referencia. Compatible con Android Auto.
+
+<b>WEAR OS:</b>
+
+Sigue las indicaciones de tu teléfono en tu reloj.
 
 <b>RUTAS DE SENDERISMO Y CICLISMO DE TODO EL MUNDO:</b>
 
