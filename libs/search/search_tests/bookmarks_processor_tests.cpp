@@ -9,7 +9,9 @@
 #include "indexer/classificator.hpp"
 #include "indexer/search_string_utils.hpp"
 
+#include "base/assert.hpp"
 #include "base/cancellable.hpp"
+#include "base/scope_guard.hpp"
 #include "base/string_utils.hpp"
 
 #include <string>
@@ -143,6 +145,27 @@ UNIT_CLASS_TEST(BookmarksProcessorTest, Smoke)
   GetProcessor().Reset();
   TEST_EQUAL(Search("place", GroupId{0}), Ids{}, ());
 }
+
+#ifdef DEBUG
+UNIT_CLASS_TEST(BookmarksProcessorTest, RejectInconsistentGroupChanges)
+{
+  GetProcessor().EnableIndexingOfBookmarkGroup(1, true);
+  Add(10, 1, MakeBookmarkData("Library", "", "", {}));
+
+  struct InvalidChange
+  {};
+  auto const previous =
+      base::SetAssertFunction([](base::SrcPoint const &, std::string const &) -> bool { throw InvalidChange{}; });
+  SCOPE_GUARD(restoreAssert, [&] { base::SetAssertFunction(previous); });
+
+  TEST_THROW(AttachToGroup(10, 2), InvalidChange, ());
+  TEST_THROW(DetachFromGroup(10, 2), InvalidChange, ());
+  TEST_EQUAL(Search("Library", 1), Ids({10}), ());
+  DetachFromGroup(10, 1);
+  TEST_THROW(DetachFromGroup(10, 1), InvalidChange, ());
+  TEST(Search("Library").empty(), ());
+}
+#endif
 
 UNIT_CLASS_TEST(BookmarksProcessorTest, SearchByType)
 {
