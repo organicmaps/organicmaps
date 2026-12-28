@@ -6,7 +6,7 @@
 
     <!-- SECTION: Strings for downloading map from search -->
     <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">saat</string>
+    <string name="hour">s</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">dəq</string>
 
@@ -22,7 +22,7 @@
 
     <!-- SECTION: gps strings -->
     <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
-    <string name="wear_no_navigation_message">Naviqasiyanı başlatmaq üçün telefonunuzda Organic Maps-i açın.</string>
+    <string name="wear_no_navigation_message">Naviqasiyaya başlamaq üçün telefonda Organic Maps tətbiqini açın.</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
-    <string name="wear_navigation_active_message">Naviqasiya telefonunuzda işləyir.</string>
+    <string name="wear_navigation_active_message">Telefonda naviqasiya aktivdir.</string>
 </resources>
