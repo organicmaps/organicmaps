@@ -3,6 +3,7 @@
 [make_a_slight_right_turn]
 en = Keep right.
 ar = الزم اليمين.
+az = sağda qalın.
 be = Трымайцеся правей.
 bg = Дръжте се вдясно.
 ca = Manteniu-vos a la dreta.
@@ -62,6 +63,7 @@ nl = Neem
 [make_a_right_turn]
 en = Turn right.
 ar = انعطف لليمين.
+az = sağa dönün.
 be = Павярніце направа.
 bg = Завийте надясно.
 ca = Gireu a la dreta.
@@ -117,6 +119,7 @@ nl = naar rechts afslaan
 [make_a_sharp_right_turn]
 en = Sharp right.
 ar = إلى أقصى اليمين.
+az = kəskin sağa dönün.
 be = Рэзка павярніце направа.
 bg = Завийте рязко надясно.
 ca = Gireu fortament a la dreta.
@@ -171,6 +174,7 @@ nl = scherp naar rechts afslaan
 [enter_the_roundabout]
 en = Enter the roundabout.
 ar = ادخل الدوار.
+az = dairəvi yolayrıcına daxil olun.
 be = Павярніце на круг.
 bg = Влезте в кръговото движение.
 ca = Entreu a la rotonda.
@@ -234,6 +238,7 @@ nl = Rijd
 [leave_the_roundabout]
 en = Exit the roundabout.
 ar = اخرج من الدوار.
+az = dairəvi yolayrıcından çıxın.
 be = Збочце з круга.
 bg = Излезте от кръговото движение.
 ca = Sortiu de la rotonda.
@@ -297,6 +302,7 @@ nl = Verlaat
 [make_a_slight_left_turn]
 en = Keep left.
 ar = الزم اليسار.
+az = solda qalın.
 be = Трымайцеся лявей.
 bg = Дръжте се вляво.
 ca = Manteniu-vos a l'esquerra.
@@ -356,6 +362,7 @@ nl = Neem
 [make_a_left_turn]
 en = Turn left.
 ar = انعطف لليسار.
+az = sola dönün.
 be = Павярніце налева.
 bg = Завийте наляво.
 ca = Gireu a l'esquerra.
@@ -411,6 +418,7 @@ nl = naar links afslaan
 [make_a_sharp_left_turn]
 en = Sharp left.
 ar = إلى أقصى اليسار.
+az = kəskin sola dönün.
 be = Рэзка павярніце налева.
 bg = Завийте рязко наляво.
 ca = Gireu fortament a l'esquerra.
@@ -465,6 +473,7 @@ nl = scherp naar links afslaan
 [make_a_u_turn]
 en = Make a u-turn.
 ar = إستدر للعودة.
+az = geriyə dönün.
 be = Развярніцеся.
 bg = Направете обратен завой.
 ca = Feu un canvi de sentit.
@@ -525,6 +534,7 @@ ja = 後ろ方向して
 [go_straight]
 en = Go straight.
 ar = إستمر إلى الأمام.
+az = düz gedin.
 be = Рухайцеся прама.
 bg = Продължете направо.
 ca = Seguiu tot recte.
@@ -574,6 +584,7 @@ yue = 直行。
 [exit]
 en = Exit.
 ar = خروج.
+az = çıxışa yönəlin.
 be = З'езд.
 bg = Изход.
 ca = Sortida.
@@ -626,6 +637,7 @@ yue = 駛出。
 comment = Used in dist_direction_onto_street in position 3 unless take_exit_number is specified. For languages that don't have an "onto" word, (e.g. eu, ja, ko), the value should be the word NULL
 en = onto
 ar = إلى
+az = istiqamətində
 be = на
 bg = към
 ca = cap a
@@ -676,6 +688,7 @@ yue = 入
 comment = Used in dist_direction_onto_street instead of "Exit" when there's an exit number after. Replaces the "onto" string as well. (There is no take_exit_number_street since this string is only used when announcing street names anyway.)
 en = Take exit
 ar = خروج إلى
+az = çıxışından istifadə edin
 be = З'езд на
 bg = Вземете изхода
 ca = Agafeu la sortida
@@ -732,7 +745,7 @@ nl = Neem
 en = Recalculating the route
 af = Herbereken die roete
 ar = إعادة حساب المسار
-az = Marşrutun yenidən hesablanması
+az = Marşrut yenidən hesablanır
 be = Пераразлік маршруту
 bg = Преизчисляване на маршрута
 ca = Recalcular el recorregut
@@ -784,6 +797,7 @@ yue = 重新計算路線
 comment = Spoken once when starting navigation away from the selected GPS track entry
 en = Proceed to the track.
 ar = توجه إلى المسار.
+az = Trekə doğru hərəkət edin.
 be = Накіруйцеся да трэку.
 bg = Насочете се към пътеката.
 ca = Adreceu-vos al recorregut.
@@ -837,7 +851,7 @@ comment = Spoken when leaving a followed GPS track after reaching it
 en = You have left the track.
 af = Jy het die trajek verlaat.
 ar = لقد غادرت المسار.
-az = Siz izdən çıxdınız.
+az = Trekdən kənara çıxdınız.
 be = Вы сышлі з трэку.
 bg = Излязохте от пътеката.
 ca = Heu sortit del recorregut.
@@ -888,6 +902,7 @@ yue = 你已經偏離咗軌跡。
 [destination]
 en = You’ll arrive.
 ar = سوف تصل.
+az = təyinat yerinə çatacaqsınız.
 be = Вы прыбудзеце ў пункт прызначэння.
 bg = Ще стигнете местоназначението си.
 ca = Arribareu a la destinació.
@@ -938,6 +953,7 @@ yue = 就嚟到目的地。
 [you_have_reached_the_destination]
 en = You have arrived.
 ar = لقد وصلت.
+az = Təyinat yerinə çatdınız.
 be = Вы прыбылі ў пункт прызначэння.
 bg = Пристигнахте в местоназначението си.
 ca = Heu arribat.
@@ -989,6 +1005,7 @@ yue = 你已經到咗目的地。
 [in_50_meters]
 en = In fifty meters
 ar = بعد خمسين متراً
+az = Əlli metr sonra
 be = Праз пяцьдзесят метраў
 bg = След петдесет метра
 ca = A cinquanta metres
@@ -1039,6 +1056,7 @@ yue = 喺五十米後
 [in_100_meters]
 en = In one hundred meters
 ar = بعد مئة متر
+az = Yüz metr sonra
 be = Праз сто метраў
 bg = След сто метра
 ca = A cent metres
@@ -1089,6 +1107,7 @@ yue = 喺一百米後
 [in_200_meters]
 en = In two hundred meters
 ar = بعد مئتين متر
+az = İki yüz metr sonra
 be = Праз дзвесце метраў
 bg = След двеста метра
 ca = A dos-cents metres
@@ -1139,6 +1158,7 @@ yue = 喺兩百米後
 [in_250_meters]
 en = In two hundred and fifty meters
 ar = بعد مئتين وخمسين متراً
+az = İki yüz əlli metr sonra
 be = Праз дзвесце пяцьдзесят метраў
 bg = След двеста и петдесет метра
 ca = A dos-cents cinquanta metres
@@ -1189,6 +1209,7 @@ yue = 喺兩百五十米後
 [in_300_meters]
 en = In three hundred meters
 ar = بعد ثلاثمئة متر
+az = Üç yüz metr sonra
 be = Праз трыста метраў
 bg = След триста метра
 ca = A tres-cents metres
@@ -1239,6 +1260,7 @@ yue = 喺三百米後
 [in_400_meters]
 en = In four hundred meters
 ar = بعد أربعمئة متر
+az = Dörd yüz metr sonra
 be = Праз чатырыста метраў
 bg = След четиристотин метра
 ca = A quatre-cents metres
@@ -1289,6 +1311,7 @@ yue = 喺四百米後
 [in_500_meters]
 en = In five hundred meters
 ar = بعد خمسمئة متر
+az = Beş yüz metr sonra
 be = Праз пяцьсот метраў
 bg = След петстотин метра
 ca = A cinc-cents metres
@@ -1339,6 +1362,7 @@ yue = 喺五百米後
 [in_600_meters]
 en = In six hundred meters
 ar = بعد ستمئة متر
+az = Altı yüz metr sonra
 be = Праз шэсцьсот метраў
 bg = След шестстотин метра
 ca = A sis-cents metres
@@ -1389,6 +1413,7 @@ yue = 喺六百米後
 [in_700_meters]
 en = In seven hundred meters
 ar = بعد سبعمئة متر
+az = Yeddi yüz metr sonra
 be = Праз сямсот метраў
 bg = След седемстотин метра
 ca = A set-cents metres
@@ -1439,6 +1464,7 @@ yue = 喺七百米後
 [in_750_meters]
 en = In seven hundred and fifty meters
 ar = بعد سبعمئة وخمسين مترًا
+az = Yeddi yüz əlli metr sonra
 be = Праз сямсот пяцьдзясят метраў
 bg = След седемстотин и петдесет метра
 ca = A set-cents cinquanta metres
@@ -1489,6 +1515,7 @@ yue = 喺七百五十米後
 [in_800_meters]
 en = In eight hundred meters
 ar = بعد ثمانمئة متر
+az = Səkkiz yüz metr sonra
 be = Праз васямсот метраў
 bg = След осемстотин метра
 ca = A vuit-cents metres
@@ -1539,6 +1566,7 @@ yue = 喺八百米後
 [in_900_meters]
 en = In nine hundred meters
 ar = بعد تسعمئة متر
+az = Doqquz yüz metr sonra
 be = Праз дзевяцьсот метраў
 bg = След деветстотин метра
 ca = A nou-cents metres
@@ -1589,6 +1617,7 @@ yue = 喺九百米後
 [in_1_kilometer]
 en = In one kilometer
 ar = بعد كيلومتر واحد
+az = Bir kilometr sonra
 be = Праз кіламетр
 bg = След един километър
 ca = A un quilòmetre
@@ -1639,6 +1668,7 @@ yue = 喺一公里後
 [in_1_5_kilometers]
 en = In one and a half kilometers
 ar = بعد كيلومتر ونصف
+az = Bir kilometr yarımdan sonra
 be = Праз паўтара кіламетра
 bg = След километър и половина
 ca = A un quilòmetre i mig
@@ -1689,6 +1719,7 @@ yue = 喺一點五公里後
 [in_2_kilometers]
 en = In two kilometers
 ar = بعد كيلومترين
+az = İki kilometr sonra
 be = Праз два кіламетры
 bg = След два километра
 ca = A dos quilòmetres
@@ -1739,6 +1770,7 @@ yue = 喺兩公里後
 [in_2_5_kilometers]
 en = In two and a half kilometers
 ar = بعد كيلومترين ونصف
+az = İki kilometr yarımdan sonra
 be = Праз два з паловай кіламетры
 bg = След два километра и половина
 ca = A dos quilòmetres i mig
@@ -1789,6 +1821,7 @@ yue = 喺兩點五公里後
 [in_3_kilometers]
 en = In three kilometers
 ar = بعد ثلاثة كيلومترات
+az = Üç kilometr sonra
 be = Праз тры кіламетры
 bg = След три километра
 ca = A tres quilòmetres
@@ -1839,6 +1872,7 @@ yue = 喺三公里後
 [then]
 en = Then
 ar = ثم
+az = Sonra
 be = Потым
 bg = След
 ca = Després
@@ -1888,6 +1922,7 @@ yue = 跟住
 [dist_direction_onto_street]
 comment = %1$s is the distance like in_500_meters, %2$s is the direction like make_a_right_turn_street or make_a_right_turn if unavailable, %3$s is "onto" unless the turn is an exit number, %4$s is the name/number of the street/exit, and %5$s is an optional turn verb particle. All languages inherit from the English default unless specified.
 en = %1$s %2$s %3$s %4$s
+az = %1$s %4$s %3$s %2$s
 fi = %2$s %3$s %4$s %1$s
 hi = %1$s %4$s %3$s %2$s
 hu = %1$s %2$s %3$s %4$s-re
@@ -1903,6 +1938,7 @@ yue = %1$s%2$s%3$s%4$s
 [take_the_1_exit]
 en = Take the first exit.
 ar = اسلك المخرج الأول.
+az = birinci çıxışı seçin.
 be = Збочце на першы з'езд.
 bg = Вземете първия изход.
 ca = Agafeu la primera sortida.
@@ -1965,6 +2001,7 @@ nl = Neem
 [take_the_2_exit]
 en = Take the second exit.
 ar = اسلك المخرج الثاني.
+az = ikinci çıxışı seçin.
 be = Збочце на другі з'езд.
 bg = Вземете втория изход.
 ca = Agafeu la segona sortida.
@@ -2027,6 +2064,7 @@ nl = Neem
 [take_the_3_exit]
 en = Take the third exit.
 ar = اسلك المخرج الثالث.
+az = üçüncü çıxışı seçin.
 be = Збочце на трэці з'езд.
 bg = Вземете третия изход.
 ca = Agafeu la tercera sortida.
@@ -2089,6 +2127,7 @@ nl = Neem
 [take_the_4_exit]
 en = Take the fourth exit.
 ar = اسلك المخرج الرابع.
+az = dördüncü çıxışı seçin.
 be = Збочце на чацвёрты з'езд.
 bg = Вземете четвъртия изход.
 ca = Agafeu la quarta sortida.
@@ -2151,6 +2190,7 @@ nl = Neem
 [take_the_5_exit]
 en = Take the fifth exit.
 ar = اسلك المخرج الخامس.
+az = beşinci çıxışı seçin.
 be = Збочце на пяты з'езд.
 bg = Вземете петия изход.
 ca = Agafeu la cinquena sortida.
@@ -2213,6 +2253,7 @@ nl = Neem
 [take_the_6_exit]
 en = Take the sixth exit.
 ar = اسلك المخرج السادس.
+az = altıncı çıxışı seçin.
 be = Збочце на шосты з'езд.
 bg = Вземете шестия изход.
 ca = Agafeu la sisena sortida.
@@ -2275,6 +2316,7 @@ nl = Neem
 [take_the_7_exit]
 en = Take the seventh exit.
 ar = اسلك المخرج السابع.
+az = yeddinci çıxışı seçin.
 be = Збочце на сёмы з'езд.
 bg = Вземете седмия изход.
 ca = Agafeu la setena sortida.
@@ -2337,6 +2379,7 @@ nl = Neem
 [take_the_8_exit]
 en = Take the eighth exit.
 ar = اسلك المخرج الثامن.
+az = səkkizinci çıxışı seçin.
 be = Збочце на восьмы з'езд.
 bg = Вземете осмия изход.
 ca = Agafeu la vuitena sortida.
@@ -2399,6 +2442,7 @@ nl = Neem
 [take_the_9_exit]
 en = Take the ninth exit.
 ar = اسلك المخرج التاسع.
+az = doqquzuncu çıxışı seçin.
 be = Збочце на дзявяты з'езд.
 bg = Вземете деветия изход.
 ca = Agafeu la novena sortida.
@@ -2461,6 +2505,7 @@ nl = Neem
 [take_the_10_exit]
 en = Take the tenth exit.
 ar = اسلك المخرج العاشر.
+az = onuncu çıxışı seçin.
 be = Збочце на дзясяты з'езд.
 bg = Вземете десетия изход.
 ca = Agafeu la desena sortida.
@@ -2523,6 +2568,7 @@ nl = Neem
 [take_the_11_exit]
 en = Take the eleventh exit.
 ar = اسلك المَخْرَج الحادي عشر.
+az = on birinci çıxışı seçin.
 be = Збочце на адзінаццаты з'езд.
 bg = Вземете единадесетия изход.
 ca = Agafeu la onzena sortida.
@@ -2585,6 +2631,7 @@ nl = Neem
 [in_50_feet]
 en = In fifty feet
 ar = بعد خمسين قدمًا
+az = Əlli fut sonra
 be = Праз пяцьдзесят футаў
 bg = След петдесет фута
 ca = A cinquanta peus
@@ -2635,6 +2682,7 @@ yue = 喺五十英尺後
 [in_100_feet]
 en = In one hundred feet
 ar = بعد مئة قدم
+az = Yüz fut sonra
 be = Праз сто футаў
 bg = След сто фута
 ca = A cent peus
@@ -2685,6 +2733,7 @@ yue = 喺一百英尺後
 [in_200_feet]
 en = In two hundred feet
 ar = بعد مئتين قدم
+az = İki yüz fut sonra
 be = Праз дзвесце футаў
 bg = След двеста фута
 ca = A dos-cents peus
@@ -2735,6 +2784,7 @@ yue = 喺兩百英尺後
 [in_300_feet]
 en = In three hundred feet
 ar = بعد ثلاثمئة قدم
+az = Üç yüz fut sonra
 be = Праз трыста футаў
 bg = След триста фута
 ca = A tres-cents peus
@@ -2785,6 +2835,7 @@ yue = 喺三百英尺後
 [in_400_feet]
 en = In four hundred feet
 ar = بعد أربعمئة قدم
+az = Dörd yüz fut sonra
 be = Праз чатырыста футаў
 bg = След четиристотин фута
 ca = A quatre-cents peus
@@ -2835,6 +2886,7 @@ yue = 喺四百英尺後
 [in_500_feet]
 en = In five hundred feet
 ar = بعد خمسمئة قدم
+az = Beş yüz fut sonra
 be = Праз пяцьсот футаў
 bg = След петстотин фута
 ca = A cinc-cents peus
@@ -2885,6 +2937,7 @@ yue = 喺五百英尺後
 [in_600_feet]
 en = In six hundred feet
 ar = بعد ستمئة قدم
+az = Altı yüz fut sonra
 be = Праз шэсцьсот футаў
 bg = След шестстотин фута
 ca = A sis-cents peus
@@ -2935,6 +2988,7 @@ yue = 喺六百英尺後
 [in_700_feet]
 en = In seven hundred feet
 ar = بعد سبعمئة قدم
+az = Yeddi yüz fut sonra
 be = Праз сямсот футаў
 bg = След седемстотин фута
 ca = A set-cents peus
@@ -2985,6 +3039,7 @@ yue = 喺七百英尺後
 [in_800_feet]
 en = In eight hundred feet
 ar = بعد ثمانمئة قدم
+az = Səkkiz yüz fut sonra
 be = Праз васямсот футаў
 bg = След осемстотин фута
 ca = A vuit-cents peus
@@ -3035,6 +3090,7 @@ yue = 喺八百英尺後
 [in_900_feet]
 en = In nine hundred feet
 ar = بعد تسعمئة قدم
+az = Doqquz yüz fut sonra
 be = Праз дзевяцьсот футаў
 bg = След деветстотин фута
 ca = A nou-cents peus
@@ -3085,6 +3141,7 @@ yue = 喺九百英尺後
 [in_1000_feet]
 en = In one thousand feet
 ar = بعد ألف قدم
+az = Min fut sonra
 be = Праз тысячу футаў
 bg = След хиляда фута
 ca = A mil peus
@@ -3135,6 +3192,7 @@ yue = 喺一千英尺後
 [in_1500_feet]
 en = In fifteen hundred feet
 ar = بعد ألف وخمسمئة قدم
+az = Min beş yüz fut sonra
 be = Праз тысячу пяцьсот футаў
 bg = След хиляда и петстотин фута
 ca = A mil cinc-cents peus
@@ -3185,6 +3243,7 @@ yue = 喺一千五百英尺後
 [in_2000_feet]
 en = In two thousand feet
 ar = بعد ألفي قدم
+az = İki min fut sonra
 be = Праз дзве тысячы футаў
 bg = След две хиляди фута
 ca = A dos mil peus
@@ -3235,6 +3294,7 @@ yue = 喺兩千英尺後
 [in_2500_feet]
 en = In twenty five hundred feet
 ar = بعد ألفين وخمسمئة قدم
+az = İki min beş yüz fut sonra
 be = Праз дзве тысячы пяцьсот футаў
 bg = След две хиляди и петстотин фута
 ca = A dos mil cinc-cents peus
@@ -3285,6 +3345,7 @@ yue = 喺兩千五百英尺後
 [in_3000_feet]
 en = In three thousand feet
 ar = بعد ثلاثة آلاف قدم
+az = Üç min fut sonra
 be = Праз тры тысячы футаў
 bg = След три хиляди фута
 ca = A tres mil peus
@@ -3335,6 +3396,7 @@ yue = 喺三千英尺後
 [in_3500_feet]
 en = In thirty five hundred feet
 ar = بعد ثلاثة آلاف وخمسمئة قدم
+az = Üç min beş yüz fut sonra
 be = Праз тры тысячы пяцьсот футаў
 bg = След три хиляди и петстотин фута
 ca = A tres mil cinc-cents peus
@@ -3385,6 +3447,7 @@ yue = 喺三千五百英尺後
 [in_4000_feet]
 en = In four thousand feet
 ar = بعد أربعة آلاف قدم
+az = Dörd min fut sonra
 be = Праз чатыры тысячы футаў
 bg = След четири хиляди фута
 ca = A quatre mil peus
@@ -3435,6 +3498,7 @@ yue = 喺四千英尺後
 [in_4500_feet]
 en = In forty five hundred feet
 ar = بعد أربعة آلاف وخمسمئة قدم
+az = Dörd min beş yüz fut sonra
 be = Праз чатыры тысячы пяцьсот футаў
 bg = След четири хиляди и петстотин фута
 ca = A quatre mil cinc-cents peus
@@ -3485,6 +3549,7 @@ yue = 喺四千五百英尺後
 [in_5000_feet]
 en = In five thousand feet
 ar = بعد خمسة آلاف قدم
+az = Beş min fut sonra
 be = Праз пяць тысяч футаў
 bg = След пет хиляди фута
 ca = A cinc mil peus
@@ -3535,6 +3600,7 @@ yue = 喺五千英尺後
 [in_1_mile]
 en = In one mile
 ar = بعد ميل واحد
+az = Bir mil sonra
 be = Праз адну мілю
 bg = След една миля
 ca = A un milla
@@ -3585,6 +3651,7 @@ yue = 喺一英里後
 [in_1_5_miles]
 en = In one and a half miles
 ar = بعد ميل ونصف
+az = Bir mil yarımdan sonra
 be = Праз паўтары мілі
 bg = След една миля и половина
 ca = A una milla i mitja
@@ -3635,6 +3702,7 @@ yue = 喺一點五英里後
 [in_2_miles]
 en = In two miles
 ar = بعد ميلين
+az = İki mil sonra
 be = Праз дзве мілі
 bg = След две мили
 ca = A dues milles
@@ -3685,6 +3753,7 @@ yue = 喺兩英里後
 [unknown_camera]
 en = Camera ahead
 ar = الكاميرا أمامك
+az = Qarşıda sürət kamerası var.
 be = Наперадзе камера
 bg = Камера отпред
 ca = Càmera al davant
