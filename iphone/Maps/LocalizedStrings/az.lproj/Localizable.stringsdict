@@ -18,7 +18,7 @@
 			<key>one</key>
 			<string>%d əlfəcin</string>
 			<key>other</key>
-			<string>%d əlfəcinlər</string>
+			<string>%d əlfəcin</string>
 		</dict>
 	</dict>
 
@@ -33,9 +33,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d fayl tapıldı. Onu dönüşümdən sonra görəcəksiniz.</string>
+			<string>%d fayl tapıldı. Çevrildikdən sonra ona baxa bilərsiniz.</string>
 			<key>other</key>
-			<string>%d fayl tapıldı. Onları dönüşümdən sonra görəcəksiniz.</string>
+			<string>%d fayl tapıldı. Çevrildikdən sonra onlara baxa bilərsiniz.</string>
 		</dict>
 	</dict>
 
@@ -68,9 +68,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d istiqamət</string>
+			<string>%d trek</string>
 			<key>other</key>
-			<string>%d istiqamətlər</string>
+			<string>%d trek</string>
 		</dict>
 	</dict>
 
