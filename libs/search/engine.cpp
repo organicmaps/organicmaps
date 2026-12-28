@@ -11,6 +11,8 @@
 #include "base/timer.hpp"
 
 #include <algorithm>
+#include <iterator>
+#include <latch>
 #include <map>
 #include <tuple>
 #include <vector>
@@ -129,6 +131,13 @@ void Engine::SetLocale(std::string const & locale)
 size_t Engine::GetNumThreads() const
 {
   return m_threads.size();
+}
+
+void Engine::WaitForPendingTasks()
+{
+  auto const workers = std::make_shared<std::latch>(std::ssize(m_threads));
+  PostMessage(Message::TYPE_BROADCAST, [workers](Processor &) { workers->count_down(); });
+  workers->wait();
 }
 
 void Engine::ClearCaches()

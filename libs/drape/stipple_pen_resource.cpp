@@ -20,7 +20,7 @@ StipplePenPacker::StipplePenPacker(m2::PointU const & canvasSize) : m_canvasSize
 
 m2::RectU StipplePenPacker::PackResource(m2::PointU const & size)
 {
-  ASSERT_LESS(m_currentRow, m_canvasSize.y, ());
+  ASSERT_LESS_OR_EQUAL(m_currentRow + size.y, m_canvasSize.y, (m_currentRow, size));
   ASSERT_LESS_OR_EQUAL(size.x, m_canvasSize.x, ());
   uint32_t const yOffset = m_currentRow;
   m_currentRow += size.y;

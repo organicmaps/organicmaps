@@ -94,6 +94,8 @@ struct FrameworkParams
 {
   bool m_enableDiffs = true;
   size_t m_numSearchAPIThreads = 1;
+  // A pinned style is selected before initial loading and ignores subsequent theme/style switches.
+  std::optional<MapStyle> m_fixedMapStyle;
 
   FrameworkParams() = default;
   FrameworkParams(bool enableDiffs) : m_enableDiffs(enableDiffs) {}
@@ -175,6 +177,7 @@ protected:
   StorageDownloadingPolicy m_storageDownloadingPolicy;
   storage::Storage m_storage;
   bool m_enabledDiffs;
+  std::optional<MapStyle> const m_fixedMapStyle;
 
   location::TMyPositionModeChanged m_myPositionListener;
 
@@ -417,6 +420,7 @@ private:
   UserMark const * FindUserMarkInTapPosition(place_page::BuildInfo const & buildInfo) const;
   FeatureID FindBuildingAtPoint(m2::PointD const & mercator) const;
 
+  void OnMapStyleChanged();
   void UpdateMinBuildingsTapZoom();
 
   int m_minBuildingsTapZoom;
@@ -502,6 +506,8 @@ public:
   static ElevationInfo const & GetTrackRecordingElevationInfo();
 
   void SetMapStyle(MapStyle mapStyle);
+  // Synchronously replace the pinned Designer style, keeping feature type identities.
+  void ReloadDrawingRules();
   void MarkMapStyle(MapStyle mapStyle);
   MapStyle GetMapStyle() const;
 

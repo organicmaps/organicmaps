@@ -471,9 +471,12 @@ SearchMarks::SearchMarks() : m_bmManager(nullptr) {}
 void SearchMarks::SetDrapeEngine(ref_ptr<df::DrapeEngine> engine)
 {
   m_drapeEngine.Set(engine);
-  if (engine == nullptr)
-    return;
+  if (engine)
+    RequestSymbolSizes();
+}
 
+void SearchMarks::RequestSymbolSizes()
+{
   std::vector<std::string> symbols;
   for (uint8_t t = 0; t < SearchMarkType::Count; ++t)
     symbols.push_back(GetSymbol(static_cast<SearchMarkType>(t)));

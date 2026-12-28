@@ -9,6 +9,7 @@
 #include "coding/reader.hpp"
 #include "coding/reader_streambuf.hpp"
 
+#include "base/assert.hpp"
 #include "base/buffer_vector.hpp"
 #include "base/logging.hpp"
 
@@ -23,7 +24,6 @@ void ReadCommon(Classificator & c, std::unique_ptr<Reader> classificator, std::u
   c.Clear();
 
   {
-    // LOG(LINFO, ("Reading classificator"));
     ReaderStreamBuf buffer(std::move(classificator));
 
     std::istream s(&buffer);
@@ -31,7 +31,6 @@ void ReadCommon(Classificator & c, std::unique_ptr<Reader> classificator, std::u
   }
 
   {
-    // LOG(LINFO, ("Reading types mapping"));
     ReaderStreamBuf buffer(std::move(types));
 
     std::istream s(&buffer);
@@ -56,23 +55,26 @@ VariantsT FamilyVariants(MapStyle style)
   case MapStyleMerged: return {MapStyleMerged};
   case MapStyleCount: break;
   }
-  return {MapStyleDefaultLight, MapStyleDefaultDark};
+  UNREACHABLE();
 }
 
-// Loads all variants into their own trees and holders without changing the current style.
-// The target family must have no active readers; SetCurrentStyle publishes a newly loaded family
-// only after loading completes.
-void LoadFamily(MapStyle style)
+// A family is published only once all its variants are resident. During a live reload
+// readers must be idle and the type tree must keep its existing nodes.
+void LoadFamily(MapStyle style, bool reloadRules = false)
 {
-  Platform & p = GetPlatform();
-  VariantsT const variants = FamilyVariants(style);
+  auto const variants = FamilyVariants(style);
+  if (reloadRules)
+    for (auto const variant : variants)
+      CHECK(classif(variant).IsLoaded(), ("Reload requires a resident family", variant));
 
-  drule::DrulesFormat const fmt = drule::DecodeRules(variants.front());
-
-  for (MapStyle const variant : variants)
+  auto const fmt = drule::DecodeRules(variants.front());
+  for (auto const variant : variants)
   {
-    Classificator & c = classif(variant);
-    ReadCommon(c, p.GetReader("classificator.txt"), p.GetReader("types.txt"));
+    auto & c = classif(variant);
+    if (reloadRules)
+      c.GetMutableRoot()->ClearDrawingRules();
+    else
+      ReadCommon(c, GetPlatform().GetReader("classificator.txt"), GetPlatform().GetReader("types.txt"));
     drule::GetRules(variant).LoadFromFormat(fmt, GetStyleReader().GetDrawingRulesVariant(variant), c);
     c.SetLoaded(true);
   }
@@ -96,9 +98,8 @@ void Load()
 {
   LOG(LDEBUG, ("Reading of classificator started"));
 
-  // Drop every loaded flag so the designer's rebuilt drules are re-read on reload, then load the
-  // current and outdoors families now (others, e.g. vehicle, load lazily on first use). Outdoors is
-  // always made resident because hiking/cycling relations can explicitly select its rules.
+  // Load the current and outdoors families. Hiking and cycling relations can explicitly use
+  // outdoors rules. Other families load on demand.
   for (size_t i = 0; i < MapStyleCount; ++i)
     classif(static_cast<MapStyle>(i)).SetLoaded(false);
 
@@ -106,6 +107,12 @@ void Load()
   EnsureStyleLoaded(MapStyleOutdoorsLight);
 
   LOG(LDEBUG, ("Reading of classificator finished"));
+}
+
+void ReloadDrawingRules()
+{
+  CHECK(GetStyleReader().IsDesignerMode(), ("Live rule reload is for Designer"));
+  LoadFamily(GetStyleReader().GetCurrentStyle(), true /* reloadRules */);
 }
 
 void LoadTypes(std::string const & classificatorFileStr, std::string const & typesFileStr)

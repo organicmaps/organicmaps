@@ -13,6 +13,7 @@
 
 #include "indexer/dat_section_header.hpp"
 #include "indexer/feature_impl.hpp"
+#include "indexer/map_style_reader.hpp"
 #include "indexer/scales.hpp"
 #include "indexer/scales_patch.hpp"
 
@@ -163,8 +164,9 @@ public:
         int level = m_header.GetScale(i);
         /// @todo: Re-checks geom limit rect size via IsDrawableForIndexGeometryOnly()
         /// which was already checked in CalculateMidPoints.
-        if (fb.IsDrawableInRange(scales::PatchMinDrawableScale(i > 0 ? m_header.GetScale(i - 1) + 1 : 0),
-                                 scales::PatchMaxDrawableScale(level)))
+        if (fb.IsDrawableInRange(
+                scales::PatchMinDrawableScale(i > 0 ? m_header.GetScale(i - 1) + 1 : 0, m_designerMode),
+                scales::PatchMaxDrawableScale(level, m_designerMode)))
         {
           // Increment zoom level for coastline polygons (check and simplification)
           // for better visual quality in the first geometry batch or whole WorldCoasts.
@@ -346,6 +348,7 @@ private:
   generator::BoundaryPostcodesEnricher m_boundaryPostcodesEnricher;
   indexer::MetadataBuilder m_metadataBuilder;
 
+  bool const m_designerMode = GetStyleReader().IsDesignerMode();
   DataHeader m_header;
   RegionData m_regionData;
   uint32_t m_versionDate;

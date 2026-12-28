@@ -35,6 +35,7 @@
 #include <chrono>
 #include <limits>
 #include <unordered_set>
+#include <utility>
 
 namespace
 {
@@ -1959,8 +1960,8 @@ void BookmarkManager::RequestSymbolSizes()
       infoMark->SetOffset(m2::PointF(0.0, -sz.y / 2));
       m_maxBookmarkSymbolSize = sizes.at(kLargestBookmarkSymbolName);
       m_symbolSizesAcquired = true;
-      if (m_onSymbolSizesAcquiredFn)
-        m_onSymbolSizesAcquiredFn();
+      if (auto callback = std::exchange(m_onSymbolSizesAcquiredFn, {}))
+        callback();
     });
   });
 }
