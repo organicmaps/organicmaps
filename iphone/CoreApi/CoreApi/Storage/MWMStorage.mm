@@ -6,6 +6,8 @@
 #include "storage/country_info_getter.hpp"
 #include "storage/storage_helpers.hpp"
 
+#include "coding/internal/file_data.hpp"
+
 NSErrorDomain const kStorageErrorDomain = @"com.mapswithme.storage";
 
 NSInteger const kStorageNotEnoughSpace = 1;
@@ -15,6 +17,127 @@ NSInteger const kStorageRoutingActive = 4;
 NSInteger const kStorageHaveUnsavedEdits = 5;
 
 using namespace storage;
+
+@implementation MWMMapImportFile
+{
+  NSURL * _url;
+  NSFileCoordinator * _coordinator;
+  BOOL _cancelled;
+  BOOL _hasAccess;
+  BOOL _isTemporaryCopy;
+}
+
+- (instancetype)initWithURL:(NSURL *)url openInPlace:(BOOL)openInPlace
+{
+  self = [super init];
+  if (self)
+  {
+    _url = url;
+    _hasAccess = [url startAccessingSecurityScopedResource];
+    _isTemporaryCopy = !openInPlace && !url.hasDirectoryPath;
+  }
+  return self;
+}
+
+- (void)dealloc
+{
+  if (_hasAccess)
+    [_url stopAccessingSecurityScopedResource];
+  if (_isTemporaryCopy)
+    base::DeleteFileX(_url.fileSystemRepresentation);
+}
+
+- (NSString *)name
+{
+  return _url.lastPathComponent;
+}
+
+- (void)cancel
+{
+  @synchronized(self)
+  {
+    _cancelled = YES;
+    [_coordinator cancel];
+  }
+}
+
+- (BOOL)copyContentsTo:(MapImportSink const &)sink
+{
+  @autoreleasepool
+  {
+    // Cancellation can race the handoff to the worker. Never hold the lock while waiting for the provider.
+    @synchronized(self)
+    {
+      if (_cancelled)
+        return NO;
+      _coordinator = [[NSFileCoordinator alloc] initWithFilePresenter:nil];
+    }
+    __block BOOL copied = NO;
+    [_coordinator
+        coordinateReadingItemAtURL:_url
+                           options:0
+                             error:nil
+                        byAccessor:^(NSURL * url) { copied = CopyMapFile(url.fileSystemRepresentation, sink); }];
+    return copied;
+  }
+}
+
+@end
+
+@implementation MWMMapImportResult
+
+- (instancetype)initWithResult:(MapImportResult const &)result fileName:(NSString *)fileName
+{
+  self = [super init];
+  if (self)
+  {
+    auto const mapName = GetFramework().GetStorage().GetImportMapName(result);
+    _name = mapName.empty() ? fileName : @(mapName.c_str());
+    _messageKey = @(result.GetMessageKey());
+    _version = result.m_version;
+    switch (result.m_status)
+    {
+    case MapImportStatus::Imported: _outcome = MWMMapImportOutcomeImported; break;
+    case MapImportStatus::AlreadyInstalled:
+    case MapImportStatus::NewerInstalled:
+    case MapImportStatus::Cancelled: _outcome = MWMMapImportOutcomeSkipped; break;
+    case MapImportStatus::FileTooOld: _outcome = MWMMapImportOutcomeFileTooOld; break;
+    case MapImportStatus::AppTooOld: _outcome = MWMMapImportOutcomeAppTooOld; break;
+    case MapImportStatus::InvalidFile:
+    case MapImportStatus::ReadError:
+    case MapImportStatus::WriteError:
+    case MapImportStatus::NoSpace:
+    case MapImportStatus::Busy:
+    case MapImportStatus::RoutingActive: _outcome = MWMMapImportOutcomeFailed; break;
+    }
+  }
+  return self;
+}
+
+@end
+
+@implementation MWMUnusedTerrain
+{
+  std::vector<std::string> _paths;
+}
+
+- (instancetype)initWithTerrain:(UnusedTerrain &&)terrain
+{
+  self = [super init];
+  if (self)
+  {
+    _size = terrain.m_size;
+    _paths = std::move(terrain.m_paths);
+  }
+  return self;
+}
+
+- (void)remove
+{
+  GetFramework().GetStorage().DeleteUnusedTerrain(_paths);
+}
+
+@end
 
 @interface MWMStorage ()
 
@@ -70,6 +193,35 @@ using namespace storage;
 - (void)removeObserver:(id<MWMStorageObserver>)observer
 {
   [self.observers removeObject:observer];
+}
+
+- (MWMVoidBlock)importMapFiles:(NSArray<MWMMapImportFile *> *)files
+                    completion:(void (^)(NSArray<MWMMapImportResult *> *))completion
+{
+  std::vector<MapImportSource> sources;
+  sources.reserve(files.count);
+  NSMutableArray<NSString *> * names = [NSMutableArray arrayWithCapacity:files.count];
+  for (MWMMapImportFile * file in files)
+  {
+    [names addObject:file.name];
+    sources.push_back(
+        {{}, [file](MapImportSink const & sink) { return [file copyContentsTo:sink]; }, [file] { [file cancel]; }});
+  }
+  auto finish = [names, completion](std::vector<MapImportResult> const & results)
+  {
+    NSMutableArray * batch = [NSMutableArray arrayWithCapacity:results.size()];
+    for (size_t i = 0; i < results.size(); ++i)
+      [batch addObject:[[MWMMapImportResult alloc] initWithResult:results[i] fileName:names[i]]];
+    completion(batch);
+  };
+  auto cancel = GetFramework().ImportMaps(std::move(sources), std::move(finish));
+  return ^{ cancel(); };
+}
+
+- (nullable MWMUnusedTerrain *)unusedTerrain
+{
+  auto terrain = GetFramework().GetStorage().GetUnusedTerrain();
+  return terrain.m_paths.empty() ? nil : [[MWMUnusedTerrain alloc] initWithTerrain:std::move(terrain)];
 }
 
 - (BOOL)downloadNode:(NSString *)countryId error:(NSError * __autoreleasing _Nullable *)error

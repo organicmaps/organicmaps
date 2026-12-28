@@ -12,6 +12,7 @@
 #include <vector>
 
 #include <QtCore/QLocale>
+#include <QtCore/QTimer>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QDialog>
 
@@ -77,6 +78,7 @@ private:
   Framework & m_framework;
   QLocale const m_dataSizeLocale;
   int m_observerSlotId;
+  QTimer m_refreshRoot;
 
   // Params of the queries to the search engine.
   std::string m_query;

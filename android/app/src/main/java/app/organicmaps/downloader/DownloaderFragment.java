@@ -2,6 +2,10 @@ package app.organicmaps.downloader;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.format.Formatter;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
 import androidx.activity.result.ActivityResultLauncher;
@@ -10,6 +14,7 @@ import androidx.annotation.CallSuper;
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.MenuProvider;
 import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
@@ -21,6 +26,7 @@ import app.organicmaps.sdk.search.SearchEngine;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetFragment;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetItem;
 import app.organicmaps.widget.PlaceholderView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,6 +44,34 @@ public class DownloaderFragment
 
   private int mSubscriberSlot;
   private final Runnable mUpdateRunnable = this::update;
+
+  private final MenuProvider mMenuProvider = new MenuProvider() {
+    @Override
+    public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater inflater)
+    {
+      if (!shouldShowSearch() || mAdapter.isSearchResultsMode() || !mAdapter.isMyMapsMode())
+        return;
+      final MapManager.UnusedTerrain terrain = MapManager.nativeGetUnusedTerrain();
+      if (terrain.paths.length == 0)
+        return;
+      menu.add(R.string.remove_unused_terrain).setOnMenuItemClickListener(item -> {
+        new MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.remove_unused_terrain)
+            .setMessage(getString(R.string.remove_unused_terrain_confirm,
+                                  Formatter.formatShortFileSize(requireContext(), terrain.size)))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete, (dialog, which) -> MapManager.nativeDeleteUnusedTerrain(terrain.paths))
+            .show();
+        return true;
+      });
+    }
+
+    @Override
+    public boolean onMenuItemSelected(@NonNull MenuItem item)
+    {
+      return false;
+    }
+  };
 
   final ActivityResultLauncher<Intent> startVoiceRecognitionForResult =
       registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
@@ -118,6 +152,7 @@ public class DownloaderFragment
 
     mToolbarController.update();
     mBottomPanel.update();
+    requireActivity().invalidateMenu();
   }
 
   @CallSuper
@@ -163,6 +198,7 @@ public class DownloaderFragment
 
     mBottomPanel = new BottomPanel(this, view);
     mToolbarController = new DownloaderToolbarController(view, requireActivity(), this);
+    requireActivity().addMenuProvider(mMenuProvider, getViewLifecycleOwner());
     requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(),
                                                                mToolbarController.getBackPressedCallback());
 

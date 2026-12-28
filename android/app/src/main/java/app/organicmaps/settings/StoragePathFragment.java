@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import app.organicmaps.R;
+import app.organicmaps.downloader.MapFileImport;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.settings.StorageItem;
 import app.organicmaps.sdk.settings.StoragePathManager;
@@ -50,6 +51,11 @@ public class StoragePathFragment extends BaseSettingsFragment
     final ListView list = root.findViewById(R.id.list);
     list.setOnItemClickListener((parent, view, position, id) -> changeStorage(position));
     list.setAdapter(mAdapter);
+    MapFileImport.storageMoveInProgress().observe(getViewLifecycleOwner(), moving -> {
+      list.setEnabled(!moving);
+      if (!moving && isResumed())
+        refreshStorages();
+    });
 
     shareLauncher = SharingUtils.RegisterLauncher(this);
 
@@ -61,6 +67,11 @@ public class StoragePathFragment extends BaseSettingsFragment
   {
     super.onResume();
     mPathManager.startExternalStorageWatching((items, idx) -> updateList());
+    refreshStorages();
+  }
+
+  private void refreshStorages()
+  {
     mPathManager.scanAvailableStorages();
     updateList();
   }
@@ -123,15 +134,28 @@ public class StoragePathFragment extends BaseSettingsFragment
    */
   private void moveStorage(@NonNull final String newPath, @NonNull final String oldPath)
   {
+    if (Boolean.TRUE.equals(MapFileImport.storageMoveInProgress().getValue())
+        || !oldPath.equals(Config.getStoragePath()))
+      return;
     final Dialog dialog = showProgressDialog();
+    MapFileImport.beginStorageMove();
     ThreadPool.getStorage().execute(() -> {
-      final boolean result = StoragePathManager.moveStorage(newPath, oldPath);
+      final Runnable cleanup = StoragePathManager.copyMapsForMove(newPath, oldPath);
 
       UiThread.run(() -> {
+        if (cleanup != null)
+        {
+          Framework.nativeChangeWritableDir(newPath);
+          Config.setStoragePath(newPath);
+          ThreadPool.getStorage().execute(cleanup);
+        }
+        MapFileImport.endStorageMove();
+        if (!isAdded() || getView() == null)
+          return;
         if (dialog.isShowing())
           dialog.dismiss();
 
-        if (!result)
+        if (cleanup == null)
         {
           new MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
               .setTitle(R.string.move_maps_error)
@@ -140,10 +164,6 @@ public class StoragePathFragment extends BaseSettingsFragment
                   (dlg, which) -> Utils.sendBugReport(shareLauncher, requireActivity(), "Error moving map files", ""))
               .show();
         }
-        Framework.nativeChangeWritableDir(newPath);
-        Config.setStoragePath(newPath);
-        mPathManager.scanAvailableStorages();
-        updateList();
       });
     });
   }

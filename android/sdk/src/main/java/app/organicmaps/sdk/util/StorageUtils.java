@@ -6,8 +6,10 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 import app.organicmaps.sdk.util.log.Logger;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -15,7 +17,6 @@ import java.io.FilenameFilter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.ArrayList;
 import java.util.Queue;
 import java.util.concurrent.LinkedBlockingQueue;
 
@@ -142,7 +143,50 @@ public class StorageUtils
       throw new IOException("Can't create directory " + path);
   }
 
-  static private boolean copyFile(InputStream from, OutputStream to) throws IOException
+  /** Returns the provider's display name or the last path component. Never use it as a trusted path. */
+  @WorkerThread
+  public static @Nullable String getDisplayName(@NonNull ContentResolver resolver, @NonNull Uri uri)
+  {
+    if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()))
+    {
+      try (Cursor cursor = resolver.query(uri, null, null, null, null))
+      {
+        if (cursor != null && cursor.moveToFirst())
+        {
+          final int columnIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+          if (columnIndex >= 0)
+          {
+            final String name = cursor.getString(columnIndex);
+            if (name != null && !name.isEmpty())
+              return name;
+          }
+        }
+      }
+      catch (IllegalArgumentException | UnsupportedOperationException | SecurityException e)
+      {
+        Logger.w(TAG, "File provider does not expose a display name", e);
+      }
+    }
+    final String path = uri.getPath();
+    return path == null ? null : path.substring(path.lastIndexOf('/') + 1);
+  }
+
+  /** A provider can grant access to the stream without supporting MIME queries. */
+  @WorkerThread
+  public static @Nullable String getMimeType(@NonNull ContentResolver resolver, @NonNull Uri uri)
+  {
+    try
+    {
+      return resolver.getType(uri);
+    }
+    catch (IllegalArgumentException | UnsupportedOperationException | SecurityException e)
+    {
+      Logger.w(TAG, "File provider does not expose a MIME type", e);
+      return null;
+    }
+  }
+
+  public static boolean copyFile(InputStream from, OutputStream to) throws IOException
   {
     if (from == null || to == null)
       return false;
@@ -186,30 +230,6 @@ public class StorageUtils
       }
     }
   }
-  /**
-   * Recursively lists all movable files in the directory.
-   */
-  public static void listFilesRecursively(File dir, String prefix, FilenameFilter filter, ArrayList<String> relPaths)
-  {
-    File[] list = dir.listFiles();
-    if (list == null)
-    {
-      Logger.w(TAG, "listFilesRecursively listFiles() returned null for " + dir.getPath());
-      return;
-    }
-
-    for (File file : list)
-    {
-      if (file.isDirectory())
-      {
-        listFilesRecursively(file, prefix + file.getName() + File.separator, filter, relPaths);
-        continue;
-      }
-      String name = file.getName();
-      if (filter.accept(dir, name))
-        relPaths.add(prefix + name);
-    }
-  }
 
   /**
    * Returns 0 in case of the error or if no files have passed the filter.
@@ -232,41 +252,6 @@ public class StorageUtils
         dirSize += child.length();
     }
     return dirSize;
-  }
-
-  @SuppressWarnings("ResultOfMethodCallIgnored")
-  public static void removeEmptyDirectories(File dir)
-  {
-    final File[] list = dir.listFiles();
-    if (list == null)
-      return;
-    for (File file : list)
-    {
-      if (!file.isDirectory())
-        continue;
-      removeEmptyDirectories(file);
-      file.delete();
-    }
-  }
-
-  @SuppressWarnings("ResultOfMethodCallIgnored")
-  public static boolean removeFilesInDirectory(File dir, File[] files)
-  {
-    try
-    {
-      for (File file : files)
-      {
-        if (file != null)
-          file.delete();
-      }
-      removeEmptyDirectories(dir);
-      return true;
-    }
-    catch (Exception e)
-    {
-      e.printStackTrace();
-      return false;
-    }
   }
 
   @FunctionalInterface

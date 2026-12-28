@@ -65,6 +65,12 @@ uint64_t const kMaxSecondsTillLastVersionUpdate = 3600 * 24 * 31 * 3;
 // may have been offline for a long time.
 uint64_t const kMaxSecondsTillNoEdits = 3600 * 24 * 31 * 6;
 
+void RemoveTerrainFile(std::string const & path)
+{
+  Platform::RemoveFileIfExists(path);
+  Platform::RemoveFileIfExists(path + TERRAIN_KEEP_EXT);
+}
+
 void DeleteCountryIndexes(LocalCountryFile const & localFile)
 {
   platform::CountryIndexes::DeleteFromDisk(localFile);
@@ -236,6 +242,8 @@ void Storage::DeleteUnwantedTerrain(CountryId const & countryId, CountriesSet co
 {
   auto const covering = GetCoveringBlocks(countryId, false /* installedOnly */);
   auto const wanted = GetWantedTerrainBlocks(excluded);
+  if (!excluded.empty())
+    InvalidateImports(excluded, covering, wanted);
 
   std::vector<terrain::TerrainId> ids;
   CountriesSet affected{countryId};
@@ -253,7 +261,8 @@ void Storage::DeleteUnwantedTerrain(CountryId const & countryId, CountriesSet co
       { return terrain::IsInteriorOverlap(file.m_rect, m_terrainGrid.GetBlock(i).m_rect); };
       remove = base::AnyOf(covering, covers) && !base::AnyOf(wanted, covers);
     }
-    if (!remove)
+    // The marker belongs to this file and volume until a covering map adopts the block.
+    if (!remove || Platform::IsFileExistsByFullPath(file.m_path + TERRAIN_KEEP_EXT))
       continue;
     ids.push_back(id);
     if (index)
@@ -294,7 +303,7 @@ void Storage::OnTerrainFileDeregistered(terrain::TwmFile const & file)
   if (lost)
     m_localTerrainFiles.erase(it);
   // Keep directories prepared for queued downloads. Startup scanning removes empty ones.
-  Platform::RemoveFileIfExists(file.m_path);
+  RemoveTerrainFile(file.m_path);
   // The other deletions go through DeleteTerrainFiles, and their callers notify.
   if (auto const index = m_terrainGrid.FindIndex(file.m_id); lost && index)
     NotifyTerrainRegions(*index, true /* allCoverage */);
@@ -327,6 +336,11 @@ LocalFilePtr Storage::GetInstalledLocalFile(CountryId const & countryId) const
   auto const local = GetLatestLocalFile(countryId);
   if (local && local->OnDisk(MapFileType::Map))
     return local;
+  return GetObsoleteMap(countryId);
+}
+
+LocalFilePtr Storage::GetObsoleteMap(CountryId const & countryId) const
+{
   if (auto const it = m_countriesInfo.m_mwmToOld.find(countryId); it != m_countriesInfo.m_mwmToOld.end())
   {
     auto const old = GetLatestLocalFile(it->second);
@@ -369,6 +383,15 @@ std::vector<uint32_t> Storage::GetCoveringBlocks(CountryId const & countryId, bo
   return blocks;
 }
 
+std::string Storage::GetImportDir() const
+{
+#ifdef OMIM_OS_IPHONE
+  return base::JoinPath(GetPlatform().TmpDir(), "map-imports");
+#else
+  return base::JoinPath(base::GetDirectory(GetTerrainDir()), "map-imports");
+#endif
+}
+
 std::string Storage::GetTerrainDir() const
 {
   auto terrainDir = GetPlatform().WritableDir();
@@ -393,7 +416,7 @@ std::vector<terrain::TwmFile> Storage::ScanTerrainFiles() const
       if (result == terrain::TwmSet::RegResult::Success)
         scanned.push_back(std::move(file));
       else if (result == terrain::TwmSet::RegResult::ObsoleteVersion)
-        Platform::RemoveFileIfExists(path);
+        RemoveTerrainFile(path);
     }
     Platform::RmDir(dir);  // Removes only empty directories, before downloads are restored.
   }
@@ -419,7 +442,7 @@ void Storage::RegisterLocalTerrainFiles(std::vector<terrain::TwmFile> && files)
     else
     {
       LOG(LINFO, ("Removing obsolete terrain", file.m_path));
-      Platform::RemoveFileIfExists(file.m_path);
+      RemoveTerrainFile(file.m_path);
     }
   }
 }
@@ -506,8 +529,7 @@ MwmSize Storage::GetDownloadSize(CountriesVec const & countries, bool withTerrai
       continue;
     // An out-of-date map is re-downloaded in full (see DownloadNode), so no local-size
     // discount; queued, validating and applying maps are already in the running batch.
-    if (GetNodeStatus(*node).status != NodeStatus::OnDisk && !IsCountryInQueue(country) &&
-        m_downloadingCountries.count(country) == 0 && !IsDiffApplyingInProgressToCountry(country))
+    if (GetNodeStatus(*node).status != NodeStatus::OnDisk && !IsMapBusy(country))
       size += GetCountryFile(country).GetRemoteSize();
   }
   if (withTerrain)
@@ -552,16 +574,6 @@ MwmSize Storage::GetTerrainDownloadSize(CountriesVec const & countries) const
 std::string Storage::GetTerrainReadyPath(TerrainGrid::Block const & block) const
 {
   return platform::GetFileDownloadPath(block.m_version, m_dataDir, block.m_id, MapFileType::Terrain);
-}
-
-void Storage::DeleteTerrainArtifacts(TerrainGrid::Block const & block) const
-{
-  // The chunked downloader writes exactly these three names, cf. the maps'
-  // DeleteDownloaderFilesForCountry; RemoveFileIfExists no-ops on the missing ones.
-  std::string const ready = GetTerrainReadyPath(block);
-  Platform::RemoveFileIfExists(ready);
-  Platform::RemoveFileIfExists(ready + RESUME_FILE_EXTENSION);
-  Platform::RemoveFileIfExists(ready + DOWNLOADING_FILE_EXTENSION);
 }
 
 void Storage::DownloadTerrain(CountryId const & countryId)
@@ -940,17 +952,8 @@ void Storage::OnTerrainBlockDownloaded(QueuedCountry const & queuedCountry, down
         LOG(LWARNING, ("Terrain block integrity check failed:", block.m_id));
         base::DeleteFileX(readyPath);
       }
-      else if (base::RenameFileX(readyPath, finalPath))
-      {
-        Platform::DisableBackupForFile(finalPath);
-        // The file has just passed the hash check: only an I/O error is left, retried like the hash one.
-        terrain::TwmFile file;
-        published = terrain::TwmSet::ReadFile(finalPath, block.m_version, file) == terrain::TwmSet::RegResult::Success;
-        if (published)
-          RegisterTerrainFile(file);
-        else
-          Platform::RemoveFileIfExists(finalPath);
-      }
+      else
+        published = PublishTerrain(readyPath, finalPath, block);
       it->second.m_state = published ? TerrainRequest::State::Landed : TerrainRequest::State::Failed;
       // Publish first, notify after: the observers re-read the attrs synchronously,
       // the landed block must already count as on disk.
@@ -961,6 +964,22 @@ void Storage::OnTerrainBlockDownloaded(QueuedCountry const & queuedCountry, down
       OnFinishDownloading();
     });
   });
+}
+
+bool Storage::PublishTerrain(std::string const & source, std::string const & destination,
+                             TerrainGrid::Block const & block)
+{
+  if (!base::RenameFileX(source, destination))
+    return false;
+  Platform::DisableBackupForFile(destination);
+  terrain::TwmFile file;
+  if (terrain::TwmSet::ReadFile(destination, block.m_version, file) != terrain::TwmSet::RegResult::Success)
+  {
+    Platform::RemoveFileIfExists(destination);
+    return false;
+  }
+  RegisterTerrainFile(file);
+  return true;
 }
 
 bool Storage::IsMapInstalledOrInFlight(CountryId const & region, CountriesSet const & queued) const
@@ -1052,6 +1071,7 @@ bool Storage::GetDebugMapDownloadServer(std::string & serverUrl) const
 void Storage::DeleteAllLocalMaps(CountriesVec * existedCountries /* = nullptr */)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
+  CancelMapImports();
 
   for (auto const & localFiles : m_localFiles)
   {
@@ -1078,6 +1098,7 @@ void Storage::Clear()
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
+  CancelMapImports();
   // The terrain blocks are not countries: their leftovers are swept on the queue restore.
   CountriesSet countries;
   m_downloader->GetQueue().ForEachCountry([&countries](QueuedCountry const & country)
@@ -1227,6 +1248,22 @@ void Storage::RegisterAllLocalTerrain()
 {
   m_localTerrainFiles.clear();
   RegisterLocalTerrainFiles(ScanTerrainFiles());
+
+  if (!m_localTerrainFiles.empty())
+    for (auto const & [id, indices] : m_terrainGrid.GetCoverage())
+      if (GetInstalledLocalFile(id))
+        AdoptTerrain(id);
+}
+
+void Storage::AdoptTerrain(CountryId const & countryId)
+{
+  if (auto const * indices = m_terrainGrid.FindCoverage(countryId))
+    for (auto const index : *indices)
+    {
+      auto const it = m_localTerrainFiles.find(m_terrainGrid.GetBlock(index).m_id);
+      if (it != m_localTerrainFiles.end())
+        Platform::RemoveFileIfExists(it->second.m_file.m_path + TERRAIN_KEEP_EXT);
+    }
 }
 
 void Storage::GetLocalMaps(std::vector<LocalFilePtr> & maps) const
@@ -1380,13 +1417,8 @@ Status Storage::CountryStatusEx(CountryId const & countryId) const
   auto const localFile = GetLatestLocalFile(countryId);
   if (!localFile || !(localFile->OnDisk(MapFileType::Map) || localFile->IsInBundle()))
   {
-    auto it = m_countriesInfo.m_mwmToOld.find(countryId);
-    if (it != m_countriesInfo.m_mwmToOld.end())
-    {
-      auto const lf = GetLatestLocalFile(it->second);
-      if (lf && lf->OnDisk(MapFileType::Map) && IsRealObsolete(lf))
-        return Status::OnDiskOutOfDate;
-    }
+    if (GetObsoleteMap(countryId))
+      return Status::OnDiskOutOfDate;
     return Status::NotDownloaded;
   }
   else
@@ -1486,12 +1518,17 @@ void Storage::RestoreDownloadQueue()
   SweepTerrainArtifacts();
 }
 
+bool Storage::IsMapBusy(CountryId const & countryId) const
+{
+  return IsCountryInQueue(countryId) || m_downloadingCountries.contains(countryId) ||
+         IsDiffApplyingInProgressToCountry(countryId);
+}
+
 void Storage::DownloadCountry(CountryId const & countryId, MapFileType type)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
-  if (IsCountryInQueue(countryId) || m_downloadingCountries.contains(countryId) ||
-      IsDiffApplyingInProgressToCountry(countryId))
+  if (IsMapBusy(countryId))
     return;
 
   m_failedCountries.erase(countryId);
@@ -1859,6 +1896,7 @@ void Storage::RegisterDownloadedFiles(CountryId const & countryId, MapFileType t
 
     DeleteCountryIndexes(*localFile);
     m_didDownload(countryId, localFile);
+    AdoptTerrain(countryId);
 
     SaveDownloadQueue();
 
@@ -1899,27 +1937,20 @@ void Storage::RegisterDownloadedFiles(CountryId const & countryId, MapFileType t
     return;
   }
 
-  // Delete "old" (outdated) country, if any.
-  auto const it = m_countriesInfo.m_mwmToOld.find(countryId);
-  if (it != m_countriesInfo.m_mwmToOld.end())
-  {
-    if (!DeleteFakeCountry(it->second))
-    {
-      // "old" region wasn't renamed
-      auto const iFile = m_localFiles.find(it->second);
-      if (iFile != m_localFiles.end())
-      {
-        auto const & lst = iFile->second;
-        ASSERT(!lst.empty(), ());
-        if (!lst.empty() && IsRealObsolete(lst.front()))
-          DeleteCountry(it->second, MapFileType::Map);
-      }
-    }
-  }
-
-  // Register new file.
+  RemoveObsoleteMap(countryId);
   RegisterCountryFiles(localFile);
   fn(true);
+}
+
+void Storage::RemoveObsoleteMap(CountryId const & countryId)
+{
+  auto const old = GetObsoleteMap(countryId);
+  if (!old)
+    return;
+  auto const & id = old->GetCountryName();
+  // A split can retain the old ID as a current, independently downloadable region.
+  if (!IsMapBusy(id) && !DeleteFakeCountry(id))
+    DeleteCountry(id, MapFileType::Map);
 }
 
 void Storage::OnMapDownloadFinished(CountryId const & countryId, DownloadStatus status, MapFileType type,
@@ -2217,6 +2248,7 @@ void Storage::ApplyCountries(std::string const & countriesBuffer, Storage & stor
     writer.Write(countriesBuffer.data(), countriesBuffer.size());
   }
 
+  CancelMapImports();
   m_currentVersion = storage.m_currentVersion;
   m_downloader->SetDataVersion(m_currentVersion);
 
@@ -2929,20 +2961,7 @@ void Storage::UpdateNode(CountryId const & countryId)
     if (groupNode)
       return;
 
-    bool isDownload = m_localFiles.count(descendantId) > 0;
-
-    if (!isDownload)
-    {
-      auto it = m_countriesInfo.m_mwmToOld.find(descendantId);
-      if (it != m_countriesInfo.m_mwmToOld.end())
-      {
-        // Check that "old" file is present and OutOfDate. UpdateNode is called unconditionally.
-        auto const lf = GetLatestLocalFile(it->second);
-        isDownload = lf && lf->OnDisk(MapFileType::Map) && IsRealObsolete(lf);
-      }
-    }
-
-    if (isDownload)
+    if (m_localFiles.contains(descendantId) || GetObsoleteMap(descendantId))
       DownloadNode(descendantId, true /* isUpdate */);
   });
   CountriesSet regions;
@@ -3029,7 +3048,7 @@ void Storage::CancelTerrainOwners(CountriesSet const & subtree)
     if (request.m_state == TerrainRequest::State::Queued)
       m_downloader->Remove(block.m_id);
     if (request.m_state != TerrainRequest::State::Landed)
-      DeleteTerrainArtifacts(block);
+      DeleteDownloadArtifacts(GetTerrainReadyPath(block));
     it = m_terrainRequests.erase(it);
   }
 

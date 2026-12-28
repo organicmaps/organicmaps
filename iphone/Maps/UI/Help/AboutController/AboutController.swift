@@ -128,7 +128,7 @@ private extension AboutController {
     }
 
     func setupOSM() {
-      osmView.setMapDate(Self.formattedMapsDataVersion())
+      osmView.setMapDate(DateTimeFormatter.mapDate(version: FrameworkHelper.dataVersion()))
       osmView.didTapHandler = { [weak self] in
         self?.openUrl(AppConstants.openStreetMapURL)
       }
@@ -298,21 +298,6 @@ private extension AboutController {
     }
   }
 
-  /// Returns a human-readable maps data version.
-  static func formattedMapsDataVersion() -> String {
-    // First, convert version code like 220131 to a date.
-    let df = DateFormatter()
-    df.locale = Locale(identifier: "en_US_POSIX")
-    df.dateFormat = "yyMMdd"
-    let mapsVersionInt = FrameworkHelper.dataVersion()
-    let mapsDate = df.date(from: String(mapsVersionInt))!
-    // Second, print the date in the local user's format.
-    df.locale = Locale.current
-    df.dateStyle = .long
-    df.timeStyle = .none
-    return df.string(from: mapsDate)
-  }
-
   static func formattedAppVersion() -> String {
     let appInfo = AppInfo.shared()
     // Use strong left-to-right unicode direction characters for the app version.
@@ -343,7 +328,7 @@ private extension AboutController {
   }
 
   @objc func osmMapsDataButtonTapped() {
-    copyToClipboard(Self.formattedMapsDataVersion())
+    copyToClipboard(DateTimeFormatter.mapDate(version: FrameworkHelper.dataVersion()))
   }
 }
 

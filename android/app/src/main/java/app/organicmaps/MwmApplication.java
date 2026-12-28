@@ -21,6 +21,7 @@ import androidx.lifecycle.ProcessLifecycleOwner;
 import androidx.preference.PreferenceManager;
 import app.organicmaps.background.OsmUploadWork;
 import app.organicmaps.downloader.DownloaderNotifier;
+import app.organicmaps.downloader.MapFileImport;
 import app.organicmaps.location.TrackRecordingService;
 import app.organicmaps.routing.NavigationService;
 import app.organicmaps.sdk.Map;
@@ -57,6 +58,9 @@ public class MwmApplication extends Application implements Application.ActivityL
   @NonNull
   private DisplayManager mDisplayManager;
 
+  // The phone map can finish during a display handoff. Its deliveries outlive the activity.
+  private final MapFileImport mMapFileImport = new MapFileImport();
+
   @Nullable
   private WeakReference<Activity> mTopActivity;
 
@@ -69,6 +73,12 @@ public class MwmApplication extends Application implements Application.ActivityL
   public Activity getTopActivity()
   {
     return mTopActivity != null ? mTopActivity.get() : null;
+  }
+
+  @NonNull
+  public MapFileImport getMapFileImport()
+  {
+    return mMapFileImport;
   }
 
   @NonNull

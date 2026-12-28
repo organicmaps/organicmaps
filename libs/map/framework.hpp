@@ -213,9 +213,8 @@ protected:
 
   TrafficManager m_trafficManager;
 
-  /// This function will be called by m_storage when latest local files
-  /// is downloaded.
-  void OnCountryFileDownloaded(storage::CountryId const & countryId, storage::LocalFilePtr const localFile);
+  /// Registers an installed map and refreshes affected caches.
+  bool OnCountryFileDownloaded(storage::CountryId const & countryId, storage::LocalFilePtr const localFile);
 
   /// This function will be called by m_storage before latest local files
   /// is deleted.
@@ -286,6 +285,10 @@ public:
     Migrate
   };
   //  DoAfterUpdate ToDoAfterUpdate() const;
+
+  /// After map loading. One GUI callback with the results in input order.
+  storage::MapImportCancel ImportMaps(std::vector<storage::MapImportSource> sources,
+                                      storage::MapImportCallback completion);
 
   storage::Storage & GetStorage() { return m_storage; }
   storage::Storage const & GetStorage() const { return m_storage; }

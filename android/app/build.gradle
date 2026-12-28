@@ -69,6 +69,7 @@ android {
     println('VersionCode: ' + versionCode)
     applicationId rootProject.ext.appId
     buildConfigField 'String', 'SUPPORT_MAIL', '"android@organicmaps.app"'
+    buildConfigField 'String', 'UPDATE_URL', '"https://organicmaps.app/"'
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     // Should be customized in flavors.
     buildConfigField 'String', 'REVIEW_URL', '""'
@@ -90,6 +91,7 @@ android {
       isDefault = true
       versionName = android.defaultConfig.versionName + '-Google'
       buildConfigField 'String', 'SUPPORT_MAIL', '"googleplay@organicmaps.app"'
+      buildConfigField 'String', 'UPDATE_URL', '"https://play.google.com/store/apps/details?id=app.organicmaps"'
       buildConfigField 'String', 'REVIEW_URL', '"market://details?id=app.organicmaps"'
     }
 
@@ -98,6 +100,7 @@ android {
       applicationIdSuffix '.web'
       versionName = android.defaultConfig.versionName + '-Web'
       buildConfigField 'String', 'SUPPORT_MAIL', '"apk@organicmaps.app"'
+      buildConfigField 'String', 'UPDATE_URL', '"https://github.com/organicmaps/organicmaps/releases/latest"'
       proguardFile 'proguard-rules-readable.pro'
     }
 
@@ -105,6 +108,7 @@ android {
       dimension 'default'
       versionName = android.defaultConfig.versionName + '-FDroid'
       buildConfigField 'String', 'SUPPORT_MAIL', '"fdroid@organicmaps.app"'
+      buildConfigField 'String', 'UPDATE_URL', '"https://f-droid.org/packages/app.organicmaps/"'
       proguardFile 'proguard-rules-readable.pro'
     }
 
@@ -113,6 +117,7 @@ android {
       versionName = android.defaultConfig.versionName + '-Huawei'
       versionCode = HUAWEI_VERSION_CODE_BASE + android.defaultConfig.versionCode
       buildConfigField 'String', 'SUPPORT_MAIL', '"huawei@organicmaps.app"'
+      buildConfigField 'String', 'UPDATE_URL', '"https://appgallery.huawei.com/#/app/C104325611"'
       buildConfigField 'String', 'REVIEW_URL', '"appmarket://details?id=app.organicmaps"'
       proguardFile 'proguard-rules-readable.pro'
     }
