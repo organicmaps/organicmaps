@@ -16,8 +16,10 @@ import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -45,6 +47,7 @@ public enum TtsPlayer
   private static final float SPEECH_RATE = 1.0f;
   private static final int TTS_SPEAK_DELAY_MILLIS = 50;
   private static final String TTS_SILENT_UTTERANCE_ID = "SILENT_DELAY";
+  private static final long ARRIVAL_PROMPT_TIMEOUT_MILLIS = 10000;
 
   @Nullable
   private static List<Pair<String, String>> sSupportedLanguages = null;
@@ -56,6 +59,11 @@ public enum TtsPlayer
   private ContentObserver mTtsEngineObserver;
   private TextToSpeech mTts;
   private final AtomicInteger mTtsQueueSize = new AtomicInteger(0);
+  private final Set<String> mPendingNavigationUtterances = new HashSet<>();
+  private final Runnable mArrivalPromptTimeout = this::stop;
+  private long mNextUtteranceId;
+  @Nullable
+  private Runnable mOnNavigationSpeechFinished;
   private final UtteranceProgressListener mUtteranceProgressListener = new UtteranceProgressListener() {
     @Override
     public void onStart(@NonNull String utteranceId)
@@ -82,6 +90,12 @@ public enum TtsPlayer
       handleError(utteranceId, errorCode);
     }
 
+    @Override
+    public void onStop(@NonNull String utteranceId, boolean interrupted)
+    {
+      onNavigationUtteranceFinished(utteranceId);
+    }
+
     private void handleError(@NonNull String utteranceId, int errorCode)
     {
       Logger.w(TAG, "TTS Utterance error: " + utteranceId + ", code: " + errorCode);
@@ -95,6 +109,7 @@ public enum TtsPlayer
         mAudioFocusManager.releaseAudioFocus();
       if (mTtsQueueSize.get() < 0)
         mTtsQueueSize.set(0);
+      onNavigationUtteranceFinished(utteranceId);
     }
   };
 
@@ -253,6 +268,7 @@ public enum TtsPlayer
           mReloadTriggered = true;
           if (mTts != null)
           {
+            completeNavigationSpeech();
             mTts.shutdown();
             mTts = null;
           }
@@ -308,33 +324,71 @@ public enum TtsPlayer
     return Config.TTS.isEnabled() ? State.READY_ON : State.READY_OFF;
   }
 
+  @androidx.annotation.UiThread
   public void speak(@NonNull String textToSpeak)
   {
     if (!isReady())
       return;
 
-    if (!speakFirstString(textToSpeak))
+    completeNavigationSpeech();
+    if (!speakFirstString(textToSpeak, Long.toString(++mNextUtteranceId)))
       stop();
   }
 
+  @androidx.annotation.UiThread
   public void playTurnNotifications(@NonNull String[] turnNotifications)
   {
-    if (!isReady())
+    if (!isReady() || turnNotifications.length == 0)
       return;
 
+    completeNavigationSpeech();
     for (int i = 0; i < turnNotifications.length; i++)
     {
       final String text = turnNotifications[i];
-      final boolean result = i == 0 ? speakFirstString(text) : addToQueue(text);
+      final String id = Long.toString(++mNextUtteranceId);
+      final boolean result = i == 0 ? speakFirstString(text, id) : addToQueue(text, id);
       if (!result)
       {
         stop();
         return;
       }
+      mPendingNavigationUtterances.add(id);
     }
   }
 
-  private boolean speakFirstString(@NonNull String text)
+  /** Returns whether route teardown should wait for pending navigation speech. */
+  @androidx.annotation.UiThread
+  public boolean finishNavigationSpeech(@NonNull Runnable onFinished)
+  {
+    if (mPendingNavigationUtterances.isEmpty())
+      return false;
+
+    mOnNavigationSpeechFinished = onFinished;
+    UiThread.runLater(mArrivalPromptTimeout, ARRIVAL_PROMPT_TIMEOUT_MILLIS);
+    return true;
+  }
+
+  private void onNavigationUtteranceFinished(@NonNull String id)
+  {
+    UiThread.runLater(() -> {
+      if (mPendingNavigationUtterances.remove(id) && mPendingNavigationUtterances.isEmpty())
+        completeNavigationSpeech();
+    });
+  }
+
+  private void completeNavigationSpeech()
+  {
+    mPendingNavigationUtterances.clear();
+    if (mOnNavigationSpeechFinished != null)
+    {
+      UiThread.cancelDelayedTasks(mArrivalPromptTimeout);
+      final Runnable onFinished = mOnNavigationSpeechFinished;
+      mOnNavigationSpeechFinished = null;
+      onFinished.run();
+    }
+  }
+
+  private boolean speakFirstString(@NonNull String text, @NonNull String id)
   {
     if (!Config.TTS.isEnabled())
       return false;
@@ -356,7 +410,7 @@ public enum TtsPlayer
       return false;
     }
 
-    result = mTts.speak(text, isMusicActive ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, mParams, text)
+    result = mTts.speak(text, isMusicActive ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, mParams, id)
           == TextToSpeech.SUCCESS;
     if (result)
       mTtsQueueSize.incrementAndGet();
@@ -365,9 +419,9 @@ public enum TtsPlayer
     return result;
   }
 
-  private boolean addToQueue(@NonNull String text)
+  private boolean addToQueue(@NonNull String text, @NonNull String id)
   {
-    final boolean result = mTts.speak(text, TextToSpeech.QUEUE_ADD, mParams, text) == TextToSpeech.SUCCESS;
+    final boolean result = mTts.speak(text, TextToSpeech.QUEUE_ADD, mParams, id) == TextToSpeech.SUCCESS;
     if (result)
       mTtsQueueSize.incrementAndGet();
     else
@@ -375,14 +429,16 @@ public enum TtsPlayer
     return result;
   }
 
+  @androidx.annotation.UiThread
   public void stop()
   {
-    if (!isReady())
-      return;
-
-    mAudioFocusManager.releaseAudioFocus();
-    mTts.stop();
-    mTtsQueueSize.set(0);
+    if (isReady() || !mPendingNavigationUtterances.isEmpty())
+    {
+      mAudioFocusManager.releaseAudioFocus();
+      mTts.stop();
+      mTtsQueueSize.set(0);
+    }
+    completeNavigationSpeech();
   }
 
   public static boolean isEnabled()
@@ -395,6 +451,8 @@ public enum TtsPlayer
     final boolean wasEnabled = Config.TTS.isEnabled();
     Config.TTS.setEnabled(enabled);
     nativeEnableTurnNotifications(enabled);
+    if (!enabled)
+      UiThread.run(INSTANCE::stop);
     if (wasEnabled != enabled)
       notifyStateChanged();
   }

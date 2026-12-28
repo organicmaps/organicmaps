@@ -67,6 +67,12 @@ public class NavigationService extends Service implements LocationListener
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
   private MediaPlayerWrapper mPlayer;
+  private boolean mWaitingForArrivalPrompt;
+  private final RoutingController.NavigationStateListener mNavigationStateListener = active ->
+  {
+    if (!active)
+      cancelArrivalWait();
+  };
 
   // Destroyed in onDestroy(). Uses application context to avoid leaking Activity.
   @Nullable
@@ -208,6 +214,7 @@ public class NavigationService extends Service implements LocationListener
     Assert.always(sOrganicMaps != null, "OrganicMaps instance must be set before starting NavigationService");
 
     mPlayer = new MediaPlayerWrapper(getApplicationContext());
+    RoutingController.get().addNavigationStateListener(mNavigationStateListener);
   }
 
   @Override
@@ -218,6 +225,8 @@ public class NavigationService extends Service implements LocationListener
     mNotificationBuilder = null;
     WearBridge.invalidateDetails();
     sOrganicMaps.getLocationHelper().removeListener(this);
+    RoutingController.get().removeNavigationStateListener(mNavigationStateListener);
+    mWaitingForArrivalPrompt = false;
     TtsPlayer.INSTANCE.stop();
 
     // The notification is cancelled automatically by the system.
@@ -237,6 +246,7 @@ public class NavigationService extends Service implements LocationListener
     final String action = intent.getAction();
     if (action != null && action.equals(STOP_NAVIGATION))
     {
+      cancelArrivalWait();
       RoutingController.get().cancel();
       stopSelf();
       return START_NOT_STICKY;
@@ -334,6 +344,9 @@ public class NavigationService extends Service implements LocationListener
   @Override
   public void onLocationUpdated(@NonNull Location location)
   {
+    if (mWaitingForArrivalPrompt)
+      return;
+
     // Ignore callbacks after navigation ends.
     final RoutingController routingController = RoutingController.get();
     if (!routingController.isNavigating())
@@ -354,8 +367,10 @@ public class NavigationService extends Service implements LocationListener
     // This check should be done after playTurnNotifications() to play the last turn notification.
     if (Framework.nativeIsRouteFinished())
     {
-      routingController.cancel();
-      stopSelf();
+      // The arrival prompt may have been queued by the preceding location update.
+      mWaitingForArrivalPrompt = TtsPlayer.INSTANCE.finishNavigationSpeech(this::finishArrival);
+      if (!mWaitingForArrivalPrompt)
+        finishNavigation();
       return;
     }
 
@@ -403,5 +418,29 @@ public class NavigationService extends Service implements LocationListener
 
     // The notification object must be re-created for every update.
     NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notificationBuilder.build());
+  }
+
+  private void cancelArrivalWait()
+  {
+    if (!mWaitingForArrivalPrompt)
+      return;
+
+    mWaitingForArrivalPrompt = false;
+    TtsPlayer.INSTANCE.stop();
+  }
+
+  private void finishArrival()
+  {
+    if (!mWaitingForArrivalPrompt)
+      return;
+
+    mWaitingForArrivalPrompt = false;
+    finishNavigation();
+  }
+
+  private void finishNavigation()
+  {
+    RoutingController.get().cancel();
+    stopSelf();
   }
 }
