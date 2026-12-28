@@ -282,6 +282,13 @@ void Editor::OnMapRegistered(platform::LocalCountryFile const &)
   LoadEdits();
 }
 
+bool Editor::HasEdits(MwmId const & mwmId) const
+{
+  auto const features = m_features.Get();
+  auto const it = features->find(mwmId);
+  return it != features->end() && !it->second.empty();
+}
+
 FeatureStatus Editor::GetFeatureStatus(MwmId const & mwmId, uint32_t index) const
 {
   return GetFeatureStatusImpl(*m_features.Get(), mwmId, index);

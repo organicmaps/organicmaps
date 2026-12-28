@@ -80,6 +80,7 @@
 "Russian Federation": "Rusia",
 "Tuvalu": "Tuvalu",
 "US_Delaware": "Delaware",
+"US_District of Columbia": "Distritu de Columbia",
 "US_Florida_Miami": "Miami",
 "US_Pennsylvania_Reading": "Reading",
 "Nauru": "nauru",
@@ -253,5 +254,7 @@
 "Brazil_South Region_East Short": "Min nan",
 "Brazil_South Region_West Short": "Min nan",
 "China_Hainan":"Hainan",
-"China_Guangdong":"Guangdong"
+"China_Guangdong":"Guangdong",
+"Bosnia and Herzegovina Short": "B-H",
+"United Kingdom Short": "UK"
 }

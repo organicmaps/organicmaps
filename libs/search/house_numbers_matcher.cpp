@@ -2,6 +2,8 @@
 
 #include "indexer/string_set.hpp"
 
+#include "base/buffer_vector.hpp"
+
 #include <algorithm>
 #include <iterator>
 #include <limits>
@@ -561,29 +563,48 @@ bool HouseNumbersMatchRange(std::string_view const hnRange, TokensT const & quer
   if (queryParse[0].m_type != Token::TYPE_NUMBER)
     return false;
 
-  uint64_t const val = ToUInt(queryParse[0].m_value);
-  bool const isEven = (val % 2 == 0);
-  if (interpol == feature::InterpolType::Odd && isEven)
-    return false;
-  if (interpol == feature::InterpolType::Even && !isEven)
-    return false;
+  return feature::HouseNumberMatchesInterpolation(hnRange, ToUInt(queryParse[0].m_value), interpol);
+}
 
-  // Generator makes valid normalized values.
-  size_t const i = hnRange.find(':');
-  if (i == std::string_view::npos)
+std::string FormatHouseNumber(std::string_view hn, bool interpolation)
+{
+  if (interpolation)
   {
-    ASSERT(false, (hnRange));
-    return false;
+    std::string res(hn);
+    std::replace(res.begin(), res.end(), ':', '-');
+    return res;
   }
 
-  uint64_t left, right;
-  if (!strings::to_uint(hnRange.substr(0, i), left) || !strings::to_uint(hnRange.substr(i + 1), right))
+  buffer_vector<std::string_view, 8> parts;
+  strings::Tokenize(hn, ";", [&parts](std::string_view part)
   {
-    ASSERT(false, (hnRange));
-    return false;
+    strings::Trim(part);
+    parts.push_back(part);
+  });
+  // Two numbers stay a list: "12-14" of "12;14" is not shorter and reads like the range with 13.
+  if (parts.size() < 3)
+    return std::string(hn);
+
+  // The numbers go up by one or by two, a difference of a smaller number wraps around.
+  uint64_t previous = 0;
+  uint64_t step = 0;
+  for (size_t i = 0; i < parts.size(); ++i)
+  {
+    uint64_t number;
+    // A number of digits only: "12a" is no number of a row.
+    if (!strings::IsASCIINumeric(parts[i]) || !strings::to_uint(parts[i], number))
+      return std::string(hn);
+    if (i == 1)
+      step = number - previous;
+    if (i > 0 && ((step != 1 && step != 2) || number - previous != step))
+      return std::string(hn);
+    previous = number;
   }
 
-  return left < val && val < right;
+  std::string res(parts.front());
+  res += '-';
+  res += parts.back();
+  return res;
 }
 
 bool LooksLikeHouseNumber(UniString const & s, bool isPrefix)

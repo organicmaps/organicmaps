@@ -2,39 +2,39 @@
 
 #include "generator/generate_info.hpp"
 
-#include "indexer/ftypes_matcher.hpp"
+#include "search/types_skipper.hpp"
+
+#include "indexer/data_header.hpp"
+#include "indexer/search_feature_names.hpp"
+
+#include "base/buffer_vector.hpp"
 
 #include <string>
-#include <unordered_map>
-#include <vector>
+#include <utility>
+
+class CategoriesHolder;
+
+namespace feature
+{
+class FeatureBuilder;
+}  // namespace feature
 
 namespace indexer
 {
-class SynonymsHolder
+// Shares search-index eligibility with the feature sorter.
+class SearchFeatureClassifier
 {
 public:
-  // Default ctor is reading data/synonyms.txt file.
-  SynonymsHolder();
-  explicit SynonymsHolder(std::string const & fPath);
+  explicit SearchFeatureClassifier(std::pair<int, int> scaleRange);
 
-  template <class ToDo>
-  void ForEach(std::string const & key, ToDo && toDo) const
-  {
-    auto it = m_map.find(key);
-    if (it != m_map.end())
-      for (auto const & v : it->second)
-        toDo(v);
-  }
-
-  template <class Types>
-  static bool CanApply(Types const & types)
-  {
-    auto const type = ftypes::IsLocalityChecker::Instance().GetType(types);
-    return (type == ftypes::LocalityType::Country || type == ftypes::LocalityType::State);
-  }
+  bool IsSkipped(feature::TypesHolder const & types, StringUtf8Multilang const & names) const;
+  buffer_vector<uint32_t, feature::kMaxTypesCount> GetCategoryTypes(feature::TypesHolder types, bool hasName) const;
+  feature::DataHeader::FeatureGroup GetFeatureGroup(feature::FeatureBuilder const & fb) const;
 
 private:
-  std::unordered_map<std::string, std::vector<std::string>> m_map;
+  CategoriesHolder const & m_categories;
+  std::pair<int, int> m_scaleRange;
+  search::TypesSkipper m_skipIndex;
 };
 
 // Builds the latest version of the search index section and writes it to the mwm file.

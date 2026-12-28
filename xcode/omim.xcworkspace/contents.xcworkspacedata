@@ -124,6 +124,9 @@
       location = "container:search/search.xcodeproj">
    </FileRef>
    <FileRef
+      location = "container:search-v2/search-v2.xcodeproj">
+   </FileRef>
+   <FileRef
       location = "container:shaders/shaders.xcodeproj">
    </FileRef>
    <FileRef

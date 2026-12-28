@@ -273,4 +273,20 @@ UNIT_TEST(HouseNumber_LooksLike)
   TEST(LooksLikeHouseNumber("к424", false /* isPrefix */), ());
   TEST(LooksLikeHouseNumber("к12", true /* isPrefix */), ());
 }
+
+UNIT_TEST(HouseNumber_Format)
+{
+  TEST_EQUAL(FormatHouseNumber("1701:1799", true /* interpolation */), "1701-1799", ());
+
+  auto const format = [](std::string_view hn) { return FormatHouseNumber(hn, false /* interpolation */); };
+  // A list of numbers in a row: all of them or of one parity.
+  TEST_EQUAL(format("854;856;858;860;862;864;866"), "854-866", ());
+  TEST_EQUAL(format("1; 2; 3"), "1-3", ());
+  TEST_EQUAL(format("12;14;16"), "12-16", ());
+
+  // The other numbers stay as they are: two numbers are a list.
+  for (auto const * hn : {"12", "2:40", "12;14", "1;2", "12;16", "12;14;18", "14;12", "12;12", "16;14;12", "12a;12b",
+                          "12;14a", "1/3", ""})
+    TEST_EQUAL(format(hn), hn, ());
+}
 }  // namespace house_number_matcher_test

@@ -7,6 +7,8 @@
 #include "base/assert.hpp"
 #include "base/buffer_vector.hpp"
 
+#include <array>
+#include <cstdint>
 #include <string>
 #include <utility>
 
@@ -26,6 +28,24 @@ public:
     WorldCoasts,
     Country
   };
+
+  /// The groups of the features of a map, in the order of their ids. A map before the format v12 has no groups:
+  /// its ranges are empty, @see GetFeatureRange.
+  enum class FeatureGroup : uint8_t
+  {
+    /// Every highway line or area and every square, named or not.
+    Streets,
+    /// The features which a search index takes by a name or a category, and the ones with a house number.
+    Pois,
+    /// The searchable places and suburbs.
+    Places,
+    /// The features which no search index has.
+    Other,
+    Count
+  };
+
+  // Cumulative group ends; the first group starts at zero.
+  using FeatureOffsets = std::array<uint32_t, static_cast<size_t>(FeatureGroup::Count)>;
 
   /// Max possible geometry scales. @see arrays in feature_impl.hpp
   static constexpr size_t kMaxScalesCount = 4;
@@ -55,6 +75,10 @@ public:
 
   std::pair<int, int> GetScaleRange() const;
 
+  void SetFeatureOffsets(FeatureOffsets const & offsets);
+  std::pair<uint32_t, uint32_t> GetFeatureRange(FeatureGroup group) const;
+  uint32_t GetFeatureCount() const;
+
   void Save(FileWriter & w) const;
   void Load(FilesContainerR const & cont);
 
@@ -62,9 +86,10 @@ public:
   MapType GetType() const { return m_type; }
 
 private:
-  void Load(ModelReaderPtr const & r);
+  void Load(ModelReaderPtr const & r, bool hasFeatureRanges);
 
   MapType m_type = MapType::World;
+  FeatureOffsets m_featureOffsets = {};
 
   serial::GeometryCodingParams m_codingParams;
 
@@ -77,4 +102,5 @@ private:
 };
 
 std::string DebugPrint(DataHeader::MapType type);
+std::string DebugPrint(DataHeader::FeatureGroup group);
 }  // namespace feature

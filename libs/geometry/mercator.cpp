@@ -10,7 +10,7 @@
 
 namespace mercator
 {
-m2::RectD MetersToXY(double lon, double lat, double lonMetersR, double latMetersR)
+m2::RectD MetersToLatLon(double lon, double lat, double lonMetersR, double latMetersR)
 {
   using std::cos, std::fabs, std::max, std::min;
 
@@ -26,7 +26,12 @@ m2::RectD MetersToXY(double lon, double lat, double lonMetersR, double latMeters
   double const minLon = lon - lonDegreeOffset;
   double const maxLon = lon + lonDegreeOffset;
 
-  return {FromLatLon(minLat, minLon), FromLatLon(maxLat, maxLon)};
+  return {minLon, minLat, maxLon, maxLat};
+}
+
+m2::RectD MetersToXY(double lon, double lat, double lonMetersR, double latMetersR)
+{
+  return FromLatLon(MetersToLatLon(lon, lat, lonMetersR, latMetersR));
 }
 
 m2::PointD GetSmPoint(m2::PointD const & pt, double lonMetersR, double latMetersR)

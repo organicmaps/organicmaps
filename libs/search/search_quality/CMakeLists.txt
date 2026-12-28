@@ -23,8 +23,11 @@ if (NOT SKIP_QT_GUI)
   omim_add_tool_subdirectory(assessment_tool)
 endif()
 
-omim_add_tool_subdirectory(features_collector_tool)
 omim_add_tool_subdirectory(samples_generation_tool)
-omim_add_tool_subdirectory(search_quality_tool)
+# These tools write the ranking info of the results.
+if (SEARCH_DBG_INFO)
+  omim_add_tool_subdirectory(features_collector_tool)
+  omim_add_tool_subdirectory(search_quality_tool)
+endif()
 
 omim_add_test_subdirectory(search_quality_tests)

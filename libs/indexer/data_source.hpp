@@ -9,11 +9,14 @@
 #include <utility>
 #include <vector>
 
+class CheckUniqueIndexes;
+
 class DataSource : public MwmSet
 {
 public:
   using FeatureCallback = std::function<void(FeatureType &)>;
   using FeatureIdCallback = std::function<void(FeatureID const &)>;
+  using FeatureIndexCallback = std::function<void(uint32_t)>;
   using StopSearchCallback = std::function<bool(void)>;
 
   /// Registers a new map.
@@ -42,6 +45,20 @@ public:
   // query. |covering| must have been built at the MWM's coding scale (see covering::AggCovering).
   void ForEachInCoveringForMWM(FeatureCallback const & f, covering::AggCovering & covering, int scale,
                                MwmId const & id) const;
+  // Enumerates the same native index without loading feature records: calls |f| with the indices
+  // of the features of |range| ([first, second)), in the increasing order. The features which the
+  // editor created are not in the index of the map and do not come. The features of other indices
+  // are dropped while the index is read: a caller usually needs one kind of them. A caller with many
+  // requests lends
+  // |checkUnique|, so that the set of the read features keeps its memory between them.
+  void ForEachFeatureIndexInCoveringForMWM(FeatureIndexCallback const & f, covering::AggCovering & covering, int scale,
+                                           MwmId const & id, std::pair<uint32_t, uint32_t> const & range,
+                                           CheckUniqueIndexes * checkUnique = nullptr) const;
+  // The same by a handle which the caller keeps locked: the request locks no other one, which is one more value
+  // of the map.
+  void ForEachFeatureIndexInCoveringForMWM(FeatureIndexCallback const & f, covering::AggCovering & covering, int scale,
+                                           MwmHandle const & handle, std::pair<uint32_t, uint32_t> const & range,
+                                           CheckUniqueIndexes * checkUnique = nullptr) const;
   void ForEachInRectForMWM(FeatureCallback const & f, m2::RectD const & rect, int scale, MwmId const & id) const;
 
   // "features" must be sorted using FeatureID::operator< as predicate.
@@ -81,6 +98,13 @@ public:
   FrozenDataSource() : DataSource(std::make_unique<FeatureSourceFactory>()) {}
 };
 
+/// Calls f with the indices of the features of |range| in the cells of |covering| of a value of a map, in the
+/// increasing order, @see DataSource::ForEachFeatureIndexInCoveringForMWM: the same lookup without the edits, for a
+/// caller with its own value of the map, like the generator, which tells what a lookup of the search finds.
+void ForEachFeatureIndexInCovering(MwmValue & value, covering::AggCovering & covering, int scale,
+                                   std::pair<uint32_t, uint32_t> const & range, CheckUniqueIndexes & unique,
+                                   DataSource::FeatureIndexCallback const & f);
+
 /// Guard for loading features from particular MWM by demand.
 /// @note If you need to work with FeatureType from different threads you need to use
 /// a unique FeaturesLoaderGuard instance for every thread.
@@ -96,6 +120,14 @@ public:
     ASSERT(id.IsAlive(), ());
   }
 
+  /// Takes a handle which the caller has locked and checked: the guard locks no other one.
+  FeaturesLoaderGuard(DataSource const & dataSource, MwmSet::MwmHandle && handle)
+    : m_handle(std::move(handle))
+    , m_source(dataSource.CreateFeatureSource(m_handle))
+  {
+    ASSERT(m_handle.IsAlive(), ());
+  }
+
   MwmSet::MwmId const & GetId() const { return m_handle.GetId(); }
   MwmSet::MwmHandle const & GetHandle() const { return m_handle; }
   FilesContainerR const & GetContainer() const;
@@ -109,6 +141,8 @@ public:
 
   /// Everyone, except Editor core, should use this method.
   std::unique_ptr<FeatureType> GetFeatureByIndex(uint32_t index) const;
+  FeatureStatus GetFeatureStatus(uint32_t index) const { return m_source->GetFeatureStatus(index); }
+  bool HasEdits() const { return m_source->HasEdits(); }
   size_t GetNumFeatures() const { return m_source->GetNumFeatures(); }
 
   /// Reads a full RouteRelation (with members) at relation index @p index.

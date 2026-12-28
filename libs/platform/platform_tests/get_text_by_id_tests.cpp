@@ -2,9 +2,13 @@
 
 #include "platform/get_text_by_id.hpp"
 #include "platform/languages.hpp"
+#include "platform/platform.hpp"
+
+#include "base/file_name_utils.hpp"
 
 #include <string>
 #include <string_view>
+#include <vector>
 
 UNIT_TEST(GetTextByIdEnglishTest)
 {
@@ -128,4 +132,31 @@ UNIT_TEST(TtsLanguageListHasSoundStrings)
     std::string const locale{code.substr(code.find(':') + 1)};
     TEST(platform::GetJsonBuffer(platform::TextSource::TtsSound, locale, jsonBuffer), (locale, name));
   }
+}
+
+// A language without the short name of a map shows the long one in a search address: "Minas Gerais — Norte"
+// next to "Minas Gerais" of the other maps of the region.
+UNIT_TEST(CountriesStringsHaveShortNames)
+{
+  std::string_view constexpr kShort = " Short";
+  auto const english = platform::GetTextByIdFactory(platform::TextSource::Countries, "en");
+  TEST(english, ());
+
+  Platform::FilesList folders;
+  Platform::GetFilesByRegExp(base::JoinPath(GetPlatform().ResourcesDir(), "countries-strings"), "\\.json$", folders);
+  TEST_GREATER(folders.size(), 1, ());
+
+  std::vector<std::string> missing;
+  std::string jsonBuffer;
+  for (auto const & folder : folders)
+  {
+    auto const locale = base::FilenameWithoutExt(folder);
+    TEST(platform::GetJsonBuffer(platform::TextSource::Countries, locale, jsonBuffer), (locale));
+    auto const names = platform::ForTestingGetTextByIdFactory(jsonBuffer, locale);
+    TEST(names, (locale));
+    for (auto const & [id, _] : english->GetAllSortedTranslations())
+      if (id.ends_with(kShort) && !(*names)(id.substr(0, id.size() - kShort.size())).empty() && (*names)(id).empty())
+        missing.push_back(locale + ": " + id);
+  }
+  TEST(missing.empty(), (missing));
 }
