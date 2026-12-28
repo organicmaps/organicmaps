@@ -289,9 +289,14 @@ final class SearchOnMapViewController: UIViewController {
         self.interactor?.handle(.updateVisibleAreaInsets(visibleAreaInsets(for: frame)))
         self.updateDimView(for: frame)
       case .didUpdateStep(let step):
-        self.interactor?.handle(.didUpdatePresentationStep(step, usesSidePanel: self.view.usesTabletLayout))
+        self.reportPresentationStep(step)
       }
     }
+  }
+
+  private func reportPresentationStep(_ step: SearchOnMapModalPresentationStep) {
+    let mapVisibleBesideSearch = view.usesTabletLayout || traitCollection.verticalSizeClass == .compact
+    interactor?.handle(.didUpdatePresentationStep(step, mapVisibleBesideSearch: mapVisibleBesideSearch))
   }
 
   private func visibleAreaInsets(for frame: CGRect) -> UIEdgeInsets {
@@ -504,7 +509,7 @@ extension SearchOnMapViewController: SearchOnMapHeaderViewDelegate {
   }
 
   func grabberDidTap() {
-    interactor?.handle(.didUpdatePresentationStep(.expanded, usesSidePanel: view.usesTabletLayout))
+    reportPresentationStep(.expanded)
   }
 
   func currentLocationButtonDidTap() {

@@ -237,6 +237,8 @@ BOOL HandleIOSDebugCommand(NSString * query)
   if (manager.searchMode == mode)
     return;
   manager.searchMode = mode;
+  if (mode == SearchModeEverywhere)
+    GetFramework().GetSearchAPI().CancelSearch(search::Mode::Viewport);
   [manager update];
 }
 
@@ -286,12 +288,8 @@ BOOL HandleIOSDebugCommand(NSString * query)
   if (!isSearchCompleted)
     return;
 
-  switch (self.searchMode)
-  {
-  case SearchModeEverywhere:
-  case SearchModeViewport: break;
-  case SearchModeEverywhereAndViewport: [self searchEverywhere]; break;
-  }
+  if (self.searchMode == SearchModeEverywhereAndViewport)
+    [self searchEverywhere];
 }
 
 #pragma mark - Properties

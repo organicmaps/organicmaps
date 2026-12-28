@@ -28,6 +28,7 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
   private var initialTranslationY: CGFloat = .zero
   private var isPanning: Bool = false
   private var reportedSidePanelLayout: Bool?
+  private var reportedVerticalSizeClass: UIUserInterfaceSizeClass?
   private var topStep: Step { stepStrategy.steps.first ?? .hidden }
 
   init(presentedView: UIView,
@@ -52,7 +53,8 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
 
   func updateFrame() {
     // The visible step may need to update its behavior when the panel changes layout.
-    if currentStep != .hidden, let reportedSidePanelLayout, reportedSidePanelLayout != usesSidePanelLayout {
+    if currentStep != .hidden, let reportedSidePanelLayout,
+       reportedSidePanelLayout != usesSidePanelLayout || reportedVerticalSizeClass != verticalSizeClass {
       reportStep()
     }
     let newFrame = frame(for: currentStep)
@@ -136,10 +138,12 @@ final class ModalPresentationStepsController<Step: ModalPresentationStep> {
 
   private func reportStep() {
     reportedSidePanelLayout = usesSidePanelLayout
+    reportedVerticalSizeClass = verticalSizeClass
     didUpdateHandler?(.didUpdateStep(currentStep))
   }
 
   private var usesSidePanelLayout: Bool { containerViewController?.view.usesTabletLayout ?? false }
+  private var verticalSizeClass: UIUserInterfaceSizeClass? { containerViewController?.traitCollection.verticalSizeClass }
 
   private var minimumTop: CGFloat {
     guard let containerView = containerViewController?.view else { return 0 }

@@ -75,7 +75,7 @@ enum SearchOnMap {
     case didSelectPlaceOnMap(fitsBesideSearch: Bool)
     case didDeselectPlaceOnMap(restoreSearch: Bool)
     case didChangePlacePageFit(fitsBesideSearch: Bool)
-    case didUpdatePresentationStep(SearchOnMapModalPresentationStep, usesSidePanel: Bool)
+    case didUpdatePresentationStep(SearchOnMapModalPresentationStep, mapVisibleBesideSearch: Bool)
     case updateVisibleAreaInsets(UIEdgeInsets)
   }
 

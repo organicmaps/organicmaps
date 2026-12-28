@@ -101,8 +101,8 @@ final class SearchOnMapInteractor: NSObject {
     case .didStartDraggingMap:
       return .setSearchScreenCompact
 
-    case .didUpdatePresentationStep(let step, let usesSidePanel):
-      searchManager.setSearchMode(searchModeForPresentationStep(step, usesSidePanel: usesSidePanel))
+    case .didUpdatePresentationStep(let step, let mapVisibleBesideSearch):
+      searchManager.setSearchMode(searchModeForPresentationStep(step, mapVisibleBesideSearch: mapVisibleBesideSearch))
       return .updatePresentationStep(step)
 
     case .updateVisibleAreaInsets(let insets):
@@ -205,11 +205,11 @@ final class SearchOnMapInteractor: NSObject {
                  canSelectCurrentLocation: routePointSelector.canSelectCurrentLocation)
   }
 
-  private func searchModeForPresentationStep(_ step: SearchOnMapModalPresentationStep, usesSidePanel: Bool) -> SearchMode {
+  private func searchModeForPresentationStep(_ step: SearchOnMapModalPresentationStep,
+                                             mapVisibleBesideSearch: Bool) -> SearchMode {
     switch step {
     case .expanded:
-      // The expanded tablet-style side panel also shows results in the visible map viewport.
-      return usesSidePanel ? .everywhereAndViewport : .everywhere
+      return mapVisibleBesideSearch ? .everywhereAndViewport : .everywhere
     case .halfScreen, .compact:
       return .everywhereAndViewport
     case .hidden:

@@ -1,6 +1,13 @@
 @testable import Organic_Maps__Debug_
 import XCTest
 
+/// Submits typed text through the app’s Swift SearchQuery initializer from the Objective-C++ test.
+final class SearchTestQuery: NSObject {
+  @objc static func submit(_ text: String) -> Bool {
+    Search.searchQuery(SearchQuery(text, locale: "en", source: .typedText))
+  }
+}
+
 final class SearchOnMapTests: XCTestCase {
   private var presenter: SearchOnMapPresenter!
   private var interactor: SearchOnMapInteractor!
@@ -130,12 +137,12 @@ final class SearchOnMapTests: XCTestCase {
 
   func test_GivenHalfScreenSearch_WhenTapSearch_ThenShowMapInCompact() {
     interactor.handle(.openSearch)
-    interactor.handle(.didUpdatePresentationStep(.halfScreen, usesSidePanel: false))
+    interactor.handle(.didUpdatePresentationStep(.halfScreen, mapVisibleBesideSearch: false))
     XCTAssertEqual(view.viewModel.presentationStep, .halfScreen)
 
     let query = SearchQuery("text", source: .typedText)
     interactor.handle(.searchButtonDidTap(query))
-    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep, usesSidePanel: false))
+    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep, mapVisibleBesideSearch: false))
 
     XCTAssertEqual(view.viewModel.presentationStep, .compact)
     XCTAssertEqual(view.viewModel.isTyping, false)
@@ -303,19 +310,19 @@ final class SearchOnMapTests: XCTestCase {
 
   func test_GivenSearchIsActive_WhenPresentationStepUpdate_ThenUpdateSearchMode() {
     interactor.handle(.openSearch)
-    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep, usesSidePanel: false))
+    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep, mapVisibleBesideSearch: false))
     XCTAssertEqual(searchManager.searchMode(), .everywhere)
 
-    interactor.handle(.didUpdatePresentationStep(.halfScreen, usesSidePanel: false))
+    interactor.handle(.didUpdatePresentationStep(.halfScreen, mapVisibleBesideSearch: false))
     XCTAssertEqual(searchManager.searchMode(), .everywhereAndViewport)
 
-    interactor.handle(.didUpdatePresentationStep(.compact, usesSidePanel: false))
+    interactor.handle(.didUpdatePresentationStep(.compact, mapVisibleBesideSearch: false))
     XCTAssertEqual(searchManager.searchMode(), .everywhereAndViewport)
 
-    interactor.handle(.didUpdatePresentationStep(.hidden, usesSidePanel: false))
+    interactor.handle(.didUpdatePresentationStep(.hidden, mapVisibleBesideSearch: false))
     XCTAssertEqual(searchManager.searchMode(), .viewport)
 
-    interactor.handle(.didUpdatePresentationStep(.expanded, usesSidePanel: false))
+    interactor.handle(.didUpdatePresentationStep(.expanded, mapVisibleBesideSearch: false))
     XCTAssertEqual(searchManager.searchMode(), .everywhere)
   }
 
@@ -333,7 +340,8 @@ final class SearchOnMapTests: XCTestCase {
     stepsController.setInitialState()
     stepsController.didUpdateHandler = { [interactor] update in
       if case .didUpdateStep(let step) = update {
-        interactor?.handle(.didUpdatePresentationStep(step, usesSidePanel: containerView.usesTabletLayout))
+        let mapVisible = containerView.usesTabletLayout || container.traitCollection.verticalSizeClass == .compact
+        interactor?.handle(.didUpdatePresentationStep(step, mapVisibleBesideSearch: mapVisible))
       }
     }
     interactor.handle(.openSearch)
@@ -351,6 +359,18 @@ final class SearchOnMapTests: XCTestCase {
     stepsController.updateFrame()
     XCTAssertEqual(view.viewModel.presentationStep, .expanded)
     XCTAssertEqual(searchManager.searchMode(), .everywhere)
+
+    if #available(iOS 17.0, *) {
+      container.traitOverrides.verticalSizeClass = .compact
+      container.view.layoutIfNeeded()
+      stepsController.updateFrame()
+      XCTAssertEqual(searchManager.searchMode(), .everywhereAndViewport)
+
+      container.traitOverrides.verticalSizeClass = .regular
+      container.view.layoutIfNeeded()
+      stepsController.updateFrame()
+      XCTAssertEqual(searchManager.searchMode(), .everywhere)
+    }
   }
 
   func test_GivenClosingSearch_WhenLayoutChanges_ThenKeepsReplacementSearchMode() {
@@ -364,7 +384,7 @@ final class SearchOnMapTests: XCTestCase {
     containerView.addSubview(newPanel)
     let updateMode: (StepsController.StepUpdate) -> Void = { [interactor] update in
       if case .didUpdateStep(let step) = update {
-        interactor?.handle(.didUpdatePresentationStep(step, usesSidePanel: containerView.usesTabletLayout))
+        interactor?.handle(.didUpdatePresentationStep(step, mapVisibleBesideSearch: containerView.usesTabletLayout))
       }
     }
     let closingSteps = StepsController(presentedView: oldPanel,
