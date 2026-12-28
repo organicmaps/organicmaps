@@ -140,7 +140,9 @@ final class MapPointPickerViewController: UIViewController {
       doneButton.bottomAnchor.constraint(equalTo: navigationBarView.bottomAnchor),
       doneButton.heightAnchor.constraint(greaterThanOrEqualToConstant: Constants.navigationBarHeight),
 
-      titleLabel.centerXAnchor.constraint(equalTo: navigationBarView.centerXAnchor),
+      // Let the title shift before shrinking when the buttons have different widths.
+      titleLabel.centerXAnchor.constraint(equalTo: navigationBarView.centerXAnchor)
+        .withPriority(UILayoutPriority(249)),
       titleLabel.centerYAnchor.constraint(equalTo: cancelButton.centerYAnchor),
       titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: cancelButton.trailingAnchor, constant: 8),
       titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: doneButton.leadingAnchor, constant: -8),
