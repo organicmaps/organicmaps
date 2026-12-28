@@ -48,13 +48,12 @@ public:
       base::SortUnique(entry.second);
   }
 
-  Country * InsertToCountryTree(CountryId const & id, MwmSize mapSize, std::string const & mapHash, size_t depth,
-                                CountryId const & parent)
+  Country & InsertToCountryTree(CountryId const & id, MwmSize mapSize, std::string const & mapHash, size_t depth)
   {
-    Country country(id, parent);
+    Country country(id);
     if (mapSize)
       country.SetFile(platform::CountryFile{id, mapSize, mapHash});
-    return &m_countries.AddAtDepth(depth, std::move(country));
+    return m_countries.AddAtDepth(depth, std::move(country));
   }
 
   void InsertAffiliation(CountryId const & countryId, std::string affiliation)
@@ -107,64 +106,29 @@ CountryTree::Node const & CountryTree::Node::Child(size_t index) const
   return *m_children[index];
 }
 
-void CountryTree::Node::ForEachChild(CountryTree::Node::NodeCallback const & f)
-{
-  for (auto & child : m_children)
-    f(*child);
-}
-
-void CountryTree::Node::ForEachChild(CountryTree::Node::NodeCallback const & f) const
+void CountryTree::Node::ForEachChild(NodeCallback const & f) const
 {
   for (auto const & child : m_children)
     f(*child);
 }
 
-void CountryTree::Node::ForEachDescendant(CountryTree::Node::NodeCallback const & f)
-{
-  for (auto & child : m_children)
-  {
-    f(*child);
-    child->ForEachDescendant(f);
-  }
-}
-
-void CountryTree::Node::ForEachDescendant(CountryTree::Node::NodeCallback const & f) const
+void CountryTree::Node::ForEachDescendant(NodeCallback const & f) const
 {
   for (auto const & child : m_children)
-  {
-    f(*child);
-    child->ForEachDescendant(f);
-  }
-}
-
-void CountryTree::Node::ForEachInSubtree(CountryTree::Node::NodeCallback const & f)
-{
-  f(*this);
-  for (auto & child : m_children)
     child->ForEachInSubtree(f);
 }
 
-void CountryTree::Node::ForEachInSubtree(CountryTree::Node::NodeCallback const & f) const
+void CountryTree::Node::ForEachInSubtree(NodeCallback const & f) const
 {
   f(*this);
   for (auto const & child : m_children)
     child->ForEachInSubtree(f);
 }
 
-void CountryTree::Node::ForEachAncestorExceptForTheRoot(CountryTree::Node::NodeCallback const & f)
+void CountryTree::Node::ForEachAncestorExceptForTheRoot(NodeCallback const & f) const
 {
-  if (m_parent == nullptr || m_parent->m_parent == nullptr)
-    return;
-  f(*m_parent);
-  m_parent->ForEachAncestorExceptForTheRoot(f);
-}
-
-void CountryTree::Node::ForEachAncestorExceptForTheRoot(CountryTree::Node::NodeCallback const & f) const
-{
-  if (m_parent == nullptr || m_parent->m_parent == nullptr)
-    return;
-  f(*m_parent);
-  m_parent->ForEachAncestorExceptForTheRoot(f);
+  for (auto const * parent = m_parent; parent && !parent->IsRoot(); parent = parent->m_parent)
+    f(*parent);
 }
 
 CountryTree::Node * CountryTree::Node::Add(Country && value)
@@ -176,12 +140,6 @@ CountryTree::Node * CountryTree::Node::Add(Country && value)
 // CountryTree -------------------------------------------------------------------------------------
 
 CountryTree::Node const & CountryTree::GetRoot() const
-{
-  CHECK(m_countryTree, ());
-  return *m_countryTree;
-}
-
-CountryTree::Node & CountryTree::GetRoot()
 {
   CHECK(m_countryTree, ());
   return *m_countryTree;
@@ -215,10 +173,6 @@ void CountryTree::Clear()
 void CountryTree::Find(CountryId const & key, NodesBufferT & found) const
 {
   found.clear();
-  if (IsEmpty())
-    return;
-
-  // Root is already in m_countryTreeMap (inserted by AddAtDepth), no special-case needed.
   auto const range = m_countryTreeMap.equal_range(key);
   for (auto it = range.first; it != range.second; ++it)
     found.push_back(it->second);
@@ -226,31 +180,13 @@ void CountryTree::Find(CountryId const & key, NodesBufferT & found) const
 
 CountryTree::Node const * CountryTree::FindFirst(CountryId const & key) const
 {
-  if (IsEmpty())
-    return nullptr;
-
   auto const it = m_countryTreeMap.find(key);
   return it != m_countryTreeMap.end() ? it->second : nullptr;
 }
 
-CountryTree::Node const * CountryTree::FindFirstLeaf(CountryId const & key) const
+MwmSubtreeAttrs LoadGroupImpl(size_t depth, countries_json::CountryNode const & node, StoreCountries & store)
 {
-  if (IsEmpty())
-    return nullptr;
-
-  NodesBufferT found;
-  Find(key, found);
-
-  for (auto node : found)
-    if (node->ChildrenCount() == 0)
-      return node;
-  return nullptr;
-}
-
-MwmSubtreeAttrs LoadGroupImpl(size_t depth, countries_json::CountryNode const & node, CountryId const & parent,
-                              StoreCountries & store)
-{
-  CountryId id = node.id;
+  auto const & id = node.id;
 
   {
     for (auto v : node.old)
@@ -267,7 +203,7 @@ MwmSubtreeAttrs LoadGroupImpl(size_t depth, countries_json::CountryNode const & 
   ASSERT_LESS_OR_EQUAL(0, nodeSize, ());
 
   // We expect that mwm and routing files should be less than 2GB.
-  Country * addedNode = store.InsertToCountryTree(id, nodeSize, node.h, depth, parent);
+  auto & country = store.InsertToCountryTree(id, nodeSize, node.h, depth);
 
   MwmCounter mwmCounter = 0;
   MwmSize mwmSize = 0;
@@ -280,22 +216,15 @@ MwmSubtreeAttrs LoadGroupImpl(size_t depth, countries_json::CountryNode const & 
   {
     for (auto const & child : node.g)
     {
-      MwmSubtreeAttrs const childAttr = LoadGroupImpl(depth + 1, child, id, store);
+      MwmSubtreeAttrs const childAttr = LoadGroupImpl(depth + 1, child, store);
       mwmCounter += childAttr.first;
       mwmSize += childAttr.second;
     }
   }
 
-  if (addedNode != nullptr)
-    addedNode->SetSubtreeAttrs(mwmCounter, mwmSize);
+  country.SetSubtreeAttrs(mwmCounter, mwmSize);
 
   return std::make_pair(mwmCounter, mwmSize);
-}
-
-bool LoadCountriesImpl(countries_json::CountryNode const & root, StoreCountries & store)
-{
-  LoadGroupImpl(0 /* depth */, root, kInvalidCountryId, store);
-  return true;
 }
 
 int64_t LoadCountriesFromBuffer(std::string const & jsonBuffer, CountryTree & countries, CountriesInfo & countriesInfo)
@@ -303,20 +232,17 @@ int64_t LoadCountriesFromBuffer(std::string const & jsonBuffer, CountryTree & co
   countries.Clear();
   countriesInfo.Clear();
 
-  int64_t version = -1;
   countries_json::CountryNode root;
   glz::opts constexpr opts{.error_on_unknown_keys = false, .error_on_missing_keys = false};
   if (auto const error = glz::read<opts>(root, jsonBuffer); error)
   {
     LOG(LWARNING, (glz::format_error(error, jsonBuffer)));
-    return version;
+    return -1;
   }
 
-  version = root.v;
   StoreCountries store(countries, countriesInfo);
-  if (!LoadCountriesImpl(root, store))
-    return -1;
-  return version;
+  LoadGroupImpl(0 /* depth */, root, store);
+  return root.v;
 }
 
 namespace

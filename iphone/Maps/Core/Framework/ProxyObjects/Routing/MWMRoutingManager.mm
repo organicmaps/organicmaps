@@ -56,7 +56,7 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
 @interface MWMRoutingManager () <MWMFrameworkRouteBuilderObserver, MWMLocationObserver>
 @property(nonatomic, readonly) RoutingManager & rm;
 @property(strong, nonatomic) NSHashTable<id<MWMRoutingManagerListener>> * listeners;
-@property(nonatomic) storage::CountryInfoGetterBase::RegionId trafficRegionId;
+@property(nonatomic) storage::CountryInfoGetter::RegionId trafficRegionId;
 @property(nonatomic) BOOL isLeftHandTraffic;
 @property(strong, nonatomic) CLLocation * trafficSideLocation;
 @end
@@ -77,7 +77,7 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
   if (self)
   {
     self.listeners = [NSHashTable<id<MWMRoutingManagerListener>> weakObjectsHashTable];
-    self.trafficRegionId = storage::CountryInfoGetterBase::kInvalidId;
+    self.trafficRegionId = storage::CountryInfoGetter::kInvalidId;
     [MWMFrameworkListener addObserver:self];
     [MWMLocationManager addObserver:self];
   }
@@ -354,7 +354,7 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
   auto & countryInfoGetter = GetFramework().GetCountryInfoGetter();
   auto const coordinate = location.coordinate;
   auto const position = mercator::FromLatLon(coordinate.latitude, coordinate.longitude);
-  if (self.trafficRegionId != storage::CountryInfoGetterBase::kInvalidId &&
+  if (self.trafficRegionId != storage::CountryInfoGetter::kInvalidId &&
       countryInfoGetter.BelongsToAnyRegion(position, {self.trafficRegionId}))
   {
     return;
@@ -363,7 +363,7 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
   auto const countryId = countryInfoGetter.GetRegionCountryId(position);
   if (countryId.empty())
   {
-    self.trafficRegionId = storage::CountryInfoGetterBase::kInvalidId;
+    self.trafficRegionId = storage::CountryInfoGetter::kInvalidId;
     self.isLeftHandTraffic = NO;
     return;
   }
