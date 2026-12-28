@@ -1,21 +1,19 @@
 #include "testing/testing.hpp"
 
+#include "generator/generator_tests_support/test_feature.hpp"
 #include "generator/generator_tests_support/test_with_custom_mwms.hpp"
 
 #include "indexer/feature_decl.hpp"
 #include "indexer/feature_to_osm.hpp"
 
 #include "coding/file_writer.hpp"
+#include "coding/files_container.hpp"
 #include "coding/reader.hpp"
-#include "coding/writer.hpp"
 
 #include "base/geo_object_id.hpp"
-#include "base/macros.hpp"
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -28,21 +26,15 @@ using namespace generator::tests_support;
 
 using Entries = std::vector<std::pair<uint32_t, base::GeoObjectId>>;
 
-template <typename Cont>
-Entries GetEntries(Cont const & cont)
+Entries GetEntries(FeatureIdToGeoObjectIdTwoWay const & map)
 {
   Entries res;
-  cont.ForEachEntry([&res](uint32_t const fid, base::GeoObjectId const & gid)
-  { res.emplace_back(std::make_pair(fid, gid)); });
+  map.ForEachEntry([&res](uint32_t fid, base::GeoObjectId gid) { res.emplace_back(fid, gid); });
   std::sort(res.begin(), res.end());
   return res;
 }
 
-class FeatureIdToGeoObjectIdTest : public TestWithCustomMwms
-{
-public:
-  DataSource const & GetDataSource() const { return m_dataSource; }
-};
+using FeatureIdToGeoObjectIdTest = TestWithCustomMwms;
 
 UNIT_TEST(FeatureIdToGeoObjectId_BadHeader)
 {
@@ -80,55 +72,48 @@ UNIT_CLASS_TEST(FeatureIdToGeoObjectIdTest, Smoke)
   for (auto const & e : kEntries)
     origM.Add(e.first, e.second);
 
-  // TestMwmBuilder will create the section but we will rewrite it right away.
-  auto testWorldId = BuildWorld([&](TestMwmBuilder & builder) {});
-  auto const testWorldPath = testWorldId.GetInfo()->GetLocalFile().GetPath(MapFileType::Map);
+  FeatureIdToGeoObjectIdTwoWay map(m_dataSource);
+  TEST(!map.Load(), ());
 
-  std::vector<uint8_t> buf;
+  // Replace the empty section created by TestMwmBuilder.
+  auto const testWorldId = BuildWorld([](TestMwmBuilder &) {});
+  auto const & testWorld = testWorldId.GetInfo()->GetLocalFile();
+
   {
-    MemWriter<decltype(buf)> writer(buf);
-    FeatureIdToGeoObjectIdSerDes::Serialize(writer, origM);
+    FilesContainerW container(testWorld.GetPath(MapFileType::Map), FileWriter::OP_WRITE_EXISTING);
+    auto writer = container.GetWriter(FEATURE_TO_OSM_FILE_TAG);
+    FeatureIdToGeoObjectIdSerDes::Serialize(*writer, origM);
   }
 
+  TEST(map.Load(), ());
+  TEST_EQUAL(GetEntries(map), kEntries, ());
+
+  for (auto const & [index, id] : kEntries)
   {
-    FilesContainerW writer(testWorldPath, FileWriter::OP_WRITE_EXISTING);
-    writer.Write(buf, FEATURE_TO_OSM_FILE_TAG);
-  }
-
-  FeatureIdToGeoObjectIdBimapMem deserMem;
-  {
-    MemReader reader(buf.data(), buf.size());
-    TEST(FeatureIdToGeoObjectIdSerDes::Deserialize(reader, deserMem), ());
-  }
-
-  indexer::FeatureIdToGeoObjectIdOneWay deserOneWay(GetDataSource());
-  TEST(deserOneWay.Load(), ());
-
-  indexer::FeatureIdToGeoObjectIdTwoWay deserTwoWay(GetDataSource());
-  TEST(deserTwoWay.Load(), ());
-
-  Entries actualEntriesMem = GetEntries(deserMem);
-  Entries actualEntriesOneWay = GetEntries(deserOneWay);
-  Entries actualEntriesTwoWay = GetEntries(deserTwoWay);
-  TEST_EQUAL(kEntries, actualEntriesMem, ());
-  TEST_EQUAL(kEntries, actualEntriesOneWay, ());
-  TEST_EQUAL(kEntries, actualEntriesTwoWay, ());
-
-  for (auto const & entry : kEntries)
-  {
+    FeatureID const fid(testWorldId, index);
     base::GeoObjectId gid;
-    TEST(deserOneWay.GetGeoObjectId(FeatureID(testWorldId, entry.first), gid), ());
-    TEST_EQUAL(entry.second, gid, ());
+    TEST(map.GetGeoObjectId(fid, gid), ());
+    TEST_EQUAL(id, gid, ());
 
-    TEST(deserTwoWay.GetGeoObjectId(FeatureID(testWorldId, entry.first), gid), ());
-    TEST_EQUAL(entry.second, gid, ());
+    FeatureID reverse;
+    TEST(map.GetFeatureID(id, reverse), ());
+    TEST_EQUAL(reverse, fid, ());
   }
 
-  for (auto const & entry : kEntries)
-  {
-    FeatureID fid;
-    TEST(deserTwoWay.GetFeatureID(entry.second, fid), ());
-    TEST_EQUAL(entry.first, fid.m_index, ());
-  }
+  TEST(m_dataSource.DeregisterMap(testWorld.GetCountryFile()), ());
+  TestCity const city(m2::PointD(0, 0), "Paris", "fr", 100 /* rank */);
+  BuildMwm("replacementWorld", feature::DataHeader::MapType::World,
+           [&](TestMwmBuilder & builder) { builder.Add(city); });
+  TEST(map.Load(), ());
+  Entries const replacement{{0, base::MakeOsmNode(city.GetId())}};
+  TEST_EQUAL(GetEntries(map), replacement, ());
+}
+
+UNIT_CLASS_TEST(FeatureIdToGeoObjectIdTest, MissingSection)
+{
+  auto const id = BuildWorld([](TestMwmBuilder &) {});
+  auto const path = id.GetInfo()->GetLocalFile().GetPath(MapFileType::Map);
+  FilesContainerW(path, FileWriter::OP_WRITE_EXISTING).DeleteSection(FEATURE_TO_OSM_FILE_TAG);
+  TEST(!FeatureIdToGeoObjectIdTwoWay(m_dataSource).Load(), ());
 }
 }  // namespace feature_to_osm_tests

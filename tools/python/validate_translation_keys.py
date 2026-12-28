@@ -34,10 +34,7 @@ _CORE_RE = re.compile(r'\bGetLocalizedString\(\s*"([^"]+)"')
 _CORE_BUNDLE_CALL_RE = re.compile(r"\bGetString\(([^)]*)\)")
 _CORE_LITERAL_RE = re.compile(r'"([A-Za-z0-9_]+)"')
 # DisplayedCategories owns keys that Android and iOS resolve dynamically.
-_CATEGORY_LIST_RE = re.compile(
-    r"DisplayedCategories::DisplayedCategories\b.*?\bm_keys\s*=\s*\{([^}]*)\}",
-    re.DOTALL,
-)
+_CATEGORY_LIST_RE = re.compile(r"\bDisplayedCategories::GetKeys\b[^}]*=\s*\{([^}]*)\}")
 # Tr() resolves IDs; QT_TRID_NOOP marks IDs stored for later lookup.
 _QT_RE = re.compile(r'\b(?:Tr|QT_TRID_NOOP|QT_TRID_N_NOOP)\s*\(\s*"([^"]+)"')
 # Exclude explicit references to Android framework resources.

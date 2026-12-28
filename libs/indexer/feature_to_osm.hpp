@@ -1,9 +1,7 @@
 #pragma once
 
-#include "indexer/data_source.hpp"
 #include "indexer/feature_decl.hpp"
 
-#include "coding/files_container.hpp"
 #include "coding/map_uint32_to_val.hpp"
 #include "coding/reader.hpp"
 #include "coding/succinct_mapper.hpp"
@@ -19,7 +17,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <memory>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -32,59 +29,10 @@ namespace indexer
 // serializable mapping of FeatureIDs to base::GeoObjectIds and back.
 using FeatureIdToGeoObjectIdBimapMem = base::BidirectionalMap<uint32_t, base::GeoObjectId>;
 
-// A unidirectional read-only map of FeatureIds from a single
-// mwm of a fixed version to GeoObjectIds.
-// Currently, only World.mwm of the latest version is supported.
-class FeatureIdToGeoObjectIdOneWay
-{
-public:
-  friend class FeatureIdToGeoObjectIdSerDes;
-
-  explicit FeatureIdToGeoObjectIdOneWay(DataSource const & dataSource);
-
-  bool Load();
-
-  bool GetGeoObjectId(FeatureID const & fid, base::GeoObjectId & id);
-
-  template <typename Fn>
-  void ForEachEntry(Fn && fn) const
-  {
-    if (!m_mwmId.IsAlive())
-      return;
-
-    if (m_mapNodes != nullptr)
-      m_mapNodes->ForEach([&](uint32_t fid, uint64_t serialId) { fn(fid, base::MakeOsmNode(serialId)); });
-    if (m_mapWays != nullptr)
-      m_mapWays->ForEach([&](uint32_t fid, uint64_t serialId) { fn(fid, base::MakeOsmWay(serialId)); });
-    if (m_mapRelations != nullptr)
-      m_mapRelations->ForEach([&](uint32_t fid, uint64_t serialId) { fn(fid, base::MakeOsmRelation(serialId)); });
-  }
-
-  using Id2OsmMapT = MapUint32ToValue<uint64_t>;
-
-private:
-  DataSource const & m_dataSource;
-  MwmSet::MwmId m_mwmId;
-  FilesContainerR::TReader m_reader;
-
-  std::unique_ptr<Id2OsmMapT> m_mapNodes;
-  std::unique_ptr<Id2OsmMapT> m_mapWays;
-  std::unique_ptr<Id2OsmMapT> m_mapRelations;
-
-  std::unique_ptr<Reader> m_nodesReader;
-  std::unique_ptr<Reader> m_waysReader;
-  std::unique_ptr<Reader> m_relationsReader;
-};
-
-// A bidirectional read-only map of FeatureIds from a single
-// mwm of a fixed version to GeoObjectIds.
-// Currently, only World.mwm of the latest version is supported.
-// This class will likely be much heavier on RAM than FeatureIdToGeoObjectIdOneWay.
+// Bidirectional lookup of city IDs in the registered World map.
 class FeatureIdToGeoObjectIdTwoWay
 {
 public:
-  friend class FeatureIdToGeoObjectIdSerDes;
-
   explicit FeatureIdToGeoObjectIdTwoWay(DataSource const & dataSource);
 
   bool Load();
@@ -200,10 +148,9 @@ public:
     }
   }
 
-  template <typename Reader, typename Map>
-  static bool Deserialize(Reader & reader, Map & map)
+  static bool Deserialize(Reader & reader, FeatureIdToGeoObjectIdBimapMem & map)
   {
-    ReaderSource<decltype(reader)> src(reader);
+    ReaderSource<Reader &> src(reader);
 
     if (src.Size() < kHeaderOffset)
     {
@@ -280,25 +227,6 @@ public:
     EnsurePadding(sink, offset);
   }
 
-  using Id2OsmMapT = FeatureIdToGeoObjectIdOneWay::Id2OsmMapT;
-
-  template <typename Reader>
-  static void DeserializeV0(Reader & reader, HeaderV0 const & header, FeatureIdToGeoObjectIdOneWay & map)
-  {
-    auto const nodesSize = header.m_waysOffset - header.m_nodesOffset;
-    auto const waysSize = header.m_relationsOffset - header.m_waysOffset;
-    auto const relationsSize = header.m_typesSentinelOffset - header.m_relationsOffset;
-
-    map.m_nodesReader = reader.CreateSubReader(header.m_nodesOffset, nodesSize);
-    map.m_waysReader = reader.CreateSubReader(header.m_waysOffset, waysSize);
-    map.m_relationsReader = reader.CreateSubReader(header.m_relationsOffset, relationsSize);
-
-    map.m_mapNodes = Id2OsmMapT::Load(*map.m_nodesReader, ReadBlockCallback);
-    map.m_mapWays = Id2OsmMapT::Load(*map.m_waysReader, ReadBlockCallback);
-    map.m_mapRelations = Id2OsmMapT::Load(*map.m_relationsReader, ReadBlockCallback);
-  }
-
-  template <typename Reader>
   static void DeserializeV0(Reader & reader, HeaderV0 const & header, FeatureIdToGeoObjectIdBimapMem & memMap)
   {
     using Type = base::GeoObjectId::Type;
@@ -315,7 +243,6 @@ public:
                        memMap);
   }
 
-  template <typename Reader>
   static void DeserializeV0ToMem(Reader & reader, base::GeoObjectId::Type type, FeatureIdToGeoObjectIdBimapMem & memMap)
   {
     auto const map = MapUint32ToValue<uint64_t>::Load(reader, ReadBlockCallback);
