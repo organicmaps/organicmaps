@@ -10,6 +10,7 @@ apply from: "${rootProject.rootDir}/groovy/application-signing.gradle"
 
 android {
     namespace 'app.organicmaps.wear'
+    sourceSets.main.res.srcDir(rootProject.file('turn-icons/res'))
     enableKotlin = true  // see app/build.gradle
 
     defaultConfig {

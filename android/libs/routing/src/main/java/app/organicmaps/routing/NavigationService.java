@@ -30,9 +30,12 @@ import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
+import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.location.LocationUtils;
+import app.organicmaps.sdk.routing.CarDirection;
+import app.organicmaps.sdk.routing.PedestrianDirection;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.sound.MediaPlayerWrapper;
@@ -47,6 +50,7 @@ import app.organicmaps.sdk.wear.WearBridge;
 import app.organicmaps.wear.protocol.WearDistance;
 import app.organicmaps.wear.protocol.WearDistanceUnit;
 import app.organicmaps.wear.protocol.WearNavigationDetails;
+import app.organicmaps.wear.protocol.WearTurn;
 
 public class NavigationService extends Service implements LocationListener
 {
@@ -313,6 +317,44 @@ public class NavigationService extends Service implements LocationListener
     return new WearDistance(distance.mDistanceStr, unit);
   }
 
+  @Nullable
+  static WearTurn toWearTurn(@NonNull CarDirection carDirection, @NonNull PedestrianDirection pedestrianDirection,
+                             boolean pedestrian, @Nullable WearDistance distToTurn)
+  {
+    // Without a distance to the turn there is no guidance: the route is rebuilding or the user is off the track.
+    if (distToTurn == null)
+      return null;
+
+    if (pedestrian)
+    {
+      return switch (pedestrianDirection)
+      {
+        case NoTurn, GoStraight -> WearTurn.STRAIGHT;
+        case TurnRight -> WearTurn.RIGHT;
+        case TurnLeft -> WearTurn.LEFT;
+        case ReachedYourDestination -> WearTurn.DESTINATION;
+      };
+    }
+
+    return switch (carDirection)
+    {
+      case NoTurn, StartAtEndOfStreet -> null;
+      case GoStraight -> WearTurn.STRAIGHT;
+      case TurnRight -> WearTurn.RIGHT;
+      case TurnSharpRight -> WearTurn.SHARP_RIGHT;
+      case TurnSlightRight -> WearTurn.SLIGHT_RIGHT;
+      case TurnLeft -> WearTurn.LEFT;
+      case TurnSharpLeft -> WearTurn.SHARP_LEFT;
+      case TurnSlightLeft -> WearTurn.SLIGHT_LEFT;
+      case UTurnLeft -> WearTurn.U_TURN_LEFT;
+      case UTurnRight -> WearTurn.U_TURN_RIGHT;
+      case EnterRoundAbout, LeaveRoundAbout, StayOnRoundAbout -> WearTurn.ROUNDABOUT;
+      case ReachedYourDestination -> WearTurn.DESTINATION;
+      case ExitHighwayToLeft -> WearTurn.EXIT_HIGHWAY_LEFT;
+      case ExitHighwayToRight -> WearTurn.EXIT_HIGHWAY_RIGHT;
+    };
+  }
+
   @Override
   public void onLocationUpdateTimeout()
   {
@@ -366,9 +408,12 @@ public class NavigationService extends Service implements LocationListener
       return;
     }
 
-    WearBridge.publishDetails(new WearNavigationDetails(toWearDistance(routingInfo.distToTurn), routingInfo.nextStreet,
-                                                        toWearDistance(routingInfo.distToTarget),
-                                                        routingInfo.totalTimeInSeconds));
+    final WearDistance distToTurn = toWearDistance(routingInfo.distToTurn);
+    final WearTurn turn = toWearTurn(routingInfo.carDirection, routingInfo.pedestrianDirection,
+                                     Router.getRender() == Router.Pedestrian, distToTurn);
+    WearBridge.publishDetails(new WearNavigationDetails(
+        distToTurn, routingInfo.nextStreet, toWearDistance(routingInfo.distToTarget), routingInfo.totalTimeInSeconds,
+        turn, turn == WearTurn.ROUNDABOUT ? routingInfo.exitNum : null));
 
     if (routingInfo.shouldPlayWarningSignal())
       mPlayer.playback(R.raw.speed_cams_beep);
