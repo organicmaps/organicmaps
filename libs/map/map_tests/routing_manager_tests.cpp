@@ -2543,7 +2543,7 @@ UNIT_TEST(RoutingManager_TrackChartPreviewMatchesCommitAcrossGaps)
   auto & bookmarks = fixture.m_framework.GetBookmarkManager();
   kml::TrackData data;
   data.m_layers.emplace_back();
-  for (auto const [start, finish] : {std::pair{0, 100}, {100, 200}, {500, 600}})
+  for (auto const & [start, finish] : {std::pair{0, 100}, {100, 200}, {500, 600}})
   {
     data.m_geometry.AddLine({{MeterPoint(start, 0), 100}, {MeterPoint(finish, 0), 100}});
     data.m_geometry.AddTimestamps({});

@@ -77,7 +77,7 @@ UNIT_TEST(TwmSz3_WorkspaceReuseAndThreads)
   };
   std::vector<Case> cases;
   std::mt19937 random(20261024);
-  for (auto const [nx, ny] : {std::pair{129u, 129u}, {2u, 2u}, {2u, 129u}, {129u, 2u}, {17u, 128u}, {65u, 33u}})
+  for (auto const & [nx, ny] : {std::pair{129u, 129u}, {2u, 2u}, {2u, 129u}, {129u, 2u}, {17u, 128u}, {65u, 33u}})
     for (int pattern = 0; pattern < 3; ++pattern)
     {
       std::vector<float> values(size_t{nx} * ny);
@@ -173,7 +173,7 @@ UNIT_TEST(TwmSz3_InterpolationProfiles)
 {
   Altitude constexpr kMin = std::numeric_limits<Altitude>::min(), kMax = std::numeric_limits<Altitude>::max();
   std::mt19937 random(20261024);
-  for (auto const [nx, ny] :
+  for (auto const & [nx, ny] :
        {std::pair{2u, 2u}, {2u, 129u}, {129u, 2u}, {3u, 5u}, {5u, 3u}, {17u, 128u}, {128u, 17u}, {129u, 129u}})
   {
     std::vector<float> source(size_t{nx} * ny);
@@ -181,7 +181,7 @@ UNIT_TEST(TwmSz3_InterpolationProfiles)
       value = float(int(random() % 65536) - 32768);
     for (auto const interpolation : {SZ3::INTERP_ALGO_LINEAR, SZ3::INTERP_ALGO_CUBIC})
       for (uint8_t const direction : {0, 1})
-        for (auto const [alpha, beta] : {std::pair{1.25, 2.0}, {1.0, 1.0}, {1.5, 2.5}, {2.0, 3.0}})
+        for (auto const & [alpha, beta] : {std::pair{1.25, 2.0}, {1.0, 1.0}, {1.5, 2.5}, {2.0, 3.0}})
           for (int const radius : {2, 32768})
           {
             auto config = terrain::sz3::MakeConfig(nx, ny);
