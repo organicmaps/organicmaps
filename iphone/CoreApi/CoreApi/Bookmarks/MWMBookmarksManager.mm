@@ -82,18 +82,13 @@ static UIColor * UIColorFromCoreColor(dp::Color const & color)
   return [UIColor colorWithRed:color.GetRedF() green:color.GetGreenF() blue:color.GetBlueF() alpha:color.GetAlphaF()];
 }
 
-static std::string GetMapLanguageNorm()
-{
-  return languages::Normalize(languages::GetCurrentMapLanguage());
-}
-
-static MWMArea * MakeAreaSnapshot(kml::AreaData const & area, MWMMarkGroupID groupId, std::string const & languageNorm)
+static MWMArea * MakeAreaSnapshot(kml::AreaData const & area, MWMMarkGroupID groupId, std::string const & language)
 {
   auto const color = GetAreaColor(area.m_style);
   return [[MWMArea alloc] initWithAreaId:area.m_id
                                  groupId:groupId
-                                    name:@(kml::GetPreferredBookmarkStr(area.m_name, languageNorm).c_str())
-                                   notes:@(kml::GetPreferredBookmarkStr(area.m_description, languageNorm).c_str())
+                                    name:@(kml::GetPreferredBookmarkStr(area.m_name, language).c_str())
+                                   notes:@(kml::GetPreferredBookmarkStr(area.m_description, language).c_str())
                                    color:UIColorFromCoreColor(color)
                                  visible:area.m_visible];
 }
@@ -394,9 +389,17 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
   GetFramework().SetTrackVisibility(trackId, isVisible);
 }
 
-- (void)setArea:(MWMAreaID)areaId isVisible:(BOOL)isVisible
+// Sorted rows can outlive a visibility change or deletion.
+- (void)toggleTrackVisibility:(MWMTrackID)trackId
 {
-  self.bm.GetEditSession().SetAreaVisibility(areaId, isVisible);
+  if (auto const * track = self.bm.GetTrack(trackId))
+    [self setTrack:trackId isVisible:!track->IsVisible()];
+}
+
+- (void)toggleAreaVisibility:(MWMAreaID)areaId
+{
+  if (auto const * area = self.bm.GetArea(areaId))
+    self.bm.GetEditSession().SetAreaVisibility(areaId, !area->m_visible);
 }
 
 - (void)deleteCategory:(MWMMarkGroupID)groupId
@@ -476,7 +479,7 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
     case BookmarkManager::SortParams::Status::Completed:
     {
       NSMutableArray * result = [NSMutableArray array];
-      auto const languageNorm = GetMapLanguageNorm();
+      auto const language = languages::GetCurrentMapLanguage();
       for (auto const & sortedBlock : sortedBlocks)
       {
         NSMutableArray * bookmarks = nil;
@@ -498,7 +501,7 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
         {
           areas = [NSMutableArray array];
           for (auto const & areaId : sortedBlock.m_areaIds)
-            [areas addObject:MakeAreaSnapshot(*self.bm.GetArea(areaId), groupId, languageNorm)];
+            [areas addObject:MakeAreaSnapshot(*self.bm.GetArea(areaId), groupId, language)];
         }
         [result addObject:[[MWMBookmarksSection alloc] initWithTitle:@(sortedBlock.m_blockName.c_str())
                                                            bookmarks:bookmarks
@@ -515,17 +518,10 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
   self.bm.GetSortedCategory(sortParams);
 }
 
-- (BOOL)hasLastSortingType:(MWMMarkGroupID)groupId
+- (NSNumber *)lastSortingType:(MWMMarkGroupID)groupId
 {
-  BookmarkManager::SortingType st;
-  return self.bm.GetLastSortingType(groupId, st);
-}
-
-- (MWMBookmarksSortingType)lastSortingType:(MWMMarkGroupID)groupId
-{
-  BookmarkManager::SortingType st;
-  self.bm.GetLastSortingType(groupId, st);
-  return convertSortingType(st);
+  BookmarkManager::SortingType type;
+  return self.bm.GetLastSortingType(groupId, type) ? @(convertSortingType(type)) : nil;
 }
 
 - (void)resetLastSortingType:(MWMMarkGroupID)groupId
@@ -746,7 +742,7 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
 {
   auto const & bm = self.bm;
   auto const * area = bm.GetArea(areaId);
-  return area ? MakeAreaSnapshot(*area, bm.GetAreaGroupId(areaId), GetMapLanguageNorm()) : nil;
+  return area ? MakeAreaSnapshot(*area, bm.GetAreaGroupId(areaId), languages::GetCurrentMapLanguage()) : nil;
 }
 
 - (BOOL)updateArea:(MWMAreaID)areaId
@@ -792,9 +788,9 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
   auto const & bm = self.bm;
   auto const & areaIds = bm.GetAreaIds(groupId);
   NSMutableArray<MWMArea *> * result = [NSMutableArray arrayWithCapacity:areaIds.size()];
-  auto const languageNorm = GetMapLanguageNorm();
+  auto const language = languages::GetCurrentMapLanguage();
   for (auto areaId : areaIds)
-    [result addObject:MakeAreaSnapshot(*bm.GetArea(areaId), groupId, languageNorm)];
+    [result addObject:MakeAreaSnapshot(*bm.GetArea(areaId), groupId, language)];
   return [result copy];
 }
 

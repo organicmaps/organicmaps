@@ -406,17 +406,16 @@ void IndexGraph::GetNeighboringEdge(astar::VertexData<Segment, RouteWeight> cons
                      CalculateEdgeWeightComponents(EdgeEstimator::Purpose::Weight, isOutgoing, from, to, weightToFrom));
 }
 
-IndexGraph::PenaltyData IndexGraph::GetRoadPenaltyData(Segment const & segment) const
+IndexGraph::PenaltyData IndexGraph::GetRoadPenaltyData(RoadGeometry const & road)
 {
-  auto const & road = GetRoadGeometry(segment.GetFeatureId());
   return {road.GetHighwayType(), road.GetRoutingOptions().Has(RoutingOptions::Road::Ferry)};
 }
 
 RouteWeight IndexGraph::GetPenalties(EdgeEstimator::Purpose purpose, Segment const & u, Segment const & v,
-                                     std::optional<RouteWeight> const & prevWeight) const
+                                     PenaltyData toPenaltyData, std::optional<RouteWeight> const & prevWeight) const
 {
-  auto const fromPenaltyData = GetRoadPenaltyData(u);
-  auto const toPenaltyData = GetRoadPenaltyData(v);
+  auto const fromPenaltyData =
+      u.GetFeatureId() == v.GetFeatureId() ? toPenaltyData : GetRoadPenaltyData(GetRoadGeometry(u.GetFeatureId()));
 
   int8_t accessPenalty = 0;
   int8_t accessConditionalPenalties = 0;
@@ -566,7 +565,8 @@ SegmentEdgeWeight IndexGraph::CalculateEdgeWeightComponents(EdgeEstimator::Purpo
     arrivalTime = m_currentTimeGetter() + prevWeight->GetWeight();
 
   auto const segmentWeight = m_estimator->CalcSegmentWeight(segment, road, purpose, arrivalTime);
-  auto const penalties = GetPenalties(purpose, isOutgoing ? from : to, isOutgoing ? to : from, prevWeight);
+  // Looking up the preceding road can evict the road we just priced.
+  auto const penalties = GetPenalties(purpose, isOutgoing ? from : to, segment, GetRoadPenaltyData(road), prevWeight);
   return {segmentWeight, penalties};
 }
 }  // namespace routing

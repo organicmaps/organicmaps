@@ -11,8 +11,6 @@ set(SRC
   helpers.hpp
   map_widget.cpp
   map_widget.hpp
-  proxy_style.cpp
-  proxy_style.hpp
   qtoglcontext.cpp
   qtoglcontext.hpp
   qtoglcontextfactory.cpp

@@ -44,4 +44,14 @@
     <string name="transit_not_found">Uabiri wa njia ya chini kwa chini katika mkoa huu haupatikani bado</string>
     <string name="dialog_pedestrian_route_is_long_header">Njia ya chini kwa chini haipatikani</string>
     <string name="dialog_pedestrian_route_is_long_message">Chagua nyota au alama ya mwisho karibu ya kituo cha njia ya chini kwa chini</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Mwanzo wa sehemu</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Mwisho wa sehemu</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Mwanzo wa njia</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Mwisho wa njia</string>
 </resources>

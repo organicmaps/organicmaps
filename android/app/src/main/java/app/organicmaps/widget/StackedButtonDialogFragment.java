@@ -45,7 +45,7 @@ public class StackedButtonDialogFragment extends DialogFragment
   {
     Config.setUseMobileDataSettings(type);
     if (mListener != null)
-      mListener.onResult(new NetworkPolicy(canUse));
+      mListener.onResult(canUse);
   }
 
   @Override
@@ -59,18 +59,6 @@ public class StackedButtonDialogFragment extends DialogFragment
   public void setListener(@Nullable NetworkPolicy.NetworkPolicyListener listener)
   {
     mListener = listener;
-  }
-
-  public static void showDialogIfNeeded(@NonNull FragmentManager fragmentManager,
-                                        @NonNull NetworkPolicy.NetworkPolicyListener listener,
-                                        @NonNull NetworkPolicy policy, boolean isToday)
-  {
-    if (isToday)
-    {
-      listener.onResult(policy);
-      return;
-    }
-    showDialog(fragmentManager, listener);
   }
 
   public static void showDialog(@NonNull FragmentManager fragmentManager,

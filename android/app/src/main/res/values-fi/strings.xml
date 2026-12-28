@@ -120,8 +120,6 @@
     <string name="category_hotel">Hotelli</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Nähtävyydet</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Viihde</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Pankkiautomaatti</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Poliisi</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Jätteiden kierrätys</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Vesi</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Karavaanaritilat</string>
 
@@ -434,7 +430,8 @@
     <string name="downloader_no_space_title">Ei tarpeeksi tilaa</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Poista tarpeeton data</string>
-    <string name="editor_profile_changes">Vahvistetut karttamuutokset</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Muutossarjat</string>
     <string name="editor_focus_map_on_location">Aseta risti paikan tai yrityksen sijaintiin vetämällä karttaa.</string>
     <string name="editor_edit_place_title">Muokkaus</string>
     <string name="editor_add_place_title">Lisääminen</string>
@@ -476,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Et ole ladannut yhtään karttaa</string>
     <string name="downloader_no_downloaded_maps_message">Lataa karttoja löytääksesi paikkoja ja navigoidaksesi offline-tilassa.</string>
     <string name="current_location_unknown_error_title">Nykyinen sijainti on tuntematon.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">t</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">pv</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Lisää</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Muokkaa kirjanmerkkiä</string>
@@ -666,15 +655,6 @@
     <string name="avoid_motorways">Vältä moottoritietä</string>
     <string name="unable_to_calc_alert_title">Reittiä ei voi luoda</string>
     <string name="unable_to_calc_alert_subtitle">Valitettavasti emme voineet luoda reittiä valituilla vaihtoehdoilla. Vaihda asetuksia ja yritä uudelleen</string>
-    <string name="toll_road">Maksullinen tie</string>
-    <string name="unpaved_road">Päällystämätön tie</string>
-    <string name="ferry_crossing">Lauttaliikenne</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Portaat</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Portti</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Nostopuomi</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Kyllä</string>
     <!-- A generic "No" button in dialogs -->
@@ -703,12 +683,6 @@
     <string name="by_date">Päivämäärä</string>
     <!-- Android -->
     <string name="by_name">Nimen mukaan</string>
-    <string name="week_ago_sorttype">Viikko sitten</string>
-    <string name="month_ago_sorttype">Kuukausi sitten</string>
-    <string name="moremonth_ago_sorttype">Yli kuukausi sitten</string>
-    <string name="moreyear_ago_sorttype">Yli vuosi sitten</string>
-    <string name="near_me_sorttype">Lähelläni</string>
-    <string name="others_sorttype">Muut</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Navigointia ei voitu käynnistää. Yritä uudelleen.</string>
     <!-- Failed planning route message in navigation view -->
@@ -719,26 +693,14 @@
     <string name="opens_dayoftheweek_at">Aukeaa %1$s kello %2$s</string>
     <string name="opens_at">Aukeaa kello %s</string>
     <string name="closes_at">Sulkeutuu kello %s</string>
+    <string name="invalid_username_or_password">Virheellinen käyttäjätunnus tai salasana.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Kirjautuminen OpenStreetMapiin epäonnistui. Yritä uudelleen.</string>
     <string name="editor_add_select_category_all_subtitle">Kaikki kategoriat</string>
     <string name="placepage_replace_stop">Vaihda Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Ruoka</string>
-    <string name="tourist_places">Nähtävyydet</string>
-    <string name="museums">Museot</string>
-    <string name="parks">Puistot</string>
-    <string name="swim_places">Uimapaikat</string>
-    <string name="mountains">Vuoret</string>
-    <string name="animals">Eläimet</string>
-    <string name="hotels">Hotellit</string>
-    <string name="buildings">Rakennukset</string>
-    <string name="money">Raha</string>
-    <string name="shops">Kaupat</string>
-    <string name="parkings">Pysäköinti</string>
-    <string name="fuel_places">Huoltoasemat</string>
-    <string name="medicine">Apteekki</string>
     <string name="search_in_the_list">Etsi luettelosta</string>
-    <string name="religious_places">Uskonnolliset paikat</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Valitse</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -972,14 +934,6 @@
     <string name="navigate_track">Navigoi</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Valittu piste</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Osuuden alku</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Osuuden loppu</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Reitin alku</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Reitin loppu</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">Tähän suuntaan ei ole enää reittiä. Valitse toinen piste.</string>
 </resources>

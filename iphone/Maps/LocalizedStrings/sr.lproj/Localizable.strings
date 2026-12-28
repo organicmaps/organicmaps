@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Молим Вас да обришете непотребне податке";
-"editor_profile_changes" = "Верификоване промене";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Скупови измена";
 "editor_focus_map_on_location" = "Превуците мапу да поставите крст на локацију места или посла.";
 "editor_edit_place_title" = "Измена";
 "editor_add_place_title" = "Додавање";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Додај радно време";
 "password_8_chars_min" = "Лозинка (минимум 8 знакова)";
 "invalid_username_or_password" = "Неисправно корисничко име или лозинка.";
-"osm_account" = "OSM налог";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Последње слање";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Није могуће да се пријавите на OpenStreetMap. Молимо покушајте поново.";
+"osm_account" = "OSM налог";
 "thank_you" = "Хвала";
 "place_name" = "Назив места";
 "phone" = "Телефон";
@@ -894,14 +896,8 @@
 "downloader_process" = "Преузимам %@…";
 "downloader_applying" = "Примењујем %@…";
 "bookmarks_error_title_list_name_too_long" = "Изабрано име је предугачко";
-"bookmarks_detect_title" = "Пронађени су нови фајлови";
-"button_convert" = "Конвертуј";
-"bookmarks_convert_error_title" = "Грешка";
-"bookmarks_convert_error_message" = "Неки фајлови нису конвертовани.";
-"title_error_downloading_bookmarks" = "Десила се грешка";
 "popular_place" = "Популарно";
 "hide_from_map" = "Сакриј на карти";
-"tags_loading_error_subtitle" = "Десила се грешка приликом учитавања тагова, покушајте поново";
 "trip_start" = "Крећемо";
 "pick_destination" = "Одредиште";
 "search_results" = "Резултати претраге";

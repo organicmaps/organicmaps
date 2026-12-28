@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "कृपया कोई भी अनावश्यक डेटा हटा दें";
-"editor_profile_changes" = "सत्यापित परिवर्तन";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "परिवर्तन समूह";
 "editor_focus_map_on_location" = "स्थान या व्यवसाय के स्थान पर क्रॉस लगाने के लिए मानचित्र को खींचें।";
 "editor_edit_place_title" = "संपादन";
 "editor_add_place_title" = "जोड़ना";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "खुलने का समय जोड़ें";
 "password_8_chars_min" = "पासवर्ड (न्यूनतम 8 वर्ण)";
 "invalid_username_or_password" = "अमान्य उपयोगकर्ता नाम या पासवर्ड।";
-"osm_account" = "OSM खाता";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "अंतिम अपलोड";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "OpenStreetMap में साइन इन नहीं हो सका। कृपया फिर से प्रयास करें।";
+"osm_account" = "OSM खाता";
 "thank_you" = "धन्यवाद";
 "place_name" = "स्थान का नाम";
 "phone" = "फ़ोन";
@@ -894,14 +896,8 @@
 "downloader_process" = "डाउनलोड %@…";
 "downloader_applying" = "लागू करना %@…";
 "bookmarks_error_title_list_name_too_long" = "यह नाम बहुत लंबा है";
-"bookmarks_detect_title" = "नई फाइलें पाई गईं";
-"button_convert" = "बदलना";
-"bookmarks_convert_error_title" = "त्रुटि";
-"bookmarks_convert_error_message" = "कुछ फ़ाइलें परिवर्तित नहीं की गईं.";
-"title_error_downloading_bookmarks" = "एक त्रुटि पाई गई";
 "popular_place" = "लोकप्रिय";
 "hide_from_map" = "नक्शे से छिपाएँ";
-"tags_loading_error_subtitle" = "टैग लोड करते समय एक त्रुटि हुई, कृपया फिर से प्रयास करें";
 "trip_start" = "चलो चलते हैं";
 "pick_destination" = "गंतव्य";
 "search_results" = "खोज परिणाम";

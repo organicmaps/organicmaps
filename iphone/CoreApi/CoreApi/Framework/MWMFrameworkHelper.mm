@@ -11,7 +11,6 @@
 #include "base/sunrise_sunset.hpp"
 
 #include "platform/local_country_file_utils.hpp"
-#include "platform/network_policy_ios.h"
 
 static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(ProductsPopupCloseReason reason)
 {
@@ -90,11 +89,6 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
   case DayTimeType::Night:
   case DayTimeType::PolarNight: return MWMDayTimeNight;
   }
-}
-
-+ (void)createFramework
-{
-  UNUSED_VALUE(GetFramework());
 }
 
 + (BOOL)isFrameworkDestroyed

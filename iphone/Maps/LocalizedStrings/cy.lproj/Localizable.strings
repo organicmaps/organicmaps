@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Dilëwch unrhyw ddata diangen";
-"editor_profile_changes" = "Newidiadau wedi'u gwirio";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Setiau newidiadau";
 "editor_focus_map_on_location" = "Llusgwch y map i osod y groes yn lleoliad y lle neu'r busnes.";
 "editor_edit_place_title" = "Golygu";
 "editor_add_place_title" = "Ychwanegu";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Ychwanegu oriau agor";
 "password_8_chars_min" = "Cyfrinair (o leiaf 8 nod)";
 "invalid_username_or_password" = "Enw defnyddiwr neu gyfrinair annilys.";
-"osm_account" = "Cyfrif OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Uwchlwythiad diwethaf";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Methwyd â mewngofnodi i OpenStreetMap. Rhowch gynnig arall arni.";
+"osm_account" = "Cyfrif OSM";
 "thank_you" = "Diolch";
 "place_name" = "Enw lle";
 "phone" = "Ffôn";
@@ -894,14 +896,8 @@
 "downloader_process" = "Wrthi'n lawrlwytho %@…";
 "downloader_applying" = "Wrthi'n gosod %@…";
 "bookmarks_error_title_list_name_too_long" = "Mae'r enw hwn yn rhy hir";
-"bookmarks_detect_title" = "Canfuwyd ffeiliau newydd";
-"button_convert" = "Trosi";
-"bookmarks_convert_error_title" = "Gwall";
-"bookmarks_convert_error_message" = "Ni chafodd rhai ffeiliau eu trosi.";
-"title_error_downloading_bookmarks" = "Digwyddodd gwall";
 "popular_place" = "Poblogaidd";
 "hide_from_map" = "Cuddio o'r map";
-"tags_loading_error_subtitle" = "Digwyddodd gwall wrth lwytho tagiau, ceisiwch eto";
 "trip_start" = "Bant â ni";
 "pick_destination" = "Pen y daith";
 "search_results" = "Canlyniadau chwilio";

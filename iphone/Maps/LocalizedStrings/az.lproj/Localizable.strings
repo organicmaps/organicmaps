@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Zəhmət olmasa lazımsız məlumatları silin";
-"editor_profile_changes" = "Təsdiqlənmiş Dəyişikliklər";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Dəyişiklik dəstləri";
 "editor_focus_map_on_location" = "Xaç işarəsini yer və ya biznesin yerinə qoymaq üçün xəritəni dartın.";
 "editor_edit_place_title" = "Redaktə";
 "editor_add_place_title" = "Əlavə";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Açılış saatlarını əlavə edin";
 "password_8_chars_min" = "Parol (ən azı 8 simvol)";
 "invalid_username_or_password" = "Yanlış istifadəçi adı və ya şifrə.";
-"osm_account" = "OSM Hesabı";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Son yükləmə";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "OpenStreetMap-a daxil olmaq mümkün olmadı. Zəhmət olmasa yenidən cəhd edin.";
+"osm_account" = "OSM Hesabı";
 "thank_you" = "Təşəkkür edirik";
 "place_name" = "Yerin Adı";
 "phone" = "Telefon";
@@ -894,14 +896,8 @@
 "downloader_process" = "%@ endirilir…";
 "downloader_applying" = "%@ həyata keçirilir…";
 "bookmarks_error_title_list_name_too_long" = "Bu ad çox uzundur";
-"bookmarks_detect_title" = "Yeni fayllar aşkar edildi";
-"button_convert" = "Çevir";
-"bookmarks_convert_error_title" = "Səhv";
-"bookmarks_convert_error_message" = "Bəzi fayllar çevrilmədi.";
-"title_error_downloading_bookmarks" = "Xəta baş verdi";
 "popular_place" = "Məşhur";
 "hide_from_map" = "Xəritədən gizlədin";
-"tags_loading_error_subtitle" = "Etiketləri yükləyərkən xəta baş verdi, zəhmət olmasa yenidən cəhd edin";
 "trip_start" = "Gedək";
 "pick_destination" = "Hədəf";
 "search_results" = "Axtarış nəticələri";

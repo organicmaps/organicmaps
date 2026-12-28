@@ -19,7 +19,7 @@ void EnsureApp()
 UNIT_TEST(PlacePage_LinkKeepsTargetAndEscapesDisplayedText)
 {
   EnsureApp();
-  QString const url = "https://example.org/route?a=1&b=2";
+  QString const url = "https://example.org/o'neil?a=1&b=2";
   QString const text = QString::fromUtf8("example.org/<b> & café");
   QTextDocument document;
   document.setHtml(place_page_dialog::MakeHtmlLink(url, text));

@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Pašalinkite nereikalingus duomenis";
-"editor_profile_changes" = "Patvirtinti pakeitimai";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Pakeitimų rinkiniai";
 "editor_focus_map_on_location" = "Vilkite žemėlapį, kad kryžiukas atsidurtų ties vieta, kurioje yra pridedama vieta ar įmonė.";
 "editor_edit_place_title" = "Taisoma";
 "editor_add_place_title" = "Pridedama";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Pridėti darbo valandas";
 "password_8_chars_min" = "Slaptažodis (bent 8 simboliai)";
 "invalid_username_or_password" = "Netinkamas naudotojo vardas arba slaptažodis.";
-"osm_account" = "OSM paskyra";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Paskutinis įkėlimas";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Nepavyko prisijungti prie „OpenStreetMap“. Prašome bandyti dar kartą.";
+"osm_account" = "OSM paskyra";
 "thank_you" = "Ačiū";
 "place_name" = "Vietos pavadinimas";
 "phone" = "Telefonas";
@@ -894,14 +896,8 @@
 "downloader_process" = "Atsiunčiama %@…";
 "downloader_applying" = "Taikoma %@…";
 "bookmarks_error_title_list_name_too_long" = "Pavadinimas per ilgas";
-"bookmarks_detect_title" = "Aptikti nauji failai";
-"button_convert" = "Konvertuoti";
-"bookmarks_convert_error_title" = "Klaida";
-"bookmarks_convert_error_message" = "Kai kurie failai nebuvo konvertuoti.";
-"title_error_downloading_bookmarks" = "Įvyko klaida";
 "popular_place" = "Populiarūs";
 "hide_from_map" = "Nerodyti žemėlapyje";
-"tags_loading_error_subtitle" = "Įvyko klaida įkeliant gaires, bandykite iš naujo";
 "trip_start" = "Pirmyn";
 "pick_destination" = "Tikslas";
 "search_results" = "Paieškos rezultatai";

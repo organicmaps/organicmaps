@@ -10,7 +10,6 @@
 #import "StringUtils+Core.h"
 
 #include <CoreApi/CoreApi.h>
-#include "platform/network_policy.hpp"
 
 static place_page::Info & rawData()
 {
@@ -34,11 +33,6 @@ static PlacePageRoadType convertRoadType(RoadWarningMarkType roadType)
 }
 
 @interface PlacePageData () <MWMStorageObserver>
-{
-  FeatureID m_featureID;
-  m2::PointD m_mercator;
-  std::vector<std::string> m_rawTypes;
-}
 
 @property(nonatomic, readwrite) PlacePagePreviewData * previewData;
 @property(nonatomic, readwrite) CLLocationCoordinate2D locationCoordinate;
@@ -73,10 +67,6 @@ static PlacePageRoadType convertRoadType(RoadWarningMarkType roadType)
     auto latlon = rawData().GetLatLon();
     _locationCoordinate = CLLocationCoordinate2DMake(latlon.m_lat, latlon.m_lon);
 
-    NSMutableArray * tagsArray = [NSMutableArray array];
-    for (auto const & s : rawData().GetRawTypes())
-      [tagsArray addObject:@(s.c_str())];
-
     if (rawData().IsTrack())
     {
       __weak auto weakSelf = self;
@@ -99,10 +89,6 @@ static PlacePageRoadType convertRoadType(RoadWarningMarkType roadType)
     }
 
     _objectType = [self objectTypeFromRawData];
-
-    m_featureID = rawData().GetID();
-    m_mercator = rawData().GetMercator();
-    m_rawTypes = rawData().GetRawTypes();
   }
   return self;
 }

@@ -35,8 +35,8 @@ import androidx.car.app.navigation.model.Trip;
 import androidx.car.app.testing.TestCarContext;
 import androidx.car.app.testing.navigation.TestNavigationManager;
 import androidx.lifecycle.Lifecycle;
-import app.organicmaps.car.R;
 import app.organicmaps.car.util.ThemeUtils;
+import app.organicmaps.routing.R;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.OrganicMaps;
@@ -178,6 +178,7 @@ public class NavigationScreenLifecycleTest
     showGuidance();
     NativeFramework.sInfo = offTrack();
     updateLocation();
+    verify(mRouting, never()).getEndPoint();
     final List<Trip> trips = mNavigation.getTripsSent();
     final Trip trip = trips.get(trips.size() - 1);
     assertFalse(trip.isLoading());

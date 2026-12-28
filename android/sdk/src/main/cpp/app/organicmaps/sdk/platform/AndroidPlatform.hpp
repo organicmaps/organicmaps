@@ -22,8 +22,6 @@ public:
   void Initialize(JNIEnv * env, jobject functorProcessObject, jstring apkPath, jstring writablePath,
                   jstring privatePath, jstring tmpPath, jstring flavorName, jstring buildType, bool isTablet);
 
-  void OnExternalStorageStatusChanged(bool isAvailable);
-
   void SetWritableDir(std::string const & dir);
   void SetSettingsDir(std::string const & dir);
 

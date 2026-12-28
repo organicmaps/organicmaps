@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Törölje a felesleges adatokat";
-"editor_profile_changes" = "Jóváhagyott módosítás";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Módosításcsomagok";
 "editor_focus_map_on_location" = "Húzza a térképet, hogy a keresztet a hely vagy üzlet helyére helyezze.";
 "editor_edit_place_title" = "Szerkesztés";
 "editor_add_place_title" = "Hozzáadás";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Nyitvatartás hozzáadása";
 "password_8_chars_min" = "Jelszó (legalább 8 karakter)";
 "invalid_username_or_password" = "Érvénytelen felhasználónév vagy jelszó.";
-"osm_account" = "OSM-fiók";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Utolsó frissítés";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Nem sikerült bejelentkezni az OpenStreetMap-be. Kérjük, próbálja meg újra.";
+"osm_account" = "OSM-fiók";
 "thank_you" = "Köszönjük";
 "place_name" = "Hely neve";
 "phone" = "Telefonszám";
@@ -894,14 +896,8 @@
 "downloader_process" = "%@ letöltése…";
 "downloader_applying" = "%@ alkalmazása…";
 "bookmarks_error_title_list_name_too_long" = "Ez a név túl hosszú";
-"bookmarks_detect_title" = "Új fájlok lettek észlelve";
-"button_convert" = "Átalakítás";
-"bookmarks_convert_error_title" = "Hiba";
-"bookmarks_convert_error_message" = "Egyes fájlok nem lettek átalakítva.";
-"title_error_downloading_bookmarks" = "Hiba történt";
 "popular_place" = "Népszerű";
 "hide_from_map" = "Elrejtés a térképről";
-"tags_loading_error_subtitle" = "Hiba történt a címkék betöltése közben, próbálja meg újra";
 "trip_start" = "Gyerünk";
 "pick_destination" = "Célállomás";
 "search_results" = "Keresési eredmények";

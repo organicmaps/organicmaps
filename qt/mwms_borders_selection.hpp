@@ -2,7 +2,7 @@
 
 #include "qt/selection.hpp"
 
-#include <string>
+#include <optional>
 
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QDialog>
@@ -19,7 +19,7 @@ class MwmsBordersSelection : public QDialog
 public:
   MwmsBordersSelection(QWidget * parent);
 
-  SelectionMode ShowModal();
+  std::optional<SelectionMode> ShowModal();
 
 private:
   QGroupBox * CreateSourceChoosingGroup();

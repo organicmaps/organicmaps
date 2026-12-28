@@ -44,31 +44,15 @@ void SolidBatch(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> batch
 {
   UNUSED_VALUE(colorRegion);
 
-  m2::PointF const symbolRegionSize = symbolRegion.GetPixelSize();
-  m2::PointF pixelSize = symbolRegionSize;
-  if (pixelSize.x < params.m_pixelWidth)
-    pixelSize.x = params.m_pixelWidth;
+  m2::PointF const pixelSize = symbolRegion.GetPixelSize();
   m2::PointF const halfSize = pixelSize * 0.5f;
   m2::RectF const & texRect = symbolRegion.GetTexRect();
 
-  buffer_vector<SV, 8> vertexes;
+  buffer_vector<SV, 4> vertexes;
   vertexes.emplace_back(position, ShiftNormal(glsl::vec2(-halfSize.x, halfSize.y), params, pixelSize),
                         glsl::vec2(texRect.minX(), texRect.maxY()));
   vertexes.emplace_back(position, ShiftNormal(glsl::vec2(-halfSize.x, -halfSize.y), params, pixelSize),
                         glsl::vec2(texRect.minX(), texRect.minY()));
-  if (symbolRegionSize.x < params.m_pixelWidth)
-  {
-    float const stretchHalfWidth = (params.m_pixelWidth - symbolRegionSize.x) * 0.5f;
-    float const midTexU = (texRect.minX() + texRect.maxX()) * 0.5f;
-    vertexes.emplace_back(position, ShiftNormal(glsl::vec2(-stretchHalfWidth, halfSize.y), params, pixelSize),
-                          glsl::vec2(midTexU, texRect.maxY()));
-    vertexes.emplace_back(position, ShiftNormal(glsl::vec2(-stretchHalfWidth, -halfSize.y), params, pixelSize),
-                          glsl::vec2(midTexU, texRect.minY()));
-    vertexes.emplace_back(position, ShiftNormal(glsl::vec2(stretchHalfWidth, halfSize.y), params, pixelSize),
-                          glsl::vec2(midTexU, texRect.maxY()));
-    vertexes.emplace_back(position, ShiftNormal(glsl::vec2(stretchHalfWidth, -halfSize.y), params, pixelSize),
-                          glsl::vec2(midTexU, texRect.minY()));
-  }
   vertexes.emplace_back(position, ShiftNormal(glsl::vec2(halfSize.x, halfSize.y), params, pixelSize),
                         glsl::vec2(texRect.maxX(), texRect.maxY()));
   vertexes.emplace_back(position, ShiftNormal(glsl::vec2(halfSize.x, -halfSize.y), params, pixelSize),
@@ -92,32 +76,16 @@ void MaskedBatch(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> batc
                  df::PoiSymbolViewParams const & params, dp::TextureManager::SymbolRegion const & symbolRegion,
                  dp::TextureManager::ColorRegion const & colorRegion)
 {
-  m2::PointF const symbolRegionSize = symbolRegion.GetPixelSize();
-  m2::PointF pixelSize = symbolRegionSize;
-  if (pixelSize.x < params.m_pixelWidth)
-    pixelSize.x = params.m_pixelWidth;
+  m2::PointF const pixelSize = symbolRegion.GetPixelSize();
   m2::PointF const halfSize = pixelSize * 0.5f;
   m2::RectF const & texRect = symbolRegion.GetTexRect();
   glsl::vec2 const maskColorCoords = glsl::ToVec2(colorRegion.GetTexRect().Center());
 
-  buffer_vector<MV, 8> vertexes;
+  buffer_vector<MV, 4> vertexes;
   vertexes.emplace_back(position, ShiftNormal(glsl::vec2(-halfSize.x, halfSize.y), params, pixelSize),
                         glsl::vec2(texRect.minX(), texRect.maxY()), maskColorCoords);
   vertexes.emplace_back(position, ShiftNormal(glsl::vec2(-halfSize.x, -halfSize.y), params, pixelSize),
                         glsl::vec2(texRect.minX(), texRect.minY()), maskColorCoords);
-  if (symbolRegionSize.x < params.m_pixelWidth)
-  {
-    float const stretchHalfWidth = (params.m_pixelWidth - symbolRegionSize.x) * 0.5f;
-    float const midTexU = (texRect.minX() + texRect.maxX()) * 0.5f;
-    vertexes.emplace_back(position, ShiftNormal(glsl::vec2(-stretchHalfWidth, halfSize.y), params, pixelSize),
-                          glsl::vec2(midTexU, texRect.maxY()), maskColorCoords);
-    vertexes.emplace_back(position, ShiftNormal(glsl::vec2(-stretchHalfWidth, -halfSize.y), params, pixelSize),
-                          glsl::vec2(midTexU, texRect.minY()), maskColorCoords);
-    vertexes.emplace_back(position, ShiftNormal(glsl::vec2(stretchHalfWidth, halfSize.y), params, pixelSize),
-                          glsl::vec2(midTexU, texRect.maxY()), maskColorCoords);
-    vertexes.emplace_back(position, ShiftNormal(glsl::vec2(stretchHalfWidth, -halfSize.y), params, pixelSize),
-                          glsl::vec2(midTexU, texRect.minY()), maskColorCoords);
-  }
   vertexes.emplace_back(position, ShiftNormal(glsl::vec2(halfSize.x, halfSize.y), params, pixelSize),
                         glsl::vec2(texRect.maxX(), texRect.maxY()), maskColorCoords);
   vertexes.emplace_back(position, ShiftNormal(glsl::vec2(halfSize.x, -halfSize.y), params, pixelSize),

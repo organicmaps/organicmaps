@@ -8,6 +8,7 @@
 #include <QtGui/QPainter>
 
 #include <algorithm>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -30,79 +31,25 @@ m2::SplineEx BuildRounded(std::vector<m2::PointD> const & pts)
     df::AddPointAndRound(spline, p);
   return spline;
 }
-}  // namespace
 
-using df::test_support::VisualParamsFixture;
-
-UNIT_CLASS_TEST(VisualParamsFixture, Rounding_Spline)
+enum class Turn
 {
-  // For rounded corners we assert smoothness and that rounding added points, but not the exact count:
-  // the number of arc steps is ceil(turn / kValidPathSplineTurn), which is FP/platform-dependent when
-  // the turn is an exact multiple of the step (e.g. 90 or 45 deg), so the total can differ by +-1.
-  m2::SplineEx spline1;
-  df::AddPointAndRound(spline1, m2::PointD(0, 200));
-  df::AddPointAndRound(spline1, m2::PointD(0, 0));
-  df::AddPointAndRound(spline1, m2::PointD(200, 0));
-  TEST(IsSmooth(spline1), ());
-  TEST_GREATER(spline1.GetSize(), 7, ());  // The 90 deg corner is rounded.
+  Gentle,
+  Rounded,
+  Sharp
+};
 
-  m2::SplineEx spline2;
-  df::AddPointAndRound(spline2, m2::PointD(-200, 0));
-  df::AddPointAndRound(spline2, m2::PointD(0, 0));
-  df::AddPointAndRound(spline2, m2::PointD(200, 200));
-  df::AddPointAndRound(spline2, m2::PointD(400, 200));
-  TEST(IsSmooth(spline2), ());
-  TEST_GREATER(spline2.GetSize(), 7, ());  // Both 45 deg corners are rounded.
-
-  m2::SplineEx spline3;
-  df::AddPointAndRound(spline3, m2::PointD(200, 100));
-  df::AddPointAndRound(spline3, m2::PointD(0, 0));
-  df::AddPointAndRound(spline3, m2::PointD(200, 0));
-  TEST(!IsSmooth(spline3), ());
-  TEST_EQUAL(spline3.GetSize(), 3, ());
-
-  m2::SplineEx spline4;
-  df::AddPointAndRound(spline4, m2::PointD(-200, 5));
-  df::AddPointAndRound(spline4, m2::PointD(0, 0));
-  df::AddPointAndRound(spline4, m2::PointD(200, 5));
-  TEST(IsSmooth(spline4), ());
-  TEST_EQUAL(spline4.GetSize(), 3, ());
-
-  m2::SplineEx spline5;
-  df::AddPointAndRound(spline5, m2::PointD(200, 5));
-  df::AddPointAndRound(spline5, m2::PointD(0, 0));
-  df::AddPointAndRound(spline5, m2::PointD(200, -5));
-  TEST(!IsSmooth(spline5), ());
-  TEST_EQUAL(spline5.GetSize(), 3, ());
-}
-
-namespace
-{
 struct RoundingCase
 {
   std::string m_name;
-  std::vector<m2::PointD> m_points;  // Raw (sharp) input vertices fed to AddPointAndRound.
+  std::vector<m2::PointD> m_points;
+  Turn m_expected;
+  m2::SplineEx m_rounded = BuildRounded(m_points);
 };
-
-// Custom sharp-edge geometries spanning the algorithm's behaviour: gentle turns left untouched,
-// right angles rounded, very acute corners where it gives up, and multi-corner chains.
-std::vector<RoundingCase> GetVisualCases()
-{
-  return {
-      {"90 deg corner", {{0, 200}, {0, 0}, {200, 0}}},
-      {"45 deg bends", {{-200, 0}, {0, 0}, {200, 200}, {400, 200}}},
-      {"Acute hairpin", {{200, 100}, {0, 0}, {200, 0}}},
-      {"Gentle <15 deg", {{-200, 5}, {0, 0}, {200, 5}}},
-      {"Sharp V", {{-150, 150}, {0, 0}, {150, 150}}},
-      {"Zigzag", {{0, 0}, {120, 90}, {240, 0}, {360, 90}, {480, 0}}},
-      {"U-turn", {{200, 0}, {0, 0}, {0, 120}, {200, 120}}},
-      {"S-curve", {{0, 0}, {150, 0}, {220, 110}, {370, 110}}},
-  };
-}
 
 void DrawCase(QPainter & painter, QRectF const & cell, RoundingCase const & c)
 {
-  auto const rounded = BuildRounded(c.m_points);
+  auto const & rounded = c.m_rounded;
   auto const & path = rounded.GetPath();
 
   // Combined bbox over input and rounded points so both fit in the cell.
@@ -155,7 +102,7 @@ void DrawCase(QPainter & painter, QRectF const & cell, RoundingCase const & c)
     painter.drawEllipse(toScreen(p), 2.5, 2.5);
 }
 
-void RenderRoundingCases(QPaintDevice * device)
+void RenderRoundingCases(QPaintDevice * device, std::span<RoundingCase const> cases)
 {
   QPainter painter(device);
   int const w = device->width();
@@ -163,7 +110,6 @@ void RenderRoundingCases(QPaintDevice * device)
   painter.fillRect(QRectF(0, 0, w, h), Qt::white);
   painter.setRenderHint(QPainter::Antialiasing, true);
 
-  auto const cases = GetVisualCases();
   int const n = static_cast<int>(cases.size());
   int const cols = std::min(4, n);
   int const rows = (n + cols - 1) / cols;
@@ -178,11 +124,32 @@ void RenderRoundingCases(QPaintDevice * device)
 }
 }  // namespace
 
-// Visual inspection of AddPointAndRound corner rounding (see drape_tests/glyph_mng_tests for the pattern).
-// Draw test cases from Rounding_Spline.
-UNIT_CLASS_TEST(VisualParamsFixture, Rounding_Spline_Visual)
-{
-  RunTestLoop("PathText AddPointAndRound corner rounding", &RenderRoundingCases, true /* autoExit; false to inspect */);
-}
+using df::test_support::VisualParamsFixture;
 
+UNIT_CLASS_TEST(VisualParamsFixture, Rounding_Spline)
+{
+  RoundingCase const cases[] = {
+      {"90 deg corner", {{0, 200}, {0, 0}, {200, 0}}, Turn::Rounded},
+      {"45 deg bends", {{-200, 0}, {0, 0}, {200, 200}, {400, 200}}, Turn::Rounded},
+      {"Acute hairpin", {{200, 100}, {0, 0}, {200, 0}}, Turn::Sharp},
+      {"Gentle <15 deg", {{-200, 5}, {0, 0}, {200, 5}}, Turn::Gentle},
+      {"Sharp V", {{200, 5}, {0, 0}, {200, -5}}, Turn::Sharp},
+      {"Zigzag", {{0, 0}, {120, 90}, {240, 0}, {360, 90}, {480, 0}}, Turn::Rounded},
+      {"U-turn", {{200, 0}, {0, 0}, {0, 120}, {200, 120}}, Turn::Rounded},
+      {"S-curve", {{0, 0}, {150, 0}, {220, 110}, {370, 110}}, Turn::Rounded},
+  };
+
+  for (auto const & c : cases)
+  {
+    TEST_EQUAL(IsSmooth(c.m_rounded), c.m_expected != Turn::Sharp, (c.m_name));
+    // The exact arc point count depends on floating-point rounding near multiples of 15 degrees.
+    if (c.m_expected == Turn::Rounded)
+      TEST_GREATER(c.m_rounded.GetSize(), c.m_points.size(), (c.m_name));
+    else
+      TEST_EQUAL(c.m_rounded.GetPath(), c.m_points, (c.m_name));
+  }
+
+  RunTestPreview("PathText AddPointAndRound corner rounding",
+                 [&](QPaintDevice * device) { RenderRoundingCases(device, cases); });
+}
 }  // namespace path_text_test

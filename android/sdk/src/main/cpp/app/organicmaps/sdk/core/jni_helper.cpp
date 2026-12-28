@@ -25,7 +25,6 @@ jclass g_platformSocketClazz;
 jclass g_utilsClazz;
 jclass g_loggerClazz;
 jclass g_keyValueClazz;
-jclass g_networkPolicyClazz;
 jclass g_elevationInfoClazz;
 jclass g_uiThreadClazz;
 
@@ -66,7 +65,6 @@ JNIEXPORT jint JNI_OnLoad(JavaVM * jvm, void *)
   g_utilsClazz = GetGlobalClassRef(env, "app/organicmaps/sdk/util/Utils");
   g_loggerClazz = GetGlobalClassRef(env, "app/organicmaps/sdk/util/log/Logger");
   g_keyValueClazz = GetGlobalClassRef(env, "app/organicmaps/sdk/util/KeyValue");
-  g_networkPolicyClazz = GetGlobalClassRef(env, "app/organicmaps/sdk/util/NetworkPolicy");
   g_elevationInfoClazz = GetGlobalClassRef(env, "app/organicmaps/sdk/bookmarks/data/ElevationInfo");
   g_uiThreadClazz = GetGlobalClassRef(env, "app/organicmaps/sdk/util/concurrency/UiThread");
 
@@ -97,7 +95,6 @@ JNIEXPORT void JNI_OnUnload(JavaVM *, void *)
   env->DeleteGlobalRef(g_utilsClazz);
   env->DeleteGlobalRef(g_loggerClazz);
   env->DeleteGlobalRef(g_keyValueClazz);
-  env->DeleteGlobalRef(g_networkPolicyClazz);
   env->DeleteGlobalRef(g_elevationInfoClazz);
   env->DeleteGlobalRef(g_uiThreadClazz);
 }

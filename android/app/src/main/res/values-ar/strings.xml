@@ -120,8 +120,6 @@
     <string name="category_hotel">فندق</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">سياحة</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">تسلية</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">صراف آلي</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">شرطة</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">إعادة تدوير</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">ماء</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">منشآت للمنازل المتنقلة</string>
 
@@ -434,7 +430,8 @@
     <string name="downloader_no_space_title">لا تتوفر مساحة كافية</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">من فضلك، قم بإزالة البيانات غير الضرورية</string>
-    <string name="editor_profile_changes">التعديلات التي تم التحقق منها</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">مجموعات التغييرات</string>
     <string name="editor_focus_map_on_location">اسحب الخريطة لوضع الصليب في موقع المكان أو النشاط التجاري.</string>
     <string name="editor_edit_place_title">يتم التعديل</string>
     <string name="editor_add_place_title">يتم الإضافة</string>
@@ -476,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">لم تقم بتنزيل أية خرائط</string>
     <string name="downloader_no_downloaded_maps_message">قم بتنزيل خرائط للبحث عن مكان واستخدام الملاحة بدون اتصال بالإنترنت.</string>
     <string name="current_location_unknown_error_title">الموقع الحالي غير معروف.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">كم/ساعة</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">ميل/ساعة</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">س</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">د</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">يوم</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">ث</string>
     <string name="placepage_more_button">المزيد</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">تحرير العلامة المرجعية</string>
@@ -682,15 +671,6 @@
     <string name="avoid_motorways">تجنب الطريق السريع</string>
     <string name="unable_to_calc_alert_title">لا يمكن حساب الطريق</string>
     <string name="unable_to_calc_alert_subtitle">نأسف، لم نعثر على الطريق ربما بسبب الخيارات التي قمت بتحديدها. يرجى تغيير الإعدادات والمحاولة مجددًا.</string>
-    <string name="toll_road">طريق برسوم مرور</string>
-    <string name="unpaved_road">طريق غير معبد</string>
-    <string name="ferry_crossing">استخدام عبّارة</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">درج</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">بوابة</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">حاجز بوابة</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">نعم</string>
     <!-- A generic "No" button in dialogs -->
@@ -719,12 +699,6 @@
     <string name="by_date">حسب التاريخ</string>
     <!-- Android -->
     <string name="by_name">بالاسم</string>
-    <string name="week_ago_sorttype">منذ أسبوع</string>
-    <string name="month_ago_sorttype">منذ شهر</string>
-    <string name="moremonth_ago_sorttype">منذ أكثر من شهر</string>
-    <string name="moreyear_ago_sorttype">منذ أكثر من سنة</string>
-    <string name="near_me_sorttype">قريب مني</string>
-    <string name="others_sorttype">أخرى</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">تعذر بدء الملاحة. يرجى المحاولة مرة أخرى.</string>
     <!-- Failed planning route message in navigation view -->
@@ -735,26 +709,14 @@
     <string name="opens_dayoftheweek_at">يفتح %1$s في %2$s</string>
     <string name="opens_at">يفتح في %s</string>
     <string name="closes_at">يغلق في %s</string>
+    <string name="invalid_username_or_password">اسم المستخدم أو كلمة المرور غير صالحة.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">تعذر تسجيل الدخول إلى OpenStreetMap. يرجى المحاولة مرة أخرى.</string>
     <string name="editor_add_select_category_all_subtitle">جميع الفئات</string>
     <string name="placepage_replace_stop">استبدال التوقف</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">طعام</string>
-    <string name="tourist_places">أماكن سياحية</string>
-    <string name="museums">متاحف</string>
-    <string name="parks">حدائق</string>
-    <string name="swim_places">سباحة</string>
-    <string name="mountains">جبال</string>
-    <string name="animals">حيوانات</string>
-    <string name="hotels">فنادق</string>
-    <string name="buildings">أبنية</string>
-    <string name="money">نقود</string>
-    <string name="shops">متاجر</string>
-    <string name="parkings">مواقف سيارات</string>
-    <string name="fuel_places">محطات وقود</string>
-    <string name="medicine">دواء</string>
     <string name="search_in_the_list">ابحث في القائمة</string>
-    <string name="religious_places">أماكن دينية</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">تحديد</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -1002,14 +964,6 @@
     <string name="navigate_track">الملاحة</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">النقطة المحددة</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">بداية المقطع</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">نهاية المقطع</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">بداية المسار</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">نهاية المسار</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">لم يتبقَّ أي جزء من المسار في هذا الاتجاه. اختر نقطة أخرى.</string>
 </resources>

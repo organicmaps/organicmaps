@@ -23,6 +23,12 @@ public:
   // cities boundaries.
   explicit CityFinder(DataSource const & dataSource);
 
+  void ClearCaches()
+  {
+    m_finder.ClearCache();
+    m_villagesCache.Clear();
+  }
+
   std::string GetCityName(m2::PointD const & p, int8_t lang);
   std::string GetCityReadableName(m2::PointD const & p);
   FeatureID GetCityFeatureID(m2::PointD const & p);
@@ -30,7 +36,7 @@ public:
 private:
   base::Cancellable m_cancellable;
   search::CitiesBoundariesTable m_unusedBoundaries;
-  search::VillagesCache m_unusedCache;
+  search::VillagesCache m_villagesCache;
   search::LocalityFinder m_finder;
 };
 }  // namespace search

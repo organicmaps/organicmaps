@@ -59,10 +59,7 @@ public class SelfServiceAdapter extends RecyclerView.Adapter<SelfServiceAdapter.
       selfServiceDef = itemView.findViewById(R.id.self_service_default);
       selected = itemView.findViewById(R.id.self_service_selected);
       itemView.setOnClickListener(this);
-      selected.setOnClickListener(v -> {
-        selected.toggle();
-        SelfServiceAdapter.ViewHolder.this.onClick(selected);
-      });
+      selected.setOnClickListener(this);
     }
 
     public void bind(int position)
@@ -77,7 +74,7 @@ public class SelfServiceAdapter extends RecyclerView.Adapter<SelfServiceAdapter.
     @Override
     public void onClick(View v)
     {
-      // Not getBindingAdapterPosition(): it is NO_POSITION for a second tap queued behind notifyDataSetChanged().
+      // Use the bound option because a queued second tap can arrive while the adapter position is invalid.
       mSelectedOption = option;
       notifyDataSetChanged();
       mFragment.saveSelection(mSelectedOption);

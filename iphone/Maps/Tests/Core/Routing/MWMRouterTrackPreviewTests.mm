@@ -241,7 +241,7 @@
   auto const & point = GetFramework().GetRoutingManager().RoutingSession().GetRoute()->GetPoly().GetPoint(1);
   XCTAssertTrue(point.EqualDxDy(entry, mercator::kPointEqualityEps));
   XCTAssertEqual(bookmarks.GetElevationActivePoint(id), mapSelection);
-  XCTAssertEqual([MWMRouter followedTrackInfo].entryDistanceMeters, distance);
+  XCTAssertEqual([MWMRouter routeElevationActivePointDistance].doubleValue, distance);
 
   double const finishDistance = track->GetLengthMeters();
   bookmarks.SetElevationActivePoint(id, finishDistance * 0.8);
@@ -294,7 +294,8 @@
   auto const * route = GetFramework().GetRoutingManager().RoutingSession().GetRoute();
   XCTAssertEqual([MWMRouter updateFollowedTrackEntryAtDistance:500.0], MWMFollowTrackResultBusy);
   XCTAssertEqual(GetFramework().GetRoutingManager().RoutingSession().GetRoute(), route);
-  XCTAssertEqual([MWMRouter followedTrackInfo].entryDistanceMeters, distance);
+  auto const * info = GetFramework().GetRoutingManager().GetFollowedTrackInfo();
+  XCTAssertTrue(info && info->m_entryDistanceM == distance);
 }
 
 - (kml::TrackId)startTrackGuidance
@@ -381,7 +382,8 @@
 - (void)testLocalListDeletionStopsActiveGuidance
 {
   [self assertActiveGuidanceStopsAfterDeletion:^(kml::TrackId) {
-    [self deleteSavedListUsing:^(NSString *) { [MWMBookmarksManager.sharedManager deleteCategory:m_categoryId]; }];
+    [self
+        deleteSavedListUsing:^(NSString *) { [MWMBookmarksManager.sharedManager deleteCategory:self->m_categoryId]; }];
   }];
 }
 
@@ -405,7 +407,7 @@
     auto reloaded = [NSPredicate predicateWithBlock:^BOOL(id, NSDictionary *) { return ![manager hasTrack:trackId]; }];
     auto expectation = [[XCTNSPredicateExpectation alloc] initWithPredicate:reloaded object:nil];
     [self waitForExpectations:@[expectation] timeout:5];
-    XCTAssertTrue([manager hasCategory:m_categoryId]);
+    XCTAssertTrue([manager hasCategory:self->m_categoryId]);
   }];
 }
 

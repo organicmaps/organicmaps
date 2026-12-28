@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Exclua todos os dados desnecessários";
-"editor_profile_changes" = "Alterações verificadas";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Conjuntos de alterações";
 "editor_focus_map_on_location" = "Arraste o mapa para colocar a cruz na localização do local ou da empresa.";
 "editor_edit_place_title" = "Edição";
 "editor_add_place_title" = "Adicionando";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Adicionar horário de funcionamento";
 "password_8_chars_min" = "Senha (mínimo de 8 caracteres)";
 "invalid_username_or_password" = "Nome de usuário ou senha inválida.";
-"osm_account" = "Conta OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Último upload";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Não foi possível fazer login no OpenStreetMap. Tente novamente.";
+"osm_account" = "Conta OSM";
 "thank_you" = "Obrigado";
 "place_name" = "Nome do local";
 "phone" = "Telefone";
@@ -894,14 +896,8 @@
 "downloader_process" = "Baixando %@…";
 "downloader_applying" = "Aplicando %@…";
 "bookmarks_error_title_list_name_too_long" = "Esse nome é muito longo";
-"bookmarks_detect_title" = "Novos arquivos detectados";
-"button_convert" = "Converter";
-"bookmarks_convert_error_title" = "Erro";
-"bookmarks_convert_error_message" = "Alguns arquivos não foram convertidos.";
-"title_error_downloading_bookmarks" = "Ocorreu um erro";
 "popular_place" = "Popular";
 "hide_from_map" = "Esconder do mapa";
-"tags_loading_error_subtitle" = "Ocorreu um erro enquanto carregava as etiquetas, por favor, tente novamente";
 "trip_start" = "Vamos";
 "pick_destination" = "Destino";
 "search_results" = "Resultados da busca";

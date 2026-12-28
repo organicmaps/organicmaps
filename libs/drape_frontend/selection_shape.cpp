@@ -62,7 +62,7 @@ std::optional<m2::PointD> SelectionShape::GetPixelPosition(ScreenBase const & sc
 
   m2::PointD pos = m_position;
   double posZ = m_positionZ;
-  if (!m_selectionGeometry.empty())
+  if (m_selectionGeometry)
   {
     pos = GetSelectionGeometryBoundingBox().Center();
     posZ = 0.0;
@@ -80,7 +80,7 @@ void SelectionShape::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::P
   if (m_selectedObject == OBJECT_EMPTY)
     return;
 
-  if (m_selectionGeometry.empty())
+  if (!m_selectionGeometry)
   {
     m2::PointD const adjustedPos = AdjustPointForViewport(m_position, screen);
 
@@ -126,11 +126,9 @@ void SelectionShape::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::P
     gpu::ShapesProgramParams geomParams;
     frameValues.SetTo(geomParams);
     geomParams.m_lineParams = glsl::vec2(currentHalfWidth, screenHalfWidth);
-    for (auto const & geometry : m_selectionGeometry)
-    {
-      geomParams.m_modelView = glsl::make_mat4(AdjustedScreen(screen, geometry->GetPivot()).GetShapeModelView().m_data);
-      geometry->Render(context, mng, geomParams);
-    }
+    geomParams.m_modelView =
+        glsl::make_mat4(AdjustedScreen(screen, m_selectionGeometry->GetPivot()).GetShapeModelView().m_data);
+    m_selectionGeometry->Render(context, mng, geomParams);
   }
 }
 
@@ -139,26 +137,19 @@ SelectionShape::ESelectedObject SelectionShape::GetSelectedObject() const
   return m_selectedObject;
 }
 
-void SelectionShape::AddSelectionGeometry(drape_ptr<RenderNode> && renderNode, int recacheId)
+bool SelectionShape::SetSelectionGeometry(drape_ptr<RenderNode> && renderNode, int recacheId)
 {
   if (m_recacheId != recacheId)
-    return;
+    return false;
 
   m_scaleAnimation.reset();
-  m_selectionGeometry.push_back(std::move(renderNode));
+  m_selectionGeometry = std::move(renderNode);
+  return true;
 }
 
 void SelectionShape::ResetSelectionGeometry()
 {
-  m_recacheId++;
-  m_selectionGeometry.clear();
-}
-
-m2::RectD SelectionShape::GetSelectionGeometryBoundingBox() const
-{
-  m2::RectD rect;
-  for (auto const & geometry : m_selectionGeometry)
-    rect.Add(geometry->GetBoundingBox());
-  return rect;
+  ++m_recacheId;
+  m_selectionGeometry.reset();
 }
 }  // namespace df

@@ -328,12 +328,11 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
                      [this](FeatureCallback const & fn, std::vector<FeatureID> const & features)
 { return m_featuresFetcher.ReadFeatures(fn, features); },
                      std::bind(&Framework::GetMwmsByRect, this, _1, false /* rough */))
-  , m_routingManager(RoutingManager::Callbacks([this]() -> DataSource & { return m_featuresFetcher.GetDataSource(); },
-                                               [this]() -> storage::CountryInfoGetter const &
-{ return GetCountryInfoGetter(); }, [this](std::string const & id) -> std::string
-{ return m_storage.GetParentIdFor(id); }, [this]() -> StringsBundle const &
-{ return m_stringsBundle; }, [this]() -> power_management::PowerManager const & { return m_powerManager; }),
-                     static_cast<RoutingManager::Delegate &>(*this))
+  , m_routingManager({[this]() -> DataSource & { return m_featuresFetcher.GetDataSource(); },
+                      [this]() -> storage::CountryInfoGetter const & { return GetCountryInfoGetter(); },
+                      [this](std::string const & id) { return m_storage.GetParentIdFor(id); },
+                      [this]() -> StringsBundle const & { return m_stringsBundle; }},
+                     *this)
   , m_trafficManager(std::bind(&Framework::GetMwmsByRect, this, _1, false /* rough */), kMaxTrafficCacheSizeBytes,
                      m_routingManager.RoutingSession())
   , m_lastReportedCountry(kInvalidCountryId)
@@ -381,13 +380,13 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   InitSearchAPI(params.m_numSearchAPIThreads);
   LOG(LDEBUG, ("Search API initialized, part 1"));
 
-  m_bmManager = std::make_unique<BookmarkManager>(BookmarkManager::Callbacks(
+  m_bmManager = std::make_unique<BookmarkManager>(BookmarkManager::Callbacks{
       [this]() -> StringsBundle const & { return m_stringsBundle; }, [this]() -> SearchAPI & { return GetSearchAPI(); },
       [this](std::vector<BookmarkInfo> const & marks) { GetSearchAPI().OnBookmarksCreated(marks); },
       [this](std::vector<BookmarkInfo> const & marks) { GetSearchAPI().OnBookmarksUpdated(marks); },
       [this](std::vector<kml::MarkId> const & marks) { GetSearchAPI().OnBookmarksDeleted(marks); },
       [this](std::vector<BookmarkGroupInfo> const & marks) { GetSearchAPI().OnBookmarksAttached(marks); },
-      [this](std::vector<BookmarkGroupInfo> const & marks) { GetSearchAPI().OnBookmarksDetached(marks); }));
+      [this](std::vector<BookmarkGroupInfo> const & marks) { GetSearchAPI().OnBookmarksDetached(marks); }});
 
   m_bmManager->InitRegionAddressGetter(m_featuresFetcher.GetDataSource(), *m_infoGetter);
 
@@ -659,8 +658,7 @@ bool Framework::HasUnsavedEdits(storage::CountryId const & countryId)
   return hasUnsavedChanges;
 }
 
-// Small copy-paste with LoadMapsAsync, but I don't have a better solution.
-void Framework::LoadMapsSync()
+void Framework::LoadMapsAndInitSearchAndEditor()
 {
   RegisterAllMaps();
   LOG(LDEBUG, ("Maps initialized"));
@@ -672,27 +670,20 @@ void Framework::LoadMapsSync()
   editor.LoadEdits();
   m_featuresFetcher.GetDataSource().AddObserver(editor);
   LOG(LDEBUG, ("Editor initialized"));
+}
 
+void Framework::LoadMapsSync()
+{
+  LoadMapsAndInitSearchAndEditor();
   InitRouting();
-
   GetStorage().RestoreDownloadQueue();
 }
 
-// Small copy-paste with LoadMapsSync, but I don't have a better solution.
 void Framework::LoadMapsAsync(std::function<void()> && callback)
 {
   threads::SimpleThread([this, callback = std::move(callback)]()
   {
-    RegisterAllMaps();
-    LOG(LDEBUG, ("Maps initialized"));
-
-    GetSearchAPI().InitAfterWorldLoaded();
-    LOG(LDEBUG, ("Search API initialized, part 2, after World was loaded"));
-
-    osm::Editor & editor = osm::Editor::Instance();
-    editor.LoadEdits();
-    m_featuresFetcher.GetDataSource().AddObserver(editor);
-    LOG(LDEBUG, ("Editor initialized"));
+    LoadMapsAndInitSearchAndEditor();
 
     GetPlatform().RunTask(Platform::Thread::Gui, [this, callback = std::move(callback)]()
     {
@@ -1688,25 +1679,6 @@ void Framework::ShowSearchResult(search::Result const & res, bool animation)
 {
   GetSearchAPI().CancelAllSearches();
   SelectSearchResult(res, animation);
-}
-
-void Framework::SelectRoute(uint32_t relID)
-{
-  if (!m_drapeEngine || !HasPlacePageInfo())
-    return;
-
-  auto const & fid = m_currentPlacePageInfo->GetID();
-  if (!fid.IsValid())
-    return;
-
-  RelationTrackBuilder builder(m_featuresFetcher.GetDataSource(), fid);
-  auto info = builder.BuildSelectionInfo(relID);
-  if (!info)
-    return;
-
-  UpdateTrackSelectionColor(info->m_color);
-
-  m_drapeEngine->SetSelectionLines(std::move(*info));
 }
 
 void Framework::ShowRouteTransit(uint32_t relID)

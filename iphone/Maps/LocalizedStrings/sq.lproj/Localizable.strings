@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Ju lutemi fshini të dhënat e panevojshme";
-"editor_profile_changes" = "Ndryshime të Verifikuara";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Grupet e ndryshimeve";
 "editor_focus_map_on_location" = "Tërhiqni hartën për të vendosur kryqin në vendndodhjen e vendit ose biznesit.";
 "editor_edit_place_title" = "Duke ndryshuar";
 "editor_add_place_title" = "Duke shtuar";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Shto orarin e hapjes";
 "password_8_chars_min" = "Fjalëkalimi (minimum 8 karaktere)";
 "invalid_username_or_password" = "Emër përdoruesi ose fjalëkalim i pavlefshëm.";
-"osm_account" = "Llogaria OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Ngarkimi i fundit";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Nuk u arrit të hyni në OpenStreetMap. Ju lutemi provoni përsëri.";
+"osm_account" = "Llogaria OSM";
 "thank_you" = "Faleminderit";
 "place_name" = "Emri i Vendit";
 "phone" = "Telefoni";
@@ -894,14 +896,8 @@
 "downloader_process" = "Duke shkarkuar %@…";
 "downloader_applying" = "Duke aplikuar %@…";
 "bookmarks_error_title_list_name_too_long" = "Ky emër është tepër i gjatë";
-"bookmarks_detect_title" = "U zbuluan skedarë të rinj";
-"button_convert" = "Konverto";
-"bookmarks_convert_error_title" = "Gabim";
-"bookmarks_convert_error_message" = "Disa skedarë nuk u konvertuan.";
-"title_error_downloading_bookmarks" = "Ndodhi një gabim";
 "popular_place" = "Popullore";
 "hide_from_map" = "Fshih nga harta";
-"tags_loading_error_subtitle" = "Ndodhi një gabim gjatë ngarkimit të etiketave, ju lutemi provoni përsëri";
 "trip_start" = "Le të shkojmë";
 "pick_destination" = "Destinacioni";
 "search_results" = "Rezultatet e kërkimit";

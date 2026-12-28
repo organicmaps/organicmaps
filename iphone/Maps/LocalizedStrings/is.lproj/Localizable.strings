@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Eyddu öllum ónauðsynlegum gögnum";
-"editor_profile_changes" = "Staðfestar breytingar";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Breytingarsett";
 "editor_focus_map_on_location" = "Dragðu kortið þannig að krossinn lendi á staðnum eða fyrirtækinu.";
 "editor_edit_place_title" = "Breytingar";
 "editor_add_place_title" = "Bæti við";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Bæta við opnunartímum";
 "password_8_chars_min" = "Lykilorð (lágmark 8 stafir)";
 "invalid_username_or_password" = "Rangt notandanafn eða lykilorð.";
-"osm_account" = "OSM-notandaaðgangur";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Síðasta innsending";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Ekki var hægt að skrá sig inn á OpenStreetMap. Vinsamlegast reyndu aftur.";
+"osm_account" = "OSM-notandaaðgangur";
 "thank_you" = "Bestu þakkir";
 "place_name" = "Staðarheiti";
 "phone" = "Símanúmer";
@@ -894,14 +896,8 @@
 "downloader_process" = "Sæki %@…";
 "downloader_applying" = "Virkja %@…";
 "bookmarks_error_title_list_name_too_long" = "Þetta heiti er of langt";
-"bookmarks_detect_title" = "Nýjar skrár fundust";
-"button_convert" = "Umbreyta";
-"bookmarks_convert_error_title" = "Villa";
-"bookmarks_convert_error_message" = "Sumum skrám var ekki umbreytt.";
-"title_error_downloading_bookmarks" = "Villa kom upp";
 "popular_place" = "Vinsælt";
 "hide_from_map" = "Fela á korti";
-"tags_loading_error_subtitle" = "Villa kom upp við að hlaða inn merkjum, reyndu aftur";
 "trip_start" = "Hefjumst handa";
 "pick_destination" = "Ákvörðunarstaður";
 "search_results" = "Leitarniðurstöður";

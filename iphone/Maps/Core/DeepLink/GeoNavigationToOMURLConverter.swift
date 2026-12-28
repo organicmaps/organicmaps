@@ -63,10 +63,7 @@ struct GeoNavigationToOMURLConverter {
   // MARK: - Public
 
   static func convert(_ geoURL: URL) -> URL? {
-    guard geoURL.scheme?.lowercased() == Scheme.geoNavigation else {
-      LOG(.warning, "Not a geo-navigation URL: \(geoURL.absoluteString)")
-      return nil
-    }
+    guard geoURL.scheme?.lowercased() == Scheme.geoNavigation else { return nil }
 
     guard let components = URLComponents(url: geoURL, resolvingAgainstBaseURL: false),
           let geoAction = GeoAction(rawValue: components.path.lowercased())

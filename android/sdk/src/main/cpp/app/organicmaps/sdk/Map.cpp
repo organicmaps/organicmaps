@@ -2,8 +2,6 @@
 
 #include "app/organicmaps/sdk/core/jni_helper.hpp"
 
-#include "app/organicmaps/sdk/platform/AndroidPlatform.hpp"
-
 #include "storage/storage_defines.hpp"
 
 #include "base/logging.hpp"
@@ -143,17 +141,5 @@ JNIEXPORT void Java_app_organicmaps_sdk_Map_nativeOnTouch(JNIEnv *, jclass, jint
 {
   g_framework->Touch(action, android::Framework::Finger(id1, x1, y1), android::Framework::Finger(id2, x2, y2),
                      maskedPointer);
-}
-
-JNIEXPORT void Java_app_organicmaps_sdk_Map_nativeStorageConnected(JNIEnv *, jclass)
-{
-  android::Platform::Instance().OnExternalStorageStatusChanged(true);
-  g_framework->AddLocalMaps();
-}
-
-JNIEXPORT void Java_app_organicmaps_sdk_Map_nativeStorageDisconnected(JNIEnv *, jclass)
-{
-  android::Platform::Instance().OnExternalStorageStatusChanged(false);
-  g_framework->RemoveLocalMaps();
 }
 }  // extern "C"

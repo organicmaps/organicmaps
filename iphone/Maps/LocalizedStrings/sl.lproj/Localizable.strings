@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Izbrišite nepotrebne podatke";
-"editor_profile_changes" = "Preverjene spremembe";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Nizi sprememb";
 "editor_focus_map_on_location" = "Povlecite zemljevid, da postavite križec na lokacijo mesta ali podjetja.";
 "editor_edit_place_title" = "Urejanje";
 "editor_add_place_title" = "Dodajanje";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Dodaj delovni čas";
 "password_8_chars_min" = "Geslo (najmanj 8 znakov)";
 "invalid_username_or_password" = "Neveljavno uporabniško ime ali geslo.";
-"osm_account" = "Račun OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Zadnje nalaganje";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Prijava v OpenStreetMap ni uspela. Poskusite znova.";
+"osm_account" = "Račun OSM";
 "thank_you" = "Hvala";
 "place_name" = "Ime mesta";
 "phone" = "Telefon";
@@ -894,14 +896,8 @@
 "downloader_process" = "Prenašanje %@…";
 "downloader_applying" = "Uporaba %@…";
 "bookmarks_error_title_list_name_too_long" = "To ime je predolgo";
-"bookmarks_detect_title" = "Zaznane nove datoteke";
-"button_convert" = "Pretvori";
-"bookmarks_convert_error_title" = "Napaka";
-"bookmarks_convert_error_message" = "Nekatere datoteke niso bile pretvorjene.";
-"title_error_downloading_bookmarks" = "Prišlo je do napake";
 "popular_place" = "Priljubljeno";
 "hide_from_map" = "Skrij z zemljevida";
-"tags_loading_error_subtitle" = "Pri nalaganju oznak je prišlo do napake, poskusite znova";
 "trip_start" = "Gremo";
 "pick_destination" = "Cilj";
 "search_results" = "Rezultati iskanja";

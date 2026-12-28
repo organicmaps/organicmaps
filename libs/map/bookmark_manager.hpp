@@ -24,7 +24,6 @@
 #include <list>
 #include <map>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -75,34 +74,20 @@ public:
   struct Callbacks
   {
     using GetStringsBundleFn = std::function<StringsBundle const &()>;
-    using GetSeacrhAPIFn = std::function<SearchAPI &()>;
+    using GetSearchAPIFn = std::function<SearchAPI &()>;
     using CreatedBookmarksCallback = std::function<void(std::vector<BookmarkInfo> const &)>;
     using UpdatedBookmarksCallback = std::function<void(std::vector<BookmarkInfo> const &)>;
     using DeletedBookmarksCallback = std::function<void(std::vector<kml::MarkId> const &)>;
     using AttachedBookmarksCallback = std::function<void(std::vector<BookmarkGroupInfo> const &)>;
     using DetachedBookmarksCallback = std::function<void(std::vector<BookmarkGroupInfo> const &)>;
 
-    template <typename StringsBundleProvider, typename SearchAPIProvider, typename CreateListener,
-              typename UpdateListener, typename DeleteListener, typename AttachListener, typename DetachListener>
-    Callbacks(StringsBundleProvider && stringsBundleProvider, SearchAPIProvider && searchAPIProvider,
-              CreateListener && createListener, UpdateListener && updateListener, DeleteListener && deleteListener,
-              AttachListener && attachListener, DetachListener && detachListener)
-      : m_getStringsBundle(std::forward<StringsBundleProvider>(stringsBundleProvider))
-      , m_getSearchAPI(std::forward<SearchAPIProvider>(searchAPIProvider))
-      , m_createdBookmarksCallback(std::forward<CreateListener>(createListener))
-      , m_updatedBookmarksCallback(std::forward<UpdateListener>(updateListener))
-      , m_deletedBookmarksCallback(std::forward<DeleteListener>(deleteListener))
-      , m_attachedBookmarksCallback(std::forward<AttachListener>(attachListener))
-      , m_detachedBookmarksCallback(std::forward<DetachListener>(detachListener))
-    {}
-
     GetStringsBundleFn m_getStringsBundle;
-    GetSeacrhAPIFn m_getSearchAPI;
-    CreatedBookmarksCallback m_createdBookmarksCallback;
-    UpdatedBookmarksCallback m_updatedBookmarksCallback;
-    DeletedBookmarksCallback m_deletedBookmarksCallback;
-    AttachedBookmarksCallback m_attachedBookmarksCallback;
-    DetachedBookmarksCallback m_detachedBookmarksCallback;
+    GetSearchAPIFn m_getSearchAPI{};
+    CreatedBookmarksCallback m_createdBookmarksCallback{};
+    UpdatedBookmarksCallback m_updatedBookmarksCallback{};
+    DeletedBookmarksCallback m_deletedBookmarksCallback{};
+    AttachedBookmarksCallback m_attachedBookmarksCallback{};
+    DetachedBookmarksCallback m_detachedBookmarksCallback{};
   };
 
   class EditSession
@@ -180,8 +165,6 @@ public:
 
     void SetCategoryName(kml::MarkGroupId categoryId, std::string const & name);
     void SetCategoryDescription(kml::MarkGroupId categoryId, std::string const & desc);
-    void SetCategoryTags(kml::MarkGroupId categoryId, std::vector<std::string> const & tags);
-    void SetCategoryAccessRules(kml::MarkGroupId categoryId, kml::AccessRules accessRules);
     void SetCategoryCustomProperty(kml::MarkGroupId categoryId, std::string const & key, std::string const & value);
     void SetCategoryBookmarksColor(kml::MarkGroupId groupId, dp::Color color);
     void SetCategoryTracksColor(kml::MarkGroupId groupId, dp::Color color);
@@ -194,6 +177,8 @@ public:
 
   private:
     BookmarkManager & m_bmManager;
+
+    DISALLOW_COPY(EditSession);
   };
 
   explicit BookmarkManager(Callbacks && callbacks);
@@ -429,7 +414,6 @@ public:
     Others
   };
   static std::string GetSortedByTimeBlockName(SortedByTimeBlockType blockType);
-  std::string GetLocalizedRegionAddress(m2::PointD const & pt);
 
   /// For user chart gestures only: the map follows the point even when it jumps out of view.
   void SetElevationActivePoint(kml::TrackId const & trackId, double distanceInMeters);
@@ -490,7 +474,6 @@ private:
     void OnDeleteArea(kml::AreaId areaId);
     void OnUpdateArea(kml::AreaId areaId);
 
-    void OnAddGroup(kml::MarkGroupId groupId);
     void OnDeleteGroup(kml::MarkGroupId groupId);
 
     void OnAttachBookmark(kml::MarkId markId, kml::MarkGroupId catId);
@@ -499,7 +482,6 @@ private:
     void AcceptDirtyItems();
     bool HasChanges() const;
     bool HasBookmarksChanges() const;
-    bool HasCategoriesChanges() const;
     void ResetChanges();
     void AddChanges(MarksChangesTracker const & changes);
 
@@ -553,7 +535,6 @@ private:
     kml::AreaIdSet m_removedAreas;
     kml::AreaIdSet m_updatedAreas;
 
-    kml::GroupIdSet m_createdGroups;
     kml::GroupIdSet m_removedGroups;
 
     kml::GroupIdSet m_updatedGroups;
@@ -640,8 +621,6 @@ private:
 
   void SetCategoryName(kml::MarkGroupId categoryId, std::string const & name);
   void SetCategoryDescription(kml::MarkGroupId categoryId, std::string const & desc);
-  void SetCategoryTags(kml::MarkGroupId categoryId, std::vector<std::string> const & tags);
-  void SetCategoryAccessRules(kml::MarkGroupId categoryId, kml::AccessRules accessRules);
   void SetCategoryCustomProperty(kml::MarkGroupId categoryId, std::string const & key, std::string const & value);
   bool DeleteBmCategory(kml::MarkGroupId groupId, bool permanently);
 
@@ -661,6 +640,8 @@ private:
 
   Bookmark * AddBookmark(std::unique_ptr<Bookmark> && bookmark);
   Track * AddTrack(std::unique_ptr<Track> && track);
+
+  kml::TrackId SaveTrack(kml::TrackData && trackData);
 
   void OnEditSessionOpened();
   void OnEditSessionClosed();
@@ -708,19 +689,10 @@ private:
 
   struct SortBookmarkData
   {
-    SortBookmarkData(kml::BookmarkData const & bmData, search::ReverseGeocoder::RegionAddress const & address)
-      : m_id(bmData.m_id)
-      , m_name(GetPreferredBookmarkName(bmData))
-      , m_point(bmData.m_point)
-      , m_type(GetBookmarkMatchInfo(bmData.m_featureTypes).m_type)
-      , m_timestamp(bmData.m_timestamp)
-      , m_address(address)
-    {}
-
     kml::MarkId m_id;
     std::string m_name;
     m2::PointD m_point;
-    BookmarkBaseType m_type;
+    BookmarkBaseType m_type = BookmarkBaseType::None;
     kml::Timestamp m_timestamp;
     search::ReverseGeocoder::RegionAddress m_address;
   };
@@ -741,21 +713,18 @@ private:
   using SortTrackData = SortItemData<kml::TrackData>;
   using SortAreaData = SortItemData<kml::AreaData>;
 
-  void GetSortedCategoryImpl(SortParams const & params, std::vector<SortBookmarkData> const & bookmarksForSort,
+  using AddressesCollection = std::vector<std::pair<kml::MarkId, search::ReverseGeocoder::RegionAddress>>;
+  void GetSortedCategoryImpl(SortParams const & params, std::vector<SortBookmarkData> & bookmarksForSort,
                              std::vector<SortTrackData> & tracksForSort, std::vector<SortAreaData> & areasForSort,
-                             SortedBlocksCollection & sortedBlocks);
-
-  void SortByDistance(std::vector<SortBookmarkData> const & bookmarksForSort, m2::PointD const & myPosition,
-                      SortedBlocksCollection & sortedBlocks);
+                             SortedBlocksCollection & sortedBlocks, AddressesCollection & newAddresses);
+  void FilterInvalidData(SortedBlocksCollection & sortedBlocks) const;
+  void SortByDistance(std::vector<SortBookmarkData> & bookmarksForSort, m2::PointD const & myPosition,
+                      SortedBlocksCollection & sortedBlocks, AddressesCollection & newAddresses);
+  static std::vector<SortBookmarkData const *> GetBookmarksByTime(std::vector<SortBookmarkData> const & bookmarks);
   static void SortByTime(std::vector<SortBookmarkData> const & bookmarksForSort, SortedBlocksCollection & sortedBlocks);
   static void SortByType(std::vector<SortBookmarkData> const & bookmarksForSort, SortedBlocksCollection & sortedBlocks);
   static void SortByName(std::vector<SortBookmarkData> const & bookmarksForSort,
                          platform::StringCollator const & collator, SortedBlocksCollection & sortedBlocks);
-
-  using AddressesCollection = std::vector<std::pair<kml::MarkId, search::ReverseGeocoder::RegionAddress>>;
-  void PrepareBookmarksAddresses(std::vector<SortBookmarkData> & bookmarksForSort, AddressesCollection & newAddresses);
-  void FilterInvalidData(SortedBlocksCollection & sortedBlocks, AddressesCollection & newAddresses) const;
-  void SetBookmarksAddresses(AddressesCollection const & addresses);
 
   kml::MarkId GetTrackSelectionMarkId(kml::TrackId trackId) const;
   int GetTrackSelectionMarkMinZoom(kml::TrackId trackId) const;
@@ -779,8 +748,8 @@ private:
   MarksChangesTracker m_drapeChangesTracker;
   df::DrapeEngineSafePtr m_drapeEngine;
 
+  // Initialized once before sorting. Production lookups run on the serial background queue.
   std::unique_ptr<search::RegionAddressGetter> m_regionAddressGetter;
-  std::mutex m_regionAddressMutex;
 
   BookmarksChangedCallback m_bookmarksChangedCallback;
   ElevationActivePointChangedCallback m_elevationActivePointChanged;

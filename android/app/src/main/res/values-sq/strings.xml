@@ -120,8 +120,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Vende turistike</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Argëtim</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Bankomat</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Policia</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Riciklimi</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Ujë</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Objekte për RV</string>
 
@@ -434,7 +430,8 @@
     <string name="downloader_no_space_title">Nuk ka hapësirë të mjaftueshme</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Ju lutemi fshini të dhënat e panevojshme</string>
-    <string name="editor_profile_changes">Ndryshime të Verifikuara</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Grupet e ndryshimeve</string>
     <string name="editor_focus_map_on_location">Tërhiqni hartën për të vendosur kryqin në vendndodhjen e vendit ose biznesit.</string>
     <string name="editor_edit_place_title">Duke ndryshuar</string>
     <string name="editor_add_place_title">Duke shtuar</string>
@@ -476,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Nuk keni shkarkuar asnjë hartë</string>
     <string name="downloader_no_downloaded_maps_message">Shkarkoni harta për të kërkuar dhe lundruar jashtë linje.</string>
     <string name="current_location_unknown_error_title">Vendndodhja aktuale është e panjohur.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">orë</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Më shumë</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Ndrysho Faqeshënuesin</string>
@@ -654,15 +643,6 @@
     <string name="avoid_motorways">Shmang autostradat</string>
     <string name="unable_to_calc_alert_title">Nuk mund të llogaritet rruga</string>
     <string name="unable_to_calc_alert_subtitle">Rruga nuk mund të gjendej. Kjo mund të shkaktohet nga opsionet tuaja të rrugëtimit ose të dhëna të paplota të OpenStreetMap. Ju lutemi ndryshoni opsionet tuaja të rrugëtimit dhe provoni përsëri.</string>
-    <string name="toll_road">Rrugë me pagesë</string>
-    <string name="unpaved_road">Rrugë e paasfaltuar</string>
-    <string name="ferry_crossing">Kalim me traget</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Shkallë</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Portë</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Tra</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Po</string>
     <!-- A generic "No" button in dialogs -->
@@ -691,12 +671,6 @@
     <string name="by_date">Sipas datës</string>
     <!-- Android -->
     <string name="by_name">Sipas emrit</string>
-    <string name="week_ago_sorttype">Një javë më parë</string>
-    <string name="month_ago_sorttype">Një muaj më parë</string>
-    <string name="moremonth_ago_sorttype">Më shumë se një muaj më parë</string>
-    <string name="moreyear_ago_sorttype">Më shumë se një vit më parë</string>
-    <string name="near_me_sorttype">Pranë meje</string>
-    <string name="others_sorttype">Të tjera</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Nuk mund të fillojë navigimi. Ju lutemi provoni përsëri.</string>
     <!-- Failed planning route message in navigation view -->
@@ -707,26 +681,14 @@
     <string name="opens_dayoftheweek_at">Hapet %1$s në %2$s</string>
     <string name="opens_at">Hapet në %s</string>
     <string name="closes_at">Mbyllet në %s</string>
+    <string name="invalid_username_or_password">Emër përdoruesi ose fjalëkalim i pavlefshëm.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Nuk u arrit të hyni në OpenStreetMap. Ju lutemi provoni përsëri.</string>
     <string name="editor_add_select_category_all_subtitle">Të Gjitha Kategoritë</string>
     <string name="placepage_replace_stop">Zëvendëso Ndalesën</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Ushqim</string>
-    <string name="tourist_places">Vende turistike</string>
-    <string name="museums">Muzetë</string>
-    <string name="parks">Parqe</string>
-    <string name="swim_places">Not</string>
-    <string name="mountains">Male</string>
-    <string name="animals">Kafshë</string>
-    <string name="hotels">Hotele</string>
-    <string name="buildings">Ndërtesa</string>
-    <string name="money">Para</string>
-    <string name="shops">Dyqane</string>
-    <string name="parkings">Parkim</string>
-    <string name="fuel_places">Pompa karburanti</string>
-    <string name="medicine">Mjekësi</string>
     <string name="search_in_the_list">Kërko në listë</string>
-    <string name="religious_places">Vende fetare</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Zgjidh</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -948,14 +910,6 @@
     <string name="navigate_track">Navigo</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Pika e zgjedhur</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Fillimi i segmentit</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Fundi i segmentit</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Fillimi i gjurmës</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Fundi i gjurmës</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">Nuk ka mbetur gjurmë në këtë drejtim. Zgjidhni një pikë tjetër.</string>
 </resources>

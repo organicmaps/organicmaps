@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "불필요한 데이터를 제거하십시오.";
-"editor_profile_changes" = "변경사항 승인";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "변경 집합";
 "editor_focus_map_on_location" = "지도를 드래그하여 장소 또는 비즈니스의 위치에 십자가를 배치합니다.";
 "editor_edit_place_title" = "편집 중";
 "editor_add_place_title" = "첨가 중";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "영업일 추가";
 "password_8_chars_min" = "암호(최소 8자)";
 "invalid_username_or_password" = "잘못된 사용자 이름 또는 암호.";
-"osm_account" = "OSM 계정";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "마지막 업로드";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "OpenStreetMap에 로그인할 수 없습니다. 다시 시도해 주세요.";
+"osm_account" = "OSM 계정";
 "thank_you" = "고맙습니다.";
 "place_name" = "지명";
 "phone" = "전화";
@@ -894,14 +896,8 @@
 "downloader_process" = "%@ 다운로드 중…";
 "downloader_applying" = "%@ 적용 중…";
 "bookmarks_error_title_list_name_too_long" = "이 이름이 너무 깁니다.";
-"bookmarks_detect_title" = "새 파일이 감지되었습니다.";
-"button_convert" = "변하게 하다";
-"bookmarks_convert_error_title" = "오류";
-"bookmarks_convert_error_message" = "일부 파일은 변환되지 않았습니다.";
-"title_error_downloading_bookmarks" = "오류가 발생했습니다.";
 "popular_place" = "인기";
 "hide_from_map" = "지도에서 숨기기";
-"tags_loading_error_subtitle" = "태그를 불러오는 중 에러가 발생했습니다. 다시 시도해보세요";
 "trip_start" = "가자";
 "pick_destination" = "목적지";
 "search_results" = "검색 결과";

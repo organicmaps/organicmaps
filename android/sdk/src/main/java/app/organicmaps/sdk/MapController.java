@@ -41,11 +41,11 @@ public class MapController implements DefaultLifecycleObserver
                        @Nullable Map.CallbackUnsupported callbackUnsupported, boolean launchByDeepLink)
   {
     mMapView = mapView;
-    mMap = mMapView.getMap();
+    mMap = new Map(mapView.getDisplayType(), locationHelper);
     mMap.onCreate(launchByDeepLink);
-    mMap.setLocationHelper(locationHelper);
     mMap.setMapRenderingListener(mapRenderingListener);
     mMap.setCallbackUnsupported(callbackUnsupported);
+    mapView.bind(mMap);
     TAG = TAG_PREFIX + "[" + mMap.getDisplayType() + "]";
   }
 

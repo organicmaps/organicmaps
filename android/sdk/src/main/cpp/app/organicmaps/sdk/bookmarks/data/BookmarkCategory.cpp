@@ -7,8 +7,6 @@
 
 #include "kml/types.hpp"
 
-#include <vector>
-
 namespace
 {
 inline jclass getBookmarkCategoryClass(JNIEnv * env)
@@ -96,43 +94,6 @@ JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkCategory_nativeSe
                                                                                             jboolean isVisible)
 {
   frm()->GetBookmarkManager().GetEditSession().SetIsVisible(static_cast<kml::MarkGroupId>(catId), isVisible);
-}
-
-JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkCategory_nativeSetTags(JNIEnv * env, jclass, jlong catId,
-                                                                                      jobjectArray tagsIds)
-{
-  auto const size = env->GetArrayLength(tagsIds);
-  std::vector<std::string> categoryTags;
-  categoryTags.reserve(static_cast<size_t>(size));
-  for (auto i = 0; i < size; i++)
-  {
-    jni::TScopedLocalRef const item(env, env->GetObjectArrayElement(tagsIds, i));
-    categoryTags.push_back(jni::ToNativeString(env, static_cast<jstring>(item.get())));
-  }
-
-  frm()->GetBookmarkManager().GetEditSession().SetCategoryTags(static_cast<kml::MarkGroupId>(catId), categoryTags);
-}
-
-JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkCategory_nativeSetAccessRules(JNIEnv *, jclass,
-                                                                                             jlong catId,
-                                                                                             jint accessRules)
-{
-  frm()->GetBookmarkManager().GetEditSession().SetCategoryAccessRules(static_cast<kml::MarkGroupId>(catId),
-                                                                      static_cast<kml::AccessRules>(accessRules));
-}
-
-JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkCategory_nativeSetCustomProperty(JNIEnv * env, jclass,
-                                                                                                jlong catId,
-                                                                                                jstring key,
-                                                                                                jstring value)
-{
-  frm()->GetBookmarkManager().GetEditSession().SetCategoryCustomProperty(
-      static_cast<kml::MarkGroupId>(catId), jni::ToNativeString(env, key), jni::ToNativeString(env, value));
-}
-
-JNIEXPORT jboolean Java_app_organicmaps_sdk_bookmarks_data_BookmarkCategory_nativeIsEmpty(JNIEnv *, jclass, jlong catId)
-{
-  return static_cast<jboolean>(frm()->GetBookmarkManager().IsCategoryEmpty(static_cast<kml::MarkGroupId>(catId)));
 }
 
 JNIEXPORT jlong Java_app_organicmaps_sdk_bookmarks_data_BookmarkCategory_nativeGetBookmarkIdByPosition(

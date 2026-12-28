@@ -61,8 +61,6 @@
     <string name="category_parking">Aparcaderu</string>
     <!-- Search category for places to stay; any changes should be duplicated in categories.txt @category_hotel! -->
     <string name="category_hotel">Hotel</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Arruelu</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Caxeru automáticu</string>
     <!-- Search category for banks; any changes should be duplicated in categories.txt @category_bank! -->
@@ -214,18 +212,10 @@
     <string name="editor_zip_code">Códigu postal</string>
     <string name="editor_osm_history">El to historial d’ediciones</string>
     <string name="current_location_unknown_error_title">Desconózse l’allugamientu actual.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">h</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Más</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Editar marcador</string>
@@ -343,19 +333,7 @@
     <string name="editor_add_select_category_all_subtitle">Toles categoríes</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Comida</string>
-    <string name="museums">Museos</string>
-    <string name="parks">Parques</string>
-    <string name="mountains">Montes</string>
-    <string name="animals">Animales</string>
-    <string name="hotels">Hoteles</string>
-    <string name="buildings">Edificaciones</string>
-    <string name="money">Dineru</string>
-    <string name="shops">Tiendes</string>
-    <string name="parkings">Aparcaderu</string>
-    <string name="fuel_places">Gasolineres</string>
     <string name="search_in_the_list">Guetar na llista</string>
-    <string name="religious_places">Llugares relixosos</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Esbillar</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -463,14 +441,6 @@
     <string name="navigate_track">Navegar</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Puntu esbilláu</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Entamu del tramu</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Final del tramu</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Entamu del trayeutu</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Final del trayeutu</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">Nun queda trayeutu nesta direición. Esbilla otru puntu.</string>
 </resources>

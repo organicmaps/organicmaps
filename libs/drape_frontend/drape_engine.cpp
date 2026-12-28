@@ -594,14 +594,6 @@ void DrapeEngine::DeselectObject(bool restoreViewport)
       make_unique_dp<SelectObjectMessage>(SelectObjectMessage::DismissTag(), restoreViewport), MessagePriority::Normal);
 }
 
-void DrapeEngine::SetSelectionLines(SelectionInfo && info)
-{
-  if (info.m_lines.empty())
-    return;
-  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread,
-                                  make_unique_dp<SetSelectionLinesMessage>(std::move(info)), MessagePriority::Normal);
-}
-
 dp::DrapeID DrapeEngine::AddSubroute(SubrouteConstPtr subroute)
 {
   dp::DrapeID const id = GenerateDrapeID();
@@ -629,13 +621,6 @@ void DrapeEngine::RemoveAlternativeSubroutes()
 void DrapeEngine::DeactivateRouteFollowing()
 {
   m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread, make_unique_dp<DeactivateRouteFollowingMessage>(),
-                                  MessagePriority::Normal);
-}
-
-void DrapeEngine::SetSubrouteVisibility(dp::DrapeID subrouteId, bool isVisible)
-{
-  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread,
-                                  make_unique_dp<SetSubrouteVisibilityMessage>(subrouteId, isVisible),
                                   MessagePriority::Normal);
 }
 

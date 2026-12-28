@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Odstraňte prosím nepotřebná data";
-"editor_profile_changes" = "Oveřené změny";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Sady změn";
 "editor_focus_map_on_location" = "Přetažením mapy umístěte křížek na místo, kde se nachází místo nebo podnik.";
 "editor_edit_place_title" = "Probíhají úpravy";
 "editor_add_place_title" = "Probíhá přidávání";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Přidat otevírací dobu";
 "password_8_chars_min" = "Heslo (minimálně 8 znaků)";
 "invalid_username_or_password" = "Neplatné uživatelské jméno nebo heslo.";
-"osm_account" = "Účet OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Poslední nahrání";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Nepodařilo se přihlásit do OpenStreetMap. Zkuste to prosím znovu.";
+"osm_account" = "Účet OSM";
 "thank_you" = "Děkujeme Vám";
 "place_name" = "Název místa";
 "phone" = "Telefon";
@@ -894,14 +896,8 @@
 "downloader_process" = "Stahování %@…";
 "downloader_applying" = "Aplikuji %@…";
 "bookmarks_error_title_list_name_too_long" = "Tento název je příliš dlouhý";
-"bookmarks_detect_title" = "Byly zjištěny nové soubory";
-"button_convert" = "Konvertovat";
-"bookmarks_convert_error_title" = "Chyba";
-"bookmarks_convert_error_message" = "Některé soubory nebyly převedeny.";
-"title_error_downloading_bookmarks" = "Někde se stala chyba";
 "popular_place" = "Populární";
 "hide_from_map" = "Neukazovat na mapě";
-"tags_loading_error_subtitle" = "Během nahrávání tagů se stala chyba, zkuste to prosím ještě jednou";
 "trip_start" = "Pojďme";
 "pick_destination" = "Destinace";
 "search_results" = "Prohledat výsledky";

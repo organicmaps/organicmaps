@@ -10,7 +10,7 @@ final class TTSLanguageSettingsInteractor {
 
   private var languages: [TTSLanguage] = []
   private var voices: [TTSLanguage: TTSVoice] = [:]
-  private var voiceCounts: [TTSLanguage: Int] = [:]
+  private var languagesWithMultipleVoices: Set<TTSLanguage> = []
   private var voicesObserver: NSObjectProtocol?
 
   init(textToSpeech: MWMTextToSpeech.Type = MWMTextToSpeech.self) {
@@ -32,21 +32,23 @@ final class TTSLanguageSettingsInteractor {
     languages = textToSpeech.availableLanguages()
     let currentLanguage = textToSpeech.currentLanguage()
     voices = [:]
-    voiceCounts = [:]
+    languagesWithMultipleVoices.removeAll()
     // The selected language is read by the saved voice, which need not be the best installed one -
     // picking a voice by hand and then installing a better one leaves the two apart. Every other
     // language would switch to its best voice, since selecting one does not pin a voice.
     for language in languages {
       voices[language] = language == currentLanguage ? textToSpeech.currentVoice()
         : textToSpeech.bestVoice(for: language)
-      voiceCounts[language] = textToSpeech.voices(for: language).count
+      if textToSpeech.hasMultipleVoices(for: language) {
+        languagesWithMultipleVoices.insert(language)
+      }
     }
     present(animatingDifferences: false)
   }
 
   private func present(animatingDifferences: Bool) {
     presenter?.present(TTSLanguageSettingsState(voices: voices,
-                                                voiceCounts: voiceCounts,
+                                                languagesWithMultipleVoices: languagesWithMultipleVoices,
                                                 languages: languages,
                                                 currentLanguage: textToSpeech.currentLanguage(),
                                                 playingVoice: previewPlayer.playingVoice),
@@ -56,7 +58,7 @@ final class TTSLanguageSettingsInteractor {
   /// A language read by several voices opens the voice picker; one with a single voice is selected
   /// right away. Selecting never pins the voice, so a better one installed later is picked up.
   private func select(_ language: TTSLanguage) {
-    guard voiceCounts[language] == 1 else {
+    if languagesWithMultipleVoices.contains(language) {
       presenter?.presentTTSVoiceSettings(language)
       return
     }

@@ -44,4 +44,14 @@
     <string name="transit_not_found">Điều hướng đến Metro hiện chưa khả dụng cho khu vực này</string>
     <string name="dialog_pedestrian_route_is_long_header">Không tìm thấy tuyến Metro</string>
     <string name="dialog_pedestrian_route_is_long_message">Hãy chọn điểm đầu hoặc điểm cuối của tuyến gần với bến Metro</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Điểm đầu đoạn đường</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Điểm cuối đoạn đường</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Điểm đầu hành trình</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Điểm cuối hành trình</string>
 </resources>

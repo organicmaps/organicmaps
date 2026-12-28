@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdint>
 #include <deque>
 #include <map>
 #include <memory>
@@ -173,7 +174,11 @@ public:
     std::lock_guard<std::mutex> lock(m_lock);
     ClearCacheImpl();
     m_registry.clear();
+    ++m_registryRevision;
   }
+
+  /// Cache invalidation only. Reading the revision should not wait for file I/O under m_lock.
+  uint64_t GetRegistryRevision() const { return m_registryRevision.load(std::memory_order_relaxed); }
 
   /// All the actual (the latest per key, including the marked to deregister) infos.
   void GetInfos(std::vector<std::shared_ptr<InfoT>> & infos) const
@@ -216,7 +221,11 @@ protected:
 
   /// Adds the info into the registry under its key (an old marked info may coexist there).
   /// @precondition Always called under m_lock.
-  void AddToRegistryImpl(std::shared_ptr<InfoT> const & info) { m_registry[GetRegistryKey(*info)].push_back(info); }
+  void AddToRegistryImpl(std::shared_ptr<InfoT> const & info)
+  {
+    m_registry[GetRegistryKey(*info)].push_back(info);
+    ++m_registryRevision;
+  }
 
   /// The id of the latest registration under the key or a null id.
   /// @precondition Always called under m_lock.
@@ -245,6 +254,7 @@ protected:
       SetStatus(*info, SetInfoBase::STATUS_DEREGISTERED, events);
       auto & infos = m_registry[GetRegistryKey(*info)];
       infos.erase(std::remove(infos.begin(), infos.end(), info), infos.end());
+      ++m_registryRevision;
       return true;
     }
 
@@ -359,5 +369,6 @@ private:
 
   CacheT m_cache;
   size_t const m_cacheSize;
+  std::atomic<uint64_t> m_registryRevision{0};
 };
 }  // namespace ds

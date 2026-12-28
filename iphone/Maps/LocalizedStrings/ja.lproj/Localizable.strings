@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "不要データを削除してください";
-"editor_profile_changes" = "確認された変更";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "変更セット";
 "editor_focus_map_on_location" = "地図をドラッグして、場所や企業の場所に十字を配置します。";
 "editor_edit_place_title" = "編集中";
 "editor_add_place_title" = "追加中";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "営業時間を追加";
 "password_8_chars_min" = "パスワード(最低8文字)";
 "invalid_username_or_password" = "ユーザー名またはパスワードが無効です。";
-"osm_account" = "OSMアカウント";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "最終更新";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "OpenStreetMap にログインできませんでした。もう一度お試しください。";
+"osm_account" = "OSMアカウント";
 "thank_you" = "ありがとうございます";
 "place_name" = "場所の名前";
 "phone" = "電話";
@@ -894,14 +896,8 @@
 "downloader_process" = "%@ をダウンロードしています…";
 "downloader_applying" = "%@ を適用中です…";
 "bookmarks_error_title_list_name_too_long" = "この名前は長すぎます";
-"bookmarks_detect_title" = "新しいファイルが検出されました";
-"button_convert" = "変換";
-"bookmarks_convert_error_title" = "エラー";
-"bookmarks_convert_error_message" = "一部のファイルは変換されませんでした。";
-"title_error_downloading_bookmarks" = "エラーが発生しました";
 "popular_place" = "人気";
 "hide_from_map" = "マップから隠す";
-"tags_loading_error_subtitle" = "タグのロード中にエラーが起きました発生しました。もう一度やり直してください";
 "trip_start" = "出発";
 "pick_destination" = "目的地";
 "search_results" = "検索結果";

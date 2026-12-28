@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Suprimiu les dades no necessàries";
-"editor_profile_changes" = "Canvis verificats";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Conjunts de canvis";
 "editor_focus_map_on_location" = "Arrossegueu el mapa per col·locar la creu a la ubicació del lloc o de l'empresa.";
 "editor_edit_place_title" = "Edició";
 "editor_add_place_title" = "Addició";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Afegeix horari d'obertura";
 "password_8_chars_min" = "Contrasenya (mínim 8 caràcters)";
 "invalid_username_or_password" = "Nom d'usuari o contrasenya no vàlids.";
-"osm_account" = "Compte OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Última pujada";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "No s’ha pogut iniciar la sessió a OpenStreetMap. Torna-ho a provar.";
+"osm_account" = "Compte OSM";
 "thank_you" = "Gràcies";
 "place_name" = "Nom del lloc";
 "phone" = "Telèfon";
@@ -894,14 +896,8 @@
 "downloader_process" = "S’està baixant %@…";
 "downloader_applying" = "S’està aplicant %@…";
 "bookmarks_error_title_list_name_too_long" = "Aquest nom és massa llarg";
-"bookmarks_detect_title" = "S’han detectat fitxers nous";
-"button_convert" = "Converteix";
-"bookmarks_convert_error_title" = "Error";
-"bookmarks_convert_error_message" = "Alguns fitxers no s'han convertit.";
-"title_error_downloading_bookmarks" = "S’ha produït un error";
 "popular_place" = "Popular";
 "hide_from_map" = "Amaga-ho en el mapa";
-"tags_loading_error_subtitle" = "S'ha produït un error en carregar les etiquetes, torneu-ho a intentar";
 "trip_start" = "Som-hi";
 "pick_destination" = "Destinació";
 "search_results" = "Resultats de cerca";

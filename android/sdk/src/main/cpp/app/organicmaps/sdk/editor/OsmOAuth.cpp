@@ -1,34 +1,11 @@
 #include <jni.h>
 
-#include "app/organicmaps/sdk/Framework.hpp"
 #include "app/organicmaps/sdk/core/jni_helper.hpp"
 
 #include "base/logging.hpp"
-#include "base/string_utils.hpp"
-#include "base/timer.hpp"
 
 #include "editor/osm_auth.hpp"
 #include "editor/server_api.hpp"
-
-namespace
-{
-bool LoadOsmUserPreferences(std::string const & oauthToken, osm::UserPreferences & outPrefs)
-{
-  using namespace osm;
-
-  try
-  {
-    ServerApi06 const api(OsmOAuth::ServerAuth(oauthToken));
-    outPrefs = api.GetUserPreferences();
-    return true;
-  }
-  catch (std::exception const & ex)
-  {
-    LOG(LWARNING, ("Can't load user preferences from server: ", ex.what()));
-  }
-  return false;
-}
-}  // namespace
 
 extern "C"
 {
@@ -38,36 +15,37 @@ JNIEXPORT jstring Java_app_organicmaps_sdk_editor_OsmOAuth_nativeGetOAuth2Url(JN
   return jni::ToJavaString(env, auth.BuildOAuth2Url());
 }
 
-// Attempts to authenticate with login and password, returns true on success or false on failure
-JNIEXPORT jboolean Java_app_organicmaps_sdk_editor_OsmOAuth_nativeAuthWithPassword(JNIEnv * env, jclass clazz,
-                                                                                   jstring login, jstring password,
-                                                                                   jobjectArray result)
+// Do not log or forward exception text. It can contain redirects and full server responses.
+JNIEXPORT jint Java_app_organicmaps_sdk_editor_OsmOAuth_nativeAuthWithPassword(JNIEnv * env, jclass, jstring login,
+                                                                               jstring password, jobjectArray outToken)
 {
+  // Matches OsmOAuth.AUTH_*.
+  enum Result
+  {
+    Success,
+    InvalidCredentials,
+    NetworkError,
+    Failure
+  };
   auto auth = osm::OsmOAuth::ServerAuth();
-
-  using jni::ToJavaString, jni::ToNativeString;
   try
   {
-    if (auth.AuthorizePassword(ToNativeString(env, login), ToNativeString(env, password)))
-    {
-      env->SetObjectArrayElement(result, 0, ToJavaString(env, auth.GetAuthToken()));
-      if (env->ExceptionCheck())
-        return JNI_FALSE;
-      return JNI_TRUE;
-    }
-    LOG(LWARNING, ("nativeAuthWithPassword: invalid login or password."));
-    env->SetObjectArrayElement(result, 0, ToJavaString(env, "Invalid login or password"));
-    if (env->ExceptionCheck())
-      return JNI_FALSE;
+    if (!auth.AuthorizePassword(jni::ToNativeString(env, login), jni::ToNativeString(env, password)))
+      return InvalidCredentials;
+    if (auth.GetAuthToken().empty())
+      return Failure;
+    env->SetObjectArrayElement(outToken, 0, jni::ToJavaString(env, auth.GetAuthToken()));
+    return Success;
   }
-  catch (std::exception const & ex)
+  catch (osm::OsmOAuth::NetworkError const &)
   {
-    LOG(LWARNING, ("nativeAuthWithPassword error ", ex.what()));
-    env->SetObjectArrayElement(result, 0, ToJavaString(env, ex.what()));
-    if (env->ExceptionCheck())
-      return JNI_FALSE;
+    return NetworkError;
   }
-  return JNI_FALSE;
+  catch (std::exception const &)
+  {
+    LOG(LWARNING, ("OpenStreetMap password sign-in failed"));
+    return Failure;
+  }
 }
 
 JNIEXPORT jstring Java_app_organicmaps_sdk_editor_OsmOAuth_nativeAuthWithOAuth2Code(JNIEnv * env, jclass,
@@ -76,46 +54,36 @@ JNIEXPORT jstring Java_app_organicmaps_sdk_editor_OsmOAuth_nativeAuthWithOAuth2C
   auto auth = osm::OsmOAuth::ServerAuth();
   try
   {
-    auto token = auth.FinishAuthorization(jni::ToNativeString(env, oauth2code));
+    auto const token = auth.FinishAuthorization(jni::ToNativeString(env, oauth2code));
     if (!token.empty())
-    {
-      auth.SetAuthToken(token);
       return jni::ToJavaString(env, token);
-    }
-    LOG(LWARNING, ("nativeAuthWithOAuth2Code: invalid OAuth2 code", oauth2code));
   }
-  catch (std::exception const & ex)
+  catch (osm::OsmOAuth::OsmOAuthException const &)
   {
-    LOG(LWARNING, ("nativeAuthWithOAuth2Code error ", ex.what()));
+    LOG(LWARNING, ("OpenStreetMap sign-in failed"));
   }
   return nullptr;
 }
 
-JNIEXPORT jstring Java_app_organicmaps_sdk_editor_OsmOAuth_nativeGetOsmUsername(JNIEnv * env, jclass,
-                                                                                jstring oauthToken)
+JNIEXPORT jobject Java_app_organicmaps_sdk_editor_OsmOAuth_nativeGetOsmProfile(JNIEnv * env, jclass, jstring token)
 {
   osm::UserPreferences prefs;
-  if (LoadOsmUserPreferences(jni::ToNativeString(env, oauthToken), prefs))
-    return jni::ToJavaString(env, prefs.m_displayName);
-  return nullptr;
-}
+  try
+  {
+    auto const auth = osm::OsmOAuth::ServerAuth(jni::ToNativeString(env, token));
+    prefs = osm::ServerApi06(auth).GetUserPreferences();
+  }
+  catch (std::exception const &)
+  {
+    // A parse error can include the user's full profile.
+    LOG(LWARNING, ("Cannot load the OpenStreetMap profile"));
+    return nullptr;
+  }
 
-JNIEXPORT jint Java_app_organicmaps_sdk_editor_OsmOAuth_nativeGetOsmChangesetsCount(JNIEnv * env, jclass,
-                                                                                    jstring oauthToken)
-{
-  osm::UserPreferences prefs;
-  if (LoadOsmUserPreferences(jni::ToNativeString(env, oauthToken), prefs))
-    return prefs.m_changesets;
-  return -1;
-}
-
-JNIEXPORT jstring Java_app_organicmaps_sdk_editor_OsmOAuth_nativeGetOsmProfilePictureUrl(JNIEnv * env, jclass,
-                                                                                         jstring oauthToken)
-{
-  osm::UserPreferences prefs;
-  if (LoadOsmUserPreferences(jni::ToNativeString(env, oauthToken), prefs))
-    return jni::ToJavaString(env, prefs.m_imageUrl);
-  return nullptr;
+  static auto const profileClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/editor/OsmOAuth$Profile");
+  static auto const ctor = jni::GetConstructorID(env, profileClass, "(Ljava/lang/String;I)V");
+  return env->NewObject(profileClass, ctor, jni::ToJavaStringWithSupplementalCharsFix(env, prefs.m_displayName),
+                        static_cast<jint>(prefs.m_changesets));
 }
 
 JNIEXPORT jstring Java_app_organicmaps_sdk_editor_OsmOAuth_nativeGetHistoryUrl(JNIEnv * env, jclass, jstring user)

@@ -542,7 +542,6 @@ UNIT_TEST(TurnPenalty_UnequalBorderTwinPartOfSegment)
       return m_inner.HeuristicCostEstimate(a, b);
     }
     RouteWeight CalcSegmentWeight(Segment const & s, Purpose p) override { return m_inner.CalcSegmentWeight(s, p); }
-    RouteWeight CalcLeapWeight(ms::LatLon const &, ms::LatLon const &, NumMwmId) const override { UNREACHABLE(); }
     RouteWeight CalcOffroadWeight(ms::LatLon const & a, ms::LatLon const & b, Purpose p) const override
     {
       return m_inner.CalcOffroadWeight(a, b, p);

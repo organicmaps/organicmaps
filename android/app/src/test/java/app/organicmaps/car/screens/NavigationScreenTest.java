@@ -7,7 +7,8 @@ import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import androidx.car.app.navigation.model.Destination;
-import app.organicmaps.routing.RoutePointLabels;
+import app.organicmaps.routing.R;
+import app.organicmaps.routing.TrackDestination;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.routing.FollowedTrackInfo;
 import app.organicmaps.sdk.routing.RoutingInfo;
@@ -58,16 +59,12 @@ public class NavigationScreenTest
   }
 
   @Test
-  public void trackEndpointLabelMatchesThePhonePlanner()
+  public void trackDestinationReflectsDirectionAndGaps()
   {
-    for (final boolean reversed : new boolean[] {false, true})
-    {
-      for (final boolean endsAtGap : new boolean[] {false, true})
-      {
-        final FollowedTrackInfo track = track(reversed, endsAtGap);
-        assertEquals(RoutePointLabels.trackDestination(track), NavigationScreen.getTrackEndpointLabel(track));
-      }
-    }
+    assertEquals(R.string.navigate_track_finish, TrackDestination.getLabel(track(false, false)));
+    assertEquals(R.string.navigate_track_start, TrackDestination.getLabel(track(true, false)));
+    assertEquals(R.string.navigate_track_section_finish, TrackDestination.getLabel(track(false, true)));
+    assertEquals(R.string.navigate_track_section_start, TrackDestination.getLabel(track(true, true)));
   }
 
   @Test
@@ -76,7 +73,7 @@ public class NavigationScreenTest
     final FollowedTrackInfo track = track(true, false);
     when(track.getName()).thenReturn("My Ride");
     final Context context = mock(Context.class);
-    when(context.getString(NavigationScreen.getTrackEndpointLabel(track))).thenReturn("Track Start");
+    when(context.getString(R.string.navigate_track_start)).thenReturn("Track Start");
 
     final Destination destination = NavigationScreen.createTrackDestination(context, track);
     assertEquals("Track Start", destination.getName().toString());

@@ -120,8 +120,6 @@
     <string name="category_hotel">Hótel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Skoðunarverðir staðir</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Skemmtun</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Hraðbanki</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Lögreglustöð</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Endurvinnsla</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Vatn</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Aðstaða fyrir húsbíla</string>
 
@@ -434,7 +430,8 @@
     <string name="downloader_no_space_title">Ekki nægilegt pláss</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Eyddu öllum ónauðsynlegum gögnum</string>
-    <string name="editor_profile_changes">Staðfestar breytingar</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Breytingarsett</string>
     <string name="editor_focus_map_on_location">Dragðu kortið þannig að krossinn lendi á staðnum eða fyrirtækinu.</string>
     <string name="editor_edit_place_title">Breytingar</string>
     <string name="editor_add_place_title">Bæti við</string>
@@ -476,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Þú hefur ekki sótt nein kort</string>
     <string name="downloader_no_downloaded_maps_message">Sæktu landakort til að leita og rata um án nettengingar.</string>
     <string name="current_location_unknown_error_title">Fyrirliggjandi staðsetning er óþekkt.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/klst</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mí/klst</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">klst</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">mín</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">sek</string>
     <string name="placepage_more_button">Meira</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Breyta bókamerki</string>
@@ -669,15 +658,6 @@
     <string name="avoid_motorways">Forðast hraðbrautir</string>
     <string name="unable_to_calc_alert_title">Tókst ekki að reikna leið</string>
     <string name="unable_to_calc_alert_subtitle">Leið fannst ekki. Það gæti stafað af stillingum þínum fyrir leiðagerð eða ófullkomnum gögnum í OpenStreetMap. Breyttu stillingum þínum fyrir leiðagerð og prófaðu aftur.</string>
-    <string name="toll_road">Vegur með gjaldskyldu</string>
-    <string name="unpaved_road">Óbundið slitlag</string>
-    <string name="ferry_crossing">Þverun með ferju</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Stigar</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Hlið</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Bómuhlið</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Já</string>
     <!-- A generic "No" button in dialogs -->
@@ -706,12 +686,6 @@
     <string name="by_date">Eftir dagsetningu</string>
     <!-- Android -->
     <string name="by_name">Eftir nafni</string>
-    <string name="week_ago_sorttype">Fyrir viku síðan</string>
-    <string name="month_ago_sorttype">Fyrir mánuði síðan</string>
-    <string name="moremonth_ago_sorttype">Fyrir meira en mánuði síðan</string>
-    <string name="moreyear_ago_sorttype">Fyrir meira en ári síðan</string>
-    <string name="near_me_sorttype">Nálægt mér</string>
-    <string name="others_sorttype">Annað</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Ómögulegt að hefja leiðsögn. Vinsamlegast reyndu aftur.</string>
     <!-- Failed planning route message in navigation view -->
@@ -722,26 +696,14 @@
     <string name="opens_dayoftheweek_at">Opnar %1$s kl. %2$s</string>
     <string name="opens_at">Opnar %s</string>
     <string name="closes_at">Lokar %s</string>
+    <string name="invalid_username_or_password">Rangt notandanafn eða lykilorð.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Ekki var hægt að skrá sig inn á OpenStreetMap. Vinsamlegast reyndu aftur.</string>
     <string name="editor_add_select_category_all_subtitle">Allir flokkar</string>
     <string name="placepage_replace_stop">Skipta út stoppi</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Matur</string>
-    <string name="tourist_places">Skoðunarverðir staðir</string>
-    <string name="museums">Söfn</string>
-    <string name="parks">Almenningsgarðar</string>
-    <string name="swim_places">Sund</string>
-    <string name="mountains">Fjöll</string>
-    <string name="animals">Dýr</string>
-    <string name="hotels">Hótel</string>
-    <string name="buildings">Byggingar</string>
-    <string name="money">Peningar</string>
-    <string name="shops">Verslanir</string>
-    <string name="parkings">Bílastæði</string>
-    <string name="fuel_places">Bensínstöðvar</string>
-    <string name="medicine">Lækningar</string>
     <string name="search_in_the_list">Leita í listanum</string>
-    <string name="religious_places">Trúarlegir staðir</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Velja</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -975,14 +937,6 @@
     <string name="navigate_track">Leiðsögn</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Valinn punktur</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Upphaf kafla</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Lok kafla</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Upphaf ferils</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Endir ferils</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">Enginn ferill er eftir í þessa átt. Veldu annan punkt.</string>
 </resources>

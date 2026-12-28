@@ -1,4 +1,13 @@
 extension UITableView {
+  func revealAndHighlightRow(at indexPath: IndexPath) {
+    let visibleRect = bounds.inset(by: adjustedContentInset)
+    if !visibleRect.contains(rectForRow(at: indexPath)) {
+      scrollToRow(at: indexPath, at: .middle, animated: false)
+      layoutIfNeeded()
+    }
+    cellForRow(at: indexPath)?.highlight()
+  }
+
   @objc func registerNib(cellClass: AnyClass) {
     register(UINib(cellClass), forCellReuseIdentifier: toString(cellClass))
   }

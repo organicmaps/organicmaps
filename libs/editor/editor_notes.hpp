@@ -1,11 +1,11 @@
 #pragma once
 
-#include "editor/osm_auth.hpp"
-
 #include "geometry/latlon.hpp"
 
 #include "base/macros.hpp"
 
+#include <cstdint>
+#include <functional>
 #include <list>
 #include <mutex>
 #include <string>
@@ -33,9 +33,8 @@ public:
 
   void CreateNote(ms::LatLon const & latLon, std::string const & text);
 
-  /// Uploads notes to the server in a separate thread.
-  /// Called on main thread from system event.
-  void Upload(osm::OsmOAuth const & auth);
+  /// Returns whether any note was posted. Keep rejected notes and propagate connection failures.
+  bool Upload(std::function<uint64_t(Note const &)> const & post);
 
   std::list<Note> const & GetNotesForTests() const { return m_notes; }
 
@@ -51,8 +50,6 @@ private:
   std::list<Note> m_notes;
 
   uint32_t m_uploadedNotesCount = 0;
-
-  std::atomic<bool> m_isUploadingNow = false;
 
   DISALLOW_COPY_AND_MOVE(Notes);
 };

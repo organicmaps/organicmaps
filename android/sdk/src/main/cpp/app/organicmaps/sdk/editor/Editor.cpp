@@ -125,11 +125,6 @@ JNIEXPORT void Java_app_organicmaps_sdk_editor_Editor_nativeSetMetadata(JNIEnv *
   g_editableMapObject.SetMetadata(metaID, jni::ToNativeString(env, value));
 }
 
-JNIEXPORT jint Java_app_organicmaps_sdk_editor_Editor_nativeGetStars(JNIEnv * env, jclass)
-{
-  return g_editableMapObject.GetStars();
-}
-
 JNIEXPORT jint Java_app_organicmaps_sdk_editor_Editor_nativeGetMaxEditableBuildingLevels(JNIEnv *, jclass)
 {
   return osm::EditableMapObject::kMaximumLevelsEditableByUsers;
@@ -467,16 +462,6 @@ JNIEXPORT void Java_app_organicmaps_sdk_editor_Editor_nativeSetSelectedCuisines(
 JNIEXPORT jstring Java_app_organicmaps_sdk_editor_Editor_nativeGetFormattedCuisine(JNIEnv * env, jclass clazz)
 {
   return jni::ToJavaString(env, g_editableMapObject.FormatCuisines());
-}
-
-JNIEXPORT jstring Java_app_organicmaps_sdk_editor_Editor_nativeGetMwmName(JNIEnv * env, jclass clazz)
-{
-  return jni::ToJavaString(env, g_editableMapObject.GetID().GetMwmName());
-}
-
-JNIEXPORT jlong Java_app_organicmaps_sdk_editor_Editor_nativeGetMwmVersion(JNIEnv * env, jclass clazz)
-{
-  return g_editableMapObject.GetID().GetMwmVersion();
 }
 
 // static boolean nativeIsHouseValid(String houseNumber);

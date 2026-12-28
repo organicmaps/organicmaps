@@ -160,14 +160,14 @@ private:
     bool m_isFerry;
   };
 
-  PenaltyData GetRoadPenaltyData(Segment const & segment) const;
+  static PenaltyData GetRoadPenaltyData(RoadGeometry const & road);
 
   /// \brief Calculates penalties for moving from |u| to |v|.
   /// \param |prevWeight| uses for fetching access:conditional. In fact it is time when user
   /// will be at |u|. This time is based on start time of route building and weight of calculated
   /// path until |u|.
   RouteWeight GetPenalties(EdgeEstimator::Purpose purpose, Segment const & u, Segment const & v,
-                           std::optional<RouteWeight> const & prevWeight) const;
+                           PenaltyData toPenaltyData, std::optional<RouteWeight> const & prevWeight) const;
   /// \returns true if |v| of another feature turns from |u|, rather than continues it straight.
   bool IsTurn(Segment const & u, Segment const & v) const;
 

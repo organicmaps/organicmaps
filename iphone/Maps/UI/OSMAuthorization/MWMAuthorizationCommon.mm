@@ -1,9 +1,12 @@
 #import "MWMAuthorizationCommon.h"
 #import "MWMNetworkPolicy+UI.h"
-#import "UIButton+RuntimeAttributes.h"
+#import "MWMSettings.h"
 
+#include "base/assert.hpp"
 #include "base/logging.hpp"
 #include "editor/server_api.hpp"
+
+NSNotificationName const MWMOSMUserProfileDidChangeNotification = @"MWMOSMUserProfileDidChange";
 
 namespace osm_auth_ios
 {
@@ -15,41 +18,107 @@ NSString * const kOSMAuthToken = @"OSMAuthToken";
 NSString * const kOSMUserName = @"UDOsmUserName";
 NSString * const kOSMChangesetsCount = @"OSMUserChangesetsCount";
 
-BOOL LoadOsmUserPreferences(osm::UserPreferences & prefs)
+// Only the latest browser callback may finish sign-in. Credential changes invalidate it on main.
+static std::string g_pendingCode;
+
+using LoadPreferences = osm::UserPreferences (^)(NSString *);
+
+static LoadPreferences const kLoadOSMPreferences =
+    ^(NSString * token) { return osm::ServerApi06(osm::OsmOAuth::ServerAuth(token.UTF8String)).GetUserPreferences(); };
+
+void RefreshOSMUserProfile(NSUserDefaults * defaults, MWMNetworkPolicy * policy, LoadPreferences load)
 {
-  __block BOOL success = false;
-  dispatch_sync(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
-    try
-    {
-      osm::ServerApi06 const api{osm::OsmOAuth::ServerAuth(AuthorizationGetCredentials())};
-      prefs = api.GetUserPreferences();
-      success = true;
-    }
-    catch (std::exception const & ex)
-    {
-      LOG(LWARNING, ("Can't load user preferences from OSM server:", ex.what()));
-    }
-  });
-  return success;
+  NSString * token = [defaults stringForKey:kOSMAuthToken];
+  if (!token.length)
+    return;
+
+  // Serialize refreshes so a slow request cannot overwrite a more recent count.
+  static dispatch_queue_t const queue = dispatch_queue_create("app.organicmaps.osm-profile", DISPATCH_QUEUE_SERIAL);
+  MWMBoolBlock refresh = ^(BOOL permitted) {
+    if (!permitted)
+      return;
+
+    dispatch_async(queue, ^{
+      if (![token isEqualToString:[defaults stringForKey:kOSMAuthToken]])
+        return;
+      try
+      {
+        auto const preferences = load(token);
+        dispatch_async(dispatch_get_main_queue(), ^{
+          if (![token isEqualToString:[defaults stringForKey:kOSMAuthToken]])
+            return;
+          [defaults setObject:@(preferences.m_displayName.c_str()) forKey:kOSMUserName];
+          [defaults setInteger:preferences.m_changesets forKey:kOSMChangesetsCount];
+          [NSNotificationCenter.defaultCenter postNotificationName:MWMOSMUserProfileDidChangeNotification
+                                                            object:defaults];
+        });
+      }
+      catch (std::exception const &)
+      {
+        // The exception can include the user's full profile.
+        LOG(LWARNING, ("Can't load user preferences from OSM server"));
+      }
+    });
+  };
+
+  if (policy)
+    [policy callOnlineApi:refresh];
+  else
+    refresh(YES);  // Part of the online sign-in flow.
+}
+
+void RefreshOSMUserProfile()
+{
+  RefreshOSMUserProfile(NSUserDefaults.standardUserDefaults, MWMNetworkPolicy.sharedPolicy, kLoadOSMPreferences);
 }
 
 void AuthorizationStoreCredentials(std::string const & oauthToken)
 {
+  ASSERT(NSThread.isMainThread, ());
+  g_pendingCode.clear();
   NSUserDefaults * ud = NSUserDefaults.standardUserDefaults;
   [ud setObject:@(oauthToken.c_str()) forKey:kOSMAuthToken];
-  osm::UserPreferences prefs;
-  if (LoadOsmUserPreferences(prefs))
-  {
-    [ud setObject:@(prefs.m_displayName.c_str()) forKey:kOSMUserName];
-    // To also see # of edits when offline.
-    [ud setInteger:prefs.m_changesets forKey:kOSMChangesetsCount];
-  }
+  [ud removeObjectForKey:kOSMUserName];
+  [ud removeObjectForKey:kOSMChangesetsCount];
+  // The profile can be reopened while the sign-in request is in flight.
+  [NSNotificationCenter.defaultCenter postNotificationName:MWMOSMUserProfileDidChangeNotification object:ud];
+  RefreshOSMUserProfile(ud, nil, kLoadOSMPreferences);
 }
 
-void AuthorizationStoreCredentialsWithOauth2Code(std::string const & oauth2code)
+void ExchangeOAuth2Code(std::string code, std::string (^exchange)(std::string const &), void (^completion)(BOOL))
 {
-  std::string const oauth2token = osm::OsmOAuth::ServerAuth().FinishAuthorization(oauth2code);
-  AuthorizationStoreCredentials(oauth2token);
+  ASSERT(NSThread.isMainThread, ());
+  if (g_pendingCode == code)
+    return;
+  g_pendingCode = code;
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    std::string token;
+    try
+    {
+      token = exchange(code);
+    }
+    catch (osm::OsmOAuth::OsmOAuthException const &)
+    {
+      // The exception can contain the server response.
+      LOG(LWARNING, ("OpenStreetMap sign-in failed"));
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (code != g_pendingCode)
+        return;
+      if (token.empty())
+        g_pendingCode.clear();
+      else
+        AuthorizationStoreCredentials(token);
+      completion(!token.empty());
+    });
+  });
+}
+
+void AuthorizationStoreCredentialsWithOauth2Code(std::string code, void (^completion)(BOOL))
+{
+  ExchangeOAuth2Code(std::move(code),
+                     ^(std::string const & value) { return osm::OsmOAuth::ServerAuth().FinishAuthorization(value); },
+                     completion);
 }
 
 BOOL AuthorizationHaveOAuth1Credentials()
@@ -76,6 +145,8 @@ BOOL AuthorizationHaveCredentials()
 
 void AuthorizationClearCredentials()
 {
+  ASSERT(NSThread.isMainThread, ());
+  g_pendingCode.clear();
   NSUserDefaults * ud = NSUserDefaults.standardUserDefaults;
   [ud removeObjectForKey:kOSMAuthToken];
   [ud removeObjectForKey:kOSMRequestToken];
@@ -84,7 +155,7 @@ void AuthorizationClearCredentials()
   [ud removeObjectForKey:kOSMChangesetsCount];
 }
 
-std::string const AuthorizationGetCredentials()
+std::string AuthorizationGetCredentials()
 {
   NSUserDefaults * ud = NSUserDefaults.standardUserDefaults;
   NSString * oauthToken = [ud stringForKey:kOSMAuthToken];
@@ -109,22 +180,9 @@ NSString * OSMUserName()
   return [NSUserDefaults.standardUserDefaults stringForKey:kOSMUserName];
 }
 
-NSInteger OSMUserChangesetsCount()
+NSNumber * OSMUserChangesetsCount()
 {
-  __block NSInteger count = -1;
-  [[MWMNetworkPolicy sharedPolicy] callOnlineApi:^(BOOL permitted) {
-    if (permitted)
-      if (osm::UserPreferences prefs; YES == LoadOsmUserPreferences(prefs))
-        count = prefs.m_changesets;
-  }];
-
-  NSUserDefaults * ud = NSUserDefaults.standardUserDefaults;
-  if (count >= 0)
-  {
-    [ud setInteger:count forKey:kOSMChangesetsCount];
-    return count;
-  }
-  return [ud integerForKey:kOSMChangesetsCount];
+  return [NSUserDefaults.standardUserDefaults objectForKey:kOSMChangesetsCount];
 }
 
 }  // namespace osm_auth_ios

@@ -22,6 +22,7 @@ import android.widget.TextView;
 import androidx.core.view.ViewCompat;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.permission.PermissionRequester;
@@ -44,6 +45,7 @@ import app.organicmaps.sdk.routing.ResultCodes;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingController;
+import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.routing.RoutingListener;
 import app.organicmaps.widget.placepage.ElevationProfileChart;
 import app.organicmaps.widget.placepage.PlacePageButtons;
@@ -216,13 +218,21 @@ public class RoutingControllerRecoveryTest
   {
     onMain(() -> {
       saveRouteWithStop();
-      mContainer = new RoutingController.Container() {};
+      final List<String> rows = new ArrayList<>();
+      mContainer = new RoutingController.Container() {
+        @Override
+        public void onRoutePointsChanged()
+        {
+          for (RouteMarkData point : Framework.nativeGetRoutePoints())
+            rows.add(point.mTitle);
+        }
+      };
       mController.attach(mContainer);
       mController.prepare(point("New start", 3), point("New finish", 3), Router.Ruler);
       assertTrue(mController.isPlanning());
       assertEquals(RoutingController.BuildState.NONE, mController.getBuildState());
       assertEquals(Router.Ruler, mController.getLastRouterType());
-      assertEquals(2, Framework.nativeGetRoutePoints().length);
+      assertEquals(List.of("New start", "New finish"), rows);
       assertFalse(Framework.nativeHasSavedRoutePoints());
     });
   }
@@ -320,9 +330,16 @@ public class RoutingControllerRecoveryTest
   {
     try (ImportedTrack track = new ImportedTrack())
     {
+      final List<String> rows = new ArrayList<>();
       onMain(() -> {
         final List<String> events = new ArrayList<>();
         mContainer = new RoutingController.Container() {
+          @Override
+          public void onRoutePointsChanged()
+          {
+            rows.add(mController.getFollowedTrackInfo().getName());
+          }
+
           @Override
           public void showRoutePlan(boolean show)
           {
@@ -345,6 +362,9 @@ public class RoutingControllerRecoveryTest
         assertEquals(FollowTrackResult.Ok, mController.navigateTrack(track.id));
         assertEquals(List.of("plan true", "progress 0", "planning started"), events);
       });
+      await("Track preview did not finish building", mController::isBuilt);
+      // The selected router is still Ruler, but this result belongs to a track preview.
+      onMain(() -> assertEquals(List.of("Trail 🏔"), rows));
     }
   }
 
@@ -363,6 +383,45 @@ public class RoutingControllerRecoveryTest
         final RouteMarkData[] points = Framework.nativeGetRoutePoints();
         assertEquals("Finish", points[0].mTitle);
         assertEquals("Start", points[1].mTitle);
+      });
+    }
+  }
+
+  @Test
+  public void rulerMapTapMovesFinishAndAllowsDeletingThePreviousFinish() throws Exception
+  {
+    try (ActivityScenario<MwmActivity> scenario = launchMap())
+    {
+      onMain(() -> mController.prepare(point("Start", 1), point("Middle", 2), Router.Ruler));
+      await("Initial ruler build", mController::isBuilt);
+      final AtomicReference<RoutingInfo> initial = new AtomicReference<>();
+      final AtomicReference<RecyclerView> list = new AtomicReference<>();
+      scenario.onActivity(activity -> {
+        initial.set(mController.getCachedRoutingInfo());
+        mController.setRouteSaved();
+        list.set(activity.findViewById(R.id.manage_route_list));
+        final View map = activity.findViewById(R.id.map);
+        Map.onClick(map.getWidth() * 0.30f, map.getHeight() * 0.32f);
+      });
+      await("Ruler extension",
+            () -> mController.getCachedRoutingInfo() != initial.get() && Framework.nativeGetRoutePoints().length == 3);
+      scenario.onActivity(activity -> {
+        final View sheet = activity.findViewById(R.id.routing_sheet_frame);
+        BottomSheetBehavior.from(sheet).setState(BottomSheetBehavior.STATE_EXPANDED);
+      });
+      // The first row is the ruler summary.
+      await("Middle point", () -> list.get().findViewHolderForAdapterPosition(2) != null);
+      scenario.onActivity(activity -> {
+        assertFalse(mController.isRouteSaved());
+        assertTrue(activity.findViewById(R.id.btn__save).isEnabled());
+        final RouteMarkData finish = Framework.nativeGetRoutePoints()[2];
+        final View middle = list.get().findViewHolderForAdapterPosition(2).itemView;
+        assertEquals("Middle", ((TextView) middle.findViewById(R.id.title)).getText().toString());
+        assertTrue(middle.findViewById(R.id.delete_icon).performClick());
+        final RouteMarkData[] points = Framework.nativeGetRoutePoints();
+        assertEquals(2, points.length);
+        assertEquals(finish.mLat, points[1].mLat, 1e-6);
+        assertEquals(finish.mLon, points[1].mLon, 1e-6);
       });
     }
   }
@@ -473,7 +532,8 @@ public class RoutingControllerRecoveryTest
         final View reverse = activity.findViewById(R.id.reverse_route_btn);
         assertTrue(reverse.isShown());
         assertFalse(reverse.isEnabled());
-        assertEquals(activity.getString(R.string.navigate_track_finish), ViewCompat.getStateDescription(reverse));
+        assertEquals(activity.getString(app.organicmaps.routing.R.string.navigate_track_finish),
+                     ViewCompat.getStateDescription(reverse));
         assertEquals(FollowTrackResult.NoRemainingGeometry, mController.reverseFollowedTrack());
         assertTrue(mController.isPlanning());
         assertTrue(mController.isBuilt());
@@ -494,7 +554,8 @@ public class RoutingControllerRecoveryTest
       scenario.onActivity(activity -> {
         final View reverse = activity.findViewById(R.id.reverse_route_btn);
         assertTrue(reverse.isEnabled());
-        assertEquals(activity.getString(R.string.navigate_track_start), ViewCompat.getStateDescription(reverse));
+        assertEquals(activity.getString(app.organicmaps.routing.R.string.navigate_track_start),
+                     ViewCompat.getStateDescription(reverse));
         assertEquals(400.0, mController.getFollowedTrackInfo().getEntryDistanceMeters(), 0.0);
       });
     }

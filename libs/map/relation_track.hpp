@@ -1,6 +1,6 @@
 #pragma once
 
-#include "drape_frontend/selection_info.hpp"
+#include "drape_frontend/transit_info.hpp"
 
 #include "kml/type_utils.hpp"
 
@@ -84,18 +84,14 @@ public:
   };
 
 public:
+  /// Build and BuildTransitInfo use the country getter to include members from neighboring maps.
   RelationTrackBuilder(DataSource const & dataSource, FeatureID const & fid,
-                       storage::CountryInfoGetter const * infoGetter = nullptr);
+                       storage::CountryInfoGetter const * infoGetter);
 
   /// Builds relation track candidates metadata.
   void ForEachMetadata(std::function<void(Metadata &&)> const & fn, df::RelationsDrawSettings const & sett);
   /// Builds full relation track geometry.
   std::optional<Data> Build(RelationID const & relationId);
-
-  /// Builds a SelectionInfo (ordered polylines + color) for a specific relation (by @p relID),
-  /// using MergeOrdered — suitable for public-transport routes where way ordering is meaningful.
-  /// Feeds the selection-line render path (DrapeEngine::SetSelectionLines).
-  std::optional<df::SelectionInfo> BuildSelectionInfo(uint32_t relID);
 
   /// Builds a full TransitInfo (ordered polylines + stops with names + color)
   /// from a specific relation (by @p relID). Suitable for the relation-transit render path.
@@ -125,5 +121,5 @@ private:
 
   DataSource const & m_dataSource;
   FeatureID m_fid;
-  storage::CountryInfoGetter const * m_infoGetter = nullptr;
+  storage::CountryInfoGetter const * m_infoGetter;
 };

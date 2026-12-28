@@ -54,16 +54,10 @@ struct PoiSymbolViewParams : CommonOverlayViewParams
   std::string m_symbolName;
   uint32_t m_extendingSize = 0;
   float m_posZ = 0;
-  bool m_hasArea = false;
   bool m_prioritized = false;
   std::string m_maskColor;
   dp::Anchor m_anchor = dp::Center;
   m2::PointF m_offset{0, 0};
-
-  // If greater then actual width of the symbol then symbol splitted at horz center and
-  // extended horizontally using texture coordinates taken at split line.
-  // If less or equal, then ignored.
-  float m_pixelWidth = 0;
 };
 
 struct AreaViewParams : CommonViewParams
@@ -103,7 +97,6 @@ struct LineViewParams : CommonViewParams
 struct TextViewParams : CommonOverlayViewParams
 {
   dp::TitleDecl m_titleDecl;
-  bool m_hasArea = false;
   bool m_createdByEditor = false;
   uint32_t m_extendingSize = 0;
   float m_posZ = 0;

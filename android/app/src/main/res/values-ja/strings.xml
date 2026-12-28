@@ -120,8 +120,6 @@
     <string name="category_hotel">ホテル</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">観光</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">エンターテイメント</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ATM</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">警察</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">リサイクル</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">水</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">RV用</string>
 
@@ -434,7 +430,8 @@
     <string name="downloader_no_space_title">十分な空き容量がありません</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">不要データを削除してください</string>
-    <string name="editor_profile_changes">確認された変更</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">変更セット</string>
     <string name="editor_focus_map_on_location">地図をドラッグして、場所や企業の場所に十字を配置します。</string>
     <string name="editor_edit_place_title">編集中</string>
     <string name="editor_add_place_title">追加中</string>
@@ -476,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">マップをダウンロードしていません</string>
     <string name="downloader_no_downloaded_maps_message">ロケーションの検索とオフラインナビゲートのためにマップをダウンロードしてください。</string>
     <string name="current_location_unknown_error_title">現在地は不明です。</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">時間</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">分</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">日</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">秒</string>
     <string name="placepage_more_button">さらに詳しく</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">ブックマークを編集</string>
@@ -664,15 +653,6 @@
     <string name="avoid_motorways">高速道路を避ける</string>
     <string name="unable_to_calc_alert_title">ルートを計算できません</string>
     <string name="unable_to_calc_alert_subtitle">ルートが計算できませんでした。 これは、経路オプションまたは不完全な OpenStreetMap データが原因である可能性があります。 経路オプションを変更して再試行してください。</string>
-    <string name="toll_road">有料道路</string>
-    <string name="unpaved_road">未舗装道路</string>
-    <string name="ferry_crossing">フェリー</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">階段</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">ゲート</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">ブームバリア</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">はい</string>
     <!-- A generic "No" button in dialogs -->
@@ -701,12 +681,6 @@
     <string name="by_date">日付で</string>
     <!-- Android -->
     <string name="by_name">名前で</string>
-    <string name="week_ago_sorttype">1週間前</string>
-    <string name="month_ago_sorttype">1ケ月前</string>
-    <string name="moremonth_ago_sorttype">1ケ月以上前</string>
-    <string name="moreyear_ago_sorttype">1年以上前</string>
-    <string name="near_me_sorttype">近隣</string>
-    <string name="others_sorttype">その他</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">ナビゲーションを開始できませんでした。もう一度お試しください。</string>
     <!-- Failed planning route message in navigation view -->
@@ -717,26 +691,14 @@
     <string name="opens_dayoftheweek_at">%1$s の %2$s から営業</string>
     <string name="opens_at">%s から営業</string>
     <string name="closes_at">%s に閉店</string>
+    <string name="invalid_username_or_password">ユーザー名またはパスワードが無効です。</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">OpenStreetMap にログインできませんでした。もう一度お試しください。</string>
     <string name="editor_add_select_category_all_subtitle">全てのカテゴリ</string>
     <string name="placepage_replace_stop">リプレースストップ</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">食べ物</string>
-    <string name="tourist_places">観光地</string>
-    <string name="museums">博物館</string>
-    <string name="parks">公園</string>
-    <string name="swim_places">水泳</string>
-    <string name="mountains">山</string>
-    <string name="animals">動物</string>
-    <string name="hotels">ホテル</string>
-    <string name="buildings">ビル</string>
-    <string name="money">お金</string>
-    <string name="shops">ショップ</string>
-    <string name="parkings">駐車場</string>
-    <string name="fuel_places">ガソリンスタンド</string>
-    <string name="medicine">医薬品</string>
     <string name="search_in_the_list">リスト内で検索</string>
-    <string name="religious_places">礼拝所</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">選択</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -967,14 +929,6 @@
     <string name="navigate_track">ナビゲーション</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">選択した地点</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">区間の始点</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">区間の終点</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">トラックの始点</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">トラックの終点</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">この方向にはトラックが残っていません。別の地点を選択してください。</string>
 </resources>

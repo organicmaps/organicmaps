@@ -44,4 +44,14 @@
     <string name="transit_not_found">Subway navigation in this region is not available yet</string>
     <string name="dialog_pedestrian_route_is_long_header">No subway route found</string>
     <string name="dialog_pedestrian_route_is_long_message">Please choose a start or end point closer to a subway station</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Section Start</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Section Finish</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Track Start</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Track Finish</string>
 </resources>

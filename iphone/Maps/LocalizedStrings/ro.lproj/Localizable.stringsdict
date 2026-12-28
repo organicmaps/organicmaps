@@ -22,23 +22,6 @@
 		</dict>
 	</dict>
 
-	<key>bookmarks_detect_message</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@value@</string>
-		<key>value</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>A fost găsit %d fișier. Îl vei vedea după conversiune.</string>
-			<key>other</key>
-			<string>Au fost găsite %d fișiere. Le vei vedea după conversiune.</string>
-		</dict>
-	</dict>
-
 <!-- Number of imported polygon areas (zones or regions) saved in a bookmark list, not their surface size. -->
 	<key>areas</key>
 	<dict>

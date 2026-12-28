@@ -13,6 +13,7 @@
 #include "base/assert.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace routing
 {
@@ -22,14 +23,6 @@ using measurement_utils::KmphToMps;
 namespace
 {
 geometry::Altitude constexpr kMountainSicknessAltitudeM = 2500;
-
-double TimeBetweenSec(ms::LatLon const & from, ms::LatLon const & to, double speedMpS)
-{
-  ASSERT_GREATER(speedMpS, 0.0, ("from:", from, "to:", to));
-
-  double const distanceM = ms::DistanceOnEarth(from, to);
-  return distanceM / speedMpS;
-}
 
 double CalcTrafficFactor(SpeedGroup speedGroup)
 {
@@ -173,13 +166,10 @@ double GetCarClimbPenalty(EdgeEstimator::Purpose, double, geometry::Altitude)
 
 // EdgeEstimator -----------------------------------------------------------------------------------
 EdgeEstimator::EdgeEstimator(double maxWeightSpeedKMpH, double distanceBiasCapSpeedKMpH,
-                             SpeedKMpH const & offroadSpeedKMpH, DataSource * /*dataSourcePtr*/,
-                             std::shared_ptr<NumMwmIds> /*numMwmIds*/)
+                             SpeedKMpH const & offroadSpeedKMpH)
   : m_maxWeightSpeedMpS(KmphToMps(maxWeightSpeedKMpH))
   , m_distanceBiasSecPerM(1.0 / KmphToMps(distanceBiasCapSpeedKMpH))
   , m_offroadSpeedKMpH(offroadSpeedKMpH)
-//, m_dataSourcePtr(dataSourcePtr)
-//, m_numMwmIds(numMwmIds)
 {
   CHECK_GREATER(distanceBiasCapSpeedKMpH, 0.0, ());
   CHECK_LESS_OR_EQUAL(distanceBiasCapSpeedKMpH, maxWeightSpeedKMpH, ());
@@ -218,64 +208,6 @@ double EdgeEstimator::CalcHeuristic(ms::LatLon const & from, ms::LatLon const & 
   return tight ? (distanceM * m_distanceBiasSecPerM) : (distanceM / m_maxWeightSpeedMpS);
 }
 
-double EdgeEstimator::ComputeDefaultLeapWeightSpeed() const
-{
-  // 1.76 factor was computed as an average ratio of escape/enter speed to max MWM speed across all MWMs.
-  // return m_maxWeightSpeedMpS / 1.76;
-
-  // By VNG: Current m_maxWeightSpeedMpS is > 120 km/h, so estimating speed was > 60km/h
-  // for start/end fake edges by straight line! I strongly believe that this is very! optimistic.
-  // Set speed to 57.5km/h (16m/s):
-  // - lower bound Russia_MoscowDesnogorsk (https://github.com/organicmaps/organicmaps/issues/1071)
-  // - upper bound RussiaSmolenskRussiaMoscowTimeTest
-  return 16.0;
-}
-
-/*
-double EdgeEstimator::LoadLeapWeightSpeed(NumMwmId mwmId)
-{
-  double leapWeightSpeed = ComputeDefaultLeapWeightSpeed();
-
-  if (m_dataSourcePtr)
-  {
-    MwmSet::MwmHandle handle =
-        m_dataSourcePtr->GetMwmHandleByCountryFile(m_numMwmIds->GetFile(mwmId));
-    if (!handle.IsAlive())
-      MYTHROW(RoutingException, ("Mwm", m_numMwmIds->GetFile(mwmId), "cannot be loaded."));
-
-    if (handle.GetInfo())
-      leapWeightSpeed = handle.GetInfo()->GetRegionData().GetLeapWeightSpeed(leapWeightSpeed);
-  }
-
-  if (leapWeightSpeed > m_maxWeightSpeedMpS)
-    leapWeightSpeed = m_maxWeightSpeedMpS;
-
-  return leapWeightSpeed;
-}
-*/
-
-double EdgeEstimator::GetLeapWeightSpeed(NumMwmId /*mwmId*/)
-{
-  double defaultSpeed = ComputeDefaultLeapWeightSpeed();
-
-  /// @todo By VNG: We don't have LEAP_SPEEDS_FILE to assign RegionData::SetLeapWeightSpeed
-  /// unique for each MWM, so this is useless now. And what about possible races here?
-  //  if (mwmId != kFakeNumMwmId)
-  //  {
-  //    auto [speedIt, inserted] = m_leapWeightSpeedMpS.emplace(mwmId, defaultSpeed);
-  //    if (inserted)
-  //      speedIt->second = LoadLeapWeightSpeed(mwmId);
-  //    return speedIt->second;
-  //  }
-
-  return defaultSpeed;
-}
-
-double EdgeEstimator::CalcLeapWeight(ms::LatLon const & from, ms::LatLon const & to, NumMwmId mwmId)
-{
-  return TimeBetweenSec(from, to, GetLeapWeightSpeed(mwmId));
-}
-
 double EdgeEstimator::GetMaxWeightSpeedMpS() const
 {
   return m_maxWeightSpeedMpS;
@@ -287,7 +219,7 @@ double EdgeEstimator::CalcOffroad(ms::LatLon const & from, ms::LatLon const & to
   if (offroadSpeedKMpH == kNotUsed)
     return 0.0;
 
-  double const time = TimeBetweenSec(from, to, KmphToMps(offroadSpeedKMpH));
+  double const time = ms::DistanceOnEarth(from, to) / KmphToMps(offroadSpeedKMpH);
   return purpose == Purpose::Weight ? time * m_transitWalkWeightFactor : time;
 }
 
@@ -409,10 +341,9 @@ class CarEstimator final : public EdgeEstimator
 #endif
 
 public:
-  CarEstimator(DataSource * dataSourcePtr, std::shared_ptr<NumMwmIds> numMwmIds,
-               std::shared_ptr<TrafficStash> trafficStash, double maxWeightSpeedKMpH,
+  CarEstimator(std::shared_ptr<TrafficStash> trafficStash, double maxWeightSpeedKMpH,
                SpeedKMpH const & offroadSpeedKMpH)
-    : EdgeEstimator(maxWeightSpeedKMpH, kDistanceBiasCapSpeedKMpH, offroadSpeedKMpH, dataSourcePtr, numMwmIds)
+    : EdgeEstimator(maxWeightSpeedKMpH, kDistanceBiasCapSpeedKMpH, offroadSpeedKMpH)
     , m_trafficStash(std::move(trafficStash))
   {}
 
@@ -495,8 +426,7 @@ double CarEstimator::CalcSegmentWeight(Segment const & segment, RoadGeometry con
 // static
 std::shared_ptr<EdgeEstimator> EdgeEstimator::Create(VehicleType vehicleType, double maxWeighSpeedKMpH,
                                                      SpeedKMpH const & offroadSpeedKMpH,
-                                                     std::shared_ptr<TrafficStash> trafficStash,
-                                                     DataSource * dataSourcePtr, std::shared_ptr<NumMwmIds> numMwmIds)
+                                                     std::shared_ptr<TrafficStash> trafficStash)
 {
   switch (vehicleType)
   {
@@ -504,7 +434,7 @@ std::shared_ptr<EdgeEstimator> EdgeEstimator::Create(VehicleType vehicleType, do
   case VehicleType::Transit: return std::make_shared<PedestrianEstimator>(maxWeighSpeedKMpH, offroadSpeedKMpH);
   case VehicleType::Bicycle: return std::make_shared<BicycleEstimator>(maxWeighSpeedKMpH, offroadSpeedKMpH);
   case VehicleType::Car:
-    return std::make_shared<CarEstimator>(dataSourcePtr, numMwmIds, trafficStash, maxWeighSpeedKMpH, offroadSpeedKMpH);
+    return std::make_shared<CarEstimator>(std::move(trafficStash), maxWeighSpeedKMpH, offroadSpeedKMpH);
   case VehicleType::Count: CHECK(false, ("Can't create EdgeEstimator for", vehicleType)); return nullptr;
   }
   UNREACHABLE();
@@ -513,10 +443,8 @@ std::shared_ptr<EdgeEstimator> EdgeEstimator::Create(VehicleType vehicleType, do
 // static
 std::shared_ptr<EdgeEstimator> EdgeEstimator::Create(VehicleType vehicleType,
                                                      VehicleModelInterface const & vehicleModel,
-                                                     std::shared_ptr<TrafficStash> trafficStash,
-                                                     DataSource * dataSourcePtr, std::shared_ptr<NumMwmIds> numMwmIds)
+                                                     std::shared_ptr<TrafficStash> trafficStash)
 {
-  return Create(vehicleType, vehicleModel.GetMaxWeightSpeed(), vehicleModel.GetOffroadSpeed(), trafficStash,
-                dataSourcePtr, numMwmIds);
+  return Create(vehicleType, vehicleModel.GetMaxWeightSpeed(), vehicleModel.GetOffroadSpeed(), std::move(trafficStash));
 }
 }  // namespace routing

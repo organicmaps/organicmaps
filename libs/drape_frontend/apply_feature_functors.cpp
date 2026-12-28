@@ -422,7 +422,6 @@ void ApplyPointFeature::ProcessPointRules(drule::SymbolRule const * symbolRule, 
         static_cast<uint32_t>(m_params.m_vparams.GetVisualScale() * symbolRule->min_distance * 0.1);
 
     params.m_posZ = m_posZ;
-    params.m_hasArea = HasArea();
     params.m_prioritized = createdByEditor;
     if (obsoleteInEditor)
       params.m_maskColor = kPoiDeletedMaskColor;
@@ -454,7 +453,6 @@ void ApplyPointFeature::ProcessPointRules(drule::SymbolRule const * symbolRule, 
 
     ExtractCaptionParams(capRule, auxRule, params);
     params.m_depth = PriorityToDepth(captionRule->priority, drule::caption, 0);
-    params.m_hasArea = HasArea();
     params.m_createdByEditor = createdByEditor;
 
     ASSERT(!(symbolRule && params.m_titleDecl.m_anchor == dp::Anchor::Center),
@@ -479,7 +477,6 @@ void ApplyPointFeature::ProcessPointRules(drule::SymbolRule const * symbolRule, 
 
     ExtractCaptionParams(capRule, nullptr, params);
     params.m_depth = PriorityToDepth(houseNumberRule->priority, drule::caption, 0);
-    params.m_hasArea = HasArea();
     params.m_createdByEditor = createdByEditor;
 
     // If icon or main text exists then put housenumber above them.
@@ -990,27 +987,6 @@ void ApplyLineFeatureAdditional::ProcessAdditionalLineRules(drule::PathTextRule 
 
       m_params.m_insertShape(std::move(shape));
       ++textIndex;
-
-      /// @todo It is not correct to draw overlay text for GetMetaline(f),
-      /// because metalines were merged by street names, which is not always equal to overlay text (PT).
-      /*
-      if (!m_relsInfo.m_text.empty())
-      {
-        PathTextViewParams p = params;
-        p.m_depth += 10;
-        p.m_mainText = m_params.m_relsInfo.m_text;
-        p.m_auxText.clear();
-        p.m_textFont.m_color = m_params.m_relsInfo.GetTextColor();
-
-        double const offset = p.m_textFont.m_size / m_params.m_currentScaleGtoP;
-        auto shape = make_unique_dp<PathTextShape>(spline.Equidistant(offset), p, m_params.m_tileKey, textIndex);
-        if (shape->CalculateLayout(texMng))
-        {
-          m_params.m_insertShape(std::move(shape));
-          ++textIndex;
-        }
-      }
-      */
     }
   }
   else if (m_shieldRule)

@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Удалите ненужные данные";
-"editor_profile_changes" = "Учтённые правки";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Пакеты правок";
 "editor_focus_map_on_location" = "Перетащите карту, чтобы поместить крестик на место расположения добавляемого объекта или заведения.";
 "editor_edit_place_title" = "Редактирование";
 "editor_add_place_title" = "Добавление";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Добавить время работы";
 "password_8_chars_min" = "Пароль (минимум 8 символов)";
 "invalid_username_or_password" = "Неверное имя пользователя или пароль.";
-"osm_account" = "OSM Аккаунт";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Последняя отправка";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Не удалось войти в OpenStreetMap. Попробуйте ещё раз.";
+"osm_account" = "OSM Аккаунт";
 "thank_you" = "Спасибо";
 "place_name" = "Название";
 "phone" = "Телефон";
@@ -894,14 +896,8 @@
 "downloader_process" = "Загрузка %@…";
 "downloader_applying" = "Применение %@…";
 "bookmarks_error_title_list_name_too_long" = "Слишком длинное название";
-"bookmarks_detect_title" = "Обнаружены новые файлы";
-"button_convert" = "Конвертировать";
-"bookmarks_convert_error_title" = "Ошибка";
-"bookmarks_convert_error_message" = "Некоторые файлы не конвертировались.";
-"title_error_downloading_bookmarks" = "Произошла ошибка";
 "popular_place" = "Популярно";
 "hide_from_map" = "Скрыть с карты";
-"tags_loading_error_subtitle" = "Во время загрузки тегов произошла ошибка, пожалуйста, попробуйте ещё раз";
 "trip_start" = "Поехали";
 "pick_destination" = "Цель";
 "search_results" = "Результаты поиска";

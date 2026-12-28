@@ -46,6 +46,20 @@ UNIT_CLASS_TEST(VisualParamsFixture, Navigator_Scale2Points)
   TEST_EQUAL(screen.ClipRect(), m2::RectD(-1, -1, 15, 7), ());
 }
 
+UNIT_CLASS_TEST(VisualParamsFixture, Navigator_ZoomOutToWorldBounds)
+{
+  df::Navigator navigator;
+  navigator.OnSize(512, 512);
+  navigator.SetFromRect(m2::AnyRectD(m2::RectD(-90, -90, 90, 90)));
+
+  // Zooming around the top edge needs a vertical shift to fit exactly between the poles.
+  m2::PointD const pivot(256, 0);
+  navigator.Scale(pivot, 0.5);
+  TEST_EQUAL(navigator.Screen().ClipRect(), df::GetWorldRect(), ());
+  navigator.Scale(pivot, 0.99);
+  TEST_EQUAL(navigator.Screen().ClipRect(), df::GetWorldRect(), ());
+}
+
 namespace
 {
 void CheckNavigator(df::Navigator const & nav)

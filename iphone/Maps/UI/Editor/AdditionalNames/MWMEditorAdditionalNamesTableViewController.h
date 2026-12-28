@@ -1,17 +1,16 @@
 #import "MWMTableViewController.h"
 
-#include "indexer/editable_map_object.hpp"
+#include <vector>
 
 @protocol MWMEditorAdditionalNamesProtocol <NSObject>
 
-- (void)addAdditionalName:(NSInteger)languageIndex;
+- (void)addAdditionalName:(int8_t)languageIndex;
 
 @end
 
 @interface MWMEditorAdditionalNamesTableViewController : MWMTableViewController
 
 - (void)configWithDelegate:(id<MWMEditorAdditionalNamesProtocol>)delegate
-                           name:(osm::FeatureNames const &)name
-    additionalSkipLanguageCodes:(std::vector<NSInteger>)additionalSkipLanguageCodes;
+         excludedLanguages:(std::vector<int8_t> const &)excludedLanguages;
 
 @end

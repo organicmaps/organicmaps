@@ -186,7 +186,6 @@ protected:
 
   bool m_isRenderingEnabled;
 
-  // Note. |m_powerManager| should be declared before |m_routingManager|
   power_management::PowerManager m_powerManager;
 
   TransitReadManager m_transitManager;
@@ -350,6 +349,7 @@ public:
   m2::PointD GetMinDistanceBetweenResults() const override;
 
 private:
+  void LoadMapsAndInitSearchAndEditor();
   void UpdateBookmarksTextPlacement();
 
   void ActivateMapSelection();
@@ -538,10 +538,6 @@ public:
   // Stops location follow, opens the result's place page and centers the viewport
   // without cancelling searches or clearing their marks.
   void SelectSearchResult(search::Result const & res, bool animation);
-
-  // Highlights a public-transport route line on the map, using the current place page's feature
-  // to locate the relation. The current place page (stop) remains open.
-  void SelectRoute(uint32_t relID);
 
   // Builds a TransitInfo (lines + stops) for @p relID relative to the current place page's feature
   // and shows it on the transit scheme layer (with the usual map dim).

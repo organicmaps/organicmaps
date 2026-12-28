@@ -73,9 +73,9 @@ public:
 
   enum class UploadStart
   {
-    Started,           // The map edits upload was scheduled.
-    AlreadyUploading,  // A map edits upload is already running.
-    NothingToUpload    // There are no local map edits to upload.
+    Started,
+    AlreadyUploading,
+    NothingToUpload
   };
 
   enum class SaveResult
@@ -161,11 +161,8 @@ public:
   bool HaveMapEditsToUpload(MwmId const & mwmId) const;
 
   using ChangesetTags = std::map<std::string, std::string>;
-  /// Tries to upload all local changes to the OSM server in separate network tasks.
-  /// @param[in] tags should provide additional information about client to use in changeset.
-  /// Notes are handled independently and are not reflected in the returned value or @a callback.
-  /// @return the map edits upload start status. A non-empty @a callback is called exactly once when
-  /// the returned value is Started, and is not called for the other values.
+  /// A started upload calls a supplied @a callback once on the GUI thread after notes and map edits finish.
+  /// AlreadyUploading and NothingToUpload return without a callback.
   UploadStart UploadChanges(std::string const & oauthToken, ChangesetTags tags, FinishUploadCallback callback = {});
   // TODO(mgsergio): Test new types from new config but with old classificator (where these types are absent).
   // Editor should silently ignore all types in config which are unknown to him.
@@ -229,6 +226,7 @@ private:
   /// @returns pointer to m_features[id][index] if exists, nullptr otherwise.
   static FeatureTypeInfo const * GetFeatureTypeInfo(FeaturesContainer const & features, MwmId const & mwmId,
                                                     uint32_t index);
+  UploadResult UploadMapEdits(std::string const & oauthToken, ChangesetTags tags);
   void SaveUploadedInformation(FeatureID const & fid, UploadInfo const & fromUploader);
 
   void MarkFeatureWithStatus(FeaturesContainer & editableFeatures, FeatureID const & fid, FeatureStatus status);

@@ -2,7 +2,6 @@ package app.organicmaps.sdk.bookmarks.data;
 
 import android.net.Uri;
 import android.os.Parcel;
-import android.text.TextUtils;
 import androidx.annotation.IntDef;
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
@@ -291,11 +290,6 @@ public class MapObject implements PlacePageData
   public void addMetadata(int type, String value)
   {
     mMetadata.addMetadata(type, value);
-  }
-
-  public boolean hasPhoneNumber()
-  {
-    return !TextUtils.isEmpty(getMetadata(Metadata.MetadataType.FMD_PHONE_NUMBER));
   }
 
   public boolean hasAtm()

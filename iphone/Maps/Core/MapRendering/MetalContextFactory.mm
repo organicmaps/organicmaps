@@ -40,10 +40,7 @@ public:
   void SetDepthTestEnabled(bool enabled) override {}
   void SetDepthTestFunction(dp::TestFunction depthFunction) override {}
   void SetStencilTestEnabled(bool enabled) override {}
-  void SetStencilFunction(dp::StencilFace face, dp::TestFunction stencilFunction) override {}
-  void SetStencilActions(dp::StencilFace face, dp::StencilAction stencilFailAction, dp::StencilAction depthFailAction,
-                         dp::StencilAction passAction) override
-  {}
+  void SetStencilState(dp::StencilState) override {}
 };
 }  // namespace
 

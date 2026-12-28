@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Desanicia los datos imprecisos";
-"editor_profile_changes" = "Verified Changes";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Changesets";
 "editor_focus_map_on_location" = "Drag the map to place the cross at the location of the place or business.";
 "editor_edit_place_title" = "Editing";
 "editor_add_place_title" = "Amestando";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Add opening hours";
 "password_8_chars_min" = "Password (8 characters minimum)";
 "invalid_username_or_password" = "Invalid username or password.";
-"osm_account" = "OSM Account";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Last upload";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Could not sign in to OpenStreetMap. Please try again.";
+"osm_account" = "OSM Account";
 "thank_you" = "Gracies";
 "place_name" = "Place Name";
 "phone" = "Teléfonu";
@@ -894,14 +896,8 @@
 "downloader_process" = "Downloading %@…";
 "downloader_applying" = "Applying %@…";
 "bookmarks_error_title_list_name_too_long" = "This name is too long";
-"bookmarks_detect_title" = "New files detected";
-"button_convert" = "Convert";
-"bookmarks_convert_error_title" = "Error";
-"bookmarks_convert_error_message" = "Some files were not converted.";
-"title_error_downloading_bookmarks" = "An error occurred";
 "popular_place" = "Popular";
 "hide_from_map" = "Hide from map";
-"tags_loading_error_subtitle" = "An error occurred while loading tags, please try again";
 "trip_start" = "¡Vamos!";
 "pick_destination" = "Destination";
 "search_results" = "Resultaos de la gueta";

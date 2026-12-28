@@ -12,7 +12,6 @@
 #include <functional>
 #include <limits>
 
-#include <QtCore/QDateTime>
 #include <QtCore/QLocale>
 #include <QtCore/QPointer>
 #include <QtWidgets/QHBoxLayout>
@@ -20,7 +19,6 @@
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QMessageBox>
-#include <QtWidgets/QProgressBar>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QTreeWidget>
 #include <QtWidgets/QVBoxLayout>
@@ -30,7 +28,6 @@ using namespace storage;
 
 enum
 {
-  //  KItemIndexFlag = 0,
   KColumnIndexCountry,
   KColumnIndexStatus,  // The combined map and terrain status.
   KColumnIndexSize,    // The combined map and terrain size.
@@ -38,14 +35,6 @@ enum
   KColumnIndexPositionInRanking,
   KNumberOfColumns
 };
-
-#define COLOR_NOTDOWNLOADED  Qt::black
-#define COLOR_ONDISK         Qt::darkGreen
-#define COLOR_INPROGRESS     Qt::blue
-#define COLOR_DOWNLOADFAILED Qt::red
-#define COLOR_INQUEUE        Qt::gray
-#define COLOR_OUTOFDATE      Qt::magenta
-#define COLOR_MIXED          Qt::yellow
 
 namespace
 {
@@ -243,7 +232,7 @@ void UpdateDialog::RefillTree()
   strings::Trim(trimmed);
 
   if (trimmed.empty())
-    FillTree({} /* filter */, m_fillTreeTimestamp);
+    FillTree();
   else
     StartSearchInDownloader();
 }
@@ -260,7 +249,7 @@ void UpdateDialog::StartSearchInDownloader()
       [self = QPointer<UpdateDialog>(this), timestamp](DownloaderSearchResults const & results)
   {
     // Cancellation does not remove results already queued for the GUI thread.
-    if (!self)
+    if (!self || timestamp != self->m_fillTreeTimestamp)
       return;
 
     Filter filter;
@@ -272,18 +261,15 @@ void UpdateDialog::StartSearchInDownloader()
         LOG(LWARNING, ("Duplicate CountryId in results for query:", results.m_query));
     }
 
-    self->FillTree(filter, timestamp);
+    self->FillTree(&filter);
   }};
 
   m_framework.GetSearchAPI().SearchInDownloader(std::move(params));
 }
 
-void UpdateDialog::FillTree(optional<Filter> const & filter, uint64_t timestamp)
+void UpdateDialog::FillTree(Filter const * filter)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
-
-  if (m_fillTreeTimestamp != timestamp)
-    return;
 
   m_tree->setSortingEnabled(false);
   m_tree->clear();
@@ -301,185 +287,90 @@ void UpdateDialog::FillTree(optional<Filter> const & filter, uint64_t timestamp)
   m_tree->setSortingEnabled(true);
 }
 
-void UpdateDialog::FillTreeImpl(QTreeWidgetItem * parent, CountryId const & countryId, optional<Filter> const & filter)
+void UpdateDialog::FillTreeImpl(QTreeWidgetItem * parent, CountryId const & countryId, Filter const * filter)
 {
   CountriesVec children;
   GetStorage().GetChildren(countryId, children);
 
-  size_t posInRanking = kInvalidPos;
-  string matchedBy;
+  size_t rank = kIrrelevantPos;
+  QString matchedBy;
   if (filter)
   {
     auto const it = filter->find(countryId);
     if (it != filter->end())
     {
-      posInRanking = it->second.first;
-      matchedBy = it->second.second;
+      rank = it->second.first;
+      matchedBy = QString::fromStdString(it->second.second);
+      filter = nullptr;  // A matching group includes its entire subtree.
+    }
+    else
+    {
+      if (parent && children.empty())
+        return;
+      rank = kInvalidPos;
     }
   }
-  else
-  {
-    posInRanking = kIrrelevantPos;
-  }
 
-  if (children.empty())
-  {
-    if (filter && posInRanking == kInvalidPos)
-      return;
-
-    QTreeWidgetItem * item = CreateTreeItem(countryId, posInRanking, matchedBy, parent);
-    UpdateRowWithCountryInfo(item, countryId);
-    return;
-  }
-
-  QTreeWidgetItem * item = CreateTreeItem(countryId, posInRanking, matchedBy, parent);
-  UpdateRowWithCountryInfo(item, countryId);
-
-  if (filter && posInRanking != kInvalidPos)
-  {
-    // Filter matches to the group name, do not filter the group.
-    for (auto const & child : children)
-      FillTreeImpl(item, child, {} /* filter */);
-
-    return;
-  }
-
-  // Filter does not match to the group, but children can.
+  auto * item = new QTreeWidgetItem(parent);
   for (auto const & child : children)
     FillTreeImpl(item, child, filter);
 
-  // Drop the item if it has no children.
-  if (filter && item->childCount() == 0 && parent != nullptr)
+  if (filter && parent && item->childCount() == 0)
   {
-    parent->removeChild(item);
-    item = nullptr;
+    delete item;
+    return;
   }
-}
 
-/// Changes row's text color
-void SetRowColor(QTreeWidgetItem & item, QColor const & color)
-{
-  for (int column = 0; column < item.columnCount(); ++column)
-    item.setForeground(column, color);
+  item->setText(KColumnIndexCountry, QString::fromStdString(GetStorage().GetNodeLocalName(countryId)));
+  item->setData(KColumnIndexCountry, Qt::UserRole, QString::fromStdString(countryId));
+  item->setData(KColumnIndexPositionInRanking, Qt::DisplayRole, static_cast<qint64>(rank));
+  item->setText(KColumnIndexMatchedBy, matchedBy);
+  if (!parent)
+    m_tree->addTopLevelItem(item);
+
+  m_treeItemByCountryId.emplace(countryId, item);
+  UpdateRowWithCountryInfo(item, countryId);
 }
 
 void UpdateDialog::UpdateRowWithCountryInfo(CountryId const & countryId)
 {
-  auto const items = GetTreeItemsByCountryId(countryId);
-  for (auto const item : items)
-    UpdateRowWithCountryInfo(item, countryId);
+  auto const [first, last] = m_treeItemByCountryId.equal_range(countryId);
+  for (auto it = first; it != last; ++it)
+    UpdateRowWithCountryInfo(it->second, countryId);
 }
 
 void UpdateDialog::UpdateRowWithCountryInfo(QTreeWidgetItem * item, CountryId const & countryId)
 {
-  Storage const & st = GetStorage();
-
-  QColor rowColor;
-  QString statusString;
-  LocalAndRemoteSize size(0, 0);
-
-  CountriesVec children;
-  st.GetChildren(countryId, children);
-
   NodeAttrs attrs;
-  st.GetNodeAttrs(countryId, attrs);
-
-  size.first = attrs.m_downloadingProgress.m_bytesDownloaded;
-  size.second = attrs.m_mwmSize;
-
+  GetStorage().GetNodeAttrs(countryId, attrs);
+  QString status;
   switch (attrs.m_status)
   {
   case NodeStatus::NotDownloaded:
-    ASSERT(size.second > 0, (countryId));
-    statusString = Tr("click_to_download");
-    rowColor = COLOR_NOTDOWNLOADED;
-    break;
-
-  case NodeStatus::OnDisk:
   case NodeStatus::Partly:
-    statusString = Tr("installed_click_to_delete");
-    rowColor = COLOR_ONDISK;
+    ASSERT_GREATER(attrs.m_mwmSize, 0, (countryId));
+    status = Tr("click_to_download");
     break;
-
-  case NodeStatus::OnDiskOutOfDate:
-    statusString = Tr("out_of_date_click_to_update_or_delete");
-    rowColor = COLOR_OUTOFDATE;
-    break;
-
-  case NodeStatus::Error:
-    statusString = Tr("country_status_download_failed");
-    rowColor = COLOR_DOWNLOADFAILED;
-    break;
-
-  case NodeStatus::Downloading:
-    statusString = Tr("downloading");
-    rowColor = COLOR_INPROGRESS;
-    break;
-
+  case NodeStatus::OnDisk: status = Tr("installed_click_to_delete"); break;
+  case NodeStatus::OnDiskOutOfDate: status = Tr("out_of_date_click_to_update_or_delete"); break;
+  case NodeStatus::Error: status = Tr("country_status_download_failed"); break;
+  case NodeStatus::Downloading: status = Tr("downloading"); break;
   case NodeStatus::Applying:
-    statusString = Tr("downloader_applying").arg(QString::fromStdString(attrs.m_nodeLocalName));
-    rowColor = COLOR_INPROGRESS;
+    status = Tr("downloader_applying").arg(QString::fromStdString(attrs.m_nodeLocalName));
     break;
-
-  case NodeStatus::InQueue:
-    statusString = Tr("downloader_queued");
-    rowColor = COLOR_INQUEUE;
-    break;
-
-  default: ASSERT(false, ("We shouldn't be here")); break;
+  case NodeStatus::InQueue: status = Tr("downloader_queued"); break;
+  case NodeStatus::Undefined: UNREACHABLE();
   }
+  item->setText(KColumnIndexStatus, status);
 
-  if (!statusString.isEmpty())
-    item->setText(KColumnIndexStatus, statusString);
-
-  if (size.second > 0)
+  if (attrs.m_mwmSize > 0)
   {
+    auto const formatSize = [this](auto bytes)
+    { return m_dataSizeLocale.formattedDataSize(bytes, 0, QLocale::DataSizeTraditionalFormat); };
     item->setText(KColumnIndexSize,
                   Tr("downloader_of")
-                      .arg(m_dataSizeLocale.formattedDataSize(size.first, 0, QLocale::DataSizeTraditionalFormat),
-                           m_dataSizeLocale.formattedDataSize(size.second, 0, QLocale::DataSizeTraditionalFormat)));
-
-    item->setData(KColumnIndexSize, Qt::UserRole, QVariant(static_cast<qint64>(size.second)));
+                      .arg(formatSize(attrs.m_downloadingProgress.m_bytesDownloaded), formatSize(attrs.m_mwmSize)));
   }
-
-  // Commented out because it looks terrible on black backgrounds.
-  //  if (!statusString.isEmpty())
-  //    SetRowColor(*item, rowColor);
-}
-
-QString UpdateDialog::GetNodeName(CountryId const & countryId)
-{
-  return QString::fromStdString(GetStorage().GetNodeLocalName(countryId));
-}
-
-QTreeWidgetItem * UpdateDialog::CreateTreeItem(CountryId const & countryId, size_t posInRanking, string matchedBy,
-                                               QTreeWidgetItem * parent)
-{
-  QString const text = GetNodeName(countryId);
-  QTreeWidgetItem * item = new QTreeWidgetItem(parent, QStringList(text));
-  item->setData(KColumnIndexCountry, Qt::UserRole, QVariant(countryId.c_str()));
-
-  auto const pos = QVariant(static_cast<qint64>(posInRanking));
-  item->setData(KColumnIndexPositionInRanking, Qt::DisplayRole, pos);
-
-  auto const matched = QVariant(matchedBy.c_str());
-  item->setData(KColumnIndexMatchedBy, Qt::DisplayRole, matched);
-
-  if (parent == nullptr)
-    m_tree->addTopLevelItem(item);
-
-  m_treeItemByCountryId.insert(make_pair(countryId, item));
-
-  return item;
-}
-
-vector<QTreeWidgetItem *> UpdateDialog::GetTreeItemsByCountryId(CountryId const & countryId)
-{
-  vector<QTreeWidgetItem *> res;
-  auto const p = m_treeItemByCountryId.equal_range(countryId);
-  for (auto i = p.first; i != p.second; ++i)
-    res.emplace_back(i->second);
-  return res;
 }
 
 CountryId UpdateDialog::GetCountryIdByTreeItem(QTreeWidgetItem * item)
@@ -502,26 +393,29 @@ void UpdateDialog::OnCountryDownloadProgress(CountryId const & countryId, storag
   auto const progress = snapshot.GetCombined();
   if (progress.m_bytesTotal == 0)
     return;
-  auto const items = GetTreeItemsByCountryId(countryId);
+  auto const [first, last] = m_treeItemByCountryId.equal_range(countryId);
+  if (first == last)
+    return;
   QLocale const locale;
-  for (auto const item : items)
-    item->setText(KColumnIndexSize,
-                  locale.toString(static_cast<qulonglong>(progress.m_bytesDownloaded * 100 / progress.m_bytesTotal)) +
-                      locale.percent());
+  auto const percent =
+      locale.toString(static_cast<qulonglong>(progress.m_bytesDownloaded * 100 / progress.m_bytesTotal)) +
+      locale.percent();
+  for (auto it = first; it != last; ++it)
+    it->second->setText(KColumnIndexSize, percent);
 }
 
 void UpdateDialog::ShowModal()
 {
   // If called for the first time.
   if (!m_tree->topLevelItemCount())
-    FillTree({} /* filter */, m_fillTreeTimestamp);
+    FillTree();
 
   exec();
 }
 
 void UpdateDialog::FillTreeForTesting()
 {
-  FillTree({} /* filter */, m_fillTreeTimestamp);
+  FillTree();
 }
 
 }  // namespace qt

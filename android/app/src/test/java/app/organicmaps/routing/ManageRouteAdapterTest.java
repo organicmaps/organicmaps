@@ -67,9 +67,9 @@ public class ManageRouteAdapterTest
     when(resources.obtainTypedArray(R.array.route_stop_icons)).thenReturn(icons);
     when(icons.length()).thenReturn(20);
     when(context.getString(R.string.navigate_track_entry)).thenReturn("Selected point");
-    when(context.getString(R.string.navigate_track_start)).thenReturn("Track start");
-    when(context.getString(R.string.navigate_track_section_start)).thenReturn("Section start");
-    when(context.getString(R.string.navigate_track_finish)).thenReturn("Track finish");
+    when(context.getString(app.organicmaps.routing.R.string.navigate_track_start)).thenReturn("Track start");
+    when(context.getString(app.organicmaps.routing.R.string.navigate_track_section_start)).thenReturn("Section start");
+    when(context.getString(app.organicmaps.routing.R.string.navigate_track_finish)).thenReturn("Track finish");
     return context;
   }
 

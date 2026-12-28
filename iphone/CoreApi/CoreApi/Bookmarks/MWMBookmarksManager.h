@@ -93,7 +93,8 @@ NS_SWIFT_NAME(BookmarksManager)
 - (void)setCategory:(MWMMarkGroupID)groupId isVisible:(BOOL)isVisible;
 - (void)setUserCategoriesVisible:(BOOL)isVisible;
 - (void)setTrack:(MWMTrackID)trackId isVisible:(BOOL)isVisible;
-- (void)setArea:(MWMAreaID)areaId isVisible:(BOOL)isVisible;
+- (void)toggleTrackVisibility:(MWMTrackID)trackId;
+- (void)toggleAreaVisibility:(MWMAreaID)areaId;
 - (void)deleteCategory:(MWMMarkGroupID)groupId;
 - (BOOL)checkCategoryName:(NSString *)name;
 - (BOOL)hasCategory:(MWMMarkGroupID)groupId;
@@ -104,8 +105,7 @@ NS_SWIFT_NAME(BookmarksManager)
           sortingType:(MWMBookmarksSortingType)sortingType
              location:(CLLocation * _Nullable)location
            completion:(SortBookmarksCompletionBlock)completionBlock;
-- (BOOL)hasLastSortingType:(MWMMarkGroupID)groupId;
-- (MWMBookmarksSortingType)lastSortingType:(MWMMarkGroupID)groupId;
+- (nullable NSNumber *)lastSortingType:(MWMMarkGroupID)groupId;
 - (void)resetLastSortingType:(MWMMarkGroupID)groupId;
 
 /// Returns at most limit snapshots, skipping address lookup for bookmarks beyond the limit.

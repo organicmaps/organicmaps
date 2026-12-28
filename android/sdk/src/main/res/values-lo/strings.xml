@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">ບຸກມາກ</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">ຂ້ອຍຢູ່ທີ່ນີ້ໃນ Organic Maps</string>
@@ -10,6 +14,56 @@
     <string name="share_get_om">ຮັບ Organic Maps</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">ເປີດໃນແອັບອື່ນ</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">ເສັ້ນທາງ</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">ເຂດ</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">ກມ/ຊມ</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">ໄມ/ຊມ</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">ຊມ</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">ນາທີ</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">ມື້</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">ວິ</string>
+    <string name="toll_road">ທາງເສຍຄ່າທຳນຽມ</string>
+    <string name="unpaved_road">ທາງບໍ່ປູຢາງ</string>
+    <string name="ferry_crossing">ຈຸດຂ້າມເຮືອຟາກ</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_steps">ຂັ້ນໄດ</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_gate">ປະຕູຮົ້ວ</string>
+    <!-- Route warning shown on the map for this obstacle type. -->
+    <string name="road_warning_lift_gate">ໄມ້ກັ້ນຍົກ</string>
+    <string name="week_ago_sorttype">ໜຶ່ງອາທິດຜ່ານມາ</string>
+    <string name="month_ago_sorttype">ໜຶ່ງເດືອນຜ່ານມາ</string>
+    <string name="moremonth_ago_sorttype">ຫຼາຍກວ່າໜຶ່ງເດືອນຜ່ານມາ</string>
+    <string name="moreyear_ago_sorttype">ຫຼາຍກວ່າໜຶ່ງປີຜ່ານມາ</string>
+    <string name="near_me_sorttype">ໃກ້ຂ້ອຍ</string>
+    <string name="others_sorttype">ອື່ນໆ</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">ອາຫານ</string>
+    <string name="tourist_places">ສະຖານທີ່ທ່ອງທ່ຽວ</string>
+    <string name="museums">ພິພິທະພັນ</string>
+    <string name="parks">ສວນສາທາລະນະ</string>
+    <string name="swim_places">ບ່ອນລອຍນ້ຳ</string>
+    <string name="mountains">ພູເຂົາ</string>
+    <string name="animals">ສັດ</string>
+    <string name="hotels">ໂຮງແຮມ</string>
+    <string name="buildings">ອາຄານ</string>
+    <string name="money">ການເງິນ</string>
+    <string name="shops">ຮ້ານຄ້າ</string>
+    <string name="parkings">ບ່ອນຈອດລົດ</string>
+    <string name="fuel_places">ປ້ຳນ້ຳມັນ</string>
+    <string name="medicine">ການແພດ</string>
+    <string name="religious_places">ສະຖານທີ່ທາງສາດສະໜາ</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

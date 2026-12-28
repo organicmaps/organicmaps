@@ -120,8 +120,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Obiective turistice</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Divertisment</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Bancomat</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Poliția</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Reciclare</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Apă</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Pentru rulote</string>
 
@@ -434,7 +430,8 @@
     <string name="downloader_no_space_title">Spațiu insuficient</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Șterge datele care nu sunt necesare</string>
-    <string name="editor_profile_changes">Modificări confirmate</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Seturi de modificări</string>
     <string name="editor_focus_map_on_location">Trageți harta pentru a plasa crucea acolo unde vreți să adăugați un loc sau o afacere.</string>
     <string name="editor_edit_place_title">Modifică</string>
     <string name="editor_add_place_title">Adaugă</string>
@@ -476,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Nu ai descărcat nicio hartă</string>
     <string name="downloader_no_downloaded_maps_message">Descarcă hărți pentru a căuta un loc și a naviga fără conectare la internet.</string>
     <string name="current_location_unknown_error_title">Poziția actuală este necunoscută.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">h</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">z</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Mai mult</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Modifică locul preferat</string>
@@ -667,15 +656,6 @@
     <string name="avoid_motorways">Evitați autostrăzile</string>
     <string name="unable_to_calc_alert_title">Nu poate fi creat un traseu</string>
     <string name="unable_to_calc_alert_subtitle">Din păcate, nu putem elabora un traseu cu opțiunile alese. Modifică-le și încearcă din nou.</string>
-    <string name="toll_road">Drum cu plată</string>
-    <string name="unpaved_road">Drum neasfaltat</string>
-    <string name="ferry_crossing">Trecere cu bac</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Scări</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Poartă</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Barieră cu braț</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Da</string>
     <!-- A generic "No" button in dialogs -->
@@ -704,12 +684,6 @@
     <string name="by_date">După dată</string>
     <!-- Android -->
     <string name="by_name">După nume</string>
-    <string name="week_ago_sorttype">Acum o săptămână</string>
-    <string name="month_ago_sorttype">Acum o lună</string>
-    <string name="moremonth_ago_sorttype">Acum mai mult de o lună</string>
-    <string name="moreyear_ago_sorttype">Cu mai mult de un an în urmă</string>
-    <string name="near_me_sorttype">Lângă mine</string>
-    <string name="others_sorttype">Altele</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Nu se poate porni navigarea. Vă rugăm să încercați din nou.</string>
     <!-- Failed planning route message in navigation view -->
@@ -720,26 +694,14 @@
     <string name="opens_dayoftheweek_at">Deschide %1$s la %2$s</string>
     <string name="opens_at">Deschide la %s</string>
     <string name="closes_at">Închide la %s</string>
+    <string name="invalid_username_or_password">Nume de utilizator sau parolă incorecte.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Nu s-a putut efectua autentificarea pe OpenStreetMap. Vă rugăm să încercați din nou.</string>
     <string name="editor_add_select_category_all_subtitle">Toate categoriile</string>
     <string name="placepage_replace_stop">Înlocuiți oprirea</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Mâncare</string>
-    <string name="tourist_places">Obiective turistice</string>
-    <string name="museums">Muzee</string>
-    <string name="parks">Parcuri</string>
-    <string name="swim_places">Înot</string>
-    <string name="mountains">Munți</string>
-    <string name="animals">Animale</string>
-    <string name="hotels">Hoteluri</string>
-    <string name="buildings">Clădiri</string>
-    <string name="money">Bani</string>
-    <string name="shops">Magazine</string>
-    <string name="parkings">Parcări</string>
-    <string name="fuel_places">Benzinării</string>
-    <string name="medicine">Farmacii</string>
     <string name="search_in_the_list">Caută în listă</string>
-    <string name="religious_places">Locuri sfinte</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Selectează</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -968,14 +930,6 @@
     <string name="navigate_track">Navighează</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Punct selectat</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Începutul segmentului</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Sfârșitul segmentului</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Începutul traseului</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Sfârșitul traseului</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">Nu mai există traseu în această direcție. Alege alt punct.</string>
 </resources>

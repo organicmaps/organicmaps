@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Tafadhali futa data yoyote isiyo ya lazima";
-"editor_profile_changes" = "Mabadiliko yaliyothibitishwa";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Seti za mabadiliko";
 "editor_focus_map_on_location" = "Buruta ramani ili kuweka msalaba katika eneo la mahali au biashara.";
 "editor_edit_place_title" = "Uhariri";
 "editor_add_place_title" = "Kuongeza";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Ongeza saa za ufunguzi";
 "password_8_chars_min" = "Nenosiri (angalau herufi 8)";
 "invalid_username_or_password" = "Jina la mtumiaji au nenosiri si halali.";
-"osm_account" = "Akaunti ya OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Upakiaji wa mwisho";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Imeshindikana kuingia kwenye OpenStreetMap. Tafadhali jaribu tena.";
+"osm_account" = "Akaunti ya OSM";
 "thank_you" = "Asante";
 "place_name" = "Jina la Mahali";
 "phone" = "Simu";
@@ -894,14 +896,8 @@
 "downloader_process" = "Inapakua %@…";
 "downloader_applying" = "Inatekeleza %@…";
 "bookmarks_error_title_list_name_too_long" = "Jina hili ni muda mrefu sana";
-"bookmarks_detect_title" = "Faili mpya zimegunduliwa";
-"button_convert" = "Badilisha";
-"bookmarks_convert_error_title" = "Hitilafu";
-"bookmarks_convert_error_message" = "Baadhi ya faili hazibadilishwa.";
-"title_error_downloading_bookmarks" = "Kosa limetokea";
 "popular_place" = "Maarufu";
 "hide_from_map" = "Ficha kwenye ramani";
-"tags_loading_error_subtitle" = "Kosa limetokea wakati wa kupakua vibandiko, tafadhali jaribu tena";
 "trip_start" = "Twende zetu";
 "pick_destination" = "Mahali";
 "search_results" = "Matokeo ya utafutaji";

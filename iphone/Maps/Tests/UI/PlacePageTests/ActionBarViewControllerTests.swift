@@ -29,7 +29,6 @@ final class ActionBarViewControllerTests: XCTestCase {
       (.track, full, [.routeFrom, .bookmark, .routeTo, .routeAlongTrack, .track]),
       (.bookmark, appendingWithoutRoute, [.routeAddDestination, .bookmark]),
       (.relationTrack, appendingWithoutRoute, [.routeAddDestination, .bookmark, .routeAlongTrack]),
-      (.trackRecording, spareReplacing, [.deleteTrackRecording, .saveTrackRecording]),
     ]
 
     for (index, (objectType, routeState, expectedButtons)) in cases.enumerated() {
@@ -138,8 +137,11 @@ final class ActionBarViewControllerTests: XCTestCase {
     XCTAssertFalse(control.isSelected)
   }
 
-  func test_GivenTrackRecording_WhenConfigured_ThenDeleteIconAndTitleAreRed() throws {
-    try assertColors(makeActionBar(data: PlacePageDataStub(objectType: .trackRecording)), primary: nil)
+  func test_GivenTrackRecording_WhenConfigured_ThenRedDeletePrecedesSave() throws {
+    let actionBar = makeActionBar(data: PlacePageDataStub(objectType: .trackRecording))
+    XCTAssertEqual(actionBar.stackView.arrangedSubviews.compactMap { ($0 as? ActionBarButton)?.type },
+                   [.deleteTrackRecording, .saveTrackRecording])
+    try assertColors(actionBar, primary: nil)
   }
 
   func test_AvoidanceActionsMatchTheWarningAndRoutingProfile() {

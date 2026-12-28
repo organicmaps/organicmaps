@@ -10,7 +10,6 @@
 #include "geometry/screenbase.hpp"
 
 #include <optional>
-#include <vector>
 
 namespace dp
 {
@@ -50,15 +49,15 @@ public:
 
   ESelectedObject GetSelectedObject() const;
 
-  void AddSelectionGeometry(drape_ptr<RenderNode> && renderNode, int recacheId);
-  /// Drops any previously added selection geometry and bumps the recache id so stale flushes
-  /// from an in-flight build get discarded. The selection marker itself is not affected.
-  void ResetSelectionGeometry();
+  bool SetSelectionGeometry(drape_ptr<RenderNode> && renderNode, int recacheId);
   int GetRecacheId() const { return m_recacheId; }
-  m2::RectD GetSelectionGeometryBoundingBox() const;
-  bool HasSelectionGeometry() const { return !m_selectionGeometry.empty(); }
+  m2::RectD const & GetSelectionGeometryBoundingBox() const { return m_selectionGeometry->GetBoundingBox(); }
+  bool HasSelectionGeometry() const { return m_selectionGeometry != nullptr; }
 
 private:
+  // Discard geometry still in flight when the selected object changes.
+  void ResetSelectionGeometry();
+
   m2::PointD m_position;
   double m_positionZ;
   double m_radius;
@@ -68,7 +67,7 @@ private:
   drape_ptr<RenderNode> m_renderNode;
   drape_ptr<RenderNode> m_trackRenderNode;
 
-  std::vector<drape_ptr<RenderNode>> m_selectionGeometry;
+  drape_ptr<RenderNode> m_selectionGeometry;
   int m_recacheId = -1;
 };
 }  // namespace df

@@ -388,7 +388,8 @@
     <string name="downloader_no_space_title">ພື້ນທີ່ບໍ່ພໍ</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">ກະລຸນາລຶບຂໍ້ມູນທີ່ບໍ່ຈຳເປັນອອກ</string>
-    <string name="editor_profile_changes">ການປ່ຽນແປງທີ່ໄດ້ຮັບການຢືນຢັນແລ້ວ</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">ຊຸດການປ່ຽນແປງ</string>
     <string name="editor_focus_map_on_location">ລາກແຜນທີ່ເພື່ອວາງເຄື່ອງໝາຍບວກໃສ່ຕຳແໜ່ງຂອງສະຖານທີ່ ຫຼື ທຸລະກິດ.</string>
     <string name="editor_edit_place_title">ກຳລັງແກ້ໄຂ</string>
     <string name="editor_add_place_title">ກຳລັງເພີ່ມ</string>
@@ -430,18 +431,10 @@
     <string name="downloader_no_downloaded_maps_title">ທ່ານຍັງບໍ່ໄດ້ດາວໂຫລດແຜນທີ່ໃດໆ</string>
     <string name="downloader_no_downloaded_maps_message">ດາວໂຫລດແຜນທີ່ເພື່ອຄົ້ນຫາ ແລະ ນຳທາງແບບອອບລາຍ.</string>
     <string name="current_location_unknown_error_title">ບໍ່ຮູ້ຕຳແໜ່ງປັດຈຸບັນ.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">ກມ/ຊມ</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">ໄມ/ຊມ</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">ຊມ</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">ນາທີ</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">ມື້</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">ວິ</string>
     <string name="placepage_more_button">ເພີ່ມເຕີມ</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">ແກ້ໄຂບຸກມາກ</string>
@@ -619,15 +612,6 @@
     <string name="avoid_motorways">ເລ່ຽງທາງດ່ວນ</string>
     <string name="unable_to_calc_alert_title">ບໍ່ສາມາດຄິດໄລ່ເສັ້ນທາງໄດ້</string>
     <string name="unable_to_calc_alert_subtitle">ບໍ່ພົບເສັ້ນທາງ. ນີ້ອາດຈະເກີດຈາກຕົວເລືອກການສ້າງເສັ້ນທາງຂອງທ່ານ ຫຼື ຂໍ້ມູນ OpenStreetMap ບໍ່ສົມບູນ. ກະລຸນາປ່ຽນຕົວເລືອກການສ້າງເສັ້ນທາງຂອງທ່ານ ແລະ ລອງໃໝ່.</string>
-    <string name="toll_road">ທາງເສຍຄ່າທຳນຽມ</string>
-    <string name="unpaved_road">ທາງບໍ່ປູຢາງ</string>
-    <string name="ferry_crossing">ຈຸດຂ້າມເຮືອຟາກ</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">ຂັ້ນໄດ</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">ປະຕູຮົ້ວ</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">ໄມ້ກັ້ນຍົກ</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">ແມ່ນ</string>
     <!-- A generic "No" button in dialogs -->
@@ -656,12 +640,6 @@
     <string name="by_date">ຕາມວັນທີ</string>
     <!-- Android -->
     <string name="by_name">ຕາມຊື່</string>
-    <string name="week_ago_sorttype">ໜຶ່ງອາທິດຜ່ານມາ</string>
-    <string name="month_ago_sorttype">ໜຶ່ງເດືອນຜ່ານມາ</string>
-    <string name="moremonth_ago_sorttype">ຫຼາຍກວ່າໜຶ່ງເດືອນຜ່ານມາ</string>
-    <string name="moreyear_ago_sorttype">ຫຼາຍກວ່າໜຶ່ງປີຜ່ານມາ</string>
-    <string name="near_me_sorttype">ໃກ້ຂ້ອຍ</string>
-    <string name="others_sorttype">ອື່ນໆ</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">ບໍ່ສາມາດເລີ່ມການນໍາທາງໄດ້. ກະລຸນາລອງອີກຄັ້ງ.</string>
     <!-- Failed planning route message in navigation view -->
@@ -672,26 +650,14 @@
     <string name="opens_dayoftheweek_at">ຈະເປີດວັນ%1$s ເວລາ %2$s</string>
     <string name="opens_at">ຈະເປີດເວລາ %s</string>
     <string name="closes_at">ຈະປິດເວລາ %s</string>
+    <string name="invalid_username_or_password">ຊື່ຜູ້ໃຊ້ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">ບໍ່ສາມາດເຂົ້າສູ່ລະບົບ OpenStreetMap ໄດ້. ກະລຸນາລອງອີກຄັ້ງ.</string>
     <string name="editor_add_select_category_all_subtitle">ໝວດໝູ່ທັງໝົດ</string>
     <string name="placepage_replace_stop">ປ່ຽນແທນຈຸດແວ່ພັກ</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">ອາຫານ</string>
-    <string name="tourist_places">ສະຖານທີ່ທ່ອງທ່ຽວ</string>
-    <string name="museums">ພິພິທະພັນ</string>
-    <string name="parks">ສວນສາທາລະນະ</string>
-    <string name="swim_places">ບ່ອນລອຍນ້ຳ</string>
-    <string name="mountains">ພູເຂົາ</string>
-    <string name="animals">ສັດ</string>
-    <string name="hotels">ໂຮງແຮມ</string>
-    <string name="buildings">ອາຄານ</string>
-    <string name="money">ການເງິນ</string>
-    <string name="shops">ຮ້ານຄ້າ</string>
-    <string name="parkings">ບ່ອນຈອດລົດ</string>
-    <string name="fuel_places">ປ້ຳນ້ຳມັນ</string>
-    <string name="medicine">ການແພດ</string>
     <string name="search_in_the_list">ຄົ້ນຫາໃນລາຍການ</string>
-    <string name="religious_places">ສະຖານທີ່ທາງສາດສະໜາ</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">ເລືອກ</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -920,14 +886,6 @@
     <string name="navigate_track">ນຳທາງ</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">ຈຸດທີ່ເລືອກ</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">ຈຸດເລີ່ມຕົ້ນຂອງຊ່ວງເສັ້ນທາງ</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">ຈຸດສິ້ນສຸດຂອງຊ່ວງເສັ້ນທາງ</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">ຈຸດເລີ່ມຕົ້ນເສັ້ນທາງ</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">ຈຸດສິ້ນສຸດເສັ້ນທາງ</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">ບໍ່ມີເສັ້ນທາງເຫຼືອໃນທິດທາງນີ້. ເລືອກຈຸດອື່ນ.</string>
 </resources>

@@ -34,7 +34,7 @@
 - (void)setUp
 {
   [super setUp];
-  // Area texts follow the map language, and the fixture translates them into English.
+  // Area texts follow the map language.
   m_hadMapLanguage = settings::Get(settings::kMapLanguageCode, m_savedMapLanguage);
   settings::Set(settings::kMapLanguageCode, std::string("en"));
 
@@ -61,9 +61,9 @@
   auto const name = std::string(NSUUID.UUID.UUIDString.UTF8String);
   kml::SetDefaultStr(file->m_categoryData.m_name, name);
   file->m_categoryData.m_lastModified = kml::TimestampClock::now();
-  auto const english = StringUtf8Multilang::GetLangIndex("en");
-  file->m_areasData.front().m_name[english] = "Imported English name";
-  file->m_areasData.back().m_description[english] = "Translated notes only";
+  file->m_areasData.front().m_name[StringUtf8Multilang::GetLangIndex("zh")] = "草地";
+  file->m_areasData.front().m_name[StringUtf8Multilang::GetLangIndex("zh_pinyin")] = "Cǎodì";
+  file->m_areasData.back().m_description[StringUtf8Multilang::kEnglishCode] = "Translated notes only";
   file->m_areasData.front().m_isMultiPolygon = true;
 
   auto & bm = GetFramework().GetBookmarkManager();
@@ -99,8 +99,24 @@
   ++m_changeCount;
 }
 
+- (void)testRepeatedVisibilityTapsUseCurrentValues
+{
+  auto * manager = MWMBookmarksManager.sharedManager;
+  auto * group = [manager categoryWithId:m_sourceId];
+  auto const trackId = group.tracks.firstObject.trackId;
+  auto const areaId = group.areas.firstObject.areaId;
+  for (BOOL visible : {NO, YES})
+  {
+    [manager toggleTrackVisibility:trackId];
+    [manager toggleAreaVisibility:areaId];
+    XCTAssertEqual([manager trackWithId:trackId].isVisible, visible);
+    XCTAssertEqual([manager areaWithId:areaId].isVisible, visible);
+  }
+}
+
 - (void)testAreaEditsAreAtomicAndPreserveUnchangedStyles
 {
+  settings::Set(settings::kMapLanguageCode, std::string("zh_pinyin"));
   auto * manager = MWMBookmarksManager.sharedManager;
   auto * original = [manager categoryWithId:m_sourceId].areas.firstObject;
   XCTAssertNotNil(original);
@@ -114,7 +130,7 @@
   auto const style = area->m_style;
   XCTAssertEqual(polygons.size(), 2);
   XCTAssertNotEqual(style.m_fillColor, style.m_outlineColor);
-  XCTAssertEqualObjects(original.name, @"Imported English name");
+  XCTAssertEqualObjects(original.name, @"Cǎodì");
 
   XCTAssertTrue([manager updateArea:original.areaId
                             groupId:m_destinationId

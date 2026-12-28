@@ -36,9 +36,7 @@ public class EditorHostFragment
     extends BaseMwmToolbarFragment implements View.OnClickListener, LanguagesFragment.Listener
 {
   private boolean mIsNewObject;
-  @Nullable
   private View mToolbarInnerLayout;
-  @Nullable
   private View mSave;
 
   enum Mode
@@ -245,7 +243,7 @@ public class EditorHostFragment
     mMode = Mode.MAP_OBJECT;
     showSearchControls(false);
     getToolbarController().setTitle(getTitle());
-    UiUtils.show(getToolbarController().getToolbar().findViewById(R.id.save));
+    UiUtils.show(mSave);
   }
 
   protected void editTimetable()
@@ -300,12 +298,9 @@ public class EditorHostFragment
   private void showSearchControls(boolean showSearch)
   {
     ((SearchToolbarController) getToolbarController()).showSearchControls(showSearch);
-    if (mToolbarInnerLayout != null && mSave != null)
-    {
-      // Make room for the toolbar title if the search controls are hidden.
-      mToolbarInnerLayout.getLayoutParams().width =
-          showSearch ? ViewGroup.LayoutParams.MATCH_PARENT : mSave.getLayoutParams().width;
-    }
+    // Make room for the toolbar title if the search controls are hidden.
+    mToolbarInnerLayout.getLayoutParams().width =
+        showSearch ? ViewGroup.LayoutParams.MATCH_PARENT : mSave.getLayoutParams().width;
   }
 
   @NonNull

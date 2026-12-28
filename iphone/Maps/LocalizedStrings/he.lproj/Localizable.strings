@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "נא לפנות שטח אחסון";
-"editor_profile_changes" = "שינויים מאומתים";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "ערכות שינויים";
 "editor_focus_map_on_location" = "גרור את המפה כדי למקם את הצלב במיקום של המקום או העסק.";
 "editor_edit_place_title" = "עריכת מקום";
 "editor_add_place_title" = "הוספת מקום";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "הוספת שעות פעילות";
 "password_8_chars_min" = "סיסמה (לפחות 8 תווים)";
 "invalid_username_or_password" = "שם משתמש או סיסמה לא תקינים.";
-"osm_account" = "חשבון OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "עדכון אחרון";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "לא ניתן להתחבר ל־OpenStreetMap. יש לנסות שוב.";
+"osm_account" = "חשבון OSM";
 "thank_you" = "תודה";
 "place_name" = "שם המקום";
 "phone" = "טלפון";
@@ -894,14 +896,8 @@
 "downloader_process" = "מוריד %@…";
 "downloader_applying" = "מחיל %@…";
 "bookmarks_error_title_list_name_too_long" = "השם הזה ארוך מדי";
-"bookmarks_detect_title" = "זוהו קבצים חדשים";
-"button_convert" = "המרה";
-"bookmarks_convert_error_title" = "שגיאה";
-"bookmarks_convert_error_message" = "חלק מהקבצים לא הומרו";
-"title_error_downloading_bookmarks" = "אירעה שגיאה";
 "popular_place" = "פופולארי";
 "hide_from_map" = "הסתר מהמפה";
-"tags_loading_error_subtitle" = "אירעה שגיאה בטעינת התגיות, נא לנסות שנית";
 "trip_start" = "נצא לדרך";
 "pick_destination" = "יעד";
 "search_results" = "תוצאות חיפוש";

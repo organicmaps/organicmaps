@@ -6,8 +6,8 @@ namespace search
 {
 CityFinder::CityFinder(DataSource const & dataSource)
   : m_unusedBoundaries(dataSource)
-  , m_unusedCache(m_cancellable)
-  , m_finder(dataSource, m_unusedBoundaries, m_unusedCache)
+  , m_villagesCache(m_cancellable)
+  , m_finder(dataSource, m_unusedBoundaries, m_villagesCache)
 {}
 
 std::string CityFinder::GetCityName(m2::PointD const & p, int8_t lang)

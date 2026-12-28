@@ -38,4 +38,10 @@
     <string name="transit_not_found">Navegación por metro aún no disponible en esta región</string>
     <string name="dialog_pedestrian_route_is_long_header">No se ha encontrado ninguna ruta de metro</string>
     <string name="dialog_pedestrian_route_is_long_message">Por favor, elija un punto de inicio o final más cercano a una estación de metro</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Inicio de la pista</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Fin de la pista</string>
 </resources>

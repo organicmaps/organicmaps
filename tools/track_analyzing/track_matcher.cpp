@@ -60,10 +60,10 @@ TrackMatcher::TrackMatcher(storage::Storage const & storage, NumMwmId mwmId, pla
 
   m_mwmHandle = m_dataSource.GetMwmHandleByCountryFile(countryFile);
 
-  m_graph = make_unique<IndexGraph>(make_shared<Geometry>(GeometryLoader::Create(
-                                        m_mwmHandle, VehicleType::Car, m_vehicleModel, false /* loadAltitudes */)),
-                                    EdgeEstimator::Create(VehicleType::Car, *m_vehicleModel, nullptr /* trafficStash */,
-                                                          nullptr /* dataSource */, nullptr /* numMvmIds */));
+  m_graph =
+      make_unique<IndexGraph>(make_shared<Geometry>(GeometryLoader::Create(m_mwmHandle, VehicleType::Car,
+                                                                           m_vehicleModel, false /* loadAltitudes */)),
+                              EdgeEstimator::Create(VehicleType::Car, *m_vehicleModel, nullptr /* trafficStash */));
 
   DeserializeIndexGraph(*m_mwmHandle.GetValue(), VehicleType::Car, *m_graph);
 }

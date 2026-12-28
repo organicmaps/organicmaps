@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Выдаліце непатрэбныя даныя";
-"editor_profile_changes" = "Правераныя змены";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Пакеты правак";
 "editor_focus_map_on_location" = "Перацягвайце мапу, каб паставіць крыжык на месцы або кампаніі.";
 "editor_edit_place_title" = "Рэдагаванне";
 "editor_add_place_title" = "Дадаванне";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Дадаць часы працы";
 "password_8_chars_min" = "Пароль (мінімум 8 сімвалаў)";
 "invalid_username_or_password" = "Няправільныя імя карыстальніка альбо пароль.";
-"osm_account" = "Акаунт OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Апошняя запампоўка";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Не ўдалося ўвайсці ў OpenStreetMap. Паспрабуйце яшчэ раз.";
+"osm_account" = "Акаунт OSM";
 "thank_you" = "Дзякуй";
 "place_name" = "Назва месца";
 "phone" = "Тэлефон";
@@ -894,14 +896,8 @@
 "downloader_process" = "Спампоўванне %@…";
 "downloader_applying" = "Прымяненне %@…";
 "bookmarks_error_title_list_name_too_long" = "Гэтая назва надта доўгая";
-"bookmarks_detect_title" = "Знойдзены новыя файлы";
-"button_convert" = "Ператварыць";
-"bookmarks_convert_error_title" = "Памылка";
-"bookmarks_convert_error_message" = "Некаторыя файлы не ператварыліся.";
-"title_error_downloading_bookmarks" = "Адбылася памылка";
 "popular_place" = "Папулярнае";
 "hide_from_map" = "Схаваць з мапы";
-"tags_loading_error_subtitle" = "Адбылася памылка падчас загрузкі метак, калі ласка паспрабуйце зноў";
 "trip_start" = "Паехалі";
 "pick_destination" = "Пункт прызначэння";
 "search_results" = "Вынікі пошуку";

@@ -42,12 +42,6 @@ std::string DebugPrint(TransitType type);
 
 struct TransitStepInfo
 {
-  TransitStepInfo() = default;
-  TransitStepInfo(TransitType type, double distance, int time, std::string const & number = "", uint32_t color = 0,
-                  int intermediateIndex = 0);
-
-  bool IsEqualType(TransitStepInfo const & ts) const;
-
   TransitType m_type = TransitType::Pedestrian;
 
   double m_distanceInMeters = 0.0;
@@ -56,27 +50,24 @@ struct TransitStepInfo
   std::string m_distanceStr;
   std::string m_distanceUnitsSuffix;
 
-  // Is valid for all types except TransitType::IntermediatePoint and TransitType::Pedestrian
+  // The badge lists lines serving the entire ride.
   std::string m_number;
   uint32_t m_colorARGB = 0;
 
-  // Is valid for TransitType::IntermediatePoint
+  // Only for TransitType::IntermediatePoint.
   int m_intermediateIndex = 0;
 
-  // Are valid for transit-line steps only (not TransitType::IntermediatePoint or Pedestrian)
-  // The line the route was built on: the stops below belong to it, while m_number may also list parallel lines.
+  // The routed line, even when the badge lists several lines.
   std::string m_lineNumber;
-  std::string m_startStopName;
-  std::string m_endStopName;
-  std::vector<std::string> m_intermediateStopNames;
-  int m_stopCount = 0;
+  // Stops on that line from boarding through alighting. Empty names still count.
+  std::vector<std::string> m_stopNames;
 };
 
 std::string DebugPrint(TransitStepInfo const & info);
 
 struct TransitRouteInfo
 {
-  void AddStep(TransitStepInfo const & step, bool allowMerge = true);
+  void AddPedestrianStep(double distance, int time);
   void UpdateDistanceStrings();
 
   double m_totalDistInMeters = 0.0;
@@ -163,9 +154,8 @@ public:
   TransitRouteInfo const & GetRouteInfo();
 
 private:
-  using StopId = routing::transit::StopId;
   void AddEdgeSubwayForSubroute(routing::RouteSegment const & segment, df::Subroute & subroute, SubrouteParams & sp,
-                                SubrouteSegmentParams & ssp, StopId legBoardId, StopId legAlightId);
+                                SubrouteSegmentParams & ssp);
 
   void AddGateSubwayForSubroute(routing::RouteSegment const & segment, df::Subroute & subroute, SubrouteParams & sp,
                                 SubrouteSegmentParams & ssp);

@@ -11,58 +11,30 @@ public extension NSAttributedString {
 }
 
 extension NSMutableAttributedString {
-  @objc convenience init?(htmlString: String, baseFont: UIFont, paragraphStyle: NSParagraphStyle?, estimatedWidth: CGFloat = 0) {
-    self.init(htmlString: htmlString, baseFont: baseFont)
-    if let paragraphStyle = paragraphStyle {
-      enumerateAttribute(.paragraphStyle, in: NSMakeRange(0, length), options: []) { value, range, _ in
-        if let existingStyle = (value as? NSParagraphStyle)?.mutableCopy() as? NSMutableParagraphStyle {
-          existingStyle.lineSpacing = paragraphStyle.lineSpacing
-          addAttribute(.paragraphStyle, value: existingStyle, range: range)
-        } else {
-          addAttribute(.paragraphStyle, value: paragraphStyle, range: range)
-        }
+  convenience init?(htmlString: String, baseFont: UIFont, paragraphStyle: NSParagraphStyle) {
+    guard let data = htmlString.data(using: .utf8) else { return nil }
+
+    do {
+      try self.init(data: data,
+                    options: [.documentType: NSAttributedString.DocumentType.html,
+                              .characterEncoding: String.Encoding.utf8.rawValue],
+                    documentAttributes: nil)
+    } catch {
+      return nil
+    }
+
+    enumerateFont(baseFont)
+    enumerateAttribute(.paragraphStyle, in: NSMakeRange(0, length), options: []) { value, range, _ in
+      if let existingStyle = (value as? NSParagraphStyle)?.mutableCopy() as? NSMutableParagraphStyle {
+        existingStyle.lineSpacing = paragraphStyle.lineSpacing
+        addAttribute(.paragraphStyle, value: existingStyle, range: range)
+      } else {
+        addAttribute(.paragraphStyle, value: paragraphStyle, range: range)
       }
     }
-
-    guard estimatedWidth > 0 else { return }
-    enumerateAttachments(estimatedWidth: estimatedWidth)
   }
 
-  @objc convenience init?(htmlString: String, baseFont: UIFont) {
-    guard let data = htmlString.data(using: .utf8) else { return nil }
-
-    do {
-      try self.init(data: data,
-                    options: [.documentType: NSAttributedString.DocumentType.html,
-                              .characterEncoding: String.Encoding.utf8.rawValue],
-                    documentAttributes: nil)
-    } catch {
-      return nil
-    }
-
-    enumerateFont(baseFont)
-  }
-
-  @objc convenience init?(htmlString: String, baseFont: UIFont, estimatedWidth: CGFloat) {
-    guard let data = htmlString.data(using: .utf8) else { return nil }
-
-    do {
-      try self.init(data: data,
-                    options: [.documentType: NSAttributedString.DocumentType.html,
-                              .characterEncoding: String.Encoding.utf8.rawValue],
-                    documentAttributes: nil)
-    } catch {
-      return nil
-    }
-
-    enumerateFont(baseFont)
-
-    guard estimatedWidth > 0 else { return }
-
-    enumerateAttachments(estimatedWidth: estimatedWidth)
-  }
-
-  func enumerateFont(_ baseFont: UIFont) {
+  private func enumerateFont(_ baseFont: UIFont) {
     enumerateAttribute(.font, in: NSMakeRange(0, length), options: []) { value, range, _ in
       if let font = value as? UIFont,
          let descriptor = baseFont.fontDescriptor.withSymbolicTraits(font.fontDescriptor.symbolicTraits) {
@@ -90,7 +62,7 @@ extension NSMutableAttributedString {
     }
   }
 
-  func resizeImage(image: UIImage, scale: CGFloat) -> UIImage? {
+  private func resizeImage(image: UIImage, scale: CGFloat) -> UIImage? {
     let newSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
     let rect = CGRect(origin: CGPoint.zero, size: newSize)
 

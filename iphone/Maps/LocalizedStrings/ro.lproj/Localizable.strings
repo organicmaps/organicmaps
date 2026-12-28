@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Șterge datele care nu sunt necesare";
-"editor_profile_changes" = "Modificări confirmate";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Seturi de modificări";
 "editor_focus_map_on_location" = "Trageți harta pentru a plasa crucea acolo unde vreți să adăugați un loc sau o afacere.";
 "editor_edit_place_title" = "Modifică";
 "editor_add_place_title" = "Adaugă";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Adaugă orele de funcționare";
 "password_8_chars_min" = "Parola (minim 8 caractere)";
 "invalid_username_or_password" = "Nume de utilizator sau parolă incorecte.";
-"osm_account" = "Cont OSM";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Ultima încărcare";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Nu s-a putut efectua autentificarea pe OpenStreetMap. Vă rugăm să încercați din nou.";
+"osm_account" = "Cont OSM";
 "thank_you" = "Mulțumesc";
 "place_name" = "Numele locului";
 "phone" = "Telefon";
@@ -894,14 +896,8 @@
 "downloader_process" = "Se descarcă %@…";
 "downloader_applying" = "Se aplică %@…";
 "bookmarks_error_title_list_name_too_long" = "Acest nume e prea lung";
-"bookmarks_detect_title" = "Au fost detectate fișiere noi";
-"button_convert" = "Convertește";
-"bookmarks_convert_error_title" = "Eroare";
-"bookmarks_convert_error_message" = "Unele fișiere nu au fost convertite.";
-"title_error_downloading_bookmarks" = "A apărut o eroare";
 "popular_place" = "Populare";
 "hide_from_map" = "Ascunde de pe hartă";
-"tags_loading_error_subtitle" = "A apărut o eroare la încărcarea etichetelor, încearcă din nou";
 "trip_start" = "Să mergem";
 "pick_destination" = "Destinație";
 "search_results" = "Rezultatul căutării";

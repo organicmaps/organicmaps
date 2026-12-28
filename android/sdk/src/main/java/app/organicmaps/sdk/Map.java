@@ -8,7 +8,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import app.organicmaps.sdk.display.DisplayType;
 import app.organicmaps.sdk.location.LocationHelper;
-import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.ROMUtils;
 import app.organicmaps.sdk.util.Utils;
@@ -65,8 +64,8 @@ public final class Map
   @NonNull
   private final DisplayType mDisplayType;
 
-  @Nullable
-  private LocationHelper mLocationHelper;
+  @NonNull
+  private final LocationHelper mLocationHelper;
 
   private int mCurrentCompassOffsetX;
   private int mCurrentCompassOffsetY;
@@ -88,19 +87,11 @@ public final class Map
 
   /**
    * Creates a low-level surface controller for the given display type.
-   * @param mapType target display; bind location and lifecycle callbacks before creating its surface
+   * Bind the lifecycle callbacks before creating the surface.
    */
-  public Map(@NonNull DisplayType mapType)
+  public Map(@NonNull DisplayType mapType, @NonNull LocationHelper locationHelper)
   {
     mDisplayType = mapType;
-    onCreate(false);
-  }
-
-  /**
-   * Sets the location helper used when creating the rendering engine; call before {@link #onSurfaceCreated}.
-   */
-  public void setLocationHelper(@NonNull LocationHelper locationHelper)
-  {
     mLocationHelper = locationHelper;
   }
 
@@ -170,8 +161,6 @@ public final class Map
    */
   public void onSurfaceCreated(final Context context, final Surface surface, Rect surfaceFrame, int surfaceDpi)
   {
-    Assert.debug(mLocationHelper != null, "LocationHelper must be initialized before calling onSurfaceCreated");
-
     Logger.d(TAG, "mSurfaceCreated = " + mSurfaceCreated);
     if (nativeIsEngineCreated())
     {

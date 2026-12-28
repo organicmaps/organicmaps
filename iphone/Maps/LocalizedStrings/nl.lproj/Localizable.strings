@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Verwijder overbodige gegevens";
-"editor_profile_changes" = "Gecontroleerde wijzigingen";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Wijzigingssets";
 "editor_focus_map_on_location" = "Sleep de kaart om het kruis op de locatie van de plaats of het bedrijf te plaatsen.";
 "editor_edit_place_title" = "Bewerken";
 "editor_add_place_title" = "Toevoegen";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Voeg openingstijden toe";
 "password_8_chars_min" = "Wachtwoord (minimaal 8 tekens)";
 "invalid_username_or_password" = "Ongeldige gebruikersnaam of ongeldig wachtwoord.";
-"osm_account" = "OSM-account";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Laatste upload";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "Kan niet inloggen bij OpenStreetMap. Probeer het nog eens.";
+"osm_account" = "OSM-account";
 "thank_you" = "Dank je wel";
 "place_name" = "Locatienaam";
 "phone" = "Telefoonnummer";
@@ -894,14 +896,8 @@
 "downloader_process" = "%@ downloaden…";
 "downloader_applying" = "%@ toepassen…";
 "bookmarks_error_title_list_name_too_long" = "Deze naam is te lang";
-"bookmarks_detect_title" = "Nieuwe bestanden gedetecteerd";
-"button_convert" = "Zet om";
-"bookmarks_convert_error_title" = "Fout";
-"bookmarks_convert_error_message" = "Sommige bestanden zijn niet geconverteerd.";
-"title_error_downloading_bookmarks" = "Er is een fout opgetreden";
 "popular_place" = "Populair";
 "hide_from_map" = "Verberg van de kaart";
-"tags_loading_error_subtitle" = "Er is een fout opgetreden tijdens het laden van tags, probeer het opnieuw";
 "trip_start" = "Laten we gaan";
 "pick_destination" = "Bestemming";
 "search_results" = "Zoekresultaten";

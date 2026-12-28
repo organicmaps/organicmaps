@@ -39,6 +39,7 @@ public:
   DECLARE_EXCEPTION(ModifyElementHasFailed, ServerApi06Exception);
   DECLARE_EXCEPTION(ErrorClosingChangeSet, ServerApi06Exception);
   DECLARE_EXCEPTION(ErrorAddingNote, ServerApi06Exception);
+  DECLARE_EXCEPTION(NoteRejected, ErrorAddingNote);
   DECLARE_EXCEPTION(DeletedElementHasNoIdAttribute, ServerApi06Exception);
   DECLARE_EXCEPTION(ErrorDeletingElement, ServerApi06Exception);
   DECLARE_EXCEPTION(CantGetUserPreferences, ServerApi06Exception);

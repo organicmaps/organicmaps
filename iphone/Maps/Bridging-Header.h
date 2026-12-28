@@ -23,7 +23,6 @@
 #import "MWMCarPlaySearchService.h"
 #import "MWMCircularProgress.h"
 #import "MWMController.h"
-#import "MWMEditorHelper.h"
 #import "MWMFrameworkListener.h"
 #import "MWMKeyboard.h"
 #import "MWMLocationManager.h"

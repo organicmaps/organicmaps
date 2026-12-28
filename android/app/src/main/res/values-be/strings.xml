@@ -120,8 +120,6 @@
     <string name="category_hotel">Гатэль</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Славутасці</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Забавы</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Банкамат</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Паліцыя</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Перапрацоўка адходаў</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Вада</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Для аўтадамоў</string>
 
@@ -434,7 +430,8 @@
     <string name="downloader_no_space_title">Не хапае месца</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Выдаліце непатрэбныя даныя</string>
-    <string name="editor_profile_changes">Правераныя змены</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Пакеты правак</string>
     <string name="editor_focus_map_on_location">Перацягвайце мапу, каб паставіць крыжык на месцы або кампаніі.</string>
     <string name="editor_edit_place_title">Рэдагаванне</string>
     <string name="editor_add_place_title">Дадаванне</string>
@@ -476,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Вы не спампавалі ніводнай мапы</string>
     <string name="downloader_no_downloaded_maps_message">Спампуйце мапы, каб шукаць месцы і карыстацца навігацыяй без інтэрнэту.</string>
     <string name="current_location_unknown_error_title">Месцазнаходжанне невядома.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">км/г</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">міль/г</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">г</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">хв</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">д</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">с</string>
     <string name="placepage_more_button">Яшчэ</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Рэдагаваць закладку</string>
@@ -677,15 +666,6 @@
     <string name="avoid_motorways">Пазбягаць аўтамагістраляў</string>
     <string name="unable_to_calc_alert_title">Немагчыма пракласці маршрут</string>
     <string name="unable_to_calc_alert_subtitle">Не ўдалося пракласці маршрут. Магчыма гэта звязана з наладамі пракладвання маршрутаў або няпоўнымі данымі OpenStreetMap. Змяніце налады і паспрабуйце зноў.</string>
-    <string name="toll_road">Платная дарога</string>
-    <string name="unpaved_road">Грунтавая дарога</string>
-    <string name="ferry_crossing">Паромная пераправа</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Лесвіца</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Брама</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Шлагбаўм</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Так</string>
     <!-- A generic "No" button in dialogs -->
@@ -714,12 +694,6 @@
     <string name="by_date">Па даце</string>
     <!-- Android -->
     <string name="by_name">Па імені</string>
-    <string name="week_ago_sorttype">Тыдзень таму</string>
-    <string name="month_ago_sorttype">Месяц таму</string>
-    <string name="moremonth_ago_sorttype">Больш за месяц таму</string>
-    <string name="moreyear_ago_sorttype">Больш за год таму</string>
-    <string name="near_me_sorttype">Каля мяне</string>
-    <string name="others_sorttype">Іншыя</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Не ўдалося пачаць навігацыю. Паспрабуйце яшчэ раз.</string>
     <!-- Failed planning route message in navigation view -->
@@ -730,26 +704,14 @@
     <string name="opens_dayoftheweek_at">Адкрываецца ў %1$s у %2$s</string>
     <string name="opens_at">Адкрываецца ў %s</string>
     <string name="closes_at">Закрываецца ў %s</string>
+    <string name="invalid_username_or_password">Няправільныя імя карыстальніка альбо пароль.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Не ўдалося ўвайсці ў OpenStreetMap. Паспрабуйце яшчэ раз.</string>
     <string name="editor_add_select_category_all_subtitle">Усе катэгорыі</string>
     <string name="placepage_replace_stop">Замяніць прыпынак</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Ежа</string>
-    <string name="tourist_places">Славутасці</string>
-    <string name="museums">Музеі</string>
-    <string name="parks">Паркі</string>
-    <string name="swim_places">Плаванне</string>
-    <string name="mountains">Горы</string>
-    <string name="animals">Жывёлы</string>
-    <string name="hotels">Гатэлі</string>
-    <string name="buildings">Будынкі</string>
-    <string name="money">Грошы</string>
-    <string name="shops">Крамы</string>
-    <string name="parkings">Паркоўкі</string>
-    <string name="fuel_places">Запраўкі</string>
-    <string name="medicine">Медыцына</string>
     <string name="search_in_the_list">Шукаць у спісе</string>
-    <string name="religious_places">Святыя месцы</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Вылучыць</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -993,14 +955,6 @@
     <string name="navigate_track">Навігацыя</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Выбраная кропка</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Пачатак адрэзка</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Канец адрэзка</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Пачатак трэка</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Канец трэка</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">У гэтым кірунку трэка больш няма. Выберыце іншую кропку.</string>
 </resources>

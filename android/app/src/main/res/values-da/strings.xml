@@ -120,8 +120,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Seværdigheder</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Underholdning</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Hæveautomat</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Politi</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Recirkulering</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Vand</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Til RV</string>
 
@@ -434,7 +430,8 @@
     <string name="downloader_no_space_title">Ikke nok plads</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Slet unødvendig data</string>
-    <string name="editor_profile_changes">Bekræftede ændringer</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Ændringssæt</string>
     <string name="editor_focus_map_on_location">Træk i kortet for at placere korset på stedet eller virksomheden.</string>
     <string name="editor_edit_place_title">Redigerer</string>
     <string name="editor_add_place_title">Tilføjer</string>
@@ -476,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Du har ikke downloadet nogen kort</string>
     <string name="downloader_no_downloaded_maps_message">Download kort for at søge og navigere offline.</string>
     <string name="current_location_unknown_error_title">Aktuel placering er ukendt.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/t</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">t</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Mere</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Rediger bogmærke</string>
@@ -666,15 +655,6 @@
     <string name="avoid_motorways">Undgå motorveje</string>
     <string name="unable_to_calc_alert_title">Kan ikke beregne rute</string>
     <string name="unable_to_calc_alert_subtitle">Der kunne ikke findes en rute. Dette kan skyldes dine ruteindstillinger eller ufuldstændige OpenStreetMap-data. Ændr dine ruteindstillinger, og prøv igen.</string>
-    <string name="toll_road">Betalingsvej</string>
-    <string name="unpaved_road">Ikke-asfalteret vej</string>
-    <string name="ferry_crossing">Færgeoverfart</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Trappe</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Port</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Bom</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Ja</string>
     <!-- A generic "No" button in dialogs -->
@@ -703,12 +683,6 @@
     <string name="by_date">Efter dato</string>
     <!-- Android -->
     <string name="by_name">Efter navn</string>
-    <string name="week_ago_sorttype">En uge siden</string>
-    <string name="month_ago_sorttype">En måned siden</string>
-    <string name="moremonth_ago_sorttype">Mere end en måned siden</string>
-    <string name="moreyear_ago_sorttype">Mere end et år siden</string>
-    <string name="near_me_sorttype">I nærheden</string>
-    <string name="others_sorttype">Andre</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Det er ikke muligt at starte navigationen. Prøv igen.</string>
     <!-- Failed planning route message in navigation view -->
@@ -719,26 +693,14 @@
     <string name="opens_dayoftheweek_at">Åbner %1$s kl. %2$s</string>
     <string name="opens_at">Åbner kl. %s</string>
     <string name="closes_at">Lukker kl. %s</string>
+    <string name="invalid_username_or_password">Ugyldigt brugernavn eller adgangskode.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Det var ikke muligt at logge ind på OpenStreetMap. Prøv igen.</string>
     <string name="editor_add_select_category_all_subtitle">Alle kategorier</string>
     <string name="placepage_replace_stop">Erstat stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Mad</string>
-    <string name="tourist_places">Seværdigheder</string>
-    <string name="museums">Museer</string>
-    <string name="parks">Parker</string>
-    <string name="swim_places">Svøm</string>
-    <string name="mountains">Bjerge</string>
-    <string name="animals">Dyr</string>
-    <string name="hotels">Hoteller</string>
-    <string name="buildings">Bygninger</string>
-    <string name="money">Penge</string>
-    <string name="shops">Butikker</string>
-    <string name="parkings">Parkering</string>
-    <string name="fuel_places">Benzintankstationer</string>
-    <string name="medicine">Medicin</string>
     <string name="search_in_the_list">Søg i listen</string>
-    <string name="religious_places">Religiøse steder</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Vælg</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -972,14 +934,6 @@
     <string name="navigate_track">Naviger</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Valgt punkt</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Strækningens start</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Strækningens slutning</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Sporets start</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Sporets slutning</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">Der er intet spor tilbage i denne retning. Vælg et andet punkt.</string>
 </resources>

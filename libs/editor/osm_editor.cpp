@@ -3,6 +3,7 @@
 #include "editor/changeset_wrapper.hpp"
 #include "editor/edits_migration.hpp"
 #include "editor/osm_auth.hpp"
+#include "editor/server_api.hpp"
 #include "editor/xml_feature.hpp"
 
 #include "opening_hours/opening_hours.hpp"
@@ -17,7 +18,6 @@
 
 #include "base/exception.hpp"
 #include "base/logging.hpp"
-#include "base/scope_guard.hpp"
 #include "base/thread_checker.hpp"
 #include "base/timer.hpp"
 
@@ -585,214 +585,233 @@ bool Editor::HaveMapEditsToUpload(MwmId const & mwmId) const
 
 Editor::UploadStart Editor::UploadChanges(string const & oauthToken, ChangesetTags tags, FinishUploadCallback callback)
 {
-  /// @todo Unite data and notes uploading in one thread with one callback.
-  m_notes->Upload(OsmOAuth::ServerAuth(oauthToken));
-
-  if (m_isUploadingNow)
+  if (m_isUploadingNow.exchange(true))
     return UploadStart::AlreadyUploading;
 
-  if (!HaveMapEditsToUpload(*m_features.Get()))
-    return UploadStart::NothingToUpload;
-
+  bool const hasNotes = m_notes->NotUploadedNotesCount() != 0;
+  bool const hasEdits = HaveMapEditsToUpload(*m_features.Get());
+  if (!hasNotes && !hasEdits)
   {
-    // Not sure that this function isn't called in parallel. Put safe CAS.
-    bool expected = false;
-    if (!m_isUploadingNow.compare_exchange_strong(expected, true))
-      return UploadStart::AlreadyUploading;
+    m_isUploadingNow = false;
+    return UploadStart::NothingToUpload;
   }
 
-  GetPlatform().RunTask(Platform::Thread::Network,
-                        [this, oauthToken, tags = std::move(tags), callback = std::move(callback)]()
+  GetPlatform().RunTask(Platform::Thread::Network, [this, oauthToken, hasNotes, hasEdits, tags = std::move(tags),
+                                                    callback = std::move(callback)]() mutable
   {
-    SCOPE_GUARD(resetUploadingFlag, [this]() { m_isUploadingNow = false; });
-
-    int uploadedFeaturesCount = 0, pendingFeaturesCount = 0;
-    ChangesetWrapper changeset(oauthToken, std::move(tags));
-
-    auto const features = m_features.Get();
-    LOG(LINFO, ("Features =", features->size()));
-
-    for (auto const & id : *features)
+    auto result = UploadResult::NothingToUpload;
+    if (hasNotes)
     {
-      if (!id.first.IsAlive())
-        continue;
-
-      for (auto const & index : id.second)
+      ServerApi06 api(OsmOAuth::ServerAuth(oauthToken));
+      try
       {
-        FeatureTypeInfo const & fti = index.second;
-        // Do not process already uploaded features or those failed permanently.
-        if (!NeedsUpload(fti.m_uploadStatus))
-          continue;
-
-        // TODO(a): Use UploadInfo as part of FeatureTypeInfo.
-        UploadInfo uploadInfo = {fti.m_uploadAttemptTimestamp, fti.m_uploadStatus, fti.m_uploadError};
-
-        LOG(LDEBUG, ("Content of editJournal:\n", fti.m_object.GetJournal().JournalToString()));
-
-        // Don't use new editor for Legacy Objects
-        auto const & journalHistory = fti.m_object.GetJournal().GetJournalHistory();
-        bool const useNewEditor =
-            journalHistory.empty() || journalHistory.front().journalEntryType != JournalEntryType::LegacyObject;
-
-        auto const GetMapObject = [this](FeatureTypeInfo const & ti)
-        {
-          auto res = GetOriginalMapObject(ti.m_object.GetID());
-          if (!res)
-          {
-            LOG(LERROR, ("A feature:", ti.m_object, "cannot be loaded."));
-            GetPlatform().RunTask(Platform::Thread::Gui,
-                                  [this, id = ti.m_object.GetID()]() { RemoveFeatureIfExists(id); });
-          }
-          return res;
-        };
-
-        try
-        {
-          if (useNewEditor)
-          {
-            switch (fti.m_status)
-            {
-            case FeatureStatus::Untouched: CHECK(false, (fti.m_object)); continue;
-            case FeatureStatus::Obsolete: continue;  // Obsolete features will be deleted by OSMers.
-            case FeatureStatus::Created:             // fallthrough
-            case FeatureStatus::Modified:
-            {
-              auto const & journal = fti.m_object.GetJournal().GetJournal();
-
-              switch (fti.m_object.GetEditingLifecycle())
-              {
-              case EditingLifecycle::CREATED:
-              {
-                // Generate XMLFeature for new object
-                JournalEntry const & createEntry = journal.front();
-                ASSERT(createEntry.journalEntryType == JournalEntryType::ObjectCreated,
-                       ("First item should have type ObjectCreated"));
-                ObjCreateData const & objCreateData = std::get<ObjCreateData>(createEntry.data);
-                XMLFeature feature =
-                    editor::TypeToXML(objCreateData.type, objCreateData.geomType, objCreateData.mercator);
-
-                // Check if place already exists
-                bool mergeSameLocation = false;
-                try
-                {
-                  XMLFeature osmFeature = changeset.GetMatchingNodeFeatureFromOSM(objCreateData.mercator);
-                  if (objCreateData.mercator == osmFeature.GetMercatorCenter())
-                  {
-                    changeset.AddChangesetTag("info:merged_same_location", "yes");
-                    feature = osmFeature;
-                    mergeSameLocation = true;
-                  }
-                  else
-                  {
-                    changeset.AddChangesetTag("info:feature_close_by", "yes");
-                  }
-                }
-                catch (ChangesetWrapper::OsmObjectWasDeletedException const &)
-                {}
-                catch (ChangesetWrapper::EmptyFeatureException const &)
-                {}
-
-                // Add tags to XMLFeature
-                UpdateXMLFeatureTags(feature, journal);
-
-                // Upload XMLFeature to OSM
-                LOG(LDEBUG, ("CREATE Feature (newEditor)", feature));
-                if (!mergeSameLocation)
-                  changeset.Create(feature);
-                else
-                  changeset.Modify(feature);
-                break;
-              }
-
-              case EditingLifecycle::MODIFIED:
-              {
-                // Load existing OSM object (Throws, see catch below)
-                XMLFeature feature = GetMatchingFeatureFromOSM(changeset, fti.m_object);
-
-                // Update tags of XMLFeature
-                UpdateXMLFeatureTags(feature, journal);
-
-                // Upload XMLFeature to OSM
-                LOG(LDEBUG, ("MODIFIED Feature (newEditor)", feature));
-                changeset.Modify(feature);
-                break;
-              }
-
-              case EditingLifecycle::IN_SYNC:
-              {
-                LOG(LERROR, ("IN_SYNC should not be here:", fti.m_object));
-                continue;
-              }
-              }
-              break;
-            }
-            case FeatureStatus::Deleted:
-            {
-              if (auto moPtr = GetMapObject(fti))
-                changeset.Delete(GetMatchingFeatureFromOSM(changeset, *moPtr));
-              else
-                continue;
-            }
-            break;
-            }
-          }
-
-          uploadInfo.m_uploadStatus = kUploaded;
-          uploadInfo.m_uploadError.clear();
-          ++uploadedFeaturesCount;
-        }
-        catch (ChangesetWrapper::OsmObjectWasDeletedException const & ex)
-        {
-          uploadInfo.m_uploadStatus = kDeletedFromOSMServer;
-          uploadInfo.m_uploadError = ex.Msg();
-          LOG(LWARNING, (ex.what()));
-          changeset.SetErrorDescription(ex.Msg());
-        }
-        catch (ChangesetWrapper::EmptyFeatureException const & ex)
-        {
-          uploadInfo.m_uploadStatus = kMatchedFeatureIsEmpty;
-          uploadInfo.m_uploadError = ex.Msg();
-          LOG(LWARNING, (ex.what()));
-          changeset.SetErrorDescription(ex.Msg());
-        }
-        catch (RootException const & ex)
-        {
-          uploadInfo.m_uploadStatus = kNeedsRetry;
-          uploadInfo.m_uploadError = ex.Msg();
-          ++pendingFeaturesCount;
-          LOG(LWARNING, (ex.what()));
-          changeset.SetErrorDescription(ex.Msg());
-        }
-
-        // TODO(AlexZ): Use timestamp from the server.
-        uploadInfo.m_uploadAttemptTimestamp = time(nullptr);
-
-        /// @todo I suspect that some (last) features can be uploaded several times.
-        /// UploadChanges -> async update here -> m_isUploadingNow = false, new UploadChanges,
-        /// actual SaveUploadedInformation (on Gui) is called after the new upload.
-        GetPlatform().RunTask(Platform::Thread::Gui, [this, id = fti.m_object.GetID(), uploadInfo]()
-        {
-          // Call Save every time we modify each feature's information.
-          SaveUploadedInformation(id, uploadInfo);
-        });
+        if (m_notes->Upload([&api](editor::Note const & note) { return api.CreateNote(note.m_point, note.m_note); }))
+          result = UploadResult::Success;
+      }
+      catch (ServerApi06::ErrorAddingNote const & e)
+      {
+        LOG(LWARNING, (e.Msg()));
+        result = UploadResult::Error;
+      }
+      catch (RootException const &)
+      {
+        // Request errors may include the URL with the note text.
+        LOG(LWARNING, ("Could not upload OSM notes"));
+        result = UploadResult::Error;
       }
     }
-
-    if (callback)
+    if (hasEdits)
     {
-      UploadResult result = UploadResult::NothingToUpload;
-      // Report an error while any feature is still pending, so that callers retry the rest.
-      // Permanently failed ones (deleted from OSM, empty match) are excluded by NeedsUpload() from
-      // the next upload and must not trigger one.
-      if (pendingFeaturesCount)
-        result = UploadResult::Error;
-      else if (uploadedFeaturesCount)
-        result = UploadResult::Success;
-      callback(result);
+      auto const edits = UploadMapEdits(oauthToken, std::move(tags));
+      if (result != UploadResult::Error && edits != UploadResult::NothingToUpload)
+        result = edits;
     }
+
+    // Apply all queued feature statuses before allowing another upload of the same edits.
+    GetPlatform().RunTask(Platform::Thread::Gui, [this, callback = std::move(callback), result]
+    {
+      m_isUploadingNow = false;
+      if (callback)
+        callback(result);
+    });
   });
 
   return UploadStart::Started;
+}
+
+Editor::UploadResult Editor::UploadMapEdits(string const & oauthToken, ChangesetTags tags)
+{
+  int uploadedFeaturesCount = 0, pendingFeaturesCount = 0;
+  ChangesetWrapper changeset(oauthToken, std::move(tags));
+
+  auto const features = m_features.Get();
+  LOG(LINFO, ("Features =", features->size()));
+
+  for (auto const & id : *features)
+  {
+    if (!id.first.IsAlive())
+      continue;
+
+    for (auto const & index : id.second)
+    {
+      FeatureTypeInfo const & fti = index.second;
+      // Do not process already uploaded features or those failed permanently.
+      if (!NeedsUpload(fti.m_uploadStatus))
+        continue;
+
+      // TODO(a): Use UploadInfo as part of FeatureTypeInfo.
+      UploadInfo uploadInfo = {fti.m_uploadAttemptTimestamp, fti.m_uploadStatus, fti.m_uploadError};
+
+      LOG(LDEBUG, ("Content of editJournal:\n", fti.m_object.GetJournal().JournalToString()));
+
+      // Don't use new editor for Legacy Objects
+      auto const & journalHistory = fti.m_object.GetJournal().GetJournalHistory();
+      bool const useNewEditor =
+          journalHistory.empty() || journalHistory.front().journalEntryType != JournalEntryType::LegacyObject;
+
+      auto const GetMapObject = [this](FeatureTypeInfo const & ti)
+      {
+        auto res = GetOriginalMapObject(ti.m_object.GetID());
+        if (!res)
+        {
+          LOG(LERROR, ("A feature:", ti.m_object, "cannot be loaded."));
+          GetPlatform().RunTask(Platform::Thread::Gui,
+                                [this, id = ti.m_object.GetID()]() { RemoveFeatureIfExists(id); });
+        }
+        return res;
+      };
+
+      try
+      {
+        if (useNewEditor)
+        {
+          switch (fti.m_status)
+          {
+          case FeatureStatus::Untouched: CHECK(false, (fti.m_object)); continue;
+          case FeatureStatus::Obsolete: continue;  // Obsolete features will be deleted by OSMers.
+          case FeatureStatus::Created:             // fallthrough
+          case FeatureStatus::Modified:
+          {
+            auto const & journal = fti.m_object.GetJournal().GetJournal();
+
+            switch (fti.m_object.GetEditingLifecycle())
+            {
+            case EditingLifecycle::CREATED:
+            {
+              // Generate XMLFeature for new object
+              JournalEntry const & createEntry = journal.front();
+              ASSERT(createEntry.journalEntryType == JournalEntryType::ObjectCreated,
+                     ("First item should have type ObjectCreated"));
+              ObjCreateData const & objCreateData = std::get<ObjCreateData>(createEntry.data);
+              XMLFeature feature =
+                  editor::TypeToXML(objCreateData.type, objCreateData.geomType, objCreateData.mercator);
+
+              // Check if place already exists
+              bool mergeSameLocation = false;
+              try
+              {
+                XMLFeature osmFeature = changeset.GetMatchingNodeFeatureFromOSM(objCreateData.mercator);
+                if (objCreateData.mercator == osmFeature.GetMercatorCenter())
+                {
+                  changeset.AddChangesetTag("info:merged_same_location", "yes");
+                  feature = osmFeature;
+                  mergeSameLocation = true;
+                }
+                else
+                {
+                  changeset.AddChangesetTag("info:feature_close_by", "yes");
+                }
+              }
+              catch (ChangesetWrapper::OsmObjectWasDeletedException const &)
+              {}
+              catch (ChangesetWrapper::EmptyFeatureException const &)
+              {}
+
+              // Add tags to XMLFeature
+              UpdateXMLFeatureTags(feature, journal);
+
+              // Upload XMLFeature to OSM
+              LOG(LDEBUG, ("CREATE Feature (newEditor)", feature));
+              if (!mergeSameLocation)
+                changeset.Create(feature);
+              else
+                changeset.Modify(feature);
+              break;
+            }
+
+            case EditingLifecycle::MODIFIED:
+            {
+              // Load existing OSM object (Throws, see catch below)
+              XMLFeature feature = GetMatchingFeatureFromOSM(changeset, fti.m_object);
+
+              // Update tags of XMLFeature
+              UpdateXMLFeatureTags(feature, journal);
+
+              // Upload XMLFeature to OSM
+              LOG(LDEBUG, ("MODIFIED Feature (newEditor)", feature));
+              changeset.Modify(feature);
+              break;
+            }
+
+            case EditingLifecycle::IN_SYNC:
+            {
+              LOG(LERROR, ("IN_SYNC should not be here:", fti.m_object));
+              continue;
+            }
+            }
+            break;
+          }
+          case FeatureStatus::Deleted:
+          {
+            if (auto moPtr = GetMapObject(fti))
+              changeset.Delete(GetMatchingFeatureFromOSM(changeset, *moPtr));
+            else
+              continue;
+          }
+          break;
+          }
+        }
+
+        uploadInfo.m_uploadStatus = kUploaded;
+        uploadInfo.m_uploadError.clear();
+        ++uploadedFeaturesCount;
+      }
+      catch (ChangesetWrapper::OsmObjectWasDeletedException const & ex)
+      {
+        uploadInfo.m_uploadStatus = kDeletedFromOSMServer;
+        uploadInfo.m_uploadError = ex.Msg();
+        LOG(LWARNING, (ex.what()));
+        changeset.SetErrorDescription(ex.Msg());
+      }
+      catch (ChangesetWrapper::EmptyFeatureException const & ex)
+      {
+        uploadInfo.m_uploadStatus = kMatchedFeatureIsEmpty;
+        uploadInfo.m_uploadError = ex.Msg();
+        LOG(LWARNING, (ex.what()));
+        changeset.SetErrorDescription(ex.Msg());
+      }
+      catch (RootException const & ex)
+      {
+        uploadInfo.m_uploadStatus = kNeedsRetry;
+        uploadInfo.m_uploadError = ex.Msg();
+        ++pendingFeaturesCount;
+        LOG(LWARNING, (ex.what()));
+        changeset.SetErrorDescription(ex.Msg());
+      }
+
+      // TODO(AlexZ): Use timestamp from the server.
+      uploadInfo.m_uploadAttemptTimestamp = time(nullptr);
+
+      GetPlatform().RunTask(Platform::Thread::Gui,
+                            [this, id = fti.m_object.GetID(), uploadInfo = std::move(uploadInfo)]()
+      { SaveUploadedInformation(id, uploadInfo); });
+    }
+  }
+
+  // Permanent failures are excluded by NeedsUpload and should not trigger a retry.
+  if (pendingFeaturesCount)
+    return UploadResult::Error;
+  return uploadedFeaturesCount ? UploadResult::Success : UploadResult::NothingToUpload;
 }
 
 void Editor::SaveUploadedInformation(FeatureID const & fid, UploadInfo const & uploadInfo)

@@ -561,7 +561,9 @@
 
 /* Message shown when there is not enough space to download maps */
 "downloader_no_space_message" = "Lütfen gereksiz verileri silin";
-"editor_profile_changes" = "Doğrulanan Düzenleme";
+
+/* Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. */
+"editor_profile_changes" = "Değişiklik kümeleri";
 "editor_focus_map_on_location" = "Çarpı imini mekân veya işletmenin konumuna yerleştirmek için haritayı sürükleyin.";
 "editor_edit_place_title" = "Düzenleme";
 "editor_add_place_title" = "Ekleme";
@@ -840,10 +842,10 @@
 "add_opening_hours" = "Açılış saatlerini ekle";
 "password_8_chars_min" = "Parola (en az 8 karakter)";
 "invalid_username_or_password" = "Geçersiz kullanıcı adı ya da parola.";
-"osm_account" = "OSM Hesabı";
 
-/* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Son yükleme";
+/* Shown if sign-in to OpenStreetMap fails. */
+"osm_login_failed" = "OpenStreetMap’e giriş yapılamadı. Lütfen tekrar deneyin.";
+"osm_account" = "OSM Hesabı";
 "thank_you" = "Teşekkür ederiz";
 "place_name" = "Yerin Adı";
 "phone" = "Telefon";
@@ -894,14 +896,8 @@
 "downloader_process" = "%@ indiriliyor…";
 "downloader_applying" = "%@ uygulanıyor…";
 "bookmarks_error_title_list_name_too_long" = "Bu ad çok uzun";
-"bookmarks_detect_title" = "Yeni dosyalar algılandı";
-"button_convert" = "Dönüştür";
-"bookmarks_convert_error_title" = "Hata";
-"bookmarks_convert_error_message" = "Bazı dosyalar dönüştürülmedi.";
-"title_error_downloading_bookmarks" = "Bir hata oluştu";
 "popular_place" = "Popüler";
 "hide_from_map" = "Haritadan gizle";
-"tags_loading_error_subtitle" = "Etiketler yüklenirken bir hata oluştu, lütfen yeniden deneyin";
 "trip_start" = "Haydi gidelim";
 "pick_destination" = "Hedef";
 "search_results" = "Arama sonuçları";

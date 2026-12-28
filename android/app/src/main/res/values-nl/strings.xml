@@ -120,8 +120,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Bezienswaardigheden</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Amusement</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Geldautomaat</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Politie</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Recycling</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Water</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Caravan Faciliteiten</string>
 
@@ -434,7 +430,8 @@
     <string name="downloader_no_space_title">Niet genoeg ruimte</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Verwijder overbodige gegevens</string>
-    <string name="editor_profile_changes">Gecontroleerde wijzigingen</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Wijzigingssets</string>
     <string name="editor_focus_map_on_location">Sleep de kaart om het kruis op de locatie van de plaats of het bedrijf te plaatsen.</string>
     <string name="editor_edit_place_title">Bewerken</string>
     <string name="editor_add_place_title">Toevoegen</string>
@@ -476,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">U hebt geen kaarten gedownload</string>
     <string name="downloader_no_downloaded_maps_message">Download kaarten om een locatie te zoeken en offline te navigeren.</string>
     <string name="current_location_unknown_error_title">Huidige locatie is onbekend.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">u</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Meer</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Bewerk bladwijzer</string>
@@ -669,15 +658,6 @@
     <string name="avoid_motorways">Vermijd snelwegen</string>
     <string name="unable_to_calc_alert_title">Kan route niet berekenen</string>
     <string name="unable_to_calc_alert_subtitle">Helaas konden we geen route berekenen. Dit kan komen door uw gekozen opties of door incomplete OpenStreetMap-data. Wijzig de instellingen en probeer het opnieuw.</string>
-    <string name="toll_road">Tolweg</string>
-    <string name="unpaved_road">Onverharde weg</string>
-    <string name="ferry_crossing">Veerbootverbinding</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Trap</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Poort</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Slagboom</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Ja</string>
     <!-- A generic "No" button in dialogs -->
@@ -706,12 +686,6 @@
     <string name="by_date">Op datum</string>
     <!-- Android -->
     <string name="by_name">Op naam</string>
-    <string name="week_ago_sorttype">Een week geleden</string>
-    <string name="month_ago_sorttype">Een maand geleden</string>
-    <string name="moremonth_ago_sorttype">Meer dan een maand geleden</string>
-    <string name="moreyear_ago_sorttype">Meer dan een jaar geleden</string>
-    <string name="near_me_sorttype">Dicht bij mij</string>
-    <string name="others_sorttype">Andere</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Navigatie kan niet worden gestart. Probeer het opnieuw.</string>
     <!-- Failed planning route message in navigation view -->
@@ -722,26 +696,14 @@
     <string name="opens_dayoftheweek_at">Opent %1$s om %2$s</string>
     <string name="opens_at">Opent om %s</string>
     <string name="closes_at">Sluit om %s</string>
+    <string name="invalid_username_or_password">Ongeldige gebruikersnaam of ongeldig wachtwoord.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Kan niet inloggen bij OpenStreetMap. Probeer het nog eens.</string>
     <string name="editor_add_select_category_all_subtitle">Alle categorieën</string>
     <string name="placepage_replace_stop">Vervang Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Voedsel</string>
-    <string name="tourist_places">Bezienswaardigheden</string>
-    <string name="museums">Musea</string>
-    <string name="parks">Parken</string>
-    <string name="swim_places">Zwemmen</string>
-    <string name="mountains">Bergen</string>
-    <string name="animals">Dieren</string>
-    <string name="hotels">Hotels</string>
-    <string name="buildings">Gebouwen</string>
-    <string name="money">Geld</string>
-    <string name="shops">Winkels</string>
-    <string name="parkings">Parkeerplaatsen</string>
-    <string name="fuel_places">Benzinestations</string>
-    <string name="medicine">Geneeskunde</string>
     <string name="search_in_the_list">Zoek in de lijst</string>
-    <string name="religious_places">Religieuze plaatsen</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Selecteren</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -979,14 +941,6 @@
     <string name="navigate_track">Navigeren</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Geselecteerd punt</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Begin van het segment</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Einde van het segment</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Begin van track</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Einde van track</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">Er is in deze richting geen track meer over. Selecteer een ander punt.</string>
 </resources>

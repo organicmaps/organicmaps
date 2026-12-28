@@ -126,14 +126,17 @@ uint64_t ServerApi06::CreateNote(ms::LatLon const & ll, std::string const & mess
       "?lat=" + strings::to_string_dac(ll.m_lat, 7) + "&lon=" + strings::to_string_dac(ll.m_lon, 7) +
       "&text=" + url::UrlEncode(message + " #organicmaps " + OMIM_OS_NAME + " " + GetPlatform().Version());
   OsmOAuth::Response const response = m_auth.Request("/notes" + params, "POST");
+  // A bad or oversized note should not block other notes. Authentication, rate limits and outages affect the batch.
+  if (response.first == 400 || response.first == 413 || response.first == 414 || response.first == 422)
+    MYTHROW(NoteRejected, ("OSM rejected the note, HTTP", response.first));
   if (response.first != OsmOAuth::HTTP::OK)
-    MYTHROW(ErrorAddingNote, ("Could not post a new note:", response));
+    MYTHROW(ErrorAddingNote, ("Could not post a new note, HTTP", response.first));
   pugi::xml_document details;
   if (!details.load_string(response.second.c_str()))
     MYTHROW(CantParseServerResponse, ("Could not parse a note XML response", response));
   pugi::xml_node const uid = details.child("osm").child("note").child("id");
   if (!uid)
-    MYTHROW(CantParseServerResponse, ("Caould not find a note id", response));
+    MYTHROW(CantParseServerResponse, ("Could not find a note id"));
   return uid.text().as_ullong();
 }
 

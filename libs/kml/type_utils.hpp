@@ -133,7 +133,7 @@ bool IsEqual(std::vector<T> const & lhs, std::vector<T> const & rhs)
 struct BookmarkData;
 // Passing "default" selects the device-independent LocalizableString ordering used for
 // serialization. The localized feature type remains the final fallback for a nameless bookmark.
-std::string GetPreferredBookmarkName(BookmarkData const & bmData, std::string_view languageOrig);
+std::string GetPreferredBookmarkName(BookmarkData const & bmData, std::string const & languageNorm);
 std::string GetPreferredBookmarkStr(LocalizableString const & name, std::string const & languageNorm);
 std::string GetPreferredBookmarkStr(LocalizableString const & name, feature::RegionData const & regionData,
                                     std::string const & languageNorm);

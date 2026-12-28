@@ -1,7 +1,5 @@
 #pragma once
 
-#include "platform/network_policy.hpp"
-
 @class NSDate;
 
 namespace network_policy

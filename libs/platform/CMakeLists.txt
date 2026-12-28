@@ -116,7 +116,6 @@ else() # neither iPhone nor Android
 
   append(SRC
     localization_qt.cpp
-    network_policy_dummy.cpp
     platform_qt.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/platform_qt_version.cpp"
   )

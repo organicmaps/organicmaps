@@ -517,27 +517,6 @@ std::optional<df::TransitInfo> RelationTrackBuilder::BuildTransitInfo(uint32_t r
   return info;
 }
 
-std::optional<df::SelectionInfo> RelationTrackBuilder::BuildSelectionInfo(uint32_t relID)
-{
-  FeaturesLoaderGuard guard(m_dataSource, m_fid.m_mwmId);
-  auto const rel = guard.GetRelation(relID);
-
-  auto members = LoadMemberGeometries(rel, guard, RelationID(m_fid.m_mwmId, relID));
-  if (members.empty())
-    return std::nullopt;
-
-  auto lines = MergeOrdered(members);
-  if (lines.empty())
-    return std::nullopt;
-
-  df::SelectionInfo info;
-  info.m_color = rel.GetColor();
-  info.m_lines.reserve(lines.size());
-  for (auto const & line : lines)
-    relation_track_merger::ToPolyline(line, info.m_lines.emplace_back());
-  return info;
-}
-
 std::vector<RelationTrackBuilder::Geometry> RelationTrackBuilder::LoadMemberGeometries(
     feature::RouteRelation const & relation, FeaturesLoaderGuard const & guard, RelationID const & relID)
 {

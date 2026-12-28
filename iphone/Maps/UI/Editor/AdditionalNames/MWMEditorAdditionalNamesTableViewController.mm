@@ -3,6 +3,10 @@
 
 #import <CoreApi/StringUtils+Core.h>
 
+#include "coding/string_utf8_multilang.hpp"
+
+#include <algorithm>
+
 @interface MWMEditorAdditionalNamesTableViewController ()
 
 @property(weak, nonatomic) id<MWMEditorAdditionalNamesProtocol> delegate;
@@ -11,20 +15,19 @@
 
 @implementation MWMEditorAdditionalNamesTableViewController
 {
-  osm::FeatureNames m_name;
   std::vector<StringUtf8Multilang::Lang> m_languages;
-  std::vector<NSInteger> m_additionalSkipLanguageCodes;
 }
 
-#pragma mark - UITableViewDataSource
-
 - (void)configWithDelegate:(id<MWMEditorAdditionalNamesProtocol>)delegate
-                           name:(osm::FeatureNames const &)name
-    additionalSkipLanguageCodes:(std::vector<NSInteger>)additionalSkipLanguageCodes
+         excludedLanguages:(std::vector<int8_t> const &)excludedLanguages
 {
   self.delegate = delegate;
-  m_name = name;
-  m_additionalSkipLanguageCodes = additionalSkipLanguageCodes;
+  for (auto const & language : StringUtf8Multilang::GetSupportedLanguages())
+    if (std::ranges::find(excludedLanguages, StringUtf8Multilang::GetLangIndex(language.m_code)) ==
+        excludedLanguages.end())
+      m_languages.push_back(language);
+
+  std::ranges::sort(m_languages, {}, &StringUtf8Multilang::Lang::m_code);
 }
 
 - (void)viewDidLoad
@@ -33,36 +36,7 @@
   self.title = L(@"choose_language");
 }
 
-- (void)viewWillAppear:(BOOL)animated
-{
-  [super viewWillAppear:animated];
-  auto const getIndex = [](std::string_view lang) { return StringUtf8Multilang::GetLangIndex(lang); };
-  StringUtf8Multilang::Languages const & supportedLanguages = StringUtf8Multilang::GetSupportedLanguages();
-  m_languages.clear();
-
-  auto constexpr kDefaultCode = StringUtf8Multilang::kDefaultCode;
-  for (auto const & language : supportedLanguages)
-  {
-    auto const langIndex = getIndex(language.m_code);
-    if (langIndex != kDefaultCode && m_name.Has(langIndex))
-      continue;
-    auto it = std::find(m_additionalSkipLanguageCodes.begin(), m_additionalSkipLanguageCodes.end(), langIndex);
-    if (it == m_additionalSkipLanguageCodes.end())
-      m_languages.push_back(language);
-  }
-
-  std::sort(m_languages.begin(), m_languages.end(),
-            [&getIndex](StringUtf8Multilang::Lang const & lhs, StringUtf8Multilang::Lang const & rhs)
-  {
-    // Default name can be changed in advanced mode, but it should be last in list of names.
-    if (getIndex(lhs.m_code) == kDefaultCode && getIndex(rhs.m_code) != kDefaultCode)
-      return false;
-    if (getIndex(lhs.m_code) != kDefaultCode && getIndex(rhs.m_code) == kDefaultCode)
-      return true;
-
-    return std::string(lhs.m_code) < std::string(rhs.m_code);
-  });
-}
+#pragma mark - UITableViewDataSource
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
 {
@@ -81,7 +55,7 @@
   return m_languages.size();
 }
 
-#pragma mark - UITableViewDataSource
+#pragma mark - UITableViewDelegate
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
 {

@@ -121,7 +121,7 @@ UNIT_TEST(RelationTrack_PreservesAltitudeAvailabilityOfMembers)
   FrozenDataSource source;
   auto const [id, status] = source.RegisterMap(country);
   TEST_EQUAL(status, MwmSet::RegResult::Success, ());
-  auto const relation = RelationTrackBuilder(source, {id, static_cast<uint32_t>(knownId)}).Build({id, 0});
+  auto const relation = RelationTrackBuilder(source, {id, static_cast<uint32_t>(knownId)}, nullptr).Build({id, 0});
   TEST(relation, ());
   TEST_EQUAL(relation->m_lines.size(), 1, ());
   auto const & line = relation->m_lines.front();

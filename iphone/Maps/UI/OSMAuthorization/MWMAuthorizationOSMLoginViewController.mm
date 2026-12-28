@@ -3,12 +3,10 @@
 #import "MWMAuthorizationCommon.h"
 #import "MWMCircularProgress.h"
 #import "SwiftBridge.h"
-#import "UITextField+RuntimeAttributes.h"
 
 #include "base/logging.hpp"
-#include "editor/server_api.hpp"
+#include "editor/osm_auth.hpp"
 #include "platform/platform.hpp"
-#include "private.h"
 
 using namespace osm;
 
@@ -30,7 +28,6 @@ using namespace osm;
 {
   [super viewDidLoad];
   self.title = L(@"osm_account");
-  [self checkConnection];
   [self stopSpinner];
 }
 
@@ -44,10 +41,6 @@ using namespace osm;
 - (BOOL)shouldAutorotate
 {
   return NO;
-}
-- (void)checkConnection
-{
-  self.forgotButton.enabled = Platform::IsConnected();
 }
 
 #pragma mark - UITextFieldDelegate
@@ -94,54 +87,59 @@ using namespace osm;
 {
   if (!self.loginButton.enabled || self.spinner)
     return;
-  if (Platform::IsConnected())
-  {
-    NSString * username = self.loginTextField.text;
-    NSString * password = self.passwordTextField.text;
-
-    [self startSpinner];
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
-      OsmOAuth auth = OsmOAuth::ServerAuth();
-      try
-      {
-        auth.AuthorizePassword(username.UTF8String, password.UTF8String);
-      }
-      catch (std::exception const & ex)
-      {
-        LOG(LWARNING, ("Error login", ex.what()));
-      }
-
-      dispatch_async(dispatch_get_main_queue(), ^{
-        [self stopSpinner];
-
-        if (auth.IsAuthorized())
-        {
-          osm_auth_ios::AuthorizationStoreCredentials(auth.GetAuthToken());
-          UIViewController * svc = nil;
-          for (UIViewController * vc in self.navigationController.viewControllers)
-          {
-            if ([vc isKindOfClass:[SettingsViewController class]])
-            {
-              svc = vc;
-              break;
-            }
-          }
-          if (svc)
-            [self.navigationController popToViewController:svc animated:YES];
-          else
-            [self.navigationController popToRootViewControllerAnimated:YES];
-        }
-        else
-        {
-          [self.alertController presentInvalidUserNameOrPasswordAlert];
-        }
-      });
-    });
-  }
-  else
+  if (!Platform::IsConnected())
   {
     [self.alertController presentNoConnectionAlert];
+    return;
   }
+
+  NSString * username = self.loginTextField.text;
+  NSString * password = self.passwordTextField.text;
+  [self startSpinner];
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    OsmOAuth auth = OsmOAuth::ServerAuth();
+    bool invalidCredentials = false;
+    try
+    {
+      invalidCredentials = !auth.AuthorizePassword(username.UTF8String, password.UTF8String);
+    }
+    catch (std::exception const &)
+    {
+      // The exception can contain the server response.
+      LOG(LWARNING, ("OpenStreetMap password sign-in failed"));
+    }
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self stopSpinner];
+      // Discard a late password reply after Back or a successful browser sign-in.
+      if (self.navigationController.topViewController != self || osm_auth_ios::AuthorizationHaveCredentials())
+        return;
+
+      if (auth.IsAuthorized())
+      {
+        osm_auth_ios::AuthorizationStoreCredentials(auth.GetAuthToken());
+        [self closeAfterLogin];
+      }
+      else if (invalidCredentials)
+        [self.alertController presentInvalidUserNameOrPasswordAlert];
+      else
+        [self.alertController presentInfoAlert:L(@"osm_account") text:L(@"osm_login_failed")];
+    });
+  });
+}
+
+- (void)closeAfterLogin
+{
+  UINavigationController * navigation = self.navigationController;
+  for (UIViewController * vc in navigation.viewControllers)
+  {
+    if ([vc isKindOfClass:[SettingsViewController class]])
+    {
+      [navigation popToViewController:vc animated:YES];
+      return;
+    }
+  }
+  [navigation popToRootViewControllerAnimated:YES];
 }
 
 - (IBAction)cancel

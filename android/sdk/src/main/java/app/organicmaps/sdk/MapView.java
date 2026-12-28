@@ -28,34 +28,8 @@ public class MapView extends SurfaceView
 {
   private static final String TAG = MapView.class.getSimpleName();
 
-  private class SurfaceHolderCallback implements SurfaceHolder.Callback
-  {
-    @Override
-    public void surfaceCreated(@NonNull SurfaceHolder holder)
-    {
-      Logger.d(TAG);
-      mMap.onSurfaceCreated(MapView.this.getContext(), holder.getSurface(), holder.getSurfaceFrame(),
-                            ConfigurationHelper.getDensityDpi(MapView.this.getResources()));
-    }
-
-    @Override
-    public void surfaceChanged(@NonNull SurfaceHolder holder, int format, int width, int height)
-    {
-      Logger.d(TAG);
-      mMap.onSurfaceChanged(MapView.this.getContext(), holder.getSurface(), holder.getSurfaceFrame(),
-                            holder.isCreating());
-    }
-
-    @Override
-    public void surfaceDestroyed(@NonNull SurfaceHolder holder)
-    {
-      Logger.d(TAG);
-      mMap.onSurfaceDestroyed(isHostActivityChangingConfigurations());
-    }
-  }
-
   @NonNull
-  private final Map mMap;
+  private final DisplayType mDisplayType;
 
   public MapView(@NonNull Context context)
   {
@@ -80,10 +54,8 @@ public class MapView extends SurfaceView
              context.getTheme().obtainStyledAttributes(attrs, R.styleable.MapView, defStyleAttr, defStyleRes))
     {
       final int displayTypeOrdinal = data.getInt(R.styleable.MapView_display_type, DisplayType.Device.ordinal());
-      final DisplayType displayType = DisplayType.values()[displayTypeOrdinal];
-      mMap = new Map(displayType);
+      mDisplayType = DisplayType.values()[displayTypeOrdinal];
     }
-    getHolder().addCallback(new SurfaceHolderCallback());
     // Keeps the map out of the window's transparent region hint: the hint is updated only on layout,
     // so a view moved over the map without one (a sliding bottom sheet) would stay hidden.
     setWillNotDraw(false);
@@ -92,6 +64,7 @@ public class MapView extends SurfaceView
   /**
    * Draws an Android Studio layout preview; the native engine renders the runtime map on the surface.
    */
+  @Override
   public final void onDraw(@NonNull Canvas canvas)
   {
     super.onDraw(canvas);
@@ -141,9 +114,36 @@ public class MapView extends SurfaceView
   }
 
   @NonNull
-  Map getMap()
+  DisplayType getDisplayType()
   {
-    return mMap;
+    return mDisplayType;
+  }
+
+  void bind(@NonNull Map map)
+  {
+    getHolder().addCallback(new SurfaceHolder.Callback() {
+      @Override
+      public void surfaceCreated(@NonNull SurfaceHolder holder)
+      {
+        Logger.d(TAG);
+        map.onSurfaceCreated(getContext(), holder.getSurface(), holder.getSurfaceFrame(),
+                             ConfigurationHelper.getDensityDpi(getResources()));
+      }
+
+      @Override
+      public void surfaceChanged(@NonNull SurfaceHolder holder, int format, int width, int height)
+      {
+        Logger.d(TAG);
+        map.onSurfaceChanged(getContext(), holder.getSurface(), holder.getSurfaceFrame(), holder.isCreating());
+      }
+
+      @Override
+      public void surfaceDestroyed(@NonNull SurfaceHolder holder)
+      {
+        Logger.d(TAG);
+        map.onSurfaceDestroyed(isHostActivityChangingConfigurations());
+      }
+    });
   }
 
   ///  The function is called only in the design mode of Android Studio.

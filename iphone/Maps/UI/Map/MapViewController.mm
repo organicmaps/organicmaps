@@ -28,9 +28,6 @@
 
 #import "../../../private.h"
 
-extern NSString * const kMap2FBLoginSegue = @"Map2FBLogin";
-extern NSString * const kMap2GoogleLoginSegue = @"Map2GoogleLogin";
-
 static CGFloat kPlacePageCompactWidth = 350;
 static CGFloat const kPlacePageLeadingOffset = 20;
 static CGFloat const kPlacePageTabletTopInset = 20;
@@ -1187,24 +1184,6 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   NSString * backURL = [DeepLinkHandler.shared getBackUrl];
   if (backURL != nil)
     [[UIApplication sharedApplication] openURL:[NSURL URLWithString:backURL] options:@{} completionHandler:nil];
-}
-
-- (void)closeCurrentView
-{
-  if ([_controlsManager dismissBottomMenuIfPresentedAnimated:YES])
-    return;
-
-  if (self.presentedViewController)
-  {
-    [self dismissViewControllerAnimated:YES completion:nil];
-    return;
-  }
-
-  if (self.navigationController.viewControllers.count > 1)
-  {
-    [self.navigationController popViewControllerAnimated:YES];
-    return;
-  }
 }
 
 // MARK: - Track Recording Place Page

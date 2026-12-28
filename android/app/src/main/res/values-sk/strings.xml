@@ -120,8 +120,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Pamätihodnosť</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Zábava</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Bankomat</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +140,6 @@
     <string name="category_police">Polícia</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Recyklácia</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Voda</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Pre RV</string>
 
@@ -434,7 +430,8 @@
     <string name="downloader_no_space_title">Nemáte dostatok miesta</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Prosím, odstráňte prebytočné dáta</string>
-    <string name="editor_profile_changes">Overené zmeny</string>
+    <!-- Heading for the total number of OpenStreetMap changesets, each grouping one or more edits. -->
+    <string name="editor_profile_changes">Sady zmien</string>
     <string name="editor_focus_map_on_location">Potiahnutím mapy umiestnite krížik na miesto, kde sa nachádza miesto alebo podnik.</string>
     <string name="editor_edit_place_title">Úprava</string>
     <string name="editor_add_place_title">Nové</string>
@@ -476,18 +473,10 @@
     <string name="downloader_no_downloaded_maps_title">Neprevzali ste žiadne mapy</string>
     <string name="downloader_no_downloaded_maps_message">Prevziať mapy na nájdenie pozície a navigovanie off-line.</string>
     <string name="current_location_unknown_error_title">Súčasná pozícia je neznáma.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
     <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">hod</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Viac</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Upraviť záložku</string>
@@ -669,15 +658,6 @@
     <string name="avoid_motorways">Vyhnúť sa diaľniciam</string>
     <string name="unable_to_calc_alert_title">Nepodarilo sa vypočítať trasu</string>
     <string name="unable_to_calc_alert_subtitle">Bohužiaľ sme nemohli nájsť trasu pravdepodobne z dôvodu definovaných možností. Zmeňte nastavenia a skúste to prosím znova</string>
-    <string name="toll_road">Spoplatnená cesta</string>
-    <string name="unpaved_road">Nespevnená cesta</string>
-    <string name="ferry_crossing">Prechod trajektom</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Schody</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Brána</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Závora</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Áno</string>
     <!-- A generic "No" button in dialogs -->
@@ -706,12 +686,6 @@
     <string name="by_date">Podľa dátumu</string>
     <!-- Android -->
     <string name="by_name">Podľa mena</string>
-    <string name="week_ago_sorttype">Pred týždňom</string>
-    <string name="month_ago_sorttype">Pred mesiacom</string>
-    <string name="moremonth_ago_sorttype">Pred viac ako mesiacom</string>
-    <string name="moreyear_ago_sorttype">Pred viac ako rokom</string>
-    <string name="near_me_sorttype">Blízko mňa</string>
-    <string name="others_sorttype">Iné</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Navigáciu sa nepodarilo spustiť. Skúste to prosím znova.</string>
     <!-- Failed planning route message in navigation view -->
@@ -722,26 +696,14 @@
     <string name="opens_dayoftheweek_at">Otvoria v %1$s o %2$s</string>
     <string name="opens_at">Otvárajú o %s</string>
     <string name="closes_at">Zatvárajú o %s</string>
+    <string name="invalid_username_or_password">Nesprávne používateľské meno alebo heslo.</string>
+    <!-- Shown if sign-in to OpenStreetMap fails. -->
+    <string name="osm_login_failed">Nepodarilo sa prihlásiť do OpenStreetMap. Skúste to prosím znova.</string>
     <string name="editor_add_select_category_all_subtitle">Všetky kategórie</string>
     <string name="placepage_replace_stop">Nahradiť zastávku</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Jedlo</string>
-    <string name="tourist_places">Pamiatky</string>
-    <string name="museums">Múzeá</string>
-    <string name="parks">Parky</string>
-    <string name="swim_places">Plávanie</string>
-    <string name="mountains">Hory</string>
-    <string name="animals">Zvieratá</string>
-    <string name="hotels">Hotely</string>
-    <string name="buildings">Budovy</string>
-    <string name="money">Peniaze</string>
-    <string name="shops">Obchody</string>
-    <string name="parkings">Parkovanie</string>
-    <string name="fuel_places">Čerpacie stanice</string>
-    <string name="medicine">Medicína</string>
     <string name="search_in_the_list">Vyhľadať v zozname</string>
-    <string name="religious_places">Náboženské miesta</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Vybrať</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -971,14 +933,6 @@
     <string name="navigate_track">Navigovať</string>
     <!-- Route planner label for the selected entry point on an unnamed track. -->
     <string name="navigate_track_entry">Vybraný bod</string>
-    <!-- Destination when following a track backwards to the start of a section after a gap. -->
-    <string name="navigate_track_section_start">Začiatok úseku</string>
-    <!-- Destination when following a track forwards to the end of a section before a gap. -->
-    <string name="navigate_track_section_finish">Koniec úseku</string>
-    <!-- Track start point label. -->
-    <string name="navigate_track_start">Začiatok stopy</string>
-    <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Koniec stopy</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
     <string name="track_no_remaining_geometry">V tomto smere už nezostala žiadna stopa. Vyberte iný bod.</string>
 </resources>

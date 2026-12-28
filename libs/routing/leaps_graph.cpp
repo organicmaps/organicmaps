@@ -3,10 +3,23 @@
 #include "routing/cross_mwm_graph.hpp"
 #include "routing/index_graph_starter.hpp"
 
+#include "geometry/distance_on_sphere.hpp"
+
 #include "base/assert.hpp"
 
 namespace routing
 {
+namespace
+{
+// Russia_MoscowDesnogorsk and RussiaSmolenskRussiaMoscowTimeTest bound the endpoint speed.
+// It must stay below or equal to the car model's maximum weight speed to keep the LeapsOnly heuristic admissible.
+RouteWeight CalcEndpointWeight(ms::LatLon const & from, ms::LatLon const & to)
+{
+  double constexpr kLeapSpeedMpS = 16.0;
+  return RouteWeight(ms::DistanceOnEarth(from, to) / kLeapSpeedMpS);
+}
+}  // namespace
+
 LeapsGraph::LeapsGraph(IndexGraphStarter & starter, MwmHierarchyHandler && hierarchyHandler)
   : m_starter(starter)
   , m_hierarchyHandler(std::move(hierarchyHandler))
@@ -82,12 +95,7 @@ void LeapsGraph::GetEdgesListFromStart(EdgeListT & edges) const
   {
     // Connect start to all exits (|isEnter| == false).
     m_starter.GetGraph().ForEachTransition(mwmId, false /* isEnter */, [&](Segment const & exit)
-    {
-      auto const & exitFrontPoint = m_starter.GetPoint(exit, true /* front */);
-      auto const weight = m_starter.GetGraph().CalcLeapWeight(m_startPoint, exitFrontPoint, mwmId);
-
-      edges.emplace_back(exit, weight);
-    });
+    { edges.emplace_back(exit, CalcEndpointWeight(m_startPoint, m_starter.GetPoint(exit, true /* front */))); });
   }
 }
 
@@ -97,12 +105,7 @@ void LeapsGraph::GetEdgesListToFinish(EdgeListT & edges) const
   {
     // Connect finish to all enters (|isEnter| == true).
     m_starter.GetGraph().ForEachTransition(mwmId, true /* isEnter */, [&](Segment const & enter)
-    {
-      auto const & enterFrontPoint = m_starter.GetPoint(enter, true /* front */);
-      auto const weight = m_starter.GetGraph().CalcLeapWeight(enterFrontPoint, m_finishPoint, mwmId);
-
-      edges.emplace_back(enter, weight);
-    });
+    { edges.emplace_back(enter, CalcEndpointWeight(m_starter.GetPoint(enter, true /* front */), m_finishPoint)); });
   }
 }
 
