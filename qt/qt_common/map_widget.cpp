@@ -32,8 +32,6 @@ static constexpr float kViewportFractionSmoothMove = 0.1;
 
 namespace qt::common
 {
-// #define ENABLE_AA_SWITCH
-
 MapWidget::MapWidget(Framework & framework, bool isScreenshotMode, QWidget * parent)
   : QOpenGLWidget(parent)
   , m_framework(framework)
@@ -88,11 +86,6 @@ void MapWidget::BindHotkeys(QWidget & parent)
       {Qt::ALT | Qt::SHIFT | Qt::Key_Down, SLOT(LightLower())},
       {Qt::ALT | Qt::SHIFT | Qt::Key_Period, SLOT(ShadowHarder())},
       {Qt::ALT | Qt::SHIFT | Qt::Key_Comma, SLOT(ShadowSofter())},
-
-#ifdef ENABLE_AA_SWITCH
-      {Qt::ALT | Qt::Key_A, SLOT(AntialiasingOn())},
-      {Qt::ALT | Qt::Key_S, SLOT(AntialiasingOff())},
-#endif
   };
 
   for (auto const & hotkey : hotkeys)
@@ -235,18 +228,6 @@ void MapWidget::MoveDown()
 void MapWidget::MoveDownSmooth()
 {
   m_framework.Move(0, kViewportFractionSmoothMove, true);
-}
-
-void MapWidget::AntialiasingOn()
-{
-  if (auto engine = m_framework.GetDrapeEngine())
-    engine->SetAntialiasingEnabled(true);
-}
-
-void MapWidget::AntialiasingOff()
-{
-  if (auto engine = m_framework.GetDrapeEngine())
-    engine->SetAntialiasingEnabled(false);
 }
 
 void MapWidget::ScaleChanged(int action)
