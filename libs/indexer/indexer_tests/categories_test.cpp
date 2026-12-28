@@ -12,7 +12,12 @@
 #include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
+#include <algorithm>
+#include <map>
 #include <memory>
+#include <set>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace categories_test
@@ -185,6 +190,45 @@ UNIT_CLASS_TEST(TestWithClassificator, CategoriesHolder_LoadDefault)
   auto const & cuisineCategoriesHolder = GetDefaultCuisineCategories();
   cuisineCategoriesHolder.ForEachCategory(count);
   TEST_GREATER(counter, 0, ());
+}
+
+UNIT_CLASS_TEST(TestWithClassificator, CategoriesHolder_SubtypesKeepParentTerms)
+{
+  auto const & holder = GetDefaultCategories();
+  auto const & c = classif();
+
+  // OSM shop=* includes services. The other exclusions have their own distinct search terms.
+  auto const shop = c.GetTypeByPath({"shop"});
+  set<uint32_t> const independent = {
+      c.GetTypeByPath({"amenity", "recycling", "centre"}),      c.GetTypeByPath({"amenity", "shelter", "bomb_shelter"}),
+      c.GetTypeByPath({"leisure", "swimming_pool", "private"}), c.GetTypeByPath({"railway", "station", "funicular"}),
+      c.GetTypeByPath({"railway", "station", "subway"}),
+  };
+
+  map<uint32_t, vector<CategoriesHolder::Category const *>> entries;
+  holder.ForEachTypeAndCategory([&](uint32_t type, auto const & category) { entries[type].push_back(&category); });
+  for (auto const & [parent, records] : entries)
+  {
+    if (parent == shop)
+      continue;
+
+    c.ForEachInSubtree([&](uint32_t type)
+    {
+      if (type == parent || !entries.contains(type) || independent.contains(type))
+        return;
+
+      // Share a complete parent entry across languages. Other entries can be narrower,
+      // e.g. all offices share "office", but only some also match "company".
+      set<pair<int8_t, string_view>> terms;
+      holder.ForEachNameByType(type, [&](auto const & name) { terms.emplace(name.m_locale, name.m_name); });
+      auto const shared = [&](auto const * record)
+      {
+        return ranges::all_of(record->m_synonyms,
+                              [&](auto const & name) { return terms.contains({name.m_locale, name.m_name}); });
+      };
+      TEST(ranges::any_of(records, shared), (c.GetReadableObjectName(parent), c.GetReadableObjectName(type)));
+    }, parent);
+  }
 }
 
 UNIT_CLASS_TEST(TestWithClassificator, CategoriesHolder_BarberKeepsHairdresserTerms)

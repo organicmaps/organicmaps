@@ -20,8 +20,9 @@
 # Map indexing uses the most specific explicitly defined category for each feature type.
 # If no such entry exists, the type is truncated towards its two-level parent until a category is found.
 # Parent search terms therefore cover subtypes without their own category entry, such as
-# amenity-parking-underground-fee. A subtype with its own entry, such as historic-memorial-plaque,
-# uses that entry's search terms and does not inherit its parent's terms.
+# amenity-parking-underground-fee. A subtype with its own entry, such as leisure-swimming_pool-private,
+# does not inherit its parent's terms. To share those terms, list the subtype on the
+# parent's type line (see historic-memorial) or reference the same @group (see @clothes).
 # Types with no categorized ancestor are omitted from the category search index.
 #
 # Syntax:
@@ -34,13 +35,14 @@
 # Synonyms without a digit are searchable but do not produce autocomplete suggestions.
 # A fully typed synonym is not suggested.
 # It is possible to use emoji codes as search synonyms, e.g. U+1F6B0 for Potable water.
+# A category can omit translation lines when its groups supply all the terms.
 # Each category must end with an empty line.
 #
 # Note: some features are not searchable unless they have a [name=] tag,
 # e.g. roads, rivers, offices (see libs/search/types_skipper.cpp)
 #
 # BNF:
-# <category>           ::= <category_title> '\n' <category_item_list> '\n'
+# <category>           ::= <category_title> '\n' [<category_item_list>] '\n'
 # <category_title>     ::= <osm_type_list> ['|' <group_title_list>]
 # <group_translations> ::= <group_title> '\n' <category_item_list>
 # <osm_type_list>      ::= <osm_type> ['|' <osm_type_list>]
@@ -350,7 +352,7 @@ tr:4Alışveriş
 uk:3Шопінг
 vi:Đi mua sắm
 zh-Hans:购物
-zh-Hant:購物
+zh-Hant:1購物
 
 
 # First keyword should match [category_hotel] definition in strings.txt!
@@ -1185,8 +1187,8 @@ vi:Trạm xăng
 zh-Hans:1加油站|燃料
 zh-Hant:2加氣站|汽油|加油|天然氣
 
-# Generic only! _shop_ category, will be present in all! _shop_ types.
-# Its used to improve matching of queries like "wine shop", "furniture store", etc.
+# Use @shop for retailers so queries like "wine shop" and "furniture store" work.
+# Some OSM shop=* types are services, e.g. laundries and repair workshops.
 @shop
 en:Shop|Store|U+1F3EA|U+1F3EC
 ar:متجر
@@ -1218,7 +1220,7 @@ nb:Butikk
 nl:Winkel
 pl:Sklep|Towary
 pt:2Loja|Comprar
-pt-BR:2Loja|Compras
+pt-BR:2Loja
 ro:4Magazin
 ru:4Магазин
 sk:Obchod
@@ -1231,7 +1233,7 @@ tr:Mağaza
 uk:4Магазин|Крамниця
 vi:Cửa hàng
 zh-Hans:商店
-zh-Hant:1購物|店鋪|商店|雜貨店|便利商店
+zh-Hant:店鋪|商店|雜貨店|便利商店
 
 shop-bakery|shop-pastry|@category_eat|@category_food|@shop
 en:3Bakery|3pastry|cake|3cakes|bread|U+1F35E
@@ -1278,10 +1280,7 @@ vi:Hiệu bánh|bánh ngọt
 zh-Hans:1面包店|商店|烘培店|糕点
 zh-Hant:1麵包店|2蛋糕店|烘焙|麵包|蛋糕|購物|糕點
 
-# Add at least one lang not to be skipped.
 shop|@shop
-en:Shop
-cy:Siop
 
 shop-cannabis|@shop
 en:Cannabis
@@ -2778,12 +2777,12 @@ zh-Hant:匯款
 
 # TODO: Make it possible when a group inherits other groups (@clothes|@category_shopping|@shop).
 @clothes
-en:3Clothes|clothing|wear|U+1F45A|U+1F457|U+1F456|U+1F455
+en:3Clothes|clothing|wear|clothes shop|U+1F45A|U+1F457|U+1F456|U+1F455
 ar:متجر ملابس|ملابس|متجر
 bg:3Дрехи|магазин за дрехи
 ca:Botiga de roba|Roba
 cs:Oblečení
-cy:3Dillad|gwisgoedd
+cy:3Dillad|gwisgoedd|siop ddillad
 da:Tøjbutik|tøjforretning|tøj
 de:5Bekleidungsgeschäft|Kleidung|Bekleidung|Kleidungsgeschäft|5Kleiderladen|Einkaufen
 el:Κατάστημα ρούχων|ρούχα|κατάστημα
@@ -2821,10 +2820,7 @@ vi:Cửa hàng quần áo
 zh-Hans:服装店|商店
 zh-Hant:1買衣服|衣服|購物
 
-# Add at least one lang not to be skipped.
 shop-clothes|@clothes|@category_shopping|@shop
-en:Clothes|clothes shop
-cy:Dillad|siop ddillad
 
 shop-clothes-women|@clothes|@category_shopping|@shop
 en:3Women Clothes|women fashion
@@ -3056,7 +3052,7 @@ vi:3Cửa hàng xe đạp
 zh-Hans:自行车店|商店
 zh-Hant:1自行車店|腳踏車|單車|商店|購物
 
-shop-kiosk
+shop-kiosk|@shop
 en:3Kiosk|U+1F4F0
 ar:كشك|متجر
 be:Кіеск|шапік|кіёск
@@ -3226,7 +3222,7 @@ zh-Hant:1巴士|巴士站|交通|運輸|公車站
 
 railway-station|railway-halt|building-train_station|@category_transport
 en:3Train Station|trainstation|4railway|railroad|4station|U+1F684|U+1F685|U+1F689|U+1F682|U+1F686|U+1F688|U+1F68A|U+1F68B|rail halt|station building
-ar:محطة سكك حديدية|محطة قطار|قطار|محطة|مواصلات|مبنى المحطة
+ar:محطة سكك حديدية|محطة قطار|قطار|محطة|مبنى المحطة
 bg:ЖП|влак|спирка|станция
 cs:3Železniční stanice|železniční zastávka|vlakové nádraží|2vlak|staniční budova
 cy:3Gorsaf Drenau|gorsaf reilffordd|4rheilffordd|4gorsaf|trên|arhosfan rheilffordd|Adeilad Gorsaf
@@ -3264,10 +3260,10 @@ th:3สถานีรถไฟ|รถไฟ|สถานี|ขนส่ง|อ
 tr:2Gar|3demiryolları|istasyon|tren|tren istasyonu|tren İstasyonu|demir yolu durağı|İstasyon binası
 uk:4Залізничний вокзал|3поїзд|залізниця|3станція|будівля вокзалу
 vi:Đường tàu hỏa
-zh-Hans:1火车站|铁路|站|运输|交通|小站|车站大楼
+zh-Hans:1火车站|铁路|站|运输|小站|车站大楼
 zh-Hant:1鐵道|鐵路|火車|火車站|高鐵站|運輸|小站|車站大樓
 
-railway-station-funicular
+railway-station-funicular|@category_transport
 en:Funicular
 ar:حبلي
 be:Фунікулёр
@@ -3294,7 +3290,7 @@ lt:5Funikulierius|5Keltuvai
 lv:Funikulieris
 mr:फ्युनिक्युलर
 nb:Kabelbane
-nl:Tunnel
+nl:Kabelspoorweg
 pl:Kolejka linowa
 pt:Funicular
 ro:Funicular
@@ -3612,7 +3608,7 @@ vi:Điểm nhìn
 zh-Hans:1观景点|旅游|景点
 zh-Hant:1觀景點|景觀|景點
 
-tourism-information
+tourism-information|tourism-information-office|tourism-information-visitor_centre|tourism-information-board|tourism-information-map
 en:4Tourist Information|4information|U+1F481
 ar:معلومات سياحية|معلومات|سياحة|مناظر
 bg:3Информация|туринформация
@@ -3698,16 +3694,16 @@ vi:Điểm cắm trại|nướng thịt nướng
 zh-Hans:1野餐地点|烧烤架|野餐桌
 zh-Hant:1野餐|旅遊|烤肉架|野餐桌
 
-amenity-place_of_worship
+amenity-place_of_worship|amenity-place_of_worship-buddhist|amenity-place_of_worship-christian|amenity-place_of_worship-hindu|amenity-place_of_worship-jewish|amenity-place_of_worship-muslim|amenity-place_of_worship-shinto|amenity-place_of_worship-taoist
 en:Place of Worship|3temple|U+1F64F
 ar:1مكان عبادة|معبد
 be:3Храм
-bg:Храм|молитва|църква|черква|поп|свещеник|светилище
+bg:Храм|молитва|светилище
 ca:3Temple
 cs:4Posvátné místo|3chrám
 cy:Lle Addoli|3teml|addoldy
 da:3Tempel|3kultsted|tilbedelsessted
-de:3Anbetungsstätte|Tempel|Gotteshaus
+de:3Anbetungsstätte|Gotteshaus
 el:Χώρος λατρείας|ναός|αξιοθέατα
 es:3Templo|4Lugar de culto
 et:Religioosne koht|3tempel|pühakoda
@@ -3716,324 +3712,306 @@ fa:معبد|گردشگری
 fi:4Uskonnollinen kohde|3temppeli
 fr:4Lieu de culte|3temple
 hi:3उपासनास्थल
-hu:3Templom|Istentiszteleti hely
+hu:Istentiszteleti hely
 id:4Tempat ibadah
 it:3Tempio
 ja:1礼拝|1寺院|1神社|仏閣|神殿|お寺
 ko:예배 장소|사찰|예배소
-lt:5Šventykla|5malšos namai|maldos namai
+lt:5Šventykla|5maldos namai
 lv:Lūgšanu vieta|lūgšanu nams|templis
 mr:देवस्थान|तीर्थक्षेत्र|धार्मिक ठिकाण
 nb:3Gudshus|3tempel
 nl:3Gebedsplaats|3gebedshuis|3tempel
 pl:3Świątynia
 pt:Local de culto|3templo|Local de oração
-pt-BR:Local de culto|3templo|igreja
+pt-BR:Local de culto|3templo
 ro:3Loc de cult|3templu
 ru:Храм
 sk:3Svätyňa|3chrám|3posvätné miesto
-sl:Bogoslužno mesto|3tempelj|cerkev|verski objekt
+sl:Bogoslužno mesto|3tempelj|verski objekt
 sr:Храм|Hram
 sv:4Plats för tillbedjan|gudstjänstplats|helgedom|3tempel
 sw:Sehemu ya kusali
 th:2สถานที่ประกอบพิธีกรรม
 tr:4Ibadet yerleri|3tapınak|İbadet yeri
-uk:Храм|алтарь
+uk:Храм
 vi:Chùa
 zh-Hans:1礼拜场所|庙|景点
 zh-Hant:1寺廟|1禱告|寺|禪寺|旅遊景點
 
 amenity-place_of_worship-christian
-en:4Church|place of worship|temple|4cathedral|basilica|U+1F64F|U+26EA|U+271D|U+2626
-ar:كنيسة|مكان عبادة|معبد
-bg:Храм|молитва|4църква|червка|свещеник|поп|християни
-cs:Chrám|kostel|posvátné místo|bazilika
-cy:4Eglwys|addoldy|capel|4eglwys gadeiriol|basilica
-da:4Kirke|tempel|kultsted
-de:4Kirche|Dom|3Kathedrale|4Münster|Anbetungsstätte
-el:Εκκλησία|τόπος λατρείας|ναός|αξιοθέατα
-es:3Iglesia|templo|lugar de culto|basílica|catedral
-et:4Kirik|religioosne koht|tempel|katedraal|basiilika
-eu:3Eliza|tenplua|gurtzalekua|basilika
-fa:کلیسا|گردشگری
-fi:4Kirkko|uskonnollinen kohde
-fr:3Église|lieu de culte|temple|basilique
+en:4Church|4cathedral|basilica|U+26EA|U+271D|U+2626
+ar:كنيسة
+bg:4църква|черква|свещеник|поп|християни
+cs:kostel|bazilika
+cy:4Eglwys|capel|4eglwys gadeiriol|basilica
+da:4Kirke
+de:4Kirche|Dom|3Kathedrale|4Münster
+el:Εκκλησία|τόπος λατρείας
+es:3Iglesia|basílica|catedral
+et:4Kirik|katedraal|basiilika
+eu:3Eliza|basilika
+fa:کلیسا
+fi:4Kirkko
+fr:3Église|basilique
 hi:4गिरजाघर
-hu:Templom|Székesegyház|Katedrális|Dóm|Bazilika|Istentiszteleti hely
-id:Gereja|tempat ibadah
-it:Chiesa|duomo|4cattedrale|tempio|basilica
-ja:教会|寺院|神社|仏閣|神殿|お寺|キリスト教会
-ko:교회|기독교 교회|성당|공회당|사찰
-lt:4Bažnyčia|5Katedra|5Bazšlika
-lv:Baznīca|lūgšanu vieta|lūgšanu nams|templis|katedrāle|bazilika
+hu:3Templom|Székesegyház|Katedrális|Dóm|Bazilika
+id:Gereja
+it:Chiesa|duomo|4cattedrale|basilica
+ja:教会|キリスト教会
+ko:교회|기독교 교회|성당|공회당
+lt:4Bažnyčia|5Katedra|5Bazilika
+lv:Baznīca|katedrāle|bazilika
 mr:चर्च
-nb:4Kirke|gudshus
-nl:Kerk|tempel|kathedraal|gebedsplaats|gebedshuis
-pl:Kościół|świątynia|bazylika|kościół chrześcijański
-pt:Igreja|local de culto|templo|catedral|basílica|igreja cristã
-pt-BR:Igreja|local de culto|templo|catedral|basílica
-ro:Biserică|loc de cult|templu
-ru:Храм|костел|4церковь|собор
-sk:Chrám|kostol|svätyňa|posvätné miesto|bazilika
-sl:4Cerkev|bogoslužno mesto|tempelj|4katedrala|bazilika
+nb:4Kirke
+nl:Kerk|kathedraal
+pl:Kościół|bazylika|kościół chrześcijański
+pt:Igreja|catedral|basílica|igreja cristã
+pt-BR:Igreja|catedral|basílica
+ro:Biserică
+ru:костел|4церковь|собор
+sk:kostol|bazilika
+sl:4Cerkev|4katedrala|bazilika
 sr:Црква|Crkva
-sv:4Kyrka|plats för tillbedjan|tempel
-th:โบสถ์|สถานที่ประกอบพิธีกรรม
-tr:Kilise|katedral|bazilika|ibadet yerleri|tapınak
+sv:4Kyrka
+th:โบสถ์
+tr:Kilise|katedral|bazilika
 uk:4Церква|собор
-vi:Chùa|nhà thờ
-zh-Hans:教堂|礼拜场所|庙|景点|基督教堂
-zh-Hant:教堂|寺廟|禱告|寺|禪寺|旅遊景點|基督教堂
+vi:nhà thờ
+zh-Hans:教堂|基督教堂
+zh-Hant:教堂|基督教堂
 
 amenity-place_of_worship-muslim
-en:4Mosque|tekke|place of worship|temple|U+1F64F|U+262A|U+1F54B|U+1F54C
-ar:مسجد|جامع|مكان عبادة|مسلم|معبد
-bg:Храм|джамия|мюсюлмани
-cs:Mešita|chrám|posvátné místo
-cy:3Mosg|addoldy|teml
-da:4Moske|tempel|kultsted
-de:4Moschee|Tekke|Anbetungsstätte
-el:Τζαμί|τεκκέ|τόπος λατρείας|ναός|αξιοθέατα
-es:4Mezquita|templo|lugar de culto
-et:Mošee|religioosne koht
-eu:4Meskita|tenplua|gurtzalekua
-fa:مسجد|گردشگری
-fi:4Moskeija|uskonnollinen kohde
-fr:4Mosquée|lieu de culte|temple
+en:4Mosque|tekke|U+262A|U+1F54B|U+1F54C
+ar:مسجد|جامع|مسلم
+bg:джамия|мюсюлмани
+cs:Mešita
+cy:3Mosg
+da:4Moske
+de:4Moschee|Tekke
+el:Τζαμί|τεκκέ|τόπος λατρείας
+es:4Mezquita
+et:Mošee
+eu:4Meskita
+fa:مسجد
+fi:4Moskeija
+fr:4Mosquée
 hi:4मस्जिद
 hu:Mecset
-id:4Masjid|tempat ibadah
-it:4Moschea|duomo|tempio
-ja:モスク|寺院|神社|仏閣|神殿|お寺
-ko:모스크|사찰
+id:4Masjid
+it:4Moschea|duomo
+ja:モスク
+ko:모스크
 lt:4Mečetė
-lv:Mošeja|lūgšanu nams|lūgšanu vieta|templis
+lv:Mošeja
 mr:मशीद
-nb:4Moské|gudshus
-nl:4Moskee|tempel|gebedsplaats|gebedshuis
-pl:4Meczet|świątynia
-pt:4Mesquita|local de culto|templo
-pt-BR:4Mesquita|local de culto|templo
-ro:4Moschee|loc de cult|templu
-ru:4Мечеть|храм
-sk:4Mešita|chrám|svätyňa|posvätné miesto
-sl:4Mošeja|bogoslužno mesto|tempelj
+nb:4Moské
+nl:4Moskee
+pl:4Meczet
+pt:4Mesquita
+pt-BR:4Mesquita
+ro:4Moschee
+ru:4Мечеть
+sk:4Mešita
+sl:4Mošeja
 sr:Џамија|Džamija
-sv:4Moské|plats för tillbedjan|tempel
-th:มัสยิด|สถานที่ประกอบพิธีกรรม
-tr:3Cami|ibadet yerleri|tapınak
+sv:4Moské
+th:มัสยิด
+tr:3Cami
 uk:4Мечеть
-vi:Nhà thờ Hồi Giáo|chùa
-zh-Hans:清真寺|礼拜场所|庙|景点
-zh-Hant:清真寺|寺廟|禱告|寺|禪寺|旅遊景點
+vi:Nhà thờ Hồi Giáo
+zh-Hans:清真寺
+zh-Hant:清真寺
 
 amenity-place_of_worship-buddhist
-en:3Temple|place of worship|U+1F64F|U+26EA|u+2638|buddhist temple
-ar:معبد بوذي|مكان عبادة|بوذا|معبد
-bg:Храм|будисти|будистки храм
-cs:Chrám|posvátné místo|buddhistický chrám
-cy:3Teml|addoldy|teml Fwdhaidd
-da:Tempel|kultsted|buddhistisk tempel
-de:Buddhistischer Tempel|Tempel|Anbetungsstätte
-el:Ναός|τόπος λατρείας|αξιοθέατα|βουδιστικός ναός
-es:Templo|lugar de culto|templo budista
-et:Tempel|religioosne koht|budistlik tempel
+en:3Temple|U+26EA|u+2638|buddhist temple
+ar:معبد بوذي|بوذا
+bg:будисти|будистки храм
+cs:buddhistický chrám
+cy:3Teml|teml Fwdhaidd
+da:buddhistisk tempel
+de:Buddhistischer Tempel|Tempel
+el:τόπος λατρείας|βουδιστικός ναός
+es:templo budista
+et:budistlik tempel
 eu:3Tenplua|4gurtzalekua|tenplu budista
-fa:معبد بودا|گردشگری
-fi:Temppeli|uskonnollinen kohde|buddhalainen temppeli
-fr:Temple|lieu de culte|temple bouddhiste
+fa:معبد بودا
+fi:buddhalainen temppeli
+fr:temple bouddhiste
 hi:3बौद्ध मंदिर
 hu:Buddhista szentély
-id:Kuil|tempat ibadah
-it:Tempio|duomo|tempio buddista
-ja:寺|寺院|神社|仏閣|神殿|お寺
-ko:절|불교 사원|사찰
+id:Kuil
+it:duomo|tempio buddista
+ja:寺
+ko:절|불교 사원
 lt:5Budų šventykla|budistų šventykla
-lv:3Templis|lūgšanu vieta|lūgšanu nams
+lv:3Templis
 mr:मंदिर
-nb:Tempel|gudshus
-nl:Tempel|gebedsplaats|gebedshuis
-pl:Świątynia|świątynia buddyjska
-pt:Templo|local de culto|templo budista
-pt-BR:Templo budista|local de culto
-ro:Templu|loc de cult|templu budist
-ru:Храм|ступа
-sk:Chrám|svätyňa|posvätné miesto|budhistický chrám
-sl:Tempelj|bogoslužno mesto|budistični tempelj
-sr:Храм|будисти|hram|budisti|будистички храм
-sv:Tempel|plats för tillbedjan
-th:วัด|สถานที่ประกอบพิธีกรรม
-tr:Tapınak|ibadet yerleri|budist tapınağı
-uk:Храм
-vi:Đền|chùa
-zh-Hans:寺庙|礼拜场所|庙|景点|佛教寺庙
-zh-Hant:寺廟|佛|禱告|寺|禪寺|旅遊景點|佛教寺廟
+pl:świątynia buddyjska
+pt:templo budista
+pt-BR:Templo budista
+ro:templu budist
+ru:ступа
+sk:budhistický chrám
+sl:budistični tempelj
+sr:будисти|budisti|будистички храм
+th:วัด
+tr:budist tapınağı
+vi:Đền
+zh-Hans:寺庙|佛教寺庙
+zh-Hant:佛|佛教寺廟
 
 amenity-place_of_worship-hindu
-en:3Temple|place of worship|U+1F64F|U+1F549|hindu temple
-ar:معبد هندوسي|مكان عبادة|معبد
-bg:Храм|индуисти
-cs:Chrám|posvátné místo|hinduistický chrám
-cy:3Teml|addoldy|teml Hindŵaidd
-da:Tempel|kultsted|hinduistisk tempel
-de:Hinduistischer Tempel|Tempel|Anbetungsstätte
-el:Ναός|τόπος λατρείας|αξιοθέατα|ινδουιστικός ναός
-es:Templo|lugar de culto|templo hinduista
-et:Tempel|religioosne koht|hindu tempel
-eu:3Tenplua|4gurtzalekua|tenplu hindua
-fa:معبد هندو|گردشگری
-fi:Temppeli|uskonnollinen kohde|hindutemppeli
-fr:Temple|lieu de culte|temple hindou
+en:U+1F549|hindu temple
+ar:معبد هندوسي
+bg:индуисти
+cs:hinduistický chrám
+cy:teml Hindŵaidd
+da:hinduistisk tempel
+de:Hinduistischer Tempel|Tempel
+el:τόπος λατρείας|ινδουιστικός ναός
+es:templo hinduista
+et:hindu tempel
+eu:tenplu hindua
+fa:معبد هندو
+fi:hindutemppeli
+fr:temple hindou
 hi:3मन्दिर
 hu:Hindu szentély
-id:Kuil|tempat ibadah
-it:Tempio|duomo|tempio induista
-ja:寺|寺院|神社|仏閣|神殿|お寺|ヒンドゥー教寺院
-ko:힌두교 사원|사원|절|사찰
+id:Kuil
+it:duomo|tempio induista
+ja:寺|ヒンドゥー教寺院
+ko:힌두교 사원|사원|절
 lt:5Hindų šventykla|5šventykla|hinduistų šventykla
-lv:3Templis|lūgšanu nams|lūgšanu vieta
+lv:3Templis
 mr:मंदिर
-nb:Tempel|gudshus
-nl:Tempel|gebedsplaats|gebedshuis
-pl:Świątynia|świątynia hinduistyczna
-pt:Templo|local de culto|templo hindu
-pt-BR:Templo hindu|local de culto
-ro:Templu|loc de cult|templu hindus
-ru:Храм
-sk:Chrám|svätyňa|posvätné miesto|hinduistický chrám
-sl:Tempelj|bogoslužno mesto|hindujski tempelj
-sr:Храм|хиндуисти|hram|hinduisti|хинду храм
-sv:Tempel|plats för tillbedjan
-th:วัด|สถานที่ประกอบพิธีกรรม
-tr:Tapınak|ibadet yerleri|hindu tapınağı
-uk:Храм
-vi:Đền|chùa
-zh-Hans:寺庙|礼拜场所|庙|景点|印度教寺庙
-zh-Hant:寺廟|禱告|寺|禪寺|旅遊景點|印度教寺廟
+pl:świątynia hinduistyczna
+pt:templo hindu
+pt-BR:Templo hindu
+ro:templu hindus
+sk:hinduistický chrám
+sl:hindujski tempelj
+sr:хиндуисти|hinduisti|хинду храм
+th:วัด
+tr:hindu tapınağı
+vi:Đền
+zh-Hans:寺庙|印度教寺庙
+zh-Hant:印度教寺廟
 
 amenity-place_of_worship-shinto
-en:Shrine|place of worship|3temple|U+1F64F|U+26E9|shinto shrine
-ar:معبد شنتو|مكان عبادة|معبد
-bg:храм|светилище
-cs:Posvátné místo|chrám|šintoistická svatyně
-cy:Cysegr|addoldy|3teml|cysegr Shinto
-da:Helligdom|tempel|kultsted|shinto-tempel
-de:Schrein|Anbetungsstätte|Tempel
-el:Ιερό|τόπος λατρείας|ναός|αξιοθέατα|σιντοϊστικό ιερό
-es:Ermita|templo|lugar de culto|santuario sintoísta
-et:Pühamu|religioosne koht|šinto tempel
-eu:Ermita|tenplua|gurtzalekua
-fa:معبد شنتو|گردشگری
-fi:Pyhäkkö|uskonnollinen kohde|šintopyhäkkö
-fr:Sanctuaire|lieu de culte|temple|sanctuaire shinto
+en:Shrine|U+26E9|shinto shrine
+ar:معبد شنتو
+cs:šintoistická svatyně
+cy:Cysegr|cysegr Shinto
+da:Helligdom|shinto-tempel
+de:Schrein|Tempel
+el:Ιερό|τόπος λατρείας|σιντοϊστικό ιερό
+es:Ermita|santuario sintoísta
+et:Pühamu|šinto tempel
+eu:Ermita
+fa:معبد شنتو
+fi:Pyhäkkö|šintopyhäkkö
+fr:Sanctuaire|sanctuaire shinto
 hi:4शिंतो मंदिर
 hu:Sintó szentély|sinto szentély
-id:Kuil|tempat ibadah
-it:Santuario|tempio|santuario shintoista
-ja:神社|寺院|仏閣|神殿|お寺
-ko:사당|신토 사당|사찰
+id:Kuil
+it:Santuario|santuario shintoista
+ko:사당|신토 사당
 lt:5Šinto šventykla|šventovė|šintoistų šventykla
-lv:Svētnīca|templis|lūgšanu nams|lūgšanu vieta
-mr:देवस्थान
-nb:Alter|gudshus
-nl:Heiligdom|tempel|gebedsplaats|gebedshuis
-pl:Kapliczka|świątynia|kapliczka szintoistyczna
-pt:Santuário|templo|local de culto|templo shintoísta
-pt-BR:Templo shintoísta|santuário|local de culto
-ro:Sanctuar|templu|loc de cult|sanctuar șintoist
-ru:Святилище|храм
-sk:Chrám|svätyňa|posvätné miesto|šintoistická svätyňa
-sl:Svetišče|bogoslužno mesto|tempelj|šintoistično svetišče
-sv:Altare|plats för tillbedjan|tempel
-th:ศาลเจ้า|สถานที่ประกอบพิธีกรรม
-tr:Mabet|ibadet yerleri|tapınak|şinto tapınağı
-uk:Святиня|храм
-vi:Miếu thờ|chùa
-zh-Hans:圣殿|礼拜场所|庙|景点|神道教神社
-zh-Hant:聖殿|寺廟|禱告|寺|禪寺|旅遊景點
+lv:Svētnīca
+nb:Alter
+nl:Heiligdom
+pl:Kapliczka|kapliczka szintoistyczna
+pt:Santuário|templo shintoísta
+pt-BR:Templo shintoísta|santuário
+ro:Sanctuar|sanctuar șintoist
+ru:Святилище
+sk:šintoistická svätyňa
+sl:Svetišče|šintoistično svetišče
+sv:Altare
+th:ศาลเจ้า
+tr:Mabet|şinto tapınağı
+uk:Святиня
+vi:Miếu thờ
+zh-Hans:圣殿|神道教神社
+zh-Hant:聖殿
 
 amenity-place_of_worship-jewish
-en:4Synagogue|place of worship|temple|U+1F64F|U+1F54D|U+2721
-ar:معبد يهودي|مكان عبادة|معبد
-bg:храм|4синагога|юдаизъм
-cs:4Synagoga|chrám|posvátné místo
-cy:4Synagog|addoldy|teml
-da:4Synagoge|tempel|kultsted
-de:4Synagoge|Anbetungsstätte|Tempel
-el:Συναγωγή|τόπος λατρείας|ναός|αξιοθέατα
-es:4Sinagoga|templo|lugar de culto
-et:4Sünagoog|tempel|religioosne koht
-eu:4Sinagoga|tenplua|gurtzalekua
-fa:کنیسه|گردشگری
-fi:4Synagoga|uskonnollinen kohde
-fr:4Synagogue|lieu de culte|temple
+en:4Synagogue|U+1F54D|U+2721
+ar:معبد يهودي
+bg:4синагога|юдаизъм
+cs:4Synagoga
+cy:4Synagog
+da:4Synagoge
+de:4Synagoge|Tempel
+el:Συναγωγή|τόπος λατρείας
+es:4Sinagoga
+et:4Sünagoog
+eu:4Sinagoga
+fa:کنیسه
+fi:4Synagoga
+fr:4Synagogue
 hi:3यहूदी मंदिर
 hu:4Zsinagóga|imaház
-id:4Sinagoge|tempat ibadah
-it:4Sinagoga|tempio
-ja:ユダヤ教会|シナゴーグ|寺院|神社|仏閣|神殿|お寺
+id:4Sinagoge
+it:4Sinagoga
+ja:ユダヤ教会|シナゴーグ
 ko:시나고그|유대교 회당|유태교 회당
 lt:5Sinagoga|Žydų malą namai
-lv:4Sinagoga|lūgšanu nams|lūgšanu vieta|templis
+lv:4Sinagoga
 mr:सिनेगॉग
-nb:4Synagoge|gudshus
-nl:4Synagoge|tempel|gebedsplaats|gebedshuis
-pl:4Synagoga|świątynia
-pt:4Sinagoga|templo|local de culto
-pt-BR:4Sinagoga|templo|local de culto
-ro:4Sinagogă|templu|loc de cult
-ru:4Синагога|храм
-sk:4Synagóga|chrám|svätyňa|posvätné miesto
-sl:4Sinagoga|bogoslužno mesto|tempelj
+nb:4Synagoge
+nl:4Synagoge
+pl:4Synagoga
+pt:4Sinagoga
+pt-BR:4Sinagoga
+ro:4Sinagogă
+ru:4Синагога
+sk:4Synagóga
+sl:4Sinagoga
 sr:Синагога|Sinagoga
-sv:4Synagoga|plats för tillbedjan|tempel
-th:มัสยิดยิว|สถานที่ประกอบพิธีกรรม
-tr:4Sinagog|ibadet yerleri|tapınak
+sv:4Synagoga
+th:มัสยิดยิว
+tr:4Sinagog
 uk:4Синагога
-vi:Giáo đường Do Thái|chùa
-zh-Hans:犹太教堂|礼拜场所|庙|景点
-zh-Hant:猶太教堂|寺廟|禱告|寺|禪寺|旅遊景點
+vi:Giáo đường Do Thái
+zh-Hans:犹太教堂
+zh-Hant:猶太教堂
 
 amenity-place_of_worship-taoist
-en:3Temple|place of worship|U+1F64F|U+262F|taoist temple
-ar:معبد طاوي|مكان عبادة|معبد
-bg:Храм|даоизъм
-cs:Chrám|posvátné místo|taoistický chrám
-cy:3Teml|addoldy|teml Daoaidd
-da:Tempel|kultsted|taoistisk tempel
-de:Tempel|Anbetungsstätte
-el:Ναός|τόπος λατρείας|αξιοθέατα|ταοϊκός ναός
-es:Templo|lugar de culto|templo taoísta
-et:Tempel|religioosne koht|taoistlik tempel
-eu:Tenplua|gurtzalekua|tenplu taoista
-fa:معبد طاوی|گردشگری
-fi:Temppeli|uskonnollinen kohde|taolainen temppeli
-fr:Temple|lieu de culte|temple taoïste
+en:U+262F|taoist temple
+ar:معبد طاوي
+bg:даоизъм
+cs:taoistický chrám
+cy:teml Daoaidd
+da:taoistisk tempel
+de:Tempel
+el:τόπος λατρείας|ταοϊκός ναός
+es:templo taoísta
+et:taoistlik tempel
+eu:tenplu taoista
+fa:معبد طاوی
+fi:taolainen temppeli
+fr:temple taoïste
 hi:4ताओवादी मंदिर
 hu:Taoista szentély|taoista templom
-id:Kuil|tempat ibadah
-it:Tempio|tempio taoista
-ja:寺|寺院|神社|仏閣|神殿|お寺|道教寺院
-ko:절|사찰|도교 사원
-lt:5Taoizmo šventykla|5šventykla|daoistų šventykla
-lv:3Templis|lūgšanu vieta
+id:Kuil
+it:tempio taoista
+ja:寺|道教寺院
+ko:절|도교 사원
+lt:5Taoizmo šventykla|daoistų šventykla
+lv:3Templis
 mr:मंदिर
-nb:Tempel|gudshus
-nl:Tempel|gebedsplaats|gebedshuis
-pl:Świątynia|świątynia taoistyczna
-pt:Templo taoísta|local de culto
-pt-BR:Templo taoísta|local de culto
-ro:Templu|loc de cult
-ru:Храм
-sk:Chrám|svätyňa|posvätné miesto|taoistická svätyňa
-sl:Tempelj|bogoslužno mesto|taoistični tempelj
-sv:Tempel|plats för tillbedjan
-th:วัด|สถานที่ประกอบพิธีกรรม
-tr:Tapınak|ibadet yerleri|taoist tapınağı
-uk:Храм
-vi:Đền|chùa
-zh-Hans:寺庙|礼拜场所|庙|景点|道教宫观
-zh-Hant:寺廟|禱告|寺|禪寺|旅遊景點|道教宮觀
+pl:świątynia taoistyczna
+pt:Templo taoísta
+pt-BR:Templo taoísta
+sk:taoistická svätyňa
+sl:taoistični tempelj
+th:วัด
+tr:taoist tapınağı
+vi:Đền
+zh-Hans:寺庙|道教宫观
+zh-Hant:道教宮觀
 
 tourism-museum|@category_tourism
 en:2Museum|3exhibition|3gallery|U+1F3A8
@@ -4556,22 +4534,22 @@ vi:Giá treo cổ
 zh-Hans:绞架
 zh-Hant:絞架
 
-historic-memorial|@category_tourism
+historic-memorial|historic-memorial-cross|historic-memorial-plaque|historic-memorial-sculpture|historic-memorial-statue|historic-memorial-stolperstein|historic-memorial-war_memorial|@category_tourism
 en:4Memorial|monument|U+1F5FC|U+1F5FD|U+1F5FF
-ar:نصب تذكاري|معالم|آثار|أماكن جذابة|سياحة
+ar:نصب تذكاري|معالم|آثار|أماكن جذابة
 be:Мемарыял
 bg:4Паметник|4мемориал
 cs:4Pomník|památka|zajímavost
 cy:4Cofeb|cofadail
 da:Mindesmærke|mindesten
 de:4Denkmal|3Gedenkstätte
-el:Μνημείο|θέαμα|τουρισμός|αξιοθέατα
+el:Μνημείο|θέαμα|τουρισμός
 es:4Memorial|monumento conmemorativo
 et:4Mälestusmärk|monument
 eu:4Oroigarria|oroimen-gunea
-fa:یادبود تاریخی|گردشگری
+fa:یادبود تاریخی
 fi:3Muistomerkki
-fr:4Mémorial|monument|attraction
+fr:4Mémorial|monument
 he:אתר הנצחה
 hi:3शहीद स्मारक
 hu:3Emlékmű|Monumentális emlékmű
@@ -4594,10 +4572,10 @@ sv:3Minnesmärke|monument
 sw:Makumbusho|kumbukumbu ya kihistoria|kivutio|utalii|ukumbusho
 th:ที่ระลึก
 tr:Anıt|abide
-uk:4Меморіал|монумент|пам'ятка|статуя|4пам'ятник
+uk:4Меморіал|монумент|пам'ятка|4пам'ятник
 vi:3Đài tưởng niệm
 zh-Hans:纪念馆|景点|纪念物
-zh-Hant:紀念館|1紀念碑|旅遊景點
+zh-Hant:紀念館|1紀念碑
 
 historic-memorial-cross
 en:Memorial cross
@@ -4646,24 +4624,18 @@ en:Commemorative plaque
 ar:لوحة تذكارية
 be:Памятная дошка
 bg:Паметна плоча
-cs:Pomník
 cy:Plac coffa
-da:Mindesmærke
 de:3Gedenktafel
-el:Μνημείο|αναμνηστική πλακέτα
+el:αναμνηστική πλακέτα
 es:Placa conmemorativa
-et:Mälestusmärk|mälestustahvel
+et:mälestustahvel
 eu:Oroitzapenezko plaka|oroimen-plaka
-fa:گردشگری
-fi:Muistomerkki|muistolaatta
+fi:muistolaatta
 fr:Plaque commémorative
 he:לוחית זיכרון
 hi:5स्मारक पट्टिका
-hu:Emlékmű|emléktábla
-id:Tugu peringatan
-it:Memoriale
+hu:emléktábla
 ja:銘板
-ko:기념비
 lt:5Atminimo lenta
 lv:Piemiņas zīme|piemiņas plāksne
 mr:फलक
@@ -4672,41 +4644,33 @@ nl:Gedenkplaat
 pl:Tablica pamiątkowa
 pt:Placa comemorativa
 pt-BR:Placa comemorativa
-ro:Comemorare
 ru:Памятная доска
-sk:Pomník|pamätná tabuľa
+sk:pamätná tabuľa
 sl:5Spominska plošča|Plošča
-sv:Minnestavla|minnesplakett|minnesmärke
+sv:Minnestavla|minnesplakett
 sw:Plaque
-th:ที่ระลึก
 tr:Hatıra Plaketi|Anı plaketi
 uk:Дошка пам'яті
-vi:Đài tưởng niệm
 zh-Hans:纪念牌匾
 zh-Hant:紀念牌匾
 
-historic-memorial-sculpture|@category_tourism
+historic-memorial-sculpture
 en:Sculpture
 ar:منحوتة تذكارية
 be:Скульптура
 bg:Скулптура
-cs:Pomník
 cy:Cerflunwaith|cerflun
-da:Mindesmærke
 de:4Skulptur
-el:Μνημείο|γλυπτό
+el:γλυπτό
 es:Escultura
 et:Skulptuur
 eu:Eskultura
-fa:گردشگری
-fi:Muistomerkki|veistos
+fi:veistos
 fr:Sculpture
 he:פֶּסֶל|פסל אומנותי
-hu:Emlékmű|absztrakt szobor
-id:Tugu peringatan
+hu:absztrakt szobor
 it:Scultura
 ja:彫刻
-ko:기념비
 lt:5Skulptūra
 lv:Skulptūra
 mr:शिल्प
@@ -4714,61 +4678,48 @@ nb:Skulptur
 nl:Sculptuur
 pl:Rzeźba
 pt:Escultura
-ro:Comemorare
 ru:Скульптура
-sk:Pomník|plastika
-sl:Spomenik|kip|skulptura
+sk:plastika
+sl:kip|skulptura
 sr:Споменик|spomenik|скулптура
-sv:Skulptur|minnesmärke
+sv:Skulptur
 sw:Uchongaji
-th:ที่ระลึก
 tr:Heykel
 uk:Скульптура
-vi:Đài tưởng niệm
 zh-Hans:雕塑
 zh-Hant:雕塑
 
-historic-memorial-statue|@category_tourism
+historic-memorial-statue
 en:Statue
 ar:تمثال تذكاري|تمثال
 be:Статуя
 bg:Статуя
-cs:Pomník
 cy:Cerflun
-da:Mindesmærke
 de:4Statue
-el:Μνημείο|άγαλμα
+el:άγαλμα
 es:Estatua
 et:Kuju|ausammas
 eu:Estatua
-fa:گردشگری
-fi:Muistomerkki|patsas
-fr:Mémorial
+fi:patsas
 he:פסל
 hi:5स्मारक प्रतिमा
-hu:Emlékmű|szobor
-id:Tugu peringatan
+hu:szobor
 it:Statua memoriale
 ja:塑像
-ko:기념비
 lt:5Statula
-lv:Statuja|piemineklis
+lv:Statuja
 mr:पुतळा
 nb:Statue
 nl:Standbeeld
-pl:Pomnik
 pt:Estátua
-ro:Comemorare
 ru:Статуя
-sk:Pomník|socha
+sk:socha
 sl:4Kip|4statua
 sr:Статуа|Споменик|Statua|Spomenik
-sv:Staty|minnesmärke
+sv:Staty
 sw:Sanamu
-th:ที่ระลึก
 tr:Heykel
 uk:Статуя
-vi:Đài tưởng niệm
 zh-Hans:塑像
 zh-Hant:塑像
 
@@ -4814,7 +4765,7 @@ vi:Vấp ngã
 zh-Hans:绊脚石
 zh-Hant:絆腳石
 
-historic-memorial-war_memorial|@category_tourism
+historic-memorial-war_memorial
 en:War memorial
 ar:نصب حرب
 be:Ваенны мемарыял
@@ -4838,7 +4789,7 @@ it:Monumento ai caduti
 ja:戦争記念施設
 ko:전쟁기념관
 lt:Karo memorialas|Karo paminklas
-lv:kara memoriāls|memoriāls
+lv:kara memoriāls
 mr:युद्ध स्मारक
 nb:Krigsminnesmerke
 nl:Oorlogsmonument
@@ -8140,7 +8091,7 @@ vi:Trường học
 zh-Hans:2学校
 zh-Hant:1學校
 
-amenity-shelter
+amenity-shelter|amenity-shelter-basic_hut|amenity-shelter-lean_to
 en:4Shelter|refuge
 ar:ملجأ
 be:4Прытулак|навес
@@ -8175,7 +8126,7 @@ ro:Adăpost
 ru:4Укрытие|навес|4убежище
 sk:Prístrešok|úkryt
 sl:4Zavetišče|Nastrešek|Uporišče
-sr:Склониште|надстрешница|Sklonište|nadstrešnica
+sr:Склониште|Sklonište
 sv:Vindskydd
 sw:Malazi
 th:ที่อยู่อาศัย
@@ -8184,6 +8135,10 @@ uk:4Укриття|навіс
 vi:Chổ nương thân
 zh-Hans:2庇护所
 zh-Hant:1隱藏處
+
+# Keep the Serbian term for a canopy specific to generic shelters.
+amenity-shelter
+sr:надстрешница|nadstrešnica
 
 amenity-shelter-bomb_shelter
 en:4Bomb Shelter|air-raid shelter|bunker|shelter
@@ -8257,7 +8212,7 @@ it:Capanna di Bivacco
 ja:ビバーク小屋
 ko:비박 오두막
 lt:5Bivuako namelis|5lauko namelis|bivako namelis
-lv:Patvērums|meža mājiņa|kalnu mājiņa|drošība
+lv:meža mājiņa|kalnu mājiņa|drošība
 mr:बिव्होक झोपडी
 nb:Bivuakkhytte
 nl:Bivakhut
@@ -8266,7 +8221,7 @@ pt:Cabana Básica
 ro:Baracă de Bivuac
 ru:Хижина для ночлега
 sk:Bivaková Chata
-sl:3Bivak|Zavetišče|Koča
+sl:3Bivak|Koča
 sr:Колиба за ноћење|Koliba za noćenje
 sv:Bivack Hydda|bivack
 sw:Kibanda cha Bivouac
@@ -8278,50 +8233,33 @@ zh-Hans:行军床
 zh-Hant:露營小屋
 
 amenity-shelter-lean_to
-en:3Lean-to Shelter|4Shelter|Refuge
-ar:ملجأ
+en:3Lean-to Shelter
 be:Бівальны навес
 bg:Подслон за бивак
-ca:Rafal|Refugi
-cs:Přístřešek|úkryt|otevřený přístřešek
-cy:3Cysgodfan|4Lloches|Lloches â Thair Wal
-da:Shelter|læskur|hytte
-de:Lean-to Wetterschutz|Wetterschutz|Schutzhütte
-el:Καταφύγιο|στεγασμένο καταφύγιο
-es:Alpende|Refugio
-et:4Varjend|poolvarikatus
-eu:Aterpea|babesleku irekia
-fa:پناهگاه
-fi:Laavu|Turvapaikka
-fr:Refuge|abri
+ca:Rafal
+cs:otevřený přístřešek
+cy:3Cysgodfan|Lloches â Thair Wal
+de:Lean-to Wetterschutz
+el:στεγασμένο καταφύγιο
+es:Alpende
+et:poolvarikatus
+eu:babesleku irekia
+fi:Laavu
 he:מחסה ללינה|מחסה|מחסה פתוח
-hi:4आश्रय
-hu:Menedék|háromoldalú fészer
-id:Tempat penampungan
-it:Riparo
-ja:1避難所|シェルター
-ko:셸터|대피소
-lt:5Pastogė|5prieglauda|5pavėsinė|stoginė
-lv:Nojume|patvērums
-mr:निवारा
-nb:Ly
-nl:Beschutting|shelter
-pl:3Szopa|schronienie|schron turystyczny
+hu:háromoldalú fészer
+lt:5prieglauda|5pavėsinė|stoginė
+lv:Nojume
+nl:shelter
+pl:schron turystyczny
 pt:Abrigo tipo telheiro|telheiro
 pt-BR:Abrigo tipo alpendre|alpendre
-ro:Adăpost
 ru:Бивачный навес
-sk:Prístrešok|úkryt
-sl:4Nastrešek|zavetišče|uporišče|zavetje
+sl:4Nastrešek|zavetje
 sr:Отворено склониште|Склониште типа шупе|Otvoreno sklonište|Sklonište tipa šupe
-sv:Vindskydd
-sw:Malazi
-th:ที่อยู่อาศัย
-tr:Barınak|sundurma barınak
+tr:sundurma barınak
 uk:Бівуачний навіс
-vi:Chổ nương thân
-zh-Hans:2庇护所|三面避难所
-zh-Hant:1隱藏處|三面避難所
+zh-Hans:三面避难所
+zh-Hant:三面避難所
 
 amenity-stripclub
 en:Stripclub
@@ -8623,7 +8561,7 @@ vi:Trường đại học
 zh-Hans:国家|国家/地区
 zh-Hant:國|國家|國家/地區
 
-place-city
+place-city|place-city-capital
 en:City|town
 ar:مدينة
 bg:град
@@ -8709,47 +8647,47 @@ zh-Hans:镇
 zh-Hant:鎮|城鎮|鄉|鄉鎮
 
 place-city-capital
-en:Capital|city
-ar:عاصمة|مدينة
-bg:Столица|град
+en:Capital
+ar:عاصمة
+bg:Столица
 cs:Hlavní město|metropole
-cy:Prifddinas|dinas
+cy:Prifddinas
 da:Kapital
 de:Hauptstadt|Metropole|Stadt
-el:Πρωτεύουσα|πόλη
-es:Capital|ciudad
-et:Pealinn|linn
+el:Πρωτεύουσα
+es:Capital
+et:Pealinn
 eu:Hiriburua|hiria|hiriburu
 fa:پایتخت
 fi:Pääkaupunki
-fr:Capitale|ville
+fr:Capitale
 hi:राजधानी
 hu:Főváros
 id:Ibu kota
-it:Capitale|città
-ja:1首都|市|都市
-ko:수도|도시
-lt:5Sostinė|5Miestas
-lv:Galvaspilsēta|pilsēta
+it:Capitale
+ja:1首都|都市
+ko:수도
+lt:5Sostinė
+lv:Galvaspilsēta
 mr:राजधानी
 nb:Hovedstad
-nl:Hoofdstad|stad
-pl:Stolica|miasto
+nl:Hoofdstad
+pl:Stolica
 pt:Capital
 pt-BR:Capital
 ro:Capitală
-ru:Столица|город
+ru:Столица
 sk:Hlavné mesto|metropole
 sl:5Glavno mesto|Prestolnica
 sr:Главни град|Glavni grad
-sv:Huvudstad|stad
+sv:Huvudstad
 sw:Mji mkuu
-th:เมือง|เมืองหลวง
+th:เมืองหลวง
 tr:Başkent
-uk:Столиця|місто|центр
+uk:Столиця|центр
 vi:Thủ đô
 zh-Hans:资本|首府
-zh-Hant:1首都|城市|市|首府
+zh-Hant:1首都|首府
 
 place-county
 en:County
@@ -9357,11 +9295,7 @@ vi:Đỉnh
 zh-Hans:1峰|山
 zh-Hant:1山峰|1山脈|山|峰
 
-# Add at least one lang not to be skipped.
 natural-peak|@mountain
-en:Peak
-cy:Copa
-sl:Vrh
 
 natural-saddle|mountain_pass
 en:4Saddle|pass|mountain saddle|mountain pass
@@ -12132,7 +12066,7 @@ vi:Pilates
 zh-Hans:普拉提
 zh-Hant:皮拉提斯|普拉提
 
-building
+building|building-garage|building-guardhouse|building-train_station
 en:Building|U+1F3E0|U+1F3E1|U+1F3E2
 ar:مبنى
 bg:Сграда
@@ -12690,13 +12624,13 @@ ko:수역
 lt:5Vandens telkinys
 lv:Ūdenstilpe
 mr:पाणवठा
-nb:Vann|Vannoverflate
+nb:Vannoverflate
 nl:Waterlichaam
 pl:Akwen
 pt:Corpo de água
 pt-BR:Corpo de água
 ru:Водоём
-sl:4Vodno telo|Voda
+sl:4Vodno telo
 th:แหล่งน้ำ
 tr:Su birikintisi|Su kaynağı|Su kütlesi
 uk:Водоймище|водойма
@@ -12705,7 +12639,7 @@ zh-Hans:水體
 zh-Hant:水體
 
 # Do not add translations.
-natural-water|@waterbody
+natural-water|natural-water-river|@waterbody
 
 # Do not add the "water" search term
 natural-water-basin|landuse-basin|@waterbody
@@ -12729,7 +12663,7 @@ hi:जल निकाय
 hu:Vízgyűjtő|víztározó
 id:Sebuah baskom air
 it:Bacino d'acqua
-ja:水地|貯水所
+ja:貯水所
 ko:저수지
 lv:Rezervuārs
 mr:कुंड|द्रोणी|खोरे|बेसिन
@@ -13022,7 +12956,7 @@ vi:Kênh
 zh-Hans:运河
 zh-Hant:1運河
 
-shop-car_repair
+shop-car_repair|shop-car_repair-tyres
 en:3Car Repair Workshop|4service station|auto|garage|4mechanic|U+1F527
 ar:محل صيانة السيارات|محطة خدمات
 bg:4Автосервиз|монтьор|автомобил|гараж|сервиз|3механик|поправка
@@ -13148,49 +13082,71 @@ vi:Khu lễ hội hóa trang
 zh-Hans:房车宿营地
 zh-Hant:1營區|營地
 
-office
-en:Office|company|bureau|administrative office|firm|business|corporation|U+1F454|U+1F4BC|U+1F3E2
-ar:مكتب|شركة
-bg:Офис|компания|кантора|фирма|бизнес|бюро|учреждение
+office|office-architect|office-company|office-diplomatic|office-educational_institution|office-estate_agent|office-government|office-insurance|office-lawyer|office-ngo|office-security|office-telecommunication
+en:Office|bureau|administrative office|U+1F454|U+1F4BC|U+1F3E2
+ar:مكتب
+bg:Офис|кантора|бюро|учреждение
 ca:Oficina
 cs:Kancelář
-cy:Swyddfa|cwmni|biwro|swyddfa weinyddol|busnes|corfforaeth
-da:Kontor|firma|virksomhed
-de:Büro|Amt|Unternehmen|Agentur|Dienststelle|Firma|Geschäft|Gesellschaft
-el:Γραφείο|εταιρεία
+cy:Swyddfa|biwro|swyddfa weinyddol
+da:Kontor
+de:Büro|Amt|Agentur|Dienststelle
+el:Γραφείο
 es:Oficina
 et:Kontor
 eu:Bulegoa
 fa:اداره
 fi:Toimisto
-fr:Bureau|compagnie
+fr:Bureau
 hi:5कार्यालय
-hu:Iroda|Hivatal|cég|vállalat
+hu:Iroda|Hivatal
 id:Kantor
 it:Ufficio
 ja:オフィス|1事務所
 ko:사무실
-lt:5Biuras|5Raštinė|5Įmonė
+lt:5Biuras|5Raštinė
 lv:Birojs
 mr:कार्यालय|ऑफिस
 nb:Kontor
-nl:Kantoor|ambt|bedrijf|bedrijfspand|bedrijfskantoor
+nl:Kantoor|ambt
 pl:Biuro|urząd
-pt:Escritório|empresa
-pt-BR:Escritório|empresa
+pt:Escritório
+pt-BR:Escritório
 ro:Birou
-ru:Офис|компания|контора|фирма|бизнес|бюро|учреждение
+ru:Офис|контора|бюро|учреждение
 sk:Kancelária|úrad
-sl:3Pisarna|Urad|Podjetje
+sl:3Pisarna|Urad
 sr:Канцеларија|Kancelarija
-sv:Kontor|företag
-sw:Ofisi|kampuni
-th:สำนักงาน|บริษัท
-tr:Ofis|şirket|iş yeri
+sv:Kontor
+sw:Ofisi
+th:สำนักงาน
+tr:Ofis
 uk:Офіс
 vi:Văn phòng
-zh-Hans:办公室|公司
+zh-Hans:办公室
 zh-Hant:辦公室|1辦事處
+
+office|office-company
+en:company|firm|business|corporation
+ar:شركة
+bg:компания|фирма|бизнес
+cy:cwmni|busnes|corfforaeth
+da:firma|virksomhed
+de:Unternehmen|Firma|Geschäft|Gesellschaft
+el:εταιρεία
+fr:compagnie
+hu:cég|vállalat
+lt:5Įmonė
+nl:bedrijf|bedrijfspand|bedrijfskantoor
+pt:empresa
+pt-BR:empresa
+ru:компания|фирма|бизнес
+sl:Podjetje
+sv:företag
+sw:kampuni
+th:บริษัท
+tr:şirket|iş yeri
+zh-Hans:公司
 
 office-architect
 en:4Architect|architecture office|architect office
@@ -13208,15 +13164,13 @@ uk:Архітектор|Архітектурне бюро
 office-company
 en:Company Office
 ar:مكتب شركة
-bg:Организация|компания|офис
+bg:Организация
 cs:Kancelář společnosti
 cy:Swyddfa'r Cwmni
 da:Selskabskontor
 de:Firmenbüro|Niederlassung
 el:Γραφείο επιχείρησης
-es:Oficina
 et:Ettevõtte kontor
-eu:Bulegoa
 fa:دفتر شرکت
 fi:Yhtiön toimisto
 fr:Bureaux d'entreprise
@@ -13230,18 +13184,17 @@ lt:5Įmonės biuras|5Bendrovė
 lv:Uzņēmuma birojs
 mr:कंपनी कार्यालय|कंपनी ऑफिस
 nb:Firmakontor
-nl:Bedrijfskantoor|bedrijfspand
 pl:Biuro przedsiębiorstwa
-pt:Escritório de empresa|empresa
+pt:Escritório de empresa
 pt-BR:Escritório de empresa
 ro:Sediu companei
-ru:Организация|компания
+ru:Организация
 sk:Sídlo spoločnosti
-sl:4Podjetje|sedež podjetja|urad|pisarna podjetja
+sl:4Podjetje|sedež podjetja|pisarna podjetja
 sr:Канцеларија фирме|kancelarija firme|компанија
 sv:Företagskontor
 th:สำนักงานบริษัท
-tr:Şirket bürosu|ofis
+tr:Şirket bürosu
 uk:Організація
 vi:Văn phòng công ty
 zh-Hans:公司办公室|企业公司
@@ -13250,11 +13203,11 @@ zh-Hant:公司辦公室
 office-government
 en:Government Office
 ar:مكتب حكومي
-bg:офис|администрация|правителство
+bg:администрация|правителство
 cs:Úřad vlády
 cy:Swyddfa'r Llywodraeth
 da:Regeringskontor
-de:3Regierungsstelle|Amt|3Behörde|4Verwaltung
+de:3Regierungsstelle|3Behörde|4Verwaltung
 el:Κυβερνητικό γραφείο
 es:Oficina gubernamental
 et:Riigikantselei|valitsusasutus
@@ -13293,7 +13246,7 @@ zh-Hant:政府辦公室|政府機關
 office-lawyer
 en:3Lawyer|advocate|attorney|4barrister|counsel|councellor|4solicitor
 ar:مكتب محامي|مكتب محاماة
-bg:3адвокат|4нотариус|юрист|право|защита|консултация|услуга|кантора
+bg:3адвокат|4нотариус|юрист|право|защита|консултация|услуга
 cs:Právní kancelář
 cy:3Cyfreithiwr|bargyfreithiwr|twrnai|4cyfreithwyr|cyngor cyfreithiol
 da:4Advokatkontor
@@ -15258,7 +15211,7 @@ hu:Töltőállomás|töltés
 id:Stasiun pengisian|pusat pengisian daya
 it:Stazione di ricarica|punto ricarica|ricarica
 ja:充電スポット|充電ステーション|充電
-ko:충전소|충전기
+ko:충전소|충전기|충전 역
 lt:5Įkrovimo stotis|5Įkrovimas|5Įkroviklis
 lv:4Uzlādes stacija|uzlāde
 mr:चार्जिंग स्टेशन|चार्जिंग पॉईंट
@@ -15270,7 +15223,7 @@ pt-BR:Eletroposto|estação de recarga|ponto de recarga
 ro:Stație de încărcare|punct de încărcare|încărcare
 ru:4Зарядная станция|зарядка|электрозарядка|зарядить
 sk:Nabíjacia stanica|nabíjací bod|dobíjanie
-sl:4Polnilnica|Polnjenje
+sl:4Polnilnica|Polnjenje|Polnilna postaja
 sr:Станица за пуњење
 sv:Laddstation|laddning
 th:สถานีชาร์จ|จุดชาร์จ
@@ -15281,9 +15234,6 @@ zh-Hans:充电站|充电桩|充电
 zh-Hant:充電站|充電樁|充電
 
 amenity-charging_station|@charging_station
-ja:充電ステーション
-ko:충전소|충전 역
-sl:Polnilna postaja
 th:สถานีชาร์จ
 
 amenity-charging_station-bicycle|@charging_station
@@ -15638,45 +15588,45 @@ shop-car_repair-tyres|shop-car_repair
 en:3Tyre Repair|tyres|4puncture repair|tyre puncture repair|flat tyre repair|tyre replacement
 ar:إصلاح إطارات
 be:Шынамантаж|рамонт шын
-bg:3Гуми|автомонтьор|поправка|спукана гума|гумаджия
-cs:4Pneuservis|auto opravna
+bg:3Гуми|автомонтьор|спукана гума|гумаджия
+cs:4Pneuservis
 cy:3Trwsio Teiars|teiars|4trwsio twll|teiar fflat|newid teiar
-da:Dækreparation|bilværksted
-de:Reifenservice|reifen|6reifenreparatur|reifeninstandsetzung|reifenpannenreparatur|reifenpannenbehebung|reifenersatz|pneureparatur|pneu|pannenreparatur|autowerkstatt
-el:Βουλκανιζατέρ|επισκευή ελαστικών|ελαστικά|λάστιχα|συνεργείο αυτοκινήτων
+da:Dækreparation
+de:Reifenservice|reifen|6reifenreparatur|reifeninstandsetzung|reifenpannenreparatur|reifenpannenbehebung|reifenersatz|pneureparatur|pneu|pannenreparatur
+el:Βουλκανιζατέρ|επισκευή ελαστικών|ελαστικά|λάστιχα
 en-US:3Tire Repair|tires|tire puncture repair|flat tire repair|tire fix|tire replacement
-es:Reparación de neumáticos|gomería|vulcanizadora|taller
-et:Rehviparandus|autoremonditöökoda
-eu:Pneumatikoen konponketa|pneumatiko-konponketa|auto konponketa
-fa:اپاراتی|پنچرگیری|تعمیرگاه ماشین
-fi:Rengashuolto|autokorjaamo
-fr:Réparation de pneus|réparation d'automobiles
+es:Reparación de neumáticos|gomería|vulcanizadora
+et:Rehviparandus
+eu:Pneumatikoen konponketa|pneumatiko-konponketa
+fa:اپاراتی|پنچرگیری
+fi:Rengashuolto
+fr:Réparation de pneus
 hi:4पहियों की मरम्मत
-hu:Gumiszerviz|gumijavítás|autószerviz
-id:Tambal ban|bengkel mobil
-it:Gommista|riparazione auto
-ja:タイヤ修理|自動車修理
-ko:타이어수리점|타이어 교체|자동차 수리
-lt:5Padangų servisas|5padangų remontas|autoservisas
+hu:Gumiszerviz|gumijavítás
+id:Tambal ban
+it:Gommista
+ja:タイヤ修理
+ko:타이어수리점|타이어 교체
+lt:5Padangų servisas|5padangų remontas
 lv:Riepu remonts|riepas|riepu maiņa
 mr:टायर दुरुस्ती
-nb:Dekkreparasjon|bilverksted
-nl:Bandenreparatie|auto reparatie
-pl:Wulkanizacja|naprawa samochodu
-pt:Reparação de pneus|recauchutagem|recauchutadora|oficina de automóveis
+nb:Dekkreparasjon
+nl:Bandenreparatie
+pl:Wulkanizacja
+pt:Reparação de pneus|recauchutagem|recauchutadora
 pt-BR:Borracheiro|borracharia|pneus
-ro:Vulcanizare|atelier de reparații auto
-ru:3Шиномонтаж|шиномонтажная мастерская|балансировка|СТО
-sk:4Pneuservis|autoservis
-sl:3Vulkanizer|popravilo gum|menjava pnevmatik|centriranje|vulkanizerstvo|avtomehanična delavnica
-sr:Вулканизер|vulkanizer|гуме|ауто-сервис
-sv:Däckverkstad|bilreparatör
-th:ร้านปะยาง|ร้านซ่อมรถยนต์
-tr:Lastik tamiri|tekerlek tamiri|oto tamir
-uk:3Шиномонтаж|СТО
-vi:Vá Lốp|cửa hàng sửa chữa ô tô
-zh-Hans:轮胎修理|汽车修理店
-zh-Hant:輪胎修補|汽車維修
+ro:Vulcanizare
+ru:3Шиномонтаж|шиномонтажная мастерская|балансировка
+sk:4Pneuservis
+sl:3Vulkanizer|popravilo gum|menjava pnevmatik|centriranje|vulkanizerstvo
+sr:Вулканизер|vulkanizer|гуме
+sv:Däckverkstad
+th:ร้านปะยาง
+tr:Lastik tamiri|tekerlek tamiri
+uk:3Шиномонтаж
+vi:Vá Lốp
+zh-Hans:轮胎修理
+zh-Hant:輪胎修補
 
 shop-chemist|@shop
 en:4Chemist|Pharmacist
@@ -15855,7 +15805,7 @@ zh-Hant:動物圍欄
 tourism-information-office|amenity-ranger_station|@category_tourism
 en:4Tourist Office|ranger station
 ar:مكتب سياحة
-bg:3Туристически офис|туризъм|информация
+bg:3Туристически офис|информация
 cs:Informační centrum|správci parku
 cy:4Swyddfa Dwristiaeth|gorsaf warden
 da:3Turistkontor
@@ -15864,7 +15814,7 @@ el:Ενημέρωση τουριστών|πληροφορίες|σταθμός �
 es:Oficina de turismo
 et:Turismipunkt|turismiinfo kontor|pargivahi maja
 eu:Turismo bulegoa
-fa:دفتر گردشگری|گردشگری
+fa:دفتر گردشگری
 fi:3Turistitoimisto
 fr:Office de tourisme
 hu:3Tourinform iroda|idegenforgalmi iroda|vadőrség
@@ -16645,47 +16595,84 @@ vi:Trạm quan trắc
 zh-Hans:监测站
 zh-Hant:監測站
 
-man_made-tower|man_made-flare
-en:Tower|gas flare
-ar:برج|شعلة الغاز
-bg:Кула|газова факла
-cs:Věž|plynový hořák
-cy:Tŵr|fflêr nwy
-da:Tårn|gasflamme
-de:Hochhaus|turm|gasfackel
-el:Πύργος|φλόγα αερίου
+man_made-tower|man_made-tower-communication
+en:Tower
+ar:برج
+bg:Кула
+cs:Věž
+cy:Tŵr
+da:Tårn
+de:Hochhaus|turm
+el:Πύργος
 es:Torre
-et:Torn|tööstuslik tõrvikpõleti
-eu:Dorrea|gas zuzia|gas sugarra
-fa:برج|مشعل گاز
-fi:Torni|kaasupoltin
+et:Torn
+eu:Dorrea
+fa:برج
+fi:Torni
 fr:Tour
-hi:बुर्ज|गैस फ्लेयर
-hu:Torony|gázfáklya
-id:Menara|nyala gas
+hi:बुर्ज
+hu:Torony
+id:Menara
 it:Torre
-ja:タワー|ガスフレア
-ko:타워|탑|고층 빌딩|가스 플레어
-lt:5Bokštas|dujų fakelas
-lv:Tornis|gāzes deglis
-mr:मनोरा|टॉवर|गॅस फ्लेयर
-nb:Tårn|gassflamme
-nl:Toren|gasfakkel
-pl:Wieża|pochodnia gazowa
+ja:タワー
+ko:타워|탑|고층 빌딩
+lt:5Bokštas
+lv:Tornis
+mr:मनोरा|टॉवर
+nb:Tårn
+nl:Toren
+pl:Wieża
 pt:Torre
-pt-BR:Torre|flare
+pt-BR:Torre
 ro:Turn
-ru:Башня|газовый факел
-sk:Veža|plynový pochod
-sl:4Stolp|plinska bakla
-sr:Торањ|кула|toranj|kula|газни факел
-sv:Torn|gasflamma
-th:หอคอย|เปลวไฟก๊าซ
-tr:Kule|gaz alevi
-uk:Вежа|газовий факел
-vi:Tháp|đuốc khí
-zh-Hans:高塔|燃气火炬
-zh-Hant:塔|燃氣火炬
+ru:Башня
+sk:Veža
+sl:4Stolp
+sr:Торањ|кула|toranj|kula
+sv:Torn
+th:หอคอย
+tr:Kule
+uk:Вежа
+vi:Tháp
+zh-Hans:高塔
+zh-Hant:塔
+
+man_made-flare
+en:gas flare
+ar:شعلة الغاز
+bg:газова факла
+cs:plynový hořák
+cy:fflêr nwy
+da:gasflamme
+de:gasfackel
+el:φλόγα αερίου
+et:tööstuslik tõrvikpõleti
+eu:gas zuzia|gas sugarra
+fa:مشعل گاز
+fi:kaasupoltin
+hi:गैस फ्लेयर
+hu:gázfáklya
+id:nyala gas
+ja:ガスフレア
+ko:가스 플레어
+lt:dujų fakelas
+lv:gāzes deglis
+mr:गॅस फ्लेयर
+nb:gassflamme
+nl:gasfakkel
+pl:pochodnia gazowa
+pt-BR:flare
+ru:газовый факел
+sk:plynová fakľa
+sl:plinska bakla
+sr:газни факел
+sv:gasflamma
+th:เปลวไฟก๊าซ
+tr:gaz alevi
+uk:газовий факел
+vi:đuốc khí
+zh-Hans:燃气火炬
+zh-Hant:燃氣火炬
 
 shop-bookmaker|@gambling
 en:Bookmaker
@@ -17035,7 +17022,7 @@ zh-Hant:度假小屋
 tourism-information-board
 en:Information Board
 ar:لوحة معلومات
-bg:Информация|туризъм|бюро|табло|информационен щит
+bg:туризъм|бюро|табло|информационен щит
 cs:Nástěnka
 cy:Bwrdd Gwybodaeth
 da:Informationstavle
@@ -17044,7 +17031,7 @@ el:Πίνακας πληροφοριών
 es:Tablón de información|Panel informativo
 et:Infotahvel
 eu:Informazio taula
-fa:تابلو اعلانات|گردشگری
+fa:تابلو اعلانات
 fi:Opastaulu|Informaatio
 fr:Panneau d'informations
 hu:Tájékoztató tábla
@@ -17076,7 +17063,7 @@ zh-Hant:資訊中心|標示
 tourism-information-map
 en:Tourist Map
 ar:خريطة سياحية
-bg:Карта|информация|туризъм
+bg:Карта|туризъм
 cs:Turistická mapa
 cy:Map Twristiaeth
 da:Turistkort
@@ -17085,7 +17072,7 @@ el:Τουριστικός χάρτης
 es:Mapa turístico
 et:Turistide kaart|infotahvel kaardiga
 eu:Mapa turistikoa
-fa:نقشه گردشگری|گردشگری
+fa:نقشه گردشگری
 fi:Opaskartta|Turistikartta
 fr:Carte touristique|Plan
 hu:Turistatérkép|turisztikai térkép
@@ -17537,7 +17524,7 @@ vi:Hang|Hang động
 zh-Hans:山洞|洞口
 zh-Hant:洞穴
 
-natural-volcano|@mountain
+natural-volcano|natural-volcano-active|@mountain
 en:4Volcano
 ar:بركان
 bg:4Вулкан
@@ -17641,7 +17628,7 @@ uk:Навчальний заклад
 office-estate_agent
 en:4Estate Agent|Realtor|4Real Estate
 ar:وكيل عقاري
-bg:Агент|недвижими имоти|офис
+bg:Агент|недвижими имоти
 cs:Realitní makléř
 cy:4Asiant Tai|4Eiddo|gwerthwr tai
 da:Ejendomsmægler
@@ -18836,7 +18823,7 @@ zh-Hant:保險公司
 office-ngo
 en:4Non-Governmental Organization|NGO
 ar:مكتب مؤسسة خيرية
-bg:НПО|офис|4неправителствена организация
+bg:НПО|4неправителствена организация
 cs:Kancelář nevládní organizace
 cy:4Sefydliad Anllywodraethol|NGO|elusen
 da:3NGO-kontor
@@ -19049,7 +19036,7 @@ vi:Sửa chữa xe máy
 zh-Hans:摩托车维修
 zh-Hant:摩托車維修
 
-shop-newsagent
+shop-newsagent|@shop
 en:Newspaper Stand|4newspapers
 ar:كشك الجرائد|كشك جرائد
 bg:Стойка за вестници|4вестници|киоск|бутка
@@ -21179,7 +21166,7 @@ vi:Bán đấu giá
 zh-Hans:拍卖会
 zh-Hant:拍賣
 
-shop-collector|@category_shopping|@category_secondhand
+shop-collector|@category_shopping|@category_secondhand|@shop
 en:Collectables|Collector
 ar:جامع|مقتنيات
 be:Калекцыянер|калекцыйныя прадметы

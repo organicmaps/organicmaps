@@ -178,18 +178,11 @@ private:
     CBV m_worldFeatures;
   };
 
-  // Sets search query params for categorial search.
-  void SetParamsForCategorialSearch(Params const & params);
-
   void GoImpl(std::vector<MwmInfoPtr> const & infos, bool inViewport);
 
   template <typename Locality>
   using TokenToLocalities = std::map<TokenRange, std::vector<Locality>>;
 
-  QueryParams::Token const & GetTokens(size_t i) const;
-
-  // Creates a cache of posting lists corresponding to features in m_context
-  // for each token and saves it to m_addressFeatures.
   void InitBaseContext(BaseContext & ctx);
 
   void InitLayer(Model::Type type, TokenRange const & tokenRange, FeaturesLayer & layer);
@@ -210,7 +203,7 @@ private:
   void BailIfCancelled() { ::search::BailIfCancelled(m_cancellable); }
 
   // A fast-path branch for categorial requests.
-  void MatchCategories(BaseContext & ctx, bool aroundPivot);
+  void MatchCategories(BaseContext & ctx, bool inViewport);
 
   // Tries to find all countries and states in a search query and then
   // performs matching of cities in found maps.
@@ -328,8 +321,6 @@ private:
   // Following fields are set up by Search() method and can be
   // modified and used only from Search() or its callees.
 
-  MwmSet::MwmId m_worldId;
-
   // Context of the currently processed mwm.
   std::unique_ptr<MwmContext> m_context;
 
@@ -365,6 +356,8 @@ private:
   // Search query params prepared for retrieval.
   std::vector<SearchTrieRequest<strings::LevenshteinDFA>> m_tokenRequests;
   SearchTrieRequest<strings::PrefixDFAModifier<strings::LevenshteinDFA>> m_prefixTokenRequest;
+  // Exact category type IDs are independent of the map and prepared once per query.
+  SearchTrieRequest<strings::UniStringDFA> m_categoryTrieRequest;
 
   ResultTracer m_resultTracer;
 

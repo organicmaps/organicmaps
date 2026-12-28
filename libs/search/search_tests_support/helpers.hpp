@@ -29,7 +29,8 @@ public:
   inline void SetViewport(m2::RectD const & viewport) { m_viewport = viewport; }
   void SetViewport(ms::LatLon const & ll, double radiusM);
 
-  bool CategoryMatch(std::string const & query, Rules const & rules, std::string const & locale = "en");
+  bool CategoryMatch(std::string const & query, Rules const & rules, std::string const & locale = "en",
+                     Mode mode = Mode::Everywhere);
 
   bool ResultsMatch(std::string const & query, Rules const & rules, std::string const & locale = "en",
                     Mode mode = Mode::Everywhere);

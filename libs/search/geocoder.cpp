@@ -13,8 +13,6 @@
 #include "search/tracer.hpp"
 #include "search/utils.hpp"
 
-#include "storage/country_info_getter.hpp"
-
 #include "indexer/data_source.hpp"
 #include "indexer/feature_decl.hpp"
 #include "indexer/ftypes_matcher.hpp"
@@ -342,13 +340,21 @@ Geocoder::~Geocoder() {}
 
 void Geocoder::SetParams(Params const & params)
 {
+  m_params = params;
+  m_tokenRequests.clear();
+  m_prefixTokenRequest.Clear();
+  m_resultTracer.Clear();
+  LOG(LDEBUG, (static_cast<QueryParams const &>(m_params)));
+
   if (params.IsCategorialRequest())
   {
-    SetParamsForCategorialSearch(params);
+    // An explicit subtype (e.g. bicycle charging) has its own keywords in the index.
+    m_categoryTrieRequest.Clear();
+    auto const & c = classif();
+    for (auto const type : params.m_preferredTypes)
+      m_categoryTrieRequest.m_categories.emplace_back(FeatureTypeToString(c.GetIndexForType(type)));
     return;
   }
-
-  m_params = params;
 
   auto const MakeRequest = [this](size_t i, auto & request)
   {
@@ -358,8 +364,6 @@ void Geocoder::SetParams(Params const & params)
     request.SetLangs(m_params.GetLangs());
   };
 
-  m_tokenRequests.clear();
-  m_prefixTokenRequest.Clear();
   for (size_t i = 0; i < m_params.GetNumTokens(); ++i)
   {
     if (!m_params.IsPrefixToken(i))
@@ -372,10 +376,6 @@ void Geocoder::SetParams(Params const & params)
       MakeRequest(i, m_prefixTokenRequest);
     }
   }
-
-  m_resultTracer.Clear();
-
-  LOG(LDEBUG, (static_cast<QueryParams const &>(m_params)));
 }
 
 void Geocoder::GoEverywhere()
@@ -432,16 +432,6 @@ void Geocoder::ClearCaches()
   m_cuisineFilter.ClearCaches();
   m_postcodePointsCache.Clear();
   m_postcodes.Clear();
-}
-
-void Geocoder::SetParamsForCategorialSearch(Params const & params)
-{
-  m_params = params;
-
-  m_tokenRequests.clear();
-  m_prefixTokenRequest.Clear();
-
-  LOG(LDEBUG, (static_cast<QueryParams const &>(m_params)));
 }
 
 Geocoder::ExtendedMwmInfos Geocoder::OrderCountries(bool inViewport, std::vector<MwmInfoPtr> const & infos)
@@ -519,49 +509,29 @@ Geocoder::ExtendedMwmInfos Geocoder::OrderCountries(bool inViewport, std::vector
 
 void Geocoder::GoImpl(std::vector<MwmInfoPtr> const & infos, bool inViewport)
 {
-  // base::PProf pprof("/tmp/geocoder.prof");
+  m_cities.clear();
+  for (auto & regions : m_regions)
+    regions.clear();
 
-  // Tries to find world and fill localities table.
+  // A category request has no locality tokens. World is still searched with the other maps.
+  if (!m_params.IsCategorialRequest())
   {
-    m_cities.clear();
-    for (auto & regions : m_regions)
-      regions.clear();
-    MwmSet::MwmHandle handle = indexer::FindWorld(m_dataSource, infos);
-    if (handle.IsAlive())
+    auto handle = indexer::FindWorld(m_dataSource, infos);
+    if (handle.IsAlive() && handle.GetValue()->HasSearchIndex())
     {
-      auto & value = *handle.GetValue();
-
-      // All MwmIds are unique during the application lifetime, so
-      // it's ok to save MwmId.
-      m_worldId = handle.GetId();
       m_context = std::make_unique<MwmContext>(std::move(handle));
-
-      if (value.HasSearchIndex())
-      {
-        BaseContext ctx;
-        InitBaseContext(ctx);
-        FillLocalitiesTable(ctx);
-      }
-
+      BaseContext ctx;
+      InitBaseContext(ctx);
+      FillLocalitiesTable(ctx);
       m_context.reset();
     }
   }
 
-  // Orders countries by distance from viewport center and position.
-  // This order is used during MatchAroundPivot() stage - we try to
-  // match as many features as possible without trying to match
-  // locality (COUNTRY or CITY), and only when there are too many
-  // features, viewport and position vicinity filter is used.  To
-  // prevent full search in all mwms, we need to limit somehow a set
-  // of mwms for MatchAroundPivot(), so, we always call
-  // MatchAroundPivot() on maps intersecting with pivot rect, other
-  // maps are ordered by distance from pivot, and we stop to call
-  // MatchAroundPivot() on them as soon as at least one feature is
-  // found.
+  // Rank the first batch together so a nearer result in another viewport map can still win.
+  // Search around the pivot in every map covering the viewport or position. For more distant
+  // maps, the pre-ranker decides whether enough results have already been collected.
   auto const infosWithType = OrderCountries(inViewport, infos);
 
-  // MatchAroundPivot() should always be matched in mwms
-  // intersecting with position and viewport.
   auto processCountry = [&](std::unique_ptr<MwmContext> context, bool updatePreranker)
   {
     ASSERT(context, ());
@@ -587,31 +557,26 @@ void Geocoder::GoImpl(std::vector<MwmInfoPtr> const & infos, bool inViewport)
     m_matcher->SetContext(m_context.get());
 
     BaseContext ctx;
-    InitBaseContext(ctx);
-
-    if (inViewport)
-    {
-      auto const viewportCBV = RetrieveGeometryFeatures(*m_context, m_params.m_pivot, RectId::Pivot);
-      for (auto & features : ctx.m_features)
-        features = features.Intersect(viewportCBV);
-    }
-
     ctx.m_villages = m_localitiesCaches.m_villages.Get(*m_context);
-
-    auto citiesFromWorld = m_cities;
-    FillVillageLocalities(ctx);
-    SCOPE_GUARD(remove_villages, [&]() { m_cities = std::move(citiesFromWorld); });
-
     if (m_params.IsCategorialRequest())
     {
-      MatchCategories(ctx, m_context->GetType().m_viewportIntersected /* aroundPivot */);
+      MatchCategories(ctx, inViewport);
     }
     else
     {
+      InitBaseContext(ctx);
+      if (inViewport)
+      {
+        auto const viewportCBV = RetrieveGeometryFeatures(*m_context, m_params.m_pivot, RectId::Pivot);
+        for (auto & features : ctx.m_features)
+          features = features.Intersect(viewportCBV);
+      }
+
+      auto citiesFromWorld = m_cities;
+      FillVillageLocalities(ctx);
+      SCOPE_GUARD(remove_villages, [&]() { m_cities = std::move(citiesFromWorld); });
       MatchRegions(ctx, Region::TYPE_COUNTRY);
 
-      // Probably, we should process all MWMs "until the end" but I left some _better-than-before_
-      // reasonable criteria (ContinueSearch) not to hang a lot.
       auto const & mwmType = m_context->GetType();
       if (mwmType.m_viewportIntersected || mwmType.m_containsUserPosition || m_preRanker.ContinueSearch())
         MatchAroundPivot(ctx);
@@ -638,25 +603,10 @@ void Geocoder::InitBaseContext(BaseContext & ctx)
   ctx.m_tokens.assign(numTokens, BaseContext::TOKEN_TYPE_COUNT);
   ctx.m_features.resize(numTokens);
   for (size_t i = 0; i < numTokens; ++i)
-  {
-    if (m_params.IsCategorialRequest())
-    {
-      // Implementation-wise, the simplest way to match a feature by
-      // its category bypassing the matching by name is by using a CategoriesCache.
-      CategoriesCache cache(m_params.m_preferredTypes, m_cancellable);
-      ctx.m_features[i] = Retrieval::ExtendedFeatures(cache.Get(*m_context));
-    }
-    else if (m_params.IsPrefixToken(i))
-    {
+    if (m_params.IsPrefixToken(i))
       ctx.m_features[i] = retrieval.RetrieveAddressFeatures(m_prefixTokenRequest);
-    }
     else
-    {
       ctx.m_features[i] = retrieval.RetrieveAddressFeatures(m_tokenRequests[i]);
-    }
-  }
-
-  ctx.m_cuisineFilter = m_cuisineFilter.MakeScopedFilter(*m_context, m_params.m_cuisineTypes);
 }
 
 void Geocoder::InitLayer(Model::Type type, TokenRange const & tokenRange, FeaturesLayer & layer)
@@ -672,13 +622,6 @@ void Geocoder::InitLayer(Model::Type type, TokenRange const & tokenRange, Featur
 void Geocoder::FillLocalityCandidates(BaseContext const & ctx, CBV const & filter, size_t const maxNumLocalities,
                                       std::vector<Locality> & preLocalities, bool keepNonOverlapping)
 {
-  // todo(@m) "food moscow" should be a valid categorial request.
-  if (m_params.IsCategorialRequest())
-  {
-    preLocalities.clear();
-    return;
-  }
-
   storage::CountryInfoGetter::RegionIdVec ids;
   for (auto const & type : m_regions)
   {
@@ -885,31 +828,31 @@ void Geocoder::ForEachCountry(ExtendedMwmInfos const & extendedInfos, Fn && fn)
   }
 }
 
-void Geocoder::MatchCategories(BaseContext & ctx, bool aroundPivot)
+void Geocoder::MatchCategories(BaseContext & ctx, bool inViewport)
 {
   TRACE(MatchCategories);
 
-  auto features = ctx.m_features[0];
+  ctx.m_cuisineFilter = m_cuisineFilter.MakeScopedFilter(*m_context, m_params.m_cuisineTypes);
 
-  if (aroundPivot)
+  // The whole phrase matches one set of exact type IDs. No per-token lists or parse ranges are needed.
+  Retrieval retrieval(*m_context, m_cancellable);
+  auto features = retrieval.RetrieveAddressFeatures(m_categoryTrieRequest).m_features;
+  if (m_context->GetType().m_viewportIntersected)
   {
-    auto const pivotFeatures = RetrieveGeometryFeatures(*m_context, m_params.m_pivot, RectId::Pivot);
-    ViewportFilter filter(pivotFeatures, m_preRanker.Limit() /* threshold */);
-    features.m_features = filter.Filter(features.m_features);
-    features.m_exactMatchingFeatures = features.m_exactMatchingFeatures.Intersect(features.m_features);
+    auto const pivot = RetrieveGeometryFeatures(*m_context, m_params.m_pivot, RectId::Pivot);
+    // The viewport pre-ranker would discard out-of-view fallback results. Avoid loading them.
+    features = inViewport ? features.Intersect(pivot) : ViewportFilter(pivot, m_preRanker.Limit()).Filter(features);
   }
 
-  // Features have been retrieved from the search index
-  // using the exact (non-fuzzy) matching and intersected
-  // with viewport, if needed. Every such feature is relevant.
-  features.ForEach([&](uint32_t featureId, bool exactMatch)
+  features.ForEach([&](uint64_t id)
   {
+    auto const featureId = base::asserted_cast<uint32_t>(id);
     Model::Type type;
     if (!GetTypeInGeocoding(ctx, featureId, type))
       return;
 
-    EmitResult(ctx, {m_context->GetId(), featureId}, type, TokenRange(0, ctx.NumTokens()), nullptr /* geoParts */,
-               true /* allTokensUsed */, exactMatch);
+    EmitResult(ctx, {m_context->GetId(), featureId}, type, TokenRange(0, m_params.GetNumTokens()),
+               nullptr /* geoParts */, true /* allTokensUsed */, true /* exactMatch */);
   });
 }
 
@@ -1466,10 +1409,6 @@ void Geocoder::MatchPOIsAndBuildings(BaseContext & ctx, size_t curToken, CBV con
   // Try to consume [curToken, m_numTokens) tokens range.
   for (size_t idx = curToken; idx < numTokens && !ctx.IsTokenUsed(idx); ++idx)
   {
-    // At this point |features| is the intersection of
-    // m_addressFeatures[curToken], m_addressFeatures[curToken + 1],
-    // ..., m_addressFeatures[curToken + n - 2].
-
     BailIfCancelled();
 
     size_t const endToken = idx + 1;

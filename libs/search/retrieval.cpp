@@ -9,6 +9,7 @@
 
 #include "editor/osm_editor.hpp"
 
+#include "indexer/categories_holder.hpp"
 #include "indexer/classificator.hpp"
 #include "indexer/editable_map_object.hpp"
 #include "indexer/feature_data.hpp"
@@ -171,9 +172,15 @@ std::pair<bool, bool> MatchesByType(feature::TypesHolder const & types, std::vec
 
   auto const & c = classif();
 
-  for (auto const & type : types)
+  // Edits retain their raw types. Match the same category keys as the generated search index.
+  auto const & categories = GetDefaultCategories();
+  for (auto const type : types)
   {
-    UniString const s = FeatureTypeToString(c.GetIndexForType(type));
+    auto const category = categories.GetCategoryType(type);
+    if (category == Classificator::INVALID_TYPE)
+      continue;
+
+    UniString const s = FeatureTypeToString(c.GetIndexForType(category));
 
     for (auto const & dfa : dfas)
     {
