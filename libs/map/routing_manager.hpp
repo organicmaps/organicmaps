@@ -71,9 +71,9 @@ struct FollowedTrackInfo
   std::string m_name;
   /// Captured distance along the full source, independent of the map selection.
   double m_entryDistanceM = 0.0;
-  /// Travel runs toward the beginning of the recorded section.
+  /// Travel runs toward the beginning of the source section.
   bool m_reversed = false;
-  /// The destination borders a gap inside the recorded track.
+  /// The destination borders a gap in the source track.
   bool m_endsAtGap = false;
   /// The selected entry supports travel in the opposite direction.
   bool m_canReverse = false;
@@ -85,7 +85,7 @@ struct FollowedTrackInfo
 enum class FollowTrackResult
 {
   Ok,
-  /// The requested live source track does not exist.
+  /// The requested source track does not exist.
   NoTrack,
   /// The current build or navigation state prevents this operation.
   Busy,
@@ -181,10 +181,9 @@ public:
   bool HaveRoutePlanningOptionsChanged() const;
   void SetUserCurrentPosition(m2::PointD const & position);
   void ResetRoutingSession();
-  // FollowRoute has a bug where the router follows the route even if the method hads't been called.
-  // This method was added because we do not want to break the behaviour that is familiar to our
-  // users.
+  // Mobile clients disable route following when a preview starts somewhere other than My Position.
   bool DisableFollowMode();
+  // Save the calculated path as a track. SaveRoutePoints handles trip recovery.
   kml::TrackId SaveRoute();
 
   void SetRouteBuildingListener(RouteBuildingCallback const & buildingCallback)
@@ -230,10 +229,11 @@ public:
   // Move a track preview's entry to the source point within |touchRect| nearest to its center.
   // Returns false, leaving the tap to the place page, when it misses the track or the preview rejects that entry.
   bool TryTapOnFollowedTrack(m2::RectD const & touchRect);
-  // Near a loop trailhead reverse from the other recorded endpoint. Elsewhere keep the captured entry.
+  // Near a loop trailhead, reverse from the track's other endpoint. Elsewhere keep the captured entry.
   FollowTrackResult ReverseFollowedTrack();
   // Change this preview's profile (Vehicle, Bicycle or Pedestrian) without writing global defaults.
   FollowTrackResult SetFollowTrackProfile(routing::RouterType type);
+  // True during both track preview and navigation. Use IsRoutingFollowing() to check for active navigation.
   bool IsFollowingTrack() const { return m_followSession.has_value(); }
   // A requested Start waits for the approach build before native following can begin.
   bool IsStartingFollowedTrack() const { return m_followSession && m_followSession->m_startWhenReady; }
@@ -246,7 +246,7 @@ public:
   // Profile for route presentation and camera behavior, including a track session's local choice.
   routing::RouterType GetRenderRouterType() const;
 
-  /// \brief Activate alternative |idx| (typically triggered by tapping its ETA balloon).
+  /// \brief Activate alternative |idx|, typically by tapping its travel time balloon.
   /// Returns false if the index is out of range, already active, or its adjustment caches are
   /// unavailable or belong to another result. Re-renders the drape to highlight the selected variant.
   bool SwapActiveAlternative(size_t idx);
@@ -426,12 +426,10 @@ private:
   void CollectRoadPointWarnings(routing::RouteBase const & route, RoadWarningsCollection & roadWarnings);
   void CreateRoadWarningMarks(RoadWarningsCollection && roadWarnings);
 
-  // Creates an ETA balloon (RouteAltMark) at the midpoint of each route variant in |result|.
-  // Active variant uses the route palette; alternatives use a dimmer palette.
+  // Show each route's travel time where the routes diverge, falling back to the route midpoint.
   void CreateRouteAltMarks(routing::RoutesResult const & result);
 
-  // Synchronously remove the alternative-route subroutes from drape and clear the alt ETA
-  // balloons when rebuilding or entering navigation. The active route is left untouched.
+  // Remove alternative routes and all travel time balloons, keeping the active route visible.
   void ClearAlternativeRoutes();
 
   // Match GPS to the active route, allowing ordinary car routes to fall back to the road graph.

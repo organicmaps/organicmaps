@@ -44,16 +44,14 @@ float constexpr kSpeedCameraOutlineWidth = 2.0f;
 int constexpr kMinSpeedCameraZoom = 13;
 int constexpr kMinSpeedCameraTitleZoom = 13;
 
-// RouteAltMark constants — ETA balloon (rounded rect) drawn on each route variant. Sized to be
-// legible at typical zoom levels; white background with dark text for readability over the route line.
+// Travel time balloon for each route in the preview.
 float constexpr kRouteAltMarkTextSize = 10.0f;
 float constexpr kRouteAltMarkTextMargin = 6.0f;
 float constexpr kRouteAltMarkRadius = 12.0f;
 float constexpr kRouteAltMarkOutlineWidth = 2.0f;
 int constexpr kMinRouteAltMarkZoom = 7;
 
-// Direct colors — theme color constants (e.g. "RouteMarkInterBg") resolve unpredictably across themes
-// so we hard-code the balloon palette to keep the ETA text readable on any background.
+// Fixed colors keep the travel time legible across map themes.
 dp::Color const kRouteAltMarkBg{255, 255, 255, 255};            // white
 dp::Color const kRouteAltMarkText{34, 34, 34, 255};             // near-black
 dp::Color const kRouteAltMarkActiveOutline{36, 116, 233, 255};  // route-blue
@@ -708,8 +706,7 @@ RouteAltMark::RouteAltMark(m2::PointD const & ptOrg) : UserMark(ptOrg, Type::ROU
   params.m_anchor = dp::Center;
   params.m_shape = df::ColoredSymbolViewParams::Shape::RoundedRectangle;
   params.m_radiusInPixels = kRouteAltMarkRadius * vs;
-  // Generous padding around the text — m_addTextSize=true *adds* this floor to the measured text
-  // dimensions, so big margins guarantee a comfortably-sized balloon even for short ETAs like "4 min".
+  // m_addTextSize adds this padding to the measured text, even for short labels like "4 min".
   auto const minSize = 2.0f * (kRouteAltMarkOutlineWidth + kRouteAltMarkTextMargin);
   params.m_sizeInPixels = m2::PointF(minSize, minSize) * vs;
   params.m_outlineWidth = kRouteAltMarkOutlineWidth * vs;
@@ -773,9 +770,8 @@ drape_ptr<df::UserPointMark::SymbolOffsets> RouteAltMark::GetSymbolOffsets() con
 {
   if (m_pixelOffsetPx.x == 0.0f && m_pixelOffsetPx.y == 0.0f)
     return nullptr;
-  // m_titleDecl uses dp::Center anchor, which makes TitleDecl::m_primaryOffset a no-op
-  // in CalculateTextOffsets — the symbol offset is what shifts the text. Match the body's
-  // vs-scaled pixel offset so the ETA text follows the balloon.
+  // With dp::Center, CalculateTextOffsets ignores m_primaryOffset. Use the symbol offset to move
+  // the travel time with the balloon.
   auto const vs = static_cast<float>(df::VisualParams::Instance().GetVisualScale());
   auto offsets = make_unique_dp<SymbolOffsets>(scales::UPPER_STYLE_SCALE, m_pixelOffsetPx * vs);
   return offsets;
@@ -799,8 +795,6 @@ drape_ptr<df::UserPointMark::ColoredSymbolZoomInfo> RouteAltMark::GetColoredSymb
 
 void RouteAltMark::RefreshBackground()
 {
-  // White fill (always) keeps the dark ETA text readable regardless of the route's color.
-  // Outline distinguishes active vs alternative: active gets route-blue, alternatives get muted gray.
   dp::Color const outline = m_isActive ? kRouteAltMarkActiveOutline : kRouteAltMarkAltOutline;
 
   for (auto & kv : m_textBg.m_zoomInfo)

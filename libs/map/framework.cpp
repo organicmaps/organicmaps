@@ -2567,8 +2567,7 @@ void Framework::OnTapEvent(place_page::BuildInfo buildInfo)
       UserMark::GetMarkType(buildInfo.m_userMarkId) == UserMark::TRACK_ROUTE)
     buildInfo.m_userMarkId = kml::kInvalidMarkId;
 
-  // Taps on an alternative route's ETA balloon (ROUTE_ALT mark) or on its polyline,
-  // swap the active variant instead of PP opening.
+  // Tapping an alternative route's balloon or line selects that route without opening a place page.
   auto const umID = buildInfo.m_userMarkId;
   if (umID != kml::kInvalidMarkId)
   {
