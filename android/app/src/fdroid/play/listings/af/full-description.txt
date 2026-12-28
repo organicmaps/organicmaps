@@ -2,7 +2,7 @@ Organic Maps is 'n vinnige, gedetailleerde aflynkaart- en GPS-navigasie-app vir 
 
 <b>VANLYN:</b>
 
-Die app werk 100% vanlyn — insluitend soektog en navigasie. Jy kan die kaart verken en navigeer sonder 'n internetverbinding, wat mobiele data en roamingfooie bespaar. En met geen agtergronddata-oordragte nie, hou jou battery baie langer.
+Die app werk 100% vanlyn — insluitend soektog en navigasie. Jy kan die kaart verken en navigeer sonder 'n internetverbinding, wat mobiele data en roamingfooie bespaar.
 
 <b>SNEL:</b>
 
@@ -29,6 +29,10 @@ Soek volgens adres, naam of kategorie, ontdek miljoene belangrike plekke (POI's)
 <b>GPS-NAVIGASIE:</b>
 
 Geniet stemgelaaide, draai-vir-draai-aanwysings. Skep stap-, staptoer-, fietsry- of ryroetes — insluitend roetes tussen stede, lande en verskeie wegpunte. Android Auto word ondersteun.
+
+<b>WEAR OS:</b>
+
+Volg aanwysings van jou foon op jou horlosie.
 
 <b>STAP- EN FIETSROETES VAN OOR DIE WÊRELD:</b>
 

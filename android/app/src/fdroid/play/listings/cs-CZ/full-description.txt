@@ -1,6 +1,6 @@
 Organic Maps je rychlá a detailní mapa offline a GPS navigační aplikace pro cestování, turistiku, trekking a cyklovýlety. Plánujte, importujte a zapisujte trasy a užívejte si plynulé navigace bez zbytečné zátěže baterie či připojení k internetu. Objevujte místa a bezpečně se orientujte při svých dobrodružstvích a cestách po celém světě. Aplikace nabízí neomezené stahování map a aktualizace každé dva týdny. Založeno na OpenStreetMap, tvořeno dobrovolníky, s prioritou ochrany soukromí, 100% offline a 100% zdarma.
 
-<b>OFFLINE:</b> Aplikace funguje 100% offline — včetně vyhledávání a navigace. Můžete prozkoumávat mapy a používat navigaci bez internetového připojení, šetřit mobilní data a roaming. Díky absenci přenosu dat na pozadí vydrží baterie telefonu mnohem déle.
+<b>OFFLINE:</b> Aplikace funguje 100% offline — včetně vyhledávání a navigace. Můžete prozkoumávat mapy a používat navigaci bez internetového připojení, šetřit mobilní data a roaming.
 
 <b>RYCHLE:</b> Zoom, vyhledávání a výpočet tras fungují velmi rychle.
 
@@ -15,6 +15,8 @@ Organic Maps je rychlá a detailní mapa offline a GPS navigační aplikace pro 
 <b>OBJEVUJTE MÍSTA:</b> Vyhledávejte podle adresy, názvu nebo kategorie, objevujte miliony bodů zájmu a prohlížejte si podrobné informace, například otevírací dobu, články z Wikipedie, dostupnost pro vozíčkáře a další. Vše dostupné offline.
 
 <b>GPS NAVIGACE:</b> Užijte si hlasovou navigaci krok za krokem. Vytvářejte pěší, turistické, cyklistické a automobilové trasy — včetně tras mezi městy, zeměmi a s více zastávkami. Podporováno Android Auto.
+
+<b>WEAR OS:</b> Sledujte pokyny z telefonu na hodinkách.
 
 <b>PĚŠÍ A CYKLISTICKÉ TRASY Z CELÉHO SVĚTA:</b> Aktivujte speciální vrstvy map pro zobrazení populárních pěších a cyklistických tras po celém světě, všechny z OpenStreetMap. Přepínejte mezi vrstvami, abyste viděli barevně označené cyklistické a MTB trasy, stejně jako oficiální pěší cesty.
 

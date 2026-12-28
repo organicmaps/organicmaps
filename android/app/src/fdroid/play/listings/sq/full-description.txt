@@ -2,7 +2,7 @@ Organic Maps është një aplikacion i shpejtë, i detajuar për harta offline d
 
 <b>JASHTË LINJE:</b>
 
-Aplikacioni funksionon 100% jashtë linje — përfshirë kërkimin dhe navigimin. Mund të eksploroni hartën dhe të navigoni pa lidhje interneti, duke kursyer të dhëna mobile dhe tarifa roaming. Dhe pa transferime të dhënash në sfond, bateria juaj zgjat shumë më gjatë.
+Aplikacioni funksionon 100% jashtë linje — përfshirë kërkimin dhe navigimin. Mund të eksploroni hartën dhe të navigoni pa lidhje interneti, duke kursyer të dhëna mobile dhe tarifa roaming.
 
 <b>I SHPEJTË:</b>
 
@@ -25,6 +25,10 @@ Kërko sipas adrese, emri ose kategorie, zbuloj milionë pika interesi (POI) dhe
 <b>NAVIGACION ME GPS:</b>
 
 Shijo udhëzime me zë, hap pas hapi. Krijo rrugë për ecje, shëtitje në natyrë, çiklizëm ose me makinë — duke përfshirë rrugët midis qyteteve, vendeve dhe pikave të shumta referimi. Gjeni rrugët më të mira për udhëtimet tuaja me metro dhe çdo ditë. Android Auto është i mbështetur.
+
+<b>WEAR OS:</b>
+
+Ndiq udhëzimet e telefonit në orën tënde.
 
 <b>SHTEGJET E ECJES DHE ÇIKLIZMIT NGA E GJITHË BOTA:</b>
 

@@ -1,6 +1,6 @@
 Organic Maps — səyahət, yürüş, trekking və velosiped macəraları üçün sürətli, ətraflı oflayn xəritə və GPS naviqasiya tətbiqidir. Marşrutlar planlaşdırın, idxal edin və qeyd edin, batareyanı tükətmədən və internet bağlantısı olmadan hamar naviqasiyadan zövq alın. Dünyanın hər yerində yerləri kəşf edin və açıq havada təhlükəsiz şəkildə naviqasiya edin. Tətbiq limitsiz xəritə yükləmələri və iki həftədə bir yeniləmələr təklif edir. OpenStreetMap əsaslı, könüllülər tərəfindən hazırlanmış, məxfilik yönümlü, 100% oflayn və tamamilə pulsuzdur.
 
-<b>OFLAYN:</b> Tətbiq 100% oflayn işləyir — axtarış və naviqasiya daxil olmaqla. Xəritəni internet olmadan araşdıra və naviqasiya edə bilərsiniz, bu da mobil internet və rouminq xərclərinə qənaət edir. Arxa planda məlumat ötürülmədiyi üçün batareyanız daha uzun dayanır.
+<b>OFLAYN:</b> Tətbiq 100% oflayn işləyir — axtarış və naviqasiya daxil olmaqla. Xəritəni internet olmadan araşdıra və naviqasiya edə bilərsiniz, bu da mobil internet və rouminq xərclərinə qənaət edir.
 
 <b>SÜRƏTLİ:</b> Miqyaslama, axtarış və marşrut hesablamaları nəzərəçarpacaq dərəcədə sürətlidir.
 
@@ -15,6 +15,8 @@ Organic Maps — səyahət, yürüş, trekking və velosiped macəraları üçü
 <b>YERLƏRİ KƏŞF EDİN:</b> Ünvan, ad və ya kateqoriya üzrə axtarın, milyonlarla POI tapın və iş saatları, Vikipediya məqalələri, əlçatanlıq və digər faydalı məlumatları görün.
 
 <b>GPS NAVİQASİYA:</b> Səsli, addım-addım naviqasiyadan istifadə edin. Gəzinti, yürüş, velosiped və avtomobil marşrutları yaradın — şəhərlər, ölkələr və çoxlu dayanacaqlar arasında. Metro və gündəlik gedişlər üçün ən yaxşı marşrutları tapın. Android Auto dəstəklənir.
+
+<b>WEAR OS:</b> Telefonunuzdakı istiqamətləri saatınızda izləyin.
 
 <b>DÜNYANIN YÜRÜŞ VƏ VELOSEPED MARŞRUTLARI:</b> Xüsusi xəritə qatlarını aktiv edin və OpenStreetMap mənbəli məşhur yürüş və velosiped yollarını kəşf edin. Rəngli velosiped və MTB marşrutlarını, eləcə də rəsmi yürüş yollarını görmək üçün qatları dəyişin.
 

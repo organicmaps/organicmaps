@@ -1,6 +1,6 @@
 Az Organic Maps gyors és részletes offline térkép- és GPS-navigációs alkalmazás utazáshoz, túrákhoz, trekkinghez és kerékpáros kalandokhoz. Tervezd meg, importáld és rögzítsd az útvonalakat, és élvezd a zökkenőmentes navigációt anélkül, hogy lemerítenéd az akkumulátort vagy internetkapcsolatra lenne szükséged. Az alkalmazás korlátlan térkép-letöltést és kétheti frissítéseket kínál. OpenStreetMap-alapú, önkéntesek által készített, adatvédelmet előtérbe helyező, 100% offline és teljesen ingyenes.
 
-<b>OFFLINE:</b> Az alkalmazás 100%-ban offline működik – beleértve a keresést és a navigációt is. Internet nélkül böngészheted a térképet és navigálhatsz, így spórolsz mobiladaton és roamingdíjakon. Mivel nincs háttéradat-forgalom, az akkumulátorod is tovább bírja.
+<b>OFFLINE:</b> Az alkalmazás 100%-ban offline működik – beleértve a keresést és a navigációt is. Internet nélkül böngészheted a térképet és navigálhatsz, így spórolsz mobiladaton és roamingdíjakon.
 
 <b>GYORS:</b> A nagyítás, a keresés és az útvonal-számítás látványosan gyors.
 
@@ -15,6 +15,8 @@ Az Organic Maps gyors és részletes offline térkép- és GPS-navigációs alka
 <b>HELYEK FELFEDEZÉSE:</b> Keress cím, név vagy kategória alapján. Fedezz fel milliónyi POI-t és nézd meg a részletes információkat, például nyitvatartást, Wikipédia-cikkeket, akadálymentességet és egyéb hasznos adatokat.
 
 <b>GPS-NAVIGÁCIÓ:</b> Élvezd a hangos, kanyar-ról kanyarra útmutatást. Készíts gyalogos, túra-, kerékpáros vagy autós útvonalakat, akár országokon és több városon át. Android Auto támogatott.
+
+<b>WEAR OS:</b> Kövesd a telefonod útbaigazítását az órádon.
 
 <b>TÚRA- ÉS KERÉKPÁRUTAK VILÁGSZERTE:</b> Kapcsold be a speciális térképrétegeket, hogy felfedezd a népszerű túra- és kerékpárútvonalakat. Válts rétegeket a színes kerékpár-, MTB- és hivatalos túraútvonalak megjelenítéséhez.
 

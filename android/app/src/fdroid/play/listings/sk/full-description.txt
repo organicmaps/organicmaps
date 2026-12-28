@@ -1,6 +1,6 @@
 Organic Maps je rýchla, podrobná aplikácia pre offline mapy a GPS navigáciu na cestovanie, turistiku, treking a cyklistické dobrodružstvá. Plánujte, importujte a zaznamenávajte trasy a užívajte si plynulé navigovanie bez vybíjania batérie alebo potreby internetového pripojenia. Objavujte miesta a bezpečne sa navigujte počas svojich vonkajších dobrodružstiev a ciest po celom svete. Aplikácia ponúka neobmedzené sťahovanie máp a dvojtýždenné aktualizácie. Vychádza z OpenStreetMap, je vytvorená dobrovoľníkmi, s dôrazom na súkromie, 100 % offline a úplne zadarmo.
 
-<b>NEPRIPOJENÉ:</b> Aplikácia funguje 100 % offline — vrátane vyhľadávania a navigácie. Môžete skúmať mapu a navigovať bez internetového pripojenia, čím šetríte mobilné dáta a poplatky za roaming. A bez prenosu dát na pozadí vydrží vaša batéria oveľa dlhšie.
+<b>NEPRIPOJENÉ:</b> Aplikácia funguje 100 % offline — vrátane vyhľadávania a navigácie. Môžete skúmať mapu a navigovať bez internetového pripojenia, čím šetríte mobilné dáta a poplatky za roaming.
 
 <b>PODROBNÉ A AKTUALIZOVANÉ:</b> Mapy sú bohaté na detaily a každé dva týždne aktualizované, aby odrážali skutočné podmienky. Na rozdiel od mnohých známych konkurentov obsahujú označenia budov, lavičky, turistické chodníky a ďalšie užitočné informácie.
 
@@ -13,6 +13,8 @@ Organic Maps je rýchla, podrobná aplikácia pre offline mapy a GPS navigáciu 
 <b>OBJAVUJTE MIESTA:</b> Vyhľadávajte podľa adresy, názvu alebo kategórie, objavujte milióny bodov záujmu (POI) a zobrazujte podrobné informácie, ako sú otváracie hodiny, články z Wikipédie, prístupnosť pre vozíčkarov a ďalšie užitočné údaje.
 
 <b>GPS NAVIGÁCIA:</b> Užívajte si hlasovú navigáciu so smermi krok za krokom. Vytvárajte trasy na chôdzu, turistiku, cyklistiku alebo jazdu autom — vrátane trás medzi mestami, krajinami a viacerými zastávkami. Nájdite najlepšie trasy pre vaše metro alebo každodenné dochádzanie. Podpora Android Auto je zahrnutá.
+
+<b>WEAR OS:</b> Sledujte pokyny z telefónu na hodinkách.
 
 <b>TURISTICKÉ A CYKLISTICKÉ TRASY Z CELEHO SVETA:</b> Aktivujte špeciálne vrstvy máp a objavujte populárne turistické a cyklistické trasy po celom svete, všetko z OpenStreetMap. Prepínajte medzi vrstvami, aby ste videli farebné trasy pre bicykle a MTB, ako aj oficiálne turistické chodníky.
 

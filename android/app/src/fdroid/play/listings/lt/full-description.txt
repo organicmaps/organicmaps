@@ -1,6 +1,6 @@
 Organic Maps – tai greita ir išsami neprisijungus veikiančių žemėlapių ir GPS navigacijos programėlė kelionėms, žygiams, trekingui ir dviračių nuotykiams. Planuokite, importuokite ir įrašykite maršrutus bei mėgaukitės sklandžia navigacija neeikvodami baterijos ir be interneto. Programėlė siūlo neribotą žemėlapių atsisiuntimą ir atnaujinimus kas dvi savaites. Paremta OpenStreetMap, kuriama savanorių, užtikrinanti privatumą, veikianti 100 % neprisijungus ir visiškai nemokama.
 
-<b>NEPRISIJUNGUS:</b> Programėlė veikia 100 % neprisijungus – įskaitant paiešką ir navigaciją. Naršykite žemėlapį ir keliaukite be interneto, taupydami mobiliuosius duomenis ir tarptinklinio ryšio mokesčius. Kadangi duomenys fone nesiunčiami, baterija veikia daug ilgiau.
+<b>NEPRISIJUNGUS:</b> Programėlė veikia 100 % neprisijungus – įskaitant paiešką ir navigaciją. Naršykite žemėlapį ir keliaukite be interneto, taupydami mobiliuosius duomenis ir tarptinklinio ryšio mokesčius.
 
 <b>GREITA:</b> Priartinimas, paieška ir maršrutų skaičiavimas veikia itin greitai.
 
@@ -15,6 +15,8 @@ Organic Maps – tai greita ir išsami neprisijungus veikiančių žemėlapių i
 <b>VIETŲ PAIEŠKA:</b> Ieškokite pagal adresą, pavadinimą ar kategoriją, atraskite milijonus lankytinų vietų ir peržiūrėkite išsamią informaciją: darbo laiką, Vikipedijos straipsnius, pritaikymą neįgaliųjų vežimėliams ir kt.
 
 <b>GPS NAVIGACIJA:</b> Balso nurodymai kiekviename posūkyje. Kurkite maršrutus pėsčiomis, žygiams, dviračiu ar automobiliu – taip pat tarp miestų ir šalių, su keliais tarpiniais taškais. Palaikomas Android Auto.
+
+<b>WEAR OS:</b> Sekite telefono nurodymus laikrodyje.
 
 <b>ŽYGIŲ IR DVIRAČIŲ TAKAI IŠ VISO PASAULIO:</b> Įjunkite specialius žemėlapio sluoksnius ir atraskite populiarius žygių ir dviračių maršrutus visame pasaulyje – visi iš OpenStreetMap. Perjunkite sluoksnius ir matykite spalvotus dviračių bei MTB maršrutus ir oficialius žygių takus.
 

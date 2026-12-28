@@ -1,6 +1,6 @@
 Organic Maps és una aplicació ràpida i detallada de mapes offline i navegació GPS per a viatges, senderisme, trekking i aventures en bicicleta. Planifiqueu, importeu i graveu rutes, i gaudiu d’una navegació fluida sense gastar bateria ni utilitzar connexió a Internet. Exploreu llocs i navegueu amb seguretat durant les vostres aventures a l’aire lliure i viatges arreu del món. L'app ofereix descàrregues de mapes il·limitades i actualitzacions quinzenals. Basada en OpenStreetMap, creada per voluntaris, centrada en la privacitat, 100% offline i 100% gratuïta.
 
-OFFLINE: L'app funciona completament offline — incloent-hi la cerca i la navegació. Podeu explorar el mapa i navegar sense connexió a Internet, estalviant dades mòbils i tarifes d’itinerància. Sense transferències de dades en segon pla, la bateria dura molt més.
+OFFLINE: L'app funciona completament offline — incloent-hi la cerca i la navegació. Podeu explorar el mapa i navegar sense connexió a Internet, estalviant dades mòbils i tarifes d’itinerància.
 
 RÀPIDA: El zoom, la cerca i el càlcul de rutes funcionen notablement ràpid.
 
@@ -15,6 +15,8 @@ CARACTERÍSTIQUES IMPORTANTS
 EXPLORAR LLOCS: Cerqueu per adreça, nom o categoria; descobriu milions de POIs i vegeu informació detallada com horaris, articles de la Viquipèdia, accessibilitat amb cadira de rodes i altres detalls útils.
 
 NAVIGACIÓ GPS: Gaudiu d’indicacions pas a pas amb guia de veu. Creeu rutes a peu, senderisme, ciclisme o conducció — també entre ciutats, països i múltiples punts de pas. Trobeu les millors rutes per al metro i els trajectes diaris. Compatible amb Android Auto.
+
+WEAR OS: Seguiu les indicacions del telèfon al rellotge.
 
 SENDERS DE SENDERISME I CICLISME D’ARREU DEL MÓN: Activeu capes especials per descobrir rutes populars de senderisme i ciclisme d’arreu, provinents d’OpenStreetMap. Canvieu entre capes per veure rutes ciclables i de MTB en colors, així com senders oficials de senderisme.
 
