@@ -92,7 +92,6 @@ final class MapPointPickerViewController: UIViewController {
     hintLabel.text = hint
     hintLabel.textAlignment = .center
     hintLabel.numberOfLines = 0
-    hintLabel.adjustsFontForContentSizeCategory = true
     hintLabel.setFontStyleAndApply(.regular12, color: .blackSecondary)
 
     configure(button: cancelButton, title: L("cancel"), action: #selector(cancelButtonDidTap))
@@ -102,7 +101,6 @@ final class MapPointPickerViewController: UIViewController {
   private func configure(button: UIButton, title: String, action: Selector) {
     button.setTitle(title, for: .normal)
     button.setStyleAndApply(.navigationBarItem)
-    button.titleLabel?.adjustsFontForContentSizeCategory = true
     button.addTarget(self, action: action, for: .touchUpInside)
     button.accessibilityLabel = title
   }
