@@ -90,4 +90,22 @@ public class CountryItemTest
     country.updateProgress(new MapManager.Progress(70, 70, 30, 30));
     assertEquals(95.0f, country.progress, 0.01f);
   }
+
+  @Test
+  public void mapProgressIgnoresTerrain()
+  {
+    CountryItem country = new CountryItem("France");
+    country.updateProgress(new MapManager.Progress(35, 70, 0, 30));
+    assertEquals(47.5f, country.mapProgress, 0.01f);
+    assertEquals(33.25f, country.progress, 0.01f);
+
+    // The map is complete while its terrain is still queued.
+    country.updateProgress(new MapManager.Progress(70, 70, 0, 30));
+    assertEquals(95.0f, country.mapProgress, 0.01f);
+    assertEquals(66.5f, country.progress, 0.01f);
+
+    // A terrain-only batch has no map part.
+    country.updateProgress(new MapManager.Progress(0, 0, 15, 30));
+    assertEquals(0.0f, country.mapProgress, 0.01f);
+  }
 }

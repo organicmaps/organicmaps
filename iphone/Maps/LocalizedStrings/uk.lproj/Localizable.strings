@@ -70,7 +70,7 @@
 "measurement_units" = "Одиниці виміру";
 
 /* Button which interrupts country download */
-"cancel_download" = "Відмінити завантаження";
+"cancel_download" = "Скасувати завантаження";
 
 /* Leave Review dialog - Review button */
 "leave_a_review" = "Написати відгук";

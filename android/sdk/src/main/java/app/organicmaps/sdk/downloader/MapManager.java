@@ -211,9 +211,11 @@ public final class MapManager
    *   <li>childCount;</li>
    *   <li>totalChildCount;</li>
    *   <li>status;</li>
+   *   <li>mapStatus;</li>
    *   <li>errorCode;</li>
    *   <li>present;</li>
-   *   <li>progress</li>
+   *   <li>progress;</li>
+   *   <li>mapProgress</li>
    * </ul>
    * </pre>
    */

@@ -61,15 +61,17 @@ storage::Storage & GetThreadedStorage()
 struct CountryItemBuilder
 {
   jclass m_class;
-  jmethodID m_ctor, m_updateProgress;
+  jmethodID m_ctor, m_updateProgress, m_updateMapProgress;
   jfieldID m_Id, m_Name, m_DirectParentId, m_TopmostParentId, m_DirectParentName, m_TopmostParentName, m_Description,
-      m_Size, m_DownloadSize, m_ChildCount, m_TotalChildCount, m_Present, m_Category, m_Status, m_ErrorCode;
+      m_Size, m_DownloadSize, m_ChildCount, m_TotalChildCount, m_Present, m_Category, m_Status, m_MapStatus,
+      m_ErrorCode;
 
   CountryItemBuilder(JNIEnv * env)
   {
     m_class = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/downloader/CountryItem");
     m_ctor = jni::GetConstructorID(env, m_class, "(Ljava/lang/String;)V");
     m_updateProgress = env->GetMethodID(m_class, "updateProgress", "(JJ)V");
+    m_updateMapProgress = env->GetMethodID(m_class, "updateMapProgress", "(JJ)V");
 
     m_Id = env->GetFieldID(m_class, "id", "Ljava/lang/String;");
     m_Name = env->GetFieldID(m_class, "name", "Ljava/lang/String;");
@@ -85,6 +87,7 @@ struct CountryItemBuilder
     m_Present = env->GetFieldID(m_class, "present", "Z");
     m_Category = env->GetFieldID(m_class, "category", "I");
     m_Status = env->GetFieldID(m_class, "status", "I");
+    m_MapStatus = env->GetFieldID(m_class, "mapStatus", "I");
     m_ErrorCode = env->GetFieldID(m_class, "errorCode", "I");
   }
 
@@ -238,6 +241,7 @@ static void UpdateItem(JNIEnv * env, jobject item, storage::NodeAttrs const & at
 
   // Status and error code
   UpdateItemShort(env, item, attrs.m_status, attrs.m_error);
+  env->SetIntField(item, ciBuilder.m_MapStatus, static_cast<jint>(attrs.m_mapStatus));
 
   // Presence flag
   env->SetBooleanField(item, ciBuilder.m_Present, attrs.m_present);
@@ -310,6 +314,11 @@ JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeGetAttribute
   GetStorage().GetNodeAttrs(countryId, attrs);
 
   UpdateItem(env, item, attrs);
+
+  // The same source as the progress callback, so the place page wheel does not restart from zero.
+  auto const progress = GetStorage().GetDownloadingProgress(countryId);
+  env->CallVoidMethod(item, ciBuilder.m_updateMapProgress, static_cast<jlong>(progress.m_mwmDownloaded),
+                      static_cast<jlong>(progress.m_mwmTotal));
 }
 
 // static void nativeGetStatus(String root);

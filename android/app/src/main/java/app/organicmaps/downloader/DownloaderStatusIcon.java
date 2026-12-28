@@ -13,7 +13,6 @@ import app.organicmaps.widget.WheelProgressView;
 
 public class DownloaderStatusIcon
 {
-  private final View mFrame;
   protected final ImageView mIcon;
   private final WheelProgressView mProgress;
 
@@ -21,9 +20,8 @@ public class DownloaderStatusIcon
 
   public DownloaderStatusIcon(View frame)
   {
-    mFrame = frame;
-    mIcon = mFrame.findViewById(R.id.downloader_status);
-    mProgress = mFrame.findViewById(R.id.downloader_progress_wheel);
+    mIcon = frame.findViewById(R.id.downloader_status);
+    mProgress = frame.findViewById(R.id.downloader_progress_wheel);
   }
 
   public DownloaderStatusIcon setOnIconClickListener(View.OnClickListener listener)
@@ -38,15 +36,26 @@ public class DownloaderStatusIcon
     return this;
   }
 
+  protected int getStatus(CountryItem country)
+  {
+    return country.status;
+  }
+
+  protected float getProgress(CountryItem country)
+  {
+    return country.progress;
+  }
+
   protected @AttrRes int selectIcon(CountryItem country)
   {
-    return switch (country.status)
+    final int status = getStatus(country);
+    return switch (status)
     {
       case CountryItem.STATUS_DONE -> R.attr.status_done;
       case CountryItem.STATUS_DOWNLOADABLE, CountryItem.STATUS_PARTLY -> R.attr.status_downloadable;
       case CountryItem.STATUS_FAILED -> R.attr.status_failed;
       case CountryItem.STATUS_UPDATABLE -> R.attr.status_updatable;
-      default -> throw new IllegalArgumentException("Inappropriate item status: " + country.status);
+      default -> throw new IllegalArgumentException("Inappropriate item status: " + status);
     };
   }
 
@@ -55,7 +64,7 @@ public class DownloaderStatusIcon
     int res = sIconsCache.get(iconAttr);
     if (res == 0)
     {
-      res = ThemeUtils.getResource(mFrame.getContext(), R.attr.downloaderTheme, iconAttr);
+      res = ThemeUtils.getResource(mIcon.getContext(), R.attr.downloaderTheme, iconAttr);
       sIconsCache.put(iconAttr, res);
     }
 
@@ -74,9 +83,9 @@ public class DownloaderStatusIcon
 
   public void update(CountryItem country)
   {
-    boolean pending = (country.status == CountryItem.STATUS_ENQUEUED);
-    boolean inProgress =
-        (country.status == CountryItem.STATUS_PROGRESS || country.status == CountryItem.STATUS_APPLYING || pending);
+    final int status = getStatus(country);
+    boolean pending = (status == CountryItem.STATUS_ENQUEUED);
+    boolean inProgress = CountryItem.isDownloading(status);
 
     UiUtils.showIf(inProgress, mProgress);
     UiUtils.showIf(!inProgress, mIcon);
@@ -85,16 +94,11 @@ public class DownloaderStatusIcon
     if (inProgress)
     {
       if (!pending)
-        mProgress.setProgress(Math.round(country.progress));
+        mProgress.setProgress(Math.round(getProgress(country)));
       return;
     }
 
     updateIcon(country);
-  }
-
-  public void show(boolean show)
-  {
-    UiUtils.showIf(show, mFrame);
   }
 
   public static void clearCache()
