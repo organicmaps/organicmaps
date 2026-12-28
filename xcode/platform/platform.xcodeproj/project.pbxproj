@@ -99,6 +99,7 @@
 		67AB92DD1B7B3D7300AB5194 /* mwm_version.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 67AB92DB1B7B3D7300AB5194 /* mwm_version.hpp */; };
 		67AB92EA1B7B3E9100AB5194 /* get_text_by_id.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 67AB92E81B7B3E9100AB5194 /* get_text_by_id.cpp */; };
 		67AB92EB1B7B3E9100AB5194 /* get_text_by_id.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 67AB92E91B7B3E9100AB5194 /* get_text_by_id.hpp */; };
+		3F294BE4212278E85D56DAB0 /* grid_reference.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 67B09EB1D19A7D51BD7B8C0D /* grid_reference.hpp */; };
 		7749B44E68F4ADF57B557A67 /* os_grid_utils.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0960A58440A5A6B69B1952FB /* os_grid_utils.hpp */; };
 		980040C7BD32FC212E6ACA4F /* os_grid_utils.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 82A6C1432FC2FB64CAE75400 /* os_grid_utils.cpp */; };
 		AB8CB2D5558742AD860212F4 /* connection_status_apple.mm in Sources */ = {isa = PBXBuildFile; fileRef = 2EA8A16141224C1989C8F965 /* connection_status_apple.mm */; };
@@ -136,6 +137,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		67B09EB1D19A7D51BD7B8C0D /* grid_reference.hpp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.h; path = grid_reference.hpp; sourceTree = "<group>"; };
 		0960A58440A5A6B69B1952FB /* os_grid_utils.hpp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.h; path = os_grid_utils.hpp; sourceTree = "<group>"; };
 		1669C83E2A30DCD200530AD1 /* distance.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = distance.cpp; sourceTree = "<group>"; };
 		1669C83F2A30DCD200530AD1 /* distance.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = distance.hpp; sourceTree = "<group>"; };
@@ -461,6 +463,7 @@
 				44DC51082A1F91EA00B6562E /* utm_mgrs_utils.hpp */,
 				44DC51072A1F91EA00B6562E /* utm_mgrs_utils.cpp */,
 				82A6C1432FC2FB64CAE75400 /* os_grid_utils.cpp */,
+				67B09EB1D19A7D51BD7B8C0D /* grid_reference.hpp */,
 				0960A58440A5A6B69B1952FB /* os_grid_utils.hpp */,
 				E81F656B13620337353B6DAA /* irish_grid_utils.cpp */,
 				EB52425B3E0899156D467DCF /* irish_grid_utils.hpp */,
@@ -497,6 +500,7 @@
 				FAA8388F26BB484C002E54C6 /* writable_dir_changer.hpp in Headers */,
 				FAA8388B26BB4832002E54C6 /* helpers.hpp in Headers */,
 				675341261C58C616002CF0D9 /* scoped_file.hpp in Headers */,
+				3F294BE4212278E85D56DAB0 /* grid_reference.hpp in Headers */,
 				7749B44E68F4ADF57B557A67 /* os_grid_utils.hpp in Headers */,
 				B5A257A928A2F9E49FCEACF4 /* irish_grid_utils.hpp in Headers */,
 			);

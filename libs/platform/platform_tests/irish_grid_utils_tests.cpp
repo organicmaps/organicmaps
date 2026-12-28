@@ -71,6 +71,8 @@ UNIT_TEST(IrishGrid_Parse_Invalid)
 {
   TEST(!IrishGridToLatLon(""), ());
   TEST(!IrishGridToLatLon("O"), ());
+  // Metre offsets within a square have at most five digits.
+  TEST(!IrishGridToLatLon("O 151612 344712"), ());
   TEST(!IrishGridToLatLon("I 123 456"), ());   // 'I' is not a valid grid letter.
   TEST(!IrishGridToLatLon("O 12 345"), ());    // Mismatched easting/northing lengths.
   TEST(!IrishGridToLatLon("O 12X 456"), ());   // Non-digit.
