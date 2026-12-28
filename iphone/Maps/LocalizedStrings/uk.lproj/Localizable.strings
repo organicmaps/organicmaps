@@ -516,7 +516,7 @@
 "editor_time_simple" = "Простий режим";
 "editor_hours_closed" = "Перерва";
 "editor_example_values" = "Приклади значень";
-"editor_add_select_location" = "Виберіть місце розташування";
+"editor_add_select_location" = "Виберіть місце";
 "editor_report_problem_send_button" = "Надіслати";
 "autodownload" = "Автоматичне завантаження";
 
