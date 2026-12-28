@@ -9,11 +9,10 @@ import androidx.car.app.model.Header;
 import androidx.car.app.model.MessageTemplate;
 import androidx.car.app.model.Template;
 import app.organicmaps.car.util.Colors;
-import app.organicmaps.car.util.UserActionRequired;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.screens.BaseScreen;
 
-public class ErrorScreen extends BaseScreen implements UserActionRequired
+public class ErrorScreen extends BaseScreen
 {
   @StringRes
   private final int mTitle;

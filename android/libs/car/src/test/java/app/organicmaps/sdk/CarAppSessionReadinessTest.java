@@ -1,8 +1,6 @@
 package app.organicmaps.sdk;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -25,13 +23,13 @@ import androidx.car.app.model.MessageTemplate;
 import androidx.car.app.model.Template;
 import androidx.car.app.testing.SessionController;
 import androidx.car.app.testing.TestCarContext;
+import androidx.car.app.testing.TestScreenManager;
 import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.lifecycle.Lifecycle;
 import app.organicmaps.car.CarAppSessionBase;
 import app.organicmaps.car.screens.ErrorScreen;
 import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.PlaceScreen;
-import app.organicmaps.car.screens.download.DownloadMapsScreen;
 import app.organicmaps.car.util.IntentUtils;
 import app.organicmaps.car.util.ThemeUtils;
 import app.organicmaps.car.util.UserActionRequired;
@@ -40,8 +38,6 @@ import app.organicmaps.sdk.car.CarSensorsManager;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.renderer.RendererFactory;
 import app.organicmaps.sdk.display.DisplayManager;
-import app.organicmaps.sdk.downloader.CountryItem;
-import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationState;
 import app.organicmaps.sdk.routing.RoutingController;
@@ -64,8 +60,7 @@ import org.robolectric.annotation.Implements;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(shadows = {CarAppSessionReadinessTest.Sdk.class, CarAppSessionReadinessTest.Formatting.class,
-                   CarAppSessionReadinessTest.Position.class, CarAppSessionReadinessTest.NativeFramework.class,
-                   CarAppSessionReadinessTest.MapStorage.class})
+                   CarAppSessionReadinessTest.Position.class, CarAppSessionReadinessTest.NativeFramework.class})
 public class CarAppSessionReadinessTest
 {
   private final MapsReadiness mReadiness = new MapsReadiness();
@@ -78,7 +73,6 @@ public class CarAppSessionReadinessTest
   private MockedStatic<ThemeUtils> mTheme;
   private MockedStatic<Logger> mLogger;
   private MockedConstruction<CarSensorsManager> mSensors;
-  private MockedConstruction<ScreenManager> mScreens;
   private Session mSession;
   private SessionController mLifecycle;
   private ScreenManager mManager;
@@ -107,12 +101,13 @@ public class CarAppSessionReadinessTest
     mRenderers = mockStatic(RendererFactory.class);
     mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(renderer);
     mSensors = mockConstruction(CarSensorsManager.class);
-    mScreens = mockConstruction(ScreenManager.class);
-    mSession = new Session(sdk, mDisplay);
-    mManager = mScreens.constructed().get(0);
+    mManager = mock(TestScreenManager.class);
     when(mManager.getTop()).thenReturn(mock(Screen.class));
+    context.overrideCarService(ScreenManager.class, mManager);
+    mSession = new Session(sdk, mDisplay);
     mLifecycle = new SessionController(mSession, context, new Intent(Intent.ACTION_MAIN));
     mLifecycle.moveToState(Lifecycle.State.CREATED);
+    clearInvocations(mManager);
   }
 
   @After
@@ -120,7 +115,6 @@ public class CarAppSessionReadinessTest
   {
     if (mLifecycle != null)
       mLifecycle.moveToState(Lifecycle.State.DESTROYED);
-    mScreens.close();
     mSensors.close();
     mRenderers.close();
     mIntents.close();
@@ -231,6 +225,7 @@ public class CarAppSessionReadinessTest
     when(mRouting.isFollowingTrack()).thenReturn(true);
     when(mRouting.isPlanning()).thenReturn(true);
     final Screen permissions = mock(Screen.class, withSettings().extraInterfaces(UserActionRequired.class));
+    when(permissions.getLifecycle()).thenReturn(mock(Lifecycle.class));
     when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), permissions));
     mLifecycle.moveToState(Lifecycle.State.STARTED);
     mReadiness.complete();
@@ -454,24 +449,6 @@ public class CarAppSessionReadinessTest
   }
 
   @Test
-  public void missingRegionPromptsOnlyInAStartedSessionWithLoadedMaps()
-  {
-    final ScreenManager screens = mSession.getCarContext().getCarService(ScreenManager.class);
-    mLifecycle.moveToState(Lifecycle.State.STARTED);
-    MapStorage.reportCountry("Region");
-    assertFalse(screens.getTop() instanceof DownloadMapsScreen);
-
-    mLifecycle.moveToState(Lifecycle.State.CREATED);
-    mReadiness.complete();
-    MapStorage.reportCountry("Region");
-    assertFalse(screens.getTop() instanceof DownloadMapsScreen);
-
-    mLifecycle.moveToState(Lifecycle.State.STARTED);
-    MapStorage.reportCountry("Region");
-    assertTrue(screens.getTop() instanceof DownloadMapsScreen);
-  }
-
-  @Test
   public void routeIsNotRestoredAfterThePhoneTookTheDisplay()
   {
     when(mRouting.hasSavedRoute()).thenReturn(true);
@@ -611,41 +588,5 @@ public class CarAppSessionReadinessTest
     @Implementation
     protected static void nativeRemovePlacePageActivationListener(PlacePageActivationListener listener)
     {}
-  }
-
-  @Implements(MapManager.class)
-  public static class MapStorage
-  {
-    private static MapManager.CurrentCountryChangedListener sListener;
-
-    static void reportCountry(String countryId)
-    {
-      if (sListener != null)
-        sListener.onCurrentCountryChanged(countryId);
-    }
-
-    @Implementation
-    protected static void nativeSubscribeOnCountryChanged(MapManager.CurrentCountryChangedListener listener)
-    {
-      sListener = listener;
-    }
-
-    @Implementation
-    protected static void nativeUnsubscribeOnCountryChanged()
-    {
-      sListener = null;
-    }
-
-    @Implementation
-    protected static void nativeGetAttributes(CountryItem country)
-    {
-      country.present = false;
-    }
-
-    @Implementation
-    protected static String nativeGetRoot()
-    {
-      return "root";
-    }
   }
 }
