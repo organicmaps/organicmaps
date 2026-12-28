@@ -851,8 +851,9 @@ JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetParsedSearchReques
   static jmethodID const ctor = jni::GetConstructorID(env, cl, "(Ljava/lang/String;Ljava/lang/String;DDZ)V");
   auto const & r = frm()->GetParsedSearchRequest();
   ms::LatLon const center = frm()->GetParsedCenterLatLon();
-  return env->NewObject(cl, ctor, jni::ToJavaString(env, r.m_query), jni::ToJavaString(env, r.m_locale), center.m_lat,
-                        center.m_lon, r.m_isSearchOnMap);
+  auto const locale = r.m_locale.empty() ? nullptr : jni::ToJavaString(env, r.m_locale);
+  return env->NewObject(cl, ctor, jni::ToJavaString(env, r.m_query), locale, center.m_lat, center.m_lon,
+                        r.m_isSearchOnMap);
 }
 
 JNIEXPORT jstring Java_app_organicmaps_sdk_Framework_nativeGetParsedAppName(JNIEnv * env, jclass)

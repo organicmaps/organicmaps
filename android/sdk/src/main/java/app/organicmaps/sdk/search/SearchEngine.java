@@ -132,8 +132,16 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
   public boolean search(@NonNull Context context, @NonNull String query, boolean isCategory, long timestamp,
                         boolean hasLocation, double lat, double lon)
   {
-    boolean started = nativeRunSearch(query.getBytes(StandardCharsets.UTF_8), isCategory,
-                                      Language.getKeyboardLocale(context), timestamp, hasLocation, lat, lon);
+    return search(query, isCategory, Language.getKeyboardLocale(context), timestamp, hasLocation, lat, lon);
+  }
+
+  /** Starts an ordinary search with an explicit input language, e.g. from search history. */
+  @MainThread
+  public boolean search(@NonNull String query, boolean isCategory, @NonNull String locale, long timestamp,
+                        boolean hasLocation, double lat, double lon)
+  {
+    boolean started =
+        nativeRunSearch(query.getBytes(StandardCharsets.UTF_8), isCategory, locale, timestamp, hasLocation, lat, lon);
     if (started)
       mCachedSearchBarQuery = query;
     return started;
@@ -175,18 +183,6 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
                                    boolean isMapAndTable)
   {
     return searchInteractive(query, isCategory, locale, timestamp, isMapAndTable, false, 0, 0);
-  }
-
-  /**
-   * Starts interactive search using the keyboard locale and no current-location ranking hint.
-   * @see #searchInteractive(String, boolean, String, long, boolean, boolean, double, double)
-   */
-  @MainThread
-  public boolean searchInteractive(@NonNull Context context, @NonNull String query, boolean isCategory, long timestamp,
-                                   boolean isMapAndTable)
-  {
-    return searchInteractive(query, isCategory, Language.getKeyboardLocale(context), timestamp, isMapAndTable, false, 0,
-                             0);
   }
 
   /**

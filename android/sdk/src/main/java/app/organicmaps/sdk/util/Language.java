@@ -47,11 +47,9 @@ public class Language
     return toModernLanguageTag(locale);
   }
 
-  // Drops the Unicode extensions that Android 14+ uses to store regional preferences, so that
-  // "en-UA-u-fw-mon-ms-metric-mu-celsius" (first day of week, measurement system, temperature unit)
-  // becomes plain "en-UA". They say nothing about the language.
+  /** BCP 47 tag for the core, with modern language codes and no regional preference extensions. */
   @NonNull
-  private static String toLanguageTag(@NonNull Locale locale)
+  public static String toLanguageTag(@NonNull Locale locale)
   {
     // stripExtensions() needs API 26 and is not backported by core library desugaring. Regional
     // preferences did not exist before Android 14, so there is nothing to strip on older devices.

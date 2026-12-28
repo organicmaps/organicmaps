@@ -9,7 +9,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
 import app.organicmaps.sdk.search.SearchRecents;
 import app.organicmaps.util.Graphics;
-import app.organicmaps.widget.SearchToolbarController;
 
 class SearchHistoryAdapter extends RecyclerView.Adapter<SearchHistoryAdapter.ViewHolder>
 {
@@ -17,7 +16,7 @@ class SearchHistoryAdapter extends RecyclerView.Adapter<SearchHistoryAdapter.Vie
   private static final int TYPE_CLEAR = 1;
 
   @NonNull
-  private final SearchToolbarController mSearchToolbarController;
+  private final SearchFragment mSearchFragment;
 
   public static class ViewHolder extends RecyclerView.ViewHolder
   {
@@ -31,10 +30,10 @@ class SearchHistoryAdapter extends RecyclerView.Adapter<SearchHistoryAdapter.Vie
     }
   }
 
-  public SearchHistoryAdapter(@NonNull SearchToolbarController searchToolbarController)
+  public SearchHistoryAdapter(@NonNull SearchFragment searchFragment)
   {
     SearchRecents.refresh();
-    mSearchToolbarController = searchToolbarController;
+    mSearchFragment = searchFragment;
   }
 
   @Override
@@ -47,7 +46,11 @@ class SearchHistoryAdapter extends RecyclerView.Adapter<SearchHistoryAdapter.Vie
     case TYPE_ITEM:
       res = new ViewHolder(
           LayoutInflater.from(viewGroup.getContext()).inflate(R.layout.item_search_recent, viewGroup, false));
-      res.mText.setOnClickListener(v -> mSearchToolbarController.setQuery(res.mText.getText()));
+      res.mText.setOnClickListener(v -> {
+        final int position = res.getBindingAdapterPosition();
+        if (position != RecyclerView.NO_POSITION)
+          mSearchFragment.searchFromHistory(SearchRecents.get(position), SearchRecents.getLocale(position));
+      });
       break;
 
     case TYPE_CLEAR:

@@ -36,7 +36,7 @@ public class SearchHistoryFragment extends BaseMwmRecyclerFragment<SearchHistory
   @Override
   protected SearchHistoryAdapter createAdapter()
   {
-    return new SearchHistoryAdapter(((SearchFragment) requireParentFragment()).requireController());
+    return new SearchHistoryAdapter((SearchFragment) requireParentFragment());
   }
 
   @Override

@@ -44,7 +44,8 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     MAX_RESULTS_SIZE = constraintManager.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST);
 
     mLocale = builder.mLocale;
-    onSearchSubmitted(builder.mQuery);
+    if (!builder.mQuery.isEmpty())
+      search(builder.mQuery, mLocale);
   }
 
   @NonNull
@@ -73,10 +74,14 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
   @Override
   public void onSearchTextChanged(@NonNull String searchText)
   {
-    if (mQuery.equals(searchText))
-      return;
-    mQuery = searchText;
-    mLocale = Language.getKeyboardLocale(getCarContext());
+    if (!mQuery.equals(searchText))
+      search(searchText, Language.getKeyboardLocale(getCarContext()));
+  }
+
+  private void search(@NonNull String query, @NonNull String locale)
+  {
+    mQuery = query;
+    mLocale = locale;
 
     SearchEngine.INSTANCE.cancel();
 
@@ -94,7 +99,7 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
 
     // Don't push a template on every keystroke: car hosts may close the keyboard and search box, and the first query
     // could replace the list with a loading template. onResultsUpdate() publishes the new results.
-    SearchEngine.INSTANCE.search(getCarContext(), mQuery, false, System.nanoTime(), hasLocation, lat, lon);
+    SearchEngine.INSTANCE.search(mQuery, false, mLocale, System.nanoTime(), hasLocation, lat, lon);
   }
 
   @Override
@@ -177,9 +182,13 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     {
       final Row.Builder itemBuilder = new Row.Builder();
       final String title = SearchRecents.get(i);
+      final String locale = SearchRecents.getLocale(i);
       itemBuilder.setTitle(title);
       itemBuilder.setImage(iconRecent);
-      itemBuilder.setOnClickListener(() -> onSearchSubmitted(title));
+      itemBuilder.setOnClickListener(() -> {
+        search(title, locale);
+        invalidate();
+      });
       builder.addItem(itemBuilder.build());
     }
     mResults = builder.build();
