@@ -624,20 +624,13 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
       navigationControlView.onNavigationInfoUpdated(viewModel.entity)
       navigationControlView.setTrackRecordingState(viewModel.trackRecordingState)
 
-    case .error:
-      estimatesView.setState(viewModel.estimatesState)
-      transportTransitStepsView.setNavigationInfo(nil)
-      updateElevationProfile(with: nil, activePointDistance: nil)
-      saveRouteAsTrackButton.isEnabled = viewModel.isSaveRouteAsTrackEnabled
-      navigationControlView.isVisible = false
-
-    case .prepare, .ready, .planning:
+    case .prepare, .ready, .planning, .error:
       routePointsView.setRoutePoints(viewModel.routePoints)
       transportOptionsView.set(transportOptions: viewModel.transportOptions,
                                selectedRouterType: viewModel.routerType,
                                isFollowTrackPlanning: isFollowTrackPlanning)
       estimatesView.setState(viewModel.estimatesState)
-      transportTransitStepsView.setNavigationInfo(isFollowTrackPlanning ? nil : viewModel.entity)
+      transportTransitStepsView.setNavigationInfo(isFollowTrackPlanning || viewModel.dashboardState == .error ? nil : viewModel.entity)
       updateElevationProfile(with: viewModel.routeElevationPreviewData,
                              activePointDistance: viewModel.routeElevationActivePointDistance)
       elevationProfileViewController?.isChartZoomEnabled = !isFollowTrackPlanning

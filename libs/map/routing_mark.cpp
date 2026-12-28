@@ -398,23 +398,6 @@ bool RoutePointsLayout::RemovePassedRoutePoints()
   return true;
 }
 
-bool RoutePointsLayout::MoveRoutePoint(RouteMarkType currentType, size_t currentIntermediateIndex,
-                                       RouteMarkType destType, size_t destIntermediateIndex)
-{
-  RouteMarkPoint const * point = GetRoutePoint(currentType, currentIntermediateIndex);
-  if (point == nullptr)
-    return false;
-
-  RouteMarkData data = point->GetMarkData();
-  data.m_pointType = destType;
-  data.m_intermediateIndex = destIntermediateIndex;
-
-  RemoveRoutePoint(currentType, currentIntermediateIndex);
-
-  AddRoutePoint(std::move(data));
-  return true;
-}
-
 void RoutePointsLayout::PassRoutePoint(RouteMarkType type, size_t intermediateIndex)
 {
   RouteMarkPoint * point = GetRoutePointForEdit(type, intermediateIndex);

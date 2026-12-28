@@ -324,6 +324,9 @@
     <string name="donate_description">लाखों उपयोगकर्ताओं को बिना विज्ञापनों वाले मुफ़्त नक्शे उपहार में दें!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">क्या इस मार्ग पर पहुँचने की जानकारी शेयर करें?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps आपके रुकने की जगह या गंतव्य पर पहुंचने पर स्वचालित रूप से इन साइटों और ऐप्स को खोल सकता है। इससे यह पता चल सकता है कि आप कब और कहाँ पहुँचे। आप बिना साझा किए नेविगेट कर सकते हैं।</string>
     <string name="dialog_routing_disclaimer_title">मार्ग का अनुसरण करते समय कृपया ध्यान रखें:</string>
     <string name="dialog_routing_disclaimer_priority">— सड़क की स्थिति, यातायात कानून और सड़क संकेत हमेशा नेविगेशन संकेतों पर प्राथमिकता देते हैं;</string>
     <string name="dialog_routing_disclaimer_precision">— नक्शा गलत हो सकता है, और सुझाया गया मार्ग हमेशा गंतव्य तक पहुंचने का सबसे इष्टतम तरीका नहीं हो सकता है;</string>

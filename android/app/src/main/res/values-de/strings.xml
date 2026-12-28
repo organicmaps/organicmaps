@@ -324,6 +324,9 @@
     <string name="donate_description">Schenke Millionen von Nutzern kostenlose und werbefreie Karten!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Auf dieser Route Ankünfte teilen?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps kann diese Websites und Apps automatisch öffnen, wenn du ein Zwischenziel oder dein Ziel erreichst. Dadurch kann bekannt werden, wann und wo du angekommen bist. Du kannst auch ohne diese Freigabe navigieren.</string>
     <string name="dialog_routing_disclaimer_title">Wenn du der Route folgst, beachte bitte:</string>
     <string name="dialog_routing_disclaimer_priority">– Zustand der Straßen, die Verkehrsordnung und Straßenschilder haben stets Vorrang vor Navigationsanweisungen;</string>
     <string name="dialog_routing_disclaimer_precision">– Die Karte kann ungenau sein, und die vorgeschlagene Route ist möglicherweise nicht der optimale Weg, um das Ziel zu erreichen;</string>

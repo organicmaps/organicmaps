@@ -49,8 +49,8 @@
   }
 
   func getBackUrl() -> String? {
-    guard let urlString = url?.absoluteString, let url = URLComponents(string: urlString) else { return nil }
-    return (url.queryItems?.first(where: { $0.name == "backurl" })?.value ?? nil)
+    let backUrl = FrameworkHelper.parsedBackUrl()
+    return backUrl.isEmpty ? nil : backUrl
   }
 
   func getInAppFeatureHighlightData() -> DeepLinkInAppFeatureHighlightData? {
@@ -129,18 +129,20 @@
     }
 
     let urlType = DeepLinkParser.parseAndSetApiURL(url)
+    // Sharing belongs to the parsed link. An unrelated link can leave an existing route intact.
+    if urlType != .route {
+      MWMAlertViewController.activeAlert().retireRouteSharingAlert()
+    }
     // The destination consumes a snapshot without changing the core's parsed request.
     featureHighlightData = (urlType == .menu || urlType == .settings) ? DeepLinkInAppFeatureHighlightData(urlType) : nil
     LOG(.info, "URL type: \(urlType)")
     switch urlType {
     case .route:
-      if let adapter = DeepLinkRouteStrategyAdapter(url) {
-        // Validation can notify the map before the build call returns.
-        MapsAppDelegate.theApp().mainNavigationController.popToRootViewController(animated: false)
-        MWMRouter.buildApiRoute(with: adapter.type, start: adapter.p1, finish: adapter.p2)
-        return true
-      }
-      return false
+      CarPlayService.shared.prepareForRouteOnPhone()
+      // Validation can notify the map before the build call returns.
+      MapsAppDelegate.theApp().mainNavigationController.popToRootViewController(animated: false)
+      MWMRouter.buildApiRoute()
+      return true
     case .map:
       CarPlayService.shared.cancelInitialFollow()
       DeepLinkParser.executeMapApiRequest()

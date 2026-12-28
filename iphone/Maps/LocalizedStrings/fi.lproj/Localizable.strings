@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Takaisin";
+
+/* Button text (should be short) */
 "cancel" = "Peruuta";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Haluatko jakaa saapumistiedot tällä reitillä?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps voi avata nämä sivustot ja sovellukset automaattisesti, kun saavut pysähdyspaikalle tai määränpäähän. Tämä voi paljastaa, milloin ja minne olet saapunut. Voit navigoida myös jakamatta näitä tietoja.";
 "dialog_routing_disclaimer_title" = "Muista seuraavat asiat seuratessasi reittiä:";
 "dialog_routing_disclaimer_priority" = "— Tien kunnon, liikennesääntöjen ja tiekylttien noudattaminen on aina ensisijaista verrattuna navigointisovelluksen ohjeisiin;";
 "dialog_routing_disclaimer_precision" = "— Kartta saattaa olla epätarkka, joten ehdotettu reitti ei välttämättä ole paras mahdollinen tapa päästä määränpäähän;";

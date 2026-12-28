@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Nazaj";
+
+/* Button text (should be short) */
 "cancel" = "Prekliči";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Želite deliti prihode na tej poti?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps lahko samodejno odpre te spletne strani in aplikacije, ko prispete do vmesne točke ali na cilj. S tem se lahko razkrije, kdaj in kam ste prispeli. Navigacijo lahko uporabljate tudi brez deljenja podatkov.";
 "dialog_routing_disclaimer_title" = "Pri sledenju poti upoštevajte:";
 "dialog_routing_disclaimer_priority" = "— Stanje na cestah, prometni predpisi in prometni znaki imajo vedno prednost pred navigacijskimi namigi;";
 "dialog_routing_disclaimer_precision" = "— Zemljevid je lahko netočen in predlagana pot morda ni vedno najbolj optimalen način za dosego cilja;";

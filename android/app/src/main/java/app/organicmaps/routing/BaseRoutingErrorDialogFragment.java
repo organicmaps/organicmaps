@@ -11,6 +11,7 @@ import android.widget.ExpandableListAdapter;
 import android.widget.ExpandableListView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.view.MarginLayoutParamsCompat;
 import app.organicmaps.R;
@@ -27,10 +28,15 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 abstract class BaseRoutingErrorDialogFragment extends BaseMwmDialogFragment
 {
   static final String EXTRA_MISSING_MAPS = "MissingMaps";
+  private static final String EXTRA_ROUTE_REVISION = "RouteRevision";
+  private static final String EXTRA_ROUTE_PROCESS = "RouteProcess";
+  // Core revisions restart when the process is recreated, unlike restored fragment arguments.
+  private static final String PROCESS_ID = UUID.randomUUID().toString();
 
   private static final String EXTRA_DOWNLOAD_SIZE = "DownloadSize";
 
@@ -43,7 +49,39 @@ abstract class BaseRoutingErrorDialogFragment extends BaseMwmDialogFragment
 
   private long mDownloadSize;
   private boolean mCancelRoute = true;
+  private boolean mRetired;
   boolean mCancelled;
+
+  static Bundle routeArguments(@Nullable String[] missingMaps, long revision)
+  {
+    final Bundle args = new Bundle();
+    args.putStringArray(EXTRA_MISSING_MAPS, missingMaps);
+    args.putLong(EXTRA_ROUTE_REVISION, revision);
+    args.putString(EXTRA_ROUTE_PROCESS, PROCESS_ID);
+    return args;
+  }
+
+  final long routeRevision()
+  {
+    return requireArguments().getLong(EXTRA_ROUTE_REVISION);
+  }
+
+  final boolean ownsCurrentRoute()
+  {
+    if (mRetired || !isAdded() || !PROCESS_ID.equals(requireArguments().getString(EXTRA_ROUTE_PROCESS)))
+      return false;
+    final RoutingController routing = RoutingController.get();
+    return routing.isPlanning() && routing.getRouteRevision() == routeRevision();
+  }
+
+  final void retire()
+  {
+    if (mRetired)
+      return;
+    mRetired = true;
+    if (isAdded())
+      dismissAllowingStateLoss();
+  }
 
   void beforeDialogCreated(AlertDialog.Builder builder) {}
   void bindGroup(View view) {}
@@ -59,6 +97,9 @@ abstract class BaseRoutingErrorDialogFragment extends BaseMwmDialogFragment
   @Override
   public Dialog onCreateDialog(Bundle savedInstanceState)
   {
+    if (!ownsCurrentRoute())
+      return new Dialog(requireContext());
+
     parseArguments();
     MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
                                              .setCancelable(true)
@@ -71,6 +112,11 @@ abstract class BaseRoutingErrorDialogFragment extends BaseMwmDialogFragment
   public void onStart()
   {
     super.onStart();
+    if (!ownsCurrentRoute())
+    {
+      retire();
+      return;
+    }
 
     AlertDialog dlg = (AlertDialog) getDialog();
     dlg.getButton(DialogInterface.BUTTON_NEGATIVE).setOnClickListener(v -> {
@@ -82,11 +128,19 @@ abstract class BaseRoutingErrorDialogFragment extends BaseMwmDialogFragment
   @Override
   public void onDismiss(DialogInterface dialog)
   {
-    if (mCancelled && mCancelRoute)
-      RoutingController.get().cancel();
+    final boolean cancel = mCancelled && ownsCurrentRoute();
+    mRetired = true;
+    if (cancel)
+    {
+      onCancelled();
+      if (mCancelRoute)
+        RoutingController.get().cancel();
+    }
 
     super.onDismiss(dialog);
   }
+
+  void onCancelled() {}
 
   void parseArguments()
   {

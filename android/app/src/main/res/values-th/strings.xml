@@ -324,6 +324,9 @@
     <string name="donate_description">มอบแผนที่ฟรีไม่มีโฆษณาให้แก่ผู้ใช้นับล้าน!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">ต้องการแชร์ข้อมูลการถึงจุดหมายบนเส้นทางนี้หรือไม่?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps สามารถเปิดเว็บไซต์และแอปเหล่านี้ได้โดยอัตโนมัติเมื่อคุณถึงจุดหยุดหรือจุดหมายปลายทาง ซึ่งอาจทำให้ข้อมูลเกี่ยวกับเวลาและสถานที่ที่คุณมาถึงถูกเปิดเผยได้ คุณสามารถนำทางได้โดยไม่ต้องแบ่งปันข้อมูล</string>
     <string name="dialog_routing_disclaimer_title">ขณะกำลังเดินทางตามเส้นทาง โปรดจำไว้ว่า:</string>
     <string name="dialog_routing_disclaimer_priority">— สภาพถนน กฎจราจร และสัญลักษณ์บนถนนย่อมมีความสำคัญกว่าคำแนะนำเพื่อบอกทางเสมอ;</string>
     <string name="dialog_routing_disclaimer_precision">— แผนที่อาจมีความคลาดเคลื่อนและเส้นทางที่แนะนำอาจไม่ใช่เส้นทางที่เหมาะสมที่สุดเสมอไปสำหรับการไปยังที่หมาย;</string>

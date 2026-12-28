@@ -116,9 +116,7 @@ NSArray<MWMRouterTransitStepInfo *> * buildRouteTransitSteps(NSArray<MWMRoutePoi
 
 // MARK: - Initializers
 
-- (instancetype)initWithFollowingInfo:(routing::FollowingInfo const &)info
-                          routePoints:(NSArray<MWMRoutePoint *> *)points
-                                 type:(MWMRouterType)type
+- (instancetype)initWithFollowingInfo:(routing::FollowingInfo const &)info type:(MWMRouterType)type
 {
   self = [super init];
   if (self)
@@ -134,10 +132,13 @@ NSArray<MWMRouterTransitStepInfo *> * buildRouteTransitSteps(NSArray<MWMRoutePoi
     _isWalk = NO;
     _showEta = showEta;
 
-    if (type == MWMRouterTypeRuler && [points count] > 2)
-      _transitSteps = buildRouteTransitSteps(points);
-    else
-      _transitSteps = [[NSArray alloc] init];
+    _transitSteps = @[];
+    if (type == MWMRouterTypeRuler)
+    {
+      NSArray<MWMRoutePoint *> * points = MWMRouter.points;
+      if (points.count > 2)
+        _transitSteps = buildRouteTransitSteps(points);
+    }
 
     if (!info.m_distToTurn.IsValid())
       return self;
@@ -252,9 +253,7 @@ NSArray<MWMRouterTransitStepInfo *> * buildRouteTransitSteps(NSArray<MWMRoutePoi
 
 @implementation MWMNavigationDashboardManager (Entity)
 
-- (void)updateFollowingInfo:(routing::FollowingInfo const &)info
-                routePoints:(NSArray<MWMRoutePoint *> *)points
-                       type:(MWMRouterType)type
+- (void)updateFollowingInfo:(routing::FollowingInfo const &)info type:(MWMRouterType)type
 {
   if ([MWMRouter isRouteFinished])
   {
@@ -262,7 +261,7 @@ NSArray<MWMRouterTransitStepInfo *> * buildRouteTransitSteps(NSArray<MWMRoutePoi
     AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
     return;
   }
-  auto const entity = [[MWMNavigationDashboardEntity alloc] initWithFollowingInfo:info routePoints:points type:type];
+  auto const entity = [[MWMNavigationDashboardEntity alloc] initWithFollowingInfo:info type:type];
   [self onNavigationInfoUpdated:entity];
 }
 

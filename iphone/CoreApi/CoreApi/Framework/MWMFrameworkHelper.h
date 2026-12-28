@@ -66,6 +66,12 @@ NS_SWIFT_NAME(FrameworkHelper)
 + (void)deactivateMapSelection;
 + (void)showRouteTransit:(uint32_t)relId;
 + (NSString *)activeTransitRouteRef;
+/// Back URL parsed from the last deep link (legacy backurl= or v2 callback=), or empty string.
++ (NSString *)parsedBackUrl;
+/// Consume the return URL after a successful launch.
++ (void)clearParsedBackUrl;
+/// Identifies the current parsed request for asynchronous return completion.
++ (uint64_t)parsedApiRequestGeneration;
 + (void)switchMyPositionMode;
 + (void)stopLocationFollow;
 + (NSArray<NSString *> *)obtainLastSearchQueries;

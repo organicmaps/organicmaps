@@ -324,6 +324,9 @@
     <string name="donate_description">Regala mapes gratuïts sense anuncis a milions d\'usuaris!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Vols compartir les arribades en aquesta ruta?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps pot obrir automàticament aquests llocs i aplicacions quan arribis a una parada o al teu destí. Això pot revelar quan i on vas arribar. Pots navegar sense compartir aquesta informació.</string>
     <string name="dialog_routing_disclaimer_title">Quan seguiu la ruta, tingueu present:</string>
     <string name="dialog_routing_disclaimer_priority">— Les condicions de la carretera, les normes de trànsit i els senyals de circulació sempre tenen prioritat sobre les indicacions de navegació;</string>
     <string name="dialog_routing_disclaimer_precision">— El mapa pot ser imprecís, i la ruta suggerida potser no sempre és la via més òptima per a arribar a la destinació;</string>

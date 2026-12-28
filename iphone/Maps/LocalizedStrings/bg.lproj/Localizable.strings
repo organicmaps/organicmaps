@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Назад";
+
+/* Button text (should be short) */
 "cancel" = "Отмяна";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Да се споделя ли информация за пристигането ви по този маршрут?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps може автоматично да отваря тези сайтове и приложения, когато стигнете до спирка или до местоназначението си. Това може да разкрие кога и къде сте пристигнали. Можете да навигирате, без да споделяте тази информация.";
 "dialog_routing_disclaimer_title" = "Когато следвате маршрута, моля, имайте предвид:";
 "dialog_routing_disclaimer_priority" = "- Пътната обстановка, законите за движение по пътищата и че пътните знаци винаги имат предимство пред пътеводителните подсказки;";
 "dialog_routing_disclaimer_precision" = "- Картата може да е неточна, а предложеният маршрут невинаги е най-оптималният начин за достигане до дестинацията;";

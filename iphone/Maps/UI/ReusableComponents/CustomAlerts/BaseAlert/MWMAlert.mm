@@ -207,7 +207,7 @@
 
 - (void)close:(MWMVoidBlock)completion
 {
-  [self.alertController closeAlert:completion];
+  [self.alertController closeAlert:self completion:completion];
 }
 - (void)setNeedsCloseAlertAfterEnterBackground
 {

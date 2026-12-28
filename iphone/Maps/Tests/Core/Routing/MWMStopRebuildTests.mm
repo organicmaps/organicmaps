@@ -8,6 +8,7 @@
 #import "MWMRouter.h"
 #import "MWMRoutingManager.h"
 #import "MapViewController.h"
+#import "RoutePreviewView.h"
 
 #import <objc/runtime.h>
 
@@ -234,6 +235,61 @@
   }];
   XCTAssertFalse(MWMRouter.isOnRoute);
   XCTAssertEqual(MWMRouter.pointsCount, 2);
+  XCTAssertEqual(MWMNavigationDashboardManager.sharedManager.state, MWMNavigationDashboardStateReady);
+}
+
+- (void)testStopSelectionFollowsTheMarkWhenTheFirstFixOptimizesTheRoute
+{
+  auto & framework = GetFramework();
+  auto & position = framework.GetBookmarkManager().MyPositionMark();
+  position.SetUserPosition({}, false);
+  RouteMarkData start;
+  start.m_isMyPosition = true;
+  auto const stop = [](double x, char const * name)
+  {
+    RouteMarkData point;
+    point.m_position = {x, 1};
+    point.m_title = name;
+    return point;
+  };
+  framework.GetRoutingManager().BuildApiRoute(routing::RouterType::Vehicle,
+                                              {start, stop(4, "C"), stop(2, "A"), stop(3, "B"), stop(5, "Finish")},
+                                              true, {}, true);
+  XCTAssertTrue(MWMRouter.requiresPhoneRoutePresentation);
+  auto dashboard = MWMNavigationDashboardManager.sharedManager;
+  [dashboard onRoutePlanning];
+  auto selected = MWMRouter.points[1];
+  XCTAssertEqualObjects(selected.title, @"C");
+  [(id<MWMRoutePreviewDelegate>)dashboard
+      routePreviewDidSelect:[[MWMRoutePointSelection alloc] initWithPoint:selected type:selected.type shouldAppend:NO]];
+
+  position.SetUserPosition({1, 1}, true);
+  [self waitForRouteReadyAfter:^{ GetFramework().GetRoutingManager().SetUserCurrentPosition({1, 1}); }];
+  XCTAssertFalse(MWMRouter.requiresPhoneRoutePresentation);
+  XCTAssertEqualObjects(MWMRouter.points[1].title, @"A");
+  [self waitForRouteReadyAfter:^{
+    MWMRoutePoint * replacement = [[MWMRoutePoint alloc] initWithCGPoint:CGPointMake(4.5, 1)
+                                                                   title:@"New"
+                                                                subtitle:nil
+                                                                    type:MWMRoutePointTypeIntermediate
+                                                       intermediateIndex:0];
+    XCTAssertTrue([dashboard selectRoutePoint:replacement]);
+  }];
+  XCTAssertEqualObjects([MWMRouter.points[1] title], @"A");
+  XCTAssertEqualObjects([MWMRouter.points[3] title], @"New");
+}
+
+- (void)testPreviewLinkReplacesPendingResumeAfterAddingAStop
+{
+  [self startNavigation];
+  [self waitForRouteReadyAfter:^{
+    [self addStopAt:CGPointMake(1.5, 1.5) title:@"Old stop"];
+    auto const type = GetFramework().ParseAndSetApiURL("om://v2/dir?destination=3,3");
+    XCTAssertTrue(type == url_scheme::ParsedMapApi::UrlType::Route);
+    [MWMRouter buildApiRoute];
+  }];
+  XCTAssertEqual(MWMRouter.pointsCount, 2);
+  XCTAssertFalse(MWMRouter.isOnRoute);
   XCTAssertEqual(MWMNavigationDashboardManager.sharedManager.state, MWMNavigationDashboardStateReady);
 }
 

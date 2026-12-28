@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "ກັບຄືນ";
+
+/* Button text (should be short) */
 "cancel" = "ຍົກເລີກ";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "ແບ່ງປັນການມາຮອດໃນເສັ້ນທາງນີ້ບໍ?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps ສາມາດເປີດເວັບໄຊ ແລະແອັບຯເຫຼົ່ານີ້ໂດຍອັດຕະໂນມັດເມື່ອທ່ານໄປຮອດຈຸດຢຸດ ຫຼືຈຸດໝາຍປາຍທາງຂອງທ່ານ. ນີ້ສາມາດເປີດເຜີຍເວລາແລະບ່ອນທີ່ທ່ານມາຮອດ. ທ່ານສາມາດນໍາທາງໂດຍບໍ່ມີການແບ່ງປັນ.";
 "dialog_routing_disclaimer_title" = "ເມື່ອເດີນທາງຕາມເສັ້ນທາງ, ກະລຸນາຈື່ໄວ້ວ່າ:";
 "dialog_routing_disclaimer_priority" = "— ສະພາບຖະໜົນ, ກົດໝາຍຈະລາຈອນ, ແລະ ປ້າຍຈະລາຈອນ ມີຄວາມສຳຄັນກວ່າຄຳແນະນຳໃນການນຳທາງສະເໝີ;";
 "dialog_routing_disclaimer_precision" = "— ແຜນທີ່ອາດບໍ່ຊັດເຈນ, ແລະ ເສັ້ນທາງທີ່ແນະນຳອາດບໍ່ແມ່ນທາງທີ່ດີທີ່ສຸດສະເໝີໄປ;";

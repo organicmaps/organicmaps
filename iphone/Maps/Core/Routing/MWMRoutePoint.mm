@@ -61,26 +61,8 @@ NSString * NormalizeSubtitle(NSString * subtitle)
     _point = lastLocation.mercator;
     _title = L(@"p2p_your_location");
     _subtitle = @"";
+    _callback = @"";
     _isMyPosition = YES;
-    _type = type;
-    _intermediateIndex = intermediateIndex;
-
-    [self validatePoint];
-  }
-  return self;
-}
-
-- (instancetype)initWithURLSchemeRoutePoint:(url_scheme::RoutePoint const &)point
-                                       type:(MWMRoutePointType)type
-                          intermediateIndex:(size_t)intermediateIndex
-{
-  self = [super init];
-  if (self)
-  {
-    _point = point.m_org;
-    _title = NormalizeTitle(@(point.m_name.c_str()), _point);
-    _subtitle = @"";
-    _isMyPosition = NO;
     _type = type;
     _intermediateIndex = intermediateIndex;
 
@@ -94,9 +76,11 @@ NSString * NormalizeSubtitle(NSString * subtitle)
   self = [super init];
   if (self)
   {
+    _markId = point.m_id;
     _point = point.m_position;
     _title = NormalizeTitle(@(point.m_title.c_str()), _point);
     _subtitle = NormalizeSubtitle(@(point.m_subTitle.c_str()));
+    _callback = @(point.m_callback.c_str());
     _isMyPosition = point.m_isMyPosition;
     _intermediateIndex = point.m_intermediateIndex;
     switch (point.m_pointType)
@@ -134,6 +118,7 @@ NSString * NormalizeSubtitle(NSString * subtitle)
     _point = point;
     _title = NormalizeTitle(title, _point);
     _subtitle = NormalizeSubtitle(subtitle);
+    _callback = @"";
     _isMyPosition = NO;
     _type = type;
     _intermediateIndex = intermediateIndex;
@@ -178,6 +163,7 @@ NSString * NormalizeSubtitle(NSString * subtitle)
   pt.m_isMyPosition = self.isMyPosition;
   pt.m_title = self.title.UTF8String;
   pt.m_subTitle = self.subtitle.UTF8String;
+  pt.m_callback = self.callback.UTF8String;
   pt.m_intermediateIndex = self.intermediateIndex;
   return pt;
 }
@@ -192,22 +178,16 @@ NSString * NormalizeSubtitle(NSString * subtitle)
 
   MWMRoutePoint * other = (MWMRoutePoint *)object;
 
-  BOOL titlesEqual = [self.title isEqualToString:other.title];
-  BOOL subtitlesEqual = [self.subtitle isEqualToString:other.subtitle];
-  BOOL latLonEqual = [self.latLonString isEqualToString:other.latLonString];
-  BOOL typeEqual = self.type == other.type;
-  BOOL indexEqual = self.intermediateIndex == other.intermediateIndex;
-  BOOL latitudeEqual = fabs(self.latitude - other.latitude) < DBL_EPSILON;
-  BOOL longitudeEqual = fabs(self.longitude - other.longitude) < DBL_EPSILON;
-  BOOL isMyPositionEqual = self.isMyPosition == other.isMyPosition;
-
-  return titlesEqual && subtitlesEqual && latLonEqual && typeEqual && indexEqual && latitudeEqual && longitudeEqual &&
-         isMyPositionEqual;
+  return self.markId == other.markId && self.type == other.type && self.intermediateIndex == other.intermediateIndex &&
+         self.isMyPosition == other.isMyPosition && self.point == other.point &&
+         [self.title isEqualToString:other.title] && [self.subtitle isEqualToString:other.subtitle] &&
+         [self.callback isEqualToString:other.callback];
 }
 
 - (NSUInteger)hash
 {
-  NSUInteger hash = self.title.hash ^ self.subtitle.hash ^ self.latLonString.hash;
+  NSUInteger hash = self.title.hash ^ self.subtitle.hash ^ self.callback.hash;
+  hash ^= self.markId;
   hash ^= self.type;
   hash ^= self.intermediateIndex;
   hash ^= [[NSNumber numberWithDouble:self.latitude] hash];

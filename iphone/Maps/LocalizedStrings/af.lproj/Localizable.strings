@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Terug";
+
+/* Button text (should be short) */
 "cancel" = "Kanselleer";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Deel aankomste op hierdie roete?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps kan hierdie webwerwe en toepassings outomaties oopmaak wanneer jy by ’n stop of jou bestemming aankom. Dit kan verklap wanneer en waar jy aangekom het. Jy kan navigeer sonder om dié inligting te deel.";
 "dialog_routing_disclaimer_title" = "Wanneer u die roete volg, hou asb. die volgende in gedagte:";
 "dialog_routing_disclaimer_priority" = "– Padtoestande, verkeersreëls en padtekens neem kry voorkeur bo die navigasiewenke;";
 "dialog_routing_disclaimer_precision" = "– Die kaart kan onakkuraat wees en die voorgestelde roete is dalk nie die mees optimale manier om die bestemming te bereik nie;";

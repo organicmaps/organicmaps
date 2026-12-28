@@ -1,6 +1,7 @@
 #import <XCTest/XCTest.h>
 
-#import "MWMAlertViewController.h"
+#import "MWMAlertViewController+CPP.h"
+#import "MWMDownloadTransitMapAlert.h"
 #import "MWMFrameworkListener.h"
 #import "MWMFrameworkObservers.h"
 #import "MWMRouter.h"
@@ -8,12 +9,16 @@
 #import "MWMRoutingOptions.h"
 #import "MapViewController.h"
 
+#import <objc/runtime.h>
+
 #include <CoreApi/Framework.h>
 
 #include "routing/routing_options.hpp"
 #include "routing/ruler_router.hpp"
 
 #include "base/assert.hpp"
+#include "base/scope_guard.hpp"
+#include "platform/settings.hpp"
 
 #include <chrono>
 #include <memory>
@@ -77,6 +82,10 @@ private:
 };
 }  // namespace
 
+@interface MWMRouter (RouteAlertTests) <MWMFrameworkRouteBuilderObserver>
++ (MWMRouter *)router;
+@end
+
 @interface MWMRoutingOptionsRecoveryTests : XCTestCase <MWMFrameworkRouteBuilderObserver>
 {
   MWMRouterType m_previousRouter;
@@ -90,6 +99,251 @@ private:
 @end
 
 @implementation MWMRoutingOptionsRecoveryTests
+
+- (void)testSharingApprovalBelongsToOneRouteRequest
+{
+  __block void (^answer)(BOOL) = nil;
+  Method const present = class_getInstanceMethod(MWMAlertViewController.class,
+                                                 @selector(presentRouteSharingAlertWithRecipients:completion:));
+  IMP const capture = imp_implementationWithBlock(^(id, NSString * recipients, void (^completion)(BOOL)) {
+    XCTAssertEqualObjects(recipients, @"https://example.org");
+    answer = [completion copy];
+  });
+  IMP const original = method_setImplementation(present, capture);
+  SCOPE_GUARD(restore, [&]
+  {
+    method_setImplementation(present, original);
+    imp_removeBlock(capture);
+  });
+
+  auto & framework = GetFramework();
+  auto & manager = framework.GetRoutingManager();
+  [MWMRouter setType:MWMRouterTypeVehicle];
+  manager.RoutingSession().SetRouter(std::make_unique<routing::RulerRouter>(), nullptr);
+  auto const openLink = [&]
+  {
+    auto const type = framework.ParseAndSetApiURL("om://v2/dir?origin=1,1&destination=2,2"
+                                                  "&destination_callback=https://example.org/arrival");
+    XCTAssertTrue(type == url_scheme::ParsedMapApi::UrlType::Route);
+    [MWMRouter buildApiRoute];
+    XCTAssertEqual(manager.GetRoutePointsCount(), 0);
+  };
+  openLink();
+  XCTAssertNotNil(answer);
+  if (!answer)
+    return;
+  auto const stale = answer;
+  openLink();
+  stale(YES);
+  XCTAssertEqual(manager.GetRoutePointsCount(), 0);
+  [self expectResult:routing::RouterResultCode::NoError action:^{ answer(NO); }];
+  XCTAssertTrue(manager.GetRoutePoints().back().m_callback.empty());
+
+  openLink();
+  [self expectResult:routing::RouterResultCode::NoError action:^{ answer(YES); }];
+  XCTAssertTrue(manager.GetRoutePoints().back().m_callback == "https://example.org/arrival");
+}
+
+- (void)testObsoleteDownloaderActionsDoNotChangeReplacementLinks
+{
+  __block MWMVoidBlock cancel = nil;
+  __block MWMVoidBlock complete = nil;
+  Method const present = class_getInstanceMethod(
+      MWMAlertViewController.class,
+      @selector(presentDownloaderAlertWithCountries:code:cancelBlock:downloadBlock:downloadCompleteBlock:));
+  IMP const capture = imp_implementationWithBlock(^(id, storage::CountriesSet const &, routing::RouterResultCode,
+                                                    MWMVoidBlock onCancel, MWMDownloadBlock, MWMVoidBlock onComplete) {
+    cancel = [onCancel copy];
+    complete = [onComplete copy];
+  });
+  IMP const original = method_setImplementation(present, capture);
+  SCOPE_GUARD(restore, [&]
+  {
+    method_setImplementation(present, original);
+    imp_removeBlock(capture);
+  });
+  auto & framework = GetFramework();
+  auto & manager = framework.GetRoutingManager();
+  [MWMRouter setType:MWMRouterTypeVehicle];
+  manager.RoutingSession().SetRouter(std::make_unique<routing::RulerRouter>(), nullptr);
+  auto const openLink = [&](char const * url)
+  {
+    XCTAssertTrue(framework.ParseAndSetApiURL(url) == url_scheme::ParsedMapApi::UrlType::Route);
+    [self expectResult:routing::RouterResultCode::NoError action:^{ [MWMRouter buildApiRoute]; }];
+  };
+  openLink("om://v2/dir?origin=1,1&destination=2,2");
+  storage::CountriesSet const absent = {"Gibraltar"};
+  [[MWMRouter router] processRouteBuilderEvent:routing::RouterResultCode::RouteNotFound countries:absent];
+  XCTAssertNotNil(cancel);
+  XCTAssertNotNil(complete);
+  openLink("om://v2/dir?origin=3,3&destination=4,4");
+  auto const revision = manager.GetRouteRevision();
+  if (complete)
+    complete();
+  XCTAssertEqual(manager.GetRouteRevision(), revision, @"Old downloader completion rebuilt the new route");
+  openLink("om://v2/dir?origin=5,5&destination=6,6");
+  if (cancel)
+    cancel();
+  XCTAssertEqual([MWMRouter pointsCount], 2, @"Old downloader cancellation erased the new route");
+}
+
+- (void)testReplacingRouteRetiresOnlyItsDownloaderAlert
+{
+  auto & framework = GetFramework();
+  [MWMRouter setType:MWMRouterTypeVehicle];
+  framework.GetRoutingManager().RoutingSession().SetRouter(std::make_unique<routing::RulerRouter>(), nullptr);
+  XCTAssertTrue(framework.ParseAndSetApiURL("om://v2/dir?origin=1,1&destination=2,2") ==
+                url_scheme::ParsedMapApi::UrlType::Route);
+  [self expectResult:routing::RouterResultCode::NoError action:^{ [MWMRouter buildApiRoute]; }];
+
+  storage::CountriesSet const absent = {"Gibraltar"};
+  [[MWMRouter router] processRouteBuilderEvent:routing::RouterResultCode::RouteNotFound countries:absent];
+  MWMAlertViewController * alerts = MWMAlertViewController.activeAlertController;
+  UIView * downloader = alerts.view.subviews.lastObject;
+  XCTAssertTrue([downloader isKindOfClass:MWMDownloadTransitMapAlert.class]);
+  [alerts presentInfoAlert:@"Unrelated alert"];
+  UIView * unrelated = alerts.view.subviews.lastObject;
+  XCTAssertNotEqual(unrelated, downloader);
+
+  XCTAssertTrue(framework.ParseAndSetApiURL("om://v2/dir?origin=3,3&destination=4,4") ==
+                url_scheme::ParsedMapApi::UrlType::Route);
+  self.completed = [self expectationWithDescription:@"Replacement route built"];
+  [MWMRouter buildApiRoute];
+  [self waitForExpectations:@[self.completed] timeout:5];
+  self.completed = nil;
+  XCTAssertTrue(m_result == routing::RouterResultCode::NoError);
+  XCTAssertNil(downloader.superview);
+  XCTAssertEqual(alerts.view.subviews.lastObject, unrelated);
+
+  XCTestExpectation * closed = [self expectationWithDescription:@"Unrelated alert closed"];
+  [alerts closeAlert:^{ [closed fulfill]; }];
+  [self waitForExpectations:@[closed] timeout:2];
+}
+
+- (void)waitForAlertTransition:(BOOL (^)(void))condition
+{
+  NSPredicate * predicate = [NSPredicate predicateWithBlock:^BOOL(id, NSDictionary *) { return condition(); }];
+  XCTestExpectation * ready = [[XCTNSPredicateExpectation alloc] initWithPredicate:predicate object:nil];
+  [self waitForExpectations:@[ready] timeout:2];
+}
+
+- (void)testOptionalMapsDoNotInterruptGuidance
+{
+  auto & framework = GetFramework();
+  [MWMRouter setType:MWMRouterTypeVehicle];
+  auto & session = framework.GetRoutingManager().RoutingSession();
+  session.SetRouter(std::make_unique<routing::RulerRouter>(), nullptr);
+  framework.GetBookmarkManager().MyPositionMark().SetUserPosition({1, 1}, true);
+  XCTAssertTrue(framework.ParseAndSetApiURL("om://v2/dir?destination=2,2") == url_scheme::ParsedMapApi::UrlType::Route);
+  [self expectResult:routing::RouterResultCode::NoError action:^{ [MWMRouter buildApiRoute]; }];
+
+  auto const advisory = []
+  { [[MWMRouter router] processRouteBuilderEvent:routing::RouterResultCode::NeedMoreMaps countries:{"Gibraltar"}]; };
+  auto alerts = MWMAlertViewController.activeAlertController;
+  advisory();
+  XCTAssertTrue([alerts.view.subviews.lastObject isKindOfClass:MWMDownloadTransitMapAlert.class]);
+  XCTAssertTrue(session.EnableFollowMode());
+  [MWMRouter showNavigationMapControls];
+  [self waitForAlertTransition:^BOOL { return !alerts.isAlertDisplayed; }];
+  advisory();
+  XCTAssertFalse(alerts.isAlertDisplayed);
+  XCTAssertTrue(MWMRouter.isOnRoute);
+}
+
+- (void)testReplacementPreviewRetiresThePreviousLocationError
+{
+  auto & framework = GetFramework();
+  [MWMRouter setType:MWMRouterTypeVehicle];
+  framework.GetRoutingManager().RoutingSession().SetRouter(std::make_unique<routing::RulerRouter>(), nullptr);
+  framework.GetBookmarkManager().MyPositionMark().SetUserPosition({}, false);
+  XCTAssertTrue(framework.ParseAndSetApiURL("om://v2/nav?destination=2,2") == url_scheme::ParsedMapApi::UrlType::Route);
+  [MWMRouter buildApiRoute];
+  XCTAssertTrue(m_result == routing::RouterResultCode::NoCurrentPosition);
+  auto alerts = MWMAlertViewController.activeAlertController;
+  XCTAssertTrue(alerts.isAlertDisplayed);
+  XCTAssertTrue(framework.ParseAndSetApiURL("om://v2/dir?origin=3,3&destination=4,4") ==
+                url_scheme::ParsedMapApi::UrlType::Route);
+  [MWMRouter buildApiRoute];
+  [self waitForAlertTransition:^BOOL { return MWMRouter.isRouteValid && !alerts.isAlertDisplayed; }];
+}
+
+- (void)testLatestNavigationLinkReplacesPresentedDisclaimer
+{
+  bool approved = false;
+  bool const hadSetting = settings::Get("IsDisclaimerApproved", approved);
+  settings::Set("IsDisclaimerApproved", false);
+  MapViewController * map = MapViewController.sharedController;
+  SCOPE_GUARD(restore, [&]
+  {
+    [[MWMAlertViewController activeAlertController] retireRoutingAlerts];
+    if (hadSetting)
+      settings::Set("IsDisclaimerApproved", approved);
+    else
+      settings::Delete("IsDisclaimerApproved");
+  });
+  auto & framework = GetFramework();
+  [MWMRouter setType:MWMRouterTypeVehicle];
+  framework.GetRoutingManager().RoutingSession().SetRouter(std::make_unique<routing::RulerRouter>(), nullptr);
+  framework.GetBookmarkManager().MyPositionMark().SetUserPosition({1, 1}, true);
+  auto const openLink = [&](char const * url)
+  {
+    XCTAssertTrue(framework.ParseAndSetApiURL(url) == url_scheme::ParsedMapApi::UrlType::Route);
+    [self expectResult:routing::RouterResultCode::NoError action:^{ [MWMRouter buildApiRoute]; }];
+  };
+  openLink("om://v2/nav?destination=2,2");
+  UIViewController * first = map.presentedViewController;
+  XCTAssertTrue([first isKindOfClass:UIAlertController.class]);
+  XCTAssertTrue(first.isBeingPresented);
+  openLink("om://v2/nav?destination=3,3");
+  [self waitForAlertTransition:^BOOL {
+    return [map.presentedViewController isKindOfClass:UIAlertController.class] && map.presentedViewController != first;
+  }];
+  [[MWMAlertViewController activeAlertController] retireRoutingAlerts];
+  [self waitForAlertTransition:^BOOL { return map.presentedViewController == nil; }];
+}
+
+- (void)testReplacementLinkLeavesUnrelatedUIKitAlertPresented
+{
+  MapViewController * map = MapViewController.sharedController;
+  UIAlertController * unrelated = [UIAlertController alertControllerWithTitle:@"Unrelated"
+                                                                      message:nil
+                                                               preferredStyle:UIAlertControllerStyleAlert];
+  [map presentViewController:unrelated animated:YES completion:nil];
+  SCOPE_GUARD(dismiss, [&] { [unrelated dismissViewControllerAnimated:NO completion:nil]; });
+  XCTAssertTrue(unrelated.isBeingPresented);
+  auto & framework = GetFramework();
+  XCTAssertTrue(framework.ParseAndSetApiURL("om://v2/dir?destination=1,2&destination_callback=delivery://stop") ==
+                url_scheme::ParsedMapApi::UrlType::Route);
+  [MWMRouter buildApiRoute];
+  [self waitForAlertTransition:^BOOL { return unrelated.presentedViewController != nil; }];
+  UIAlertController * sharing = (UIAlertController *)unrelated.presentedViewController;
+  XCTAssertTrue([sharing isKindOfClass:UIAlertController.class]);
+  XCTAssertTrue([sharing.message containsString:@"delivery:"]);
+  [MWMRouter stopRouting];
+  [self waitForAlertTransition:^BOOL { return unrelated.presentedViewController == nil; }];
+  XCTAssertEqual(map.presentedViewController, unrelated);
+}
+
+- (void)testRoutingAlertRequestedDuringDismissalIsPresentedNext
+{
+  MapViewController * map = MapViewController.sharedController;
+  MWMAlertViewController * alerts = MWMAlertViewController.activeAlertController;
+  UIAlertController * first = [UIAlertController alertControllerWithTitle:@"First"
+                                                                  message:nil
+                                                           preferredStyle:UIAlertControllerStyleAlert];
+  UIAlertController * second = [UIAlertController alertControllerWithTitle:@"Second"
+                                                                   message:nil
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+  [alerts presentRoutingAlert:first];
+  [self waitForAlertTransition:^BOOL { return map.presentedViewController == first && !first.isBeingPresented; }];
+
+  [first dismissViewControllerAnimated:YES completion:nil];
+  XCTAssertTrue(first.isBeingDismissed);
+  [alerts presentRoutingAlert:second];
+  [self waitForAlertTransition:^BOOL { return map.presentedViewController == second && !second.isBeingPresented; }];
+  [alerts retireRoutingAlerts];
+  [self waitForAlertTransition:^BOOL { return map.presentedViewController == nil; }];
+}
 
 - (void)setUp
 {
@@ -167,6 +421,66 @@ private:
   [self expectResult:routing::RouterResultCode::NoError action:^{ [MWMRouter rebuildWithBestRouter:NO]; }];
 }
 
+- (void)testNavigationConfirmationBelongsToTheOriginalLink
+{
+  // Hold the confirmation while the phone receives another link.
+  __block void (^accept)(void) = nil;
+  Method const alert =
+      class_getInstanceMethod(MWMAlertViewController.class, @selector(presentRoutingDisclaimerAlertWithOkBlock:));
+  IMP const capture = imp_implementationWithBlock(^(id, void (^action)(void)) { accept = [action copy]; });
+  IMP const original = method_setImplementation(alert, capture);
+  bool approved = false;
+  bool const hadSetting = settings::Get("IsDisclaimerApproved", approved);
+  settings::Set("IsDisclaimerApproved", false);
+  SCOPE_GUARD(restore, [&]
+  {
+    method_setImplementation(alert, original);
+    imp_removeBlock(capture);
+    if (hadSetting)
+      settings::Set("IsDisclaimerApproved", approved);
+    else
+      settings::Delete("IsDisclaimerApproved");
+  });
+
+  auto & framework = GetFramework();
+  [MWMRouter setType:MWMRouterTypeVehicle];
+  framework.GetRoutingManager().RoutingSession().SetRouter(std::make_unique<routing::RulerRouter>(), nullptr);
+  framework.GetBookmarkManager().MyPositionMark().SetUserPosition({1, 1}, true);
+  auto const openLink = [&](std::string const & url)
+  {
+    XCTAssertTrue(framework.ParseAndSetApiURL(url) == url_scheme::ParsedMapApi::UrlType::Route);
+    [self expectResult:routing::RouterResultCode::NoError action:^{ [MWMRouter buildApiRoute]; }];
+  };
+  // Editing before the worker returns must turn navigation into an ordinary preview.
+  bool const parsed =
+      framework.ParseAndSetApiURL("om://v2/nav?destination=2,2") == url_scheme::ParsedMapApi::UrlType::Route;
+  XCTAssertTrue(parsed);
+  [self expectResult:routing::RouterResultCode::NoError
+              action:^{
+                [MWMRouter buildApiRoute];
+                MWMRoutePoint * stop = [[MWMRoutePoint alloc] initWithCGPoint:CGPointMake(1.5, 1.5)
+                                                                        title:@"Stop"
+                                                                     subtitle:nil
+                                                                         type:MWMRoutePointTypeIntermediate
+                                                            intermediateIndex:0];
+                [MWMRouter addPointAndRebuild:stop];
+              }];
+  XCTAssertEqual([MWMRouter pointsCount], 3);
+  XCTAssertNil(accept);
+
+  openLink("om://v2/nav?destination=2,2");
+  XCTAssertNotNil(accept);
+  openLink("om://v2/dir?origin=3,3&destination=4,4");
+  if (accept)
+    accept();
+  bool accepted = false;
+  XCTAssertTrue(settings::Get("IsDisclaimerApproved", accepted));
+  XCTAssertFalse(accepted);
+  // Starting a fixed-origin plan saves it before asking to replace the start.
+  XCTAssertFalse([MWMRouter hasSavedRoute]);
+  XCTAssertFalse([MWMRouter isOnRoute]);
+}
+
 - (void)testChangedAvoidanceRetriesFailedRoutes
 {
   using routing::RouterResultCode;
@@ -212,7 +526,7 @@ private:
   framework.GetBookmarkManager().MyPositionMark().SetUserPosition({1, 1}, false);
   RouteMarkData start = manager.GetRoutePoints().front();
   start.m_isMyPosition = true;
-  manager.ReplaceRoutePoint(RouteMarkType::Start, 0, std::move(start));
+  manager.ReplaceRoutePoint(start.m_id, std::move(start));
   [self expectResult:routing::RouterResultCode::NoCurrentPosition
               action:^{ [MWMRouter avoidRoadTypeAndRebuild:MWMRoadTypeFerry]; }];
   XCTAssertFalse(MWMRouter.isRoutingActive);
@@ -327,7 +641,7 @@ private:
   GetFramework().GetBookmarkManager().MyPositionMark().SetUserPosition({1, 1}, true);
   RouteMarkData start = manager.GetRoutePoints().front();
   start.m_isMyPosition = true;
-  manager.ReplaceRoutePoint(RouteMarkType::Start, 0, std::move(start));
+  manager.ReplaceRoutePoint(start.m_id, std::move(start));
   [self expectResult:routing::RouterResultCode::NoError action:^{ [MWMRouter rebuildWithBestRouter:NO]; }];
   XCTAssertTrue(manager.RoutingSession().EnableFollowMode());
   MWMRoutingOptions * options = [[MWMRoutingOptions alloc] initWithRouterType:MWMRouterTypePedestrian];

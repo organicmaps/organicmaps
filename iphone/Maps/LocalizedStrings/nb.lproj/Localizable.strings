@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Tilbake";
+
+/* Button text (should be short) */
 "cancel" = "Avbryt";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Vil du dele ankomstinformasjon på denne ruten?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps kan automatisk åpne disse nettstedene og appene når du kommer til et stopp eller reisemålet ditt. Dette kan avsløre når og hvor du ankom. Du kan navigere uten å dele denne informasjonen.";
 "dialog_routing_disclaimer_title" = "Husk følgende når du følger ruten:";
 "dialog_routing_disclaimer_priority" = "– Veiforhold, trafikkregler og skilt skal alltid prioriteres fremfor navigasjonsråd;";
 "dialog_routing_disclaimer_precision" = "– Kartet kan inneholde unøyaktigheter, og den foreslåtte ruten er ikke nødvendigvis alltid den mest optimale veien;";

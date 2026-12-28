@@ -324,6 +324,9 @@
     <string name="donate_description">Поклоните бесплатне мапе без огласа милионима корисника!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Да ли желите да делите информације о доласку на овој рути?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps може аутоматски да отвори ове сајтове и апликације када стигнете до међуодредишта или крајњег одредишта. То може открити када и где сте стигли. Навигацију можете користити и без дељења ових података.</string>
     <string name="dialog_routing_disclaimer_title">Када пратите руту, обратите пажњу на:</string>
     <string name="dialog_routing_disclaimer_priority">— Услови на путу, саобраћајни прописи и знакови имају приоритет у односу на навигацију;</string>
     <string name="dialog_routing_disclaimer_precision">— Мапа може бити нетачна и предложена рута не мора увек бити најоптималнији начин да стигнете на одредиште;</string>

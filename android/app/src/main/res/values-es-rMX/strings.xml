@@ -158,6 +158,9 @@
     <string name="pref_appearance_light">Luz</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">¿Compartir las llegadas en esta ruta?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Organic Maps puede abrir automáticamente estos sitios y aplicaciones cuando llegues a una parada o a tu destino. Esto puede revelar cuándo y dónde llegaste. Puedes navegar sin compartir esta información.</string>
     <string name="dialog_routing_disclaimer_title">Cuando siga la ruta, tenga en cuenta lo siguiente:</string>
     <string name="dialog_routing_disclaimer_priority">— Las condiciones de la ruta, las reglas de tráfico y las señales de carretera siempre tienen prioridad sobre las sugerencias de navegación;</string>
     <string name="dialog_routing_disclaimer_recommendations">- Las rutas sugeridas sólo deben entenderse como recomendaciones;</string>

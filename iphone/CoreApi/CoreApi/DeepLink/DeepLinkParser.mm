@@ -20,12 +20,38 @@ static inline DeeplinkUrlType deeplinkUrlType(url_scheme::ParsedMapApi::UrlType 
   }
 }
 
+static bool IsLegacyRouteURL(NSURL * url)
+{
+  if ([url.host isEqualToString:@"route"])
+    return true;
+  // The parser also accepts route as the first path component after extra slashes.
+  NSArray<NSString *> * path = url.pathComponents;
+  return path.count > 1 && [path[1] isEqualToString:@"route"];
+}
+
 @implementation DeepLinkParser
 
 + (DeeplinkUrlType)parseAndSetApiURL:(NSURL *)url
 {
   Framework & f = GetFramework();
-  return deeplinkUrlType(f.ParseAndSetApiURL(url.absoluteString.UTF8String));
+  auto const type = deeplinkUrlType(f.ParseAndSetApiURL(url.absoluteString.UTF8String));
+  // Legacy callers use the first query item and expect a literal '+' to survive.
+  if (type == DeeplinkUrlTypeMap || type == DeeplinkUrlTypeSearch ||
+      (type == DeeplinkUrlTypeRoute && IsLegacyRouteURL(url)))
+  {
+    NSURLComponents * components = [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
+    NSString * backURL = @"";
+    for (NSURLQueryItem * item in components.queryItems)
+    {
+      if ([item.name isEqualToString:@"backurl"])
+      {
+        backURL = item.value ?: @"";
+        break;
+      }
+    }
+    f.SetParsedBackUrl(backURL.UTF8String);
+  }
+  return type;
 }
 
 + (void)executeMapApiRequest

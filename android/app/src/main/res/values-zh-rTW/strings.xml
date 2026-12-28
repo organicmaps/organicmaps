@@ -324,6 +324,9 @@
     <string name="donate_description">向數百萬使用者贈送無廣告的免費地圖！</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">要分享這條路線的抵達資訊嗎？</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">當您抵達中途點或目的地時，Organic Maps 可以自動開啟以下網站和應用程式。這可能會透露您的抵達時間與地點。即使不分享這些資訊，也可以使用導航。</string>
     <string name="dialog_routing_disclaimer_title">依照路線行進時，請牢記：</string>
     <string name="dialog_routing_disclaimer_priority">— 路況、交通法規和路標始終優先於導航建議；</string>
     <string name="dialog_routing_disclaimer_precision">— 地圖可能不準確，建議的路線可能並非總是前往目的地的最佳路線；</string>

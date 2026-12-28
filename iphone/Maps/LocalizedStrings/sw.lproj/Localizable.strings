@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "Rudi nyuma";
+
+/* Button text (should be short) */
 "cancel" = "Futa";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "Kushiriki taarifa za kuwasili kwenye njia hii?";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "Organic Maps inaweza kufungua kiotomatiki tovuti na programu hizi unapofika kituo au eneo lako la mwisho. Hii inaweza kufichua ni lini na wapi ulifika. Unaweza kutumia urambazaji bila kushiriki taarifa hizi.";
 "dialog_routing_disclaimer_title" = "Unapofuata njia, tafadhali kumbuka:";
 "dialog_routing_disclaimer_priority" = "— Hali za barabara, sheria za trafiki, na alama za barabara daima hupewa kipaumbele kuliko vidokezo vya urambazaji;";
 "dialog_routing_disclaimer_precision" = "— Ramani inaweza kuwa isiyo sahihi, na njia iliyopendekezwa inaweza isiokuwa kila mara njia bora zaidi ya kufika kwenye eneo lengwa;";

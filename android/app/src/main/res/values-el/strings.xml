@@ -324,6 +324,9 @@
     <string name="donate_description">Χαρίστε δωρεάν χάρτες χωρίς διαφημίσεις σε εκατομμύρια χρήστες!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Θέλετε να μοιραστείτε τις αφίξεις σε αυτή τη διαδρομή;</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">Η εφαρμογή Organic Maps μπορεί να ανοίξει αυτόματα αυτούς τους ιστότοπους και τις εφαρμογές όταν φτάσετε σε μια στάση ή στον προορισμό σας. Αυτό μπορεί να αποκαλύψει πότε και πού φτάσατε. Μπορείτε να πλοηγηθείτε χωρίς να μοιραστείτε πληροφορίες.</string>
     <string name="dialog_routing_disclaimer_title">Όταν ακολουθείτε την διαδρομή, να θυμάστε:</string>
     <string name="dialog_routing_disclaimer_priority">- Οι οδικές συνθήκες, οι κανόνες οδικής κυκλοφορίας και οι πινακίδες έχουν πάντα προτεραιότητα έναντι των συμβουλών πλοήγησης;</string>
     <string name="dialog_routing_disclaimer_precision">— Ο Χάρτης μπορεί να είναι ανακριβής, και η προτεινόμενη διαδρομή μπορεί να μην είναι πάντα ο βέλτιστος τρόπος να φτάσετε στον προορισμό;</string>

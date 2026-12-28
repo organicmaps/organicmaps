@@ -324,6 +324,9 @@
     <string name="donate_description">اهْدِ خرائط مجانية بدون إعلانات لملايين المستخدمين!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">هل تريد مشاركة معلومات الوصول على هذا المسار؟</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">يمكن لتطبيق Organic Maps فتح هذه المواقع والتطبيقات تلقائيًا عند وصولك إلى محطة أو وجهتك. وقد يكشف ذلك عن وقت ومكان وصولك. يمكنك التنقل دون مشاركة هذه المعلومات.</string>
     <string name="dialog_routing_disclaimer_title">عند اتباع المسار، يُرجى الانتباه إلى ما يلي:</string>
     <string name="dialog_routing_disclaimer_priority">— إن ظروف الطريق وقوانين وإشارات المرور لها الأولوية على المشورة الملاحية دائماً;</string>
     <string name="dialog_routing_disclaimer_precision">— قد تكون الخريطة غير دقيقة وقد لا يكون المسار المقترح هو المسار الأمثل دائمًا للوصول إلى الوجهة.;</string>

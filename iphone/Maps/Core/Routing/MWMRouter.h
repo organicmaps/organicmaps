@@ -56,6 +56,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)subscribeToEvents;
 + (void)unsubscribeFromEvents;
 
+/// A route link may need a location or a phone decision before CarPlay can restore it.
++ (BOOL)requiresPhoneRoutePresentation;
 + (BOOL)isRoutingActive;
 + (BOOL)isRouteBuilt;
 + (BOOL)isRouteValid;
@@ -120,10 +122,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (void)buildFromPoint:(MWMRoutePoint *)start bestRouter:(BOOL)bestRouter;
 + (void)buildToPoint:(MWMRoutePoint *)finish bestRouter:(BOOL)bestRouter;
-+ (void)buildApiRouteWithType:(MWMRouterType)type
-                   startPoint:(MWMRoutePoint *)startPoint
-                  finishPoint:(MWMRoutePoint *)finishPoint;
+/// Apply the current parsed route link, including its navigation intent.
++ (void)buildApiRoute;
 + (void)rebuildWithBestRouter:(BOOL)bestRouter;
+
+/// Builds an openable URL from a deep-link callback/back string that the core already
+/// URL-decoded, re-encoding dangling '%' and other invalid characters before parsing.
++ (nullable NSURL *)callbackURLFromString:(nullable NSString *)callbackString;
 
 + (BOOL)saveRouteAsTrack;
 + (nullable RouteElevationPreviewData *)routeElevationProfileData;

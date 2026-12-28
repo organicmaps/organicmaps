@@ -322,6 +322,102 @@ final class CarPlayServiceTests: XCTestCase {
     }
   }
 
+  func testConnectingDuringArrivalConsentKeepsTheDecisionOnThePhone() throws {
+    connectPhone()
+    let map = try XCTUnwrap(MapViewController.shared())
+    map.loadViewIfNeeded()
+    let main = try makeMainWindow()
+    let interface = CarPlayInterfaceStub()
+    defer {
+      MWMRouter.stopRouting()
+      carPlayService.destroy(window: main)
+      DeepLinkHandler.shared.reset()
+    }
+    let link = try XCTUnwrap(URL(string: "om://v2/nav?destination=1,2&destination_callback=delivery://stop"))
+    XCTAssertTrue(DeepLinkHandler.shared.applicationDidOpenUrl(link))
+    let sharing = try XCTUnwrap(map.presentedViewController as? UIAlertController)
+    main.connect(to: carPlayService, interface: interface)
+    carPlayService.openMainCarPlay()
+    XCTAssertFalse(carPlayService.isCarPlayRoutingActive)
+    XCTAssertFalse(carPlayService.isCarplayActivated)
+    XCTAssertTrue(map.presentedViewController === sharing)
+    MWMRouter.stopRouting()
+    carPlayService.openMainCarPlay()
+    XCTAssertTrue(carPlayService.isCarPlayRoutingActive)
+  }
+
+  func testRouteLinkRetiresCarPreviewAndIgnoresLateTripEvents() throws {
+    try checkRouteTransfer(phoneConnected: true)
+  }
+
+  func testRouteLinkWaitsForPhoneSceneWithoutLosingNewItinerary() throws {
+    try checkRouteTransfer(phoneConnected: false)
+  }
+
+  func testRouteLinkRetiresPreviewAfterShowingOnPhone() throws {
+    try checkRouteTransfer(phoneConnected: true, showOnPhoneFirst: true)
+  }
+
+  func testPhoneHandoffRetiresPreviewThatFinishesPushingLate() throws {
+    try checkRouteTransfer(phoneConnected: true, showOnPhoneFirst: true, deferPreviewPush: true)
+  }
+
+  private func checkRouteTransfer(phoneConnected: Bool,
+                                  showOnPhoneFirst: Bool = false,
+                                  deferPreviewPush: Bool = false) throws {
+    try XCTUnwrap(MapViewController.shared()).loadViewIfNeeded()
+    MWMRouter.stopRouting()
+    let previousType = MWMRouter.type()
+    carPlayService = .shared
+    if phoneConnected {
+      carPlayService.phoneSceneDidConnect()
+    } else {
+      carPlayService.phoneSceneDidDisconnect()
+    }
+    let window = CarPlayWindowStub(frame: CGRect(x: 0, y: 0, width: 800, height: 480))
+    let controller = try XCTUnwrap(UIStoryboard.instance(.carPlay).instantiateInitialViewController())
+    window.rootViewController = controller
+    window.addSubview(controller.view)
+    let interface = CarPlayInterfaceStub()
+    defer {
+      MWMRouter.stopRouting()
+      carPlayService.phoneSceneDidConnect()
+      carPlayService.destroy(window: window)
+      MWMRouter.setType(previousType)
+    }
+    carPlayService.setup(window: window, interfaceController: unsafeBitCast(interface, to: CPInterfaceController.self))
+    let start = MWMRoutePoint(cgPoint: .zero, title: "Car start", subtitle: nil, type: .start, intermediateIndex: 0)
+    let finish = MWMRoutePoint(cgPoint: CGPoint(x: 1, y: 1), title: "Car finish", subtitle: nil, type: .finish, intermediateIndex: 0)
+    let trip = CarPlayRouter().createTrip(startPoint: start, endPoint: finish)
+    interface.deferNextPush = deferPreviewPush
+    carPlayService.preparePreview(trips: [trip])
+    let preview = try XCTUnwrap((interface.pendingPush?.template ?? interface.topTemplate) as? CPMapTemplate)
+    XCTAssertFalse(preview === interface.rootTemplate)
+
+    if showOnPhoneFirst {
+      carPlayService.showOnPhone()
+      XCTAssertFalse(carPlayService.isCarplayActivated)
+      interface.finishPendingPush()
+    }
+
+    let url = try XCTUnwrap(URL(string: "om://v2/dir?origin=1,1&origin_name=Phone&destination=1,1&destination_name=New"))
+    XCTAssertTrue(DeepLinkHandler.shared.applicationDidOpenUrl(url))
+    XCTAssertFalse(carPlayService.isCarPlayRoutingActive)
+    XCTAssertEqual(carPlayService.isCarplayActivated, !phoneConnected)
+    if !phoneConnected {
+      carPlayService.phoneSceneDidConnect()
+    }
+    XCTAssertFalse(carPlayService.isCarplayActivated)
+    carPlayService.templateWillDisappear(preview, animated: false)
+    carPlayService.mapTemplate(preview, selectedPreviewFor: trip, using: trip.routeChoices[0])
+    carPlayService.mapTemplate(preview, startedTrip: trip, using: trip.routeChoices[0])
+    XCTAssertEqual(MWMRouter.points().map(\.title), ["Phone", "New"])
+
+    MWMRouter.stopRouting()
+    carPlayService.openMainCarPlay()
+    XCTAssertTrue(interface.topTemplate === interface.rootTemplate)
+  }
+
   func testTripEstimatesPreserveRawSeconds() {
     let cases: [TimeInterval] = [0, 20.75, 1665, 94485, 2_147_483_647]
     for seconds in cases {
@@ -984,6 +1080,8 @@ private final class CarPlayInterfaceStub: NSObject {
   @objc var presentedTemplate: CPTemplate?
   var rootChanges = 0
   var pushes = 0
+  var deferNextPush = false
+  private(set) var pendingPush: (template: CPTemplate, completion: ((Bool, Error?) -> Void)?)?
 
   @objc func setRootTemplate(_ template: CPTemplate, animated _: Bool, completion: ((Bool, Error?) -> Void)?) {
     rootChanges += 1
@@ -993,13 +1091,33 @@ private final class CarPlayInterfaceStub: NSObject {
 
   @objc func pushTemplate(_ template: CPTemplate, animated _: Bool, completion: ((Bool, Error?) -> Void)?) {
     pushes += 1
+    if deferNextPush {
+      deferNextPush = false
+      pendingPush = (template, completion)
+      return
+    }
     templates.append(template)
     completion?(true, nil)
+  }
+
+  func finishPendingPush() {
+    guard let pendingPush else { return }
+    self.pendingPush = nil
+    templates.append(pendingPush.template)
+    pendingPush.completion?(true, nil)
   }
 
   @objc(popToRootTemplateAnimated:completion:)
   func popToRootTemplate(animated _: Bool, completion: ((Bool, Error?) -> Void)?) {
     templates = Array(templates.prefix(1))
+    completion?(true, nil)
+  }
+
+  @objc(popTemplateAnimated:completion:)
+  func popTemplate(animated _: Bool, completion: ((Bool, Error?) -> Void)?) {
+    if templates.count > 1 {
+      templates.removeLast()
+    }
     completion?(true, nil)
   }
 
@@ -1099,6 +1217,7 @@ extension CarPlayServiceTests {
       let trip = router.createTrip(startPoint: start, endPoint: finish)
       router.previewTrip = trip
       defer { router.previewTrip = nil }
+      carPlayService.preparePreview(trips: [trip])
       let choice = try XCTUnwrap(trip.routeChoices.first)
       choice.userInfo = "Discarded route"
       interface.templates.append(CPGridTemplate(title: "Settings", gridButtons: []))
@@ -1107,8 +1226,8 @@ extension CarPlayServiceTests {
       XCTAssertEqual((choice.userInfo as? [String: Any])?[CPConstants.Trip.errorCode] as? RouterResultCode, .cancelled)
 
       interface.templates.removeLast()
-      let map = try XCTUnwrap(interface.rootTemplate as? CPMapTemplate)
-      carPlayService.mapTemplate(map, startedTrip: trip, using: choice)
+      let preview = try XCTUnwrap(interface.topTemplate as? CPMapTemplate)
+      carPlayService.mapTemplate(preview, startedTrip: trip, using: choice)
       XCTAssertEqual(builds, 1)
       XCTAssertNil(router.currentTrip)
       XCTAssertNil(interface.presentedTemplate)

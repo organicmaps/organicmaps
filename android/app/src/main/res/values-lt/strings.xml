@@ -324,6 +324,9 @@
     <string name="donate_description">Padovanokite nemokamus žemėlapius be skelbimų milijonams vartotojų!</string>
 
     <!-- SECTION: Routing dialogs strings -->
+    <string name="dialog_route_share_arrivals_title">Ar norite dalytis atvykimo informacija apie šį maršrutą?</string>
+    <!-- Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. -->
+    <string name="dialog_route_share_arrivals_message">„Organic Maps“ gali automatiškai atidaryti šias svetaines ir programėles, kai pasiekiate stotelę arba kelionės tikslą. Tai gali atskleisti, kada ir kur atvykote. Galite naudotis navigacija nesidalindami šia informacija.</string>
     <string name="dialog_routing_disclaimer_title">Keliaudami siūlomu maršrutu, nepamirškite, kad:</string>
     <string name="dialog_routing_disclaimer_priority">— kelių kokybė, eismo taisyklės ir kelio ženklai visuomet turi prioritetą prieš navigacijos instrukcijas;</string>
     <string name="dialog_routing_disclaimer_precision">— žemėlapis gali būti netikslus, o siūlomas maršrutas ne visada bus optimalus būdas pasiekti tikslą;</string>

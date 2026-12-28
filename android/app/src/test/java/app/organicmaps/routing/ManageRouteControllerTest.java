@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doNothing;
@@ -34,7 +35,7 @@ public class ManageRouteControllerTest
 {
   private static RouteMarkData point(RouteMarkType type, int index)
   {
-    return new RouteMarkData(type.name(), "", type, index, true, false, false, index, index);
+    return new RouteMarkData(-1, type.name(), "", type, index, true, false, false, index, index);
   }
 
   private static ManageRouteController controller(RouteMarkData... points) throws ReflectiveOperationException
@@ -73,7 +74,6 @@ public class ManageRouteControllerTest
       field.set(controller, adapter);
       doNothing().when(adapter).notifyItemMoved(anyInt(), anyInt());
       doNothing().when(adapter).notifyDataSetChanged();
-      doNothing().when(controller).onRouteOrderChanged(any());
       doNothing().when(controller).refresh();
       final Class<?> callback =
           Class.forName(ManageRouteController.class.getName() + "$ManageRouteItemTouchHelperCallback");
@@ -82,6 +82,7 @@ public class ManageRouteControllerTest
       constructor.setAccessible(true);
       drag = (ItemTouchHelper.Callback) constructor.newInstance(adapter, controller);
       when(routing.isPlanning()).thenReturn(true);
+      when(routing.reorderRoutePoints(anyLong(), any())).thenReturn(true);
       when(recycler.isAttachedToWindow()).thenReturn(true);
       when(recycler.post(any())).thenAnswer(call -> {
         posted.add(call.getArgument(0));
@@ -120,7 +121,7 @@ public class ManageRouteControllerTest
       fixture.controller.onRoutePointDeleted(fixture.pointHolder(0));
       verify(fixture.routing, never()).removeStop(any(), anyInt());
       fixture.posted.get(0).run();
-      verify(fixture.controller).onRouteOrderChanged(fixture.adapter.getRoutePoints());
+      verify(fixture.routing).reorderRoutePoints(0, new int[] {1, 0, 2});
       fixture.controller.onRoutePointDeleted(fixture.pointHolder(0));
       verify(fixture.routing).removeStop(RouteMarkType.Start, 0);
     }
@@ -149,7 +150,7 @@ public class ManageRouteControllerTest
         when(fixture.recycler.isAttachedToWindow()).thenReturn(attached);
         when(fixture.routing.isPlanning()).thenReturn(!attached);
         fixture.posted.get(0).run();
-        verify(fixture.controller, never()).onRouteOrderChanged(any());
+        verify(fixture.routing, never()).reorderRoutePoints(anyLong(), any());
         verify(fixture.controller, never()).refresh();
       }
     }
@@ -166,12 +167,27 @@ public class ManageRouteControllerTest
       fixture.drag.clearView(fixture.recycler, source);
       fixture.drag.onSelectedChanged(source, ItemTouchHelper.ACTION_STATE_DRAG);
       fixture.posted.get(0).run();
-      verify(fixture.controller, never()).onRouteOrderChanged(any());
+      verify(fixture.routing, never()).reorderRoutePoints(anyLong(), any());
       fixture.controller.onRoutePointDeleted(fixture.pointHolder(0));
       verify(fixture.routing, never()).removeStop(any(), anyInt());
       fixture.drag.clearView(fixture.recycler, source);
       fixture.posted.get(1).run();
-      verify(fixture.controller).onRouteOrderChanged(fixture.adapter.getRoutePoints());
+      verify(fixture.routing).reorderRoutePoints(0, new int[] {1, 0, 2});
+    }
+  }
+
+  @Test
+  public void replacedItineraryRefreshesTheDroppedRows() throws ReflectiveOperationException
+  {
+    final DragFixture fixture = new DragFixture();
+    try (MockedStatic<RoutingController> singleton = mockStatic(RoutingController.class))
+    {
+      singleton.when(RoutingController::get).thenReturn(fixture.routing);
+      fixture.drag.clearView(fixture.recycler, fixture.move());
+      when(fixture.routing.reorderRoutePoints(anyLong(), any())).thenReturn(false);
+      fixture.posted.get(0).run();
+      verify(fixture.routing).reorderRoutePoints(0, new int[] {1, 0, 2});
+      verify(fixture.controller).refresh();
     }
   }
 
@@ -186,8 +202,32 @@ public class ManageRouteControllerTest
       fixture.drag.onSelectedChanged(source, ItemTouchHelper.ACTION_STATE_DRAG);
       fixture.drag.clearView(fixture.recycler, source);
       fixture.posted.get(0).run();
-      verify(fixture.controller, never()).onRouteOrderChanged(any());
+      verify(fixture.routing, never()).reorderRoutePoints(anyLong(), any());
       verify(fixture.controller).refresh();
+    }
+  }
+
+  @Test
+  public void nextDragUsesTheRebuiltRouteRevision() throws ReflectiveOperationException
+  {
+    final DragFixture fixture = new DragFixture();
+    doCallRealMethod().when(fixture.controller).refresh();
+    try (MockedStatic<RoutingController> singleton = mockStatic(RoutingController.class))
+    {
+      singleton.when(RoutingController::get).thenReturn(fixture.routing);
+      when(fixture.routing.getRouteRevision()).thenReturn(10L, 20L);
+      when(fixture.routing.getRoutePoints())
+          .thenReturn(new RouteMarkData[] {point(RouteMarkType.Start, 0), point(RouteMarkType.Intermediate, 0),
+                                           point(RouteMarkType.Finish, 0)},
+                      new RouteMarkData[] {point(RouteMarkType.Start, 0), point(RouteMarkType.Finish, 0)});
+      fixture.controller.refresh();
+      fixture.drag.clearView(fixture.recycler, fixture.move());
+      fixture.posted.get(0).run();
+      verify(fixture.routing).reorderRoutePoints(10L, new int[] {1, 0, 2});
+
+      fixture.drag.clearView(fixture.recycler, fixture.move());
+      fixture.posted.get(1).run();
+      verify(fixture.routing).reorderRoutePoints(20L, new int[] {1, 0});
     }
   }
 

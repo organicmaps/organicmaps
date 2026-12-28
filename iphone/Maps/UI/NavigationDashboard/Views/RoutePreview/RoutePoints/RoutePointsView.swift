@@ -140,7 +140,7 @@ extension RoutePointsView: UICollectionViewDragDelegate, UICollectionViewDropDel
     let title = routePoints.title(for: indexPath.item)
     let itemProvider = NSItemProvider(object: title as NSString)
     let dragItem = UIDragItem(itemProvider: itemProvider)
-    dragItem.localObject = routePoints[indexPath.item]
+    dragItem.localObject = routePoints.points.map(\.markId)
     return [dragItem]
   }
 
@@ -156,7 +156,10 @@ extension RoutePointsView: UICollectionViewDragDelegate, UICollectionViewDropDel
 
     for item in coordinator.items {
       if let sourceIndexPath = item.sourceIndexPath {
-        guard routePoints.canMovePoint(from: sourceIndexPath.item, to: destinationIndexPath.item) else { return }
+        // A first fix can reorder the marks while the drag is in flight.
+        guard routePoints.canMovePoint(from: sourceIndexPath.item, to: destinationIndexPath.item),
+              let ids = item.dragItem.localObject as? [UInt64],
+              ids == MWMRouter.points().map(\.markId) else { return }
 
         routePoints.movePoint(from: sourceIndexPath.row, to: destinationIndexPath.row)
         collectionView.performBatchUpdates {

@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Application;
+import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -94,6 +95,21 @@ public class StartupReadinessTest
     assertNull(spent.getData());
     assertTrue(MwmActivity.isIntentConsumed(null, spent));
     assertEquals(0, spent.getFlags());
+  }
+
+  @Test
+  public void mapHandoffKeepsARouteAwaitingSharingConsent()
+  {
+    final Uri link = Uri.parse("om://v2/nav?destination=1,2&destination_callback=delivery://stop");
+    final MwmActivity map = Robolectric.buildActivity(MwmActivity.class).get();
+    ReflectionHelpers.setField(map, "mMapController", mock(MapController.class));
+    // The intent was parsed, but the user has not answered the sharing prompt yet.
+    map.onNewIntent(new Intent(Intent.ACTION_VIEW, link).putExtra(MwmActivity.EXTRA_CONSUMED, true));
+    ReflectionHelpers.setField(map, "mRouteSharingDialog", mock(Dialog.class));
+    map.onDisplayChangedToCar(() -> {});
+    final Intent pending = shadowOf(map).getNextStartedActivity();
+    assertEquals(link, pending.getData());
+    assertFalse(MwmActivity.isIntentConsumed(null, pending));
   }
 
   @Test

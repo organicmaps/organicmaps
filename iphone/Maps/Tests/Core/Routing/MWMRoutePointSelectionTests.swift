@@ -42,15 +42,18 @@ final class MWMRoutePointSelectionTests: XCTestCase {
     waitUntilRouteReady()
   }
 
-  func testApiRouteReplacesExistingStopsWithTheSameRouterType() {
+  func testApiRouteReplacesExistingStopsWithTheSameRouterType() throws {
+    MWMRouter.setType(.vehicle)
     seedRoute()
 
-    MWMRouter.buildApiRoute(with: .ruler,
-                            start: makePoint(type: .start, title: "API start", coordinate: 8),
-                            finish: makePoint(type: .finish, title: "API finish", coordinate: 9))
+    // Coincident endpoints make validation deterministic without downloaded maps.
+    let url = try XCTUnwrap(URL(string: "om://v2/dir?origin=1,1&origin_name=API%20start&destination=1,1&destination_name=API%20finish"))
+    XCTAssertEqual(DeepLinkParser.parseAndSetApiURL(url), .route)
+    MWMRouter.buildApiRoute()
 
     XCTAssertEqual(MWMRouter.points().map(\.title), ["API start", "API finish"])
-    waitUntilRouteReady()
+    XCTAssertEqual(manager.state, .prepare)
+    XCTAssertFalse(MWMRouter.isRoutingActive())
   }
 
   func test_GivenReversedRouteWithoutFollowMode_WhenReady_ThenCanReverseAgain() {
@@ -236,6 +239,38 @@ final class MWMRoutePointSelectionTests: XCTestCase {
     XCTAssertEqual(titleForButton(.routeAddStop, false), L("placepage_add_stop"))
     XCTAssertEqual(titleForButton(.routeReplaceStop, false), L("placepage_replace_stop"))
     XCTAssertEqual(titleForButton(.routeAddDestination, false), L("route_add_destination"))
+  }
+
+  func testMissingPositionShowsTheNewItinerary() throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    seedRoute()
+    MWMRouter.rebuild(withBestRouter: false)
+    waitUntilRouteReady()
+    let url = try XCTUnwrap(URL(string: "om://v2/dir?destination=45,19&destination_name=New&waypoints=45.1,19.1&waypoint_names=Stop"))
+    XCTAssertTrue(DeepLinkHandler.shared.applicationDidOpenUrl(url))
+    XCTAssertEqual(manager.state, .error)
+
+    let dashboard = try XCTUnwrap(map.children.compactMap { $0 as? NavigationDashboardViewController }.last)
+    let list = try XCTUnwrap(Mirror(reflecting: dashboard).children.first { $0.label == "routePointsView" }?.value as? RoutePointsView)
+    let collection = try XCTUnwrap(list.subviews.compactMap { $0 as? UICollectionView }.first)
+    // The three route points and the Add destination row.
+    XCTAssertEqual(collection.numberOfItems(inSection: 0), 4)
+  }
+
+  func testRouteLinkEndsPointSelection() throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    seedRoute()
+    MWMRouter.rebuild(withBestRouter: false)
+    waitUntilRouteReady()
+    let old = try XCTUnwrap(MWMRouter.finishPoint())
+    delegate.routePreviewDidSelect(MWMRoutePointSelection(point: old, type: .finish, shouldAppend: false))
+    map.searchManager.startSearching(isRouting: true)
+
+    let link = try XCTUnwrap(URL(string: "om://v2/dir?origin=1,1&destination=1,1&destination_name=New"))
+    XCTAssertTrue(DeepLinkHandler.shared.applicationDidOpenUrl(link))
+    XCTAssertFalse(manager.isRoutePointSelectionActive)
+    XCTAssertFalse(map.searchManager.isSearching)
+    XCTAssertEqual(MWMRouter.finishPoint()?.title, "New")
   }
 
   private func seedEndpoints() {

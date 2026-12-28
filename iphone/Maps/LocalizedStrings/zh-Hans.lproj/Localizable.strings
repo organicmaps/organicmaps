@@ -4,6 +4,9 @@
 
 
 /* Button text (should be short) */
+"back" = "返回";
+
+/* Button text (should be short) */
 "cancel" = "取消";
 
 /* Button which deletes downloaded country */
@@ -444,6 +447,10 @@
 
 /********** Routing dialogs strings **********/
 
+"dialog_route_share_arrivals_title" = "要分享此路线的到达信息吗？";
+
+/* Consent for links that open automatically on arrival. The list of sites and app URL schemes follows the message. */
+"dialog_route_share_arrivals_message" = "当您到达途经点或目的地时，Organic Maps 可以自动打开以下网站和应用。这可能会透露您的到达时间和地点。即使不共享这些信息，您也可以使用导航。";
 "dialog_routing_disclaimer_title" = "按照路线行进时，请谨记：";
 "dialog_routing_disclaimer_priority" = "— 路况、交通法规和路标始终优先于导航建议；";
 "dialog_routing_disclaimer_precision" = "— 地图可能不准确，建议的路线可能并非总是去往目的地的最佳路线；";

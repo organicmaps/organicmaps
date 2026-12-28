@@ -9,6 +9,11 @@ import org.junit.Test;
 
 public class RoutingControllerPoiPickTest
 {
+  private static RouteMarkData point(RouteMarkType type)
+  {
+    return new RouteMarkData(1, "Point", "", type, 0, true, false, false, 1, 1);
+  }
+
   @Test
   public void cancelPoiPickDropsEveryPendingPick()
   {
@@ -26,7 +31,7 @@ public class RoutingControllerPoiPickTest
     assertFalse(controller.isWaitingPoiPick());
     assertEquals(PoiPickMode.SET, controller.getPoiPickMode());
 
-    controller.waitForPoiReplacement(RouteMarkType.Intermediate, 2);
+    controller.waitForPoiReplacement(point(RouteMarkType.Intermediate));
     controller.cancelPoiPick();
     assertFalse(controller.isWaitingPoiPick());
   }
@@ -45,11 +50,11 @@ public class RoutingControllerPoiPickTest
     controller.waitForPoiPickToAppend();
     assertTrue(controller.isWaitingStopPick());
     // Replacing an endpoint from the plan sheet is a stop pick too: it commits through ROUTE_REPLACE.
-    controller.waitForPoiReplacement(RouteMarkType.Finish, 0);
+    controller.waitForPoiReplacement(point(RouteMarkType.Finish));
     assertTrue(controller.isWaitingStopPick());
-    controller.waitForPoiReplacement(RouteMarkType.Start, 0);
+    controller.waitForPoiReplacement(point(RouteMarkType.Start));
     assertTrue(controller.isWaitingStopPick());
-    controller.waitForPoiReplacement(RouteMarkType.Intermediate, 1);
+    controller.waitForPoiReplacement(point(RouteMarkType.Intermediate));
     assertTrue(controller.isWaitingStopPick());
   }
 
@@ -62,7 +67,7 @@ public class RoutingControllerPoiPickTest
     assertEquals(PoiPickMode.APPEND, controller.getPoiPickMode());
     assertFalse(controller.isPoiPickReplaceStop());
 
-    controller.waitForPoiReplacement(RouteMarkType.Intermediate, 1);
+    controller.waitForPoiReplacement(point(RouteMarkType.Intermediate));
     assertEquals(PoiPickMode.REPLACE, controller.getPoiPickMode());
     assertTrue(controller.isPoiPickReplaceStop());
 

@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 @SuppressWarnings("unused")
 public final class RouteMarkData
 {
+  public final long mMarkId;
   @Nullable
   public final String mTitle;
   @Nullable
@@ -23,17 +24,19 @@ public final class RouteMarkData
   public final double mLat;
   public final double mLon;
 
-  private RouteMarkData(@Nullable String title, @Nullable String subtitle, int pointType, int intermediateIndex,
-                        boolean isVisible, boolean isMyPosition, boolean isPassed, double lat, double lon)
+  private RouteMarkData(long markId, @Nullable String title, @Nullable String subtitle, int pointType,
+                        int intermediateIndex, boolean isVisible, boolean isMyPosition, boolean isPassed, double lat,
+                        double lon)
   {
-    this(title, subtitle, RouteMarkType.values()[pointType], intermediateIndex, isVisible, isMyPosition, isPassed, lat,
-         lon);
+    this(markId, title, subtitle, RouteMarkType.values()[pointType], intermediateIndex, isVisible, isMyPosition,
+         isPassed, lat, lon);
   }
 
-  public RouteMarkData(@Nullable String title, @Nullable String subtitle, RouteMarkType pointType,
+  public RouteMarkData(long markId, @Nullable String title, @Nullable String subtitle, RouteMarkType pointType,
                        int intermediateIndex, boolean isVisible, boolean isMyPosition, boolean isPassed, double lat,
                        double lon)
   {
+    mMarkId = markId;
     mTitle = title;
     mSubtitle = subtitle;
     mPointType = pointType;

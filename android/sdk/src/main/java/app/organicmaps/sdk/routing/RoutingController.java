@@ -59,7 +59,7 @@ public class RoutingController
     APPEND
   }
 
-  private record PendingPoiPick(@NonNull RouteMarkType pointType, @NonNull PoiPickMode mode, int replaceStopIndex)
+  private record PendingPoiPick(@NonNull RouteMarkType pointType, @NonNull PoiPickMode mode, long replaceMarkId)
   {
     private boolean isReplacement()
     {
@@ -104,6 +104,7 @@ public class RoutingController
     default void onPoiPickCompleted() {}
     default void onResetToPlanningState() {}
     default void onBuiltRoute() {}
+    default void onRouteReadyToAutoStart() {}
     default void onDrivingOptionsWarning() {}
 
     default void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps) {}
@@ -168,6 +169,7 @@ public class RoutingController
   private TransitRouteInfo mCachedTransitRouteInfo;
 
   private boolean mRouteSaved;
+  private boolean mStartNavigationAfterBuild;
 
   @SuppressWarnings("FieldCanBeLocal")
   private final RoutingListener mRoutingListener = new RoutingListener() {
@@ -183,8 +185,12 @@ public class RoutingController
       final boolean built = mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS;
       if (built)
         onBuiltRoute();
-      else if (mLastResultCode == ResultCodes.CANCELLED)
-        onRouteCancelled();
+      else if (resultCode != ResultCodes.NEED_MORE_MAPS || !isBuilt())
+      {
+        mStartNavigationAfterBuild = false;
+        if (resultCode == ResultCodes.CANCELLED)
+          onRouteCancelled();
+      }
 
       // The core follows a track once a pending Start's approach is ready. Navigation observers must see it even
       // while the host is stopped; the host presents it in restore().
@@ -274,15 +280,25 @@ public class RoutingController
 
   private void processRoutingEvent()
   {
-    if (!mContainsCachedResult || mContainer == null || mHasContainerSavedState)
+    final Container container = mContainer;
+    if (!mContainsCachedResult || container == null || mHasContainerSavedState)
       return;
 
     mContainsCachedResult = false;
 
+    // A maps advisory can supersede the successful result while the host is detached.
+    if (mStartNavigationAfterBuild && isBuilt())
+    {
+      mStartNavigationAfterBuild = false;
+      container.onRouteReadyToAutoStart();
+      if (mContainer != container)
+        return;
+    }
+
     if (mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS)
     {
       if (mLastResultCode == ResultCodes.HAS_WARNINGS)
-        mContainer.onDrivingOptionsWarning();
+        container.onDrivingOptionsWarning();
       updatePlan();
       return;
     }
@@ -292,6 +308,9 @@ public class RoutingController
       updatePlan();
       return;
     }
+
+    if (mLastResultCode == ResultCodes.NEED_MORE_MAPS && isBuilt() && isNavigating())
+      return;
 
     // NEED_MORE_MAPS comes after a found route when the missing maps may give a better one, or instead of it.
     if (mLastResultCode != ResultCodes.NEED_MORE_MAPS || !isBuilt())
@@ -309,7 +328,9 @@ public class RoutingController
 
   private boolean isDrivingOptionsBuildError()
   {
-    return mLastResultCode != ResultCodes.NEED_MORE_MAPS && RoutingOptions.hasAnyOptions(mLastRouterType);
+    if (mLastResultCode == ResultCodes.NO_POSITION || mLastResultCode == ResultCodes.NEED_MORE_MAPS)
+      return false;
+    return RoutingOptions.hasAnyOptions(mLastRouterType);
   }
 
   private void setState(State newState)
@@ -363,12 +384,8 @@ public class RoutingController
     mBuildState = newState;
 
     // Track previews have no route marks; disabling following would prevent Start.
-    if (mBuildState == BuildState.BUILT && !isFollowingTrack())
-    {
-      final MapObject startPoint = getStartPoint();
-      if (startPoint == null || !startPoint.isMyPosition())
-        Framework.nativeDisableFollowing();
-    }
+    if (mBuildState == BuildState.BUILT && !isFollowingTrack() && !isRouteStartMyPosition())
+      Framework.nativeDisableFollowing();
 
     if (mContainer != null)
       mContainer.updateMenu();
@@ -492,20 +509,27 @@ public class RoutingController
   @VisibleForTesting
   void build()
   {
-    mContainsCachedResult = false;
     Logger.d(TAG, "build");
+    beginBuild(false);
+    Framework.nativeBuildRoute();
+    if (isBuilding() && mContainer != null)
+      mContainer.updateMenu();
+  }
+
+  private void beginBuild(boolean startNavigation)
+  {
+    mStartNavigationAfterBuild = startNavigation;
+    mContainsCachedResult = false;
     mLastBuildProgress = 0;
     mRouteSaved = false;
+    // This build uses the current settings and route marks, so it consumes any deferred options change.
+    mPendingOptionsRebuild = false;
 
     setBuildState(BuildState.BUILDING);
     if (mContainer != null)
       mContainer.onStartRouteBuilding();
 
     updatePlan();
-
-    // This build uses the current settings and route marks, so it consumes any deferred options change.
-    mPendingOptionsRebuild = false;
-    Framework.nativeBuildRoute();
   }
 
   /**
@@ -613,6 +637,7 @@ public class RoutingController
     checkMapsReady();
     if (isFollowingTrack())
       return;
+    mStartNavigationAfterBuild = false;
     mContainsCachedResult = false;
     setState(State.PREPARE);
     setBuildState(BuildState.NONE);
@@ -664,6 +689,30 @@ public class RoutingController
   }
 
   /**
+   * Prepares the host for the parsed request. Core replaces the itinerary and may report
+   * a validation error before the build call returns. Only enable stop callbacks
+   * with explicit approval for the current request's recipients.
+   */
+  public void prepareApiRoute(@NonNull Router routerType, boolean startNavigation, boolean allowStopCallbacks)
+  {
+    checkMapsReady();
+    // The native API request replaces the marks and retires the previous recovery together.
+    cancel(false /* deleteSavedRoute */, false /* closeNativeRoute */);
+    setState(State.PREPARE);
+
+    mLastRouterType = routerType;
+    showRoutePlan();
+    beginBuild(startNavigation);
+    Framework.nativeExecuteRouteApiRequest(allowStopCallbacks);
+
+    if (isPlanning() && mContainer != null)
+    {
+      mContainer.updateMenu();
+      mContainer.onPlanningStarted();
+    }
+  }
+
+  /**
    * Starts following a successfully built planned route; otherwise does nothing.
    * A track approach refresh keeps the plan open until the core enters following.
    * Requires a created map engine ({@link app.organicmaps.sdk.Map#isEngineCreated()}). The host supplies location
@@ -672,11 +721,10 @@ public class RoutingController
   public void start()
   {
     // Phone and car actions can outlive the built route they were created for.
-    if (!isPlanning() || !isBuilt())
+    if (!canStartNavigation())
       return;
     Logger.d(TAG, "start");
-    final boolean followsTrack = isFollowingTrack();
-    if (followsTrack)
+    if (isFollowingTrack())
     {
       if (!startFollowedTrack())
         return;
@@ -690,10 +738,13 @@ public class RoutingController
         return;
       }
     }
-
-    enterNavigation();
-    if (!followsTrack)
+    else
+    {
       Framework.nativeFollowRoute();
+      if (!isRoutingFollowing())
+        return;
+    }
+    enterNavigation();
   }
 
   @VisibleForTesting
@@ -706,6 +757,12 @@ public class RoutingController
   boolean isRoutingFollowing()
   {
     return Framework.nativeIsRoutingFollowing();
+  }
+
+  @VisibleForTesting
+  boolean isRouteStartMyPosition()
+  {
+    return Framework.nativeIsRouteStartMyPosition();
   }
 
   private void enterNavigation()
@@ -843,6 +900,7 @@ public class RoutingController
 
   private void resetForTrackBuild()
   {
+    mStartNavigationAfterBuild = false;
     mContainsCachedResult = false;
     mCachedRoutingInfo = null;
     mCachedTransitRouteInfo = null;
@@ -873,8 +931,12 @@ public class RoutingController
     final PendingPoiPick pick = requirePendingPoiPick();
     if (!pick.isReplacement())
       throw new IllegalStateException("A route point replacement was not requested");
-    replaceRoutePoint(pick.pointType(), mapObject, pick.replaceStopIndex());
-    finalizeStopChange();
+    final Pair<String, String> description = getDescriptionForPoint(mapObject);
+    if (Framework.nativeReplaceRoutePoint(pick.replaceMarkId(), description.first, description.second,
+                                          mapObject.isMyPosition(), mapObject.getLat(), mapObject.getLon()))
+      finalizeStopChange();
+    else
+      finalizePendingPoiPick();
   }
 
   /**
@@ -953,7 +1015,7 @@ public class RoutingController
   public void removeStop(@NonNull RouteMarkType type, int intermediateIndex)
   {
     checkMapsReady();
-    if (Framework.nativeGetRoutePoints().length == 1)
+    if (getRoutePoints().length == 1)
     {
       cancel();
       return;
@@ -968,19 +1030,27 @@ public class RoutingController
     resetPoiPickState();
   }
 
-  /**
-   * Rebuilds the existing route points and opens planning in the attached container.
-   */
-  public void launchPlanning()
+  /** A snapshot in display order. A mark keeps its ID when optimization changes its index. */
+  @NonNull
+  public RouteMarkData[] getRoutePoints()
+  {
+    return Framework.nativeGetRoutePoints();
+  }
+
+  /** Identifies the displayed itinerary across delayed edits, including replacement by an identical link. */
+  public long getRouteRevision()
+  {
+    return Framework.nativeGetRouteRevision();
+  }
+
+  /** Applies the new order only to the itinerary from which the rows were read. */
+  public boolean reorderRoutePoints(long revision, @NonNull int[] order)
   {
     checkMapsReady();
+    if (!isPlanning() || !Framework.nativeReorderRoutePoints(revision, order))
+      return false;
     build();
-    setState(State.PREPARE);
-    showRoutePlan();
-    if (mContainer != null)
-      mContainer.updateMenu();
-    if (mContainer != null)
-      mContainer.onResetToPlanningState();
+    return true;
   }
 
   /**
@@ -1086,13 +1156,14 @@ public class RoutingController
     updateProgress();
   }
 
-  private void cancelInternal(boolean deleteSavedRoute)
+  private void cancelInternal(boolean deleteSavedRoute, boolean closeNativeRoute)
   {
     mContainsCachedResult = false;
     Logger.d(TAG, "cancelInternal");
 
     resetPoiPickState();
     dropPendingTrackStart();
+    mStartNavigationAfterBuild = false;
 
     setBuildState(BuildState.NONE);
     setState(State.NONE);
@@ -1101,7 +1172,8 @@ public class RoutingController
     Framework.nativeRouteRemoveElevationActivePoint();
     if (deleteSavedRoute)
       Framework.nativeDeleteSavedRoutePoints();
-    Framework.nativeCloseRouting();
+    if (closeNativeRoute)
+      Framework.nativeCloseRouting();
   }
 
   /**
@@ -1120,11 +1192,16 @@ public class RoutingController
    */
   public boolean cancel(boolean deleteSavedRoute)
   {
+    return cancel(deleteSavedRoute, true /* closeNativeRoute */);
+  }
+
+  private boolean cancel(boolean deleteSavedRoute, boolean closeNativeRoute)
+  {
     if (isPlanning())
     {
       Logger.d(TAG, "cancel: planning");
 
-      cancelInternal(deleteSavedRoute);
+      cancelInternal(deleteSavedRoute, closeNativeRoute);
       cancelPlanning(true);
       return true;
     }
@@ -1133,7 +1210,7 @@ public class RoutingController
     {
       Logger.d(TAG, "cancel: navigating");
 
-      cancelInternal(deleteSavedRoute);
+      cancelInternal(deleteSavedRoute, closeNativeRoute);
       cancelNavigation(true);
       if (mContainer != null)
       {
@@ -1238,6 +1315,17 @@ public class RoutingController
     return mBuildState == BuildState.BUILT;
   }
 
+  public boolean canStartNavigation()
+  {
+    if (!isPlanning() || !isBuilt())
+      return false;
+    if (isFollowingTrack())
+      return true;
+    if (mLastRouterType == Router.Transit || mLastRouterType == Router.Ruler)
+      return false;
+    return isRouteStartMyPosition() && !Framework.nativeIsRouteFinished();
+  }
+
   /**
    * Arms a map pick for a start or finish point role.
    */
@@ -1249,11 +1337,11 @@ public class RoutingController
   }
 
   /**
-   * Arms replacement of an existing point; intermediate indexes are zero-based.
+   * Keep the selected mark through stop optimization while search is open.
    */
-  public void waitForPoiReplacement(@NonNull RouteMarkType pointType, int index)
+  public void waitForPoiReplacement(@NonNull RouteMarkData point)
   {
-    armPoiPick(pointType, PoiPickMode.REPLACE, index);
+    armPoiPick(point.mPointType, PoiPickMode.REPLACE, point.mMarkId);
   }
 
   /**
@@ -1266,9 +1354,9 @@ public class RoutingController
     armPoiPick(RouteMarkType.Intermediate, PoiPickMode.APPEND, -1);
   }
 
-  private void armPoiPick(@NonNull RouteMarkType pointType, @NonNull PoiPickMode mode, int replaceStopIndex)
+  private void armPoiPick(@NonNull RouteMarkType pointType, @NonNull PoiPickMode mode, long replaceMarkId)
   {
-    mPendingPoiPick = new PendingPoiPick(pointType, mode, replaceStopIndex);
+    mPendingPoiPick = new PendingPoiPick(pointType, mode, replaceMarkId);
     mCanPickMyPosition = null;
   }
 
@@ -1320,15 +1408,14 @@ public class RoutingController
     return mPendingPoiPick;
   }
 
-  // SET and REPLACE overwrite their target slot, so a my-position point there is replaced rather than
-  // duplicated. APPEND preserves the current finish as a stop and therefore replaces no existing point.
   private static boolean isReplacedByPick(@NonNull RouteMarkData point, @NonNull PendingPoiPick pick)
   {
-    if (point.mPointType != pick.pointType())
-      return false;
-    if (pick.pointType() != RouteMarkType.Intermediate)
-      return true;
-    return pick.isReplacement() && point.mIntermediateIndex == pick.replaceStopIndex();
+    return switch (pick.mode())
+    {
+      case REPLACE -> point.mMarkId == pick.replaceMarkId();
+      case SET -> point.mPointType == pick.pointType();
+      case APPEND -> false;
+    };
   }
 
   // The core keeps a single my-position mark, so adding it to a second slot pulls it out of the one it
@@ -1375,7 +1462,7 @@ public class RoutingController
   @Nullable
   private MapObject getStartOrEndPointByType(@NonNull RouteMarkType type)
   {
-    RouteMarkData[] points = Framework.nativeGetRoutePoints();
+    RouteMarkData[] points = getRoutePoints();
     int size = points.length;
 
     if (size == 0)
@@ -1451,49 +1538,12 @@ public class RoutingController
    *
    * @return {@code true} if the point was set.
    */
-  @SuppressWarnings("Duplicates")
   public boolean setStartPoint(@Nullable MapObject point)
   {
     checkMapsReady();
-    final boolean result = setStartPointInternal(point);
+    final boolean result = setEndpoint(RouteMarkType.Start, point);
     finalizePendingPoiPick();
     return result;
-  }
-
-  private boolean setStartPointInternal(@Nullable MapObject point)
-  {
-    Logger.d(TAG, "setStartPoint");
-    if (point != null && isFollowingTrack())
-    {
-      // Route marks belong to a new road plan, which closes the track session first.
-      prepare(point, null /* endPoint */);
-      return true;
-    }
-    MapObject startPoint = getStartPoint();
-    MapObject endPoint = getEndPoint();
-    boolean isSamePoint = MapObject.same(startPoint, point);
-    if (isSamePoint)
-    {
-      Logger.d(TAG, "setStartPoint: skip the same starting point");
-      return false;
-    }
-
-    if (point != null && point.sameAs(endPoint))
-    {
-      if (startPoint == null)
-      {
-        Logger.d(TAG, "setStartPoint: skip because starting point is empty");
-        return false;
-      }
-
-      Logger.d(TAG, "setStartPoint: swap with end point");
-      endPoint = startPoint;
-    }
-
-    startPoint = point;
-    setPointsInternal(startPoint, endPoint);
-    checkAndBuildRoute();
-    return true;
   }
 
   /**
@@ -1505,50 +1555,43 @@ public class RoutingController
    *
    * @return {@code true} if the point was set.
    */
-  @SuppressWarnings("Duplicates")
   public boolean setEndPoint(@Nullable MapObject point)
   {
     checkMapsReady();
-    final boolean result = setEndPointInternal(point);
+    final boolean result = setEndpoint(RouteMarkType.Finish, point);
     finalizePendingPoiPick();
     return result;
   }
 
-  private boolean setEndPointInternal(@Nullable MapObject point)
+  private boolean setEndpoint(@NonNull RouteMarkType type, @Nullable MapObject point)
   {
-    Logger.d(TAG, "setEndPoint");
-    if (point != null && isFollowingTrack())
+    if (point == null)
+      return false;
+    if (isFollowingTrack())
     {
-      // Route marks belong to a new road plan, starting at the current position when available.
-      prepare(mLocationHelper.getMyPosition(), point);
+      // A new road endpoint replaces the captured track plan.
+      if (type == RouteMarkType.Start)
+        prepare(point, null);
+      else
+        prepare(mLocationHelper.getMyPosition(), point);
       return true;
     }
-    MapObject startPoint = getStartPoint();
-    MapObject endPoint = getEndPoint();
-    boolean isSamePoint = MapObject.same(endPoint, point);
-    if (isSamePoint)
+    final MapObject current = type == RouteMarkType.Start ? getStartPoint() : getEndPoint();
+    if (MapObject.same(current, point))
       return false;
-
-    if (point != null && point.sameAs(startPoint))
+    final MapObject opposite = type == RouteMarkType.Start ? getEndPoint() : getStartPoint();
+    if (point.sameAs(opposite))
     {
-      if (endPoint == null)
+      if (current == null)
         return false;
-
-      startPoint = endPoint;
+      swapPoints();
+      return true;
     }
-
-    endPoint = point;
-    setPointsInternal(startPoint, endPoint);
+    addRoutePoint(type, point);
+    if (mContainer != null)
+      mContainer.updateMenu();
     checkAndBuildRoute();
     return true;
-  }
-
-  private static void replaceRoutePoint(@NonNull RouteMarkType type, @NonNull MapObject point, int replaceStopIndex)
-  {
-    Pair<String, String> description = getDescriptionForPoint(point);
-    Framework.nativeReplaceRoutePoint(description.first /* title */, description.second /* subtitle */, type,
-                                      replaceStopIndex /* intermediateIndex */, point.isMyPosition(), point.getLat(),
-                                      point.getLon());
   }
 
   private static boolean addRoutePoint(@NonNull RouteMarkType type, @NonNull MapObject point)
@@ -1570,7 +1613,7 @@ public class RoutingController
   private static Pair<String, String> getDescriptionForPoint(@NonNull MapObject point)
   {
     String title, subtitle = "";
-    if (!TextUtils.isEmpty(point.getTitle()))
+    if (point.isMyPosition() || !TextUtils.isEmpty(point.getTitle()))
     {
       title = point.getTitle();
       subtitle = point.getSubtitle();
@@ -1601,13 +1644,17 @@ public class RoutingController
     checkMapsReady();
     Logger.d(TAG, "swapPoints");
 
-    MapObject startPoint = getStartPoint();
-    MapObject endPoint = getEndPoint();
-    MapObject point = startPoint;
-    startPoint = endPoint;
-    endPoint = point;
-
-    setPointsInternal(startPoint, endPoint);
+    final int count = getRoutePoints().length;
+    if (count < 2)
+      return;
+    // Keep stops in order and preserve metadata owned by the core when exchanging endpoints.
+    final int[] order = new int[count];
+    order[0] = count - 1;
+    for (int i = 1; i < count - 1; ++i)
+      order[i] = i;
+    order[count - 1] = 0;
+    if (!Framework.nativeReorderRoutePoints(getRouteRevision(), order))
+      return;
     checkAndBuildRoute();
     if (mContainer != null)
       mContainer.updateMenu();

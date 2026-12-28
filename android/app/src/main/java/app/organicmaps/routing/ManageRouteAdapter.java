@@ -22,11 +22,13 @@ import app.organicmaps.util.ThemeUtils;
 import app.organicmaps.util.UiUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 {
   private final Context mContext;
   private final ArrayList<RouteMarkData> mRoutePoints;
+  private List<RouteMarkData> mOriginalOrder;
   private final ManageRouteListener mManageRouteListener;
   private boolean mTrackRoute;
   private static final int TYPE_POINT = 0;
@@ -38,7 +40,6 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     void onAddStopButtonClicked();
     void onRoutePointClicked(int position);
     void onPartialSlotClicked(@NonNull RouteMarkType type);
-    void onPartialSlotReplaceClicked(@NonNull RouteMarkType realType);
   }
 
   private boolean isPartial()
@@ -60,7 +61,8 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
   public ManageRouteAdapter(Context context, RouteMarkData[] routeMarkData, ManageRouteListener listener)
   {
     mContext = context;
-    mRoutePoints = new ArrayList<>(Arrays.asList(routeMarkData));
+    mOriginalOrder = Arrays.asList(routeMarkData);
+    mRoutePoints = new ArrayList<>(mOriginalOrder);
     mManageRouteListener = listener;
   }
 
@@ -121,16 +123,7 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     default: iconId = R.drawable.warning_icon; break;
     }
     pointHolder.mImageViewIcon.setImageDrawable(AppCompatResources.getDrawable(mContext, iconId));
-    String title;
-    if (mRoutePoints.get(position).mIsMyPosition)
-    {
-      title = mContext.getString(app.organicmaps.sdk.R.string.core_my_position);
-    }
-    else
-    {
-      title = mRoutePoints.get(position).mTitle;
-    }
-    pointHolder.mTextViewTitle.setText(title);
+    pointHolder.mTextViewTitle.setText(RoutePointLabels.routePointTitle(mContext, mRoutePoints.get(position)));
     pointHolder.mTextViewTitle.setTextColor(ThemeUtils.getColor(mContext, android.R.attr.textColorPrimary));
     UiUtils.showIf(!mTrackRoute, pointHolder.mImageViewDrag, pointHolder.mImageViewDelete);
     pointHolder.itemView.setOnClickListener(v -> {
@@ -165,8 +158,7 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
     else
     {
-      final RouteMarkData point = mRoutePoints.get(0);
-      title = point.mIsMyPosition ? mContext.getString(app.organicmaps.sdk.R.string.core_my_position) : point.mTitle;
+      title = RoutePointLabels.routePointTitle(mContext, mRoutePoints.get(0));
     }
     pointHolder.mTextViewTitle.setText(title);
     final int titleColorAttr = isPlaceholder ? android.R.attr.textColorSecondary : android.R.attr.textColorPrimary;
@@ -182,8 +174,8 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
     else
     {
-      final RouteMarkType realType = mRoutePoints.get(0).mPointType;
-      pointHolder.itemView.setOnClickListener(v -> mManageRouteListener.onPartialSlotReplaceClicked(realType));
+      pointHolder.itemView.setOnClickListener(
+          v -> mManageRouteListener.onRoutePointClicked(pointHolder.getBindingAdapterPosition()));
     }
   }
 
@@ -227,6 +219,18 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     return mRoutePoints;
   }
 
+  @Nullable
+  int[] getRoutePointPermutation()
+  {
+    if (mRoutePoints.equals(mOriginalOrder))
+      return null;
+
+    final int[] order = new int[mRoutePoints.size()];
+    for (int i = 0; i < order.length; ++i)
+      order[i] = mOriginalOrder.indexOf(mRoutePoints.get(i));
+    return order;
+  }
+
   @NonNull
   public RouteMarkData getRoutePointAt(int position)
   {
@@ -237,14 +241,16 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
   public void setRoutePoints(@NonNull RouteMarkData[] routePoints)
   {
     mTrackRoute = false;
+    mOriginalOrder = Arrays.asList(routePoints);
     mRoutePoints.clear();
-    mRoutePoints.addAll(Arrays.asList(routePoints));
+    mRoutePoints.addAll(mOriginalOrder);
     notifyDataSetChanged();
   }
 
   public void setTrackPoints(@NonNull FollowedTrackInfo track)
   {
     mTrackRoute = true;
+    mOriginalOrder = List.of();
     mRoutePoints.clear();
     mRoutePoints.add(trackRow(null, RouteMarkType.Start, true));
     final String trackName = track.getName();
@@ -258,7 +264,7 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
   @NonNull
   private static RouteMarkData trackRow(@Nullable String title, @NonNull RouteMarkType type, boolean isMyPosition)
   {
-    return new RouteMarkData(title, null, type, 0, true, isMyPosition, false, 0, 0);
+    return new RouteMarkData(-1, title, null, type, 0, true, isMyPosition, false, 0, 0);
   }
 
   static class ManageRouteViewHolder extends RecyclerView.ViewHolder
