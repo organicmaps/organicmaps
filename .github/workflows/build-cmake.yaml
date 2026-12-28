@@ -222,11 +222,10 @@ jobs:
         uses: hendrikmuhs/ccache-action@v1.2.24
         with:
           key: ${{ github.workflow }}-${{ matrix.environment.os }}-${{ matrix.environment.cc }}-${{ matrix.environment.unity }}-${{ matrix.cmake-build-type }}
-          # No Unity compiles every TU separately, so its cache needs more room
-          # than the 500M default (max-size is a ceiling, not a reservation).
-          max-size: ${{ matrix.environment.unity == 'OFF' && '2G' || '1G' }}
-          # Restore-only on PRs: master populates the shared cache, PRs read it.
-          # Avoids overflowing the 10GB repo limit, which evicts master's caches.
+          # Old and new CMake archives coexist until pruning. Leave room for Gradle and Xcode.
+          # No Unity compiles each file separately and needs more space.
+          max-size: ${{ matrix.environment.unity == 'OFF' && '1G' || '500M' }}
+          evict-old-files: 2d
           save: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Configure cmake
@@ -340,6 +339,33 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+
+  prune-ccache:
+    # ccache-action uploads in a post step even when tests fail. Restore uses only the newest
+    # timestamped archive for each configuration and cache version.
+    needs: build
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Remove superseded CMake compiler caches
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          gh cache list --ref "$GITHUB_REF" --key ccache-CMake- --sort created_at --limit 100 \
+            --json id,key,version |
+            jq -r '
+              map(. + (.key | capture("^(?<config>ccache-CMake-.+)-" +
+                "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$"))) |
+              group_by(.config, .version)[] | sort_by(.key, .id) | .[:-1][].id
+            ' |
+            while read -r id; do
+              gh cache delete "$id" || echo "::warning::Could not delete ccache entry $id"
+            done
 
   without-sandbox:
     name: Linux without optional sandbox dependencies
