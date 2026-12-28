@@ -87,7 +87,7 @@ public class AdvancedTimetableFragmentTest
     @Implementation
     protected static boolean nativeIsTimetableStringValid(String hours)
     {
-      return HOURS.equals(hours) || DRAFT.equals(hours) || hours.startsWith("09:");
+      return hours.isEmpty() || HOURS.equals(hours) || DRAFT.equals(hours) || hours.startsWith("09:");
     }
   }
 
@@ -147,6 +147,23 @@ public class AdvancedTimetableFragmentTest
       fragment.onBackPressed();
       fragment.getChildFragmentManager().executePendingTransactions();
       assertTrue(save.isEnabled());
+    }
+  }
+
+  @Test
+  public void clearingHoursRemovesTheOpeningHoursTag()
+  {
+    try (var host = Robolectric.buildActivity(AppCompatActivity.class).setup(); var editor = mockStatic(Editor.class))
+    {
+      final var activity = host.get();
+      final var fragment = openEditor(activity, editor, HOURS);
+      editTimetable(fragment);
+      ((EditText) activity.findViewById(R.id.et__timetable)).getText().clear();
+      final View save = activity.findViewById(R.id.save);
+      assertTrue(save.isEnabled());
+      save.performClick();
+      fragment.getChildFragmentManager().executePendingTransactions();
+      editor.verify(() -> Editor.nativeSetOpeningHours(""));
     }
   }
 
