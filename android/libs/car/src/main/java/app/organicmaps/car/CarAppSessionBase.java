@@ -19,6 +19,7 @@ import app.organicmaps.car.screens.PlaceScreen;
 import app.organicmaps.car.screens.download.DownloadMapsScreen;
 import app.organicmaps.car.screens.download.DownloadMapsScreenBuilder;
 import app.organicmaps.car.screens.download.DownloaderHelpers;
+import app.organicmaps.car.util.CarPreferences;
 import app.organicmaps.car.util.IntentUtils;
 import app.organicmaps.car.util.ThemeUtils;
 import app.organicmaps.car.util.UserActionRequired;
@@ -132,6 +133,7 @@ public abstract class CarAppSessionBase
   {
     setViewportObservationEnabled(false);
     RoutingController.get().removeNavigationStateListener(mNavigationStateListener);
+    CarPreferences.onSessionEnded(getCarContext());
   }
 
   @CallSuper
@@ -157,7 +159,8 @@ public abstract class CarAppSessionBase
 
     // Build the stack for the current display owner before a request can switch it to the car.
     final Screen screen = prepareScreens();
-    enqueueIntent(intent);
+    if (!CarPreferences.isRepeatedRequest(getCarContext(), intent))
+      enqueueIntent(intent);
     return screen;
   }
 
@@ -165,6 +168,9 @@ public abstract class CarAppSessionBase
   public final void onNewIntent(@NonNull Intent intent)
   {
     Logger.d(TAG, intent.toString());
+    // A new request for the same destination must survive a restart while it waits for setup.
+    if (CarPreferences.isRepeatedRequest(getCarContext(), intent))
+      CarPreferences.recordRequest(getCarContext(), null);
     enqueueIntent(intent);
   }
 
@@ -411,6 +417,9 @@ public abstract class CarAppSessionBase
       if (IntentUtils.requiresCarDisplay(intent) && !isCarDisplayReady())
         return;
       mPendingIntents.remove();
+      // Only the latest receipt can be replayed by the host after a process restart.
+      if (mPendingIntents.isEmpty())
+        CarPreferences.recordRequest(getCarContext(), intent);
       IntentUtils.processIntent(getCarContext(), mOrganicMapsContext, mSurfaceRenderer, intent);
     }
   }
