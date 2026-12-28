@@ -14,7 +14,7 @@ import androidx.car.app.testing.TestCarContext
 import androidx.lifecycle.Lifecycle
 import app.organicmaps.car.screens.NavigationStartFailureTest
 import app.organicmaps.sdk.OrganicMaps
-import app.organicmaps.sdk.util.concurrency.ThreadPool
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -29,9 +29,9 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class, shadows = [NavigationStartFailureTest.ShadowOrganicMaps::class])
 class RequestPermissionsScreenWithNotificationTest {
     @Test
-    fun grantedPermissionReportsOnceTheScreenLeftTheStack() {
+    fun preciseGrantCompletesOnlyWhileStartedAndAfterTheScreenLeavesTheStack() {
         val application = RuntimeEnvironment.getApplication()
-        shadowOf(application).grantPermissions(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION, POST_NOTIFICATIONS)
+        shadowOf(application).grantPermissions(ACCESS_COARSE_LOCATION, POST_NOTIFICATIONS)
         val context = TestCarContext.createCarContext(application)
         context.overrideCarService(AppManager::class.java, mock(AppManager::class.java))
         context.lifecycleOwner.mRegistry.currentState = Lifecycle.State.RESUMED
@@ -50,11 +50,17 @@ class RequestPermissionsScreenWithNotificationTest {
             assertFalse(screens.screenStack.contains(request))
         }
         screens.push(request)
+        val looper = shadowOf(Looper.getMainLooper())
+        looper.idleFor(Duration.ofSeconds(1))
         assertEquals(0, calls)
 
-        // The permission is polled on the worker thread and reported on the main one.
-        ThreadPool.getWorker().submit(Runnable {}).get()
-        shadowOf(Looper.getMainLooper()).idle()
+        context.lifecycleOwner.mRegistry.currentState = Lifecycle.State.CREATED
+        shadowOf(application).grantPermissions(ACCESS_FINE_LOCATION)
+        looper.idleFor(Duration.ofSeconds(1))
+        assertEquals(0, calls)
+
+        context.lifecycleOwner.mRegistry.currentState = Lifecycle.State.RESUMED
+        looper.idle()
         assertEquals(1, calls)
     }
 }

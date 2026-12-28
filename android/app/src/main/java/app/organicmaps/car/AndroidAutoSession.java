@@ -97,7 +97,6 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     {
       setViewportObservationEnabled(true);
       mSurfaceRenderer.enable();
-      // A permission result can put an error above the placeholder during a handoff.
       final Screen placeholder = findScreenByMarker(MapPlaceholderScreen.MARKER);
       if (placeholder != null)
         placeholder.finish();

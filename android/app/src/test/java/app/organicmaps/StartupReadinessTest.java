@@ -16,6 +16,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.Manifest;
 import android.app.Application;
 import android.content.ComponentName;
 import android.content.Context;
@@ -23,6 +24,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Looper;
+import android.widget.TextView;
 import app.organicmaps.api.Const;
 import app.organicmaps.base.BaseMwmFragment;
 import app.organicmaps.base.BaseMwmFragmentActivity;
@@ -191,6 +193,17 @@ public class StartupReadinessTest
       assertEquals("android.content.pm.action.REQUEST_PERMISSIONS",
                    shadowOf(host.get()).getNextStartedActivity().getAction());
       assertNotNull(shadowOf(host.get()).getLastRequestedPermission());
+
+      shadowOf(host.get().getApplication()).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION);
+      host.start().resume();
+      assertFalse(host.get().isFinishing());
+      final TextView hint = host.get().findViewById(R.id.permission_hint);
+      assertEquals(host.get().getString(R.string.precise_location_is_disabled_long_text), hint.getText().toString());
+
+      host.pause();
+      shadowOf(host.get().getApplication()).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION);
+      host.resume();
+      assertTrue(host.get().isFinishing());
     }
   }
 
