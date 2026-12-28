@@ -1,7 +1,6 @@
 package app.organicmaps.car.util;
 
 import android.app.PendingIntent;
-import android.content.ComponentName;
 import android.content.Intent;
 import android.net.Uri;
 import androidx.annotation.NonNull;
@@ -59,6 +58,8 @@ public final class IntentUtils
     if (!Intent.ACTION_VIEW.equals(intent.getAction()))
       return false;
     final String scheme = uri.getScheme();
+    if (Const.API_SCHEME.equals(scheme))
+      return "search".equals(uri.getAuthority());
     return "geo".equals(scheme) || "geo.offline".equals(scheme);
   }
 
@@ -96,9 +97,9 @@ public final class IntentUtils
   @NonNull
   public static PendingIntent createSearchIntent(@NonNull CarContext context, @NonNull String query)
   {
-    final String uri = "geo:0,0?q=" + query.replace(" ", "+");
-    final ComponentName component = new ComponentName(context, CarAppServiceBase.getCarServiceClass());
-    final Intent intent = new Intent().setComponent(component).setData(Uri.parse(uri));
+    final Uri uri =
+        new Uri.Builder().scheme(Const.API_SCHEME).authority("search").appendQueryParameter("query", query).build();
+    final Intent intent = new Intent(Intent.ACTION_VIEW, uri, context, CarAppServiceBase.getCarServiceClass());
     return CarPendingIntent.getCarApp(context, 0, intent, 0);
   }
 
