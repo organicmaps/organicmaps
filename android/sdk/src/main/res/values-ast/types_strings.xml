@@ -23,6 +23,7 @@
     <string name="type.amenity.motorcycle_rental">Alquiler de motocicletes</string>
     <string name="type.amenity.casino">Casinu</string>
     <string name="type.amenity.charging_station">Estación de carga</string>
+    <string name="type.amenity.charging_station.no_motorcar">Estación de carga</string>
     <string name="type.amenity.cinema">Cine</string>
     <string name="type.amenity.studio">Estudiu</string>
     <string name="type.amenity.clinic">Clínica</string>

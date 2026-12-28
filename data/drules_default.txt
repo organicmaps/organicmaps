@@ -1013,6 +1013,22 @@ type amenity-charging_station-motorcar
   z20
     symbol name=charging-station-m priority=4270
     caption primary[height=11 color=#00444444/#00A6A6A6 dy=1 optional] priority=-5730
+type amenity-charging_station-no_motorcar
+  z16
+    symbol name=charging-station-m priority=3750 min_distance=10
+    caption primary[height=10 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6250
+  z17
+    symbol name=charging-station-m priority=3750
+    caption primary[height=10 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6250
+  z18
+    symbol name=charging-station-m priority=3750
+    caption primary[height=11 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6250
+  z19
+    symbol name=charging-station-m priority=3750
+    caption primary[height=11 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6250
+  z20
+    symbol name=charging-station-m priority=3750
+    caption primary[height=11 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6250
 type amenity-childcare
   z17
     symbol name=kindergarten-m priority=1600

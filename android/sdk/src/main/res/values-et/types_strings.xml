@@ -51,6 +51,7 @@
     <string name="type.amenity.charging_station">Laadimisjaam</string>
     <string name="type.amenity.charging_station.bicycle">Jalgratta laadimisjaam</string>
     <string name="type.amenity.charging_station.motorcar">Autode laadimisjaam</string>
+    <string name="type.amenity.charging_station.no_motorcar">Laadimisjaam</string>
     <string name="type.amenity.childcare">Lastehoid</string>
     <string name="type.amenity.cinema">Kino</string>
     <string name="type.amenity.studio">Stuudio</string>

@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Kargatzeko geltokia";
 "type.amenity.charging_station.bicycle" = "Bizikletak kargatzeko geltokia";
 "type.amenity.charging_station.motorcar" = "Autoak kargatzeko geltokia";
+"type.amenity.charging_station.no_motorcar" = "Kargatzeko geltokia";
 "type.amenity.childcare" = "Haurtzaindegia";
 "type.amenity.cinema" = "Filmak";
 "type.amenity.studio" = "Studio";

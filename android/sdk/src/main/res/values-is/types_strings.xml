@@ -51,6 +51,7 @@
     <string name="type.amenity.charging_station">Hleðslustöð</string>
     <string name="type.amenity.charging_station.bicycle">Hleðslustöð reiðhjóla</string>
     <string name="type.amenity.charging_station.motorcar">Hleðslustöð bifreiða</string>
+    <string name="type.amenity.charging_station.no_motorcar">Hleðslustöð</string>
     <string name="type.amenity.childcare">Smábarnagæsla</string>
     <string name="type.amenity.cinema">Kvikmyndahús</string>
     <string name="type.amenity.studio">Stúdíó</string>

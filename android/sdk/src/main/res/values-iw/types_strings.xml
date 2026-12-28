@@ -47,6 +47,7 @@
     <string name="type.amenity.charging_station">תחנת טעינה</string>
     <string name="type.amenity.charging_station.bicycle">תחנת טעינה לאופניים</string>
     <string name="type.amenity.charging_station.motorcar">תחנת טעינה למכוניות</string>
+    <string name="type.amenity.charging_station.no_motorcar">תחנת טעינה</string>
     <string name="type.amenity.childcare">גנון</string>
     <string name="type.amenity.cinema">קולנוע</string>
     <string name="type.leisure.bowling_alley">אולם כדורת</string>

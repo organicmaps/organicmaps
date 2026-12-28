@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Oplaaistasie";
 "type.amenity.charging_station.bicycle" = "Oplaaistasie vir fietse";
 "type.amenity.charging_station.motorcar" = "Oplaaistasie vir motorkarre";
+"type.amenity.charging_station.no_motorcar" = "Oplaaistasie";
 "type.amenity.childcare" = "Kleuterskool";
 "type.amenity.cinema" = "Bioskoop";
 "type.amenity.studio" = "Studio";

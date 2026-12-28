@@ -1015,6 +1015,50 @@ UNIT_CLASS_TEST(ProcessorTest, TestCategories)
   TEST(ResultsMatch("residential", {ExactMatch(wonderlandId, namedResidential)}), ());
 }
 
+UNIT_CLASS_TEST(ProcessorTest, CarChargingCategory)
+{
+  TestPOI generic({0, 0.01}, "", "en");
+  generic.SetTypes({{"amenity", "charging_station"}});
+
+  TestPOI car({0, 0.02}, "", "en");
+  car.SetTypes({{"amenity", "charging_station", "motorcar"}});
+
+  TestPOI bicycle({0, 0.03}, "", "en");
+  bicycle.SetTypes({{"amenity", "charging_station", "bicycle"}});
+
+  TestPOI shared({0, 0.04}, "", "en");
+  shared.SetTypes({{"amenity", "charging_station", "motorcar"}, {"amenity", "charging_station", "bicycle"}});
+
+  TestPOI nonCar({0, 0.05}, "", "en");
+  nonCar.SetTypes({{"amenity", "charging_station", "no_motorcar"}});
+
+  TestPOI cafe({0, 0.06}, "Car chargers", "en");
+  cafe.SetTypes({{"amenity", "cafe"}});
+
+  auto const countryId = BuildCountry("Wonderland", [&](TestMwmBuilder & builder)
+  {
+    for (auto const * poi : {&generic, &car, &bicycle, &shared, &nonCar, &cafe})
+      builder.Add(*poi);
+  });
+  SetViewport(m2::RectD(-0.5, -0.5, 0.5, 0.5));
+
+  Rules const carChargers = {ExactMatch(countryId, generic), ExactMatch(countryId, car), ExactMatch(countryId, shared)};
+  TEST(CategoryMatch("E-Ladestationen ", carChargers, "de"), ());
+  TEST(CategoryMatch("Cargadores de autos ", carChargers, "es-MX"), ());
+  TEST(CategoryMatch("Car Charger ", carChargers), ());
+  TEST(CategoryMatch("EV Charger ", carChargers), ());
+  TEST(CategoryMatch("Tesla ", {ExactMatch(countryId, car), ExactMatch(countryId, shared)}), ());
+
+  TEST(CategoryMatch("Car chargers ", carChargers, "en", Mode::Viewport), ());
+
+  Rules const all = {ExactMatch(countryId, generic), ExactMatch(countryId, car), ExactMatch(countryId, bicycle),
+                     ExactMatch(countryId, shared), ExactMatch(countryId, nonCar)};
+  TEST(CategoryMatch("charging station ", all), ());
+  TEST(CategoryMatch("충전 역 ", all, "ko"), ());
+  TEST(CategoryMatch("Polnilna postaja ", all, "sl"), ());
+  TEST(ResultsMatch("bicycle charging ", {ExactMatch(countryId, bicycle), ExactMatch(countryId, shared)}), ());
+}
+
 UNIT_CLASS_TEST(ProcessorTest, CategorySubtypes)
 {
   TestPOI clothes({0, 0.01}, "", "en");

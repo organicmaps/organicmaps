@@ -532,7 +532,7 @@ highway|path|expert
 *aerialway|goods
 leisure|nature_reserve
 *amenity|shelter|bomb_shelter
-mapswithme
+*amenity|charging_station|no_motorcar
 mapswithme
 mapswithme
 mapswithme

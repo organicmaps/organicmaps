@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Şarj İstasyonu";
 "type.amenity.charging_station.bicycle" = "Bisiklet Şarj İstasyonu";
 "type.amenity.charging_station.motorcar" = "Araç Şarj İstasyonu";
+"type.amenity.charging_station.no_motorcar" = "Şarj İstasyonu";
 "type.amenity.childcare" = "Kreş";
 "type.amenity.cinema" = "Sinema";
 "type.amenity.studio" = "Atölye";

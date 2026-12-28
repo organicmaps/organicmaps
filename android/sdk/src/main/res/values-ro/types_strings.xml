@@ -42,6 +42,7 @@
     <string name="type.amenity.charging_station">Stație încărcare</string>
     <string name="type.amenity.charging_station.bicycle">Stație de încărcare pentru biciclete</string>
     <string name="type.amenity.charging_station.motorcar">Stație de încărcare autoturisme</string>
+    <string name="type.amenity.charging_station.no_motorcar">Stație încărcare</string>
     <string name="type.amenity.childcare">Îngrijire copii</string>
     <string name="type.leisure.bowling_alley">Popicărie</string>
     <string name="type.amenity.clinic">Clinică</string>

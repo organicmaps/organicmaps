@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Estación de carga";
 "type.amenity.charging_station.bicycle" = "Bicycle Charging Station";
 "type.amenity.charging_station.motorcar" = "Car Charging Station";
+"type.amenity.charging_station.no_motorcar" = "Estación de carga";
 "type.amenity.childcare" = "Nursery";
 "type.amenity.cinema" = "Cine";
 "type.amenity.studio" = "Estudiu";

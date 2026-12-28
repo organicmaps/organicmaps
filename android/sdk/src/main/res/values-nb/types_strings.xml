@@ -40,6 +40,7 @@
     <string name="type.amenity.charging_station">Ladestasjon</string>
     <string name="type.amenity.charging_station.bicycle">Ladestasjon for sykkel</string>
     <string name="type.amenity.charging_station.motorcar">Ladestasjon for biler</string>
+    <string name="type.amenity.charging_station.no_motorcar">Ladestasjon</string>
     <string name="type.amenity.childcare">Daghjem</string>
     <string name="type.amenity.cinema">Kino</string>
     <string name="type.leisure.bowling_alley">Bowlinghall</string>

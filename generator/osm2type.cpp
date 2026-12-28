@@ -27,6 +27,7 @@
 #include <initializer_list>
 #include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ftype
@@ -796,6 +797,23 @@ string DeterminePathGrade(OsmElement * p)
   return {};
 }
 
+bool HasCarChargingSocket(OsmElement const & element)
+{
+  static constexpr std::string_view sockets[] = {
+      "socket:type1",       "socket:type1_cable", "socket:type1_combo", "socket:type2", "socket:type2_cable",
+      "socket:type2_combo", "socket:chademo",     "socket:nacs",        "socket:gb_ac", "socket:gb_dc"};
+  for (auto const & tag : element.Tags())
+  {
+    if (!base::IsExist(sockets, tag.m_key))
+      continue;
+
+    unsigned count;
+    if (tag.m_value == "yes" || (strings::to_uint(tag.m_value, count) && count > 0))
+      return true;
+  }
+  return false;
+}
+
 void PreprocessElement(OsmElement * p, CalculateOriginFnT const & calcOrg)
 {
   bool hasLayer = false;
@@ -810,6 +828,7 @@ void PreprocessElement(OsmElement * p, CalculateOriginFnT const & calcOrg)
   bool isFunicular = false;
 
   bool isCapital = false;
+  bool isChargingStation = false;
 
   bool isMultipolygon = false;
 
@@ -834,9 +853,15 @@ void PreprocessElement(OsmElement * p, CalculateOriginFnT const & calcOrg)
       {"station", "light_rail", [&isLightRail] { isLightRail = true; }},
 
       {"capital", "yes", [&isCapital] { isCapital = true; }},
+      {"amenity", "charging_station", [&isChargingStation] { isChargingStation = true; }},
 
       {"type", "multipolygon", [&isMultipolygon] { isMultipolygon = true; }},
   });
+
+  // Many bicycle chargers only offer domestic or e-bike sockets. Require evidence of a shared station.
+  if (isChargingStation && !p->HasTag("motorcar") && p->HasTag("bicycle") && !p->HasTag("bicycle", "no") &&
+      HasCarChargingSocket(*p))
+    p->AddTag("motorcar", "yes");
 
   if (!hasLayer && layer)
     p->AddTag("layer", layer);

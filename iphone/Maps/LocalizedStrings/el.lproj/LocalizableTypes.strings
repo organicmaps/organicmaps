@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Σταθμός φόρτισης";
 "type.amenity.charging_station.bicycle" = "Σταθμός φόρτισης ποδηλάτων";
 "type.amenity.charging_station.motorcar" = "Σταθμός φόρτισης αυτοκινήτων";
+"type.amenity.charging_station.no_motorcar" = "Σταθμός φόρτισης";
 "type.amenity.childcare" = "Βρεφικός σταθμός";
 "type.amenity.cinema" = "Κινηματογράφος";
 "type.amenity.studio" = "Στούντιο";

@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Įkrovimo stotis";
 "type.amenity.charging_station.bicycle" = "Dviračių įkrovimo stotis";
 "type.amenity.charging_station.motorcar" = "Automobilių įkrovimo stotis";
+"type.amenity.charging_station.no_motorcar" = "Įkrovimo stotis";
 "type.amenity.childcare" = "Darželis";
 "type.amenity.cinema" = "Kino teatras";
 "type.amenity.studio" = "Studija";

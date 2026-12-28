@@ -2074,31 +2074,29 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_MilitaryDanger)
 
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_ChargingStation)
 {
-  {
-    Tags const tags = {
-        {"amenity", "charging_station"},
-        {"motorcar", "no"},
-    };
-
-    auto const params = GetFeatureBuilderParams(tags);
-
-    TEST_EQUAL(params.m_types.size(), 1, (params));
-    TEST(params.IsTypeExist(GetType({"amenity", "charging_station"})), (params));
-  }
-
-  {
-    Tags const tags = {
-        {"amenity", "charging_station"},
-        {"bicycle", "yes"},
-        {"motorcar", "yes"},
-    };
-
-    auto const params = GetFeatureBuilderParams(tags);
-
-    TEST_EQUAL(params.m_types.size(), 2, (params));
-    TEST(params.IsTypeExist(GetType({"amenity", "charging_station", "bicycle"})), (params));
-    TEST(params.IsTypeExist(GetType({"amenity", "charging_station", "motorcar"})), (params));
-  }
+  TestTypes({{"amenity", "charging_station"}}, {{"amenity", "charging_station"}});
+  TestTypes({{"amenity", "charging_station"}, {"motorcar", "no"}, {"bicycle", "no"}},
+            {{"amenity", "charging_station", "no_motorcar"}});
+  TestTypes({{"amenity", "charging_station"}, {"bicycle", "designated"}}, {{"amenity", "charging_station", "bicycle"}});
+  TestTypes({{"amenity", "charging_station"}, {"bicycle", "designated"}, {"socket:type2", "2"}},
+            {{"amenity", "charging_station", "bicycle"}, {"amenity", "charging_station", "motorcar"}});
+  TestTypes({{"amenity", "charging_station"}, {"bicycle", "yes"}}, {{"amenity", "charging_station", "bicycle"}});
+  TestTypes({{"amenity", "charging_station"},
+             {"bicycle", "yes"},
+             {"socket:bosch_3pin", "1"},
+             {"socket:type2", "no"},
+             {"socket:type2_combo", "0"},
+             {"socket:type2:output", "22 kW"}},
+            {{"amenity", "charging_station", "bicycle"}});
+  TestTypes({{"amenity", "charging_station"}, {"bicycle", "yes"}, {"socket:type2", "2"}},
+            {{"amenity", "charging_station", "bicycle"}, {"amenity", "charging_station", "motorcar"}});
+  TestTypes({{"amenity", "charging_station"}, {"bicycle", "yes"}, {"socket:chademo", "yes"}},
+            {{"amenity", "charging_station", "bicycle"}, {"amenity", "charging_station", "motorcar"}});
+  TestTypes({{"amenity", "charging_station"}, {"bicycle", "yes"}, {"motorcar", "yes"}},
+            {{"amenity", "charging_station", "bicycle"}, {"amenity", "charging_station", "motorcar"}});
+  TestTypes({{"amenity", "charging_station"}, {"bicycle", "yes"}, {"motorcar", "no"}, {"socket:type2", "2"}},
+            {{"amenity", "charging_station", "bicycle"}});
+  TestTypes({{"amenity", "charging_station"}, {"motorcar", "no"}}, {{"amenity", "charging_station", "no_motorcar"}});
 }
 
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_ShopCarRepair)

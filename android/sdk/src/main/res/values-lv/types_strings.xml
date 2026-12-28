@@ -24,6 +24,7 @@
     <string name="type.amenity.charging_station">Uzlādes stacija</string>
     <string name="type.amenity.charging_station.bicycle">Velosipēdu uzlāde</string>
     <string name="type.amenity.charging_station.motorcar">Auto uzlādes stacija</string>
+    <string name="type.amenity.charging_station.no_motorcar">Uzlādes stacija</string>
     <string name="type.amenity.cinema">Kinoteātris</string>
     <string name="type.amenity.clinic">Poliklīnika</string>
     <string name="type.amenity.college">Koledža</string>

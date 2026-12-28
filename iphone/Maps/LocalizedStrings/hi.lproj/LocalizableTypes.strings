@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "चार्जिंग स्टेशन";
 "type.amenity.charging_station.bicycle" = "Bicycle Charging Station";
 "type.amenity.charging_station.motorcar" = "Car Charging Station";
+"type.amenity.charging_station.no_motorcar" = "चार्जिंग स्टेशन";
 "type.amenity.childcare" = "शिशु देखभाल";
 "type.amenity.cinema" = "सिनेमा-घर";
 "type.amenity.studio" = "Studio";

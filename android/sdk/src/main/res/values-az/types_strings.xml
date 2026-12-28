@@ -49,6 +49,7 @@
     <string name="type.amenity.charging_station">Enerji stansiyası</string>
     <string name="type.amenity.charging_station.bicycle">Velosiped doldurma stansiyası</string>
     <string name="type.amenity.charging_station.motorcar">Avtomobilin Doldurma Stansiyası</string>
+    <string name="type.amenity.charging_station.no_motorcar">Enerji stansiyası</string>
     <string name="type.amenity.childcare">Uşaq bağçası</string>
     <string name="type.amenity.cinema">Kino</string>
     <string name="type.leisure.bowling_alley">Boulinq zalı</string>

@@ -46,6 +46,7 @@
     <string name="type.amenity.charging_station">Oplaaistasie</string>
     <string name="type.amenity.charging_station.bicycle">Oplaaistasie vir fietse</string>
     <string name="type.amenity.charging_station.motorcar">Oplaaistasie vir motorkarre</string>
+    <string name="type.amenity.charging_station.no_motorcar">Oplaaistasie</string>
     <string name="type.amenity.childcare">Kleuterskool</string>
     <string name="type.amenity.cinema">Bioskoop</string>
     <string name="type.leisure.bowling_alley">Kegelbalbaan</string>

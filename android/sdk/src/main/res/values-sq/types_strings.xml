@@ -51,6 +51,7 @@
     <string name="type.amenity.charging_station">Stacion karikimi</string>
     <string name="type.amenity.charging_station.bicycle">Karikim biçikletash</string>
     <string name="type.amenity.charging_station.motorcar">Karikim makinash</string>
+    <string name="type.amenity.charging_station.no_motorcar">Stacion karikimi</string>
     <string name="type.amenity.childcare">Çerdhe</string>
     <string name="type.amenity.cinema">Kinema</string>
     <string name="type.amenity.studio">Studio</string>

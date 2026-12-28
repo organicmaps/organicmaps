@@ -50,6 +50,7 @@
     <string name="type.amenity.charging_station">Пуњач за електрична возила</string>
     <string name="type.amenity.charging_station.bicycle">Станица за пуњење бицикала</string>
     <string name="type.amenity.charging_station.motorcar">Станица за пуњење аутомобила</string>
+    <string name="type.amenity.charging_station.no_motorcar">Пуњач за електрична возила</string>
     <string name="type.amenity.childcare">Вртић</string>
     <string name="type.amenity.cinema">Биоскоп</string>
     <string name="type.leisure.bowling_alley">Куглана</string>

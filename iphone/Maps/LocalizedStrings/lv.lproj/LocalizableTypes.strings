@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Uzlādes stacija";
 "type.amenity.charging_station.bicycle" = "Velosipēdu uzlāde";
 "type.amenity.charging_station.motorcar" = "Auto uzlādes stacija";
+"type.amenity.charging_station.no_motorcar" = "Uzlādes stacija";
 "type.amenity.childcare" = "Nursery";
 "type.amenity.cinema" = "Kinoteātris";
 "type.amenity.studio" = "Studio";

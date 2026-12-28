@@ -83,7 +83,7 @@ UNIT_TEST(Suggest_CategoryOrder)
       suggestions.push_back(result.GetString());
 
   // Ordering must precede the five-result limit so category traversal does not change the selected suggestions.
-  std::vector<std::string> const expected = {"Car Charger", "Car Dealership", "Car Parts", "Car Rental",
+  std::vector<std::string> const expected = {"Car chargers", "Car Dealership", "Car Parts", "Car Rental",
                                              "Car Repair Workshop"};
   TEST_EQUAL(suggestions, expected, ());
 }

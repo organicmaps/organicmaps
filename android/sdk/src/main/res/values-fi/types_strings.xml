@@ -46,6 +46,7 @@
     <string name="type.amenity.charging_station">Latausasema</string>
     <string name="type.amenity.charging_station.bicycle">Polkupyörän latausasema</string>
     <string name="type.amenity.charging_station.motorcar">Auton latausasema</string>
+    <string name="type.amenity.charging_station.no_motorcar">Latausasema</string>
     <string name="type.amenity.childcare">Päivähoito</string>
     <string name="type.amenity.cinema">Elokuvateatteri</string>
     <string name="type.amenity.studio">Studio</string>

@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "محطة شحن";
 "type.amenity.charging_station.bicycle" = "محطة شحن الدراجات";
 "type.amenity.charging_station.motorcar" = "محطة شحن السيارات";
+"type.amenity.charging_station.no_motorcar" = "محطة شحن";
 "type.amenity.childcare" = "حضانة";
 "type.amenity.cinema" = "سينما";
 "type.amenity.studio" = "استوديو";

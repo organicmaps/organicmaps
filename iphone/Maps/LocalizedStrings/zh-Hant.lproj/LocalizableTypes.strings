@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "充電站";
 "type.amenity.charging_station.bicycle" = "自行車充電站";
 "type.amenity.charging_station.motorcar" = "汽車充電站";
+"type.amenity.charging_station.no_motorcar" = "充電站";
 "type.amenity.childcare" = "保育";
 "type.amenity.cinema" = "電影院";
 "type.amenity.studio" = "錄音室";

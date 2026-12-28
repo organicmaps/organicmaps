@@ -51,6 +51,7 @@
     <string name="type.amenity.charging_station">ສະຖານີຊາດໄຟ</string>
     <string name="type.amenity.charging_station.bicycle">ສະຖານີຊາດໄຟລົດຖີບ</string>
     <string name="type.amenity.charging_station.motorcar">ສະຖານີຊາດໄຟລົດ</string>
+    <string name="type.amenity.charging_station.no_motorcar">ສະຖານີຊາດໄຟ</string>
     <string name="type.amenity.childcare">ບ່ອນລ້ຽງເດັກ</string>
     <string name="type.amenity.cinema">ໂຮງຮູບເງົາ</string>
     <string name="type.amenity.studio">ສະຕູດິໂອ</string>

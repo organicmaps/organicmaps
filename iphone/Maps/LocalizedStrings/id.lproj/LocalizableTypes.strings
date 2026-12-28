@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "Pusat Pengisian Daya";
 "type.amenity.charging_station.bicycle" = "Stasiun Pengisian Sepeda";
 "type.amenity.charging_station.motorcar" = "Stasiun Pengisian Mobil";
+"type.amenity.charging_station.no_motorcar" = "Pusat Pengisian Daya";
 "type.amenity.childcare" = "Penitipan Anak";
 "type.amenity.cinema" = "Bioskop";
 "type.amenity.studio" = "Studio";

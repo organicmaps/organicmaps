@@ -260,6 +260,55 @@ zh-Hans:加油站
 zh-Hant:加油站
 
 
+# First keyword should match [category_car_charging] definition in strings.txt!
+@category_car_charging
+en:3Car chargers
+ar:شواحن السيارات
+be:4Зарадкі для электрамабіляў
+bg:4Зарядни станции за автомобили
+ca:Carregadors de cotxes
+cs:Nabíječky aut
+cy:Gwefryddion ceir
+da:Billadestandere
+de:E-Ladestationen
+el:Φορτιστές αυτοκινήτων
+es:4Cargadores de coches
+es-MX:4Cargadores de autos
+et:Autode laadimisjaamad
+eu:Autoentzako kargagailuak
+fa:شارژ خودرو
+fi:Autojen latauspisteet
+fr:4Bornes de recharge auto
+he:עמדות טעינה לרכב
+hi:कार चार्जिंग स्टेशन
+hu:Autótöltők
+id:Pengisian mobil listrik
+it:4Ricarica auto
+ja:2EV充電スタンド
+ko:1전기차 충전소
+lt:Elektromobilių įkrovikliai
+lv:Auto uzlādes punkti
+mr:कार चार्जिंग केंद्रे
+nb:Elbilladere
+nl:4Autolaadpalen
+pl:Ładowarki do aut
+pt:4Carregadores de carros
+pt-BR:4Eletropostos
+ro:Încărcare auto
+ru:4Зарядки для электромобилей
+sk:Nabíjačky áut
+sl:Polnilnice za avtomobile
+sr:Пуњачи за аутомобиле
+sv:Billaddare
+sw:Vituo vya kuchaji magari
+th:จุดชาร์จรถยนต์
+tr:Araç şarj istasyonları
+uk:4Зарядки для авто
+vi:Trạm sạc ô tô
+zh-Hans:汽车充电桩
+zh-Hant:汽車充電站
+
+
 # First keyword should match [category_parking] definition in strings.txt!
 @category_parking
 en:4Parking
@@ -15193,7 +15242,7 @@ zh-Hant:獸醫
 en:Charger|Charging|2Charging station|Charging point|U+26A1|U+1F50C|U+1F50B
 ar:محطة شحن|شحن|شاحن
 be:4Зарадная станцыя|зарадка|электразарадка|зарадзіць
-bg:4Зарядна станция|зареждане
+bg:4Зарядна станция|Зарядни станции|зареждане
 ca:Punt de recàrrega
 cs:Nabíjecí stanice|nabíjení
 cy:Gwefrydd|Gwefru|2Gorsaf wefru|pwynt gwefru
@@ -15205,7 +15254,7 @@ et:4Laadimisjaam|Laadimispunkt|laadimine
 eu:Kargatzeko puntua
 fa:ایستگاه شارژ|شارژر
 fi:Latausasema|latauspiste|lataus
-fr:Borne de recharge|station de recharge
+fr:Borne de recharge|Bornes de recharge|station de recharge
 hi:4चार्जिंग स्टेशन
 hu:Töltőállomás|töltés
 id:Stasiun pengisian|pusat pengisian daya
@@ -15216,7 +15265,7 @@ lt:5Įkrovimo stotis|5Įkrovimas|5Įkroviklis
 lv:4Uzlādes stacija|uzlāde
 mr:चार्जिंग स्टेशन|चार्जिंग पॉईंट
 nb:Ladestasjon|lader|lading
-nl:Laadpaal|oplaadpunt|laadstation
+nl:Laadpaal|Laadpalen|oplaadpunt|laadstation
 pl:Stacja ładowania|punkt ładowania|ładowanie
 pt:Posto de carregamento|ponto de carregamento
 pt-BR:Eletroposto|estação de recarga|ponto de recarga
@@ -15233,8 +15282,7 @@ vi:Trạm sạc|điểm sạc
 zh-Hans:充电站|充电桩|充电
 zh-Hant:充電站|充電樁|充電
 
-amenity-charging_station|@charging_station
-th:สถานีชาร์จ
+amenity-charging_station|amenity-charging_station-no_motorcar|@charging_station
 
 amenity-charging_station-bicycle|@charging_station
 en:4Bicycle Charging|4Bike Charging
@@ -15281,48 +15329,66 @@ zh-Hans:自行车充电|自行车充电站
 zh-Hant:自行車充電|自行車充電站
 
 amenity-charging_station-motorcar|@charging_station
-en:2EV Charger|EV Charging|4Motorcar Charging|3Car Charger|Car Charging|3Tesla|Ionity|ChargePoint
-en-GB:2EV Charger|EV Charging|4Motorcar Charging|3Car Charger|Car Charging|3Tesla|Ionity|ChargePoint|Pod Point
+en:3Tesla|Ionity|ChargePoint
+en-GB:Pod Point
+be:MALANKA|МАЛАНКА|evika|эвіка
+de:enBW|allego
+es:Iberdrola|Endesa X|Repsol
+fr:TotalEnergies
+hu:MOL plugee|e-Mobi
+it:Enel X|BeCharge
+ja:テスラ
+ko:테슬라
+lv:e-mobi|ignitis ON
+pl:Greenway|Orlen Charge
+pt:Galp Electric
+sv:Circle K|Vattenfall InCharge
+tr:3Trugo|4TOGG Şarj|Eşarj|ZES
+zh-Hans:特斯拉
+zh-Hant:特斯拉
+
+amenity-charging_station|amenity-charging_station-motorcar|@category_car_charging
+en:2EV Charger|EV Charging|4Motorcar Charging|Car Charger|Car Charging
 ar:3شاحن سيارة|شحن سيارة كهربائية
-be:4Зарадка для электрамабіляў|4станцыя зарадкі электрамабіляў|MALANKA|МАЛАНКА|evika|эвіка
+be:Аўтазарадкі|Зарадка для электрамабіляў|4станцыя зарадкі электрамабіляў
 bg:зарядна станция за електромобили|зареждане на кола
 ca:carregador de cotxe|electrolinera
 cs:nabíječka pro elektromobily|3auto nabíječka
-cy:2Gwefrydd EV|gwefru EV|4gwefru ceir|3gwefrydd car|trydan|3Tesla|Ionity|ChargePoint
+cy:2Gwefrydd EV|gwefru EV|4gwefru ceir|3gwefrydd car|trydan
 da:Elbil opladning|billadestander
-de:4E-Ladestation|ladesäule|4auto laden|stromtankstelle|enBW|ionity|allego|kfz-Ladestation
+de:4E-Ladestation|4Ladesäule|4auto laden|stromtankstelle|kfz-Ladestation
 el:φόρτιση ηλεκτρικού αυτοκινήτου|φορτιστής αυτοκινήτου
-es:cargador de coche|electrolinera|Iberdrola|Endesa X|Repsol
+es:cargador de coche|electrolinera
 et:Elektriauto laadimine|autolaadija|autode laadimisjaam
 eu:auto elektrikoa kargatzea
 fa:ایستگاه شارژ خودرو|شارژر ماشین
 fi:Sähköauton lataus|auton latausasema
-fr:recharge voiture électrique|Ionity|TotalEnergies
+fr:recharge voiture électrique
 hi:3ईवी चार्जर|कार चार्जर
-hu:Elektromos autó töltő|autó töltő|MOL plugee|e-Mobi|elektromos töltőállomás
+hu:Elektromos autó töltő|autó töltő|elektromos töltőállomás
 id:cas mobil listrik|charger mobil
-it:ricarica auto elettrica|Enel X|BeCharge
-ja:自動車充電ステーション|EV充電スタンド|電気自動車 充電|テスラ
-ko:자동차 충전소|1전기차 충전소|EV 충전소|테슬라
+it:ricarica auto elettrica
+ja:自動車充電ステーション|電気自動車 充電
+ko:자동차 충전소|EV 충전소
 lt:5Elektromobilio įkroviklis|5automobilio įkrovimas|EV įkroviklis
-lv:Automobiļu uzlāde|mašīnu uzlāde|elektrouzlāde|e-mobi|ignitis ON
+lv:Automobiļu uzlāde|mašīnu uzlāde|elektrouzlāde
 mr:ईव्ही चार्जिंग स्टेशन|कार चार्जर
 nb:elbillader
-pl:ładowarka do samochodu|Greenway|Orlen Charge
-pt:carregador de carro|Galp Electric
+pl:ładowarka do samochodu
+pt:carregador de carro
 pt-BR:Eletroposto|carregador de carro
 ro:încărcare mașină electrică
-ru:4Автозарядка|зарядка для электромобиля|зарядить машину
+ru:4Автозарядка|автозарядки|зарядка для электромобиля|зарядить машину
 sk:nabíjačka na auto
 sl:4Polnilnica za avtomobile|EV polnilnica|polnjenje avta|električna polnilnica
 sr:4Пуњач за аутомобиле|punjač za automobile
-sv:laddstolpe|ladda bilen|Circle K|Vattenfall InCharge
+sv:laddstolpe|ladda bilen
 th:สถานีชาร์จรถยนต์|สถานีชาร์จรถไฟฟ้า|ที่ชาร์จรถไฟฟ้า|จุดชาร์จ EV
-tr:4Otomobil Şarj Cihazı|4Araba Şarj Cihazı|4Araç Şarj Cihazı|3Trugo|4TOGG Şarj|Eşarj|ZES
+tr:4Otomobil Şarj Cihazı|4Araba Şarj Cihazı|4Araç Şarj Cihazı
 uk:зарядка для електромобіля|зарядити авто
 vi:sạc xe điện
-zh-Hans:电动汽车充电站|特斯拉|汽车充电站
-zh-Hant:電動汽車充電站|特斯拉|汽車充電站
+zh-Hans:电动汽车充电站|汽车充电站
+zh-Hant:電動汽車充電站|汽車充電站
 
 amenity-childcare
 en:Nursery|4Child Care|childcare

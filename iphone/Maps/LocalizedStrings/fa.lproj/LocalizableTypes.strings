@@ -51,7 +51,8 @@
 "type.leisure.amusement_arcade" = "گذرگاه طاقدار";
 "type.amenity.charging_station" = "ایستگاه شارژ";
 "type.amenity.charging_station.bicycle" = "ایستگاه شارژ دوچرخه";
-"type.amenity.charging_station.motorcar" = "ایستگاه شارژ موتور";
+"type.amenity.charging_station.motorcar" = "ایستگاه شارژ خودرو";
+"type.amenity.charging_station.no_motorcar" = "ایستگاه شارژ";
 "type.amenity.childcare" = "شیرخوارگاه";
 "type.amenity.cinema" = "سرگرمی";
 "type.amenity.studio" = "Studio";

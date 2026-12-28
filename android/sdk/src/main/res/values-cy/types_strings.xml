@@ -51,6 +51,7 @@
     <string name="type.amenity.charging_station">Gorsaf Wefru</string>
     <string name="type.amenity.charging_station.bicycle">Gorsaf Wefru Beiciau</string>
     <string name="type.amenity.charging_station.motorcar">Gorsaf Wefru Ceir</string>
+    <string name="type.amenity.charging_station.no_motorcar">Gorsaf Wefru</string>
     <string name="type.amenity.childcare">Meithrinfa</string>
     <string name="type.amenity.cinema">Sinema</string>
     <string name="type.amenity.studio">Stiwdio</string>

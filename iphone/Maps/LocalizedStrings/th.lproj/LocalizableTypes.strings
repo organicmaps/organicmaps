@@ -52,6 +52,7 @@
 "type.amenity.charging_station" = "สถานีชาร์จ";
 "type.amenity.charging_station.bicycle" = "สถานีชาร์จจักรยาน";
 "type.amenity.charging_station.motorcar" = "สถานีชาร์จรถยนต์";
+"type.amenity.charging_station.no_motorcar" = "สถานีชาร์จ";
 "type.amenity.childcare" = "สถานรับเลี้ยงเด็ก";
 "type.amenity.cinema" = "โรงภาพยนตร์";
 "type.amenity.studio" = "Studio";

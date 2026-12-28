@@ -51,6 +51,7 @@
     <string name="type.amenity.charging_station">Estación de carga</string>
     <string name="type.amenity.charging_station.bicycle">Estación de carga de bicicletas</string>
     <string name="type.amenity.charging_station.motorcar">Estación de carga de automóbiles</string>
+    <string name="type.amenity.charging_station.no_motorcar">Estación de carga</string>
     <string name="type.amenity.childcare">Gardería</string>
     <string name="type.amenity.cinema">Cinema</string>
     <string name="type.amenity.studio">Estudio</string>

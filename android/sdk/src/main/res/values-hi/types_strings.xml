@@ -29,6 +29,7 @@
     <string name="type.amenity.car_wash">कार धुलाई</string>
     <string name="type.amenity.casino">कैसीनो</string>
     <string name="type.amenity.charging_station">चार्जिंग स्टेशन</string>
+    <string name="type.amenity.charging_station.no_motorcar">चार्जिंग स्टेशन</string>
     <string name="type.amenity.childcare">शिशु देखभाल</string>
     <string name="type.amenity.cinema">सिनेमा-घर</string>
     <string name="type.leisure.bowling_alley">बोलिंग ऐली</string>
