@@ -160,7 +160,6 @@ public:
   // When set to false (default), clients never get 3XX codes from servers, redirects are handled automatically.
   HttpClient & SetFollowRedirects(bool follow_redirects);
   HttpClient & SetRawHeader(std::string const & key, std::string const & value);
-  HttpClient & SetRawHeaders(Headers const & headers);
   // Maximum wait in seconds for a connection or for progress during a transfer.
   HttpClient & SetTimeout(double timeoutSec);
   HttpClient & SetProgressHandler(ProgressHandler handler);

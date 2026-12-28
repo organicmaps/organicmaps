@@ -14,8 +14,6 @@
 #define EXTENSION_TMP ".tmp"
 #define RAW_GEOM_FILE_EXTENSION ".rawgeom"
 #define OSM_DATA_FILE_EXTENSION ".osm"
-#define ARCHIVE_TRACKS_FILE_EXTENSION ".track"
-#define ARCHIVE_TRACKS_ZIPPED_FILE_EXTENSION ".track.zip"
 #define STATS_EXTENSION ".stats"
 
 #define NODES_FILE "nodes.dat"
