@@ -15,6 +15,8 @@
 
 namespace routing
 {
+RouteAdjustmentContextPtr MakeAdjustmentContext();
+
 template <typename Fn>
 auto RunOnGui(Fn && fn)
 {

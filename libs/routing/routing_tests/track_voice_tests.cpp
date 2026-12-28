@@ -487,7 +487,7 @@ UNIT_CLASS_TEST(TrackVoiceTest, LateRebuildPreservesRejoinOnlyDuringNavigation)
       TrackRouter router(VehicleType::Pedestrian, data);
       RoutesResult result;
       RouterDelegate delegate;
-      TEST_EQUAL(router.CalculateRoute(Checkpoints(Point(200, 240), Point(1000, 0)), m2::PointD::Zero(), true, false,
+      TEST_EQUAL(router.CalculateRoute(Checkpoints(Point(200, 240), Point(1000, 0)), m2::PointD::Zero(), nullptr, false,
                                        delegate, result),
                  RouterResultCode::NoError, ());
       Route incoming(result.GetActive());
@@ -908,7 +908,7 @@ UNIT_CLASS_TEST(TrackVoiceTest, WindingTrackRejoinBeforeLateRebuildKeepsProgress
     TrackRouter router(VehicleType::Pedestrian, data);
     RoutesResult result;
     RouterDelegate delegate;
-    TEST_EQUAL(router.CalculateRoute(Checkpoints(Point(-240, 400), Point(0, 1000)), m2::PointD::Zero(), true, false,
+    TEST_EQUAL(router.CalculateRoute(Checkpoints(Point(-240, 400), Point(0, 1000)), m2::PointD::Zero(), nullptr, false,
                                      delegate, result),
                RouterResultCode::NoError, ());
     m_session->SetState(SessionState::RouteRebuilding);

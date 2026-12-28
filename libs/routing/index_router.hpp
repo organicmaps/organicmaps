@@ -29,6 +29,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace traffic
@@ -82,13 +83,11 @@ public:
 
   void SetGuides(GuidesTracks && guides) override;
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                  bool adjustToPrevRoute, bool needAlternatives, RouterDelegate const & delegate,
-                                  RoutesResult & result) override;
+                                  RouteAdjustmentContextPtr const & adjustmentContext, bool needAlternatives,
+                                  RouterDelegate const & delegate, RoutesResult & result) override;
 
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj) override;
-
-  void SwapAltRouteToActive() override;
 
   /// On success, replaces |edges| with one or more reachable outgoing edges.
   bool GetBestOutgoingEdges(m2::PointD const & checkpoint, WorldGraph & graph, std::vector<Edge> & edges);
@@ -103,12 +102,6 @@ public:
   }
 
 private:
-  // Lightweight cleanup run at the end of every CalculateRoute invocation. Frees the road-graph,
-  // directions engine and data-source handles; does NOT touch m_lastRoute/m_lastAltRoute so the
-  // adjust-cache survives between a successful build and a later off-route rebuild.
-  void ClearRouteCalculationState();
-  void ClearCachedRoutes();
-
   RouterResultCode CalculateSubrouteJointsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
                                                std::shared_ptr<AStarProgress> const & progress,
                                                std::vector<Segment> & subroute);
@@ -121,14 +114,16 @@ private:
                                                   std::vector<Segment> & subroute);
 
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                    RouterDelegate const & delegate, Route & route);
+                                    RouterDelegate const & delegate, Route & route,
+                                    RouteAdjustmentContextPtr & adjustmentContext);
   RouterResultCode CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
                                      RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
                                      IndexGraphStarter & graph, std::vector<Segment> & subroute,
                                      bool guidesActive = false);
 
   RouterResultCode AdjustRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                               RouterDelegate const & delegate, Route & route);
+                               RouteAdjustmentContext const & adjustmentContext, RouterDelegate const & delegate,
+                               Route & route);
   /// Tells the estimator which endings of the search are on service roads. |finish| may be unknown.
   void SetServiceEndings(FakeEnding const & start, FakeEnding const * finish, WorldGraph & graph);
 
@@ -331,19 +326,7 @@ private:
 
   std::shared_ptr<EdgeEstimator> m_estimator;
   std::unique_ptr<DirectionsEngine> m_directionsEngine;
-  std::unique_ptr<SegmentedRoute> m_lastRoute;
-  std::unique_ptr<FakeEdgesContainer> m_lastFakeEdges;
-  // Mirror of the active slots for the alternative route computed in CalculateRoute. Swapped
-  // into the active slots by SwapAltRouteToActive when the user selects the alternative, so
-  // AdjustRoute on a subsequent off-route rebuild adjusts to the route the user is following.
-  /// @todo Make a vector of alts here or in RoutesResult (preferred).
-  /// A major refactoring is needed, but IndexRouer becomes stateless (is a plus).
-  std::unique_ptr<SegmentedRoute> m_lastAltRoute;
-  std::unique_ptr<FakeEdgesContainer> m_lastAltFakeEdges;
-  RoutingOptions m_routingOptions;  // Snapshot shared by the request and its cached routes.
-  // Strategy of the route variant the user follows, flipped by SwapAltRouteToActive and reset by
-  // ClearState. Adjustments and full rebuilds use it, see issue #13205.
-  RoadRoutingStrategy m_activeStrategy = RoadRoutingStrategy::Normal;
+  RoutingOptions m_routingOptions;  // Snapshot used for both variants of the current request.
 
   // If a ckeckpoint is near to the guide track we need to build route through this track.
   GuidesConnections m_guides;

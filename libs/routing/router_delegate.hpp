@@ -19,10 +19,11 @@ public:
   static auto constexpr kNoTimeout = std::numeric_limits<uint32_t>::max();
 
   RouterDelegate();
-  explicit RouterDelegate(std::optional<RoutingOptions> routingOptions);
+  explicit RouterDelegate(std::optional<RoutingOptions> routingOptions, bool allowAdjustment = true);
 
   /// Avoidance options for this request. If unset, IndexRouter loads the saved settings.
   std::optional<RoutingOptions> GetRoutingOptions() const { return m_routingOptions; }
+  bool AllowAdjustment() const { return m_allowAdjustment; }
 
   /// Set routing progress. Waits current progress status from 0 to 100.
   void OnProgress(float progress) const;
@@ -43,6 +44,7 @@ private:
   PointCheckCallback m_pointCallback;
 
   std::optional<RoutingOptions> const m_routingOptions;
+  bool const m_allowAdjustment;
   base::Cancellable m_cancellable;
 };
 }  //  namespace routing

@@ -162,7 +162,7 @@ UNIT_TEST(TrackFollowData_FractionalTrackEntryPreservesAltitudesAndStops)
       routing::RouterDelegate delegate;
       routing::RoutesResult result;
       routing::Checkpoints checkpoints({start, data->m_points[1].GetPoint(), data->m_points.back().GetPoint()});
-      TEST_EQUAL(router.CalculateRoute(checkpoints, {}, false, false, delegate, result),
+      TEST_EQUAL(router.CalculateRoute(checkpoints, {}, nullptr, false, delegate, result),
                  routing::RouterResultCode::NoError, (reverse));
       routing::Route const route(result.GetActive());
       TEST_EQUAL(route.GetPoly().GetPoint(1), data->m_points.front().GetPoint(), (reverse));
