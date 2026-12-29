@@ -266,7 +266,8 @@ final class RoutingBottomMenuController
 
   void hideAltitudeChartAndRoutingDetails()
   {
-    UiUtils.hide(mAltitudeChart, mTimeVehicle, mTimeElevationLine, mTransitTime, mTimeRuler, mTransitRecyclerView);
+    UiUtils.hide(mAltitudeChart, mAltitudeDifference, mTimeVehicle, mTimeElevationLine, mTransitTime, mTimeRuler,
+                 mTransitRecyclerView);
     notifyVisibilityChanged();
   }
 
@@ -410,7 +411,6 @@ final class RoutingBottomMenuController
       mRouteElevationChartController.clearSelection();
       Framework.nativeRouteRemoveElevationActivePoint();
       mRouteElevationChartController.setData(null);
-      UiUtils.hide(mAltitudeChart, mTimeElevationLine);
       return;
     }
     mRouteElevationChartController.setData(data);

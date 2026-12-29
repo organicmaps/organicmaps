@@ -351,6 +351,12 @@ void TransitRouteDisplay::SetRouteOrigin(routing::RouteBase const & route)
 
 TransitRouteInfo const & TransitRouteDisplay::GetRouteInfo()
 {
+  if (m_transitDataUnavailable)
+  {
+    m_routeInfo = {};
+    return m_routeInfo;
+  }
+
 #ifdef DEBUG
   double distance = 0.0;
   int time = 0;
@@ -572,18 +578,13 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
   ASSERT_EQUAL(subroute.m_polyline.GetSize(), 1, ());
   ASSERT_GREATER_OR_EQUAL(subroute.m_baseDistance, 0.0, ());
 
-  if (m_transitDataUnavailable)
-    return false;
-
   TransitDisplayInfos transitDisplayInfos;
   CollectTransitDisplayInfo(segments, transitDisplayInfos);
   if (!m_transitReadManager.GetTransitDisplayInfo(transitDisplayInfos))
   {
-    // Earlier polylines may already be drawn. Later legs share cumulative counters and would
-    // misattribute the missing leg, so discard the summary and marks until the display is rebuilt.
+    // Keep drawing readable legs. Their cumulative counters cannot describe a complete itinerary.
     m_transitDataUnavailable = true;
-    m_routeInfo = {};
-    m_transitMarks.clear();
+    m_pendingEntrance = false;
     m_pendingStopIndex.reset();
     return false;
   }
@@ -756,7 +757,7 @@ TransitMark * TransitRouteDisplay::CreateMark(m2::PointD const & pt, FeatureID c
 
 void TransitRouteDisplay::CreateTransitMarks()
 {
-  if (m_transitMarks.empty())
+  if (m_transitDataUnavailable || m_transitMarks.empty())
     return;
 
   std::vector<m2::PointF> const transferMarkerSizes = GetTransitMarkerSizes(kTransferMarkerScale, m_maxSubrouteWidth);

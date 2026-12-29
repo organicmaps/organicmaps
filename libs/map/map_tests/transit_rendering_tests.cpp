@@ -533,7 +533,7 @@ UNIT_TEST(TransitDisplay_WalkSeparatesRideStopsAndColors)
   }
 }
 
-UNIT_TEST(TransitDisplay_UnavailableFirstLegSuppressesLaterWalk)
+UNIT_TEST(TransitDisplay_UnavailableFirstLegStillDrawsLaterWalk)
 {
   Fixture fixture;
   auto display = fixture.MakeDisplay();
@@ -543,7 +543,9 @@ UNIT_TEST(TransitDisplay_UnavailableFirstLegSuppressesLaterWalk)
   auto first = MakeSubroute(segments, 0);
   TEST(!display.ProcessSubroute({segments.begin(), segments.end() - 1}, first), ());
   auto walk = MakeSubroute(segments, segments.size() - 1);
-  TEST(!display.ProcessSubroute({segments.back()}, walk), ());
+  TEST(display.ProcessSubroute({segments.back()}, walk), ());
+  TEST_EQUAL(walk.m_polyline.GetSize(), 2, ());
+  TestPoint(walk.m_polyline.Back(), segments.back().GetJunction().GetPoint());
   TEST(display.GetRouteInfo().m_steps.empty(), ());
 }
 
