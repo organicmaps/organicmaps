@@ -477,16 +477,17 @@ UNIT_TEST(FakeEndingAStarInvariant)
   vector<Joint> joints;
   joints.emplace_back(MakeJoint({{0 /* featureId */, 1 /* pointId */}, {1, 0}}));
 
-  auto const estimator = CreateEstimatorForCar();
   unique_ptr<WorldGraph> worldGraph = BuildWorldGraph(std::move(loader), CreateEstimatorForCar(), joints);
   vector<Segment> const expectedRoute({{kTestNumMwmId, 0 /* featureId */, 0 /* seg id */, true /* forward */}});
 
   auto const start = MakeFakeEnding(0 /* featureId */, 0 /* segmentIdx */, m2::PointD(1.0, 1.0), *worldGraph);
   auto const finish = MakeFakeEnding(0, 0, m2::PointD(2.0, 1.0), *worldGraph);
 
-  auto const expectedWeight = estimator->CalcOffroad({1.0, 1.0}, {1.0, 0.0}, EdgeEstimator::Purpose::Weight) +
+  auto const calcOffroad = [&worldGraph](ms::LatLon const & from, ms::LatLon const & to)
+  { return worldGraph->CalcOffroadWeight(from, to, EdgeEstimator::Purpose::Weight).GetWeight(); };
+  auto const expectedWeight = calcOffroad({1.0, 1.0}, {1.0, 0.0}) +
                               mercator::DistanceOnEarth({1.0, 0.0}, {2.0, 0.0}) / KmphToMps(1.0) +
-                              estimator->CalcOffroad({2.0, 0.0}, {2.0, 1.0}, EdgeEstimator::Purpose::Weight);
+                              calcOffroad({2.0, 0.0}, {2.0, 1.0});
   TestRoute(start, finish, expectedRoute.size(), &expectedRoute, expectedWeight, *worldGraph);
 }
 

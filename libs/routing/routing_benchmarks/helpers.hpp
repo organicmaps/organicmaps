@@ -34,7 +34,7 @@ public:
 protected:
   virtual std::unique_ptr<routing::VehicleModelFactoryInterface> CreateModelFactory() = 0;
 
-  std::unique_ptr<routing::IRouter> CreateRouter(std::string const & name);
+  std::unique_ptr<routing::IRouter> CreateRouter();
   void GetNearestEdges(m2::PointD const & pt,
                        std::vector<std::pair<routing::Edge, geometry::PointWithAltitude>> & edges);
 
@@ -43,7 +43,6 @@ protected:
   FrozenDataSource m_dataSource;
   traffic::TrafficCache m_trafficCache;
 
-  std::set<std::string> const & m_neededMaps;
   // Of the needed maps.
   routing::NumMwmIds m_numMwmIds;
   std::unique_ptr<storage::CountryInfoGetter> m_cig;
@@ -92,5 +91,4 @@ private:
   std::shared_ptr<SimplifiedModel> const m_model;
 };
 
-void TestRouter(routing::IRouter & router, m2::PointD const & startPos, m2::PointD const & finalPos,
-                routing::Route & route);
+void TestRouter(routing::IRouter & router, m2::PointD const & startPos, m2::PointD const & finalPos);

@@ -25,13 +25,12 @@ public:
 
   void TestCarRouter(ms::LatLon const & start, ms::LatLon const & final, size_t reiterations)
   {
-    routing::Route routeFoundByAstarBidirectional;
-    auto router = CreateRouter("test-astar-bidirectional");
+    auto router = CreateRouter();
 
     m2::PointD const startMerc = mercator::FromLatLon(start);
     m2::PointD const finalMerc = mercator::FromLatLon(final);
     for (size_t i = 0; i < reiterations; ++i)
-      TestRouter(*router, startMerc, finalMerc, routeFoundByAstarBidirectional);
+      TestRouter(*router, startMerc, finalMerc);
   }
 
 protected:

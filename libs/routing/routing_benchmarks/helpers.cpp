@@ -45,7 +45,6 @@ RoutingTest::RoutingTest(routing::IRoadGraph::Mode mode, routing::VehicleType ty
                          std::set<std::string> const & neededMaps)
   : m_mode(mode)
   , m_type(type)
-  , m_neededMaps(neededMaps)
 {
   classificator::Load();
 
@@ -60,7 +59,7 @@ RoutingTest::RoutingTest(routing::IRoadGraph::Mode mode, routing::VehicleType ty
   for (auto const & localFile : localFiles)
   {
     auto const & name = localFile.GetCountryName();
-    if (m_neededMaps.count(name) == 0)
+    if (neededMaps.count(name) == 0)
       continue;
 
     UNUSED_VALUE(m_dataSource.RegisterMap(localFile));
@@ -73,9 +72,9 @@ RoutingTest::RoutingTest(routing::IRoadGraph::Mode mode, routing::VehicleType ty
     registeredMaps.insert(name);
   }
 
-  if (registeredMaps != m_neededMaps)
+  if (registeredMaps != neededMaps)
   {
-    for (auto const & file : m_neededMaps)
+    for (auto const & file : neededMaps)
       if (registeredMaps.count(file) == 0)
         LOG(LERROR, ("Can't find map:", file));
     TEST(false, ("Some maps can't be found. See error messages above."));
@@ -86,24 +85,7 @@ RoutingTest::RoutingTest(routing::IRoadGraph::Mode mode, routing::VehicleType ty
 
 void RoutingTest::TestRouters(m2::PointD const & startPos, m2::PointD const & finalPos)
 {
-  // Find route by A*-bidirectional algorithm.
-  routing::Route routeFoundByAstarBidirectional;
-  {
-    auto router = CreateRouter("test-astar-bidirectional");
-    TestRouter(*router, startPos, finalPos, routeFoundByAstarBidirectional);
-  }
-
-  // Find route by A* algorithm.
-  routing::Route routeFoundByAstar;
-  {
-    auto router = CreateRouter("test-astar");
-    TestRouter(*router, startPos, finalPos, routeFoundByAstar);
-  }
-
-  double constexpr kEpsilon = 1e-6;
-  TEST(AlmostEqualAbs(routeFoundByAstar.GetTotalDistanceMeters(),
-                      routeFoundByAstarBidirectional.GetTotalDistanceMeters(), kEpsilon),
-       ());
+  TestRouter(*CreateRouter(), startPos, finalPos);
 }
 
 void RoutingTest::TestTwoPointsOnFeature(m2::PointD const & startPos, m2::PointD const & finalPos)
@@ -123,7 +105,7 @@ void RoutingTest::TestTwoPointsOnFeature(m2::PointD const & startPos, m2::PointD
   TestRouters(startPosOnFeature, finalPosOnFeature);
 }
 
-std::unique_ptr<routing::IRouter> RoutingTest::CreateRouter(std::string const & name)
+std::unique_ptr<routing::IRouter> RoutingTest::CreateRouter()
 {
   return integration::CreateVehicleRouter(m_dataSource, *m_cig, m_trafficCache, m_numMwmIds, m_type);
 }
@@ -137,8 +119,7 @@ void RoutingTest::GetNearestEdges(m2::PointD const & pt,
                          1 /* count */, edges);
 }
 
-void TestRouter(routing::IRouter & router, m2::PointD const & startPos, m2::PointD const & finalPos,
-                routing::Route & route)
+void TestRouter(routing::IRouter & router, m2::PointD const & startPos, m2::PointD const & finalPos)
 {
   routing::RouterDelegate delegate;
   LOG(LINFO, ("Calculating routing ...", router.GetName()));
@@ -150,7 +131,7 @@ void TestRouter(routing::IRouter & router, m2::PointD const & startPos, m2::Poin
   double const elapsedSec = timer.ElapsedSeconds();
   TEST_EQUAL(routing::RouterResultCode::NoError, resultCode, ());
   TEST(res.IsValid(), ());
-  route = routing::Route(res.GetActive());
+  routing::Route const route(res.GetActive());
   TEST(route.IsValid(), ());
   m2::PolylineD const & poly = route.GetPoly();
   TEST_GREATER(poly.GetSize(), 0, ());

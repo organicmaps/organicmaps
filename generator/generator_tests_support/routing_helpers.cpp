@@ -6,6 +6,9 @@
 
 #include "routing_common/car_model.hpp"
 
+#include "indexer/classificator_loader.hpp"
+#include "indexer/map_style_reader.hpp"
+
 #include "coding/file_writer.hpp"
 #include "coding/read_write_utils.hpp"
 
@@ -69,6 +72,8 @@ void TestGeometryLoader::SetHighwayType(uint32_t featureId, HighwayType type)
 
 std::unique_ptr<EdgeEstimator> CreateEstimatorForCar(TrafficStash const * trafficStash)
 {
+  // The model needs the classificator.
+  classificator::EnsureStyleLoaded(GetStyleReader().GetCurrentStyle());
   auto const carModel = CarModelFactory({}).GetVehicleModel();
   return EdgeEstimator::Create(VehicleType::Car, *carModel, trafficStash);
 }
