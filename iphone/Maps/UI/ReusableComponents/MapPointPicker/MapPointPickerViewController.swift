@@ -80,19 +80,19 @@ final class MapPointPickerViewController: UIViewController {
   }
 
   private func setupViews() {
-    headerView.setStyleAndApply(.menuBackground)
-    navigationBarView.setStyleAndApply(.primaryBackground)
+    headerView.setStyle(.menuBackground)
+    navigationBarView.setStyle(.primaryBackground)
 
     titleLabel.text = pickerTitle
     titleLabel.textAlignment = .center
     titleLabel.configureSingleLineAutoScaling()
     titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-    titleLabel.setStyleAndApply(.navigationBarItem)
+    titleLabel.setStyle(.navigationBarItem)
 
     hintLabel.text = hint
     hintLabel.textAlignment = .center
     hintLabel.numberOfLines = 0
-    hintLabel.setFontStyleAndApply(.regular12, color: .blackSecondary)
+    hintLabel.setFontStyle(.regular12, color: .blackSecondary)
 
     configure(button: cancelButton, title: L("cancel"), action: #selector(cancelButtonDidTap))
     configure(button: doneButton, title: L("done"), action: #selector(doneButtonDidTap))
@@ -100,7 +100,8 @@ final class MapPointPickerViewController: UIViewController {
 
   private func configure(button: UIButton, title: String, action: Selector) {
     button.setTitle(title, for: .normal)
-    button.setStyleAndApply(.navigationBarItem)
+    button.setStyle(.navigationBarItem)
+    button.widthAnchor.constraint(greaterThanOrEqualToConstant: Constants.navigationBarHeight).isActive = true
     button.addTarget(self, action: action, for: .touchUpInside)
     button.accessibilityLabel = title
   }
