@@ -22,6 +22,7 @@ struct PreRankingInfo
     , m_exactMatch(true)
     , m_centerLoaded(false)
     , m_isCommonMatchOnly(false)
+    , m_isNearbyHouse(false)
   {
     ASSERT_LESS(type, Model::TYPE_COUNT, ());
     m_type = type;
@@ -73,6 +74,9 @@ struct PreRankingInfo
 
   // Result is matched by "common" tokens only, see QuaryParams::IsCommonToken. Low-scored if true.
   bool m_isCommonMatchOnly : 1;
+
+  // A house which stands in for a missing house number of the query, @see Result::IsNearbyHouse.
+  bool m_isNearbyHouse : 1;
 };
 
 std::string DebugPrint(PreRankingInfo const & info);

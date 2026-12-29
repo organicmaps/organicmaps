@@ -731,9 +731,10 @@ like "10а" is, while "10 в Москве" is the house 10. A letter in process 
 The reading of a stand-in leaves the number out, and it takes the rest of the query: "2 main street" is none of "84-08
 main street". A map gives the ones of its best street only and `GeocoderV2` the ones of the best map, two houses at
 most, and none after a complete result but the house without the building: the number is on another street of the name
-then, or it is no house number, "3" of "street 8 lane 3". Such a house around the street is no such result: "Avinguda
-de Peris i Valero 10 Valencia" gives the machine, the house 23C of the lowest number and the avenue. The street itself
-stays next to them.
+then, or it is no house number, "3" of "street 8 lane 3". The description of such a result tells that it is a nearby
+house number (`search::Result::IsNearbyHouse`). Such a house around the street is no such result: "Avinguda de Peris i
+Valero 10 Valencia" gives the machine, the house 23C of the lowest number and the avenue. The street itself stays next
+to them.
 A place without the number has them too, by the houses which state that place itself: the numbers of a village
 without streets go along its road (a house is 25 to 54 m from the nearer one in the median in Slovakia, Belarus,
 Austria and Poland, 133 m in Moravia, and 230 to 490 m from the center of its village).

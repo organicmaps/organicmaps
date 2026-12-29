@@ -43617,6 +43617,12 @@ vi = Mã bưu chính
 zh-Hans = 邮政编码
 zh-Hant = 郵遞區號
 
+[search_nearby_house_number]
+comment = A search result: the map has no house with the number of the query, and this is a house next to it.
+tags = android-sdk,apple-maps,qt
+en = Nearby house number
+ru = Соседний номер дома
+
 [core_placepage_unknown_place]
 comment = Place Page title for long tap
 tags = android-sdk,apple-maps,qt

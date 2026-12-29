@@ -61,6 +61,8 @@ public:
     uint16_t m_minutesUntilClosed = 0;
 
     std::string m_description;
+
+    bool m_isNearbyHouse = false;
   };
 
   // Min distance to search result when popularity label has a higher priority (in meters).
@@ -87,6 +89,10 @@ public:
   osm::YesNoUnknown IsOpenNow() const { return m_details.m_isOpenNow; }
   uint16_t GetMinutesUntilOpen() const { return m_details.m_minutesUntilOpen; }
   uint16_t GetMinutesUntilClosed() const { return m_details.m_minutesUntilClosed; }
+
+  // The house number of the query is missing on the map, and the result is a house next to it: "1232 Main Street" of
+  // "1234 Main Street". The description of the result tells it.
+  bool IsNearbyHouse() const { return m_details.m_isNearbyHouse; }
 
   bool IsSuggest() const;
   bool HasPoint() const;

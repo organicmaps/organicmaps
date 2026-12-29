@@ -7,6 +7,8 @@
 #include "map/bookmark_manager.hpp"
 #include "map/framework.hpp"
 
+#include "platform/localization.hpp"
+
 #include "base/assert.hpp"
 
 #include <QtCore/QTimer>
@@ -162,8 +164,13 @@ void SearchPanel::OnEverywhereSearchResults(uint64_t timestamp, search::Results 
     case search::Result::Type::PureSuggest: showDistance = false; break;
     case search::Result::Type::Feature:
     case search::Result::Type::Postcode:
-      m_pTable->setItem(rowCount, 0, CreateItem(res.GetLocalizedFeatureType()));
+    {
+      auto type = res.GetLocalizedFeatureType();
+      if (res.IsNearbyHouse())
+        type.append(" • ").append(platform::GetLocalizedString("search_nearby_house_number"));
+      m_pTable->setItem(rowCount, 0, CreateItem(type));
       break;
+    }
     case search::Result::Type::LatLon: m_pTable->setItem(rowCount, 0, CreateItem("LatLon")); break;
     }
 

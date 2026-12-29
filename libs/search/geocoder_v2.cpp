@@ -1156,6 +1156,7 @@ std::vector<GeocoderV2::Candidate> GeocoderV2::Collect(Context & context, v2::Se
     }
     candidate.m_withoutPostcode = item.m_withoutPostcode;
     candidate.m_withoutBuilding = item.m_withoutBuilding;
+    candidate.m_info.m_isNearbyHouse = candidate.IsHouseNeighbour() || candidate.m_withoutBuilding;
     // The houses of the nearest numbers stand in for the one of a missing number.
     candidate.m_fallback = (type != v2::Type::POI && !stopWords) || candidate.IsHouseNeighbour() ||
                            (candidate.m_withoutPostcode && candidate.UsesStreet());

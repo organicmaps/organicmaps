@@ -305,6 +305,7 @@ public:
     RankerResult res(*ft, center, std::move(name), country);
     res.FillDetails(*ft, m_ranker.m_typeResolver.m_isBuilding(res.GetTypes()),
                     m_ranker.m_typeResolver.m_isHotel(res.GetTypes()));
+    res.m_details.m_isNearbyHouse = preResult.GetInfo().m_isNearbyHouse;
 
     RankingInfo info;
     InitRankingInfo(*ft, center, preResult, info);

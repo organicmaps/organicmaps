@@ -113,6 +113,9 @@ std::string Result::GetFeatureDescription(std::string res) const
   if (m_mainType != m_matchedType && m_matchedType != 0)
     append(GetLocalizedTypeName(m_matchedType));
 
+  if (IsNearbyHouse())
+    append(platform::GetLocalizedString("search_nearby_house_number"));
+
   if (!GetDescription().empty())
     append(GetDescription());
 
