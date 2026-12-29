@@ -54,7 +54,8 @@ MapWidget::~MapWidget()
 {
   m_framework.EnterBackground();
   m_framework.SetRenderingDisabled(true);
-  m_contextFactory->PrepareToShutdown();
+  if (m_contextFactory)
+    m_contextFactory->PrepareToShutdown();
   m_framework.DestroyDrapeEngine();
   m_contextFactory.reset();
 }
@@ -106,15 +107,15 @@ void MapWidget::BindSlider(ScaleSlider & slider)
   connect(m_slider, &QAbstractSlider::sliderReleased, this, &MapWidget::SliderReleased);
 }
 
-void MapWidget::CreateEngine()
+void MapWidget::CreateEngine(QSize const & surfaceSize)
 {
   Framework::DrapeCreationParams p;
 
   p.m_apiVersion = dp::ApiVersion::OpenGLES3;
 
-  p.m_surfaceWidth = m_screenshotMode ? width() : static_cast<int>(m_ratio * width());
-  p.m_surfaceHeight = m_screenshotMode ? height() : static_cast<int>(m_ratio * height());
-  p.m_visualScale = static_cast<float>(m_ratio);
+  p.m_surfaceWidth = surfaceSize.width();
+  p.m_surfaceHeight = surfaceSize.height();
+  p.m_visualScale = m_ratio;
   p.m_hints.m_screenshotMode = m_screenshotMode;
 
   m_skin.reset(new gui::Skin(gui::ResolveGuiSkinFile("default"), m_ratio));
@@ -125,6 +126,7 @@ void MapWidget::CreateEngine()
 
   m_framework.CreateDrapeEngine(make_ref(m_contextFactory), std::move(p));
   m_framework.SetViewportListener(std::bind(&MapWidget::OnViewportChanged, this, std::placeholders::_1));
+  UpdateVisibleViewport();
 }
 
 void MapWidget::ScalePlus()
@@ -406,11 +408,12 @@ void MapWidget::initializeGL()
   }
 #endif
 
+  QSize const surfaceSize(width() * GetSurfaceRatio(), height() * GetSurfaceRatio());
   m_frameBlit = std::make_unique<FrameBlit>();
-  m_contextFactory.reset(new QtOGLContextFactory(context()));
+  m_contextFactory.reset(new QtOGLContextFactory(context(), surfaceSize));
 
   emit BeforeEngineCreation();
-  CreateEngine();
+  CreateEngine(surfaceSize);
   m_framework.EnterForeground();
 
   doneCurrent();
@@ -425,19 +428,36 @@ void MapWidget::paintGL()
 
 void MapWidget::resizeGL(int width, int height)
 {
-  int const w = m_screenshotMode ? width : m_ratio * width;
-  int const h = m_screenshotMode ? height : m_ratio * height;
-  m_framework.OnSize(w, h);
+  m_framework.OnSize(width * GetSurfaceRatio(), height * GetSurfaceRatio());
+  UpdateVisibleViewport();
+}
 
-  if (m_skin)
-  {
-    m_skin->Resize(w, h);
+void MapWidget::SetVisibleViewport(QRect const & viewport)
+{
+  m_visibleViewport = viewport;
+  UpdateVisibleViewport();
+}
 
-    gui::TWidgetsLayoutInfo layout;
-    m_skin->ForEach([&layout](gui::EWidget w, gui::Position const & pos) { layout[w] = pos.m_pixelPivot; });
+void MapWidget::UpdateVisibleViewport()
+{
+  if (!m_skin)
+    return;
 
-    m_framework.SetWidgetLayout(std::move(layout));
-  }
+  QRect const viewport = m_visibleViewport.isNull() ? rect() : m_visibleViewport.intersected(rect());
+  if (viewport.isEmpty())
+    return;
+  double const ratio = GetSurfaceRatio();
+  m2::PointD const origin(viewport.x() * ratio, viewport.y() * ratio);
+  int const w = viewport.width() * ratio;
+  int const h = viewport.height() * ratio;
+  m_framework.SetVisibleViewport(m2::RectD(origin.x, origin.y, origin.x + w, origin.y + h));
+
+  m_skin->Resize(w, h);
+  gui::TWidgetsLayoutInfo layout;
+  m_skin->ForEach([&](gui::EWidget widget, gui::Position const & pos)
+  { layout[widget] = m2::PointD(pos.m_pixelPivot) + origin; });
+  layout[gui::WIDGET_SCALE_FPS_LABEL] = origin;
+  m_framework.SetWidgetLayout(std::move(layout));
 }
 
 void MapWidget::mouseDoubleClickEvent(QMouseEvent * e)
