@@ -384,7 +384,7 @@
     <string name="editor_hours_closed">Перерыв</string>
     <string name="editor_example_values">Примеры значений</string>
     <string name="editor_correct_mistake">Исправьте ошибку</string>
-    <string name="editor_add_select_location">Выберите местоположение</string>
+    <string name="editor_add_select_location">Выберите место</string>
     <string name="editor_report_problem_send_button">Отправить</string>
     <string name="autodownload">Автоматическая загрузка</string>
     <!-- Place Page opening hours text -->
