@@ -239,6 +239,10 @@
     <string name="pref_tts_street_names_description">Lorsqu\'il est activé, le nom de la rue ou de la sortie vers laquelle tourner sera prononcé à haute voix.</string>
     <!-- Settings «Route» category: «Tts language» title -->
     <string name="pref_tts_language_title">Langue vocale</string>
+    <!-- Title of the switch in Android Settings → Voice instructions that routes spoken directions through Bluetooth Hands-Free Profile (HFP), the audio channel used for calls. -->
+    <string name="pref_tts_bluetooth_handsfree_title">Utiliser le kit mains libres Bluetooth</string>
+    <!-- Summary under the Bluetooth hands-free audio switch. "Calls only" means the car is connected for phone calls and Bluetooth media audio is unavailable or disabled. -->
+    <string name="pref_tts_bluetooth_handsfree_description">Les instructions vocales sont diffusées via le système mains libres de votre voiture. Essayez cette option si votre voiture est connectée en Bluetooth uniquement pour les appels.</string>
     <!-- Settings «Route» category: «Test Voice Directions» title -->
     <string name="pref_tts_test_voice_title">Teste les instructions vocales (TTS, Text-To-Speech)</string>
     <!-- Settings «Route» category: Pop-up message when clicking «Test Voice Directions» -->

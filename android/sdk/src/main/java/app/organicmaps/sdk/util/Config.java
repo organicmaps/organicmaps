@@ -484,6 +484,7 @@ public final class Config
       String LANGUAGE = "TtsLanguage";
       String VOLUME = "TtsVolume";
       String STREETS = "TtsStreetNames";
+      String BLUETOOTH_HANDSFREE = "TtsBluetoothHandsfree";
     }
 
     public interface Defaults
@@ -536,6 +537,16 @@ public final class Config
     public static void setAnnounceStreets(boolean enabled)
     {
       setBool(Keys.STREETS, enabled);
+    }
+
+    public static boolean isBluetoothHandsfreeEnabled()
+    {
+      return getBool(Keys.BLUETOOTH_HANDSFREE, false);
+    }
+
+    public static void setBluetoothHandsfreeEnabled(boolean enabled)
+    {
+      setBool(Keys.BLUETOOTH_HANDSFREE, enabled);
     }
   }
 
