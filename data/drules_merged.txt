@@ -9127,6 +9127,10 @@ type hwtag-oneway
   z20
     line width=0 color=#00000000 join=round cap=round pathsym=arrow-m step=74 offset=90 priority=330
 type isoline-step_10
+  z13
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
+  z14
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
   z15
     line width=0.8 color=#CC567556 join=round cap=butt priority=60
   z16
@@ -9206,6 +9210,8 @@ type isoline-step_1000
     line width=1.2 color=#80496149 join=round cap=round priority=60
     path_text primary[height=9 color=#00496149] priority=3400
 type isoline-step_50
+  z12
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
   z13
     line width=0.8 color=#CC567556 join=round cap=butt priority=60
   z14
@@ -9260,6 +9266,12 @@ type isoline-step_500
     line width=1.2 color=#80496149 join=round cap=round priority=60
     path_text primary[height=9 color=#00496149] priority=3350
 type isoline-zero
+  z13
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
+    path_text primary[height=9 color=#00567556] priority=1000
+  z14
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
+    path_text primary[height=9 color=#00567556] priority=1000
   z15
     line width=0.8 color=#CC567556 join=round cap=butt priority=60
     path_text primary[height=9 color=#00567556] priority=1000

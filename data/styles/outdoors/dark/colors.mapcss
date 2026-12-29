@@ -28,3 +28,16 @@
 */
 
 @railway_dark: #434343;
+
+/* 9. ISOLINES */
+@isoline10: #8C6239;
+@isoline50: #A87644;
+@isoline100: #C28A51;
+@isoline500: #D99E62;
+@isoline1000: #EDB377;
+
+@label_isoline10: #A87644;
+@label_isoline50: #C28A51;
+@label_isoline100: #D99E62;
+@label_isoline500: #EDB377;
+@label_isoline1000: #FFC98F;

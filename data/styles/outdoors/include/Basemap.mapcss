@@ -214,54 +214,54 @@ line|z10-[isoline=step_500],
 line|z11-[isoline=step_100],
 {color: @isoline100;}
 
-line|z13-[isoline=step_50],
-line|z15-[isoline=zero],
+line|z12-[isoline=step_50],
+line|z13-[isoline=zero],
 {color: @isoline50;}
 
-line|z15-[isoline=step_10],
+line|z13-[isoline=step_10],
 {color: @isoline10;}
 
+
 line|z10-11[isoline=step_1000],
-{width: 0.8; opacity: 0.45;}
+{width: 1.2; opacity: 0.75;}
 line|z10-11[isoline=step_500],
-{width: 0.8; opacity: 0.25;}
+{width: 1.0; opacity: 0.65;}
 line|z11[isoline=step_100],
-{width: 0.6; opacity: 0.15;}
+{width: 0.8; opacity: 0.55;}
 
 line|z12-13[isoline=step_1000],
-{width: 1.0; opacity: 0.45;}
+{width: 1.6; opacity: 0.85;}
 line|z12-13[isoline=step_500],
-{width: 0.8; opacity: 0.35;}
+{width: 1.4; opacity: 0.8;}
 line|z12-13[isoline=step_100],
-{width: 0.8; opacity: 0.25;}
-line|z13[isoline=step_50],
-{width: 0.6; opacity: 0.15;}
+{width: 1.2; opacity: 0.7;}
+line|z12-13[isoline=step_50],
+{width: 1.0; opacity: 0.6;}
 
-line|z14-[isoline=step_1000],
-{width: 1.2; opacity: 0.5;}
+line|z13[isoline=zero],
+line|z13[isoline=step_10],
+{width: 0.75; opacity: 0.55;}
+
+line|z14-15[isoline=step_1000],
+{width: 2.0; opacity: 0.9;}
 line|z14-15[isoline=step_500],
-{width: 1.0; opacity: 0.45;}
+{width: 1.8; opacity: 0.85;}
 line|z14-15[isoline=step_100],
-{width: 0.8; opacity: 0.35;}
+{width: 1.5; opacity: 0.8;}
 line|z14-15[isoline=step_50],
-{width: 0.8; opacity: 0.25;}
+{width: 1.2; opacity: 0.7;}
+line|z14-15[isoline=zero],
+line|z14-15[isoline=step_10],
+{width: 0.9; opacity: 0.65;}
 
-line|z15[isoline=zero],
-line|z15[isoline=step_10],
-{width: 0.8; opacity: 0.25;}
-
+line|z16-[isoline=step_1000],
+{width: 2.4; opacity: 0.95;}
 line|z16-[isoline=step_500],
-{width: 1.2; opacity: 0.5;}
+{width: 2.0; opacity: 0.9;}
 line|z16-[isoline=step_100],
-{width: 1.0; opacity: 0.45;}
-line|z16-17[isoline=step_50],
-{width: 0.8; opacity: 0.35;}
-line|z16-17[isoline=zero],
-line|z16-17[isoline=step_10],
-{width: 0.8; opacity: 0.35;}
-
-line|z18-[isoline=step_50],
-{width: 1.0; opacity: 0.45;}
-line|z18-[isoline=zero],
-line|z18-[isoline=step_10],
-{width: 0.8; opacity: 0.45;}
+{width: 1.8; opacity: 0.85;}
+line|z16-[isoline=step_50],
+{width: 1.4; opacity: 0.8;}
+line|z16-[isoline=zero],
+line|z16-[isoline=step_10],
+{width: 1.1; opacity: 0.75;}
