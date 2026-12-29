@@ -21,7 +21,6 @@ double AStarSubProgress::CalcDistance(ms::LatLon const & from, ms::LatLon const 
 
 AStarSubProgress::AStarSubProgress(ms::LatLon const & start, ms::LatLon const & finish, double contributionCoef)
   : m_contributionCoef(contributionCoef)
-  , m_startPoint(start)
   , m_finishPoint(finish)
 {
   ASSERT_GREATER(m_contributionCoef, 0.0, ());
@@ -72,12 +71,13 @@ double AStarSubProgress::GetMaxContribution() const
 
 // AStarProgress -------------------------------------------------------------------------
 
-// static
-double const AStarProgress::kMaxPercent = 99.0;
-
-AStarProgress::AStarProgress()
+AStarProgress::AStarProgress(double begin, double end)
+  : m_beginPercentValue(begin)
+  , m_lastPercentValue(begin)
+  , m_reportedPercentValue(begin)
 {
-  m_subProgresses.emplace_back(AStarSubProgress(kMaxPercent / 100.0));
+  ASSERT(0.0 <= begin && begin < end && end <= kMaxPercent, (begin, end));
+  m_subProgresses.emplace_back(AStarSubProgress((end - begin) / 100.0));
 }
 
 AStarProgress::~AStarProgress()
@@ -118,7 +118,7 @@ void AStarProgress::UpdateLastPercent(double lastSubProgressValue)
   for (auto it = std::next(m_subProgresses.rbegin()); it != m_subProgresses.rend(); ++it)
     newProgress = it->UpdateProgress(newProgress);
 
-  m_lastPercentValue = std::max(m_lastPercentValue, newProgress * 100.0);
+  m_lastPercentValue = std::max(m_lastPercentValue, m_beginPercentValue + newProgress * 100.0);
 
   ASSERT(m_lastPercentValue < kMaxPercent || AlmostEqualAbs(m_lastPercentValue, kMaxPercent, 1e-5 /* eps */),
          (m_lastPercentValue, kMaxPercent));
