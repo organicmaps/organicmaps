@@ -3,6 +3,8 @@
 #include "map/framework.hpp"
 #include "map/search_mark.hpp"
 
+#include "drape_frontend/drape_frontend_tests/visual_params_fixture.hpp"
+
 #include "indexer/classificator.hpp"
 #include "indexer/feature.hpp"
 
@@ -152,5 +154,38 @@ UNIT_TEST(ClosingHotelVisitsMarkAndPreservesResults)
 UNIT_TEST(SelectingNextResultVisitsHotelAndPreservesResults)
 {
   CheckHotelDeparture(false /* closePlacePage */);
+}
+
+using df::test_support::VisualParamsFixture;
+
+UNIT_CLASS_TEST(VisualParamsFixture, SelectBookmarkSearchResult)
+{
+  Framework framework({}, false /* loadMaps */);
+  auto & manager = framework.GetBookmarkManager();
+  manager.EnableTestMode(true);
+  auto const group = manager.CreateBookmarkCategory("Family", false /* autoSave */);
+  m2::PointD const point(0.3, 0.4);
+  auto add = [&](std::string const & title)
+  {
+    kml::BookmarkData data;
+    data.m_point = point;
+    kml::SetDefaultStr(data.m_name, title);
+    return manager.GetEditSession().CreateBookmark(std::move(data), group)->GetId();
+  };
+  auto const first = add("Home");
+  auto const second = add("Office");
+  manager.GetEditSession().SetIsVisible(group, false);
+  search::Results results;
+  results.AddResultNoChecks(search::Result(second, point, "Office", "Family"));
+  framework.FillSearchResultsMarks(true, results);
+  TEST(manager.GetUserMarkIds(UserMark::SEARCH).empty(), ());
+  framework.SelectSearchResult(results[0], false);
+  TEST_EQUAL(framework.GetCurrentPlacePageInfo().GetBookmarkId(), second, ());
+  TEST(!manager.IsVisible(group), ());
+
+  framework.SelectSearchResult(search::Result(first, point, "Home", "Family"), false);
+  manager.GetEditSession().DeleteBookmark(second);
+  framework.SelectSearchResult(results[0], false);
+  TEST_EQUAL(framework.GetCurrentPlacePageInfo().GetBookmarkId(), first, ());
 }
 }  // namespace search_mark_lifecycle_tests

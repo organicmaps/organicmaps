@@ -38,7 +38,8 @@ public:
     LatLon,
     PureSuggest,
     SuggestFromFeature,
-    Postcode
+    Postcode,
+    Bookmark
   };
 
   // Search results details. Considered valid if GetResultType() == Type::Feature.
@@ -57,6 +58,8 @@ public:
   static auto constexpr kPopularityHighPriorityMinDistance = 50000.0;
 
   Result(m2::PointD const & pt, std::string const & name) : m_center(pt), m_str(name) {}
+  Result(bookmarks::Id id, m2::PointD const & pt, std::string name, std::string list);
+  bookmarks::Id GetBookmarkId() const;
   void FromFeature(FeatureID const & id, uint32_t mainType, uint32_t matchedType, Details const & details);
 
   void SetAddress(std::string && address) { m_address = std::move(address); }
@@ -150,6 +153,7 @@ private:
   Type m_resultType;
 
   FeatureID m_id;
+  bookmarks::Id m_bookmarkId = 0;
   m2::PointD m_center;
   std::string m_str;
   std::string m_address;
@@ -204,6 +208,7 @@ public:
   void AddResultNoChecks(Result && result);
 
   void AddBookmarkResult(bookmarks::Result const & result);
+  void InsertBookmarks(size_t position, std::vector<Result> const & bookmarks);
 
   void Clear();
 

@@ -2296,7 +2296,7 @@ zh-Hant = 書籤列表名稱
 
 [bookmarks]
 comment = Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied.
-tags = android-app,android-libs-car,apple-maps,qt
+tags = android-app,android-libs-car,android-sdk,apple-maps,qt
 en = Bookmarks
 af = Boekmerke
 ar = الإشارات المرجعية

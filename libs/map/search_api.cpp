@@ -462,21 +462,18 @@ int GetScaleForResult(Result const & result)
   types.Assign(result.GetFeatureType());
   return feature::GetFeatureViewportScale(result.GetFeatureID(), types);
 }
-
-// Suggestions are query completions, not matches, although the ones made from features have a point.
-bool IsMatchedResult(Result const & result)
-{
-  return result.HasPoint() && !result.IsSuggest();
-}
 }  // namespace
 
 bool AdjustViewportToSearchResults(Results const & results, m2::AnyRectD & viewport)
 {
-  // Only the best matching results take part, e.g. a misprinted "Tribu Mins" should not outweigh "Minsk".
-  uint16_t minErrors = ErrorsMade::kInfiniteErrors;
+  // Prefer ordinary map matches, even when their error count is unknown.
+  // Fit bookmarks only if no map match exists.
+  auto const priority = [](Result const & r)
+  { return std::pair(r.GetResultType() == Result::Type::Bookmark, r.GetErrorsMade().m_errorsMade); };
+  auto best = std::pair(true, ErrorsMade::kInfiniteErrors);
   for (auto const & r : results)
-    if (IsMatchedResult(r))
-      minErrors = std::min(minErrors, r.GetErrorsMade().m_errorsMade);
+    if (!r.IsSuggest())
+      best = std::min(best, priority(r));
 
   m2::PointD const center = viewport.Center();
   // The viewport may be scrolled past the antimeridian: take the results in the world copy nearest to it.
@@ -494,7 +491,7 @@ bool AdjustViewportToSearchResults(Results const & results, m2::AnyRectD & viewp
   m2::RectD bounds;
   for (auto const & r : results)
   {
-    if (!IsMatchedResult(r) || r.GetErrorsMade().m_errorsMade != minErrors)
+    if (r.IsSuggest() || priority(r) != best)
       continue;
 
     m2::PointD const pt = nearestCopy(r.GetFeatureCenter());

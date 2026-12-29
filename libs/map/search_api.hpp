@@ -160,8 +160,8 @@ private:
 
 namespace search
 {
-// Adjusts |viewport| to show the search results, keeping its rotation. Only the best matching results
-// (with the minimum number of misprints) are taken into account:
+// Adjusts |viewport| to show the search results, keeping its rotation. Bookmarks participate only
+// when there are no ordinary map results. Among the matches with the fewest misprints:
 // - one of them is already visible: nothing changes;
 // - the nearest one is not far away: zooms out around the center (keeping the extents) to include it;
 // - all of them are localized: shows all of them;

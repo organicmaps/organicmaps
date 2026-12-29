@@ -1640,6 +1640,20 @@ void Framework::SelectSearchResult(search::Result const & result, bool animation
   int scale = -1;
   switch (result.GetResultType())
   {
+  case Result::Type::Bookmark:
+  {
+    auto const * mark = GetBookmarkManager().GetBookmark(result.GetBookmarkId());
+    if (!mark)
+      return;
+    ASSERT_NOT_EQUAL(mark->GetGroupId(), kml::kInvalidMarkGroupId, (mark->GetId()));
+    info.m_userMarkId = mark->GetId();
+    info.m_match = place_page::BuildInfo::Match::UserMarkOnly;
+    info.m_mercator = mark->GetPivot();
+    scale = mark->GetScale();
+    if (scale == 0)
+      scale = scales::GetUpperComfortScale();
+    break;
+  }
   case Result::Type::Feature:
     info.m_mercator = result.GetFeatureCenter();
     info.m_match = place_page::BuildInfo::Match::Nothing;
@@ -1648,11 +1662,6 @@ void Framework::SelectSearchResult(search::Result const & result, bool animation
     break;
 
   case Result::Type::LatLon:
-    info.m_mercator = result.GetFeatureCenter();
-    info.m_match = place_page::BuildInfo::Match::Nothing;
-    scale = scales::GetUpperComfortScale();
-    break;
-
   case Result::Type::Postcode:
     info.m_mercator = result.GetFeatureCenter();
     info.m_match = place_page::BuildInfo::Match::Nothing;
@@ -1819,7 +1828,7 @@ void Framework::FillSearchResultsMarks(SearchResultsIterT beg, SearchResultsIter
   for (auto it = beg; it != end; ++it)
   {
     auto const & r = *it;
-    if (!r.HasPoint())
+    if (!r.HasPoint() || r.GetResultType() == search::Result::Type::Bookmark)
       continue;
 
     auto * mark = editSession.CreateUserMark<SearchMarkPoint>(r.GetFeatureCenter());
