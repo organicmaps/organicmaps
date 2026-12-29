@@ -1,7 +1,8 @@
-# Agent Instructions for Organic Maps
+# Agent Instructions for DirtRoam
 
-Organic Maps (OM) is an open-source, privacy-focused offline maps & GPS app built on OpenStreetMap data.
-OM works on iOS, Android, and desktop (Windows, macOS, Linux using Qt 6).
+DirtRoam is an off-road mapping and GPS app for iPhone. It uses OpenStreetMap data and supports GPX tracks, waypoints, terrain and offline maps.
+The repository also contains Android and Qt desktop clients inherited from the upstream project.
+See the [DirtRoam iOS guide](docs/dirtroam/README.md) for local setup and [README](README.md) for attribution.
 The codebase is mostly C++23 with platform-specific code in Swift 5, Objective-C/C++, Java 17 and tools in bash and Python 3.11+
 
 ## Architecture overview
@@ -128,7 +129,7 @@ ctest -j --test-dir build-$YOUR_NAME --stop-on-failure --output-on-failure -R te
 xcodebuild archive -workspace xcode/omim.xcworkspace -configuration Debug -destination generic/platform='iOS Simulator' \
     -scheme OMaps MARKETING_VERSION="$(date +%Y.%m.%d)" CURRENT_PROJECT_VERSION=1 EXCLUDED_ARCHS=x86_64
 ```
-CI builds iOS but does not run its tests yet, see [#9867](https://github.com/organicmaps/organicmaps/issues/9867).
+The simulator build uses the existing `OMaps` scheme. Run tests separately from the build.
 
 ## Build for Android
 - Build: `cd android && ./gradlew assembleGoogleDebug -Parm64`
@@ -166,7 +167,7 @@ Format: `[subsystem] Summary in imperative mood` (max 80 chars). Examples of sub
 
 ## Error handling policy
 - Downloaded files are verified on download when a hash is available, and trusted as-is otherwise --
-  they come from our servers. On-disk corruption afterwards is out of OM scope: crashing on corrupted
+  they come from the configured map servers. On-disk corruption afterwards is out of scope for DirtRoam: crashing on corrupted
   data is fine, do not harden the code against it. Exception: `Framework::RegisterAllMaps()` must
   survive broken map files and invalid terrain blocks (logged and skipped, terrain asserts in Debug)
   so the app still starts and bookmarks can be exported.
@@ -212,8 +213,7 @@ Enter in the search bar to activate (see [docs/DEBUG_COMMANDS.md](docs/DEBUG_COM
 - `?gl`/`?vulkan`/`?metal` -- force graphics backend (requires restart)
 
 ## Code ownership
-See `.github/CODEOWNERS` for team assignments. Key teams:
-`@organicmaps/android`, `@organicmaps/ios`, `@organicmaps/qt`, `@organicmaps/rendering`, `@organicmaps/data`, `@organicmaps/styles`
+See the [DirtRoam contribution guide](docs/CONTRIBUTING.md). The teams listed in `.github/CODEOWNERS` belong to the upstream project.
 
 ## When translating content from English
 These rules apply to all translation files: `data/strings/`, `data/categories*.txt`, Android `strings.xml`, iOS/Android store metadata.
@@ -226,7 +226,7 @@ These rules apply to all translation files: `data/strings/`, `data/categories*.t
 - "map": "мапа" (Ukrainian, Belarusian)
 - use the ellipsis character "…" (U+2026) instead of three dots "..."
 - use ё instead е in Russian where applicable
-- do not translate "Organic Maps" and "ID Editor"
+- keep "DirtRoam" and "ID Editor" unchanged in translations. Preserve project names in attribution notices.
 - do not replace amounts like 5K with zeroes (5.000), either leave it (if it is a normal language practice) or use "5 thousands" equivalent (like 5 тыс. in Russian)
 - prefer OpenStreetMap over OSM in user-facing notes (except short Android release-notes.txt with max 500 characters limit)
 - prefer contour lines over elevation isolines.

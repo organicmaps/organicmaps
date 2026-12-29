@@ -1,4 +1,7 @@
-# Building
+# Building DirtRoam
+
+DirtRoam focuses on iPhone and CarPlay. Start with [Getting sources](#getting-sources)
+and [iOS](#ios-app). The Android and Qt instructions cover the inherited clients. Their package names and executable paths still appear below.
 
 - [System requirements](#system-requirements)
 - [Getting sources](#getting-sources)
@@ -9,7 +12,7 @@
 
 ## System requirements
 
-To build and run Organic Maps you'll need a machine with at least 4GB of RAM. Download and disk requirements depend
+To build and run DirtRoam you'll need a machine with at least 4GB of RAM. Download and disk requirements depend
 on the target platform, build type, and selected clone options.
 
 For _Windows_ you need to have [Git for Windows](https://git-scm.com/download/win) installed and Git bash available in the PATH.
@@ -31,15 +34,15 @@ git config --global core.symlinks true
 
 Clone the repository including all submodules (see [Special cases options](#special-cases-options) below):
 
-(if you plan to contribute and propose pull requests then use a web interface at https://github.com/organicmaps/organicmaps to fork the repository first and use your fork's URL in the command below)
+If you plan to contribute through a fork, fork [SeaWar741/DirtRoam](https://github.com/SeaWar741/DirtRoam) first and substitute your fork’s URL below.
 
 ```bash
-git clone --recurse-submodules --shallow-submodules https://github.com/organicmaps/organicmaps.git
+git clone --recurse-submodules --shallow-submodules https://github.com/SeaWar741/DirtRoam.git
 ```
 
 Go into the cloned repository:
 ```bash
-cd organicmaps
+cd DirtRoam
 ```
 
 ### Special cases options
@@ -50,15 +53,23 @@ If you're only doing a one-off build or your internet bandwidth or disk space is
   this is suitable for general development.
 
 - a `--depth=1` option to make a _shallow copy_ (and possibly `--no-single-branch` to retain all branches rather
-  than only `master`). This omits history and is suitable for one-off builds.
+  than only the default branch). This omits history and is suitable for one-off builds.
 
-If you mistakenly did a `git clone` without checking out submodules, you can run `git submodule update --init --recursive`. If you don't want to clone complete submodules, you can add `--depth=1` to the update command.
+If the full clone keeps disconnecting, start a fresh checkout in an empty directory.
+
+```bash
+git clone --depth 1 --filter=blob:none --single-branch https://github.com/SeaWar741/DirtRoam.git
+cd DirtRoam
+git submodule update --init --recursive --depth 1 --jobs 4
+```
+
+If you already have the repository, run just the last command from its root to initialize missing submodules.
 
 ## Desktop app
 
 ### Preparing
 
-You need a Linux or a macOS machine to build a desktop version of Organic Maps. [Windows](#windows) users can use the [WSL](https://learn.microsoft.com/en-us/windows/wsl/) (Windows Subsystem for Linux) and follow ["Linux or Mac"](#linux-or-mac) steps described below.
+You need a Linux or a macOS machine to build the Qt desktop client. [Windows](#windows) users can use the [WSL](https://learn.microsoft.com/en-us/windows/wsl/) (Windows Subsystem for Linux) and follow [Linux or macOS](#linux-or-macos) steps described below.
 
 ### Linux or macOS
 
@@ -210,7 +221,7 @@ To run Linux GUI apps, you'll need to [install a driver](https://learn.microsoft
 - [AMD GPU Driver](https://www.amd.com/en/support)
 - [NVIDIA GPU DRIVER](https://www.nvidia.com/Download/index.aspx?lang=en-us)
 
-Once a GPU driver is installed and you have [built the app](#building-1) you should be able to [run](#running) it without any additional steps.
+Once a GPU driver is installed and you have [built the app](#building) you should be able to [run](#running) it without any additional steps.
 
 #### Windows 10 (WSL)
 
@@ -226,7 +237,7 @@ For Windows 10 you should do these steps (taken from [here](https://techcommunit
     to _/etc/bash.bashrc_ file.
 6. Restart WSL.
 
-Now when you want to run the desktop app you just need to first launch the X Server on Windows (for example, by running previously saved _config.xlaunch_ file) and then you should be able to [build](#building-1) and [run](#running) the app from WSL.
+Now when you want to run the desktop app you just need to first launch the X Server on Windows (for example, by running previously saved _config.xlaunch_ file) and then you should be able to [build](#building) and [run](#running) the app from WSL.
 
 Running X Server is also required to run `generate_symbols.sh` script when you change icons for [styles](STYLES.md)
 
@@ -276,7 +287,7 @@ tools/unix/build_omim.sh -r desktop
 A preset build puts binaries in `build/<preset>` (e.g. `build/release`); the
 `build_omim.sh` wrapper uses `../omim-build-<buildtype>` instead.
 
-A desktop app binary is `OrganicMaps`. To run e.g. a release version built with the
+The desktop executable keeps the name `OrganicMaps`. To run e.g. a release version built with the
 `release` preset:
 
 _Linux:_
@@ -306,7 +317,7 @@ cmake --build --preset debug
 ```
 
 Run the unit tests (the `debug` test preset filters to the `omim-test` label and
-excludes the suites that are [known to be broken](https://github.com/organicmaps/organicmaps/issues?q=is%3Aissue+is%3Aopen+label%3ATests) on CI):
+excludes suites with [known upstream failures](https://github.com/organicmaps/organicmaps/issues?q=is%3Aissue+is%3Aopen+label%3ATests) on CI):
 
 ```bash
 ctest --preset debug
@@ -329,7 +340,7 @@ ctest --preset drape-debug
 
 OpenGL tests are enabled by default and fail if a working context is unavailable.
 Configure with `-DBUILD_OPENGL_TESTS=OFF` to exclude them while keeping CPU tests and offline shader compilation tests.
-Windows CI disables GL tests until a suitable rendering backend is configured; see [#14007](https://github.com/organicmaps/organicmaps/issues/14007).
+The Windows CI configuration disables GL tests. See [upstream issue #14007](https://github.com/organicmaps/organicmaps/issues/14007).
 On macOS, use the native Cocoa platform (`QT_QPA_PLATFORM=cocoa`). On headless Linux, install `xvfb`,
 `xauth`, and Mesa's software drivers, then run:
 
@@ -349,8 +360,6 @@ cd build/debug
 ctest -R "base_tests|coding_tests" --output-on-failure
 ctest -L "omim-test" -E "base_tests|coding_tests" --output-on-failure
 ```
-
-Some tests [are known to be broken](https://github.com/organicmaps/organicmaps/issues?q=is%3Aissue+is%3Aopen+label%3ATests) and disabled on CI.
 
 To skip building tests, configure with `-DBUILD_TESTING=OFF`.
 
@@ -379,7 +388,7 @@ Steps to generate coverage report:
 
 ### Debug commands
 
-Organic Maps has some "hidden" debug commands that you can trigger by entering them into the search box.
+On clients with a map search box, enter [debug commands](DEBUG_COMMANDS.md) there to test the shared map engine.
 
 For example you can switch theme which is very useful for checking [styles](STYLES.md) changes.
 To switch themes you can enter this commands:
@@ -425,9 +434,9 @@ The `build_omim.sh` script basically runs these commands:
 
 ## Android app
 
-### Preparing
+### Preparing Android
 
-Linux, macOS, or Windows should work to build Organic Maps for Android.
+The inherited Android client builds on Linux, macOS, or Windows. The package IDs below belong to this client.
 
 Ensure that you have at least 30GB of free space and Python 3.11+ installed.
 
@@ -530,7 +539,7 @@ To run Android Auto, connect the phone using USB cable and run the Desktop Head 
 [I]: Attached!
 ```
 
-Organic Maps icon will appear in the application list in DHU.
+Look for the inherited Android client under its original Organic Maps name in the DHU application list.
 
 ### More options
 
@@ -619,7 +628,7 @@ If you are low on RAM, disk space or traffic there are ways to reduce system req
 - exclude the `cpp` folder from indexing - if you do not make any work on the C++ code, this will greatly improve the start-up performance and the ram usage of Android Studio; Click on the `Project` tab on the left, find the `cpp` folder (should be next to the `java` folder), right click on it and select `Mark Directory as` -> `Excluded` (red folder icon), then restart Android Studio;
 - in Android Studio enable "File > Power Save Mode";
 - disable the "Android NDK Support" plugin in "Settings -> Plugins" completely and use another IDE (Visual Studio Code, Qt Creator, etc.) for editing C++ code instead;
-- don't install Android Studio, run builds and emulator from command line (download [command line tools](https://developer.android.com/studio#command-line-tools-only) first and then use the [`sdkmanager`](https://developer.android.com/tools/sdkmanager) tool to install all required packages: `platform-tools`, `build-tools`, a [right version](#preparing-1) of `cmake`, maybe `emulator`...; then [set env vars](https://developer.android.com/tools#environment-variables));
+- don't install Android Studio, run builds and emulator from command line (download [command line tools](https://developer.android.com/studio#command-line-tools-only) first and then use the [`sdkmanager`](https://developer.android.com/tools/sdkmanager) tool to install all required packages: `platform-tools`, `build-tools`, a [right version](#preparing-android) of `cmake`, maybe `emulator`...; then [set env vars](https://developer.android.com/tools#environment-variables));
 - build only for target arches you actually need, e.g. `arm64`;
 - for debugging use an older emulated device with low RAM and screen resolution, e.g. "Nexus S";
 - make sure the emulator uses [hardware acceleration](https://developer.android.com/studio/run/emulator-acceleration);
@@ -667,54 +676,47 @@ Example of command line for running system tracing:
 
 ### Preparing
 
-Building Organic Maps for iOS requires a Mac.
-
-Ensure that you have at least 20GB of free space.
-
-After [getting all sources](#getting-sources), please make sure that Command Line Tools are installed:
+Building DirtRoam for iPhone requires a Mac, at least 20 GB of free space and
+[Xcode](https://apps.apple.com/app/xcode/id497799835?mt=12). Install an iOS Simulator runtime for simulator testing.
+After [getting the sources](#getting-sources), check the development environment from the repository root.
 
 ```bash
-xcode-select --install
+tools/unix/dirtroam-ios-check.sh
 ```
 
-Then, install [Xcode](https://apps.apple.com/app/xcode/id497799835?mt=12) from the App Store.
-
-Enroll in the [Apple Developer Program](https://developer.apple.com/programs/) (you can run Organic Maps in Simulator without this step).
+The check reports missing submodules, Xcode tools and Metal. Add `--devices` to check device availability.
+If the command line tools are missing, run `xcode-select --install`. If Xcode reports that Metal is missing, run
+`xcodebuild -downloadComponent MetalToolchain`.
 
 ### Configuring Xcode
 
-Set up your developer account and add certificates:
+Open `xcode/omim.xcworkspace` and select the `OMaps` scheme in **Debug**.
+The workspace and scheme retain their original names. The app product is `DirtRoam.app`.
+You can run the iPhone simulator without enrolling in the [Apple Developer Program](https://developer.apple.com/programs/).
 
-- Open Xcode.
-- Click "Xcode" → "Preferences".
-- Open "Account" tab.
-- Enter account credentials from the previous step.
-- Click "Manage Certificates".
-- Click "+" and choose "Apple Development".
-- You may also need to register your Mac in your Apple Developer account.
-
-Reconfigure the project to use your developer signing keys:
-
-- Open `xcode/omim.xcworkspace` in Xcode.
-- Click on "Maps" project.
-- Open "Signing & Capabilities" tab.
-- Choose a unique bundle identifier (not app.organicmaps.debug) and your team.
-- Select "Automatically manage signing".
-
-If you want to run Organic Maps on a real device, you have to remove the CarPlay entitlement. Open `iphone/Maps/OMaps-Debug.entitlements`
-and remove the `com.apple.developer.carplay-maps` entry. Now you can sign your app again in the "Signing & Capabilities" tab. Testing CarPlay
-on a real device requires [requesting entitlements from Apple](https://developer.apple.com/documentation/carplay/requesting_carplay_entitlements).
+For a physical iPhone, add your developer account in Xcode and select your team under
+**Signing & Capabilities** for both the app and its widget extension. Enable automatic signing.
+If the provisional Debug identifier is unavailable, set the project’s `BUNDLE_IDENTIFIER`
+to a unique value so the extension inherits the same prefix.
 
 ### Building and running
 
-Open `xcode/omim.xcworkspace` in Xcode.
+1. Select an iPhone simulator or your connected iPhone as the run destination. For tablet layouts, select an iPad simulator or **My Mac (Designed for iPad)** when available.
+2. Choose **Product → Run**. Confirm the app opens as DirtRoam.
+3. For route playback and CarPlay checks, follow the [DirtRoam test guide](dirtroam/README.md) (Spanish).
 
-Select "OMaps" product scheme.
+### CarPlay signing
 
-- Choose "Your Mac (Designed for iPad)" to run on Mac without using Simulator.
-- Choose either "iPhone _" or "iPad _" to run in the Simulator.
+Debug builds for `iphonesimulator` use `iphone/Maps/DirtRoam-CarPlay.entitlements`.
+The device setting `DIRTROAM_DEVICE_ENTITLEMENTS` defaults to empty for ordinary iPhone tests.
+For CarPlay on a physical device, [request the navigation entitlement from Apple](https://developer.apple.com/documentation/carplay/requesting_carplay_entitlements)
+and use a profile for your app ID that includes `com.apple.developer.carplay-maps`.
+Set `DIRTROAM_DEVICE_ENTITLEMENTS` to `DirtRoam-CarPlay.entitlements` in Debug.
+Keep the widget on its own profile.
 
-Compile and run the project ("Product" → "Run").
+The Release configuration still contains upstream identifiers and service settings.
+Review them before [preparing a distribution build](RELEASE_MANAGEMENT.md).
 
 ## Map data and styles
-See readme for the [map generator](https://github.com/organicmaps/organicmaps/blob/master/docs/MAPS.md) and [styles](https://github.com/organicmaps/organicmaps/blob/master/docs/STYLES.md) if you need to customize the map files and styles.
+
+See the [map generator](MAPS.md) and [map styles](STYLES.md) guides to customize local map data and rendering.

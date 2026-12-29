@@ -2,15 +2,14 @@
 
 ## CLA vs DCO
 
-This project uses **Developer's Certificate of Origin (DCO)** instead of **Contributor License Agreement (CLA)**. It is often easier to get started contributing under a DCO than a CLA.
-
-When one is developing software for a company they need to have the company sign the Corporate CLA before contributing. That means there is a step after the business decides to contribute where legal documents need to be signed and exchanged. Once this is done there are steps to associate people with those legal documents. All of this takes time. In some companies this process can take weeks or longer.
-
-We wanted to make it simpler to contribute.
+The [Organic Maps contribution process](https://github.com/organicmaps/organicmaps/blob/master/docs/DCO.md)
+uses a **Developer's Certificate of Origin (DCO)** in place of a **Contributor
+License Agreement (CLA)**. DirtRoam retains the certificate text and sign-off
+examples below. See the [inherited contribution terms](CONTRIBUTING.md#legal-requirements).
 
 ## What Is A DCO?
 
-A DCO is lightweight way for a developer to certify that they wrote or otherwise have the right to submit code or documentation to a project. The way a developer does this is by adding a Signed-off-by line to a commit. When they do this they are agreeing to the DCO.
+A DCO is a lightweight way for a developer to certify that they wrote or otherwise have the right to submit code or documentation to a project. The way a developer does this is by adding a Signed-off-by line to a commit. When they do this they are agreeing to the DCO.
 
 The full text of the DCO can be found at <https://developercertificate.org>. It reads:
 
@@ -40,14 +39,12 @@ An example commit message
 Signed-off-by: Some Developer <somedev@example.com>
 ```
 
-Git has a flag that can sign a commit for you. An example using it is:
+Git can add the sign-off line with the `-s` flag.
 
 ```
 $ git commit -s -m 'An example commit message'
 ```
 
-In the past, once someone wanted to contribute they needed to go through the CLA process first. Now they just need to signoff on the commit.
-
 ## Contributors
 
-Please feel free to add your name to [CONTRIBUTORS](https://github.com/organicmaps/organicmaps/blob/master/CONTRIBUTORS) in your first PR.
+See [CONTRIBUTORS](../CONTRIBUTORS) for the acknowledgments preserved in this repository.

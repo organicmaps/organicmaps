@@ -1,6 +1,6 @@
 # Generator Agent Instructions
 
-The generator converts OpenStreetMap (OSM) data into `.mwm` binary map files used by Organic Maps.
+The generator converts OpenStreetMap (OSM) data into `.mwm` binary map files used by DirtRoam.
 
 ## Build
 ```bash
@@ -34,7 +34,7 @@ python -m maps_generator --countries="CountryName"
 ```
 
 ## Related data files
-- `data/mapcss-mapping.csv` -- OSM tag -> OM type mapping (input to translator)
+- `data/mapcss-mapping.csv` -- OSM tag -> DirtRoam type mapping (input to translator)
 - `data/classificator.txt` -- auto-generated type hierarchy (do NOT edit)
 - `data/replaced_tags.txt` -- merges similar OSM tags before translation
 - `data/mixed_tags.txt` -- pedestrian streets of high popularity

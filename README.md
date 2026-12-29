@@ -1,214 +1,56 @@
-<div align="center">
-  <img src="qt/res/logo.png" height="100"/>
-</div>
-<h1 align="center">Organic Maps</h1>
-
-**Organic Maps** is a privacy-first offline maps & GPS app for hiking, cycling, biking, and driving. Absolutely free. No ads. No tracking. Created and maintained by MapsWithMe (MAPS.ME) founders, developed with love by the open-source community. Powered by [OpenStreetMap](https://www.openstreetmap.org) data. Installed by [over 6 million users worldwide](https://organicmaps.app/news/2025-12-31/organic-maps-2025-year-in-review/).
-
-[<img src="docs/badges/apple-appstore.png" alt="App Store" width="140">](https://apps.apple.com/app/organic-maps/id1567437057)
-[<img src="docs/badges/google-play.png" alt="Google Play" width="140">](https://play.google.com/store/apps/details?id=app.organicmaps)
-[<img src="docs/badges/huawei-appgallery.png" alt="AppGallery" width="140">](https://appgallery.huawei.com/#/app/C104325611)
-[<img src="docs/badges/obtainium.png" alt="Obtainium" width="140">](https://github.com/organicmaps/organicmaps/wiki/Installing-Organic-Maps-from-GitHub-using-Obtainium)
-[<img src="docs/badges/fdroid.png" alt="F-Droid" width="140">](https://f-droid.org/en/packages/app.organicmaps/)
-[<img src="docs/badges/accrescent.png" alt="Accrescent" width="140">](https://accrescent.app/app/app.organicmaps)
-
-<p float="left">
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/1.jpg" width="400" />
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/2.jpg" width="400" />
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/3.jpg" width="400" />
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/4.jpg" width="400" />
+<p align="center">
+  <img src="iphone/Maps/Resources/Images.xcassets/LaunchScreen/DirtRoamLaunchMark.imageset/DirtRoamLaunchMark.svg" width="84" height="84" alt="">
 </p>
 
-## Features
+# DirtRoam
 
-Organic Maps is the ultimate companion app for travellers, tourists, hikers, and cyclists:
+DirtRoam es una app de mapas y navegación para recorridos 4×4. En el iPhone puedes trazar una ruta, importar un GPX y recorrerlo punto por punto antes de salir. Durante el trayecto puedes grabar tu recorrido y marcar un vado, un portón o un desvío para reconocerlo cuando vuelvas.
 
-- Detailed offline maps with places that don't exist on other maps, thanks to [OpenStreetMap](https://openstreetmap.org)
-- Cycling routes, hiking trails, and walking paths
-- Contour lines, elevation profiles, peaks, and slopes
-- Turn-by-turn walking, cycling, and car navigation with voice guidance
-- Subway maps and public transport routes
-- Fast offline search on the map
-- Bookmarks and tracks import and export in KML, KMZ, GPX, GeoJSON formats
-- Dark Mode to protect your eyes
-- Countries and regions don't take a lot of space
-- Wikipedia articles for places of interest
-- Free and open-source
+**DirtRoam es un fork independiente de [Organic Maps Project](https://organicmaps.app/).** Agradecemos a quienes desarrollaron el [proyecto original](https://github.com/organicmaps/organicmaps), del que provienen el motor cartográfico, el cálculo de rutas y la base de los mapas sin conexión.
 
-## Why Organic?
+## Explorar una ruta
 
-Organic Maps is pure and organic, made with love:
+1. En **Mis rutas**, elige **Importar GPX** para abrir un archivo o **Crear ruta** para colocar puntos en el mapa.
+2. Abre la ficha para consultar el trazo, la distancia, el ascenso, los puntos guardados y el perfil de elevación cuando haya datos.
+3. Toca **Ver en el mapa**. En la vista previa, **Avanzar** recorre el trazo hasta el siguiente punto. El tramo pendiente se ve en naranja y el recorrido lleva una línea punteada. Puedes detenerte con **Pausa** o al mover el mapa.
+4. Toca **Mapa → Iniciar ruta** y elige el sentido de navegación. La **X** quita la selección del mapa y conserva la ruta en tu biblioteca.
 
-- Respects your privacy
-- Saves your battery
-- No unexpected mobile data charges
-- Offline and fast
-- Open-source alternative to Google Maps, Apple Maps, and MAPS.ME
+## En el camino
 
-Organic Maps is free from trackers and other bad stuff:
+| Control | Uso |
+| --- | --- |
+| **Capas** | Consulta el mapa topográfico, las curvas de nivel y el relieve. Las capas de clima requieren conexión. |
+| **Marcar** | Guarda un punto con su tipo, nombre y nota. Puedes registrar la dificultad y, en un vado, la profundidad observada en centímetros. |
+| **Puntos** | Edita o elimina marcadores y filtra los que quieres ver por ruta. |
+| **Grabar** | Inicia, pausa y guarda tu recorrido. |
+| **Ajustes** | Configura el vehículo, calibra la inclinación del teléfono y administra los mapas sin conexión. |
 
-- No ads
-- No tracking
-- No data collection
-- No phoning home
-- No annoying registration
-- No mandatory tutorials
-- No noisy email spam
-- No push notifications
-- No crapware
-- ~~No pesticides~~ Purely organic!
+Puedes consultar el mapa en línea sin descargar la región. Para usarla sin señal, descárgala antes de salir desde **Ajustes → Mapas sin conexión**. El GPX contiene el trazo. La cartografía de la zona se descarga por separado.
 
-The Android application is verified by the <a href="https://reports.exodus-privacy.eu.org/en/reports/app.organicmaps/latest/">Exodus Privacy Project:
-<img src="docs/privacy/exodus.png" width="400"></a>
+## Ejecutar en iPhone
 
-The iOS application is verified by <a href="https://ios.trackercontrol.org/analysis/app.organicmaps">TrackerControl for iOS:
-<img src="docs/privacy/trackercontrol-ios.png" width="400"></a>
+El desarrollo de DirtRoam se concentra en iOS. El repositorio también conserva los clientes de Android y escritorio del proyecto original.
 
-<br/>
+1. Sigue la [guía de compilación](docs/INSTALL.md) para obtener el código y sus dependencias.
+2. En la raíz del repositorio ejecuta `tools/unix/dirtroam-ios-check.sh` para revisar la configuración local.
+3. Abre `xcode/omim.xcworkspace` en Xcode, selecciona el esquema `OMaps` en **Debug** y elige un simulador de iPhone.
+4. Usa la [guía de pruebas de iPhone y CarPlay](docs/dirtroam/README.md) para revisar el mapa, los puntos y la elevación. El [GPX de ejemplo](docs/dirtroam/simulacion.gpx) contiene un recorrido sintético para el simulador.
 
-Organic Maps doesn't request excessive permissions to spy on you:
+La integración con CarPlay está en desarrollo. La vista previa del iPhone permite revisar un recorrido. La prueba en un vehículo queda pendiente con un perfil de firma autorizado.
 
-<p float="left">
-  <img src="docs/privacy/om.jpg" width="400">
-  <img src="docs/privacy/mm.jpg" width="400">
-</p>
+## Desarrollo
 
-At Organic Maps, we believe that privacy is a fundamental human right:
+- [Estructura del repositorio](docs/STRUCTURE.md)
+- [Cómo contribuir](docs/CONTRIBUTING.md)
+- [Prioridades de desarrollo](docs/ROADMAP.md)
+- [Reportar un problema de DirtRoam](https://github.com/SeaWar741/DirtRoam/issues)
 
-- Organic Maps is an indie community-driven open-source project
-- We protect your privacy from Big Tech's prying eyes
-- Stay safe no matter where you are
+## Créditos y licencias
 
-Reject surveillance - embrace your freedom.
+En la app, abre **Ajustes → Créditos y licencias** para consultar el origen del código, los proveedores de mapas y clima y los avisos de terceros.
 
-[**Give Organic Maps a try!**](#install)
-
-## Who is paying for the development?
-
-The app is free for everyone, so we rely on your donations. Please donate at [organicmaps.app/donate](https://organicmaps.app/donate/) to support the project!
-
-Beloved institutional sponsors below have provided targeted grants to cover some infrastructure costs and fund development of new selected features:
-
-<table>
-  <tr>
-    <td>
-      <a href="https://nlnet.nl/"><img src="docs/sponsors/nlnet.svg" alt="The NLnet Foundation" width="200px"></a>
-    </td>
-    <td>
-      <a href="https://github.com/organicmaps/organicmaps/milestone/7">The Search & Fonts improvement project</a> has been <a href="https://nlnet.nl/project/OrganicMaps/">funded</a> through NGI0 Entrust Fund. <a href="https://nlnet.nl/entrust/">NGI0 Entrust Fund</a> is established by the <a href="https://nlnet.nl/">NLnet Foundation</a> with financial support from the European Commission's <a href="https://www.ngi.eu/">Next Generation Internet programme</a>, under the aegis of DG Communications Networks, Content and Technology under grant agreement No 101069594.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <a href="https://summerofcode.withgoogle.com/"><img src="docs/sponsors/gsoc.svg" alt="Google Summer of Code" width="200px"></a>
-    </td>
-    <td>
-      <a href="https://summerofcode.withgoogle.com/">Google</a> backed 5 student's projects in the Google Summer of Code program during <a href="https://summerofcode.withgoogle.com/programs/2022/organizations/organic-maps">2022</a> and <a href="https://summerofcode.withgoogle.com/programs/2023/organizations/organic-maps">2023</a> programs. Noteworthy projects included Android Auto and Wikipedia Dump Extractor.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <a href="https://www.mythic-beasts.com/"><img src="docs/sponsors/mythic-beasts.png" alt="Mythic Beasts" width="200px"></a>
-    </td>
-    <td>
-      <a href="https://www.mythic-beasts.com/">Mythic Beasts</a> ISP <a href="https://www.mythic-beasts.com/blog/2021/10/06/improving-the-world-bit-by-expensive-bit/">provides us</a> two virtual servers with 400 TB/month of free bandwidth to host and serve maps downloads and updates.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <a href="https://futo.org"><img src="docs/sponsors/futo.svg" alt="FUTO" width="200px"></a>
-    </td>
-    <td>
-      <a href="https://futo.org">FUTO</a> has <a href="https://www.youtube.com/watch?v=fJJclgBHrEw">awarded $1000 micro-grant</a> to Organic Maps in February 2023.
-    </td>
-  </tr>
-</table>
-
-The majority of all expenses have been funded by founders of the project since its inception. The project is far from achieving any sort of financial sustainability. The current level of voluntary donations falls significantly short of covering efforts needed to sustain the app. Any new developments of features are beyond the scope of possibility due to the absence of the necessary financial resources.
-
-Please consider [donating using cards or Apple/Google Pay](https://organicmaps.app/donate/) if you want to see this open-source project thriving, not dying.
-Other ways to donate:
-- [GitHub Sponsors](https://github.com/sponsors/organicmaps) (zero fees)
-- [Open Collective](https://opencollective.com/organicmaps)
-- [LiberaPay](https://liberapay.com/OrganicMaps)
-- [Patreon](https://www.patreon.com/cw/OrganicMaps)
-- [Wise](https://wise.com/pay/business/organicmapsou?Donate%20to%20support%20Organic%20Maps%20project)
-- [Bank transfer](https://organicmaps.app/donate/#bank-transfer)
-- [Crypto](https://organicmaps.app/donate/#crypto)
-
-There are also [other ways how to support the project](#contributing). No coding skills required.
-
-## Governance
-
-See [docs/GOVERNANCE.md](docs/GOVERNANCE.md).
-
-<a name="contributing">
-
-## Contributing
-
-If you want to build the project, check [docs/INSTALL.md](docs/INSTALL.md). If you want to help the project,
-see [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). You can [help in many ways](https://organicmaps.app/support-us/), the ability to code is not necessary.
-
-## Beta
-
-Please join our beta program, suggest your features, and report bugs:
-
-- [iOS Beta (TestFlight)](https://testflight.apple.com/join/lrKCl08I)
-- [Android Beta (Firebase)](https://appdistribution.firebase.dev/i/f3e918f9abc40c9c)
-
-## Feedback
-
-- **Rate us on the [App Store](https://apps.apple.com/app/organic-maps/id1567437057)
-and [Google Play](https://play.google.com/store/apps/details?id=app.organicmaps)**.
-- **Star us on Github**.
-- Report bugs or issues to [the issue tracker](https://github.com/organicmaps/organicmaps/issues).
-- Subscribe to our [Telegram Channel](https://t.me/OrganicMapsApp) for news and updates.
-- Join our [English Telegram Group](https://t.me/OrganicMaps) or [[matrix] space](https://matrix.to/#/#organicmaps:matrix.org) to discuss or get support.
-  - [العربية](https://t.me/OrganicMapsAR)
-  - [Deutsch](https://t.me/OrganicMapsDeutsch)
-  - [Español](https://t.me/OrganicMapsES)
-  - [فارسی](https://t.me/OrganicMapsPersian)
-  - [Italiano](https://t.me/OrganicMapsIT)
-  - [Português](https://t.me/OrganicMapsPT)
-  - [Українська](https://t.me/OrganicMapsUA)
-  - [中文](https://t.me/OrganicMapsZH)
-  - [Telegram на русском](https://t.me/OrganicMapsRu)
-  - [Türkçe Telegram](https://t.me/OrganicMapsTR)
-  - [Telegram en français](https://t.me/OrganicMapsFR)
-- Contact us by [email](mailto:hello@organicmaps.app).
-- Follow our updates in social media:
-  - [Mastodon](https://fosstodon.org/@organicmaps)
-  - [Facebook](https://facebook.com/OrganicMaps)
-  - [X (Twitter)](https://x.com/OrganicMapsApp)
-  - [Instagram](https://instagram.com/organicmaps.app/)
-  - [Bluesky](https://bsky.app/profile/organicmaps.bsky.social)
-  - [Threads](https://www.threads.net/@organicmaps)
-  - [Reddit](https://www.reddit.com/r/organicmaps/)
-  - [LinkedIn](https://www.linkedin.com/company/organic-maps/)
-  - [TikTok](https://www.tiktok.com/@organicmaps)
-  - [YouTube](https://www.youtube.com/@OrganicMaps)
-
-The Organic Maps community abides by the CNCF [code of conduct](https://github.com/organicmaps/organicmaps/blob/master/docs/CODE_OF_CONDUCT.md).
-
-## License and Copyrights
-
-The code is Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE), [NOTICE](NOTICE),
-[data/copyright.html](http://htmlpreview.github.io/?https://github.com/organicmaps/organicmaps/blob/master/data/copyright.html) and [.reuse/dep5](https://github.com/organicmaps/organicmaps/blob/master/.reuse/dep5) for more information.
-
-Binary data files (including, but not limited to `.mwm` map files) are provided under a separate license.
-See [DATA_LICENSE.txt](https://github.com/organicmaps/organicmaps/blob/master/DATA_LICENSE.txt) for details.
-
-[![REUSE status](https://api.reuse.software/badge/github.com/organicmaps/organicmaps)](https://api.reuse.software/info/github.com/organicmaps/organicmaps)
-
-### Attribution for forks and derivative apps based on Organic Maps
-
-If you use Organic Maps binary data (e.g. maps), source code, or its user interface in your project, include a visible, human-readable mention of the “Organic Maps Project” and a clickable link to https://organicmaps.app.
-To respect the work of all project contributors and to comply with license attribution terms, this notice should appear in user-visible locations, such as the product’s “About” and “Main Menu” screens.
-
-### 🤝 White-label
-
-For inquiries about white-labeling or using our servers for your products, please contact us in advance at:
-
-**legal@organicmaps.app**
-
-Thank you!
+- **Código base.** [Organic Maps Project](https://organicmaps.app/) y sus [colaboradores](CONTRIBUTORS). Este fork conserva los reconocimientos del [aviso original](NOTICE).
+- **Cartografía.** [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). El mapa topográfico en línea utiliza [OpenTopoMap](https://opentopomap.org/about) y datos de elevación SRTM.
+- **Clima y elevación.** [Open-Meteo](https://open-meteo.com/) y [RainViewer](https://www.rainviewer.com/) aportan datos para las capas en línea.
+- **Código y dependencias.** Consulta la [licencia Apache 2.0](LICENSE), los [avisos de terceros](data/copyright.html) y las [licencias incluidas](LICENSES/).
+- **Mapas y terreno.** Los archivos binarios de mapas y relieve tienen [condiciones de uso propias](DATA_LICENSE.txt).

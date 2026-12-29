@@ -1,9 +1,11 @@
 # Validate committed border geometry
 
-Run this from the repository root after setting up `border_work` and
+Run this from the DirtRoam repository root after setting up `border_work` and
 `border_python` as described in [README.md](README.md). Choose the commit that
-precedes the data changes under review. Extracting it leaves the working tree
-unchanged:
+precedes the data changes under review. The example revision below comes from
+upstream history. In a shallow clone, check that the chosen commit is available
+with `git cat-file -e <commit>` before extracting the baseline. Extraction
+leaves the working tree unchanged.
 
 ```sh
 border_baseline_revision=96b1cbc2e0d1d39459689cd91bf4e3fd5cde0d1e

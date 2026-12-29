@@ -1,27 +1,23 @@
 ---
 name: Feature Request
-about: Suggest an idea for Organic Maps
+about: Suggest an improvement to DirtRoam
 title: ''
 labels: []
 assignees: ''
-
 ---
 
-⚠ Have you searched for similar, already existing issues?
+<!-- Search existing issues first. Remove private details from screenshots and examples. -->
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. For example:
-I'm always frustrated when [...]
+**What are you trying to do?**
 
+Describe the task and where it gets difficult. Mention whether it involves
+planning on iPhone, using CarPlay on the trail or both.
 
-**Describe the ideal solution**
-A clear and concise description of what you want to see in Organic Maps.
+**How should it work?**
 
+Describe the action you want to take and what you expect to see.
 
-**Describe alternatives you have considered**
-- How do you solve this issue now with Organic Maps or other apps?
-- Attach any examples, screenshots, or screen recordings from other apps that help us to better understand the idea.
+**Alternatives and examples**
 
-
-**Additional context**
-Add any other context or screenshots about the feature request here.
+How do you handle this today? Share a sketch, example or screenshot if it
+helps explain the idea.

@@ -1,11 +1,9 @@
 # Subway layer generation
 
-For the subway layer to be available in Organic Maps, a `SUBWAY_URL`
-parameter ought to be provided to the
-[map generator](https://github.com/organicmaps/organicmaps/tree/master/tools/python/maps_generator).
-Normally you can specify this link https://cdn.organicmaps.app/subway.json,
-which provides a regularly updated file.
-These instructions describe how to manually build a subway layer file.
+The DirtRoam map generator can build an optional subway layer.
+To include the layer, set `SUBWAY_URL` in the [map generator](../tools/python/maps_generator/README.md)
+configuration. The upstream data source is <https://cdn.organicmaps.app/subway.json>.
+Follow the steps below to build your own file.
 
 Japan is used as target country but any other region from one city to the
 whole planet is also applicable.

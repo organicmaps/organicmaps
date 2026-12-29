@@ -1,4 +1,7 @@
-# iOS-Specific Agent Instructions
+# DirtRoam iOS development
+
+The [iPhone and CarPlay guide](../docs/dirtroam/README.md) covers Debug builds, GPX previews and device setup.
+Keep the existing Xcode scheme and module names when changing the displayed app name.
 
 ## Project structure
 - `Maps/` -- main iOS app (UI, Core services, resources, tests)
@@ -7,6 +10,8 @@
 - Workspace: `xcode/omim.xcworkspace` (coordinates all projects)
 
 ## Subsystem entry points
+- DirtRoam map controls, route preview and waypoints: `Maps/UI/Map/DirtRoamMap.swift`, `DirtRoamRouteSteps.swift` and `DirtRoamPreviewMarker.swift`
+- DirtRoam settings and credits: `Maps/UI/Map/DirtRoamPanels.swift`
 - Location: `Maps/Core/Location/`; `MWMLocationManager`
 - Search: `Maps/Core/Search/`, `Maps/UI/Search/`; `MWMSearch`, `SearchOnMapManager`
 - Routing/navigation: `Maps/Core/Routing/`, `Maps/UI/NavigationDashboard/`; `MWMRouter`
