@@ -125,24 +125,11 @@ void SearchPanel::OnEverywhereSearchResults(uint64_t timestamp, search::Results 
 
   for (auto const & res : m_results)
   {
-    QString const name = QString::fromStdString(res.GetString());
-    QString strHigh;
-    int pos = 0;
-    for (size_t r = 0; r < res.GetHighlightRangesCount(); ++r)
-    {
-      std::pair<uint16_t, uint16_t> const & range = res.GetHighlightRange(r);
-      strHigh.append(name.mid(pos, range.first - pos));
-      strHigh.append("<font color=\"green\">");
-      strHigh.append(name.mid(range.first, range.second));
-      strHigh.append("</font>");
-
-      pos = range.first + range.second;
-    }
-    strHigh.append(name.mid(pos));
-
     int const rowCount = m_pTable->rowCount();
     m_pTable->insertRow(rowCount);
-    m_pTable->setCellWidget(rowCount, 1, new QLabel(strHigh));
+    auto * title = new QLabel(HighlightedSearchTitle(res));
+    title->setTextFormat(Qt::RichText);
+    m_pTable->setCellWidget(rowCount, 1, title);
     m_pTable->setItem(rowCount, 2, CreateItem(res.GetAddress()));
 
     bool showDistance = true;
