@@ -94,7 +94,10 @@ The JSON file is generated only for timezones listed in our [countries_meta.txt]
 
 * Type: `array` of objects
 * Description: Chronologically sorted list of DST transitions for the given timezone.
-* Note: Only transitions in the future (within the selected year range) are included.
+* Note: Even-indexed transitions enter DST; odd-indexed transitions return to the base offset. If DST is active at
+  the start of the selected year range, a synthetic transition at that instant records the initial state. If the
+  list would otherwise have an odd count, a synthetic closing transition is added at midnight UTC on January 1
+  after the last supported year.
 
 #### Each Transition object contains:
 
@@ -113,7 +116,12 @@ The JSON file is generated only for timezones listed in our [countries_meta.txt]
 
 ## Notes
 
-The JSON only includes future transitions; historical changes are ignored.
+Historical changes are ignored.
+
+After the last supported year, every timezone uses its encoded base offset, even if DST is still active.
+For example, with data covering 2027–2028, `Australia/Sydney` conversions are one hour behind from
+January 1, 2029 at 00:00 UTC until DST ends.
+
 Timezone offsets are stored in minutes, not seconds, for compactness.
 
 ## Binary Format and Memory Layout
