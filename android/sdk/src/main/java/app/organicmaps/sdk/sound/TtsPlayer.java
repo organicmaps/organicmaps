@@ -219,8 +219,7 @@ public enum TtsPlayer
   @androidx.annotation.UiThread
   private void initializeEngine(@NonNull Context context)
   {
-    final boolean reloading = mTts != null;
-    if (reloading)
+    if (mTts != null)
     {
       // Disconnection can suppress terminal callbacks, so release focus explicitly.
       releasePlayback();
@@ -234,29 +233,25 @@ public enum TtsPlayer
     mTts = new TextToSpeech(context, status -> UiThread.runLater(() -> {
       if (generation != mInitGeneration)
         return;
+      mInitializing = false;
       if (status == TextToSpeech.ERROR)
       {
         Logger.e(TAG, "Failed to initialize TextToSpeech");
         lockDown();
-        mInitializing = false;
         notifyStateChanged();
-        return;
       }
-      refreshLanguages();
-      mTts.setSpeechRate(SPEECH_RATE);
-      mTts.setAudioAttributes(AudioFocusManager.AUDIO_ATTRIBUTES);
-      mTts.setOnUtteranceProgressListener(mUtteranceProgressListener);
-      mParams.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume());
-      mInitializing = false;
-      if (reloading && sOnReloadCallback != null)
+      else
+      {
+        mTts.setSpeechRate(SPEECH_RATE);
+        mTts.setAudioAttributes(AudioFocusManager.AUDIO_ATTRIBUTES);
+        mTts.setOnUtteranceProgressListener(mUtteranceProgressListener);
+        mParams.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume());
+        refreshLanguages();
+      }
+      // Settings can open while the first engine is still starting.
+      if (sOnReloadCallback != null)
         sOnReloadCallback.run();
-      notifyStateChanged();
     }));
-  }
-
-  private static boolean isReady()
-  {
-    return INSTANCE.mTts != null && !INSTANCE.mUnavailable && !INSTANCE.mInitializing;
   }
 
   /**
@@ -304,7 +299,7 @@ public enum TtsPlayer
   public void playTurnNotifications(@NonNull String[] turnNotifications)
   {
     Assert.debug(UiThread.isUiThread(), "TTS playback must run on the main thread");
-    if (turnNotifications.length == 0 || !isReady() || !Config.TTS.isEnabled())
+    if (turnNotifications.length == 0 || !isEnabled())
       return;
 
     if (!mAudioFocusManager.requestAudioFocus())
@@ -369,7 +364,7 @@ public enum TtsPlayer
 
   public static boolean isEnabled()
   {
-    return (isReady() && nativeAreTurnNotificationsEnabled());
+    return getState() == State.READY_ON;
   }
 
   @androidx.annotation.UiThread
@@ -448,10 +443,10 @@ public enum TtsPlayer
 
   public @NonNull List<LanguageData> refreshLanguages()
   {
-    List<LanguageData> res = new ArrayList<>();
-    if (mUnavailable || mTts == null)
-      return res;
+    if (mUnavailable || mTts == null || mInitializing)
+      return List.of();
 
+    final List<LanguageData> res = new ArrayList<>();
     final LanguageData lang = refreshLanguagesInternal(res);
     mHasUsableLanguage = lang != null;
     if (lang != null)
@@ -473,9 +468,7 @@ public enum TtsPlayer
   }
 
   private native static void nativeEnableTurnNotifications(boolean enable);
-  private native static boolean nativeAreTurnNotificationsEnabled();
   private native static void nativeSetTurnNotificationsLocale(String code);
-  private native static String nativeGetTurnNotificationsLocale();
   @NonNull
   private native static List<Pair<String, String>> nativeGetSupportedLanguages();
 }

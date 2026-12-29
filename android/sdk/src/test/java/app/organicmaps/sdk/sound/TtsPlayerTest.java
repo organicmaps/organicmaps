@@ -14,18 +14,18 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.content.ContentResolver;
 import android.content.Context;
-import android.database.ContentObserver;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
+import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Pair;
@@ -42,9 +42,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.util.ReflectionHelpers;
 
 @RunWith(RobolectricTestRunner.class)
@@ -70,8 +72,10 @@ public class TtsPlayerTest
   }
 
   private final TtsPlayer mPlayer = TtsPlayer.INSTANCE;
-  private final AudioManager mAudio = mock(AudioManager.class);
-  private final ContentResolver mResolver = mock(ContentResolver.class);
+  private final ShadowLooper mMainLooper = shadowOf(Looper.getMainLooper());
+  private final ContentResolver mResolver = RuntimeEnvironment.getApplication().getContentResolver();
+  private final AudioManager mAudio =
+      spy((AudioManager) RuntimeEnvironment.getApplication().getSystemService(Context.AUDIO_SERVICE));
   private MockedConstruction<TextToSpeech> mEngines;
   private TextToSpeech.OnInitListener mInit;
   private TextToSpeech mTts;
@@ -92,8 +96,6 @@ public class TtsPlayerTest
     when(context.getApplicationContext()).thenReturn(context);
     when(context.getSystemService(Context.AUDIO_SERVICE)).thenReturn(mAudio);
     when(context.getContentResolver()).thenReturn(mResolver);
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-      when(mAudio.requestAudioFocus(any(AudioFocusRequest.class))).thenReturn(AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
     mEngines = mockConstruction(TextToSpeech.class, (engine, construction) -> {
       mTts = engine;
       mInit = (TextToSpeech.OnInitListener) construction.arguments().get(1);
@@ -105,7 +107,7 @@ public class TtsPlayerTest
   private void finishInit()
   {
     mInit.onInit(TextToSpeech.SUCCESS);
-    shadowOf(Looper.getMainLooper()).idle();
+    mMainLooper.idle();
     final var listener = ArgumentCaptor.forClass(UtteranceProgressListener.class);
     verify(mTts).setOnUtteranceProgressListener(listener.capture());
     mProgress = listener.getValue();
@@ -132,28 +134,17 @@ public class TtsPlayerTest
     return id.getValue();
   }
 
-  private AudioFocusRequest focusRequest()
-  {
-    final var request = ArgumentCaptor.forClass(AudioFocusRequest.class);
-    verify(mAudio).requestAudioFocus(request.capture());
-    return request.getValue();
-  }
-
   private void verifyFocusReleased()
   {
-    final AudioFocusRequest request = focusRequest();
+    verify(mAudio).requestAudioFocus(any(AudioFocusRequest.class));
+    final var request = shadowOf(mAudio).getLastAudioFocusRequest().audioFocusRequest;
     verify(mAudio).abandonAudioFocusRequest(same(request));
   }
 
-  private static AudioManager.OnAudioFocusChangeListener listener(AudioFocusRequest request)
+  private void finish(String text, int mode)
   {
-    return ReflectionHelpers.callInstanceMethod(request, "getOnAudioFocusChangeListener");
-  }
-
-  private void finish(String id)
-  {
-    mProgress.onDone(id);
-    shadowOf(Looper.getMainLooper()).idle();
+    mProgress.onDone(speechId(text, mode));
+    mMainLooper.idle();
   }
 
   @Test
@@ -162,10 +153,10 @@ public class TtsPlayerTest
     mPlayer.playTurnNotifications(new String[] {"Exit"});
     verify(mTts, never()).playSilentUtterance(anyLong(), anyInt(), anyString());
     verify(mAudio, never()).abandonAudioFocusRequest(any());
-    finish(speechId("Exit", TextToSpeech.QUEUE_FLUSH));
+    finish("Exit", TextToSpeech.QUEUE_FLUSH);
     verifyFocusReleased();
     verify(mAudio, never()).setMode(anyInt());
-    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1));
+    mMainLooper.idleFor(Duration.ofMinutes(1));
     verify(mTts, never()).stop();
   }
 
@@ -174,26 +165,24 @@ public class TtsPlayerTest
   @SuppressWarnings("deprecation")
   public void preOreoAbandonsTheSameListener()
   {
-    when(mAudio.requestAudioFocus(any(), anyInt(), anyInt())).thenReturn(AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
     mPlayer.speak("Exit");
-    final var listener = ArgumentCaptor.forClass(AudioManager.OnAudioFocusChangeListener.class);
-    verify(mAudio).requestAudioFocus(listener.capture(), anyInt(), anyInt());
-    finish(speechId("Exit", TextToSpeech.QUEUE_FLUSH));
-    verify(mAudio).abandonAudioFocus(same(listener.getValue()));
+    final var listener = shadowOf(mAudio).getLastAudioFocusRequest().listener;
+    finish("Exit", TextToSpeech.QUEUE_FLUSH);
+    verify(mAudio).abandonAudioFocus(same(listener));
   }
 
   @Test
   public void earlyCompletionWaitsForRemainingSpeech()
   {
-    when(mAudio.isMusicActive()).thenReturn(true);
+    shadowOf(mAudio).setIsMusicActive(true);
     when(mTts.playSilentUtterance(anyLong(), eq(TextToSpeech.QUEUE_FLUSH), anyString())).thenAnswer(call -> {
       mProgress.onDone(call.getArgument(2));
       return TextToSpeech.SUCCESS;
     });
     mPlayer.speak("Exit");
-    shadowOf(Looper.getMainLooper()).idle();
+    mMainLooper.idle();
     verify(mAudio, never()).abandonAudioFocusRequest(any());
-    finish(speechId("Exit", TextToSpeech.QUEUE_ADD));
+    finish("Exit", TextToSpeech.QUEUE_ADD);
     verifyFocusReleased();
   }
 
@@ -202,9 +191,9 @@ public class TtsPlayerTest
   {
     mPlayer.playTurnNotifications(new String[] {"Left", "Then right"});
     mProgress.onError(speechId("Then right", TextToSpeech.QUEUE_ADD), TextToSpeech.ERROR_SYNTHESIS);
-    shadowOf(Looper.getMainLooper()).idle();
+    mMainLooper.idle();
     verify(mAudio, never()).abandonAudioFocusRequest(any());
-    finish(speechId("Left", TextToSpeech.QUEUE_FLUSH));
+    finish("Left", TextToSpeech.QUEUE_FLUSH);
     verifyFocusReleased();
   }
 
@@ -216,36 +205,41 @@ public class TtsPlayerTest
     clearInvocations(mTts);
     mPlayer.speak("Exit");
     mProgress.onStop(first, true);
-    shadowOf(Looper.getMainLooper()).idle();
+    mMainLooper.idle();
     verify(mAudio, never()).abandonAudioFocusRequest(any());
-    finish(speechId("Exit", TextToSpeech.QUEUE_FLUSH));
+    finish("Exit", TextToSpeech.QUEUE_FLUSH);
     verifyFocusReleased();
   }
 
   @Test
   public void rejectedSilenceFallsBackToImmediateSpeech()
   {
-    when(mAudio.isMusicActive()).thenReturn(true);
+    shadowOf(mAudio).setIsMusicActive(true);
     when(mTts.playSilentUtterance(anyLong(), anyInt(), anyString())).thenReturn(TextToSpeech.ERROR);
     mPlayer.speak("Exit");
-    finish(speechId("Exit", TextToSpeech.QUEUE_FLUSH));
+    finish("Exit", TextToSpeech.QUEUE_FLUSH);
     verifyFocusReleased();
   }
 
   @Test
-  public void rejectedReplacementStopsOldSpeechEvenWithoutACallback()
+  public void rejectedReplacementStopsOldSpeechAndReleasesFocusOnce()
   {
     mPlayer.speak("Left");
     when(mTts.speak(eq("Right"), anyInt(), any(), anyString())).thenReturn(TextToSpeech.ERROR);
     mPlayer.speak("Right");
     verify(mTts).stop();
-    verify(mAudio).abandonAudioFocusRequest(any());
+    verifyFocusReleased();
+
+    // Rejection can also deliver a late error.
+    mProgress.onError(speechId("Right", TextToSpeech.QUEUE_FLUSH), TextToSpeech.ERROR_INVALID_REQUEST);
+    mMainLooper.idle();
+    verifyFocusReleased();
   }
 
   @Test
   public void deniedRequestIsUnregisteredWithoutChangingAudioMode()
   {
-    when(mAudio.requestAudioFocus(any(AudioFocusRequest.class))).thenReturn(AudioManager.AUDIOFOCUS_REQUEST_FAILED);
+    shadowOf(mAudio).setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED);
     mPlayer.speak("Exit");
     verifyFocusReleased();
     verify(mAudio, never()).setMode(anyInt());
@@ -257,13 +251,12 @@ public class TtsPlayerTest
   public void transientLossStopsSpeechButDuckingDoesNot()
   {
     mPlayer.speak("Exit");
-    final AudioFocusRequest request = focusRequest();
-    final var listener = listener(request);
+    final var listener = shadowOf(mAudio).getLastAudioFocusRequest().listener;
     listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK);
     verify(mTts, never()).stop();
     listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
     verify(mTts).stop();
-    verify(mAudio).abandonAudioFocusRequest(same(request));
+    verifyFocusReleased();
   }
 
   @Test
@@ -275,6 +268,17 @@ public class TtsPlayerTest
     verify(mTts).stop();
     mPlayer.playTurnNotifications(new String[] {"Recalculating"});
     verify(mTts, never()).speak(eq("Recalculating"), anyInt(), any(), anyString());
+  }
+
+  @Test
+  public void unmuteWithoutDownloadedVoiceDoesNotTakeFocus()
+  {
+    when(mTts.isLanguageAvailable(any())).thenReturn(TextToSpeech.LANG_MISSING_DATA);
+    mPlayer.refreshLanguages();
+    // Assistant can unmute directly, without going through voice settings.
+    TtsPlayer.setEnabled(true);
+    mPlayer.playTurnNotifications(new String[] {"Left"});
+    verify(mAudio, never()).requestAudioFocus(any(AudioFocusRequest.class));
   }
 
   @Test
@@ -291,52 +295,41 @@ public class TtsPlayerTest
   public void lossFromAbandonedRequestCannotStopNewSpeech()
   {
     mPlayer.speak("Left");
-    final var old = listener(focusRequest());
+    final var old = shadowOf(mAudio).getLastAudioFocusRequest().listener;
     mPlayer.stop();
     clearInvocations(mTts, mAudio);
     mPlayer.speak("Right");
     old.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS);
     verify(mTts, never()).stop();
     verify(mAudio, never()).abandonAudioFocusRequest(any());
-    finish(speechId("Right", TextToSpeech.QUEUE_FLUSH));
-    verifyFocusReleased();
-  }
-
-  @Test
-  public void rejectionAndErrorCallbackReleaseFocusOnlyOnce()
-  {
-    when(mTts.speak(eq("Left"), anyInt(), any(), anyString())).thenAnswer(call -> {
-      mProgress.onError(call.getArgument(3), TextToSpeech.ERROR_INVALID_REQUEST);
-      return TextToSpeech.ERROR;
-    });
-    mPlayer.speak("Left");
-    shadowOf(Looper.getMainLooper()).idle();
+    finish("Right", TextToSpeech.QUEUE_FLUSH);
     verifyFocusReleased();
   }
 
   @Test
   public void engineSwitchReleasesOldFocusAndIgnoresLateCompletion()
   {
-    final var observer = ArgumentCaptor.forClass(ContentObserver.class);
-    verify(mResolver).registerContentObserver(any(), eq(false), observer.capture());
     mPlayer.speak("Left");
     final TextToSpeech oldEngine = mTts;
     final UtteranceProgressListener oldProgress = mProgress;
     final String oldId = speechId("Left", TextToSpeech.QUEUE_FLUSH);
-    observer.getValue().onChange(false);
+    mResolver.notifyChange(Settings.Secure.getUriFor("tts_default_synth"), null);
+    mMainLooper.idle();
     verify(oldEngine).shutdown();
     verifyFocusReleased();
 
-    // Navigation can end while the replacement engine is still starting.
+    // Settings can open or navigation can end while the replacement engine is still starting.
+    mPlayer.refreshLanguages();
+    verify(mTts, never()).isLanguageAvailable(any());
     mPlayer.stop();
     verify(mTts, never()).stop();
     clearInvocations(mAudio);
     finishInit();
     mPlayer.speak("Right");
     oldProgress.onDone(oldId);
-    shadowOf(Looper.getMainLooper()).idle();
+    mMainLooper.idle();
     verify(mAudio, never()).abandonAudioFocusRequest(any());
-    finish(speechId("Right", TextToSpeech.QUEUE_FLUSH));
+    finish("Right", TextToSpeech.QUEUE_FLUSH);
     verifyFocusReleased();
   }
 
@@ -346,12 +339,12 @@ public class TtsPlayerTest
     when(mTts.isSpeaking()).thenReturn(true);
     mPlayer.speak("Left");
     final String first = speechId("Left", TextToSpeech.QUEUE_FLUSH);
-    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(20));
+    mMainLooper.idleFor(Duration.ofSeconds(20));
     mPlayer.speak("Right");
     mProgress.onStart(first);
-    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(11));
+    mMainLooper.idleFor(Duration.ofSeconds(11));
     verify(mAudio, never()).abandonAudioFocusRequest(any());
-    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(20));
+    mMainLooper.idleFor(Duration.ofSeconds(20));
     verify(mTts).stop();
     verifyFocusReleased();
   }
@@ -362,10 +355,10 @@ public class TtsPlayerTest
     when(mTts.isSpeaking()).thenReturn(true, false);
     mPlayer.speak("Long instruction");
     mProgress.onStart(speechId("Long instruction", TextToSpeech.QUEUE_FLUSH));
-    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(45));
+    mMainLooper.idleFor(Duration.ofSeconds(45));
     verify(mTts, never()).stop();
     verify(mAudio, never()).abandonAudioFocusRequest(any());
-    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(30));
+    mMainLooper.idleFor(Duration.ofSeconds(30));
     verifyFocusReleased();
   }
 
@@ -377,7 +370,7 @@ public class TtsPlayerTest
         new FutureTask<>(() -> assertThrows(AssertionError.class, () -> mPlayer.speak("Exit")));
     new Thread(task).start();
     task.get();
-    shadowOf(Looper.getMainLooper()).idle();
+    mMainLooper.idle();
     verify(mAudio, never()).requestAudioFocus(any(AudioFocusRequest.class));
   }
 }
