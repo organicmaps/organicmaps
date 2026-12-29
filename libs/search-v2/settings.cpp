@@ -40,6 +40,13 @@ UniString const * GetOrdinalSuffix(Settings const & settings, UniString const & 
 // "Lugar de Mazas" of "Mazas" (es, Galicia), "микрорайон Новый", "СНТ «Восход-2»" (ru), "Kolonia Waniewo" (pl), "Santa
 // Rita Subdivision" (en, Philippines), "Nurme väikekoht" (et). Only the generator takes them, for addr:place, @see
 // SettingsHandle::GetPlaceNameWithoutType; a word which is a part of names ("ves" of "Nová Ves") is no place synonym.
+// The street types are the words of the street names of OSM (2026-12-29, 48 maps). Every map takes the ones of all the
+// languages, and the main types of a language go together: with "strada" alone "Iuliu Maniu 45" finds the house of a
+// "Strada Iuliu Maniu" and not the one of "Bulevardul Iuliu Maniu". No street types: a word of another language without
+// its accents ("camí" of Catalan is "cami", a mosque of Turkish), the abbreviations of one letter ("u.", "v.", "c/").
+// The Lithuanian names have "g." only, the German "gasse" of the street keys, so "gatvė" is its synonym.
+/// @todo Armenian and Georgian: a lane is "Name I", the same as the street "Name" without the types. Arabic: a street
+/// goes before the towns of its name, "الفردوس" of Kuwait.
 constexpr char kBuiltInConfig[] = R"({
   "en" : {
     "query_synonyms": {
@@ -283,7 +290,37 @@ constexpr char kBuiltInConfig[] = R"({
     ],
     "articles": [
       "la", "le"
-    ]
+    ],
+    "street_synonyms": {
+      "via": [],
+      "viale": [],
+      "piazza": [],
+      "corso": [],
+      "piazzale": [],
+      "vicolo": []
+    }
+  },
+  "ca": {
+    "street_synonyms": {
+      "carrer": [],
+      "avinguda": [],
+      "plaça": [],
+      "passeig": ["pg"],
+      "passatge": ["ptge"],
+      "carretera": ["ctra"]
+    }
+  },
+  "ro": {
+    "street_query_synonyms": {"str": "strada", "bd": "bulevardul"},
+    "street_synonyms": {
+      "strada": [],
+      "bulevardul": [],
+      "aleea": [],
+      "calea": [],
+      "intrarea": [],
+      "splaiul": [],
+      "piața": []
+    }
   },
   "nl": {
     "query_synonyms": {
@@ -312,15 +349,45 @@ constexpr char kBuiltInConfig[] = R"({
     }
   },
   "tr": {
-    "street_synonyms": {"caddesi": ["cd"]}
+    "street_synonyms": {
+      "caddesi": ["cd", "cad", "cadde"],
+      "sokak": ["sokağı", "sk", "sok"],
+      "bulvarı": ["blv", "bulvar"]
+    }
   },
   "hu": {
-    "place_synonyms": {"tanya": []}
+    "place_synonyms": {"tanya": []},
+    "street_synonyms": {
+      "utca": [],
+      "út": [],
+      "körút": ["krt"],
+      "köz": [],
+      "sétány": []
+    }
+  },
+  "lv": {
+    "street_synonyms": {
+      "iela": [],
+      "prospekts": [],
+      "bulvāris": [],
+      "dambis": [],
+      "ceļš": []
+    }
+  },
+  "lt": {
+    "street_query_synonyms": {
+      "prospektas": "pr",
+      "takas": "tak",
+      "kelias": "kel",
+      "skersgatvis": "skg"
+    },
+    "street_synonyms": {"gasse": ["gatvė"]}
   },
   "da": {
     "place_synonyms": {"stationsby": [], "gårde": []}
   },
   "pl": {
+    "street_synonyms": {"ulica": ["ul"]},
     "place_synonyms": {"kolonia": []}
   },
   "et": {
@@ -339,6 +406,12 @@ constexpr char kBuiltInConfig[] = R"({
     "street_synonyms": {
       "улица": ["көчөсү", "көчө"]
     }
+  },
+  "vi": {
+    "street_synonyms": {"đường": []}
+  },
+  "id": {
+    "street_synonyms": {"jalan": ["jl", "jln"]}
   }
 }
 )";

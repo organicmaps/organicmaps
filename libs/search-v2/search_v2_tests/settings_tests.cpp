@@ -86,7 +86,8 @@ UNIT_TEST(SearchV2_Settings_AmbiguousStreetAbbreviation)
   auto const strasse = strings::MakeUniString("strasse");
   TEST_EQUAL(english.GetStreetSynonyms(token), std::vector<strings::UniString>{street}, ());
   TEST_EQUAL(german.GetStreetSynonyms(token), std::vector<strings::UniString>{strasse}, ());
-  TEST_EQUAL(combined.GetStreetSynonyms(token), (std::vector<strings::UniString>{street, strasse}), ());
+  auto const strada = strings::MakeUniString("strada");
+  TEST_EQUAL(combined.GetStreetSynonyms(token), (std::vector<strings::UniString>{street, strasse, strada}), ());
 
   // The query alias must not change German abbreviations into English index keys.
   for (auto const name : {"Bahnhof Str.", "Bahnhof Straße", "Bahnhof Strasse"})
@@ -267,8 +268,9 @@ UNIT_TEST(SearchV2_Settings_StreetTypeInProcess)
   for (auto const * prefix : {"кө", "көш", "көше", "көшесі", "көчөс"})
     TEST_EQUAL(keys(prefix), Keys({"улица"}), (prefix));
   TEST_EQUAL(keys("даңғ"), Keys({"проспект"}), ());
-  for (auto const * prefix : {"bl", "blv", "blvd"})
-    TEST_EQUAL(keys(prefix), Keys({"boulevard"}), (prefix));
+  for (auto const * prefix : {"bl", "blv"})
+    TEST_EQUAL(keys(prefix), Keys({"boulevard", "bulvari"}), (prefix));
+  TEST_EQUAL(keys("blvd"), Keys({"boulevard"}), ());
   TEST_EQUAL(keys("pkw"), Keys({"parkway"}), ());
 
   // The prefix search finds these keys, a letter starts too many words, and the last one starts no type.
@@ -351,6 +353,15 @@ UNIT_TEST(SearchV2_Settings_StreetSynonymLanguages)
   check("be", "ш", {"шаша"});
   check("uk", "ш", {"шосе"});
   check("tr", "cd", {"caddesi"});
+  check("tr", "sk", {"sokak"});
+  check("tr", "sokağı", {"sokak"});
+  check("hu", "krt", {"körút"});
+  check("ca", "ctra", {"carretera"});
+  check("id", "jln", {"jalan"});
+  check("lt", "gatvė", {"gasse"});
+  check("lt", "prospektas", {"pr"});
+  check("ro", "str", {"strada"});
+  check("pl", "ul", {"ulica"});
   check("pt", "trav", {"travessa"});
   check("pt", "pca", {"praça"});
   check("pt", "rod", {"rodovia"});
@@ -363,8 +374,18 @@ UNIT_TEST(SearchV2_Settings_StreetSynonymLanguages)
   // Query-only multilingual aliases preserve native Russian abbreviated index keys.
   SettingsHandle const combined(holder);
   for (auto const & names : {std::pair{"Мира наб", "Мира набережная"}, std::pair{"Ленина ш", "Ленина шоссе"},
-                             std::pair{"Героев ал", "Героев аллея"}})
+                             std::pair{"Героев ал", "Героев аллея"}, std::pair{"Yakut Sk.", "Yakut Sokağı"},
+                             std::pair{"Yakut Sokak", "Yakut Sokağı"}, std::pair{"Gardino g.", "Gardino gatvė"},
+                             std::pair{"Jl. Braga", "Jalan Braga"}})
     TEST_EQUAL(combined.GetStreetNameAsKey(names.first), combined.GetStreetNameAsKey(names.second), (names));
+
+  auto const isType = [&](std::string_view word)
+  { return combined.IsStreetType(search::NormalizeAndSimplifyString(word)); };
+  for (auto const * word : {"via", "piazza", "carrer", "utca", "út", "iela", "strada", "đường"})
+    TEST(isType(word), (word));
+  // "camí" of Catalan is a mosque of Turkish, the rest are for queries only.
+  for (auto const * word : {"camí", "cami", "pr", "tak"})
+    TEST(!isType(word), (word));
 
   SettingsHolder const custom(R"({"en": {"street_query_synonyms": {"rd": "road", "pl": ["place", "platz"]}}})");
   SettingsHandle const customSettings(custom);

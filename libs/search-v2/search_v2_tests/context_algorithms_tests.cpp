@@ -1741,8 +1741,7 @@ UNIT_TEST(SearchV2_OwnPlaceTokensMatch)
   TEST_EQUAL(place(0), std::pair(100, 40), ());
   TEST_EQUAL(place(1), std::pair(0, 0), ());
 
-  // The part of the name of the street which the query has: a half of "Béke utca", the settings of the test have no
-  // Hungarian street types.
+  // The part of the name of the street which the query has: "Béke utca" in whole, its type is not counted.
   using Part = std::pair<int, int>;
   auto const part = [&](uint32_t id, SearchResult::Parse const & parse)
   {
@@ -1752,8 +1751,8 @@ UNIT_TEST(SearchV2_OwnPlaceTokensMatch)
     auto const & s = street.m_signals;
     return Part(s.m_namePart.m_matched, s.m_namePart.m_words);
   };
-  TEST_EQUAL(part(0, {P::PLACE, P::STREET}), Part(1, 2), ());
-  TEST_EQUAL(part(1, {P::COUNT, P::STREET}), Part(1, 2), ());
+  TEST_EQUAL(part(0, {P::PLACE, P::STREET}), Part(1, 1), ());
+  TEST_EQUAL(part(1, {P::COUNT, P::STREET}), Part(1, 1), ());
 }
 
 // A run of place tokens is the name of a place by the names which it has: the other tokens name a place which holds
