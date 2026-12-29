@@ -537,8 +537,6 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
     if (doCalculate)
     {
-      code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
-
       // Compute an alternative alongside the active route. Only on a full (non-adjust) build and only
       // within a reasonable distance budget — the alternative search costs about 0.5-1x of the
       // normal one (measured; the tight DistanceBiased heuristic keeps it cheap, see
@@ -546,8 +544,16 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       // transit gets a less-walking / fewer-transfers alternative (e.g. a direct bus instead of
       // subway + walk).
       double const altMaxDistanceM = m_vehicleType == VehicleType::Car ? 300'000.0 : 100'000.0;
+      if (mercator::DistanceOnEarth(startPoint, finalPoint) > altMaxDistanceM)
+        needAlternatives = false;
+
+      // Both routes share the progress.
+      double const activeEnd = needAlternatives ? AStarProgress::kMaxPercent / 2 : AStarProgress::kMaxPercent;
+      code = DoCalculateRoute(checkpoints, startDirection, delegate,
+                              std::make_shared<AStarProgress>(0.0 /* begin */, activeEnd), route);
+
       if (needAlternatives && (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings) &&
-          !delegate.IsCancelled() && mercator::DistanceOnEarth(startPoint, finalPoint) <= altMaxDistanceM)
+          !delegate.IsCancelled())
       {
         // Save the active route's adjust-cache; the alternative computation would overwrite it.
         auto savedLastRoute = std::move(m_lastRoute);
@@ -575,7 +581,8 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
           // DistanceBiased cap, so the tighter heuristic is only valid without attached guides.
           m_estimator->SetStrategy(OtherStrategy(m_activeStrategy), !m_guides.IsAttached() /* tightHeuristicAllowed */);
         }
-        altCode = DoCalculateRoute(checkpoints, startDirection, delegate, altRoute);
+        altCode = DoCalculateRoute(checkpoints, startDirection, delegate,
+                                   std::make_shared<AStarProgress>(activeEnd /* begin */), altRoute);
       }
     }
   }
@@ -770,7 +777,8 @@ void IndexRouter::AddGuidesOsmConnectionsToGraphStarter(size_t checkpointIdxFrom
 }
 
 RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                               RouterDelegate const & delegate, Route & route)
+                                               RouterDelegate const & delegate,
+                                               std::shared_ptr<AStarProgress> const & progress, Route & route)
 {
   m_lastRoute.reset();
 
@@ -799,7 +807,6 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
   std::unique_ptr<IndexGraphStarter> starter;
 
-  auto progress = std::make_shared<AStarProgress>();
   double const checkpointsLength = checkpoints.GetSummaryLengthBetweenPointsMeters();
 
   PointsOnEdgesSnapping snapping(*this, *graph);

@@ -2,8 +2,9 @@
 
 #include "geometry/latlon.hpp"
 
-#include <list>
 #include <optional>
+
+#include <boost/container/small_vector.hpp>
 
 namespace routing
 {
@@ -35,16 +36,16 @@ private:
   double m_forwardDistance = 0.0;
   double m_backwardDistance = 0.0;
 
-  ms::LatLon m_startPoint;
   ms::LatLon m_finishPoint;
 };
 
 class AStarProgress
 {
 public:
-  static double const kMaxPercent;
+  static double constexpr kMaxPercent = 99.0;
 
-  AStarProgress();
+  /// \param begin, end The range of percents, e.g. the active route and the alternative one take a half each.
+  explicit AStarProgress(double begin = 0.0, double end = kMaxPercent);
   ~AStarProgress();
 
   /// \returns the last percent, if it has grown enough since the previous returned one to be shown to the user.
@@ -60,9 +61,12 @@ private:
   void UpdateLastPercent(double lastSubProgressValue);
 
   // These values are in range: [0, kMaxPercent].
-  double m_lastPercentValue = 0.0;
-  double m_reportedPercentValue = 0.0;
+  double m_beginPercentValue;
+  double m_lastPercentValue;
+  double m_reportedPercentValue;
 
-  std::list<AStarSubProgress> m_subProgresses;
+  // No allocations for the usual depth: route, subroute, its stage and a leg.
+  // Not buffer_vector, which needs a default constructor of the element and has no reverse iterators.
+  boost::container::small_vector<AStarSubProgress, 4> m_subProgresses;
 };
 }  //  namespace routing

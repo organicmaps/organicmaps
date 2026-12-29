@@ -45,7 +45,7 @@ void Checkpoints::PassNextPoint()
 double Checkpoints::GetSummaryLengthBetweenPointsMeters() const
 {
   double dist = 0.0;
-  for (size_t i = 1; i < m_points.size(); ++i)
+  for (size_t i = m_passedIdx + 1; i < m_points.size(); ++i)
     dist += mercator::DistanceOnEarth(m_points[i - 1], m_points[i]);
 
   return dist;
