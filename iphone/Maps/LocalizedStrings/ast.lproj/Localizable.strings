@@ -700,7 +700,7 @@
 "button_layer_cycling" = "Ciclismu";
 
 /* Map layers menu: toggle button for the satellite imagery layer */
-"button_layer_satellite" = "Satellite";
+"button_layer_satellite" = "Satélite";
 
 /* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "Metro";
@@ -1027,7 +1027,7 @@
 "car_continue_in_the_car" = "To the car screen";
 
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
-"button_layer_outdoor" = "Outdoors";
+"button_layer_outdoor" = "Al aire llibre";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
 "bookmarks_export" = "Esportar tolos marcadores y trayeutos";

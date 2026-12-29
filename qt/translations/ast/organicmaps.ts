@@ -706,7 +706,7 @@
 <message id="button_layer_outdoor">
 <extracomment>Outdoors/hiking map style (activity) name in the Styles and Layers dialog</extracomment>
 <source>Outdoors</source>
-<translation>Outdoors</translation>
+<translation>Al aire llibre</translation>
 </message>
 <message id="drive_through">
 <source>Drive-through</source>
