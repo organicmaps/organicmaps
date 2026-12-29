@@ -2,6 +2,35 @@
 import XCTest
 
 final class BottomTabBarTests: XCTestCase {
+  func testLandscapeMapCreditLeavesRoomForTheDockAndRoute() {
+    for width in [532, 646, 743, 744, 796] {
+      let edge = CGRect(x: 80, y: 10, width: CGFloat(width), height: 340)
+      let credit = DirtRoamMapCredit(edge: edge, wide: true, dockHeight: 70, topographic: true, online: true)
+      XCTAssertEqual(credit.frame.maxX, edge.maxX)
+      XCTAssertEqual(credit.frame.maxY, edge.maxY)
+      XCTAssertGreaterThanOrEqual(credit.frame.minX, edge.minX + max(314, credit.panelWidth) + 12)
+      XCTAssertEqual(credit.lines, width >= 744 ? 1 : 2)
+      XCTAssertEqual(credit.title.split(separator: "\n").count, credit.lines)
+      XCTAssertTrue(credit.title.contains("OpenTopoMap (CC BY-SA)"))
+    }
+  }
+
+  func testPortraitMapCreditStaysByTheRulerUnderTheRoutePreview() {
+    for width in [320, 390, 440] {
+      let edge = CGRect(x: 18, y: 68, width: CGFloat(width - 36), height: 640)
+      let dock: CGFloat = width == 320 ? 81 : 70
+      let credit = DirtRoamMapCredit(edge: edge, wide: false, dockHeight: dock, topographic: true, online: true)
+      let preview = CGRect(x: edge.minX, y: edge.maxY - dock - 126, width: edge.width, height: 126)
+      XCTAssertTrue(preview.contains(credit.frame))
+      XCTAssertEqual(credit.frame.minX, edge.minX)
+      XCTAssertLessThanOrEqual(credit.frame.maxX, edge.maxX - 118 - 8)
+      let standard = DirtRoamMapCredit(edge: edge, wide: false, dockHeight: dock, topographic: false, online: true)
+      XCTAssertFalse(preview.intersects(standard.frame))
+      XCTAssertEqual(standard.lines, 1)
+      XCTAssertFalse(standard.title.contains("OpenTopoMap"))
+    }
+  }
+
   @MainActor
   func testTrailControls() throws {
     let controller = BottomTabBarViewController(nibName: nil, bundle: nil)

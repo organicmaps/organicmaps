@@ -198,6 +198,38 @@ private final class TrailGlass: UIVisualEffectView {
   required init?(coder: NSCoder) { fatalError() }
 }
 
+/// Temporary panels slide over the credit without changing its position.
+struct DirtRoamMapCredit: Equatable {
+  let frame: CGRect
+  let title: String
+  let lines: Int
+  let panelWidth: CGFloat
+
+  init(edge: CGRect, wide: Bool, dockHeight: CGFloat, topographic: Bool, online: Bool) {
+    // Keep room for the route panel in landscape, even when it is closed.
+    let maxPanelWidth: CGFloat = 430
+    let gap: CGFloat = 12
+    let inlineWidth: CGFloat = 302
+    let singleLine = wide && edge.width >= maxPanelWidth + gap + inlineWidth
+    let stacked = topographic && !singleLine
+    lines = stacked ? 2 : 1
+    title = topographic
+      ? (stacked ? "© OpenStreetMap · SRTM\n© OpenTopoMap (CC BY-SA)" : "© OpenStreetMap · SRTM · © OpenTopoMap (CC BY-SA)")
+      : "© OpenStreetMap"
+    let width: CGFloat = topographic ? (stacked ? 165 : inlineWidth) : 108
+    let height: CGFloat = stacked ? 33 : 21
+    let reserved = wide ? max(152, width + gap) : 0
+    panelWidth = min(maxPanelWidth, max(0, edge.width - reserved))
+    if wide {
+      frame = CGRect(x: edge.maxX - width, y: edge.maxY - height, width: width, height: height)
+    } else {
+      // The standard online tile service needs an unobstructed credit even with a route selected.
+      let y = online && !topographic ? edge.minY + 54 : edge.maxY - dockHeight - 26 - height
+      frame = CGRect(x: edge.minX, y: y, width: min(width, max(0, edge.width - 126)), height: height)
+    }
+  }
+}
+
 /// Retain the native map and pass all touches outside the controls through to the renderer.
 @objc(DirtRoamMap)
 final class DirtRoamMap: UIView, BookmarksObserver {
@@ -207,6 +239,7 @@ final class DirtRoamMap: UIView, BookmarksObserver {
   private let summit = UIImageView(image: DirtRoamMapIcons.mountain)
   private let elevationText = UILabel()
   private let attribution = UIButton(type: .system)
+  private var currentCredit: DirtRoamMapCredit?
   private let restoreControls = UIButton(type: .system)
   private var onlineMapActive = false
   private var topoCredit = false
@@ -293,7 +326,6 @@ final class DirtRoamMap: UIView, BookmarksObserver {
     planner = editor
     map.controlsManager.hidden = true
     map.controlsView.addSubview(editor)
-    map.controlsView.bringSubviewToFront(attribution)
     refresh()
     setNeedsLayout()
     layoutIfNeeded()
@@ -410,12 +442,14 @@ final class DirtRoamMap: UIView, BookmarksObserver {
       restoreControls.addAction(UIAction { [weak owner] _ in
         owner?.controlsManager.hidden = false
       }, for: .touchUpInside)
-      owner.controlsView.addSubview(attribution)
-      attribution.setTitle("© OpenStreetMap", for: .normal)
-      attribution.setTitleColor(.white, for: .normal)
-      attribution.titleLabel?.font = .systemFont(ofSize: 11, weight: .medium)
-      attribution.backgroundColor = TrailStyle.pine.withAlphaComponent(0.76)
-      attribution.layer.cornerRadius = 6
+      owner.controlsView.insertSubview(attribution, belowSubview: self)
+      attribution.styleName = TrailStyle.native
+      attribution.accessibilityIdentifier = "DirtRoam.mapCredit"
+      attribution.setTitleColor(TrailStyle.pageInk, for: .normal)
+      attribution.titleLabel?.font = .systemFont(ofSize: 10.5, weight: .medium)
+      attribution.backgroundColor = TrailStyle.surface.withAlphaComponent(0.92)
+      attribution.layer.cornerCurve = .continuous
+      attribution.layer.cornerRadius = 7
       attribution.accessibilityLabel = "Créditos de OpenStreetMap"
       attribution.accessibilityTraits = .link
       attribution.titleLabel?.textAlignment = .center
@@ -485,7 +519,10 @@ final class DirtRoamMap: UIView, BookmarksObserver {
   required init?(coder: NSCoder) { fatalError() }
 
   @objc func setOnlineMapActive(_ active: Bool) {
-    onlineMapActive = active
+    if onlineMapActive != active {
+      onlineMapActive = active
+      setNeedsLayout()
+    }
     updateAttribution()
   }
 
@@ -493,8 +530,6 @@ final class DirtRoamMap: UIView, BookmarksObserver {
     let topo = onlineMapActive && UserDefaults.standard.bool(forKey: "DirtRoam.onlineTopo")
     guard topo != topoCredit else { return }
     topoCredit = topo
-    attribution.titleLabel?.numberOfLines = topo ? 2 : 1
-    attribution.setTitle(topo ? "© OpenStreetMap · SRTM\n© OpenTopoMap (CC BY-SA)" : "© OpenStreetMap", for: .normal)
     attribution.accessibilityLabel = topo ? "Créditos de OpenTopoMap, SRTM y OpenStreetMap" : "Créditos de OpenStreetMap"
     setNeedsLayout()
   }
@@ -568,13 +603,22 @@ final class DirtRoamMap: UIView, BookmarksObserver {
     let wide = bounds.width > bounds.height
     let buttonWidth = min(edge.width, max(196, restoreControls.intrinsicContentSize.width))
     let buttonHeight = max(46, restoreControls.intrinsicContentSize.height)
-    restoreControls.frame = CGRect(x: edge.midX - buttonWidth / 2, y: edge.maxY - buttonHeight,
-                                   width: buttonWidth, height: buttonHeight)
     let right = edge.maxX - 46
     let y = edge.minY
-    let width = min(430, wide ? edge.width - 152 : edge.width)
-    let dock: CGFloat = showsRouteSteps ? 0 : (safeAreaInsets.bottom < 8 ? 81 : 70)
-    let bottom = edge.maxY - dock
+    let dockHeight: CGFloat = safeAreaInsets.bottom < 8 ? 81 : 70
+    let credit = DirtRoamMapCredit(edge: edge, wide: wide, dockHeight: dockHeight,
+                                   topographic: topoCredit, online: onlineMapActive)
+    if currentCredit != credit {
+      currentCredit = credit
+      attribution.titleLabel?.numberOfLines = credit.lines
+      attribution.setTitle(credit.title, for: .normal)
+      attribution.frame = credit.frame
+    }
+    let centeredX = edge.midX - buttonWidth / 2
+    let restoreX = wide ? max(edge.minX, min(centeredX, credit.frame.minX - 12 - buttonWidth)) : centeredX
+    restoreControls.frame = CGRect(x: restoreX, y: edge.maxY - buttonHeight, width: buttonWidth, height: buttonHeight)
+    let width = credit.panelWidth
+    let bottom = edge.maxY - (showsRouteSteps ? 0 : dockHeight)
     let h: CGFloat = showsRouteSteps ? (wide ? 115 : 136) : (wide ? 69 : 126)
     card.frame = CGRect(x: wide ? edge.minX : edge.midX - width / 2, y: bottom - h, width: width, height: h)
     if showsRouteSteps {
@@ -605,7 +649,7 @@ final class DirtRoamMap: UIView, BookmarksObserver {
         CGRect(x: 16, y: 64, width: width - 32, height: 46)
       routeButton.titleLabel?.adjustsFontSizeToFitWidth = true
     }
-    let markY = wide ? bottom - 49 : (card.isHidden ? bottom : card.frame.minY) - (showsRouteSteps ? 58 : 67)
+    let markY = wide ? credit.frame.minY - 10 - 49 : (card.isHidden ? bottom : card.frame.minY) - (showsRouteSteps ? 58 : 67)
     mark.frame = CGRect(x: edge.maxX - 118, y: markY, width: 118, height: 49)
     let altitudeWidth = min(222, edge.width - (wide ? 225 : 65), max(126, elevationText.intrinsicContentSize.width + 57))
     altitude.frame = CGRect(x: edge.minX, y: y, width: altitudeWidth, height: 46)
@@ -613,13 +657,6 @@ final class DirtRoamMap: UIView, BookmarksObserver {
     previewCaption.frame = CGRect(x: 43, y: 4, width: max(0, altitudeWidth - 54), height: 13)
     elevationText.frame = CGRect(x: 43, y: showsRouteSteps ? 16 : 0, width: max(0, altitudeWidth - 54),
                                  height: showsRouteSteps ? 24 : 46)
-    let creditHeight: CGFloat = topoCredit ? 36 : 21
-    let creditY = isHidden ? frame.minY + 8 : (wide ? min(bottom - h - creditHeight - 8, markY) : markY + (49 - creditHeight) * 0.5)
-    attribution.frame = CGRect(x: edge.minX, y: max(creditY, frame.minY),
-                               width: topoCredit ? min(171, edge.width - 125) : 109, height: creditHeight)
-    if isPlanning {
-      attribution.frame.origin.y = y + 53
-    }
     weatherLayer.frame = bounds
     let legendBottom = wide ? (card.isHidden ? bottom : card.frame.minY) - 51 : markY - 8
     weatherLayer.legendFrame = CGRect(x: edge.minX, y: max(y + 54, legendBottom - 38),
