@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Cesty môžu byť vytvorené len tak, že sú plne obsiahnuté v jednej mape.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Aktualizovať mapu</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Stiahnite si mapy pozdĺž trasy</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Aby bolo možné naplánovať cestu, je potrebné stiahnuť všetky mapy od vašej pozície po cieľové miesto.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Skontrolujte signál GPS</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Upravte zastávku.</string>
     <string name="dialog_routing_system_error">Systémová chyba</string>
     <string name="dialog_routing_application_error">Nedá sa vytvoriť trasa z dôvodu aplikačnej chyby.</string>
-    <string name="dialog_routing_try_again">Skúste znova, prosím</string>
     <string name="dialog_routing_download_and_build_cross_route">Chcete si prevziať mapu a vytvoriť optimálnejšiu trasu, ktorá si vyžaduje viac ako jednu mapu?</string>
     <string name="dialog_routing_download_cross_route">Prevezmite si mapu na vytvorenie optimálnejšej trasy, ktorá prekračuje okraje tejto mapy.</string>
 

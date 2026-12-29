@@ -14,7 +14,7 @@ public class ResultCodesHelper
 {
   @NonNull
   public static ResourcesHolder getDialogTitleSubtitle(@NonNull Context context, @NonNull LocationHelper locationHelper,
-                                                       int errorCode, int missingCount)
+                                                       int errorCode)
   {
     Resources resources = context.getResources();
     int titleRes = 0;
@@ -40,15 +40,18 @@ public class ResultCodesHelper
       titleRes = R.string.dialog_routing_change_start;
       messages.add(resources.getString(R.string.dialog_routing_start_not_determined));
       messages.add(resources.getString(R.string.dialog_routing_select_closer_start));
+      cancelBtnResId = R.string.ok;
       break;
     case ResultCodes.END_POINT_NOT_FOUND:
       titleRes = R.string.dialog_routing_change_end;
       messages.add(resources.getString(R.string.dialog_routing_end_not_determined));
       messages.add(resources.getString(R.string.dialog_routing_select_closer_end));
+      cancelBtnResId = R.string.ok;
       break;
     case ResultCodes.INTERMEDIATE_POINT_NOT_FOUND:
       titleRes = R.string.dialog_routing_change_intermediate;
       messages.add(resources.getString(R.string.dialog_routing_intermediate_not_determined));
+      cancelBtnResId = R.string.ok;
       break;
     case ResultCodes.DIFFERENT_MWM:
       messages.add(resources.getString(R.string.routing_failed_cross_mwm_building));
@@ -66,23 +69,16 @@ public class ResultCodesHelper
       cancelBtnResId = R.string.ok;
       break;
     case ResultCodes.ROUTE_NOT_FOUND:
-    case ResultCodes.ROUTE_NOT_FOUND_REDRESS_ROUTE_ERROR:
-      if (missingCount == 0)
-      {
-        titleRes = R.string.dialog_routing_unable_locate_route;
-        messages.add(resources.getString(R.string.dialog_routing_cant_build_route));
-        messages.add(resources.getString(R.string.dialog_routing_change_start_or_end));
-      }
-      else
-      {
-        titleRes = R.string.routing_download_maps_along;
-        messages.add(resources.getString(R.string.routing_requires_all_map));
-      }
+      titleRes = R.string.dialog_routing_unable_locate_route;
+      messages.add(resources.getString(R.string.dialog_routing_cant_build_route));
+      messages.add(resources.getString(R.string.dialog_routing_change_start_or_end));
+      cancelBtnResId = R.string.ok;
       break;
     case ResultCodes.INTERNAL_ERROR:
+    case ResultCodes.ROUTE_NOT_FOUND_REDRESS_ROUTE_ERROR:
       titleRes = R.string.dialog_routing_system_error;
       messages.add(resources.getString(R.string.dialog_routing_application_error));
-      messages.add(resources.getString(R.string.dialog_routing_try_again));
+      cancelBtnResId = R.string.ok;
       break;
     case ResultCodes.NEED_MORE_MAPS:
       titleRes = R.string.dialog_routing_download_and_build_cross_route;
@@ -101,25 +97,6 @@ public class ResultCodesHelper
 
     return new ResourcesHolder(new Pair<>(titleRes == 0 ? "" : resources.getString(titleRes), builder.toString()),
                                cancelBtnResId);
-  }
-
-  public static boolean isDownloadable(int resultCode, int missingCount)
-  {
-    if (missingCount <= 0)
-      return false;
-
-    return switch (resultCode)
-    {
-      case ResultCodes.ROUTE_NOT_FOUND_REDRESS_ROUTE_ERROR, ResultCodes.NEED_MORE_MAPS, ResultCodes.ROUTE_NOT_FOUND,
-          ResultCodes.FILE_TOO_OLD ->
-        true;
-      default -> false;
-    };
-  }
-
-  public static boolean isMoreMapsNeeded(int resultCode)
-  {
-    return resultCode == ResultCodes.NEED_MORE_MAPS;
   }
 
   public static class ResourcesHolder

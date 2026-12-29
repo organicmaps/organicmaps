@@ -817,8 +817,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   MWMVoidBlock action = nil;
   if (routing::IsInternalRouteError(code))
   {
-    NSString * body = [NSString
-        stringWithFormat:@"%@\nMap data version: %lld", @(report.c_str()), GetFramework().GetCurrentDataVersion()];
+    NSString * body = @(report.c_str());
     action = ^{ [MailComposer sendBugReportWithTitle:@"Routing error" body:body]; };
   }
   else if ([MWMRouter hasActiveDrivingOptions])

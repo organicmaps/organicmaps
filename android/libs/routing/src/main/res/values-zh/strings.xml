@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">路线只能完全处在同一地图里时才能被规划。</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">更新地图</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">下载路线上的所有地图</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">规划路线需要下载并更新好所有从您的位置到目的地的地图。</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">检查 GPS 信号</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">请调整您的途径点。</string>
     <string name="dialog_routing_system_error">系统错误</string>
     <string name="dialog_routing_application_error">由于应用程序出错，因此无法规划路线。</string>
-    <string name="dialog_routing_try_again">请再试一次</string>
     <string name="dialog_routing_download_and_build_cross_route">您是否要下载地图，以规划跨越边界的更佳路线？</string>
     <string name="dialog_routing_download_cross_route">下载地图，以规划一条跨越边界的更佳路线。</string>
 

@@ -31,7 +31,6 @@ import app.organicmaps.car.screens.download.DownloadMapsScreenBuilder;
 import app.organicmaps.car.screens.settings.DrivingOptionsScreen;
 import app.organicmaps.car.util.Colors;
 import app.organicmaps.car.util.UiHelpers;
-import app.organicmaps.routing.ResultCodesHelper;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.Router;
@@ -357,13 +356,12 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   }
 
   @Override
-  public void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps)
+  public void onRouteBuildError(int resultCode, @NonNull String[] missingMaps, @Nullable String report)
   {
-    if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
+    if (missingMaps.length > 0)
       getScreenManager().pushForResult(new DownloadMapsScreenBuilder(getCarContext(), getOrganicMapsContext())
                                            .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.BuildRoute)
-                                           .setMissingMaps(lastMissingMaps)
-                                           .setResultCode(lastResultCode)
+                                           .setMissingMaps(missingMaps)
                                            .build(),
                                        this::onDownloadMapsResult);
     else
@@ -387,12 +385,6 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     else
       mRoutingController.checkAndBuildRoute();
     invalidate();
-  }
-
-  @Override
-  public void onDrivingOptionsBuildError()
-  {
-    onCommonBuildError(-1, new String[0]);
   }
 
   /**

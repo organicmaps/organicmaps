@@ -506,11 +506,15 @@ void RoutingManager::OnNeedMoreMaps(uint64_t routeId, storage::CountriesSet cons
 
 void RoutingManager::OnRemoveRoute(routing::RouterResultCode code, std::string const & report)
 {
+  ASSERT_EQUAL(report.empty(), !routing::IsInternalRouteError(code), (code));
   if (m_followSession)
     m_followSession->m_startWhenReady = false;
   HidePreviewSegments();
   RemoveRoute(true /* deactivateFollowing */);
-  CallRouteBuilded(code, {}, report);
+  if (report.empty())
+    CallRouteBuilded(code, {});
+  else
+    CallRouteBuilded(code, {}, report + "\nMap data version: " + std::to_string(m_delegate.GetCurrentDataVersion()));
 }
 
 void RoutingManager::OnRoutePointPassed(RouteMarkType type, size_t intermediateIndex)

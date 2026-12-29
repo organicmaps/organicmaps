@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Rute se mogu stvarati samo ako su u potpunosti sadržane unutar karte jednog područja.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Aktualiziraj kartu</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Preuzmite sve karte duž vaše rute</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Da bismo kreirali rutu, moramo preuzeti i ažurirati sve karte od vaše lokacije do odredišta.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Provjeri GPS signal</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Molimo prilagodite svoju međustanicu.</string>
     <string name="dialog_routing_system_error">Sistemski greška</string>
     <string name="dialog_routing_application_error">Nije moguće stvoriti rutu zbog pogreške u aplikaciji.</string>
-    <string name="dialog_routing_try_again">Pokušaj ponovo</string>
     <string name="dialog_routing_download_and_build_cross_route">Želite li preuzeti kartu i stvoriti optimalniju rutu koja obuhvaća više karata?</string>
     <string name="dialog_routing_download_cross_route">Preuzmite dodatne karte kako biste stvorili bolju rutu koja prelazi granice ove karte.</string>
 

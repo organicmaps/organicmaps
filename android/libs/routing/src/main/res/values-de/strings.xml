@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Es können nur Routen erstellt werden, die vollständig in einer einzigen Karte enthalten sind.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Karte aktualisieren</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Karten entlang der Route herunterladen</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Zum Erstellen einer Route müssen alle Karten von deinem Standort bis zum Ziel heruntergeladen und aktualisiert worden sein.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">GPS-Signal prüfen</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Bitte passe deinen Zwischenstopp an.</string>
     <string name="dialog_routing_system_error">Systemfehler</string>
     <string name="dialog_routing_application_error">Route kann wegen eines Anwendungsfehlers nicht erstellt werden.</string>
-    <string name="dialog_routing_try_again">Bitte versuche es erneut</string>
     <string name="dialog_routing_download_and_build_cross_route">Möchtest du die Karte herunterladen und eine bessere Route erstellen, die mehr als eine Karte umfasst?</string>
     <string name="dialog_routing_download_cross_route">Lade zusätzliche Karten herunter, um eine bessere Route zu erstellen, die die Grenzen dieser Karte überschreitet.</string>
 

@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Poti je mogoče ustvariti le, če so v celoti znotraj zemljevida ene regije.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Posodobi zemljevid</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Prenesi vse zemljevide vzdolž poti</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Za ustvarjanje poti je treba prenesti in posodobiti vse zemljevide od vaše lokacije do cilja.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Preverite signal GPS</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Prilagodite svojo vmesno točko.</string>
     <string name="dialog_routing_system_error">Sistemska napaka</string>
     <string name="dialog_routing_application_error">Poti ni mogoče ustvariti zaradi napake v aplikaciji.</string>
-    <string name="dialog_routing_try_again">Poskusite znova</string>
     <string name="dialog_routing_download_and_build_cross_route">Ali želite prenesti zemljevid in ustvariti bolj optimalno pot, ki se razteza čez več kot en zemljevid?</string>
     <string name="dialog_routing_download_cross_route">Prenesite dodatne zemljevide, da ustvarite boljšo pot, ki prečka meje tega zemljevida.</string>
 

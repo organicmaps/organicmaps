@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Slegs die roetes wat in hul geheel in ’n kaart is van ’n enkele streek is, kan geskep word.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Werk kaart by</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Laai al die kaarte langs u roete af</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Om ’n roete te skep moet ons al die kaarte van u ligging na u bestemming aflaai en bywerk.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Gaan GPS-sein na</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Werk asb. u tussenstop by.</string>
     <string name="dialog_routing_system_error">Stelselfout</string>
     <string name="dialog_routing_application_error">Kan weens ’n toepassingfout nie ’n roete berkeen nie.</string>
-    <string name="dialog_routing_try_again">Probeer asb. weer</string>
     <string name="dialog_routing_download_and_build_cross_route">Wil u die kaart aflaai en ’n meer optimale roete bereken wat oor meer as een kaart loop?</string>
     <string name="dialog_routing_download_cross_route">Laai bykomende kaarte af om ’n beter roete te bereken wat die grense van hierdie kaart oorskry.</string>
 

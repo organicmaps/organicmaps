@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Njia zinaweza kuundwa tu ambazo zimejumuishwa kikamilifu ndani ya ramani ya eneo moja.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Sasisha Ramani</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Pakua ramani zote katika njia yako</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Ili kuunda njia, tunahitaji kupakua na kusasisha ramani zote kutoka eneo lako hadi eneo lako la mwisho.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Angalia ishara ya GPS</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Tafadhali badilisha eneo lako la kati.</string>
     <string name="dialog_routing_system_error">Hitilafu ya mfumo</string>
     <string name="dialog_routing_application_error">Haiwezekani kuunda njia kutokana na hitilafu ya programu.</string>
-    <string name="dialog_routing_try_again">Tafadhali jaribu tena</string>
     <string name="dialog_routing_download_and_build_cross_route">Je, ungependa kupakua ramani na kuunda njia bora zaidi inayojumuisha ramani zaidi ya moja?</string>
     <string name="dialog_routing_download_cross_route">Pakua ramani za ziada ili kuunda njia bora inayovuka mipaka ya ramani hii.</string>
 

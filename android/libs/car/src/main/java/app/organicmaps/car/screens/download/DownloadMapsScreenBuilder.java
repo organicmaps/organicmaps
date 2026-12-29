@@ -3,7 +3,6 @@ package app.organicmaps.car.screens.download;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.car.app.CarContext;
-import app.organicmaps.routing.ResultCodesHelper;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.util.Assert;
 import java.util.Objects;
@@ -27,8 +26,6 @@ public class DownloadMapsScreenBuilder
   @Nullable
   String[] mMissingMaps;
 
-  int mResultCode = 0;
-
   public DownloadMapsScreenBuilder(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext)
   {
     mCarContext = carContext;
@@ -50,22 +47,13 @@ public class DownloadMapsScreenBuilder
   }
 
   @NonNull
-  public DownloadMapsScreenBuilder setResultCode(int resultCode)
-  {
-    mResultCode = resultCode;
-    return this;
-  }
-
-  @NonNull
   public DownloadMapsScreen build()
   {
     Objects.requireNonNull(mDownloaderType);
 
     if (mDownloaderType == DownloaderType.BuildRoute)
     {
-      Assert.debug(mMissingMaps != null, "mMissingMaps must be initialized");
-      Assert.debug(ResultCodesHelper.isDownloadable(mResultCode, mMissingMaps.length),
-                   "Invalid result code for downloadable maps");
+      Assert.debug(mMissingMaps != null && mMissingMaps.length > 0, "A route download needs missing maps");
     }
     else if (mDownloaderType == DownloaderType.View)
     {

@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Могат да се създават само маршрути, които са изцяло в рамките на картата на един регион.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Обновяване на карта</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Изтегляне на всички карти по вашия маршрут</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">За да създадем маршрут, трябва да изтеглим и актуализираме всички карти от местоположението ви до вашата дестинация.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Проверете GPS сигнала</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Моля, коригирайте междинната си точка на маршрута.</string>
     <string name="dialog_routing_system_error">Грешка в системата</string>
     <string name="dialog_routing_application_error">Не е възможно да се създаде маршрут поради грешка в приложението.</string>
-    <string name="dialog_routing_try_again">Моля, опитайте отново</string>
     <string name="dialog_routing_download_and_build_cross_route">Бихте ли искали да изтеглите картата и да създадете по-оптимален маршрут, обхващащ повече от една карта?</string>
     <string name="dialog_routing_download_cross_route">За да създадете по-добър маршрут с граничен преход, трябва да изтеглите картата.</string>
 

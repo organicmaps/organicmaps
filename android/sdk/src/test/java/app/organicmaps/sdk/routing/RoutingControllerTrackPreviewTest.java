@@ -175,7 +175,7 @@ public class RoutingControllerTrackPreviewTest
       controller.onSaveState(host);
       controller.detach(host);
       controller.nativeFollowing = true;
-      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.NO_ERROR, null);
+      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.NO_ERROR, new String[0], null);
       assertTrue(controller.isNavigating());
       assertEquals(List.of(true), events);
       verify(host, never()).onNavigationStarted();
@@ -210,7 +210,7 @@ public class RoutingControllerTrackPreviewTest
       verify(host, never()).onNavigationStartFailed();
 
       controller.nativeFollowing = true;
-      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.NO_ERROR, null);
+      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.NO_ERROR, new String[0], null);
       assertTrue(controller.isPlanning());
       assertTrue(controller.isBuilding());
       assertEquals(List.of(false), events);
@@ -232,8 +232,8 @@ public class RoutingControllerTrackPreviewTest
         final List<Boolean> events = new ArrayList<>();
         controller.addNavigationStateListener(events::add);
         controller.start();
-        controller.getRoutingListenerForTesting().onRoutingEvent(result, null);
-        controller.getRoutingListenerForTesting().onRoutingEvent(result, null);
+        controller.getRoutingListenerForTesting().onRoutingEvent(result, new String[0], null);
+        controller.getRoutingListenerForTesting().onRoutingEvent(result, new String[0], null);
         assertTrue(controller.isPlanning());
         assertEquals(List.of(false), events);
       }

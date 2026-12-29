@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Tuyến đường chỉ có thể được tạo hoàn toàn được chứa trong một bản đồ.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Cập nhật Bản đồ</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Tải xuống bản đồ theo tuyến đường</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Tạo một tuyến đường đòi hỏi tất cả các bản đồ từ vị trí của bạn đến điểm đến phải được tải xuống và cập nhật.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Kiểm tra tín hiệu GPS</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Vui lòng điều chỉnh điểm trung gian của bạn.</string>
     <string name="dialog_routing_system_error">Lỗi hệ thống</string>
     <string name="dialog_routing_application_error">Không thể tạo tuyến đường do lỗi ứng dụng.</string>
-    <string name="dialog_routing_try_again">Vui lòng thử lại</string>
     <string name="dialog_routing_download_and_build_cross_route">Bạn có muốn tải về bản đồ và tạo một tuyến đường tối ưu hơn kéo dài trên nhiều hơn một bản đồ?</string>
     <string name="dialog_routing_download_cross_route">Tải về bản đồ để tạo tuyến đường tối ưu hơn mà đi qua cạnh của bản đồ này.</string>
 

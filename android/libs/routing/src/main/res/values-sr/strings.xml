@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Могу се креирати само руте које се комплетно налазе у оквиру мапе једног региона.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Ажурирај мапу</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Преузми све мапе које се налазе на рути</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Да би рута могла да се креира, потребно је да преузимање и ажурирање свих мапа између ваше локације и вашег одредишта.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Провери GPS сигнал</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Молим Вас да подесите успутну тачку.</string>
     <string name="dialog_routing_system_error">Системска грешка</string>
     <string name="dialog_routing_application_error">Не могу да направим руту због грешке у апликацији.</string>
-    <string name="dialog_routing_try_again">Молим Вас, покушајте поново</string>
     <string name="dialog_routing_download_and_build_cross_route">Да ли желите да преузмете мапу и направите оптималнију руту која се простире на више од једне мапе?</string>
     <string name="dialog_routing_download_cross_route">Преузми додатне мапе и направи бољу руту која се престире преко граница ове мапе.</string>
 

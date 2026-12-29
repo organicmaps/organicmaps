@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">ເສັ້ນທາງສາມາດສ້າງໄດ້ສະເພາະພາຍໃນແຜນທີ່ຂອງພາກພື້ນດຽວກັນເທົ່ານັ້ນ.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">ອັບເດດແຜນທີ່</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">ດາວໂຫລດແຜນທີ່ທັງໝົດຕາມເສັ້ນທາງຂອງທ່ານ</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">ເພື່ອສ້າງເສັ້ນທາງ, ພວກເຮົາຕ້ອງດາວໂຫລດ ແລະ ອັບເດດແຜນທີ່ທັງໝົດຕັ້ງແຕ່ຕຳແໜ່ງຂອງທ່ານໄປຈົນຮອດປາຍທາງ.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">ກວດເບິ່ງສັນຍານ GPS</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">ກະລຸນາປັບປຸງຈຸດແວ່ພັກຂອງທ່ານ.</string>
     <string name="dialog_routing_system_error">ຂໍ້ຜິດພາດຂອງລະບົບ</string>
     <string name="dialog_routing_application_error">ບໍ່ສາມາດສ້າງເສັ້ນທາງໄດ້ເນື່ອງຈາກຂໍ້ຜິດພາດຂອງແອັບພລິເຄຊັນ.</string>
-    <string name="dialog_routing_try_again">ກະລຸນາລອງໃໝ່</string>
     <string name="dialog_routing_download_and_build_cross_route">ທ່ານຕ້ອງການດາວໂຫລດແຜນທີ່ ແລະ ສ້າງເສັ້ນທາງທີ່ດີກວ່າເຊິ່ງກວມເອົາຫຼາຍກວ່າໜຶ່ງແຜນທີ່ບໍ່?</string>
     <string name="dialog_routing_download_cross_route">ດາວໂຫລດແຜນທີ່ເພີ່ມເຕີມເພື່ອສ້າງເສັ້ນທາງທີ່ດີກວ່າເຊິ່ງຂ້າມຂອບເຂດຂອງແຜນທີ່ນີ້.</string>
 

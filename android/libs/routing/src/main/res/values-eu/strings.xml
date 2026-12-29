@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Eskualde bakarreko mapa batean guztiz bilduta dauden arrastoak soilik sor daitezke.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Eguneratu mapa</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Deskargatu zure arrastoaren mapa guztiak</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Arrasto bat sortzeko beharrezkoa da helmugako kokapenaren mapa guztiak deskargatzea eta eguneratzea.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Egiaztatu GPS seinalea</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Mesedez, zehaztu tarteko puntua.</string>
     <string name="dialog_routing_system_error">Sistemaren errorea</string>
     <string name="dialog_routing_application_error">Ibilbidea ezin izan da sortu aplikazioaren errore baten ondorioz.</string>
-    <string name="dialog_routing_try_again">Saiatu berriro</string>
     <string name="dialog_routing_download_and_build_cross_route">Mapa deskargatu eta mapa bat baino gehiago hartzen duen ibilbide hobe bat sortu nahi duzu?</string>
     <string name="dialog_routing_download_cross_route">Deskargatu mapa osagarriak mapa honen mugak gainditzen dituen ibilbide hobea sortzeko.</string>
 

@@ -3,30 +3,19 @@ package app.organicmaps.car.screens.download;
 import androidx.annotation.NonNull;
 import androidx.car.app.model.Action;
 import app.organicmaps.car.R;
-import app.organicmaps.routing.ResultCodesHelper;
-import java.util.Objects;
 
 class DownloadMapsForRouteScreen extends DownloadMapsScreen
 {
-  @NonNull
-  private final String mTitle;
-
   DownloadMapsForRouteScreen(@NonNull final DownloadMapsScreenBuilder builder)
   {
     super(builder);
-
-    mTitle = ResultCodesHelper
-                 .getDialogTitleSubtitle(builder.mCarContext, getLocationHelper(), builder.mResultCode,
-                                         Objects.requireNonNull(builder.mMissingMaps).length)
-                 .getTitleMessage()
-                 .first;
   }
 
   @NonNull
   @Override
   protected String getTitle()
   {
-    return mTitle;
+    return getCarContext().getString(app.organicmaps.routing.R.string.dialog_routing_download_and_build_cross_route);
   }
 
   @NonNull

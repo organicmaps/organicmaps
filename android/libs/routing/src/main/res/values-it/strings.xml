@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Si possono creare solo percorsi che siano completamente contenuti nella mappa di una singola regione.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Aggiorna mappa</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Scarica le mappe lungo il percorso</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Per creare un percorso è necessario scaricare e aggiornare tutte le mappe dalla tua posizione alla tua destinazione.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Controlla il segnale GPS</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Modifica il punto intermedio.</string>
     <string name="dialog_routing_system_error">Errore di sistema</string>
     <string name="dialog_routing_application_error">Impossibile creare il percorso a causa di un errore dell\'applicazione.</string>
-    <string name="dialog_routing_try_again">Riprova</string>
     <string name="dialog_routing_download_and_build_cross_route">Vuoi scaricare la mappa e creare un percorso migliore che si estende su più mappe?</string>
     <string name="dialog_routing_download_cross_route">Scarica altre mappe per creare un percorso migliore che attraversi i confini di questa mappa.</string>
 

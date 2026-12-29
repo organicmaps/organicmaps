@@ -1228,6 +1228,7 @@ UNIT_TEST(RoutingManager_RebuildClearsUnavailableAlternatives)
   {
   public:
     void OnRouteFollow(routing::RouterType) override {}
+    int64_t GetCurrentDataVersion() const override { return 0; }
   } delegate;
   class Router final : public routing::IRouter
   {
@@ -2091,6 +2092,33 @@ UNIT_TEST(RoutingManager_MapChangesCancelRoutePreview)
              (std::vector{routing::RouterResultCode::Cancelled, routing::RouterResultCode::NoError,
                           routing::RouterResultCode::Cancelled}),
              ());
+}
+
+UNIT_TEST(RoutingManager_InternalErrorReportIncludesMapDataVersion)
+{
+  class FailingRouter : public routing::RulerRouter
+  {
+    routing::RouterResultCode CalculateRoute(routing::Checkpoints const &, m2::PointD const &, bool, bool,
+                                             routing::RouterDelegate const &, routing::RoutesResult &) override
+    {
+      return routing::RouterResultCode::InternalError;
+    }
+  };
+
+  AsyncBuildFixture fixture;
+  auto & manager = fixture.m_framework.GetRoutingManager();
+  manager.SetRouteBuildingListener(
+      [&](routing::RouterResultCode code, storage::CountriesSet const &, std::string const & report)
+  {
+    TEST(report.starts_with("Routing error: InternalError"), (report));
+    TEST(report.ends_with("\nMap data version: " + std::to_string(fixture.m_framework.GetCurrentDataVersion())),
+         (report));
+    fixture.m_buildCode = code;
+  });
+  manager.RoutingSession().SetRouter(std::make_unique<FailingRouter>(), nullptr);
+  AddTestRoute(manager, {});
+  manager.BuildRoute();
+  TEST_EQUAL(fixture.WaitForAnyBuildResult(), routing::RouterResultCode::InternalError, ());
 }
 
 UNIT_TEST(RoutingManager_MapChangesCancelFailedRoutePreview)

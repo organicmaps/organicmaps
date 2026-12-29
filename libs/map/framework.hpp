@@ -741,7 +741,7 @@ public:
   /// @name Data versions
   // bool IsDataVersionUpdated();
   // void UpdateSavedDataVersion();
-  int64_t GetCurrentDataVersion() const;
+  int64_t GetCurrentDataVersion() const override;
 
 public:
   void AllowTransliteration(bool allowTranslit);

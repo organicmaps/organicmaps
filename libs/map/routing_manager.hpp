@@ -111,6 +111,7 @@ public:
   {
   public:
     virtual void OnRouteFollow(routing::RouterType type) = 0;
+    virtual int64_t GetCurrentDataVersion() const = 0;
     virtual ~Delegate() = default;
   };
 

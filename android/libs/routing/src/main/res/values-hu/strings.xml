@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Útvonalakat csak akkor lehet készíteni, ha teljesen rajta vannak egy térképen.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Térkép frissítése</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Összes térkép letöltése az útvonal mentén</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Az útvonal létrehozásához le kell töltenie és frissítenie kell az összes térképet az Ön tartózkodási helyétől az úti céljáig.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Ellenőrizze a GPS-jelet</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Pontosítsa a köztes célpontot.</string>
     <string name="dialog_routing_system_error">Rendszerhiba</string>
     <string name="dialog_routing_application_error">Nem lehet létrehozni az útvonalat egy alkalmazáshiba miatt.</string>
-    <string name="dialog_routing_try_again">Próbálja meg újra</string>
     <string name="dialog_routing_download_and_build_cross_route">Szeretné letölteni a térképet, és egynél több térképen átívelő, optimálisabb útvonalat létrehozni?</string>
     <string name="dialog_routing_download_cross_route">Töltsön le további térképeket, hogy egy jobb útvonalat hozzon létre, amely keresztezi ennek a térképnek a határait.</string>
 

@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Koostada saad ainult täielikult ühe regiooni kaardi piiridesse jäävaid teekondi.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Uuenda kaarti</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Laadi alla kõik kaardid oma teekonnal</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Teekonna koostamiseks on meil vaja alla laadida ja värskendada kõiki sinu lähte- ja sihtkoha vahele jäävaid kaarte.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Kontrolli GPSi signaali</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Palun kohanda vahepunkti.</string>
     <string name="dialog_routing_system_error">Süsteemi viga</string>
     <string name="dialog_routing_application_error">Teekonda ei saa koostada rakenduse vea tõttu.</string>
-    <string name="dialog_routing_try_again">Palun proovi uuesti</string>
     <string name="dialog_routing_download_and_build_cross_route">Kas sooviksid kaardi alla laadida ja luua optimaalse rohkem kui ühte kaarti hõlmava teekonna?</string>
     <string name="dialog_routing_download_cross_route">Laadi alla täiendavad kaardid, et luua parem, selle kaardi piire ületav teekond.</string>
 

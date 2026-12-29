@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Leiðir er aðeins hægt að útbúa þar sem þær eru að fullu innan landakorts af stöku héraði.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Uppfæra kort</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Sækja öll landakort meðfram leiðinni þinni</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Til þess að geta útbúið leiðina, þá þarf að sækja og uppfæra öll landakortin frá staðsetningunni þinni og að ákvörðunarstað.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Athuga GPS-merki</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Aðlagaðu milliáfangann þinn.</string>
     <string name="dialog_routing_system_error">Kerfisvilla</string>
     <string name="dialog_routing_application_error">Tókst ekki að útbúa leið vegna villu í forriti.</string>
-    <string name="dialog_routing_try_again">Endilega reyndu aftur</string>
     <string name="dialog_routing_download_and_build_cross_route">Myndirðu vilja sækja landakortið og útbúa þægilegri leið sem spannar fleiri en eitt landakort?</string>
     <string name="dialog_routing_download_cross_route">Sækja viðbótar-landakort til að útbúa þægilegri leið sem fer út fyrir mörk þessa landakorts.</string>
 
