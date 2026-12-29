@@ -382,7 +382,7 @@ private final class DirtRoamActionRow: UIControl {
   }
 
   convenience init(measureShortcut: Bool) {
-    let title = NSLocalizedString("dirtroam_measure_distance", value: "Medir distancia", comment: "")
+    let title = DRL("dirtroam_m_measure_distance")
     self.init(title: title, caption: title, symbol: "ruler", primary: false, divider: true,
               shortcut: measureShortcut, planning: true)
   }
@@ -398,10 +398,10 @@ private final class DirtRoamActionRow: UIControl {
     let primary = type == .routeTo || type == .routeReplaceStop || type == .routeAddDestination
     switch type {
     case .routeTo where planning:
-      title = NSLocalizedString("dirtroam_go_here", value: "Ir aquí", comment: "")
+      title = DRL("dirtroam_m_go_here")
       symbol = "car.fill"
     case .routeFrom where planning:
-      title = NSLocalizedString("dirtroam_create_from_here", value: "Crear ruta desde aquí", comment: "")
+      title = DRL("dirtroam_m_create_from_here")
       symbol = "point.topleft.down.curvedto.point.bottomright.up"
     case .routeTo: symbol = "location.fill"
     case .routeFrom: symbol = "flag"
@@ -433,7 +433,7 @@ private final class DirtRoamActionRow: UIControl {
         title = L("downloader_retry")
       default:
         if !shortcut {
-          title = NSLocalizedString("dirtroam_download_map", value: "Descargar mapa sin conexión", comment: "")
+          title = DRL("dirtroam_m_download_map")
           if let size = node?.downloadingSize, size > 0 { title += " · " + formattedSize(size) }
         }
       }
@@ -447,9 +447,9 @@ private final class DirtRoamActionRow: UIControl {
     var caption = title
     if shortcut {
       switch type {
-      case .routeTo where !planning: caption = "Ir"
-      case .routeFrom where !planning: caption = "Desde"
-      case .routeReplaceStop: caption = "Cambiar"
+      case .routeTo where !planning: caption = DRL("dirtroam_m_go")
+      case .routeFrom where !planning: caption = DRL("dirtroam_m_from")
+      case .routeReplaceStop: caption = DRL("dirtroam_m_replace")
       case .routeAddDestination: caption = L("pick_destination")
       case .routeAddStop: caption = L("editor_add_place_title")
       case .bookmark where selected: caption = L("delete")

@@ -42,7 +42,7 @@ struct DirtRoamRouteSteps {
     }
     // A named point at the end already represents the destination.
     if steps.last?.meters != route.length {
-      let name = NSLocalizedString("dirtroam_route_finish", value: "Fin de ruta", comment: "")
+      let name = DRL("dirtroam_r_route_finish")
       steps.append(Step(name: name, pointID: nil, meters: route.length, coordinate: route.sample(at: route.length).coordinate))
     }
     stops = steps

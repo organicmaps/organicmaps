@@ -63,16 +63,11 @@ enum CarPlayWaypoint {
   }
 
   private static func localizedTitle(for kind: PointKind) -> String {
-    let spanish = Bundle.main.preferredLocalizations.first?.hasPrefix("es") == true
     switch kind {
     case .obstacle: return L("dirtroam_obstacle")
     case .ford: return L("dirtroam_ford")
     case .gate: return L("dirtroam_gate")
     case .free: return L("dirtroam_waypoint")
-    case .mud: return spanish ? kind.title : "Mud"
-    case .rocks: return spanish ? kind.title : "Rocks"
-    case .blocked: return spanish ? kind.title : "Road closed"
-    case .crossing: return spanish ? kind.title : "Junction"
     default: return kind.title
     }
   }

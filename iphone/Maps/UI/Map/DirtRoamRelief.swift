@@ -80,7 +80,7 @@ final class DirtRoamRelief: DirtRoamPage {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    title = "Modelo 3D"
+    title = DRL("dirtroam_p_model_3d")
     navigationItem.largeTitleDisplayMode = .never
     view.backgroundColor = .systemGroupedBackground
     let scroll = UIScrollView()
@@ -111,7 +111,7 @@ final class DirtRoamRelief: DirtRoamPage {
       label.textColor = style == .footnote ? .secondaryLabel : .label
       parent.addArrangedSubview(label)
     }
-    text(status, "Buscando terreno descargado…", .headline, into: stack)
+    text(status, DRL("dirtroam_p_terrain_loading"), .headline, into: stack)
     terrain.isHidden = true
     terrain.layer.cornerRadius = 22
     terrain.layer.cornerCurve = .continuous
@@ -124,20 +124,20 @@ final class DirtRoamRelief: DirtRoamPage {
     controls.axis = .vertical
     controls.spacing = 9
     stack.addArrangedSubview(controls)
-    text(UILabel(), "Escala vertical", .headline, into: controls)
+    text(UILabel(), DRL("dirtroam_p_vertical_scale"), .headline, into: controls)
     exaggeration.selectedSegmentIndex = 0
     exaggeration.selectedSegmentTintColor = accent
     exaggeration.setTitleTextAttributes([.foregroundColor: UIColor.black], for: .selected)
-    exaggeration.accessibilityLabel = "Escala vertical"
+    exaggeration.accessibilityLabel = DRL("dirtroam_p_vertical_scale")
     exaggeration.addTarget(self, action: #selector(scaleChanged), for: .valueChanged)
     controls.addArrangedSubview(exaggeration)
-    text(UILabel(), "Arrastra para girar e inclinar. Usa dos dedos para desplazar o acercar. El punto naranja marca el centro de la zona.", .footnote, into: controls)
-    text(source, "Zona de 960 × 960 m alrededor del centro del mapa.", .footnote, into: stack)
+    text(UILabel(), DRL("dirtroam_p_terrain_gestures"), .footnote, into: controls)
+    text(source, DRL("dirtroam_p_terrain_area"), .footnote, into: stack)
     online.isHidden = true
     credit.isHidden = true
     #if DEBUG
     var config = UIButton.Configuration.filled()
-    config.title = "Consultar elevaciones en línea"
+    config.title = DRL("dirtroam_p_terrain_online")
     config.baseBackgroundColor = accent
     config.baseForegroundColor = .black
     config.buttonSize = .large
@@ -151,7 +151,7 @@ final class DirtRoamRelief: DirtRoamPage {
     stack.addArrangedSubview(credit)
     #endif
     guard let grid = ReliefGrid(center: center, local: true) else {
-      status.text = "Esta zona queda fuera de la cobertura de la vista 3D."
+      status.text = DRL("dirtroam_p_terrain_coverage")
       return
     }
     readLocal(grid, heights: [])
@@ -183,27 +183,27 @@ final class DirtRoamRelief: DirtRoamPage {
   }
 
   private func missingLocal() {
-    status.text = "Faltan datos de terreno en esta zona."
-    source.text = "Descarga el relieve de la región o centra el mapa en una zona con cobertura."
+    status.text = DRL("dirtroam_p_terrain_missing")
+    source.text = DRL("dirtroam_p_terrain_download")
     #if DEBUG
     online.isHidden = false
     credit.isHidden = false
-    source.text = "Puedes consultar una zona de 960 × 960 m con Open-Meteo. Se pedirá permiso antes de enviar la cuadrícula."
+    source.text = DRL("dirtroam_p_terrain_query")
     #endif
   }
 
   private func show(_ values: [Double], grid: ReliefGrid, local: Bool) {
     guard let low = values.min(), let high = values.max() else { return }
-    status.text = "960 × 960 m  ·  \(Int(low.rounded())) a \(Int(high.rounded())) m de altitud"
+    status.text = DRL("dirtroam_p_terrain_range", Int(low.rounded()), Int(high.rounded()))
     source.text = local
-      ? "Modelo descargado · 289 muestras cada 60 m. La resolución de origen depende de la zona."
-      : "Copernicus DEM GLO-90 (2021) vía Open-Meteo · Resolución aproximada de 90 m. 81 muestras cada 120 m alrededor del centro redondeado."
-    source.text?.append(" La superficie une las muestras y no permite evaluar obstáculos individuales.")
+      ? DRL("dirtroam_p_terrain_local")
+      : DRL("dirtroam_p_terrain_copernicus")
+    source.text?.append("\n" + DRL("dirtroam_p_terrain_limit"))
     terrain.set(values, side: grid.side)
     terrain.isHidden = false
     controls.isHidden = false
     online.isHidden = true
-    navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Restablecer", style: .plain, target: self, action: #selector(reset))
+    navigationItem.rightBarButtonItem = UIBarButtonItem(title: DRL("dirtroam_p_reset"), style: .plain, target: self, action: #selector(reset))
   }
 
   @objc private func reset() {
@@ -223,10 +223,10 @@ final class DirtRoamRelief: DirtRoamPage {
   @objc private func confirmOnline() {
     guard request == nil, let grid = ReliefGrid(center: center, local: false), let url = grid.url else { return }
     let area = String(format: "%.3f, %.3f", grid.center.latitude, grid.center.longitude)
-    let message = "Open-Meteo recibirá 81 coordenadas alrededor del centro redondeado del mapa (\(area)) y tu dirección IP. No se envían rutas, puntos guardados ni lecturas del GPS."
-    let alert = UIAlertController(title: "¿Compartir esta zona una vez?", message: message, preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
-    alert.addAction(UIAlertAction(title: "Enviar cuadrícula", style: .default) { [weak self] _ in
+    let message = DRL("dirtroam_p_terrain_consent", area)
+    let alert = UIAlertController(title: DRL("dirtroam_p_area_prompt"), message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_p_cancel"), style: .cancel))
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_p_send_grid"), style: .default) { [weak self] _ in
       self?.fetch(url, grid: grid)
     })
     present(alert, animated: true)
@@ -237,7 +237,7 @@ final class DirtRoamRelief: DirtRoamPage {
     guard request == nil else { return }
     struct Response: Decodable { let elevation: [Double] }
     online.isEnabled = false
-    status.text = "Consultando elevaciones…"
+    status.text = DRL("dirtroam_p_elevation_loading")
     let config = URLSessionConfiguration.ephemeral
     config.urlCache = nil
     config.httpShouldSetCookies = false
@@ -251,7 +251,7 @@ final class DirtRoamRelief: DirtRoamPage {
         guard error == nil, (response as? HTTPURLResponse)?.statusCode == 200,
               let data, data.count < 16_384, let result = try? JSONDecoder().decode(Response.self, from: data),
               grid.accepts(result.elevation) else {
-          self.status.text = "No se obtuvo una cuadrícula completa. Revisa tu conexión o inténtalo más tarde."
+          self.status.text = DRL("dirtroam_p_grid_failed")
           return
         }
         self.show(result.elevation, grid: grid, local: false)
@@ -365,7 +365,7 @@ private final class TerrainCanvas: UIView {
     backgroundColor = UIColor(white: 0.105, alpha: 1)
     contentMode = .redraw
     isAccessibilityElement = true
-    accessibilityLabel = "Relieve tridimensional de la zona"
+    accessibilityLabel = DRL("dirtroam_p_terrain_accessibility")
     accessibilityTraits = .image
     isMultipleTouchEnabled = true
     let pan = UIPanGestureRecognizer(target: self, action: #selector(orbit(_:)))

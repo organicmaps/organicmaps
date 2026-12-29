@@ -16,8 +16,8 @@ final class DirtRoamRoutes: DirtRoamPage {
   private let manager = BookmarksManager.shared()
   private let table = UITableView(frame: .zero, style: .plain)
   private let status = RouteStyle.label("", .subheadline, secondary: true)
-  private let importButton = RouteStyle.button("Importar GPX", symbol: "square.and.arrow.down", primary: true)
-  private let createButton = RouteStyle.button("Crear ruta", symbol: "plus")
+  private let importButton = RouteStyle.button(DRL("dirtroam_r_import_gpx"), symbol: "square.and.arrow.down", primary: true)
+  private let createButton = RouteStyle.button(DRL("dirtroam_r_create"), symbol: "plus")
   private let libraryActions = UIStackView()
   private let libraryHeader = UIStackView()
   private let libraryFooter = UIStackView()
@@ -49,25 +49,25 @@ final class DirtRoamRoutes: DirtRoamPage {
     navigationItem.largeTitleDisplayMode = .never
     navigationItem.backButtonDisplayMode = .minimal
     if let selectedTrack {
-      navigationItem.configureDirtRoamRoot(title: "Ficha de ruta")
+      navigationItem.configureDirtRoamRoot(title: DRL("dirtroam_r_details"))
       let close = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
         self?.navigationController?.popViewController(animated: true)
       })
-      close.accessibilityLabel = "Cerrar ficha"
+      close.accessibilityLabel = DRL("dirtroam_r_close_details")
       #if DEBUG
       let playback = UIBarButtonItem(image: UIImage(systemName: "play.circle"), primaryAction: UIAction { [weak self] _ in
         let preview = DirtRoamPreview()
         preview.selectedTrackID = selectedTrack.trackId
         self?.navigationController?.pushViewController(preview, animated: true)
       })
-      playback.accessibilityLabel = "Vista previa del recorrido"
+      playback.accessibilityLabel = DRL("dirtroam_r_preview_route")
       navigationItem.rightBarButtonItems = [close, UIBarButtonItem(customView: menuButton(selectedTrack)), playback]
       #else
       navigationItem.rightBarButtonItems = [close, UIBarButtonItem(customView: menuButton(selectedTrack))]
       #endif
       showDetail(selectedTrack)
     } else {
-      title = "Mis rutas"
+      title = DRL("dirtroam_r_library")
       configureLibrary()
       DirtRoamTabs.attach(to: self, selected: .routes)
       manager.add(self)
@@ -97,7 +97,7 @@ final class DirtRoamRoutes: DirtRoamPage {
   private func configureLibrary() {
     previews.countLimit = 30
     previews.totalCostLimit = 32 * 1024 * 1024
-    navigationItem.configureDirtRoamRoot(title: "Mis rutas")
+    navigationItem.configureDirtRoamRoot(title: DRL("dirtroam_r_library"))
     importButton.addTarget(self, action: #selector(pickFile), for: .touchUpInside)
     createButton.addTarget(self, action: #selector(createRoute), for: .touchUpInside)
     createButton.configuration?.baseBackgroundColor = RouteStyle.surface
@@ -134,8 +134,8 @@ final class DirtRoamRoutes: DirtRoamPage {
     let image = UIImageView(image: UIImage(systemName: "map", withConfiguration: UIImage.SymbolConfiguration(pointSize: 35)))
     image.tintColor = TrailStyle.accent
     image.contentMode = .center
-    let empty = RouteStyle.label("Aún no tienes rutas", .title2)
-    let hint = RouteStyle.label("Traza tu recorrido en el mapa o importa un GPX desde Archivos.", .body, secondary: true)
+    let empty = RouteStyle.label(DRL("dirtroam_r_empty"), .title2)
+    let hint = RouteStyle.label(DRL("dirtroam_r_empty_hint"), .body, secondary: true)
     hint.textAlignment = .center
     empty.textAlignment = .center
     emptyState.axis = .vertical
@@ -145,7 +145,7 @@ final class DirtRoamRoutes: DirtRoamPage {
     emptyState.directionalLayoutMargins = .init(top: 28, leading: 10, bottom: 20, trailing: 10)
     [image, empty, hint].forEach { emptyState.addArrangedSubview($0) }
 
-    let offline = RouteStyle.button("Mapas sin conexión", symbol: "arrow.down.circle")
+    let offline = RouteStyle.button(DRL("dirtroam_r_offline_maps"), symbol: "arrow.down.circle")
     offline.configuration?.baseBackgroundColor = TrailStyle.pageIcon.withAlphaComponent(0.07)
     offline.configuration?.baseForegroundColor = TrailStyle.pageInk
     offline.addAction(UIAction { [weak self] _ in
@@ -207,7 +207,7 @@ final class DirtRoamRoutes: DirtRoamPage {
       importButton.isEnabled = false
       createButton.isEnabled = false
       status.isHidden = false
-      status.text = "Importando GPX…"
+      status.text = DRL("dirtroam_r_importing")
       emptyState.isHidden = true
       view.setNeedsLayout()
       manager.loadBookmarkFile(url)
@@ -217,7 +217,7 @@ final class DirtRoamRoutes: DirtRoamPage {
   private func refreshLibrary(finished: Bool = false) {
     guard manager.areBookmarksLoaded() else {
       importButton.isEnabled = false
-      status.text = "Cargando rutas…"
+      status.text = DRL("dirtroam_r_loading")
       status.isHidden = false
       view.setNeedsLayout()
       return
@@ -233,7 +233,7 @@ final class DirtRoamRoutes: DirtRoamPage {
     if finished, let priorIDs {
       let added = entries.filter { !priorIDs.contains($0.track.trackId) }
       self.priorIDs = nil
-      status.text = added.isEmpty ? "El archivo no agregó rutas." : nil
+      status.text = added.isEmpty ? DRL("dirtroam_r_nothing_added") : nil
       if added.count == 1, let route = added.first, navigationController?.topViewController === self {
         openDetail(route.track)
       }
@@ -284,10 +284,10 @@ final class DirtRoamRoutes: DirtRoamPage {
 
     let id = track.trackId
     guard manager.hasTrack(id), let stats = MWMRouter.trackStatistics(id) else {
-      stack.addArrangedSubview(RouteStyle.label("Esta ruta ya no está disponible.", .headline))
+      stack.addArrangedSubview(RouteStyle.label(DRL("dirtroam_r_unavailable"), .headline))
       return
     }
-    let name = track.trackName.isEmpty ? "Ruta sin nombre" : track.trackName
+    let name = track.trackName.isEmpty ? DRL("dirtroam_r_untitled") : track.trackName
     let heading = RouteStyle.label(name, .title1)
     heading.font = UIFontMetrics(forTextStyle: .title1).scaledFont(for: .systemFont(ofSize: 27, weight: .bold))
     heading.accessibilityTraits = .header
@@ -301,7 +301,7 @@ final class DirtRoamRoutes: DirtRoamPage {
     if stats.hasElevationInfo {
       ascentValue.text = stats.ascent
       descentValue.text = "↓ " + stats.descent
-      descentValue.accessibilityLabel = "Descenso " + stats.descent
+      descentValue.accessibilityLabel = DRL("dirtroam_r_descent_value", stats.descent)
     }
     let shared = manager.category(forTrackId: id).trackCount > 1
     let summary = detailMetrics(distance: stats.distance, shared: shared)
@@ -311,17 +311,17 @@ final class DirtRoamRoutes: DirtRoamPage {
     panel.spacing = 5
     stack.addArrangedSubview(panel)
 
-    let map = RouteStyle.button("Ver en el mapa", symbol: "map", primary: true)
+    let map = RouteStyle.button(DRL("dirtroam_r_show_on_map"), symbol: "map", primary: true)
     map.addAction(UIAction { [weak self] _ in self?.openTrack(track, reverse: nil) }, for: .touchUpInside)
-    let start = RouteStyle.button("Iniciar ruta", symbol: "location")
-    start.menu = UIMenu(title: "Elige el sentido", children: [false, true].map { reverse in
-      UIAction(title: reverse ? "Desde el final" : "Desde el inicio",
+    let start = RouteStyle.button(DRL("dirtroam_r_start_route"), symbol: "location")
+    start.menu = UIMenu(title: DRL("dirtroam_r_choose_direction"), children: [false, true].map { reverse in
+      UIAction(title: reverse ? DRL("dirtroam_r_from_end") : DRL("dirtroam_r_from_start"),
                image: UIImage(systemName: reverse ? "arrow.uturn.left" : "arrow.forward")) { [weak self] _ in
         self?.openTrack(track, reverse: reverse)
       }
     })
     start.showsMenuAsPrimaryAction = true
-    let points = RouteStyle.button("Waypoints", symbol: "mappin.and.ellipse")
+    let points = RouteStyle.button(DRL("dirtroam_r_waypoints"), symbol: "mappin.and.ellipse")
     detailPointButton = points
     configurePoints(points, track: track)
     points.addAction(UIAction { [weak self] _ in self?.showPoints(track) }, for: .touchUpInside)
@@ -351,8 +351,10 @@ final class DirtRoamRoutes: DirtRoamPage {
     columns.axis = stacked ? .vertical : .horizontal
     columns.distribution = .fillEqually
     columns.spacing = 12
-    for (index, item) in [(RouteStyle.label(distance, .title3), "Distancia"),
-                          (ascentValue, "Ascenso"), (waypointCount, shared ? "En la colección" : "Waypoints")].enumerated() {
+    let pointTitle = shared ? DRL("dirtroam_r_in_collection") : DRL("dirtroam_r_waypoints")
+    let items = [(RouteStyle.label(distance, .title3), DRL("dirtroam_r_distance")),
+                 (ascentValue, DRL("dirtroam_r_ascent")), (waypointCount, pointTitle)]
+    for (index, item) in items.enumerated() {
       let (value, title) = item
       value.textColor = TrailStyle.pageInk
       value.font = UIFontMetrics(forTextStyle: .title3).scaledFont(for: .systemFont(ofSize: 22, weight: .bold))
@@ -390,11 +392,11 @@ final class DirtRoamRoutes: DirtRoamPage {
 
   private func addProfile(_ points: [ElevationHeightPoint], low: String, high: String, gaps: Bool,
                           in panel: UIStackView, scroll: UIScrollView) -> Bool {
-    let title = RouteStyle.label("PERFIL DE ELEVACIÓN", .caption1, secondary: true)
-    title.attributedText = NSAttributedString(string: "PERFIL DE ELEVACIÓN", attributes: [.kern: 1.2])
+    let title = RouteStyle.label(DRL("dirtroam_r_profile_heading"), .caption1, secondary: true)
+    title.attributedText = NSAttributedString(string: DRL("dirtroam_r_profile_heading"), attributes: [.kern: 1.2])
     title.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: .systemFont(ofSize: 12, weight: .bold))
     title.accessibilityTraits = .header
-    let hint = RouteStyle.label(NSLocalizedString("dirtroam_scrub_elevation", value: "Toca o desliza", comment: ""),
+    let hint = RouteStyle.label(DRL("dirtroam_r_profile_hint"),
                                 .footnote, secondary: true)
     hint.textAlignment = .right
     hint.isAccessibilityElement = false
@@ -407,8 +409,8 @@ final class DirtRoamRoutes: DirtRoamPage {
     panel.arrangedSubviews.forEach { $0.removeFromSuperview() }
     panel.addArrangedSubview(header)
     panel.addArrangedSubview(profile)
-    let minimum = RouteStyle.label("Mín. " + low, .footnote, secondary: true)
-    let maximum = RouteStyle.label("Máx. " + high, .footnote, secondary: true)
+    let minimum = RouteStyle.label(DRL("dirtroam_r_minimum_value", low), .footnote, secondary: true)
+    let maximum = RouteStyle.label(DRL("dirtroam_r_maximum_value", high), .footnote, secondary: true)
     maximum.textAlignment = .right
     descentValue.textAlignment = .center
     let range = UIStackView(arrangedSubviews: [minimum, descentValue, maximum])
@@ -416,14 +418,14 @@ final class DirtRoamRoutes: DirtRoamPage {
     range.spacing = 3
     range.distribution = .fillEqually
     panel.addArrangedSubview(range)
-    if gaps { panel.addArrangedSubview(RouteStyle.label(L("dirtroam_gap"), .footnote, secondary: true)) }
+    if gaps { panel.addArrangedSubview(RouteStyle.label(DRL("dirtroam_r_gap"), .footnote, secondary: true)) }
     return true
   }
 
   private func loadTerrain(_ lines: [[CLLocation]], panel: UIStackView, scroll: UIScrollView) {
     terrainTask?.cancel()
     panel.arrangedSubviews.forEach { $0.removeFromSuperview() }
-    let message = RouteStyle.label("Calculando el perfil de elevación…", .subheadline, secondary: true)
+    let message = RouteStyle.label(DRL("dirtroam_r_calculating_profile"), .subheadline, secondary: true)
     panel.addArrangedSubview(message)
     terrainTask = Task { [weak self, weak panel, weak scroll] in
       do {
@@ -438,10 +440,10 @@ final class DirtRoamRoutes: DirtRoamPage {
         self.ascentValue.text = meters(Double(terrain.ascent))
         let descent = meters(Double(terrain.descent))
         self.descentValue.text = "↓ " + descent
-        self.descentValue.accessibilityLabel = "Descenso " + descent
+        self.descentValue.accessibilityLabel = DRL("dirtroam_r_descent_value", descent)
         if terrain.fromTiles {
           let credits = UIButton(type: .system)
-          credits.setTitle("Relieve estimado · Mapzen y fuentes de datos ↗", for: .normal)
+          credits.setTitle(DRL("dirtroam_r_terrain_credits"), for: .normal)
           credits.titleLabel?.font = .preferredFont(forTextStyle: .footnote)
           credits.titleLabel?.numberOfLines = 0
           credits.tintColor = RouteStyle.muted
@@ -453,12 +455,12 @@ final class DirtRoamRoutes: DirtRoamPage {
           }, for: .touchUpInside)
           panel.addArrangedSubview(credits)
         } else {
-          panel.addArrangedSubview(RouteStyle.label("Elevación estimada con el terreno descargado.", .footnote, secondary: true))
+          panel.addArrangedSubview(RouteStyle.label(DRL("dirtroam_r_terrain_downloaded"), .footnote, secondary: true))
         }
       } catch {
         guard !Task.isCancelled, let panel else { return }
-        message.text = "Faltan alturas en el trazo. Para estimarlas, conecta el iPhone a internet o descarga el relieve de la zona."
-        let retry = RouteStyle.button("Reintentar", symbol: "arrow.clockwise")
+        message.text = DRL("dirtroam_r_terrain_missing")
+        let retry = RouteStyle.button(DRL("dirtroam_r_retry"), symbol: "arrow.clockwise")
         retry.addAction(UIAction { [weak self, weak scroll, weak panel] _ in
           guard let panel, let scroll else { return }
           self?.loadTerrain(lines, panel: panel, scroll: scroll)
@@ -471,7 +473,7 @@ final class DirtRoamRoutes: DirtRoamPage {
   private func openTrack(_ track: Track, reverse: Bool?) {
     let message: String?
     if !manager.hasTrack(track.trackId) {
-      message = "Esta ruta ya no está disponible."
+      message = DRL("dirtroam_r_unavailable")
     } else if let reverse {
       // Start native route preparation. Guidance remains gated by the standard location and routing checks.
       let result = MWMRouter.navigateVehicleTrack(track.trackId, reverse: reverse)
@@ -480,13 +482,13 @@ final class DirtRoamRoutes: DirtRoamPage {
         if !group.isVisible { manager.setCategory(group.categoryId, isVisible: true) }
         if !track.isVisible { manager.setTrack(track.trackId, isVisible: true) }
       }
-      message = result == .ok ? nil : (result == .busy ? "Termina la ruta actual para iniciar otra." : L("dirtroam_track_failed"))
+      message = result == .ok ? nil : (result == .busy ? DRL("dirtroam_r_finish_to_start") : DRL("dirtroam_r_track_failed"))
     } else {
-      message = MWMRouter.showTrackOverview(track.trackId) ? nil : "Termina la ruta actual para ver otra en el mapa."
+      message = MWMRouter.showTrackOverview(track.trackId) ? nil : DRL("dirtroam_r_finish_to_show")
     }
     if let message {
-      let alert = UIAlertController(title: "Mis rutas", message: message, preferredStyle: .alert)
-      alert.addAction(UIAlertAction(title: L("close"), style: .cancel))
+      let alert = UIAlertController(title: DRL("dirtroam_r_library"), message: message, preferredStyle: .alert)
+      alert.addAction(UIAlertAction(title: DRL("dirtroam_r_close"), style: .cancel))
       present(alert, animated: true)
       return
     }
@@ -503,7 +505,7 @@ extension DirtRoamRoutes: UITableViewDataSource, UITableViewDelegate {
   }
 
   private func pointCountText(_ count: Int) -> String {
-    count == 1 ? "1 waypoint" : "\(count) waypoints"
+    count == 1 ? DRL("dirtroam_r_waypoint_one") : DRL("dirtroam_r_waypoint_count", String(count))
   }
 
   private func configurePoints(_ button: UIButton?, track: Track) {
@@ -511,7 +513,7 @@ extension DirtRoamRoutes: UITableViewDataSource, UITableViewDelegate {
     let count = group.bookmarksCount
     waypointCount.text = String(count)
     button?.isHidden = count == 0
-    button?.configuration?.title = group.trackCount > 1 ? "Waypoints de la colección" : "Waypoints"
+    button?.configuration?.title = group.trackCount > 1 ? DRL("dirtroam_r_collection_waypoints") : DRL("dirtroam_r_waypoints")
     button?.accessibilityValue = pointCountText(count)
     button?.isEnabled = count > 0
   }
@@ -532,7 +534,7 @@ extension DirtRoamRoutes: UITableViewDataSource, UITableViewDelegate {
     button.frame = CGRect(x: 0, y: 0, width: 44, height: 44)
     button.setImage(UIImage(systemName: "ellipsis.circle"), for: .normal)
     button.tintColor = TrailStyle.accent
-    button.accessibilityLabel = "Opciones de " + track.trackName
+    button.accessibilityLabel = DRL("dirtroam_r_options_for", track.trackName)
     button.addAction(UIAction { [weak self, weak button] _ in
       guard let button else { return }
       self?.options(track, source: button)
@@ -583,9 +585,9 @@ extension DirtRoamRoutes: UITableViewDataSource, UITableViewDelegate {
     let entry = entries[indexPath.row]
     let track = entry.track
     let distance = DistanceFormatter.distanceString(fromMeters: Double(track.trackLengthMeters))
-    let points = pointCountText(entry.pointCount) +
-      (entry.shared && entry.pointCount > 0 ? " en la colección" : "")
-    cell.configure(title: track.trackName.isEmpty ? "Ruta sin nombre" : track.trackName, group: entry.groupTitle,
+    let count = pointCountText(entry.pointCount)
+    let points = entry.shared && entry.pointCount > 0 ? DRL("dirtroam_r_collection_count", count) : count
+    cell.configure(title: track.trackName.isEmpty ? DRL("dirtroam_r_untitled") : track.trackName, group: entry.groupTitle,
                    distance: distance, points: points, hasPoints: entry.pointCount > 0, visible: entry.visible)
     cell.onPoints = { [weak self] in self?.showPoints(track) }
     cell.onDelete = { [weak self] in self?.confirmDeletion(track) }
@@ -596,12 +598,12 @@ extension DirtRoamRoutes: UITableViewDataSource, UITableViewDelegate {
   func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
     guard entries.indices.contains(indexPath.row) else { return nil }
     let entry = entries[indexPath.row]
-    let remove = UIContextualAction(style: .destructive, title: "Eliminar") { [weak self] _, _, done in
+    let remove = UIContextualAction(style: .destructive, title: DRL("dirtroam_r_delete")) { [weak self] _, _, done in
       done(false)
       self?.confirmDeletion(entry.track)
     }
     remove.image = UIImage(systemName: "trash")
-    let options = UIContextualAction(style: .normal, title: "Opciones") { [weak self] _, _, done in
+    let options = UIContextualAction(style: .normal, title: DRL("dirtroam_r_options")) { [weak self] _, _, done in
       done(false)
       guard let self else { return }
       let cell = tableView.cellForRow(at: indexPath)
@@ -645,7 +647,7 @@ extension DirtRoamRoutes: BookmarksObserver {
     createButton.isEnabled = true
     emptyState.isHidden = !entries.isEmpty
     view.setNeedsLayout()
-    status.text = "No se pudo leer el GPX. Verifica el archivo e intenta de nuevo."
+    status.text = DRL("dirtroam_r_invalid_gpx")
     status.isHidden = false
   }
 }
@@ -743,7 +745,7 @@ private final class RouteRow: UITableViewCell {
   private let groupBadge = UIStackView()
   private let thumbnail = UIImageView()
   private let distance = RouteStyle.label("", .subheadline, secondary: true)
-  private let hiddenLabel = RouteStyle.label("Oculta en el mapa", .footnote, secondary: true)
+  private let hiddenLabel = RouteStyle.label(DRL("dirtroam_r_hidden"), .footnote, secondary: true)
   private let pointsButton = UIButton(type: .system)
   private let more = UIButton(type: .system)
   private var snapshotter: MKMapSnapshotter?
@@ -772,7 +774,7 @@ private final class RouteRow: UITableViewCell {
     groupLabel.lineBreakMode = .byTruncatingTail
     groupLabel.textColor = .white
     groupBadge.addArrangedSubview(groupLabel)
-    more.accessibilityLabel = "Opciones"
+    more.accessibilityLabel = DRL("dirtroam_r_options")
     more.setImage(UIImage(systemName: "ellipsis", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .bold)), for: .normal)
     more.tintColor = .white
     more.backgroundColor = groupBadge.backgroundColor
@@ -905,16 +907,16 @@ private final class RouteRow: UITableViewCell {
       .compactMap { $0 }.joined(separator: ", ")
     var actions = [UIAccessibilityCustomAction]()
     if hasPoints {
-      actions.append(UIAccessibilityCustomAction(name: "Ver puntos") { [weak self] _ in
+      actions.append(UIAccessibilityCustomAction(name: DRL("dirtroam_r_show_points")) { [weak self] _ in
         self?.onPoints?()
         return true
       })
     }
-    actions.append(UIAccessibilityCustomAction(name: "Opciones") { [weak self] _ in
+    actions.append(UIAccessibilityCustomAction(name: DRL("dirtroam_r_options")) { [weak self] _ in
       self?.showOptions()
       return true
     })
-    actions.append(UIAccessibilityCustomAction(name: "Eliminar ruta") { [weak self] _ in
+    actions.append(UIAccessibilityCustomAction(name: DRL("dirtroam_r_delete_route")) { [weak self] _ in
       self?.onDelete?()
       return true
     })
@@ -1105,7 +1107,7 @@ final class RoutePlot: UIView {
   static func interactiveProfile(samples: [ElevationHeightPoint], in scroll: UIScrollView,
                                  reading: UILabel? = nil, onScrub: @escaping (CGFloat) -> Void) -> UIView? {
     guard let profile = Profile(samples: samples) else { return nil }
-    let chart = RoutePlot(path: profile.path(), profile: true, description: "Perfil de elevación")
+    let chart = RoutePlot(path: profile.path(), profile: true, description: DRL("dirtroam_r_profile"))
     chart.isAccessibilityElement = false
     chart.profileArea = profile.path(filled: true)
     chart.backgroundColor = .clear
@@ -1143,7 +1145,7 @@ final class RoutePlot: UIView {
       contentMode = .redraw
       isAccessibilityElement = true
       accessibilityTraits = .adjustable
-      accessibilityLabel = "Perfil de elevación"
+      accessibilityLabel = DRL("dirtroam_r_profile")
       let pan = UIPanGestureRecognizer(target: self, action: #selector(scrub(_:)))
       pan.maximumNumberOfTouches = 1
       addGestureRecognizer(pan)
@@ -1178,11 +1180,10 @@ final class RoutePlot: UIView {
       y = profile.fractionY(altitude)
       let along = DistanceFormatter.distanceString(fromMeters: distance)
       let height = AltitudeFormatter.altitudeString(fromMeters: altitude)
-      let format = NSLocalizedString("dirtroam_profile_reading", value: "%@  ·  %@ de altitud", comment: "")
       hasSelection = selected
       reading?.text = along + " · " + height
       reading?.textColor = TrailStyle.pageInk
-      accessibilityValue = String(format: format, along, height)
+      accessibilityValue = DRL("dirtroam_r_profile_reading", along, height)
       onScrub?(progress)
       setNeedsDisplay()
     }
@@ -1452,7 +1453,7 @@ final class RouteDetailMap: UIView, MKMapViewDelegate {
                                    heightAnchor.constraint(lessThanOrEqualToConstant: 300)])
     }
     clipsToBounds = true
-    map.accessibilityLabel = "Mapa de " + name
+    map.accessibilityLabel = DRL("dirtroam_r_map_of", name)
     map.isRotateEnabled = false
     map.isPitchEnabled = false
     map.showsBuildings = false
@@ -1521,10 +1522,10 @@ final class RouteDetailMap: UIView, MKMapViewDelegate {
       pin.isEndpoint = true
     }
     if start.distance(to: end) < 3 {
-      endpoint(start, label: "Inicio y fin", symbol: "arrow.triangle.2.circlepath")
+      endpoint(start, label: DRL("dirtroam_r_start_end"), symbol: "arrow.triangle.2.circlepath")
     } else {
-      endpoint(start, label: "Inicio", symbol: "location.fill")
-      endpoint(end, label: "Fin", symbol: "flag.fill")
+      endpoint(start, label: DRL("dirtroam_r_start"), symbol: "location.fill")
+      endpoint(end, label: DRL("dirtroam_r_end"), symbol: "flag.fill")
     }
     showAllPins = pins.count <= 5
     map.addAnnotations(pins)

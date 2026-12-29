@@ -15,10 +15,10 @@ enum TrailDifficulty: String, CaseIterable {
 
   var title: String {
     switch self {
-    case .easy: return "Fácil"
-    case .moderate: return "Moderada"
-    case .hard: return "Difícil"
-    case .extreme: return "Extrema"
+    case .easy: return DRL("dirtroam_w_easy")
+    case .moderate: return DRL("dirtroam_w_moderate")
+    case .hard: return DRL("dirtroam_w_hard")
+    case .extreme: return DRL("dirtroam_w_extreme")
     }
   }
 
@@ -59,7 +59,7 @@ struct TrailConditions: Equatable {
 
   private static let formatter: DateFormatter = {
     let date = DateFormatter()
-    date.locale = Locale(identifier: "es_MX")
+    date.locale = .autoupdatingCurrent
     date.setLocalizedDateFormatFromTemplate("d MMM yyyy")
     return date
   }()
@@ -68,11 +68,11 @@ struct TrailConditions: Equatable {
 
   var observedDepthText: String? {
     guard let depthCM else { return nil }
-    return ["\(depthCM) cm", dateText].compactMap { $0 }.joined(separator: " · ")
+    return [DRL("dirtroam_w_depth_cm", depthCM), dateText].compactMap { $0 }.joined(separator: " · ")
   }
 
   var summary: String? {
-    let parts = [difficulty?.title, depthCM.map { "\($0) cm" }].compactMap { $0 }
+    let parts = [difficulty?.title, depthCM.map { DRL("dirtroam_w_depth_cm", $0) }].compactMap { $0 }
     return parts.isEmpty ? nil : parts.joined(separator: " · ")
   }
 
@@ -112,7 +112,7 @@ final class TrailConditionsView: UIStackView, UITextFieldDelegate {
     styleName = TrailStyle.native
     axis = .vertical
     spacing = 4
-    addArrangedSubview(header("Dificultad", clear: clearRating, handler: { [weak self] in
+    addArrangedSubview(header(DRL("dirtroam_w_difficulty"), clear: clearRating, handler: { [weak self] in
       self?.rate(nil)
     }))
     levels.axis = .vertical
@@ -133,7 +133,7 @@ final class TrailConditionsView: UIStackView, UITextFieldDelegate {
     depthSection.axis = .vertical
     depthSection.spacing = 6
     addArrangedSubview(depthSection)
-    depthSection.addArrangedSubview(header("Profundidad del vado", clear: clearDepth, handler: { [weak self] in
+    depthSection.addArrangedSubview(header(DRL("dirtroam_w_depth"), clear: clearDepth, handler: { [weak self] in
       self?.setDepth(nil)
     }))
     makeDepthField()
@@ -159,11 +159,11 @@ final class TrailConditionsView: UIStackView, UITextFieldDelegate {
     title.numberOfLines = 0
     title.accessibilityTraits = .header
     clear.styleName = TrailStyle.native
-    clear.setTitle("Quitar", for: .normal)
+    clear.setTitle(DRL("dirtroam_w_clear"), for: .normal)
     clear.setTitleColor(.secondaryLabel, for: .normal)
     clear.titleLabel?.font = .preferredFont(forTextStyle: .subheadline)
     clear.titleLabel?.adjustsFontForContentSizeCategory = true
-    clear.accessibilityLabel = "Quitar " + text.lowercased()
+    clear.accessibilityLabel = clear === clearRating ? DRL("dirtroam_w_clear_rating") : DRL("dirtroam_w_clear_depth")
     clear.contentHorizontalAlignment = .right
     clear.addAction(UIAction { _ in handler() }, for: .touchUpInside)
     clear.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -249,7 +249,7 @@ final class TrailConditionsView: UIStackView, UITextFieldDelegate {
       button.styleName = TrailStyle.native
       button.tintColor = PointKind.ford.ink
       button.setImage(UIImage(systemName: step < 0 ? "minus" : "plus"), for: .normal)
-      button.accessibilityLabel = step < 0 ? "Restar 5 centímetros" : "Sumar 5 centímetros"
+      button.accessibilityLabel = step < 0 ? DRL("dirtroam_w_subtract") : DRL("dirtroam_w_add")
       button.widthAnchor.constraint(equalToConstant: 54).isActive = true
       button.addAction(UIAction { [weak self] _ in
         guard let self else { return }
@@ -261,9 +261,9 @@ final class TrailConditionsView: UIStackView, UITextFieldDelegate {
     field.textAlignment = .center
     field.textColor = TrailStyle.ink
     field.tintColor = PointKind.ford.ink
-    field.placeholder = "Sin medir"
+    field.placeholder = DRL("dirtroam_w_unmeasured")
     field.accessibilityIdentifier = "point.depthCM"
-    field.accessibilityLabel = "Profundidad en centímetros"
+    field.accessibilityLabel = DRL("dirtroam_w_depth_label")
     field.font = UIFontMetrics(forTextStyle: .title3).scaledFont(for: .monospacedDigitSystemFont(ofSize: 20, weight: .semibold))
     field.adjustsFontForContentSizeCategory = true
     field.adjustsFontSizeToFitWidth = true
@@ -272,11 +272,11 @@ final class TrailConditionsView: UIStackView, UITextFieldDelegate {
     field.addTarget(self, action: #selector(depthChanged), for: .editingChanged)
     let toolbar = UIToolbar()
     toolbar.items = [UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
-                     UIBarButtonItem(title: "Listo", style: .done, target: self, action: #selector(finishDepth))]
+                     UIBarButtonItem(title: DRL("dirtroam_w_done"), style: .done, target: self, action: #selector(finishDepth))]
     toolbar.sizeToFit()
     field.inputAccessoryView = toolbar
     unit.styleName = TrailStyle.native
-    unit.text = "cm"
+    unit.text = DRL("dirtroam_w_cm")
     unit.textColor = .secondaryLabel
     unit.font = .preferredFont(forTextStyle: .body)
     unit.adjustsFontForContentSizeCategory = true
@@ -301,7 +301,7 @@ final class TrailConditionsView: UIStackView, UITextFieldDelegate {
   func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString text: String) -> Bool {
     let next = ((textField.text ?? "") as NSString).replacingCharacters(in: range, with: text)
     guard next.utf8.count <= 3, next.utf8.allSatisfy({ (48...57).contains($0) }) else {
-      hint.text = "Escribe de 0 a 999 cm, sin decimales."
+      hint.text = DRL("dirtroam_w_depth_invalid")
       UIAccessibility.post(notification: .announcement, argument: hint.text)
       return false
     }
@@ -323,7 +323,10 @@ final class TrailConditionsView: UIStackView, UITextFieldDelegate {
     field.rightViewMode = depth == nil ? .never : .always
     field.leftViewMode = field.rightViewMode
     let date = depth != nil && depth == initial.depthCM ? initial.dateText : nil
-    let source = date.map { "Medición del " + $0 } ?? (depth == nil ? "Medición manual en cm" : "Medición manual")
-    hint.text = source + " · El nivel puede cambiar."
+    if let date {
+      hint.text = DRL("dirtroam_w_measured_date", date)
+    } else {
+      hint.text = depth == nil ? DRL("dirtroam_w_measured_empty") : DRL("dirtroam_w_measured_manual")
+    }
   }
 }

@@ -29,16 +29,16 @@ enum DirtRoamRouteActions {
     let offerChoice = plan.canHideCollection && !plan.unbound.isEmpty
     let message: String?
     if following {
-      message = "Termina la navegación para ocultar o eliminar esta ruta."
+      message = DRL("dirtroam_r_finish_before_hiding")
     } else if offerChoice {
-      message = "Los puntos de esta colección no tienen vínculo confirmado. Ocultarlos conserva los datos en Mis rutas."
+      message = DRL("dirtroam_r_unlinked")
     } else if plan.trackCount > 1 && plan.bookmarkCount > 0 {
-      message = "El GPX incluirá solo esta ruta y sus paradas. Los puntos compartidos se quedan en la colección."
+      message = DRL("dirtroam_r_gpx_scope")
     } else {
       message = nil
     }
     let sheet = UIAlertController(title: track.trackName, message: message, preferredStyle: .actionSheet)
-    let shareTitle = plan.unbound.isEmpty ? "Compartir GPX" : "Compartir GPX…"
+    let shareTitle = plan.unbound.isEmpty ? DRL("dirtroam_r_share_gpx") : DRL("dirtroam_r_share_gpx_options")
     sheet.addAction(UIAlertAction(title: shareTitle, style: .default) { [weak presenter, weak source] _ in
       guard let presenter else { return }
       if !plan.unbound.isEmpty && !validate(track, plan, selection: [], from: presenter, editing: false) { return }
@@ -58,18 +58,18 @@ enum DirtRoamRouteActions {
     }
     if !following {
       if offerChoice {
-        let amount = plan.bookmarkCount == 1 ? "1 punto" : "\(plan.bookmarkCount) puntos"
-        addHideAction("Ocultar ruta y \(amount)", includingPoints: true)
-        addHideAction("Ocultar solo la ruta", includingPoints: false)
+        let amount = plan.bookmarkCount == 1 ? DRL("dirtroam_r_point_one") : DRL("dirtroam_r_point_count", String(plan.bookmarkCount))
+        addHideAction(DRL("dirtroam_r_hide_with_points", amount), includingPoints: true)
+        addHideAction(DRL("dirtroam_r_hide_only_route"), includingPoints: false)
       } else {
-        addHideAction("Quitar del mapa", includingPoints: plan.canHideCollection)
+        addHideAction(DRL("dirtroam_r_remove_from_map"), includingPoints: plan.canHideCollection)
       }
-      let title = plan.owned.isEmpty && plan.unbound.isEmpty ? "Eliminar ruta…" : "Eliminar ruta y puntos…"
+      let title = plan.owned.isEmpty && plan.unbound.isEmpty ? DRL("dirtroam_r_delete_route_prompt") : DRL("dirtroam_r_delete_points_prompt")
       sheet.addAction(UIAlertAction(title: title, style: .destructive) { _ in
         confirmDeletion(for: track, from: presenter, completion: completion)
       })
     }
-    sheet.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
+    sheet.addAction(UIAlertAction(title: DRL("dirtroam_r_cancel"), style: .cancel))
     sheet.popoverPresentationController?.sourceView = source
     sheet.popoverPresentationController?.sourceRect = source.bounds
     presenter.present(sheet, animated: true)
@@ -106,7 +106,7 @@ enum DirtRoamRouteActions {
     BookmarksManager.shared().exportGPX(for: track.trackId, pointIDs: ids) { [weak presenter, weak source] file in
       guard let file else {
         if let presenter, presenter.viewIfLoaded?.window != nil {
-          warn("No se pudo preparar el archivo GPX. Inténtalo de nuevo.", from: presenter)
+          warn(DRL("dirtroam_r_export_failed"), from: presenter)
         }
         return
       }
@@ -129,11 +129,11 @@ enum DirtRoamRouteActions {
   private static func plan(for track: Track, from presenter: UIViewController, editing: Bool = true) -> RoutePointPlan? {
     let manager = BookmarksManager.shared()
     guard manager.areBookmarksLoaded(), manager.hasTrack(track.trackId) else {
-      warn("La ruta ya no está disponible.", from: presenter)
+      warn(DRL("dirtroam_r_unavailable"), from: presenter)
       return nil
     }
     guard !editing || MWMRouter.followedTrackInfo()?.trackId != track.trackId else {
-      warn("Termina la navegación de esta ruta antes de modificarla.", from: presenter)
+      warn(DRL("dirtroam_r_finish_before_edit"), from: presenter)
       return nil
     }
     let ids = manager.routePointIds(for: track.trackId)
@@ -148,7 +148,7 @@ enum DirtRoamRouteActions {
                                from presenter: UIViewController, editing: Bool = true) -> Bool {
     guard let current = plan(for: track, from: presenter, editing: editing) else { return false }
     guard reviewed.allows(selection, current: current) else {
-      warn("La colección cambió. Revisa los puntos de nuevo.", from: presenter)
+      warn(DRL("dirtroam_r_collection_changed"), from: presenter)
       return false
     }
     return true
@@ -156,10 +156,10 @@ enum DirtRoamRouteActions {
 
   private static func confirm(_ track: Track, _ plan: RoutePointPlan, selection: Set<UInt64>,
                               from presenter: UIViewController, completion: @escaping () -> Void) {
-    let amount = selection.count == 1 ? "1 punto" : "\(selection.count) puntos"
-    let summary = selection.isEmpty ? "Se conservarán todos los puntos." : "Junto con la ruta puedes eliminar \(amount)."
-    let alert = UIAlertController(title: "¿Eliminar «\(track.trackName)»?",
-                                  message: "\(summary) Esta acción no se puede deshacer.", preferredStyle: .alert)
+    let amount = selection.count == 1 ? DRL("dirtroam_r_point_one") : DRL("dirtroam_r_point_count", String(selection.count))
+    let summary = selection.isEmpty ? DRL("dirtroam_r_keep_points") : DRL("dirtroam_r_delete_with_summary", amount)
+    let alert = UIAlertController(title: DRL("dirtroam_r_confirm_delete", track.trackName),
+                                  message: DRL("dirtroam_r_cannot_undo", summary), preferredStyle: .alert)
     func addAction(_ title: String, deleting ids: Set<UInt64>) {
       alert.addAction(UIAlertAction(title: title, style: .destructive) { _ in
         guard validate(track, plan, selection: ids, from: presenter) else { return }
@@ -168,15 +168,15 @@ enum DirtRoamRouteActions {
         finish(track, completion)
       })
     }
-    if !selection.isEmpty { addAction("Eliminar ruta y \(amount)", deleting: selection) }
-    addAction("Eliminar solo la ruta", deleting: [])
-    alert.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
+    if !selection.isEmpty { addAction(DRL("dirtroam_r_delete_with_points", amount), deleting: selection) }
+    addAction(DRL("dirtroam_r_delete_only_route"), deleting: [])
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_r_cancel"), style: .cancel))
     presenter.present(alert, animated: true)
   }
 
   private static func warn(_ message: String, from presenter: UIViewController) {
-    let alert = UIAlertController(title: "Mis rutas", message: message, preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "Aceptar", style: .default))
+    let alert = UIAlertController(title: DRL("dirtroam_r_library"), message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_r_ok"), style: .default))
     presenter.present(alert, animated: true)
   }
 
@@ -198,8 +198,8 @@ private final class RoutePointReview: DirtRoamTablePage {
     tableView.styleName = TrailStyle.native
     tableView.backgroundColor = TrailStyle.bg
     tableView.tintColor = TrailStyle.accent
-    title = sharing ? "Puntos del GPX" : "Revisar puntos"
-    navigationItem.rightBarButtonItem = UIBarButtonItem(title: sharing ? "Compartir" : "Continuar", style: .done,
+    title = sharing ? DRL("dirtroam_r_gpx_points") : DRL("dirtroam_r_review_points")
+    navigationItem.rightBarButtonItem = UIBarButtonItem(title: sharing ? DRL("dirtroam_r_share") : DRL("dirtroam_r_continue"), style: .done,
                                                        target: self, action: #selector(proceed))
   }
 
@@ -214,9 +214,9 @@ private final class RoutePointReview: DirtRoamTablePage {
 
   override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
     if sharing {
-      return "Elige qué puntos sin vínculo incluir en «\(routeName)». Deja la lista vacía para compartir solo la ruta."
+      return DRL("dirtroam_r_share_unlinked", routeName)
     }
-    return "«\(routeName)» comparte una colección con estos puntos sin vínculo. Marca solo los que quieras eliminar junto con la ruta."
+    return DRL("dirtroam_r_delete_unlinked", routeName)
   }
 
   override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { points.count + 1 }
@@ -230,11 +230,11 @@ private final class RoutePointReview: DirtRoamTablePage {
     cell.accessoryType = .none
     cell.accessibilityTraits = .button
     if indexPath.row == 0 {
-      cell.textLabel?.text = selected.count == points.count ? "Deseleccionar todos" : "Seleccionar todos"
-      cell.detailTextLabel?.text = "\(selected.count) de \(points.count) seleccionados"
+      cell.textLabel?.text = selected.count == points.count ? DRL("dirtroam_r_deselect_all") : DRL("dirtroam_r_select_all")
+      cell.detailTextLabel?.text = DRL("dirtroam_r_selection_count", String(selected.count), String(points.count))
     } else {
       let point = points[indexPath.row - 1]
-      cell.textLabel?.text = point.bookmarkName.isEmpty ? "Punto \(indexPath.row)" : point.bookmarkName
+      cell.textLabel?.text = point.bookmarkName.isEmpty ? DRL("dirtroam_r_point_number", String(indexPath.row)) : point.bookmarkName
       let coord = point.locationCoordinate
       cell.detailTextLabel?.text = String(format: "%.5f, %.5f", coord.latitude, coord.longitude)
       if selected.contains(point.bookmarkId) {

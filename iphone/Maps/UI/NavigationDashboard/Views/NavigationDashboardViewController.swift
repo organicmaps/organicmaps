@@ -309,7 +309,7 @@ final class NavigationDashboardViewController: UIViewController {
     drivingHeader.addArrangedSubview(drivingTitle)
 
     var config = UIButton.Configuration.plain()
-    config.title = NSLocalizedString("dirtroam_route_options", value: "Opciones", comment: "")
+    config.title = DRL("dirtroam_m_route_options")
     config.image = UIImage(systemName: "chevron.down")
     config.preferredSymbolConfigurationForImage = .init(pointSize: 11, weight: .semibold)
     config.imagePlacement = .trailing
@@ -351,7 +351,7 @@ final class NavigationDashboardViewController: UIViewController {
     guard enabled else { return }
     let track = model.planningMode == .navigateTrack
     drivingTitle.text = track ? L("dirtroam_forward") :
-      NSLocalizedString("dirtroam_vehicle_route", value: "Ruta en coche", comment: "")
+      DRL("dirtroam_m_vehicle_route")
     var items = [UIAction]()
     if model.canReverseRoutePoints {
       items.append(UIAction(title: L("reverse_route"), image: UIImage(systemName: "arrow.up.arrow.down")) {
@@ -359,20 +359,20 @@ final class NavigationDashboardViewController: UIViewController {
       })
     }
     if !track {
-      let save = NSLocalizedString("dirtroam_save_route", value: "Guardar en Mis rutas", comment: "")
+      let save = DRL("dirtroam_m_save_route")
       items.append(UIAction(title: save, image: UIImage(systemName: "square.and.arrow.down"),
                             attributes: model.isSaveRouteAsTrackEnabled ? [] : .disabled) {
         [weak self] _ in self?.didTapSaveRouteAsTrackButton()
       })
-      let search = NSLocalizedString("dirtroam_route_search", value: "Buscar un lugar", comment: "")
+      let search = DRL("dirtroam_m_route_search")
       items.append(UIAction(title: search, image: UIImage(systemName: "magnifyingglass")) {
         [weak self] _ in self?.didTapSearchButton()
       })
-      let points = NSLocalizedString("dirtroam_saved_places", value: "Lugares guardados", comment: "")
+      let points = DRL("dirtroam_m_saved_places")
       items.append(UIAction(title: points, image: UIImage(systemName: "bookmark")) {
         [weak self] _ in self?.didTapBookmarksButton()
       })
-      let settings = NSLocalizedString("dirtroam_driving_settings", value: "Preferencias de ruta", comment: "")
+      let settings = DRL("dirtroam_m_driving_settings")
       items.append(UIAction(title: settings, image: UIImage(systemName: "slider.horizontal.3")) {
         [weak self] _ in self?.didTapSettingsButton()
       })

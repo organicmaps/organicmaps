@@ -106,12 +106,12 @@ final class DirtRoamPoints: DirtRoamPage, BookmarksObserver {
 
   private let categoryID: MWMMarkGroupID?
   private let actions = UIStackView()
-  private lazy var filterButton = PointStyle.button("Todos los puntos", symbol: "line.3.horizontal.decrease.circle") {
+  private lazy var filterButton = PointStyle.button(DRL("dirtroam_w_filter_all_points"), symbol: "line.3.horizontal.decrease.circle") {
     [weak self] in
     guard let self else { return }
     DirtRoamPointFilter.present(from: self)
   }
-  private lazy var mapButton = PointStyle.button("Ver en mapa", symbol: "map", primary: true) { [weak self] in
+  private lazy var mapButton = PointStyle.button(DRL("dirtroam_w_show_on_map"), symbol: "map", primary: true) { [weak self] in
     self?.returnToDirtRoamMap {
       NotificationCenter.default.post(name: Notification.Name("DirtRoam.action"), object: "showFilteredPoints")
     }
@@ -141,7 +141,7 @@ final class DirtRoamPoints: DirtRoamPage, BookmarksObserver {
     return manager.sortedUserCategories().compactMap { group -> Section? in
       if let categoryID, categoryID != group.categoryId { return nil }
       guard !visibleOnly || group.isVisible, group.bookmarksCount > 0 else { return nil }
-      let source = local.contains(group.categoryId) ? "Mis puntos" : group.title
+      let source = local.contains(group.categoryId) ? DRL("dirtroam_w_personal_points") : group.title
       let points = group.bookmarks.compactMap { bookmark -> DirtRoamPoint? in
         if let ids, !ids.contains(bookmark.bookmarkId) { return nil }
         return DirtRoamPoint(bookmark, source: source, isEditable: manager.canEditTrailPoint(bookmark.bookmarkId))
@@ -154,16 +154,16 @@ final class DirtRoamPoints: DirtRoamPage, BookmarksObserver {
   override func viewDidLoad() {
     super.viewDidLoad()
     PointStyle.configure(self)
-    title = "Puntos"
+    title = DRL("dirtroam_w_points")
     navigationItem.largeTitleDisplayMode = .never
     if categoryID == nil {
-      navigationItem.configureDirtRoamRoot(title: "Puntos")
+      navigationItem.configureDirtRoamRoot(title: DRL("dirtroam_w_points"))
       navigationItem.rightBarButtonItem = UIBarButtonItem(image: TrailStyle.markPin,
                                                           style: .plain, target: self, action: #selector(mark))
-      navigationItem.rightBarButtonItem?.accessibilityLabel = "Marcar punto"
+      navigationItem.rightBarButtonItem?.accessibilityLabel = DRL("dirtroam_w_mark")
       navigationItem.rightBarButtonItem?.tintColor = TrailStyle.accent
       filterButton.accessibilityIdentifier = "DirtRoam.pointSources"
-      filterButton.accessibilityHint = "Elige las rutas que se muestran en la lista y en el mapa."
+      filterButton.accessibilityHint = DRL("dirtroam_w_filter_hint")
       mapButton.accessibilityIdentifier = "DirtRoam.showFilteredPoints"
       actions.spacing = 10
       actions.distribution = .fillEqually
@@ -293,15 +293,15 @@ final class DirtRoamPoints: DirtRoamPage, BookmarksObserver {
   private func emptyView() -> UIView {
     let holder = UIView()
     let filtered = categoryID == nil && DirtRoamPointFilter.isActive
-    let title = PointStyle.label(filtered ? "Sin puntos seleccionados" : "Aún no tienes puntos", style: .title2)
-    let subtitle = PointStyle.label(filtered ? "Elige otras rutas o activa todos los puntos para volver a verlos."
-      : "Marca un vado, un portón o un mirador desde el iPhone o CarPlay.")
+    let title = PointStyle.label(filtered ? DRL("dirtroam_w_none_selected") : DRL("dirtroam_w_points_missing"), style: .title2)
+    let subtitle = PointStyle.label(filtered ? DRL("dirtroam_w_empty_filtered")
+      : DRL("dirtroam_w_empty_hint"))
     title.textAlignment = .center
     subtitle.textAlignment = .center
     subtitle.textColor = .secondaryLabel
     let image = filtered ? UIImage(systemName: "line.3.horizontal.decrease.circle")
       : TrailStyle.markPin.withRenderingMode(.alwaysTemplate)
-    let button = PointStyle.button(filtered ? "Elegir rutas" : "Marcar punto", image: image, primary: true) {
+    let button = PointStyle.button(filtered ? DRL("dirtroam_w_choose_routes") : DRL("dirtroam_w_mark"), image: image, primary: true) {
       [weak self] in
       guard let self else { return }
       if filtered { DirtRoamPointFilter.present(from: self) } else { self.mark() }
@@ -417,14 +417,14 @@ extension DirtRoamPoints: UITableViewDataSource, UITableViewDelegate {
     -> UISwipeActionsConfiguration? {
     let point = sections[indexPath.section].points[indexPath.row]
     guard point.isEditable else { return nil }
-    let edit = UIContextualAction(style: .normal, title: "Editar") { [weak self] _, _, done in
+    let edit = UIContextualAction(style: .normal, title: DRL("dirtroam_w_edit")) { [weak self] _, _, done in
       done(true)
       guard let self else { return }
       DirtRoamMark.presentCard(from: self, point: point)
     }
     edit.image = UIImage(systemName: "pencil")
     edit.backgroundColor = TrailStyle.pine
-    let remove = UIContextualAction(style: .destructive, title: "Eliminar") { [weak self] _, _, done in
+    let remove = UIContextualAction(style: .destructive, title: DRL("dirtroam_w_delete")) { [weak self] _, _, done in
       // Keep the row in the data source until the user confirms this particular bookmark.
       done(false)
       self?.requestDeletion(point)
@@ -440,11 +440,11 @@ extension DirtRoamPoints: UITableViewDataSource, UITableViewDelegate {
     let point = sections[indexPath.section].points[indexPath.row]
     guard point.isEditable else { return nil }
     return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
-      let edit = UIAction(title: "Editar", image: UIImage(systemName: "pencil")) { [weak self] _ in
+      let edit = UIAction(title: DRL("dirtroam_w_edit"), image: UIImage(systemName: "pencil")) { [weak self] _ in
         guard let self else { return }
         DirtRoamMark.presentCard(from: self, point: point)
       }
-      let remove = UIAction(title: "Eliminar", image: UIImage(systemName: "trash"),
+      let remove = UIAction(title: DRL("dirtroam_w_delete"), image: UIImage(systemName: "trash"),
                             attributes: .destructive) { [weak self] _ in self?.requestDeletion(point) }
       return UIMenu(title: point.name, children: [edit, remove])
     }
@@ -477,7 +477,7 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
       guard manager.hasBookmark(point.id) else { return }
       let group = manager.category(forBookmarkId: point.id)
       let personal = manager.waypointCategories().contains { $0.categoryId == group.categoryId }
-      current = DirtRoamPoint(manager.bookmark(withId: point.id), source: personal ? "Mis puntos" : group.title,
+      current = DirtRoamPoint(manager.bookmark(withId: point.id), source: personal ? DRL("dirtroam_w_personal_points") : group.title,
                               isEditable: manager.canEditTrailPoint(point.id))
     }
     let card = DirtRoamMark(point: current)
@@ -533,18 +533,24 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
   override func viewDidLoad() {
     super.viewDidLoad()
     PointStyle.configure(self)
-    title = point == nil ? "Marcar punto" : (point?.isEditable == true ? "Editar punto" : "Punto guardado")
+    if let point {
+      title = point.isEditable ? DRL("dirtroam_w_edit_point") : DRL("dirtroam_w_saved")
+    } else {
+      title = DRL("dirtroam_w_mark")
+    }
     navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close, target: self,
                                                        action: #selector(closeCard))
-    navigationItem.leftBarButtonItem?.accessibilityLabel = "Cerrar"
+    navigationItem.leftBarButtonItem?.accessibilityLabel = DRL("dirtroam_w_close")
     if point?.isEditable != false {
       saveButton.styleName = TrailStyle.native
       saveButton.accessibilityIdentifier = "point.save"
-      saveButton.setTitle("Guardar", for: .normal)
+      saveButton.setTitle(DRL("dirtroam_w_save"), for: .normal)
       saveButton.setTitleColor(TrailStyle.pine, for: .normal)
       saveButton.setTitleColor(TrailStyle.pine.withAlphaComponent(0.7), for: .highlighted)
       saveButton.setTitleColor(.secondaryLabel, for: .disabled)
       saveButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+      saveButton.titleLabel?.adjustsFontSizeToFitWidth = true
+      saveButton.titleLabel?.minimumScaleFactor = 0.8
       saveButton.addTarget(self, action: #selector(save), for: .touchUpInside)
       saveButton.layer.cornerRadius = 22
       saveButton.widthAnchor.constraint(equalToConstant: 92).isActive = true
@@ -582,7 +588,7 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
         stack.setCustomSpacing(4, after: source)
       }
       stack.addArrangedSubview(locationLabel)
-      stack.addArrangedSubview(PointStyle.button("Ver en el mapa", symbol: "map.fill") { [weak self] in
+      stack.addArrangedSubview(PointStyle.button(DRL("dirtroam_w_show_on_map"), symbol: "map.fill") { [weak self] in
         self?.locate()
       })
     }
@@ -607,7 +613,7 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
       addNoteField()
     }
     if point?.isEditable == true {
-      let remove = PointStyle.button("Eliminar punto", symbol: "trash") { [weak self] in self?.confirmDelete() }
+      let remove = PointStyle.button(DRL("dirtroam_w_delete_point"), symbol: "trash") { [weak self] in self?.confirmDelete() }
       remove.configuration?.baseForegroundColor = .systemRed
       stack.addArrangedSubview(remove)
     }
@@ -657,7 +663,7 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
     refresh.styleName = TrailStyle.native
     refresh.tintColor = TrailStyle.ink
     refresh.setImage(UIImage(systemName: "arrow.clockwise"), for: .normal)
-    refresh.accessibilityLabel = "Actualizar ubicación"
+    refresh.accessibilityLabel = DRL("dirtroam_w_locate")
     refresh.addAction(UIAction { [weak self] _ in self?.refreshLocation() }, for: .touchUpInside)
     refresh.widthAnchor.constraint(equalToConstant: 44).isActive = true
     refresh.heightAnchor.constraint(equalToConstant: 44).isActive = true
@@ -676,11 +682,11 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
   }
 
   private func addChoices() {
-    let label = PointStyle.label("Tipo de punto", style: .headline)
+    let label = PointStyle.label(DRL("dirtroam_w_type"), style: .headline)
     label.accessibilityTraits = .header
     let all = UIButton(type: .system)
     var config = UIButton.Configuration.plain()
-    config.title = "Ver todos (\(PointKind.allCases.count))"
+    config.title = DRL("dirtroam_w_all_types", PointKind.allCases.count)
     config.image = UIImage(systemName: "chevron.forward")
     config.preferredSymbolConfigurationForImage = .init(pointSize: 12, weight: .bold)
     config.imagePlacement = .trailing
@@ -751,7 +757,7 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
   }
 
   private func addNameField() {
-    let title = PointStyle.label(point == nil ? "Nombre opcional" : "Nombre", style: .subheadline)
+    let title = PointStyle.label(point == nil ? DRL("dirtroam_w_optional_name") : DRL("dirtroam_w_name"), style: .subheadline)
     stack.addArrangedSubview(title)
     stack.setCustomSpacing(6, after: title)
     name.font = .preferredFont(forTextStyle: .body)
@@ -768,7 +774,7 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
   }
 
   private func addNoteField() {
-    let noteTitle = PointStyle.label("Nota opcional", style: .subheadline)
+    let noteTitle = PointStyle.label(DRL("dirtroam_w_note"), style: .subheadline)
     stack.addArrangedSubview(noteTitle)
     stack.setCustomSpacing(6, after: noteTitle)
     note.accessibilityLabel = noteTitle.text
@@ -822,17 +828,17 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
     saveButton.isEnabled = canSave && !saving
     saveButton.backgroundColor = saveButton.isEnabled ? TrailStyle.orange : .tertiarySystemFill
     guard let coordinate = point?.coordinate ?? captured?.coordinate else {
-      locationLabel.text = L("dirtroam_gps_unavailable")
+      locationLabel.text = DRL("dirtroam_w_gps_unavailable")
       return
     }
     var details: [String] = []
     if let fix = captured {
       let accuracy = DistanceFormatter.distanceString(fromMeters: fix.horizontalAccuracy)
-      details.append("GPS ±\(accuracy)")
+      details.append(DRL("dirtroam_w_gps_accuracy", accuracy))
     }
     if let height = point?.altitude ?? captured.flatMap({ CarPlayLocation.altitude($0, now: $0.timestamp) }) {
       let value = AltitudeFormatter.altitudeString(fromMeters: height)
-      details.append("Altitud " + value)
+      details.append(DRL("dirtroam_w_altitude", value))
     }
     locationLabel.text = [PointStyle.coordinates(coordinate), details.joined(separator: " · ")]
       .filter { !$0.isEmpty }.joined(separator: "\n")
@@ -859,9 +865,9 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
   private func requestClose(completion: (() -> Void)? = nil) {
     guard !saving, presentedViewController == nil else { return }
     guard hasChanges else { finish(completion: completion); return }
-    let alert = UIAlertController(title: "¿Descartar los cambios?", message: nil, preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "Seguir editando", style: .cancel))
-    alert.addAction(UIAlertAction(title: "Descartar", style: .destructive) { [weak self] _ in
+    let alert = UIAlertController(title: DRL("dirtroam_w_discard_prompt"), message: nil, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_w_keep_editing"), style: .cancel))
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_w_discard"), style: .destructive) { [weak self] _ in
       self?.finish(completion: completion)
     })
     present(alert, animated: true)
@@ -873,7 +879,7 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
   }
 
   private func missingPoint() {
-    let alert = UIAlertController(title: "Este punto ya no está disponible", message: nil, preferredStyle: .alert)
+    let alert = UIAlertController(title: DRL("dirtroam_w_missing"), message: nil, preferredStyle: .alert)
     alert.addAction(UIAlertAction(title: L("ok"), style: .default) { [weak self] _ in self?.finish() })
     present(alert, animated: true)
   }
@@ -925,7 +931,7 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
       guard manager.saveWaypoint(at: captured, title: title, categoryName: L("dirtroam_waypoints"),
                                  kind: kind.rawValue, note: description, difficulty: rating, depthCM: depth) != nil else {
         saving = false
-        let alert = UIAlertController(title: L("dirtroam_waypoint_failed"), message: nil, preferredStyle: .alert)
+        let alert = UIAlertController(title: DRL("dirtroam_w_save_failed"), message: nil, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: L("ok"), style: .default))
         present(alert, animated: true)
         return
@@ -942,12 +948,12 @@ final class DirtRoamMark: DirtRoamPage, UITextFieldDelegate, UIAdaptivePresentat
 
   static func confirmDeletion(of point: DirtRoamPoint, from host: UIViewController, completion: @escaping () -> Void) {
     guard point.isEditable, host.presentedViewController == nil else { return }
-    let message = "Se quitará de «\(point.source)». Se conservarán el recorrido y los demás puntos."
-    let alert = UIAlertController(title: "¿Eliminar «\(point.name)»?", message: message, preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
-    alert.addAction(UIAlertAction(title: "Eliminar", style: .destructive) { _ in
+    let message = DRL("dirtroam_w_delete_hint", point.source)
+    let alert = UIAlertController(title: DRL("dirtroam_w_delete_prompt", point.name), message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_w_cancel"), style: .cancel))
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_w_delete"), style: .destructive) { _ in
       guard BookmarksManager.shared().deleteTrailPoint(point.id) else {
-        Toast.show(withText: "No se pudo eliminar el punto.")
+        Toast.show(withText: DRL("dirtroam_w_delete_failed"))
         return
       }
       completion()

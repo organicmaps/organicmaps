@@ -120,7 +120,7 @@ final class DirtRoamRecorder: DirtRoamPage, UISheetPresentationControllerDelegat
       // A user may delete the track from its detail page before returning here.
       if let id = saved.id, !BookmarksManager.shared().hasTrack(id) {
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        stack.addArrangedSubview(RouteStyle.label("La ruta ya no está en Mis rutas.", .body))
+        stack.addArrangedSubview(RouteStyle.label(DRL("dirtroam_r_recording_removed"), .body))
         addMapButton()
       }
       return
@@ -144,7 +144,7 @@ final class DirtRoamRecorder: DirtRoamPage, UISheetPresentationControllerDelegat
 
   private func updateDetails() {
     details.isHidden = !expanded
-    toggle?.configuration?.title = expanded ? "Menos datos" : "Más datos"
+    toggle?.configuration?.title = expanded ? DRL("dirtroam_r_fewer_details") : DRL("dirtroam_r_more_details")
     toggle?.configuration?.image = UIImage(systemName: expanded ? "chevron.down" : "chevron.up")
     if expanded { updateReadings() }
   }
@@ -161,11 +161,11 @@ final class DirtRoamRecorder: DirtRoamPage, UISheetPresentationControllerDelegat
   private func updateReadings() {
     let fix = CarPlayLocation.reliableFix(LocationManager.lastLocation())
     if LocationManager.isLocationProhibited() {
-      gps.text = "Ubicación desactivada"
+      gps.text = DRL("dirtroam_r_location_off")
     } else if let fix {
-      gps.text = "GPS · ±\(Int(ceil(fix.horizontalAccuracy))) m"
+      gps.text = DRL("dirtroam_r_gps_accuracy", String(Int(ceil(fix.horizontalAccuracy))))
     } else {
-      gps.text = "Buscando señal GPS…"
+      gps.text = DRL("dirtroam_r_finding_gps")
     }
     guard recorder.isActive() else { return }
     duration.text = recorder.elapsedText
@@ -184,9 +184,9 @@ final class DirtRoamRecorder: DirtRoamPage, UISheetPresentationControllerDelegat
     profile.arrangedSubviews.forEach { $0.removeFromSuperview() }
     if recorder.trackRecordingInfo.hasElevationInfo, let data = recorder.trackRecordingElevationProfileData,
        let path = RoutePlot.profilePath(data) {
-      profile.addArrangedSubview(RoutePlot(path: path, profile: true, description: "Perfil de elevación"))
+      profile.addArrangedSubview(RoutePlot(path: path, profile: true, description: DRL("dirtroam_r_profile")))
     } else {
-      profile.addArrangedSubview(RouteStyle.label("Aún no hay datos de elevación.", .subheadline, secondary: true))
+      profile.addArrangedSubview(RouteStyle.label(DRL("dirtroam_r_no_elevation"), .subheadline, secondary: true))
     }
   }
 
@@ -201,7 +201,7 @@ final class DirtRoamRecorder: DirtRoamPage, UISheetPresentationControllerDelegat
     close.setImage(UIImage(systemName: "xmark.circle.fill"), for: .normal)
     close.setPreferredSymbolConfiguration(.init(pointSize: 28), forImageIn: .normal)
     close.tintColor = RouteStyle.muted
-    close.accessibilityLabel = "Cerrar"
+    close.accessibilityLabel = DRL("dirtroam_r_close")
     close.widthAnchor.constraint(equalToConstant: 44).isActive = true
     close.heightAnchor.constraint(equalToConstant: 44).isActive = true
     close.addAction(UIAction { [weak self] _ in self?.dismiss(animated: true) }, for: .touchUpInside)
@@ -238,7 +238,7 @@ final class DirtRoamRecorder: DirtRoamPage, UISheetPresentationControllerDelegat
     details.arrangedSubviews.forEach { $0.removeFromSuperview() }
     toggle = nil
     if next == .ready {
-      stack.addArrangedSubview(header("Grabar recorrido"))
+      stack.addArrangedSubview(header(DRL("dirtroam_r_record_track")))
       let car = UIImageView(image: DirtRoamVehicles.illustration)
       car.contentMode = .scaleAspectFit
       car.widthAnchor.constraint(equalToConstant: 94).isActive = true
@@ -247,37 +247,37 @@ final class DirtRoamRecorder: DirtRoamPage, UISheetPresentationControllerDelegat
       vehicle.alignment = .center
       vehicle.spacing = 14
       stack.addArrangedSubview(vehicle)
-      let start = RouteStyle.button("Iniciar grabación", symbol: "record.circle", primary: true)
+      let start = RouteStyle.button(DRL("dirtroam_r_start_recording"), symbol: "record.circle", primary: true)
       start.addAction(UIAction { [weak self] _ in self?.start() }, for: .touchUpInside)
       stack.addArrangedSubview(start)
-      hint.text = "Puedes cerrar esta tarjeta mientras grabas. Al terminar, el recorrido se guarda en Mis rutas."
+      hint.text = DRL("dirtroam_r_recording_hint")
       details.addArrangedSubview(hint)
     } else {
       let paused = next == .paused
-      stack.addArrangedSubview(header(paused ? "Grabación en pausa" : "Grabando recorrido"))
+      stack.addArrangedSubview(header(paused ? DRL("dirtroam_r_paused") : DRL("dirtroam_r_recording")))
       let pause = RouteStyle.button("", symbol: paused ? "play.fill" : "pause.fill", primary: true)
-      pause.accessibilityLabel = paused ? "Reanudar grabación" : "Pausar grabación"
+      pause.accessibilityLabel = paused ? DRL("dirtroam_r_resume_recording") : DRL("dirtroam_r_pause_recording")
       pause.configuration?.imagePadding = 0
       pause.widthAnchor.constraint(equalToConstant: 56).isActive = true
       pause.addAction(UIAction { [weak self] _ in self?.recorder.togglePause() }, for: .touchUpInside)
-      let data = metrics([(duration, "Tiempo"), (distance, "Distancia")])
+      let data = metrics([(duration, DRL("dirtroam_r_time")), (distance, DRL("dirtroam_r_distance"))])
       let row = UIStackView(arrangedSubviews: [data, pause])
       row.alignment = .center
       row.spacing = 8
       stack.addArrangedSubview(row)
-      let more = RouteStyle.button("Más datos", symbol: "chevron.up")
+      let more = RouteStyle.button(DRL("dirtroam_r_more_details"), symbol: "chevron.up")
       more.addAction(UIAction { [weak self] _ in self?.toggleDetails() }, for: .touchUpInside)
       toggle = more
-      let stop = RouteStyle.button("Finalizar", symbol: "stop.fill", primary: paused)
+      let stop = RouteStyle.button(DRL("dirtroam_r_finish"), symbol: "stop.fill", primary: paused)
       stop.addAction(UIAction { [weak self] _ in self?.confirmSave() }, for: .touchUpInside)
       let actions = UIStackView(arrangedSubviews: [more, stop])
       actions.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
       actions.distribution = .fillEqually
       actions.spacing = 10
       stack.addArrangedSubview(actions)
-      details.addArrangedSubview(metrics([(speed, "Velocidad actual"), (altitude, "Altitud actual")]))
-      details.addArrangedSubview(metrics([(ascent, "Ascenso"), (descent, "Descenso")]))
-      details.addArrangedSubview(RouteStyle.label("Perfil de elevación", .headline))
+      details.addArrangedSubview(metrics([(speed, DRL("dirtroam_r_current_speed")), (altitude, DRL("dirtroam_r_current_altitude"))]))
+      details.addArrangedSubview(metrics([(ascent, DRL("dirtroam_r_ascent")), (descent, DRL("dirtroam_r_descent"))]))
+      details.addArrangedSubview(RouteStyle.label(DRL("dirtroam_r_profile"), .headline))
       details.addArrangedSubview(profile)
       details.addArrangedSubview(RouteStyle.label(TrailStyle.vehicle, .body, secondary: true))
       lastPlot = .distantPast
@@ -292,7 +292,7 @@ final class DirtRoamRecorder: DirtRoamPage, UISheetPresentationControllerDelegat
     if !LocationManager.isStarted() { LocationManager.start() }
     recorder.start { [weak self] result in
       if case .failure = result {
-        self?.showHint("Activa la ubicación para DirtRoam en Ajustes del iPhone e inténtalo de nuevo.")
+        self?.showHint(DRL("dirtroam_r_grant_location"))
       }
     }
   }
@@ -304,17 +304,17 @@ final class DirtRoamRecorder: DirtRoamPage, UISheetPresentationControllerDelegat
 
   private func confirmSave() {
     guard recorder.isActive(), !saving else { return }
-    let prompt = UIAlertController(title: "Finalizar recorrido",
-                                   message: "Se necesitan dos posiciones GPS distintas en un mismo tramo.",
+    let prompt = UIAlertController(title: DRL("dirtroam_r_finish_recording"),
+                                   message: DRL("dirtroam_r_required_fixes"),
                                    preferredStyle: .alert)
-    let name = "Recorrido · " + DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .short)
+    let name = DRL("dirtroam_r_default_recording_name", DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .short))
     prompt.addTextField { field in
       field.placeholder = name
       field.autocapitalizationType = .sentences
-      field.accessibilityLabel = "Nombre de la ruta"
+      field.accessibilityLabel = DRL("dirtroam_r_route_name")
     }
-    prompt.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
-    prompt.addAction(UIAlertAction(title: "Guardar", style: .default) { [weak self, weak prompt] _ in
+    prompt.addAction(UIAlertAction(title: DRL("dirtroam_r_cancel"), style: .cancel))
+    prompt.addAction(UIAlertAction(title: DRL("dirtroam_r_save"), style: .default) { [weak self, weak prompt] _ in
       let value = prompt?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
       self?.save(name: value.isEmpty ? name : String(value.prefix(160)))
     })
@@ -339,7 +339,7 @@ final class DirtRoamRecorder: DirtRoamPage, UISheetPresentationControllerDelegat
       switch result {
       case .trackIsEmpty:
         showControls(.ready)
-        showHint("La grabación terminó sin suficientes puntos GPS. No se guardó una ruta.")
+        showHint(DRL("dirtroam_r_insufficient_fixes"))
       case .success:
         let added = trackIDs().subtracting(before)
         let id = added.count == 1 ? added.first : nil
@@ -354,31 +354,33 @@ final class DirtRoamRecorder: DirtRoamPage, UISheetPresentationControllerDelegat
   }
 
   private func addMapButton() {
-    let map = RouteStyle.button("Volver al mapa", symbol: "map")
+    let map = RouteStyle.button(DRL("dirtroam_r_back_to_map"), symbol: "map")
     map.addAction(UIAction { [weak self] _ in self?.returnToDirtRoamMap() }, for: .touchUpInside)
     stack.addArrangedSubview(map)
   }
 
   private func showSummary(_ saved: Saved) {
-    title = "Resumen"
+    title = DRL("dirtroam_r_summary")
     let info = saved.info
-    stack.addArrangedSubview(RouteStyle.label("Guardado en Mis rutas", .subheadline, secondary: true))
+    stack.addArrangedSubview(RouteStyle.label(DRL("dirtroam_r_saved"), .subheadline, secondary: true))
     stack.addArrangedSubview(RouteStyle.label(saved.name, .title2))
     let id = saved.id.flatMap { BookmarksManager.shared().hasTrack($0) ? $0 : nil }
     if let id, let path = MWMRouter.trackOutline(id, size: RoutePlot.plotSize) {
-      stack.addArrangedSubview(RoutePlot(path: path, profile: false, description: "Trazo grabado"))
+      stack.addArrangedSubview(RoutePlot(path: path, profile: false, description: DRL("dirtroam_r_recorded_track")))
     }
-    stack.addArrangedSubview(RouteStyle.metrics([("Distancia", info.distance), ("Tiempo activo", saved.elapsed)]))
+    stack.addArrangedSubview(RouteStyle.metrics([(DRL("dirtroam_r_distance"), info.distance), (DRL("dirtroam_r_active_time"), saved.elapsed)]))
     if info.hasElevationInfo {
-      stack.addArrangedSubview(RouteStyle.metrics([("Ascenso", info.ascent), ("Descenso", info.descent)]))
+      stack.addArrangedSubview(RouteStyle.metrics([(DRL("dirtroam_r_ascent"), info.ascent), (DRL("dirtroam_r_descent"), info.descent)]))
       if let id, let data = MWMRouter.trackElevation(id), let path = RoutePlot.profilePath(data) {
-        stack.addArrangedSubview(RouteStyle.label("Perfil de elevación", .headline))
-        stack.addArrangedSubview(RoutePlot(path: path, profile: true, description: "Perfil de elevación"))
+        stack.addArrangedSubview(RouteStyle.label(DRL("dirtroam_r_profile"), .headline))
+        stack.addArrangedSubview(RoutePlot(path: path, profile: true, description: DRL("dirtroam_r_profile")))
       }
-      stack.addArrangedSubview(RouteStyle.metrics([("Mínima", info.minElevation), ("Máxima", info.maxElevation)]))
+      stack.addArrangedSubview(RouteStyle.metrics([
+        (DRL("dirtroam_r_min_altitude"), info.minElevation), (DRL("dirtroam_r_max_altitude"), info.maxElevation)
+      ]))
     }
     if let id {
-      let button = RouteStyle.button("Ver ficha de ruta", symbol: "chart.xyaxis.line", primary: true)
+      let button = RouteStyle.button(DRL("dirtroam_r_show_details"), symbol: "chart.xyaxis.line", primary: true)
       button.addAction(UIAction { [weak self] _ in
         let manager = BookmarksManager.shared()
         guard manager.hasTrack(id) else { return }
@@ -387,7 +389,7 @@ final class DirtRoamRecorder: DirtRoamPage, UISheetPresentationControllerDelegat
       }, for: .touchUpInside)
       stack.addArrangedSubview(button)
     } else {
-      let routes = RouteStyle.button("Mis rutas", symbol: "map", primary: true)
+      let routes = RouteStyle.button(DRL("dirtroam_r_library"), symbol: "map", primary: true)
       routes.addAction(UIAction { [weak self] _ in
         self?.navigationController?.pushViewController(DirtRoamRoutes(), animated: true)
       }, for: .touchUpInside)

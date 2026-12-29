@@ -30,8 +30,7 @@ import SafariServices
       if MWMRouter.isOnRoute() {
         Settings.setPerspectiveViewEnabled(enabled)
       } else if !FrameworkHelper.setExploration3D(enabled) {
-        Toast.show(withText: NSLocalizedString("dirtroam_camera_unavailable",
-          value: "La vista 3D no está disponible en este momento.", comment: ""))
+        Toast.show(withText: DRL("dirtroam_p_camera_unavailable"))
       }
     case .contours: MapOverlayManager.setIsoLinesEnabled(enabled)
     case .trails: MapOverlayManager.setHikingEnabled(enabled)
@@ -41,16 +40,22 @@ import SafariServices
 }
 
 final class DirtRoamPanels: DirtRoamTablePage {
-  enum Panel: String {
-    case settings = "Ajustes"
-    case layers = "Capas"
-    case tools = "Herramientas"
-    case advanced = "Preferencias"
-    case units = "Unidades"
-    case altitude = "Altitud"
-    case appearance = "Apariencia"
-    case carplay = "CarPlay"
-    case credits = "Créditos y licencias"
+  enum Panel {
+    case settings, layers, tools, advanced, units, altitude, appearance, carplay, credits
+
+    var title: String {
+      switch self {
+      case .settings: return DRL("dirtroam_p_settings")
+      case .layers: return DRL("dirtroam_p_layers")
+      case .tools: return DRL("dirtroam_p_tools")
+      case .advanced: return DRL("dirtroam_p_preferences")
+      case .units: return DRL("dirtroam_p_units")
+      case .altitude: return DRL("dirtroam_p_altitude")
+      case .appearance: return DRL("dirtroam_p_appearance")
+      case .carplay: return "CarPlay"
+      case .credits: return DRL("dirtroam_p_credits")
+      }
+    }
   }
 
   static func presentQuickLayers(from host: UIViewController, online: Bool) {
@@ -120,14 +125,14 @@ final class DirtRoamPanels: DirtRoamTablePage {
   private let stats: TrackInfo?
   private var sections: [(String, [Row], String)] = []
   private var timer: Timer?
-  private let themes: [(String, String, MWMTheme)] = [("circle.lefthalf.filled", "Sistema", .auto),
-                                                       ("sun.max", "Día", .day), ("moon.stars", "Noche", .night)]
+  private let themes: [(String, String, MWMTheme)] = [("circle.lefthalf.filled", DRL("dirtroam_p_system"), .auto),
+                                                       ("sun.max", DRL("dirtroam_p_day"), .day), ("moon.stars", DRL("dirtroam_p_night"), .night)]
 
   init(_ panel: Panel, stats: TrackInfo? = nil) {
     self.panel = panel
     self.stats = stats
     super.init(style: panel == .settings ? .grouped : .insetGrouped)
-    title = panel.rawValue
+    title = panel.title
   }
 
   required init?(coder: NSCoder) { fatalError() }
@@ -146,7 +151,7 @@ final class DirtRoamPanels: DirtRoamTablePage {
     tableView.rowHeight = UITableView.automaticDimension
     tableView.estimatedRowHeight = 54
     navigationItem.largeTitleDisplayMode = .never
-    navigationItem.title = panel.rawValue
+    navigationItem.title = panel.title
     if panel == .settings {
       tableView.separatorInset = UIEdgeInsets(top: 0, left: 18, bottom: 0, right: 18)
       tableView.estimatedRowHeight = 64
@@ -216,7 +221,7 @@ final class DirtRoamPanels: DirtRoamTablePage {
   fileprivate static func reliefPage() -> DirtRoamRelief? {
     let samples = mapSamples()
     guard samples.count == 9 else {
-      Toast.show(withText: "Centra el mapa y vuelve a intentarlo.")
+      Toast.show(withText: DRL("dirtroam_p_center_retry"))
       return nil
     }
     return DirtRoamRelief(center: samples[4], localElevation: {
@@ -226,7 +231,7 @@ final class DirtRoamPanels: DirtRoamTablePage {
 
   private func shareLocation() {
     guard let fix = CarPlayLocation.reliableFix(LocationManager.lastLocation()) else {
-      Toast.show(withText: "Espera a que el GPS tenga una ubicación precisa.")
+      Toast.show(withText: DRL("dirtroam_p_gps_wait"))
       return
     }
     let url = URL(string: "https://maps.apple.com/?ll=\(fix.coordinate.latitude),\(fix.coordinate.longitude)")!
@@ -236,22 +241,22 @@ final class DirtRoamPanels: DirtRoamTablePage {
   }
 
   private func loadRows() {
-    let download = Row("arrow.down.circle", "Mapas sin conexión") { [weak self] in
+    let download = Row("arrow.down.circle", DRL("dirtroam_p_offline_maps")) { [weak self] in
       self?.openDownloads()
     }
-    let weather = Row("cloud.rain", "Capas de clima", DirtRoamWeatherOverlay.isActive ? "Capa activa · Ver o quitar" : "Precipitación, viento y ráfagas") { [weak self] in
+    let weather = Row("cloud.rain", DRL("dirtroam_p_weather_layers"), DirtRoamWeatherOverlay.isActive ? DRL("dirtroam_p_layer_active") : DRL("dirtroam_p_weather_options")) { [weak self] in
       guard let self else { return }
       self.navigationController?.pushViewController(DirtRoamWeather(samples: Self.mapSamples()), animated: true)
     }
     var climateRows = [weather]
     #if DEBUG
-    climateRows.append(Row("dot.radiowaves.left.and.right", "Radar de lluvia",
-      DirtRoamRadarOverlay.isActive ? "Radar activo · Ver o quitar" : "RainViewer · Según cobertura") { [weak self] in
+    climateRows.append(Row("dot.radiowaves.left.and.right", DRL("dirtroam_p_rain_radar"),
+      DirtRoamRadarOverlay.isActive ? DRL("dirtroam_p_radar_active") : DRL("dirtroam_p_radar_coverage")) { [weak self] in
       guard let self else { return }
       self.navigationController?.pushViewController(DirtRoamRadar(samples: Self.mapSamples()), animated: true)
     })
     #endif
-    let motion = Row("gauge", "Inclinación") { [weak self] in
+    let motion = Row("gauge", DRL("dirtroam_p_inclination")) { [weak self] in
       guard let self else { return }
       if self.panel == .altitude {
         // Keep the back button and the same sheet when switching instruments.
@@ -265,105 +270,105 @@ final class DirtRoamPanels: DirtRoamTablePage {
       let dark = traitCollection.userInterfaceStyle == .dark
       let gps: String
       if LocationManager.isLocationProhibited() {
-        gps = "Permiso desactivado"
+        gps = DRL("dirtroam_p_permission_off")
       } else if let fix = CarPlayLocation.reliableFix(LocationManager.lastLocation()) {
         #if targetEnvironment(simulator)
-        gps = "GPS simulado"
+        gps = DRL("dirtroam_p_gps_sim")
         #else
-        gps = "Precisión de " + DistanceFormatter.distanceString(fromMeters: fix.horizontalAccuracy)
+        gps = DRL("dirtroam_p_accuracy", DistanceFormatter.distanceString(fromMeters: fix.horizontalAccuracy))
         #endif
       } else {
-        gps = "Sin lectura GPS reciente"
+        gps = DRL("dirtroam_p_gps_stale")
       }
-      sections = [("Experiencia", [
-        Row("car", "Vehículo", TrailStyle.vehicle) { [weak self] in
+      sections = [(DRL("dirtroam_p_experience"), [
+        Row("car", DRL("dirtroam_p_vehicle"), TrailStyle.vehicle) { [weak self] in
           self?.navigationController?.pushViewController(DirtRoamVehicles(), animated: true)
         },
-        Row("display", "CarPlay", "Vista y controles") { [weak self] in self?.push(.carplay) },
-        Row("square.3.layers.3d", "Capas del mapa") { [weak self] in self?.push(.layers) },
+        Row("display", "CarPlay", DRL("dirtroam_p_controls")) { [weak self] in self?.push(.carplay) },
+        Row("square.3.layers.3d", DRL("dirtroam_p_map_layers")) { [weak self] in self?.push(.layers) },
         download,
-        Row(dark ? "sun.max" : "moon", dark ? "Cambiar a modo día" : "Cambiar a modo noche") { [weak self] in
+        Row(dark ? "sun.max" : "moon", dark ? DRL("dirtroam_p_switch_day") : DRL("dirtroam_p_switch_night")) { [weak self] in
           Settings.setTheme(dark ? .day : .night)
           DispatchQueue.main.async { self?.loadRows() }
         },
-        Row("location.north", DirtRoamMap.northUp ? "Norte arriba" : "Rumbo arriba",
-            "Toca para cambiar la orientación") { [weak self] in
+        Row("location.north", DirtRoamMap.northUp ? DRL("dirtroam_p_north_up") : DRL("dirtroam_p_heading_up"),
+            DRL("dirtroam_p_orientation")) { [weak self] in
           DirtRoamMap.toggleOrientation()
           self?.loadRows()
         },
-        Row("location", "Ubicación", gps) { [weak self] in
+        Row("location", DRL("dirtroam_p_location"), gps) { [weak self] in
           guard let self else { return }
           Self.presentAltitude(from: self)
         },
         motion
-      ], ""), ("General", [
-        Row("circle.lefthalf.filled", "Apariencia", themes.first { $0.2 == Settings.theme() }?.1 ?? "Sistema") {
+      ], ""), (DRL("dirtroam_p_general"), [
+        Row("circle.lefthalf.filled", DRL("dirtroam_p_appearance"), themes.first { $0.2 == Settings.theme() }?.1 ?? DRL("dirtroam_p_system")) {
           [weak self] in self?.push(.appearance)
         },
-        Row("slider.horizontal.3", "Preferencias") { [weak self] in self?.push(.advanced) },
-        Row("wrench.and.screwdriver", "Herramientas") { [weak self] in self?.push(.tools) },
-        Row("info.circle", "Créditos y licencias", "Basado en Organic Maps Project") { [weak self] in
+        Row("slider.horizontal.3", DRL("dirtroam_p_preferences")) { [weak self] in self?.push(.advanced) },
+        Row("wrench.and.screwdriver", DRL("dirtroam_p_tools")) { [weak self] in self?.push(.tools) },
+        Row("info.circle", DRL("dirtroam_p_credits"), DRL("dirtroam_p_based_on")) { [weak self] in
           self?.push(.credits)
         }
       ], "")]
     case .tools:
-      sections = [("En campo", [
-        Row("square.and.arrow.up", "Compartir mi ubicación") { [weak self] in self?.shareLocation() },
-        Row("mountain.2", "Altitud GPS") { [weak self] in
+      sections = [(DRL("dirtroam_p_field"), [
+        Row("square.and.arrow.up", DRL("dirtroam_p_share_location")) { [weak self] in self?.shareLocation() },
+        Row("mountain.2", DRL("dirtroam_p_gps_altitude")) { [weak self] in
           guard let self else { return }
           Self.presentAltitude(from: self)
         },
         motion
-      ], ""), ("Clima", climateRows, "")]
+      ], ""), (DRL("dirtroam_p_weather"), climateRows, "")]
     case .advanced:
-      sections = [("Al conducir", [
-        Row("ruler", "Unidades", Settings.measurementUnits() == .metric ? "Métricas" : "Imperiales") { [weak self] in
+      sections = [(DRL("dirtroam_p_driving"), [
+        Row("ruler", DRL("dirtroam_p_units"), Settings.measurementUnits() == .metric ? DRL("dirtroam_p_metric") : DRL("dirtroam_p_imperial")) { [weak self] in
           self?.push(.units)
         },
-        Row("arrow.up.left.and.arrow.down.right", "Zoom automático", toggle: Settings.autoZoomEnabled()) {
+        Row("arrow.up.left.and.arrow.down.right", DRL("dirtroam_p_auto_zoom"), toggle: Settings.autoZoomEnabled()) {
           Settings.setAutoZoomEnabled(!Settings.autoZoomEnabled())
         },
-        Row("view.3d", "Perspectiva al navegar", toggle: Settings.perspectiveViewEnabled()) {
+        Row("view.3d", DRL("dirtroam_p_navigation_tilt"), toggle: Settings.perspectiveViewEnabled()) {
           Settings.setPerspectiveViewEnabled(!Settings.perspectiveViewEnabled())
         }
-      ], ""), ("Mapa", [
-        Row("textformat.size", "Etiquetas grandes", toggle: Settings.largeFontSize()) {
+      ], ""), (DRL("dirtroam_p_map"), [
+        Row("textformat.size", DRL("dirtroam_p_large_labels"), toggle: Settings.largeFontSize()) {
           Settings.setLargeFontSize(!Settings.largeFontSize())
         },
-        Row("building.2", "Edificios 3D", toggle: Settings.map3dBuildingsEnabled()) {
+        Row("building.2", DRL("dirtroam_p_buildings"), toggle: Settings.map3dBuildingsEnabled()) {
           Settings.setMap3dBuildingsEnabled(!Settings.map3dBuildingsEnabled())
         },
-        Row("globe", "Transliterar nombres", toggle: Settings.transliteration()) {
+        Row("globe", DRL("dirtroam_p_transliterate"), toggle: Settings.transliteration()) {
           Settings.setTransliteration(!Settings.transliteration())
         }
-      ], ""), ("Privacidad", [
-        Row("location", "Permisos de la app") {
+      ], ""), (DRL("dirtroam_p_privacy"), [
+        Row("location", DRL("dirtroam_p_permissions")) {
           if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         },
-        Row("clock", "Guardar búsquedas", toggle: Settings.searchHistoryEnabled()) {
+        Row("clock", DRL("dirtroam_p_history"), toggle: Settings.searchHistoryEnabled()) {
           Settings.setSearchHistoryEnabled(!Settings.searchHistoryEnabled())
         }
       ], "")]
     case .units:
-      sections = [("Distancias", [
-        Row("ruler", "Métricas", "Kilómetros y metros", checked: Settings.measurementUnits() == .metric) {
+      sections = [(DRL("dirtroam_p_distances"), [
+        Row("ruler", DRL("dirtroam_p_metric"), DRL("dirtroam_p_metric_detail"), checked: Settings.measurementUnits() == .metric) {
           Settings.setMeasurementUnits(.metric)
         },
-        Row("ruler", "Imperiales", "Millas y pies", checked: Settings.measurementUnits() == .imperial) {
+        Row("ruler", DRL("dirtroam_p_imperial"), DRL("dirtroam_p_imperial_detail"), checked: Settings.measurementUnits() == .imperial) {
           Settings.setMeasurementUnits(.imperial)
         }
       ], "")]
     case .credits:
       sections = [
-        ("Proyecto de origen", [
+        (DRL("dirtroam_p_upstream"), [
           Row("arrow.up.right.square", "Organic Maps Project",
-              "DirtRoam es un fork independiente basado en el código de Organic Maps.") { [weak self] in
+              DRL("dirtroam_p_fork")) { [weak self] in
             self?.openLink("https://organicmaps.app")
           },
-          Row("doc.text", "Licencias y avisos", "Apache 2.0 y bibliotecas de terceros") { [weak self] in
+          Row("doc.text", DRL("dirtroam_p_notices"), DRL("dirtroam_p_libraries")) { [weak self] in
             guard let url = Bundle.main.url(forResource: "copyright", withExtension: "html"),
                   let html = try? String(contentsOf: url, encoding: .utf8),
-                  let controller = WebViewController(html: html, baseUrl: nil, title: "Licencias") else {
+                  let controller = WebViewController(html: html, baseUrl: nil, title: DRL("dirtroam_p_licenses")) else {
               self?.openLink("https://organicmaps.app/copyright/")
               return
             }
@@ -371,7 +376,7 @@ final class DirtRoamPanels: DirtRoamTablePage {
             self?.navigationController?.pushViewController(controller, animated: true)
           }
         ], ""),
-        ("Mapas", [
+        (DRL("dirtroam_p_maps"), [
           Row("map", "© OpenStreetMap contributors", "Open Database License (ODbL)") { [weak self] in
             self?.openLink("https://www.openstreetmap.org/copyright")
           },
@@ -379,93 +384,93 @@ final class DirtRoamPanels: DirtRoamTablePage {
             self?.openLink("https://opentopomap.org/about#verwendung")
           }
         ], ""),
-        ("Clima", [
-          Row("dot.radiowaves.left.and.right", "RainViewer", "Radar meteorológico") { [weak self] in
+        (DRL("dirtroam_p_weather"), [
+          Row("dot.radiowaves.left.and.right", "RainViewer", DRL("dirtroam_p_weather_radar")) { [weak self] in
             self?.openLink("https://www.rainviewer.com/")
           },
-          Row("cloud.sun", "Open-Meteo", "Clima y elevación · CC BY 4.0") { [weak self] in
+          Row("cloud.sun", "Open-Meteo", DRL("dirtroam_p_weather_elevation")) { [weak self] in
             self?.openLink("https://open-meteo.com/en/terms")
           }
         ], "")
       ]
     case .layers:
       sections = [
-        ("Mapa en línea", [
-          Row("map", "Relieve en línea", "Sombreado y curvas de OpenTopoMap", toggle: TrailLayer.topographic.isOn,
+        (DRL("dirtroam_p_online_map"), [
+          Row("map", DRL("dirtroam_p_online_relief"), DRL("dirtroam_p_topo_detail"), toggle: TrailLayer.topographic.isOn,
               action: TrailLayer.topographic.toggle)
-        ], "En zonas sin descargar se consulta el área visible en OpenTopoMap. Si falta cobertura y no hay relieve en caché, verás el mapa estándar."),
-        ("Clima", climateRows, ""),
-        ("Mapas descargados", [
-          Row("mountain.2", "Outdoor", "Caminos y senderos", toggle: TrailLayer.outdoor.isOn,
+        ], DRL("dirtroam_p_topo_info")),
+        (DRL("dirtroam_p_weather"), climateRows, ""),
+        (DRL("dirtroam_p_downloaded_maps"), [
+          Row("mountain.2", DRL("dirtroam_p_outdoor"), DRL("dirtroam_p_roads_trails"), toggle: TrailLayer.outdoor.isOn,
               action: TrailLayer.outdoor.toggle),
-          Row("map", "Relieve sin conexión", "Sombreado y curvas de nivel", toggle: TrailLayer.contours.isOn,
+          Row("map", DRL("dirtroam_p_offline_relief"), DRL("dirtroam_p_contours"), toggle: TrailLayer.contours.isOn,
               action: TrailLayer.contours.toggle)
-        ], "El detalle depende del zoom y de los datos de terreno descargados."),
-        ("Vista del mapa", [
-          Row("view.3d", "Vista 3D", MWMRouter.isOnRoute() ? "Inclinar al navegar" : "Inclinar al explorar",
+        ], DRL("dirtroam_p_terrain_detail")),
+        (DRL("dirtroam_p_map_view"), [
+          Row("view.3d", DRL("dirtroam_p_view_3d"), MWMRouter.isOnRoute() ? DRL("dirtroam_p_tilt_nav") : DRL("dirtroam_p_tilt_explore"),
               toggle: TrailLayer.perspective.isOn, action: TrailLayer.perspective.toggle),
-          Row("mountain.2.fill", "Modelo 3D", "Explorar el terreno en una vista aparte") { [weak self] in
+          Row("mountain.2.fill", DRL("dirtroam_p_model_3d"), DRL("dirtroam_p_explore_terrain")) { [weak self] in
             guard let page = Self.reliefPage() else { return }
             self?.navigationController?.pushViewController(page, animated: true)
           }
         ], ""),
-        ("Senderos", [
-          Row("figure.walk", "Senderismo", toggle: TrailLayer.trails.isOn, action: TrailLayer.trails.toggle),
-          Row("bicycle", "Ciclismo", toggle: MapOverlayManager.cyclingEnabled()) {
+        (DRL("dirtroam_p_trails"), [
+          Row("figure.walk", DRL("dirtroam_p_hiking"), toggle: TrailLayer.trails.isOn, action: TrailLayer.trails.toggle),
+          Row("bicycle", DRL("dirtroam_p_cycling"), toggle: MapOverlayManager.cyclingEnabled()) {
             MapOverlayManager.setCyclingEnabled(!MapOverlayManager.cyclingEnabled())
           }
         ], ""),
-        ("Sin conexión", [download], "")]
+        (DRL("dirtroam_p_offline"), [download], "")]
     case .appearance:
-      sections = [("Mapa e interfaz", themes.map { icon, text, theme in
+      sections = [(DRL("dirtroam_p_map_ui"), themes.map { icon, text, theme in
         Row(icon, text, checked: Settings.theme() == theme) { Settings.setTheme(theme) }
       }, "")]
     case .altitude:
       let current = PhoneAltitude.current()
-      var caption = current?.age.map { "Última lectura hace \($0) s" } ??
-        (current == nil ? "Esperando una medición precisa" : "Altitud actual sobre el nivel del mar")
+      var caption = current?.age.map { DRL("dirtroam_p_last_reading", $0) } ??
+        (current == nil ? DRL("dirtroam_p_waiting_accuracy") : DRL("dirtroam_p_sea_level"))
       #if targetEnvironment(simulator)
-      caption = current == nil ? "La ubicación simulada no aporta una altitud precisa." : "Lectura simulada de Xcode"
+      caption = current == nil ? DRL("dirtroam_p_sim_altitude") : DRL("dirtroam_p_sim_reading")
       #endif
       let source = TrackRecordingManager.shared
       let data = source.isActive() ? source.trackRecordingInfo : stats
-      var rows = [Row("mountain.2", current.map { AltitudeFormatter.altitudeString(fromMeters: $0.meters) } ?? "Sin lectura GPS", caption)]
+      var rows = [Row("mountain.2", current.map { AltitudeFormatter.altitudeString(fromMeters: $0.meters) } ?? DRL("dirtroam_p_gps_missing"), caption)]
       if LocationManager.isLocationProhibited() {
-        rows = [Row("location.slash", "Activa la ubicación", "Permite la ubicación precisa en Ajustes del iPhone.") {
+        rows = [Row("location.slash", DRL("dirtroam_p_location_on"), DRL("dirtroam_p_location_precise")) {
           if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         }]
       } else if let reading = LocationManager.lastLocation(), current?.age == nil, current != nil {
-        rows.append(Row("scope", "Precisión vertical", "±\(Int(reading.verticalAccuracy.rounded(.up))) m"))
+        rows.append(Row("scope", DRL("dirtroam_p_vertical_accuracy"), "±\(Int(reading.verticalAccuracy.rounded(.up))) m"))
       }
       sections = [("GPS", rows, "")]
       if let data, data.hasElevationInfo {
-        let route = NSLocalizedString("dirtroam_selected_route", value: "Ruta seleccionada", comment: "")
-        sections.append((source.isActive() ? "Grabación actual" : route, [
-          Row("arrow.up.right", "Ascenso", data.ascent),
-          Row("arrow.down.right", "Descenso", data.descent),
-          Row("arrow.up.and.down", "Intervalo", "\(data.minElevation) – \(data.maxElevation)")
+        let route = DRL("dirtroam_p_selected_route")
+        sections.append((source.isActive() ? DRL("dirtroam_p_recording") : route, [
+          Row("arrow.up.right", DRL("dirtroam_p_ascent"), data.ascent),
+          Row("arrow.down.right", DRL("dirtroam_p_descent"), data.descent),
+          Row("arrow.up.and.down", DRL("dirtroam_p_range"), "\(data.minElevation) – \(data.maxElevation)")
         ], ""))
       }
-      sections.append(("Instrumentos", [motion], ""))
+      sections.append((DRL("dirtroam_p_instruments"), [motion], ""))
     case .carplay:
       let active = CarPlayService.shared.isCarplayActivated
-      var state = active ? "CarPlay conectado" : "Sin conexión a CarPlay"
-      var message = "Descarga el mapa de tu ruta antes de salir de cobertura."
+      var state = active ? DRL("dirtroam_p_carplay_connected") : DRL("dirtroam_p_carplay_disconnected")
+      var message = DRL("dirtroam_p_before_offline")
       #if DEBUG
       if !active && !Self.hasNavigationProfile {
-        state = "Permiso de navegación pendiente"
-        message = "Esta compilación necesita un perfil de Apple con navegación CarPlay para aparecer en el coche."
+        state = DRL("dirtroam_p_carplay_pending")
+        message = DRL("dirtroam_p_carplay_profile")
       }
       #endif
-      sections = [("Conexión", [Row("display", state, message)], "")]
+      sections = [(DRL("dirtroam_p_connection"), [Row("display", state, message)], "")]
       #if DEBUG
-      sections.append(("Pruebas en el iPhone", [
-        Row("play.rectangle", "Vista previa del recorrido", "Explora tus rutas, puntos y elevación") { [weak self] in
+      sections.append((DRL("dirtroam_p_iphone_tests"), [
+        Row("play.rectangle", DRL("dirtroam_p_route_preview"), DRL("dirtroam_p_preview_detail")) { [weak self] in
           self?.navigationController?.pushViewController(DirtRoamPreview(), animated: true)
         }
-      ], "La vista previa funciona en el iPhone sin conectar el coche."))
+      ], DRL("dirtroam_p_preview_info")))
       #endif
-      sections.append(("Antes de salir", [download], ""))
+      sections.append((DRL("dirtroam_p_before_departure"), [download], ""))
     }
     tableView.reloadData()
   }
@@ -635,16 +640,16 @@ private final class QuickLayers: DirtRoamPage {
       stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16)
     ])
 
-    let heading = label(DirtRoamPanels.Panel.layers.rawValue, .title2, .bold)
+    let heading = label(DirtRoamPanels.Panel.layers.title, .title2, .bold)
     heading.accessibilityTraits = .header
     let titleItem = UIBarButtonItem(customView: heading)
     if #available(iOS 26.0, *) { titleItem.hidesSharedBackground = true }
     navigationItem.leftBarButtonItem = titleItem
 
     let terrain = UIStackView(arrangedSubviews: [
-      tile(.outdoor, "DirtRoamLayerOutdoor", NSLocalizedString("dirtroam_outdoor", value: "Outdoor", comment: "")),
-      tile(reliefLayer, "DirtRoamLayerContours", NSLocalizedString("dirtroam_relief", value: "Relieve", comment: "")),
-      tile(.perspective, "DirtRoamLayerRelief", NSLocalizedString("dirtroam_view_3d", value: "Vista 3D", comment: ""))
+      tile(.outdoor, "DirtRoamLayerOutdoor", DRL("dirtroam_p_outdoor")),
+      tile(reliefLayer, "DirtRoamLayerContours", DRL("dirtroam_p_relief")),
+      tile(.perspective, "DirtRoamLayerRelief", DRL("dirtroam_p_view_3d"))
     ])
     terrain.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
     terrain.distribution = .fillEqually
@@ -653,19 +658,19 @@ private final class QuickLayers: DirtRoamPage {
     stack.setCustomSpacing(15, after: terrain)
 
     addOption(to: stack, icon: "cloud.rain",
-              title: NSLocalizedString("dirtroam_rain", value: "Lluvia", comment: ""),
-              detail: NSLocalizedString("dirtroam_rain_detail", value: "Precipitación acumulada", comment: ""),
+              title: DRL("dirtroam_p_rain"),
+              detail: DRL("dirtroam_p_rain_detail"),
               isOn: { DirtRoamWeatherOverlay.shows(.rain) }) { [weak self] in self?.weather(.rain) }
     addOption(to: stack, icon: "wind", title: WeatherMode.wind.title,
-              detail: NSLocalizedString("dirtroam_wind_detail", value: "Dirección y velocidad", comment: ""),
+              detail: DRL("dirtroam_p_wind_detail"),
               isOn: { DirtRoamWeatherOverlay.shows(.wind) }) { [weak self] in self?.weather(.wind) }
     addOption(to: stack, icon: "figure.walk",
-              title: NSLocalizedString("dirtroam_hiking", value: "Senderismo", comment: ""),
-              detail: NSLocalizedString("dirtroam_hiking_detail", value: "Senderos a pie", comment: ""),
+              title: DRL("dirtroam_p_hiking"),
+              detail: DRL("dirtroam_p_hiking_detail"),
               isOn: { TrailLayer.trails.isOn }, toggle: TrailLayer.trails.toggle)
     addOption(to: stack, icon: "bicycle",
-              title: NSLocalizedString("dirtroam_biking", value: "Ciclismo", comment: ""),
-              detail: NSLocalizedString("dirtroam_biking_detail", value: "Rutas en bici", comment: ""),
+              title: DRL("dirtroam_p_cycling"),
+              detail: DRL("dirtroam_p_cycling_detail"),
               isOn: { TrailLayer.cycling.isOn }, toggle: TrailLayer.cycling.toggle)
 
     var config = UIButton.Configuration.filled()
@@ -676,7 +681,7 @@ private final class QuickLayers: DirtRoamPage {
     config.imagePlacement = .trailing
     config.imagePadding = 8
     config.preferredSymbolConfigurationForImage = .init(pointSize: 13, weight: .bold)
-    config.title = NSLocalizedString("dirtroam_all_layers", value: "Ver todas las capas", comment: "")
+    config.title = DRL("dirtroam_p_all_layers")
     config.titleLineBreakMode = .byWordWrapping
     let all = UIButton(configuration: config)
     all.styleName = TrailStyle.native
@@ -715,9 +720,9 @@ private final class QuickLayers: DirtRoamPage {
     button.accessibilityLabel = name
     button.accessibilityIdentifier = "layers." + asset
     switch layer {
-    case .topographic: button.accessibilityHint = "Sombreado y curvas de nivel de OpenTopoMap"
-    case .contours: button.accessibilityHint = "Sombreado y curvas del terreno descargado"
-    case .perspective: button.accessibilityHint = "Alterna entre vista desde arriba y cámara inclinada"
+    case .topographic: button.accessibilityHint = DRL("dirtroam_p_topo_hint")
+    case .contours: button.accessibilityHint = DRL("dirtroam_p_contours_hint")
+    case .perspective: button.accessibilityHint = DRL("dirtroam_p_perspective_hint")
     default: break
     }
     let image = UIImageView(image: UIImage(named: asset))
@@ -836,8 +841,7 @@ final class OfflineMaps: DirtRoamTablePage, StorageObserver, UISearchBarDelegate
 
   private let source: IDownloaderDataSource
   private let storage = Storage.shared()
-  private let cancelTransfersTitle = NSLocalizedString("dirtroam_cancel_transfers",
-    value: "Cancelar todas las descargas", comment: "")
+  private let cancelTransfersTitle = DRL("dirtroam_p_cancel_downloads")
   private var shortcuts: [Entry] = []
   private var matches: [MapSearchResult]?
   private var searchID = UUID()
@@ -849,7 +853,7 @@ final class OfflineMaps: DirtRoamTablePage, StorageObserver, UISearchBarDelegate
     self.source = source
     super.init(style: .insetGrouped)
     title = source.isRoot && installed
-      ? NSLocalizedString("dirtroam_offline", value: "Mapas sin conexión", comment: "")
+      ? DRL("dirtroam_p_offline_maps")
       : source.title
   }
 
@@ -867,7 +871,7 @@ final class OfflineMaps: DirtRoamTablePage, StorageObserver, UISearchBarDelegate
     if source.isRoot && !installed {
       let search = UISearchBar()
       search.searchBarStyle = .minimal
-      search.placeholder = NSLocalizedString("dirtroam_find_region", value: "Buscar una región", comment: "")
+      search.placeholder = DRL("dirtroam_p_find_region")
       search.delegate = self
       search.tintColor = TrailStyle.accent
       search.sizeToFit()
@@ -892,7 +896,7 @@ final class OfflineMaps: DirtRoamTablePage, StorageObserver, UISearchBarDelegate
     if matches == nil {
       if installed {
         if source.isRoot, let id = storage.countryForViewportCenter() {
-          let center = NSLocalizedString("dirtroam_map_center", value: "Centro del mapa", comment: "")
+          let center = DRL("dirtroam_p_map_center")
           shortcuts.append(.region(storage.attributes(forCountry: id), center))
         }
         shortcuts.append(.catalog)
@@ -983,7 +987,7 @@ final class OfflineMaps: DirtRoamTablePage, StorageObserver, UISearchBarDelegate
       cell.accessibilityIdentifier = node.countryId
     case let .manage(node):
       content.text = source.isRoot ? L("downloader_update_all_button") :
-        NSLocalizedString("dirtroam_manage_region", value: "Gestionar región completa", comment: "")
+        DRL("dirtroam_p_manage_region")
       content.secondaryText = status(node).text
       content.image = UIImage(systemName: "square.stack.3d.up")
       cell.accessibilityIdentifier = node.countryId
@@ -1011,8 +1015,7 @@ final class OfflineMaps: DirtRoamTablePage, StorageObserver, UISearchBarDelegate
 
   private func confirmCancelTransfers() {
     guard source.isRoot, storage.downloadInProgress() else { reload(); return }
-    let message = NSLocalizedString("dirtroam_cancel_transfers_message",
-      value: "Se detendrán las descargas y actualizaciones en curso y en cola.", comment: "")
+    let message = DRL("dirtroam_p_cancel_downloads_info")
     let confirm = UIAlertController(title: cancelTransfersTitle, message: message, preferredStyle: .alert)
     confirm.addAction(UIAlertAction(title: L("cancel"), style: .cancel))
     confirm.addAction(UIAlertAction(title: cancelTransfersTitle, style: .destructive) { [weak self] _ in

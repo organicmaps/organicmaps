@@ -224,7 +224,7 @@ final class CarPlayRouter: NSObject {
 extension CarPlayRouter {
   func startNavigationSession(forTrip trip: CPTrip, template: CPMapTemplate, isRestoring: Bool = false) {
     guard routeSession == nil else {
-      let errorMessage = "Route session is already running."
+      let errorMessage = DRL("dirtroam_m_active_session")
       LOG(.error, errorMessage)
       Toast.show(withText: errorMessage, alignment: .top)
       return

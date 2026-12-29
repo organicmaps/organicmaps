@@ -54,7 +54,7 @@ final class DirtRoamPointFilter: DirtRoamPage, UITableViewDataSource, UITableVie
   /// The point list already has its own models. Resolve its IDs and count together without rebuilding those models.
   static func listFilter() -> (ids: Set<UInt64>?, summary: String) {
     guard let selection else {
-      return (nil, NSLocalizedString("dirtroam_filter_all_points", value: "Todos los puntos", comment: ""))
+      return (nil, DRL("dirtroam_w_filter_all_points"))
     }
     var ids = Set<UInt64>()
     var total = 0
@@ -67,13 +67,12 @@ final class DirtRoamPointFilter: DirtRoamPage, UITableViewDataSource, UITableVie
       }
     }
     guard !ids.isEmpty else {
-      return (ids, NSLocalizedString("dirtroam_filter_no_points", value: "Ningún punto", comment: ""))
+      return (ids, DRL("dirtroam_w_filter_no_points"))
     }
     if selection == [.personal] {
-      return (ids, NSLocalizedString("dirtroam_filter_mine", value: "Solo mis puntos", comment: ""))
+      return (ids, DRL("dirtroam_w_filter_mine"))
     }
-    let format = NSLocalizedString("dirtroam_filter_count", value: "%d de %d puntos", comment: "")
-    return (ids, String(format: format, ids.count, total))
+    return (ids, DRL("dirtroam_w_filter_count", ids.count, total))
   }
 
   static func visiblePins() -> [DirtRoamPoint] {
@@ -139,7 +138,7 @@ final class DirtRoamPointFilter: DirtRoamPage, UITableViewDataSource, UITableVie
     }
     var sections = [Section]()
     if !mine.isEmpty {
-      let title = NSLocalizedString("dirtroam_personal_points", value: "Mis puntos", comment: "")
+      let title = DRL("dirtroam_w_personal_points")
       sections.append(Section(heading: nil, sources: [Source(key: .personal, title: title, ids: mine)]))
     }
     if !routes.isEmpty {
@@ -152,10 +151,10 @@ final class DirtRoamPointFilter: DirtRoamPage, UITableViewDataSource, UITableVie
         let title = "\(source.title) · \(ordinals[source.title, default: 1])"
         return Source(key: source.key, title: title, ids: source.ids)
       }
-      sections.append(Section(heading: L("dirtroam_routes"), sources: labeled))
+      sections.append(Section(heading: DRL("dirtroam_w_routes"), sources: labeled))
     }
     if !other.isEmpty {
-      let heading = NSLocalizedString("dirtroam_points_unassigned", value: "Sin ruta asignada", comment: "")
+      let heading = DRL("dirtroam_w_points_unassigned")
       sections.append(Section(heading: heading, sources: other))
     }
     return sections
@@ -174,7 +173,7 @@ final class DirtRoamPointFilter: DirtRoamPage, UITableViewDataSource, UITableVie
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    title = NSLocalizedString("dirtroam_points_on_map", value: "Puntos en el mapa", comment: "")
+    title = DRL("dirtroam_w_points_on_map")
     view.styleName = TrailStyle.native
     view.backgroundColor = TrailStyle.bg
     let all = UIButton(type: .system)
@@ -183,13 +182,13 @@ final class DirtRoamPointFilter: DirtRoamPage, UITableViewDataSource, UITableVie
     tools.distribution = .fillEqually
     tools.spacing = 8
     tools.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
-    shortcut(all, NSLocalizedString("dirtroam_select_all", value: "Todas", comment: "")) { page in
+    shortcut(all, DRL("dirtroam_w_select_all")) { page in
       page.draft = Set(page.sources.map(\.key))
     }
-    shortcut(mine, NSLocalizedString("dirtroam_select_mine", value: "Solo míos", comment: "")) { page in
+    shortcut(mine, DRL("dirtroam_w_select_mine")) { page in
       page.draft = [.personal]
     }
-    shortcut(none, NSLocalizedString("dirtroam_select_none", value: "Ninguna", comment: "")) { page in
+    shortcut(none, DRL("dirtroam_w_select_none")) { page in
       page.draft.removeAll()
     }
 
@@ -259,13 +258,12 @@ final class DirtRoamPointFilter: DirtRoamPage, UITableViewDataSource, UITableVie
   private func refresh() {
     mine.isHidden = !sources.contains { $0.key == .personal }
     let count = sources.filter { draft.contains($0.key) }.reduce(0) { $0 + $1.ids.count }
-    let format = count == 1
-      ? NSLocalizedString("dirtroam_filter_apply_one", value: "Aplicar · %d punto", comment: "")
-      : NSLocalizedString("dirtroam_filter_apply_many", value: "Aplicar · %d puntos", comment: "")
-    apply.configuration?.title = String(format: format, count)
+    apply.configuration?.title = count == 1
+      ? DRL("dirtroam_w_filter_apply_one", count)
+      : DRL("dirtroam_w_filter_apply_many", count)
     if sections.isEmpty {
       let empty = UILabel()
-      empty.text = NSLocalizedString("dirtroam_points_missing", value: "Aún no tienes puntos", comment: "")
+      empty.text = DRL("dirtroam_w_points_missing")
       empty.textColor = .secondaryLabel
       empty.textAlignment = .center
       empty.numberOfLines = 0

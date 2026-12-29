@@ -36,11 +36,11 @@ final class DirtRoamWelcome: UIViewController {
     mark.heightAnchor.constraint(equalToConstant: 74).isActive = true
     let brand = label("DirtRoam", style: .largeTitle, weight: .heavy)
     brand.accessibilityTraits.insert(.header)
-    let title = label("Tu ruta, también en CarPlay.", style: .title2, weight: .bold)
-    let text = label("Abre un GPX, revisa el relieve y guarda puntos en el camino. Descarga los mapas antes de salir de cobertura.",
+    let title = label(DRL("dirtroam_r_welcome_title"), style: .title2, weight: .bold)
+    let text = label(DRL("dirtroam_r_welcome_hint"),
                      style: .body, weight: .regular)
-    let library = button("Mis rutas", icon: "point.topleft.down.curvedto.point.bottomright.up", action: .library)
-    let map = button("Explorar el mapa", icon: "map", action: .map)
+    let library = button(DRL("dirtroam_r_library"), icon: "point.topleft.down.curvedto.point.bottomright.up", action: .library)
+    let map = button(DRL("dirtroam_r_explore"), icon: "map", action: .map)
 
     let scroll = UIScrollView()
     scroll.translatesAutoresizingMaskIntoConstraints = false

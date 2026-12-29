@@ -53,11 +53,11 @@ final class BottomTabBarViewController: UIViewController {
     NotificationCenter.default.addObserver(self, selector: #selector(updateMaterial),
                                            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
 
-    let routes = button(.library, id: "bookmarksButton", title: "Mis rutas",
+    let routes = button(.library, id: "bookmarksButton", title: DRL("dirtroam_m_tab_routes"),
                         image: UIImage(systemName: "point.topleft.down.curvedto.point.bottomright.up") ?? UIImage(systemName: "map"))
-    let map = button(.map, id: "mapButton", title: "Mapa", image: UIImage(systemName: "map"))
-    let points = button(.points, id: "pointsButton", title: "Puntos", image: UIImage(systemName: "mappin.and.ellipse"))
-    let settings = button(.settings, id: "settingsButton", title: "Ajustes", image: UIImage(systemName: "slider.horizontal.3"))
+    let map = button(.map, id: "mapButton", title: DRL("dirtroam_p_map"), image: UIImage(systemName: "map"))
+    let points = button(.points, id: "pointsButton", title: DRL("dirtroam_m_tab_points"), image: UIImage(systemName: "mappin.and.ellipse"))
+    let settings = button(.settings, id: "settingsButton", title: DRL("dirtroam_w_settings"), image: UIImage(systemName: "slider.horizontal.3"))
     recordButton.accessibilityIdentifier = "recordTrackButton"
     bind(recordButton, to: .record)
     let stack = UIStackView(arrangedSubviews: [routes, map, recordButton, points, settings])
@@ -157,7 +157,7 @@ final class BottomTabBarViewController: UIViewController {
   private func updateRecording(_ active: Bool) {
     guard recording != active else { return }
     recording = active
-    configure(recordButton, title: active ? "Grabando" : "Grabar",
+    configure(recordButton, title: active ? DRL("dirtroam_recording") : DRL("dirtroam_record"),
               image: UIImage(systemName: active ? "stop.circle.fill" : "record.circle"), accent: true)
     recordButton.accessibilityTraits = active ? [.button, .selected] : .button
   }

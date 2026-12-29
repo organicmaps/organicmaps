@@ -163,9 +163,9 @@ final class DirtRoamRadarOverlay: UIView {
       }
     }
     if paused { projected.removeAll() }
-    let hint = paused ? "Regresa a 2D para ver el radar" :
-      (projected.isEmpty ? "Fuera del área consultada" : "Oscuro · Sin cobertura. Transparente ≠ seco")
-    legend.text = "Radar · RainViewer · \(field.hour)\n\(hint)"
+    let hint = paused ? DRL("dirtroam_p_radar_flat") :
+      (projected.isEmpty ? DRL("dirtroam_p_radar_outside") : DRL("dirtroam_p_radar_hint"))
+    legend.text = DRL("dirtroam_p_radar_legend", field.hour, hint)
     setNeedsDisplay()
   }
 
@@ -196,7 +196,7 @@ final class DirtRoamRadar: DirtRoamPage {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    title = "Radar de lluvia"
+    title = DRL("dirtroam_p_rain_radar")
     view.styleName = TrailStyle.native
     view.backgroundColor = TrailStyle.bg
     let scroll = UIScrollView()
@@ -229,18 +229,18 @@ final class DirtRoamRadar: DirtRoamPage {
       stack.addArrangedSubview(text)
     }
     #if DEBUG
-    label("Precipitación observada", .title2)
-    label("Imagen regional de baja resolución. El azul indica ecos de radar. Las zonas oscurecidas carecen de cobertura y una zona transparente no descarta lluvia.", .body)
-    label("Consulta manual para uso personal. La hora local indica cuándo se generó la imagen. Las mediciones pueden ser anteriores. Se oculta después de 30 minutos.", .footnote)
+    label(DRL("dirtroam_p_radar_observed"), .title2)
+    label(DRL("dirtroam_p_radar_info"), .body)
+    label(DRL("dirtroam_p_radar_time"), .footnote)
     label("", .headline, status)
     var config = UIButton.Configuration.filled()
     config.baseBackgroundColor = TrailStyle.orange
     config.baseForegroundColor = .black
     config.cornerStyle = .large
-    config.title = "Consultar zona visible"
+    config.title = DRL("dirtroam_p_radar_check")
     fetch.configuration = config
     fetch.addTarget(self, action: #selector(confirm), for: .touchUpInside)
-    remove.setTitle("Quitar radar del mapa", for: .normal)
+    remove.setTitle(DRL("dirtroam_p_radar_remove"), for: .normal)
     remove.tintColor = TrailStyle.ink
     remove.addAction(UIAction { [weak self] _ in
       DirtRoamRadarOverlay.clear()
@@ -253,10 +253,10 @@ final class DirtRoamRadar: DirtRoamPage {
     }
     update()
     #else
-    label("Radar disponible solo en la versión de prueba para uso personal.", .body)
+    label(DRL("dirtroam_p_radar_debug"), .body)
     #endif
     let credit = UIButton(type: .system)
-    credit.setTitle("Datos de radar de RainViewer ↗", for: .normal)
+    credit.setTitle(DRL("dirtroam_p_radar_credit"), for: .normal)
     credit.tintColor = TrailStyle.accent
     credit.addAction(UIAction { _ in
       if let url = URL(string: "https://www.rainviewer.com/") { UIApplication.shared.open(url) }
@@ -285,23 +285,22 @@ final class DirtRoamRadar: DirtRoamPage {
     fetch.isEnabled = !tiles.isEmpty && !FrameworkHelper.isExploration3D()
     remove.isHidden = !DirtRoamRadarOverlay.isActive
     if fetch.isEnabled, let center = tiles.first {
-      let sector = tiles.count == 1 ? "1 sector" : "\(tiles.count) sectores"
-      status.text = "Zona del mapa · \(sector) · Zoom \(center.z)"
+      let sector = tiles.count == 1 ? DRL("dirtroam_p_one_sector") : DRL("dirtroam_p_sectors", tiles.count)
+      status.text = DRL("dirtroam_p_radar_sector", sector, center.z)
     } else {
-      status.text = "Vuelve al mapa en 2D y centra la zona."
+      status.text = DRL("dirtroam_p_radar_recenter")
     }
   }
 
   @objc private func confirm() {
     let tiles = RadarTile.visible(samples)
     guard lookup == nil, !tiles.isEmpty, !FrameworkHelper.isExploration3D() else { return }
-    guard Date() >= Self.nextLookup else { status.text = "Espera un momento antes de volver a consultar."; return }
+    guard Date() >= Self.nextLookup else { status.text = DRL("dirtroam_p_radar_wait"); return }
     let area = tiles.map { "\($0.z)/\($0.x)/\($0.y)" }.joined(separator: ", ")
-    let message = "RainViewer recibirá tu IP y los sectores aproximados del mapa (zoom, columna y fila). " +
-      "No se envían recorridos ni coordenadas GPS. Mover el mapa no hará más consultas.\n\n" + area
-    let alert = UIAlertController(title: "¿Compartir esta zona una vez?", message: message, preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
-    alert.addAction(UIAlertAction(title: "Compartir y consultar", style: .default) { [weak self] _ in
+    let message = DRL("dirtroam_p_radar_consent", area)
+    let alert = UIAlertController(title: DRL("dirtroam_p_area_prompt"), message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_p_cancel"), style: .cancel))
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_p_share_check"), style: .default) { [weak self] _ in
       self?.load(tiles)
     })
     present(alert, animated: true)
@@ -352,7 +351,7 @@ final class DirtRoamRadar: DirtRoamPage {
     Self.nextLookup = Date().addingTimeInterval(20)
     fetch.isEnabled = false
     remove.isEnabled = false
-    status.text = "Consultando radar y cobertura…"
+    status.text = DRL("dirtroam_p_radar_loading")
     lookup = Task { [weak self] in
       defer {
         self?.lookup = nil
@@ -367,9 +366,9 @@ final class DirtRoamRadar: DirtRoamPage {
       } catch {
         if Task.isCancelled { return }
         switch error {
-        case Failure.stale: self?.status.text = "No hay una imagen compatible de los últimos 30 minutos."
-        case Failure.limited: self?.status.text = "RainViewer alcanzó su límite. Inténtalo en un minuto."
-        default: self?.status.text = "No se pudo cargar el radar o la cobertura. Inténtalo más tarde."
+        case Failure.stale: self?.status.text = DRL("dirtroam_p_radar_missing")
+        case Failure.limited: self?.status.text = DRL("dirtroam_p_radar_limit")
+        default: self?.status.text = DRL("dirtroam_p_radar_failed")
         }
       }
     }

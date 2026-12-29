@@ -184,7 +184,7 @@ final class DirtRoamPlanner: UIView {
     guard let map = MapViewController.shared(), CLLocationCoordinate2DIsValid(coordinate),
           !map.controlsView.isHidden, !MWMRouter.isRoutingActive() else { return }
     if TrackRecordingManager.shared.isActive() && !measure {
-      Toast.show(withText: "Termina la grabación antes de crear una ruta.")
+      Toast.show(withText: DRL("dirtroam_r_finish_recording_first"))
       return
     }
     map.searchManager.close()
@@ -222,7 +222,7 @@ final class DirtRoamPlanner: UIView {
   private let redoButton = UIButton(type: .system)
   private let flipButton = UIButton(type: .system)
   private let loopButton = UIButton(type: .system)
-  private let mode = UISegmentedControl(items: ["Trazo libre", "Por caminos"])
+  private let mode = UISegmentedControl(items: [DRL("dirtroam_r_freehand"), DRL("dirtroam_r_roads")])
   private let metric = RouteStyle.label("", .headline)
   private let hint = RouteStyle.label("", .footnote, secondary: true)
   private var roads: Bool { mode.selectedSegmentIndex == 1 }
@@ -274,15 +274,15 @@ final class DirtRoamPlanner: UIView {
       b.addAction(UIAction { [weak self] _ in if let self { action(self) } }, for: .touchUpInside)
       panel.contentView.addSubview(b)
     }
-    tool(undoButton, "Deshacer", "arrow.uturn.backward") { $0.undo() }
-    tool(redoButton, "Rehacer", "arrow.uturn.forward") { $0.redo() }
-    tool(flipButton, "Invertir ruta", "arrow.left.arrow.right") { $0.change { $0.reverse() } }
-    tool(loopButton, "Cerrar circuito", "arrow.triangle.2.circlepath") { editor in
+    tool(undoButton, DRL("dirtroam_r_undo"), "arrow.uturn.backward") { $0.undo() }
+    tool(redoButton, DRL("dirtroam_r_redo"), "arrow.uturn.forward") { $0.redo() }
+    tool(flipButton, DRL("dirtroam_r_reverse_route"), "arrow.left.arrow.right") { $0.change { $0.reverse() } }
+    tool(loopButton, DRL("dirtroam_r_close_loop"), "arrow.triangle.2.circlepath") { editor in
       editor.change { $0.toggleLoop(roads: editor.roads) }
     }
-    tool(closeButton, "Salir del editor", "xmark") { $0.close() }
-    for (button, title) in [(undoButton, "Deshacer"), (redoButton, "Rehacer"),
-                            (flipButton, "Invertir"), (loopButton, "Circuito")] {
+    tool(closeButton, DRL("dirtroam_r_leave_editor"), "xmark") { $0.close() }
+    for (button, title) in [(undoButton, DRL("dirtroam_r_undo")), (redoButton, DRL("dirtroam_r_redo")),
+                            (flipButton, DRL("dirtroam_r_reverse")), (loopButton, DRL("dirtroam_r_loop"))] {
       var config = UIButton.Configuration.plain()
       config.image = button.image(for: .normal)
       config.imagePlacement = .top
@@ -296,7 +296,7 @@ final class DirtRoamPlanner: UIView {
     closeButton.layer.cornerRadius = 22
     saveButton.styleName = TrailStyle.native
     addSubview(saveButton)
-    saveButton.setTitle("Guardar", for: .normal)
+    saveButton.setTitle(DRL("dirtroam_r_save"), for: .normal)
     saveButton.setTitleColor(TrailStyle.pine, for: .normal)
     saveButton.setTitleColor(.secondaryLabel, for: .disabled)
     saveButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .bold)
@@ -521,29 +521,34 @@ final class DirtRoamPlanner: UIView {
       }
       return
     }
-    let message = "Revisa que tengas el mapa descargado y que los puntos estén cerca de un camino. Puedes unirlos con un trazo libre."
-    let alert = UIAlertController(title: "Sin camino entre \(i) y \(i + 1)", message: message, preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "Usar trazo libre", style: .default) { [weak self] _ in
+    let message = DRL("dirtroam_r_check_roads")
+    let alert = UIAlertController(title: DRL("dirtroam_r_no_road", String(i), String(i + 1)), message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_r_use_straight_line"), style: .default) { [weak self] _ in
       guard let self else { return }
       draft.setLeg(i, to: .direct)
       mode.selectedSegmentIndex = 0
       recalculate()
     })
-    alert.addAction(UIAlertAction(title: "Deshacer cambio", style: .cancel) { [weak self] _ in self?.undo() })
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_r_undo_change"), style: .cancel) { [weak self] _ in self?.undo() })
     owner.present(alert, animated: true)
+  }
+
+  private func formattedLength(_ meters: Double) -> String {
+    if meters < 1000 { return DRL("dirtroam_r_meters", String(Int(meters.rounded()))) }
+    return DRL("dirtroam_r_kilometers", String(format: "%.2f", locale: Locale.current, meters / 1000))
   }
 
   private func updateHint() {
     if measuring {
-      hint.text = draft.count < 2 ? "Toca otro punto para medir en línea recta." :
-        "Distancia en línea recta por tramos. Toca para añadir o arrastra para ajustar."
+      hint.text = draft.count < 2 ? DRL("dirtroam_r_measure_next") :
+        DRL("dirtroam_r_measure_hint")
       return
     }
-    if draft.pending != nil { hint.text = "Calculando por caminos…"; return }
-    if roads { hint.text = "El siguiente tramo usará caminos del mapa descargado." }
-    else if draft.count == 0 { hint.text = "Toca el mapa para poner el inicio de tu ruta." }
-    else if draft.count == 1 { hint.text = "Toca el mapa para añadir el siguiente punto." }
-    else { hint.text = "Arrastra un punto para moverlo o tócalo para marcarlo. Toca la línea para insertar otro." }
+    if draft.pending != nil { hint.text = DRL("dirtroam_r_calculating_roads"); return }
+    if roads { hint.text = DRL("dirtroam_r_next_roads") }
+    else if draft.count == 0 { hint.text = DRL("dirtroam_r_tap_start") }
+    else if draft.count == 1 { hint.text = DRL("dirtroam_r_tap_next") }
+    else { hint.text = DRL("dirtroam_r_edit_hint") }
   }
 
   private func refresh() {
@@ -556,8 +561,8 @@ final class DirtRoamPlanner: UIView {
     mode.isHidden = measuring
     flipButton.isHidden = measuring
     loopButton.isHidden = measuring
-    closeButton.accessibilityLabel = measuring ? "Terminar medición" : "Salir del editor"
-    saveButton.setTitle(measuring ? "Crear ruta" : "Guardar", for: .normal)
+    closeButton.accessibilityLabel = measuring ? DRL("dirtroam_r_finish_measuring") : DRL("dirtroam_r_leave_editor")
+    saveButton.setTitle(measuring ? DRL("dirtroam_r_create") : DRL("dirtroam_r_save"), for: .normal)
     saveButton.isHidden = measuring && TrackRecordingManager.shared.isActive()
     saveButton.isEnabled = false
     saveButton.backgroundColor = TrailStyle.surface
@@ -566,26 +571,25 @@ final class DirtRoamPlanner: UIView {
     flipButton.isEnabled = editable && draft.count > 1
     loopButton.isEnabled = editable && draft.count >= 3
     loopButton.tintColor = draft.closed ? TrailStyle.orange : TrailStyle.ink
-    loopButton.accessibilityLabel = draft.closed ? "Abrir circuito" : "Cerrar circuito"
+    loopButton.accessibilityLabel = draft.closed ? DRL("dirtroam_r_open_loop") : DRL("dirtroam_r_close_loop")
     mode.isEnabled = editable
     updateHint()
     if measuring {
       let distance = (1..<max(1, draft.count)).reduce(0.0) { partial, i in
         partial + draft.anchors[i].location.distance(from: draft.anchors[i - 1].location)
       }
-      let value = distance < 1000 ? "\(Int(distance.rounded())) m" : String(format: "%.2f km", distance / 1000)
-      metric.text = draft.count < 2 ? "Medir distancia" : "Distancia  ·  " + value
+      let value = formattedLength(distance)
+      metric.text = draft.count < 2 ? DRL("dirtroam_r_measure") : DRL("dirtroam_r_distance_value", value)
       saveButton.isEnabled = true
       saveButton.backgroundColor = TrailStyle.orange
-    } else if draft.count < 2 { metric.text = draft.count == 0 ? "Crear ruta" : "Punto de partida" }
-    else if let i = draft.pending { metric.text = "Tramo \(i) de \(draft.anchors.count - 1)" }
+    } else if draft.count < 2 { metric.text = draft.count == 0 ? DRL("dirtroam_r_create") : DRL("dirtroam_r_starting_point") }
+    else if let i = draft.pending { metric.text = DRL("dirtroam_r_segment", String(i), String(draft.anchors.count - 1)) }
     else {
       let geometry = draft.geometry { _ in nil }
       samples = geometry.points
       names = geometry.names
-      let length = geometry.meters < 1000 ? "\(Int(geometry.meters.rounded())) m" :
-        String(format: "%.2f km", geometry.meters / 1000)
-      metric.text = "\(length)  ·  \(draft.count) puntos  ·  Midiendo…"
+      let length = formattedLength(geometry.meters)
+      metric.text = DRL("dirtroam_r_measuring", length, String(draft.count))
       measure(from: 0, length: length)
     }
     tags.forEach { $0.label.removeFromSuperview() }
@@ -597,7 +601,7 @@ final class DirtRoamPlanner: UIView {
       b.frame.size = CGSize(width: 44, height: 44)
       b.tag = i
       let name = draft.anchors[i].name
-      if !measuring, let text = name ?? (i == 0 ? (draft.closed ? "Inicio y fin" : "Inicio") : nil) {
+      if !measuring, let text = name ?? (i == 0 ? (draft.closed ? DRL("dirtroam_r_start_end") : DRL("dirtroam_r_start")) : nil) {
         let tag = UILabel()
         tag.styleName = TrailStyle.native
         tag.text = text
@@ -634,8 +638,8 @@ final class DirtRoamPlanner: UIView {
       b.layer.shadowOffset = CGSize(width: 0, height: 2)
       b.layer.shadowRadius = 3
       b.isEnabled = editable
-      b.accessibilityLabel = "Punto \(i + 1)" + (name.map { ", " + $0 } ?? "")
-      b.accessibilityHint = measuring ? "Toca para quitar el punto" : "Toca para editar o añadir un waypoint"
+      b.accessibilityLabel = DRL("dirtroam_r_point_number", String(i + 1)) + (name.map { ", " + $0 } ?? "")
+      b.accessibilityHint = measuring ? DRL("dirtroam_r_tap_to_remove") : DRL("dirtroam_r_tap_to_edit")
       b.addAction(UIAction { [weak self] _ in self?.editPoint(i) }, for: .touchUpInside)
       b.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(drag(_:))))
       insertSubview(b, at: 0)
@@ -671,8 +675,8 @@ final class DirtRoamPlanner: UIView {
       }
     }
     if heights.count > 30000 { heights.removeAll() }
-    let gain = owner.plannedAscent(samples).map { "  ·  ↗ \($0.intValue) m" } ?? ""
-    metric.text = "\(length)\(gain)  ·  \(draft.count) puntos"
+    let gain = owner.plannedAscent(samples).map { "  ·  ↗ " + DRL("dirtroam_r_meters", String($0.intValue)) } ?? ""
+    metric.text = DRL("dirtroam_r_metrics", length + gain, String(draft.count))
     saveButton.isEnabled = draft.canSave
     saveButton.backgroundColor = draft.canSave ? TrailStyle.orange : TrailStyle.surface
   }
@@ -708,13 +712,14 @@ final class DirtRoamPlanner: UIView {
       return
     }
     let anchor = draft.anchors[i]
-    let alert = UIAlertController(title: "Punto \(i + 1)", message: "Ponle nombre para guardarlo como waypoint.", preferredStyle: .alert)
+    let alert = UIAlertController(title: DRL("dirtroam_r_point_number", String(i + 1)),
+                                  message: DRL("dirtroam_r_waypoint_hint"), preferredStyle: .alert)
     alert.addTextField { field in
-      field.placeholder = "Ej. Cruce del río"
+      field.placeholder = DRL("dirtroam_r_river_example")
       field.text = anchor.name
       field.autocapitalizationType = .sentences
     }
-    alert.addAction(UIAlertAction(title: "Listo", style: .default) { [weak self, weak alert] _ in
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_r_done"), style: .default) { [weak self, weak alert] _ in
       let title = alert?.textFields?.first?.text ?? ""
       self?.change { $0.name(i, title) }
     })
@@ -722,7 +727,7 @@ final class DirtRoamPlanner: UIView {
     if leg > 0 {
       let isFree: Bool
       if case .direct = draft.anchors[leg].incoming { isFree = true } else { isFree = false }
-      let title = isFree ? "Llegar por caminos" : "Llegar en trazo libre"
+      let title = isFree ? DRL("dirtroam_r_arrive_roads") : DRL("dirtroam_r_arrive_direct")
       alert.addAction(UIAlertAction(title: title, style: .default) { [weak self, weak alert] _ in
         let text = alert?.textFields?.first?.text ?? ""
         self?.change {
@@ -731,24 +736,24 @@ final class DirtRoamPlanner: UIView {
         }
       })
     }
-    alert.addAction(UIAlertAction(title: "Eliminar punto", style: .destructive) { [weak self] _ in
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_r_delete_point"), style: .destructive) { [weak self] _ in
       guard let self else { return }
       let before = draft.count
       change { $0.remove(i) }
-      if draft.count == before { Toast.show(withText: "Mueve uno de los puntos vecinos para que no se encimen.") }
+      if draft.count == before { Toast.show(withText: DRL("dirtroam_r_overlap")) }
     })
-    alert.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_r_cancel"), style: .cancel))
     owner?.present(alert, animated: true)
   }
 
   private func close() {
     guard !measuring, !draft.anchors.isEmpty else { finish(nil); return }
     stopRouting()
-    let alert = UIAlertController(title: "¿Descartar ruta?", message: "El trazo todavía no está guardado.", preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "Seguir editando", style: .cancel) { [weak self] _ in
+    let alert = UIAlertController(title: DRL("dirtroam_r_discard_prompt"), message: DRL("dirtroam_r_unsaved"), preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_r_keep_editing"), style: .cancel) { [weak self] _ in
       if self?.draft.pending != nil { self?.recalculate() }
     })
-    alert.addAction(UIAlertAction(title: "Descartar", style: .destructive) { [weak self] _ in
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_r_discard"), style: .destructive) { [weak self] _ in
       self?.stopRouting()
       self?.finish(nil)
     })
@@ -758,23 +763,26 @@ final class DirtRoamPlanner: UIView {
   private func save() {
     guard draft.canSave, dragging == nil else { return }
     let count = names.count
-    let points = count == 1 ? "1 waypoint" : "\(count) waypoints"
-    let kind = draft.closed ? "Circuito" : "Ruta"
-    let alert = UIAlertController(title: "Guardar en Mis rutas", message: "\(kind) · \(draft.count) puntos · \(points)", preferredStyle: .alert)
+    let points = count == 1 ? DRL("dirtroam_r_waypoint_one") : DRL("dirtroam_r_waypoint_count", String(count))
+    let kind = draft.closed ? DRL("dirtroam_r_loop") : DRL("dirtroam_r_route")
+    let summary = DRL("dirtroam_r_draft_summary", kind, String(draft.count), points)
+    let alert = UIAlertController(title: DRL("dirtroam_r_save_to_routes"), message: summary, preferredStyle: .alert)
     alert.addTextField { field in
-      field.placeholder = "Nombre de la ruta"
+      field.placeholder = DRL("dirtroam_r_route_name")
       field.autocapitalizationType = .sentences
     }
-    alert.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
-    alert.addAction(UIAlertAction(title: "Guardar", style: .default) { [weak self, weak alert] _ in
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_r_cancel"), style: .cancel))
+    alert.addAction(UIAlertAction(title: DRL("dirtroam_r_save"), style: .default) { [weak self, weak alert] _ in
       guard let self, let owner else { return }
       let text = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-      let title = text.isEmpty ? "Ruta del " + DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .short) : text
+      let title = text.isEmpty
+        ? DRL("dirtroam_r_default_route_name", DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .short))
+        : text
       let manager = BookmarksManager.shared()
       guard manager.areBookmarksLoaded(),
             let id = owner.saveDirtRoute(title, points: samples, waypoints: names)?.uint64Value,
             manager.hasTrack(id) else {
-        Toast.show(withText: "No se pudo guardar. Tu trazo sigue en el mapa.")
+        Toast.show(withText: DRL("dirtroam_r_save_failed"))
         return
       }
       finish(manager.track(withId: id))

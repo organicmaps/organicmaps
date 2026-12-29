@@ -2,13 +2,20 @@ import UIKit
 import CoreLocation
 import SafariServices
 
+/// Twine supplies English as the fallback for untranslated locales. Use the user's
+/// region for numeric substitutions, independently of the selected app language.
+func DRL(_ key: String, _ arguments: CVarArg...) -> String {
+  let format = Bundle.main.localizedString(forKey: key, value: nil, table: nil)
+  return arguments.isEmpty ? format : String(format: format, locale: Locale.current, arguments: arguments)
+}
+
 extension DirtRoamPoint {
   private static let compactBadges = NSCache<UIImage, UIImage>()
 
   /// A pin is a saved observation. Keep its date in callouts and VoiceOver, off the moving map.
   var mapReportDescription: String? {
     guard let observedDepthText else { return trailSummary }
-    return [difficulty?.title, "Profundidad reportada: " + observedDepthText].compactMap { $0 }.joined(separator: " · ")
+    return [difficulty?.title, DRL("dirtroam_m_reported_depth", observedDepthText)].compactMap { $0 }.joined(separator: " · ")
   }
 
   /// Keep colored pins distinct from both the charcoal HUD and light menu backgrounds.
@@ -311,7 +318,7 @@ final class DirtRoamMap: UIView, BookmarksObserver {
   private func startPlanner(_ map: MapViewController, start: DirtRoamPlanner.Start? = nil) {
     guard planner == nil, map.navigationController?.topViewController === map else { return }
     guard !MWMRouter.isRoutingActive(), !recorder.isActive() || start?.measuring == true else {
-      Toast.show(withText: "Termina la navegación o la grabación antes de crear una ruta.")
+      Toast.show(withText: DRL("dirtroam_m_end_guidance"))
       return
     }
     let editor = DirtRoamPlanner(owner: map, start: start) { [weak self, weak map] saved in
@@ -386,22 +393,22 @@ final class DirtRoamMap: UIView, BookmarksObserver {
     marker.isUserInteractionEnabled = false
     marker.isHidden = true
     addSubview(marker)
-    style(altitude, nil, "Altitud GPS", "altitude")
-    style(layers, nil, "Capas", "layers")
-    style(north, nil, "Fijar norte", "north")
-    style(levels, nil, "Inclinación", "levels")
-    style(centerMap, nil, "Centrar en mi ubicación", "center")
+    style(altitude, nil, DRL("dirtroam_p_gps_altitude"), "altitude")
+    style(layers, nil, DRL("dirtroam_p_layers"), "layers")
+    style(north, nil, DRL("dirtroam_m_north"), "north")
+    style(levels, nil, DRL("dirtroam_p_inclination"), "levels")
+    style(centerMap, nil, DRL("dirtroam_m_center"), "center")
     layers.setImage(DirtRoamMapIcons.layers, for: .normal)
     levels.setImage(DirtRoamMapIcons.inclination, for: .normal)
     centerMap.setImage(DirtRoamMapIcons.recenter, for: .normal)
     for button in [layers, levels, north, centerMap] { button.tintColor = TrailStyle.pageInk }
     north.addSubview(compass)
-    style(mark, nil, "Marcar punto", "mark", orange: true)
+    style(mark, nil, DRL("dirtroam_w_mark"), "mark", orange: true)
     let markInk = UIColor(red: 0.055, green: 0.153, blue: 0.137, alpha: 1)
     var pinStyle = UIButton.Configuration.plain()
     pinStyle.image = TrailStyle.markOutline
     pinStyle.baseForegroundColor = markInk
-    pinStyle.attributedTitle = AttributedString("Marcar", attributes: AttributeContainer().font(
+    pinStyle.attributedTitle = AttributedString(DRL("dirtroam_mark"), attributes: AttributeContainer().font(
       .systemFont(ofSize: 16, weight: .bold)))
     pinStyle.contentInsets = .init(top: 0, leading: 8, bottom: 0, trailing: 10)
     pinStyle.imagePadding = 9
@@ -417,7 +424,7 @@ final class DirtRoamMap: UIView, BookmarksObserver {
     previewCaption.styleName = TrailStyle.native
     previewCaption.font = .systemFont(ofSize: 10, weight: .semibold)
     previewCaption.textColor = TrailStyle.pageInk.withAlphaComponent(0.78)
-    previewCaption.text = "Vista previa"
+    previewCaption.text = DRL("dirtroam_r_preview")
     previewCaption.isHidden = true
     altitude.addSubview(previewCaption)
     summit.contentMode = .scaleAspectFit
@@ -432,7 +439,7 @@ final class DirtRoamMap: UIView, BookmarksObserver {
       owner.controlsView.addSubview(restoreControls)
       var restore = UIButton.Configuration.tinted()
       restore.image = UIImage(systemName: "arrow.down.right.and.arrow.up.left")
-      restore.title = "Mostrar controles"
+      restore.title = DRL("dirtroam_m_show_controls")
       restore.imagePadding = 8
       restore.baseForegroundColor = TrailStyle.ink
       restore.background.backgroundColor = TrailStyle.surface
@@ -454,7 +461,7 @@ final class DirtRoamMap: UIView, BookmarksObserver {
       attribution.backgroundColor = TrailStyle.surface.withAlphaComponent(0.92)
       attribution.layer.cornerCurve = .continuous
       attribution.layer.cornerRadius = 7
-      attribution.accessibilityLabel = "Créditos de OpenStreetMap"
+      attribution.accessibilityLabel = DRL("dirtroam_m_osm_credit")
       attribution.accessibilityTraits = .link
       attribution.titleLabel?.textAlignment = .center
       attribution.titleLabel?.adjustsFontSizeToFitWidth = true
@@ -475,13 +482,13 @@ final class DirtRoamMap: UIView, BookmarksObserver {
     detail.minimumScaleFactor = 0.8
     card.addSubview(title)
     card.addSubview(detail)
-    style(overview, "chevron.right", "Ficha de ruta", "detail", in: card, clear: true)
+    style(overview, "chevron.right", DRL("dirtroam_r_details"), "detail", in: card, clear: true)
     overview.contentHorizontalAlignment = .right
-    style(closePreview, "xmark", "Quitar ruta del mapa", "closePreview", in: card, clear: true)
+    style(closePreview, "xmark", DRL("dirtroam_m_remove_preview"), "closePreview", in: card, clear: true)
     closePreview.backgroundColor = TrailStyle.ink.withAlphaComponent(0.08)
     closePreview.layer.cornerRadius = 22
     closePreview.isHidden = true
-    style(routeButton, "location.fill", "Iniciar ruta", "start", in: card, orange: true)
+    style(routeButton, "location.fill", DRL("dirtroam_r_start_route"), "start", in: card, orange: true)
     stepDistance.styleName = TrailStyle.native
     stepDistance.font = .monospacedDigitSystemFont(ofSize: 17, weight: .bold)
     stepDistance.textAlignment = .right
@@ -490,16 +497,16 @@ final class DirtRoamMap: UIView, BookmarksObserver {
     stepDistance.minimumScaleFactor = 0.7
     stepDistance.isHidden = true
     card.addSubview(stepDistance)
-    style(backToMap, nil, "Mapa", "overview", in: card, clear: true)
+    style(backToMap, nil, DRL("dirtroam_p_map"), "overview", in: card, clear: true)
     backToMap.backgroundColor = TrailStyle.pageIcon.withAlphaComponent(0.09)
     backToMap.layer.cornerRadius = 16
     backToMap.layer.cornerCurve = .continuous
     backToMap.setTitleColor(TrailStyle.pageInk, for: .normal)
     backToMap.tintColor = TrailStyle.pageInk
     backToMap.setImage(DirtRoamMapIcons.map, for: .normal)
-    backToMap.setTitle("  Mapa", for: .normal)
-    backToMap.accessibilityHint = "Ver toda la ruta y los controles para iniciar la navegación."
-    style(advance, nil, "Avanzar", "advance", in: card, orange: true)
+    backToMap.setTitle("  " + DRL("dirtroam_p_map"), for: .normal)
+    backToMap.accessibilityHint = DRL("dirtroam_m_overview_hint")
+    style(advance, nil, DRL("dirtroam_m_advance"), "advance", in: card, orange: true)
     for button in [backToMap, advance] {
       button.isHidden = true
       button.titleLabel?.adjustsFontSizeToFitWidth = true
@@ -534,7 +541,7 @@ final class DirtRoamMap: UIView, BookmarksObserver {
     let topo = onlineMapActive && UserDefaults.standard.bool(forKey: "DirtRoam.onlineTopo")
     guard topo != topoCredit else { return }
     topoCredit = topo
-    attribution.accessibilityLabel = topo ? "Créditos de OpenTopoMap, SRTM y OpenStreetMap" : "Créditos de OpenStreetMap"
+    attribution.accessibilityLabel = topo ? DRL("dirtroam_m_topo_credit") : DRL("dirtroam_m_osm_credit")
     setNeedsLayout()
   }
 
@@ -722,16 +729,16 @@ final class DirtRoamMap: UIView, BookmarksObserver {
     guard visible else { return }
     let following = owner.currentPositionMode == .follow || owner.currentPositionMode == .followAndRotate
     centerMap.tintColor = following ? TrailStyle.orange : TrailStyle.pageInk
-    north.accessibilityLabel = canClosePreview || !Self.northUp ? "Fijar norte" : "Seguir el rumbo"
+    north.accessibilityLabel = canClosePreview || !Self.northUp ? DRL("dirtroam_m_north") : DRL("dirtroam_m_follow")
     if showsRouteSteps, canClosePreview, !collapsed, steps != nil { return }
     let fix = PhoneAltitude.current()
-    let unavailable = LocationManager.isLocationProhibited() ? "Sin permiso" :
-      (CarPlayLocation.reliableFix(LocationManager.lastLocation()) == nil ? "Buscando GPS" : "Sin altitud")
+    let unavailable = LocationManager.isLocationProhibited() ? DRL("dirtroam_m_denied") :
+      (CarPlayLocation.reliableFix(LocationManager.lastLocation()) == nil ? DRL("dirtroam_m_search_gps") : DRL("dirtroam_m_no_altitude"))
     var height = fix.map { AltitudeFormatter.altitudeString(fromMeters: $0.meters) } ?? unavailable
     #if targetEnvironment(simulator)
-    if fix != nil { height += " · Sim." }
+    if fix != nil { height += " · " + DRL("dirtroam_m_sim") }
     #endif
-    let age = fix?.age.map { "hace \($0) s" }
+    let age = fix?.age.map { DRL("dirtroam_m_seconds_ago", $0) }
     let active = recorder.isActive()
     let info = active ? recorder.trackRecordingInfo : stats
     let climb = info.flatMap { $0.hasElevationInfo ? $0.ascent : nil }
@@ -740,18 +747,20 @@ final class DirtRoamMap: UIView, BookmarksObserver {
       elevationText.text = label
       setNeedsLayout()
     }
-    altitude.accessibilityValue = age.map { "Última lectura, " + height + ", " + $0 } ?? (height + (climb.map { ", ascenso " + $0 } ?? ""))
+    altitude.accessibilityValue = age.map { DRL("dirtroam_m_last", height, $0) }
+      ?? climb.map { DRL("dirtroam_m_altitude_ascent", height, $0) } ?? height
     let hideCard = !active && track == nil
     if card.isHidden != hideCard { card.isHidden = hideCard; setNeedsLayout() }
     let hideClose = !canClosePreview
     if closePreview.isHidden != hideClose { closePreview.isHidden = hideClose; setNeedsLayout() }
-    title.text = active ? (recorder.isPaused ? "Grabación en pausa" : "Grabando recorrido") : (track?.trackName.isEmpty == false ? track?.trackName : "Mi ruta")
-    let distance = info?.distance ?? track.map { String(format: "%.1f km", Double($0.trackLengthMeters) / 1000) } ?? ""
+    title.text = active ? (recorder.isPaused ? DRL("dirtroam_r_paused") : DRL("dirtroam_m_recording_track")) : (track?.trackName.isEmpty == false ? track?.trackName : DRL("dirtroam_m_my_route"))
+    let distance = info?.distance ?? track.map { String(format: "%.1f km", locale: Locale.current, Double($0.trackLengthMeters) / 1000) } ?? ""
     detail.text = active ? distance + " · " + recorder.elapsedText :
       distance + pointSummary
     overview.accessibilityLabel = [title.text, detail.text].compactMap { $0 }.joined(separator: ", ")
-    routeButton.setTitle(active ? "  Ver grabación" : "  Iniciar ruta", for: .normal)
-    routeButton.accessibilityLabel = active ? "Ver grabación" : "Iniciar ruta"
+    let action = active ? DRL("dirtroam_m_view_recording") : DRL("dirtroam_r_start_route")
+    routeButton.setTitle("  " + action, for: .normal)
+    routeButton.accessibilityLabel = action
   }
 
   func onBookmarksLoadFinished() { onBookmarksChanged() }
@@ -852,8 +861,8 @@ final class DirtRoamMap: UIView, BookmarksObserver {
       let group = manager.category(forTrackId: track.trackId)
       let count = group.bookmarksCount
       if count > 0 {
-        pointSummary = count == 1 ? " · 1 waypoint" : " · \(count) waypoints"
-        if group.trackCount > 1 { pointSummary += " en la colección" }
+        let points = count == 1 ? DRL("dirtroam_m_one_waypoint") : DRL("dirtroam_m_waypoints", count)
+        pointSummary = " · " + (group.trackCount > 1 ? DRL("dirtroam_m_collection", points) : points)
         if group.isVisible {
           let primary = Set(group.bookmarks.map(\.bookmarkId))
           positions = positions.filter { primary.contains($0.id) } + positions.filter { !primary.contains($0.id) }
@@ -1011,7 +1020,7 @@ final class DirtRoamMap: UIView, BookmarksObserver {
       }
       accessibilityLabel = pin.name == pin.kindName ? pin.name : pin.kindName + ", " + pin.name
       accessibilityValue = pin.mapReportDescription
-      accessibilityHint = "Abre los detalles del punto."
+      accessibilityHint = DRL("dirtroam_m_open_point")
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -1090,7 +1099,7 @@ final class DirtRoamMap: UIView, BookmarksObserver {
         guard CLLocationCoordinate2DIsValid(point.coordinate) else { return nil }
         return CLLocation(latitude: point.coordinate.latitude, longitude: point.coordinate.longitude)
       }
-      guard !locations.isEmpty else { Toast.show(withText: "No hay puntos visibles."); return }
+      guard !locations.isEmpty else { Toast.show(withText: DRL("dirtroam_m_no_visible")); return }
       if owner.controlsManager.hidden { owner.controlsManager.hidden = false }
       refresh()
       owner.fitDirtRoamPoints(locations)
@@ -1127,15 +1136,15 @@ final class DirtRoamMap: UIView, BookmarksObserver {
       if recorder.isActive() { DirtRoamRecorder.presentCard(from: owner); return }
       guard let track, BookmarksManager.shared().hasTrack(track.trackId) else { onBookmarksChanged(); return }
       if command == "detail" { open(DirtRoamRoutes(track: track)); return }
-      let choices = UIAlertController(title: track.trackName, message: "Elige el sentido de la ruta.", preferredStyle: .actionSheet)
-      for (reverse, name) in [(false, "Desde el inicio"), (true, "En sentido inverso")] {
+      let choices = UIAlertController(title: track.trackName, message: DRL("dirtroam_m_choose_direction"), preferredStyle: .actionSheet)
+      for (reverse, name) in [(false, DRL("dirtroam_r_from_start")), (true, DRL("dirtroam_m_reverse"))] {
         choices.addAction(UIAlertAction(title: name, style: .default) { [weak self] _ in
           guard let self else { return }
           if MWMRouter.navigateVehicleTrack(track.trackId, reverse: reverse) == .ok { self.refresh() }
-          else { Toast.show(withText: "No se pudo preparar la ruta. Revisa el trazo y la navegación activa.") }
+          else { Toast.show(withText: DRL("dirtroam_m_prepare_failed")) }
         })
       }
-      choices.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
+      choices.addAction(UIAlertAction(title: DRL("dirtroam_r_cancel"), style: .cancel))
       choices.popoverPresentationController?.sourceView = routeButton
       owner.present(choices, animated: true)
     default: break
@@ -1199,8 +1208,8 @@ private extension DirtRoamMap {
       routeButton.isHidden = present
       title.adjustsFontSizeToFitWidth = present
       title.minimumScaleFactor = 0.77
-      altitude.accessibilityLabel = present ? "Altitud de la vista previa" : "Altitud GPS"
-      overview.accessibilityHint = present ? "Abrir ficha e iniciar ruta" : nil
+      altitude.accessibilityLabel = present ? DRL("dirtroam_m_preview_altitude") : DRL("dirtroam_p_gps_altitude")
+      overview.accessibilityHint = present ? DRL("dirtroam_m_open_route") : nil
       setNeedsLayout()
     }
     guard present else {
@@ -1227,7 +1236,7 @@ private extension DirtRoamMap {
     guard let steps, showsRouteSteps else { return }
     let next = steps.next(after: previewMeters)
     let sample = steps.sample(at: previewMeters)
-    let altitudeLabel = sample.altitude.map { AltitudeFormatter.altitudeString(fromMeters: $0) } ?? "Sin altitud"
+    let altitudeLabel = sample.altitude.map { AltitudeFormatter.altitudeString(fromMeters: $0) } ?? DRL("dirtroam_m_no_altitude")
     let climb = stats.flatMap { $0.hasElevationInfo ? "   ↗ " + $0.ascent : nil } ?? ""
     let label = altitudeLabel + climb
     if elevationText.text != label {
@@ -1236,24 +1245,24 @@ private extension DirtRoamMap {
       setNeedsLayout()
     }
     if let next {
-      detail.text = next.pointID == nil ? "Destino" : "Próximo waypoint"
+      detail.text = next.pointID == nil ? DRL("dirtroam_r_destination") : DRL("dirtroam_m_next")
       title.text = next.name
       stepDistance.text = DistanceFormatter.distanceString(fromMeters: max(0, next.meters - previewMeters))
     } else {
-      detail.text = "Fin de la vista previa"
-      title.text = track?.trackName.isEmpty == false ? track?.trackName : "Fin de ruta"
+      detail.text = DRL("dirtroam_m_preview_end")
+      title.text = track?.trackName.isEmpty == false ? track?.trackName : DRL("dirtroam_m_route_end")
       stepDistance.text = DistanceFormatter.distanceString(fromMeters: steps.length)
     }
     overview.accessibilityLabel = [detail.text, title.text, stepDistance.text].compactMap { $0 }.joined(separator: ", ")
-    let action = playback != nil ? "Pausa" : (next == nil ? "Reiniciar" : "Avanzar")
+    let action = playback != nil ? DRL("dirtroam_m_pause") : (next == nil ? DRL("dirtroam_m_restart") : DRL("dirtroam_m_advance"))
     if advance.accessibilityLabel != action || advance.currentTitle == nil {
       let image = playback != nil ? DirtRoamMapIcons.pause :
         (next == nil ? UIImage(systemName: "arrow.counterclockwise") : DirtRoamMapIcons.play)
       advance.setImage(image, for: .normal)
       advance.setTitle("  " + action, for: .normal)
       advance.accessibilityLabel = action
-      advance.accessibilityHint = playback != nil ? "Detiene la vista previa aquí." :
-        (next == nil ? "Vuelve al inicio del trazo." : "Reproduce el trazo hasta el siguiente punto de la vista previa.")
+      advance.accessibilityHint = playback != nil ? DRL("dirtroam_m_pause_hint") :
+        (next == nil ? DRL("dirtroam_m_restart_hint") : DRL("dirtroam_m_advance_hint"))
     }
   }
 

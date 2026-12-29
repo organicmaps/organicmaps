@@ -87,8 +87,8 @@ final class DirtRoamMotion: DirtRoamPage {
   private let motion = CMMotionManager()
   private let pitch = InclinationDial(rear: false)
   private let roll = InclinationDial(rear: true)
-  private let position = UISegmentedControl(items: ["En el tablero", "En plano"])
-  private let edge = UISegmentedControl(items: ["Arriba", "Izq.", "Der.", "Abajo"])
+  private let position = UISegmentedControl(items: [DRL("dirtroam_p_dashboard"), DRL("dirtroam_p_flat")])
+  private let edge = UISegmentedControl(items: [DRL("dirtroam_p_top"), DRL("dirtroam_p_left"), DRL("dirtroam_p_right"), DRL("dirtroam_p_bottom")])
   private let status = UILabel()
   private let directions = UILabel()
   private let calibrate = UIButton(type: .system)
@@ -101,11 +101,11 @@ final class DirtRoamMotion: DirtRoamPage {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    title = "Inclinación"
+    title = DRL("dirtroam_p_inclination")
     view.styleName = TrailStyle.native
     if let saved = UserDefaults.standard.dictionary(forKey: referenceKey),
        saved["flat"] as? Bool == mount.flat, saved["edge"] as? Int == mount.topEdge,
-       saved["vehicle"] as? String == TrailStyle.vehicle,
+       saved["vehicle"] as? String == DirtRoamVehicles.vehicleStorageName,
        let v = saved["up"] as? [Double], v.count == 3 {
       mount.zero = DirtRoamMount.normalizedUp(SIMD3(v[0], v[1], v[2]))
     }
@@ -160,10 +160,10 @@ final class DirtRoamMotion: DirtRoamPage {
     calibrate.configuration = config
     calibrate.heightAnchor.constraint(greaterThanOrEqualToConstant: 50).isActive = true
     calibrate.addTarget(self, action: #selector(setZero), for: .touchUpInside)
-    calibrate.accessibilityHint = "Con el vehículo detenido, usa la posición actual del iPhone como cero."
+    calibrate.accessibilityHint = DRL("dirtroam_p_zero_hint")
     reset.styleName = TrailStyle.native
-    reset.setTitle("Restablecer", for: .normal)
-    reset.accessibilityLabel = "Borrar el cero guardado"
+    reset.setTitle(DRL("dirtroam_p_reset"), for: .normal)
+    reset.accessibilityLabel = DRL("dirtroam_p_erase_zero")
     reset.tintColor = MotionPalette.ink
     reset.addTarget(self, action: #selector(clearZero), for: .touchUpInside)
     let actions = UIStackView(arrangedSubviews: [calibrate, reset])
@@ -181,14 +181,14 @@ final class DirtRoamMotion: DirtRoamPage {
     gauges.layer.cornerCurve = .continuous
     gauges.clipsToBounds = true
     stack.addArrangedSubview(gauges)
-    label("Buscando el sensor del iPhone…", style: .footnote, into: status)
+    label(DRL("dirtroam_p_sensor_loading"), style: .footnote, into: status)
     status.textAlignment = .center
     stack.addArrangedSubview(actions)
     label(TrailStyle.vehicle, style: .headline)
-    label("Con el vehículo detenido, fija el cero incluso en una pendiente. Los grados indican el cambio desde esa posición, no la pendiente real.", style: .footnote)
-    label("Montaje del iPhone", style: .headline)
-    position.accessibilityLabel = "Montaje del iPhone"
-    edge.accessibilityLabel = "Posición del borde superior del iPhone"
+    label(DRL("dirtroam_p_relative_info"), style: .footnote)
+    label(DRL("dirtroam_p_mount"), style: .headline)
+    position.accessibilityLabel = DRL("dirtroam_p_mount")
+    edge.accessibilityLabel = DRL("dirtroam_p_edge")
     position.selectedSegmentIndex = mount.flat ? 1 : 0
     edge.selectedSegmentIndex = mount.topEdge
     for control in [position, edge] {
@@ -200,8 +200,8 @@ final class DirtRoamMotion: DirtRoamPage {
       control.setTitleTextAttributes([.foregroundColor: MotionPalette.graphite], for: .selected)
       stack.addArrangedSubview(control)
     }
-    label("Alinea el iPhone con el vehículo. Si mueves el soporte, vuelve a fijar el cero.", style: .footnote)
-    label("Los ángulos son estimaciones del iPhone. Una lectura positiva indica frente arriba o lado derecho abajo. No indican límites seguros de conducción.",
+    label(DRL("dirtroam_p_align"), style: .footnote)
+    label(DRL("dirtroam_p_angles_warning"),
           style: .footnote)
     refreshInstructions()
     let center = NotificationCenter.default
@@ -224,7 +224,7 @@ final class DirtRoamMotion: DirtRoamPage {
     guard timer == nil, viewIfLoaded?.window != nil,
           UIApplication.shared.applicationState == .active else { return }
     guard motion.isDeviceMotionAvailable else {
-      unavailable("Este dispositivo no ofrece datos de movimiento.")
+      unavailable(DRL("dirtroam_p_motion_missing"))
       return
     }
     motion.deviceMotionUpdateInterval = 1 / 20
@@ -238,7 +238,7 @@ final class DirtRoamMotion: DirtRoamPage {
     timer?.invalidate()
     timer = nil
     motion.stopDeviceMotionUpdates()
-    unavailable("Lectura en pausa")
+    unavailable(DRL("dirtroam_p_paused"))
   }
 
   private func unavailable(_ reason: String) {
@@ -259,18 +259,18 @@ final class DirtRoamMotion: DirtRoamPage {
   }
 
   private func refreshInstructions() {
-    edge.setTitle(mount.flat ? "Frente" : "Arriba", forSegmentAt: 0)
-    edge.setTitle(mount.flat ? "Atrás" : "Abajo", forSegmentAt: 3)
-    directions.text = mount.flat ? "Con la pantalla hacia arriba, ¿hacia dónde apunta el borde superior?"
-                                 : "Con la pantalla hacia ti, ¿dónde queda el borde superior?"
+    edge.setTitle(mount.flat ? DRL("dirtroam_p_front") : DRL("dirtroam_p_top"), forSegmentAt: 0)
+    edge.setTitle(mount.flat ? DRL("dirtroam_p_back") : DRL("dirtroam_p_bottom"), forSegmentAt: 3)
+    directions.text = mount.flat ? DRL("dirtroam_p_edge_flat")
+                                 : DRL("dirtroam_p_edge_upright")
     updateActions()
     calibrate.isEnabled = false
   }
 
   private func updateActions() {
     reset.isHidden = mount.zero == nil
-    calibrate.configuration?.title = capture != nil ? "Cancelar calibración"
-      : (mount.zero == nil ? "Fijar cero aquí" : "Volver a fijar cero")
+    calibrate.configuration?.title = capture != nil ? DRL("dirtroam_p_cancel_zero")
+      : (mount.zero == nil ? DRL("dirtroam_p_set_zero") : DRL("dirtroam_p_reset_zero"))
   }
 
   @objc private func clearZero() {
@@ -291,12 +291,12 @@ final class DirtRoamMotion: DirtRoamPage {
     guard motion.isDeviceMotionAvailable else { return }
     let now = ProcessInfo.processInfo.systemUptime
     guard let sample = motion.deviceMotion, (0 ..< 1).contains(now - sample.timestamp) else {
-      unavailable("Sin lectura reciente del iPhone")
+      unavailable(DRL("dirtroam_p_stale_motion"))
       return
     }
     let g = sample.gravity
     guard let up = DirtRoamMount.normalizedUp(SIMD3(-g.x, -g.y, -g.z)) else {
-      unavailable("Sin lectura válida del iPhone")
+      unavailable(DRL("dirtroam_p_invalid_motion"))
       return
     }
     // An arbitrary mounting angle can prevent an uncalibrated reading, never calibration.
@@ -307,34 +307,34 @@ final class DirtRoamMotion: DirtRoamPage {
       if now - start > 8 {
         capture = nil
         updateActions()
-        UIAccessibility.post(notification: .announcement, argument: "No se pudo fijar el cero. Mantén el iPhone quieto.")
+        UIAccessibility.post(notification: .announcement, argument: DRL("dirtroam_p_zero_failed"))
       } else if let zero = capture?.sample(up: up, acceleration: simd_length(SIMD3(acc.x, acc.y, acc.z)),
                                             rotation: simd_length(SIMD3(rate.x, rate.y, rate.z)), at: sample.timestamp) {
         mount.zero = zero
-        UserDefaults.standard.set(["flat": mount.flat, "edge": mount.topEdge, "vehicle": TrailStyle.vehicle,
+        UserDefaults.standard.set(["flat": mount.flat, "edge": mount.topEdge, "vehicle": DirtRoamVehicles.vehicleStorageName,
                                    "up": [zero.x, zero.y, zero.z]] as [String: Any], forKey: referenceKey)
         capture = nil
         updateActions()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-        UIAccessibility.post(notification: .announcement, argument: "Cero relativo guardado")
+        UIAccessibility.post(notification: .announcement, argument: DRL("dirtroam_p_zero_saved"))
       }
     }
     let values = mount.angles(up: up)
     pitch.show(values?.pitch)
     roll.show(values?.roll)
     if capture != nil {
-      status.text = "Mantén el iPhone quieto…"
+      status.text = DRL("dirtroam_p_still")
     } else if values == nil {
-      status.text = mount.zero == nil ? "Detente y fija el cero en esta posición." : "Fuera del rango de lectura"
+      status.text = mount.zero == nil ? DRL("dirtroam_p_stop_zero") : DRL("dirtroam_p_out_of_range")
     } else {
-      status.text = mount.zero == nil ? "Sin calibrar · Detente antes de fijar el cero" : "Ángulos relativos al cero guardado"
+      status.text = mount.zero == nil ? DRL("dirtroam_p_uncalibrated") : DRL("dirtroam_p_angle_relative")
     }
   }
 }
 
 private final class InclinationDial: UIView {
   private let rear: Bool
-  private let vehicle = TrailStyle.vehicle
+  private let vehicle = DirtRoamVehicles.vehicleStorageName
   private let value = UILabel()
   private var angle: Double?
   private let dial = UIView()
@@ -351,7 +351,7 @@ private final class InclinationDial: UIView {
     let name = UILabel()
     name.styleName = TrailStyle.native
     value.styleName = TrailStyle.native
-    name.text = rear ? "Balanceo" : "Cabeceo"
+    name.text = rear ? DRL("dirtroam_p_roll") : DRL("dirtroam_p_pitch")
     name.font = .preferredFont(forTextStyle: .subheadline)
     name.textColor = MotionPalette.ink
     name.adjustsFontForContentSizeCategory = true
@@ -387,8 +387,8 @@ private final class InclinationDial: UIView {
     let rounded = degrees.map { ($0 * 10).rounded() / 10 }
     guard value.text == nil || rounded != angle else { return }
     angle = rounded
-    value.text = rounded.map { $0 == 0 ? "0.0°" : String(format: "%+.1f°", $0) } ?? "—"
-    accessibilityValue = rounded == nil ? "Sin lectura" : value.text
+    value.text = rounded.map { String(format: $0 == 0 ? "%.1f°" : "%+.1f°", locale: Locale.current, $0 == 0 ? 0.0 : $0) } ?? "—"
+    accessibilityValue = rounded == nil ? DRL("dirtroam_p_no_reading") : value.text
     setNeedsDisplay()
   }
 

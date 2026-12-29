@@ -82,7 +82,7 @@ final class DirtRoamSettings: DirtRoamPage {
     super.viewDidLoad()
     view.styleName = TrailStyle.native
     view.backgroundColor = TrailStyle.bg
-    navigationItem.configureDirtRoamRoot(title: "Ajustes")
+    navigationItem.configureDirtRoamRoot(title: DRL("dirtroam_w_settings"))
     let settings = DirtRoamPanels(.settings)
     addChild(settings)
     let list = settings.view!

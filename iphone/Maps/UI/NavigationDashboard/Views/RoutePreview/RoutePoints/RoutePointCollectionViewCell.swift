@@ -238,7 +238,7 @@ final class RoutePointCollectionViewCell: UICollectionViewCell {
     let role: String
     let icon: String
     if index == 0 {
-      role = NSLocalizedString("dirtroam_route_origin", value: "Origen", comment: "")
+      role = DRL("dirtroam_m_route_origin")
       icon = "location.fill"
     } else if index == points.count - 1 {
       role = L("choose_destination")
@@ -247,16 +247,16 @@ final class RoutePointCollectionViewCell: UICollectionViewCell {
       role = L("dirtroam_track")
       icon = "map.fill"
     } else {
-      role = NSLocalizedString("dirtroam_route_stop", value: "Parada", comment: "") + " " + String(index)
+      role = DRL("dirtroam_m_route_stop") + " " + String(index)
       icon = "mappin"
     }
     logoImageView.image = UIImage(systemName: icon, withConfiguration: symbol)
     logoImageView.tintColor = index == points.count - 1 ? TrailStyle.orange : TrailStyle.ink
     let name: String
     if editable && points[index] == nil {
-      name = NSLocalizedString("dirtroam_choose_location", value: "Elegir ubicación", comment: "")
+      name = DRL("dirtroam_m_choose_location")
     } else if index == 0 && (!editable || points[index]?.isMyPosition == true) {
-      name = NSLocalizedString("dirtroam_my_location", value: "Mi ubicación", comment: "")
+      name = DRL("dirtroam_m_my_location")
     } else {
       name = points.title(for: index)
     }

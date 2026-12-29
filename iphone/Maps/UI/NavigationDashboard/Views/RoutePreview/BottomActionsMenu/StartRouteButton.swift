@@ -104,7 +104,7 @@ final class StartRouteButton: UIView {
       button.setTitleColor(driving ? TrailStyle.ink : .whitePrimaryText, for: .disabled)
     }
     let oldState = changesStyle ? State.disabled : state
-    let title = driving ? NSLocalizedString("dirtroam_start_route", value: "Iniciar ruta", comment: "")
+    let title = driving ? DRL("dirtroam_r_start_route")
       : Constants.buttonTitle
     switch (oldState, newState) {
     case (.loading, .loading(let progress)): // progress update
@@ -123,7 +123,7 @@ final class StartRouteButton: UIView {
                             self.setLoadingProgress(0, animated: false)
                             self.button.isEnabled = true
                           case .loading(let progress):
-                            let loading = NSLocalizedString("dirtroam_build_route", value: "Calculando ruta…", comment: "")
+                            let loading = DRL("dirtroam_m_build_route")
                             self.button.setTitle(driving ? loading : title, for: .normal)
                             self.backgroundView.backgroundColor = driving ? TrailStyle.bg : .pressBackground
                             self.progressView.backgroundColor = driving ? TrailStyle.orange.withAlphaComponent(0.4)

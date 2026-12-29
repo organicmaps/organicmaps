@@ -78,12 +78,12 @@ final class DirtRoamPreview: DirtRoamPage {
     speed.tintColor = TrailStyle.paper
     speed.layer.cornerRadius = 15
     speed.titleLabel?.font = .systemFont(ofSize: 16, weight: .bold)
-    speed.accessibilityLabel = "Velocidad de reproducción"
+    speed.accessibilityLabel = DRL("dirtroam_r_playback_speed")
     speed.showsMenuAsPrimaryAction = true
     updateSpeed()
     slider.minimumTrackTintColor = TrailStyle.orange
     slider.maximumTrackTintColor = .darkGray
-    slider.accessibilityLabel = "Avance del recorrido"
+    slider.accessibilityLabel = DRL("dirtroam_r_playback_progress")
     slider.addTarget(self, action: #selector(scrub), for: .valueChanged)
     slider.addTarget(self, action: #selector(pause), for: .touchDown)
     marker.backgroundColor = .white
@@ -101,7 +101,7 @@ final class DirtRoamPreview: DirtRoamPage {
     imageryButton.addTarget(self, action: #selector(changeImagery), for: .touchUpInside)
     imageryButton.setImage(UIImage(systemName: "globe.americas.fill"), for: .normal)
     imageryButton.setImage(UIImage(systemName: "map.fill"), for: .selected)
-    imageryButton.accessibilityLabel = "Ver satélite"
+    imageryButton.accessibilityLabel = DRL("dirtroam_r_satellite")
     stopsButton.showsMenuAsPrimaryAction = true
     stopsButton.setImage(UIImage(systemName: "flag.fill"), for: .normal)
     NotificationCenter.default.addObserver(self, selector: #selector(pause), name: UIApplication.willResignActiveNotification, object: nil)
@@ -171,23 +171,23 @@ final class DirtRoamPreview: DirtRoamPage {
     let manager = BookmarksManager.shared()
     let tracks = manager.sortedUserCategories().flatMap { $0.tracks }
     guard let track = tracks.first(where: { $0.trackId == selected }) ?? tracks.first else {
-      title = "Vista previa"
-      nextName.text = "Importa un GPX en Mis rutas"
+      title = DRL("dirtroam_r_preview")
+      nextName.text = DRL("dirtroam_r_preview_import")
       [slider, play, speed, stopsButton, frameButton, imageryButton].forEach { $0.isHidden = true }
       return
     }
     let id = track.trackId
     let lines = MWMRouter.dirtRouteLines(id)
-    let name = track.trackName.isEmpty ? "Ruta sin nombre" : track.trackName
+    let name = track.trackName.isEmpty ? DRL("dirtroam_r_untitled") : track.trackName
     let chooser = tracks.map { candidate in
       UIAction(title: candidate.trackName, state: candidate.trackId == id ? .on : .off) { [weak self] _ in
         self?.load(candidate.trackId)
       }
     }
     navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "list.bullet"),
-      menu: UIMenu(title: "Cambiar ruta", children: chooser))
-    navigationItem.rightBarButtonItem?.accessibilityLabel = "Cambiar ruta"
-    title = "Vista previa · " + name
+      menu: UIMenu(title: DRL("dirtroam_r_change_route"), children: chooser))
+    navigationItem.rightBarButtonItem?.accessibilityLabel = DRL("dirtroam_r_change_route")
+    title = DRL("dirtroam_r_preview_name", name)
     currentMap?.removeFromSuperview()
     currentMap = nil
     replay = nil
@@ -205,7 +205,7 @@ final class DirtRoamPreview: DirtRoamPage {
     [nextLabel, nextName, nextReport, heightLabel, altitude, progress, source].forEach { $0.text = nil }
     guard let route = RouteReplay(lines: lines),
           let map = RouteDetailMap(lines: lines, trackID: id, name: name, replay: true) else {
-      nextName.text = "Trazo no disponible"
+      nextName.text = DRL("dirtroam_r_track_unavailable")
       return
     }
     [slider, play, speed, stopsButton, frameButton, imageryButton].forEach { $0.isHidden = false }
@@ -228,23 +228,23 @@ final class DirtRoamPreview: DirtRoamPage {
         self?.seek(to: max(0, spot.distance - 160))
       }
     }
-    let start = UIAction(title: "Inicio", image: UIImage(systemName: "location.fill")) { [weak self] _ in self?.seek(to: 0) }
-    let end = UIAction(title: "Fin", image: UIImage(systemName: "flag.checkered")) { [weak self] _ in self?.seek(to: route.length) }
+    let start = UIAction(title: DRL("dirtroam_r_start"), image: UIImage(systemName: "location.fill")) { [weak self] _ in self?.seek(to: 0) }
+    let end = UIAction(title: DRL("dirtroam_r_end"), image: UIImage(systemName: "flag.checkered")) { [weak self] _ in self?.seek(to: route.length) }
     hasReports = stops.contains { $0.point.trailSummary != nil }
-    let menuTitle = hasReports ? "Puntos y condiciones reportadas" : "Ver la llegada a cada punto"
+    let menuTitle = hasReports ? DRL("dirtroam_r_reported_conditions") : DRL("dirtroam_r_preview_arrivals")
     stopsButton.menu = UIMenu(title: menuTitle, children: [start] + jump + [end])
-    stopsButton.accessibilityLabel = "Saltar a un waypoint"
+    stopsButton.accessibilityLabel = DRL("dirtroam_r_jump_waypoint")
     if let recorded = MWMRouter.trackElevation(id), recorded.points.count > 1 {
       showProfile(recorded.points)
     } else {
-      heightLabel.text = "Buscando elevación…"
+      heightLabel.text = DRL("dirtroam_r_finding_elevation")
       terrainTask = Task { [weak self] in
         let data = try? await RouteTerrain.profile(lines)
         guard !Task.isCancelled, let self else { return }
-        guard let data else { self.heightLabel.text = "Sin perfil"; return }
+        guard let data else { self.heightLabel.text = DRL("dirtroam_r_no_profile"); return }
         self.estimated = true
         self.showProfile(data.points)
-        self.source.text = data.fromTiles ? "Terreno\nMapzen" : "Terreno\nlocal"
+        self.source.text = data.fromTiles ? DRL("dirtroam_r_mapzen_terrain") : DRL("dirtroam_r_local_terrain")
         self.update()
       }
     }
@@ -255,12 +255,12 @@ final class DirtRoamPreview: DirtRoamPage {
   private func showProfile(_ samples: [ElevationHeightPoint]) {
     guard let curve = RoutePlot.profilePath(samples: samples) else { return }
     profile = samples
-    let plot = RoutePlot(path: curve, profile: true, description: "Perfil de elevación")
+    let plot = RoutePlot(path: curve, profile: true, description: DRL("dirtroam_r_profile"))
     plot.isUserInteractionEnabled = false
     graph.addSubview(plot)
     graph.addSubview(marker)
-    heightLabel.text = estimated ? "Altitud estimada" : "Altitud del trazo"
-    source.text = "Posición\nsimulada"
+    heightLabel.text = estimated ? DRL("dirtroam_r_estimated_altitude") : DRL("dirtroam_r_track_altitude")
+    source.text = DRL("dirtroam_r_simulated_position")
     view.setNeedsLayout()
   }
 
@@ -269,7 +269,7 @@ final class DirtRoamPreview: DirtRoamPage {
   private func station(_ meters: Double) -> String {
     let formatted = distance(meters)
     guard meters >= 1000, formatted.hasSuffix("km") else { return formatted }
-    return String(format: "%.2f km", locale: Locale.current, meters / 1000)
+    return DRL("dirtroam_r_kilometers", String(format: "%.2f", locale: Locale.current, meters / 1000))
   }
 
   private func estimate(_ fraction: Double) -> Double? {
@@ -291,23 +291,24 @@ final class DirtRoamPreview: DirtRoamPage {
     let current = replay.sample(at: meters)
     currentMap?.replayPosition(current.coordinate, heading: current.heading, follow: follow, animated: animated)
     frameButton.setImage(UIImage(systemName: follow ? "arrow.up.left.and.arrow.down.right" : "location.fill"), for: .normal)
-    frameButton.accessibilityLabel = follow ? "Ver toda la ruta" : "Seguir la posición"
+    frameButton.accessibilityLabel = follow ? DRL("dirtroam_r_show_route") : DRL("dirtroam_r_follow_position")
     let stop = stops.first { $0.distance >= meters - 4 }
     let remaining = max(0, (stop?.distance ?? replay.length) - meters)
     let done = meters >= replay.length
-    nextLabel.text = done ? "Fin del recorrido" : (stop == nil ? "Llegada" : "Siguiente") + "  ·  " + distance(remaining)
+    let destination = stop == nil ? DRL("dirtroam_r_arrival") : DRL("dirtroam_r_next")
+    nextLabel.text = done ? DRL("dirtroam_r_preview_end") : destination + "  ·  " + distance(remaining)
     let point = done ? nil : stop?.point
     if nextName.text == nil || displayedStopID != point?.id {
       displayedStopID = point?.id
-      nextName.text = point?.name ?? "Destino"
+      nextName.text = point?.name ?? DRL("dirtroam_r_destination")
       nextBadge.image = point?.compactBadge
-      nextReport.text = point?.trailSummary.map { "Reporte · " + $0 }
+      nextReport.text = point?.trailSummary.map { DRL("dirtroam_r_report", $0) }
       nextReport.accessibilityLabel = point?.mapReportDescription
       view.setNeedsLayout()
     }
     let height = current.altitude ?? estimate(fraction)
     altitude.text = height.map { AltitudeFormatter.altitudeString(fromMeters: $0) } ?? "—"
-    progress.text = station(meters) + " de " + station(replay.length)
+    progress.text = DRL("dirtroam_r_progress", station(meters), station(replay.length))
     slider.value = Float(fraction)
     slider.accessibilityValue = progress.text
     marker.center.x = 16 + max(0, graph.bounds.width - 32) * CGFloat(fraction)
@@ -331,7 +332,7 @@ final class DirtRoamPreview: DirtRoamPage {
 
   @objc private func changeImagery() {
     imageryButton.isSelected.toggle()
-    imageryButton.accessibilityLabel = imageryButton.isSelected ? "Ver mapa" : "Ver satélite"
+    imageryButton.accessibilityLabel = imageryButton.isSelected ? DRL("dirtroam_r_map") : DRL("dirtroam_r_satellite")
     currentMap?.replayImagery(imageryButton.isSelected)
   }
 
@@ -342,7 +343,7 @@ final class DirtRoamPreview: DirtRoamPage {
 
   private func updateSpeed() {
     speed.setTitle("\(multiplier)×", for: .normal)
-    speed.menu = UIMenu(title: "Reproducción · 1× = 18 km/h", children: [1, 4, 10, 25].map { scale in
+    speed.menu = UIMenu(title: DRL("dirtroam_r_speed_menu"), children: [1, 4, 10, 25].map { scale in
       UIAction(title: "\(scale)×", state: scale == multiplier ? .on : .off) { [weak self] _ in
         self?.multiplier = scale
         self?.updateSpeed()
@@ -354,7 +355,7 @@ final class DirtRoamPreview: DirtRoamPage {
     timer?.invalidate()
     timer = nil
     play.setImage(UIImage(systemName: "play.fill"), for: .normal)
-    play.accessibilityLabel = "Reproducir"
+    play.accessibilityLabel = DRL("dirtroam_r_play")
   }
 
   @objc private func toggle() {
@@ -364,7 +365,7 @@ final class DirtRoamPreview: DirtRoamPage {
     follow = true
     lastTime = CACurrentMediaTime()
     play.setImage(UIImage(systemName: "pause.fill"), for: .normal)
-    play.accessibilityLabel = "Pausar"
+    play.accessibilityLabel = DRL("dirtroam_r_pause")
     update()
     timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
       guard let self else { return }

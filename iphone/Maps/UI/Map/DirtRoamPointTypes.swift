@@ -10,48 +10,48 @@ enum PointKind: String, CaseIterable {
   static let quick: [PointKind] = [.ford, .mud, .rocks, .gate, .blocked, .obstacle, .crossing, .lookout, .free]
 
   static let groups: [(title: String, kinds: [PointKind])] = [
-    ("Terreno", [.ford, .mud, .rocks, .sand, .ruts, .washout]),
-    ("Paso y obstáculos", [.climb, .descent, .narrow, .gate, .blocked, .obstacle]),
-    ("Orientación", [.crossing, .bridge, .turnaround, .start, .finish, .free]),
-    ("Apoyo al convoy", [.regroup, .recovery, .air, .fuel, .repair, .parking]),
-    ("Paradas y paisaje", [.lookout, .camp, .shelter, .water, .river, .waterfall, .summit, .worship, .signal])
+    (DRL("dirtroam_w_group_terrain"), [.ford, .mud, .rocks, .sand, .ruts, .washout]),
+    (DRL("dirtroam_w_group_obstacles"), [.climb, .descent, .narrow, .gate, .blocked, .obstacle]),
+    (DRL("dirtroam_w_group_orientation"), [.crossing, .bridge, .turnaround, .start, .finish, .free]),
+    (DRL("dirtroam_w_group_convoy"), [.regroup, .recovery, .air, .fuel, .repair, .parking]),
+    (DRL("dirtroam_w_group_stops"), [.lookout, .camp, .shelter, .water, .river, .waterfall, .summit, .worship, .signal])
   ]
 
   private var appearance: (title: String, symbol: String, tint: Int) {
     switch self {
-    case .mud: return ("Lodo", "drop.triangle.fill", 0x925022)
-    case .rocks: return ("Rocas", "mountain.2.fill", 0x5E596E)
-    case .sand: return ("Arena", "sun.max.fill", 0x98611B)
-    case .ruts: return ("Surcos", "road.lanes", 0x88502D)
-    case .climb: return ("Subida", "arrow.up.right", 0xBB4E16)
-    case .descent: return ("Bajada", "arrow.down.right", 0xBB4E16)
-    case .washout: return ("Zanja", "bolt.fill", 0xBD4420)
-    case .narrow: return ("Paso angosto", "arrow.left.and.right", 0x9B531E)
-    case .blocked: return ("Paso cerrado", "nosign", 0xBA3037)
-    case .recovery: return ("Rescate", "lifepreserver.fill", 0xB43437)
-    case .air: return ("Inflado", "gauge", 0x375DA3)
-    case .signal: return ("Señal celular", "antenna.radiowaves.left.and.right", 0x375DA3)
-    case .fuel: return ("Gasolina", "fuelpump.fill", 0x375DA3)
-    case .repair: return ("Taller", "wrench.and.screwdriver.fill", 0x375DA3)
-    case .regroup: return ("Reunión", "person.2.fill", 0x5750A2)
-    case .turnaround: return ("Retorno", "arrow.uturn.backward.circle.fill", 0x5750A2)
-    case .obstacle: return ("Obstáculo", "exclamationmark.triangle.fill", 0xAF391C)
-    case .ford: return ("Vado", "water.waves", 0x036987)
-    case .gate: return ("Portón", "rectangle.split.3x1", 0x8C5B16)
-    case .lookout: return ("Mirador", "binoculars.fill", 0x147365)
-    case .crossing: return ("Cruce", "arrow.triangle.branch", 0x9B531E)
-    case .summit: return ("Cima", "mountain.2.fill", 0x7C4728)
-    case .worship: return ("Templo", "building.columns.fill", 0x795092)
-    case .river: return ("Río", "water.waves", 0x006796)
-    case .shelter: return ("Refugio", "house.fill", 0x466935)
-    case .water: return ("Agua", "drop.fill", 0x107CB2)
-    case .camp: return ("Campamento", "tent.fill", 0x357444)
-    case .waterfall: return ("Cascada", "cloud.heavyrain.fill", 0x11639A)
-    case .bridge: return ("Puente", "road.lanes", 0x685948)
-    case .parking: return ("Estacionar", "parkingsign", 0x365B8B)
-    case .start: return ("Inicio", "location.fill", 0x276C4A)
-    case .finish: return ("Meta", "flag.fill", 0x8B3C37)
-    case .free: return ("Punto libre", "mappin.and.ellipse", 0x424958)
+    case .mud: return (DRL("dirtroam_w_kind_mud"), "drop.triangle.fill", 0x925022)
+    case .rocks: return (DRL("dirtroam_w_kind_rocks"), "mountain.2.fill", 0x5E596E)
+    case .sand: return (DRL("dirtroam_w_kind_sand"), "sun.max.fill", 0x98611B)
+    case .ruts: return (DRL("dirtroam_w_kind_ruts"), "road.lanes", 0x88502D)
+    case .climb: return (DRL("dirtroam_w_kind_climb"), "arrow.up.right", 0xBB4E16)
+    case .descent: return (DRL("dirtroam_w_kind_descent"), "arrow.down.right", 0xBB4E16)
+    case .washout: return (DRL("dirtroam_w_kind_washout"), "bolt.fill", 0xBD4420)
+    case .narrow: return (DRL("dirtroam_w_kind_narrow"), "arrow.left.and.right", 0x9B531E)
+    case .blocked: return (DRL("dirtroam_w_kind_blocked"), "nosign", 0xBA3037)
+    case .recovery: return (DRL("dirtroam_w_kind_recovery"), "lifepreserver.fill", 0xB43437)
+    case .air: return (DRL("dirtroam_w_kind_air"), "gauge", 0x375DA3)
+    case .signal: return (DRL("dirtroam_w_kind_signal"), "antenna.radiowaves.left.and.right", 0x375DA3)
+    case .fuel: return (DRL("dirtroam_w_kind_fuel"), "fuelpump.fill", 0x375DA3)
+    case .repair: return (DRL("dirtroam_w_kind_repair"), "wrench.and.screwdriver.fill", 0x375DA3)
+    case .regroup: return (DRL("dirtroam_w_kind_regroup"), "person.2.fill", 0x5750A2)
+    case .turnaround: return (DRL("dirtroam_w_kind_turnaround"), "arrow.uturn.backward.circle.fill", 0x5750A2)
+    case .obstacle: return (DRL("dirtroam_w_kind_obstacle"), "exclamationmark.triangle.fill", 0xAF391C)
+    case .ford: return (DRL("dirtroam_w_kind_ford"), "water.waves", 0x036987)
+    case .gate: return (DRL("dirtroam_w_kind_gate"), "rectangle.split.3x1", 0x8C5B16)
+    case .lookout: return (DRL("dirtroam_w_kind_lookout"), "binoculars.fill", 0x147365)
+    case .crossing: return (DRL("dirtroam_w_kind_crossing"), "arrow.triangle.branch", 0x9B531E)
+    case .summit: return (DRL("dirtroam_w_kind_summit"), "mountain.2.fill", 0x7C4728)
+    case .worship: return (DRL("dirtroam_w_kind_worship"), "building.columns.fill", 0x795092)
+    case .river: return (DRL("dirtroam_w_kind_river"), "water.waves", 0x006796)
+    case .shelter: return (DRL("dirtroam_w_kind_shelter"), "house.fill", 0x466935)
+    case .water: return (DRL("dirtroam_w_kind_water"), "drop.fill", 0x107CB2)
+    case .camp: return (DRL("dirtroam_w_kind_camp"), "tent.fill", 0x357444)
+    case .waterfall: return (DRL("dirtroam_w_kind_waterfall"), "cloud.heavyrain.fill", 0x11639A)
+    case .bridge: return (DRL("dirtroam_w_kind_bridge"), "road.lanes", 0x685948)
+    case .parking: return (DRL("dirtroam_w_kind_parking"), "parkingsign", 0x365B8B)
+    case .start: return (DRL("dirtroam_w_kind_start"), "location.fill", 0x276C4A)
+    case .finish: return (DRL("dirtroam_w_kind_finish"), "flag.fill", 0x8B3C37)
+    case .free: return (DRL("dirtroam_w_kind_free"), "mappin.and.ellipse", 0x424958)
     }
   }
 
@@ -268,7 +268,7 @@ final class TrailPointCatalog: DirtRoamPage {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    title = "Tipos de punto"
+    title = DRL("dirtroam_w_types")
     view.backgroundColor = TrailStyle.bg
     let scroll = UIScrollView()
     scroll.translatesAutoresizingMaskIntoConstraints = false

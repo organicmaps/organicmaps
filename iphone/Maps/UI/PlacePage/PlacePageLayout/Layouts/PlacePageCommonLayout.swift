@@ -207,7 +207,7 @@ extension PlacePageCommonLayout: MWMLocationObserver {
     if placePageData.isMyPosition {
       let altString = CarPlayLocation.altitude(location).map {
         "▲ " + altitudeFormatter.altitudeString(fromMeters: $0)
-      } ?? "Sin altitud"
+      } ?? DRL("dirtroam_m_no_altitude")
       if location.speed > 0, location.timestamp.timeIntervalSinceNow >= -2 {
         let speedMeasure = Measure(asSpeed: location.speed)
         let speedString = "\(LocationManager.speedSymbolFor(location.speed))\(speedMeasure.valueAsString) \(speedMeasure.unit)"

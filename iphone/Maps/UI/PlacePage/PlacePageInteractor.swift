@@ -256,7 +256,7 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
     if !LocationManager.isStarted() { LocationManager.start() }
     guard let map = MapViewController.shared() else { return }
     let destination = placePageData.locationCoordinate
-    let name = placePageData.previewData.title ?? "Punto del mapa"
+    let name = placePageData.previewData.title ?? DRL("dirtroam_m_map_point")
     func hasRecentOrigin() -> Bool {
       guard let fix = LocationManager.lastLocation() else { return false }
       return CLLocationCoordinate2DIsValid(fix.coordinate) && fix.horizontalAccuracy >= 0 &&
@@ -269,7 +269,7 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
 
     // Registering a location observer replays the cached fix through the recorder.
     // Read the shared origin instead, and only while this destination is still visible.
-    Toast.show(withText: "Buscando tu posición para calcular la ruta…")
+    Toast.show(withText: DRL("dirtroam_m_locating"))
     let deadline = ProcessInfo.processInfo.systemUptime + 10
     let timer = Timer(timeInterval: 0.4, repeats: true) { [weak self, weak actionBar, weak map] timer in
       guard let self else { timer.invalidate(); return }
@@ -284,7 +284,7 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
       }
       if ProcessInfo.processInfo.systemUptime >= deadline {
         self.cancelOriginWait()
-        Toast.show(withText: "No se pudo obtener tu posición. Vuelve a intentar cuando tengas señal GPS.")
+        Toast.show(withText: DRL("dirtroam_m_locating_failed"))
       } else if hasRecentOrigin() {
         self.cancelOriginWait()
         map.driveToDirtPoint(destination, title: name)

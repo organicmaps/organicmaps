@@ -11,6 +11,10 @@ private struct TrailVehicle {
     case bronco = "Ford Bronco"
     case defender = "Land Rover Defender clásico"
 
+    var displayName: String {
+      self == .defender ? DRL("dirtroam_p_defender") : rawValue
+    }
+
     var doors: [Int] {
       switch self {
       case .jimny, .defender: return [3, 5]
@@ -22,12 +26,12 @@ private struct TrailVehicle {
 
     var detail: String {
       switch self {
-      case .gladiator: return "Pickup de doble cabina · 4 puertas"
-      case .grenadier: return "Station Wagon · 5 puertas"
-      case .defender: return "90 y 110 · 3 o 5 puertas"
-      case .sahara: return "2 (JK) o 4 puertas"
-      case .jimny: return "3 o 5 puertas"
-      case .rubicon, .bronco: return "2 o 4 puertas"
+      case .gladiator: return DRL("dirtroam_p_gladiator_doors")
+      case .grenadier: return DRL("dirtroam_p_grenadier_doors")
+      case .defender: return DRL("dirtroam_p_defender_doors")
+      case .sahara: return DRL("dirtroam_p_sahara_doors")
+      case .jimny: return DRL("dirtroam_p_doors_35")
+      case .rubicon, .bronco: return DRL("dirtroam_p_doors_24")
       }
     }
 
@@ -73,7 +77,12 @@ final class DirtRoamVehicles: DirtRoamTablePage {
   private static let markerKey = "DirtRoam.vehicleMarker"
   private static var vehicle: TrailVehicle { TrailVehicle(savedName: UserDefaults.standard.string(forKey: nameKey)) }
   private static var usesVehicle: Bool { UserDefaults.standard.bool(forKey: markerKey) }
-  static var vehicleName: String { vehicle.name }
+  // Keep names used by existing recordings, drawings and calibration independent of language.
+  static var vehicleStorageName: String { vehicle.name }
+  static var vehicleName: String {
+    let current = vehicle
+    return DRL("dirtroam_p_vehicle_name", current.model.displayName, current.doors)
+  }
   static var illustration: UIImage { art(vehicle) }
   /// Nil leaves the native arrow in place. Vehicle images point north before heading rotation.
   static var mapMarker: UIImage? { usesVehicle ? art(vehicle, overhead: true) : nil }
@@ -101,7 +110,7 @@ final class DirtRoamVehicles: DirtRoamTablePage {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    title = "Vehículo"
+    title = DRL("dirtroam_p_vehicle")
     navigationItem.largeTitleDisplayMode = .never
     tableView.styleName = TrailStyle.native
     tableView.backgroundColor = Self.canvas
@@ -119,11 +128,11 @@ final class DirtRoamVehicles: DirtRoamTablePage {
   }
 
   override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-    section == 0 ? nil : "Modelo"
+    section == 0 ? nil : DRL("dirtroam_p_model")
   }
 
   override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-    section == 1 ? "El modelo identifica tu vehículo al grabar y en el inclinómetro. La selección no modifica las rutas." : nil
+    section == 1 ? DRL("dirtroam_p_model_info") : nil
   }
 
   override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
@@ -150,15 +159,15 @@ final class DirtRoamVehicles: DirtRoamTablePage {
         image.contentMode = .scaleAspectFit
         image.heightAnchor.constraint(equalToConstant: 110).isActive = true
         stack.addArrangedSubview(image)
-        stack.addArrangedSubview(label(current.model.rawValue, centered: true))
+        stack.addArrangedSubview(label(current.model.displayName, centered: true))
         let doors = current.model.doors
         if doors.count > 1 {
           let options = doors.map { count in
-            current.model == .sahara && count == 2 ? "2 puertas (JK)" : "\(count) puertas"
+            current.model == .sahara && count == 2 ? DRL("dirtroam_p_jk_doors") : DRL("dirtroam_p_doors_count", count)
           }
           let control = segmented(options, selected: doors.firstIndex(of: current.doors) ?? 0,
                                   action: #selector(changeDoors(_:)))
-          control.accessibilityLabel = "Puertas"
+          control.accessibilityLabel = DRL("dirtroam_p_doors")
           stack.addArrangedSubview(control)
         } else {
           stack.addArrangedSubview(label(current.model.detail, centered: true, secondary: true))
@@ -170,11 +179,11 @@ final class DirtRoamVehicles: DirtRoamTablePage {
         preview.tintColor = Self.accent
         preview.widthAnchor.constraint(equalToConstant: 44).isActive = true
         preview.heightAnchor.constraint(equalToConstant: 44).isActive = true
-        let heading = UIStackView(arrangedSubviews: [label("Indicador en el mapa"), preview])
+        let heading = UIStackView(arrangedSubviews: [label(DRL("dirtroam_p_marker")), preview])
         heading.alignment = .center
         stack.addArrangedSubview(heading)
-        let control = segmented(["Flecha", "Vehículo"], selected: Self.usesVehicle ? 1 : 0, action: #selector(changeMarker(_:)))
-        control.accessibilityLabel = "Indicador en el mapa"
+        let control = segmented([DRL("dirtroam_p_arrow"), DRL("dirtroam_p_vehicle")], selected: Self.usesVehicle ? 1 : 0, action: #selector(changeMarker(_:)))
+        control.accessibilityLabel = DRL("dirtroam_p_marker")
         stack.addArrangedSubview(control)
       }
       return cell
@@ -189,7 +198,7 @@ final class DirtRoamVehicles: DirtRoamTablePage {
     content.imageProperties.maximumSize = CGSize(width: 79, height: 40)
     content.imageProperties.reservedLayoutSize = CGSize(width: 79, height: 40)
     content.imageToTextPadding = 12
-    content.text = model.rawValue
+    content.text = model.displayName
     content.textProperties.font = .preferredFont(forTextStyle: .headline)
     content.textProperties.numberOfLines = 0
     content.secondaryText = model.detail

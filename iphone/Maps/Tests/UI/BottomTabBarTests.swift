@@ -2,6 +2,23 @@
 import XCTest
 
 final class BottomTabBarTests: XCTestCase {
+  func testDirtRoamLocalizedMapAndWaypointLabels() throws {
+    // Check each bundled table directly so an English fallback cannot mask a missing translation.
+    let labels = [
+      ("en", "Map", "Ford"),
+      ("es-MX", "Mapa", "Vado"),
+      ("fr", "Carte", "Gué"),
+      ("pt-BR", "Mapa", "Vau"),
+      ("zh-Hans", "地图", "涉水点")
+    ]
+    for (language, map, ford) in labels {
+      let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
+      let bundle = try XCTUnwrap(Bundle(path: path))
+      XCTAssertEqual(bundle.localizedString(forKey: "dirtroam_p_map", value: nil, table: nil), map, language)
+      XCTAssertEqual(bundle.localizedString(forKey: "dirtroam_w_kind_ford", value: nil, table: nil), ford, language)
+    }
+  }
+
   func testLandscapeMapCreditLeavesRoomForTheDockAndRoute() {
     for width in [532, 646, 743, 744, 796] {
       let edge = CGRect(x: 80, y: 10, width: CGFloat(width), height: 340)
@@ -51,8 +68,11 @@ final class BottomTabBarTests: XCTestCase {
     let buttons = stack.arrangedSubviews.compactMap { $0 as? UIButton }
     XCTAssertEqual(buttons.compactMap(\.accessibilityIdentifier),
                    ["bookmarksButton", "mapButton", "recordTrackButton", "pointsButton", "settingsButton"])
+    let recording = TrackRecordingManager.shared.isActive()
+    let recordTitle = recording ? DRL("dirtroam_recording") : DRL("dirtroam_record")
     XCTAssertEqual(buttons.compactMap(\.accessibilityLabel),
-                   ["Mis rutas", "Mapa", TrackRecordingManager.shared.isActive() ? "Grabando" : "Grabar", "Puntos", "Ajustes"])
+                   [DRL("dirtroam_m_tab_routes"), DRL("dirtroam_p_map"), recordTitle,
+                    DRL("dirtroam_m_tab_points"), DRL("dirtroam_w_settings")])
     XCTAssertTrue(buttons.allSatisfy { $0.configuration?.image != nil && $0.accessibilityLabel?.isEmpty == false })
     for width in [320, 393, 844] {
       controller.view.frame = CGRect(x: 0, y: 0, width: CGFloat(width), height: 84)

@@ -53,7 +53,14 @@ private struct WeatherArea {
 
 enum WeatherMode: Int, CaseIterable {
   case rain, wind, gusts, visibility
-  var title: String { ["Precipitación", "Viento", "Ráfagas", "Visibilidad"][rawValue] }
+  var title: String {
+    switch self {
+    case .rain: return DRL("dirtroam_p_precipitation")
+    case .wind: return DRL("dirtroam_p_wind")
+    case .gusts: return DRL("dirtroam_p_gusts")
+    case .visibility: return DRL("dirtroam_p_visibility")
+    }
+  }
   var unit: String { self == .rain ? "mm" : self == .visibility ? "km" : "km/h" }
   var precision: Int { self == .visibility || self == .rain ? 1 : 0 }
 }
@@ -156,10 +163,10 @@ private struct WeatherField {
   }
 
   func range(_ values: [Double], digits: Int, unit: String) -> String {
-    guard let low = values.min(), let high = values.max() else { return "Sin datos" }
+    guard let low = values.min(), let high = values.max() else { return DRL("dirtroam_p_no_data") }
     func formatted(_ amount: Double) -> String {
-      if unit == "mm" && amount > 0 && amount < 0.1 { return "<0.1" }
-      return String(format: "%.*f", digits, amount)
+      if unit == "mm" && amount > 0 && amount < 0.1 { return String(format: "<%.1f", locale: Locale.current, 0.1) }
+      return String(format: "%.*f", locale: Locale.current, digits, amount)
     }
     let a = formatted(low)
     let b = formatted(high)
@@ -341,18 +348,18 @@ final class DirtRoamWeatherOverlay: UIView {
         bearing = atan2(end.y - p.y, end.x - p.x)
       }
       let number = reading.value(nextMode).map { amount in
-        if nextMode == .rain && amount > 0 && amount < 0.1 { return "<0.1" }
-        return String(format: "%.*f", nextMode.precision, amount)
+        if nextMode == .rain && amount > 0 && amount < 0.1 { return String(format: "<%.1f", locale: Locale.current, 0.1) }
+        return String(format: "%.*f", locale: Locale.current, nextMode.precision, amount)
       } ?? "—"
       next.append(Marker(center: center, labelCenter: CGPoint(x: frame.midX, y: frame.midY), bearing: bearing,
                          number: number, rain: nextMode == .rain || plusRain ? reading.rain : nil))
       occupied.append(frame)
     }
     var key = nextMode.title + " · " + nextMode.unit
-    if nextMode == .rain { key += " / \(field.minutes) min" }
-    if plusRain { key += "   +   mm / \(field.minutes) min" }
-    if next.isEmpty { key = "Fuera de la zona consultada" }
-    let text = key + "\nOpen-Meteo · " + field.timeText + " · Modelo"
+    if nextMode == .rain { key += " / " + DRL("dirtroam_p_minutes", field.minutes) }
+    if plusRain { key += "   +   mm / " + DRL("dirtroam_p_minutes", field.minutes) }
+    if next.isEmpty { key = DRL("dirtroam_p_outside") }
+    let text = key + "\n" + DRL("dirtroam_p_weather_model", field.timeText)
     if legend.text != text { legend.text = text }
     guard markers != next || nextMode != mode || combined != plusRain else { return }
     combined = plusRain
@@ -410,7 +417,10 @@ final class DirtRoamWeatherOverlay: UIView {
       drawText(marker.number, x: marker.bearing == nil ? 0 : 9, y: combined ? -18 : -10, size: 16,
                color: mode == .rain ? water : .white)
       if combined {
-        let amount = marker.rain.map { $0 > 0 && $0 < 0.1 ? "<0.1" : String(format: "%.1f", $0) } ?? "—"
+        let amount = marker.rain.map {
+          $0 > 0 && $0 < 0.1 ? String(format: "<%.1f", locale: Locale.current, 0.1)
+                             : String(format: "%.1f", locale: Locale.current, $0)
+        } ?? "—"
         drawText(amount + " mm", x: 0, y: 2, size: 12, color: water)
       }
       context.restoreGState()
@@ -445,7 +455,7 @@ final class DirtRoamWeather: DirtRoamPage {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    title = "Clima en el mapa"
+    title = DRL("dirtroam_p_map_weather")
     view.styleName = TrailStyle.native
     view.backgroundColor = TrailStyle.bg
     let scroll = UIScrollView()
@@ -504,7 +514,7 @@ final class DirtRoamWeather: DirtRoamPage {
       (layers.arrangedSubviews.last as? UIStackView)?.addArrangedSubview(button)
     }
     stack.addArrangedSubview(layers)
-    let rainHint = label("Añadir precipitación", .subheadline, TrailStyle.ink)
+    let rainHint = label(DRL("dirtroam_p_add_rain"), .subheadline, TrailStyle.ink)
     rainToggle.accessibilityLabel = rainHint.text
     rainToggle.onTintColor = TrailStyle.orange
     rainToggle.addTarget(self, action: #selector(toggleRain), for: .valueChanged)
@@ -522,7 +532,7 @@ final class DirtRoamWeather: DirtRoamPage {
     stack.addArrangedSubview(status)
     stack.addArrangedSubview(spinner)
     var config = UIButton.Configuration.filled()
-    config.title = "Consultar esta zona"
+    config.title = DRL("dirtroam_p_check_area")
     config.image = UIImage(systemName: "cloud.sun.rain.fill")
     config.imagePadding = 8
     config.cornerStyle = .large
@@ -533,7 +543,7 @@ final class DirtRoamWeather: DirtRoamPage {
     requestButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 50).isActive = true
     requestButton.addTarget(self, action: #selector(confirmRequest), for: .touchUpInside)
     stack.addArrangedSubview(requestButton)
-    removeButton.setTitle("Quitar del mapa", for: .normal)
+    removeButton.setTitle(DRL("dirtroam_p_remove_map"), for: .normal)
     removeButton.tintColor = TrailStyle.ink
     let removeHeight = removeButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
     removeHeight.priority = .defaultHigh
@@ -541,11 +551,10 @@ final class DirtRoamWeather: DirtRoamPage {
     removeButton.addTarget(self, action: #selector(remove), for: .touchUpInside)
     stack.addArrangedSubview(removeButton)
 
-    let details = "Las flechas indican hacia dónde sopla el viento. El azul muestra la precipitación acumulada en cada zona. " +
-      "Son estimaciones del modelo. Se borran 15 minutos después de su hora de referencia. Mover el mapa no realiza consultas."
+    let details = DRL("dirtroam_p_weather_info")
     stack.addArrangedSubview(label(details, .footnote, .secondaryLabel))
     let source = UIButton(type: .system)
-    source.setTitle("Datos de Open-Meteo · CC BY 4.0 ↗", for: .normal)
+    source.setTitle(DRL("dirtroam_p_meteo_credit"), for: .normal)
     source.tintColor = TrailStyle.accent
     source.titleLabel?.numberOfLines = 0
     source.contentHorizontalAlignment = .leading
@@ -554,9 +563,9 @@ final class DirtRoamWeather: DirtRoamPage {
       if let url = URL(string: "https://open-meteo.com/") { UIApplication.shared.open(url) }
     }, for: .touchUpInside)
     stack.addArrangedSubview(source)
-    stack.addArrangedSubview(label("DirtRoam agrupa y representa los datos de Open-Meteo. Servicio gratuito para uso no comercial.", .footnote, .secondaryLabel))
+    stack.addArrangedSubview(label(DRL("dirtroam_p_meteo_use"), .footnote, .secondaryLabel))
     let license = UIButton(type: .system)
-    license.setTitle("Ver licencia CC BY 4.0 ↗", for: .normal)
+    license.setTitle(DRL("dirtroam_p_cc_license"), for: .normal)
     license.tintColor = TrailStyle.accent
     license.contentHorizontalAlignment = .leading
     license.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
@@ -602,26 +611,26 @@ final class DirtRoamWeather: DirtRoamPage {
     }
     rainRow.isHidden = mode == .rain
     rainToggle.isOn = display.additionalRain
-    if area == nil { status.text = "No se pudo ubicar el área visible. Regresa al mapa y ajusta el zoom." }
+    if area == nil { status.text = DRL("dirtroam_p_no_area") }
     guard let field = display.last else {
       result.addArrangedSubview(label(mode.title, .title2))
-      result.addArrangedSubview(label("Consulta hasta nueve zonas del mapa visible. Necesitas internet y tu autorización en cada consulta.", .body))
+      result.addArrangedSubview(label(DRL("dirtroam_p_weather_lookup"), .body))
       return
     }
     let values = field.sites.compactMap { $0.reading.value(mode) }
     let summary = field.range(values, digits: mode.precision, unit: mode.unit)
     let rain = field.range(field.sites.compactMap { $0.reading.rain }, digits: 1, unit: "mm")
     let expiry = DateFormatter.localizedString(from: field.expiry, dateStyle: .none, timeStyle: .short)
-    result.addArrangedSubview(label("\(mode.title) · Última consulta", .subheadline))
+    result.addArrangedSubview(label(DRL("dirtroam_p_last_lookup", mode.title), .subheadline))
     result.addArrangedSubview(label(summary, .title1, TrailStyle.orange))
     if mode == .rain {
-      result.addArrangedSubview(label("Acumulada en \(field.minutes) min", .subheadline))
+      result.addArrangedSubview(label(DRL("dirtroam_p_accumulation", field.minutes), .subheadline))
     } else if display.additionalRain {
-      result.addArrangedSubview(label("Precipitación en \(field.minutes) min · \(rain)", .headline))
+      result.addArrangedSubview(label(DRL("dirtroam_p_rain_interval", field.minutes, rain), .headline))
     }
-    result.addArrangedSubview(label("\(field.sites.count) de \(field.requested) zonas · \(field.timeText) a \(expiry)", .footnote))
+    result.addArrangedSubview(label(DRL("dirtroam_p_weather_areas", field.sites.count, field.requested, field.timeText, expiry), .footnote))
     let map = UIButton(type: .system)
-    map.setTitle("Ver en el mapa", for: .normal)
+    map.setTitle(DRL("dirtroam_p_view_map"), for: .normal)
     map.tintColor = TrailStyle.orange
     map.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
     map.addTarget(self, action: #selector(close), for: .touchUpInside)
@@ -630,11 +639,10 @@ final class DirtRoamWeather: DirtRoamPage {
 
   @objc private func confirmRequest() {
     guard request == nil, let area else { return }
-    let message = "DirtRoam compartirá una vez estas coordenadas del mapa redondeadas a dos decimales con Open-Meteo. " +
-      "El servicio recibirá tu dirección IP. No se envían rutas ni puntos guardados.\n\n" + area.text
-    let prompt = UIAlertController(title: "¿Consultar esta zona?", message: message, preferredStyle: .alert)
-    prompt.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
-    prompt.addAction(UIAlertAction(title: "Compartir una vez", style: .default) { [weak self] _ in
+    let message = DRL("dirtroam_p_weather_consent", area.text)
+    let prompt = UIAlertController(title: DRL("dirtroam_p_check_prompt"), message: message, preferredStyle: .alert)
+    prompt.addAction(UIAlertAction(title: DRL("dirtroam_p_cancel"), style: .cancel))
+    prompt.addAction(UIAlertAction(title: DRL("dirtroam_p_share_once"), style: .default) { [weak self] _ in
       self?.fetch(area)
     })
     present(prompt, animated: true)
@@ -642,7 +650,7 @@ final class DirtRoamWeather: DirtRoamPage {
 
   private func fetch(_ area: WeatherArea) {
     guard request == nil, let url = area.url else { return }
-    status.text = "Consultando el modelo de Open-Meteo…"
+    status.text = DRL("dirtroam_p_meteo_loading")
     requestButton.isEnabled = false
     spinner.startAnimating()
     let config = URLSessionConfiguration.ephemeral
@@ -660,15 +668,15 @@ final class DirtRoamWeather: DirtRoamPage {
         requestButton.isEnabled = true
         spinner.stopAnimating()
         if (response as? HTTPURLResponse)?.statusCode == 429 {
-          status.text = "Open-Meteo alcanzó su límite de consultas. Inténtalo más tarde."
+          status.text = DRL("dirtroam_p_meteo_limit")
           return
         }
         guard error == nil, let http = response as? HTTPURLResponse, http.statusCode == 200, let data else {
-          status.text = "No se pudo consultar el clima. Revisa tu conexión e inténtalo de nuevo."
+          status.text = DRL("dirtroam_p_meteo_failed")
           return
         }
         guard let field = WeatherField(data: data, area: area) else {
-          status.text = "Open-Meteo no devolvió datos vigentes y compatibles para esta zona."
+          status.text = DRL("dirtroam_p_meteo_missing")
           return
         }
         status.text = nil

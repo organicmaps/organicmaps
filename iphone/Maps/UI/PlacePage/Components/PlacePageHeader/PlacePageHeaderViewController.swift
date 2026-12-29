@@ -106,9 +106,9 @@ final class PlacePageHeaderViewController: UIViewController {
     subtitleLabel.textColor = .secondaryLabel
     cancelButton.styleName = TrailStyle.native
     cancelButton.setTitleColor(TrailStyle.accent, for: .normal)
-    closeButton.accessibilityLabel = "Cerrar"
-    shareButton.accessibilityLabel = "Compartir"
-    clearTitleTextButton.accessibilityLabel = "Borrar título"
+    closeButton.accessibilityLabel = DRL("dirtroam_r_close")
+    shareButton.accessibilityLabel = DRL("dirtroam_r_share")
+    clearTitleTextButton.accessibilityLabel = DRL("dirtroam_m_clear_title")
   }
 
   override func viewWillLayoutSubviews() {
