@@ -91,6 +91,7 @@ class MainActivity :
     private val refreshRetryRunnable = Runnable { checkNavigationState() }
     private var refreshGeneration = 0
     private var messageListenerReady = false
+    private var phoneReachable = false
 
     // Includes failed registrations even after retries run out. In-flight registrations are never started twice.
     private val registrationsAwaitingRetry = mutableSetOf<Runnable>()
@@ -250,7 +251,7 @@ class MainActivity :
         // persistent item so a state change cannot be missed between the initial read and listener
         // registration.
         val generation = uiState.resume()
-        // Neither message is known to be right until the mode is read.
+        // Wait for the phone lookup before showing a status.
         subtitle.text = ""
 
         registerReceiver(
@@ -425,7 +426,15 @@ class MainActivity :
 
     private fun applyPhoneNodes(nodes: Set<Node>, generation: Int) {
         val companion = NavigationStateSource.selectCompanion(nodes)
-        if (companion == null) render(WearNavigationMode.NORMAL) else readNavigationState(companion, generation)
+        if (companion == null) {
+            phoneReachable = false
+            render(WearNavigationMode.NORMAL)
+        } else {
+            // The setup hint is obsolete even if reading the navigation state takes time.
+            if (!phoneReachable) subtitle.text = ""
+            phoneReachable = true
+            readNavigationState(companion, generation)
+        }
     }
 
     private fun readNavigationState(companion: Node, generation: Int) {
@@ -503,7 +512,10 @@ class MainActivity :
         if (mode != WearNavigationMode.NAVIGATION) cancelStaleDetailsTimer()
         subtitle.text = when (mode) {
             WearNavigationMode.NAVIGATION -> getString(R.string.wear_navigation_active_message)
-            WearNavigationMode.NORMAL -> getString(R.string.wear_no_navigation_message)
+
+            WearNavigationMode.NORMAL ->
+                getString(if (phoneReachable) R.string.wear_no_navigation_message else R.string.wear_no_phone_message)
+
             null -> ""
         }
         renderNavigationDetails(uiState.details)
@@ -545,6 +557,13 @@ class MainActivity :
         val idleVisibility = if (details == null) View.VISIBLE else View.GONE
         title.visibility = idleVisibility
         subtitle.visibility = idleVisibility
+
+        // Empty text rows would push the hint into the curved edge of the screen.
+        val detailsVisibility = if (details == null) View.GONE else View.VISIBLE
+        turnDistanceValue.visibility = detailsVisibility
+        turnDistanceUnit.visibility = detailsVisibility
+        nextStreet.visibility = detailsVisibility
+        remaining.visibility = detailsVisibility
 
         val turn = details?.turn
         if (turn == null) {

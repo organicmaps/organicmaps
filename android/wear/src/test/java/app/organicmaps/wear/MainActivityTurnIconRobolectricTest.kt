@@ -26,6 +26,23 @@ import org.robolectric.annotation.LooperMode
 @Config(sdk = [35])
 class MainActivityTurnIconRobolectricTest : MainActivityTestBase() {
     @Test
+    @Config(qualifiers = "ru-w176dp-h176dp-round-watch-xhdpi", fontScale = 1.24f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun phoneHintAndTitleAreCenteredOnSmallRoundScreen() {
+        val controller = createActivity()
+        val activity = controller.get()
+        mainLooper.idle()
+
+        val content = layoutWatchScreen(activity)
+        val labels = views(content).filterIsInstance<TextView>()
+        val title = labels.single { it.text == activity.getString(R.string.app_name) }
+        val hint = labels.single { it.text == activity.getString(R.string.wear_no_phone_message) }
+        assertTrue(hint.height >= hint.layout.height)
+        assertEquals(title.top.toFloat(), (content.height - hint.bottom).toFloat(), 1f)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
     @Config(qualifiers = "pl-w176dp-h176dp-round-watch-xhdpi", fontScale = 1.24f)
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun largeTextLeavesRoomForTheWholeRouteSummary() {
@@ -60,16 +77,20 @@ class MainActivityTurnIconRobolectricTest : MainActivityTestBase() {
             ),
         )
 
+        val content = layoutWatchScreen(activity)
+        val summary = views(content).filterIsInstance<TextView>().single { it.text.contains("1234") }
+        assertTrue(summary.height >= summary.layout.height)
+        assertEquals(activity.resources.getDimensionPixelSize(iconSizeRes), shownTurnView(activity)?.width)
+        controller.pause().stop().destroy()
+    }
+
+    private fun layoutWatchScreen(activity: MainActivity): ViewGroup {
         val content = activity.findViewById<ViewGroup>(android.R.id.content)
         val diameter = activity.resources.displayMetrics.widthPixels
         val spec = View.MeasureSpec.makeMeasureSpec(diameter, View.MeasureSpec.EXACTLY)
         content.measure(spec, spec)
         content.layout(0, 0, diameter, diameter)
-
-        val summary = views(content).filterIsInstance<TextView>().single { it.text.contains("1234") }
-        assertTrue(summary.height >= summary.layout.height)
-        assertEquals(activity.resources.getDimensionPixelSize(iconSizeRes), shownTurnView(activity)?.width)
-        controller.pause().stop().destroy()
+        return content
     }
 
     @Test
