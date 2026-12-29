@@ -774,16 +774,12 @@ extern "C"
 void CallRoutingListener(std::shared_ptr<jobject> listener, routing::RouterResultCode resultCode,
                          storage::CountriesSet const & absentMaps, std::string const & report)
 {
-  ASSERT_EQUAL(report.empty(), !routing::IsInternalRouteError(resultCode), (resultCode));
   JNIEnv * env = jni::GetEnv();
   jmethodID const method =
       jni::GetMethodID(env, *listener, "onRoutingEvent", "(I[Ljava/lang/String;Ljava/lang/String;)V");
   ASSERT(method, ());
 
-  jni::TScopedLocalRef const diagnostic(
-      env, report.empty() ? nullptr
-                          : jni::ToJavaString(
-                                env, report + "\nMap data version: " + std::to_string(frm()->GetCurrentDataVersion())));
+  jni::TScopedLocalRef const diagnostic(env, report.empty() ? nullptr : jni::ToJavaString(env, report));
   env->CallVoidMethod(*listener, method, static_cast<int>(resultCode),
                       jni::TScopedLocalObjectArrayRef(env, jni::ToJavaStringArray(env, absentMaps)).get(),
                       diagnostic.get());
