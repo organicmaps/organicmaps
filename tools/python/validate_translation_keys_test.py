@@ -202,6 +202,12 @@ class QtValidationTest(unittest.TestCase):
 
 
 class IosMatcherTest(unittest.TestCase):
+    def test_dirtroam_key_ignores_format_arguments(self):
+        source = 'DRL("dirtroam_p_vehicle_name", "Jimny", 5) + DRL("dirtroam_p_map")'
+        self.assertEqual(
+            v._ios_source_matcher(source), {"dirtroam_p_vehicle_name": 0, "dirtroam_p_map": 0}
+        )
+
     def test_swift_and_objc_literal(self):
         self.assertEqual(v._ios_source_matcher('L("a")'), {"a":0})
         self.assertEqual(v._ios_source_matcher('L(@"b")'), {"b":0})
