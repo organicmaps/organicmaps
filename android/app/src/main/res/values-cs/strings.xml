@@ -899,6 +899,10 @@
         <item quantity="few">Smazat %d položky?</item>
         <item quantity="other">Smazat %d položek?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Smazat tento záznam trasy?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Pokračovat v záznamu</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Přesunout</string>
     <!-- Text for the editing the Track's color button. -->

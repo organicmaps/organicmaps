@@ -868,6 +868,10 @@
         <item quantity="one">Futa kipengee %d?</item>
         <item quantity="other">Futa vipengee %d?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Ungependa kufuta rekodi hii ya njia?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Endelea kurekodi</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Sogeza</string>
     <!-- Text for the editing the Track's color button. -->

@@ -880,6 +880,10 @@
         <item quantity="few">Ștergeți %d elemente?</item>
         <item quantity="other">Ștergeți %d de elemente?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Ștergeți această înregistrare a traseului?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Continuați înregistrarea</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Mută</string>
     <!-- Text for the editing the Track's color button. -->

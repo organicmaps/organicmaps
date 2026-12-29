@@ -879,6 +879,10 @@
         <item quantity="one">%d घटक हटवायचा?</item>
         <item quantity="other">%d घटक हटवायचे?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">हे ट्रॅक रेकॉर्डिंग हटवायचे का?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">रेकॉर्डिंग सुरू ठेवा</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">हलवा</string>
     <!-- Text for the editing the Track's color button. -->

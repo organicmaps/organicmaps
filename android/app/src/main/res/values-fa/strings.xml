@@ -887,6 +887,10 @@
         <item quantity="one">حذف %d مورد؟</item>
         <item quantity="other">حذف %d مورد؟</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">این مسیر ضبط‌شده حذف شود؟</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">ادامهٔ ضبط</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">انتقال</string>
     <!-- Text for the editing the Track's color button. -->

@@ -892,6 +892,10 @@
         <item quantity="one">Eliminar %d elemento?</item>
         <item quantity="other">Eliminar %d elementos?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Eliminar esta gravación do traxecto?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Continuar gravando</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Mover</string>
     <!-- Text for the editing the Track's color button. -->

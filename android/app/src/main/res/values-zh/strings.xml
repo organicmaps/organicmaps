@@ -887,6 +887,10 @@
         <item quantity="zero">删除 %d 项？</item>
         <item quantity="other">删除 %d 项？</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">要删除此轨迹记录吗？</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">继续记录</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">移动</string>
     <!-- Text for the editing the Track's color button. -->

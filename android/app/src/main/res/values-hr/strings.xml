@@ -888,6 +888,10 @@
         <item quantity="few">Izbrisati %d stavke?</item>
         <item quantity="other">Izbrisati %d stavki?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Izbrisati ovu snimku staze?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Nastavi snimanje</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Pomakni</string>
     <!-- Text for the editing the Track's color button. -->

@@ -898,6 +898,10 @@
         <item quantity="many">Voleu suprimir %d d\'elements?</item>
         <item quantity="other">Voleu suprimir %d elements?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Voleu suprimir aquest enregistrament del recorregut?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Continua enregistrant</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Mou</string>
     <!-- Text for the editing the Track's color button. -->

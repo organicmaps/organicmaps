@@ -884,6 +884,10 @@
         <item quantity="one">Изтриване на %d обект?</item>
         <item quantity="other">Изтриване на %d обекта?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Да се изтрие ли този запис на маршрут?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Продължи записа</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Преместване</string>
     <!-- Text for the editing the Track's color button. -->

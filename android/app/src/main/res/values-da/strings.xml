@@ -885,6 +885,10 @@
         <item quantity="one">Slet %d element?</item>
         <item quantity="other">Slet %d elementer?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Slet denne sporoptagelse?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Fortsæt optagelsen</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Flyt</string>
     <!-- Text for the editing the Track's color button. -->

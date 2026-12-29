@@ -874,6 +874,10 @@
     <plurals name="delete_n_items_dialog_title">
         <item quantity="other">%d개 항목을 삭제할까요?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">이 트랙 기록을 삭제하시겠습니까?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">기록 계속하기</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">이동</string>
     <!-- Text for the editing the Track's color button. -->
