@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">Marcadores</string>
+
     <!-- SECTION: Other translations -->
     <!-- Shared email link text; opens the shared place in Organic Maps or in a web browser. -->
     <string name="share_open_in_om_or_browser">Abrir no Organic Maps ou em um navegador</string>
