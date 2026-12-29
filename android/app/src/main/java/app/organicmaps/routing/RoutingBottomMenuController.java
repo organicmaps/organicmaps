@@ -274,25 +274,24 @@ final class RoutingBottomMenuController
   void showTransitInfo(@NonNull TransitRouteInfo info)
   {
     refreshManageRoute();
-    hideAltitudeChartAndRoutingDetails();
-    UiUtils.hide(mError, mTimeElevationLine, mTimeVehicle);
     setStartState(StartState.DISABLED);
+    UiUtils.hide(mError, mAltitudeChart, mAltitudeDifference, mTimeElevationLine, mTimeVehicle, mTimeRuler);
+    UiUtils.show(mAltitudeChartFrame);
     List<TransitStepInfo> steps = info.getTransitSteps();
     mTransitAdapter.setItems(steps);
+    UiUtils.showIf(!steps.isEmpty(), mTransitTime, mTransitRecyclerView);
     if (steps.isEmpty())
+      showRoutingDetails();
+    else
     {
-      notifyVisibilityChanged();
-      return;
+      TextView totalTimeView = mAltitudeChartFrame.findViewById(R.id.total_time);
+      totalTimeView.setText(Utils.formatRoutingTime(mContext, info.getTotalTime(), R.dimen.text_size_routing_number));
+      View dotView = mAltitudeChartFrame.findViewById(R.id.dot);
+      View pedestrianIcon = mAltitudeChartFrame.findViewById(R.id.pedestrian_icon);
+      TextView distanceView = mAltitudeChartFrame.findViewById(R.id.total_distance);
+      UiUtils.showIf(info.getTotalPedestrianTimeInSec() > 0, dotView, pedestrianIcon, distanceView);
+      distanceView.setText(info.getTotalPedestrianDistance() + " " + info.getTotalPedestrianDistanceUnits());
     }
-    UiUtils.show(mTransitTime, mTransitRecyclerView);
-
-    TextView totalTimeView = mAltitudeChartFrame.findViewById(R.id.total_time);
-    totalTimeView.setText(Utils.formatRoutingTime(mContext, info.getTotalTime(), R.dimen.text_size_routing_number));
-    View dotView = mAltitudeChartFrame.findViewById(R.id.dot);
-    View pedestrianIcon = mAltitudeChartFrame.findViewById(R.id.pedestrian_icon);
-    TextView distanceView = mAltitudeChartFrame.findViewById(R.id.total_distance);
-    UiUtils.showIf(info.getTotalPedestrianTimeInSec() > 0, dotView, pedestrianIcon, distanceView);
-    distanceView.setText(info.getTotalPedestrianDistance() + " " + info.getTotalPedestrianDistanceUnits());
     notifyVisibilityChanged();
   }
 

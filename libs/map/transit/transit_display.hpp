@@ -25,7 +25,6 @@ void UnitTest_TransitDisplay_WalkClearsExitIconContext();
 void UnitTest_TransitDisplay_WaypointDoesNotDuplicateStopMarks();
 void UnitTest_TransitDisplay_DirectionRoundingKeepsTransferAxis();
 void UnitTest_TransitDisplay_WalkSeparatesRideStopsAndColors();
-void UnitTest_TransitDisplay_UnavailableLegClearsPendingStop();
 }  // namespace transit_rendering_tests
 
 enum class TransitType : uint32_t
@@ -179,7 +178,6 @@ private:
   friend void transit_rendering_tests::UnitTest_TransitDisplay_WaypointDoesNotDuplicateStopMarks();
   friend void transit_rendering_tests::UnitTest_TransitDisplay_DirectionRoundingKeepsTransferAxis();
   friend void transit_rendering_tests::UnitTest_TransitDisplay_WalkSeparatesRideStopsAndColors();
-  friend void transit_rendering_tests::UnitTest_TransitDisplay_UnavailableLegClearsPendingStop();
 
   using StopId = routing::transit::StopId;
   void FlushPendingStop(df::Subroute & subroute, SubrouteParams & sp);

@@ -579,7 +579,8 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
   CollectTransitDisplayInfo(segments, transitDisplayInfos);
   if (!m_transitReadManager.GetTransitDisplayInfo(transitDisplayInfos))
   {
-    // All subroutes share cumulative counters, so one unread leg makes the summary incomplete.
+    // Earlier polylines may already be drawn. Later legs share cumulative counters and would
+    // misattribute the missing leg, so discard the summary and marks until the display is rebuilt.
     m_transitDataUnavailable = true;
     m_routeInfo = {};
     m_transitMarks.clear();
