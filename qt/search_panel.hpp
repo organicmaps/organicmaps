@@ -37,6 +37,7 @@ class SearchPanel : public QWidget
 
   search::Mode m_mode;
   uint64_t m_timestamp;
+  bool m_fitWhenReady = false;
 
   ThreadChecker m_threadChecker;
 
@@ -52,7 +53,6 @@ private:
 
   void RunSearch();
   void ClearTable();
-  void ClearResults();
 
   void StartBusyIndicator();
   void StopBusyIndicator();
