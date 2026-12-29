@@ -2058,17 +2058,26 @@ UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_SearchAfterMove)
   checkSearch(from, "Warehouse", {id});
 
   // Rename in a separate edit while the destination is still unindexed.
-  manager.GetEditSession().MoveBookmark(id, from, to);
+  manager.GetEditSession().MoveBookmarksAndTracks({id}, {}, {}, to);
   manager.GetEditSession().GetBookmarkForEdit(id)->SetCustomName("Observatory");
   manager.PrepareForSearch(to);
   checkSearch(to, "Warehouse", {});
   checkSearch(to, "Observatory", {id});
 
+  // Move again, now from an indexed list to an unindexed one.
+  auto const third = manager.CreateBookmarkCategory("Third", false /* autoSave */);
+  manager.GetEditSession().MoveBookmarksAndTracks({id}, {}, {}, third);
+  TEST_EQUAL(manager.GetBookmark(id)->GetGroupId(), third, ());
+  manager.PrepareForSearch(third);
+  checkSearch(from, "Observatory", {});
+  checkSearch(to, "Observatory", {});
+  checkSearch(third, "Observatory", {id});
+
   manager.SetNotificationsEnabled(false);
-  manager.GetEditSession().MoveBookmark(id, to, from);
+  manager.GetEditSession().MoveBookmark(id, third, from);
   manager.GetEditSession().GetBookmarkForEdit(id)->SetCustomName("Library");
   manager.SetNotificationsEnabled(true);
-  checkSearch(to, "Library", {});
+  checkSearch(third, "Library", {});
   checkSearch(from, "Observatory", {});
   checkSearch(from, "Library", {id});
   manager.GetEditSession().DeleteBookmark(id);

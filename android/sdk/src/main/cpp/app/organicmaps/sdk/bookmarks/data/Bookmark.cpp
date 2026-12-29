@@ -81,11 +81,4 @@ JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_Bookmark_nativeUpdatePara
 
   g_framework->ReplaceBookmark(static_cast<kml::MarkId>(bmk), bmData);
 }
-
-JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_Bookmark_nativeChangeCategory(JNIEnv *, jclass, jlong oldCatId,
-                                                                                     jlong newCatId, jlong bookmarkId)
-{
-  g_framework->MoveBookmark(static_cast<kml::MarkId>(bookmarkId), static_cast<kml::MarkGroupId>(oldCatId),
-                            static_cast<kml::MarkGroupId>(newCatId));
-}
 }  // extern "C"

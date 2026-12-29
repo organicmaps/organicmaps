@@ -91,9 +91,7 @@ public class Bookmark extends MapObject
 
   public void setCategoryId(@IntRange(from = 0) long catId)
   {
-    if (mCategoryId == catId)
-      return;
-    nativeChangeCategory(mCategoryId, catId, mBookmarkId);
+    BookmarkManager.INSTANCE.moveBookmark(mBookmarkId, catId);
     mCategoryId = catId;
   }
 
@@ -130,5 +128,4 @@ public class Bookmark extends MapObject
 
   static native void nativeUpdateParams(long bookmarkId, @NonNull String name, @ColorInt int color,
                                         @NonNull String description);
-  static native void nativeChangeCategory(long oldCatId, long newCatId, long bookmarkId);
 }
