@@ -4,8 +4,8 @@
     android:tint="#FFFFFF"
     android:viewportWidth="24"
     android:viewportHeight="24">
-  <!-- Crossed mountains icon indicating isolines/outdoor terrain layers are active -->
+  <!-- Unslashed mountains icon indicating isolines/outdoor terrain layers are active -->
   <path
       android:fillColor="@android:color/white"
-      android:pathData="M14,6l-2.66,3.55l5.45,5.45L23,18L14,6zM3.27,1L2,2.27l4.5,4.5L1,18h16.73l3,3L22,19.73L3.27,1zM5.04,16L7.9,12.19l2.48,3.31l-0.51,0.5H5.04z"/>
+      android:pathData="M14,6l-3.75,5 2.85,3.8 -1.6,1.2C9.81,13.75 7,10 7,10l-6,8h22L14,6z"/>
 </vector>

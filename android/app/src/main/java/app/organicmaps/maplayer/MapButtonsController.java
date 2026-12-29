@@ -28,6 +28,7 @@ import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.downloader.UpdateInfo;
 import app.organicmaps.sdk.location.TrackRecorder;
+import app.organicmaps.sdk.maplayer.Mode;
 import app.organicmaps.sdk.maplayer.isolines.IsolinesManager;
 import app.organicmaps.sdk.maplayer.subway.SubwayManager;
 import app.organicmaps.sdk.maplayer.traffic.TrafficManager;
@@ -323,17 +324,31 @@ public class MapButtonsController extends Fragment
     }
   }
 
+  @Nullable
+  private static Mode getActiveLayerMode()
+  {
+    if (SubwayManager.isEnabled())
+      return Mode.SUBWAY;
+    if (TrafficManager.INSTANCE.isEnabled())
+      return Mode.TRAFFIC;
+    if (IsolinesManager.isEnabled())
+      return Mode.ISOLINES;
+    if (Framework.nativeIsOutdoorsLayerEnabled())
+      return Mode.OUTDOORS;
+    if (Framework.nativeIsHikingLayerEnabled())
+      return Mode.HIKING;
+    if (Framework.nativeIsCyclingLayerEnabled())
+      return Mode.CYCLING;
+    if (Framework.nativeIsBackgroundTilesEnabled())
+      return Mode.SATELLITE;
+    return null;
+  }
+
   public void updateLayerButton()
   {
     if (mToggleMapLayerButton == null)
       return;
-    final boolean isSubwayEnabled = SubwayManager.isEnabled();
-    final boolean isIsolinesOrOutdoorEnabled = IsolinesManager.isEnabled() || Framework.nativeIsOutdoorsLayerEnabled()
-                                            || Framework.nativeIsHikingLayerEnabled()
-                                            || Framework.nativeIsCyclingLayerEnabled();
-    final boolean buttonSelected = TrafficManager.INSTANCE.isEnabled() || isSubwayEnabled || isIsolinesOrOutdoorEnabled
-                                || Framework.nativeIsBackgroundTilesEnabled();
-    mToggleMapLayerButton.updateState(buttonSelected, isSubwayEnabled, isIsolinesOrOutdoorEnabled);
+    mToggleMapLayerButton.setActiveLayer(getActiveLayerMode());
   }
 
   private boolean isBehindPlacePage(View v)
