@@ -21,6 +21,8 @@
     <string name="ft">ft</string>
 
     <!-- SECTION: gps strings -->
+    <!-- Shown on the watch when no phone with a version of Organic Maps that supports Wear OS is reachable. -->
+    <string name="wear_no_phone_message">Unganisha simu yenye huduma za Google Play na Organic Maps kutoka Duka la Play.</string>
     <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
     <string name="wear_no_navigation_message">Fungua Organic Maps kwenye simu yako ili kuanzisha urambazaji.</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->

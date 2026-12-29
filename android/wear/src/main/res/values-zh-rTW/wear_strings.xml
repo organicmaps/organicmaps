@@ -21,6 +21,8 @@
     <string name="ft">英尺</string>
 
     <!-- SECTION: gps strings -->
+    <!-- Shown on the watch when no phone with a version of Organic Maps that supports Wear OS is reachable. -->
+    <string name="wear_no_phone_message">請連接已安裝 Google Play 服務和 Play 商店版 Organic Maps 的手機。</string>
     <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
     <string name="wear_no_navigation_message">在手機上開啟 Organic Maps 以開始導航。</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->

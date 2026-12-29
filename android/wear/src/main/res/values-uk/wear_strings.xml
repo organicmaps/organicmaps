@@ -21,6 +21,8 @@
     <string name="ft">фут</string>
 
     <!-- SECTION: gps strings -->
+    <!-- Shown on the watch when no phone with a version of Organic Maps that supports Wear OS is reachable. -->
+    <string name="wear_no_phone_message">Підключіть телефон із сервісами Google Play та Organic Maps із Play Маркету.</string>
     <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
     <string name="wear_no_navigation_message">Відкрийте Organic Maps на телефоні, щоб розпочати навігацію.</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->

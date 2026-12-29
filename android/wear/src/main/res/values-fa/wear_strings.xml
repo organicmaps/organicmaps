@@ -21,6 +21,8 @@
     <string name="ft">فوت</string>
 
     <!-- SECTION: gps strings -->
+    <!-- Shown on the watch when no phone with a version of Organic Maps that supports Wear OS is reachable. -->
+    <string name="wear_no_phone_message">گوشی به خدمات Google Play و Organic Maps از Play Store نیاز دارد.</string>
     <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
     <string name="wear_no_navigation_message">برای شروع مسیریابی، Organic Maps را در گوشی خود باز کنید.</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->

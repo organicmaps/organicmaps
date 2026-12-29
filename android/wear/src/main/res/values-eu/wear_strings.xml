@@ -21,6 +21,8 @@
     <string name="ft">oin</string>
 
     <!-- SECTION: gps strings -->
+    <!-- Shown on the watch when no phone with a version of Organic Maps that supports Wear OS is reachable. -->
+    <string name="wear_no_phone_message">Konektatu Google Play zerbitzuak eta Play Storeko Organic Maps dituen telefono bat.</string>
     <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
     <string name="wear_no_navigation_message">Ireki Organic Maps zure telefonoan nabigazioa hasteko.</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->

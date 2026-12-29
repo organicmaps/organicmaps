@@ -21,6 +21,8 @@
     <string name="ft">फूट</string>
 
     <!-- SECTION: gps strings -->
+    <!-- Shown on the watch when no phone with a version of Organic Maps that supports Wear OS is reachable. -->
+    <string name="wear_no_phone_message">Google Play सेवा आणि Play Store मधील Organic Maps असलेला फोन जोडा.</string>
     <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
     <string name="wear_no_navigation_message">नेव्हिगेशन सुरू करण्यासाठी आपल्या फोनवर Organic Maps उघडा.</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
