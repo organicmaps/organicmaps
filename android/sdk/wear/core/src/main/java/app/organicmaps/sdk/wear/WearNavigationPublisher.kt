@@ -14,4 +14,8 @@ interface WearNavigationPublisher {
 
     /** Writes the end of navigation again, in case its write failed. Does nothing during navigation. */
     fun republishMode()
+
+    fun addTurnAlertRecipient(nodeId: String)
+
+    fun alertTurn()
 }

@@ -7,6 +7,7 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.VIBRATE" />
 
   <application
     android:icon="@mipmap/ic_launcher"
@@ -35,6 +36,18 @@
       <property
         android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
         android:value="Shows an Ongoing Activity for navigation running on the paired phone, so the watch returns to it" />
+    </service>
+
+    <service
+      android:name=".TurnAlertService"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+        <data
+          android:host="*"
+          android:path="/organicmaps/navigation/turn_alert"
+          android:scheme="wear" />
+      </intent-filter>
     </service>
 
   </application>

@@ -44,6 +44,7 @@ internal class GmsWearNavigationPublisher(
     private val listenerRegistrationRetryRunnable = Runnable { registerConsumerListener() }
     private var consumerListenerRegistered = false
     private var consumerListenerRegistrationPending = false
+    private val turnAlertNodes = mutableSetOf<String>()
 
     // Only the latest mode write is retried.
     private var modeWrites = 0
@@ -104,6 +105,7 @@ internal class GmsWearNavigationPublisher(
         val newlyStarted = mode == WearNavigationMode.NAVIGATION && !delivery.isActive
         delivery.setMode(mode)
         if (mode != WearNavigationMode.NAVIGATION) {
+            turnAlertNodes.clear()
             handler.removeCallbacks(discoveryRetryRunnable)
             handler.removeCallbacks(listenerRegistrationRetryRunnable)
         }
@@ -159,6 +161,23 @@ internal class GmsWearNavigationPublisher(
         // expiry timer clears its last rendered instruction without another Data Layer packet.
         delivery.invalidateDetails()
         scheduleHeartbeat()
+    }
+
+    override fun addTurnAlertRecipient(nodeId: String) {
+        requireMainThread()
+        if (delivery.isActive) turnAlertNodes += nodeId
+    }
+
+    override fun alertTurn() {
+        requireMainThread()
+        turnAlertNodes.forEach { nodeId ->
+            messageClient
+                .sendMessage(nodeId, WearNavigationData.PATH_NAVIGATION_TURN_ALERT, byteArrayOf())
+                .addOnFailureListener { exception ->
+                    requireMainThread()
+                    logFailure("turn alert", exception)
+                }
+        }
     }
 
     private fun discoverActiveWatches() {
