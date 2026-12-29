@@ -25,4 +25,30 @@
     <string name="wear_no_navigation_message">Za začetek navigacije odprite Organic Maps na telefonu.</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
     <string name="wear_navigation_active_message">Navigacija poteka na telefonu.</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: going straight. -->
+    <string name="wear_turn_straight">Pojdite naravnost</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a right turn. -->
+    <string name="wear_turn_right">Zavijte desno</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a sharp right turn. -->
+    <string name="wear_turn_sharp_right">Zavijte ostrò desno</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a slight right turn. -->
+    <string name="wear_turn_slight_right">Držite se desno</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a left turn. -->
+    <string name="wear_turn_left">Zavijte levo</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a sharp left turn. -->
+    <string name="wear_turn_sharp_left">Zavijte ostrò levo</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a slight left turn. -->
+    <string name="wear_turn_slight_left">Držite se levo</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a U-turn. -->
+    <string name="wear_turn_u_turn">Naredite polkrožni obrat</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a roundabout with an unknown exit number. -->
+    <string name="wear_turn_roundabout">Vstopite v krožišče</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a roundabout, %d is the exit number. -->
+    <string name="wear_turn_roundabout_exit">Krožišče, izvoz %d</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: the destination. -->
+    <string name="wear_turn_destination">Cilj</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a highway exit on the left. -->
+    <string name="wear_turn_exit_left">Izvoz levo</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a highway exit on the right. -->
+    <string name="wear_turn_exit_right">Izvoz desno</string>
 </resources>
