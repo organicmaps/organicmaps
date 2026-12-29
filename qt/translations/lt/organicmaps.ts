@@ -774,6 +774,11 @@
 <source>Postal Code</source>
 <translation>Pašto kodas</translation>
 </message>
+<message id="search_nearby_house_number">
+<extracomment>A search result: the map has no house with the number of the query, and this is a house next to it.</extracomment>
+<source>Nearby house number</source>
+<translation>Nearby house number</translation>
+</message>
 <message id="core_placepage_unknown_place">
 <extracomment>Place Page title for long tap</extracomment>
 <source>Map Point</source>

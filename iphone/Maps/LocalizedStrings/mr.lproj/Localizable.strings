@@ -1180,6 +1180,9 @@
 "category_wifi" = "वायफाय इंटरनेट";
 "postal_code" = "पिनकोड";
 
+/* A search result: the map has no house with the number of the query, and this is a house next to it. */
+"search_nearby_house_number" = "Nearby house number";
+
 /* Place Page title for long tap */
 "core_placepage_unknown_place" = "नकाशा बिंदू";
 
