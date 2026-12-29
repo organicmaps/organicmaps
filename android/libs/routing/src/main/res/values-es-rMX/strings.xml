@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Sólo se pueden crear rutas que estén totalmente contenidas en el mapa de una única región.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Mapa de actualización</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Descarga todos los mapas de tu ruta</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Para crear una ruta, necesitamos descargar y actualizar todos los mapas desde tu ubicación hasta tu destino.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Comprobar la señal GPS</string>
@@ -28,7 +24,6 @@
     <string name="dialog_routing_change_intermediate">No se ha podido localizar el punto intermedio.</string>
     <string name="dialog_routing_intermediate_not_determined">Por favor, ajuste su punto intermedio.</string>
     <string name="dialog_routing_application_error">No se ha podido crear la ruta debido a un error de la aplicación.</string>
-    <string name="dialog_routing_try_again">Por favor, inténtelo de nuevo</string>
     <string name="dialog_routing_download_and_build_cross_route">¿Desea descargar el mapa y crear una ruta más óptima que abarque más de un mapa?</string>
 
     <!-- SECTION: Strings for downloading map from search -->

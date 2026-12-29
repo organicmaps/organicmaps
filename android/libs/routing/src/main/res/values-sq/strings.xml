@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Rrugët mund të krijohen vetëm nëse përfshihen plotësisht brenda hartës së një rajoni të vetëm.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Përditëso Hartën</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Shkarkoni të gjitha hartat përgjatë rrugës suaj</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Për të krijuar një rrugë, duhet të shkarkojmë dhe përditësojmë të gjitha hartat nga vendndodhja juaj deri në destinacion.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Kontrollo sinjalin GPS</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Ju lutemi rregulloni pikën tuaj të ndërmjetme.</string>
     <string name="dialog_routing_system_error">Gabim sistemi</string>
     <string name="dialog_routing_application_error">Nuk mund të krijohet rruga për shkak të një gabimi në aplikacion.</string>
-    <string name="dialog_routing_try_again">Ju lutemi provoni përsëri</string>
     <string name="dialog_routing_download_and_build_cross_route">A dëshironi të shkarkoni hartën dhe të krijoni një rrugë më optimale që përfshin më shumë se një hartë?</string>
     <string name="dialog_routing_download_cross_route">Shkarkoni harta shtesë për të krijuar një rrugë më të mirë që kalon kufijtë e kësaj harte.</string>
 

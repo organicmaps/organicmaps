@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Routes can only be created that are fully contained within a map of a single region.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Update Map</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Download all of the maps along your route</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">In order to create a route, we need to download and update all the maps from your location to your destination.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Check GPS signal</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Please adjust your intermediate point.</string>
     <string name="dialog_routing_system_error">System error</string>
     <string name="dialog_routing_application_error">Unable to create route due to an application error.</string>
-    <string name="dialog_routing_try_again">Please try again</string>
     <string name="dialog_routing_download_and_build_cross_route">Would you like to download the map and create a more optimal route spanning more than one map?</string>
     <string name="dialog_routing_download_cross_route">Download additional maps to create a better route that crosses the boundaries of this map.</string>
 

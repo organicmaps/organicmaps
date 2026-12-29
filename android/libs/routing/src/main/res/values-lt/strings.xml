@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Maršrutai gali būti sukurti tik tuomet, kai jie yra vieno regiono žemėlapio ribose.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Naujinti žemėlapį</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Atsiųsti visus žemėlapius, į kuriuos patenka jūsų maršrutas</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Kad galėtume pasiūlyti maršrutą, turime atsiųsti ir atnaujinti visus žemėlapius nuo jūsų dabartinės vietos iki paskirties taško.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Tikrinti GPS signalą</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Pakoreguokite tarpinį tašką.</string>
     <string name="dialog_routing_system_error">Sistemos klaida</string>
     <string name="dialog_routing_application_error">Maršruto nepavyko apskaičiuoti dėl programinės klaidos.</string>
-    <string name="dialog_routing_try_again">Bandykite dar kartą</string>
     <string name="dialog_routing_download_and_build_cross_route">Ar atsiųsti žemėlapį, kad būtų apskaičiuotas geresnis maršrutas, apimantis daugiau nei vieną žemėlapį?</string>
     <string name="dialog_routing_download_cross_route">Atsiųskite papildomus žemėlapius, kad būtų apskaičiuotas geresnis maršrutas, išeinantis už šio žemėlapio ribų.</string>
 

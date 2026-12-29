@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Vain kokonaisuudessaan yhdelle kartalle mahtuvia reittejä voidaan luoda.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Päivitä kartta</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Lataa karttoja matkalla</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Reitin luominen vaatii karttojen lataamisen ja päivityksen oman sijaintisi ja kohteeen väliltä.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Tarkista GPS-signaali</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Siirrä välipistettä.</string>
     <string name="dialog_routing_system_error">Järjestelmävirhe</string>
     <string name="dialog_routing_application_error">Reittiä ei voi luoda sovellusvirheen vuoksi.</string>
-    <string name="dialog_routing_try_again">Yritä uudelleen</string>
     <string name="dialog_routing_download_and_build_cross_route">Haluatko ladata kartan ja luoda paremman reitin, joka ulottuu usealle kartalle?</string>
     <string name="dialog_routing_download_cross_route">Lataa kartta ja luo parempi reitti, joka ylittää tämän kartan reunan.</string>
 

@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Rotalar yalnızca tümüyle tek bir bölgenin haritası içinde oluşturulabilir.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Haritayı Güncelle</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Rota üzerindeki tüm haritaları indir</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Rota oluşturabilmemiz için bulunduğunuz yerden hedefinize dek tüm haritaları indirmemiz ve güncellememiz gerekiyor.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">GPS sinyalini denetle</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Lütfen ara noktanızı ayarlayın.</string>
     <string name="dialog_routing_system_error">Sistem hatası</string>
     <string name="dialog_routing_application_error">Uygulama hatası nedeniyle rota oluşturulamadı.</string>
-    <string name="dialog_routing_try_again">Lütfen yeniden deneyin</string>
     <string name="dialog_routing_download_and_build_cross_route">Haritayı indirerek birden çok haritaya uzanan daha uygun bir rota oluşturmak ister misiniz?</string>
     <string name="dialog_routing_download_cross_route">Bu haritanın bir bölümünden geçen daha uygun rota oluşturmak için harita indir.</string>
 

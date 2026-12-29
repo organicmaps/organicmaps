@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Només es poden crear rutes que pertanyin totalment al mapa d\'una sola regió.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Actualitza el mapa</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Baixeu tots els mapes de la ruta</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Per a crear una ruta, ens cal baixar i actualitzar tots els mapes des de la vostra ubicació a la destinació.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Comprova el senyal GPS</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Ajusteu el punt intermig.</string>
     <string name="dialog_routing_system_error">Error de sistema</string>
     <string name="dialog_routing_application_error">No s\'ha pogut crear la ruta a causa d\'un error de l\'aplicació.</string>
-    <string name="dialog_routing_try_again">Torneu-ho a intentar</string>
     <string name="dialog_routing_download_and_build_cross_route">Voleu baixar el mapa i crar una ruta més òptima que travessi més d\'un mapa?</string>
     <string name="dialog_routing_download_cross_route">Baixeu mapes addicionals per a crear una ruta millor que creua els límits d\'aquest mapa.</string>
 

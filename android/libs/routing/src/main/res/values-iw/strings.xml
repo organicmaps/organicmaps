@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">ניתן ליצור רק מסלולים שמוכלים במלואם בתוך מפה אחת.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">עדכן מפה</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">הורד את כל המפות במסלול שלך</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">כדי ליצור מסלול, יש להוריד ולעדכן את כל המפות מהמיקום שלך ועד ליעד.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">בדוק אות GPS</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">כוונן את נקודת הביניים.</string>
     <string name="dialog_routing_system_error">שגיאת מערכת</string>
     <string name="dialog_routing_application_error">לא ניתן ליצור מסלול עקב שגיאת אפליקציה.</string>
-    <string name="dialog_routing_try_again">נסה שוב</string>
     <string name="dialog_routing_download_and_build_cross_route">האם ברצונך להוריד את המפה וליצור מסלול מיטבי יותר, הכולל יותר מאשר מפה אחת?</string>
     <string name="dialog_routing_download_cross_route">הורד מפות נוספות כדי ליצור מסלול יותר טוב שחוצה את גבולות המפה הזו.</string>
 

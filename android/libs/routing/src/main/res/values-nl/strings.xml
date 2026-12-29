@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Enkel routes die volledig in één kaart passen, kunnen gecreëerd worden.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Update kaart</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Download kaarten op de route</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Voor het creëren van een route is het nodig dat alle kaarten van uw locatie naar uw bestemming gedownload en bijgewerkt zijn.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Controleer gps-signaal</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Gelieve uw tussenstop aan te passen.</string>
     <string name="dialog_routing_system_error">Systeemfout</string>
     <string name="dialog_routing_application_error">Route samenstellen mislukt door een applicatiefout.</string>
-    <string name="dialog_routing_try_again">Probeer het opnieuw</string>
     <string name="dialog_routing_download_and_build_cross_route">Wilt u de kaart downloaden en een betere route samenstellen die meer dan één kaart beslaat?</string>
     <string name="dialog_routing_download_cross_route">Download de kaart om een betere route samen te stellen die de grenzen van deze kaart overschrijdt.</string>
 

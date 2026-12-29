@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">يمكن فقط إنشاء المسارات التي توجد بشكل كامل ضمن خريطة دولة واحدة.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">تحديث الخريطة</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">تنزيل الخرائط على طول طريقك</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">من أجل تعيين الطريق، نحتاج إلى تنزيل أو تحديث جميع الخرائط التي تغطي المنطقة من موقعك إلى وجهتك.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">تحقق من إشارة نظام تحديد الموقع الجغرافي</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">الرجاء ضبط النقطة الوسيطة الخاصة بك.</string>
     <string name="dialog_routing_system_error">خطأ في النظام</string>
     <string name="dialog_routing_application_error">تعذر إنشاء مسار نتيجة وجود خطأ في التطبيق.</string>
-    <string name="dialog_routing_try_again">الرجاء إعادة المحاولة</string>
     <string name="dialog_routing_download_and_build_cross_route">هل ترغب في تنزيل الخريطة وإنشاء مسار أفضل يمتد عبر أكثر من خريطة؟</string>
     <string name="dialog_routing_download_cross_route">تنزيل خرائط إضافية لإنشاء مسار أفضل يعبر حافة هذه الخريطة.</string>
 

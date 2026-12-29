@@ -6,10 +6,6 @@
     <string name="routing_failed_cross_mwm_building">Pot fi create numai trasee cuprinse de harta unei singure regiuni.</string>
     <!-- Item in context menu. -->
     <string name="downloader_update_map">Actualizează harta</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_download_maps_along">Descarcă hărțile de pe traseu</string>
-    <!-- Text for routing error dialog -->
-    <string name="routing_requires_all_map">Pentru a crea un traseu, este necesar ca toate hărțile de la poziția ta până la destinație să fie descărcate și actualizate.</string>
 
     <!-- SECTION: Routing dialogs strings -->
     <string name="dialog_routing_check_gps">Verifică semnalul GPS</string>
@@ -30,7 +26,6 @@
     <string name="dialog_routing_intermediate_not_determined">Schimbă punctul intermediar.</string>
     <string name="dialog_routing_system_error">Eroare de sistem</string>
     <string name="dialog_routing_application_error">Crearea traseului a eșuat din cauza unei erori a aplicației.</string>
-    <string name="dialog_routing_try_again">Încearcă din nou</string>
     <string name="dialog_routing_download_and_build_cross_route">Vrei să descarci harta și să creezi un traseu mai bun care include mai multe hărți?</string>
     <string name="dialog_routing_download_cross_route">Descarcă hărți suplimentare pentru a crea un traseu mai bun care să traverseze limitele acestei hărți.</string>
 
