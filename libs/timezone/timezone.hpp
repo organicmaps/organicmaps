@@ -59,7 +59,6 @@ public:
   static TimeZoneDb const & Instance();
 
   TimeZone const & GetTZ(std::string const & tzName) const;
-  bool IsEmpty() const { return m_impl.timezones.empty(); }
 
   std::unordered_map<std::string, TimeZone> const & GetTimeZones() const { return m_impl.timezones; }
 

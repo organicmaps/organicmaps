@@ -1,4 +1,3 @@
-#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include "base/timegm.hpp"
@@ -7,22 +6,18 @@
 
 using namespace om::tz;
 
-TEST(TimeZoneImport, ShouldSuccessfullyImportTimeZoneDb)
-{
-  TimeZoneDb const & db = TimeZoneDb::Instance();
-  EXPECT_FALSE(db.IsEmpty());
-}
-
 TEST(TimeZoneImport, ShouldApplyDstInBothHemispheres)
 {
-  auto const offsetHours = [](char const * tzName, int month)
+  auto const offsetSeconds = [](char const * tzName, int const month)
   {
-    time_t const utc = base::TimeGM(2027, month, 15, 12, 0, 0);
-    return (Convert(utc, TimeZoneDb::Instance().GetTZ(tzName)) - utc) / 3600;
+    auto const & tz = TimeZoneDb::Instance().GetTZ(tzName);
+    int const year = TimeZone::kGenerationYearStart + tz.generation_year_offset;
+    time_t const utc = base::TimeGM(year, month, 15, 12, 0, 0);
+    return Convert(utc, tz) - utc;
   };
 
-  EXPECT_EQ(offsetHours("Europe/Berlin", 1), 1);
-  EXPECT_EQ(offsetHours("Europe/Berlin", 7), 2);
-  EXPECT_EQ(offsetHours("Australia/Sydney", 1), 11);
-  EXPECT_EQ(offsetHours("Australia/Sydney", 7), 10);
+  EXPECT_EQ(offsetSeconds("Europe/Berlin", 1), 1 * 3600);
+  EXPECT_EQ(offsetSeconds("Europe/Berlin", 7), 2 * 3600);
+  EXPECT_EQ(offsetSeconds("Australia/Sydney", 1), 11 * 3600);
+  EXPECT_EQ(offsetSeconds("Australia/Sydney", 7), 10 * 3600);
 }

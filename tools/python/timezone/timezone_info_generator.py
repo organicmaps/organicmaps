@@ -8,13 +8,7 @@ from zoneinfo import ZoneInfo
 
 from common import TIMEZONE_INFO_FILE_PATH, get_countries_meta_timezones, get_local_tzdb_version
 
-EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 INITIAL_YEAR = 2026
-
-
-def day_index(dt):
-    """Return number of days since epoch."""
-    return (dt - EPOCH).days
 
 
 def generate_timezone_data(tz_name: str, start_year: int, end_year: int) -> dict[str, int]:
@@ -27,16 +21,16 @@ def generate_timezone_data(tz_name: str, start_year: int, end_year: int) -> dict
     last_offset = initial_offset
     offsets = {initial_offset}
 
-    dt = start + timedelta(minutes=30)
+    step = timedelta(minutes=30)  # Some zones, e.g. America/St_Johns, switch at half past the hour in UTC.
+    dt = start + step
     while dt < end:
         local = dt.astimezone(tz)
         offset_min = int(local.utcoffset().total_seconds() // 60)
-
         if offset_min != last_offset:
             transitions.append(dt)
             offsets.add(offset_min)
             last_offset = offset_min
-        dt += timedelta(minutes=30)  # Some zones, e.g. America/St_Johns, switch at half past the hour in UTC.
+        dt += step
 
     base_offset = min(offsets)
     dst_delta = max(offsets) - base_offset
@@ -49,10 +43,10 @@ def generate_timezone_data(tz_name: str, start_year: int, end_year: int) -> dict
 
     assert len(offsets) <= 2, f"{tz_name}: more than two offsets {offsets}"
 
-    prev_day = day_index(start)
+    prev_day = start.toordinal()
     final_transitions = []
     for t in transitions:
-        utc_day = day_index(t)
+        utc_day = t.toordinal()
         day_delta = utc_day - prev_day
         assert day_delta < 512, f"{tz_name}: day_delta {day_delta} does not fit in 9 bits"
         final_transitions.append({

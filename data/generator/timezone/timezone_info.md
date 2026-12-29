@@ -94,10 +94,10 @@ The JSON file is generated only for timezones listed in our [countries_meta.txt]
 
 * Type: `array` of objects
 * Description: Chronologically sorted list of DST transitions for the given timezone.
-* Note: Even-indexed transitions enter DST; odd-indexed transitions return to the base offset. If DST is active at
-  the start of the selected year range, a synthetic transition at that instant records the initial state. If the
-  list would otherwise have an odd count, a synthetic closing transition is added at midnight UTC on January 1
-  after the last supported year.
+* Note: Even-indexed transitions apply `dst_delta` to the decoded base offset. Odd-indexed transitions restore
+  the base offset. If the UTC offset at the start of the selected range exceeds the base offset, a synthetic
+  transition at that instant records the initial state. If the transition count is then odd, a synthetic closing
+  transition restores the base offset at midnight UTC on January 1 after the last supported year.
 
 #### Each Transition object contains:
 
