@@ -32,6 +32,7 @@ protected:
 
   virtual SearchSetPtr IntersectImpl(SearchSetPtr const & a, SearchSetPtr const & b) const override;
   virtual void FilterImpl(SearchSetPtr & ptr) override;
+  FinalSet::Data GetTypePois(std::vector<uint32_t> const & types) const override;
   StreetID GetNearbyStreet(SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
                            PoiID id) override;
 

@@ -8,6 +8,7 @@
 #include "base/string_utils.hpp"
 
 #include <string>
+#include <vector>
 
 class CategoriesHolder;
 
@@ -30,6 +31,9 @@ public:
   /// errors. The automaton of the token comes from the cache.
   buffer_vector<std::pair<uint32_t, uint8_t>, 16> GetFuzzySearchTypes(strings::UniString const & token,
                                                                       LevenshteinDFACache & dfaCache) const;
+
+  /// @return The indexes of the native category types of the classifier types and of the types under them.
+  buffer_vector<uint32_t, 16> GetIndexedTypes(std::vector<uint32_t> const & types) const;
 
   /// @return How the tokens of the query name a category of the types in a name of the locales, the name which they
   /// have the biggest part of. A category of a type has the names of the categories above it too: a token of
@@ -70,6 +74,9 @@ public:
   uint64_t EstimateComplexity() override;
   bool NeedToProcess() const override;
   bool NamesPlace() const override { return !m_placeCategories.empty(); }
+
+  /// Adds the POIs of a native category type of the index to ids.
+  static void AddPois(SearchContextFull const & ctx, uint32_t indexedType, uint8_t errors, Data & ids);
 
   /// The categories of the places which the token names in a locale of the query: a category word of another
   /// language is a word of the names, like "ville" of "Hôtel de Ville".

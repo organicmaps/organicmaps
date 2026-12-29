@@ -165,7 +165,8 @@ has the whole number: "Avinguda de Peris i Valero 10, 46004 Valencia" is the ave
 not the houses 10 around it. The street of "springfield evergren drive 99" stands in for its
 city; a misspelled "Preston Road" of "opportunity way, reston, va" does not hide the city
 Reston, though it leaves out a char less. A categorial request takes the categories of the whole query,
-and the street filtering parameters apply.
+and the street filtering parameters apply: the POIs of its types only are candidates of a map
+(`Search::Parameters::m_poiTypes`), so a subway station is not cut by the nearer restaurants "Subway".
 
 The numbers of an address are left out one by one, the least important one first: a postcode, then the house number,
 then only the street is left. The samples have all these readings, and the order is up to `GeocoderV2`. A house whose

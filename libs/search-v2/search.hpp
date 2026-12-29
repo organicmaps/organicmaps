@@ -73,6 +73,10 @@ public:
     /// Takes the results whose centers are in m_rect only, like the search of the visible map: the best
     /// m_maxResultsNum are chosen among them.
     bool m_inRectOnly = false;
+    /// Takes the POIs of these classifier types and of the types under them only, all of them when empty: a request of
+    /// a category. The best m_maxResultsNum are chosen among them, not among the POIs with the category in the name.
+    /// All the POIs are taken when the index has none of the types.
+    std::vector<uint32_t> m_poiTypes;
     /// The category tokens of the query, when a search of another map has told them, @see GetCategoryTokens: a
     /// caller which searches several maps computes them once.
     std::optional<CategoryTokens> m_categoryTokens;
@@ -175,6 +179,8 @@ protected:
   SearchSetPtr Intersect(SearchSetPtr const & a, SearchSetPtr const & b) const;
   virtual SearchSetPtr IntersectImpl(SearchSetPtr const & a, SearchSetPtr const & b) const = 0;
   virtual void FilterImpl(SearchSetPtr & ptr) = 0;
+  /// The POIs which the index has of Parameters::m_poiTypes, sorted.
+  virtual FinalSet::Data GetTypePois(std::vector<uint32_t> const & types) const = 0;
   /// The street of the parse by which a match takes a house without a street as the house of a street nearby, @see
   /// StreetsAround: the name signals of the house need it.
   virtual StreetID GetNearbyStreet(SearchResult::PreResult::Match const & /* match */,
@@ -272,6 +278,9 @@ private:
   SearchResult m_result;
   SamplesGenerator m_samplesGenerator;
   PreResultAggregator m_resultsAgg;
+
+  /// The POIs of Parameters::m_poiTypes, none when all of them are taken.
+  std::optional<FinalSet::Data> m_typePois;
 
   /// The candidates of the samples which the search has processed as a lane, @see AddLaneCandidates. A search
   /// without lanes gives its candidates to the cut right away.

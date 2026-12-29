@@ -125,6 +125,14 @@ buffer_vector<uint32_t, 16> CategoryContext::GetSearchTypes(strings::UniString c
   return indexedTypes;
 }
 
+buffer_vector<uint32_t, 16> CategoryContext::GetIndexedTypes(std::vector<uint32_t> const & types) const
+{
+  buffer_vector<uint32_t, 16> indexedTypes;
+  AddSubtrees(m_categories, types, indexedTypes);
+  base::SortUnique(indexedTypes);
+  return indexedTypes;
+}
+
 CategoryNameMatch CategoryContext::GetNameMatch(feature::TypesHolder const & types, Tokenizer const & query,
                                                 Tokenizer::TokensMask tokens, SettingsHandle const & settings) const
 {
@@ -243,25 +251,26 @@ CategorySet::CategorySet(size_t tokenIdx, SearchContext const & ctx, CategoryCon
   m_predicateId = PredicateT::CATEGORY;
 }
 
+void CategorySet::AddPois(SearchContextFull const & ctx, uint32_t indexedType, uint8_t errors, Data & ids)
+{
+  auto const & index = ctx.m_categoryIndex;
+  auto const token = strings::ToUtf8(FeatureTypeToString(indexedType));
+  index.ForEachData(index.TokenSearch(token).m_range,
+                    [&](auto const & range) { ids.AddRangeWithErrors(range, errors); });
+}
+
 void CategorySet::Load()
 {
   if (m_loaded)
     return;
 
-  auto const & searcher = GetContext().m_categoryIndex;
-  auto const load = [&](uint32_t type, uint8_t errors)
-  {
-    auto const token = strings::ToUtf8(FeatureTypeToString(type));
-    searcher.ForEachData(searcher.TokenSearch(token).m_range,
-                         [&](auto const & ids) { m_IDs.AddRangeWithErrors(ids, errors); });
-  };
   auto const types = m_categoryCtx.GetSearchTypes(GetToken());
   for (auto const type : types)
-    load(type, 0);
+    AddPois(GetContext(), type, 0 /* errors */, m_IDs);
   // Like OM category search, a typo only when no category has the token, in a name of a locale of the query.
   if (m_IDs.empty())
     for (auto const & [type, errors] : m_categoryCtx.GetFuzzySearchTypes(GetToken(), GetContext().GetDFACache()))
-      load(type, errors);
+      AddPois(GetContext(), type, errors, m_IDs);
 
   m_IDs.Normalize();
   FilterFeatureIds([&](CommonID id) { return GetContext().IsFeatureAvailable(GetResultType(), id); });

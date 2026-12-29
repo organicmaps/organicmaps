@@ -1728,6 +1728,8 @@ void GeocoderV2::Go(SearchParams const & params, Geocoder::Params const & geocod
   // among the best of a map, and a complete one of them does not hide the partial ones in the viewport.
   bool const viewportSearch = params.m_mode == Mode::Viewport;
   query.m_inRectOnly = viewportSearch;
+  if (params.m_categorialRequest)
+    query.m_poiTypes = geocoderParams.m_preferredTypes;
 
   LOG(LDEBUG, ("GeocoderV2 query:", params.m_query, "locale:", params.m_inputLocale, "mode:", params.m_mode,
                "categorial:", params.m_categorialRequest));

@@ -134,6 +134,15 @@ FinalSet::Data const & SearchFull::GetParseStreets(SearchResult::Parse const & p
   }).m_ids;
 }
 
+FinalSet::Data SearchFull::GetTypePois(std::vector<uint32_t> const & types) const
+{
+  FinalSet::Data pois;
+  for (auto const type : GetCategoryContext().GetIndexedTypes(types))
+    CategorySet::AddPois(GetContext(), type, 0 /* errors */, pois);
+  pois.Normalize();
+  return pois;
+}
+
 StreetID SearchFull::GetNearbyStreet(SearchResult::PreResult::Match const & match, SearchResult::Parse const & parse,
                                      PoiID id)
 {

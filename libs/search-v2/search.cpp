@@ -55,6 +55,7 @@ void Search::Clear()
   m_parseIds.clear();
   m_laneSamples.clear();
   m_laneCandidates.clear();
+  m_typePois.reset();
 }
 
 SearchResult::PreResult Search::MakePreResult(SampleCandidate const & candidate, uint32_t parseIdx, int8_t hnIndex)
@@ -243,6 +244,8 @@ bool Search::ProcessSample(size_t index, std::vector<SearchSetPtr> const & sampl
     ptr->ForEachID([&](idset::IdValue<uint32_t> id)
     {
       if (m_inRectOnly && !m_distanceCalc->m_viewport.IsPointInside(m_ctx.GetCenter(type, id.Get())))
+        return;
+      if (type == Type::POI && m_typePois && !idset::Find(*m_typePois, id.Get()))
         return;
       if (repeated && !SearchResult::HasNameTokens(m_ctx, type, id.Get(), parse))
         return;
@@ -445,6 +448,14 @@ bool Search::Prepare(Parameters const & params)
 
   m_distanceCalc->SetViewport(params.m_rect, params.m_pivot.value_or(params.m_rect.Center()), params.m_position);
   m_inRectOnly = params.m_inRectOnly;
+  if (!params.m_poiTypes.empty())
+  {
+    m_typePois = GetTypePois(params.m_poiTypes);
+    // The index has no types which the map does not draw, like the airports of World: they come by their names, and the
+    // caller checks the types of the results.
+    if (m_typePois->empty())
+      m_typePois.reset();
+  }
 
   if (!m_samplesGenerator.PrepareSamples())
   {
