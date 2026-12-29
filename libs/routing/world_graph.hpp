@@ -65,7 +65,7 @@ public:
   virtual bool CheckLength(RouteWeight const & weight, double startToFinishDistanceM) const = 0;
 
   virtual LatLonWithAltitude const & GetJunction(Segment const & segment, bool front) = 0;
-  virtual ms::LatLon const & GetPoint(Segment const & segment, bool front) = 0;
+  virtual ms::LatLon GetPoint(Segment const & segment, bool front) = 0;
   virtual bool IsOneWay(NumMwmId mwmId, uint32_t featureId) = 0;
 
   // Clear memory used by loaded graphs.

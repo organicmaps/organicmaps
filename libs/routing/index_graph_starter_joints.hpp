@@ -28,8 +28,14 @@ public:
 
   IndexGraphStarterJoints(Graph & graph, Segment const & startSegment);
 
-  ms::LatLon const & GetPoint(JointSegment const & jointSegment, bool start) const
+  ms::LatLon GetPoint(JointSegment const & jointSegment, bool start) const
   {
+    // The progress is measured between these points. The loops at real endings have no direction to choose the front.
+    if (jointSegment == m_startJoint)
+      return m_startPoint;
+    if (jointSegment == m_endJoint)
+      return m_endPoint;
+
     return m_graph.GetPoint(GetSegmentFromJoint(jointSegment, start), jointSegment.IsForward());
   }
   JointSegment const & GetStartJoint() const { return m_startJoint; }
@@ -107,8 +113,9 @@ private:
   void GetEdgeList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing, EdgeListT & edges);
 
   /// \brief Makes BFS from |startSegment| in direction |fromStart| and find the closest segments
-  /// which end RoadPoints are joints. Thus we build fake joint segments graph.
-  EdgeListT FindFirstJoints(Segment const & startSegment, bool fromStart);
+  /// which end RoadPoints are joints. Thus we build fake joint segments graph: its edges are added to
+  /// |m_startOutEdges| or to |m_endOutEdges|.
+  void FindFirstJoints(Segment const & startSegment, bool fromStart);
 
   FakeJointSegment const & GetFakeSegmentSure(JointSegment const & key) const
   {
@@ -179,8 +186,7 @@ void IndexGraphStarterJoints<Graph>::InitEnding(Segment const & ending, bool sta
   }
   m_fakeJointSegments.emplace(endingJoint, FakeJointSegment{loop, loop, {ending}});
 
-  auto & outEdges = start ? m_startOutEdges : m_endOutEdges;
-  outEdges = FindFirstJoints(ending, start);
+  FindFirstJoints(ending, start);
 }
 
 template <typename Graph>
@@ -314,8 +320,7 @@ void IndexGraphStarterJoints<Graph>::GetEdgeList(astar::VertexData<Vertex, Weigh
 }
 
 template <typename Graph>
-typename IndexGraphStarterJoints<Graph>::EdgeListT IndexGraphStarterJoints<Graph>::FindFirstJoints(
-    Segment const & startSegment, bool fromStart)
+void IndexGraphStarterJoints<Graph>::FindFirstJoints(Segment const & startSegment, bool fromStart)
 {
   Segment const & endSegment = fromStart ? m_endSegment : m_startSegment;
 
@@ -324,7 +329,7 @@ typename IndexGraphStarterJoints<Graph>::EdgeListT IndexGraphStarterJoints<Graph
 
   std::map<Segment, Segment> parent;
   std::map<Segment, RouteWeight> weight;
-  EdgeListT result;
+  auto & result = fromStart ? m_startOutEdges : m_endOutEdges;
 
   auto const reconstructPath = [&parent, &startSegment, fromStart](Segment current)
   {
@@ -368,10 +373,17 @@ typename IndexGraphStarterJoints<Graph>::EdgeListT IndexGraphStarterJoints<Graph
     if (isRealPart && firstFeatureId == kInvalidFeatureId)
       firstFeatureId = segment.GetFeatureId();
 
-    if (beforeConvert == endSegment ||
+    // The start is projected on the real finish, e.g. on the border segment of a cross-mwm leg. The search from
+    // the finish doesn't see the projections, but the backward wave needs this joint too.
+    // The opposite case is different: the projected finish is behind the end of the real start.
+    bool const isStartOnFinish = fromStart && isRealPart && segment == endSegment;
+
+    if (beforeConvert == endSegment || isStartOnFinish ||
         ((isRealPart || !beforeConvert.IsFakeCreated()) && m_graph.IsJoint(segment, fromStart)))
     {
       addFake(segment, beforeConvert);
+      if (isStartOnFinish)
+        m_endOutEdges.push_back(result.back());
       continue;
     }
 
@@ -390,7 +402,5 @@ typename IndexGraphStarterJoints<Graph>::EdgeListT IndexGraphStarterJoints<Graph
       }
     }
   }
-
-  return result;
 }
 }  // namespace routing
