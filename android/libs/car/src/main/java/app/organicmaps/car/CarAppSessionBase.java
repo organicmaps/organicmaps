@@ -143,7 +143,7 @@ public abstract class CarAppSessionBase
   @Override
   public final void onNewIntent(@NonNull Intent intent)
   {
-    Logger.d(TAG, intent.toString());
+    Logger.d(TAG, "Action: " + intent.getAction());
     mPendingIntents.add(intent);
     if (isStarted())
       mMapsReadiness.runWhenReady(mIntentWhenReady);

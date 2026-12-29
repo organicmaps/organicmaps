@@ -130,11 +130,11 @@ public final class IntentUtils
       screenManager.popToRoot();
       screenManager.push(builder.build());
       return;
-    case RequestType.ROUTE: Logger.w(TAG, "Route API is not supported by Android Auto: " + uri); return;
-    case RequestType.CROSSHAIR: Logger.w(TAG, "Crosshair API is not supported by Android Auto: " + uri); return;
-    case RequestType.MENU: Logger.w(TAG, "Menu API is not supported by Android Auto: " + uri); return;
-    case RequestType.SETTINGS: Logger.w(TAG, "Settings API is not supported by Android Auto: " + uri); return;
-    case RequestType.OAUTH2: Logger.w(TAG, "OAuth2 API is not supported by Android Auto: " + uri);
+    case RequestType.ROUTE: Logger.w(TAG, "Route API is not supported by Android Auto"); return;
+    case RequestType.CROSSHAIR: Logger.w(TAG, "Crosshair API is not supported by Android Auto"); return;
+    case RequestType.MENU: Logger.w(TAG, "Menu API is not supported by Android Auto"); return;
+    case RequestType.SETTINGS: Logger.w(TAG, "Settings API is not supported by Android Auto"); return;
+    case RequestType.OAUTH2: Logger.w(TAG, "OAuth2 API is not supported by Android Auto");
     }
   }
 
