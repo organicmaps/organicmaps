@@ -19,9 +19,11 @@
 #include "geometry/mercator.hpp"
 
 #include "base/assert.hpp"
+#include "base/string_utils.hpp"
 
 #include "3party/open-location-code/openlocationcode.h"
 
+#include <algorithm>
 #include <iterator>
 #include <string>
 #include <string_view>
@@ -246,9 +248,10 @@ void Info::SetFromFeatureType(FeatureType & ft)
   if (emptyTitle)
     m_uiTitle = GetLocalizedType();
 
-  // Keep explicit names verbatim; a cleared name can retain an empty localized entry.
+  // An explicit name can already include the stop or entrance number.
   auto const lRef = GetMetadata(feature::Metadata::FMD_LOCAL_REF);
-  if (!lRef.empty() && (!IsBookmark() || kml::GetStringForExport(m_bookmarkData.m_customName).empty()))
+  if (!lRef.empty() && (!IsBookmark() || std::ranges::all_of(kml::GetStringForExport(m_bookmarkData.m_customName),
+                                                             strings::IsASCIISpace<char>)))
   {
     if (IsPublicTransportStop())
       m_uiTitle.append(" (").append(lRef).append(")");
@@ -428,20 +431,9 @@ std::string Info::FormatSubtitle(bool withTypes, bool withMainType) const
 
 std::string Info::GetBookmarkName()
 {
-  std::string bookmarkName;
-
   auto const mwmInfo = GetID().m_mwmId.GetInfo();
-  if (mwmInfo)
-  {
-    bookmarkName = GetPreferredBookmarkStr(m_bookmarkData.m_customName, mwmInfo->GetRegionData());
-    if (bookmarkName.empty())
-      bookmarkName = GetPreferredBookmarkStr(m_bookmarkData.m_name, mwmInfo->GetRegionData());
-  }
-
-  if (bookmarkName.empty())
-    bookmarkName = GetPreferredBookmarkName(m_bookmarkData);
-
-  return bookmarkName;
+  return kml::GetPreferredBookmarkName(m_bookmarkData, languages::GetCurrentMapLanguage(),
+                                       mwmInfo ? &mwmInfo->GetRegionData() : nullptr);
 }
 
 void Info::SetTitlesForBookmark()

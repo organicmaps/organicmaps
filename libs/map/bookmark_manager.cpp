@@ -1926,6 +1926,25 @@ void BookmarkManager::PrepareForSearch(kml::MarkGroupId groupId)
   m_callbacks.m_getSearchAPI().EnableIndexingOfBookmarkGroup(groupId, true /* enable */);
 }
 
+void BookmarkManager::RefreshSearchNames() const
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  std::vector<BookmarkInfo> marks;
+  for (auto const & [id, bookmark] : m_bookmarks)
+  {
+    auto const & data = bookmark->GetData();
+    if (data.m_name.size() <= 1 && data.m_customName.size() <= 1)
+      continue;
+
+    // Pending creations will use the new language when notifications resume.
+    if (!m_changesTracker.GetCreatedMarkIds().contains(id) &&
+        !m_bookmarksChangesTracker.GetCreatedMarkIds().contains(id))
+      marks.emplace_back(id, &data);
+  }
+  if (!marks.empty())
+    m_callbacks.m_updatedBookmarksCallback(marks);
+}
+
 void BookmarkManager::UpdateTrackMarksMinZoom()
 {
   auto const marksIds = GetUserMarkIds(UserMark::TRACK_SELECTION);

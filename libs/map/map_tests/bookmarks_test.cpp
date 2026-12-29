@@ -2315,12 +2315,12 @@ UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_TransitCustomNames)
     TEST_EQUAL(bookmark->GetPreferredName(), "Meetingpoint (2)", (url));
     TEST_EQUAL(fm.GetCurrentPlacePageInfo().GetTitle(), "Meetingpoint (2)", (url));
 
-    for (auto const * name : {"Meetingpoint", ""})
+    for (auto const & [name, isCustom] : {pair{"Meetingpoint", true}, pair{"", false}, pair{"  ", false}})
     {
       manager.GetEditSession().GetBookmarkForEdit(id)->SetCustomName(name);
       fm.BuildAndSetPlacePageInfo(buildInfo);
-      TEST_EQUAL(bookmark->GetPreferredName(), name[0] != '\0' ? name : "Station", (url));
-      TEST_EQUAL(fm.GetCurrentPlacePageInfo().GetTitle(), name[0] != '\0' ? name : defaultTitle, (url));
+      TEST_EQUAL(bookmark->GetPreferredName(), isCustom ? name : "Station", (url, name));
+      TEST_EQUAL(fm.GetCurrentPlacePageInfo().GetTitle(), isCustom ? name : defaultTitle, (url, name));
     }
   }
 }

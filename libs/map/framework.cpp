@@ -389,6 +389,7 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
       [this](std::vector<BookmarkGroupInfo> const & marks) { GetSearchAPI().OnBookmarksAttached(marks); },
       [this](std::vector<BookmarkGroupInfo> const & marks) { GetSearchAPI().OnBookmarksDetached(marks); }));
 
+  GetSearchAPI().SetBookmarkManager(*m_bmManager);
   m_bmManager->InitRegionAddressGetter(m_featuresFetcher.GetDataSource(), *m_infoGetter);
 
   m_routingManager.SetBookmarkManager(m_bmManager.get());
@@ -3045,12 +3046,15 @@ std::string Framework::GetMapLanguageCode()
 
 void Framework::SetMapLanguageCode(std::string const & langCode)
 {
+  auto const previous = GetMapLanguageCode();
   settings::Set(settings::kMapLanguageCode, langCode);
+  auto const applied = GetMapLanguageCode();
   if (m_drapeEngine)
-    ApplyMapLanguageCode(langCode);
+    ApplyMapLanguageCode(applied);
 
-  if (m_searchAPI)
-    m_searchAPI->SetLocale(langCode);
+  GetSearchAPI().SetLocale(languages::GetCurrentMapTwine());
+  if (previous != applied)
+    GetBookmarkManager().RefreshSearchNames();
 }
 
 void Framework::CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB)

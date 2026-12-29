@@ -95,6 +95,16 @@ kml::BookmarkData MakeBookmarkData(string const & name, string const & customNam
   return b;
 }
 
+UNIT_CLASS_TEST(BookmarksProcessorTest, PreviewUsesOnlyTheSavedTitle)
+{
+  auto title = [](string const & name, string const & custom)
+  { return Doc(MakeBookmarkData(name, custom, "Description", {"amenity-cafe"}), kLocale).TakeTitle(); };
+  TEST_EQUAL(title("Cafe", "My place"), "My place", ());
+  TEST_EQUAL(title("Station", ""), "Station", ());
+  TEST_EQUAL(title("", "Home"), "Home", ());
+  TEST(title("", "").empty(), ());
+}
+
 UNIT_CLASS_TEST(BookmarksProcessorTest, Smoke)
 {
   GetProcessor().EnableIndexingOfDescriptions(true);
