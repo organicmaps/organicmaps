@@ -266,20 +266,51 @@ public class LocationTimingTest
   }
 
   @Test
-  public void restartedAcquisitionIsANewOrderedSessionForTheSameBackend()
+  public void restartedAcquisitionRejectsAnOlderCachedFix()
   {
-    mHelper.onLocationChanged(fix("fused", 1000, 10, 10));
+    final Location first = fix("fused", 1000, 10, 10);
+    mHelper.onLocationChanged(first);
     mHelper.stop();
     mHelper.start();
-    final Location better = fix("fused", 1001, 20, 5);
-    mHelper.onLocationChanged(better);
-    assertSame(better, mHelper.getSavedLocation());
+    mHelper.onLocationChanged(fix("fused", 1001, 20, 1));
+    assertSame(first, mHelper.getSavedLocation());
+    assertEquals(1, LocationStateShadow.sUpdates.size());
+
+    final Location current = fix("fused", 1002, 0, 5);
+    mHelper.onLocationChanged(current);
+    assertSame(current, mHelper.getSavedLocation());
     assertEquals(2, LocationStateShadow.sUpdates.size());
     assertTrue(lastUpdate().reset());
+  }
 
-    mHelper.onLocationChanged(fix("fused", 1002, 30, 1));
-    assertSame(better, mHelper.getSavedLocation());
+  @Test
+  public void shortGpsGapDoesNotAdmitACoarseNetworkFix()
+  {
+    final Location gps = fix("gps", 1000, 0, 5);
+    mHelper.onLocationChanged(gps);
+    ShadowSystemClock.advanceBy(Duration.ofSeconds(6));
+    mHelper.onLocationChanged(fix("network", 7000, 0, 2000));
+    assertSame(gps, mHelper.getSavedLocation());
+    assertEquals(1, LocationStateShadow.sUpdates.size());
+
+    ShadowSystemClock.advanceBy(Duration.ofSeconds(25));
+    final Location coarse = fix("network", 32000, 0, 2000);
+    mHelper.onLocationChanged(coarse);
+    assertSame(coarse, mHelper.getSavedLocation());
     assertEquals(2, LocationStateShadow.sUpdates.size());
+  }
+
+  @Test
+  public void sourceHandoffAccountsForDistanceSinceTheOlderFix()
+  {
+    final Location gps = fix("gps", 5000, 0, 10);
+    gps.setSpeed(30);
+    mHelper.onLocationChanged(gps);
+    final Location cached = fix("fused", 1000, 4000, 5);
+    cached.setSpeed(30);
+    mHelper.onLocationChanged(cached);
+    assertSame(gps, mHelper.getSavedLocation());
+    assertEquals(1, LocationStateShadow.sUpdates.size());
   }
 
   @Test
@@ -321,7 +352,7 @@ public class LocationTimingTest
   @Test
   public void betterHistoricalSourceRetainsItsOlderObservationDeadline()
   {
-    mHelper.onLocationChanged(fix("gps", 1000, 6000, 10));
+    mHelper.onLocationChanged(fix("gps", 1000, 6000, 150));
     final Location historical = fix("fused", 1001, 26_000, 5);
     mHelper.onLocationChanged(historical);
     assertSame(historical, mHelper.getSavedLocation());

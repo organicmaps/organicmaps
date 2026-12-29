@@ -272,7 +272,7 @@ public class LocationHelperTest
     {
       advance(cadenceMillis);
       provider.emit(freshLocation(2000));
-      if (elapsed == 0)
+      if (elapsed + cadenceMillis < LocationHelper.LOCATION_UPDATE_TIMEOUT_MS)
         assertSame(first, mHelper.getSavedLocation());
     }
     assertTrue(mNativeProviders.isEmpty());

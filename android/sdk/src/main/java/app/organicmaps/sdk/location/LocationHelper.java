@@ -162,7 +162,6 @@ public class LocationHelper
   private BaseLocationProvider.Listener createProviderListener()
   {
     final long generation = ++mProviderGeneration;
-    ++mLocationRevision;
     return new BaseLocationProvider.Listener() {
       private boolean isCurrent()
       {
@@ -494,17 +493,21 @@ public class LocationHelper
 
     if (mSavedLocation != null)
     {
-      // A replacement provider can first report cached positions from before the last physical fix.
-      if (mLocationForFiltering == null && !source.simulated() && !Objects.requireNonNull(mSavedSource).simulated()
-          && observedAt < mSavedLocation.getElapsedRealtimeNanos())
+      // A restarted or replaced provider may initially replay an older physical fix.
+      final Source savedSource = Objects.requireNonNull(mSavedSource);
+      final long savedAt = mSavedLocation.getElapsedRealtimeNanos();
+      if (source.session() != savedSource.session() && !source.simulated() && !savedSource.simulated()
+          && observedAt < savedAt)
         return;
 
       final boolean previousFresh = LocationUtils.isLocationFresh(mSavedLocation, nowNanos, mSavedLiveUntilNanos);
       if (!fresh && previousFresh)
         return;
-      final boolean compareAccuracy = !fresh || previousFresh;
+      // A brief gap in live guidance must not let a coarse fix replace a recent precise position.
+      final boolean compareAccuracy =
+          !fresh || nowNanos - savedAt < TimeUnit.MILLISECONDS.toNanos(LOCATION_UPDATE_TIMEOUT_MS);
       if (compareAccuracy && mLocationForFiltering != null
-          && !LocationUtils.isLocationBetterThanLast(location, mLocationForFiltering, source.equals(mSavedSource)))
+          && !LocationUtils.isLocationBetterThanLast(location, mLocationForFiltering))
       {
         Logger.d(TAG, "The new " + location + " is worse than the last " + mLocationForFiltering);
         return;
