@@ -35,6 +35,14 @@ double GetDistance(location::GpsInfo const & from, location::GpsInfo const & to)
 {
   return ms::DistanceOnEarth(from.m_latitude, from.m_longitude, to.m_latitude, to.m_longitude);
 }
+
+// Sampling defers close fixes and fixes inside the previous accuracy radius without a better estimate.
+bool IsSampledOut(location::GpsInfo const & accepted, location::GpsInfo const & info)
+{
+  double const distance = GetDistance(accepted, info);
+  return distance < kClosePointDistanceMeters ||
+         (distance < accepted.m_horizontalAccuracy && info.m_horizontalAccuracy > 0.5 * accepted.m_horizontalAccuracy);
+}
 }  // namespace
 
 void GpsTrackNullFilter::Process(std::vector<location::GpsInfo> const & inPoints,
@@ -99,19 +107,14 @@ void GpsTrackFilter::Process(GpsVectorT const & inPoints, GpsVectorT & outPoints
   }
 }
 
-void GpsTrackFilter::Finalize(GpsVectorT & outPoints)
+location::GpsInfo const * GpsTrackFilter::GetDeferredPoint() const
 {
-  if (m_countLastInfo > 0)
-  {
-    // Offer the final fix even if sampling skipped it. The collection filters duplicate positions.
-    auto const & info = GetLastInfo();
-    auto const & lastAccepted = GetLastAcceptedInfo();
-    if (info.m_timestamp > lastAccepted.m_timestamp)
-    {
-      outPoints.push_back(info);
-      m_lastAcceptedInfo = info;
-    }
-  }
+  if (m_countLastInfo == 0)
+    return nullptr;
+
+  auto const & info = GetLastInfo();
+  auto const & lastAccepted = GetLastAcceptedInfo();
+  return info.m_timestamp > lastAccepted.m_timestamp && IsSampledOut(lastAccepted, info) ? &info : nullptr;
 }
 
 bool GpsTrackFilter::IsGoodVector(location::GpsInfo const & info) const
@@ -135,37 +138,12 @@ bool GpsTrackFilter::IsGoodVector(location::GpsInfo const & info) const
 bool GpsTrackFilter::IsGoodPoint(location::GpsInfo const & info) const
 {
   auto const & lastInfo = GetLastInfo();
-  auto const & lastAcceptedInfo = GetLastAcceptedInfo();
-
-  // Time spend to move from the last point to the current point, sec:
-  double const timeFromLast = info.m_timestamp - lastInfo.m_timestamp;
-  if (timeFromLast <= 0.0)
+  double const elapsed = info.m_timestamp - lastInfo.m_timestamp;
+  if (elapsed <= 0.0 || IsSampledOut(GetLastAcceptedInfo(), info))
     return false;
 
-  // Distance in meters between last accepted and current point is, meters:
-  double const distanceFromLastAccepted = GetDistance(lastAcceptedInfo, info);
-
-  // Filter point by close distance
-  if (distanceFromLastAccepted < kClosePointDistanceMeters)
-    return false;
-
-  // Filter point if accuracy areas are intersected
-  if (distanceFromLastAccepted < lastAcceptedInfo.m_horizontalAccuracy &&
-      info.m_horizontalAccuracy > 0.5 * lastAcceptedInfo.m_horizontalAccuracy)
-    return false;
-
-  // Distance in meters between last and current point is, meters:
-  double const distanceFromLast = GetDistance(lastInfo, info);
-
-  // Speed to move from the last point to the current point
-  double const speedFromLast = distanceFromLast / timeFromLast;
-
-  // Filter by acceleration: skip point if it jumps too far in short time
-  double const accelerationFromLast = (speedFromLast - lastInfo.m_speed) / timeFromLast;
-  if (accelerationFromLast > kMaxAcceptableAcceleration)
-    return false;
-
-  return true;
+  double const speed = GetDistance(lastInfo, info) / elapsed;
+  return (speed - lastInfo.m_speed) / elapsed <= kMaxAcceptableAcceleration;
 }
 
 location::GpsInfo const & GpsTrackFilter::GetLastInfo() const
