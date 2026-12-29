@@ -279,8 +279,9 @@ UNIT_TEST(RoadAccess_BarrierBypassing)
   uint32_t const numVertices = 6;
   TestIndexGraphTopology graph(numVertices);
 
-  graph.AddDirectedEdge(0, 1, 1.0);
+  // An edge from the barrier is before the edge to it: the access must be set for both.
   graph.AddDirectedEdge(1, 2, 1.0);
+  graph.AddDirectedEdge(0, 1, 1.0);
   graph.AddDirectedEdge(2, 5, 1.0);
   graph.AddDirectedEdge(0, 3, 1.0);
   graph.AddDirectedEdge(3, 4, 2.0);
@@ -304,8 +305,10 @@ UNIT_TEST(RoadAccess_BarrierBypassing)
   TestTopologyGraph(graph, 0, 5, true /* pathFound */, expectedWeight, expectedEdges);
 
   // Test avoid access=no while we have route with RoadAccess::Type::Yes.
+  TEST_EQUAL(graph.GetIngoingEdges(1, 2), (vector<TestEdge>{{0, 1}}), ());
   graph.SetVertexAccess(1, RoadAccess::Type::No);
   TestTopologyGraph(graph, 0, 5, true /* pathFound */, expectedWeight, expectedEdges);
+  TEST_EQUAL(graph.GetIngoingEdges(1, 2), vector<TestEdge>(), ());
 
   // Test it's possible to build the route because private usage restriction is not strict:
   // we use minimal possible number of access=yes/access={private, destination} crossing
@@ -357,8 +360,9 @@ UNIT_TEST(RoadAccess_PointBlockedConditional)
   uint32_t const numVertices = 4;
   TestIndexGraphTopology graph(numVertices);
 
-  graph.AddDirectedEdge(0, 1, 1.0);
+  // An edge from the blocked point is before the edge to it: the access must be set for both.
   graph.AddDirectedEdge(1, 2, 1.0);
+  graph.AddDirectedEdge(0, 1, 1.0);
   graph.AddDirectedEdge(2, 3, 1.0);
 
   double expectedWeight = 3.0;
@@ -373,6 +377,7 @@ UNIT_TEST(RoadAccess_PointBlockedConditional)
   expectedWeight = 0;
   expectedEdges = {};
   TestTopologyGraph(graph, 0 /* from */, 3 /* to */, false /* pathFound */, expectedWeight, expectedEdges);
+  TEST_EQUAL(graph.GetIngoingEdges(1, 2), vector<TestEdge>(), ());
 
   auto const november = []() { return GetUnixtimeByDate(2020, Month::Nov, 1, 12 /* hh */, 00 /* mm */); };
 
@@ -380,6 +385,25 @@ UNIT_TEST(RoadAccess_PointBlockedConditional)
   expectedWeight = 3.0;
   expectedEdges = {{0, 1}, {1, 2}, {2, 3}};
   TestTopologyGraph(graph, 0 /* from */, 3 /* to */, true /* pathFound */, expectedWeight, expectedEdges);
+  TEST_EQUAL(graph.GetIngoingEdges(1, 2), (vector<TestEdge>{{0, 1}}), ());
+}
+
+UNIT_TEST(RoadAccess_SeveralEdgesAtBarrier)
+{
+  // Two edges to the barrier and two edges from it, the second ones are checked.
+  TestIndexGraphTopology graph(5 /* numVertices */);
+  graph.AddDirectedEdge(0, 1, 1.0);
+  graph.AddDirectedEdge(1, 2, 1.0);
+  graph.AddDirectedEdge(3, 1, 1.0);
+  graph.AddDirectedEdge(1, 4, 1.0);
+
+  graph.SetVertexAccess(1, RoadAccess::Type::No);
+  TestTopologyGraph(graph, 3 /* from */, 4 /* to */, false /* pathFound */, 0.0, {});
+  TEST_EQUAL(graph.GetIngoingEdges(1, 4), vector<TestEdge>(), ());
+
+  graph.SetVertexAccessConditional(1, RoadAccess::Type::Yes, "24/7");
+  TestTopologyGraph(graph, 3 /* from */, 4 /* to */, true /* pathFound */, 2.0, {{3, 1}, {1, 4}});
+  TEST_EQUAL(graph.GetIngoingEdges(1, 4).size(), 2, ());
 }
 
 UNIT_TEST(RoadAccess_WayBlockedAvoidConditional)
@@ -500,7 +524,8 @@ UNIT_TEST(RoadAccess_WayBlockedConditional_Yes_No)
   auto const saturday = []()
   { return GetUnixtimeByWeekday(2020, Month::Nov, Weekday::Saturday, 10 /* hh */, 00 /* mm */); };
 
-  // And open from Saturday to Sunday
+  // And open from Saturday to Sunday, the condition is stronger than the access without conditions.
+  graph.SetEdgeAccess(1, 2, RoadAccess::Type::No);
   graph.SetCurrentTimeGetter(saturday);
   expectedWeight = 3.0;
   expectedEdges = {{0, 1}, {1, 2}, {2, 3}};
@@ -535,7 +560,8 @@ UNIT_TEST(RoadAccess_PointBlockedConditional_Yes_No)
   auto const saturday = []()
   { return GetUnixtimeByWeekday(2020, Month::Nov, Weekday::Saturday, 10 /* hh */, 00 /* mm */); };
 
-  // And open from Saturday to Sunday
+  // And open from Saturday to Sunday, the condition is stronger than the access without conditions.
+  graph.SetVertexAccess(1, RoadAccess::Type::No);
   graph.SetCurrentTimeGetter(saturday);
   expectedWeight = 3.0;
   expectedEdges = {{0, 1}, {1, 2}, {2, 3}};
@@ -632,7 +658,7 @@ UNIT_TEST(RoadAccess_WayBlockedWhenStartButOpenWhenReach)
 
   graph.SetCurrentTimeGetter(startAt_11_50);
   // When we will be at |3|, current time should be:
-  // 11:50:00 + (0, 1) weight + (1, 2) weight + (2, 3) weight == 14:50:01, so we should ignore
+  // 11:50:00 + (0, 1) weight + (1, 2) weight + (2, 3) weight == 14:50:02, so we should ignore
   // access: (3, 4).
   graph.SetEdgeAccessConditional(3, 4, RoadAccess::Type::No, "10:00 - 13:00");
   expectedWeight = 10804.0;
@@ -644,16 +670,15 @@ UNIT_TEST(RoadAccess_WayBlockedWhenStartButOpenWhenReach)
 
   graph.SetCurrentTimeGetter(startAt_10_50);
   // When we will be at |3|, current time should be:
-  // 11:50:00 + (0, 1) weight + (1, 2) weight + (2, 3) weight == 12:50:01. This time places in
-  // dangerous zone, but we are not sure, so we should chose alternative way.
+  // 10:50:00 + (0, 1) weight + (1, 2) weight + (2, 3) weight == 13:50:02. The road is open then, but an hour
+  // earlier it is still closed. So we are not sure and should choose the alternative way.
   expectedWeight = 12802.0;
   expectedEdges = {{0, 1}, {1, 2}, {2, 3}, {3, 6}, {6, 5}};
   TestTopologyGraph(graph, 0 /* from */, 5 /* to */, true /* pathFound */, expectedWeight, expectedEdges);
 
   // Block alternative way.
   graph.SetEdgeAccess(3, 6, RoadAccess::Type::No);
-  // We are still in dangerous zone, but alternative way is blocked, so we should chose dangerous
-  // way.
+  // We are still not sure that (3, 4) is open, but the alternative way is blocked, so we should choose (3, 4).
   expectedWeight = 10804.0;
   expectedEdges = {{0, 1}, {1, 2}, {2, 3}, {3, 4}, {4, 5}};
   TestTopologyGraph(graph, 0 /* from */, 5 /* to */, true /* pathFound */, expectedWeight, expectedEdges);
