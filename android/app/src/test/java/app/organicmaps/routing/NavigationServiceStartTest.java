@@ -101,14 +101,14 @@ public class NavigationServiceStartTest
   }
 
   @Test
-  public void refusedPromotionReportsFailureWithoutSubscribingToLocation()
+  public void refusedPromotionReportsFailureWithoutSubscribingToGuidance()
   {
     refusePromotion(new SecurityException());
     mService.onStartCommand(new Intent(), 0, 1);
     verify(mController, never()).onNavigationStartFailed();
     shadowOf(Looper.getMainLooper()).idle();
     verify(mController).onNavigationStartFailed();
-    verify(mLocation, never()).addListener(any());
+    verify(mController, never()).addRoutingInfoListener(any());
     verify(mLocation, never()).restartWithNewMode();
   }
 
@@ -209,7 +209,7 @@ public class NavigationServiceStartTest
   {
     mService.onStartCommand(new Intent(), 0, 1);
     shadowOf(Looper.getMainLooper()).idle();
-    verify(mLocation).addListener(mService);
+    verify(mController).addRoutingInfoListener(mService);
     verify(mLocation).restartWithNewMode();
     verify(mController, never()).onNavigationStartFailed();
   }

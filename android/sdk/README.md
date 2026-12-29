@@ -180,6 +180,16 @@ that point without downloaded road maps. Adjust the preview with
 call `start()` after the build succeeds. Navigation can begin after the host stops;
 see `Container.onNavigationStartPending()`. Deleting the source track ends its route.
 
+Use `RoutingController.addRoutingInfoListener()` for navigation updates after
+location processing. Each event carries a measured speed with its route limit
+and camera state. A null event clears live values when location is lost or
+acquisition stops. During an outage, `getCachedRoutingInfo()` retains turns,
+streets and remaining time, reformats distances in the current units and omits
+speed, limits and alerts. Ending navigation clears the cache. If a map change
+discards the followed road route, Android stops guidance and keeps the saved
+itinerary. Registration does not replay events. Seed the display from the cache
+when resuming and remove the listener when the host stops.
+
 ## Release consumers
 
 The SDK packages consumer R8 rules for JNI access by name. Resource shrinking needs
