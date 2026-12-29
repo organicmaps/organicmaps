@@ -29,3 +29,6 @@
 
 /* Needed to explain why we require access to GPS coordinates when the app is active. */
 "NSLocationWhenInUseUsageDescription" = "Mendefinisikan lokasi saat ini digunakan dalam opsi-opsi mengikuti rute dan menghemat jalur yang Anda tempuh saat ini.";
+
+/* Explains why the inclinometer needs access to motion data. */
+"NSMotionUsageDescription" = "DirtRoam uses your iPhone’s motion sensors to estimate pitch and roll relative to the zero point you set.";

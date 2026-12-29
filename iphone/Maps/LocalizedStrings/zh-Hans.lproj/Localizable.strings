@@ -154,7 +154,7 @@
 
 /********** Other translations **********/
 
-"share_bookmarks_email_body" = "已与您分享 DirtRoam 书签\n\nOrganic Maps: https://omaps.app/get?kmz";
+"share_bookmarks_email_body" = "与你分享我在 DirtRoam 中保存的地点。\n\n你也可以使用 Organic Maps 打开附件：https://omaps.app/get?kmz";
 
 /* message title of loading file */
 "load_kmz_title" = "正在加载书签";
@@ -590,7 +590,7 @@
 /* To indicate the operator of ATMs, bicycle rentals, electric vehicle charging stations… */
 "operator" = "运营方: %@";
 "editor_category_unsuitable_title" = "找不到合适的类别？";
-"editor_category_unsuitable_text" = "DirtRoam 只允许添加简单的点类别，即无法添加城镇、道路、湖泊、建筑轮廓等类别。请直接向 <a href=\"https://www.openstreetmap.org\">OpenStreetMap.org</a> 添加此类类别。请查看我们的<a href=\"https://organicmaps.app/faq/editing/advanced-map-editing\">指南</a>，了解详细的步骤说明。";
+"editor_category_unsuitable_text" = "DirtRoam 只能添加简单的点。请直接在 <a href=\"https://www.openstreetmap.org\">OpenStreetMap.org</a> 上添加城镇、道路、湖泊和建筑物轮廓。有关操作步骤，请参阅 <a href=\"https://organicmaps.app/faq/editing/advanced-map-editing\">Organic Maps 指南</a>。";
 "downloader_no_downloaded_maps_title" = "您尚未下载任何地图";
 "downloader_no_downloaded_maps_message" = "下载地图来查找位置和离线浏览。";
 "current_location_unknown_error_title" = "当前位置未知。";
@@ -850,7 +850,7 @@
 
 /* Error dialog no space */
 "migration_no_space_message" = "为了下载，您需要更多的存储空间。请删除不必要的文件。";
-"editor_sharing_title" = "我改进了 DirtRoam 地图";
+"editor_sharing_title" = "我用 DirtRoam 完善了地图";
 "editor_detailed_description_hint" = "详细备注";
 "editor_detailed_description" = "您建议的更改将发送至 OpenStreetMap 社区。说明无法在 DirtRoam 编辑的详情。";
 "current_location_unknown_error_message" = "定位到您的当前位置时出错。请检查您的设备是否正常运作，然后再试一次。";
@@ -864,7 +864,7 @@
 "location_services_disabled_on_device_2" = "2. 点击“隐私和安全性”";
 "location_services_disabled_on_device_3" = "3. 选择“定位服务”";
 "location_services_disabled_on_device_4" = "4. 打开“定位服务”";
-"location_services_disabled_on_device_additional_message" = "或没有定位继续使用 DirtRoam";
+"location_services_disabled_on_device_additional_message" = "或在不允许访问位置的情况下使用 DirtRoam";
 "placepage_call_button" = "呼叫";
 "placepage_bookmark_name_hint" = "书签名称";
 "placepage_delete_bookmark_button" = "删除书签";
@@ -914,7 +914,7 @@
 "switch_to_phone_bookmarks_carplay" = "切换到手机以查看所有书签";
 "speedcams_alert_title_carplay_1" = "限速拍照";
 "speedcams_alert_title_carplay_2" = "超速警告";
-"download_map_carplay" = "将 DirtRoam 应用程序中的地图下载至个人设备中";
+"download_map_carplay" = "请在 iPhone 上使用 DirtRoam 下载地图";
 "carplay_roundabout_exit" = "第 %@ 个出口";
 
 /* iOS */
@@ -1009,10 +1009,10 @@
 "app_tip_09" = "我们的主要目标是构建您会喜欢的快速、注重隐私、易于使用的地图。";
 
 /* Text on the Android Auto or CarPlay placeholder screen that maps are displayed on the phone screen */
-"car_used_on_the_phone_screen" = "您现在正在手机屏幕上使用 DirtRoam";
+"car_used_on_the_phone_screen" = "DirtRoam 正显示在你的 iPhone 上";
 
 /* Text on the phone placeholder screen that maps are displayed on the car screen */
-"car_used_on_the_car_screen" = "您现在正在汽车屏幕上使用 DirtRoam";
+"car_used_on_the_car_screen" = "DirtRoam 正显示在 CarPlay 屏幕上";
 
 /* Displayed on the phone screen. Button to display maps on the phone screen instead of a car */
 "car_continue_on_the_phone" = "在手机上继续";
@@ -1107,7 +1107,7 @@
 "map" = "地图";
 
 /* Message for the bug report alert. */
-"bugreport_alert_message" = "您想向开发人员发送错误报告吗？\n由于 DirtRoam 不会自动收集任何错误信息，因此我们只能依靠我们的用户。感谢您对 DirtRoam 的支持！";
+"bugreport_alert_message" = "要发送有关 DirtRoam 的错误报告吗？";
 
 /* Title for the "Enable iCloud Syncronization" alert. */
 "enable_icloud_synchronization_title" = "启用 iCloud 同步";
@@ -1281,116 +1281,752 @@
 
 
 /* CarPlay button to capture the vehicle position and choose a waypoint type. */
-"dirtroam_mark" = "Mark";
+"dirtroam_mark" = "标记";
 
 /* Quick waypoint for an obstacle on the track. */
-"dirtroam_obstacle" = "Obstacle";
+"dirtroam_obstacle" = "障碍物";
 
 /* Quick waypoint for a shallow river crossing. */
-"dirtroam_ford" = "Ford";
+"dirtroam_ford" = "涉水点";
 
 /* Quick waypoint for a gate on the road. */
-"dirtroam_gate" = "Gate";
+"dirtroam_gate" = "大门";
 
 /* Quick waypoint with no specific category. */
-"dirtroam_waypoint" = "Waypoint";
+"dirtroam_waypoint" = "途经点";
 
 /* CarPlay confirmation after adding a local bookmark. */
-"dirtroam_waypoint_saved" = "Waypoint saved";
+"dirtroam_waypoint_saved" = "已保存途经点";
 
 /* The selected waypoint could not be added to the bookmark store. */
-"dirtroam_waypoint_failed" = "Could not save waypoint";
+"dirtroam_waypoint_failed" = "无法保存途经点";
 
 /* The current GPS fix is missing, stale or too imprecise to save. */
-"dirtroam_gps_unavailable" = "No reliable GPS fix";
+"dirtroam_gps_unavailable" = "无法获取可靠的 GPS 定位";
 
 /* Undo the waypoint that was just saved. */
-"dirtroam_undo" = "Undo";
+"dirtroam_undo" = "撤销";
 
 /* Local bookmark collection for quick waypoints captured from CarPlay. */
-"dirtroam_waypoints" = "DirtRoam waypoints";
+"dirtroam_waypoints" = "DirtRoam 途经点";
 
 /* CarPlay entry point for saved tracks. */
-"dirtroam_routes" = "Routes";
+"dirtroam_routes" = "路线";
 
 /* Empty state for the CarPlay track library. */
-"dirtroam_no_tracks" = "No saved tracks";
+"dirtroam_no_tracks" = "没有已保存的轨迹";
 
 /* Hint when the CarPlay track library is empty. */
-"dirtroam_import" = "Import a GPX file on your iPhone";
+"dirtroam_import" = "请在 iPhone 上导入 GPX 文件";
 
 /* Follow the saved geometry in the original direction. */
-"dirtroam_forward" = "Follow track";
+"dirtroam_forward" = "沿轨迹导航";
 
 /* Follow the saved geometry in the opposite direction. */
-"dirtroam_reverse" = "Follow in reverse";
+"dirtroam_reverse" = "反向导航";
 
 /* Calculate a driving route on roads to the start of the saved track. */
-"dirtroam_to_start" = "Drive to start";
+"dirtroam_to_start" = "驾车前往起点";
 
 /* Calculate a driving route on roads to the end of the saved track. */
-"dirtroam_to_end" = "Drive to end";
+"dirtroam_to_end" = "驾车前往终点";
 
 /* Track navigation could not be started. */
-"dirtroam_track_failed" = "Cannot start this track";
+"dirtroam_track_failed" = "无法开始此路线";
 
 /* Navigation notice must be reviewed on the iPhone while parked. */
-"dirtroam_disclaimer" = "Review the navigation notice on your iPhone while parked";
+"dirtroam_disclaimer" = "请在停好车后查看 iPhone 上的导航提示";
 
 /* Guidance stops where the first disconnected section begins. */
-"dirtroam_gap" = "Guidance stops at the first gap";
+"dirtroam_gap" = "导航将在轨迹首次中断处结束";
 
 /* The vehicle is too far from the chosen start or finish. */
-"dirtroam_too_far" = "Move closer to the selected end of the track";
+"dirtroam_too_far" = "请靠近所选的轨迹端点";
 
 /* Fallback title when a saved track has no name. */
-"dirtroam_track" = "Track";
+"dirtroam_track" = "轨迹";
 
 /* CarPlay guidance is following the saved geometry. */
-"dirtroam_following" = "Following track";
+"dirtroam_following" = "正在沿轨迹导航";
 
 /* Short CarPlay action for a GPS altitude reading. */
-"dirtroam_altitude" = "Altitude";
+"dirtroam_altitude" = "海拔";
 
 /* A GPS fix without reliable vertical accuracy cannot provide altitude. */
-"dirtroam_altitude_unavailable" = "Altitude unavailable";
+"dirtroam_altitude_unavailable" = "无法获取海拔";
 
 /* Action to start recording a track. */
-"dirtroam_record" = "Record";
+"dirtroam_record" = "记录";
 
 /* Indicates that track recording is active. */
-"dirtroam_recording" = "Recording";
-
-/* Opens the main menu. */
-"dirtroam_menu" = "Menu";
+"dirtroam_recording" = "记录中";
 
 /* Opens the list of offline maps. */
-"dirtroam_offline_maps" = "Offline maps";
+"dirtroam_offline_maps" = "离线地图";
 
 
 /********** DirtRoam About **********/
 
 
 /* Heading on the iOS About screen. */
-"dirtroam_about_headline" = "Off-road navigation";
+"dirtroam_about_headline" = "越野导航";
 
 /* Credit for the original application. */
-"dirtroam_about_attribution" = "Based on Organic Maps";
+"dirtroam_about_attribution" = "基于 Organic Maps 开发";
 
 /* Explain how to import a saved trail. */
-"dirtroam_about_tracks" = "Open a GPX file in DirtRoam to save a trail.";
+"dirtroam_about_tracks" = "在 DirtRoam 中打开 GPX 文件即可保存路线。";
 
 /* Reminder to prepare maps for offline use. */
-"dirtroam_about_terrain" = "Download maps before leaving cell coverage.";
+"dirtroam_about_terrain" = "离开移动网络覆盖范围前，请先下载地图。";
 
 /* CarPlay navigation depends on an approved entitlement. */
-"dirtroam_about_carplay" = "CarPlay requires a build approved for navigation.";
+"dirtroam_about_carplay" = "CarPlay 需要已获导航权限的应用版本。";
 
 /* Current base map when an offline region is unavailable. */
-"dirtroam_online_map" = "Online map";
+"dirtroam_online_map" = "在线地图";
 
 /* Map detail unavailable with no network or downloaded map. */
-"dirtroam_no_signal" = "No connection";
+"dirtroam_no_signal" = "无网络连接";
 
-/* Compact title for the map search control. */
-"dirtroam_search" = "Search";
+
+/********** DirtRoam map controls **********/
+
+"dirtroam_m_reported_depth" = "上报水深：%@";
+"dirtroam_m_end_guidance" = "请先结束导航或记录，再创建路线。";
+"dirtroam_m_north" = "正北朝上";
+"dirtroam_m_center" = "定位到我的位置";
+"dirtroam_m_osm_credit" = "OpenStreetMap 署名信息";
+"dirtroam_m_topo_credit" = "OpenTopoMap、SRTM 和 OpenStreetMap 署名信息";
+"dirtroam_m_remove_preview" = "从地图上移除路线";
+"dirtroam_m_overview_hint" = "查看完整路线和导航控件。";
+"dirtroam_m_advance" = "前进";
+"dirtroam_m_follow" = "行进方向朝上";
+"dirtroam_m_denied" = "无权限";
+"dirtroam_m_search_gps" = "正在定位";
+"dirtroam_m_no_altitude" = "暂无海拔";
+"dirtroam_m_sim" = "模拟";
+"dirtroam_m_seconds_ago" = "%ld 秒前";
+"dirtroam_m_last" = "上次读数，%@，%@";
+"dirtroam_m_altitude_ascent" = "%@，累计爬升 %@";
+"dirtroam_m_recording_track" = "正在记录轨迹";
+"dirtroam_m_my_route" = "我的路线";
+"dirtroam_m_view_recording" = "查看记录";
+"dirtroam_m_one_waypoint" = "1 个航点";
+"dirtroam_m_waypoints" = "%ld 个航点";
+"dirtroam_m_collection" = "收藏中有 %@";
+"dirtroam_m_open_point" = "打开航点详情。";
+"dirtroam_m_no_visible" = "没有可见的航点。";
+"dirtroam_m_choose_direction" = "请选择路线方向。";
+"dirtroam_m_reverse" = "反向";
+"dirtroam_m_prepare_failed" = "无法准备路线。请检查轨迹和当前导航。";
+"dirtroam_m_preview_altitude" = "预览海拔";
+"dirtroam_m_open_route" = "打开路线详情并开始导航";
+"dirtroam_m_next" = "下一航点";
+"dirtroam_m_preview_end" = "预览结束";
+"dirtroam_m_route_end" = "路线终点";
+"dirtroam_m_pause" = "暂停";
+"dirtroam_m_restart" = "重新开始";
+"dirtroam_m_pause_hint" = "在这里暂停预览。";
+"dirtroam_m_restart_hint" = "返回轨迹起点。";
+"dirtroam_m_advance_hint" = "预览轨迹至下一个航点。";
+"dirtroam_m_clear_title" = "清除标题";
+"dirtroam_m_map_point" = "地图上的点";
+"dirtroam_m_locating" = "正在获取位置以计算路线…";
+"dirtroam_m_locating_failed" = "无法获取位置。请在有 GPS 信号时重试。";
+"dirtroam_m_go" = "前往";
+"dirtroam_m_from" = "从这里";
+"dirtroam_m_replace" = "更改";
+"dirtroam_m_measure_distance" = "测量距离";
+"dirtroam_m_go_here" = "前往此处";
+"dirtroam_m_create_from_here" = "从这里创建路线";
+"dirtroam_m_download_map" = "下载离线地图";
+"dirtroam_m_route_origin" = "起点";
+"dirtroam_m_route_stop" = "经停点";
+"dirtroam_m_choose_location" = "选择位置";
+"dirtroam_m_my_location" = "我的位置";
+"dirtroam_m_route_options" = "选项";
+"dirtroam_m_vehicle_route" = "驾车路线";
+"dirtroam_m_save_route" = "保存到我的路线";
+"dirtroam_m_route_search" = "搜索地点";
+"dirtroam_m_saved_places" = "已保存的地点";
+"dirtroam_m_driving_settings" = "路线偏好";
+"dirtroam_m_build_route" = "正在计算路线…";
+"dirtroam_m_tab_routes" = "我的路线";
+"dirtroam_m_tab_points" = "航点";
+"dirtroam_m_active_session" = "导航已在进行中。";
+"dirtroam_m_show_controls" = "显示控件";
+
+
+/********** DirtRoam settings and layers **********/
+
+"dirtroam_p_camera_unavailable" = "暂时无法使用 3D 视图。";
+"dirtroam_p_settings" = "设置";
+"dirtroam_p_layers" = "图层";
+"dirtroam_p_tools" = "工具";
+"dirtroam_p_preferences" = "偏好设置";
+"dirtroam_p_units" = "单位";
+"dirtroam_p_altitude" = "海拔";
+"dirtroam_p_appearance" = "外观";
+"dirtroam_p_credits" = "致谢与许可";
+"dirtroam_p_system" = "跟随系统";
+"dirtroam_p_day" = "日间";
+"dirtroam_p_night" = "夜间";
+"dirtroam_p_center_retry" = "请将地图居中后重试。";
+"dirtroam_p_gps_wait" = "请等待 GPS 精确定位。";
+"dirtroam_p_offline_maps" = "离线地图";
+"dirtroam_p_weather_layers" = "天气图层";
+"dirtroam_p_layer_active" = "图层已启用 · 查看或移除";
+"dirtroam_p_weather_options" = "降水、风和阵风";
+"dirtroam_p_rain_radar" = "降雨雷达";
+"dirtroam_p_radar_active" = "雷达已启用 · 查看或移除";
+"dirtroam_p_radar_coverage" = "RainViewer · 视覆盖范围而定";
+"dirtroam_p_inclination" = "倾角仪";
+"dirtroam_p_permission_off" = "权限已关闭";
+"dirtroam_p_gps_sim" = "模拟 GPS";
+"dirtroam_p_accuracy" = "精度为 %@";
+"dirtroam_p_gps_stale" = "暂无近期 GPS 读数";
+"dirtroam_p_experience" = "使用体验";
+"dirtroam_p_vehicle" = "车辆";
+"dirtroam_p_controls" = "视图与控制";
+"dirtroam_p_map_layers" = "地图图层";
+"dirtroam_p_switch_day" = "切换到日间模式";
+"dirtroam_p_switch_night" = "切换到夜间模式";
+"dirtroam_p_north_up" = "正北朝上";
+"dirtroam_p_heading_up" = "行进方向朝上";
+"dirtroam_p_orientation" = "轻点以更改方向";
+"dirtroam_p_location" = "位置";
+"dirtroam_p_general" = "通用";
+"dirtroam_p_based_on" = "基于 Organic Maps 项目";
+"dirtroam_p_field" = "野外";
+"dirtroam_p_share_location" = "共享我的位置";
+"dirtroam_p_gps_altitude" = "GPS 海拔";
+"dirtroam_p_weather" = "天气";
+"dirtroam_p_driving" = "驾驶时";
+"dirtroam_p_metric" = "公制";
+"dirtroam_p_imperial" = "英制";
+"dirtroam_p_auto_zoom" = "自动缩放";
+"dirtroam_p_navigation_tilt" = "导航时倾斜地图";
+"dirtroam_p_map" = "地图";
+"dirtroam_p_large_labels" = "大号标签";
+"dirtroam_p_buildings" = "3D 建筑";
+"dirtroam_p_transliterate" = "转写地名";
+"dirtroam_p_privacy" = "隐私";
+"dirtroam_p_permissions" = "App 权限";
+"dirtroam_p_history" = "保存搜索记录";
+"dirtroam_p_distances" = "距离";
+"dirtroam_p_metric_detail" = "千米和米";
+"dirtroam_p_imperial_detail" = "英里和英尺";
+"dirtroam_p_upstream" = "原始项目";
+"dirtroam_p_fork" = "DirtRoam 是基于 Organic Maps 代码的独立分支。";
+"dirtroam_p_notices" = "许可与声明";
+"dirtroam_p_libraries" = "Apache 2.0 和第三方库";
+"dirtroam_p_licenses" = "许可";
+"dirtroam_p_maps" = "地图";
+"dirtroam_p_weather_radar" = "气象雷达";
+"dirtroam_p_weather_elevation" = "天气与海拔 · CC BY 4.0";
+"dirtroam_p_online_map" = "在线地图";
+"dirtroam_p_online_relief" = "在线地形";
+"dirtroam_p_topo_detail" = "OpenTopoMap 晕渲与等高线";
+"dirtroam_p_topo_info" = "对于未下载的区域，App 会向 OpenTopoMap 请求可见范围的地图。如果没有覆盖且无缓存地形，将显示标准地图。";
+"dirtroam_p_downloaded_maps" = "已下载的地图";
+"dirtroam_p_outdoor" = "户外";
+"dirtroam_p_roads_trails" = "道路与小径";
+"dirtroam_p_offline_relief" = "离线地形";
+"dirtroam_p_contours" = "晕渲与等高线";
+"dirtroam_p_terrain_detail" = "详略程度取决于缩放级别和已下载的地形数据。";
+"dirtroam_p_map_view" = "地图视图";
+"dirtroam_p_view_3d" = "3D 视图";
+"dirtroam_p_tilt_nav" = "导航时倾斜";
+"dirtroam_p_tilt_explore" = "浏览时倾斜";
+"dirtroam_p_model_3d" = "3D 模型";
+"dirtroam_p_explore_terrain" = "在单独的视图中探索地形";
+"dirtroam_p_trails" = "步道";
+"dirtroam_p_hiking" = "徒步";
+"dirtroam_p_cycling" = "骑行";
+"dirtroam_p_offline" = "离线";
+"dirtroam_p_map_ui" = "地图与界面";
+"dirtroam_p_last_reading" = "上次读数在 %ld 秒前";
+"dirtroam_p_waiting_accuracy" = "正在等待精确读数";
+"dirtroam_p_sea_level" = "当前海拔高度";
+"dirtroam_p_sim_altitude" = "模拟位置无法提供准确的海拔。";
+"dirtroam_p_sim_reading" = "Xcode 模拟读数";
+"dirtroam_p_gps_missing" = "无 GPS 读数";
+"dirtroam_p_location_on" = "开启定位";
+"dirtroam_p_location_precise" = "请在 iPhone 设置中允许使用精确位置。";
+"dirtroam_p_vertical_accuracy" = "垂直精度";
+"dirtroam_p_selected_route" = "所选路线";
+"dirtroam_p_recording" = "当前记录";
+"dirtroam_p_ascent" = "累计爬升";
+"dirtroam_p_descent" = "累计下降";
+"dirtroam_p_range" = "范围";
+"dirtroam_p_instruments" = "仪表";
+"dirtroam_p_carplay_connected" = "CarPlay 已连接";
+"dirtroam_p_carplay_disconnected" = "CarPlay 未连接";
+"dirtroam_p_before_offline" = "请在离开信号覆盖区域前下载路线地图。";
+"dirtroam_p_carplay_pending" = "导航权限待批准";
+"dirtroam_p_carplay_profile" = "此版本需要启用 CarPlay 导航的 Apple 描述文件，才能在车上显示。";
+"dirtroam_p_connection" = "连接";
+"dirtroam_p_iphone_tests" = "在 iPhone 上测试";
+"dirtroam_p_route_preview" = "路线预览";
+"dirtroam_p_preview_detail" = "查看路线、航点和海拔";
+"dirtroam_p_preview_info" = "无需连接车辆即可在 iPhone 上预览路线。";
+"dirtroam_p_before_departure" = "出发前";
+"dirtroam_p_relief" = "地形";
+"dirtroam_p_rain" = "降雨";
+"dirtroam_p_rain_detail" = "累计降水量";
+"dirtroam_p_wind_detail" = "风向和风速";
+"dirtroam_p_hiking_detail" = "徒步小径";
+"dirtroam_p_cycling_detail" = "骑行路线";
+"dirtroam_p_all_layers" = "查看所有图层";
+"dirtroam_p_topo_hint" = "来自 OpenTopoMap 的晕渲与等高线";
+"dirtroam_p_contours_hint" = "已下载地形的晕渲与等高线";
+"dirtroam_p_perspective_hint" = "在俯视与倾斜视图之间切换";
+"dirtroam_p_cancel_downloads" = "取消所有下载";
+"dirtroam_p_find_region" = "搜索区域";
+"dirtroam_p_map_center" = "地图中心";
+"dirtroam_p_manage_region" = "管理整个区域";
+"dirtroam_p_cancel_downloads_info" = "进行中和排队中的下载与更新都将停止。";
+"dirtroam_p_defender" = "经典款路虎卫士";
+"dirtroam_p_gladiator_doors" = "双排座皮卡 · 4 门";
+"dirtroam_p_grenadier_doors" = "旅行版 · 5 门";
+"dirtroam_p_defender_doors" = "90 和 110 · 3 门或 5 门";
+"dirtroam_p_sahara_doors" = "2 门（JK）或 4 门";
+"dirtroam_p_doors_35" = "3 门或 5 门";
+"dirtroam_p_doors_24" = "2 门或 4 门";
+"dirtroam_p_vehicle_name" = "%@ %ld 门版";
+"dirtroam_p_model" = "车型";
+"dirtroam_p_model_info" = "车型用于标识记录中和倾角仪上的车辆，不会影响路线。";
+"dirtroam_p_jk_doors" = "2 门（JK）";
+"dirtroam_p_doors_count" = "%ld 门";
+"dirtroam_p_doors" = "车门数";
+"dirtroam_p_marker" = "地图标记";
+"dirtroam_p_arrow" = "箭头";
+"dirtroam_p_dashboard" = "仪表台";
+"dirtroam_p_flat" = "平放";
+"dirtroam_p_top" = "上";
+"dirtroam_p_left" = "左";
+"dirtroam_p_right" = "右";
+"dirtroam_p_bottom" = "下";
+"dirtroam_p_zero_hint" = "车辆停稳后，将 iPhone 的当前位置设为零点。";
+"dirtroam_p_reset" = "重置";
+"dirtroam_p_erase_zero" = "清除已保存的零点";
+"dirtroam_p_sensor_loading" = "正在查找 iPhone 传感器…";
+"dirtroam_p_relative_info" = "车辆停稳后，即使在斜坡上也可以设定零点。角度表示相对此位置的变化，并非实际坡度。";
+"dirtroam_p_mount" = "iPhone 安装方式";
+"dirtroam_p_edge" = "iPhone 顶边位置";
+"dirtroam_p_align" = "将 iPhone 与车身对齐。移动支架后，请重新设定零点。";
+"dirtroam_p_angles_warning" = "角度由 iPhone 估算。正值表示车头向上或右侧向下。这些读数不能作为安全驾驶的限值。";
+"dirtroam_p_motion_missing" = "此设备无法提供运动数据。";
+"dirtroam_p_paused" = "读数已暂停";
+"dirtroam_p_front" = "前";
+"dirtroam_p_back" = "后";
+"dirtroam_p_edge_flat" = "屏幕朝上时，顶边朝向哪里？";
+"dirtroam_p_edge_upright" = "屏幕朝向你时，顶边在哪一侧？";
+"dirtroam_p_cancel_zero" = "取消校准";
+"dirtroam_p_set_zero" = "在此设定零点";
+"dirtroam_p_reset_zero" = "重新设定零点";
+"dirtroam_p_stale_motion" = "暂无近期 iPhone 读数";
+"dirtroam_p_invalid_motion" = "无有效的 iPhone 读数";
+"dirtroam_p_zero_failed" = "无法设定零点。请保持 iPhone 静止。";
+"dirtroam_p_zero_saved" = "相对零点已保存";
+"dirtroam_p_still" = "请保持 iPhone 静止…";
+"dirtroam_p_stop_zero" = "请停车并在此位置设定零点。";
+"dirtroam_p_out_of_range" = "超出测量范围";
+"dirtroam_p_uncalibrated" = "未校准 · 请停车后再设定零点";
+"dirtroam_p_angle_relative" = "相对于已保存零点的角度";
+"dirtroam_p_roll" = "横滚";
+"dirtroam_p_pitch" = "俯仰";
+"dirtroam_p_no_reading" = "暂无读数";
+"dirtroam_p_precipitation" = "降水";
+"dirtroam_p_wind" = "风";
+"dirtroam_p_gusts" = "阵风";
+"dirtroam_p_visibility" = "能见度";
+"dirtroam_p_no_data" = "暂无数据";
+"dirtroam_p_minutes" = "%ld 分钟";
+"dirtroam_p_weather_model" = "Open-Meteo · %@ · 模型";
+"dirtroam_p_outside" = "超出查询区域";
+"dirtroam_p_map_weather" = "地图天气";
+"dirtroam_p_add_rain" = "叠加降水";
+"dirtroam_p_check_area" = "查询此区域";
+"dirtroam_p_remove_map" = "从地图移除";
+"dirtroam_p_weather_info" = "箭头表示风吹向的方向，蓝色表示各区域的累计降水量。这些模型估算值会在参考时间过后 15 分钟清除。移动地图不会发起新查询。";
+"dirtroam_p_meteo_credit" = "Open-Meteo 数据 · CC BY 4.0 ↗";
+"dirtroam_p_meteo_use" = "DirtRoam 汇总并展示 Open-Meteo 数据。非商业用途可免费使用此服务。";
+"dirtroam_p_cc_license" = "查看 CC BY 4.0 许可 ↗";
+"dirtroam_p_no_area" = "无法定位可见区域。请返回地图并调整缩放级别。";
+"dirtroam_p_weather_lookup" = "最多可查询当前地图中的 9 个区域。每次查询都需要联网并征得你的同意。";
+"dirtroam_p_last_lookup" = "%@ · 上次查询";
+"dirtroam_p_accumulation" = "%ld 分钟累计降水量";
+"dirtroam_p_rain_interval" = "%ld 分钟降水量 · %@";
+"dirtroam_p_weather_areas" = "已查询 %ld 个区域，共 %ld 个 · %@ 至 %@";
+"dirtroam_p_view_map" = "在地图上查看";
+"dirtroam_p_weather_consent" = "DirtRoam 将仅向 Open-Meteo 发送一次以下地图坐标，保留两位小数。该服务将收到你的 IP 地址。不会发送路线或已保存的航点。\n\n%@";
+"dirtroam_p_check_prompt" = "查询此区域？";
+"dirtroam_p_cancel" = "取消";
+"dirtroam_p_share_once" = "仅共享一次";
+"dirtroam_p_meteo_loading" = "正在查询 Open-Meteo 模型…";
+"dirtroam_p_meteo_limit" = "已达到 Open-Meteo 查询上限。请稍后重试。";
+"dirtroam_p_meteo_failed" = "无法获取天气信息。请检查网络连接后重试。";
+"dirtroam_p_meteo_missing" = "Open-Meteo 未返回该区域当前可用的兼容数据。";
+"dirtroam_p_radar_flat" = "切换回 2D 以查看雷达";
+"dirtroam_p_radar_outside" = "超出查询区域";
+"dirtroam_p_radar_hint" = "暗色表示无覆盖，透明不代表无雨";
+"dirtroam_p_radar_legend" = "雷达 · RainViewer · %@\n%@";
+"dirtroam_p_radar_observed" = "实测降水";
+"dirtroam_p_radar_info" = "低分辨率区域图像。蓝色表示雷达回波，暗色区域无覆盖，透明区域仍可能有雨。";
+"dirtroam_p_radar_time" = "仅供个人手动查询。当地时间表示图像生成时间，测量时间可能更早。图像将在 30 分钟后隐藏。";
+"dirtroam_p_radar_check" = "查询可见区域";
+"dirtroam_p_radar_remove" = "从地图移除雷达";
+"dirtroam_p_radar_debug" = "雷达仅在测试版本中提供，限个人使用。";
+"dirtroam_p_radar_credit" = "RainViewer 雷达数据 ↗";
+"dirtroam_p_one_sector" = "1 个区块";
+"dirtroam_p_sectors" = "%ld 个区块";
+"dirtroam_p_radar_sector" = "地图区域 · %@ · 缩放级别 %ld";
+"dirtroam_p_radar_recenter" = "请返回 2D 地图并将该区域居中。";
+"dirtroam_p_radar_wait" = "请稍候再查询。";
+"dirtroam_p_radar_consent" = "RainViewer 将收到你的 IP 地址和大致地图区块（缩放级别、列和行）。不会发送轨迹或 GPS 坐标。移动地图不会发起其他查询。\n\n%@";
+"dirtroam_p_area_prompt" = "仅共享此区域一次？";
+"dirtroam_p_share_check" = "共享并查询";
+"dirtroam_p_radar_loading" = "正在查询雷达和覆盖范围…";
+"dirtroam_p_radar_missing" = "过去 30 分钟内没有可用的兼容图像。";
+"dirtroam_p_radar_limit" = "已达到 RainViewer 查询上限。请在一分钟后重试。";
+"dirtroam_p_radar_failed" = "无法加载雷达或覆盖范围。请稍后重试。";
+"dirtroam_p_terrain_loading" = "正在查找已下载的地形…";
+"dirtroam_p_vertical_scale" = "垂直比例";
+"dirtroam_p_terrain_gestures" = "拖动可旋转或倾斜，使用双指可平移或缩放。橙点表示区域中心。";
+"dirtroam_p_terrain_area" = "地图中心周围 960 × 960 米的区域。";
+"dirtroam_p_terrain_online" = "在线查询海拔";
+"dirtroam_p_terrain_coverage" = "该区域不在 3D 视图覆盖范围内。";
+"dirtroam_p_terrain_missing" = "此区域缺少地形数据。";
+"dirtroam_p_terrain_download" = "请下载此区域的地形，或将地图中心移到有数据覆盖的区域。";
+"dirtroam_p_terrain_query" = "你可以向 Open-Meteo 查询 960 × 960 米的区域。发送网格前会征得你的同意。";
+"dirtroam_p_terrain_range" = "960 × 960 米 · 海拔 %ld 至 %ld 米";
+"dirtroam_p_terrain_local" = "已下载的模型 · 289 个采样点，间距 60 米。原始分辨率因地区而异。";
+"dirtroam_p_terrain_copernicus" = "由 Open-Meteo 提供的 Copernicus DEM GLO-90（2021）· 分辨率约 90 米。以取整后的坐标为中心，共 81 个采样点，间距 120 米。";
+"dirtroam_p_terrain_limit" = "此曲面由采样点连接而成，无法用于判断单个障碍物。";
+"dirtroam_p_terrain_consent" = "Open-Meteo 将收到地图中心坐标（%@，已四舍五入）周围的 81 个坐标以及你的 IP 地址。不会发送路线、已保存的航点或 GPS 读数。";
+"dirtroam_p_send_grid" = "发送网格";
+"dirtroam_p_elevation_loading" = "正在查询海拔…";
+"dirtroam_p_grid_failed" = "未能获取完整网格。请检查网络连接或稍后重试。";
+"dirtroam_p_terrain_accessibility" = "该区域的三维地形";
+
+
+/********** DirtRoam waypoints **********/
+
+"dirtroam_w_group_terrain" = "地形";
+"dirtroam_w_group_obstacles" = "通行与障碍";
+"dirtroam_w_group_orientation" = "路线指引";
+"dirtroam_w_group_convoy" = "车队支援";
+"dirtroam_w_group_stops" = "休息与观景";
+"dirtroam_w_kind_mud" = "泥地";
+"dirtroam_w_kind_rocks" = "岩石";
+"dirtroam_w_kind_sand" = "沙地";
+"dirtroam_w_kind_ruts" = "车辙";
+"dirtroam_w_kind_climb" = "上坡";
+"dirtroam_w_kind_descent" = "下坡";
+"dirtroam_w_kind_washout" = "冲沟";
+"dirtroam_w_kind_narrow" = "狭窄路段";
+"dirtroam_w_kind_blocked" = "道路封闭";
+"dirtroam_w_kind_recovery" = "救援";
+"dirtroam_w_kind_air" = "轮胎充气";
+"dirtroam_w_kind_signal" = "手机信号";
+"dirtroam_w_kind_fuel" = "加油站";
+"dirtroam_w_kind_repair" = "维修站";
+"dirtroam_w_kind_regroup" = "集合点";
+"dirtroam_w_kind_turnaround" = "掉头点";
+"dirtroam_w_kind_obstacle" = "障碍物";
+"dirtroam_w_kind_ford" = "涉水点";
+"dirtroam_w_kind_gate" = "闸门";
+"dirtroam_w_kind_lookout" = "观景台";
+"dirtroam_w_kind_crossing" = "岔路口";
+"dirtroam_w_kind_summit" = "山顶";
+"dirtroam_w_kind_worship" = "宗教场所";
+"dirtroam_w_kind_river" = "河流";
+"dirtroam_w_kind_shelter" = "避难所";
+"dirtroam_w_kind_water" = "水源";
+"dirtroam_w_kind_camp" = "营地";
+"dirtroam_w_kind_waterfall" = "瀑布";
+"dirtroam_w_kind_bridge" = "桥梁";
+"dirtroam_w_kind_parking" = "停车场";
+"dirtroam_w_kind_start" = "起点";
+"dirtroam_w_kind_finish" = "终点";
+"dirtroam_w_kind_free" = "自定义点";
+"dirtroam_w_types" = "航点类型";
+"dirtroam_w_settings" = "设置";
+"dirtroam_w_easy" = "简单";
+"dirtroam_w_moderate" = "中等";
+"dirtroam_w_hard" = "困难";
+"dirtroam_w_extreme" = "极限";
+"dirtroam_w_difficulty" = "难度";
+"dirtroam_w_depth" = "涉水深度";
+"dirtroam_w_clear" = "清除";
+"dirtroam_w_clear_rating" = "清除难度";
+"dirtroam_w_clear_depth" = "清除涉水深度";
+"dirtroam_w_subtract" = "减少 5 厘米";
+"dirtroam_w_add" = "增加 5 厘米";
+"dirtroam_w_unmeasured" = "未测量";
+"dirtroam_w_depth_label" = "深度（厘米）";
+"dirtroam_w_done" = "完成";
+"dirtroam_w_cm" = "厘米";
+"dirtroam_w_depth_cm" = "%ld 厘米";
+"dirtroam_w_depth_invalid" = "请输入 0 到 999 厘米之间的整数。";
+"dirtroam_w_measured_date" = "测量日期为 %@，水位可能发生变化。";
+"dirtroam_w_measured_empty" = "手动测量（厘米），水位可能发生变化。";
+"dirtroam_w_measured_manual" = "手动测量，水位可能发生变化。";
+"dirtroam_w_filter_all_points" = "全部航点";
+"dirtroam_w_filter_no_points" = "无航点";
+"dirtroam_w_filter_mine" = "仅我的航点";
+"dirtroam_w_filter_count" = "已选 %ld 个，共 %ld 个航点";
+"dirtroam_w_personal_points" = "我的航点";
+"dirtroam_w_points_unassigned" = "未分配路线";
+"dirtroam_w_points_on_map" = "地图上的航点";
+"dirtroam_w_select_all" = "全选";
+"dirtroam_w_select_mine" = "仅我的";
+"dirtroam_w_select_none" = "全不选";
+"dirtroam_w_filter_apply_one" = "应用 · %ld 个航点";
+"dirtroam_w_filter_apply_many" = "应用 · %ld 个航点";
+"dirtroam_w_points_missing" = "还没有航点";
+"dirtroam_w_routes" = "路线";
+"dirtroam_w_show_on_map" = "在地图上查看";
+"dirtroam_w_points" = "航点";
+"dirtroam_w_mark" = "标记航点";
+"dirtroam_w_filter_hint" = "选择要在列表和地图上显示的路线。";
+"dirtroam_w_none_selected" = "未选择航点";
+"dirtroam_w_empty_filtered" = "选择其他路线或显示全部航点，即可再次查看。";
+"dirtroam_w_empty_hint" = "通过 iPhone 或 CarPlay 标记涉水点、闸门或观景台。";
+"dirtroam_w_choose_routes" = "选择路线";
+"dirtroam_w_edit" = "编辑";
+"dirtroam_w_delete" = "删除";
+"dirtroam_w_edit_point" = "编辑航点";
+"dirtroam_w_saved" = "已保存的航点";
+"dirtroam_w_close" = "关闭";
+"dirtroam_w_save" = "保存";
+"dirtroam_w_delete_point" = "删除航点";
+"dirtroam_w_locate" = "更新位置";
+"dirtroam_w_type" = "航点类型";
+"dirtroam_w_all_types" = "查看全部（%ld）";
+"dirtroam_w_optional_name" = "名称（可选）";
+"dirtroam_w_name" = "名称";
+"dirtroam_w_note" = "备注（可选）";
+"dirtroam_w_gps_unavailable" = "无法获取可靠的 GPS 定位";
+"dirtroam_w_gps_accuracy" = "GPS ±%@";
+"dirtroam_w_altitude" = "海拔 %@";
+"dirtroam_w_discard_prompt" = "放弃更改？";
+"dirtroam_w_keep_editing" = "继续编辑";
+"dirtroam_w_discard" = "放弃";
+"dirtroam_w_missing" = "此航点已不可用";
+"dirtroam_w_save_failed" = "无法保存航点";
+"dirtroam_w_delete_hint" = "将从“%@”中移除此航点。轨迹和其他航点将保留。";
+"dirtroam_w_delete_prompt" = "删除“%@”？";
+"dirtroam_w_cancel" = "取消";
+"dirtroam_w_delete_failed" = "无法删除航点。";
+
+
+/********** DirtRoam routes and recording **********/
+
+"dirtroam_r_import_gpx" = "导入 GPX";
+"dirtroam_r_create" = "创建路线";
+"dirtroam_r_details" = "路线详情";
+"dirtroam_r_close_details" = "关闭路线详情";
+"dirtroam_r_preview_route" = "路线预览";
+"dirtroam_r_library" = "我的路线";
+"dirtroam_r_empty" = "还没有路线";
+"dirtroam_r_empty_hint" = "在地图上绘制路线，或从“文件”导入 GPX 文件。";
+"dirtroam_r_offline_maps" = "离线地图";
+"dirtroam_r_importing" = "正在导入 GPX…";
+"dirtroam_r_loading" = "正在载入路线…";
+"dirtroam_r_nothing_added" = "此文件未添加任何路线。";
+"dirtroam_r_unavailable" = "此路线已不可用。";
+"dirtroam_r_untitled" = "未命名路线";
+"dirtroam_r_descent_value" = "累计下降 %@";
+"dirtroam_r_show_on_map" = "在地图上查看";
+"dirtroam_r_start_route" = "开始导航";
+"dirtroam_r_choose_direction" = "选择方向";
+"dirtroam_r_from_end" = "从终点出发";
+"dirtroam_r_from_start" = "从起点出发";
+"dirtroam_r_waypoints" = "航点";
+"dirtroam_r_distance" = "距离";
+"dirtroam_r_ascent" = "累计爬升";
+"dirtroam_r_in_collection" = "收藏夹内";
+"dirtroam_r_profile_heading" = "海拔剖面";
+"dirtroam_r_profile_hint" = "轻点或滑动";
+"dirtroam_r_minimum_value" = "最低 %@";
+"dirtroam_r_maximum_value" = "最高 %@";
+"dirtroam_r_calculating_profile" = "正在计算海拔剖面…";
+"dirtroam_r_terrain_credits" = "估算地形 · Mapzen 和数据来源 ↗";
+"dirtroam_r_terrain_downloaded" = "海拔根据已下载的地形数据估算。";
+"dirtroam_r_terrain_missing" = "轨迹缺少海拔数据。请将 iPhone 连接到互联网或下载此区域的地形数据来估算海拔。";
+"dirtroam_r_retry" = "重试";
+"dirtroam_r_finish_to_start" = "请先结束当前路线，再开始其他路线。";
+"dirtroam_r_finish_to_show" = "请先结束当前路线，再在地图上查看其他路线。";
+"dirtroam_r_waypoint_one" = "1 个航点";
+"dirtroam_r_waypoint_count" = "%@ 个航点";
+"dirtroam_r_collection_waypoints" = "收藏夹中的航点";
+"dirtroam_r_options_for" = "%@ 的选项";
+"dirtroam_r_collection_count" = "收藏夹中有 %@";
+"dirtroam_r_delete" = "删除";
+"dirtroam_r_options" = "选项";
+"dirtroam_r_invalid_gpx" = "无法读取 GPX。请检查文件后重试。";
+"dirtroam_r_hidden" = "已在地图上隐藏";
+"dirtroam_r_show_points" = "查看标记点";
+"dirtroam_r_delete_route" = "删除路线";
+"dirtroam_r_profile" = "海拔剖面";
+"dirtroam_r_profile_reading" = "%@  ·  海拔 %@";
+"dirtroam_r_map_of" = "%@ 的地图";
+"dirtroam_r_start_end" = "起点和终点";
+"dirtroam_r_start" = "起点";
+"dirtroam_r_end" = "终点";
+"dirtroam_r_route_finish" = "路线终点";
+"dirtroam_r_playback_speed" = "播放速度";
+"dirtroam_r_playback_progress" = "路线进度";
+"dirtroam_r_satellite" = "查看卫星图";
+"dirtroam_r_preview" = "预览";
+"dirtroam_r_preview_import" = "在“我的路线”中导入 GPX";
+"dirtroam_r_change_route" = "切换路线";
+"dirtroam_r_preview_name" = "预览 · %@";
+"dirtroam_r_track_unavailable" = "轨迹不可用";
+"dirtroam_r_reported_conditions" = "航点和上报的路况";
+"dirtroam_r_preview_arrivals" = "预览抵达各个航点的情景";
+"dirtroam_r_jump_waypoint" = "跳至航点";
+"dirtroam_r_finding_elevation" = "正在获取海拔…";
+"dirtroam_r_no_profile" = "无海拔剖面";
+"dirtroam_r_mapzen_terrain" = "Mapzen\n地形";
+"dirtroam_r_local_terrain" = "本地\n地形";
+"dirtroam_r_estimated_altitude" = "估算海拔";
+"dirtroam_r_track_altitude" = "轨迹海拔";
+"dirtroam_r_simulated_position" = "模拟\n位置";
+"dirtroam_r_show_route" = "查看完整路线";
+"dirtroam_r_follow_position" = "跟随位置";
+"dirtroam_r_preview_end" = "行程结束";
+"dirtroam_r_arrival" = "抵达";
+"dirtroam_r_next" = "下一站";
+"dirtroam_r_destination" = "目的地";
+"dirtroam_r_report" = "上报信息 · %@";
+"dirtroam_r_progress" = "%@ / %@";
+"dirtroam_r_map" = "查看地图";
+"dirtroam_r_speed_menu" = "播放 · 1× = 18 公里/小时";
+"dirtroam_r_play" = "播放";
+"dirtroam_r_pause" = "暂停";
+"dirtroam_r_finish_before_hiding" = "请先结束导航，再隐藏或删除此路线。";
+"dirtroam_r_unlinked" = "尚未确认此收藏夹中的标记点与路线的关联。隐藏后，数据仍保留在“我的路线”中。";
+"dirtroam_r_gpx_scope" = "GPX 仅包含此路线及沿途停靠点。共享标记点将保留在收藏夹中。";
+"dirtroam_r_share_gpx" = "分享 GPX";
+"dirtroam_r_share_gpx_options" = "分享 GPX…";
+"dirtroam_r_point_one" = "1 个标记点";
+"dirtroam_r_point_count" = "%@ 个标记点";
+"dirtroam_r_hide_with_points" = "隐藏路线和 %@";
+"dirtroam_r_hide_only_route" = "仅隐藏路线";
+"dirtroam_r_remove_from_map" = "从地图移除";
+"dirtroam_r_delete_route_prompt" = "删除路线…";
+"dirtroam_r_delete_points_prompt" = "删除路线和标记点…";
+"dirtroam_r_cancel" = "取消";
+"dirtroam_r_export_failed" = "无法生成 GPX 文件。请重试。";
+"dirtroam_r_finish_before_edit" = "请先结束此路线的导航，再进行编辑。";
+"dirtroam_r_collection_changed" = "收藏夹已更改。请重新检查标记点。";
+"dirtroam_r_keep_points" = "将保留所有标记点。";
+"dirtroam_r_delete_with_summary" = "删除路线时，还可以一并删除 %@。";
+"dirtroam_r_confirm_delete" = "删除“%@”吗？";
+"dirtroam_r_cannot_undo" = "%@此操作无法撤销。";
+"dirtroam_r_delete_with_points" = "删除路线和 %@";
+"dirtroam_r_delete_only_route" = "仅删除路线";
+"dirtroam_r_ok" = "好";
+"dirtroam_r_gpx_points" = "GPX 标记点";
+"dirtroam_r_review_points" = "检查标记点";
+"dirtroam_r_share" = "分享";
+"dirtroam_r_continue" = "继续";
+"dirtroam_r_share_unlinked" = "选择要加入“%@”的未关联标记点。全部不选则仅分享路线。";
+"dirtroam_r_delete_unlinked" = "“%@”与这些未关联的标记点位于同一收藏夹中。请仅选择要随路线一起删除的标记点。";
+"dirtroam_r_deselect_all" = "取消全选";
+"dirtroam_r_select_all" = "全选";
+"dirtroam_r_selection_count" = "已选择 %@ / %@ 个";
+"dirtroam_r_point_number" = "标记点 %@";
+"dirtroam_r_finish_recording_first" = "请先结束录制，再创建路线。";
+"dirtroam_r_freehand" = "直线连接";
+"dirtroam_r_roads" = "沿道路";
+"dirtroam_r_undo" = "撤销";
+"dirtroam_r_redo" = "重做";
+"dirtroam_r_reverse_route" = "反转路线";
+"dirtroam_r_close_loop" = "闭合环线";
+"dirtroam_r_leave_editor" = "退出编辑器";
+"dirtroam_r_reverse" = "反转";
+"dirtroam_r_loop" = "环线";
+"dirtroam_r_save" = "保存";
+"dirtroam_r_check_roads" = "请确认已下载地图，且标记点靠近道路。也可以用直线连接这些点。";
+"dirtroam_r_no_road" = "%@ 和 %@ 之间没有道路";
+"dirtroam_r_use_straight_line" = "用直线连接";
+"dirtroam_r_undo_change" = "撤销更改";
+"dirtroam_r_measure_next" = "轻点另一点来测量直线距离。";
+"dirtroam_r_measure_hint" = "分段测量直线距离。轻点添加标记点，拖动进行调整。";
+"dirtroam_r_calculating_roads" = "正在沿道路规划路线…";
+"dirtroam_r_next_roads" = "下一段将沿已下载地图上的道路规划。";
+"dirtroam_r_tap_start" = "轻点地图设置起点。";
+"dirtroam_r_tap_next" = "轻点地图添加下一个点。";
+"dirtroam_r_edit_hint" = "拖动可移动标记点，轻点可标记。轻点路线可插入新点。";
+"dirtroam_r_finish_measuring" = "结束测量";
+"dirtroam_r_open_loop" = "断开环线";
+"dirtroam_r_measure" = "测量距离";
+"dirtroam_r_distance_value" = "距离  ·  %@";
+"dirtroam_r_starting_point" = "起点";
+"dirtroam_r_segment" = "第 %@ 段，共 %@ 段";
+"dirtroam_r_measuring" = "%@  ·  %@ 个点  ·  测量中…";
+"dirtroam_r_tap_to_remove" = "轻点移除此点";
+"dirtroam_r_tap_to_edit" = "轻点编辑或添加航点";
+"dirtroam_r_metrics" = "%@  ·  %@ 个点";
+"dirtroam_r_waypoint_hint" = "为此点命名即可保存为航点。";
+"dirtroam_r_river_example" = "例如，过河点";
+"dirtroam_r_done" = "完成";
+"dirtroam_r_arrive_roads" = "沿道路到达此处";
+"dirtroam_r_arrive_direct" = "直线到达此处";
+"dirtroam_r_delete_point" = "删除标记点";
+"dirtroam_r_overlap" = "请移动相邻的点，避免重叠。";
+"dirtroam_r_discard_prompt" = "放弃路线吗？";
+"dirtroam_r_unsaved" = "轨迹尚未保存。";
+"dirtroam_r_keep_editing" = "继续编辑";
+"dirtroam_r_discard" = "放弃";
+"dirtroam_r_route" = "路线";
+"dirtroam_r_save_to_routes" = "保存到“我的路线”";
+"dirtroam_r_draft_summary" = "%@ · %@ 个点 · %@";
+"dirtroam_r_route_name" = "路线名称";
+"dirtroam_r_default_route_name" = "路线 · %@";
+"dirtroam_r_save_failed" = "保存失败。轨迹仍保留在地图上。";
+"dirtroam_r_recording_removed" = "“我的路线”中已没有此路线。";
+"dirtroam_r_fewer_details" = "收起详情";
+"dirtroam_r_more_details" = "更多详情";
+"dirtroam_r_location_off" = "定位已关闭";
+"dirtroam_r_gps_accuracy" = "GPS · ±%@ 米";
+"dirtroam_r_finding_gps" = "正在搜索 GPS 信号…";
+"dirtroam_r_no_elevation" = "暂无海拔数据。";
+"dirtroam_r_close" = "关闭";
+"dirtroam_r_record_track" = "录制轨迹";
+"dirtroam_r_start_recording" = "开始录制";
+"dirtroam_r_recording_hint" = "录制时可关闭此卡片。完成后，轨迹将保存至“我的路线”。";
+"dirtroam_r_paused" = "录制已暂停";
+"dirtroam_r_recording" = "正在录制轨迹";
+"dirtroam_r_resume_recording" = "继续录制";
+"dirtroam_r_pause_recording" = "暂停录制";
+"dirtroam_r_time" = "时间";
+"dirtroam_r_finish" = "完成";
+"dirtroam_r_current_speed" = "当前速度";
+"dirtroam_r_current_altitude" = "当前海拔";
+"dirtroam_r_descent" = "累计下降";
+"dirtroam_r_grant_location" = "请在 iPhone 的“设置”中为 DirtRoam 启用定位，然后重试。";
+"dirtroam_r_finish_recording" = "结束行程";
+"dirtroam_r_required_fixes" = "同一段内需要两个不同的 GPS 位置。";
+"dirtroam_r_default_recording_name" = "轨迹 · %@";
+"dirtroam_r_insufficient_fixes" = "录制结束时 GPS 点不足，未保存路线。";
+"dirtroam_r_back_to_map" = "返回地图";
+"dirtroam_r_summary" = "摘要";
+"dirtroam_r_saved" = "已保存到“我的路线”";
+"dirtroam_r_recorded_track" = "已录制的轨迹";
+"dirtroam_r_active_time" = "活动时间";
+"dirtroam_r_min_altitude" = "最低海拔";
+"dirtroam_r_max_altitude" = "最高海拔";
+"dirtroam_r_show_details" = "查看路线详情";
+"dirtroam_r_welcome_title" = "在 CarPlay 上也能查看路线。";
+"dirtroam_r_welcome_hint" = "打开 GPX 文件，查看地形并保存沿途的标记点。请在离开信号覆盖范围前下载地图。";
+"dirtroam_r_explore" = "探索地图";
+"dirtroam_r_meters" = "%@ 米";
+"dirtroam_r_kilometers" = "%@ 公里";
+"dirtroam_r_gap" = "导航将在轨迹首次中断处结束";
+"dirtroam_r_track_failed" = "无法开始此路线";
