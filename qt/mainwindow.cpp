@@ -850,6 +850,9 @@ void MainWindow::ShowPlacePage(place_page::Info const & info)
     title = Tr("track_title_with_type").arg(title);
   dock->setWindowTitle(title);
 
+  // setWidget only hides the old page. It may still be handling the signal that opened this one.
+  if (auto * previous = dock->widget())
+    previous->deleteLater();
   dock->setWidget(widget);
   dock->show();
   dock->raise();
