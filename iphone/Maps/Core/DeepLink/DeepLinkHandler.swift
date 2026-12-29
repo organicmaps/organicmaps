@@ -120,11 +120,9 @@
   }
 
   private func handleDeepLink(url: URL) -> Bool {
-    LOG(.info, "handleDeepLink: \(url)")
-
     var url = url
     if #available(iOS 18.4, *), let omURL = GeoNavigationToOMURLConverter.convert(url) {
-      LOG(.info, "Default navigation app link is converted from \(url) to \(omURL)")
+      LOG(.info, "Default navigation app link is converted")
       url = omURL
     }
 

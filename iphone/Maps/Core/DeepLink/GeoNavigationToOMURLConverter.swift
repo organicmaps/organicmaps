@@ -64,14 +64,14 @@ struct GeoNavigationToOMURLConverter {
 
   static func convert(_ geoURL: URL) -> URL? {
     guard geoURL.scheme?.lowercased() == Scheme.geoNavigation else {
-      LOG(.warning, "Not a geo-navigation URL: \(geoURL.absoluteString)")
+      LOG(.warning, "Not a geo-navigation URL")
       return nil
     }
 
     guard let components = URLComponents(url: geoURL, resolvingAgainstBaseURL: false),
           let geoAction = GeoAction(rawValue: components.path.lowercased())
     else {
-      LOG(.warning, "Invalid URL: \(geoURL.absoluteString)")
+      LOG(.warning, "Invalid geo-navigation URL")
       return nil
     }
 
@@ -82,7 +82,7 @@ struct GeoNavigationToOMURLConverter {
             let lon = Double(parts[1]),
             abs(lat) <= 90, abs(lon) <= 180
       else {
-        LOG(.warning, "Failed to parse coordinates: \(s)")
+        LOG(.warning, "Failed to parse coordinates")
         return nil
       }
       return CLLocationCoordinate2D(latitude: lat, longitude: lon)
@@ -112,7 +112,7 @@ struct GeoNavigationToOMURLConverter {
           if source.coordinate != nil, destination.coordinate != nil {
             omAction = .route(Route(source: source, destination: destination))
           } else {
-            LOG(.warning, "Source and destination must have coordinates to build a route: \(geoURL.absoluteString)")
+            LOG(.warning, "Source and destination must have coordinates to build a route")
           }
         } else if destination.coordinate != nil {
           omAction = .map(destination)
@@ -120,7 +120,7 @@ struct GeoNavigationToOMURLConverter {
           omAction = .search(destination)
         }
       } else {
-        LOG(.warning, "Destination is missing: \(geoURL.absoluteString)")
+        LOG(.warning, "Destination is missing")
       }
     case .place:
       if let coordinates = components.queryValue(for: GeoQueryKey.coordinate).flatMap(parseCoordinates) {
@@ -131,7 +131,7 @@ struct GeoNavigationToOMURLConverter {
     }
 
     guard let omAction else {
-      LOG(.warning, "Unsupported geo-navigation action: \(geoURL.absoluteString)")
+      LOG(.warning, "Unsupported geo-navigation \(geoAction) request")
       return nil
     }
     return buildOMURL(for: omAction)
