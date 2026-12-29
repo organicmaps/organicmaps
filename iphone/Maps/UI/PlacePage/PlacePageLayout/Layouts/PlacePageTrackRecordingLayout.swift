@@ -58,7 +58,9 @@ final class PlacePageTrackRecordingLayout: IPlacePageLayout {
 
 private extension PlacePageTrackRecordingLayout {
   func updateTrackRecordingRelatedSections() {
-    headerViewController.setTitle(placePageData.previewData.title, secondaryTitle: nil)
+    for header in [headerViewController, placePageNavigationViewController] where header.isViewLoaded {
+      header.presenter?.configure()
+    }
 
     let state = placePageData.trackData.flatMap(ElevationProfileBuilder.makeTrackRecordingState)
     elevationProfileViewController.view.isHidden = state == nil
