@@ -4,53 +4,62 @@
 
 # DirtRoam
 
-DirtRoam es una app de mapas y navegación para recorridos 4×4. En el iPhone puedes trazar una ruta, importar un GPX y recorrerlo punto por punto antes de salir. Durante el trayecto puedes grabar tu recorrido y marcar un vado, un portón o un desvío para reconocerlo cuando vuelvas.
+DirtRoam is an off-road mapping and navigation app for iPhone. Draw a route or import a GPX file, preview the terrain, and follow the track in either direction. On the trail, record your drive and mark river crossings, gates, or obstacles for the next trip.
 
-**DirtRoam es un fork independiente de [Organic Maps Project](https://organicmaps.app/).** Agradecemos a quienes desarrollaron el [proyecto original](https://github.com/organicmaps/organicmaps), del que provienen el motor cartográfico, el cálculo de rutas y la base de los mapas sin conexión.
+DirtRoam is an independent fork of [Organic Maps](https://github.com/organicmaps/organicmaps). Its map renderer, routing engine, and offline maps build on the work of the [Organic Maps Project](https://organicmaps.app/) and its contributors.
 
-## Explorar una ruta
+## Screenshots
 
-1. En **Mis rutas**, elige **Importar GPX** para abrir un archivo o **Crear ruta** para colocar puntos en el mapa.
-2. Abre la ficha para consultar el trazo, la distancia, el ascenso, los puntos guardados y el perfil de elevación cuando haya datos.
-3. Toca **Ver en el mapa**. En la vista previa, **Avanzar** recorre el trazo hasta el siguiente punto. El tramo pendiente se ve en naranja y el recorrido lleva una línea punteada. Puedes detenerte con **Pausa** o al mover el mapa.
-4. Toca **Mapa → Iniciar ruta** y elige el sentido de navegación. La **X** quita la selección del mapa y conserva la ruta en tu biblioteca.
+| Topographic map | Terrain and weather layers | Ford depth and difficulty |
+| :---: | :---: | :---: |
+| ![A winding road across shaded terrain with contour lines](docs/dirtroam/screenshots/map.png) | ![Outdoor map with terrain enabled and the 3D view off](docs/dirtroam/screenshots/layers.png) | ![Marking a ford with a difficulty rating and observed water depth](docs/dirtroam/screenshots/ford.png) |
+| **Waypoint types** | **Vehicle setup** | **Settings** |
+| ![Waypoint symbols grouped by terrain, access, navigation, and convoy support](docs/dirtroam/screenshots/waypoints.png) | ![A five-door Suzuki Jimny selected as the map marker](docs/dirtroam/screenshots/vehicle.png) | ![Settings for the vehicle, CarPlay, map layers, and offline maps](docs/dirtroam/screenshots/settings.png) |
 
-## En el camino
+Captured in English on an iPhone 17 Pro Max simulator. The iPhone interface also supports Spanish, French, Brazilian Portuguese, and Simplified Chinese. DirtRoam follows the language selected for the app in iOS.
 
-| Control | Uso |
+## Try a route
+
+1. Open **My routes** and choose **Import GPX** to load a file or **Create route** to place points on the map.
+2. Open the route to review distance, ascent, waypoints, and the elevation profile when elevation data is available.
+3. Tap **Show on map**. In the preview, **Advance** follows the track to the next waypoint. Orange marks the remaining section. A dashed line shows the part you’ve covered. Tap **Pause** or move the map to stop playback.
+4. Tap **Map → Start route** and choose a direction. To clear the preview and keep the route in your library, tap **×**.
+
+## On the trail
+
+| Control | What it does |
 | --- | --- |
-| **Capas** | Consulta el mapa topográfico, las curvas de nivel y el relieve. Las capas de clima requieren conexión. |
-| **Marcar** | Guarda un punto con su tipo, nombre y nota. Puedes registrar la dificultad y, en un vado, la profundidad observada en centímetros. |
-| **Puntos** | Edita o elimina marcadores y filtra los que quieres ver por ruta. |
-| **Grabar** | Inicia, pausa y guarda tu recorrido. |
-| **Ajustes** | Configura el vehículo, calibra la inclinación del teléfono y administra los mapas sin conexión. |
+| **Layers** | Use terrain shading and contours in a flat map view. Turn on **3D view** for perspective. Rain and wind layers need a connection. |
+| **Mark** | Save a waypoint with a type, name, and note. Add a difficulty rating or record the observed depth of a ford in centimeters. |
+| **Points** | Edit or delete waypoints and choose which routes’ points appear on the map. |
+| **Record** | Start, pause, and save a track. |
+| **Settings** | Choose a vehicle, calibrate the inclinometer, and manage offline maps. |
 
-Puedes consultar el mapa en línea sin descargar la región. Para usarla sin señal, descárgala antes de salir desde **Ajustes → Mapas sin conexión**. El GPX contiene el trazo. La cartografía de la zona se descarga por separado.
+You can view a map online before downloading a region. A GPX file stores the track and its waypoints. For map coverage without a signal, download the region separately under **Settings → Offline maps** before leaving.
 
-## Ejecutar en iPhone
+## Run on iPhone
 
-El desarrollo de DirtRoam se concentra en iOS. El repositorio también conserva los clientes de Android y escritorio del proyecto original.
+Development focuses on iOS. This repository also retains the upstream Android and desktop clients.
 
-1. Sigue la [guía de compilación](docs/INSTALL.md) para obtener el código y sus dependencias.
-2. En la raíz del repositorio ejecuta `tools/unix/dirtroam-ios-check.sh` para revisar la configuración local.
-3. Abre `xcode/omim.xcworkspace` en Xcode, selecciona el esquema `OMaps` en **Debug** y elige un simulador de iPhone.
-4. Usa la [guía de pruebas de iPhone y CarPlay](docs/dirtroam/README.md) para revisar el mapa, los puntos y la elevación. El [GPX de ejemplo](docs/dirtroam/simulacion.gpx) contiene un recorrido sintético para el simulador.
+1. Follow the [build guide](docs/INSTALL.md) to get the source and dependencies.
+2. From the repository root, run `tools/unix/dirtroam-ios-check.sh` to check your local setup.
+3. Open `xcode/omim.xcworkspace` in Xcode, select the `OMaps` scheme in **Debug**, choose an iPhone simulator, and run the app.
+4. Follow the [iPhone and CarPlay test guide](docs/dirtroam/README.md) to check map rendering, waypoint handling, and elevation. The [sample GPX](docs/dirtroam/simulacion.gpx) contains a synthetic track for testing.
 
-La integración con CarPlay está en desarrollo. La vista previa del iPhone permite revisar un recorrido. La prueba en un vehículo queda pendiente con un perfil de firma autorizado.
+CarPlay integration is in development. Testing in a vehicle requires a signing profile with the CarPlay navigation entitlement.
 
-## Desarrollo
+## Development
 
-- [Estructura del repositorio](docs/STRUCTURE.md)
-- [Cómo contribuir](docs/CONTRIBUTING.md)
-- [Prioridades de desarrollo](docs/ROADMAP.md)
-- [Reportar un problema de DirtRoam](https://github.com/SeaWar741/DirtRoam/issues)
+- [Repository structure](docs/STRUCTURE.md)
+- [Contributing](docs/CONTRIBUTING.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Report a DirtRoam issue](https://github.com/SeaWar741/DirtRoam/issues)
 
-## Créditos y licencias
+## Credits and licenses
 
-En la app, abre **Ajustes → Créditos y licencias** para consultar el origen del código, los proveedores de mapas y clima y los avisos de terceros.
+Open **Settings → Credits and licenses** in DirtRoam to see the original project, map and weather providers, and third-party notices.
 
-- **Código base.** [Organic Maps Project](https://organicmaps.app/) y sus [colaboradores](CONTRIBUTORS). Este fork conserva los reconocimientos del [aviso original](NOTICE).
-- **Cartografía.** [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). El mapa topográfico en línea utiliza [OpenTopoMap](https://opentopomap.org/about) y datos de elevación SRTM.
-- **Clima y elevación.** [Open-Meteo](https://open-meteo.com/) y [RainViewer](https://www.rainviewer.com/) aportan datos para las capas en línea.
-- **Código y dependencias.** Consulta la [licencia Apache 2.0](LICENSE), los [avisos de terceros](data/copyright.html) y las [licencias incluidas](LICENSES/).
-- **Mapas y terreno.** Los archivos binarios de mapas y relieve tienen [condiciones de uso propias](DATA_LICENSE.txt).
+- **Upstream code** comes from the [Organic Maps Project](https://organicmaps.app/) and its [contributors](CONTRIBUTORS). This fork retains the [original notices](NOTICE).
+- **Map data** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Online topographic maps use SRTM elevation data and the [OpenTopoMap](https://opentopomap.org/about) map style (CC BY-SA).
+- **Weather and elevation** features use data from [Open-Meteo](https://open-meteo.com/) and [RainViewer](https://www.rainviewer.com/).
+- **Code and dependencies** are covered by the [Apache 2.0 license](LICENSE), [third-party notices](data/copyright.html), and [bundled licenses](LICENSES/).
