@@ -32,4 +32,6 @@ object WearNavigationData {
     const val KEY_REMAINING_DISTANCE_VALUE = "remaining_distance_value"
     const val KEY_REMAINING_DISTANCE_UNIT = "remaining_distance_unit"
     const val KEY_REMAINING_TIME_SECONDS = "remaining_time_seconds"
+    const val KEY_TURN = "turn"
+    const val KEY_ROUNDABOUT_EXIT = "roundabout_exit"
 }

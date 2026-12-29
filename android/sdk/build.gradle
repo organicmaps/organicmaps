@@ -17,6 +17,7 @@ def enableVulkanDiagnostics = onOffProperty('app.organicmaps.enableVulkanDiagnos
 
 android {
   namespace = 'app.organicmaps.sdk'
+  sourceSets.main.res.srcDir(rootProject.file('turn-icons/res'))
   enableKotlin = true  // see app/build.gradle
 
   buildFeatures {

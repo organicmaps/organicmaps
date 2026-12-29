@@ -25,4 +25,30 @@
     <string name="wear_no_navigation_message">เปิด Organic Maps บนโทรศัพท์ของคุณเพื่อเริ่มการนำทาง</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
     <string name="wear_navigation_active_message">การนำทางกำลังทำงานอยู่บนโทรศัพท์ของคุณ</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: going straight. -->
+    <string name="wear_turn_straight">ตรงไป</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a right turn. -->
+    <string name="wear_turn_right">เลี้ยวขวา</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a sharp right turn. -->
+    <string name="wear_turn_sharp_right">หักมุมขวา</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a slight right turn. -->
+    <string name="wear_turn_slight_right">ชิดขวาไว้</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a left turn. -->
+    <string name="wear_turn_left">เลี้ยวซ้าย</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a sharp left turn. -->
+    <string name="wear_turn_sharp_left">หักมุมซ้าย</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a slight left turn. -->
+    <string name="wear_turn_slight_left">ชิดซ้ายไว้</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a U-turn. -->
+    <string name="wear_turn_u_turn">กลับรถ</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a roundabout with an unknown exit number. -->
+    <string name="wear_turn_roundabout">เข้าสู่วงเวียน</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a roundabout, %d is the exit number. -->
+    <string name="wear_turn_roundabout_exit">วงเวียน ทางออกที่ %d</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: the destination. -->
+    <string name="wear_turn_destination">จุดหมาย</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a highway exit on the left. -->
+    <string name="wear_turn_exit_left">ทางออกด้านซ้าย</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a highway exit on the right. -->
+    <string name="wear_turn_exit_right">ทางออกด้านขวา</string>
 </resources>

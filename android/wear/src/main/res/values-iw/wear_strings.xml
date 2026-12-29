@@ -25,4 +25,30 @@
     <string name="wear_no_navigation_message">פתח את Organic Maps בטלפון שלך כדי להפעיל את הניווט.</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
     <string name="wear_navigation_active_message">הניווט פועל בטלפון שלך.</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: going straight. -->
+    <string name="wear_turn_straight">המשך ישר</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a right turn. -->
+    <string name="wear_turn_right">פנה ימינה</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a sharp right turn. -->
+    <string name="wear_turn_sharp_right">פנה פניה חדה ימינה</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a slight right turn. -->
+    <string name="wear_turn_slight_right">היצמד לימין</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a left turn. -->
+    <string name="wear_turn_left">פנה שמאלה</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a sharp left turn. -->
+    <string name="wear_turn_sharp_left">פנה פניה חדה שמאלה</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a slight left turn. -->
+    <string name="wear_turn_slight_left">היצמד לשמאל</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a U-turn. -->
+    <string name="wear_turn_u_turn">פנה פניית פרסה</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a roundabout with an unknown exit number. -->
+    <string name="wear_turn_roundabout">היכנס לכיכר</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a roundabout, %d is the exit number. -->
+    <string name="wear_turn_roundabout_exit">כיכר, יציאה %d</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: the destination. -->
+    <string name="wear_turn_destination">יעד</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a highway exit on the left. -->
+    <string name="wear_turn_exit_left">יציאה שמאלה</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a highway exit on the right. -->
+    <string name="wear_turn_exit_right">יציאה ימינה</string>
 </resources>

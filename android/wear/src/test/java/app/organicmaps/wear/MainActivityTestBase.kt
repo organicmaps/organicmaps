@@ -127,9 +127,12 @@ open class MainActivityTestBase {
         return dataItem
     }
 
-    protected fun deliverDetails(activity: MainActivity, street: String) {
+    protected fun deliverDetails(activity: MainActivity, street: String) =
+        deliverDetails(activity, WearNavigationDetails(nextStreet = street))
+
+    protected fun deliverDetails(activity: MainActivity, details: WearNavigationDetails) {
         val data = DataMap()
-        WearNavigationDetailsDataMapCodec.encode(data, WearNavigationDetails(nextStreet = street))
+        WearNavigationDetailsDataMapCodec.encode(data, details)
         val event = mock(MessageEvent::class.java)
         `when`(event.path).thenReturn(WearNavigationData.PATH_NAVIGATION_DETAILS)
         `when`(event.data).thenReturn(data.toByteArray())
@@ -137,6 +140,7 @@ open class MainActivityTestBase {
     }
 
     protected fun containsText(view: View, text: String): Boolean {
+        if (view.visibility != View.VISIBLE) return false
         if (view is TextView && view.text.toString() == text) return true
         if (view is ViewGroup) {
             return (0 until view.childCount).any { containsText(view.getChildAt(it), text) }

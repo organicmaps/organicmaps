@@ -1,3 +1,4 @@
 <resources>
   <dimen name="screen_padding">16dp</dimen>
+  <dimen name="turn_icon_size">48dp</dimen>
 </resources>
