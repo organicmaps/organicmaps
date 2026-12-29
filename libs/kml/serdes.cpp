@@ -1375,7 +1375,10 @@ void KmlParser::CharData(std::string & value)
       else if (currTag == "description")
         m_data.m_categoryData.m_description[kDefaultLang] = value;
       else if (currTag == "visibility")
+      {
         m_data.m_categoryData.m_visible = value != "0" && value != "false";
+        m_data.m_categoryData.m_hasVisibility = true;
+      }
     }
     else if (prevTag == kExtendedData && ppTag == kDocument)
     {

@@ -1104,6 +1104,40 @@ UNIT_CLASS_TEST(Runner, Bookmarks_ReloadPreservesCategoryIdentityAndMetadata)
   TEST_EQUAL(Platform::GetFileModificationTime(filePath), 5000, ());
 }
 
+UNIT_CLASS_TEST(Runner, Bookmarks_ReloadKeepsVisibilityMissingInFile)
+{
+  auto const filePath = base::JoinPath(GetBookmarksDirectory(), "reload_visibility.kml");
+  SCOPE_GUARD(fileDeleter, [&]() { (void)base::DeleteFileX(filePath); });
+
+  BookmarkManager bmManager(BM_CALLBACKS);
+  bmManager.EnableTestMode(true);
+  auto const writeAndLoad = [&](std::string const & visibility)
+  {
+    {
+      FileWriter writer(filePath);
+      writer << "<kml><Document><name>Generated</name>" << visibility
+             << "<Placemark><Point><coordinates>1,2</coordinates></Point></Placemark></Document></kml>";
+    }
+    BookmarkManager::KMLDataCollection collection;
+    collection.emplace_back(filePath, LoadKmlFile(filePath, FileType::Kml));
+    TEST(collection.back().second, ());
+    bmManager.CreateCategories(std::move(collection), true /* autoSave */);
+    return bmManager.IsVisible(bmManager.GetCategoryByFileName(filePath));
+  };
+  auto const loadFromFile = [&] { return LoadKmlFile(filePath, FileType::Kml)->m_categoryData; };
+
+  TEST(writeAndLoad(""), ("Visible by default"));
+  TEST(writeAndLoad(""), ());
+  TEST(!loadFromFile().m_hasVisibility, ("Reloading a visible category must not rewrite its file"));
+
+  bmManager.GetEditSession().SetIsVisible(bmManager.GetCategoryByFileName(filePath), false);
+  TEST(!writeAndLoad(""), ("Missing visibility keeps the category hidden"));
+  TEST(!loadFromFile().m_visible, ("Hidden state must survive a restart"));
+
+  TEST(writeAndLoad("<visibility>1</visibility>"), ("Explicit visibility wins"));
+  TEST(!writeAndLoad("<visibility>0</visibility>"), ("Explicit visibility wins"));
+}
+
 kml::MarkId FindTrackSelectionMark(BookmarkManager const & bm, kml::TrackId trackId)
 {
   for (auto markId : bm.GetUserMarkIds(UserMark::Type::TRACK_SELECTION))

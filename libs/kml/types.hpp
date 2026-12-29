@@ -575,6 +575,8 @@ struct CategoryData
   LocalizableString m_description;
   // Category visibility.
   bool m_visible = true;
+  // Whether a KML file specifies the category visibility (it will not be serialized).
+  bool m_hasVisibility = false;
   // Author's name.
   std::string m_authorName;
   // Author's id.
