@@ -200,6 +200,9 @@ private final class TrailGlass: UIVisualEffectView {
 
 /// Temporary panels slide over the credit without changing its position.
 struct DirtRoamMapCredit: Equatable {
+  static let markHeight: CGFloat = 49
+  static let markSpacing: CGFloat = 10
+
   let frame: CGRect
   let title: String
   let lines: Int
@@ -221,7 +224,8 @@ struct DirtRoamMapCredit: Equatable {
     let reserved = wide ? max(152, width + gap) : 0
     panelWidth = min(maxPanelWidth, max(0, edge.width - reserved))
     if wide {
-      frame = CGRect(x: edge.maxX - width, y: edge.maxY - height, width: width, height: height)
+      let baseline = edge.maxY - Self.markHeight - Self.markSpacing
+      frame = CGRect(x: edge.maxX - width, y: baseline - height, width: width, height: height)
     } else {
       // The standard online tile service needs an unobstructed credit even with a route selected.
       let y = online && !topographic ? edge.minY + 54 : edge.maxY - dockHeight - 26 - height
@@ -615,8 +619,11 @@ final class DirtRoamMap: UIView, BookmarksObserver {
       attribution.frame = credit.frame
     }
     let centeredX = edge.midX - buttonWidth / 2
-    let restoreX = wide ? max(edge.minX, min(centeredX, credit.frame.minX - 12 - buttonWidth)) : centeredX
-    restoreControls.frame = CGRect(x: restoreX, y: edge.maxY - buttonHeight, width: buttonWidth, height: buttonHeight)
+    var restoreFrame = CGRect(x: centeredX, y: edge.maxY - buttonHeight, width: buttonWidth, height: buttonHeight)
+    if wide, restoreFrame.intersects(credit.frame) {
+      restoreFrame.origin.x = max(edge.minX, credit.frame.minX - 12 - buttonWidth)
+    }
+    restoreControls.frame = restoreFrame
     let width = credit.panelWidth
     let bottom = edge.maxY - (showsRouteSteps ? 0 : dockHeight)
     let h: CGFloat = showsRouteSteps ? (wide ? 115 : 136) : (wide ? 69 : 126)
@@ -649,8 +656,9 @@ final class DirtRoamMap: UIView, BookmarksObserver {
         CGRect(x: 16, y: 64, width: width - 32, height: 46)
       routeButton.titleLabel?.adjustsFontSizeToFitWidth = true
     }
-    let markY = wide ? credit.frame.minY - 10 - 49 : (card.isHidden ? bottom : card.frame.minY) - (showsRouteSteps ? 58 : 67)
-    mark.frame = CGRect(x: edge.maxX - 118, y: markY, width: 118, height: 49)
+    let markHeight = DirtRoamMapCredit.markHeight
+    let markY = wide ? edge.maxY - markHeight : (card.isHidden ? bottom : card.frame.minY) - (showsRouteSteps ? 58 : 67)
+    mark.frame = CGRect(x: edge.maxX - 118, y: markY, width: 118, height: markHeight)
     let altitudeWidth = min(222, edge.width - (wide ? 225 : 65), max(126, elevationText.intrinsicContentSize.width + 57))
     altitude.frame = CGRect(x: edge.minX, y: y, width: altitudeWidth, height: 46)
     summit.frame = CGRect(x: 13, y: 10, width: 23, height: 26)

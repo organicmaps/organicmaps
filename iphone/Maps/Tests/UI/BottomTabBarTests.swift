@@ -6,8 +6,10 @@ final class BottomTabBarTests: XCTestCase {
     for width in [532, 646, 743, 744, 796] {
       let edge = CGRect(x: 80, y: 10, width: CGFloat(width), height: 340)
       let credit = DirtRoamMapCredit(edge: edge, wide: true, dockHeight: 70, topographic: true, online: true)
-      XCTAssertEqual(credit.frame.maxX, edge.maxX)
-      XCTAssertEqual(credit.frame.maxY, edge.maxY)
+      let mark = CGRect(x: edge.maxX - 118, y: edge.maxY - 49, width: 118, height: 49)
+      XCTAssertEqual(credit.frame.maxX, mark.maxX)
+      XCTAssertEqual(mark.minY - credit.frame.maxY, 10)
+      XCTAssertFalse(credit.frame.intersects(mark))
       XCTAssertGreaterThanOrEqual(credit.frame.minX, edge.minX + max(314, credit.panelWidth) + 12)
       XCTAssertEqual(credit.lines, width >= 744 ? 1 : 2)
       XCTAssertEqual(credit.title.split(separator: "\n").count, credit.lines)
