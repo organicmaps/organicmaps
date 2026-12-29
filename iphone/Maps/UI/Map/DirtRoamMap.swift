@@ -1096,7 +1096,7 @@ final class DirtRoamMap: UIView, BookmarksObserver {
       owner.fitDirtRoamPoints(locations)
     case "mark": DirtRoamMark.presentCard(from: owner)
     case "settings": open(DirtRoamSettings())
-    case "layers": DirtRoamPanels.presentQuickLayers(from: owner)
+    case "layers": DirtRoamPanels.presentQuickLayers(from: owner, online: onlineMapActive)
     case "levels": DirtRoamMotion.presentCard(from: owner)
     case "altitude": DirtRoamPanels.presentAltitude(from: owner, stats: stats)
     case "map":

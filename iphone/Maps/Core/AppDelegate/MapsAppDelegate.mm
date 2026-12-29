@@ -41,15 +41,23 @@ NSString * const kUDAutoNightModeOff = @"AutoNightModeOff";
 NSString * const kIOSIDFA = @"IFA";
 NSString * const kBundleVersion = @"BundleVersion";
 
-// A single migration covers fresh installs and existing DirtRoam builds. Never reset later layer choices.
+// Each default runs once so later changes in Settings survive app launches.
 void ApplyDirtRoamMapDefaults(NSUserDefaults * defaults)
 {
+  // Earlier TrailLayers builds enabled perspective automatically. Migrate those installs as well.
+  NSString * const navigationKey = @"DirtRoam.TopDownNavigation.v1";
+  if (![defaults boolForKey:navigationKey])
+  {
+    if ([MWMSettings perspectiveViewEnabled])
+      [MWMSettings setPerspectiveViewEnabled:NO];
+    [defaults setBool:YES forKey:navigationKey];
+  }
+
   if (![defaults boolForKey:@"DirtRoam.TrailLayers.v1"])
   {
     [MWMMapOverlayManager setTransitEnabled:NO];
     [MWMMapOverlayManager setHikingEnabled:YES];
     [MWMMapOverlayManager setCyclingEnabled:YES];
-    [MWMSettings setPerspectiveViewEnabled:YES];
     [defaults setBool:YES forKey:@"DirtRoam.TrailLayers.v1"];
   }
   NSString * const key = @"DirtRoam.OutdoorsTerrainDefaults.v1";

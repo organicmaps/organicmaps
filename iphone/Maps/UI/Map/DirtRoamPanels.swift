@@ -10,7 +10,8 @@ import SafariServices
     switch self {
     case .topographic: return UserDefaults.standard.bool(forKey: "DirtRoam.onlineTopo")
     case .outdoor: return MapOverlayManager.outdoorEnabled()
-    case .perspective: return FrameworkHelper.isExploration3D()
+    case .perspective:
+      return MWMRouter.isOnRoute() ? Settings.perspectiveViewEnabled() : FrameworkHelper.isExploration3D()
     case .contours: return MapOverlayManager.isoLinesEnabled()
     case .trails: return MapOverlayManager.hikingEnabled()
     case .cycling: return MapOverlayManager.cyclingEnabled()
@@ -25,9 +26,12 @@ import SafariServices
       MapViewController.shared()?.updateDirtRoamTopo(enabled)
     case .outdoor: MapOverlayManager.setOutdoorEnabled(enabled)
     case .perspective:
-      if !FrameworkHelper.setExploration3D(enabled) {
+      // Navigation controls its own camera. Changing layers must never change the camera or zoom.
+      if MWMRouter.isOnRoute() {
+        Settings.setPerspectiveViewEnabled(enabled)
+      } else if !FrameworkHelper.setExploration3D(enabled) {
         Toast.show(withText: NSLocalizedString("dirtroam_camera_unavailable",
-          value: "Acércate al mapa o termina la navegación para cambiar la vista.", comment: ""))
+          value: "La vista 3D no está disponible en este momento.", comment: ""))
       }
     case .contours: MapOverlayManager.setIsoLinesEnabled(enabled)
     case .trails: MapOverlayManager.setHikingEnabled(enabled)
@@ -49,8 +53,11 @@ final class DirtRoamPanels: DirtRoamTablePage {
     case credits = "Créditos y licencias"
   }
 
-  static func presentQuickLayers(from host: UIViewController) {
+  static func presentQuickLayers(from host: UIViewController, online: Bool) {
     let card = QuickLayers()
+    // On the topographic raster, shading and contours are already part of the image.
+    // Downloaded regions instead draw both from the local terrain files.
+    card.reliefLayer = online ? .topographic : .contours
     card.host = host
     presentCard(card, from: host)
   }
@@ -384,26 +391,24 @@ final class DirtRoamPanels: DirtRoamTablePage {
     case .layers:
       sections = [
         ("Mapa en línea", [
-          Row("map", "Topográfico", "Curvas de nivel y sombreado", toggle: TrailLayer.topographic.isOn,
+          Row("map", "Relieve en línea", "Sombreado y curvas de OpenTopoMap", toggle: TrailLayer.topographic.isOn,
               action: TrailLayer.topographic.toggle)
-        ], "En zonas sin descargar se consulta el área visible en OpenTopoMap. Si no hay cobertura o te acercas demasiado, verás el mapa estándar."),
+        ], "En zonas sin descargar se consulta el área visible en OpenTopoMap. Si falta cobertura y no hay relieve en caché, verás el mapa estándar."),
         ("Clima", climateRows, ""),
-        ("Terreno", [
-          Row("mountain.2", "Outdoor", "Caminos y relieve", toggle: MapOverlayManager.outdoorEnabled()) {
-            MapOverlayManager.setOutdoorEnabled(!MapOverlayManager.outdoorEnabled())
-          },
-          Row("map", "Curvas de nivel", "Elevación y sombreado", toggle: TrailLayer.contours.isOn,
-              action: TrailLayer.contours.toggle),
-          Row("view.3d", "Perspectiva 3D", "Inclina el mapa al acercarte", toggle: FrameworkHelper.isExploration3D()) {
-            if !FrameworkHelper.setExploration3D(!FrameworkHelper.isExploration3D()) {
-              Toast.show(withText: "Acércate al mapa o termina la navegación para cambiar la vista.")
-            }
-          },
-          Row("mountain.2.fill", "Relieve 3D", "Ver el terreno del centro del mapa") { [weak self] in
+        ("Mapas descargados", [
+          Row("mountain.2", "Outdoor", "Caminos y senderos", toggle: TrailLayer.outdoor.isOn,
+              action: TrailLayer.outdoor.toggle),
+          Row("map", "Relieve sin conexión", "Sombreado y curvas de nivel", toggle: TrailLayer.contours.isOn,
+              action: TrailLayer.contours.toggle)
+        ], "El detalle depende del zoom y de los datos de terreno descargados."),
+        ("Vista del mapa", [
+          Row("view.3d", "Vista 3D", MWMRouter.isOnRoute() ? "Inclinar al navegar" : "Inclinar al explorar",
+              toggle: TrailLayer.perspective.isOn, action: TrailLayer.perspective.toggle),
+          Row("mountain.2.fill", "Modelo 3D", "Explorar el terreno en una vista aparte") { [weak self] in
             guard let page = Self.reliefPage() else { return }
             self?.navigationController?.pushViewController(page, animated: true)
           }
-        ], "El detalle del terreno depende de la región descargada y del nivel de zoom."),
+        ], ""),
         ("Senderos", [
           Row("figure.walk", "Senderismo", toggle: TrailLayer.trails.isOn, action: TrailLayer.trails.toggle),
           Row("bicycle", "Ciclismo", toggle: MapOverlayManager.cyclingEnabled()) {
@@ -574,6 +579,7 @@ final class DirtRoamPanels: DirtRoamTablePage {
 
 /// Switches apply in place. Destinations use the underlying navigation stack once the sheet is gone.
 private final class QuickLayers: DirtRoamPage {
+  var reliefLayer: TrailLayer = .contours
   weak var host: UIViewController?
   private let scroll = UIScrollView()
   private(set) var contentHeight: CGFloat = 540
@@ -637,8 +643,8 @@ private final class QuickLayers: DirtRoamPage {
 
     let terrain = UIStackView(arrangedSubviews: [
       tile(.outdoor, "DirtRoamLayerOutdoor", NSLocalizedString("dirtroam_outdoor", value: "Outdoor", comment: "")),
-      tile(.perspective, "DirtRoamLayerRelief", NSLocalizedString("dirtroam_terrain", value: "Relieve 3D", comment: "")),
-      tile(.contours, "DirtRoamLayerContours", NSLocalizedString("dirtroam_contours", value: "Curvas", comment: ""))
+      tile(reliefLayer, "DirtRoamLayerContours", NSLocalizedString("dirtroam_relief", value: "Relieve", comment: "")),
+      tile(.perspective, "DirtRoamLayerRelief", NSLocalizedString("dirtroam_view_3d", value: "Vista 3D", comment: ""))
     ])
     terrain.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
     terrain.distribution = .fillEqually
@@ -708,6 +714,12 @@ private final class QuickLayers: DirtRoamPage {
     button.styleName = TrailStyle.native
     button.accessibilityLabel = name
     button.accessibilityIdentifier = "layers." + asset
+    switch layer {
+    case .topographic: button.accessibilityHint = "Sombreado y curvas de nivel de OpenTopoMap"
+    case .contours: button.accessibilityHint = "Sombreado y curvas del terreno descargado"
+    case .perspective: button.accessibilityHint = "Alterna entre vista desde arriba y cámara inclinada"
+    default: break
+    }
     let image = UIImageView(image: UIImage(named: asset))
     image.styleName = TrailStyle.native
     image.contentMode = .scaleAspectFill
