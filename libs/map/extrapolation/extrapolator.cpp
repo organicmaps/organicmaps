@@ -37,11 +37,12 @@ private:
   uint64_t m_timeAfterMs;
 };
 
-double TimeBetween(location::GpsInfo const & first, location::GpsInfo const & second)
+double TimeBetweenMs(location::GpsInfo const & first, location::GpsInfo const & second)
 {
   return first.m_timing && second.m_timing
-           ? std::chrono::duration<double>(second.m_timing->m_observedAt - first.m_timing->m_observedAt).count()
-           : second.m_timestamp - first.m_timestamp;
+           ? std::chrono::duration<double, std::milli>(second.m_timing->m_observedAt - first.m_timing->m_observedAt)
+                 .count()
+           : (second.m_timestamp - first.m_timestamp) * 1000.0;
 }
 }  // namespace
 
@@ -50,17 +51,14 @@ namespace extrapolation
 location::GpsInfo LinearExtrapolation(location::GpsInfo const & gpsInfo1, location::GpsInfo const & gpsInfo2,
                                       uint64_t timeAfterPoint2Ms)
 {
-  if (!gpsInfo1.HasSameClock(gpsInfo2) || TimeBetween(gpsInfo1, gpsInfo2) <= 0)
+  double const elapsedMs = TimeBetweenMs(gpsInfo1, gpsInfo2);
+  if (!gpsInfo1.HasSameClock(gpsInfo2) || elapsedMs <= 0)
   {
     ASSERT(false, ("Incorrect gps data"));
     return gpsInfo2;
   }
 
-  auto const timeBetweenPointsMs = gpsInfo1.m_timing
-                                     ? std::chrono::duration_cast<std::chrono::milliseconds>(
-                                           gpsInfo2.m_timing->m_observedAt - gpsInfo1.m_timing->m_observedAt)
-                                           .count()
-                                     : static_cast<int64_t>(TimeBetween(gpsInfo1, gpsInfo2) * 1000);
+  auto const timeBetweenPointsMs = static_cast<uint64_t>(elapsedMs);
   if (timeBetweenPointsMs == 0)
     return gpsInfo2;
 
@@ -85,7 +83,7 @@ bool AreCoordsGoodForExtrapolation(location::GpsInfo const & info1, location::Gp
 
   double const distM = ms::DistanceOnEarth(info1.m_latitude, info1.m_longitude, info2.m_latitude, info2.m_longitude);
 
-  double const timeS = TimeBetween(info1, info2);
+  double const timeS = TimeBetweenMs(info1, info2) / 1000.0;
   if (timeS <= 0.0)
     return false;
 
@@ -167,7 +165,7 @@ void Extrapolator::OnLocationUpdate(location::GpsInfo const & gpsInfo)
   if (state->m_last.IsValid() && state->m_last == gpsInfo)
     return;
 
-  double const delta = state->m_last.IsValid() ? TimeBetween(state->m_last, gpsInfo) : 0;
+  double const delta = state->m_last.IsValid() ? TimeBetweenMs(state->m_last, gpsInfo) : 0;
   if (gpsInfo.m_timing && state->m_last.IsValid() && delta < 0)
     return;
 

@@ -538,7 +538,8 @@ void RoutingManager::OnLocationLost()
 std::optional<m2::PointD> RoutingManager::GetLatestGpsPosition() const
 {
   auto const fix = m_extrapolator.GetLastGpsInfo();
-  if (!fix.IsValid() || !fix.IsFresh())
+  // Track previews and Start use the last known position. Only fresh fixes can advance the route.
+  if (!fix.IsValid())
     return std::nullopt;
   return mercator::FromLatLon(fix.GetLatLon());
 }

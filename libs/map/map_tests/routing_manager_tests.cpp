@@ -1815,6 +1815,33 @@ UNIT_TEST(RoutingManager_TrackStartRefreshesGpsWithoutChangingEntry)
   TEST_EQUAL(manager.GetLastUsedRouter(), routing::RouterType::Vehicle, ());
 }
 
+UNIT_TEST(RoutingManager_TrackStartUsesLastKnownPositionBetweenLiveFixes)
+{
+  using namespace std::chrono_literals;
+  AsyncBuildFixture fixture;
+  auto & manager = fixture.m_framework.GetRoutingManager();
+  auto & bookmarks = fixture.m_framework.GetBookmarkManager();
+  auto const start = MeterPoint(0, 0);
+  auto const id = CreateTestTrack(bookmarks, "pedestrian", {}, {{start, 10}, {MeterPoint(1000, 0), 20}});
+  bookmarks.SetTrackSelectionInfo({id, start, 0.0}, false);
+
+  location::GpsInfo fix;
+  fix.m_source = location::EAndroidNative;
+  auto const position = mercator::ToLatLon(MeterPoint(-100, 0));
+  fix.m_latitude = position.m_lat;
+  fix.m_longitude = position.m_lon;
+  fix.m_horizontalAccuracy = 5;
+  auto const observedAt = location::Clock::now() - 6s;
+  fix.m_timing = location::GpsInfo::Timing{observedAt, observedAt + 5s};
+  fixture.m_framework.OnLocationUpdate(fix);
+
+  TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Ok, ());
+  fixture.WaitForBuildResult();
+  manager.FollowRoute();
+  TEST(manager.IsRoutingFollowing(), ());
+  TEST_ALMOST_EQUAL_ABS(*manager.RoutingSession().GetRoute()->GetTrackStartDistanceMeters(), 100.0, 1.0, ());
+}
+
 UNIT_TEST(RoutingManager_TrackStartUsesLiveDistanceForTheApproachPrompt)
 {
   for (bool const expectApproach : {false, true})
