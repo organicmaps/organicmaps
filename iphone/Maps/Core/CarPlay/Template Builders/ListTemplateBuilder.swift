@@ -140,7 +140,7 @@ final class ListTemplateBuilder {
 
   /// The item shape shared by the search template's type-ahead list and the pushed results list.
   class func buildSearchResultItem(_ object: MWMCarPlaySearchResultObject) -> CPListItem {
-    let item = CPListItem(text: object.title, detailText: object.address)
+    let item = CPListItem(text: object.title, detailText: object.subtitle)
     item.userInfo = ListItemInfo(type: CPConstants.ListItemType.searchResults,
                                  metadata: SearchResultInfo(result: object))
     return item

@@ -3,6 +3,9 @@
 #import "SearchResult+Core.h"
 #import "SwiftBridge.h"
 
+#import <CoreApi/MWMBookmark.h>
+#import <CoreApi/MWMBookmarksManager.h>
+
 #import "platform/distance.hpp"
 #import "platform/localization.hpp"
 
@@ -13,6 +16,12 @@
 #include <string>
 
 @implementation SearchResult
+
+- (NSString *)subtitleText
+{
+  // Keep the display label out of addressText because route points save it.
+  return _isBookmark ? [NSString stringWithFormat:@"%@ • %@", _infoText, _addressText] : _addressText;
+}
 
 - (instancetype)initWithTitleText:(NSString *)titleText type:(SearchItemType)type suggestion:(NSString *)suggestion
 {
@@ -118,7 +127,14 @@
 
     _isBookmark = result.GetResultType() == search::Result::Type::Bookmark;
     if (_isBookmark)
-      _iconImageName = @"ic_bm_none";
+    {
+      // A later batch can still contain a bookmark deleted since the first results.
+      auto const bookmarkId = result.GetBookmarkId();
+      MWMBookmarksManager * manager = MWMBookmarksManager.sharedManager;
+      MWMBookmark * bookmark = [manager hasBookmark:bookmarkId] ? [manager bookmarkWithId:bookmarkId] : nil;
+      _iconImageName = bookmark.bookmarkIconName ?: @"ic_bm_none";
+      _bookmarkColor = bookmark.bookmarkColor;
+    }
     else if (result.GetResultType() == search::Result::Type::Feature)
     {
       auto const bookmarkImage = GetBookmarkMatchInfo(result.GetFeatureType()).m_icon;
