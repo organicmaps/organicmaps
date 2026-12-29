@@ -8,7 +8,6 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
-import android.text.TextUtils;
 import android.util.Pair;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -16,8 +15,9 @@ import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -26,23 +26,16 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * Plays voice instructions and previews, sharing audio focus across consecutive phrases.
  * <p>
- * Uses a downloaded voice supported by both the engine and {@code libs/platform/languages.hpp}.
- * Tries the selected language, the device language and English before disabling speech.
+ * Prefers the saved voice, then the device region, another matching region and finally English.
  */
 public enum TtsPlayer
 {
   INSTANCE;
 
   private static final String TAG = TtsPlayer.class.getSimpleName();
-  private static final Locale DEFAULT_LOCALE = Locale.US;
   private static final float SPEECH_RATE = 1.0f;
   private static final int TTS_SPEAK_DELAY_MILLIS = 50;
   private static final long PLAYBACK_CHECK_INTERVAL_MILLIS = 30_000;
-
-  @Nullable
-  private static List<Pair<String, String>> sSupportedLanguages = null;
-
-  public static Runnable sOnReloadCallback = null;
 
   private static final CopyOnWriteArrayList<Runnable> sStateChangedListeners = new CopyOnWriteArrayList<>();
 
@@ -104,18 +97,22 @@ public enum TtsPlayer
     }
   };
 
-  private boolean mInitializing;
   // An engine can finish initializing after the user switches to another one.
   private int mInitGeneration;
   private AudioFocusManager mAudioFocusManager;
 
   private final Bundle mParams = new Bundle();
 
-  // Failed initialization or language discovery disables speech until the engine changes.
-  private boolean mUnavailable;
-  // Engine is ready and a downloaded, OM-supported voice language is selected.
-  // Reflects the result of the latest refreshLanguages() pass.
-  private boolean mHasUsableLanguage;
+  @Nullable
+  private List<Pair<String, String>> mSupportedLanguages;
+  // Null while initializing. An empty result disables speech until the engine changes.
+  @Nullable
+  private Map<String, LanguageData> mLanguages;
+  @Nullable
+  private LanguageData mSelectedLanguage;
+  // Read the request on startup or when settings resume. The engine can change while the installer is open.
+  @Nullable
+  private String mLanguageToInstall;
 
   public enum State
   {
@@ -131,67 +128,75 @@ public enum TtsPlayer
     }
   }
 
-  TtsPlayer() {}
-
-  private static @Nullable LanguageData findSupportedLanguage(String internalCode, List<LanguageData> langs)
+  @NonNull
+  public Map<String, LanguageData> getLanguages()
   {
-    if (TextUtils.isEmpty(internalCode))
-      return null;
-
-    for (LanguageData lang : langs)
-      if (lang.matchesInternalCode(internalCode))
-        return lang;
-
-    return null;
+    return mLanguages == null ? Map.of() : mLanguages;
   }
 
-  private static @Nullable LanguageData findSupportedLanguage(Locale locale, List<LanguageData> langs)
+  @Nullable
+  public LanguageData getSelectedLanguage()
   {
-    if (locale == null)
-      return null;
-
-    for (LanguageData lang : langs)
-      if (lang.matchesLocale(locale))
-        return lang;
-
-    return null;
+    return mSelectedLanguage;
   }
 
-  public void setLanguage(@NonNull LanguageData lang)
+  @Nullable
+  private LanguageData getDownloadedLanguage(@Nullable String code)
   {
-    mTts.setLanguage(lang.locale);
-    nativeSetTurnNotificationsLocale(lang.internalCode);
-    Config.TTS.setLanguage(lang.internalCode);
+    final LanguageData lang = code == null ? null : getLanguages().get(code);
+    return lang != null && lang.isDownloaded() ? lang : null;
   }
 
-  private static @Nullable LanguageData getDefaultLanguage(List<LanguageData> langs)
+  @Nullable
+  private LanguageData chooseLanguage()
   {
-    LanguageData res;
+    final LanguageData selected = getDownloadedLanguage(Config.TTS.getLanguage());
+    if (selected != null)
+      return selected;
 
-    Locale defLocale = Locale.getDefault();
-    if (defLocale != null)
+    final Locale locale = Locale.getDefault();
+    LanguageData fallback = null;
+    for (LanguageData lang : getLanguages().values())
     {
-      res = findSupportedLanguage(defLocale, langs);
-      if (res != null && res.downloaded)
-        return res;
+      if (!lang.isDownloaded() || !lang.matchesLocale(locale))
+        continue;
+      if (lang.locale.getCountry().equals(locale.getCountry()))
+        return lang;
+      if (fallback == null)
+        fallback = lang;
+    }
+    return fallback != null ? fallback : getDownloadedLanguage("en");
+  }
+
+  @androidx.annotation.UiThread
+  public boolean selectLanguage(@NonNull LanguageData lang)
+  {
+    Assert.debug(UiThread.isUiThread(), "TTS language selection must run on the main thread");
+    Assert.debug(getLanguages().get(lang.internalCode) == lang && lang.isDownloaded(), "Invalid voice selection");
+    if (!setLanguage(lang))
+      return false;
+    setEnabled(true);
+    return true;
+  }
+
+  private boolean setLanguage(@NonNull LanguageData lang)
+  {
+    try
+    {
+      // An engine can fail to load a voice it advertised.
+      if (mTts.setLanguage(lang.locale) < TextToSpeech.LANG_AVAILABLE)
+        return false;
+    }
+    catch (IllegalArgumentException e)
+    {
+      Logger.w(TAG, "Failed to load voice " + lang.locale, e);
+      return false;
     }
 
-    res = findSupportedLanguage(DEFAULT_LOCALE, langs);
-    if (res != null && res.downloaded)
-      return res;
-
-    return null;
-  }
-
-  public static @Nullable LanguageData getSelectedLanguage(List<LanguageData> langs)
-  {
-    return findSupportedLanguage(Config.TTS.getLanguage(), langs);
-  }
-
-  private void lockDown()
-  {
-    mUnavailable = true;
-    setEnabled(false);
+    mSelectedLanguage = lang;
+    nativeSetTurnNotificationsLocale(lang.internalCode);
+    Config.TTS.setLanguage(lang.internalCode);
+    return true;
   }
 
   @androidx.annotation.UiThread
@@ -203,6 +208,7 @@ public enum TtsPlayer
 
     final Context appContext = context.getApplicationContext();
     mAudioFocusManager = new AudioFocusManager(appContext, this::stop);
+    mLanguageToInstall = Config.TTS.takeLanguageToInstall();
     initializeEngine(appContext);
 
     final ContentObserver observer = new ContentObserver(new Handler(Looper.getMainLooper())) {
@@ -226,19 +232,19 @@ public enum TtsPlayer
       mTts.shutdown();
     }
 
-    mUnavailable = false;
-    mInitializing = true;
+    mLanguages = null;
+    mSelectedLanguage = null;
     final int generation = ++mInitGeneration;
     // The callback can run on a binder thread or before the constructor returns.
     mTts = new TextToSpeech(context, status -> UiThread.runLater(() -> {
       if (generation != mInitGeneration)
         return;
-      mInitializing = false;
       if (status == TextToSpeech.ERROR)
       {
         Logger.e(TAG, "Failed to initialize TextToSpeech");
-        lockDown();
-        notifyStateChanged();
+        mLanguages = Map.of();
+        mLanguageToInstall = null;
+        setEnabled(false);
       }
       else
       {
@@ -246,19 +252,15 @@ public enum TtsPlayer
         mTts.setAudioAttributes(AudioFocusManager.AUDIO_ATTRIBUTES);
         mTts.setOnUtteranceProgressListener(mUtteranceProgressListener);
         mParams.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume());
-        refreshLanguages();
+        loadLanguages();
       }
-      // Settings can open while the first engine is still starting.
-      if (sOnReloadCallback != null)
-        sOnReloadCallback.run();
     }));
+    notifyStateChanged();
   }
 
   /**
-   * Registers a listener invoked on the UI thread whenever the TTS lifecycle state may have
-   * changed (init success / init failure / lockdown / enable toggle). Callers must remove
-   * the listener (via {@link #removeStateChangedListener}) when their host Activity is
-   * destroyed to avoid leaking its context.
+   * Reports engine, language and playback setting changes on the UI thread.
+   * Call {@link #removeStateChangedListener} when the UI no longer needs updates.
    */
   public static void addStateChangedListener(@NonNull Runnable listener)
   {
@@ -280,11 +282,11 @@ public enum TtsPlayer
   @NonNull
   public static State getState()
   {
-    if (INSTANCE.mUnavailable)
-      return State.UNAVAILABLE;
-    if (INSTANCE.mTts == null || INSTANCE.mInitializing)
+    if (INSTANCE.mLanguages == null)
       return State.INITIALIZING;
-    if (!INSTANCE.mHasUsableLanguage)
+    if (INSTANCE.mLanguages.isEmpty())
+      return State.UNAVAILABLE;
+    if (INSTANCE.mSelectedLanguage == null)
       return State.NEEDS_LANGUAGE;
     return Config.TTS.isEnabled() ? State.READY_ON : State.READY_OFF;
   }
@@ -370,14 +372,16 @@ public enum TtsPlayer
   @androidx.annotation.UiThread
   public static void setEnabled(boolean enabled)
   {
+    Assert.debug(UiThread.isUiThread(), "TTS controls must run on the main thread");
+    // Assistant can request unmute without going through the voice picker.
+    if (enabled && INSTANCE.mLanguages != null && INSTANCE.mSelectedLanguage == null)
+      return;
     if (!enabled)
       INSTANCE.stop();
 
-    final boolean wasEnabled = Config.TTS.isEnabled();
     Config.TTS.setEnabled(enabled);
-    nativeEnableTurnNotifications(enabled);
-    if (wasEnabled != enabled)
-      notifyStateChanged();
+    nativeEnableTurnNotifications(enabled && INSTANCE.mSelectedLanguage != null);
+    notifyStateChanged();
   }
 
   public float getVolume()
@@ -391,80 +395,55 @@ public enum TtsPlayer
     Config.TTS.setVolume(volume);
   }
 
-  private boolean getUsableLanguages(List<LanguageData> outList)
-  {
-    for (final Pair<String, String> langNamePair : getSupportedLanguages())
-    {
-      try
-      {
-        outList.add(new LanguageData(langNamePair.first, langNamePair.second, mTts));
-      }
-      catch (LanguageData.NotAvailableException ex)
-      {
-        Logger.w(TAG, "Failed to get usable languages " + ex.getMessage());
-      }
-      catch (IllegalArgumentException e)
-      {
-        Logger.e(TAG, "Failed to get usable languages", e);
-        lockDown();
-        return false;
-      }
-    }
-
-    return true;
-  }
-
-  private @Nullable LanguageData refreshLanguagesInternal(List<LanguageData> outList)
-  {
-    if (!getUsableLanguages(outList))
-      return null;
-
-    if (outList.isEmpty())
-    {
-      // No supported languages found, lock down TTS :(
-      lockDown();
-      return null;
-    }
-
-    LanguageData res = getSelectedLanguage(outList);
-    if (res == null || !res.downloaded)
-      // Selected locale is not available or not downloaded
-      res = getDefaultLanguage(outList);
-
-    if (res == null || !res.downloaded)
-    {
-      // Default locale can not be used too
-      Config.TTS.setEnabled(false);
-      return null;
-    }
-
-    return res;
-  }
-
-  public @NonNull List<LanguageData> refreshLanguages()
-  {
-    if (mUnavailable || mTts == null || mInitializing)
-      return List.of();
-
-    final List<LanguageData> res = new ArrayList<>();
-    final LanguageData lang = refreshLanguagesInternal(res);
-    mHasUsableLanguage = lang != null;
-    if (lang != null)
-      setLanguage(lang);
-
-    setEnabled(Config.TTS.isEnabled());
-    notifyStateChanged();
-    return res;
-  }
-
   @NonNull
-  private List<Pair<String, String>> getSupportedLanguages()
+  private Map<String, LanguageData> getUsableLanguages()
   {
-    if (sSupportedLanguages == null)
+    if (mSupportedLanguages == null)
+      mSupportedLanguages = nativeGetSupportedLanguages();
+
+    // The picker and regional fallbacks both follow the order in kLanguageList.
+    final Map<String, LanguageData> languages = new LinkedHashMap<>();
+    try
     {
-      sSupportedLanguages = nativeGetSupportedLanguages();
+      for (final Pair<String, String> entry : mSupportedLanguages)
+      {
+        final LanguageData lang = new LanguageData(entry.first, entry.second, mTts);
+        if (lang.isSupported())
+          languages.put(lang.internalCode, lang);
+      }
     }
-    return sSupportedLanguages;
+    catch (IllegalArgumentException e)
+    {
+      Logger.w(TAG, "Failed to get usable languages", e);
+      return Map.of();
+    }
+    return Collections.unmodifiableMap(languages);
+  }
+
+  private void loadLanguages()
+  {
+    mLanguages = getUsableLanguages();
+    mSelectedLanguage = null;
+    // The installer has no reliable result code. Check the engine before switching voices.
+    final LanguageData installed = getDownloadedLanguage(mLanguageToInstall);
+    mLanguageToInstall = null;
+    if (installed != null && selectLanguage(installed))
+      return;
+
+    final LanguageData lang = chooseLanguage();
+    if (lang != null && lang != installed)
+      setLanguage(lang);
+    setEnabled(mSelectedLanguage != null && Config.TTS.isEnabled());
+  }
+
+  @androidx.annotation.UiThread
+  public void refreshLanguages()
+  {
+    Assert.debug(UiThread.isUiThread(), "TTS language discovery must run on the main thread");
+    if (mLanguageToInstall == null)
+      mLanguageToInstall = Config.TTS.takeLanguageToInstall();
+    if (!getLanguages().isEmpty())
+      loadLanguages();
   }
 
   private native static void nativeEnableTurnNotifications(boolean enable);

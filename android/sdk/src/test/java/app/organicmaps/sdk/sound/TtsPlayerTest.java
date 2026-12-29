@@ -1,6 +1,9 @@
 package app.organicmaps.sdk.sound;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -33,6 +36,7 @@ import app.organicmaps.sdk.BuildConfig;
 import app.organicmaps.sdk.util.Config.TTS;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.FutureTask;
 import org.junit.After;
 import org.junit.Before;
@@ -59,7 +63,8 @@ public class TtsPlayerTest
     @Implementation
     protected static List<Pair<String, String>> nativeGetSupportedLanguages()
     {
-      return List.of(new Pair<>("en-US", "English"));
+      return List.of(new Pair<>("en", "English"), new Pair<>("pt-PT:pt", "Português"),
+                     new Pair<>("pt-BR:pt-BR", "Português (Brasil)"));
     }
 
     @Implementation
@@ -82,6 +87,7 @@ public class TtsPlayerTest
   private UtteranceProgressListener mProgress;
   private MockedStatic<TTS> mConfig;
   private boolean mEnabled = true;
+  private String mLanguage = "";
 
   @Before
   public void setUp()
@@ -90,6 +96,11 @@ public class TtsPlayerTest
     mConfig.when(TTS::isEnabled).thenAnswer(call -> mEnabled);
     mConfig.when(() -> TTS.setEnabled(anyBoolean())).thenAnswer(call -> {
       mEnabled = call.getArgument(0);
+      return null;
+    });
+    mConfig.when(TTS::getLanguage).thenAnswer(call -> mLanguage);
+    mConfig.when(() -> TTS.setLanguage(anyString())).thenAnswer(call -> {
+      mLanguage = call.getArgument(0);
       return null;
     });
     final Context context = mock(Context.class);
@@ -119,10 +130,8 @@ public class TtsPlayerTest
     mPlayer.stop();
     ReflectionHelpers.setField(mPlayer, "mTts", null);
     ReflectionHelpers.setField(mPlayer, "mAudioFocusManager", null);
-    ReflectionHelpers.setField(mPlayer, "mUnavailable", false);
-    ReflectionHelpers.setField(mPlayer, "mInitializing", false);
-    ReflectionHelpers.setField(mPlayer, "mHasUsableLanguage", false);
-    ReflectionHelpers.setStaticField(TtsPlayer.class, "sSupportedLanguages", null);
+    ReflectionHelpers.setField(mPlayer, "mLanguages", null);
+    ReflectionHelpers.setField(mPlayer, "mSelectedLanguage", null);
     mEngines.close();
     mConfig.close();
   }
@@ -271,12 +280,57 @@ public class TtsPlayerTest
   }
 
   @Test
+  @Config(qualifiers = "pt-rBR")
+  public void preferDeviceRegionUnlessTheUserSelectedAnotherVoice()
+  {
+    assertEquals("pt-BR", mLanguage);
+    mLanguage = "pt";
+    mPlayer.refreshLanguages();
+    verify(mTts).setLanguage(Locale.forLanguageTag("pt-PT"));
+  }
+
+  @Test
+  @Config(qualifiers = "pt-rPT")
+  public void tryAnotherDownloadedRegionBeforeEnglish()
+  {
+    when(mTts.isLanguageAvailable(Locale.forLanguageTag("pt-PT"))).thenReturn(TextToSpeech.LANG_MISSING_DATA);
+    mPlayer.refreshLanguages();
+    assertEquals("pt-BR", mLanguage);
+    when(mTts.isLanguageAvailable(Locale.forLanguageTag("pt-BR"))).thenReturn(TextToSpeech.LANG_MISSING_DATA);
+    mPlayer.refreshLanguages();
+    assertEquals("en", mLanguage);
+  }
+
+  @Test
+  public void rejectedVoiceDoesNotReplaceTheCurrentLanguage()
+  {
+    final LanguageData voice = mPlayer.getLanguages().get("pt-BR");
+    when(mTts.setLanguage(voice.locale)).thenReturn(TextToSpeech.LANG_NOT_SUPPORTED);
+    assertFalse(mPlayer.selectLanguage(voice));
+    assertEquals("en", mPlayer.getSelectedLanguage().internalCode);
+    assertEquals("en", mLanguage);
+  }
+
+  @Test
+  public void installedVoiceEnablesGuidanceAfterReturningFromTheInstaller()
+  {
+    when(mTts.isLanguageAvailable(any())).thenReturn(TextToSpeech.LANG_MISSING_DATA);
+    mPlayer.refreshLanguages();
+    mConfig.when(TTS::takeLanguageToInstall).thenReturn("pt-BR");
+    when(mTts.isLanguageAvailable(Locale.forLanguageTag("pt-BR"))).thenReturn(TextToSpeech.LANG_COUNTRY_AVAILABLE);
+    mPlayer.refreshLanguages();
+    assertEquals("pt-BR", mLanguage);
+    assertTrue(TtsPlayer.isEnabled());
+  }
+
+  @Test
   public void unmuteWithoutDownloadedVoiceDoesNotTakeFocus()
   {
     when(mTts.isLanguageAvailable(any())).thenReturn(TextToSpeech.LANG_MISSING_DATA);
     mPlayer.refreshLanguages();
     // Assistant can unmute directly, without going through voice settings.
     TtsPlayer.setEnabled(true);
+    assertFalse(mEnabled);
     mPlayer.playTurnNotifications(new String[] {"Left"});
     verify(mAudio, never()).requestAudioFocus(any(AudioFocusRequest.class));
   }
@@ -285,8 +339,10 @@ public class TtsPlayerTest
   public void languageCheckFailureStopsCurrentSpeech()
   {
     mPlayer.speak("Left");
-    when(mTts.isLanguageAvailable(any())).thenThrow(new IllegalArgumentException());
+    when(mTts.isLanguageAvailable(Locale.forLanguageTag("pt-PT"))).thenThrow(new IllegalArgumentException());
     mPlayer.refreshLanguages();
+    assertTrue(mPlayer.getLanguages().isEmpty());
+    assertEquals(TtsPlayer.State.UNAVAILABLE, TtsPlayer.getState());
     verify(mTts).stop();
     verifyFocusReleased();
   }
@@ -320,6 +376,7 @@ public class TtsPlayerTest
 
     // Settings can open or navigation can end while the replacement engine is still starting.
     mPlayer.refreshLanguages();
+    assertEquals(TtsPlayer.State.INITIALIZING, TtsPlayer.getState());
     verify(mTts, never()).isLanguageAvailable(any());
     mPlayer.stop();
     verify(mTts, never()).stop();

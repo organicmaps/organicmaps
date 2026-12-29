@@ -482,6 +482,7 @@ public final class Config
     {
       String ENABLED = "TtsEnabled";
       String LANGUAGE = "TtsLanguage";
+      String LANGUAGE_TO_INSTALL = "TtsLanguageToInstall";
       String VOLUME = "TtsVolume";
       String STREETS = "TtsStreetNames";
     }
@@ -516,6 +517,21 @@ public final class Config
     public static void setLanguage(@NonNull final String language)
     {
       setString(Keys.LANGUAGE, language);
+    }
+
+    // A cold start after installing voice data opens the map without restoring the settings fragment.
+    public static void setLanguageToInstall(@NonNull String code)
+    {
+      mPrefs.edit().putString(Keys.LANGUAGE_TO_INSTALL, code).apply();
+    }
+
+    @Nullable
+    public static String takeLanguageToInstall()
+    {
+      final String code = mPrefs.getString(Keys.LANGUAGE_TO_INSTALL, null);
+      if (code != null)
+        mPrefs.edit().remove(Keys.LANGUAGE_TO_INSTALL).apply();
+      return code;
     }
 
     public static float getVolume()
