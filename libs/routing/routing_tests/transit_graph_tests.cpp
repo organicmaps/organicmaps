@@ -325,8 +325,8 @@ UNIT_TEST(TransitWorldGraph_StationWalkingUsesAlternativeFactors)
 UNIT_TEST(TransitWorldGraph_StationWalkingCountsTowardBudget)
 {
   using Purpose = routing::EdgeEstimator::Purpose;
-  // The documented walking budget is 50 minutes for a trip of zero straight-line distance.
-  double constexpr kWalkingBudgetSec = 50 * 60;
+  // The documented walking budget is 100 minutes for a trip of zero straight-line distance.
+  double constexpr kWalkingBudgetSec = 100 * 60;
   double constexpr kBoundarySlackSec = 1;
   Fixture fixture;
   auto const graph = fixture.MakeGraph();
@@ -335,18 +335,21 @@ UNIT_TEST(TransitWorldGraph_StationWalkingCountsTowardBudget)
   for (double const factor : {1.0, 3.0})
   {
     fixture.m_estimator->SetTransitAltFactors(factor, 200.0);
+    // The same walking is allowed for the alternative, which scales its cost.
+    double const budgetSec = factor * kWalkingBudgetSec;
     for (auto const & segment : {Gate(*graph, true), Gate(*graph, false), fixture.Edge(3, 4)})
     {
       auto const walking = world->CalcSegmentWeight(segment, Purpose::Weight);
-      auto const belowBudget = ((kWalkingBudgetSec - kBoundarySlackSec) / walking.GetWeight()) * walking;
-      auto const aboveBudget = ((kWalkingBudgetSec + kBoundarySlackSec) / walking.GetWeight()) * walking;
+      auto const belowBudget = ((budgetSec - kBoundarySlackSec) / walking.GetWeight()) * walking;
+      auto const aboveBudget = ((budgetSec + kBoundarySlackSec) / walking.GetWeight()) * walking;
       TEST(world->CheckLength(belowBudget, 0), (segment, factor));
       TEST(!world->CheckLength(aboveBudget, 0), (segment, factor));
       TEST(world->CheckLength(aboveBudget, 1000 /* startToFinishDistanceM */), (segment, factor));
     }
+    // A ride over the budget of this factor.
+    auto const ride = world->CalcSegmentWeight(fixture.Edge(1, 2), Purpose::Weight);
+    TEST(world->CheckLength(((budgetSec + kBoundarySlackSec) / ride.GetWeight()) * ride, 0), (factor));
   }
-  auto const ride = world->CalcSegmentWeight(fixture.Edge(1, 2), Purpose::Weight);
-  TEST(world->CheckLength(((kWalkingBudgetSec + kBoundarySlackSec) / ride.GetWeight()) * ride, 0), ());
 }
 
 UNIT_TEST(TransitWorldGraph_StationConnectionsHaveSymmetricSearchWeights)

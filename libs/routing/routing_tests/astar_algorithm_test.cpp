@@ -10,7 +10,9 @@
 
 #include "base/cancellable.hpp"
 
+#include <algorithm>
 #include <cstdint>
+#include <map>
 #include <set>
 #include <utility>
 #include <vector>
@@ -186,7 +188,6 @@ UNIT_TEST(AStarAlgorithm_OnlyBackwardReachesFinal)
   graph.AddEdge(3, kFinish, 1);
 
   Algorithm::ParamsForTests<> params(graph, 0u /* startVertex */, kFinish);
-  params.m_onlyBackwardReachesFinal = true;
 
   RoutingResult<uint32_t, double> result;
   TEST_EQUAL(Algorithm().FindPathBidirectional(params, result), Algorithm::Result::NoPath, ());
@@ -224,6 +225,154 @@ UNIT_TEST(AStarAlgorithm_CheckLength)
   result = algo.FindPathBidirectional(params, routingResult);
   // Best route weight is 23 so we expect to find no route with restriction |weight < 23|.
   TEST_EQUAL(result, Algorithm::Result::NoPath, ());
+}
+
+// The waves meet after the periodic switch: each part of the path is within the limit, but not the whole path.
+UNIT_TEST(AStarAlgorithm_CheckLengthOfJoinedWaves)
+{
+  uint32_t constexpr kFinish = 200;
+  UndirectedGraph graph;
+  for (uint32_t i = 0; i < kFinish; ++i)
+    graph.AddEdge(i, i + 1, 1);
+
+  for (double const limit : {kFinish - 1, kFinish})
+  {
+    auto checkLength = [limit](double weight) { return weight <= limit; };
+    Algorithm::ParamsForTests<decltype(checkLength)> params(graph, 0u /* startVertex */, kFinish,
+                                                            std::move(checkLength));
+    auto const expected = limit < kFinish ? Algorithm::Result::NoPath : Algorithm::Result::OK;
+
+    RoutingResult<uint32_t, double> result;
+    TEST_EQUAL(Algorithm().FindPath(params, result), expected, (limit));
+    TEST_EQUAL(Algorithm().FindPathBidirectional(params, result), expected, (limit));
+  }
+}
+
+struct WeightedEdge
+{
+  WeightedEdge() = default;  // needed for buffer_vector only
+  WeightedEdge(uint32_t to, RouteWeight const & weight) : m_to(to), m_weight(weight) {}
+
+  uint32_t GetTarget() const { return m_to; }
+  RouteWeight const & GetWeight() const { return m_weight; }
+
+  uint32_t m_to = 0;
+  RouteWeight m_weight;
+};
+
+/// 0 --- 255 walks of 10 s --- A === ride of 1800 s === B --- 127 walks of 20 s --- Finish
+///                             |                       |
+///                             +-- 700 s -- X -- 700 s -+
+///
+/// The numbers of the walks are chosen for the switch period of the waves in FindPathBidirectional():
+/// 1. The backward wave visits B, so A gets the label of the ride. X is still in the queue.
+/// 2. The forward wave comes to A, and the path with the ride is accepted.
+/// 3. The backward wave visits X, so A gets the cheaper label of the walks.
+class RideOrWalkGraph : public AStarGraph<uint32_t, WeightedEdge, RouteWeight>
+{
+public:
+  static uint32_t constexpr kA = 255, kX = kA + 1, kB = kX + 1, kFinish = kB + 127;
+  static double constexpr kRideS = 1800;
+  /// Of the path with the ride.
+  static double constexpr kWalkingS = 255 * 10 + 127 * 20;
+
+  RideOrWalkGraph()
+  {
+    for (uint32_t i = 0; i < kA; ++i)
+      AddEdge(i, i + 1, RouteWeight(10));
+    AddEdge(kA, kB, RouteWeight(kRideS, 0, 0, kRideS /* transitTime */));
+    AddEdge(kA, kX, RouteWeight(700));
+    AddEdge(kX, kB, RouteWeight(700));
+    for (uint32_t i = kB; i < kFinish; ++i)
+      AddEdge(i, i + 1, RouteWeight(20));
+  }
+
+  /// The path with the ride, and its own weight.
+  void TestAcceptedPath(RoutingResult<uint32_t, RouteWeight> const & result) const
+  {
+    TEST_EQUAL(result.m_distance, RouteWeight(kWalkingS + kRideS, 0, 0, kRideS /* transitTime */), ());
+    // All the vertices except X.
+    TEST_EQUAL(std::ranges::count(result.m_path, kX), 0, ());
+    TEST_EQUAL(result.m_path.size(), kFinish, ());
+  }
+
+  // AStarGraph overrides:
+  void GetIngoingEdgesList(astar::VertexData<Vertex, Weight> const & data, EdgeListT & edges) override
+  {
+    edges = m_edges[data.m_vertex];
+  }
+  void GetOutgoingEdgesList(astar::VertexData<Vertex, Weight> const & data, EdgeListT & edges) override
+  {
+    edges = m_edges[data.m_vertex];
+  }
+  Weight HeuristicCostEstimate(Vertex const &, Vertex const &) override { return Weight(0.0); }
+  Weight GetAStarWeightEpsilon() override { return Weight(1e-6); }
+
+private:
+  void AddEdge(Vertex u, Vertex v, Weight const & weight)
+  {
+    m_edges[u].emplace_back(v, weight);
+    m_edges[v].emplace_back(u, weight);
+  }
+
+  std::map<Vertex, EdgeListT> m_edges;
+};
+
+// The cheaper join of the waves is over the length limit. The accepted path must not get its vertices.
+UNIT_TEST(AStarAlgorithm_AcceptedPathAfterJoinOverLengthLimit)
+{
+  using Search = AStarAlgorithm<uint32_t, WeightedEdge, RouteWeight>;
+
+  // Like the walking limit of the transit routes: the rides are not counted. Two walks instead of the ride are over it.
+  double constexpr kLimit = RideOrWalkGraph::kWalkingS + 1000;
+  auto checkLength = [](RouteWeight const & w) { return w.GetWeight() - w.GetTransitTime() <= kLimit; };
+
+  RideOrWalkGraph graph;
+  Search::ParamsForTests<decltype(checkLength)> params(graph, 0u /* startVertex */, RideOrWalkGraph::kFinish,
+                                                       std::move(checkLength));
+  RoutingResult<uint32_t, RouteWeight> result;
+  TEST_EQUAL(Search().FindPathBidirectional(params, result), Search::Result::OK, ());
+  graph.TestAcceptedPath(result);
+}
+
+// The cheaper join of the waves is not connectible, like with a turn restriction at the meeting vertex.
+UNIT_TEST(AStarAlgorithm_AcceptedPathAfterNotConnectibleJoin)
+{
+  using Search = AStarAlgorithm<uint32_t, WeightedEdge, RouteWeight>;
+
+  // The backward wave, which came to A from X, can't be joined in A and can't go on from it.
+  struct Graph : public RideOrWalkGraph
+  {
+    Parents * m_backward = nullptr;
+
+    bool IsRestricted() const
+    {
+      auto const * parent = m_backward->FindParent(kA);
+      return parent && *parent == kX;
+    }
+
+    void SetAStarParents(bool forward, Parents & parents) override
+    {
+      if (!forward)
+        m_backward = &parents;
+    }
+    bool AreWavesConnectible(Parents &, Vertex const & common, Parents &) override
+    {
+      return common != kA || !IsRestricted();
+    }
+    void GetIngoingEdgesList(astar::VertexData<Vertex, Weight> const & data, EdgeListT & edges) override
+    {
+      RideOrWalkGraph::GetIngoingEdgesList(data, edges);
+      if (data.m_vertex == kA && IsRestricted())
+        edges.erase_if([](WeightedEdge const & edge) { return edge.GetTarget() == kA - 1; });
+    }
+  };
+
+  Graph graph;
+  Search::ParamsForTests<> params(graph, 0u /* startVertex */, RideOrWalkGraph::kFinish);
+  RoutingResult<uint32_t, RouteWeight> result;
+  TEST_EQUAL(Search().FindPathBidirectional(params, result), Search::Result::OK, ());
+  graph.TestAcceptedPath(result);
 }
 
 UNIT_TEST(AdjustRoute)

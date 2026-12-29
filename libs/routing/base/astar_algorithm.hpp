@@ -82,14 +82,11 @@ public:
     // Used for AdjustRoute.
     base::Cancellable const & m_cancellable;
     std::function<bool(Weight, Weight)> m_badReducedWeight = [](Weight, Weight) { return true; };
-    // Used for FindPathBidirectional. True if only the backward wave has the edges to |m_finalVertex|: the exhausted
-    // forward wave doesn't prove that there is no path until the first step of the backward one.
-    bool m_onlyBackwardReachesFinal = false;
   };
 
   // |LengthChecker| callback used to check path length from start/finish to the edge (including the
   // edge itself) before adding the edge to AStar queue. Can be used to clip some path which does
-  // not meet restrictions.
+  // not meet restrictions. FindPathBidirectional also checks the whole path of the joined waves.
   template <typename Visitor = astar::DefaultVisitor, typename LengthChecker = astar::DefaultLengthChecker>
   struct Params : public ParamsBase
   {
@@ -237,7 +234,7 @@ private:
       , finalVertex(finalVertex)
       , graph(graph)
     {
-      bestVertex = forward ? startVertex : finalVertex;
+      bestVertex = bestParent = forward ? startVertex : finalVertex;
       pS = ConsistentHeuristic(bestVertex);
       tree.Reset(bestVertex);
       queue.emplace(bestVertex, kZeroDistance, pS);
@@ -283,6 +280,22 @@ private:
       }
     }
 
+    // Keeps the parent by value. A vertex which is still in the queue can get another parent later, while the join
+    // through that parent is rejected. The parent is already visited, so its own path to the root is final.
+    void SetBestVertex(Vertex const & vertex)
+    {
+      bestVertex = vertex;
+      auto const * parent = tree.FindParent(vertex);
+      bestParent = parent ? *parent : vertex;
+    }
+
+    void AppendBestPathToRoot(std::vector<Vertex> & path) const
+    {
+      path.push_back(bestVertex);
+      if (bestParent != bestVertex)
+        tree.AppendPathToRoot(bestParent, path);
+    }
+
     bool ExistsStateWithBetterDistance(State const & state, Weight const & eps = Weight(0.0)) const
     {
       auto const * distance = tree.FindDistance(state.vertex);
@@ -309,6 +322,7 @@ private:
     Queue queue;
     typename Graph::Parents tree;
     Vertex bestVertex;
+    Vertex bestParent;
 
     Weight pS;
   };
@@ -501,38 +515,33 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
   BidirectionalStepContext * cur = &forward;
   BidirectionalStepContext * nxt = &backward;
 
-  auto const EmitResult = [&forward, &backward, &bestPathRealLength, &emitter]()
+  auto const EmitResult = [&params, &forward, &backward, &bestPathRealLength, &emitter]()
   {
-    // No problem if length check fails, but we still emit the result.
-    // Happens with "transit" route because of length, haven't seen with regular car route.
-    // ASSERT(params.m_checkLengthCallback(bestPathRealLength), ());
+    ASSERT(params.m_checkLengthCallback(bestPathRealLength), ());
 
     RoutingResult<Vertex, Weight> result;
-    forward.tree.ReconstructPath(forward.bestVertex, result.m_path);
-    backward.tree.AppendPathToRoot(backward.bestVertex, result.m_path);
+    forward.AppendBestPathToRoot(result.m_path);
+    std::reverse(result.m_path.begin(), result.m_path.end());
+    backward.AppendBestPathToRoot(result.m_path);
     result.m_distance = bestPathRealLength;
     return emitter(std::move(result));
   };
 
   typename Graph::EdgeListT adj;
 
-  // Before the first result, exhausting either queue proves that there is no path. The exception is the forward queue
-  // with |m_onlyBackwardReachesFinal|: while |finalVertex| is in the backward queue, i.e. until the first backward
-  // step, this step can still connect it with the forward wave. This step isn't made for all searches: with a length
-  // limit, the joined waves can give a path over the limit. If the emitter requests more results, the remaining wave
-  // may still find alternatives by meeting vertices already visited by the exhausted wave, so continue until both
-  // queues are empty.
+  // Before the first result, exhausting either queue proves that there is no path. But make at least one backward step
+  // from |finalVertex|, because a graph can have its edges for the backward wave only, see LeapsGraph.
+  // If the emitter requests more results, the remaining wave may still find alternatives by meeting vertices already
+  // visited by the exhausted wave, so continue until both queues are empty.
   uint32_t steps = 0;
   PeriodicPollCancellable periodicCancellable(params.m_cancellable);
 
   while (!forward.queue.empty() || !backward.queue.empty())
   {
-    if (!foundAnyPathEver)
+    if (!foundAnyPathEver &&
+        (backward.queue.empty() || (forward.queue.empty() && backward.queue.top().vertex != finalVertex)))
     {
-      if (backward.queue.empty())
-        break;
-      if (forward.queue.empty() && (!params.m_onlyBackwardReachesFinal || backward.queue.top().vertex != finalVertex))
-        break;
+      break;
     }
 
     ++steps;
@@ -617,18 +626,21 @@ typename AStarAlgorithm<Vertex, Edge, Weight>::Result AStarAlgorithm<Vertex, Edg
         // find the reduced length of the path's parts in the reduced forward and backward graphs.
         auto const curPathReducedLength = stateW.distance + distW;
         // No epsilon here: it is ok to overshoot slightly.
-        if ((!foundAnyPath || bestPathReducedLength > curPathReducedLength) &&
-            graph.AreWavesConnectible(forward.tree, stateW.vertex, backward.tree))
+        if (!foundAnyPath || bestPathReducedLength > curPathReducedLength)
         {
-          bestPathReducedLength = curPathReducedLength;
+          // The potentials of the waves are opposite: nxt->ConsistentHeuristic(stateW.vertex) is -pW.
+          auto const curPathRealLength = fullLength + distW + nxt->pS + pW;
+          // Each wave is within the length limit, but the joined path can be over it.
+          if (params.m_checkLengthCallback(curPathRealLength) &&
+              graph.AreWavesConnectible(forward.tree, stateW.vertex, backward.tree))
+          {
+            bestPathReducedLength = curPathReducedLength;
+            bestPathRealLength = curPathRealLength;
 
-          bestPathRealLength = stateV.distance + weight + distW;
-          bestPathRealLength += cur->pS - pV;
-          bestPathRealLength += nxt->pS - nxt->ConsistentHeuristic(stateW.vertex);
-
-          foundAnyPath = foundAnyPathEver = true;
-          cur->bestVertex = stateV.vertex;
-          nxt->bestVertex = stateW.vertex;
+            foundAnyPath = foundAnyPathEver = true;
+            cur->SetBestVertex(stateV.vertex);
+            nxt->SetBestVertex(stateW.vertex);
+          }
         }
       }
 

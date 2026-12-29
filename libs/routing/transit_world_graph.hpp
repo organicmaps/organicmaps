@@ -44,7 +44,9 @@ public:
   bool CheckLength(RouteWeight const & weight, double startToFinishDistanceM) const override
   {
     // Limit walking cost and boarding bias. Physical rides and mean boarding waits are excluded.
-    return weight.GetWeight() - weight.GetTransitTime() <= MaxPedestrianTimeSec(startToFinishDistanceM);
+    // The limit is scaled like the walking cost, otherwise the search of the alternative could reject all the routes.
+    return weight.GetWeight() - weight.GetTransitTime() <=
+           m_estimator->GetTransitWalkWeightFactor() * MaxPedestrianTimeSec(startToFinishDistanceM);
   }
   LatLonWithAltitude const & GetJunction(Segment const & segment, bool front) override;
   ms::LatLon GetPoint(Segment const & segment, bool front) override;
@@ -78,8 +80,8 @@ private:
   static double MaxPedestrianTimeSec(double startToFinishDistanceM)
   {
     // @todo(bykoianko) test and adjust constants.
-    // 50 min + 3 additional minutes per 1 km for now.
-    return 50 * 60 + (startToFinishDistanceM / 1000) * 3 * 60;
+    // 100 min + 6 additional minutes per 1 km for now.
+    return 100 * 60 + (startToFinishDistanceM / 1000) * 6 * 60;
   }
 
   RoadGeometry const & GetRealRoadGeometry(NumMwmId mwmId, uint32_t featureId);
