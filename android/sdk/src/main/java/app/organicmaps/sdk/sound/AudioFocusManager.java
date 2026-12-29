@@ -2,11 +2,9 @@ package app.organicmaps.sdk.sound;
 
 import android.content.Context;
 import android.media.AudioAttributes;
-import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
 import androidx.media.AudioAttributesCompat;
 import androidx.media.AudioFocusRequestCompat;
 import androidx.media.AudioManagerCompat;
@@ -68,13 +66,6 @@ final class AudioFocusManager
     }
 
     mFocus = focus;
-    if (isBluetoothScoDeviceUsed())
-    {
-      Logger.d(TAG, "Bluetooth SCO device is used for audio output");
-      mAudioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-    }
-    else
-      mAudioManager.setMode(AudioManager.MODE_NORMAL);
     return true;
   }
 
@@ -86,30 +77,10 @@ final class AudioFocusManager
     final FocusRequest focus = mFocus;
     mFocus = null;
     AudioManagerCompat.abandonAudioFocusRequest(mAudioManager, focus.mRequest);
-    mAudioManager.setMode(AudioManager.MODE_NORMAL);
   }
 
   public boolean isMusicActive()
   {
     return mAudioManager.isMusicActive();
-  }
-
-  private boolean isBluetoothScoDeviceUsed()
-  {
-    if (!mAudioManager.isBluetoothScoAvailableOffCall())
-      return false;
-
-    return android.os.Build.VERSION.SDK_INT >= 31 ? ImplApi31.isBluetoothScoOn(mAudioManager)
-                                                  : mAudioManager.isBluetoothScoOn();
-  }
-
-  @RequiresApi(31)
-  private static class ImplApi31
-  {
-    private static boolean isBluetoothScoOn(@NonNull AudioManager audioManager)
-    {
-      final AudioDeviceInfo device = audioManager.getCommunicationDevice();
-      return device != null && device.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO;
-    }
   }
 }

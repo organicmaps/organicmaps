@@ -17,26 +17,17 @@ import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * {@code TtsPlayer} class manages available TTS voice languages.
- * Single TTS language is described by {@link LanguageData} item.
+ * Plays voice instructions and previews, sharing audio focus across consecutive phrases.
  * <p>
- * We support a set of languages listed in {@code libs/platform/languages.hpp} and passed to Java by
- * {@link #nativeGetSupportedLanguages()}.
- * During loading each item in this list is marked as {@code downloaded} or {@code not downloaded},
- * unsupported voices are excluded.
- * <p>
- * At startup we check whether currently selected language is in our list of supported voices and its data is
- * downloaded. If not, we check system default locale. If failed, the same check is made for English language. Finally,
- * if mentioned checks fail we manually disable TTS, so the user must go to the settings and select preferred voice
- * language by hand. <p> If no core supported languages can be used by the system, TTS is locked down and can not be
- * enabled and used.
+ * Uses a downloaded voice supported by both the engine and {@code libs/platform/languages.hpp}.
+ * Tries the selected language, the device language and English before disabling speech.
  */
 public enum TtsPlayer
 {
@@ -46,7 +37,7 @@ public enum TtsPlayer
   private static final Locale DEFAULT_LOCALE = Locale.US;
   private static final float SPEECH_RATE = 1.0f;
   private static final int TTS_SPEAK_DELAY_MILLIS = 50;
-  private static final long PLAYBACK_CHECK_INTERVAL_MILLIS = 30000;
+  private static final long PLAYBACK_CHECK_INTERVAL_MILLIS = 30_000;
 
   @Nullable
   private static List<Pair<String, String>> sSupportedLanguages = null;
@@ -55,29 +46,24 @@ public enum TtsPlayer
 
   private static final CopyOnWriteArrayList<Runnable> sStateChangedListeners = new CopyOnWriteArrayList<>();
 
-  private ContentObserver mTtsEngineObserver;
-  private TextToSpeech mTts;
+  private enum UtteranceState
+  {
+    QUEUED,
+    STARTED
+  }
 
+  private TextToSpeech mTts;
   // A queued phrase can fail synthesis while an earlier one is still playing.
-  private final Set<String> mPendingUtterances = new HashSet<>();
+  private final Map<String, UtteranceState> mPendingUtterances = new HashMap<>();
   private long mNextUtteranceId;
-  private final Runnable mPlaybackCheck = new Runnable() {
-    @Override
-    public void run()
-    {
-      // A disconnected engine can miss the final callback. Leave long instructions playing.
-      if (mTts.isSpeaking())
-        UiThread.runLater(this, PLAYBACK_CHECK_INTERVAL_MILLIS);
-      else
-        stop();
-    }
-  };
+  private final Runnable mPlaybackCheck = this::checkPlayback;
 
   private final UtteranceProgressListener mUtteranceProgressListener = new UtteranceProgressListener() {
     @Override
     public void onStart(@NonNull String utteranceId)
     {
-      Logger.d(TAG, "TTS Utterance started: " + utteranceId);
+      // replace() ignores starts from flushed or stopped utterances.
+      UiThread.runLater(() -> mPendingUtterances.replace(utteranceId, UtteranceState.STARTED));
     }
 
     @Override
@@ -88,7 +74,7 @@ public enum TtsPlayer
     }
 
     @Override
-    @SuppressWarnings("deprecated") // abstract method must be implemented
+    @SuppressWarnings("deprecation") // Required abstract overload.
     public void onError(@NonNull String utteranceId)
     {
       onError(utteranceId, TextToSpeech.ERROR);
@@ -112,27 +98,20 @@ public enum TtsPlayer
     {
       // Even an inline callback must wait until the entire batch has been submitted.
       UiThread.runLater(() -> {
-        if (mPendingUtterances.remove(utteranceId) && mPendingUtterances.isEmpty())
+        if (mPendingUtterances.remove(utteranceId) != null && mPendingUtterances.isEmpty())
           releasePlayback();
       });
     }
   };
 
   private boolean mInitializing;
-  // Bumped on every initialize() start; the captured value lets the init callback
-  // detect that it belongs to a TextToSpeech we've already shutdown and bail out.
+  // An engine can finish initializing after the user switches to another one.
   private int mInitGeneration;
-  private boolean mReloadTriggered = false;
   private AudioFocusManager mAudioFocusManager;
 
   private final Bundle mParams = new Bundle();
 
-  @SuppressWarnings("NotNullFieldNotInitialized")
-  @NonNull
-  private Context mContext;
-
-  // Lockdown reasons: init ERROR, no OM-supported languages, engine IllegalArgumentException.
-  // Reset on ContentObserver.onChange so a switched engine can re-initialize.
+  // Failed initialization or language discovery disables speech until the engine changes.
   private boolean mUnavailable;
   // Engine is ready and a downloaded, OM-supported voice language is selected.
   // Reflects the result of the latest refreshLanguages() pass.
@@ -178,18 +157,15 @@ public enum TtsPlayer
     return null;
   }
 
-  private boolean setLanguageInternal(@NonNull LanguageData lang)
+  public boolean setLanguage(@Nullable LanguageData lang)
   {
+    if (lang == null)
+      return false;
+
     mTts.setLanguage(lang.locale);
     nativeSetTurnNotificationsLocale(lang.internalCode);
     Config.TTS.setLanguage(lang.internalCode);
-
     return true;
-  }
-
-  public boolean setLanguage(LanguageData lang)
-  {
-    return (lang != null && setLanguageInternal(lang));
   }
 
   private static @Nullable LanguageData getDefaultLanguage(List<LanguageData> langs)
@@ -222,22 +198,44 @@ public enum TtsPlayer
     setEnabled(false);
   }
 
+  @androidx.annotation.UiThread
   public void initialize(@NonNull Context context)
   {
-    mContext = context;
-
-    if (mTts != null || mInitializing || mUnavailable)
+    Assert.debug(UiThread.isUiThread(), "TTS initialization must run on the main thread");
+    if (mTts != null)
       return;
 
+    final Context appContext = context.getApplicationContext();
+    mAudioFocusManager = new AudioFocusManager(appContext, this::stop);
+    initializeEngine(appContext);
+
+    final ContentObserver observer = new ContentObserver(new Handler(Looper.getMainLooper())) {
+      @Override
+      public void onChange(boolean selfChange)
+      {
+        initializeEngine(appContext);
+      }
+    };
+    appContext.getContentResolver().registerContentObserver(Settings.Secure.getUriFor("tts_default_synth"), false,
+                                                            observer);
+  }
+
+  @androidx.annotation.UiThread
+  private void initializeEngine(@NonNull Context context)
+  {
+    final boolean reloading = mTts != null;
+    if (reloading)
+    {
+      // Disconnection can suppress terminal callbacks, so release focus explicitly.
+      releasePlayback();
+      mTts.shutdown();
+    }
+
+    mUnavailable = false;
     mInitializing = true;
     final int generation = ++mInitGeneration;
-    // TextToSpeech.OnInitListener() can be called from a non-main thread
-    // on LineageOS '20.0-20231127-RELEASE-thyme' 'Xiaomi/thyme/thyme'.
-    // https://github.com/organicmaps/organicmaps/issues/6903
-    mTts = new TextToSpeech(context, status -> UiThread.run(() -> {
-      // Stale callback from a TextToSpeech we've already shut down via onChange();
-      // mTts now points to the new engine, so running this body would clobber its
-      // in-flight initialization.
+    // The callback can run on a binder thread or before the constructor returns.
+    mTts = new TextToSpeech(context, status -> UiThread.runLater(() -> {
       if (generation != mInitGeneration)
         return;
       if (status == TextToSpeech.ERROR)
@@ -252,42 +250,12 @@ public enum TtsPlayer
       mTts.setSpeechRate(SPEECH_RATE);
       mTts.setAudioAttributes(AudioFocusManager.AUDIO_ATTRIBUTES);
       mTts.setOnUtteranceProgressListener(mUtteranceProgressListener);
-      mAudioFocusManager = new AudioFocusManager(context, this::stop);
       mParams.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume());
       mInitializing = false;
-      if (mReloadTriggered && sOnReloadCallback != null)
-      {
+      if (reloading && sOnReloadCallback != null)
         sOnReloadCallback.run();
-        mReloadTriggered = false;
-      }
       notifyStateChanged();
     }));
-
-    if (mTtsEngineObserver == null)
-    {
-      mTtsEngineObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
-        @Override
-        public void onChange(boolean selfChange)
-        {
-          Logger.d(TAG, "System TTS engine changed – reloading TTS engine");
-          mReloadTriggered = true;
-          if (mTts != null)
-          {
-            // Disconnection can suppress terminal callbacks, so release focus explicitly.
-            releasePlayback();
-            mTts.shutdown();
-            mTts = null;
-          }
-          // Clear lockdown for the new engine; clear mInitializing because a pending
-          // old-engine callback will detect its stale generation and bail without resetting it.
-          mUnavailable = false;
-          mInitializing = false;
-          initialize(mContext);
-        }
-      };
-      mContext.getContentResolver().registerContentObserver(Settings.Secure.getUriFor("tts_default_synth"), false,
-                                                            mTtsEngineObserver);
-    }
   }
 
   private static boolean isReady()
@@ -340,14 +308,9 @@ public enum TtsPlayer
   public void playTurnNotifications(@NonNull String[] turnNotifications)
   {
     Assert.debug(UiThread.isUiThread(), "TTS playback must run on the main thread");
-    if (turnNotifications.length == 0 || !isReady())
+    if (turnNotifications.length == 0 || !isReady() || !Config.TTS.isEnabled())
       return;
 
-    if (!Config.TTS.isEnabled())
-    {
-      stop();
-      return;
-    }
     if (!mAudioFocusManager.requestAudioFocus())
       return;
 
@@ -357,7 +320,7 @@ public enum TtsPlayer
     {
       final String id = Long.toString(++mNextUtteranceId);
       if (mTts.playSilentUtterance(TTS_SPEAK_DELAY_MILLIS, TextToSpeech.QUEUE_FLUSH, id) == TextToSpeech.SUCCESS)
-        mPendingUtterances.add(id);
+        mPendingUtterances.put(id, UtteranceState.QUEUED);
     }
 
     for (String text : turnNotifications)
@@ -368,22 +331,36 @@ public enum TtsPlayer
       {
         // A rejected flush can leave the old speech playing.
         Logger.w(TAG, "Failed to queue TTS utterance");
-        stop();
+        stopPlayback();
         return;
       }
-      mPendingUtterances.add(id);
+      mPendingUtterances.put(id, UtteranceState.QUEUED);
     }
 
     UiThread.cancelDelayedTasks(mPlaybackCheck);
     UiThread.runLater(mPlaybackCheck, PLAYBACK_CHECK_INTERVAL_MILLIS);
   }
 
+  private void checkPlayback()
+  {
+    // isSpeaking() includes stalled synthesis. Only extend the wait for speech that actually started.
+    if (mPendingUtterances.containsValue(UtteranceState.STARTED) && mTts.isSpeaking())
+      UiThread.runLater(mPlaybackCheck, PLAYBACK_CHECK_INTERVAL_MILLIS);
+    else
+      stopPlayback();
+  }
+
   @androidx.annotation.UiThread
   public void stop()
   {
     Assert.debug(UiThread.isUiThread(), "Stopping TTS must run on the main thread");
-    if (mTts != null)
-      mTts.stop();
+    if (!mPendingUtterances.isEmpty())
+      stopPlayback();
+  }
+
+  private void stopPlayback()
+  {
+    mTts.stop();
     releasePlayback();
   }
 
@@ -391,8 +368,7 @@ public enum TtsPlayer
   {
     UiThread.cancelDelayedTasks(mPlaybackCheck);
     mPendingUtterances.clear();
-    if (mAudioFocusManager != null)
-      mAudioFocusManager.releaseAudioFocus();
+    mAudioFocusManager.releaseAudioFocus();
   }
 
   public static boolean isEnabled()
@@ -400,8 +376,12 @@ public enum TtsPlayer
     return (isReady() && nativeAreTurnNotificationsEnabled());
   }
 
+  @androidx.annotation.UiThread
   public static void setEnabled(boolean enabled)
   {
+    if (!enabled)
+      INSTANCE.stop();
+
     final boolean wasEnabled = Config.TTS.isEnabled();
     Config.TTS.setEnabled(enabled);
     nativeEnableTurnNotifications(enabled);
