@@ -147,19 +147,13 @@ void OverlayTree::StartOverlayPlacing(ScreenBase const & screen, uint8_t zoomLev
 
 bool OverlayTree::Remove(ref_ptr<OverlayHandle> handle)
 {
-  if (m_frameCounter == kInvalidFrame)
-  {
-    if (!IsEmpty())
-      Clear();
-    return true;
-  }
+  // A displacer can leave the visible cache or be a rejected caption that displaced its own parent.
+  if (!IsNeedUpdate() && !IsInCache(handle) && !m_displacers.contains(handle))
+    return false;
 
-  if (IsInCache(handle))
-  {
+  if (!IsEmpty())
     Clear();
-    return true;
-  }
-  return false;
+  return true;
 }
 
 void OverlayTree::Add(ref_ptr<OverlayHandle> handle)

@@ -22,6 +22,7 @@ set(SRC
   img.hpp
   memory_comparer.hpp
   object_pool_tests.cpp
+  overlay_tree_tests.cpp
   pointers_tests.cpp
   static_texture_tests.cpp
   stipple_pen_tests.cpp
