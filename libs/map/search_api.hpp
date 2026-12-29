@@ -126,6 +126,8 @@ public:
 private:
   struct SearchIntent
   {
+    void Cancel();
+
     search::SearchParams m_params;
     std::weak_ptr<search::ProcessorHandle> m_handle;
     bool m_isDelayed = false;
