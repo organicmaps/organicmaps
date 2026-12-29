@@ -4536,11 +4536,12 @@ zh-Hant:絞架
 
 historic-memorial|historic-memorial-sculpture|historic-memorial-statue|historic-memorial-war_memorial|@category_tourism
 ar:معالم|آثار|أماكن جذابة
-cs:zajímavost
+cs:zajímavost|památka
 el:θέαμα|τουρισμός
 nl:attractie
-sk:atrakcia|zaujímavosť
+sk:atrakcia|zaujímavosť|pamiatka
 sw:kivutio|utalii
+uk:пам'ятка
 zh-Hans:景点
 
 historic-memorial|historic-memorial-cross|historic-memorial-plaque|historic-memorial-sculpture|historic-memorial-statue|historic-memorial-stolperstein|historic-memorial-war_memorial
@@ -4548,7 +4549,7 @@ en:4Memorial|monument|U+1F5FC|U+1F5FD|U+1F5FF
 ar:نصب تذكاري
 be:Мемарыял
 bg:4Паметник|4мемориал
-cs:4Pomník|památka
+cs:4Pomník
 cy:4Cofeb|cofadail
 da:Mindesmærke|mindesten
 de:4Denkmal|3Gedenkstätte
@@ -4575,13 +4576,13 @@ pl:3Pomnik|Miejsce pamięci
 pt:4Memorial|monumento
 ro:3Comemorare
 ru:4Памятник|4мемориал
-sk:4Pomník|pamiatka
+sk:4Pomník
 sl:4Spomenik|4memorial
 sv:3Minnesmärke|monument
 sw:Makumbusho|kumbukumbu ya kihistoria|ukumbusho
 th:ที่ระลึก
 tr:Anıt|abide
-uk:4Меморіал|монумент|пам'ятка|4пам'ятник
+uk:4Меморіал|монумент|4пам'ятник
 vi:3Đài tưởng niệm
 zh-Hans:纪念馆|纪念物
 zh-Hant:紀念館|1紀念碑

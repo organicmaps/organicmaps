@@ -1081,12 +1081,14 @@ UNIT_CLASS_TEST(ProcessorTest, CategorySubtypes)
   Rules const sights = {ExactMatch(id, memorial), ExactMatch(id, info), ExactMatch(id, statue)};
   TEST(CategoryMatch("Sights ", sights), ());
   TEST(ResultsMatch("sights ", sights), ());
+  TEST(ResultsMatch("Památky ", sights, "cs"), ());
   Rules const attractions = {ExactMatch(id, memorial), ExactMatch(id, statue)};
   TEST(CategoryMatch("attractie ", attractions, "nl"), ());
   TEST(ResultsMatch("attractie ", attractions, "nl"), ());
   Rules const memorials = {ExactMatch(id, memorial), ExactMatch(id, statue), ExactMatch(id, plaque)};
   TEST(CategoryMatch("Memorial ", memorials), ());
   TEST(ResultsMatch("memorial ", memorials), ());
+  TEST(ResultsMatch("pomník ", memorials, "cs"), ());
   TEST(CategoryMatch("Mechanic ", {ExactMatch(id, workshop)}), ());
   Rules const retail = {ExactMatch(id, clothes), ExactMatch(id, kiosk)};
   TEST(CategoryMatch("Shop ", retail), ());
