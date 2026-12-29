@@ -74,8 +74,11 @@ bool FlipAndPack(stbi_uc * data, int w, int h, std::vector<uint8_t> & rgba, uint
 }
 
 // Cache-hit path: decode a cached tile (PNG/JPEG) straight from disk (false if absent/unreadable).
-bool DecodeFileToRGBA(std::string const & path, std::vector<uint8_t> & rgba, uint32_t & width, uint32_t & height)
+bool DecodeFileToRGBA(std::string const & path, std::chrono::seconds lifetime, std::vector<uint8_t> & rgba,
+                      uint32_t & width, uint32_t & height)
 {
+  if (lifetime.count() && Platform::GetFileModificationTime(path) <= std::time(nullptr) - lifetime.count())
+    return false;
   int w = 0, h = 0, comp = 0;
   stbi_uc * data = stbi_load(path.c_str(), &w, &h, &comp, 4 /* desired RGBA channels */);
   return FlipAndPack(data, w, h, rgba, width, height);
@@ -134,7 +137,7 @@ RasterTileProvider::Params RasterTileProvider::DirtRoamTopoParams(RasterTileProv
   params.m_urlTemplate = "https://a.tile.opentopomap.org/{z}/{x}/{y}.png";
   params.m_cacheSubdir = "dirtroam_topo_tiles";
   params.m_imageUidPrefix = "dirtroam/topo/";
-  params.m_maxZoom = 15;
+  params.m_maxZoom = 17;
   params.m_maxCacheBytes = 256ull * 1024 * 1024;
   params.m_fallback = &osm;
   return params;
@@ -278,9 +281,10 @@ RasterTileProvider::SourceTile RasterTileProvider::ToSourceTile(df::TileKey cons
 
 bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::BackgroundMode mode)
 {
-  // Prefer the standard map at higher zooms instead of stretching a coarser topo image.
+  // Keep the requested topographic layer at close zooms. ToSourceTile crops the last available
+  // parent image. A failed download or decode still falls back to OSM at the original zoom.
   int const webZoom = static_cast<int>(tileKey.m_zoomLevel) - 1;
-  if (m_params.m_fallback && (webZoom < m_params.m_minZoom || webZoom > m_params.m_maxZoom))
+  if (m_params.m_fallback && webZoom < m_params.m_minZoom)
   {
     std::lock_guard lock(m_activeMutex);
     return m_requestsEnabled && m_params.m_fallback->RequestTile(tileKey, mode);
@@ -337,9 +341,7 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
     uint32_t width = 0, height = 0;
     auto const fileName = src.GetFileName();
     auto const path = m_cacheDir + fileName;
-    auto const lifetime = m_params.m_cacheLifetime.count();
-    if ((lifetime == 0 || Platform::GetFileModificationTime(path) > std::time(nullptr) - lifetime) &&
-        DecodeFileToRGBA(path, rgba, width, height))
+    if (DecodeFileToRGBA(path, m_params.m_cacheLifetime, rgba, width, height))
     {
       TouchCacheEntry(fileName);
       if (DropActive(tileKey, requestId))
@@ -366,25 +368,33 @@ void RasterTileProvider::StartDownload(df::TileKey const & tileKey, dp::Backgrou
   platform::HttpClient::CompletionHandler handler =
       [this, tileKey, mode, src, requestId](platform::HttpClient::Result result)
   {
-    if (!result.m_success || result.m_errorCode != 200)
-    {
-      if (!DropActive(tileKey, requestId, &mode))
-        return;
-      LOG(LWARNING, ("Failed to download", src.GetUid(), "code", result.m_errorCode));
-      // An empty uid reports a failed read to the renderer.
-      m_onReady(tileKey, mode, {} /* imageUid */, 0, 0, {}, {});
-      return;
-    }
-
     auto const & body = result.m_serverResponse;
     std::vector<uint8_t> rgba;
     uint32_t width = 0, height = 0;
-    if (body.empty() || !DecodeMemoryToRGBA(body.data(), body.size(), rgba, width, height))
+    if (!result.m_success || result.m_errorCode != 200 || body.empty() ||
+        !DecodeMemoryToRGBA(body.data(), body.size(), rgba, width, height))
     {
+      // A close-up may not be available. Prefer a fresh topographic parent from disk to switching
+      // individual squares to the street map. Never make extra network requests for ancestors.
+      if (m_params.m_fallback && IsActive(tileKey, requestId))
+      {
+        int const minZoom = std::max(m_params.m_minZoom, src.m_z - 2);
+        for (int z = src.m_z - 1; z >= minZoom; --z)
+        {
+          auto const parent = ToSourceTile(tileKey, m_params.m_minZoom, z);
+          auto const name = parent.GetFileName();
+          if (!DecodeFileToRGBA(m_cacheDir + name, m_params.m_cacheLifetime, rgba, width, height))
+            continue;
+          TouchCacheEntry(name);
+          if (DropActive(tileKey, requestId))
+            m_onReady(tileKey, mode, m_params.m_imageUidPrefix + parent.GetUid(), width, height, parent.m_rect,
+                      std::move(rgba));
+          return;
+        }
+      }
       if (!DropActive(tileKey, requestId, &mode))
         return;
-      LOG(LWARNING, ("Failed to decode", src.GetUid()));
-      // Same terminal-failure report as the download path above.
+      LOG(LWARNING, ("Failed to load tile", src.GetUid(), "code", result.m_errorCode));
       m_onReady(tileKey, mode, {} /* imageUid */, 0, 0, {}, {});
       return;
     }
