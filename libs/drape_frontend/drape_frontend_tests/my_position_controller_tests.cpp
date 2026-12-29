@@ -112,6 +112,14 @@ UNIT_CLASS_TEST(VisualParamsFixture, HistoricalPositionIsDisplayedObsolete)
   TEST(controller.IsModeHasPosition(), ());
   TEST(controller.IsPositionObsolete(), ());
   TEST(!controller.IsRotationAvailable(), ());
+
+  // The same UTC on a source without an elapsed clock starts a new display lifetime.
+  fix.m_timing.reset();
+  controller.OnLocationUpdate(fix, false, screen);
+  TEST(!controller.IsPositionObsolete(), ());
+  fix.m_timing = location::GpsInfo::Timing{old, old + 5s};
+  controller.OnLocationUpdate(fix, false, screen);
+  TEST(controller.IsPositionObsolete(), ());
 }
 
 UNIT_CLASS_TEST(VisualParamsFixture, DisplayObsolescenceKeepsThirtySecondLifetime)
