@@ -23,6 +23,7 @@ import app.organicmaps.sdk.search.SearchEngine;
 import app.organicmaps.sdk.search.SearchListener;
 import app.organicmaps.sdk.search.SearchRecents;
 import app.organicmaps.sdk.search.SearchResult;
+import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.Language;
 
 public class SearchScreen extends BaseMapScreen implements SearchTemplate.SearchCallback, SearchListener
@@ -36,6 +37,11 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
 
   @Nullable
   private ItemList mResults = null;
+  private final Runnable mRefreshRecents = () ->
+  {
+    if (mQuery.isEmpty())
+      invalidate();
+  };
 
   private SearchScreen(@NonNull Builder builder)
   {
@@ -53,20 +59,28 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
   {
     final SearchTemplate.Builder builder = new SearchTemplate.Builder(this);
     builder.setHeaderAction(Action.BACK);
-    builder.setShowKeyboardByDefault(false);
-    if (mQuery.isEmpty() && mResults == null)
+    builder.setInitialSearchText(mQuery);
+    builder.setSearchHint(getCarContext().getString(R.string.search));
+    if (mQuery.isEmpty())
     {
-      if (!loadRecents())
-        builder.setShowKeyboardByDefault(true);
+      if (Config.isSearchHistoryEnabled())
+      {
+        final ItemList recents = loadRecents();
+        builder.setItemList(recents);
+        builder.setShowKeyboardByDefault(recents.getItems().isEmpty());
+      }
+      return builder.build();
     }
-    if (!mQuery.isEmpty() && mResults != null && !mResults.getItems().isEmpty())
-      builder.setActionStrip(createActionStrip());
+
+    builder.setShowKeyboardByDefault(false);
     if (mResults == null)
       builder.setLoading(true);
     else
+    {
       builder.setItemList(mResults);
-    builder.setInitialSearchText(mQuery);
-    builder.setSearchHint(getCarContext().getString(R.string.search));
+      if (!mResults.getItems().isEmpty())
+        builder.setActionStrip(createActionStrip());
+    }
     return builder.build();
   }
 
@@ -109,12 +123,14 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
   {
     super.onStart(owner);
     SearchEngine.INSTANCE.addListener(this);
+    SearchRecents.addChangeListener(mRefreshRecents);
   }
 
   @Override
   public void onStop(@NonNull LifecycleOwner owner)
   {
     super.onStop(owner);
+    SearchRecents.removeChangeListener(mRefreshRecents);
     SearchEngine.INSTANCE.removeListener(this);
     SearchEngine.INSTANCE.cancel();
   }
@@ -164,7 +180,8 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     return builder.build();
   }
 
-  private boolean loadRecents()
+  @NonNull
+  private ItemList loadRecents()
   {
     final CarIcon iconRecent =
         new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_search_recent)).build();
@@ -182,9 +199,7 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
       itemBuilder.setOnClickListener(() -> onSearchSubmitted(title));
       builder.addItem(itemBuilder.build());
     }
-    mResults = builder.build();
-
-    return recentsSize != 0;
+    return builder.build();
   }
 
   @NonNull

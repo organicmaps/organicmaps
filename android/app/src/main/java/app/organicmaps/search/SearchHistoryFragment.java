@@ -6,30 +6,18 @@ import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
-import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
 import app.organicmaps.base.BaseMwmRecyclerFragment;
 import app.organicmaps.sdk.search.SearchRecents;
-import app.organicmaps.util.UiUtils;
-import app.organicmaps.widget.PlaceholderView;
 
 public class SearchHistoryFragment extends BaseMwmRecyclerFragment<SearchHistoryAdapter>
 {
-  private PlaceholderView mPlaceHolder;
+  private final Runnable mHistoryChanged = this::updateHistory;
 
-  private void updatePlaceholder()
+  private void updateHistory()
   {
-    UiUtils.showIf(getAdapter().getItemCount() == 0, mPlaceHolder);
-  }
-
-  private void refreshHistory()
-  {
-    SearchRecents.refresh();
-    if (getAdapter() != null)
-      getAdapter().notifyDataSetChanged();
-    updatePlaceholder();
+    getAdapter().notifyDataSetChanged();
+    showPlaceholder(getAdapter().getItemCount() == 0);
   }
 
   @NonNull
@@ -50,24 +38,18 @@ public class SearchHistoryFragment extends BaseMwmRecyclerFragment<SearchHistory
   {
     super.onViewCreated(view, savedInstanceState);
     ViewCompat.setOnApplyWindowInsetsListener(getRecyclerView(), null);
-    getRecyclerView().setLayoutManager(new LinearLayoutManager(view.getContext()));
-    mPlaceHolder = view.findViewById(R.id.placeholder);
-    mPlaceHolder.setContent(R.string.search_history_title, R.string.search_history_text);
+    requirePlaceholder().setContent(R.string.search_history_title, R.string.search_history_text);
+    ((SearchFragment) requireParentFragment()).setRecyclerScrollListener(getRecyclerView());
 
-    getAdapter().registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
-      @Override
-      public void onChanged()
-      {
-        updatePlaceholder();
-      }
-    });
-    updatePlaceholder();
+    SearchRecents.refresh();
+    updateHistory();
+    SearchRecents.addChangeListener(mHistoryChanged);
+  }
 
-    ((SearchFragment) getParentFragment()).setRecyclerScrollListener(getRecyclerView());
-
-    new ViewModelProvider(requireActivity())
-        .get(SearchPageViewModel.class)
-        .getHistoryRefreshRequest()
-        .observe(getViewLifecycleOwner(), ignored -> refreshHistory());
+  @Override
+  public void onDestroyView()
+  {
+    SearchRecents.removeChangeListener(mHistoryChanged);
+    super.onDestroyView();
   }
 }

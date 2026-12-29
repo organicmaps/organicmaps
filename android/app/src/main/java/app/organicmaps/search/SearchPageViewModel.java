@@ -24,7 +24,6 @@ public class SearchPageViewModel extends ViewModel
   private final MutableLiveData<Integer> mSearchPageDistanceToTop = new MutableLiveData<>();
   private final MutableLiveData<Integer> mExpandedOffset = new MutableLiveData<>(0);
   private final MutableLiveData<Integer> mSearchPageWidth = new MutableLiveData<>();
-  private final MutableLiveData<Integer> mHistoryRefreshRequest = new MutableLiveData<>(0);
   // Stores the BottomSheet's last stable non-hidden state (set from onStateChanged). Used to restore
   // the sheet after the place page temporarily hides it. Disabling search — including the user
   // dragging the sheet to hidden, which triggers the hidden callback — resets it to STATE_HIDDEN.
@@ -45,18 +44,6 @@ public class SearchPageViewModel extends ViewModel
   public LiveData<Integer> getSearchPageDistanceToTop()
   {
     return mSearchPageDistanceToTop;
-  }
-
-  @NonNull
-  public LiveData<Integer> getHistoryRefreshRequest()
-  {
-    return mHistoryRefreshRequest;
-  }
-
-  public void notifyHistoryChanged()
-  {
-    Integer current = mHistoryRefreshRequest.getValue();
-    mHistoryRefreshRequest.setValue(current == null ? 1 : current + 1);
   }
 
   public void setSearchPageDistanceToTop(int top)

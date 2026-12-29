@@ -312,18 +312,9 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
   {
     final TwoStatePreference pref = getPreference(getString(R.string.pref_search_history));
 
-    final boolean isHistoryEnabled = Config.isSearchHistoryEnabled();
-    pref.setChecked(isHistoryEnabled);
+    pref.setChecked(Config.isSearchHistoryEnabled());
     pref.setOnPreferenceChangeListener((preference, newValue) -> {
-      boolean newVal = (Boolean) newValue;
-      if (newVal != Config.isSearchHistoryEnabled())
-      {
-        Config.setSearchHistoryEnabled(newVal);
-        if (newVal)
-          SearchRecents.refresh();
-        else
-          SearchRecents.clear();
-      }
+      SearchRecents.setEnabled((Boolean) newValue);
       return true;
     });
   }

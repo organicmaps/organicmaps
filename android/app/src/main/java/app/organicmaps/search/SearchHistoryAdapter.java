@@ -33,7 +33,6 @@ class SearchHistoryAdapter extends RecyclerView.Adapter<SearchHistoryAdapter.Vie
 
   public SearchHistoryAdapter(@NonNull SearchToolbarController searchToolbarController)
   {
-    SearchRecents.refresh();
     mSearchToolbarController = searchToolbarController;
   }
 
@@ -53,10 +52,7 @@ class SearchHistoryAdapter extends RecyclerView.Adapter<SearchHistoryAdapter.Vie
     case TYPE_CLEAR:
       res = new ViewHolder(
           LayoutInflater.from(viewGroup.getContext()).inflate(R.layout.item_search_clear_history, viewGroup, false));
-      res.mText.setOnClickListener(v -> {
-        SearchRecents.clear();
-        notifyDataSetChanged();
-      });
+      res.mText.setOnClickListener(v -> SearchRecents.clear());
       break;
 
     default: throw new IllegalArgumentException("Unsupported ViewHolder type given");
@@ -75,11 +71,8 @@ class SearchHistoryAdapter extends RecyclerView.Adapter<SearchHistoryAdapter.Vie
   @Override
   public int getItemCount()
   {
-    int res = SearchRecents.getSize();
-    if (res > 0)
-      res++;
-
-    return res;
+    final int size = SearchRecents.getSize();
+    return size == 0 ? 0 : size + 1;
   }
 
   @Override
