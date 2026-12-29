@@ -78,19 +78,19 @@ bool ParseLatLon(std::string const & key, std::string const & value, double & la
   size_t const firstComma = value.find(',');
   if (firstComma == std::string::npos)
   {
-    LOG(LWARNING, ("Map API: no comma between lat and lon for key:", key, " value:", value));
+    LOG(LWARNING, ("Map API: no comma between lat and lon for key:", key));
     return false;
   }
 
   if (!strings::to_double(value.substr(0, firstComma), lat) || !strings::to_double(value.substr(firstComma + 1), lon))
   {
-    LOG(LWARNING, ("Map API: can't parse lat,lon for key:", key, " value:", value));
+    LOG(LWARNING, ("Map API: can't parse lat,lon for key:", key));
     return false;
   }
 
   if (!mercator::ValidLat(lat) || !mercator::ValidLon(lon))
   {
-    LOG(LWARNING, ("Map API: incorrect value for lat and/or lon", key, value, lat, lon));
+    LOG(LWARNING, ("Map API: incorrect value for lat and/or lon for key:", key));
     return false;
   }
   return true;
@@ -234,7 +234,7 @@ ParsedMapApi::UrlType ParsedMapApi::SetUrlAndParse(std::string const & raw)
     else
     {
       // The URL is prefixed by one of the kLegacyPrefixes AND doesn't match any supported API call => error.
-      LOG(LWARNING, ("Unsupported legacy API URL:", raw));
+      LOG(LWARNING, ("Unsupported legacy API URL"));
       return m_requestType = UrlType::Incorrect;
     }
   }
@@ -277,7 +277,7 @@ void ParsedMapApi::ParseMapParam(std::string const & key, std::string const & va
     double lon = 0.0;
     if (!ParseLatLon(key, value, lat, lon))
     {
-      LOG(LWARNING, ("Incorrect 'll':", value));
+      LOG(LWARNING, ("Incorrect 'll'"));
       return;
     }
 
@@ -364,7 +364,7 @@ void ParsedMapApi::ParseRouteParam(std::string const & key, std::string const & 
     double lon = 0.0;
     if (!ParseLatLon(key, value, lat, lon))
     {
-      LOG(LWARNING, ("Incorrect 'sll':", value));
+      LOG(LWARNING, ("Incorrect", key));
       return;
     }
 
@@ -386,7 +386,7 @@ void ParsedMapApi::ParseRouteParam(std::string const & key, std::string const & 
     }
     else
     {
-      LOG(LWARNING, ("Incorrect routing type:", value));
+      LOG(LWARNING, ("Incorrect routing type"));
       return;
     }
   }
@@ -419,7 +419,7 @@ void ParsedMapApi::ParseCommonParam(std::string const & key, std::string const &
     if (double lat, lon; ParseLatLon(key, value, lat, lon))
       m_centerLatLon = {lat, lon};
     else
-      LOG(LWARNING, ("Incorrect 'cll':", value));
+      LOG(LWARNING, ("Incorrect 'cll'"));
   }
 }
 
@@ -429,7 +429,7 @@ InAppFeatureHighlightRequest::InAppFeatureType ParseInAppFeatureType(std::string
     return InAppFeatureHighlightRequest::InAppFeatureType::TrackRecorder;
   if (value == "icloud")
     return InAppFeatureHighlightRequest::InAppFeatureType::iCloud;
-  LOG(LERROR, ("Incorrect InAppFeatureType:", value));
+  LOG(LERROR, ("Incorrect InAppFeatureType"));
   return InAppFeatureHighlightRequest::InAppFeatureType::None;
 }
 
