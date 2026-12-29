@@ -32,9 +32,6 @@
 "country_status_download_failed" = "Preuzimanje nije uspjelo";
 
 /* Text in About screen */
-"about_headline" = "Besplatno za sve, napravljeno sa ljubavi";
-
-/* Text in About screen */
 "about_proposition_1" = "• Nema reklama, nema praćenja, nema prikupljanja podataka";
 
 /* Text in About screen */
@@ -157,7 +154,7 @@
 
 /********** Other translations **********/
 
-"share_bookmarks_email_body" = "Zdravo! \n \nU privitku su moje zabilješke; otvori ih u aplikaciji Organic Maps. Ako nije instalirana, možeš je preuzeti na: https://omaps.app/get?kmz \n \nUživaj u putovanju s Organic Maps!";
+"share_bookmarks_email_body" = "DirtRoam zabilješke su s tobom dijeljene\n\nOrganic Maps: https://omaps.app/get?kmz";
 
 /* message title of loading file */
 "load_kmz_title" = "Učitavanje zabilješki";
@@ -175,13 +172,13 @@
 "unknown_current_position" = "Vaša lokacija još nije određena";
 
 /* Text shown before a shared "my position" link, and the email subject when sharing the current location. */
-"share_my_position" = "Ovdje sam na karti Organic Maps";
+"share_my_position" = "Ovdje sam na karti DirtRoam";
 
 /* Email subject when sharing a place. %1$@ is the place name or address. */
-"share_place_subject" = "%1$@ na Organic Maps";
+"share_place_subject" = "%1$@ na DirtRoam";
 
 /* Email subject when sharing a place that has no name or address. */
-"share_place_subject_default" = "Mjesto na Organic Maps";
+"share_place_subject_default" = "Mjesto na DirtRoam";
 
 /* Shared email link text; opens the shared place in Organic Maps or in a web browser. */
 "share_open_in_om_or_browser" = "Otvori u Organic Maps ili u pregledniku";
@@ -399,7 +396,7 @@
 "blue_gray" = "Plavo siva";
 
 /* Prints version number in About dialog */
-"version" = "Organic Maps verzija: %@";
+"version" = "DirtRoam verzija: %@";
 
 /* Settings «Map» category: «Appearance» title */
 "pref_appearance_title" = "Izgled";
@@ -418,9 +415,6 @@
 
 /* Button in the About screen */
 "volunteer" = "Volonter";
-
-/* "Social media" section header in the About screen */
-"follow_us" = "Pratite nas i kontaktirajte nas:";
 
 /* Alert text */
 "email_error_body" = "Klijent e-pošte nije postavljen. Molimo konfigurirajte ga ili nas kontaktirajte na %@";
@@ -596,7 +590,7 @@
 /* To indicate the operator of ATMs, bicycle rentals, electric vehicle charging stations… */
 "operator" = "Operater: %@";
 "editor_category_unsuitable_title" = "Ne možete pronaći odgovarajuću kategoriju?";
-"editor_category_unsuitable_text" = "Organic Maps omogućuje dodavanje samo jednostavnih kategorija točaka, znači bez navođenja gradova, cesta, jezera, obrisa zgrada itd. Dodajte takve kategorije izravno na <a href=\"https://www.openstreetmap.org\">OpenStreetMap.org</a>. Pogledajte naš <a href=\"https://organicmaps.app/faq/editing/advanced-map-editing\">vodič</a> za detaljne upute.";
+"editor_category_unsuitable_text" = "DirtRoam omogućuje dodavanje samo jednostavnih kategorija točaka, znači bez navođenja gradova, cesta, jezera, obrisa zgrada itd. Dodajte takve kategorije izravno na <a href=\"https://www.openstreetmap.org\">OpenStreetMap.org</a>. Pogledajte naš <a href=\"https://organicmaps.app/faq/editing/advanced-map-editing\">vodič</a> za detaljne upute.";
 "downloader_no_downloaded_maps_title" = "Niste preuzeli nijednu kartu";
 "downloader_no_downloaded_maps_message" = "Preuzmite karte za pretraživanje i navigaciju izvan mreže.";
 "current_location_unknown_error_title" = "Trenutna lokacija je nepoznata.";
@@ -856,9 +850,9 @@
 
 /* Error dialog no space */
 "migration_no_space_message" = "Za preuzimanje potrebno vam je više prostora. Molimo, izbrišite sve nepotrebne podatke.";
-"editor_sharing_title" = "Poboljšao sam karte aplikacije \"Organic Maps\"";
+"editor_sharing_title" = "Poboljšao sam karte aplikacije \"DirtRoam\"";
 "editor_detailed_description_hint" = "Detaljan komentar";
-"editor_detailed_description" = "Vaše predložene izmjene karte bit će poslane zajednici OpenStreetMapa. Molimo opišite sve dodatne detalje koje nije moguće urediti u Organic Maps.";
+"editor_detailed_description" = "Vaše predložene izmjene karte bit će poslane zajednici OpenStreetMapa. Molimo opišite sve dodatne detalje koje nije moguće urediti u DirtRoam.";
 "current_location_unknown_error_message" = "Došlo je do pogreške pri određivanju vaše lokacije. Provjerite radi li vaš uređaj ispravno i pokušajte ponovno kasnije.";
 "location_services_disabled_header" = "Usluge lokacije su onemogućene";
 "location_services_disabled_message" = "Omogućite pristup geolokaciji u postavkama uređaja";
@@ -870,7 +864,7 @@
 "location_services_disabled_on_device_2" = "2. Odaberite Privatnost";
 "location_services_disabled_on_device_3" = "3. Odaberite Usluge lokacije";
 "location_services_disabled_on_device_4" = "4. Uključite usluge lokacije";
-"location_services_disabled_on_device_additional_message" = "Ili nastavite koristiti Organic Maps bez lokacije";
+"location_services_disabled_on_device_additional_message" = "Ili nastavite koristiti DirtRoam bez lokacije";
 "placepage_call_button" = "Pozovite";
 "placepage_bookmark_name_hint" = "Ime zabilješke";
 "placepage_delete_bookmark_button" = "Izbriši zabilješku";
@@ -1015,10 +1009,10 @@
 "app_tip_09" = "Naš glavni cilj je izraditi brze karte usmjerene na privatnost i jednostavne za korištenje koje ćete voljeti.";
 
 /* Text on the Android Auto or CarPlay placeholder screen that maps are displayed on the phone screen */
-"car_used_on_the_phone_screen" = "Sada koristiš Organic Maps na ekranu telefona";
+"car_used_on_the_phone_screen" = "Sada koristiš DirtRoam na ekranu telefona";
 
 /* Text on the phone placeholder screen that maps are displayed on the car screen */
-"car_used_on_the_car_screen" = "Sada koristiš Organic Maps na ekranu auta";
+"car_used_on_the_car_screen" = "Sada koristiš DirtRoam na ekranu auta";
 
 /* Displayed on the phone screen. Button to display maps on the phone screen instead of a car */
 "car_continue_on_the_phone" = "Nastavi na telefonu";
@@ -1113,7 +1107,7 @@
 "map" = "Karta";
 
 /* Message for the bug report alert. */
-"bugreport_alert_message" = "Želite li poslati izvještaj o grešci programerima?\nOslanjamo se na naše korisnike jer Organic Maps ne prikuplja automatski nikakve informacije o pogreškama. Unaprijed hvala što podržavate Organic Maps!";
+"bugreport_alert_message" = "Želite li poslati izvještaj o grešci programerima?\nOslanjamo se na naše korisnike jer DirtRoam ne prikuplja automatski nikakve informacije o pogreškama. Unaprijed hvala što podržavate DirtRoam!";
 
 /* Title for the "Enable iCloud Syncronization" alert. */
 "enable_icloud_synchronization_title" = "Omogući sinkronizaciju s iCloudom";
@@ -1281,3 +1275,122 @@
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
 "track_no_remaining_geometry" = "U ovom smjeru nema više staze. Odaberite drugu točku.";
+
+
+/********** DirtRoam CarPlay **********/
+
+
+/* CarPlay button to capture the vehicle position and choose a waypoint type. */
+"dirtroam_mark" = "Mark";
+
+/* Quick waypoint for an obstacle on the track. */
+"dirtroam_obstacle" = "Obstacle";
+
+/* Quick waypoint for a shallow river crossing. */
+"dirtroam_ford" = "Ford";
+
+/* Quick waypoint for a gate on the road. */
+"dirtroam_gate" = "Gate";
+
+/* Quick waypoint with no specific category. */
+"dirtroam_waypoint" = "Waypoint";
+
+/* CarPlay confirmation after adding a local bookmark. */
+"dirtroam_waypoint_saved" = "Waypoint saved";
+
+/* The selected waypoint could not be added to the bookmark store. */
+"dirtroam_waypoint_failed" = "Could not save waypoint";
+
+/* The current GPS fix is missing, stale or too imprecise to save. */
+"dirtroam_gps_unavailable" = "No reliable GPS fix";
+
+/* Undo the waypoint that was just saved. */
+"dirtroam_undo" = "Undo";
+
+/* Local bookmark collection for quick waypoints captured from CarPlay. */
+"dirtroam_waypoints" = "DirtRoam waypoints";
+
+/* CarPlay entry point for saved tracks. */
+"dirtroam_routes" = "Routes";
+
+/* Empty state for the CarPlay track library. */
+"dirtroam_no_tracks" = "No saved tracks";
+
+/* Hint when the CarPlay track library is empty. */
+"dirtroam_import" = "Import a GPX file on your iPhone";
+
+/* Follow the saved geometry in the original direction. */
+"dirtroam_forward" = "Follow track";
+
+/* Follow the saved geometry in the opposite direction. */
+"dirtroam_reverse" = "Follow in reverse";
+
+/* Calculate a driving route on roads to the start of the saved track. */
+"dirtroam_to_start" = "Drive to start";
+
+/* Calculate a driving route on roads to the end of the saved track. */
+"dirtroam_to_end" = "Drive to end";
+
+/* Track navigation could not be started. */
+"dirtroam_track_failed" = "Cannot start this track";
+
+/* Navigation notice must be reviewed on the iPhone while parked. */
+"dirtroam_disclaimer" = "Review the navigation notice on your iPhone while parked";
+
+/* Guidance stops where the first disconnected section begins. */
+"dirtroam_gap" = "Guidance stops at the first gap";
+
+/* The vehicle is too far from the chosen start or finish. */
+"dirtroam_too_far" = "Move closer to the selected end of the track";
+
+/* Fallback title when a saved track has no name. */
+"dirtroam_track" = "Track";
+
+/* CarPlay guidance is following the saved geometry. */
+"dirtroam_following" = "Following track";
+
+/* Short CarPlay action for a GPS altitude reading. */
+"dirtroam_altitude" = "Altitude";
+
+/* A GPS fix without reliable vertical accuracy cannot provide altitude. */
+"dirtroam_altitude_unavailable" = "Altitude unavailable";
+
+/* Action to start recording a track. */
+"dirtroam_record" = "Record";
+
+/* Indicates that track recording is active. */
+"dirtroam_recording" = "Recording";
+
+/* Opens the main menu. */
+"dirtroam_menu" = "Menu";
+
+/* Opens the list of offline maps. */
+"dirtroam_offline_maps" = "Offline maps";
+
+
+/********** DirtRoam About **********/
+
+
+/* Heading on the iOS About screen. */
+"dirtroam_about_headline" = "Off-road navigation";
+
+/* Credit for the original application. */
+"dirtroam_about_attribution" = "Based on Organic Maps";
+
+/* Explain how to import a saved trail. */
+"dirtroam_about_tracks" = "Open a GPX file in DirtRoam to save a trail.";
+
+/* Reminder to prepare maps for offline use. */
+"dirtroam_about_terrain" = "Download maps before leaving cell coverage.";
+
+/* CarPlay navigation depends on an approved entitlement. */
+"dirtroam_about_carplay" = "CarPlay requires a build approved for navigation.";
+
+/* Current base map when an offline region is unavailable. */
+"dirtroam_online_map" = "Online map";
+
+/* Map detail unavailable with no network or downloaded map. */
+"dirtroam_no_signal" = "No connection";
+
+/* Compact title for the map search control. */
+"dirtroam_search" = "Search";

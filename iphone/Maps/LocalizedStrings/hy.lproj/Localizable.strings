@@ -32,9 +32,6 @@
 "country_status_download_failed" = "Ներբեռնումը ձախողվեց";
 
 /* Text in About screen */
-"about_headline" = "Անվճար բոլորի համար՝ պատրաստված սիրով";
-
-/* Text in About screen */
 "about_proposition_1" = "• Ոչ մի գովազդ, հետևում կամ տվյալների հավաքագրում";
 
 /* Text in About screen */
@@ -157,7 +154,7 @@
 
 /********** Other translations **********/
 
-"share_bookmarks_email_body" = "Ողջույն!\nԿից ներկայացված են իմ էջանիշները: Խնդրում եմ բացել դրանք Organic Maps-ում: Եթե այն տեղադրված չէ, կարող եք ներբեռնել այստեղ՝ https://omaps.app/get?kmz\nՎայելեք ճանապարհորդությունը Organic Maps-ի հետ:";
+"share_bookmarks_email_body" = "Ձեզ հետ կիսվել են DirtRoam-ի էջանիշներով\n\nOrganic Maps: https://omaps.app/get?kmz";
 
 /* message title of loading file */
 "load_kmz_title" = "Էջանիշների բեռնում";
@@ -175,13 +172,13 @@
 "unknown_current_position" = "Ձեր տեղորոշումը դեռ չի որոշվել";
 
 /* Text shown before a shared "my position" link, and the email subject when sharing the current location. */
-"share_my_position" = "Ես այստեղ եմ Organic Maps-ում";
+"share_my_position" = "Ես այստեղ եմ DirtRoam-ում";
 
 /* Email subject when sharing a place. %1$@ is the place name or address. */
-"share_place_subject" = "%1$@ Organic Maps-ում";
+"share_place_subject" = "%1$@ DirtRoam-ում";
 
 /* Email subject when sharing a place that has no name or address. */
-"share_place_subject_default" = "Վայր Organic Maps-ում";
+"share_place_subject_default" = "Վայր DirtRoam-ում";
 
 /* Shared email link text; opens the shared place in Organic Maps or in a web browser. */
 "share_open_in_om_or_browser" = "Բացել Organic Maps-ում կամ դիտարկիչում";
@@ -399,7 +396,7 @@
 "blue_gray" = "Կապտամոխրագույն";
 
 /* Prints version number in About dialog */
-"version" = "Organic Maps-ի տարբերակ՝ %@";
+"version" = "DirtRoam-ի տարբերակ՝ %@";
 
 /* Settings «Map» category: «Appearance» title */
 "pref_appearance_title" = "Արտաքին տեսք";
@@ -418,9 +415,6 @@
 
 /* Button in the About screen */
 "volunteer" = "Կամավոր";
-
-/* "Social media" section header in the About screen */
-"follow_us" = "Հետևեք և կապվեք մեզ հետ՝";
 
 /* Alert text */
 "email_error_body" = "Էլ. փոստի հավելվածը կարգավորված չէ: Խնդրում ենք կարգավորել այն կամ կապվել մեզ հետ՝ %@";
@@ -596,7 +590,7 @@
 /* To indicate the operator of ATMs, bicycle rentals, electric vehicle charging stations… */
 "operator" = "Օպերատոր՝ %@";
 "editor_category_unsuitable_title" = "Չե՞ք գտնում համապատասխան կատեգորիա:";
-"editor_category_unsuitable_text" = "Organic Maps-ը թույլ է տալիս ավելացնել միայն պարզ կետային կատեգորիաներ, այսինքն՝ ոչ քաղաքներ, ճանապարհներ, լճեր, շենքերի ուրվագծեր և այլն։ Խնդրում ենք ավելացնել նման կատեգորիաները անմիջապես <a href=\"https://www.openstreetmap.org\">OpenStreetMap.org</a> կայքում։ Մանրամասն քայլ առ քայլ հրահանգների համար ստուգեք մեր <a href=\"https://organicmaps.app/faq/editing/advanced-map-editing\">ուղեցույցը</a>:";
+"editor_category_unsuitable_text" = "DirtRoam-ը թույլ է տալիս ավելացնել միայն պարզ կետային կատեգորիաներ, այսինքն՝ ոչ քաղաքներ, ճանապարհներ, լճեր, շենքերի ուրվագծեր և այլն։ Խնդրում ենք ավելացնել նման կատեգորիաները անմիջապես <a href=\"https://www.openstreetmap.org\">OpenStreetMap.org</a> կայքում։ Մանրամասն քայլ առ քայլ հրահանգների համար ստուգեք մեր <a href=\"https://organicmaps.app/faq/editing/advanced-map-editing\">ուղեցույցը</a>:";
 "downloader_no_downloaded_maps_title" = "Դուք դեռ քարտեզներ չեք ներբեռնել";
 "downloader_no_downloaded_maps_message" = "Ներբեռնեք քարտեզներ՝ օֆլայն որոնման և նավիգացիայի համար:";
 "current_location_unknown_error_title" = "Ընթացիկ դիրքն անհայտ է:";
@@ -856,9 +850,9 @@
 
 /* Error dialog no space */
 "migration_no_space_message" = "Ներբեռնելու համար անհրաժեշտ է ավելի շատ տարածք։ Խնդրում ենք ջնջել ավելորդ տվյալները։";
-"editor_sharing_title" = "Ես բարելավեցի Organic Maps քարտեզները";
+"editor_sharing_title" = "Ես բարելավեցի DirtRoam քարտեզները";
 "editor_detailed_description_hint" = "Մանրամասն մեկնաբանություն";
-"editor_detailed_description" = "Ձեր առաջարկած քարտեզի փոփոխությունները կուղարկվեն OpenStreetMap համայնքին։ Խնդրում ենք նկարագրել ցանկացած այլ մանրամասներ, որոնք հնարավոր չէ խմբագրել Organic Maps-ում։";
+"editor_detailed_description" = "Ձեր առաջարկած քարտեզի փոփոխությունները կուղարկվեն OpenStreetMap համայնքին։ Խնդրում ենք նկարագրել ցանկացած այլ մանրամասներ, որոնք հնարավոր չէ խմբագրել DirtRoam-ում։";
 "current_location_unknown_error_message" = "Ձեր տեղադիրքը որոշելիս առաջացել է սխալ։ Ստուգեք, որ Ձեր սարքը ճիշտ է աշխատում և փորձեք կրկին ավելի ուշ։";
 "location_services_disabled_header" = "Տեղորոշման ծառայություններն անջատված են";
 "location_services_disabled_message" = "Միացրեք աշխարհագրական տեղորոշման հասանելիությունը սարքի կարգավորումներում";
@@ -870,7 +864,7 @@
 "location_services_disabled_on_device_2" = "2. Ընտրեք Գաղտնիություն";
 "location_services_disabled_on_device_3" = "3. Ընտրեք Տեղորոշման ծառայություններ";
 "location_services_disabled_on_device_4" = "4. Միացրեք Տեղորոշման ծառայությունները";
-"location_services_disabled_on_device_additional_message" = "Կամ շարունակեք օգտագործել Organic Maps-ն առանց տեղորոշման";
+"location_services_disabled_on_device_additional_message" = "Կամ շարունակեք օգտագործել DirtRoam-ն առանց տեղորոշման";
 "placepage_call_button" = "Զանգել";
 "placepage_bookmark_name_hint" = "Էջանիշի անունը";
 "placepage_delete_bookmark_button" = "Ջնջել էջանիշը";
@@ -1015,10 +1009,10 @@
 "app_tip_09" = "Մեր հիմնական նպատակն է ստեղծել արագ, գաղտնիությանը միտված և հեշտ օգտագործվող քարտեզներ, որոնք դուք կսիրեք։";
 
 /* Text on the Android Auto or CarPlay placeholder screen that maps are displayed on the phone screen */
-"car_used_on_the_phone_screen" = "Դուք այժմ օգտագործում եք Organic Maps-ը հեռախոսի էկրանին";
+"car_used_on_the_phone_screen" = "Դուք այժմ օգտագործում եք DirtRoam-ը հեռախոսի էկրանին";
 
 /* Text on the phone placeholder screen that maps are displayed on the car screen */
-"car_used_on_the_car_screen" = "Դուք այժմ օգտագործում եք Organic Maps-ը մեքենայի էկրանին";
+"car_used_on_the_car_screen" = "Դուք այժմ օգտագործում եք DirtRoam-ը մեքենայի էկրանին";
 
 /* Displayed on the phone screen. Button to display maps on the phone screen instead of a car */
 "car_continue_on_the_phone" = "Շարունակել հեռախոսով";
@@ -1113,7 +1107,7 @@
 "map" = "Քարտեզ";
 
 /* Message for the bug report alert. */
-"bugreport_alert_message" = "Ցանկանու՞մ եք ուղարկել սխալի մասին հաշվետվություն մշակողներին?\nՄենք ապավինում ենք մեր օգտատերերին, քանի որ Organic Maps-ը ավտոմատ կերպով չի հավաքում սխալների մասին տեղեկատվություն։ Կանխավ շնորհակալություն Organic Maps-ին աջակցելու համար!";
+"bugreport_alert_message" = "Ցանկանու՞մ եք ուղարկել սխալի մասին հաշվետվություն մշակողներին?\nՄենք ապավինում ենք մեր օգտատերերին, քանի որ DirtRoam-ը ավտոմատ կերպով չի հավաքում սխալների մասին տեղեկատվություն։ Կանխավ շնորհակալություն DirtRoam-ին աջակցելու համար!";
 
 /* Title for the "Enable iCloud Syncronization" alert. */
 "enable_icloud_synchronization_title" = "Միացնել iCloud-ի համաժամացումը";
@@ -1281,3 +1275,122 @@
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
 "track_no_remaining_geometry" = "Այս ուղղությամբ հետագիծ չի մնացել։ Ընտրեք այլ կետ։";
+
+
+/********** DirtRoam CarPlay **********/
+
+
+/* CarPlay button to capture the vehicle position and choose a waypoint type. */
+"dirtroam_mark" = "Mark";
+
+/* Quick waypoint for an obstacle on the track. */
+"dirtroam_obstacle" = "Obstacle";
+
+/* Quick waypoint for a shallow river crossing. */
+"dirtroam_ford" = "Ford";
+
+/* Quick waypoint for a gate on the road. */
+"dirtroam_gate" = "Gate";
+
+/* Quick waypoint with no specific category. */
+"dirtroam_waypoint" = "Waypoint";
+
+/* CarPlay confirmation after adding a local bookmark. */
+"dirtroam_waypoint_saved" = "Waypoint saved";
+
+/* The selected waypoint could not be added to the bookmark store. */
+"dirtroam_waypoint_failed" = "Could not save waypoint";
+
+/* The current GPS fix is missing, stale or too imprecise to save. */
+"dirtroam_gps_unavailable" = "No reliable GPS fix";
+
+/* Undo the waypoint that was just saved. */
+"dirtroam_undo" = "Undo";
+
+/* Local bookmark collection for quick waypoints captured from CarPlay. */
+"dirtroam_waypoints" = "DirtRoam waypoints";
+
+/* CarPlay entry point for saved tracks. */
+"dirtroam_routes" = "Routes";
+
+/* Empty state for the CarPlay track library. */
+"dirtroam_no_tracks" = "No saved tracks";
+
+/* Hint when the CarPlay track library is empty. */
+"dirtroam_import" = "Import a GPX file on your iPhone";
+
+/* Follow the saved geometry in the original direction. */
+"dirtroam_forward" = "Follow track";
+
+/* Follow the saved geometry in the opposite direction. */
+"dirtroam_reverse" = "Follow in reverse";
+
+/* Calculate a driving route on roads to the start of the saved track. */
+"dirtroam_to_start" = "Drive to start";
+
+/* Calculate a driving route on roads to the end of the saved track. */
+"dirtroam_to_end" = "Drive to end";
+
+/* Track navigation could not be started. */
+"dirtroam_track_failed" = "Cannot start this track";
+
+/* Navigation notice must be reviewed on the iPhone while parked. */
+"dirtroam_disclaimer" = "Review the navigation notice on your iPhone while parked";
+
+/* Guidance stops where the first disconnected section begins. */
+"dirtroam_gap" = "Guidance stops at the first gap";
+
+/* The vehicle is too far from the chosen start or finish. */
+"dirtroam_too_far" = "Move closer to the selected end of the track";
+
+/* Fallback title when a saved track has no name. */
+"dirtroam_track" = "Track";
+
+/* CarPlay guidance is following the saved geometry. */
+"dirtroam_following" = "Following track";
+
+/* Short CarPlay action for a GPS altitude reading. */
+"dirtroam_altitude" = "Altitude";
+
+/* A GPS fix without reliable vertical accuracy cannot provide altitude. */
+"dirtroam_altitude_unavailable" = "Altitude unavailable";
+
+/* Action to start recording a track. */
+"dirtroam_record" = "Record";
+
+/* Indicates that track recording is active. */
+"dirtroam_recording" = "Recording";
+
+/* Opens the main menu. */
+"dirtroam_menu" = "Menu";
+
+/* Opens the list of offline maps. */
+"dirtroam_offline_maps" = "Offline maps";
+
+
+/********** DirtRoam About **********/
+
+
+/* Heading on the iOS About screen. */
+"dirtroam_about_headline" = "Off-road navigation";
+
+/* Credit for the original application. */
+"dirtroam_about_attribution" = "Based on Organic Maps";
+
+/* Explain how to import a saved trail. */
+"dirtroam_about_tracks" = "Open a GPX file in DirtRoam to save a trail.";
+
+/* Reminder to prepare maps for offline use. */
+"dirtroam_about_terrain" = "Download maps before leaving cell coverage.";
+
+/* CarPlay navigation depends on an approved entitlement. */
+"dirtroam_about_carplay" = "CarPlay requires a build approved for navigation.";
+
+/* Current base map when an offline region is unavailable. */
+"dirtroam_online_map" = "Online map";
+
+/* Map detail unavailable with no network or downloaded map. */
+"dirtroam_no_signal" = "No connection";
+
+/* Compact title for the map search control. */
+"dirtroam_search" = "Search";
