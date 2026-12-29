@@ -1060,12 +1060,14 @@ UNIT_CLASS_TEST(ProcessorTest, CategorySubtypes)
   embassy.SetTypes({{"office", "diplomatic"}});
   TestPOI statue({0, 0.21}, "", "en");
   statue.SetTypes({{"historic", "memorial", "statue"}});
+  TestPOI plaque({0, 0.22}, "", "en");
+  plaque.SetTypes({{"historic", "memorial", "plaque"}});
 
   auto const id = BuildCountry("Wonderland", [&](TestMwmBuilder & builder)
   {
-    for (auto const * poi :
-         {&clothes, &memorial, &funicular, &info,   &pool,        &workshop, &hut,   &leanTo,  &kiosk,   &metro, &train,
-          &laundry, &funeral,  &church,    &mosque, &bombShelter, &flare,    &tower, &company, &embassy, &statue})
+    for (auto const * poi : {&clothes, &memorial, &funicular, &info,    &pool,    &workshop, &hut,    &leanTo,
+                             &kiosk,   &metro,    &train,     &laundry, &funeral, &church,   &mosque, &bombShelter,
+                             &flare,   &tower,    &company,   &embassy, &statue,  &plaque})
       builder.Add(*poi);
   });
   SetViewport({-0.5, -0.5, 0.5, 0.5});
@@ -1076,7 +1078,15 @@ UNIT_CLASS_TEST(ProcessorTest, CategorySubtypes)
   TEST(CategoryMatch("Train Station ", {ExactMatch(id, train)}), ());
   TEST(ResultsMatch("train station ", {ExactMatch(id, train)}), ());
   TEST(ResultsMatch("funicular ", {ExactMatch(id, funicular)}), ());
-  TEST(CategoryMatch("Sights ", {ExactMatch(id, memorial), ExactMatch(id, info), ExactMatch(id, statue)}), ());
+  Rules const sights = {ExactMatch(id, memorial), ExactMatch(id, info), ExactMatch(id, statue)};
+  TEST(CategoryMatch("Sights ", sights), ());
+  TEST(ResultsMatch("sights ", sights), ());
+  Rules const attractions = {ExactMatch(id, memorial), ExactMatch(id, statue)};
+  TEST(CategoryMatch("attractie ", attractions, "nl"), ());
+  TEST(ResultsMatch("attractie ", attractions, "nl"), ());
+  Rules const memorials = {ExactMatch(id, memorial), ExactMatch(id, statue), ExactMatch(id, plaque)};
+  TEST(CategoryMatch("Memorial ", memorials), ());
+  TEST(ResultsMatch("memorial ", memorials), ());
   TEST(CategoryMatch("Mechanic ", {ExactMatch(id, workshop)}), ());
   Rules const retail = {ExactMatch(id, clothes), ExactMatch(id, kiosk)};
   TEST(CategoryMatch("Shop ", retail), ());
