@@ -1,5 +1,6 @@
 #include "search-v2/tokenizer.hpp"
 
+#include "search-v2/house_number_parts.hpp"
 #include "search-v2/name_search_index.hpp"
 #include "search-v2/street_utils.hpp"
 
@@ -262,21 +263,34 @@ bool Tokenizer::Set(std::string const & query)
 
   // The apartment or the suite of an address is no part of the house: "730 Howard St Apt 4", "720 Olive Way, Suite
   // 103". A unit word after the first token with its number (not a postcode: "Apt 84400" is the town) goes away like
-  // the stop words.
+  // the stop words, and one before the house number too: "Unit 5/120 Collins St".
   auto const isUnitNumber = [](TString const & token)
   { return !token.empty() && token.size() <= 4 && strings::IsASCIIDigit(token[0]); };
   bool dropPrefix = false;
   std::vector<bool> unit(count, false);
-  for (size_t i = 1; i < count; ++i)
+  size_t numbers = 0;
+  for (size_t i = 0; i < count; ++i)
   {
+    size_t const numbersBefore = numbers;
+    numbers += IsNumber(i);
     if (!m_settings.IsUnitWord(m_tokens[i]))
       continue;
-    // "кв." also abbreviates квартал. Only treat it as an apartment after a house number.
-    if (m_settings.IsStreetType(m_tokens[i]) && !strings::IsASCIIDigit(m_tokens[i - 1].front()))
+    bool const beforeHouse = i + 2 < count && IsNumber(i + 1) && IsNumber(i + 2);
+    bool const hasHouse = beforeHouse || numbersBefore > 0;
+    // "unit" is a building too, a house itself or a part of its number: "Leigh Place Unit 1", "Leigh Place 1 Unit 3".
+    // It is an apartment of the house number apart from it: "200 Broadway Unit 5".
+    bool const isBuilding =
+        hn::IsBuildingPart(m_settings, m_tokens[i]) && (numbersBefore == 0 || (numbersBefore == 1 && IsNumber(i - 1)));
+    if (!beforeHouse && (i == 0 || isBuilding))
       continue;
-    if (i + 1 < count && isUnitNumber(m_tokens[i + 1]))
+    // "кв." also abbreviates квартал. Only treat it as an apartment after a house number.
+    if (m_settings.IsStreetType(m_tokens[i]) && (i == 0 || !strings::IsASCIIDigit(m_tokens[i - 1].front())))
+      continue;
+    // The letter of an apartment is told by its house only: "Suite B" is a name.
+    auto const isUnit = [&](TString const & token) { return isUnitNumber(token) || (hasHouse && token.size() == 1); };
+    if (i + 1 < count && isUnit(m_tokens[i + 1]))
       unit[i] = unit[i + 1] = true;
-    else if (i + 1 == count && !m_prefix.empty() && isUnitNumber(m_prefix))
+    else if (i + 1 == count && !m_prefix.empty() && isUnit(m_prefix))
       unit[i] = dropPrefix = true;
   }
 

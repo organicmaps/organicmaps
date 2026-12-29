@@ -688,10 +688,14 @@ fairfax st", "100 s fairfax st"), not after a word ("joe s pizza"). A direction 
 direction in a name, like in the lookup of the streets: "s fairfax st" names South Fairfax Street in full, not North
 Fairfax Street. Normalization and street-key construction reuse OM
 helpers, while `Settings` defines the query vocabulary. A unit word (`unit_words`: "apt", "suite", "whg")
-after the first token goes away with its number of up to four chars, like the stop words: "730 Howard St
-Apt 4" is the house 730, while "Apt 84400" keeps the town Apt and its postcode. A house word (`house_words`: "дом",
-"д") announces the house number of the next token: a sample may leave it out, and it is no left out word of a
-reading with that house number. "19 квартал, дом 2" is the house 2 of the quarter, not a POI "Дом ...".
+after the first token goes away with its number of up to four chars, like the stop words: "730 Howard St Apt
+4" is the house 730, while "Apt 84400" keeps the town Apt and its postcode. It goes before the house too, "Apt
+5/120 Collins St", and with a letter when the query has a house, "200 Broadway Apt B". A "unit" is a building
+as well: "Unit 1 Leigh Place" is the house "Unit 1" (336 such numbers in London) and "Leigh Place 1 Unit 3" is
+a part of the house 1, so it is an apartment of a house number apart from it only: "200 Broadway Unit 5". A
+house word (`house_words`: "дом", "д") announces the house number of the next token: a sample may leave it
+out, and it is no left out word of a reading with that house number. "19 квартал, дом 2" is the house 2 of the
+quarter, not a POI "Дом ...".
 
 A house number of the query takes up to 3 tokens, which go together where a digit meets a letter: "48 к2" is
 the house "48к2", "12 3" is not "123". The last numbers of them may be an apartment or a postcode: without the house

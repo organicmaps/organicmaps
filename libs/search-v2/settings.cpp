@@ -71,7 +71,7 @@ constexpr char kBuiltInConfig[] = R"({
       "building", "bldg", "bld", "bl", "unit", "block", "blk"
     ],
     "unit_words": [
-      "apartment", "apt", "floor", "rm", "room", "ste", "suite"
+      "apartment", "apt", "floor", "rm", "room", "ste", "suite", "unit"
     ],
     "stopwords": [
       "a", "al", "an", "am", "and", "at", "d", "i", "in", "is", "m", "no", "of", "on", "or", "s", "the", "to"

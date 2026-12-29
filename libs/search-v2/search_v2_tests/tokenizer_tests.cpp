@@ -617,6 +617,20 @@ UNIT_TEST(SearchV2_UnitWords)
   TEST_EQUAL(tokens("Royal Suite Hotel"), Tokens({"royal", "suite", "hotel"}), ());
   TEST_EQUAL(tokens("Suite 16"), Tokens({"suite", "16"}), ());
   TEST_EQUAL(tokens("Rue de la Paix Apt 84400"), Tokens({"rue", "la", "paix", "apt", "84400"}), ());
+
+  // "unit" is an apartment when the house number is apart from it, else the house itself or a part of its number.
+  TEST_EQUAL(tokens("200 Broadway Unit 5"), Tokens({"200", "broadway"}), ());
+  TEST_EQUAL(tokens("200 Broadway unit 5b, New York"), Tokens({"200", "broadway", "new", "york"}), ());
+  TEST_EQUAL(tokens("Unit 5/120 Collins St"), Tokens({"120", "collins", "st"}), ());
+  TEST_EQUAL(tokens("Apt 5, 120 Collins St"), Tokens({"120", "collins", "st"}), ());
+  TEST_EQUAL(tokens("Unit 1 Leigh Place"), Tokens({"unit", "1", "leigh", "place"}), ());
+  TEST_EQUAL(tokens("Leigh Place Unit 1"), Tokens({"leigh", "place", "unit", "1"}), ());
+  TEST_EQUAL(tokens("Leigh Place 1 Unit 3 "), Tokens({"leigh", "place", "1", "unit", "3"}), ());
+  TEST_EQUAL(tokens("200 Broadway, NY 10038 Unit 5 "), Tokens({"200", "broadway", "ny", "10038"}), ());
+  TEST_EQUAL(tokens("2nd Street Unit 1 "), Tokens({"2nd", "street", "unit", "1"}), ());
+  // The letter of an apartment is told by the house number too.
+  TEST_EQUAL(tokens("200 Broadway Apt B"), Tokens({"200", "broadway"}), ());
+  TEST_EQUAL(tokens("Royal Suite B "), Tokens({"royal", "suite", "b"}), ());
 }
 
 UNIT_TEST(SearchV2_HouseLetter)
