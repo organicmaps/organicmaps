@@ -309,6 +309,32 @@ public class RoutingControllerRecoveryTest
   }
 
   @Test
+  public void approachKeepsTheSelectedOriginAndIgnoresAnObsoleteOffer() throws Exception
+  {
+    try (ActivityScenario<MwmActivity> scenario = launchMap())
+    {
+      scenario.onActivity(activity -> {
+        setCurrentPosition(2, 2);
+        mController.prepare(point("A", 1), point("B", 3), Router.Ruler);
+      });
+      await("Native position unavailable", Framework::nativeHasMyPosition);
+      await("Preview did not finish building", mController::isBuilt);
+      scenario.onActivity(activity -> {
+        final MapObject fix = mApplication.getLocationHelper().getMyPosition();
+        mController.planToRouteStart(point("Obsolete origin", 4), fix);
+        assertEquals(2, Framework.nativeGetRoutePoints().length);
+        mController.planToRouteStart(mController.getStartPoint(), fix);
+        final RouteMarkData[] points = Framework.nativeGetRoutePoints();
+        assertEquals(3, points.length);
+        assertTrue(points[0].mIsMyPosition);
+        assertEquals("A", points[1].mTitle);
+        assertEquals(RouteMarkType.Intermediate, points[1].mPointType);
+        assertEquals("B", points[2].mTitle);
+      });
+    }
+  }
+
+  @Test
   public void editingAPartialRouteKeepsTheStopAndLeavesTheStartEmpty() throws Exception
   {
     onMain(() -> {
@@ -732,18 +758,23 @@ public class RoutingControllerRecoveryTest
     return scenario;
   }
 
+  private void setCurrentPosition(double lat, double lon)
+  {
+    final Location fix = new Location(LocationManager.GPS_PROVIDER);
+    fix.setLatitude(lat);
+    fix.setLongitude(lon);
+    fix.setAccuracy(1);
+    fix.setTime(System.currentTimeMillis());
+    fix.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+    mApplication.getLocationHelper().onLocationChanged(fix);
+  }
+
   // The core starts following from its latest fix: put it at the track start to follow at once. The track lies on
   // land, where navigation can read the speed limit signs of a country.
   private void startTrackNavigation(ImportedTrack track) throws Exception
   {
     onMain(() -> {
-      final Location fix = new Location(LocationManager.GPS_PROVIDER);
-      fix.setLatitude(51.47);
-      fix.setLongitude(0);
-      fix.setAccuracy(1);
-      fix.setTime(System.currentTimeMillis());
-      fix.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
-      mApplication.getLocationHelper().onLocationChanged(fix);
+      setCurrentPosition(51.47, 0);
       assertEquals(FollowTrackResult.Ok, mController.navigateTrack(track.id));
     });
     await("Track preview did not finish building", mController::isBuilt);

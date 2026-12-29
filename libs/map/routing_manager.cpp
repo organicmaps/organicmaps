@@ -1637,6 +1637,38 @@ bool RoutingManager::SwapRoutePointEndpoints()
   return start != nullptr || finish != nullptr;
 }
 
+bool RoutingManager::PrependMyPosition()
+{
+  RoutePointsLayout layout(*m_bmManager);
+  auto * start = layout.GetRoutePointForEdit(RouteMarkType::Start);
+  ASSERT(start && !start->IsMyPosition() && layout.GetRoutePoint(RouteMarkType::Finish), ());
+
+  auto const & myPosition = m_bmManager->MyPositionMark();
+  ASSERT(myPosition.HasPosition(), ());
+  auto const position = myPosition.GetPivot();
+  // A restored My Position is a placeholder for the current fix, never an intermediate stop.
+  bool const replaceStart = start->GetMarkData().m_replaceWithMyPositionAfterRestart ||
+                            mercator::DistanceOnEarth(start->GetPivot(), position) < routing::Route::kOnEndToleranceM;
+  if (!replaceStart && layout.GetRoutePointsCount() >= RoutePointsLayout::kMaxRoutePointsCount)
+    return false;
+
+  // Keep the previous live stop or destination at the fix used for its preview.
+  if (auto const * previous = layout.GetMyPositionPoint())
+    FreezeMyPosition(layout, *previous);
+
+  RouteMarkData origin;
+  origin.m_isMyPosition = true;
+  origin.m_isVisible = false;
+  origin.m_position = position;
+  origin.m_title = m_callbacks.m_stringsBundleGetter().GetString("core_my_position");
+  if (replaceStart)
+    start->SetMarkData(std::move(origin));
+  else
+    VERIFY(layout.AddRoutePoint(std::move(origin)), ());
+  CancelRecommendation(Recommendation::RebuildAfterPointsLoading);
+  return true;
+}
+
 bool RoutingManager::ReverseRoutePoints()
 {
   ASSERT(m_bmManager != nullptr, ());

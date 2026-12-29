@@ -20,7 +20,6 @@ namespace routing
 using namespace routing::turns;
 namespace
 {
-double constexpr kOnEndToleranceM = 10.0;
 double constexpr kSteetNameLinkMeters = 400.0;
 }  //  namespace
 

@@ -91,6 +91,12 @@ public class NavigationStartFailureTest
     }
 
     @Implementation
+    protected static String nativeFormatLatLon(double lat, double lon, int formatId)
+    {
+      return lat + ", " + lon;
+    }
+
+    @Implementation
     protected static void nativeSetRoutingListener(RoutingListener result)
     {
       sResult = result;
@@ -138,7 +144,7 @@ public class NavigationStartFailureTest
   private CarToast mToast;
 
   @Before
-  public void startNavigation()
+  public void setUp()
   {
     mLog = mockStatic(Logger.class);
     mRouter = mockStatic(Router.class);
@@ -146,6 +152,7 @@ public class NavigationStartFailureTest
     mController = new RoutingController();
     mControllers = mockStatic(RoutingController.class);
     mControllers.when(RoutingController::get).thenReturn(mController);
+    mControllers.when(() -> RoutingController.matchesRoutePoint(any(), any())).thenCallRealMethod();
     mMaps = mock(OrganicMaps.class);
     when(mMaps.getLocationHelper()).thenReturn(mock(LocationHelper.class));
     mRenderer = mock(Renderer.class);
@@ -158,10 +165,13 @@ public class NavigationStartFailureTest
     mToasts
         .when(() -> CarToast.makeText(mCar, app.organicmaps.car.R.string.navigation_start_error, CarToast.LENGTH_LONG))
         .thenReturn(mToast);
+  }
 
+  private void startNavigation(String destinationTitle)
+  {
     ShadowFramework.sPoints = new RouteMarkData[] {
         new RouteMarkData("Start", "", RouteMarkType.Start, 0, true, true, false, 1, 1),
-        new RouteMarkData("Finish", "", RouteMarkType.Finish, 0, true, false, false, 2, 2),
+        new RouteMarkData(destinationTitle, "", RouteMarkType.Finish, 0, true, false, false, 2, 2),
     };
     ShadowFramework.sBuilds = 0;
     ShadowFramework.sRestorations = 0;
@@ -184,6 +194,7 @@ public class NavigationStartFailureTest
   @Test
   public void attachedNavigationScreenOpensTheSameDestinationForRetry()
   {
+    startNavigation("Finish");
     final NavigationScreen navigation = new NavigationScreen.Builder(mCar, mMaps, mRenderer).build();
     mController.attach(navigation);
     mController.onNavigationStartFailed();
@@ -203,8 +214,21 @@ public class NavigationStartFailureTest
   @Test
   public void reconnectedCarReportsTheDeferredFailureOnce()
   {
+    startNavigation("Finish");
+    verifyDeferredFailureAfterReconnect();
+  }
+
+  @Test
+  public void reconnectedCarKeepsTheUntitledDestination()
+  {
+    startNavigation("");
+    verifyDeferredFailureAfterReconnect();
+  }
+
+  private void verifyDeferredFailureAfterReconnect()
+  {
     mController.onNavigationStartFailed();
-    assertTrue(mController.isPlanning());
+    assertTrue(mController.isBuilding());
     verify(mToast, never()).show();
 
     startCarSession();
@@ -212,6 +236,7 @@ public class NavigationStartFailureTest
     final PlaceScreen place = (PlaceScreen) mRestoredScreens.getTop();
     final LifecycleOwner owner = mock(LifecycleOwner.class);
     place.onCreate(owner);
+    assertTrue("Reconnecting must keep the existing preview build", mController.isBuilding());
     verify(mToast, never()).show();
     assertTrue(place.isAutoStart());
     place.onResume(owner);
@@ -223,6 +248,7 @@ public class NavigationStartFailureTest
   @Test
   public void closedSelectionKeepsThePlannedRouteScreenUntilCancellation()
   {
+    startNavigation("Finish");
     mController.onNavigationStartFailed();
     final CarAppSessionBase session = startCarSession();
     final Screen place = mRestoredScreens.getTop();

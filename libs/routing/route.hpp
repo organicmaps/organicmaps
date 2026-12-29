@@ -433,6 +433,7 @@ class Route : public RouteBase
 {
 public:
   using SubrouteAttrs = RouteBase::SubrouteAttrs;
+  static double constexpr kOnEndToleranceM = 10.0;
 
   Route() = default;
 

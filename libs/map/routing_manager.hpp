@@ -328,6 +328,10 @@ public:
   /// Exchanges endpoint slots in place, keeping intermediate points and all mark metadata unchanged. A lone
   /// endpoint moves to the other slot. Returns false if neither endpoint exists.
   bool SwapRoutePointEndpoints();
+  /// Requires a current position and a plan with a fixed start and finish. Replace a restored My Position
+  /// or a nearby start in place. Otherwise keep the start as a stop. A previous My Position stop or finish
+  /// stays fixed at its preview coordinates. Return false without changes if the extra leg exceeds capacity.
+  bool PrependMyPosition();
   /// Reverses the complete route, including intermediate points. Returns false without changing points if either
   /// endpoint is missing.
   bool ReverseRoutePoints();

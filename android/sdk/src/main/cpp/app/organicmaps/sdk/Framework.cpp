@@ -1592,9 +1592,14 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeMoveRoutePoint(JNIEnv * 
   frm()->GetRoutingManager().MoveRoutePoint(currentIndex, targetIndex);
 }
 
-JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSwapRoutePointEndpoints(JNIEnv * env, jclass)
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeHasMyPosition(JNIEnv *, jclass)
 {
-  return frm()->GetRoutingManager().SwapRoutePointEndpoints();
+  return frm()->GetCurrentPosition().has_value();
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativePrependMyPosition(JNIEnv *, jclass)
+{
+  return frm()->GetRoutingManager().PrependMyPosition();
 }
 
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeReverseRoutePoints(JNIEnv * env, jclass)
