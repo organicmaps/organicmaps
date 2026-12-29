@@ -60,6 +60,10 @@
   }
 
   @objc private func didTap() {
-    MapViewController.shared()?.showTrackRecordingPlacePage()
+    if UIDevice.current.userInterfaceIdiom == .phone {
+      DirtRoamMap.showRecordingCard()
+    } else {
+      MapViewController.shared()?.showTrackRecordingPlacePage()
+    }
   }
 }

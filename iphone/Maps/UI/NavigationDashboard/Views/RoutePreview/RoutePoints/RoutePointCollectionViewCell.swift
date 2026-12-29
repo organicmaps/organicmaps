@@ -52,6 +52,7 @@ final class RoutePointCollectionViewCell: UICollectionViewCell {
 
   private var titleBeforeActionsConstraint: NSLayoutConstraint!
   private var didTapClose: (() -> Void)?
+  private var driving = false
   private var topConnector: ConnectorStyle = .none
   private var bottomConnector: ConnectorStyle = .none
 
@@ -63,7 +64,11 @@ final class RoutePointCollectionViewCell: UICollectionViewCell {
 
   override var isHighlighted: Bool {
     didSet {
-      contentBackgroundView.backgroundColor = isHighlighted ? .routePointHighlightedBackground : .pressBackground
+      if driving {
+        contentBackgroundView.backgroundColor = isHighlighted ? TrailStyle.orange.withAlphaComponent(0.16) : RouteStyle.panel
+      } else {
+        contentBackgroundView.backgroundColor = isHighlighted ? .routePointHighlightedBackground : .pressBackground
+      }
     }
   }
 
@@ -170,6 +175,16 @@ final class RoutePointCollectionViewCell: UICollectionViewCell {
   }
 
   func configure(with viewModel: CellType, topConnector: ConnectorStyle, bottomConnector: ConnectorStyle) {
+    if driving {
+      driving = false
+      titleLabel.attributedText = nil
+      titleLabel.accessibilityLabel = nil
+      logoImageView.contentMode = .scaleAspectFill
+      contentBackgroundView.backgroundColor = .pressBackground
+      contentBackgroundView.layer.setCornerRadius(.buttonDefaultBig)
+      accessibilityTraits = []
+      closeButton.accessibilityLabel = L("placepage_remove_stop")
+    }
     self.topConnector = topConnector
     self.bottomConnector = bottomConnector
     setNeedsLayout()
@@ -199,6 +214,65 @@ final class RoutePointCollectionViewCell: UICollectionViewCell {
       contentBackgroundView.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
       separatorView.isHidden = true
     }
+  }
+
+  func applyDrivingStyle(points: NavigationDashboard.RoutePoints, index: Int) {
+    driving = true
+    contentBackgroundView.backgroundColor = RouteStyle.panel
+    contentBackgroundView.layer.cornerRadius = 16
+    contentBackgroundView.layer.cornerCurve = .continuous
+    titleLabel.styleName = TrailStyle.native
+    logoImageView.styleName = TrailStyle.native
+    logoImageView.contentMode = .center
+    let symbol = UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)
+    let editable = points.planningMode == .default
+    if index == points.count {
+      titleLabel.textColor = TrailStyle.accent
+      logoImageView.image = UIImage(systemName: "plus.circle.fill", withConfiguration: symbol)
+      logoImageView.tintColor = TrailStyle.orange
+      isAccessibilityElement = true
+      accessibilityTraits = .button
+      accessibilityLabel = titleLabel.text
+      return
+    }
+    let role: String
+    let icon: String
+    if index == 0 {
+      role = NSLocalizedString("dirtroam_route_origin", value: "Origen", comment: "")
+      icon = "location.fill"
+    } else if index == points.count - 1 {
+      role = L("choose_destination")
+      icon = "flag.fill"
+    } else if points.track != nil {
+      role = L("dirtroam_track")
+      icon = "map.fill"
+    } else {
+      role = NSLocalizedString("dirtroam_route_stop", value: "Parada", comment: "") + " " + String(index)
+      icon = "mappin"
+    }
+    logoImageView.image = UIImage(systemName: icon, withConfiguration: symbol)
+    logoImageView.tintColor = index == points.count - 1 ? TrailStyle.orange : TrailStyle.ink
+    let name: String
+    if editable && points[index] == nil {
+      name = NSLocalizedString("dirtroam_choose_location", value: "Elegir ubicación", comment: "")
+    } else if index == 0 && (!editable || points[index]?.isMyPosition == true) {
+      name = NSLocalizedString("dirtroam_my_location", value: "Mi ubicación", comment: "")
+    } else {
+      name = points.title(for: index)
+    }
+    let label = NSMutableAttributedString(string: role + "\n", attributes: [
+      .font: UIFont.preferredFont(forTextStyle: .caption2),
+      .foregroundColor: RouteStyle.muted
+    ])
+    label.append(NSAttributedString(string: name, attributes: [
+      .font: Constants.fontStyle.font.dynamic,
+      .foregroundColor: TrailStyle.ink
+    ]))
+    titleLabel.attributedText = label
+    titleLabel.accessibilityLabel = role + ", " + name
+    accessibilityLabel = titleLabel.accessibilityLabel
+    accessibilityTraits = editable ? .button : .staticText
+    closeButton.accessibilityLabel = L("placepage_remove_stop") + ", " + name
   }
 
   private func appendConnector(to path: UIBezierPath, style: ConnectorStyle, x: CGFloat,

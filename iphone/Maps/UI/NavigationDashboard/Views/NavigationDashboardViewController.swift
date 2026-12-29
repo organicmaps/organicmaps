@@ -36,6 +36,11 @@ final class NavigationDashboardViewController: UIViewController {
   private let grabberView = UIView()
   private let closeButton = CircleImageButton()
   private var transportOptionsView = TransportOptionsView()
+  private let drivingHeader = UIStackView()
+  private let drivingTitle = UILabel()
+  private let drivingOptions = UIButton(type: .system)
+  private var closeButtonTop: NSLayoutConstraint!
+  private var driving = false
   private let estimatesStackView = UIStackView()
   private let routeControlsStackView = UIStackView()
   private let routeStatusStackView = UIStackView()
@@ -165,6 +170,7 @@ final class NavigationDashboardViewController: UIViewController {
     setupSettingsButton()
     setupBottomMenuActions()
     setupTransportOptionsView()
+    setupDrivingHeader()
     setupRoutePointsView()
     setupGestureRecognizers()
     impactGenerator.prepare()
@@ -285,6 +291,102 @@ final class NavigationDashboardViewController: UIViewController {
     transportOptionsView.onPanGesture = { [weak self] gesture in
       self?.handlePan(gesture)
     }
+  }
+
+  private func setupDrivingHeader() {
+    drivingHeader.isHidden = true
+    drivingHeader.alignment = .center
+    drivingHeader.spacing = 8
+    drivingHeader.translatesAutoresizingMaskIntoConstraints = false
+    drivingTitle.styleName = TrailStyle.native
+    drivingTitle.font = UIFontMetrics(forTextStyle: .headline)
+      .scaledFont(for: .systemFont(ofSize: 19, weight: .bold), maximumPointSize: 24)
+    drivingTitle.textColor = TrailStyle.ink
+    drivingTitle.accessibilityTraits = .header
+    drivingTitle.adjustsFontSizeToFitWidth = true
+    drivingTitle.minimumScaleFactor = 0.75
+    drivingTitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    drivingHeader.addArrangedSubview(drivingTitle)
+
+    var config = UIButton.Configuration.plain()
+    config.title = NSLocalizedString("dirtroam_route_options", value: "Opciones", comment: "")
+    config.image = UIImage(systemName: "chevron.down")
+    config.preferredSymbolConfigurationForImage = .init(pointSize: 11, weight: .semibold)
+    config.imagePlacement = .trailing
+    config.imagePadding = 5
+    config.baseForegroundColor = TrailStyle.accent
+    config.contentInsets = .init(top: 0, leading: 4, bottom: 0, trailing: 4)
+    drivingOptions.styleName = TrailStyle.native
+    drivingOptions.configuration = config
+    drivingOptions.showsMenuAsPrimaryAction = true
+    drivingOptions.heightAnchor.constraint(equalToConstant: 44).isActive = true
+    drivingOptions.setContentHuggingPriority(.required, for: .horizontal)
+    drivingHeader.addArrangedSubview(drivingOptions)
+    closeButton.accessibilityLabel = L("close")
+  }
+
+  private func configureDrivingCard(_ model: NavigationDashboard.ViewModel) {
+    let enabled = UIDevice.current.userInterfaceIdiom == .phone && model.routerType == .vehicle &&
+      !CarPlayService.shared.isCarplayActivated
+    if driving != enabled {
+      driving = enabled
+      drivingHeader.isHidden = !enabled
+      transportOptionsView.isHidden = enabled
+      closeButtonTop.constant = enabled ? 8 : Constants.closeButtonInsets.top
+      bottomActionsMenu.setDrivingStyle(enabled)
+      if enabled {
+        routeControlsStackView.removeFromSuperview()
+        availableAreaView.styleName = TrailStyle.native
+        availableAreaView.backgroundColor = TrailStyle.surface
+        availableAreaView.layer.cornerRadius = 26
+        availableAreaView.layer.cornerCurve = .continuous
+        availableAreaView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+      } else {
+        estimatesStackView.addArrangedSubview(routeControlsStackView)
+        availableAreaView.setStyleAndApply(.modalSheetBackground)
+        estimatesStackView.isHidden = false
+        routeStatusStackView.isHidden = false
+      }
+    }
+    guard enabled else { return }
+    let track = model.planningMode == .navigateTrack
+    drivingTitle.text = track ? L("dirtroam_forward") :
+      NSLocalizedString("dirtroam_vehicle_route", value: "Ruta en coche", comment: "")
+    var items = [UIAction]()
+    if model.canReverseRoutePoints {
+      items.append(UIAction(title: L("reverse_route"), image: UIImage(systemName: "arrow.up.arrow.down")) {
+        [weak self] _ in self?.didTapReverseRoutePointsButton()
+      })
+    }
+    if !track {
+      let save = NSLocalizedString("dirtroam_save_route", value: "Guardar en Mis rutas", comment: "")
+      items.append(UIAction(title: save, image: UIImage(systemName: "square.and.arrow.down"),
+                            attributes: model.isSaveRouteAsTrackEnabled ? [] : .disabled) {
+        [weak self] _ in self?.didTapSaveRouteAsTrackButton()
+      })
+      let search = NSLocalizedString("dirtroam_route_search", value: "Buscar un lugar", comment: "")
+      items.append(UIAction(title: search, image: UIImage(systemName: "magnifyingglass")) {
+        [weak self] _ in self?.didTapSearchButton()
+      })
+      let points = NSLocalizedString("dirtroam_saved_places", value: "Lugares guardados", comment: "")
+      items.append(UIAction(title: points, image: UIImage(systemName: "bookmark")) {
+        [weak self] _ in self?.didTapBookmarksButton()
+      })
+      let settings = NSLocalizedString("dirtroam_driving_settings", value: "Preferencias de ruta", comment: "")
+      items.append(UIAction(title: settings, image: UIImage(systemName: "slider.horizontal.3")) {
+        [weak self] _ in self?.didTapSettingsButton()
+      })
+    }
+    drivingOptions.isHidden = items.isEmpty
+    drivingOptions.menu = UIMenu(children: items)
+
+    // Unbuilt routes have no ETA. Let the point list start immediately below the header.
+    switch model.estimatesState {
+    case .estimates(let text): estimatesStackView.isHidden = text.length == 0 || !model.routePoints.hasStartAndFinish
+    case .error: estimatesStackView.isHidden = false
+    case .none, .loading: estimatesStackView.isHidden = true
+    }
+    routeStatusStackView.isHidden = estimatesStackView.isHidden && elevationProfileContainerView.isHidden
   }
 
   private func setupBottomMenuActions() {
@@ -420,6 +522,7 @@ final class NavigationDashboardViewController: UIViewController {
     availableAreaView.addSubview(grabberView)
     availableAreaView.addSubview(closeButton)
     availableAreaView.addSubview(transportOptionsView)
+    availableAreaView.addSubview(drivingHeader)
 
     estimatesStackView.addArrangedSubview(estimatesView)
     routeControlsStackView.addArrangedSubview(reverseRoutePointsButton)
@@ -451,14 +554,20 @@ final class NavigationDashboardViewController: UIViewController {
     settingsButton.setContentHuggingPriority(.defaultHigh, for: .horizontal)
     transportOptionsView.setContentCompressionResistancePriority(.defaultHigh, for: .vertical)
 
+    closeButtonTop = closeButton.topAnchor.constraint(equalTo: transportOptionsView.topAnchor,
+                                                       constant: Constants.closeButtonInsets.top)
     NSLayoutConstraint.activate([
+      drivingHeader.leadingAnchor.constraint(equalTo: transportOptionsView.leadingAnchor),
+      drivingHeader.trailingAnchor.constraint(equalTo: closeButton.leadingAnchor, constant: -8),
+      drivingHeader.topAnchor.constraint(equalTo: transportOptionsView.topAnchor),
+      drivingHeader.bottomAnchor.constraint(equalTo: transportOptionsView.bottomAnchor),
       grabberView.centerXAnchor.constraint(equalTo: availableAreaView.centerXAnchor),
       grabberView.widthAnchor.constraint(equalToConstant: Constants.grabberWidth),
       grabberView.topAnchor.constraint(equalTo: availableAreaView.topAnchor, constant: Constants.grabberTopInset),
       grabberView.heightAnchor.constraint(equalToConstant: Constants.grabberHeight),
 
       closeButton.trailingAnchor.constraint(equalTo: availableAreaView.safeAreaLayoutGuide.trailingAnchor, constant: Constants.closeButtonInsets.right),
-      closeButton.topAnchor.constraint(equalTo: transportOptionsView.topAnchor, constant: Constants.closeButtonInsets.top),
+      closeButtonTop,
       closeButton.widthAnchor.constraint(equalToConstant: Constants.closeButtonSize.width),
       closeButton.heightAnchor.constraint(equalToConstant: Constants.closeButtonSize.height),
 
@@ -481,7 +590,7 @@ final class NavigationDashboardViewController: UIViewController {
       contentStackView.widthAnchor.constraint(equalTo: contentScrollView.frameLayoutGuide.widthAnchor),
 
       settingsButton.heightAnchor.constraint(equalToConstant: Constants.settingsButtonSize),
-      settingsButton.widthAnchor.constraint(equalTo: settingsButton.heightAnchor),
+      settingsButton.widthAnchor.constraint(equalTo: settingsButton.heightAnchor).withPriority(UILayoutPriority(999)),
       reverseRoutePointsButton.heightAnchor.constraint(equalToConstant: Constants.reverseRouteButtonSize),
       reverseRoutePointsButton.widthAnchor.constraint(equalTo: reverseRoutePointsButton.heightAnchor),
 
@@ -508,7 +617,8 @@ final class NavigationDashboardViewController: UIViewController {
     let regularHeight = contentTop + contentStackView.bounds.height
       + bottomActionsMenu.frame.height
 
-    let compactBaseHeight = contentTop + routePointsView.origin.y
+    let visiblePoints = driving ? min(routePointsView.contentHeight, 2 * RoutePointCollectionViewCell.height()) : 0
+    let compactBaseHeight = contentTop + routePointsView.origin.y + visiblePoints
       + bottomActionsMenu.frame.height
 
     let estimatesBottom = contentTop + estimatesStackView.convert(CGPoint(x: .zero, y: estimatesStackView.bounds.maxY),
@@ -516,7 +626,8 @@ final class NavigationDashboardViewController: UIViewController {
     let estimatesHeight = estimatesBottom + bottomActionsMenu.frame.height
 
     let containerHeight = view.bounds.height
-    let shouldShowEstimatesStep = !elevationProfileContainerView.isHidden && estimatesHeight < compactBaseHeight
+    let shouldShowEstimatesStep = !estimatesStackView.isHidden &&
+      !elevationProfileContainerView.isHidden && estimatesHeight < compactBaseHeight
 
     let hasContentSizeChanges =
       presentationStepStrategy.regularHeight != regularHeight ||
@@ -527,7 +638,7 @@ final class NavigationDashboardViewController: UIViewController {
     presentationStepStrategy.regularHeight = regularHeight
     presentationStepStrategy.compactBaseHeight = compactBaseHeight
     presentationStepStrategy.estimatesHeight = estimatesHeight
-    presentationStepStrategy.compactDiscoverabilityOffset = Constants.routePointsDiscoverabilityPadding
+    presentationStepStrategy.compactDiscoverabilityOffset = driving ? 0 : Constants.routePointsDiscoverabilityPadding
     presentationStepStrategy.shouldShowEstimatesStep = shouldShowEstimatesStep
 
     let compactOrigin = presentationStepStrategy.frame(.compact, for: availableAreaView, in: self).minY
@@ -632,7 +743,6 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
       navigationControlView.isVisible = false
 
     case .prepare, .ready, .planning:
-      routePointsView.setRoutePoints(viewModel.routePoints)
       transportOptionsView.set(transportOptions: viewModel.transportOptions,
                                selectedRouterType: viewModel.routerType,
                                isFollowTrackPlanning: isFollowTrackPlanning)
@@ -654,11 +764,15 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
       fatalError("Unknown dashboard state: \(viewModel.dashboardState)")
     }
 
+    if [.prepare, .planning, .ready, .error].contains(viewModel.dashboardState) {
+      configureDrivingCard(viewModel)
+      routePointsView.setRoutePoints(viewModel.routePoints, driving: driving)
+    }
     navigationInfoView.state = viewModel.navigationInfo.state
     navigationInfoView.availableArea = viewModel.navigationInfo.availableArea
 
     bottomActionsMenu.setHidden(viewModel.isBottomActionsMenuHidden)
-    startRouteButton.setState(viewModel.startButtonState)
+    startRouteButton.setState(viewModel.startButtonState, driving: driving)
     reverseRoutePointsButton.isEnabled = viewModel.canReverseRoutePoints
     reverseRoutePointsButton.accessibilityValue = viewModel.routePoints.track?.destination
 

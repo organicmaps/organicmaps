@@ -27,7 +27,7 @@
     std::string const oauthToken = osm_auth_ios::AuthorizationGetCredentials();
     switch (osm::Editor::Instance().UploadChanges(
         oauthToken,
-        {{"created_by", std::string("Organic Maps " OMIM_OS_NAME " ") + AppInfo.sharedInfo.bundleVersion.UTF8String},
+        {{"created_by", std::string("DirtRoam " OMIM_OS_NAME " ") + AppInfo.sharedInfo.bundleVersion.UTF8String},
          {"bundle_id", NSBundle.mainBundle.bundleIdentifier.UTF8String}},
         lambda))
     {

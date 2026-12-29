@@ -2,6 +2,7 @@
 final class ThemeManager: NSObject {
   private static let instance = ThemeManager()
   private var isNightMode = false
+  private var carPlayTrackTerrainActive = false
 
   override private init() {
     super.init()
@@ -22,8 +23,12 @@ final class ThemeManager: NSObject {
 
     updateSystemUserInterfaceStyle(effectivePreference)
 
+    // The road style suppresses both hillshade and contours. Keep the user's terrain-capable
+    // Default/Outdoors family across track handoffs, without changing the vehicle routing profile.
+    let hasTrack = MWMRouter.hasTrackNavigationSession()
+    let useTrackTerrain = hasTrack && CarPlayService.shared.isCarplayActivated && MWMRouter.renderType() == .vehicle
     let actualTheme: MWMTheme = { theme in
-      let isVehicleRouting = MWMRouter.isRoutingActive() && (MWMRouter.renderType() == .vehicle)
+      let isVehicleRouting = !hasTrack && MWMRouter.isRoutingActive() && MWMRouter.renderType() == .vehicle
       switch theme {
       case .day: fallthrough
       case .vehicleDay: return isVehicleRouting ? .vehicleDay : .day
@@ -41,6 +46,10 @@ final class ThemeManager: NSObject {
     let newNightMode = actualTheme == .night || actualTheme == .vehicleNight
 
     FrameworkHelper.setTheme(actualTheme)
+    if useTrackTerrain != carPlayTrackTerrainActive {
+      carPlayTrackTerrainActive = useTrackTerrain
+      MapOverlayManager.setCarPlayTrackTerrainActive(useTrackTerrain)
+    }
 
     if !StyleManager.shared.hasTheme() {
       isNightMode = newNightMode

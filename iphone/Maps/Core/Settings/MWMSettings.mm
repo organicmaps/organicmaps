@@ -31,7 +31,7 @@ NSString * const kUDDidShowICloudSynchronizationEnablingAlert = @"kUDDidShowIClo
 
 + (BOOL)autoDownloadEnabled
 {
-  bool autoDownloadEnabled = true;
+  bool autoDownloadEnabled = false;
   UNUSED_VALUE(settings::Get(kAutoDownloadEnabledKey, autoDownloadEnabled));
   return autoDownloadEnabled;
 }

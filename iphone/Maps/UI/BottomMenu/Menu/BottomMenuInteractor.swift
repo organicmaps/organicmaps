@@ -104,6 +104,16 @@ extension BottomMenuInteractor: BottomMenuInteractorProtocol {
 
   func toggleTrackRecording() {
     close()
+    if UIDevice.current.userInterfaceIdiom == .phone {
+      // The map can present the recorder only after the menu sheet is gone.
+      let open = { DispatchQueue.main.async { DirtRoamMap.showRecordingCard() } }
+      if viewController?.transitionCoordinator?.animate(alongsideTransition: nil, completion: { context in
+        if !context.isCancelled { open() }
+      }) != true {
+        open()
+      }
+      return
+    }
     let mapViewController = MapViewController.shared()!
     switch trackRecorder.recordingState {
     case .active:

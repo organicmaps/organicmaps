@@ -1,39 +1,14 @@
-import OSLog
+import UIKit
 
 final class AboutController: MWMViewController {
-  fileprivate struct AboutInfoTableViewCellModel {
-    let title: String
-    let image: UIImage?
-    let didTapHandler: (() -> Void)?
+  private enum Palette {
+    static let pine = UIColor(red: 16 / 255, green: 46 / 255, blue: 41 / 255, alpha: 1)
+    static let limestone = UIColor(red: 245 / 255, green: 243 / 255, blue: 233 / 255, alpha: 1)
+    static let orange = UIColor(red: 1, green: 119 / 255, blue: 45 / 255, alpha: 1)
+    static let background = UIColor { $0.userInterfaceStyle == .dark ? pine : limestone }
+    static let foreground = UIColor { $0.userInterfaceStyle == .dark ? limestone : pine }
   }
 
-  fileprivate struct SocialMediaCollectionViewCellModel {
-    let image: UIImage
-    let didTapHandler: (() -> Void)?
-  }
-
-  private enum Constants {
-    static let infoTableViewCellHeight: CGFloat = 40
-    static let socialMediaCollectionViewCellMaxWidth: CGFloat = 50
-    static let socialMediaCollectionViewSpacing: CGFloat = 25
-    static let socialMediaCollectionNumberOfItemsInRowCompact: CGFloat = 5
-    static let socialMediaCollectionNumberOfItemsInRowRegular: CGFloat = 10
-  }
-
-  private let scrollView = UIScrollView()
-  private let stackView = UIStackView()
-  private let logoImageView = UIImageView()
-  private let headerTitleLabel = UILabel()
-  private let additionalInfoStackView = UIStackView()
-  private var donationView: DonationView?
-  private let osmView = OSMView()
-  private let infoTableView = UITableView(frame: .zero, style: .plain)
-  private let socialMediaHeaderLabel = UILabel()
-  private let socialMediaCollectionView = UICollectionView(frame: .zero, collectionViewLayout: UICollectionViewFlowLayout())
-  private lazy var socialMediaCollectionViewHeighConstraint = socialMediaCollectionView.heightAnchor.constraint(equalToConstant: .zero)
-  private let termsOfUseAndPrivacyPolicyView = ButtonsStackView()
-  private var infoTableViewData = [AboutInfoTableViewCellModel]()
-  private var socialMediaCollectionViewData = [SocialMediaCollectionViewCellModel]()
   private var onDidAppearCompletionHandler: (() -> Void)?
 
   init(onDidAppearCompletionHandler: (() -> Void)? = nil) {
@@ -46,401 +21,162 @@ final class AboutController: MWMViewController {
     fatalError("init(coder:) has not been implemented")
   }
 
-  // MARK: - Lifecycle
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    onDidAppearCompletionHandler?()
+    onDidAppearCompletionHandler = nil
+  }
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    setupViews()
-    arrangeViews()
-    layoutViews()
-  }
+    title = L("help")
+    view.backgroundColor = Palette.background
 
-  override func viewWillAppear(_ animated: Bool) {
-    super.viewWillAppear(animated)
-    updateCollection()
-  }
+    let scroll = UIScrollView()
+    scroll.translatesAutoresizingMaskIntoConstraints = false
+    scroll.delaysContentTouches = false
+    view.addSubview(scroll)
 
-  override func viewDidAppear(_ animated: Bool) {
-    super.viewDidAppear(animated)
-    if let completionHandler = onDidAppearCompletionHandler {
-      completionHandler()
-      onDidAppearCompletionHandler = nil
-    }
-  }
-
-  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-    super.traitCollectionDidChange(previousTraitCollection)
-    updateCollection()
-  }
-}
-
-// MARK: - Private
-
-private extension AboutController {
-  func setupViews() {
-    func setupTitle() {
-      let titleView = UILabel()
-      titleView.text = Self.formattedAppVersion()
-      titleView.setFontStyle(.semibold17, color: .whitePrimary)
-      titleView.isUserInteractionEnabled = true
-      titleView.configureSingleLineAutoScaling()
-      let titleDidTapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(appVersionButtonTapped))
-      titleView.addGestureRecognizer(titleDidTapGestureRecognizer)
-      navigationItem.titleView = titleView
-    }
-
-    func setupScrollAndStack() {
-      scrollView.delaysContentTouches = false
-      scrollView.contentInset = UIEdgeInsets(top: 20, left: 0, bottom: 20, right: 0)
-
-      stackView.axis = .vertical
-      stackView.distribution = .fill
-      stackView.alignment = .center
-      stackView.spacing = 15
-    }
-
-    func setupLogo() {
-      logoImageView.contentMode = .scaleAspectFit
-      logoImageView.image = UIImage(named: "logo")
-    }
-
-    func setupHeaderTitle() {
-      headerTitleLabel.setFontStyle(.semibold18, color: .blackPrimary)
-      headerTitleLabel.text = L("about_headline")
-      headerTitleLabel.textAlignment = .center
-      headerTitleLabel.configureSingleLineAutoScaling()
-    }
-
-    func setupAdditionalInfo() {
-      additionalInfoStackView.axis = .vertical
-      additionalInfoStackView.spacing = 15
-
-      [AboutInfo.noTracking, .noWifi, .community].forEach { additionalInfoStackView.addArrangedSubview(InfoView(image: nil, title: $0.title)) }
-    }
-
-    func setupDonation() {
-      guard let donationUrl = Settings.donateUrl() else { return }
-      donationView = DonationView(onTap: { [weak self] in
-        if let self, openUrl(donationUrl, externally: true) {
-          Settings.didShowDonationPage()
-        }
-      })
-    }
-
-    func setupOSM() {
-      osmView.setMapDate(Self.formattedMapsDataVersion())
-      osmView.didTapHandler = { [weak self] in
-        self?.openUrl(AppConstants.openStreetMapURL)
-      }
-    }
-
-    func setupInfoTable() {
-      infoTableView.setStyle(.clearBackground)
-      infoTableView.delegate = self
-      infoTableView.dataSource = self
-      infoTableView.separatorStyle = .none
-      infoTableView.isScrollEnabled = false
-      infoTableView.showsVerticalScrollIndicator = false
-      infoTableView.contentInset = .zero
-      infoTableView.register(cell: InfoTableViewCell.self)
-    }
-
-    func setupSocialMediaCollection() {
-      socialMediaHeaderLabel.setFontStyle(.regular16, color: .blackPrimary)
-      socialMediaHeaderLabel.text = L("follow_us")
-      socialMediaHeaderLabel.configureSingleLineAutoScaling()
-
-      socialMediaCollectionView.backgroundColor = .clear
-      socialMediaCollectionView.isScrollEnabled = false
-      socialMediaCollectionView.dataSource = self
-      socialMediaCollectionView.delegate = self
-      socialMediaCollectionView.register(cell: SocialMediaCollectionViewCell.self)
-    }
-
-    func setupTermsAndPrivacy() {
-      termsOfUseAndPrivacyPolicyView.addButton(title: L("privacy_policy"), didTapHandler: { [weak self] in
-        self?.openUrl(L("translated_om_site_url") + "privacy/")
-      })
-      termsOfUseAndPrivacyPolicyView.addButton(title: L("terms_of_use"), didTapHandler: { [weak self] in
-        self?.openUrl(L("translated_om_site_url") + "terms/")
-      })
-      termsOfUseAndPrivacyPolicyView.addButton(title: L("copyright"), didTapHandler: { [weak self] in
-        self?.showCopyright()
-      })
-    }
-
-    view.setStyle(.pressBackground)
-
-    setupTitle()
-    setupScrollAndStack()
-    setupLogo()
-    setupHeaderTitle()
-    setupAdditionalInfo()
-    setupDonation()
-    setupOSM()
-    setupInfoTable()
-    setupSocialMediaCollection()
-    setupTermsAndPrivacy()
-
-    infoTableViewData = buildInfoTableViewData()
-    socialMediaCollectionViewData = buildSocialMediaCollectionViewData()
-  }
-
-  func arrangeViews() {
-    view.addSubview(scrollView)
-    scrollView.addSubview(stackView)
-    stackView.addArrangedSubview(logoImageView)
-    stackView.addArrangedSubview(headerTitleLabel)
-    stackView.addArrangedSubviewWithSeparator(additionalInfoStackView)
-    if let donationView {
-      stackView.addArrangedSubviewWithSeparator(donationView)
-    }
-    stackView.addArrangedSubviewWithSeparator(osmView)
-    stackView.addArrangedSubviewWithSeparator(infoTableView)
-    stackView.addArrangedSubviewWithSeparator(socialMediaHeaderLabel)
-    stackView.addArrangedSubview(socialMediaCollectionView)
-    stackView.addArrangedSubviewWithSeparator(termsOfUseAndPrivacyPolicyView)
-  }
-
-  func layoutViews() {
-    scrollView.translatesAutoresizingMaskIntoConstraints = false
-    stackView.translatesAutoresizingMaskIntoConstraints = false
-    logoImageView.translatesAutoresizingMaskIntoConstraints = false
-    additionalInfoStackView.translatesAutoresizingMaskIntoConstraints = false
-    infoTableView.translatesAutoresizingMaskIntoConstraints = false
-    socialMediaCollectionView.translatesAutoresizingMaskIntoConstraints = false
-    termsOfUseAndPrivacyPolicyView.translatesAutoresizingMaskIntoConstraints = false
-
+    let stack = UIStackView()
+    stack.translatesAutoresizingMaskIntoConstraints = false
+    stack.axis = .vertical
+    stack.spacing = 16
+    scroll.addSubview(stack)
+    let content = scroll.contentLayoutGuide
+    let frame = scroll.frameLayoutGuide
+    let width = stack.widthAnchor.constraint(equalTo: frame.widthAnchor, constant: -40)
+    width.priority = UILayoutPriority(999)
     NSLayoutConstraint.activate([
-      scrollView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-      scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-      scrollView.topAnchor.constraint(equalTo: view.topAnchor),
-      scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-      scrollView.contentLayoutGuide.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
-
-      stackView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor, constant: 20),
-      stackView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor, constant: -20),
-      stackView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
-      stackView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-
-      logoImageView.heightAnchor.constraint(equalToConstant: 64),
-      logoImageView.widthAnchor.constraint(equalTo: logoImageView.heightAnchor),
-
-      additionalInfoStackView.widthAnchor.constraint(equalTo: stackView.widthAnchor),
-
-      osmView.widthAnchor.constraint(equalTo: stackView.widthAnchor),
-
-      infoTableView.widthAnchor.constraint(equalTo: stackView.widthAnchor),
-      infoTableView.heightAnchor.constraint(equalToConstant: Constants.infoTableViewCellHeight * CGFloat(infoTableViewData.count)),
-
-      socialMediaHeaderLabel.leadingAnchor.constraint(equalTo: socialMediaCollectionView.leadingAnchor),
-
-      socialMediaCollectionView.widthAnchor.constraint(equalTo: stackView.widthAnchor),
-      socialMediaCollectionView.contentLayoutGuide.widthAnchor.constraint(equalTo: stackView.widthAnchor),
-      socialMediaCollectionViewHeighConstraint,
-
-      termsOfUseAndPrivacyPolicyView.widthAnchor.constraint(equalTo: stackView.widthAnchor),
+      scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+      scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+      scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+      content.widthAnchor.constraint(equalTo: frame.widthAnchor),
+      stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
+      stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -28),
+      stack.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+      stack.widthAnchor.constraint(lessThanOrEqualToConstant: 520),
+      width,
     ])
-    donationView?.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = donationView != nil
-  }
 
-  func updateCollection() {
-    socialMediaCollectionView.collectionViewLayout.invalidateLayout()
-    // The actual collectionView layout update may not occur during the current layout update cycle.
-    // So constraints update should be performed on the next layout update cycle.
-    DispatchQueue.main.async {
-      self.socialMediaCollectionViewHeighConstraint.constant = self.socialMediaCollectionView.collectionViewLayout.collectionViewContentSize.height
+    let logo = UIImageView(image: UIImage(named: "imgLogo"))
+    logo.contentMode = .scaleAspectFill
+    logo.clipsToBounds = true
+    logo.layer.cornerRadius = 20
+    logo.layer.cornerCurve = .continuous
+    logo.heightAnchor.constraint(equalToConstant: 84).isActive = true
+    logo.widthAnchor.constraint(equalTo: logo.heightAnchor).isActive = true
+
+    let name = label("DirtRoam", style: .largeTitle)
+    name.font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: .systemFont(ofSize: 36, weight: .bold))
+    name.accessibilityTraits = .header
+    let header = UIStackView(arrangedSubviews: [logo, name, label(L("dirtroam_about_headline"), style: .headline)])
+    header.axis = .vertical
+    header.alignment = .center
+    header.spacing = 4
+    header.setCustomSpacing(12, after: logo)
+    stack.addArrangedSubview(header)
+    stack.setCustomSpacing(28, after: header)
+
+    stack.addArrangedSubview(tip("point.topleft.down.curvedto.point.bottomright.up", L("dirtroam_about_tracks")))
+    stack.addArrangedSubview(tip("map", L("dirtroam_about_terrain")))
+    stack.addArrangedSubview(tip("car.fill", L("dirtroam_about_carplay")))
+    let maps = button(L("dirtroam_offline_maps"), symbol: "arrow.down.circle.fill", prominent: true) { [weak self] in
+      let controller = UIStoryboard.instance(.main).instantiateViewController(ofType: DownloadMapsViewController.self)
+      controller.mode = .downloaded
+      self?.navigationController?.pushViewController(controller, animated: true)
     }
+    stack.addArrangedSubview(maps)
+    stack.setCustomSpacing(24, after: maps)
+
+    let divider = UIView()
+    divider.backgroundColor = .separator
+    divider.heightAnchor.constraint(equalToConstant: 1).isActive = true
+    stack.addArrangedSubview(divider)
+    stack.addArrangedSubview(label(L("dirtroam_about_attribution"), style: .headline))
+    stack.addArrangedSubview(label(mapCredit(), style: .footnote))
+
+    let links = UIStackView()
+    links.axis = .vertical
+    links.addArrangedSubview(button("© OpenStreetMap", symbol: "arrow.up.right") { [weak self] in
+      self?.openUrl("https://www.openstreetmap.org/copyright")
+    })
+    links.addArrangedSubview(button("Organic Maps · " + L("privacy_policy"), symbol: "arrow.up.right") { [weak self] in
+      self?.openUrl(L("translated_om_site_url") + "privacy/")
+    })
+    links.addArrangedSubview(button("Organic Maps · " + L("terms_of_use"), symbol: "arrow.up.right") { [weak self] in
+      self?.openUrl(L("translated_om_site_url") + "terms/")
+    })
+    links.addArrangedSubview(button("Organic Maps · " + L("copyright"), symbol: "doc.text") { [weak self] in
+      self?.showCopyright()
+    })
+    stack.addArrangedSubview(links)
+
+    let app = AppInfo.shared()
+    let version = String(format: L("version"), "\u{2066}\(app.bundleVersion)-\(app.buildNumber)\u{2069}")
+    stack.addArrangedSubview(button(version, symbol: "doc.on.doc") {
+      UIPasteboard.general.string = version
+      Toast.show(withText: String(format: L("copied_to_clipboard"), version), alignment: .bottom, pinToSafeArea: false)
+    })
   }
 
-  func buildInfoTableViewData() -> [AboutInfoTableViewCellModel] {
-    let infoContent: [AboutInfo] = [.faq, .reportMapDataProblem, .reportABug, .news, .volunteer, .rateTheApp]
-    return infoContent.map { [weak self] aboutInfo in
-      AboutInfoTableViewCellModel(title: aboutInfo.title, image: aboutInfo.image, didTapHandler: {
-        switch aboutInfo {
-        case .faq:
-          self?.navigationController?.pushViewController(FaqController(), animated: true)
-        case .reportABug:
-          MailComposer.sendBugReportWith(title: "Organic Maps Bug Report")
-        case .reportMapDataProblem, .volunteer, .news:
-          self?.openUrl(aboutInfo.link)
-        case .rateTheApp:
-          RateUsManager.shared.showAppStoreReviewRequest()
-        default:
-          break
-        }
-      })
+  private func label(_ text: String, style: UIFont.TextStyle) -> UILabel {
+    let label = UILabel()
+    label.font = .preferredFont(forTextStyle: style)
+    label.adjustsFontForContentSizeCategory = true
+    label.text = text
+    label.textColor = Palette.foreground
+    label.numberOfLines = 0
+    label.textAlignment = .center
+    return label
+  }
+
+  private func tip(_ symbol: String, _ text: String) -> UIStackView {
+    let icon = UIImageView(image: UIImage(systemName: symbol) ?? UIImage(systemName: "map"))
+    icon.contentMode = .scaleAspectFit
+    icon.tintColor = Palette.foreground
+    icon.widthAnchor.constraint(equalToConstant: 26).isActive = true
+    icon.heightAnchor.constraint(equalToConstant: 26).isActive = true
+    let body = label(text, style: .body)
+    body.textAlignment = .natural
+    let row = UIStackView(arrangedSubviews: [icon, body])
+    row.alignment = .top
+    row.spacing = 14
+    return row
+  }
+
+  private func button(_ text: String, symbol: String, prominent: Bool = false, action: @escaping () -> Void) -> UIButton {
+    var config = prominent ? UIButton.Configuration.filled() : UIButton.Configuration.plain()
+    config.baseForegroundColor = prominent ? Palette.pine : Palette.foreground
+    if prominent {
+      config.baseBackgroundColor = Palette.orange
+      config.cornerStyle = .large
+      config.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16)
     }
+    config.title = text
+    config.titleLineBreakMode = .byWordWrapping
+    config.titleAlignment = .center
+    config.image = UIImage(systemName: symbol)
+    config.imagePadding = 8
+    let button = UIButton(configuration: config, primaryAction: nil)
+    button.addAction(UIAction { _ in action() }, for: .touchUpInside)
+    button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+    return button
   }
 
-  func buildSocialMediaCollectionViewData() -> [SocialMediaCollectionViewCellModel] {
-    let socialMediaContent = SocialMedia.allCases
-    return socialMediaContent.map { [weak self] socialMedia in
-      SocialMediaCollectionViewCellModel(image: socialMedia.image, didTapHandler: {
-        switch socialMedia {
-        case .telegram: fallthrough
-        case .github: fallthrough
-        case .reddit: fallthrough
-        case .matrix: fallthrough
-        case .fosstodon: fallthrough
-        case .facebook: fallthrough
-        case .twitter: fallthrough
-        case .instagram: fallthrough
-        case .linkedin: fallthrough
-        case .tiktok: fallthrough
-        case .threads: fallthrough
-        case .bluesky:
-          self?.openUrl(socialMedia.link, externally: true)
-        case .organicMapsEmail:
-          MailComposer.sendEmail(toRecipients: [socialMedia.link])
-        }
-      })
-    }
+  private func mapCredit() -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.dateFormat = "yyMMdd"
+    guard let date = formatter.date(from: String(FrameworkHelper.dataVersion())) else { return "OpenStreetMap" }
+    return String(format: L("osm_presentation"), DateFormatter.localizedString(from: date, dateStyle: .long, timeStyle: .none))
   }
 
-  /// Returns a human-readable maps data version.
-  static func formattedMapsDataVersion() -> String {
-    // First, convert version code like 220131 to a date.
-    let df = DateFormatter()
-    df.locale = Locale(identifier: "en_US_POSIX")
-    df.dateFormat = "yyMMdd"
-    let mapsVersionInt = FrameworkHelper.dataVersion()
-    let mapsDate = df.date(from: String(mapsVersionInt))!
-    // Second, print the date in the local user's format.
-    df.locale = Locale.current
-    df.dateStyle = .long
-    df.timeStyle = .none
-    return df.string(from: mapsDate)
-  }
-
-  static func formattedAppVersion() -> String {
-    let appInfo = AppInfo.shared()
-    // Use strong left-to-right unicode direction characters for the app version.
-    return String(format: L("version"), "\u{2066}\(appInfo.bundleVersion)-\(appInfo.buildNumber)\u{2069}")
-  }
-
-  func showCopyright() {
-    let path = Bundle.main.path(forResource: "copyright", ofType: "html")!
-    let html = try! String(contentsOfFile: path, encoding: String.Encoding.utf8)
-    let webViewController = WebViewController(html: html, baseUrl: nil, title: L("copyright"))!
-    webViewController.openInSafari = true
-    navigationController?.pushViewController(webViewController, animated: true)
-  }
-
-  func copyToClipboard(_ content: String) {
-    UIPasteboard.general.string = content
-    let message = String(format: L("copied_to_clipboard"), content)
-    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-    Toast.show(withText: message, alignment: .bottom, pinToSafeArea: false)
-  }
-}
-
-// MARK: - Actions
-
-private extension AboutController {
-  @objc func appVersionButtonTapped() {
-    copyToClipboard(Self.formattedAppVersion())
-  }
-
-  @objc func osmMapsDataButtonTapped() {
-    copyToClipboard(Self.formattedMapsDataVersion())
-  }
-}
-
-// MARK: - UITableViewDelegate
-
-extension AboutController: UITableViewDelegate {
-  func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-    tableView.deselectRow(at: indexPath, animated: true)
-    infoTableViewData[indexPath.row].didTapHandler?()
-  }
-
-  func tableView(_: UITableView, heightForRowAt _: IndexPath) -> CGFloat {
-    Constants.infoTableViewCellHeight
-  }
-}
-
-// MARK: - UITableViewDataSource
-
-extension AboutController: UITableViewDataSource {
-  func tableView(_: UITableView, numberOfRowsInSection _: Int) -> Int {
-    infoTableViewData.count
-  }
-
-  func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-    let cell = tableView.dequeueReusableCell(cell: InfoTableViewCell.self, indexPath: indexPath)
-    let aboutInfo = infoTableViewData[indexPath.row]
-    cell.set(image: aboutInfo.image, title: aboutInfo.title)
-    return cell
-  }
-}
-
-// MARK: - UICollectionViewDataSource
-
-extension AboutController: UICollectionViewDataSource {
-  func collectionView(_: UICollectionView, numberOfItemsInSection _: Int) -> Int {
-    socialMediaCollectionViewData.count
-  }
-
-  func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-    let cell = collectionView.dequeueReusableCell(cell: SocialMediaCollectionViewCell.self, indexPath: indexPath)
-    cell.setImage(socialMediaCollectionViewData[indexPath.row].image)
-    return cell
-  }
-}
-
-// MARK: - UICollectionViewDelegate
-
-extension AboutController: UICollectionViewDelegate {
-  func collectionView(_: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-    let model = socialMediaCollectionViewData[indexPath.row]
-    model.didTapHandler?()
-  }
-}
-
-// MARK: - UICollectionViewDelegateFlowLayout
-
-extension AboutController: UICollectionViewDelegateFlowLayout {
-  func collectionView(_ collectionView: UICollectionView, layout _: UICollectionViewLayout, sizeForItemAt _: IndexPath) -> CGSize {
-    let spacing = Constants.socialMediaCollectionViewSpacing
-    let numberOfItemsInRowCompact = Constants.socialMediaCollectionNumberOfItemsInRowCompact
-    let numberOfItemsInRowRegular = Constants.socialMediaCollectionNumberOfItemsInRowRegular
-    var totalSpacing = (Constants.socialMediaCollectionNumberOfItemsInRowCompact - 1) * spacing
-    var width = (collectionView.bounds.width - totalSpacing) / numberOfItemsInRowCompact
-    if traitCollection.verticalSizeClass == .compact || traitCollection.horizontalSizeClass == .regular {
-      totalSpacing = (numberOfItemsInRowRegular - 1) * spacing
-      width = (collectionView.bounds.width - totalSpacing) / numberOfItemsInRowRegular
-    }
-    let maxWidth = Constants.socialMediaCollectionViewCellMaxWidth
-    width = min(width, maxWidth)
-    return CGSize(width: width, height: width)
-  }
-
-  func collectionView(_: UICollectionView, layout _: UICollectionViewLayout, minimumLineSpacingForSectionAt _: Int) -> CGFloat {
-    Constants.socialMediaCollectionViewSpacing
-  }
-
-  func collectionView(_: UICollectionView, layout _: UICollectionViewLayout, minimumInteritemSpacingForSectionAt _: Int) -> CGFloat {
-    Constants.socialMediaCollectionViewSpacing
-  }
-}
-
-// MARK: - UIStackView + AddArrangedSubviewWithSeparator
-
-private extension UIStackView {
-  func addArrangedSubviewWithSeparator(_ view: UIView) {
-    if !arrangedSubviews.isEmpty {
-      let separator = UIView()
-      separator.setStyleAndApply(.divider)
-      separator.isUserInteractionEnabled = false
-      separator.translatesAutoresizingMaskIntoConstraints = false
-      addArrangedSubview(separator)
-      NSLayoutConstraint.activate([
-        separator.heightAnchor.constraint(equalToConstant: 1.0),
-        separator.leadingAnchor.constraint(equalTo: leadingAnchor),
-        separator.trailingAnchor.constraint(equalTo: trailingAnchor),
-      ])
-    }
-    addArrangedSubview(view)
+  private func showCopyright() {
+    guard let url = Bundle.main.url(forResource: "copyright", withExtension: "html"),
+          let html = try? String(contentsOf: url, encoding: .utf8),
+          let controller = WebViewController(html: html, baseUrl: nil, title: L("copyright")) else { return }
+    controller.openInSafari = true
+    navigationController?.pushViewController(controller, animated: true)
   }
 }

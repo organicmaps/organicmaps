@@ -40,6 +40,8 @@ final class CarPlayService: NSObject {
   private weak var dashboardScene: CPTemplateApplicationDashboardScene?
   private var dashboardController: CPDashboardController?
   private var interfaceController: CPInterfaceController?
+  private var startingTrack: CarPlayTrackChoice?
+  private var carTrackId: MWMTrackID?
   private var sessionConfiguration: CPSessionConfiguration?
   private var sessionMapStyle: UIUserInterfaceStyle = .light
   private var mainMapStyle: UIUserInterfaceStyle = .unspecified
@@ -197,6 +199,8 @@ final class CarPlayService: NSObject {
   }
 
   @objc func preservePhoneTrackSession() {
+    startingTrack = nil
+    carTrackId = nil
     guard router != nil else { return }
     let needsTemplateReset = routingOwner != .device || router?.previewTrip != nil ||
       !preparedToPreviewTrips.isEmpty || (interfaceController?.templates.count ?? 0) > 1
@@ -212,6 +216,8 @@ final class CarPlayService: NSObject {
   }
 
   @objc func phoneTrackSessionDidEnd() {
+    startingTrack = nil
+    carTrackId = nil
     updateRoutingPresentation(for: effectiveDisplay)
     restoreCarPlayTemplateUI()
     // An ended track leaves no road itinerary for CarPlay recovery.
@@ -325,6 +331,11 @@ final class CarPlayService: NSObject {
   }
 
   private func updatePresentation(for destination: CarPlayMapDisplay) {
+    if destination == .device {
+      CarPlayMapOrientation.clear()
+    } else {
+      CarPlayMapOrientation.apply()
+    }
     updateRoutingPresentation(for: destination)
     resumeFollowingOnConnectionIfNeeded(currentPositionMode)
 
@@ -459,7 +470,7 @@ final class CarPlayService: NSObject {
     )
     hideSpeedState()
     updateVisibleViewPortState(.default)
-    FrameworkHelper.rotateMap(0.0, animated: false)
+    CarPlayMapOrientation.apply()
     router.restoreTripPreviewOnCarplay(beforeRootTemplateDidAppear: false)
   }
 
@@ -622,6 +633,7 @@ final class CarPlayService: NSObject {
 
   private func endSessionIfCarPlayDisconnected() {
     guard window == nil, dashboardWindow == nil, let router else { return }
+    CarPlayMapOrientation.clear()
     // moveMap() may not run on disconnect, so hand routing back here too. No-op if already phone-owned.
     updateRoutingPresentation(for: .device)
     if isCarPlayRouterSubscribed {
@@ -747,7 +759,7 @@ final class CarPlayService: NSObject {
         updatePhoneModeAlert()
       }
     }
-    FrameworkHelper.rotateMap(0.0, animated: false)
+    if effectiveDisplay != .device { CarPlayMapOrientation.apply() }
   }
 
   private func applyNavigationRootTemplate(trip: CPTrip, routeInfo: RouteInfo) {
@@ -818,6 +830,10 @@ final class CarPlayService: NSObject {
   }
 
   func cancelCurrentTrip() {
+    if isCarTrack {
+      MWMRouter.stopRouting()
+      return
+    }
     guard !MWMRouter.hasTrackNavigationSession() else { return }
     LOG(.info, "Cancel current trip")
     router?.cancelTrip()
@@ -895,7 +911,7 @@ final class CarPlayService: NSObject {
     }
     MapTemplateBuilder.configureBaseUI(mapTemplate, positionMode: currentPositionMode, isOnRoute: isOnRoute)
     updateVisibleViewPortState(.default)
-    FrameworkHelper.rotateMap(0.0, animated: true)
+    CarPlayMapOrientation.apply()
   }
 
   func updateMapTemplateUIToTripFinished(_ trip: CPTrip) {
@@ -1078,7 +1094,7 @@ extension CarPlayService: CPMapTemplateDelegate {
     } else {
       MapTemplateBuilder.configureBaseUI(mapTemplate, positionMode: currentPositionMode, isOnRoute: isOnRoute)
     }
-    FrameworkHelper.switchMyPositionMode()
+    CarPlayMapOrientation.recenter()
   }
 
   func mapTemplate(_: CPMapTemplate, panEndedWith direction: CPMapTemplate.PanDirection) {
@@ -1507,8 +1523,8 @@ extension CarPlayService {
     })
     let noAction = CPAlertAction(title: L("cancel"), style: .cancel, handler: { [unowned self] _ in
       guard isCarPlayRoutingActive, router?.previewTrip === trip else { return }
-      FrameworkHelper.rotateMap(0.0, animated: false)
       router?.completeRouteAndRemovePoints()
+      CarPlayMapOrientation.apply()
       interfaceController?.dismissTemplate(animated: true, completion: templateCompletion)
     })
     let title = isTypeCorrect ? L("dialog_routing_rebuild_from_current_location_carplay") : L("dialog_routing_rebuild_for_vehicle_carplay")
@@ -1527,5 +1543,119 @@ extension CPMapTemplate.PanDirection {
   func offset(step: CGFloat) -> UIOffset {
     UIOffset(horizontal: (contains(.left) ? step : 0) - (contains(.right) ? step : 0),
              vertical: (contains(.down) ? step : 0) - (contains(.up) ? step : 0))
+  }
+}
+
+// MARK: - Saved off-road tracks
+
+extension CarPlayService {
+  var isCarTrack: Bool {
+    guard let carTrackId else { return false }
+    return MWMRouter.followedTrackInfo()?.trackId == carTrackId
+  }
+
+  func showAltitude() {
+    guard isCarTrack, let map = rootMapTemplate, interfaceController?.topTemplate === map,
+          map.currentNavigationAlert == nil else { return }
+    let altitude = CarPlayLocation.altitude(LocationManager.lastLocation())
+    let value = altitude.map { AltitudeFormatter.altitudeString(fromMeters: $0) }
+    let title = value ?? L("dirtroam_altitude_unavailable")
+    let subtitle = value == nil ? nil : [L("dirtroam_altitude")]
+    let ok = CPAlertAction(title: L("ok"), style: .cancel) { _ in }
+    let alert = CPNavigationAlert(titleVariants: [title], subtitleVariants: subtitle, image: nil,
+                                  primaryAction: ok, secondaryAction: nil, duration: 7)
+    map.present(navigationAlert: alert, animated: true)
+  }
+
+  func markWaypoint() {
+    guard let interfaceController, effectiveDisplay == .mainCarPlay else { return }
+    CarPlayWaypoint.present(on: interfaceController)
+  }
+
+  func showTrackAlert(_ message: String) {
+    guard interfaceController?.presentedTemplate == nil else { return }
+    let ok = CPAlertAction(title: L("ok"), style: .cancel) { _ in }
+    presentAlert(CPAlertTemplate(titleVariants: [message], actions: [ok]), animated: true)
+  }
+
+  func selectTrack(_ choice: CarPlayTrackChoice, approach: Bool) {
+    guard let interfaceController, effectiveDisplay == .mainCarPlay, isCarPlayRoutingActive,
+          let router, router.currentTrip == nil, router.previewTrip == nil,
+          let finish = choice.point else {
+      showTrackAlert(L("dirtroam_track_failed"))
+      return
+    }
+    guard choice.access(to: finish) != .unavailable else {
+      showTrackAlert(L("dirtroam_gps_unavailable"))
+      return
+    }
+    if approach {
+      guard let origin = MWMRoutePoint(lastLocationAndType: .start, intermediateIndex: 0) else {
+        showTrackAlert(L("dirtroam_gps_unavailable"))
+        return
+      }
+      preparePreview(trips: [router.createTrip(startPoint: origin, endPoint: finish)])
+      return
+    }
+    guard Settings.routingDisclaimerApproved() else {
+      showTrackAlert(L("dirtroam_disclaimer"))
+      MWMRouter.reviewRoutingDisclaimer()
+      return
+    }
+
+    interfaceController.popToRootTemplate(animated: false) { [weak self, weak interfaceController] success, error in
+      guard let self, let interfaceController, self.interfaceController === interfaceController else { return }
+      templateCompletion(success, error)
+      guard success, effectiveDisplay == .mainCarPlay, isCarPlayRoutingActive,
+            self.router?.currentTrip == nil, self.router?.previewTrip == nil,
+            let point = choice.point else { return }
+      switch choice.access(to: point) {
+      case .unavailable:
+        showTrackAlert(L("dirtroam_gps_unavailable"))
+      case .approach:
+        showTrackAlert(L("dirtroam_too_far"))
+      case .follow:
+        guard MWMRouter.navigateVehicleTrack(choice.id, reverse: choice.reverse) == .ok else {
+          showTrackAlert(L("dirtroam_track_failed"))
+          return
+        }
+        // Route marks would replace the GPX with a road trip. Use the existing track
+        // observer while the shared map stays on the car screen.
+        startingTrack = choice
+        carTrackId = choice.id
+        updateRoutingPresentation(for: effectiveDisplay)
+        restoreCarPlayTemplateUI()
+        ThemeManager.invalidate()
+      }
+    }
+  }
+
+  @objc var isStartingCarPlayTrack: Bool { startingTrack != nil && isCarTrack }
+
+  @objc var canStartCarPlayTrack: Bool {
+    guard let choice = startingTrack, let point = choice.point,
+          effectiveDisplay != .device, Settings.routingDisclaimerApproved() else { return false }
+    return choice.access(to: point) == .follow
+  }
+
+  @objc func carPlayTrackFailed() {
+    let shouldStop = isStartingCarPlayTrack
+    startingTrack = nil
+    carTrackId = nil
+    if shouldStop { MWMRouter.stopRouting() }
+    showTrackAlert(L("dirtroam_track_failed"))
+  }
+
+  @objc func carPlayTrackStarted() {
+    startingTrack = nil
+    restoreCarPlayTemplateUI()
+    ThemeManager.invalidate()
+    guard let map = rootMapTemplate, map.currentNavigationAlert == nil,
+          let info = MWMRouter.followedTrackInfo() else { return }
+    let title = info.endsAtGap ? L("dirtroam_gap") : L("dirtroam_following")
+    let ok = CPAlertAction(title: L("ok"), style: .cancel) { _ in }
+    let alert = CPNavigationAlert(titleVariants: [title], subtitleVariants: [info.name],
+                                  image: nil, primaryAction: ok, secondaryAction: nil, duration: 7)
+    map.present(navigationAlert: alert, animated: true)
   }
 }

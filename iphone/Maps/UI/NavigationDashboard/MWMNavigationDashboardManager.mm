@@ -387,6 +387,11 @@
 
 - (void)trackRecordingButtonDidTap
 {
+  if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone)
+  {
+    [DirtRoamMap showRecordingCard];
+    return;
+  }
   TrackRecordingManager * manager = TrackRecordingManager.shared;
   switch (manager.recordingState)
   {

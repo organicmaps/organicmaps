@@ -9,10 +9,6 @@
 
 #include "map/gps_tracker.hpp"
 
-#if TARGET_OS_SIMULATOR
-#include "MountainElevationGenerator.hpp"
-#endif
-
 namespace
 {
 using Observer = id<MWMLocationObserver>;
@@ -231,6 +227,9 @@ void setShowLocationAlert(BOOL needShow)
 + (void)applicationDidBecomeActive
 {
   [self start];
+  MWMLocationManager * manager = [self manager];
+  if (manager.started)
+    [self refreshGeoModeSettingsFor:manager.locationManager geoMode:manager.geoMode];
 }
 
 + (void)applicationWillResignActive
@@ -240,6 +239,8 @@ void setShowLocationAlert(BOOL needShow)
   CLLocationManager * locationManager = manager.locationManager;
   if ([locationManager respondsToSelector:@selector(setAllowsBackgroundLocationUpdates:)])
     [locationManager setAllowsBackgroundLocationUpdates:keepRunning];
+  if (keepRunning)
+    locationManager.distanceFilter = kGeoSettings.at(manager.geoMode).distanceFilter;
   manager.started = keepRunning;
 }
 
@@ -303,7 +304,13 @@ void setShowLocationAlert(BOOL needShow)
   for (CLLocation * location in locations)
   {
     gpsInfo = location_util::gpsInfoFromLocation(location);
-    GpsTracker::Instance().OnLocationUpdated(gpsInfo);
+    auto & tracker = GpsTracker::Instance();
+    if (tracker.IsEnabled() && [TrackRecordingManager.shared shouldRecordLocationAt:location.timestamp])
+    {
+      auto recordingFix = gpsInfo;
+      recordingFix.m_startsNewSegment = [TrackRecordingManager.shared consumeSegmentStart];
+      tracker.OnLocationUpdated(recordingFix);
+    }
   }
   GetFramework().OnLocationUpdate(gpsInfo);
 
@@ -450,7 +457,14 @@ void setShowLocationAlert(BOOL needShow)
   BOOL const isCharging = (state == UIDeviceBatteryStateCharging || state == UIDeviceBatteryStateFull);
   GeoModeSettings const settings = kGeoSettings.at(geoMode);
   locationManager.desiredAccuracy = isCharging ? settings.accuracy.charging : settings.accuracy.battery;
-  locationManager.distanceFilter = settings.distanceFilter;
+  // Altitude can change while the handset stays inside the horizontal distance filter.
+  // Leave the recording/background policies alone and request stationary updates only in the foreground.
+  BOOL const browsing = geoMode == GeoMode::InPosition || geoMode == GeoMode::NotInPosition ||
+                        geoMode == GeoMode::FollowAndRotate;
+  BOOL const continuous = browsing && UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone &&
+                          UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
+                          !NSProcessInfo.processInfo.lowPowerModeEnabled;
+  locationManager.distanceFilter = continuous ? kCLDistanceFilterNone : settings.distanceFilter;
   LOG(LINFO, ("Refreshed GeoMode settings: accuracy", locationManager.desiredAccuracy, "distance filter",
               locationManager.distanceFilter, "charging", isCharging));
 }
@@ -491,23 +505,9 @@ void setShowLocationAlert(BOOL needShow)
     if (update.horizontalAccuracy < 0.)
       continue;
 
-    CLLocation * location = update;
-#if TARGET_OS_SIMULATOR
-    // iOS Simulator doesn't provide any elevation in its locations. Mock it.
-    static MountainElevationGenerator generator;
-    location = [[CLLocation alloc] initWithCoordinate:location.coordinate
-                                             altitude:generator.NextElevation()
-                                   horizontalAccuracy:location.horizontalAccuracy
-                                     verticalAccuracy:location.horizontalAccuracy
-                                               course:location.course
-                                       courseAccuracy:location.courseAccuracy
-                                                speed:location.speed
-                                        speedAccuracy:location.speedAccuracy
-                                            timestamp:location.timestamp
-                                           sourceInfo:location.sourceInformation];
-#endif
-
-    [validLocations addObject:location];
+    // Preserve the supplied vertical accuracy, including an unavailable height.
+    // Never manufacture elevations for a simulated drive or a recorded track.
+    [validLocations addObject:update];
   }
 
   if (validLocations.count == 0)
@@ -534,14 +534,24 @@ void setShowLocationAlert(BOOL needShow)
   switch (manager.authorizationStatus)
   {
   case kCLAuthorizationStatusAuthorizedWhenInUse:
-  case kCLAuthorizationStatusAuthorizedAlways: [self startUpdatingLocationFor:manager]; break;
+  case kCLAuthorizationStatusAuthorizedAlways:
+    if (self.started)
+      [self startUpdatingLocationFor:manager];
+    else if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive)
+      self.started = YES;
+    break;
   case kCLAuthorizationStatusNotDetermined: [manager requestWhenInUseAuthorization]; break;
   case kCLAuthorizationStatusRestricted:
   case kCLAuthorizationStatusDenied:
-    if ([CLLocationManager locationServicesEnabled])
-      [self processLocationStatus:MWMLocationStatusDenied];
-    else
-      [self processLocationStatus:MWMLocationStatusGPSIsOff];
+    // Checking the system-wide switch can block. Never let an old denial replace a newer grant.
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+      BOOL const services = [CLLocationManager locationServicesEnabled];
+      dispatch_async(dispatch_get_main_queue(), ^{
+        CLAuthorizationStatus const current = manager.authorizationStatus;
+        if (current == kCLAuthorizationStatusRestricted || current == kCLAuthorizationStatusDenied)
+          [self processLocationStatus:(services ? MWMLocationStatusDenied : MWMLocationStatusGPSIsOff)];
+      });
+    });
     break;
   }
 }
@@ -576,6 +586,10 @@ void setShowLocationAlert(BOOL needShow)
                              selector:@selector(batteryStateChangedNotification:)
                                  name:UIDeviceBatteryStateDidChangeNotification
                                object:nil];
+      [notificationCenter addObserver:self
+                             selector:@selector(batteryStateChangedNotification:)
+                                 name:NSProcessInfoPowerStateDidChangeNotification
+                               object:nil];
     }
   }
   else
@@ -596,23 +610,18 @@ void setShowLocationAlert(BOOL needShow)
 
 - (BOOL)start
 {
-  if ([CLLocationManager locationServicesEnabled])
+  CLLocationManager * manager = self.locationManager;
+  switch (manager.authorizationStatus)
   {
-    CLLocationManager * locationManager = self.locationManager;
-    switch (locationManager.authorizationStatus)
-    {
-    case kCLAuthorizationStatusAuthorizedWhenInUse:
-    case kCLAuthorizationStatusAuthorizedAlways:
-      [self startUpdatingLocationFor:locationManager];
-      return YES;
-      break;
-    case kCLAuthorizationStatusNotDetermined:
-      [locationManager requestWhenInUseAuthorization];
-      return YES;
-      break;
-    case kCLAuthorizationStatusRestricted:
-    case kCLAuthorizationStatusDenied: break;
-    }
+  case kCLAuthorizationStatusAuthorizedWhenInUse:
+  case kCLAuthorizationStatusAuthorizedAlways:
+    [self startUpdatingLocationFor:manager];
+    return YES;
+  case kCLAuthorizationStatusNotDetermined:
+    [manager requestWhenInUseAuthorization];
+    return YES;
+  case kCLAuthorizationStatusRestricted:
+  case kCLAuthorizationStatusDenied: return NO;
   }
   return NO;
 }

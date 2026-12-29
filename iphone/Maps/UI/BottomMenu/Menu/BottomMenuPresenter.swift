@@ -36,8 +36,7 @@ class BottomMenuPresenter: NSObject {
     self.view = view
     self.interactor = interactor
     self.sections = sections
-    let disableDonate = Settings.donateUrl() == nil
-    menuCells = CellType.allCases.filter { disableDonate ? $0 != .donate : true }
+    menuCells = [.recordTrack, .downloadMaps, .share, .settings, .addPlace]
     super.init()
   }
 

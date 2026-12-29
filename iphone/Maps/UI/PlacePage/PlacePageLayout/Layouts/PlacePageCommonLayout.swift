@@ -85,6 +85,7 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
   private(set) lazy var actionBar: ActionBarViewController = {
     let vc = storyboard.instantiateViewController(ofType: ActionBarViewController.self)
     let navigationManager = MWMNavigationDashboardManager.shared()
+    vc.usesDirtRoamActions = UIDevice.current.userInterfaceIdiom == .phone
     vc.placePageData = placePageData
     vc.canAddStop = MWMRouter.canAddIntermediatePoint()
     vc.canReplaceStop = navigationManager.selectedRoutePoint != nil
@@ -100,6 +101,11 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
     self.interactor = interactor
     self.storyboard = storyboard
     placePageData = data
+    super.init()
+    if UIDevice.current.userInterfaceIdiom == .phone {
+      headerViewController.usesDirtRoamCard = true
+      placePageNavigationViewController.usesDirtRoamCard = true
+    }
   }
 
   private func configureViewControllers() -> [UIViewController] {
@@ -127,11 +133,11 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
       viewControllers.append(infoViewController)
     }
 
-    if let productsViewController = productsViewController() {
+    if !actionBar.usesDirtRoamActions, let productsViewController = productsViewController() {
       viewControllers.append(productsViewController)
     }
 
-    if placePageData.osmContributionData != nil {
+    if !actionBar.usesDirtRoamActions, placePageData.osmContributionData != nil {
       viewControllers.append(buttonsViewController)
     }
 
@@ -146,15 +152,14 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
 
     placePageData.onMapNodeStatusUpdate = { [weak self] in
       guard let self = self else { return }
-      if let buttonsData = self.placePageData.osmContributionData {
+      if !self.actionBar.usesDirtRoamActions, let buttonsData = self.placePageData.osmContributionData {
         self.buttonsViewController.buttonsData = buttonsData
       }
       self.actionBar.updateMapNodeStatus()
     }
     placePageData.onMapNodeProgressUpdate = { [weak self] downloadedBytes, totalBytes in
-      guard let self = self else { return }
-      self.actionBar.downloadButton?.mapDownloadProgress?.progress =
-        CGFloat(AppConstants.maxProgress) * CGFloat(downloadedBytes) / CGFloat(totalBytes)
+      guard totalBytes > 0 else { return }
+      self?.actionBar.updateDownloadProgress(CGFloat(downloadedBytes) / CGFloat(totalBytes))
     }
 
     return viewControllers
@@ -168,6 +173,14 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
       return steps
     }
     preview.layoutIfNeeded()
+    if actionBar.usesDirtRoamActions {
+      // Stop on the bottom of the last complete control, not part way through a detail row.
+      let last = actionBar.view.isHidden ? preview : actionBar.view!
+      let bottom = scrollView.convert(last.bounds, from: last).maxY
+      steps.append(.preview(min(0, bottom - scrollHeight)))
+      steps.append(.full)
+      return steps
+    }
     let previewFrame = scrollView.convert(preview.bounds, from: preview)
     steps.append(.preview(previewFrame.maxY - scrollHeight))
     if !compact, placePageData.isPreviewPlus {
@@ -192,7 +205,9 @@ extension PlacePageCommonLayout: MWMLocationObserver {
 
   func onLocationUpdate(_ location: CLLocation) {
     if placePageData.isMyPosition {
-      let altString = "▲ \(altitudeFormatter.altitudeString(fromMeters: location.altitude))"
+      let altString = CarPlayLocation.altitude(location).map {
+        "▲ " + altitudeFormatter.altitudeString(fromMeters: $0)
+      } ?? "Sin altitud"
       if location.speed > 0, location.timestamp.timeIntervalSinceNow >= -2 {
         let speedMeasure = Measure(asSpeed: location.speed)
         let speedString = "\(LocationManager.speedSymbolFor(location.speed))\(speedMeasure.valueAsString) \(speedMeasure.unit)"

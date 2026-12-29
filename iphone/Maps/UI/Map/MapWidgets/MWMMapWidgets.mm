@@ -17,6 +17,15 @@ CGFloat constexpr kCompassRadius = 20;
 // The angles that gui::Compass shows the compass within.
 double constexpr kCompassVisibleStartAngle = math::DegToRad(5.0);
 double constexpr kCompassVisibleEndAngle = math::DegToRad(355.0);
+
+// iPhone has a permanent map attribution link. Keep the timed widget alive outside the phone viewport:
+// its fade releases the ruler, and the same Drape surface can move to CarPlay during that interval.
+m2::PointF CopyrightPivot(m2::PointF pivot, gui::Skin const & skin, BOOL isCarPlay)
+{
+  if (!isCarPlay && UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone)
+    pivot.y = -static_cast<float>(skin.GetHeight());
+  return pivot;
+}
 }  // namespace
 
 @interface MWMMapWidgets () <MWMFrameworkDrapeObserver>
@@ -52,6 +61,9 @@ double constexpr kCompassVisibleEndAngle = math::DegToRad(355.0);
   m_skin.reset(new gui::Skin(gui::ResolveGuiSkinFile("default"), p.m_visualScale));
   m_skin->Resize(p.m_surfaceWidth, p.m_surfaceHeight);
   m_skin->ForEach([&p](gui::EWidget widget, gui::Position const & pos) { p.m_widgetsInitInfo[widget] = pos; });
+  if (auto it = p.m_widgetsInitInfo.find(gui::WIDGET_COPYRIGHT); it != p.m_widgetsInitInfo.end())
+    it->second.m_pixelPivot =
+        CopyrightPivot(it->second.m_pixelPivot, *m_skin, [MWMCarPlayService shared].isCarplayActivated);
   p.m_widgetsInitInfo[gui::WIDGET_SCALE_FPS_LABEL] =
       gui::Position(m2::PointF(self.visualScale * 10, self.visualScale * 45), dp::LeftTop);
 }
@@ -115,8 +127,8 @@ double constexpr kCompassVisibleEndAngle = math::DegToRad(355.0);
     m2::PointF pivot = pos.m_pixelPivot;
     switch (w)
     {
-    case gui::WIDGET_RULER:
-    case gui::WIDGET_COPYRIGHT: pivot += rulerOffset; break;
+    case gui::WIDGET_RULER: pivot += rulerOffset; break;
+    case gui::WIDGET_COPYRIGHT: pivot = CopyrightPivot(pivot + rulerOffset, *m_skin, isCarPlay); break;
     case gui::WIDGET_COMPASS:
       pivot += compassOffset;
       if (!isCarPlay && [MapViewController sharedController].mapView.effectiveUserInterfaceLayoutDirection ==

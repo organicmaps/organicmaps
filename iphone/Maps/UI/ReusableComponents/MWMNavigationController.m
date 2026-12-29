@@ -15,6 +15,9 @@ NSString * const kUserInterfaceStyleKey = @"UserInterfaceStyle";
 
 - (UIStatusBarStyle)preferredStatusBarStyle
 {
+  if ([self.topViewController isKindOfClass:[DirtRoamPage class]] ||
+      [self.topViewController isKindOfClass:[DirtRoamTablePage class]])
+    return UIStatusBarStyleDefault;
   return UIStatusBarStyleLightContent;
 }
 

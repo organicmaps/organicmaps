@@ -68,10 +68,12 @@
                         </connections>
                     </view>
                     <connections>
+                        <outlet property="actionBarHeight" destination="xwz-cT-wns" id="dr5-a9-UTo"/>
                         <outlet property="actionBarContainerView" destination="inM-UW-vpv" id="Jph-SJ-GHF"/>
                         <outlet property="panGesture" destination="ma4-y4-Clu" id="Tjl-gC-I8Q"/>
                         <outlet property="scrollView" destination="dJ0-97-CDh" id="8Wc-yy-2yF"/>
                         <outlet property="scrollViewTopConstraint" destination="6c7-Ms-Eds" id="g5C-Db-Hg9"/>
+                        <outlet property="fillViewportHeight" destination="fkW-aL-Erl" id="Wmu-Z3-ufI"/>
                         <outlet property="stackView" destination="bsv-S8-EiF" id="zK0-FZ-JXe"/>
                     </connections>
                 </viewController>

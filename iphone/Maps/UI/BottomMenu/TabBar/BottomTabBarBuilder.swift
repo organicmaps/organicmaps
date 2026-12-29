@@ -1,11 +1,9 @@
+@MainActor
 @objc class BottomTabBarBuilder: NSObject {
-  @objc static func build(mapViewController: MapViewController, controlsManager: MWMMapViewControlsManager) -> BottomTabBarViewController {
+  @objc static func build(mapViewController _: MapViewController,
+                          controlsManager _: MWMMapViewControlsManager) -> BottomTabBarViewController {
     let viewController = BottomTabBarViewController(nibName: nil, bundle: nil)
-    let interactor = BottomTabBarInteractor(viewController: viewController,
-                                            mapViewController: mapViewController,
-                                            controlsManager: controlsManager)
-    let presenter = BottomTabBarPresenter(interactor: interactor)
-    viewController.presenter = presenter
+    viewController.presenter = BottomTabBarPresenter(interactor: BottomTabBarInteractor())
     return viewController
   }
 }

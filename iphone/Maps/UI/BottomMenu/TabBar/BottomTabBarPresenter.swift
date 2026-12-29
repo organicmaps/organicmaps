@@ -1,37 +1,17 @@
+@MainActor
 protocol BottomTabBarPresenterProtocol: AnyObject {
-  func viewWillAppear()
-  func onSearchButtonPressed()
-  func onHelpButtonPressed()
-  func onBookmarksButtonPressed()
-  func onMenuButtonPressed()
+  func didTap(_ action: BottomTabBarAction)
 }
 
-class BottomTabBarPresenter: NSObject {
+@MainActor
+final class BottomTabBarPresenter: BottomTabBarPresenterProtocol {
   private let interactor: BottomTabBarInteractorProtocol
 
   init(interactor: BottomTabBarInteractorProtocol) {
     self.interactor = interactor
   }
-}
 
-extension BottomTabBarPresenter: BottomTabBarPresenterProtocol {
-  func viewWillAppear() {
-    interactor.configureTabBar()
-  }
-
-  func onSearchButtonPressed() {
-    interactor.openSearch()
-  }
-
-  func onHelpButtonPressed() {
-    interactor.openHelp()
-  }
-
-  func onBookmarksButtonPressed() {
-    interactor.openBookmarks()
-  }
-
-  func onMenuButtonPressed() {
-    interactor.openMenu()
+  func didTap(_ action: BottomTabBarAction) {
+    interactor.open(action)
   }
 }

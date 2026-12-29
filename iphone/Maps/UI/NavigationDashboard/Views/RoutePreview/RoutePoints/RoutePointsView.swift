@@ -2,6 +2,7 @@ final class RoutePointsView: UIView {
   private let flowLayout = UICollectionViewFlowLayout()
   private var collectionView: UICollectionView!
   private var routePoints: NavigationDashboard.RoutePoints = .empty
+  private var driving = false
 
   weak var interactor: NavigationDashboard.Interactor?
 
@@ -94,11 +95,15 @@ final class RoutePointsView: UIView {
       })
       cell.configure(with: viewModel, topConnector: topConnector, bottomConnector: bottomConnector)
     }
+    if driving {
+      cell.applyDrivingStyle(points: routePoints, index: index)
+    }
   }
 
-  func setRoutePoints(_ routePoints: NavigationDashboard.RoutePoints) {
-    guard self.routePoints != routePoints else { return }
+  func setRoutePoints(_ routePoints: NavigationDashboard.RoutePoints, driving: Bool = false) {
+    guard self.routePoints != routePoints || self.driving != driving else { return }
     self.routePoints = routePoints
+    self.driving = driving
     collectionView.dragInteractionEnabled = routePoints.planningMode == .default
     collectionView.reloadData()
     invalidateIntrinsicContentSize()

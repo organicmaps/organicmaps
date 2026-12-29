@@ -1,4 +1,5 @@
 #import "MWMMapDownloaderMode.h"
+#import <CoreLocation/CoreLocation.h>
 #import "MWMMyPositionMode.h"
 #import "MWMViewController.h"
 
@@ -59,6 +60,35 @@
 
 - (void)dismissPlacePage;
 - (BOOL)isMapFullyVisible;
+- (CGPoint)dirtPointForLatitude:(double)latitude longitude:(double)longitude
+    NS_SWIFT_NAME(dirtPoint(latitude:longitude:));
+- (CLLocationCoordinate2D)dirtCoordinateAt:(CGPoint)point NS_SWIFT_NAME(dirtCoordinate(at:));
+- (NSNumber * _Nullable)dirtElevationAt:(CLLocationCoordinate2D)coordinate NS_SWIFT_NAME(dirtElevation(at:));
+- (void)planLegFrom:(CLLocationCoordinate2D)start
+                 to:(CLLocationCoordinate2D)finish
+         completion:(void (^ _Nonnull)(NSArray<CLLocation *> * _Nonnull))completion
+    NS_SWIFT_NAME(planLeg(from:to:completion:));
+- (void)cancelPlannedLeg;
+- (void)driveToDirtPoint:(CLLocationCoordinate2D)coordinate title:(NSString * _Nonnull)title
+    NS_SWIFT_NAME(driveToDirtPoint(_:title:));
+- (NSNumber * _Nullable)plannedAscent:(NSArray<CLLocation *> * _Nonnull)points NS_SWIFT_NAME(plannedAscent(_:));
+- (NSNumber * _Nullable)saveDirtRoute:(NSString * _Nonnull)name
+                               points:(NSArray<CLLocation *> * _Nonnull)points
+                            waypoints:(NSDictionary<NSNumber *, NSString *> * _Nonnull)waypoints
+    NS_SWIFT_NAME(saveDirtRoute(_:points:waypoints:));
+- (void)recenterDirtRoamNorthUp:(BOOL)northUp NS_SWIFT_NAME(recenterDirtRoam(northUp:));
+- (void)centerDirtRoamPointAt:(CLLocationCoordinate2D)coordinate NS_SWIFT_NAME(centerDirtRoamPoint(at:));
+- (void)setDirtRoamVisiblePointIDs:(NSArray<NSNumber *> * _Nullable)pointIDs
+    NS_SWIFT_NAME(setDirtRoamVisiblePointIDs(_:));
+- (void)setDirtRoamPreviewTrack:(NSNumber * _Nullable)trackID NS_SWIFT_NAME(setDirtRoamPreviewTrack(_:));
+@property(nonatomic, readonly) CGFloat dirtRoamNorthAngle;
+- (void)fitDirtRoamPoints:(NSArray<CLLocation *> * _Nonnull)points NS_SWIFT_NAME(fitDirtRoamPoints(_:));
+- (void)refreshDirtRoam;
+- (BOOL)fitDirtRouteBounds:(CGRect)mercatorBounds;
+- (void)updateDirtRoamTopo:(BOOL)enabled NS_SWIFT_NAME(updateDirtRoamTopo(_:));
+- (void)setDirtRoamOnlineActive:(BOOL)active;
+- (BOOL)applyDirtRoamVehicle:(UIImage * _Nullable)image NS_SWIFT_NAME(applyDirtRoamVehicle(_:));
+- (void)pointNorth;
 
 @property(nonatomic, readonly) MWMMapViewControlsManager * _Nonnull controlsManager;
 @property(nonatomic, readonly) MWMMapDownloadDialog * _Nonnull downloadDialog;
