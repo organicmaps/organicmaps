@@ -1073,7 +1073,7 @@ zh-Hant = 關於 Organic Maps
 
 [about_headline]
 comment = Text in About screen
-tags = android-app,apple-maps
+tags = android-app
 en = Free for everyone, made with love
 af = Gratis vir almal, gemaak met liefde
 ar = مجاني للجميع ، مصنوع من الحب
@@ -11832,64 +11832,6 @@ uk = Стати волонтером
 vi = Tình nguyện
 zh-Hans = 志愿者
 zh-Hant = 志願者
-
-[follow_us]
-comment = "Social media" section header in the About screen
-tags = apple-maps
-en = Follow and contact us:
-af = Volg en kontak ons:
-ar = تابعنا وتواصل معنا:
-az = Bizi izləyin və bizimlə əlaqə saxlayın:
-be = Падпісвайцеся і пішыце нам:
-bg = Следвайте и се свържете с нас:
-ca = Segueix i contacta amb nosaltres:
-cs = Sledujte nás a kontaktujte nás:
-cy = Dilyn a chysylltu â ni:
-da = Følg og kontakt os:
-de = Folge und kontaktiere uns:
-el = Ακολουθήστε και επικοινωνήστε μαζί μας:
-es = Síganos y póngase en contacto con nosotros:
-es-MX = Síguenos y contáctanos:
-et = Jälgi ja võta meiega ühendust:
-eu = Jarraitu eta jarri gurekin harremanetan:
-fa = دنبال کنید و با ما تماس بگیرید:
-fi = Seuraa ja ota meihin yhteyttä:
-fr = Suivez et contactez-nous :
-gl = Síganos e póñase en contacto connosco:
-he = עקבו ופנו אלינו:
-hi = फ़ॉलो करें और हमसे संपर्क करें:
-hr = Pratite nas i kontaktirajte nas:
-hu = Kövessen és lépjen kapcsolatba velünk:
-hy = Հետևեք և կապվեք մեզ հետ՝
-id = Ikuti dan hubungi kami:
-is = Fylgjast með okkur og hafa samband:
-it = Seguici e contattaci:
-ja = フォローして連絡しよう：
-ko = 팔로우하고 문의하세요:
-lo = ຕິດຕາມ ແລະ ຕິດຕໍ່ພວກເຮົາ:
-lt = Sekite ar susisiekite su mumis:
-lv = Sekojiet un sazinieties ar mums:
-mr = अनुसरण करा आणि आमच्याशी संपर्क साधा:
-mt = Segwi u kkuntattjana:
-nb = Følg og kontakt oss:
-nl = Volg ons en neem contact met ons op:
-pl = Śledź nas i skontaktuj się z nami:
-pt = Segue-nos e contacta-nos:
-pt-BR = Siga-nos e entre em contato conosco:
-ro = Urmăriți-ne și contactați-ne:
-ru = Подписывайтесь и пишите нам:
-sk = Sledujte nás a kontaktujte nás:
-sl = Sledite nam in nas kontaktirajte:
-sq = Na ndiqni dhe na kontaktoni:
-sr = Пратите и контактирајте нас:
-sv = Följ och kontakta oss:
-sw = Fuata na uwasiliane nasi:
-th = ติดตามและติดต่อเรา:
-tr = Bizi izle ve iletişime geç:
-uk = Підписуйтесь та зв'язуйтесь з нами:
-vi = Theo dõi và liên hệ với chúng tôi:
-zh-Hans = 关注并联系我们：
-zh-Hant = 追蹤並聯絡我們：
 
 [email_error_body]
 comment = Alert text
@@ -47616,3 +47558,266 @@ uk = У цьому напрямку треку більше немає. Вибе
 vi = Không còn hành trình theo hướng này. Hãy chọn điểm khác.
 zh-Hans = 此方向上已没有剩余轨迹。请选择其他点。
 zh-Hant = 此方向上已無剩餘軌跡。請選擇其他點。
+
+[[DirtRoam CarPlay]]
+
+[dirtroam_mark]
+comment = CarPlay button to capture the vehicle position and choose a waypoint type.
+tags = apple-maps
+en = Mark
+es = Marcar
+es-MX = Marcar
+
+[dirtroam_obstacle]
+comment = Quick waypoint for an obstacle on the track.
+tags = apple-maps
+en = Obstacle
+es = Obstáculo
+es-MX = Obstáculo
+
+[dirtroam_ford]
+comment = Quick waypoint for a shallow river crossing.
+tags = apple-maps
+en = Ford
+es = Vado
+es-MX = Vado
+
+[dirtroam_gate]
+comment = Quick waypoint for a gate on the road.
+tags = apple-maps
+en = Gate
+es = Portón
+es-MX = Portón
+
+[dirtroam_waypoint]
+comment = Quick waypoint with no specific category.
+tags = apple-maps
+en = Waypoint
+es = Punto libre
+es-MX = Punto libre
+
+[dirtroam_waypoint_saved]
+comment = CarPlay confirmation after adding a local bookmark.
+tags = apple-maps
+en = Waypoint saved
+es = Punto guardado
+es-MX = Punto guardado
+
+[dirtroam_waypoint_failed]
+comment = The selected waypoint could not be added to the bookmark store.
+tags = apple-maps
+en = Could not save waypoint
+es = No se pudo guardar el punto
+es-MX = No se pudo guardar el punto
+
+[dirtroam_gps_unavailable]
+comment = The current GPS fix is missing, stale or too imprecise to save.
+tags = apple-maps
+en = No reliable GPS fix
+es = Sin ubicación GPS confiable
+es-MX = Sin ubicación GPS confiable
+
+[dirtroam_undo]
+comment = Undo the waypoint that was just saved.
+tags = apple-maps
+en = Undo
+es = Deshacer
+es-MX = Deshacer
+
+[dirtroam_waypoints]
+comment = Local bookmark collection for quick waypoints captured from CarPlay.
+tags = apple-maps
+en = DirtRoam waypoints
+es = Puntos de DirtRoam
+es-MX = Puntos de DirtRoam
+
+[dirtroam_routes]
+comment = CarPlay entry point for saved tracks.
+tags = apple-maps
+en = Routes
+es = Rutas
+es-MX = Rutas
+
+[dirtroam_no_tracks]
+comment = Empty state for the CarPlay track library.
+tags = apple-maps
+en = No saved tracks
+es = Sin rutas guardadas
+es-MX = Sin rutas guardadas
+
+[dirtroam_import]
+comment = Hint when the CarPlay track library is empty.
+tags = apple-maps
+en = Import a GPX file on your iPhone
+es = Importa un GPX en el iPhone
+es-MX = Importa un GPX en el iPhone
+
+[dirtroam_forward]
+comment = Follow the saved geometry in the original direction.
+tags = apple-maps
+en = Follow track
+es = Seguir trazo
+es-MX = Seguir trazo
+
+[dirtroam_reverse]
+comment = Follow the saved geometry in the opposite direction.
+tags = apple-maps
+en = Follow in reverse
+es = Seguir al revés
+es-MX = Seguir al revés
+
+[dirtroam_to_start]
+comment = Calculate a driving route on roads to the start of the saved track.
+tags = apple-maps
+en = Drive to start
+es = Ir al inicio
+es-MX = Ir al inicio
+
+[dirtroam_to_end]
+comment = Calculate a driving route on roads to the end of the saved track.
+tags = apple-maps
+en = Drive to end
+es = Ir al final
+es-MX = Ir al final
+
+[dirtroam_track_failed]
+comment = Track navigation could not be started.
+tags = apple-maps
+en = Cannot start this track
+es = No se pudo iniciar la ruta
+es-MX = No se pudo iniciar la ruta
+
+[dirtroam_disclaimer]
+comment = Navigation notice must be reviewed on the iPhone while parked.
+tags = apple-maps
+en = Review the navigation notice on your iPhone while parked
+es = Revisa el aviso de navegación en tu iPhone al estacionarte
+es-MX = Revisa el aviso de navegación en tu iPhone al estacionarte
+
+[dirtroam_gap]
+comment = Guidance stops where the first disconnected section begins.
+tags = apple-maps
+en = Guidance stops at the first gap
+es = La guía termina en el primer corte
+es-MX = La guía termina en el primer corte
+
+[dirtroam_too_far]
+comment = The vehicle is too far from the chosen start or finish.
+tags = apple-maps
+en = Move closer to the selected end of the track
+es = Acércate al extremo elegido de la ruta
+es-MX = Acércate al extremo elegido de la ruta
+
+[dirtroam_track]
+comment = Fallback title when a saved track has no name.
+tags = apple-maps
+en = Track
+es = Trazo
+es-MX = Trazo
+
+[dirtroam_following]
+comment = CarPlay guidance is following the saved geometry.
+tags = apple-maps
+en = Following track
+es = Siguiendo el trazo
+es-MX = Siguiendo el trazo
+
+[dirtroam_altitude]
+comment = Short CarPlay action for a GPS altitude reading.
+tags = apple-maps
+en = Altitude
+es = Altitud
+es-MX = Altitud
+
+[dirtroam_altitude_unavailable]
+comment = A GPS fix without reliable vertical accuracy cannot provide altitude.
+tags = apple-maps
+en = Altitude unavailable
+es = Altitud no disponible
+es-MX = Altitud no disponible
+
+[dirtroam_record]
+comment = Action to start recording a track.
+tags = apple-maps
+en = Record
+es = Grabar
+es-MX = Grabar
+
+[dirtroam_recording]
+comment = Indicates that track recording is active.
+tags = apple-maps
+en = Recording
+es = Grabando
+es-MX = Grabando
+
+[dirtroam_menu]
+comment = Opens the main menu.
+tags = apple-maps
+en = Menu
+es = Menú
+es-MX = Menú
+
+[dirtroam_offline_maps]
+comment = Opens the list of offline maps.
+tags = apple-maps
+en = Offline maps
+es = Mapas sin conexión
+es-MX = Mapas sin conexión
+
+[[DirtRoam About]]
+
+[dirtroam_about_headline]
+comment = Heading on the iOS About screen.
+tags = apple-maps
+en = Off-road navigation
+es = Navegación todoterreno
+es-MX = Navegación todoterreno
+
+[dirtroam_about_attribution]
+comment = Credit for the original application.
+tags = apple-maps
+en = Based on Organic Maps
+es = Basado en Organic Maps
+es-MX = Basado en Organic Maps
+
+[dirtroam_about_tracks]
+comment = Explain how to import a saved trail.
+tags = apple-maps
+en = Open a GPX file in DirtRoam to save a trail.
+es = Abre un archivo GPX en DirtRoam para guardar una ruta.
+es-MX = Abre un archivo GPX en DirtRoam para guardar una ruta.
+
+[dirtroam_about_terrain]
+comment = Reminder to prepare maps for offline use.
+tags = apple-maps
+en = Download maps before leaving cell coverage.
+es = Descarga los mapas antes de salir de cobertura.
+es-MX = Descarga los mapas antes de salir de cobertura.
+
+[dirtroam_about_carplay]
+comment = CarPlay navigation depends on an approved entitlement.
+tags = apple-maps
+en = CarPlay requires a build approved for navigation.
+es = CarPlay requiere una versión con permiso de navegación.
+es-MX = CarPlay requiere una versión con permiso de navegación.
+
+[dirtroam_online_map]
+comment = Current base map when an offline region is unavailable.
+tags = apple-maps
+en = Online map
+es = Mapa en línea
+es-MX = Mapa en línea
+
+[dirtroam_no_signal]
+comment = Map detail unavailable with no network or downloaded map.
+tags = apple-maps
+en = No connection
+es = Sin conexión
+es-MX = Sin conexión
+
+[dirtroam_search]
+comment = Compact title for the map search control.
+tags = apple-maps
+en = Search
+es = Buscar
+es-MX = Buscar

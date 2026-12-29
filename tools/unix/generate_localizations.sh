@@ -103,7 +103,7 @@ GenerateStringResource "strings.txt" android/libs/routing/src/main/res android a
 GenerateStringResource "strings.txt" android/wear/src/main/res android android-wear "wear_strings.xml"
 
 # Generate iPhone strings
-GenerateStringResource "strings.txt" iphone/Maps/LocalizedStrings apple apple-maps ""
+python3 "$OMIM_PATH/tools/unix/generate_dirtroam_ios_strings.py"
 GenerateStringResource "strings.txt" iphone/Maps/LocalizedStrings apple-plural apple-maps ""
 GenerateStringResource "strings.txt" iphone/Maps/LocalizedStrings apple apple-infoplist "InfoPlist.strings"
 

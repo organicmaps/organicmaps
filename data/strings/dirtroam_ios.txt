@@ -1,0 +1,49 @@
+[[DirtRoam iOS overrides]]
+
+[share_bookmarks_email_body]
+tags = apple-maps
+en = I’m sharing my saved places from DirtRoam.\n\nYou can also open the attached file in Organic Maps: https://omaps.app/get?kmz
+es = Te comparto mis lugares guardados en DirtRoam.\n\nTambién puedes abrir el archivo adjunto con Organic Maps: https://omaps.app/get?kmz
+es-MX = Te comparto mis lugares guardados en DirtRoam.\n\nTambién puedes abrir el archivo adjunto con Organic Maps: https://omaps.app/get?kmz
+
+[editor_category_unsuitable_text]
+tags = apple-maps
+en = DirtRoam can only add simple points. Add towns, roads, lakes and building outlines directly on <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. See the <a href="https://organicmaps.app/faq/editing/advanced-map-editing">Organic Maps guide</a> for instructions.
+es = En DirtRoam solo puedes añadir puntos sencillos. Añade poblaciones, carreteras, lagos y contornos de edificios directamente en <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Consulta la <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guía de Organic Maps</a> para ver los pasos.
+es-MX = En DirtRoam solo puedes agregar puntos sencillos. Agrega poblaciones, caminos, lagos y contornos de edificios directamente en <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Consulta la <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guía de Organic Maps</a> para ver los pasos.
+
+[editor_sharing_title]
+tags = apple-maps
+en = I improved the map with DirtRoam
+es = Mejoré el mapa con DirtRoam
+es-MX = Mejoré el mapa con DirtRoam
+
+[location_services_disabled_on_device_additional_message]
+tags = apple-maps
+en = Or use DirtRoam without location access
+es = O usa DirtRoam sin acceso a tu ubicación
+es-MX = O usa DirtRoam sin acceso a tu ubicación
+
+[car_used_on_the_phone_screen]
+tags = apple-maps
+en = DirtRoam is on your iPhone
+es = Estás usando DirtRoam en tu iPhone
+es-MX = Estás usando DirtRoam en tu iPhone
+
+[car_used_on_the_car_screen]
+tags = apple-maps
+en = DirtRoam is on your CarPlay display
+es = Estás usando DirtRoam en CarPlay
+es-MX = Estás usando DirtRoam en CarPlay
+
+[download_map_carplay]
+tags = apple-maps
+en = Download maps in DirtRoam on your iPhone
+es = Descarga los mapas en DirtRoam desde tu iPhone
+es-MX = Descarga los mapas en DirtRoam desde tu iPhone
+
+[bugreport_alert_message]
+tags = apple-maps
+en = Would you like to send a bug report about DirtRoam?
+es = ¿Quieres enviar un informe de error sobre DirtRoam?
+es-MX = ¿Quieres enviar un reporte de error sobre DirtRoam?
