@@ -7,7 +7,9 @@
 
 #include "base/string_utils.hpp"
 
+#include <algorithm>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <utility>
 
@@ -16,43 +18,33 @@ namespace search
 template <typename LowTokensIter, typename F>
 void SearchStringTokensIntersectionRanges(std::string const & s, LowTokensIter itLowBeg, LowTokensIter itLowEnd, F && f)
 {
-  // split input query by tokens and prefix
-  search::Delimiters delimsTest;
+  Delimiters isDelimiter;
+  auto const str = strings::MakeUniString(s);
+  // Android, iOS and Qt all index the displayed text in UTF-16 code units.
   size_t pos = 0;
-
-  strings::UniString const str = strings::MakeUniString(s);
-  size_t const strLen = str.size();
-  while (pos < strLen)
+  size_t offset = 0;
+  auto const advance = [&] { offset += str[pos++] > 0xffff ? 2 : 1; };
+  while (pos < str.size())
   {
-    // skip delimeters
-    while (pos < strLen && delimsTest(str[pos]))
-      ++pos;
+    while (pos < str.size() && isDelimiter(str[pos]))
+      advance();
+    if (pos == str.size() || offset > std::numeric_limits<uint16_t>::max())
+      break;
 
     size_t const beg = pos;
+    size_t const start = offset;
+    while (pos < str.size() && !isDelimiter(str[pos]))
+      advance();
 
-    // find token
-    while (pos < strLen && !delimsTest(str[pos]))
-      ++pos;
-
-    strings::UniString subStr;
-    subStr.assign(str.begin() + beg, str.begin() + pos);
-    size_t maxCount = 0;
-    std::pair<uint16_t, uint16_t> result(0, 0);
-
+    strings::UniString const token(str.begin() + beg, str.begin() + pos);
+    size_t length = 0;
     for (auto itLow = itLowBeg; itLow != itLowEnd; ++itLow)
-    {
-      size_t const cnt = strings::CountNormLowerSymbols(subStr, *itLow);
-
-      if (cnt > maxCount)
-      {
-        maxCount = cnt;
-        result.first = beg;
-        result.second = cnt;
-      }
-    }
-
-    if (result.second != 0)
-      f(result);
+      length = std::max(length, strings::CountNormLowerSymbols(token, *itLow));
+    if (length == 0)
+      continue;
+    length += std::count_if(token.begin(), token.begin() + length, [](auto c) { return c > 0xffff; });
+    if (length <= std::numeric_limits<uint16_t>::max())
+      f(std::pair<uint16_t, uint16_t>(start, length));
   }
 }
 
