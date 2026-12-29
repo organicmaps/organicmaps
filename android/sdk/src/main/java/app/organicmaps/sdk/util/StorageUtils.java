@@ -15,7 +15,6 @@ import java.io.FilenameFilter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.ArrayList;
 import java.util.Queue;
 import java.util.concurrent.LinkedBlockingQueue;
 
@@ -186,30 +185,6 @@ public class StorageUtils
       }
     }
   }
-  /**
-   * Recursively lists all movable files in the directory.
-   */
-  public static void listFilesRecursively(File dir, String prefix, FilenameFilter filter, ArrayList<String> relPaths)
-  {
-    File[] list = dir.listFiles();
-    if (list == null)
-    {
-      Logger.w(TAG, "listFilesRecursively listFiles() returned null for " + dir.getPath());
-      return;
-    }
-
-    for (File file : list)
-    {
-      if (file.isDirectory())
-      {
-        listFilesRecursively(file, prefix + file.getName() + File.separator, filter, relPaths);
-        continue;
-      }
-      String name = file.getName();
-      if (filter.accept(dir, name))
-        relPaths.add(prefix + name);
-    }
-  }
 
   /**
    * Returns 0 in case of the error or if no files have passed the filter.
@@ -232,41 +207,6 @@ public class StorageUtils
         dirSize += child.length();
     }
     return dirSize;
-  }
-
-  @SuppressWarnings("ResultOfMethodCallIgnored")
-  public static void removeEmptyDirectories(File dir)
-  {
-    final File[] list = dir.listFiles();
-    if (list == null)
-      return;
-    for (File file : list)
-    {
-      if (!file.isDirectory())
-        continue;
-      removeEmptyDirectories(file);
-      file.delete();
-    }
-  }
-
-  @SuppressWarnings("ResultOfMethodCallIgnored")
-  public static boolean removeFilesInDirectory(File dir, File[] files)
-  {
-    try
-    {
-      for (File file : files)
-      {
-        if (file != null)
-          file.delete();
-      }
-      removeEmptyDirectories(dir);
-      return true;
-    }
-    catch (Exception e)
-    {
-      e.printStackTrace();
-      return false;
-    }
   }
 
   @FunctionalInterface
