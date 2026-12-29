@@ -157,15 +157,11 @@ public enum TtsPlayer
     return null;
   }
 
-  public boolean setLanguage(@Nullable LanguageData lang)
+  public void setLanguage(@NonNull LanguageData lang)
   {
-    if (lang == null)
-      return false;
-
     mTts.setLanguage(lang.locale);
     nativeSetTurnNotificationsLocale(lang.internalCode);
     Config.TTS.setLanguage(lang.internalCode);
-    return true;
   }
 
   private static @Nullable LanguageData getDefaultLanguage(List<LanguageData> langs)
@@ -456,9 +452,10 @@ public enum TtsPlayer
     if (mUnavailable || mTts == null)
       return res;
 
-    LanguageData lang = refreshLanguagesInternal(res);
+    final LanguageData lang = refreshLanguagesInternal(res);
     mHasUsableLanguage = lang != null;
-    setLanguage(lang);
+    if (lang != null)
+      setLanguage(lang);
 
     setEnabled(Config.TTS.isEnabled());
     notifyStateChanged();
