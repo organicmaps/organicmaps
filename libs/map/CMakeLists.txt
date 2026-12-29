@@ -11,6 +11,8 @@ set(SRC
   bookmark_helpers.hpp
   bookmark_manager.cpp
   bookmark_manager.hpp
+  bookmark_name_index.cpp
+  bookmark_name_index.hpp
   bookmarks_search_params.hpp
   elevation_info.cpp
   elevation_info.hpp

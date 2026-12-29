@@ -3,6 +3,7 @@ project(map_tests)
 set(SRC
   address_tests.cpp
   api_mark_tests.cpp
+  bookmark_name_index_tests.cpp
   bookmarks_test.cpp
   check_mwms.cpp
   coordinate_formats_tests.cpp
