@@ -15,6 +15,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -28,6 +29,10 @@ inline std::string DebugPrint(T const & t);
 inline std::string DebugPrint(std::string s)
 {
   return s;
+}
+inline std::string DebugPrint(std::string_view s)
+{
+  return std::string(s);
 }
 inline std::string DebugPrint(char const * t);
 inline std::string DebugPrint(char * t)
