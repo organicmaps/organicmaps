@@ -41,6 +41,9 @@ T MemRead(void const * ptr)
   return SwapIfBigEndianMacroBased(value);
 }
 
+// Existing backups use sources 0...8. Use the high bit so old records still read as one segment.
+uint8_t constexpr kSegmentStart = 0x80;
+
 void Pack(char * p, location::GpsInfo const & info)
 {
   MemWrite<double>(p + 0 * sizeof(double), info.m_timestamp);
@@ -51,8 +54,8 @@ void Pack(char * p, location::GpsInfo const & info)
   MemWrite<double>(p + 5 * sizeof(double), info.m_bearing);
   MemWrite<double>(p + 6 * sizeof(double), info.m_horizontalAccuracy);
   MemWrite<double>(p + 7 * sizeof(double), info.m_verticalAccuracy);
-  ASSERT_LESS_OR_EQUAL(static_cast<int>(info.m_source), 255, ());
-  uint8_t const source = static_cast<uint8_t>(info.m_source);
+  ASSERT_LESS(static_cast<int>(info.m_source), kSegmentStart, ());
+  uint8_t const source = static_cast<uint8_t>(info.m_source) | (info.m_startsNewSegment ? kSegmentStart : 0);
   MemWrite<uint8_t>(p + 8 * sizeof(double), source);
 }
 
@@ -67,7 +70,8 @@ void Unpack(char const * p, location::GpsInfo & info)
   info.m_horizontalAccuracy = MemRead<double>(p + 6 * sizeof(double));
   info.m_verticalAccuracy = MemRead<double>(p + 7 * sizeof(double));
   uint8_t const source = MemRead<uint8_t>(p + 8 * sizeof(double));
-  info.m_source = static_cast<location::TLocationSource>(source);
+  info.m_source = static_cast<location::TLocationSource>(source & ~kSegmentStart);
+  info.m_startsNewSegment = (source & kSegmentStart) != 0;
 }
 
 inline size_t GetItemOffset(size_t itemIndex)

@@ -292,10 +292,9 @@ ElevationInfo::AltitudesInfo ElevationInfo::CalculateAltitudesInfo(Altitude thre
 
 void GpsTrackElevation::AddGpsPoint(location::GpsInfo const & gps)
 {
-  // GPS track recording always produces a single line.
   auto const latLon = gps.GetLatLon();
   double distance = 0;
-  if (m_lines.empty())
+  if (m_lines.empty() || gps.m_startsNewSegment)
     m_lines.emplace_back();
   else
     distance = m_lines.back().back().m_distance + ms::DistanceOnEarth(m_lastLatLon, latLon);

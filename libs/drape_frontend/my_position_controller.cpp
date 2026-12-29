@@ -335,6 +335,38 @@ void MyPositionController::ResetRenderShape()
   m_shape.reset();
 }
 
+void MyPositionController::SetFollowOrientation(FollowOrientation orientation, bool recenter, ScreenBase const & screen)
+{
+  bool const changed = m_followOrientation != orientation;
+  m_followOrientation = orientation;
+  // Applying an external display preference must not steal a preview or cancel a pending GPS fix.
+  if (recenter && m_mode == location::NotFollow && !IsWaitingForLocation())
+  {
+    NextMode(screen);
+    return;
+  }
+  if (recenter && IsWaitingForLocation())
+    m_desiredInitMode = m_isInRouting ? location::FollowAndRotate : location::Follow;
+
+  if ((!changed && !recenter) || !IsModeChangeViewport())
+    return;
+  if (m_needBlockAnimation)
+  {
+    m_isDirtyViewport = true;
+    return;
+  }
+
+  if (orientation == FollowOrientation::Automatic && m_mode == location::Follow)
+    ChangeModelView(m_position, 0.0, m_visiblePixelRect.Center(), kDoNotChangeZoom);
+  else
+    UpdateViewport(kDoNotChangeZoom);
+}
+
+double MyPositionController::GetFollowAzimuth() const
+{
+  return m_followOrientation == FollowOrientation::NorthUp ? 0.0 : m_drawDirection;
+}
+
 void MyPositionController::NextMode(ScreenBase const & screen)
 {
   // When the app is awaiting location (indicator is active) and the user presses on the indicator, location updates
@@ -457,9 +489,7 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
       }
       else if (m_mode == location::FollowAndRotate)
       {
-        ChangeModelView(m_position, m_drawDirection,
-                        m_isInRouting ? GetRoutingRotationPixelCenter() : m_visiblePixelRect.Center(),
-                        kDoNotChangeZoom);
+        ChangeModelView(m_position, GetFollowAzimuth(), GetRotationPixelCenter(), kDoNotChangeZoom);
       }
     }
   }
@@ -475,6 +505,8 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
       ChangeMode(location::Follow);
       if (m_needBlockAnimation)
         m_isDirtyViewport = true;
+      else if (m_followOrientation != FollowOrientation::Automatic)
+        UpdateViewport(kDoNotChangeZoom);
       else if (m_hints.m_isFirstLaunch)
       {
         if (!m_animationSystem.IsCameraMoving())
@@ -545,7 +577,9 @@ void MyPositionController::OnCompassUpdate(location::CompassInfo const & info, S
 
   SetDirection(info.m_bearing);
 
-  if (m_isPositionAssigned && m_mode == location::FollowAndRotate && !AlmostCurrentAzimut(oldPose.m_azimuth))
+  bool const updateHeading = m_mode == location::FollowAndRotate ||
+                             (m_mode == location::Follow && m_followOrientation == FollowOrientation::HeadingUp);
+  if (m_isPositionAssigned && updateHeading && !AlmostCurrentAzimut(oldPose.m_azimuth))
   {
     AnimateArrow(oldPose, screen);
     m_isDirtyViewport = true;
@@ -558,7 +592,7 @@ bool MyPositionController::UpdateViewportWithAutoZoom()
   if (autoScale > 0.0 && m_mode == location::FollowAndRotate && m_isInRouting && m_enableAutoZoomInRouting &&
       !m_needBlockAutoZoom)
   {
-    ChangeModelView(autoScale, m_position, m_drawDirection, GetRoutingRotationPixelCenter());
+    ChangeModelView(autoScale, m_position, GetFollowAzimuth(), GetRotationPixelCenter());
     return true;
   }
   return false;
@@ -696,7 +730,9 @@ void MyPositionController::OnCompassTapped()
 
 void MyPositionController::ChangeModelView(m2::PointD const & center, int zoomLevel)
 {
-  if (m_listener)
+  if (m_followOrientation != FollowOrientation::Automatic)
+    ChangeModelView(center, GetFollowAzimuth(), GetRotationPixelCenter(), zoomLevel);
+  else if (m_listener)
     m_listener->ChangeModelView(center, zoomLevel, std::exchange(m_arrowTarget, std::nullopt));
 }
 
@@ -737,8 +773,7 @@ void MyPositionController::UpdateViewport(int zoomLevel)
   }
   else if (m_mode == location::FollowAndRotate)
   {
-    ChangeModelView(m_position, m_drawDirection,
-                    m_isInRouting ? GetRoutingRotationPixelCenter() : m_visiblePixelRect.Center(), zoomLevel);
+    ChangeModelView(m_position, GetFollowAzimuth(), GetRotationPixelCenter(), zoomLevel);
   }
 }
 
@@ -748,7 +783,8 @@ m2::PointD MyPositionController::GetRotationPixelCenter() const
     return m_visiblePixelRect.Center();
 
   if (m_mode == location::FollowAndRotate)
-    return m_isInRouting ? GetRoutingRotationPixelCenter() : m_visiblePixelRect.Center();
+    return m_isInRouting && m_followOrientation != FollowOrientation::NorthUp ? GetRoutingRotationPixelCenter()
+                                                                              : m_visiblePixelRect.Center();
 
   return m2::PointD::Zero();
 }
@@ -819,8 +855,7 @@ void MyPositionController::ActivateRouting(int zoomLevel, bool enableAutoZoom, b
     m_enableAutoZoomInRouting = enableAutoZoom;
 
     ChangeMode(location::FollowAndRotate);
-    ChangeModelView(m_position, m_isDirectionAssigned ? m_drawDirection : 0.0, GetRoutingRotationPixelCenter(),
-                    zoomLevel);
+    ChangeModelView(m_position, m_isDirectionAssigned ? GetFollowAzimuth() : 0.0, GetRotationPixelCenter(), zoomLevel);
     ResetRoutingNotFollowTimer();
   }
 }
@@ -835,7 +870,8 @@ void MyPositionController::DeactivateRouting()
     m_isDirectionAssigned = m_isCompassAvailable && m_isDirectionAssigned;
 
     ChangeMode(location::Follow);
-    ChangeModelView(m_position, 0.0, m_visiblePixelRect.Center(), kDoNotChangeZoom);
+    double const azimuth = m_followOrientation == FollowOrientation::HeadingUp ? m_drawDirection : 0.0;
+    ChangeModelView(m_position, azimuth, m_visiblePixelRect.Center(), kDoNotChangeZoom);
   }
 }
 

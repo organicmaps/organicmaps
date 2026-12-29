@@ -1,6 +1,7 @@
 #pragma once
 
 #include "drape_frontend/animation/arrow_animation.hpp"
+#include "drape_frontend/drape_engine_params.hpp"
 #include "drape_frontend/drape_hints.hpp"
 #include "drape_frontend/frame_values.hpp"
 #include "drape_frontend/my_position.hpp"
@@ -109,6 +110,7 @@ public:
   void EnableAutoZoomInRouting(bool enableAutoZoom);
 
   void StopLocationFollow();
+  void SetFollowOrientation(FollowOrientation orientation, bool recenter, ScreenBase const & screen);
   void NextMode(ScreenBase const & screen);
   void LoseLocation();
   location::EMyPositionMode GetCurrentMode() const { return m_mode; }
@@ -144,6 +146,7 @@ private:
 
   void UpdateViewport(int zoomLevel);
   bool UpdateViewportWithAutoZoom();
+  double GetFollowAzimuth() const;
   m2::PointD GetRotationPixelCenter() const;
   m2::PointD GetRoutingRotationPixelCenter() const;
 
@@ -162,6 +165,7 @@ private:
 
   location::EMyPositionMode m_mode;
   location::EMyPositionMode m_desiredInitMode;
+  FollowOrientation m_followOrientation = FollowOrientation::Automatic;
   location::TMyPositionModeChanged m_modeChangeCallback;
   Hints m_hints;
 

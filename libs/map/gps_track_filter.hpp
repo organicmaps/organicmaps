@@ -48,6 +48,7 @@ private:
 
   location::GpsInfo m_lastInfo[2];
   size_t m_countLastInfo = 0;
+  bool m_pendingSegment = false;
 
   location::GpsInfo m_lastAcceptedInfo;
 };

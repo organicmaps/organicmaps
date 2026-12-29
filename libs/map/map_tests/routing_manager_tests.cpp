@@ -1805,6 +1805,7 @@ UNIT_TEST(RoutingManager_TrackStartRefreshesGpsWithoutChangingEntry)
   TEST_EQUAL(manager.UpdateFollowedTrackEntryAt(600.0), FollowTrackResult::Busy, ());
   TEST_EQUAL(manager.ResetFollowedTrackToPlanning(), FollowTrackResult::Busy, ());
   TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Busy, ());
+  TEST_EQUAL(manager.NavigateVehicleTrack(id, true), FollowTrackResult::Busy, ());
   TEST(manager.IsStartingFollowedTrack(), ("Refused edits retain the requested Start"));
   fixture.WaitForBuildResult();
   TEST_EQUAL(manager.RoutingSession().GetRoute()->GetPoly().Front(), MeterPoint(900, 0), ());
@@ -2186,6 +2187,7 @@ UNIT_TEST(RoutingManager_NavigateTrackRefusesActiveNavigation)
   auto const * roadRoute = manager.RoutingSession().GetRoute();
   TEST(manager.IsRoutingFollowing(), ());
   TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Busy, ());
+  TEST_EQUAL(manager.NavigateVehicleTrack(id, false), FollowTrackResult::Busy, ());
   TEST(manager.IsRoutingFollowing() && !manager.IsFollowingTrack(), ());
   TEST_EQUAL(manager.RoutingSession().GetRoute(), roadRoute, ());
   TEST_EQUAL(manager.GetRoutePointsCount(), 2, ());
@@ -2197,8 +2199,64 @@ UNIT_TEST(RoutingManager_NavigateTrackRefusesActiveNavigation)
   manager.FollowRoute();
   auto const * trackRoute = manager.RoutingSession().GetRoute();
   TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Busy, ());
+  TEST_EQUAL(manager.NavigateVehicleTrack(id, true), FollowTrackResult::Busy, ());
   TEST(manager.IsRoutingFollowing() && manager.IsFollowingTrack(), ());
   TEST_EQUAL(manager.RoutingSession().GetRoute(), trackRoute, ());
+}
+
+UNIT_TEST(RoutingManager_VehicleTrackStartsAtRecordedEndpointsAndStopsAtGaps)
+{
+  AsyncBuildFixture fixture;
+  auto & manager = fixture.m_framework.GetRoutingManager();
+  auto & bookmarks = fixture.m_framework.GetBookmarkManager();
+  manager.SetRouter(routing::RouterType::Pedestrian);
+  auto const a = MeterPoint(0, 0), b = MeterPoint(100, 0), c = MeterPoint(500, 0), d = MeterPoint(800, 0);
+  kml::TrackData source;
+  source.m_layers.emplace_back();
+  source.m_routerType = "bicycle";
+  source.m_geometry.AddLine({{a, 100}, {b, 130}});
+  source.m_geometry.AddTimestamps({});
+  source.m_geometry.AddLine({{c, 210}, {d, 190}});
+  source.m_geometry.AddTimestamps({});
+  auto const id = bookmarks.GetEditSession().CreateTrack(std::move(source))->GetId();
+  double const length = bookmarks.GetTrack(id)->GetLengthMeters();
+
+  for (bool reverse : {false, true})
+  {
+    TEST_EQUAL(manager.NavigateVehicleTrack(id, reverse), FollowTrackResult::Ok, ());
+    TEST_EQUAL(manager.NavigateVehicleTrack(id, !reverse), FollowTrackResult::Busy, ());
+    fixture.WaitForBuildResult();
+    TEST_EQUAL(manager.NavigateVehicleTrack(id, !reverse), FollowTrackResult::Busy, ());
+    auto const & info = *manager.GetFollowedTrackInfo();
+    TEST_EQUAL(info.m_reversed, reverse, ());
+    TEST_EQUAL(info.m_entryDistanceM, reverse ? length : 0.0, ());
+    TEST(info.m_endsAtGap, ());
+    TEST_EQUAL(manager.GetRenderRouterType(), routing::RouterType::Vehicle, ());
+    auto const & line = manager.RoutingSession().GetRoute()->GetPoly();
+    TEST_EQUAL(line.GetPoint(1), reverse ? d : a, ());
+    TEST_EQUAL(line.Back(), reverse ? c : b, ());
+    TEST_ALMOST_EQUAL_ABS(GetFollowedTrackLengthMeters(manager), reverse ? 300.0 : 100.0, 1.0, ());
+    manager.CloseRouting(true);
+    TEST_EQUAL(manager.GetRenderRouterType(), routing::RouterType::Pedestrian, ());
+    TEST_EQUAL(manager.GetLastUsedRouter(), routing::RouterType::Pedestrian, ());
+    TEST_EQUAL(bookmarks.GetTrack(id)->GetData().m_routerType, "bicycle", ());
+  }
+}
+
+UNIT_TEST(RoutingManager_VehicleTrackRejectsMissingGeometryAndPreservesDraft)
+{
+  AsyncBuildFixture fixture;
+  auto & manager = fixture.m_framework.GetRoutingManager();
+  auto & bookmarks = fixture.m_framework.GetBookmarkManager();
+  TEST_EQUAL(manager.NavigateVehicleTrack(kml::kInvalidTrackId, false), FollowTrackResult::NoTrack, ());
+  auto const stationary =
+      CreateTestTrack(bookmarks, "pedestrian", {}, {{MeterPoint(0, 0), 100}, {MeterPoint(0, 0), 200}});
+  TEST_EQUAL(manager.NavigateVehicleTrack(stationary, true), FollowTrackResult::NoRemainingGeometry, ());
+  TEST(!manager.IsFollowingTrack(), ());
+  auto const id = CreateTestTrack(bookmarks);
+  AddTestRoute(manager, {});
+  TEST_EQUAL(manager.NavigateVehicleTrack(id, false), FollowTrackResult::Busy, ());
+  TEST_EQUAL(manager.GetRoutePointsCount(), 2, ());
 }
 
 UNIT_TEST(RoutingManager_NavigateTrackDistinguishesGapSides)

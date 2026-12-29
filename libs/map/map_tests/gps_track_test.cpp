@@ -258,7 +258,76 @@ UNIT_TEST(GpsTrack_RecordsWithoutCallback)
   CheckPoints(file.Load(), points);
 }
 
+UNIT_TEST(GpsTrack_ResumeKeepsBreakAcrossBackupAndInaccurateFirstFix)
+{
+  TrackFile file("resume");
+  auto start = MakePoint(100, 0);
+  auto pause = MakePoint(104, 5);  // Deferred by the sampling filter.
+  auto invalid = MakePoint(200, 1000);
+  auto resume = MakePoint(201, 1001);
+  auto end = MakePoint(205, 1006);
+  start.m_altitude = 100;
+  pause.m_altitude = 102;
+  invalid.m_startsNewSegment = true;
+  invalid.m_speed = -1;
+  resume.m_altitude = 900;
+  end.m_altitude = 897;
+  TEST(GpsTrackStorage(file.m_path).Append({start, pause, invalid, resume, end}), ());
+  auto const points = file.Load();
+  TEST_EQUAL(points.size(), 5, ());
+  TEST(points[2].m_startsNewSegment, ());
+  TEST_EQUAL(points[2].m_source, location::EAndroidNative, ());
+
+  GpsTrackFilter filter;
+  Points filtered;
+  filter.Process({points[0], points[1], points[2]}, filtered);
+  filter.Process({points[3], points[4]}, filtered);
+  filter.Finalize(filtered);
+  TEST_EQUAL(filtered.size(), 4, ());
+  TEST(filtered[2].m_startsNewSegment, ());
+  GpsTrackCollection collection;
+  collection.Add(filtered);
+  auto const & stats = collection.GetTrackStatistics();
+  TEST_ALMOST_EQUAL_ABS(stats.m_length, 10.0, 0.1, ());
+  TEST_EQUAL(stats.m_duration, 8.0, ());
+  TEST_EQUAL(stats.m_ascent, 2.0, ());
+  TEST_EQUAL(stats.m_descent, 3.0, ());
+  auto const & elevation = collection.UpdateAndGetElevationInfo();
+  TEST_EQUAL(elevation.GetLines().size(), 2, ());
+  TEST_ALMOST_EQUAL_ABS(elevation.GetLength(), 10.0, 0.1, ());
+}
+
 using df::test_support::VisualParamsFixture;
+
+UNIT_CLASS_TEST(VisualParamsFixture, Framework_RecordingDoesNotConnectPausedSegments)
+{
+  Framework framework({}, false /* loadMaps */);
+  auto & bookmarks = framework.GetBookmarkManager();
+  bookmarks.EnableTestMode(true);
+  auto & tracker = GpsTracker::Instance();
+  tracker.Clear();
+  SCOPE_GUARD(cleanup, [&] { framework.DiscardTrackRecording(); });
+
+  auto resumed = MakePoint(400, 1000);
+  resumed.m_startsNewSegment = true;
+  framework.StartTrackRecording();
+  tracker.OnLocationUpdated(MakePoint(100, 0));
+  tracker.OnLocationUpdated(resumed);
+  TEST(!framework.SaveTrackRecordingWithName("Only single fixes"), ());
+
+  framework.StartTrackRecording();
+  tracker.OnLocationUpdated(MakePoint(100, 0));
+  tracker.OnLocationUpdated(MakePoint(110, 5));
+  tracker.OnLocationUpdated(resumed);
+  tracker.OnLocationUpdated(MakePoint(403, 1005));
+  TEST(framework.SaveTrackRecordingWithName("Two segments"), ());
+  auto const * track = bookmarks.GetTrack(framework.GetCurrentPlacePageInfo().GetTrackId());
+  TEST(track, ());
+  TEST_EQUAL(track->GetData().m_geometry.m_lines.size(), 2, ());
+  TEST_EQUAL(track->GetData().m_geometry.m_timestamps.size(), 2, ());
+  TEST_EQUAL(track->GetDurationInSeconds(), 13.0, ());
+  TEST_ALMOST_EQUAL_ABS(track->GetLengthMeters(), 10.0, 0.1, ());
+}
 
 UNIT_CLASS_TEST(VisualParamsFixture, Framework_SaveRecordingFinalizesBeforeCheckingGeometry)
 {

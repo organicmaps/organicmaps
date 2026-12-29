@@ -54,6 +54,49 @@ std::string_view const kKMZMimeType = "application/vnd.google-earth.kmz";
 std::string_view const kGPXMimeType = "application/gpx+xml";
 std::string_view const kGeoJsonMimeType = "application/geo+json";
 
+// The renderer asks for the same line ID and geometry as the saved track. Keep the
+// preview separate from its KML, selection marks, routing state and original colors.
+class PreviewTrackLine final : public df::UserLineMark
+{
+public:
+  explicit PreviewTrackLine(Track const & track) : df::UserLineMark(track.GetId()), m_track(track) {}
+
+  bool IsDirty() const override { return false; }
+  void ResetChanges() const override {}
+  kml::MarkGroupId GetGroupId() const override { return m_track.GetGroupId(); }
+  int GetMinZoom() const override { return m_track.GetMinZoom(); }
+  df::DepthLayer GetDepthLayer() const override { return df::DepthLayer::SelectedUserLineLayer; }
+  size_t GetLayerCount() const override { return 1; }
+  dp::Color GetColor(size_t) const override { return dp::Color(255, 117, 43, 255); }
+  float GetWidth(size_t) const override { return 5.5f; }
+  float GetDepth(size_t) const override { return m_track.GetDepth(0); }
+  bool IsVisible() const override { return m_track.IsVisible(); }
+  void ForEachGeometry(GeometryFnT && fn) const override { m_track.ForEachGeometry(std::move(fn)); }
+
+private:
+  Track const & m_track;
+};
+
+std::unique_ptr<kml::FileData> LoadImportedGpx(std::string const & path)
+{
+  auto data = LoadKmlFile(path, FileType::Gpx);
+#if defined(OMIM_OS_IPHONE)
+  // GPX waypoints belong to a file, not to an individual track. Keep that distinction
+  // when persisting as KML, even if another track is subsequently moved or deleted.
+  if (data && !data->m_bookmarksData.empty())
+  {
+    bool const single = data->m_tracksData.size() == 1;
+    // TmpPathForFile generates a random name without creating a file. Never persist a path.
+    auto const origin = single ? base::FileNameFromFullPath(GetPlatform().TmpPathForFile()) : "shared";
+    if (single)
+      data->m_tracksData.front().m_properties["dirtroam.gpx"] = origin;
+    for (auto & point : data->m_bookmarksData)
+      point.m_properties["dirtroam.gpx"] = origin;
+  }
+#endif
+  return data;
+}
+
 class FindMarkFunctor
 {
 public:
@@ -697,6 +740,8 @@ void BookmarkManager::DeleteTrack(kml::TrackId trackId)
   if (groupId != kml::kInvalidMarkGroupId)
     GetBmCategory(groupId)->DetachTrack(trackId);
   m_changesTracker.OnDeleteLine(trackId);
+  if (m_previewLine && m_previewLine->GetId() == trackId)
+    m_previewLine.reset();
   m_tracks.erase(it);
 }
 
@@ -798,6 +843,46 @@ void BookmarkManager::UpdateBookmarksTextPlacement()
   df::DrapeEngineLockGuard lock(m_drapeEngine);
   if (lock)
     lock.Get()->UpdateBookmarksTextPlacement(&m_drapeChangesTracker);
+}
+
+void BookmarkManager::SetTrackPreview(kml::TrackId trackId)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  auto const next = m_tracks.find(trackId);
+  if (next == m_tracks.end())
+    trackId = kml::kInvalidTrackId;
+  auto const previousId = m_previewLine ? m_previewLine->GetId() : kml::kInvalidTrackId;
+  if (previousId == trackId)
+    return;
+
+  auto session = GetEditSession();
+  m_previewLine.reset();
+  if (next != m_tracks.end())
+    m_previewLine = std::make_unique<PreviewTrackLine>(*next->second);
+
+  for (auto const id : {previousId, trackId})
+  {
+    auto const * track = GetTrack(id);
+    if (track && track->GetGroupId() != kml::kInvalidMarkGroupId && !m_changesTracker.GetCreatedLineIds().contains(id))
+      m_drapeChangesTracker.OnUpdateLineForRendering(id, track->GetGroupId());
+  }
+}
+
+void BookmarkManager::SetBookmarkDisplayFilter(std::optional<kml::MarkIdSet> const & visibleIds)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  auto session = GetEditSession();
+  for (auto const & [id, bookmark] : m_bookmarks)
+  {
+    bool const visible = !visibleIds || visibleIds->contains(id);
+    if (bookmark->IsVisible() == visible)
+      continue;
+    bookmark->SetVisibleOnMap(visible);
+    // Only refresh the renderer. No dirty bookmark, file write or bookmark-changed callback.
+    auto const groupId = bookmark->GetGroupId();
+    if (groupId != kml::kInvalidMarkGroupId && !m_changesTracker.GetCreatedMarkIds().contains(id))
+      m_drapeChangesTracker.OnUpdateMarkForRendering(id, groupId);
+  }
 }
 
 kml::MarkIdSet const & BookmarkManager::GetUserMarkIds(kml::MarkGroupId groupId) const
@@ -1286,19 +1371,32 @@ kml::TrackId BookmarkManager::SaveTrackRecording(std::string trackName, size_t p
   ASSERT_GREATER_OR_EQUAL(pointCount, 2, ());
 
   kml::TrackData trackData;
-  auto & line = trackData.m_geometry.m_lines.emplace_back();
-  auto & timestamps = trackData.m_geometry.m_timestamps.emplace_back();
-
-  line.reserve(pointCount);
-  timestamps.reserve(pointCount);
-
+  auto & segments = trackData.m_geometry;
+  // Pausing can leave isolated fixes. A line needs two distinct positions in the same segment.
+  auto dropSingleFix = [&]
+  {
+    if (!segments.m_lines.empty() && segments.m_lines.back().size() < 2)
+    {
+      segments.m_lines.pop_back();
+      segments.m_timestamps.pop_back();
+    }
+  };
   tracker.ForEachTrackPoint([&](location::GpsInfo const & pt, size_t)
   {
+    if (pt.m_startsNewSegment || segments.m_lines.empty())
+    {
+      dropSingleFix();
+      segments.m_lines.emplace_back();
+      segments.m_timestamps.emplace_back();
+    }
     auto const altitude = pt.HasAltitude() ? kml::ToAltitude(pt.m_altitude) : geometry::kInvalidAltitude;
-    line.emplace_back(mercator::FromLatLon(pt.GetLatLon()), altitude);
-    timestamps.emplace_back(static_cast<kml::MultiGeometry::TimeInt>(pt.m_timestamp));
+    segments.m_lines.back().emplace_back(mercator::FromLatLon(pt.GetLatLon()), altitude);
+    segments.m_timestamps.back().emplace_back(static_cast<kml::MultiGeometry::TimeInt>(pt.m_timestamp));
     return true;
   });
+  dropSingleFix();
+  if (segments.m_lines.empty())
+    return kml::kInvalidTrackId;
 
   if (trackName.empty())
     trackName = GenerateTrackRecordingName();
@@ -1780,6 +1878,8 @@ void BookmarkManager::ClearGroup(kml::MarkGroupId groupId)
   {
     DeleteTrackSelectionMark(trackId);
     m_changesTracker.OnDeleteLine(trackId);
+    if (m_previewLine && m_previewLine->GetId() == trackId)
+      m_previewLine.reset();
     m_tracks.erase(trackId);
   }
   for (auto areaId : group->GetUserAreas())
@@ -2259,7 +2359,7 @@ void BookmarkManager::LoadBookmarkRoutine(std::string const & filePath, bool isT
         switch (*fileType)
         {
         case FileType::Kml: kmlData = LoadKmlFile(fileToLoad, FileType::Kml); break;
-        case FileType::Gpx: kmlData = LoadKmlFile(fileToLoad, FileType::Gpx); break;
+        case FileType::Gpx: kmlData = LoadImportedGpx(fileToLoad); break;
         case FileType::GeoJson: kmlData = LoadKmlFile(fileToLoad, FileType::GeoJson); break;
         case FileType::Json: kmlData = LoadKmlFile(fileToLoad, FileType::Json); break;
         default: ASSERT(false, ("Unsupported bookmarks file type", (*fileType)));
@@ -2310,7 +2410,7 @@ void BookmarkManager::ReloadBookmarkRoutine(std::string const & filePath)
       switch (*fileType)
       {
       case FileType::Kml: kmlData = LoadKmlFile(filePath, FileType::Kml); break;
-      case FileType::Gpx: kmlData = LoadKmlFile(filePath, FileType::Gpx); break;
+      case FileType::Gpx: kmlData = LoadImportedGpx(filePath); break;
       default: ASSERT(false, ("Unsupported bookmarks file type", (*fileType)));
       }
     }
@@ -3273,6 +3373,9 @@ df::UserPointMark const * BookmarkManager::MarksChangesTracker::GetUserPointMark
 
 df::UserLineMark const * BookmarkManager::MarksChangesTracker::GetUserLineMark(kml::TrackId lineId) const
 {
+  auto const & preview = m_bmManager->m_previewLine;
+  if (preview && preview->GetId() == lineId)
+    return preview.get();
   return m_bmManager->GetTrack(lineId);
 }
 
@@ -3299,6 +3402,12 @@ void BookmarkManager::MarksChangesTracker::OnUpdateMark(kml::MarkId markId)
 {
   if (m_createdMarks.find(markId) == m_createdMarks.end())
     m_updatedMarks.insert(markId);
+}
+
+void BookmarkManager::MarksChangesTracker::OnUpdateMarkForRendering(kml::MarkId markId, kml::MarkGroupId groupId)
+{
+  OnUpdateMark(markId);
+  OnUpdateGroup(groupId);
 }
 
 void BookmarkManager::MarksChangesTracker::OnUpdateLine(kml::TrackId lineId)

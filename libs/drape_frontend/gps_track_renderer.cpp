@@ -103,7 +103,11 @@ void GpsTrackRenderer::UpdatePoints(std::vector<GpsTrackPoint> const & toAdd, st
   {
     ASSERT(is_sorted(toAdd.begin(), toAdd.end(), GpsPointsSortPredicate), ());
     ASSERT(m_points.empty() || GpsPointsSortPredicate(m_points.back(), toAdd.front()), ());
-    m_points.insert(m_points.end(), toAdd.begin(), toAdd.end());
+    // A paused recording can resume at the exact same point. The spline drops duplicates,
+    // so keep the point indices aligned with it.
+    for (auto const & p : toAdd)
+      if (m_points.empty() || m_points.back().m_point != p.m_point)
+        m_points.push_back(p);
     m_needUpdate = true;
   }
 
@@ -238,6 +242,15 @@ void GpsTrackRenderer::RenderTrack(ref_ptr<dp::GraphicsContext> context, ref_ptr
       double lengthFromStart = 0.0;
       while (!it.BeginAgain())
       {
+        auto const next = it.GetIndex() + 1;
+        if (next < m_points.size() && m_points[next].m_startsNewSegment)
+        {
+          // Jump over the missing geometry instead of sampling the straight line across the break.
+          double const skip = (m_points[next].m_point - it.m_pos).Length() + step;
+          lengthFromStart += skip;
+          it.Advance(skip);
+          continue;
+        }
         m2::PointD const pt = df::AdjustPointForViewport(it.m_pos, screen);
         m2::RectD pointRect(pt.x - radiusMercator, pt.y - radiusMercator, pt.x + radiusMercator, pt.y + radiusMercator);
         if (screen.ClipRect().IsIntersect(pointRect))

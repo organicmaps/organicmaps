@@ -1970,6 +1970,8 @@ void Framework::CreateDrapeEngine(ref_ptr<dp::GraphicsContextFactory> contextFac
 
   auto tileBackgroundReadFn = [this](df::TileKey const & tileKey, dp::BackgroundMode mode) -> bool
   {
+    if (m_dirtRoamOnline)
+      return (m_dirtRoamTopo ? m_dirtRoamTopoTiles : m_dirtRoamTiles)->RequestTile(tileKey, mode);
     if (m_rasterTileProvider)
       return m_rasterTileProvider->RequestTile(tileKey, mode);
     return false;
@@ -1977,7 +1979,9 @@ void Framework::CreateDrapeEngine(ref_ptr<dp::GraphicsContextFactory> contextFac
 
   auto cancelTileBackgroundReadingFn = [this](df::TileKey const & tileKey, dp::BackgroundMode mode) -> void
   {
-    if (m_rasterTileProvider)
+    if (m_dirtRoamOnline)
+      m_dirtRoamTopoTiles->CancelTile(tileKey, mode);  // Includes an OSM request with the same generation.
+    else if (m_rasterTileProvider)
       m_rasterTileProvider->CancelTile(tileKey, mode);
   };
 
@@ -2132,6 +2136,8 @@ ref_ptr<df::DrapeEngine> Framework::GetDrapeEngine()
 
 void Framework::DestroyDrapeEngine()
 {
+  m_exploration3D = false;
+  SetDirtRoamOnlineMap(false);
   if (m_drapeEngine != nullptr)
   {
     m_drapeApi.SetDrapeEngine(nullptr);
@@ -2145,6 +2151,8 @@ void Framework::DestroyDrapeEngine()
     m_trafficManager.Teardown();
     GpsTracker::Instance().Disconnect();
     m_drapeEngine.reset();
+    // A new renderer must report its initial region even when the camera has not moved.
+    m_lastReportedCountry = kInvalidCountryId;
   }
 }
 
@@ -2225,6 +2233,8 @@ bool Framework::SaveTrackRecordingWithName(std::string const & name)
   }
   auto const trackId = GetBookmarkManager().SaveTrackRecording(name, pointCount);
   tracker.Clear();
+  if (trackId == kml::kInvalidTrackId)
+    return false;
   // The track preview would stop following the position and cover the navigation controls.
   if (!m_routingManager.IsRoutingFollowing())
     ShowTrack(trackId);
@@ -2258,6 +2268,7 @@ void Framework::OnUpdateGpsTrackPointsCallback(std::vector<std::pair<size_t, loc
     ASSERT_LESS(ip.first, static_cast<size_t>(std::numeric_limits<uint32_t>::max()), ());
     pt.m_id = static_cast<uint32_t>(ip.first);
     pt.m_speedMPS = ip.second.m_speed;
+    pt.m_startsNewSegment = ip.second.m_startsNewSegment;
     pt.m_timestamp = ip.second.m_timestamp;
     pt.m_point = mercator::FromLatLon(ip.second.m_latitude, ip.second.m_longitude);
     pointsAdd.emplace_back(pt);
@@ -2555,6 +2566,10 @@ void Framework::DeactivateHotelSearchMark()
 
 void Framework::OnTapEvent(place_page::BuildInfo buildInfo)
 {
+  if (!buildInfo.m_isLongTap && buildInfo.m_source == place_page::BuildInfo::Source::User && m_editTap &&
+      m_editTap(buildInfo.m_mercator))
+    return;
+
   if (buildInfo.m_isLongTap)
   {
     SwitchFullScreen();
@@ -3045,21 +3060,29 @@ void Framework::SetMapLanguageCode(std::string const & langCode)
     m_searchAPI->SetLocale(langCode);
 }
 
-void Framework::CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB)
+void Framework::CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB, bool onlinePreview)
 {
   RasterTileProvider::Params rp;
-  rp.m_urlTemplate = url;
-  rp.m_maxZoom = 19;  // standard web-mercator detail; deeper OM tiles reuse the ancestor sub-rect.
-  rp.m_maxCacheBytes = static_cast<uint64_t>(cacheSizeMB) * 1024 * 1024;
-  // Global coverage (whole world) — min zoom and the lat/lon box keep their defaults.
-
-  m_rasterTileProvider = std::make_unique<RasterTileProvider>(
-      std::move(rp), [this](df::TileKey const & tileKey, dp::BackgroundMode mode, std::string const & imageUid,
-                            uint32_t width, uint32_t height, m2::RectF const & rect, std::vector<uint8_t> && rgba)
+  if (onlinePreview)
+    rp = RasterTileProvider::DirtRoamOnlineParams();
+  else
   {
+    rp.m_urlTemplate = url;
+    rp.m_maxCacheBytes = static_cast<uint64_t>(cacheSizeMB) * 1024 * 1024;
+  }
+
+  auto onReady = [this, onlinePreview](df::TileKey const & tileKey, dp::BackgroundMode mode,
+                                       std::string const & sourceUid, uint32_t width, uint32_t height,
+                                       m2::RectF const & rect, std::vector<uint8_t> && rgba)
+  {
+    // StyleReader publishes the style atomically. Drape clears and rebinds visible tiles on style changes.
+    auto const imageUid = onlinePreview
+                              ? RasterTileProvider::PrepareDirtRoamImage(
+                                    sourceUid, MapStyleIsDark(GetStyleReader().GetCurrentStyle()), rgba)
+                              : sourceUid;
     // Invoked on a background thread; AddTileBackgroundImage/SetTileBackgroundData only post
     // messages, so they are safe to call from any thread.
-    if (m_drapeEngine)
+    if (onlinePreview == m_dirtRoamOnline && m_drapeEngine)
     {
       // Report failed reads without an upload so the renderer can retain fallback imagery.
       if (!imageUid.empty())
@@ -3067,7 +3090,45 @@ void Framework::CreateBackgroundTilesProvider(std::string const & url, uint32_t 
                                               std::move(rgba));
       m_drapeEngine->SetTileBackgroundData(tileKey, imageUid, rect);
     }
-  });
+  };
+  if (onlinePreview)
+  {
+    m_dirtRoamTiles = std::make_unique<RasterTileProvider>(std::move(rp), onReady);
+    m_dirtRoamTopoTiles = std::make_unique<RasterTileProvider>(
+        RasterTileProvider::DirtRoamTopoParams(*m_dirtRoamTiles), std::move(onReady));
+  }
+  else
+  {
+    m_rasterTileProvider = std::make_unique<RasterTileProvider>(std::move(rp), std::move(onReady));
+  }
+}
+
+void Framework::SetDirtRoamTopo(bool enabled)
+{
+  if (m_dirtRoamTopo.exchange(enabled) == enabled || !m_dirtRoamOnline)
+    return;
+
+  // Drape ignores a repeated Satellite mode. Reset its bindings and request the current viewport again.
+  SetDirtRoamOnlineMap(false);
+  SetDirtRoamOnlineMap(true);
+}
+
+bool Framework::SetDirtRoamOnlineMap(bool enabled)
+{
+  // The caller controls visibility and attribution. Even a disabled, saved custom source takes precedence.
+  enabled = enabled && m_drapeEngine && !IsBackgroundTilesEnabled() && GetBackgroundTilesURL().empty();
+  if (enabled == m_dirtRoamOnline)
+    return enabled;
+
+  if (enabled && !m_dirtRoamTiles)
+    CreateBackgroundTilesProvider({}, 0, true /* onlinePreview */);
+  m_dirtRoamTopoTiles->SetRequestsEnabled(enabled && m_dirtRoamTopo);
+  m_dirtRoamTiles->SetRequestsEnabled(enabled);
+  m_dirtRoamOnline = enabled;
+  if (m_drapeEngine)
+    m_drapeEngine->SetTileBackgroundMode(enabled ? dp::BackgroundMode::Satellite : dp::BackgroundMode::Default,
+                                         0.0f /* keep the online map visible under route geometry */);
+  return enabled;
 }
 
 void Framework::SetBackgroundTiles(bool enabled, std::string url, uint32_t cacheSizeMB, uint32_t areaOpacityPct)
@@ -3082,6 +3143,7 @@ void Framework::SetBackgroundTiles(bool enabled, std::string url, uint32_t cache
     return;
   }
 
+  SetDirtRoamOnlineMap(false);
   cacheSizeMB = math::Clamp(cacheSizeMB, kBackgroundTilesMinCacheSizeMB, kBackgroundTilesMaxCacheSizeMB);
   areaOpacityPct = math::Clamp(areaOpacityPct, kBackgroundTilesMinAreaOpacityPct, kBackgroundTilesMaxAreaOpacityPct);
   settings::Set(kBgTilesEnabledKey, enabled);
@@ -3115,6 +3177,10 @@ uint32_t Framework::GetBackgroundTilesCacheSize()
 
 void Framework::SetBackgroundTilesEnabled(bool enabled)
 {
+  // Closing the custom tile settings also saves an unchanged off switch. The preview is independent.
+  if (!enabled && m_dirtRoamOnline)
+    return;
+  SetDirtRoamOnlineMap(false);
   // Toggle the layer on/off without touching the persisted URL / cache size / area opacity.
   settings::Set(kBgTilesEnabledKey, enabled);
 
@@ -3198,6 +3264,26 @@ void Framework::Allow3dMode(bool allow3d, bool allow3dBuildings)
     allow3dBuildings = false;
 
   m_drapeEngine->Allow3dMode(allow3d, allow3dBuildings);
+}
+
+bool Framework::SetExploration3D(bool enabled)
+{
+  if (!m_drapeEngine || m_routingManager.IsRoutingFollowing() || !m_visibleViewport.IsValid())
+    return false;
+  if (enabled && !m_powerManager.IsFacilityEnabled(power_management::Facility::PerspectiveView))
+    return false;
+
+  m_exploration3D = enabled;
+  m_drapeEngine->SetAutoPerspective(enabled);
+  // Perspective starts at a physical screen scale that varies with pixel density.
+  // Move closer only if needed to give a visible tilt, retaining the center and bearing.
+  double const targetScale = ScreenBase::GetStartPerspectiveScale() * 0.5;
+  if (enabled && m_currentModelView.GetScale() > targetScale)
+  {
+    int const zoom = static_cast<int>(std::ceil(df::GetZoomLevel(targetScale)));
+    SetViewportCenter(GetViewportCenter(), zoom, true /* isAnim */);
+  }
+  return true;
 }
 
 void Framework::Save3dMode(bool allow3d, bool allow3dBuildings)
@@ -4113,6 +4199,11 @@ std::vector<MwmSet::MwmId> Framework::GetMwmsByRect(m2::RectD const & rect, bool
 void Framework::OnRouteFollow(routing::RouterType type)
 {
   CHECK(m_drapeEngine, ());
+  if (m_exploration3D)
+  {
+    m_exploration3D = false;
+    m_drapeEngine->SetAutoPerspective(false);
+  }
 
   bool const isPedestrianRoute = type == RouterType::Pedestrian;
   bool const enableAutoZoom = isPedestrianRoute ? false : LoadAutoZoom();
@@ -4144,6 +4235,8 @@ void Framework::InitRouting()
 
 void Framework::OnPowerFacilityChanged(power_management::Facility const facility, bool enabled)
 {
+  if (m_exploration3D && facility == power_management::Facility::PerspectiveView && !enabled)
+    SetExploration3D(false);
   if (facility == power_management::Facility::PerspectiveView || facility == power_management::Facility::Buildings3d)
   {
     bool allow3d = true, allow3dBuildings = true;

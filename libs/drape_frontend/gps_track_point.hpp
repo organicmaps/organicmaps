@@ -17,5 +17,6 @@ struct GpsTrackPoint
 
   // Unique identifier of the point
   uint32_t m_id;
+  bool m_startsNewSegment = false;
 };
 }  // namespace df

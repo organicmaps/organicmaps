@@ -530,6 +530,13 @@ void DrapeEngine::SwitchMyPositionNextMode()
                                   MessagePriority::Normal);
 }
 
+void DrapeEngine::SetFollowOrientation(FollowOrientation orientation, bool recenter)
+{
+  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread,
+                                  make_unique_dp<ChangeMyPositionModeMessage>(orientation, recenter),
+                                  MessagePriority::Normal);
+}
+
 void DrapeEngine::LoseLocation()
 {
   using Mode = ChangeMyPositionModeMessage::EChangeType;
@@ -709,6 +716,11 @@ void DrapeEngine::EnablePerspective()
 {
   m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread, make_unique_dp<EnablePerspectiveMessage>(),
                                   MessagePriority::Normal);
+}
+
+void DrapeEngine::SetAutoPerspective(bool enabled)
+{
+  PostUserEvent(make_unique_dp<SetAutoPerspectiveEvent>(enabled));
 }
 
 void DrapeEngine::UpdateGpsTrackPoints(std::vector<df::GpsTrackPoint> && toAdd, std::vector<uint32_t> && toRemove)

@@ -433,6 +433,10 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
       m_myPositionController->NextMode(m_userEventStream.GetCurrentScreen());
       break;
     case ChangeMyPositionModeMessage::StopFollowing: m_myPositionController->StopLocationFollow(); break;
+    case ChangeMyPositionModeMessage::SetFollowOrientation:
+      m_myPositionController->SetFollowOrientation(msg->GetOrientation(), msg->ShouldRecenter(),
+                                                    m_userEventStream.GetCurrentScreen());
+      break;
     case ChangeMyPositionModeMessage::LoseLocation: m_myPositionController->LoseLocation(); break;
     default: ASSERT(false, ("Unknown change type:", static_cast<int>(msg->GetChangeType()))); break;
     }
@@ -2602,7 +2606,8 @@ void FrontendRenderer::Routine::Do()
 
   m_renderer.CreateContext();
 
-#if defined(DEBUG) || defined(DEBUG_DRAPE_XCODE) || defined(SCENARIO_ENABLE)
+// On iOS keep the map unobstructed until the user opts in with ?debug-info.
+#if defined(SCENARIO_ENABLE) || (!defined(OMIM_OS_IPHONE) && (defined(DEBUG) || defined(DEBUG_DRAPE_XCODE)))
   gui::DrapeGui::Instance().GetScaleFpsHelper().SetVisible(true);
 #endif
 

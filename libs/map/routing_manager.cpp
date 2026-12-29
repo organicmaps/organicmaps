@@ -564,6 +564,51 @@ void RoutingManager::Init(std::shared_ptr<routing::NumMwmIds> ptr)
   SetRouterImpl(GetLastUsedRouter());
 }
 
+void RoutingManager::PlanDrivingLeg(m2::PointD const & start, m2::PointD const & finish,
+                                    PlannedLegCallback const & callback)
+{
+  if (!m_numMwmIDs || start == finish)
+  {
+    callback({});
+    return;
+  }
+  if (!m_plannerRouter)
+  {
+    auto const country = [this](m2::PointD const & p) { return m_callbacks.m_countryInfoGetter().GetRegionCountryId(p); };
+    auto const bounds = [this](std::string const & id) { return m_callbacks.m_countryInfoGetter().GetLimitRectForLeaf(id); };
+    auto router = std::make_unique<IndexRouter>(VehicleType::Car, false /* loadAltitudes */,
+                                                m_callbacks.m_countryParentNameGetterFn, country, bounds, m_numMwmIDs,
+                                                m_numMwmTree, m_routingSession, m_callbacks.m_dataSourceGetter());
+    m_plannerRouter = std::make_unique<AsyncRouter>(PointCheckCallback{});
+    m_plannerRouter->SetRouter(std::move(router), nullptr);
+  }
+
+  auto ready = [callback](std::shared_ptr<RoutesResult> result, RouterResultCode code)
+  {
+    if (code == RouterResultCode::NoError && result && result->IsValid())
+    {
+      auto const & route = result->GetActive();
+      std::vector<m2::PointD> points;
+      points.reserve(route.GetRouteSegments().size() + 1);
+      points.push_back(route.GetSubrouteAttrs(0).GetStart().GetPoint());
+      for (auto const & segment : route.GetRouteSegments())
+        points.push_back(segment.GetJunction().GetPoint());
+      callback(points);
+    }
+    else
+      callback({});
+  };
+  auto missing = [callback](uint64_t, std::set<std::string> const &) { callback({}); };
+  auto failed = [callback](RouterResultCode) { callback({}); };
+  m_plannerRouter->CalculateRoute(Checkpoints(start, finish), m2::PointD::Zero(), false, false, ready, missing, failed, {});
+}
+
+void RoutingManager::CancelPlannedLeg()
+{
+  if (m_plannerRouter)
+    m_plannerRouter->ClearState();
+}
+
 void RoutingManager::SetRouterImpl(RouterType type)
 {
   // Ruler has no road profile and uses Transit session settings.
@@ -1330,6 +1375,27 @@ FollowTrackResult RoutingManager::NavigateTrack(kml::TrackId trackId)
   auto const profile = GetFollowTrackRouterType(FromString(source.m_routerType, fallback));
   return BuildFollowedTrack(std::make_shared<Track const>(kml::TrackData(source)), *entry, selection.m_distFromBegM,
                             reverse, profile);
+}
+
+FollowTrackResult RoutingManager::NavigateVehicleTrack(kml::TrackId trackId, bool reverse)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  CHECK(m_numMwmIDs, ("Initialize routing before navigating a track", trackId));
+  if (IsRoutingActive() || IsFollowingTrack() || GetRoutePointsCount() != 0)
+    return FollowTrackResult::Busy;
+  auto const * track = m_bmManager->GetTrack(trackId);
+  if (!track)
+    return FollowTrackResult::NoTrack;
+
+  auto const & source = track->GetData();
+  auto const & geometry = source.m_geometry;
+  if (!geometry.IsValid())
+    return FollowTrackResult::NoRemainingGeometry;
+
+  // At a gap two different endpoints can have the same chart distance. Pick the recorded endpoint directly.
+  auto const entry = GetTrackSectionEnd(geometry, reverse ? geometry.m_lines.size() - 1 : 0, !reverse);
+  return BuildFollowedTrack(std::make_shared<Track const>(kml::TrackData(source)), entry,
+                            reverse ? track->GetLengthMeters() : 0.0, reverse, RouterType::Vehicle);
 }
 
 void RoutingManager::SetLastUsedRouter(RouterType type)

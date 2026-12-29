@@ -167,10 +167,17 @@ protected:
   TViewportChangedFn m_viewportChangedFn;
 
   drape_ptr<df::DrapeEngine> m_drapeEngine;
+  bool m_exploration3D = false;
   double m_fontScaleFactor = 1.0;
 
   // POC source of raster background tiles (see tileBackgroundReadFn in CreateDrapeEngine).
   std::unique_ptr<RasterTileProvider> m_rasterTileProvider;
+  // The online preview and user-configured XYZ layer never share a provider or cache.
+  std::unique_ptr<RasterTileProvider> m_dirtRoamTiles;
+  // Construct both before publishing m_dirtRoamOnline. Topo borrows OSM as its one-way fallback.
+  std::unique_ptr<RasterTileProvider> m_dirtRoamTopoTiles;
+  std::atomic_bool m_dirtRoamOnline = false;
+  std::atomic_bool m_dirtRoamTopo = false;
 
   StorageDownloadingPolicy m_storageDownloadingPolicy;
   storage::Storage m_storage;
@@ -240,8 +247,7 @@ protected:
 
   void InitTransliteration();
 
-  // Builds m_rasterTileProvider for the given XYZ source and the "bg_tiles" disk cache.
-  void CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB);
+  void CreateBackgroundTilesProvider(std::string const & url, uint32_t cacheSizeMB, bool onlinePreview = false);
 
 public:
   explicit Framework(FrameworkParams const & params = {}, bool loadMaps = true);
@@ -382,6 +388,8 @@ public:
 
   void SetPlacePageListeners(PlacePageEvent::OnOpen onOpen, PlacePageEvent::OnClose onClose,
                              PlacePageEvent::OnUpdate onUpdate, PlacePageEvent::OnSwitchFullScreen onSwitchFullScreen);
+  // A map editing tool can consume user taps without triggering place selection or recentering.
+  void SetMapEditTapHandler(std::function<bool(m2::PointD const &)> handler) { m_editTap = std::move(handler); }
   bool HasPlacePageInfo() const { return m_currentPlacePageInfo.has_value(); }
   place_page::Info const & GetCurrentPlacePageInfo() const;
   place_page::Info & GetCurrentPlacePageInfo();
@@ -421,6 +429,7 @@ private:
 
   int m_minBuildingsTapZoom;
 
+  std::function<bool(m2::PointD const &)> m_editTap;
   PlacePageEvent::OnOpen m_onPlacePageOpen;
   PlacePageEvent::OnClose m_onPlacePageClose;
   PlacePageEvent::OnUpdate m_onPlacePageUpdate;
@@ -591,6 +600,10 @@ public:
   /// degrees clockwise from north towards the light, altitude degrees above the
   /// horizon, and the shadow gamma (the gentle slopes lift, 1 = linear).
   void SetTerrainLight(double azimuthDeg, double altitudeDeg, double shadowGamma);
+  std::optional<double> GetLocalElevation(m2::PointD const & point) const
+  {
+    return m_terrainProvider.GetElevation(point);
+  }
   void SetVisibleViewport(m2::RectD const & rect);
 
   void ShowRect(m2::RectD const & rect, bool animation = true, bool useVisibleViewport = false);
@@ -749,6 +762,9 @@ public:
   static void SaveTransliteration(bool allowTranslit);
 
   void Allow3dMode(bool allow3d, bool allow3dBuildings);
+  // Temporary exploration camera. It does not change the saved navigation preferences.
+  bool SetExploration3D(bool enabled);
+  bool IsExploration3D() const { return m_exploration3D; }
   static void Save3dMode(bool allow3d, bool allow3dBuildings);
   static void Load3dMode(bool & allow3d, bool & allow3dBuildings);
 
@@ -774,6 +790,10 @@ public:
   // Flips only the on/off flag, keeping the configured URL / cache size / area opacity. Lighter than
   // SetBackgroundTiles: it just switches the rendered mode (creating the provider on first enable).
   void SetBackgroundTilesEnabled(bool enabled);
+  // Temporary iPhone map preview. Returns the active state, and leaves all XYZ settings untouched.
+  bool SetDirtRoamOnlineMap(bool enabled);
+  // In-memory choice for the automatic preview only. Safe to select before opening the online map.
+  void SetDirtRoamTopo(bool enabled);
   static std::string GetBackgroundTilesURL();
   static bool IsBackgroundTilesEnabled();
   static uint32_t GetBackgroundTilesCacheSize();
