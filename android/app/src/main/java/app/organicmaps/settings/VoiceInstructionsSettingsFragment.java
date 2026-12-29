@@ -52,9 +52,6 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
   private TwoStatePreference mTtsPrefStreetNames;
   @NonNull
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private ListPreference mPrefLanguages;
-  @NonNull
-  @SuppressWarnings("NotNullFieldNotInitialized")
   private Preference mTtsLangInfo;
   @NonNull
   @SuppressWarnings("NotNullFieldNotInitialized")
@@ -78,23 +75,16 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
 
   private final Preference.OnPreferenceChangeListener mEnabledListener = (preference, newValue) ->
   {
-    final boolean set = (Boolean) newValue;
-    if (!set)
+    final boolean enabled = (Boolean) newValue;
+    setVoiceOptionsVisible(enabled);
+    if (!enabled)
     {
       TtsPlayer.setEnabled(false);
-      mTtsPrefLanguages.setVisible(false);
-      mTtsPrefStreetNames.setVisible(false);
-      mTtsVolume.setVisible(false);
       updateGoogleTtsInfoSummary(R.string.prefs_languages_information_off);
-      mTtsVoiceTest.setVisible(false);
       return true;
     }
 
     updateGoogleTtsInfoSummary(R.string.prefs_languages_information);
-    mTtsPrefLanguages.setVisible(true);
-    mTtsPrefStreetNames.setVisible(true);
-    mTtsVolume.setVisible(true);
-    mTtsVoiceTest.setVisible(true);
 
     if (mCurrentLanguage != null && mCurrentLanguage.downloaded)
     {
@@ -171,18 +161,14 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
         return false;
 
       Utils.showSnackbar(view, getString(R.string.pref_tts_playing_test_voice));
-      TtsPlayer.INSTANCE.playTurnNotifications(new String[] {mTtsTestStringArray.get(mTestStringIndex)});
+      TtsPlayer.INSTANCE.speak(mTtsTestStringArray.get(mTestStringIndex));
       mTestStringIndex++;
       if (mTestStringIndex >= mTtsTestStringArray.size())
         mTestStringIndex = 0;
       return true;
     });
 
-    TtsPlayer.sOnReloadCallback = () ->
-    {
-      Toast.makeText(requireContext(), "TTS engine reloaded", Toast.LENGTH_SHORT).show();
-      updateTts();
-    };
+    TtsPlayer.sOnReloadCallback = this::updateTts;
 
     initVolume();
     initTtsLangInfoLink();
@@ -230,6 +216,14 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
     updateTts();
   }
 
+  private void setVoiceOptionsVisible(boolean visible)
+  {
+    mTtsPrefLanguages.setVisible(visible);
+    mTtsPrefStreetNames.setVisible(visible);
+    mTtsVolume.setVisible(visible);
+    mTtsVoiceTest.setVisible(visible);
+  }
+
   private void updateTts()
   {
     enableListeners(false);
@@ -244,11 +238,8 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
       mTtsPrefEnabled.setChecked(false);
       mTtsPrefEnabled.setEnabled(false);
       mTtsPrefEnabled.setSummary(R.string.pref_tts_unavailable);
-      mTtsPrefStreetNames.setVisible(false);
-      mTtsPrefLanguages.setVisible(false);
+      setVoiceOptionsVisible(false);
       mTtsPrefLanguages.setSummary(null);
-      mTtsVolume.setVisible(false);
-      mTtsVoiceTest.setVisible(false);
       updateGoogleTtsInfoSummary(R.string.prefs_languages_information_off);
 
       enableListeners(true);
@@ -277,18 +268,16 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
     mTtsPrefLanguages.setEntryValues(values);
 
     mCurrentLanguage = TtsPlayer.getSelectedLanguage(languages);
-    final boolean available = (mCurrentLanguage != null && mCurrentLanguage.downloaded);
-    mTtsPrefEnabled.setChecked(available && TtsPlayer.isEnabled());
-    mTtsPrefLanguages.setVisible(available && TtsPlayer.isEnabled());
+    final boolean available = mCurrentLanguage != null && mCurrentLanguage.downloaded;
+    final boolean showVoiceOptions = available && enabled;
+    mTtsPrefEnabled.setChecked(showVoiceOptions);
+    setVoiceOptionsVisible(showVoiceOptions);
     mTtsPrefLanguages.setSummary(available ? mCurrentLanguage.name : null);
     mTtsPrefLanguages.setValue(available ? mCurrentLanguage.internalCode : null);
-    mTtsPrefStreetNames.setVisible(enabled && available && TtsPlayer.isEnabled());
-    mTtsVolume.setVisible(enabled && available && TtsPlayer.isEnabled());
-    mTtsVoiceTest.setVisible(enabled && available && TtsPlayer.isEnabled());
 
-    if (available)
+    if (showVoiceOptions)
     {
-      // Update array of TTS test strings. Strings are taken from resources using selected TTS language.
+      // Preview text follows the selected voice language, which can differ from the UI language.
       final Configuration config = new Configuration(getResources().getConfiguration());
       config.setLocale(mCurrentLanguage.locale);
       mTtsTestStringArray = Arrays.asList(
