@@ -1,5 +1,6 @@
 package app.organicmaps.sdk.routing;
 
+import android.location.Location;
 import android.text.TextUtils;
 import androidx.annotation.IntRange;
 import androidx.annotation.MainThread;
@@ -13,9 +14,11 @@ import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
 import app.organicmaps.sdk.bookmarks.data.DataChangedListener;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.location.LocationHelper;
+import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
+import java.util.Objects;
 import org.chromium.base.ObserverList;
 
 /**
@@ -137,13 +140,40 @@ public class RoutingController
   private Container mContainer;
   // The SDK initializes the controller on the same call stack right before it publishes maps readiness.
   private boolean mInitialized;
+  @Nullable
   private LocationHelper mLocationHelper;
 
   @NonNull
   private final ObserverList<NavigationStateListener> mNavigationStateListeners = new ObserverList<>();
+  @NonNull
+  private final ObserverList<RoutingInfoListener> mRoutingInfoListeners = new ObserverList<>();
+  // Accept snapshots only after a live observation from the bound helper. Listener registration can replay
+  // a saved fix, and a processed callback already on the stack can return after acquisition stops.
+  private boolean mHasObservedLocation;
+  private final LocationListener mLocationLossListener = new LocationListener() {
+    @Override
+    public void onLocationUpdated(@NonNull Location location)
+    {
+      mHasObservedLocation = true;
+    }
+
+    @Override
+    public void onLocationUpdateTimeout()
+    {
+      onLocationLost();
+    }
+
+    @Override
+    public void onLocationStopped()
+    {
+      // LocationHelper also stops before reporting disabled or resolution-required providers.
+      onLocationLost();
+    }
+  };
 
   private BuildState mBuildState = BuildState.NONE;
   private State mState = State.NONE;
+  private long mRoutingInfoRevision;
   @Nullable
   private PendingPoiPick mPendingPoiPick;
   // Cached computeCanPickMyPosition() of the armed pick. Filled on the first ask, so arming a pick does not call into
@@ -214,6 +244,7 @@ public class RoutingController
 
   private void onBuiltRoute()
   {
+    ++mRoutingInfoRevision;
     mCachedRoutingInfo = fetchRouteFollowingInfo();
     if (isTransitType())
       mCachedTransitRouteInfo = Framework.nativeGetTransitRouteInfo();
@@ -320,9 +351,16 @@ public class RoutingController
     if (newState != State.PREPARE)
       mPendingNavigationStartFailure = false;
     final boolean isNavigating = mState == State.NAVIGATION;
-
-    if (isNavigating != wasNavigating)
+    if (wasNavigating != isNavigating)
+    {
+      ++mRoutingInfoRevision;
+      if (!isNavigating)
+      {
+        mCachedRoutingInfo = null;
+        dispatchRoutingInfo(null);
+      }
       notifyNavigationState(isNavigating);
+    }
 
     if (mContainer != null)
       mContainer.updateMenu();
@@ -400,18 +438,37 @@ public class RoutingController
    */
   public void initialize(@NonNull LocationHelper locationHelper)
   {
+    Assert.debug(mLocationHelper == null || mLocationHelper == locationHelper, "The SDK owns one location helper");
     mLocationHelper = locationHelper;
     mLastRouterType = Router.get();
 
     Framework.nativeSetRoutingListener(mRoutingListener);
+    Framework.nativeSetRoutingInfoListener(info -> {
+      // A map change can discard the followed road route. Stop guidance but keep the saved itinerary.
+      if (info == null)
+      {
+        if (isNavigating() && !Framework.nativeIsRoutingActive())
+          cancel(false);
+        else
+          onLocationLost();
+      }
+      else if (mHasObservedLocation && locationHelper.isActive())
+        onRoutingInfoUpdated(info);
+    });
     Framework.nativeSetRouteProgressListener(mRoutingProgressListener);
     Framework.nativeSetRoutingRecommendationListener(recommendation -> UiThread.run(() -> {
       if (recommendation == RouteRecommendationType.RebuildAfterPointsLoading)
         setStartPoint(locationHelper.getMyPosition());
     }));
     Framework.nativeSetTrackEntryTapListener(() -> UiThread.run(this::onCoreStartedTrackBuild));
-    BookmarkManager.INSTANCE.addCategoriesUpdatesListener(mBookmarksListener);
-    mInitialized = true;
+    if (!mInitialized)
+    {
+      BookmarkManager.INSTANCE.addCategoriesUpdatesListener(mBookmarksListener);
+      locationHelper.addListener(mLocationLossListener);
+      // Registration can replay the previous fix. Wait for a new measurement.
+      mHasObservedLocation = false;
+      mInitialized = true;
+    }
   }
 
   /**
@@ -614,8 +671,9 @@ public class RoutingController
     if (isFollowingTrack())
       return;
     mContainsCachedResult = false;
-    setState(State.PREPARE);
+    // Leaving navigation publishes a clear synchronously. Its observers must not be able to start the old route.
     setBuildState(BuildState.NONE);
+    setState(State.PREPARE);
     startPlanning(getStartPoint(), getEndPoint());
   }
 
@@ -1398,7 +1456,59 @@ public class RoutingController
   @Nullable
   public RoutingInfo getCachedRoutingInfo()
   {
+    if (mCachedRoutingInfo != null)
+      mCachedRoutingInfo = mCachedRoutingInfo.withCurrentUnits();
     return mCachedRoutingInfo;
+  }
+
+  /** Registers for fresh guidance events. Read the cache separately to seed display without replaying alerts. */
+  public void addRoutingInfoListener(@NonNull RoutingInfoListener listener)
+  {
+    mRoutingInfoListeners.addObserver(listener);
+  }
+
+  /** Removes the original listener instance when its host stops. */
+  public void removeRoutingInfoListener(@NonNull RoutingInfoListener listener)
+  {
+    mRoutingInfoListeners.removeObserver(listener);
+  }
+
+  private void onLocationLost()
+  {
+    // A native location error can follow the helper's stop on the same call stack.
+    if (!mHasObservedLocation)
+      return;
+    mHasObservedLocation = false;
+    onRoutingInfoUpdated(null);
+  }
+
+  @VisibleForTesting
+  void onRoutingInfoUpdated(@Nullable RoutingInfo info)
+  {
+    if (!isNavigating())
+      return;
+    if (info == null)
+    {
+      if (mCachedRoutingInfo == null)
+        return;
+      mCachedRoutingInfo = mCachedRoutingInfo.withoutLiveValues();
+    }
+    else
+      mCachedRoutingInfo = info.withoutWarningSignal();
+    ++mRoutingInfoRevision;
+    dispatchRoutingInfo(info);
+  }
+
+  private void dispatchRoutingInfo(@Nullable RoutingInfo info)
+  {
+    // A callback can synchronously close navigation or publish a newer snapshot.
+    final long revision = mRoutingInfoRevision;
+    for (final RoutingInfoListener listener : mRoutingInfoListeners)
+    {
+      if (revision != mRoutingInfoRevision)
+        break;
+      listener.onRoutingInfoUpdated(info);
+    }
   }
 
   @Nullable
@@ -1520,7 +1630,7 @@ public class RoutingController
     if (point != null && isFollowingTrack())
     {
       // Route marks belong to a new road plan, starting at the current position when available.
-      prepare(mLocationHelper.getMyPosition(), point);
+      prepare(Objects.requireNonNull(mLocationHelper).getMyPosition(), point);
       return true;
     }
     MapObject startPoint = getStartPoint();

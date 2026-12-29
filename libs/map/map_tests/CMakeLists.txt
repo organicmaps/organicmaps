@@ -32,6 +32,7 @@ set(SRC
   terrain_provider_tests.cpp
   track_follow_data_tests.cpp
   track_import_tests.cpp
+  routing_snapshot_tests.cpp
   track_tests.cpp
   transit_display_tests.cpp
   transit_rendering_tests.cpp
