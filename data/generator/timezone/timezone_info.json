@@ -1,7 +1,7 @@
 {
-  "tzdb_version": "2025b",
+  "tzdb_version": "2026f",
   "tzdb_format_version": 0,
-  "tzdb_generation_year_offset": 0,
+  "tzdb_generation_year_offset": 1,
   "timezones": {
     "Africa/Abidjan": {
       "base_offset": 64,
@@ -38,11 +38,11 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 112,
+          "day_delta": 118,
           "minute_of_day": 1320
         },
         {
-          "day_delta": 189,
+          "day_delta": 182,
           "minute_of_day": 1260
         },
         {
@@ -57,40 +57,23 @@
     },
     "Africa/Casablanca": {
       "base_offset": 64,
-      "dst_delta": 60,
-      "transitions": [
-        {
-          "day_delta": 45,
-          "minute_of_day": 120
-        },
-        {
-          "day_delta": 35,
-          "minute_of_day": 120
-        },
-        {
-          "day_delta": 322,
-          "minute_of_day": 120
-        },
-        {
-          "day_delta": 35,
-          "minute_of_day": 120
-        }
-      ]
+      "dst_delta": 0,
+      "transitions": []
     },
     "Africa/Ceuta": {
       "base_offset": 68,
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -111,25 +94,8 @@
     },
     "Africa/El_Aaiun": {
       "base_offset": 64,
-      "dst_delta": 60,
-      "transitions": [
-        {
-          "day_delta": 45,
-          "minute_of_day": 120
-        },
-        {
-          "day_delta": 35,
-          "minute_of_day": 120
-        },
-        {
-          "day_delta": 322,
-          "minute_of_day": 120
-        },
-        {
-          "day_delta": 35,
-          "minute_of_day": 120
-        }
-      ]
+      "dst_delta": 0,
+      "transitions": []
     },
     "Africa/Freetown": {
       "base_offset": 64,
@@ -221,7 +187,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 660
         },
         {
@@ -229,7 +195,7 @@
           "minute_of_day": 600
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 660
         },
         {
@@ -283,7 +249,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 540
         },
         {
@@ -291,7 +257,7 @@
           "minute_of_day": 480
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 540
         },
         {
@@ -315,7 +281,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 480
         },
         {
@@ -323,7 +289,7 @@
           "minute_of_day": 420
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 480
         },
         {
@@ -352,7 +318,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 540
         },
         {
@@ -360,7 +326,7 @@
           "minute_of_day": 480
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 540
         },
         {
@@ -374,7 +340,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 420
         },
         {
@@ -382,7 +348,7 @@
           "minute_of_day": 360
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 420
         },
         {
@@ -392,26 +358,9 @@
       ]
     },
     "America/Edmonton": {
-      "base_offset": 36,
-      "dst_delta": 60,
-      "transitions": [
-        {
-          "day_delta": 66,
-          "minute_of_day": 540
-        },
-        {
-          "day_delta": 238,
-          "minute_of_day": 480
-        },
-        {
-          "day_delta": 133,
-          "minute_of_day": 540
-        },
-        {
-          "day_delta": 238,
-          "minute_of_day": 480
-        }
-      ]
+      "base_offset": 40,
+      "dst_delta": 0,
+      "transitions": []
     },
     "America/El_Salvador": {
       "base_offset": 40,
@@ -428,7 +377,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 360
         },
         {
@@ -436,7 +385,7 @@
           "minute_of_day": 300
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 360
         },
         {
@@ -450,7 +399,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 420
         },
         {
@@ -458,7 +407,7 @@
           "minute_of_day": 360
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 420
         },
         {
@@ -487,15 +436,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 0,
+          "minute_of_day": 0
+        },
+        {
+          "day_delta": 310,
           "minute_of_day": 300
         },
         {
-          "day_delta": 238,
-          "minute_of_day": 300
-        },
-        {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 300
         },
         {
@@ -514,7 +463,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 420
         },
         {
@@ -522,7 +471,7 @@
           "minute_of_day": 360
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 420
         },
         {
@@ -536,7 +485,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 420
         },
         {
@@ -544,7 +493,7 @@
           "minute_of_day": 360
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 420
         },
         {
@@ -573,7 +522,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 600
         },
         {
@@ -581,7 +530,7 @@
           "minute_of_day": 540
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 600
         },
         {
@@ -620,7 +569,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 420
         },
         {
@@ -628,7 +577,7 @@
           "minute_of_day": 360
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 420
         },
         {
@@ -642,15 +591,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -679,7 +628,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 420
         },
         {
@@ -687,7 +636,7 @@
           "minute_of_day": 360
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 420
         },
         {
@@ -721,7 +670,11 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 94,
+          "day_delta": 0,
+          "minute_of_day": 0
+        },
+        {
+          "day_delta": 93,
           "minute_of_day": 180
         },
         {
@@ -735,6 +688,10 @@
         {
           "day_delta": 154,
           "minute_of_day": 240
+        },
+        {
+          "day_delta": 120,
+          "minute_of_day": 0
         }
       ]
     },
@@ -753,20 +710,20 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
-          "minute_of_day": 360
+          "day_delta": 72,
+          "minute_of_day": 330
         },
         {
           "day_delta": 238,
-          "minute_of_day": 300
+          "minute_of_day": 270
         },
         {
-          "day_delta": 133,
-          "minute_of_day": 360
+          "day_delta": 126,
+          "minute_of_day": 330
         },
         {
           "day_delta": 238,
-          "minute_of_day": 300
+          "minute_of_day": 270
         }
       ]
     },
@@ -780,7 +737,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 600
         },
         {
@@ -788,7 +745,7 @@
           "minute_of_day": 540
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 600
         },
         {
@@ -802,7 +759,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 420
         },
         {
@@ -810,7 +767,7 @@
           "minute_of_day": 360
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 420
         },
         {
@@ -820,26 +777,9 @@
       ]
     },
     "America/Vancouver": {
-      "base_offset": 32,
-      "dst_delta": 60,
-      "transitions": [
-        {
-          "day_delta": 66,
-          "minute_of_day": 600
-        },
-        {
-          "day_delta": 238,
-          "minute_of_day": 540
-        },
-        {
-          "day_delta": 133,
-          "minute_of_day": 600
-        },
-        {
-          "day_delta": 238,
-          "minute_of_day": 540
-        }
-      ]
+      "base_offset": 36,
+      "dst_delta": 0,
+      "transitions": []
     },
     "America/Whitehorse": {
       "base_offset": 36,
@@ -847,41 +787,24 @@
       "transitions": []
     },
     "America/Winnipeg": {
-      "base_offset": 40,
-      "dst_delta": 60,
-      "transitions": [
-        {
-          "day_delta": 66,
-          "minute_of_day": 480
-        },
-        {
-          "day_delta": 238,
-          "minute_of_day": 420
-        },
-        {
-          "day_delta": 133,
-          "minute_of_day": 480
-        },
-        {
-          "day_delta": 238,
-          "minute_of_day": 420
-        }
-      ]
+      "base_offset": 44,
+      "dst_delta": 0,
+      "transitions": []
     },
     "Arctic/Longyearbyen": {
       "base_offset": 68,
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -930,15 +853,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 86,
+          "day_delta": 85,
           "minute_of_day": 1320
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 1260
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 1320
         },
         {
@@ -992,15 +915,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 86,
+          "day_delta": 85,
           "minute_of_day": 0
         },
         {
-          "day_delta": 209,
+          "day_delta": 216,
           "minute_of_day": 1380
         },
         {
-          "day_delta": 155,
+          "day_delta": 148,
           "minute_of_day": 0
         },
         {
@@ -1029,15 +952,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 85,
+          "day_delta": 84,
           "minute_of_day": 0
         },
         {
-          "day_delta": 211,
+          "day_delta": 218,
           "minute_of_day": 1380
         },
         {
-          "day_delta": 153,
+          "day_delta": 146,
           "minute_of_day": 0
         },
         {
@@ -1096,15 +1019,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1223,7 +1146,7 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 66,
+          "day_delta": 72,
           "minute_of_day": 360
         },
         {
@@ -1231,7 +1154,7 @@
           "minute_of_day": 300
         },
         {
-          "day_delta": 133,
+          "day_delta": 126,
           "minute_of_day": 360
         },
         {
@@ -1245,15 +1168,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1272,15 +1195,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1294,15 +1217,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1336,20 +1259,28 @@
       "dst_delta": 60,
       "transitions": [
         {
+          "day_delta": 0,
+          "minute_of_day": 0
+        },
+        {
+          "day_delta": 92,
+          "minute_of_day": 960
+        },
+        {
+          "day_delta": 182,
+          "minute_of_day": 960
+        },
+        {
+          "day_delta": 182,
+          "minute_of_day": 960
+        },
+        {
+          "day_delta": 182,
+          "minute_of_day": 960
+        },
+        {
           "day_delta": 93,
-          "minute_of_day": 960
-        },
-        {
-          "day_delta": 182,
-          "minute_of_day": 960
-        },
-        {
-          "day_delta": 182,
-          "minute_of_day": 960
-        },
-        {
-          "day_delta": 182,
-          "minute_of_day": 960
+          "minute_of_day": 0
         }
       ]
     },
@@ -1358,15 +1289,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1380,15 +1311,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1402,15 +1333,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1424,15 +1355,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1446,15 +1377,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1468,15 +1399,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1490,15 +1421,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1512,15 +1443,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1534,20 +1465,20 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
-          "minute_of_day": 0
-        },
-        {
-          "day_delta": 210,
-          "minute_of_day": 0
-        },
-        {
-          "day_delta": 154,
-          "minute_of_day": 0
+          "day_delta": 86,
+          "minute_of_day": 60
         },
         {
           "day_delta": 217,
-          "minute_of_day": 0
+          "minute_of_day": 60
+        },
+        {
+          "day_delta": 147,
+          "minute_of_day": 60
+        },
+        {
+          "day_delta": 217,
+          "minute_of_day": 60
         }
       ]
     },
@@ -1556,15 +1487,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1578,15 +1509,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1600,15 +1531,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1622,15 +1553,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1654,15 +1585,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1676,15 +1607,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1698,15 +1629,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1720,15 +1651,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1742,15 +1673,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1774,15 +1705,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1796,15 +1727,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1818,15 +1749,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1840,15 +1771,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1862,15 +1793,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1884,15 +1815,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1906,15 +1837,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1928,15 +1859,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1950,15 +1881,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1972,15 +1903,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -1994,15 +1925,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -2016,15 +1947,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -2038,15 +1969,15 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 87,
+          "day_delta": 86,
           "minute_of_day": 60
         },
         {
-          "day_delta": 210,
+          "day_delta": 217,
           "minute_of_day": 60
         },
         {
-          "day_delta": 154,
+          "day_delta": 147,
           "minute_of_day": 60
         },
         {
@@ -2085,7 +2016,11 @@
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 93,
+          "day_delta": 0,
+          "minute_of_day": 0
+        },
+        {
+          "day_delta": 92,
           "minute_of_day": 840
         },
         {
@@ -2099,6 +2034,10 @@
         {
           "day_delta": 175,
           "minute_of_day": 840
+        },
+        {
+          "day_delta": 100,
+          "minute_of_day": 0
         }
       ]
     },
